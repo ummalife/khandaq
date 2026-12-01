@@ -74,7 +74,8 @@ final class ReplyQuoteLabelTests: XCTestCase {
     /// profile name and "voice_E4954286.file.m4a". In the bubble and to VoiceOver it now says "You" and "Voice message",
     /// your reply and a reply that arrived quoting a message of yours alike, one with the header of a client before this
     /// one too; a quote of someone else keeps their name, and a header without a key, or a chat without a key of yours,
-    /// names nobody "You".
+    /// names nobody "You". KHANDAQ (01.12.2026, review of #467): nor does the tail of your key alone, when the message
+    /// quoted is not found among yours (a relayed row nobody confirmed that claims you): its header's name stays.
     func testAQuoteOfYourOwnVoiceMessageSaysYouAndVoiceMessage() throws {
         AppLanguage.set("ru")
         let ownTail = MessageReplyHelper.pubkeyTail(String(repeating: "AB", count: 30) + "C0DE")
@@ -94,7 +95,7 @@ final class ReplyQuoteLabelTests: XCTestCase {
         arrived.senderName = "Isa"
         arrived.previewText = "voice_E4954286.file.m4a"
         for quoted in [sent, arrived] {
-            let shown = try XCTUnwrap(MessageReplyHelper.namingYou(quoted, ownTail: ownTail))
+            let shown = try XCTUnwrap(MessageReplyHelper.namingYou(quoted, ownTail: ownTail, quotesOurs: { _ in true }))
             let quote = ChatReplyQuoteView(frame: CGRect(x: 0, y: 0, width: 300, height: 48))
             quote.bind(meta: shown, theme: theme)
             let words = quote.descendantLabels.compactMap { $0.text }
@@ -107,7 +108,7 @@ final class ReplyQuoteLabelTests: XCTestCase {
         var theirs = arrived
         theirs.senderPubkeyTail = "1A5A1A5A"
         theirs.senderName = "Amina"
-        let other = try XCTUnwrap(MessageReplyHelper.namingYou(theirs, ownTail: ownTail))
+        let other = try XCTUnwrap(MessageReplyHelper.namingYou(theirs, ownTail: ownTail, quotesOurs: { _ in true }))
         XCTAssertNil(other.localSenderName, "a quote of someone else names you")
         let quote = ChatReplyQuoteView(frame: CGRect(x: 0, y: 0, width: 300, height: 48))
         quote.bind(meta: other, theme: theme)
@@ -118,9 +119,21 @@ final class ReplyQuoteLabelTests: XCTestCase {
 
         var tailless = arrived
         tailless.senderPubkeyTail = ""
-        XCTAssertNil(MessageReplyHelper.namingYou(tailless, ownTail: ownTail)?.localSenderName, "a header without a key names you")
-        XCTAssertNil(MessageReplyHelper.namingYou(arrived, ownTail: "")?.localSenderName, "no key of yours names you")
-        XCTAssertNil(MessageReplyHelper.namingYou(nil, ownTail: ownTail))
+        XCTAssertNil(MessageReplyHelper.namingYou(tailless, ownTail: ownTail, quotesOurs: { _ in true })?.localSenderName,
+                     "a header without a key names you")
+        XCTAssertNil(MessageReplyHelper.namingYou(arrived, ownTail: "", quotesOurs: { _ in true })?.localSenderName,
+                     "no key of yours names you")
+        XCTAssertNil(MessageReplyHelper.namingYou(nil, ownTail: ownTail, quotesOurs: { _ in true }))
+
+        var claimed = arrived
+        claimed.senderName = String(localized: "chat_reply_unknown_sender")
+        let unproven = try XCTUnwrap(MessageReplyHelper.namingYou(claimed, ownTail: ownTail, quotesOurs: { _ in false }))
+        XCTAssertNil(unproven.localSenderName, "the tail of your key alone names you")
+        let unprovenQuote = ChatReplyQuoteView(frame: CGRect(x: 0, y: 0, width: 300, height: 48))
+        unprovenQuote.bind(meta: unproven, theme: theme)
+        let unprovenWords = unprovenQuote.descendantLabels.compactMap { $0.text }
+        XCTAssertTrue(unprovenWords.contains(String(localized: "chat_reply_unknown_sender")), "the bubble says \(unprovenWords)")
+        XCTAssertFalse(unprovenWords.contains("Вы"), "the bubble says \(unprovenWords)")
     }
 
     func testANameOfAVoiceMessageAloneIsShownAsAVoiceMessage() {

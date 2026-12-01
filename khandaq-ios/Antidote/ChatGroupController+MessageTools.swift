@@ -147,6 +147,12 @@ extension ChatGroupController {
         return MessageReplyHelper.pubkeyTail(submanagerGroups?.groupSelfPublicKey(for: chat))
     }
 
+    /// KHANDAQ (01.12.2026, review of #467): whether a quote names a message we sent in this group (ReplyTargetMatcher
+    /// .quotesOurs), the proof that it may name us "You": a relayed row nobody confirmed carries our tail when it claims us.
+    func quotesOurMessage(_ meta: MessageReplyHelper.ReplyMeta) -> Bool {
+        return ReplyTargetMatcher.quotesOurs(meta, in: messages, authors: replyTargetAuthors)
+    }
+
     func attachReplyQuoteHandler(to model: ChatReplyQuoting, of reply: OCTMessageAbstract, messages: Results<OCTMessageAbstract>) {
         // KHANDAQ (inbox #10, 27.11): a quote of a deleted message leads nowhere; the nearest one of its time is another.
         guard let meta = model.replyMeta, !meta.targetDeleted else {

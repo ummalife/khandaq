@@ -296,13 +296,36 @@ enum MessageReplyHelper {
     /// (ChatReplyController.replyMeta), and a reply to our own voice message showed our profile name. Ours is a quote
     /// whose header has the tail of our key in the chat (`ownTail`: our key with a person, our key in a group), whether
     /// we answered or someone answered us. The header itself is not changed.
-    static func namingYou(_ meta: ReplyMeta?, ownTail: String) -> ReplyMeta? {
-        guard var meta = meta, !ownTail.isEmpty,
-              meta.senderPubkeyTail.caseInsensitiveCompare(ownTail) == .orderedSame else {
+    /// KHANDAQ (01.12.2026, review of #467): and of a message that is ours for certain (`quotesOurs`, as
+    /// ReplyTargetMatcher.quotesOurs finds it in the chat). The tail alone is not: a reply to a relayed row nobody
+    /// confirmed carries the tail of the author the row claims, who read "You" over words they never wrote.
+    static func namingYou(_ meta: ReplyMeta?, ownTail: String, quotesOurs: (ReplyMeta) -> Bool) -> ReplyMeta? {
+        guard var meta = meta, isOwnTail(meta.senderPubkeyTail, ownTail), quotesOurs(meta) else {
             return meta
         }
         meta.localSenderName = String(localized: "chat_reply_self_name")
         return meta
+    }
+
+    /// KHANDAQ (01.12.2026, review of #467): the author over a quote as this device shows them: "You" over a message of
+    /// ours (namingYou); a quote that only carries the tail of our key keeps the name its header carries, "Unknown" for a
+    /// relayed row nobody confirmed, and is not given our name here either; anyone else as this device names them
+    /// (namedLocally).
+    static func namedHere(_ meta: ReplyMeta?,
+                          by names: ReplyAuthorNames,
+                          ownTail: String,
+                          quotesOurs: (ReplyMeta) -> Bool) -> ReplyMeta? {
+        guard let meta = meta else {
+            return nil
+        }
+        guard isOwnTail(meta.senderPubkeyTail, ownTail) else {
+            return namedLocally(meta, by: names)
+        }
+        return namingYou(meta, ownTail: ownTail, quotesOurs: quotesOurs)
+    }
+
+    private static func isOwnTail(_ tail: String, _ ownTail: String) -> Bool {
+        return !ownTail.isEmpty && tail.caseInsensitiveCompare(ownTail) == .orderedSame
     }
 
     /// KHANDAQ (inbox #10, 27.11): a message's date in milliseconds as a reply carries it (Int64(dateInterval * 1000)),

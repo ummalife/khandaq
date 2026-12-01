@@ -206,6 +206,35 @@ enum ReplyTargetMatcher {
         return index >= 0 ? index : nil
     }
 
+    /// KHANDAQ (01.12.2026, review of #467): whether the message a quote names is one we sent in this chat, so that the
+    /// quote may name us "You" (MessageReplyHelper.namingYou). The tail of our key in a header is no proof of it: a
+    /// reply to a relayed row nobody confirmed carries the tail of the author the row claims (ChatReplyController
+    /// .replyMeta), and a header can carry any tail at all. The message `find` picks among those dated within
+    /// `sameTimeMs` of the quoted time (this runs as each such reply is drawn, so no more are read) has to be ours, and
+    /// named by more than its time: by its row id here (a reply of ours), by its words, or, for a file, which every client
+    /// quotes by a label of its kind in the language of the one who answered, by its author too.
+    static func quotesOurs(_ meta: MessageReplyHelper.ReplyMeta,
+                           in messages: Results<OCTMessageAbstract>,
+                           authors: Authors) -> Bool {
+        guard meta.sortTimestampMs > 0 else {
+            return false
+        }
+        let near = messages.objects(with: datedNear(meta.sortTimestampMs, withinMs: sameTimeMs))
+        var candidates: [OCTMessageAbstract] = []
+        for index in (0..<near.count).reversed() {
+            if let message = near.object(at: index), !message.isInvalidated {
+                candidates.append(message)
+            }
+        }
+        let rows: [Row?] = candidates.map { row($0, authors: authors) }
+        guard let position = find(rows, meta: meta), candidates[position].isOutgoing(), let target = rows[position] else {
+            return false
+        }
+        return (meta.localMessageId > 0 && target.rowId == meta.localMessageId)
+            || candidates[position].messageFile != nil
+            || sameWords(meta.previewText, target.words)
+    }
+
     /// True when a message with these `words` says what `quoted` quotes.
     static func sameWords(_ quoted: String?, _ words: String?) -> Bool {
         return Quote(quoted).isSaid(by: words)
@@ -290,12 +319,12 @@ enum ReplyTargetMatcher {
                    groupText: groupText)
     }
 
-    /// The messages any time of which lies within `sameWordsMs` of `timeMs`, a second more on either side: a row's time
-    /// in ms is cut from seconds kept as a double (MessageReplyHelper.replyDateMs). NSNumber, as with %f NSPredicate
-    /// takes a float, which dates today to 128 s.
-    private static func datedNear(_ timeMs: Int64) -> NSPredicate {
-        let from = NSNumber(value: (Double(timeMs) - Double(sameWordsMs)) / 1000 - 1)
-        let to = NSNumber(value: (Double(timeMs) + Double(sameWordsMs)) / 1000 + 1)
+    /// The messages any time of which lies within `withinMs` (`sameWordsMs` unless said) of `timeMs`, a second more on
+    /// either side: a row's time in ms is cut from seconds kept as a double (MessageReplyHelper.replyDateMs). NSNumber,
+    /// as with %f NSPredicate takes a float, which dates today to 128 s.
+    private static func datedNear(_ timeMs: Int64, withinMs: Int64 = sameWordsMs) -> NSPredicate {
+        let from = NSNumber(value: (Double(timeMs) - Double(withinMs)) / 1000 - 1)
+        let to = NSNumber(value: (Double(timeMs) + Double(withinMs)) / 1000 + 1)
         return NSPredicate(format: "(dateInterval >= %@ AND dateInterval <= %@) OR (tssent >= %@ AND tssent <= %@) "
                                + "OR (tsrcvd >= %@ AND tsrcvd <= %@)",
                            from, to, from, to, from, to)

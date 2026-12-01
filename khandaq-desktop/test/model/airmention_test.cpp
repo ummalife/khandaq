@@ -20,6 +20,7 @@
 #include "src/model/air/airmention.h"
 
 #include "src/model/air/airmodel.h"
+#include "src/model/names/namerules.h"
 
 #include <QtTest/QtTest>
 
@@ -133,6 +134,14 @@ void TestAirMention::handleJoinsWordsWithOneUnderscore()
 {
     QCOMPARE(mentionHandle(QStringLiteral("Mary-Jane Watson")), QStringLiteral("Mary_Jane_Watson"));
     QCOMPARE(mentionHandle(QStringLiteral("a . - b")), QStringLiteral("a_b"));
+    // KHANDAQ (names, 01.12.2026, NAMES.md §4): the cleaned names of contract v2, as every client has
+    // them: a space, a hyphen and an apostrophe are one "_" each.
+    for (const QString& clean :
+         {QStringLiteral("Ali92"), QStringLiteral("Ali 92"), QStringLiteral("O'Brien"),
+          QStringLiteral("Jean-Luc d'Arc"), QStringLiteral("A2B-C3D")}) {
+        QCOMPARE(mentionHandle(clean), Names::mentionHandle(clean, QString()));
+    }
+    QCOMPARE(mentionHandle(QStringLiteral("Jean-Luc d'Arc")), QStringLiteral("Jean_Luc_d_Arc"));
     QCOMPARE(mentionHandle(QStringLiteral("  Lead")), QStringLiteral("Lead"));
     QCOMPARE(mentionHandle(QStringLiteral("Trail. ")), QStringLiteral("Trail"));
     QCOMPARE(mentionHandle(QStringLiteral("snake_case")), QStringLiteral("snakecase"));

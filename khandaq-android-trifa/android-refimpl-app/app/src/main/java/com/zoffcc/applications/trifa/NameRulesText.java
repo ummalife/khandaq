@@ -74,6 +74,11 @@ final class NameRulesText
             case NameRules.CODE_MIXED_SCRIPT:
                 return String.format(locale, words.get(R.string.name_error_mixed_script),
                                      isolatedParam(verdict, "word"));
+            case NameRules.CODE_NO_LETTER:
+                return words.get(R.string.name_error_no_letter);
+            case NameRules.CODE_MIXED_DIGITS:
+                return String.format(locale, words.get(R.string.name_error_mixed_digits),
+                                     isolatedParam(verdict, "char"));
             case NameRules.CODE_USERNAME_SPACE:
                 return words.get(R.string.name_error_username_space);
             default:

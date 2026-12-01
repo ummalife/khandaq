@@ -159,13 +159,13 @@ void TestAirSystemRow::aNameIsFoundByItsPlaceholderNotByItsWords()
     QCOMPARE(joined.names().size(), 1);
     QCOMPARE(joined.names().at(0).start, 0);
 
-    // KHANDAQ (names, 01.12.2026): a %2 in a name goes with the rest the rules take from a name
+    // KHANDAQ (names, 01.12.2026): of a %2 in a name the rules take the % and leave the digit
     // (docs/NAMES.md §5.1), and the second argument does not go into the first.
     const SystemRow renamed = systemRow(
         row(SystemMessageType::peerNameChanged,
             withMemberKey({QStringLiteral("%2 Bilal"), QStringLiteral("Rahman")}, bilal)));
-    QCOMPARE(renamed.plainText(), QStringLiteral("Bilal is now known as Rahman"));
-    QCOMPARE(shownName(renamed, 0), open + QStringLiteral("Bilal") + close);
+    QCOMPARE(renamed.plainText(), QStringLiteral("2 Bilal is now known as Rahman"));
+    QCOMPARE(shownName(renamed, 0), open + QStringLiteral("2 Bilal") + close);
     QCOMPARE(shownName(renamed, 1), open + QStringLiteral("Rahman") + close);
     // A %1 in a title stays in it: the arguments go in at once.
     const SystemRow titled = systemRow(
@@ -284,7 +284,7 @@ void TestAirSystemRow::markupAndControlsGoFromAName()
 {
     const QVector<QPair<QString, QString>> tagged{
         {QStringLiteral("<b>Bilal</b>"), QStringLiteral("b Bilal b")},
-        {QStringLiteral("<script>alert(1)</script>"), QStringLiteral("script alert script")}};
+        {QStringLiteral("<script>alert(1)</script>"), QStringLiteral("script alert 1 script")}};
     for (const auto& name : tagged) {
         const SystemRow filled =
             systemRow(row(SystemMessageType::userJoinedGroup, withMemberKey({name.first}, bilal)));
@@ -324,17 +324,17 @@ void TestAirSystemRow::markupAndControlsGoFromAName()
     QCOMPARE(systemRowNameText(persian), QStringLiteral("میخواهم"));
     QCOMPARE(systemRowName(QStringLiteral("Amina")), open + QStringLiteral("Amina") + close);
 
-    // The name of the owner's audit (docs/NAMES.md, task 8): its %1 and the marks of its tags go,
+    // The name of the owner's audit (docs/NAMES.md, task 8): its % and the marks of its tags go,
     // the override goes, and the second name does not go into the first.
     const QString eve = QStringLiteral("Eve%1<b>x</b>") + override;
     const SystemRow renamed = systemRow(
         row(SystemMessageType::peerNameChanged, withMemberKey({eve, QStringLiteral("Y")}, bilal)));
-    QCOMPARE(renamed.plainText(), QStringLiteral("Eve b x b is now known as Y"));
-    QCOMPARE(renamed.text(), open + QStringLiteral("Eve b x b") + close
+    QCOMPARE(renamed.plainText(), QStringLiteral("Eve 1 b x b is now known as Y"));
+    QCOMPARE(renamed.text(), open + QStringLiteral("Eve 1 b x b") + close
                                  + QStringLiteral(" is now known as ") + open + QStringLiteral("Y")
                                  + close);
     QCOMPARE(renamed.names().size(), 2);
-    QCOMPARE(renamed.names().at(0).name, QStringLiteral("Eve b x b"));
+    QCOMPARE(renamed.names().at(0).name, QStringLiteral("Eve 1 b x b"));
     QCOMPARE(renamed.names().at(1).name, QStringLiteral("Y"));
     // The words of before put both in at once too.
     QCOMPARE(row(SystemMessageType::peerNameChanged, {QStringLiteral("Eve%1"), QStringLiteral("Y")})
@@ -353,14 +353,14 @@ void TestAirSystemRow::markupAndControlsGoFromAName()
 void TestAirSystemRow::aHostileNameShowsCleanedOrTheLabelOfItsKey()
 {
     const QString label = QStringLiteral("Member #222222");
-    // Bidi overrides, a zero width space, a tag, a line break, digits and a zero byte.
+    // Bidi overrides, a zero width space, a tag, a line break, a digit and a zero byte.
     const QString hostile = QStringLiteral("Ad") + QChar(0x200B) + QStringLiteral("min")
                             + QChar(0x202E) + QStringLiteral("<img src=x>\n2")
                             + QChar(0x0000) + QStringLiteral("Bilal");
     const SystemRow joined =
         systemRow(row(SystemMessageType::userJoinedGroup, withMemberKey({hostile}, bilal)));
-    QCOMPARE(joined.names().at(0).name, QStringLiteral("Admin img src x Bilal"));
-    QCOMPARE(joined.text(), open + QStringLiteral("Admin img src x Bilal") + close
+    QCOMPARE(joined.names().at(0).name, QStringLiteral("Admin img src x 2Bilal"));
+    QCOMPARE(joined.text(), open + QStringLiteral("Admin img src x 2Bilal") + close
                                 + QStringLiteral(" has joined the group"));
     QCOMPARE(joined.names().at(0).key, bilal.toString());
 
@@ -392,7 +392,7 @@ void TestAirSystemRow::aHostileNameShowsCleanedOrTheLabelOfItsKey()
 
     // A row of before: its name cleaned, and no label of a key it does not have.
     QCOMPARE(systemRow(row(SystemMessageType::userJoinedGroup, {hostile})).names().at(0).name,
-             QStringLiteral("Admin img src x Bilal"));
+             QStringLiteral("Admin img src x 2Bilal"));
     QCOMPARE(systemRow(row(SystemMessageType::userJoinedGroup, {QStringLiteral("123")}))
                  .names()
                  .at(0)

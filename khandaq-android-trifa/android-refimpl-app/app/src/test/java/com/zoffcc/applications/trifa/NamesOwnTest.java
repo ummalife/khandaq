@@ -48,7 +48,7 @@ import static org.junit.Assert.assertTrue;
 public class NamesOwnTest
 {
     private static final String EMOJI_NAME = "Isa \ud83d\ude00";
-    private static final String DIGIT_NAME = "\u0418\u0441\u04302";
+    private static final String HYPHEN_DIGIT_NAME = "\u0418\u0441\u0430-2";
     private static final String CODE_DIR =
             "khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/";
 
@@ -81,9 +81,17 @@ public class NamesOwnTest
         assertNull(OwnNameField.nameToKeep("  ", false));
         // A contact's nickname may be emptied: the contact's own name comes back.
         assertEquals("", OwnNameField.nameToKeep("  ", true));
-        assertNull(OwnNameField.nameToKeep(DIGIT_NAME, true));
+        assertNull(OwnNameField.nameToKeep(HYPHEN_DIGIT_NAME, true));
+        // KHANDAQ (names, 01.12.2026): digits, and a hyphen or an apostrophe between two letters, which go out in the
+        // ASCII form; a name of digits alone has no letter.
+        assertEquals("\u0418\u0441\u0430 2", OwnNameField.nameToKeep("\u0418\u0441\u0430 2", false));
+        assertEquals("Umm-Ali O'Brien 92", OwnNameField.nameToKeep("Umm\u2010Ali O\u2019Brien 92", false));
+        assertEquals("Umm-Ali O'Brien 92", HelperGroup.own_name_to_set("Umm\u2010Ali O\u2019Brien 92"));
+        assertNull(OwnNameField.nameToKeep("1234", false));
+        assertNull(OwnNameField.nameToKeep("-Isa", false));
         // The core refuses what the UI never offers.
-        assertNull(HelperGroup.own_name_to_set(DIGIT_NAME));
+        assertNull(HelperGroup.own_name_to_set(HYPHEN_DIGIT_NAME));
+        assertNull(HelperGroup.own_name_to_set("1234"));
         assertNull(HelperGroup.own_name_to_set(null));
         assertEquals("Is\u00e1", HelperGroup.own_name_to_set("Isa\u0301"));
     }
@@ -114,12 +122,18 @@ public class NamesOwnTest
 
         final Map<String, String> groups = new LinkedHashMap<>();
         groups.put("aa", "Omar");
-        groups.put("bb", DIGIT_NAME);
+        groups.put("bb", HYPHEN_DIGIT_NAME);
         final OwnNameLegacy.Target group = OwnNameLegacy.find("Isa", groups);
         assertNotNull(group);
         assertEquals("bb", group.groupId);
-        assertEquals("\u0418\u0441\u0430", group.suggestion());
+        assertEquals("\u0418\u0441\u0430 2", group.suggestion());
 
+        // KHANDAQ (names, 01.12.2026): a name only contract v1 refused, for its digits or its hyphen, is an ordinary
+        // name now: the band goes by itself.
+        for (final String plain : new String[]{"\u0418\u0441\u04302", "Isa 92", "Jean-Luc", "O'Brien", "O\u2019Brien"})
+        {
+            assertNull(plain, OwnNameLegacy.find(plain, Collections.singletonMap("aa", plain)));
+        }
         assertNull(OwnNameLegacy.find("Isa", Collections.singletonMap("aa", "Omar")));
         // No name yet is no legacy name.
         assertNull(OwnNameLegacy.find("", null));
@@ -179,15 +193,15 @@ public class NamesOwnTest
         assertEquals(Collections.singletonList(false), valid);
         assertTrue(errors.isEmpty());
 
-        edit.setText("Isa2");
+        edit.setText("Isa-");
         assertFalse(valid.get(valid.size() - 1));
         assertTrue("no error before the pause", errors.isEmpty());
         Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(OwnNameField.ERROR_DELAY_MS));
         final CharSequence said = errors.get(errors.size() - 1);
         assertNotNull(said);
-        assertEquals(NameRulesText.message(context, NameRules.validateOwnName("Isa2", NameRules.Kind.DISPLAY)),
+        assertEquals(NameRulesText.message(context, NameRules.validateOwnName("Isa-", NameRules.Kind.DISPLAY)),
                      said.toString());
-        assertTrue(said.toString(), said.toString().contains("\u20682\u2069"));
+        assertTrue(said.toString(), said.toString().contains("\u2068-\u2069"));
 
         edit.setText("Isa");
         assertTrue(valid.get(valid.size() - 1));
@@ -196,7 +210,7 @@ public class NamesOwnTest
 
         check.stop();
         final int calls = valid.size();
-        edit.setText("Isa2");
+        edit.setText("Isa-");
         assertEquals(calls, valid.size());
     }
 

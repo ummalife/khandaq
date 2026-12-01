@@ -3,10 +3,10 @@
 <resources>
     <string name="name_error_empty">أدخل اسمًا.</string>
     <string name="name_error_too_long">الاسم طويل جدًا. احذف منه %1$d من الأحرف.</string>
-    <string name="name_error_markup">لا يُسمح بـ HTML أو الشيفرة في الاسم. استخدم الأحرف فقط.</string>
-    <string name="name_error_digit">لا يُسمح بالأرقام في الاسم: «%1$s». استخدم الأحرف فقط.</string>
-    <string name="name_error_punctuation">لا يُسمح بعلامات الترقيم في الاسم: «%1$s». استخدم الأحرف والمسافات فقط.</string>
-    <string name="name_error_symbol">لا يُسمح بالرموز في الاسم: «%1$s». استخدم الأحرف فقط.</string>
+    <string name="name_error_markup">لا يُسمح بـ HTML أو الشيفرة في الاسم. استخدم الأحرف والأرقام فقط.</string>
+    <string name="name_error_digit">لا يُسمح بهذا الرمز العددي في الاسم: «%1$s». استخدم الأحرف والأرقام العادية.</string>
+    <string name="name_error_punctuation">يمكن وضع الشرطة أو الفاصلة العليا بين حرفين فقط، ولا يُسمح بعلامات ترقيم أخرى: «%1$s».</string>
+    <string name="name_error_symbol">لا يُسمح بالرموز في الاسم: «%1$s». استخدم الأحرف والأرقام فقط.</string>
     <string name="name_error_emoji">لا يُسمح بالرموز التعبيرية في الاسم. احذفها.</string>
     <string name="name_error_space">افصل بين الكلمات بمسافة عادية فقط — دون علامات جدولة أو أسطر جديدة.</string>
     <string name="name_error_double_space">ضع مسافة واحدة فقط بين الكلمات.</string>
@@ -14,8 +14,10 @@
     <string name="name_error_unsupported">يحتوي الاسم على حرف غير مدعوم. اكتب الاسم من جديد.</string>
     <string name="name_error_mark_without_letter">يجب أن تأتي علامة التشكيل أو النبر بعد حرف.</string>
     <string name="name_error_too_many_marks">علامات كثيرة جدًا على حرف واحد: أبقِ %1$d علامات مختلفة على الأكثر.</string>
-    <string name="name_error_compat_char">استخدم أحرفًا عادية بدلًا من الأحرف المزخرفة: «%1$s».</string>
+    <string name="name_error_compat_char">استخدم الأحرف والأرقام العادية بدلًا من المزخرفة: «%1$s».</string>
     <string name="name_error_mixed_script">الكلمة «%1$s» تخلط بين أبجديات مختلفة. اكتب كل كلمة بأبجدية واحدة.</string>
+    <string name="name_error_no_letter">يجب أن يحتوي الاسم على حرف واحد على الأقل.</string>
+    <string name="name_error_mixed_digits">في الاسم أرقام من أنظمة كتابة مختلفة: «%1$s». اكتب كل الأرقام بالشكل نفسه.</string>
     <string name="name_error_username_space">لا يمكن أن يحتوي اسم المستخدم على مسافات.</string>
     <string name="name_fallback_member">عضو #%1$s</string>
     <string name="name_fallback_contact">جهة اتصال #%1$s</string>

@@ -133,15 +133,16 @@ enum NameDisplay {
         return KhandaqNames.isolate(text)
     }
 
-    /// The names of `keys` with " #A1B2C3" after each name two of them share (§5.5): people are told apart by key,
-    /// never by name. `names` is by key; the result too.
+    /// The names of `keys` with " #A1B2C3" after each name that is another's or looks like it (§5.5): people are told
+    /// apart by key, never by name. `names` is by key; the result too.
     static func disambiguated(_ names: [String: String]) -> [String: String] {
+        let compared = names.mapValues { KhandaqNames.sharedNameKey($0) }
         var uses: [String: Int] = [:]
-        for name in names.values {
+        for name in compared.values {
             uses[name, default: 0] += 1
         }
         var result = names
-        for (key, name) in names where (uses[name] ?? 0) > 1 && key.count == 64 {
+        for (key, name) in names where (compared[key].flatMap { uses[$0] } ?? 0) > 1 && key.count == 64 {
             result[key] = name + " #" + KhandaqNames.keySuffix(key)
         }
         return result

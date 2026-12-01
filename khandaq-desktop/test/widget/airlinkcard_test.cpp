@@ -213,6 +213,7 @@ public:
 private slots:
     void sixStatesOfAPerson();
     void onlyTheFriendListMakesAContact();
+    void contactsThatLookAlikeShowTheirKeys();
     void twoStatesOfAGroup();
     void nothingHappensWithoutATap();
     void nothingHappensWhenAPendingLinkIsDelivered();
@@ -347,6 +348,39 @@ void TestAirLinkCard::onlyTheFriendListMakesAContact()
     local.unblock(isaKey);
     local.removeRequest(key);
     QCOMPARE(Links::toString(relation()), Links::toString(Relation::None));
+}
+
+/** NAMES.md §5.5 in the list of contacts: a name that looks like another's shows its key too. */
+void TestAirLinkCard::contactsThatLookAlikeShowTheirKeys()
+{
+    const QString folder = QDir::cleanPath(Paths().getSettingsDirPath());
+    if (home.isEmpty() || !folder.startsWith(home + QLatin1Char('/'))) {
+        QSKIP("The settings would not stay in the test's home");
+    }
+    QVERIFY(QDir().mkpath(folder));
+    QuietMessages messages;
+    Settings settings(messages);
+    FriendList friends;
+    const ToxPk isa(isaKey);
+    const ToxPk other(selfId.left(64));
+    Friend* const first = friends.addFriend(1, isa, settings);
+    Friend* const second = friends.addFriend(2, other, settings);
+    first->setName(QStringLiteral("Захра"));
+    second->setName(QStringLiteral("3ахра"));
+    friends.markSharedNames();
+    QCOMPARE(first->getDisplayedName(), QStringLiteral("Захра") + Names::keySuffix(isaKey));
+    QCOMPARE(second->getDisplayedName(),
+             QStringLiteral("3ахра") + Names::keySuffix(selfId.left(64)));
+    // Only the comparison folds: the name itself is as it was.
+    QCOMPARE(second->getNameWithoutSuffix(), QStringLiteral("3ахра"));
+    second->setName(QStringLiteral("2ахра"));
+    friends.markSharedNames();
+    QCOMPARE(first->getDisplayedName(), QStringLiteral("Захра"));
+    QCOMPARE(second->getDisplayedName(), QStringLiteral("2ахра"));
+    for (Friend* const contact : {first, second}) {
+        friends.removeFriend(contact->getPublicKey(), settings, true);
+        delete contact;
+    }
 }
 
 void TestAirLinkCard::twoStatesOfAGroup()

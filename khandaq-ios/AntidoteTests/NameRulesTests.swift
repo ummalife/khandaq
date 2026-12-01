@@ -16,6 +16,7 @@ final class NameRulesTests: XCTestCase {
         let cases: [NameCase]
         let displayTextCases: [DisplayTextCase]
         let handleCases: [HandleCase]
+        let sharedNameCases: [SharedNameCase]
 
         enum CodingKeys: String, CodingKey {
             case contractVersion = "contract_version"
@@ -23,6 +24,7 @@ final class NameRulesTests: XCTestCase {
             case cases
             case displayTextCases = "display_text_cases"
             case handleCases = "handle_cases"
+            case sharedNameCases = "shared_name_cases"
         }
     }
 
@@ -96,6 +98,12 @@ final class NameRulesTests: XCTestCase {
             case id, input, display
             case inputHex = "input_hex"
         }
+    }
+
+    private struct SharedNameCase: Decodable {
+        let id: String
+        let names: [String]
+        let same: Bool
     }
 
     private struct HandleCase: Decodable {
@@ -209,8 +217,23 @@ final class NameRulesTests: XCTestCase {
             checked += 1
             XCTAssertEqual(Self.scalars(KhandaqNames.incomingHandle(item.handle)), Self.scalars(item.result), item.id)
         }
-        // 157 vectors less the lone surrogate.
-        XCTAssertEqual(checked, vectors.cases.count + vectors.displayTextCases.count + vectors.handleCases.count - 1)
+        // §5.5, as a list of contacts or members shows the pair: both with the end of their key, or none.
+        let keys = [String(repeating: "A1", count: 32), String(repeating: "B2", count: 32)]
+        for item in vectors.sharedNameCases {
+            checked += 1
+            let names = Dictionary(uniqueKeysWithValues: zip(keys, item.names))
+            let shown = NameDisplay.disambiguated(names)
+            for (key, suffix) in zip(keys, [" #A1A1A1", " #B2B2B2"]) {
+                let name = names[key] ?? ""
+                XCTAssertEqual(shown[key], item.same ? name + suffix : name, item.id)
+                XCTAssertEqual(Self.scalars(KhandaqNames.sanitizeIncomingName(name)), Self.scalars(name), item.id)
+            }
+            XCTAssertEqual(KhandaqNames.sharedNameKey(item.names[0]) == KhandaqNames.sharedNameKey(item.names[1]), item.same, item.id)
+        }
+        // 301 vectors less the lone surrogate.
+        XCTAssertEqual(checked, 300)
+        XCTAssertEqual(checked, vectors.cases.count + vectors.displayTextCases.count + vectors.handleCases.count
+                                + vectors.sharedNameCases.count - 1)
     }
 
     // MARK: - The copies
@@ -278,15 +301,16 @@ final class NameRulesTests: XCTestCase {
 
     /// Every message in every shipped language, its value isolated, and a value never read again as a placeholder.
     func testMessagesInFourLanguages() {
-        let verdict = KhandaqNames.validateOwnName("Ali7")
+        let verdict = KhandaqNames.validateOwnName("Ali\u{00B2}")
         XCTAssertEqual(verdict.code, "digit")
         for language in KhandaqNames.languages {
             let words = verdict.message(language: language) ?? ""
-            XCTAssertTrue(words.contains(KhandaqNames.isolate("7")), language + ": " + words)
+            XCTAssertTrue(words.contains(KhandaqNames.isolate("\u{00B2}")), language + ": " + words)
             XCTAssertFalse(words.contains("{char}"), language)
         }
         let codes = ["empty", "too_long", "markup", "digit", "punctuation", "symbol", "emoji", "space", "double_space", "invisible",
-                     "unsupported", "mark_without_letter", "too_many_marks", "compat_char", "mixed_script", "username_space"]
+                     "unsupported", "mark_without_letter", "too_many_marks", "compat_char", "mixed_script",
+                     "no_letter", "mixed_digits", "username_space"]
         for language in KhandaqNames.languages {
             for code in codes {
                 let words = KhandaqNames.message(code: code, params: ["remove": .number(2), "max": .number(4),
@@ -298,6 +322,26 @@ final class NameRulesTests: XCTestCase {
         }
         let inserted = KhandaqNames.message(code: "digit", params: ["char": .text("{char}")], language: "en")
         XCTAssertTrue(inserted.contains(KhandaqNames.isolate("{char}")), inserted)
+    }
+
+    /// KHANDAQ (contract v2): a decimal digit has the script of its system, a styled one is folded, any other number
+    /// is refused; the connectors stay punctuation, the rules keep them between two letters.
+    func testTheTableTellsDigitsNumbersAndConnectors() {
+        XCTAssertEqual(KhandaqNames.classify("7"), .digit)
+        XCTAssertEqual(KhandaqNames.table.scriptName(KhandaqNames.table.script("7")), "Common")
+        XCTAssertEqual(KhandaqNames.table.digitSystem("7"), 0x30)
+        XCTAssertEqual(KhandaqNames.classify("\u{0667}"), .digit)
+        XCTAssertEqual(KhandaqNames.table.scriptName(KhandaqNames.table.script("\u{0667}")), "Arabic")
+        XCTAssertEqual(KhandaqNames.table.digitSystem("\u{0667}"), 0x660)
+        XCTAssertEqual(KhandaqNames.table.digitSystem("\u{06F7}"), 0x6F0)
+        XCTAssertEqual(KhandaqNames.classify("\u{FF17}"), .compat)
+        XCTAssertEqual(KhandaqNames.classify("\u{00B2}"), .number)
+        XCTAssertEqual(KhandaqNames.classify("\u{2168}"), .number)
+        XCTAssertNil(KhandaqNames.table.digitSystem("\u{00B2}"))
+        XCTAssertNil(KhandaqNames.table.digitSystem("a"))
+        for connector in ["-", "\u{2010}", "'", "\u{2019}"] as [Unicode.Scalar] {
+            XCTAssertEqual(KhandaqNames.classify(connector), .punctuation)
+        }
     }
 
     func testMarkupFollowsTheReferencePattern() {

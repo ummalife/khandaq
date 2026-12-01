@@ -242,6 +242,10 @@ class GroupContactsMentionsTests: XCTestCase {
         XCTAssertEqual(handles["C3D4" + String(repeating: "0", count: 60)], "Amina_C3D4", "both who share a handle get the key")
         XCTAssertEqual(handles["E5F6" + String(repeating: "0", count: 60)], "amina_E5F6", "in any case of its letters")
         XCTAssertEqual(handles["0123456789" + String(repeating: "F", count: 54)], "u01234567")
+        // KHANDAQ (names, 01.12.2026, docs/NAMES.md §4): digits stay, a hyphen and an apostrophe are one "_" each.
+        for (name, handle) in [("Ali92", "Ali92"), ("Ali 92", "Ali_92"), ("O'Brien", "O_Brien"), ("Jean-Luc d'Arc", "Jean_Luc_d_Arc")] {
+            XCTAssertEqual(GroupMentionHelper.handles(for: [member(name, key: "A1" + String(repeating: "0", count: 62))]).values.first, handle)
+        }
         XCTAssertEqual(GroupMentionHelper.handles(for: [member("Amina", key: "C3D4" + String(repeating: "0", count: 60))]).values.first,
                        "Amina", "a handle of one member stays as it is")
         // A handle is made of the cleaned name (docs/NAMES.md §4): what was punctuation does not end it.

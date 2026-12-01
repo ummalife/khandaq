@@ -559,8 +559,7 @@ final class AirRepository
             final String shown = HelperFriend.display_name_from_friendlist(friend, publicKey);
             if (!TextUtils.isEmpty(shown))
             {
-                final Integer seen = nameUses.get(shown);
-                nameUses.put(shown, seen == null ? 1 : seen + 1);
+                countName(nameUses, shown);
             }
         }
         for (final FriendList friend : friends)
@@ -718,13 +717,21 @@ final class AirRepository
     }
 
     /**
-     * KHANDAQ (docs/NAMES.md §5.5): two contacts with the same name are told apart by key: each shows " #A1B2C3"
-     * (the end of the key) next to it. {@code nameUses} counts the contacts by the name shown.
+     * KHANDAQ (docs/NAMES.md §5.5): two contacts with the same name, or with names that look alike, are told apart by
+     * key: each shows " #A1B2C3" (the end of the key) next to it. {@code nameUses} is what {@link #countName} counted.
      */
     static String sameNameTagged(final String shown, final String publicKey, final Map<String, Integer> nameUses)
     {
-        final Integer seen = nameUses.get(shown);
+        final Integer seen = nameUses.get(NameRules.sharedNameKey(shown));
         return seen != null && seen > 1 ? shown + " #" + NameRules.fallbackKeyTag(publicKey) : shown;
+    }
+
+    /** One more contact of the name {@code shown}, by what names are compared by (docs/NAMES.md §5.5). */
+    static void countName(final Map<String, Integer> nameUses, final String shown)
+    {
+        final String key = NameRules.sharedNameKey(shown);
+        final Integer seen = nameUses.get(key);
+        nameUses.put(key, seen == null ? 1 : seen + 1);
     }
 
     /**

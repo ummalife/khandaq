@@ -5,7 +5,9 @@ Reads four files of one Unicode Character Database release (the same release as 
 unicodedata.unidata_version) and rewrites the block between the GENERATED markers of the
 reference implementation:
 
-  Scripts.txt                 -> SCRIPT_RANGES  (only code points that are letters or marks)
+  Scripts.txt                 -> SCRIPT_RANGES  (only code points that are letters or marks),
+                                 DIGIT_SYSTEMS  (the zero of every ten decimal digits that are not
+                                 styled copies of others, and their script)
   DerivedCoreProperties.txt   -> DEFAULT_IGNORABLE_RANGES (Default_Ignorable_Code_Point)
   PropList.txt                -> WHITE_SPACE_RANGES (White_Space), REGIONAL_INDICATOR_RANGES
   emoji/emoji-data.txt        -> EMOJI_RANGES (Extended_Pictographic + Emoji_Modifier)
@@ -65,6 +67,27 @@ def script_ranges(scripts: dict) -> list:
     return [tuple(r) for r in ranges]
 
 
+def digit_systems(scripts: dict) -> list:
+    """(zero, script) of every ten decimal digits; full-width, mathematical and other styled digits
+    are left out: they fold to ASCII digits."""
+    systems = {}
+    for cp in range(0x110000):
+        ch = chr(cp)
+        if unicodedata.category(ch) == "Nd" and not unicodedata.decomposition(ch).startswith("<"):
+            systems.setdefault(cp - unicodedata.digit(ch), []).append((cp, scripts.get(cp, "Unknown")))
+    out = []
+    for zero, digits in sorted(systems.items()):
+        if [cp for cp, _ in digits] != list(range(zero, zero + 10)) or len({sc for _, sc in digits}) != 1:
+            raise SystemExit(f"U+{zero:04X} does not start one system of ten digits")
+        out.append((zero, digits[0][1]))
+    return out
+
+
+def fmt_systems(systems: list) -> str:
+    body = ",\n".join(f"    (0x{zero:04X}, {script!r})" for zero, script in systems)
+    return f"DIGIT_SYSTEMS = (\n{body},\n)\n"
+
+
 def fmt_pairs(name: str, ranges: list) -> str:
     body = ",\n".join(f"    (0x{lo:04X}, 0x{hi:04X})" for lo, hi in ranges)
     return f"{name} = (\n{body},\n)\n"
@@ -99,6 +122,7 @@ def main() -> int:
         f"UNICODE_VERSION = {version!r}",
         "",
         fmt_scripts(script_ranges(scripts)),
+        fmt_systems(digit_systems(scripts)),
         fmt_pairs("DEFAULT_IGNORABLE_RANGES", to_ranges(dicp)),
         fmt_pairs("WHITE_SPACE_RANGES", to_ranges(white)),
         fmt_pairs("EMOJI_RANGES", to_ranges(set(emoji) | set(regional))),

@@ -1,15 +1,16 @@
-# Names: one contract for every Khandaq client (v1)
+# Names: one contract for every Khandaq client (v2)
 
-Version 1, 30.11.2026, written against master `5ecca70f` after an audit of every place a name is
-typed, stored and shown on the desktop, Android, iOS and our servers. The data and the reference
+Version 2, 01.12.2026: digits, and a hyphen or an apostrophe between two letters (the owner's decision
+of that day). Version 1, 30.11.2026, was written against master `5ecca70f` after an audit of every
+place a name is typed, stored and shown on the desktop, Android, iOS and our servers. The data and the reference
 implementation live in [`tools/names/`](../tools/names/):
 
 | File | What |
 |---|---|
 | `docs/NAMES.md` | this document |
-| `tools/names/name_vectors.json` | 157 vectors: 135 names (6 of them raw Tox bytes, 1 as UTF-16 units), 12 group/file display texts, 10 mention handles |
+| `tools/names/name_vectors.json` | 301 vectors: 224 names (10 of them raw Tox bytes, 1 as UTF-16 units), 12 group/file display texts, 16 mention handles, 49 pairs of names told apart (§5.5) |
 | `tools/names/name_vectors_check.py` | the reference implementation (Python 3.13, `unicodedata` + `re`, Unicode 15.1.0 tables embedded); `python3 -I tools/names/name_vectors_check.py` checks every vector, `--show TEXT` prints what each function returns |
-| `tools/names/name_char_classes.json` | 2 450 ranges: class (and script) of every code point, from `--emit-table`; every client embeds it (§2) |
+| `tools/names/name_char_classes.json` | 2 458 ranges: class (and script) of every code point, from `--emit-table`; every client embeds it (§2) |
 | `tools/names/build_name_vectors.py` | writes `name_vectors.json` from hand-written expectations; refuses to write while the reference disagrees |
 | `tools/names/name_fuzz.py` | property checks over every code point and random mixes (idempotence, "cleaned passes validation", ...) |
 | `tools/names/gen_name_tables.py` | regenerates the tables embedded in the reference from a Unicode Character Database release (Scripts.txt, DerivedCoreProperties.txt, PropList.txt, emoji/emoji-data.txt of the release Python's `unicodedata` uses) |
@@ -17,12 +18,33 @@ implementation live in [`tools/names/`](../tools/names/):
 The words MUST / SHOULD are used as usual. Where this contract and the reference disagree, the
 reference plus the vectors win and the contract gets fixed.
 
+### Decisions taken for v2 (01.12.2026)
+
+- **Digits are allowed, as the owner decided on 01.12.2026**: any decimal digits (`\p{Nd}`), in a word
+  with letters or as a word of their own, while the name has at least one letter: "Ali92", "Ali 92",
+  "علي٣" are names, "1234" is not. Superscripts, circled numbers, Roman numerals and fractions
+  (`\p{No}`, `\p{Nl}`) stay out, as in v1.
+- **One digit system per name.** "Ali 92 ٣" is an error when typed; in a name from someone else the
+  digits of the system most digits belong to stay. U+0663 and U+06F3 look alike and are two systems.
+- **A digit belongs to its script, as a letter does** (only the ASCII digits are neutral). "علي92" is
+  one word; "G০০gle" with the Bengali zeros, which look like a Latin o, mixes scripts and is handled
+  as "Gοogle" with a Greek omicron is. Otherwise digits would have opened the look-alikes the rule
+  of scripts closes. A word of its own keeps its digits: "Ali ٣".
+- **A hyphen or an apostrophe is allowed between two letters of one word**, as the owner decided on
+  01.12.2026: U+002D, U+2010, U+0027 and U+2019, "Анна-Мария", "O'Brien", "al-Qurashi". Anywhere else
+  they are what they were: an error when typed, a separator in a name from someone else. Their
+  class stays `P`; all other punctuation is as before.
+- **They are kept in the ASCII form**: U+2010 is stored, sent and shown as U+002D, U+2019 as U+0027.
+  The two forms look alike; kept apart, "Анна‐Мария" would pass for "Анна-Мария" without the key next
+  to it (§5.5). v1 showed both as "Анна Мария".
+- **Styled digits fold like styled letters**: full-width, mathematical and segmented digits are class
+  `C`, an error when typed and the ordinary digit in a name from someone else.
+- **Names are compared by what they look like, not letter by letter** (§5.5), since digits made a new
+  kind of twin: "0leg" beside "Oleg", "3ахра" beside "Захра". Only the comparison changes.
+
 ### Decisions taken for v1
 
-- **Letters only, as the owner asked.** A hyphen or an apostrophe is punctuation, so "Анна-Мария"
-  or "O'Brien" is an error when typed and shows as "Анна Мария" / "O Brien" when it comes from
-  someone else. If hyphens and apostrophes are to be allowed later, it is one change in class `P`
-  for U+002D, U+2010, U+0027 and U+2019 between two letters, plus the vectors.
+- ~~Letters only~~: replaced by v2 above.
 - **Zero-width joiners (ZWNJ, ZWJ) are invisible characters** and are refused in names, even where
   Persian or Sinhala spelling uses them; the letters stay, only the joiner goes.
 - **The fallback label** for a name that cleans to nothing uses the last 6 hex digits of the key, as
@@ -81,12 +103,13 @@ reference. The order of the tests is part of the contract:
 | 6 | Cc, Cf | `I` | error `invisible` | removed |
 | 7 | Zs, Zl, Zp | `W` | as 3 | as 3 |
 | 8 | not L/M/N and Extended_Pictographic ∪ Emoji_Modifier ∪ Regional_Indicator | `E` emoji | error `emoji` | separator |
-| 9 | \p{N} | `D` | error `digit` | separator |
-| 10 | \p{P} | `P` | error `punctuation` | separator |
+| 9 | \p{Nl}, \p{No} | `N` other number | error `digit` | separator |
+| 10 | \p{P} | `P` | error `punctuation`, but a connector (below) between two letters | separator, but a connector between two letters |
 | 11 | \p{S}, \p{Me} | `S` | error `symbol` | separator |
-| 12 | L/M whose decomposition type is font, wide, narrow, circle, square, super, sub, small, vertical, fraction, initial, medial, final, isolated — or `<compat>` inside U+FB00–FB4F | `C` styled | error `compat_char` | replaced by its NFKC, then classified again |
+| 12 | L/M/Nd whose decomposition type is font, wide, narrow, circle, square, super, sub, small, vertical, fraction, initial, medial, final, isolated — or `<compat>` inside U+FB00–FB4F | `C` styled | error `compat_char` | replaced by its NFKC, then classified again |
 | 13 | \p{L} | `L` letter (+ script) | allowed | kept |
-| 14 | \p{Mn}, \p{Mc} | `M` mark (+ script) | after a letter only | kept after a letter |
+| 14 | \p{Nd} | `D` digit (+ script) | allowed, one system in a name | kept, one system in a name |
+| 15 | \p{Mn}, \p{Mc} | `M` mark (+ script) | after a letter only | kept after a letter |
 
 Notes on choices:
 
@@ -99,9 +122,20 @@ Notes on choices:
   catches it.
 - **Script** = the Unicode Script property (Scripts.txt), not Script_Extensions. `Common` and
   `Inherited` are neutral. One word may use one script, or one of three sets:
-  Japanese {Han, Hiragana, Katakana}, Chinese {Han, Bopomofo}, Korean {Han, Hangul}.
-  A word must contain at least one letter of a non-neutral script (a word of only `ー`, `ʼ`, `ـ`
-  is a `symbol` error / is dropped).
+  Japanese {Han, Hiragana, Katakana}, Chinese {Han, Bopomofo}, Korean {Han, Hangul}. Letters, marks
+  and digits count. The script of the ASCII digits is Common; every other system has a script of
+  its own (U+0660–0669 and U+06F0–06F9 are Arabic).
+- A name must contain at least one letter. Every part (next note) that has letters must contain at
+  least one of a non-neutral script: a word of only `ー`, `ʼ`, `ـ` is a `symbol` error / is
+  dropped, and a mark's script does not stand in for it. A word of digits alone is fine.
+- **Connectors**: U+002D, U+2010 (both → U+002D), U+0027, U+2019 (both → U+0027). A connector is kept
+  only between two letters: the one before it may carry marks, the next code point is class `L`. It
+  joins two *parts* of one word. A digit, a space, the edge of the name or another connector beside
+  it makes it ordinary punctuation.
+- **Digit system** = the ten consecutive code points 0–9 a digit belongs to. Every class-`D` range of
+  the table is exactly one system, zero first: the first code point of the range names the system.
+  Digits whose decomposition is styled are class `C`, not `D`.
+- A mark on a digit is not kept (own name: `mark_without_letter`), so a keycap sequence is never left.
 
 **How a client gets the classes.** Platforms disagree on Unicode versions (Qt 5.15: 13.0; Android
 API 26: ICU 58 = Unicode 9; iOS 15: 13/14) and iOS has no public Script API. Every client MUST
@@ -125,13 +159,21 @@ stable for the code points the vectors use. Iterate by code points (Java `codePo
    spaces before the colon) anywhere → `markup`.
 4. Left to right, the first code point that breaks a rule decides:
    - `_`: kind `username` → `username_space`; the previous code point also `_` → `double_space`;
-   - `W` → `space`; `I` → `invisible`; `U` → `unsupported`; `D` → `digit`; `E` → `emoji`;
-     `P` → `punctuation`; `S` → `symbol`; `C` → `compat_char`;
+   - `W` → `space`; `I` → `invisible`; `U` → `unsupported`; `N` → `digit`; `E` → `emoji`;
+     `S` → `symbol`; `C` → `compat_char`;
+   - `P` → `punctuation`, unless it is a connector with a letter (or its mark) before it and a letter
+     (class `L`) right after it;
    - `M` not after a letter or mark → `mark_without_letter`; a 5th mark after one letter, or the
      same mark twice in a row → `too_many_marks`.
-5. Each word (split on U+0020): no letter of a non-neutral script → `symbol` (param: its first
-   character); scripts outside one allowed set → `mixed_script` (param: the word).
-6. More than **64 code points** or more than **128 UTF-8 bytes** → `too_long`, param `remove` =
+
+   Then every connector takes its ASCII form.
+5. The whole name: no class-`L` code point at all → `no_letter` (so "1234" is told that a letter is
+   missing, whatever else its digits are); two digit systems → `mixed_digits` (param: the first
+   digit that is not of the first digit's system).
+6. Each word (split on U+0020), in order: a part (split on connectors) that has letters, none of a
+   non-neutral script → `symbol` (param: its first letter); scripts of the word's letters, marks and
+   digits outside one allowed set → `mixed_script` (param: the word).
+7. More than **64 code points** or more than **128 UTF-8 bytes** → `too_long`, param `remove` =
    how many code points must go from the end to fit both.
 
 Valid → `normalized` is exactly what goes to `tox_self_set_name` / `tox_group_self_set_name` and
@@ -151,10 +193,10 @@ Shown as plain text. Inserted values (`{char}`, `{word}`) are wrapped in FSI U+2
 |---|---|---|
 | `empty` | Введите имя. | Enter a name. |
 | `too_long` | Имя слишком длинное. Сократите его на {remove} зн. | The name is too long. Shorten it by {remove} character(s). |
-| `markup` | HTML и код в имени запрещены. Оставьте только буквы. | HTML and code are not allowed in a name. Use letters only. |
-| `digit` | Цифры в имени запрещены: «{char}». Оставьте только буквы. | Digits are not allowed in a name: “{char}”. Use letters only. |
-| `punctuation` | Знаки препинания в имени запрещены: «{char}». Оставьте только буквы и пробелы. | Punctuation is not allowed in a name: “{char}”. Use letters and spaces only. |
-| `symbol` | Символы в имени запрещены: «{char}». Оставьте только буквы. | Symbols are not allowed in a name: “{char}”. Use letters only. |
+| `markup` | HTML и код в имени запрещены. Оставьте только буквы и цифры. | HTML and code are not allowed in a name. Use letters and digits only. |
+| `digit` | Этот числовой знак в имени запрещён: «{char}». Используйте обычные буквы и цифры. | This number sign is not allowed in a name: “{char}”. Use regular letters and digits. |
+| `punctuation` | Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «{char}». | A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “{char}”. |
+| `symbol` | Символы в имени запрещены: «{char}». Оставьте только буквы и цифры. | Symbols are not allowed in a name: “{char}”. Use letters and digits only. |
 | `emoji` | Эмодзи в имени запрещены. Уберите их. | Emoji are not allowed in a name. Remove them. |
 | `space` | Между словами можно ставить только обычный пробел — без табуляции и переносов строки. | Separate words with a regular space only — no tabs or line breaks. |
 | `double_space` | Между словами — только один пробел. | Use a single space between words. |
@@ -162,8 +204,10 @@ Shown as plain text. Inserted values (`{char}`, `{word}`) are wrapped in FSI U+2
 | `unsupported` | В имени есть неподдерживаемый символ. Наберите имя заново. | The name contains an unsupported character. Type the name again. |
 | `mark_without_letter` | Знак ударения или огласовки должен стоять после буквы. | An accent or vowel mark must follow a letter. |
 | `too_many_marks` | Над одной буквой слишком много знаков: оставьте не больше {max} разных. | Too many marks on one letter: keep at most {max} different ones. |
-| `compat_char` | Используйте обычные буквы вместо стилизованных: «{char}». | Use regular letters instead of styled ones: “{char}”. |
+| `compat_char` | Используйте обычные буквы и цифры вместо стилизованных: «{char}». | Use regular letters and digits instead of styled ones: “{char}”. |
 | `mixed_script` | В слове «{word}» смешаны алфавиты. Наберите каждое слово одним алфавитом. | The word “{word}” mixes alphabets. Type each word in one alphabet. |
+| `no_letter` | В имени должна быть хотя бы одна буква. | A name needs at least one letter. |
+| `mixed_digits` | В имени смешаны цифры разных письменностей: «{char}». Наберите все цифры одинаково. | The name mixes digits of different writing systems: “{char}”. Type all digits the same way. |
 | `username_space` | В имени пользователя не должно быть пробелов. | A username cannot contain spaces. |
 
 `ar` and `zh` strings follow the same meaning; the vectors pin ru and en verbatim.
@@ -190,7 +234,8 @@ refuses an invalid name; the UI never sends one):
   OCTSubmanagerObjectsImpl.m:60-74, today no trim and no limit).
 
 The field shows the error under it while typing (debounced) and disables Save while invalid; it
-never rewrites what the person typed, except the silent edge trim on save.
+never rewrites what the person typed, except that `normalized` (edges trimmed, NFC, connectors in the
+ASCII form) is what is saved.
 
 ### 3.4 Implicit own names
 
@@ -215,6 +260,9 @@ per-group self name with `validate_own_name`. On a failure:
   taps **Сохранить / Save** (an empty suggestion = an empty field and the `empty` error);
 - the banner comes back on every start until the name passes; it can be closed for the session.
 
+The test is the verdict, not a comparison with `normalized`: a stored "O’Brien" passes as it is. A
+name v1 refused only for its digits, hyphen or apostrophe passes v2, so its banner goes by itself.
+
 **Nothing changes silently, and what goes out stays as it is until the person saves.** toxcore
 keeps announcing the stored self name to every friend on every connection; the client does not
 replace it, and new groups, push previews and history packets keep using it as today (with today's
@@ -234,11 +282,12 @@ Locally the client shows its own legacy name through the same display path as ev
 
 ## 4. Mentions (@handle)
 
-- A client derives handles from **cleaned** names: `mention_handle(clean, key)` = words joined
-  with `_`; empty → `u` + first 8 hex of the member key; a handle two members share keeps §3's
-  `_` + 4 hex suffix. (Cleaned names have no digits, `-` or `.`, so §3's other rules are moot.)
+- A client derives handles from **cleaned** names: `mention_handle(clean, key)` = the name with every
+  space and every connector as `_` ("Анна-Мария" → `Анна_Мария`, "O'Brien" → `O_Brien`, the handles v1
+  made of these names); empty → `u` + first 8 hex of the member key; a handle two members share
+  keeps §3's `_` + 4 hex suffix. (Nothing else of a cleaned name falls under §3's other rules.)
 - A received `[KQ|m|<key>:<handle>]` entry is used only if `<key>` is 64 hex AND
-  `incoming_handle(handle)` returns a value (NFC; 1–64 code points; only letters, marks, digits,
+  `incoming_handle(handle)` returns a value (NFC; 1–64 code points; only classes `L`, `M`, `D` and
   `_`) AND it equals the handle this client derives for that key's member. Otherwise the entry is
   ignored and `@…` stays plain text (today: iOS GroupMentionHelper.swift:368-383 and desktop
   airmention.cpp:164-176 accept any key and any handle).
@@ -250,18 +299,30 @@ Locally the client shows its own legacy name through the same display path as ev
 1. Bytes → UTF-8 with U+FFFD for every invalid sequence (a cut at 25 bytes, overlong `C0 BC`, CESU
    surrogates, …). Never stop at NUL (desktop `QString::fromUtf8(QByteArray)` does, toxstring.cpp:86:
    "Alice\0<b>…" shows as "Alice" there and as the whole string elsewhere).
-2. NFC; each class-`C` code point → its NFKC; NFC again.
-3. Words = runs of `L`/`M`. `_`, `W`, `D`, `P`, `S`, `E` end a word; `I`, `U` are removed without
-   ending it.
-4. Per word: marks only after a letter, ≤ 4, never the same twice in a row; keep the letters (with
+2. NFC; each class-`C` code point → its NFKC; NFC again. What comes out is classified anew: a styled
+   digit is a digit.
+3. Parts = runs of `L`/`M`/`D`. `_`, `W`, `N`, `P`, `S`, `E` end a part (two of them in a row have an
+   empty part between them); `I`, `U` and what is still `C` are removed without ending it. Remember
+   whether it was a connector that ended it.
+4. Per part: marks only after a letter, ≤ 4, never the same twice in a row; keep the letters (with
    their marks) of the dominant script set — most letters wins, a tie goes to the set of the first
    letter, then single scripts in order of appearance before the Japanese/Chinese/Korean sets —
-   and drop the others; drop the word if no letter of a non-neutral script is left; then NFC and the
-   mark rule again until neither changes anything.
-5. Join with single spaces; cut to 64 code points / 128 bytes, before a letter (never between a
-   letter and its marks); a cut that leaves a last word without a real-script letter drops it.
+   and drop the others, and the digits of other scripts with them (digits do not vote); a part
+   without a letter of a non-neutral script keeps only its digits; then NFC and the mark rule again
+   until neither changes anything. Then, over the whole name: if digits of more than one system are
+   left, only those of the system with the most digits stay (of equals, the one that comes first);
+   NFC and the mark rule again.
+5. Put the non-empty parts together: with the connector (ASCII form) when the part right before is
+   not empty, exactly that connector stood between the two, it stands between a letter (with its
+   marks) and a letter, and the scripts of the whole word so far and of this part still fit one
+   allowed set; with a single space otherwise. No class-`L` code point left → `""`.
+6. Over 64 code points / 128 bytes: cut before the first letter (with its marks), digit, connector or
+   space that does not fit, and do steps 3–5 again on what is left.
 
-Guarantees (checked by the vectors and `name_fuzz.py` over every code point and 50 000 random
+A connector that mixes scripts therefore separates, as in v1 ("Анна-Maria" → "Анна Maria"), and no part
+is lost for the sake of the hyphen.
+
+Guarantees (checked by the vectors and `name_fuzz.py` over every code point and 100 000 random
 strings): the result is either `""` or passes `validate_own_name` unchanged; cleaning twice equals
 cleaning once; a valid own name comes through unchanged.
 
@@ -272,7 +333,7 @@ cleaning once; a valid own name comes through unchanged.
 the contact's key — the short label every client already uses (desktop friend.cpp
 `shortPublicKeyLabel`, Android `HelperFriend.peer_pubkey_short_id`, iOS `OCTShortPublicKeyLabel`).
 `#` cannot occur in a valid name, so nobody can name themselves to look like someone else's
-fallback (a bare `ABCDEF` could). Shown only; never stored as the name, never sent.
+fallback (a bare `A1B2C3` could). Shown only; never stored as the name, never sent.
 
 This replaces today's mix: "Peer %u"/"peer"/"Peer \(id)" (iOS), "User"/"Peer %d"/"Unknown"/
 "friend #N"/first-8-hex (Android), last-6/first-8/full key/first-12 (desktop). The existing
@@ -298,9 +359,9 @@ notifies, matches or derives (`displayName`), and the raw one only to storage, r
 diagnostics (`rawNameForStorage` — a name that says it is not for UI). Why this is the safe way
 "without losing data":
 
-1. The cleaning is lossy by design (mixed scripts, digits, emoji go). Applied at the reader it loses
-   nothing; applied before storage it would lose the original forever, and a better rule later (a
-   hyphen allowed, a new script, a bug fixed) could not bring it back.
+1. The cleaning is lossy by design (mixed scripts, emoji go). Applied at the reader it loses nothing;
+   applied before storage it would lose the original forever, and a better rule later (as v2 did for
+   digits and hyphens: names received under v1 show them now) could not bring it back.
 2. Rows written before this change, by any older version, are covered the moment the reader cleans —
    no schema change, no migration. Migrations have destroyed profiles in this project before
    (#244; DESIGN-ngc-signed-history-sync.md avoids a Realm migration for the same reason).
@@ -324,8 +385,42 @@ call themselves "Иса". A client MUST therefore never identify a person by nam
 - desktop `Group::regeneratePeerList` (group.cpp:127-137) drops a member whose name equals another's
   (`trimmed().toLower()`): the real member vanishes and the impostor takes the name (reproduced).
   Members MUST be keyed by public key only.
-- When two members of one group (or two contacts) have the same cleaned name, each SHOULD be shown
+- When two members of one group (or two contacts) have the same `shared_name_key`, each MUST be shown
   with ` #A1B2C3` (the fallback key suffix) next to the name.
+
+`shared_name_key(clean_name)` is only compared. It is never shown, stored or sent, and the name, its
+handle and its check do not depend on it. A match too many only adds the end of a key to a name.
+
+1. Fold the case of each code point on its own: **simple** case folding (CaseFolding.txt, status C or
+   S), without a locale, so the length stays. U+0130 (İ) and U+0131 (ı) are their own forms, ẞ is ß,
+   ß is not "ss", a final sigma is a sigma. Platform calls that fold a whole string, or go through
+   upper case, differ: Java's `toLowerCase(toUpperCase(cp))` and Swift's mappings take İ and ı to i.
+2. NFC.
+3. Letters that look like a digit become the digit, whatever their script; a digit becomes the ASCII
+   digit it is or looks like. Never a letter to a letter: "Oleg" in Latin and in Cyrillic letters are
+   two names, as before.
+
+   | Becomes | From |
+   |---|---|
+   | `0` | o, Cyrillic о |
+   | `1` | i, l, Cyrillic і (U+0456) and ӏ (U+04CF), Arabic ا (U+0627), أ (U+0623), إ (U+0625), آ (U+0622), ٱ (U+0671) |
+   | `3` | Cyrillic з |
+   | `5` | Arabic ه (U+0647) |
+   | `6` | Cyrillic б |
+   | the ASCII digit of its value | U+0660–U+0669, U+06F0–U+06F9 (the two are drawn alike) |
+
+4. A connector (§2) becomes a space: "Анна-Мария" and "Анна Мария" are one key.
+
+Pairs of a digit and a letter the Unicode confusables list too, left out on purpose (rare as a name,
+or only alike in some fonts): Greek Ο `0` and Ι `1`; Armenian Օ `0` and Յ `3`; Hebrew ו and ן `1`;
+Arabic ہ, ە and ھ `5`; Tamil ௧ க, ௨ உ, ௪ ச, ௭ எ, ௮ அ; Malayalam ൪ ർ, ൯ ൻ; Sinhala ෪ ජ, ෫ ද; Gujarati
+૨ ર, ૫ પ; Myanmar ၀ ဝ, ၁ ၥ; Balinese, Cham, New Tai Lue and Osmanya pairs; the rare Latin Ƨ `2`,
+Ʒ and Ȝ `3`, Ƽ `5`, ȣ `8`; the zeros of other scripts that look like o. Dotless ı and the letters
+of other pairs (rn and m) are not digits and are left out as well.
+
+Where the suffix shows: the list of contacts and the members of a group, in every client. The desktop
+shows it wherever a contact or a member is named; over a message in a group Android and iOS show the
+name alone for now.
 
 ## 6. Showing a name
 
@@ -368,7 +463,7 @@ messages: all plain, isolated.
 
 ## 8. Group names, topics, file names: display-safe text
 
-The letters-only rule does not apply (owner: group name rules stay). They are shown through
+The rule of names does not apply (owner: group name rules stay). They are shown through
 `sanitize_display_text(raw)`:
 
 - bytes → UTF-8 with U+FFFD dropped; NFC;
@@ -470,6 +565,14 @@ receive through the same callbacks §5 already covers.
 
 - Old clients keep sending anything; updated receivers clean. Nothing on the wire changes; no packet
   version bump.
+- A v1 client shows a v2 name as v1 did: "Ali92" as "Ali", "Анна-Мария" as "Анна Мария". A handle made of
+  a name with digits differs between v1 and v2 ("Ali92": `Ali` and `Ali92`), so a mention of it across
+  the two stays plain text: the block is taken off, the @text is readable, the message is stored, shown
+  and notified as any message of the group. What is lost is what only a mention does: it stands out,
+  and it breaks the mute of a group (Android and the desktop ask for the derived handle here; iOS
+  breaks the mute by the key alone). A handle of a name with a hyphen or an apostrophe is the same on
+  both. No alternative handle of v1 is accepted: that would let a sender mention someone by a name
+  they do not have.
 - An updated client never sends an invalid new name, but keeps a legacy one until the person fixes it
   (§3.5).
 - Names stored by older versions are cleaned on read (§5.4); no database migration.

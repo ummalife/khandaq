@@ -92,27 +92,36 @@ void TestCoreGroupSelfName::theCoreSetsNoNameTheRulesRefuse()
     core->setUsername(maryam);
     QCOMPARE(set.count(), 1);
     const QStringList refusedNames = {
-        QStringLiteral("Maryam2"), QStringLiteral("<b>Maryam</b>"), QStringLiteral("Maryam  Ali"),
+        QStringLiteral("1234"), QStringLiteral("-Maryam"), QStringLiteral("Maryam-2"),
+        QStringLiteral("<b>Maryam</b>"), QStringLiteral("Maryam  Ali"),
         QStringLiteral("Maryam") + QChar(0x202E) + QStringLiteral("ilA"), QString(),
         QStringLiteral("Maryam\tAli")};
     for (const QString& name : refusedNames) {
         core->setUsername(name);
         QCOMPARE(core->getUsername(), maryam);
     }
-    QCOMPARE(refused.count(), 6);
+    QCOMPARE(refused.count(), 8);
     QCOMPARE(set.count(), 1);
     // The ends of a name lose their spaces, and the name its decomposed letters, silently.
     core->setUsername(QStringLiteral(" Jose") + QChar(0x0301) + QStringLiteral(" Ali\n"));
     QCOMPARE(core->getUsername(), QStringLiteral("Jos") + QChar(0x00E9) + QStringLiteral(" Ali"));
     QCOMPARE(set.count(), 2);
     QCOMPARE(set.at(1).at(0).toString(), core->getUsername());
+    // KHANDAQ (names, 01.12.2026): digits, and a hyphen or an apostrophe between two letters, which
+    // go out in the ASCII form.
+    core->setUsername(QStringLiteral("Umm") + QChar(0x2010) + QStringLiteral("Ali O") + QChar(0x2019)
+                      + QStringLiteral("Brien 92"));
+    QCOMPARE(core->getUsername(), QStringLiteral("Umm-Ali O'Brien 92"));
+    QCOMPARE(set.count(), 3);
 
     const int study = core->createGroup(QStringLiteral("Study"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
     QVERIFY(study >= 0);
     const QString before = core->getGroupSelfName(study);
     QVERIFY(!core->setGroupSelfName(study, QStringLiteral("Admin") + QChar(0x200B)));
-    QVERIFY(!core->setGroupSelfName(study, QStringLiteral("Sister 2")));
+    QVERIFY(!core->setGroupSelfName(study, QStringLiteral("Sister -2")));
     QCOMPARE(core->getGroupSelfName(study), before);
+    QVERIFY(core->setGroupSelfName(study, QStringLiteral("Sister 2")));
+    QCOMPARE(core->getGroupSelfName(study), QStringLiteral("Sister 2"));
     QVERIFY(core->setGroupSelfName(study, QStringLiteral("  Sister Maryam ")));
     QCOMPARE(core->getGroupSelfName(study), sister);
 
@@ -122,7 +131,7 @@ void TestCoreGroupSelfName::theCoreSetsNoNameTheRulesRefuse()
     QVERIFY(tox_self_set_name(core->getTox(), reinterpret_cast<const uint8_t*>(old.constData()),
                               static_cast<size_t>(old.size()), &error));
     QCOMPARE(core->getUsername(), QString::fromUtf8(old));
-    core->setUsername(QStringLiteral("Maryam 3"));
+    core->setUsername(QStringLiteral("Maryam 3!"));
     QCOMPARE(core->getUsername(), QString::fromUtf8(old));
     core->setUsername(maryam);
     QCOMPARE(core->getUsername(), maryam);

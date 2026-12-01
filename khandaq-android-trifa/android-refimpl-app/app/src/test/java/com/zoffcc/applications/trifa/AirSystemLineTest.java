@@ -338,9 +338,8 @@ public class AirSystemLineTest
         final TextView text = bound(joined(AMINA, full), SELF, null);
         final AccessibilityNodeInfoCompat node =
                 AirSystemLine.buttonsOf(text).getAccessibilityNodeProvider(text).createAccessibilityNodeInfo(0);
-        // KHANDAQ (docs/NAMES.md 5): the name as the rules leave it, the hyphen a space.
-        assertEquals("Open menu for Abdurrahman ibn Abdulmuttalib ibn Hashim al Qurashi",
-                     String.valueOf(node.getContentDescription()));
+        // KHANDAQ (docs/NAMES.md 5): the name as the rules leave it, its hyphen between two letters with it.
+        assertEquals("Open menu for " + full, String.valueOf(node.getContentDescription()));
         assertFalse(text.getText().toString().contains(full));
     }
 

@@ -3316,8 +3316,9 @@ public class HelperGroup
 
     /**
      * KHANDAQ (docs/NAMES.md §5.5): anyone may call themselves what another member is called, and cleaning makes
-     * look-alikes equal. Members are told apart by key only: each of two or more with the same name is shown with
-     * " #A1B2C3" (the end of their key) next to it. Nobody is dropped or merged for a name. Once per list.
+     * look-alikes equal. Members are told apart by key only: each of two or more with the same name, or with names that
+     * look alike (NameRules.sharedNameKey), is shown with " #A1B2C3" (the end of their key) next to it. Nobody is
+     * dropped or merged for a name. Once per list.
      */
     static void tag_same_name_members(@Nullable final List<GroupMemberDisplay> members)
     {
@@ -3331,8 +3332,9 @@ public class HelperGroup
             final String name = member == null ? null : untagged_member_name(member);
             if (name != null && !name.isEmpty())
             {
-                final Integer seen = uses.get(name);
-                uses.put(name, seen == null ? 1 : seen + 1);
+                final String key = NameRules.sharedNameKey(name);
+                final Integer seen = uses.get(key);
+                uses.put(key, seen == null ? 1 : seen + 1);
             }
         }
         for (final GroupMemberDisplay member : members)
@@ -3342,7 +3344,7 @@ public class HelperGroup
             {
                 continue;
             }
-            final Integer seen = uses.get(member.name);
+            final Integer seen = uses.get(NameRules.sharedNameKey(member.name));
             if (seen != null && seen > 1)
             {
                 member.untagged_name = member.name;

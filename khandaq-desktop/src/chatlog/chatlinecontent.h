@@ -39,6 +39,26 @@ public:
     int getColumn() const;
 
     virtual void setWidth(float width) = 0;
+
+    /**
+     * KHANDAQ (01.12.2026, #102): how a content lies within a width: a bubble is as wide as its
+     * contents need (DESIGN.md, "Bubbles").
+     */
+    struct Measure
+    {
+        /** As wide as it needs to be, at most what it was measured within. */
+        qreal width = 0.0;
+        /** Its last line of words; as wide as it is for one that is not words. */
+        qreal lastLine = 0.0;
+        /** Its last paragraph runs as the interface does. */
+        bool runsWithInterface = true;
+    };
+    /**
+     * Measured within most; the layout that follows gives it a width of its own (setWidth), at
+     * least that measure's. A text keeps the answer until its words or their type change.
+     */
+    virtual Measure measureWithin(qreal most);
+
     int type() const final;
 
     virtual void selectionMouseMove(QPointF scenePos);

@@ -68,17 +68,18 @@ QString entryTime(const QDateTime& date)
                           : QString();
 }
 
-/** The author label and the time of an entry: contents 0 and 2. */
 /** The ink of an author's name: their tone, or ink-2 for none. */
 AirLabel::Ink authorInk(const ChatMessage::AirLook& look)
 {
     return look.tone < 0 ? AirLabel::Ink::Ink2 : AirLabel::Ink::Tone;
 }
 
+/** The author and the time of an entry: contents 0 and 2. */
 AirLabel* authorLabel(const ChatMessage::AirLook& look)
 {
-    return new AirLabel(look.who, AirTokens::TextRole::Label, authorInk(look), QFont::DemiBold,
-                        true, look.tone);
+    auto* const author = new AirAuthorName(look.who, authorInk(look), look.tone);
+    author->setRole(look.role);
+    return author;
 }
 
 AirLabel* timeLabel(const QDateTime& date)
@@ -622,8 +623,10 @@ bool ChatMessage::updateAuthor(const AirLook& look)
     // KHANDAQ (K-01, 29.11.2026, inbox #72): an entry under "Author not confirmed" takes the tone
     // of its author with their name once their copy proves it; a repaint, the height stays.
     author->setInk(authorInk(look), look.tone);
+    auto* const named = qobject_cast<AirAuthorName*>(author);
+    const bool roleChanged = named && named->setRole(look.role);
     if (author->getText() == look.who) {
-        return sideChanged;
+        return sideChanged || roleChanged;
     }
     author->setText(look.who);
     return true;

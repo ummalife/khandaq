@@ -349,6 +349,7 @@ enum class Text
     GroupRoleModerator,
     GroupRoleMember,
     GroupRoleObserver,
+    GroupAuthorRole,
     GroupYouFounder,
     GroupYouModerator,
     GroupYouMember,
@@ -1288,6 +1289,11 @@ QString dayHintText(const Air::DayStrip& strip, bool hasBest, int bestFrom, int 
 
 /** "founder", "moderator", "member", "observer". */
 QString groupRoleText(Air::GroupRole role);
+/**
+ * KHANDAQ (01.12.2026, #102): the author over a run of a group and their role ("Amina, moderator"),
+ * the name isolated in it.
+ */
+QString groupAuthorText(const QString& name, const QString& role);
 /** Your role in the dossier: what it may do, in one or two sentences. */
 QString groupRoleExplanation(Air::GroupRole role);
 /** "9 members, 4 online now", "only you online now" or "not connected to the group". */

@@ -55,6 +55,7 @@ public:
     void deselectText();
 
     void setWidth(float width) final;
+    Measure measureWithin(qreal most) final;
     /** Room around the text inside its box; the transcript sets 0 so the text starts where the
      * author's name does. */
     void setDocumentMargin(qreal margin);
@@ -117,6 +118,12 @@ protected:
     void freeResources();
 
     virtual QSizeF idealSize();
+    /** KHANDAQ (#102): the document, filled with the words and laid out as wide as at. */
+    void fillDocument(qreal at);
+    /** The words, their type or their colours changed: nothing laid out or measured holds. */
+    void wordsChanged();
+    /** The same when the interface turned or its emoji grew since the document was filled. */
+    void followInterface();
     int cursorFromPos(QPointF scenePos, bool fuzzy = true) const;
     int getSelectionEnd() const;
     int getSelectionStart() const;
@@ -138,6 +145,22 @@ private:
     bool keepInMemory = false;
     bool elide = false;
     bool dirty = false;
+    /** Whether size and the last line are those of the words as they lie in width. */
+    bool sized = false;
+    /** How wide the document is laid out; it may keep the layout of a measure (leftAligned). */
+    qreal documentWidth = -1.0;
+    /**
+     * Every paragraph starts at the left: in a width that holds its lines the document lies as it
+     * was measured, wherever its edge is.
+     */
+    bool leftAligned = false;
+    /** The last measure, what it was taken within (below 0: none), and whether a line wrapped. */
+    Measure measured;
+    qreal measuredWithin = -1.0;
+    bool measureWrapped = false;
+    /** What the document was filled with: the side of the emoji, the way the interface runs. */
+    int filledEmoji = 0;
+    Qt::LayoutDirection filledDirection = Qt::LeftToRight;
     bool selectionHasFocus = true;
     int selectionEnd = -1;
     int selectionAnchor = -1;

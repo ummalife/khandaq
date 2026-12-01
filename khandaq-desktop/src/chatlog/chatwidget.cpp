@@ -18,6 +18,7 @@
 */
 
 #include "chatwidget.h"
+#include "airtileitem.h"
 #include "chatalbums.h"
 #include "src/model/names/namerules.h"
 #include "chatlinecontent.h"
@@ -28,6 +29,7 @@
 #include "content/airsystemline.h"
 #include "content/filetransferwidget.h"
 #include "content/text.h"
+#include "src/model/air/airgroup.h"
 #include "src/model/air/airmention.h"
 #include "src/model/air/airsystemrow.h"
 #include "src/model/sessionchatlog.h"
@@ -543,15 +545,14 @@ void ChatWidget::layout(int start, int end, qreal width)
         return;
 
     qreal h = 0.0;
-    // KHANDAQ (30.11.2026, owner task 9): the last line shown before the one placed, which a system
-    // row right under another one joins.
+    // KHANDAQ (01.12.2026, #102): the last line shown before the one placed: the gap over a line
+    // is between the two.
     const ChatLine* shownBefore = nullptr;
 
     // Line at start-1 is considered to have the correct position. All following lines are
-    // positioned in respect to this line. A collapsed line takes no room, not even the gap after it.
+    // positioned in respect to this line. A collapsed line takes no room, not even a gap.
     if (start - 1 >= 0 && start - 1 < static_cast<int>(chatLineStorage->size())) {
-        const ChatLine* previous = (*chatLineStorage)[start - 1].get();
-        h = previous->sceneBoundingRect().bottom() + (previous->isCollapsed() ? 0.0 : lineSpacing);
+        h = (*chatLineStorage)[start - 1]->sceneBoundingRect().bottom();
         for (int i = start - 1; i >= 0 && !shownBefore; --i) {
             const ChatLine* const line = (*chatLineStorage)[i].get();
             shownBefore = line->isCollapsed() ? nullptr : line;
@@ -561,27 +562,29 @@ void ChatWidget::layout(int start, int end, qreal width)
     start = clamp<int>(start, 0, chatLineStorage->size());
     end = clamp<int>(end + 1, 0, chatLineStorage->size());
 
+    const qreal messageScale =
+        AirBubble::scaleOf(ChatMessage::bodyFont(settings),
+                           AirStyle::instance().font(AirTokens::TextRole::Body));
+    const auto place = [&](ChatLine* line) {
+        if (!line->isCollapsed() && shownBefore) {
+            h += line->gapUnder(*shownBefore);
+        }
+        line->layout(width, QPointF(0.0, h));
+        if (!line->isCollapsed()) {
+            h = line->sceneBoundingRect().bottom();
+            shownBefore = line;
+        }
+    };
+
     // KHANDAQ (beta ideas 2026-11-20): "Unread messages" takes its room over its entry.
     const ChatLine* const unreadEntry = unreadEntryLine();
     for (int i = start; i < end; ++i) {
-        ChatLine* l = (*chatLineStorage)[i].get();
-
-        if (l == unreadEntry) {
-            unreadMark->layout(width, QPointF(0.0, h));
-            h += unreadMark->sceneBoundingRect().height() + lineSpacing;
-            shownBefore = unreadMark.get();
+        ChatLine* const line = (*chatLineStorage)[i].get();
+        if (line == unreadEntry) {
+            place(unreadMark.get());
         }
-        const bool joins = l->getLayout() == ChatLine::Layout::AirSystem && shownBefore
-                           && shownBefore->getLayout() == ChatLine::Layout::AirSystem;
-        l->setJoinsAbove(joins);
-        if (joins && !l->isCollapsed()) {
-            h -= lineSpacing;
-        }
-        l->layout(width, QPointF(0.0, h));
-        if (!l->isCollapsed()) {
-            h += l->sceneBoundingRect().height() + lineSpacing;
-            shownBefore = l;
-        }
+        line->setMessageScale(messageScale);
+        place(line);
     }
 }
 
@@ -766,6 +769,14 @@ void ChatWidget::mouseMoveEvent(QMouseEvent* ev)
         if (selectionMode != SelectionMode::None) {
             ChatLineContent* content = getContentFromPos(scenePos);
             ChatLine::Ptr line = findLineByPosY(scenePos.y());
+
+            // KHANDAQ (#102): a selection in the words of one entry follows the pointer beside them
+            // and over the meta: the words do not take the whole column any more.
+            if (selClickedCol >= 0 && line.get() && line == selClickedRow
+                && (!content || content->getColumn() == 2
+                    || qobject_cast<const AirMark*>(content))) {
+                content = line->getContent(selClickedCol);
+            }
 
             if (content) {
                 int col = content->getColumn();
@@ -1212,7 +1223,8 @@ void ChatWidget::setMentionMembers(const QVector<Air::GroupMember>& members)
     QStringList names;
     for (const Air::GroupMember& member : members) {
         names.append(member.publicKey + QLatin1Char('\n') + member.name + QLatin1Char('\n')
-                     + member.handleName);
+                     + member.handleName + QLatin1Char('\n')
+                     + QString::number(static_cast<int>(member.role)));
     }
     mentionMembers = members;
     if (names == mentionNames) {
@@ -1220,6 +1232,23 @@ void ChatWidget::setMentionMembers(const QVector<Air::GroupMember>& members)
     }
     mentionNames = names;
     refreshNamedParts();
+}
+
+void ChatWidget::setMemberPhotos(const QHash<QString, QPixmap>& photos)
+{
+    memberPhotos = photos;
+    if (!chatLineStorage->hasIndexedMessage()) {
+        return;
+    }
+    for (auto i = chatLineStorage->firstIdx(); i <= chatLineStorage->lastIdx(); ++i) {
+        if (!chatLineStorage->contains(i)) {
+            continue;
+        }
+        ChatLine& line = *(*chatLineStorage)[i];
+        if (line.tileItem()) {
+            showTile(line, chatLog.at(i), true);
+        }
+    }
 }
 
 void ChatWidget::setReplyAuthorNames(std::function<QString(const QString& keyTail)> nameOf)
@@ -1362,15 +1391,19 @@ bool ChatWidget::authorNameAt(QPointF scenePos, ChatLogIdx& idx, QRectF* name) c
         return false;
     }
     const ChatLine::Ptr line = findLineByPosY(scenePos.y());
-    if (!line || line->isCollapsed() || line->getLayout() != ChatLine::Layout::AirEntry
-        || !line->isAuthorShown()) {
+    if (!line || line->isCollapsed() || line->getLayout() != ChatLine::Layout::AirEntry) {
         return false;
     }
+    QRectF shown;
     const auto* const author = qobject_cast<AirLabel*>(line->getContent(0));
-    if (!author || !author->opensMenu() || !author->isVisible()) {
-        return false;
+    if (author && line->isAuthorShown() && author->opensMenu() && author->isVisible()) {
+        shown = author->mapRectToScene(author->textRect());
     }
-    const QRectF shown = author->mapRectToScene(author->textRect());
+    // KHANDAQ (#102): and their tile, beside the last bubble of the run.
+    const AirTileItem* const tile = line->tileItem();
+    if (!shown.contains(scenePos) && tile && tile->opensMenu()) {
+        shown = tile->sceneBoundingRect();
+    }
     if (!shown.contains(scenePos) || !idxOfLine(line, idx)) {
         return false;
     }
@@ -1500,6 +1533,9 @@ void ChatWidget::reloadTheme()
     if (unreadMark) {
         unreadMark->reloadTheme();
     }
+    // KHANDAQ (01.12.2026, #102): a bubble is as wide as its words, and the links of the dark theme
+    // are bold.
+    forceRelayout();
 }
 
 void ChatWidget::startSearch(const QString& phrase, const ParameterSearch& parameter)
@@ -2513,8 +2549,29 @@ ChatMessage::AirLook ChatWidget::lookOf(ChatLogIdx idx, const ChatLogItem& item)
                                           });
     }
     look.own = isOurs(item);
+    signLook(look, item);
     const bool isSelf = item.getSender() == core.getSelfPublicKey();
-    if (isSelf) {
+    const ChatLogItem::ContentType type = item.getContentType();
+    look.hasMark = isSelf
+                   && ((personChat
+                        && (type == ChatLogItem::ContentType::message
+                            || type == ChatLogItem::ContentType::fileTransfer))
+                       || (groupChat && type == ChatLogItem::ContentType::message));
+    look.status = look.hasMark ? statusOf(item, !entry.isNull()) : Air::EntryStatus::None;
+    // KHANDAQ (28.11.2026, inbox #10): a reply to a message deleted here says so. KHANDAQ
+    // (29.11.2026, review) Its quote leads only where its head names the message by its time
+    // (replyTargetIdx).
+    Air::ReplyMeta head;
+    const bool named = replyHeadOf(item, &head);
+    look.quoteNamed = named && head.timeMs > 0;
+    look.quoteDeleted = named && quoteDeletedAt(idx, head);
+    look.quoteName = named ? quoteNameOf(head) : QString();
+    return look;
+}
+
+void ChatWidget::signLook(ChatMessage::AirLook& look, const ChatLogItem& item) const
+{
+    if (item.getSender() == core.getSelfPublicKey()) {
         look.who = AirStrings::text(AirStrings::Text::You);
         look.tone = Air::youTone;
         // Notes are all yours: a screen reader says no author over them either.
@@ -2534,24 +2591,47 @@ ChatMessage::AirLook ChatWidget::lookOf(ChatLogIdx idx, const ChatLogItem& item)
                                  : item.getDisplayName();
         look.who = Air::authorName(name, personChat);
         look.tone = Air::toneIndex(key);
+        look.role = roleWordOf(item.getSender());
         look.spokenWho = name;
     }
-    const ChatLogItem::ContentType type = item.getContentType();
-    look.hasMark = isSelf
-                   && ((personChat
-                        && (type == ChatLogItem::ContentType::message
-                            || type == ChatLogItem::ContentType::fileTransfer))
-                       || (groupChat && type == ChatLogItem::ContentType::message));
-    look.status = look.hasMark ? statusOf(item, !entry.isNull()) : Air::EntryStatus::None;
-    // KHANDAQ (28.11.2026, inbox #10): a reply to a message deleted here says so. KHANDAQ
-    // (29.11.2026, review) Its quote leads only where its head names the message by its time
-    // (replyTargetIdx).
-    Air::ReplyMeta head;
-    const bool named = replyHeadOf(item, &head);
-    look.quoteNamed = named && head.timeMs > 0;
-    look.quoteDeleted = named && quoteDeletedAt(idx, head);
-    look.quoteName = named ? quoteNameOf(head) : QString();
-    return look;
+}
+
+QString ChatWidget::roleWordOf(const ToxPk& key) const
+{
+    if (!groupChat || mentionMembers.isEmpty()) {
+        return QString();
+    }
+    const QString memberKey = key.toString().toUpper();
+    const auto member = std::find_if(mentionMembers.cbegin(), mentionMembers.cend(),
+                                     [&memberKey](const Air::GroupMember& one) {
+                                         return one.publicKey == memberKey;
+                                     });
+    const bool stands = member != mentionMembers.cend()
+                        && (member->role == Air::GroupRole::Founder
+                            || member->role == Air::GroupRole::Moderator);
+    return stands ? AirStrings::groupRoleText(member->role) : QString();
+}
+
+bool ChatWidget::showTile(ChatLine& line, const ChatLogItem& item, bool shown) const
+{
+    const bool changed = line.setTileShown(shown);
+    AirTileItem* const tile = line.tileItem();
+    if (!tile) {
+        return changed;
+    }
+    AirTile::Face face;
+    if (item.isAuthorUnconfirmed()) {
+        face.kind = AirTile::Kind::Unconfirmed;
+    } else {
+        ChatMessage::AirLook look;
+        signLook(look, item);
+        face.title = look.who;
+        face.tone = look.tone;
+        face.photo = memberPhotos.value(item.getSender().toString().toUpper());
+    }
+    tile->setFace(face);
+    tile->setOpensMenu(opensAuthorMenu(item));
+    return changed;
 }
 
 QString ChatWidget::quoteNameOf(const Air::ReplyMeta& head) const
@@ -2717,10 +2797,18 @@ size_t ChatWidget::applyEntryFlags()
         // In a group the first bubble of a run of someone else names them; with one person, and
         // over ours, the side says who wrote it. KHANDAQ (inbox #44): a photo's caption stands in
         // the photo's run.
-        const bool named = groupChat && !here.entry.own && !place.joinsAbove
-                           && here.line->getLayout() == ChatLine::Layout::AirEntry
+        const bool theirs = groupChat && !here.entry.own
+                            && here.line->getLayout() == ChatLine::Layout::AirEntry;
+        const bool named = theirs && !place.joinsAbove
                            && !(above && above->line && isCaptionOf(above->idx, here.idx));
         if (here.line->setAuthorShown(named)) {
+            moved(here.position);
+        }
+        // And the last one has their tile beside it, whose column the others of them leave empty.
+        const ChatLogItem& item = chatLog.at(here.idx);
+        const bool written = item.getContentType() != ChatLogItem::ContentType::systemMessage;
+        const bool columnMoved = here.line->setTileColumn(theirs);
+        if (showTile(*here.line, item, theirs && written && !place.joinsBelow) || columnMoved) {
             moved(here.position);
         }
     }
@@ -2934,9 +3022,12 @@ AirBubble::RunEntry ChatWidget::runEntryOf(const ChatLine& line, const ChatLogIt
         return entry;
     }
     const bool call = item.getContentType() == ChatLogItem::ContentType::systemMessage;
-    if (personChat || call) {
+    if (entry.own) {
+        // Whichever of our keys it carries.
+        entry.key.author = QString();
+    } else if (personChat || call) {
         // With a person there is one other, and the row of a call names nobody.
-        entry.key.author = entry.own ? QString() : QStringLiteral("person");
+        entry.key.author = QStringLiteral("person");
     }
     entry.alone = line.privatePart() || (!call && !entry.own && item.isAuthorUnconfirmed());
     return entry;

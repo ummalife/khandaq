@@ -28,6 +28,7 @@
 #include <QWidget>
 
 class QLabel;
+class QPainter;
 class QVariantAnimation;
 
 /**
@@ -51,7 +52,29 @@ public:
         Request,
         /** KHANDAQ (0.2.60): Khandaq Community, the app's logo instead of initials. */
         Community,
+        /**
+         * KHANDAQ (01.12.2026, #102): the author of a message of a group nothing proved, in its
+         * log: a question mark in a dashed outline, neither initials nor a tone, as on the phones.
+         */
+        Unconfirmed,
     };
+
+    /** What a tile shows. */
+    struct Face
+    {
+        /** Whose initials stand on it. */
+        QString title;
+        int tone = 0;
+        Kind kind = Kind::Person;
+        /** In place of the initials of a person; null for none. */
+        QPixmap photo;
+    };
+    /**
+     * KHANDAQ (01.12.2026, #102): draws a tile side wide with its top left corner at at, as the
+     * widget draws itself: the log of a group draws the tiles of its members in its scene.
+     */
+    static void paintFace(QPainter& painter, const QPoint& at, int side, const Face& face,
+                          bool rightToLeft, qreal dpr);
 
     explicit AirTile(int side = AirTokens::Size::tileDesk, QWidget* parent = nullptr);
 
@@ -71,10 +94,7 @@ protected:
 
 private:
     int side;
-    QString title;
-    int tone = 0;
-    Kind kind = Kind::Person;
-    QPixmap photo;
+    Face face;
 };
 
 /** kq-lm: 30 by 10 px, a line between two points, broken by a relay or dashed when offline. */

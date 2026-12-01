@@ -17,11 +17,14 @@
     along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-// KHANDAQ (owner, 28.11.2026): the compact transcript. No time column before the text and no
-// column for the mark after it: "edited", the time and the mark of ours stand at the far end of the
-// text column, on the last line of the text when it has room for them, on a line of their own
-// under it otherwise (ChatLine::layoutAir).
+// KHANDAQ (01.12.2026, #102): an entry in its bubble (DESIGN.md, "Bubbles"): as wide as what it
+// holds, ours at the end edge of the column and theirs at its start edge; "edited", the time and
+// the mark of ours at the end of the last line of the text when it has room for them, on a line of
+// their own under it otherwise (ChatLine::layoutEntry).
 
+#include "src/chatlog/airbubble.h"
+#include "src/chatlog/airbubbleitem.h"
+#include "src/chatlog/airtileitem.h"
 #include "src/chatlog/chatmessage.h"
 #include "src/chatlog/chatlinecontentproxy.h"
 #include "src/chatlog/chatwidget.h"
@@ -126,9 +129,22 @@ ChatMessage::AirLook ours(Air::EntryStatus status)
     look.who = AirStrings::text(AirStrings::Text::You);
     look.tone = Air::youTone;
     look.spokenWho = look.who;
+    look.own = true;
     look.hasMark = true;
     look.status = status;
     return look;
+}
+
+/** What the bubble of an entry holds: the bubble without its padding. */
+QRectF insideOf(const ChatLine& entry)
+{
+    return entry.bubbleRect().adjusted(Space::s12, Space::s6, -Space::s12, -Space::s6);
+}
+
+/** A bubble of that inside, as tall as its line: whole pixels. */
+qreal bubbleHeight(qreal inside)
+{
+    return std::ceil(Space::s6 + inside + Space::s6);
 }
 
 /** The parts of a laid-out entry the meta is checked against, in the scene. */
@@ -179,12 +195,6 @@ const Part* partOf(const ChatLine& line)
         }
     }
     return nullptr;
-}
-
-/** The far end of the text column of a line width wide, in a left-to-right interface. */
-qreal columnEnd(qreal width)
-{
-    return Space::s16 + qBound<qreal>(0, width - 2 * Space::s16, Size::textMeasure);
 }
 
 /** count paragraphs of about 100 chars, each a line of words with its number, as a long note. */
@@ -247,14 +257,18 @@ private slots:
     void cleanup();
     void cleanupTestCase();
 
-    void theTextStartsAtTheMarginWithoutATimeColumn();
+    void aBubbleIsAsWideAsItsWordsAtItsEdgeOfTheColumn();
+    void theWidestBubbleFollowsTheColumnAndTheMessageSize();
+    void aTextIsMeasuredOnceForAWidth();
     void theMetaStandsOnTheLastLineWhenItFits();
     void theMetaTakesALineOfItsOwnWhenTheLastLineIsFull();
     void aRightToLeftParagraphHasItsMetaUnderItInALeftToRightInterface();
     void theMirrorInARightToLeftInterface();
     void anEditedEntrySaysSoBeforeItsTime();
     void ourMarkStandsAfterTheTimeWhileItShows();
-    void aGroupEntryHasItsNameOverItsTextAtTheMargin();
+    void aGroupEntryHasItsNameInItsBubbleAndItsTileAtTheLastOne();
+    void aNameTakesTwoLinesAtMostAndTheRoleAfterIt();
+    void theLinesOfTheLogKeepTheirGaps();
     void theQuoteAndTheReactionsStayAboveAndBelow();
     void aBodyThatIsNotWordsKeepsClearOfTheMeta();
     void aFileEntryKeepsClearOfTheMeta();
@@ -352,7 +366,7 @@ void TestAirEntryLayout::layOut(ChatLine& entry, qreal width, bool authorShown)
 QString TestAirEntryLayout::fullLastLine(const ChatMessage::AirLook& look, const QString& text,
                                          qreal width, bool wholeWords)
 {
-    // One letter more at a time: the last line grows to the end of the column before it wraps.
+    // One letter more at a time: the last line grows to the end of the bubble before it wraps.
     for (int length = 1; length <= text.size(); ++length) {
         const QString words = text.left(length);
         const bool wordEnds = length == text.size() || text.at(length) == QLatin1Char(' ');
@@ -362,9 +376,7 @@ QString TestAirEntryLayout::fullLastLine(const ChatMessage::AirLook& look, const
         const ChatMessage::Ptr entry = message(look, words);
         layOut(*entry, width);
         const Placed parts = placed(*entry);
-        const qreal meta = parts.mark.isNull() ? parts.time.width()
-                                               : parts.mark.right() - parts.time.left();
-        if (!parts.lastLine.isNull() && columnEnd(width) - parts.lastLine.right() < Space::s8 + meta) {
+        if (!parts.lastLine.isNull() && parts.time.top() >= parts.body.bottom()) {
             return words;
         }
     }
@@ -372,26 +384,44 @@ QString TestAirEntryLayout::fullLastLine(const ChatMessage::AirLook& look, const
 }
 
 /**
- * @brief The author and the text start at the 16 px margin, and the text runs to the margin at the
- * far end, at most 760 px wide; the day mark and a line nobody wrote stand at the margin too.
+ * @brief A bubble is as wide as its name, its words and the meta after them need, 12 px of padding
+ * at its sides and 6 over and under; theirs at the start edge of the column and ours at its end
+ * edge, 16 px from it. The column is at most 760 px wide, in the middle of a wider log. Inside a
+ * pixel, as the widths of the words are whole.
  */
-void TestAirEntryLayout::theTextStartsAtTheMarginWithoutATimeColumn()
+void TestAirEntryLayout::aBubbleIsAsWideAsItsWordsAtItsEdgeOfTheColumn()
 {
-    const ChatMessage::Ptr entry = message(member(QStringLiteral("Amina"), 2),
-                                           QStringLiteral("See you at five"));
-    layOut(*entry, 600, true);
-    const ChatLineContent* const author = entry->getContent(0);
-    const ChatLineContent* const body = entry->getContent(1);
-    QVERIFY(author->isVisible());
-    QCOMPARE(author->pos().x(), qreal(Space::s16));
-    QCOMPARE(body->pos().x(), qreal(Space::s16));
-    QCOMPARE(body->boundingRect().width(), 600.0 - 2 * Space::s16);
-    // The time is no longer before the text.
-    QVERIFY(entry->getContent(2)->pos().x() > body->pos().x() + Size::timeColumn);
+    const QString words = QStringLiteral("See you at five");
+    for (const qreal width : {600.0, 1200.0}) {
+        const AirBubble::Column column = AirBubble::columnOf(width);
+        const ChatMessage::Ptr theirs = message(member(QStringLiteral("Amina"), 2), words);
+        layOut(*theirs, width);
+        const Placed parts = placed(*theirs);
+        const QRectF bubble = theirs->bubbleRect();
+        const QRectF inside = insideOf(*theirs);
+        QCOMPARE(bubble.left(), column.start + Space::s16);
+        QCOMPARE(bubble.top(), 0.0);
+        QCOMPARE(parts.body.topLeft(), inside.topLeft());
+        QCOMPARE(bubble.height(), bubbleHeight(parts.body.height()));
+        QCOMPARE(parts.line.height(), bubble.height());
+        const qreal natural = std::ceil(parts.lastLine.width());
+        QVERIFY2(std::abs(inside.width() - (natural + Space::s8 + parts.time.width())) < 1.0,
+                 qPrintable(QStringLiteral("%1 px for words of %2 and a time of %3")
+                                .arg(inside.width())
+                                .arg(natural)
+                                .arg(parts.time.width())));
+        // The author is named where a run starts; a wider name makes the bubble wider.
+        QVERIFY(!theirs->getContent(0)->isVisible());
 
-    layOut(*entry, 1200, true);
-    QCOMPARE(body->pos().x(), qreal(Space::s16));
-    QCOMPARE(body->boundingRect().width(), qreal(Size::textMeasure));
+        const ChatMessage::Ptr our = message(ours(Air::EntryStatus::Delivered), words);
+        layOut(*our, width);
+        QCOMPARE(our->bubbleRect().right(), column.start + column.width - Space::s16);
+        QVERIFY(our->bubbleRect().width() > bubble.width());
+        // "You" is drawn nowhere.
+        QVERIFY(!our->getContent(0)->isVisible());
+    }
+    QCOMPARE(AirBubble::columnOf(1200).start, 220.0);
+    QCOMPARE(AirBubble::columnOf(1200).width, qreal(Size::textMeasure));
 
     const ChatMessage::Ptr day =
         ChatMessage::createDayMark(QStringLiteral("Today"), *documents, *settings, style);
@@ -412,12 +442,91 @@ void TestAirEntryLayout::theTextStartsAtTheMarginWithoutATimeColumn()
     qreal infoBaseline = 0;
     QVERIFY(infoWords->lastTextLine(&infoLine, &infoBaseline));
     const qreal infoCentre = infoWords->sceneBoundingRect().left() + infoLine.center().x();
-    QVERIFY(std::abs(infoCentre - (Space::s16 + (600 - 2 * Space::s16) / 2.0)) <= 1.0);
+    QVERIFY(std::abs(infoCentre - 300.0) <= 1.0);
+}
+
+/**
+ * @brief A long text breaks its lines in the widest bubble, the smaller of 0.8 of the column and
+ * 520 px in proportion with the message size, and the bubble ends with the longest of them; beside
+ * a tile it leaves the tile its room.
+ */
+void TestAirEntryLayout::theWidestBubbleFollowsTheColumnAndTheMessageSize()
+{
+    const QString words =
+        QStringLiteral("We are taking the tent, the stove and two lamps, and the rest stays at "
+                       "home until the weekend, when we come back for it with the second car");
+    struct Case
+    {
+        qreal width;
+        qreal scale;
+        bool tile;
+        qreal widest;
+    };
+    for (const Case& one : {Case{600, 1.0, false, 480}, Case{1200, 1.0, false, 520},
+                            Case{1200, 1.5, false, 608}, Case{300, 1.0, false, 240},
+                            Case{150, 1.0, false, 118}, Case{150, 1.0, true, 82}}) {
+        const ChatMessage::Ptr entry = message(member(QStringLiteral("Amina"), 2), words);
+        entry->setMessageScale(one.scale);
+        entry->setTileColumn(one.tile);
+        layOut(*entry, one.width);
+        const QRectF bubble = entry->bubbleRect();
+        const Placed parts = placed(*entry);
+        QVERIFY2(
+            bubble.width() <= one.widest,
+            qPrintable(QStringLiteral("%1 px in a log of %2").arg(bubble.width()).arg(one.width)));
+        // The words took the room: no longer line fits, but for the word that went to the next.
+        QVERIFY2(bubble.width() > one.widest * 0.6, qPrintable(QString::number(bubble.width())));
+        QVERIFY(parts.body.height() > 2 * parts.lastLine.height() - 1);
+        QCOMPARE(parts.body.width(), insideOf(*entry).width());
+        QCOMPARE(bubble.left(), AirBubble::columnOf(one.width).start + Space::s16
+                                    + (one.tile ? AirBubble::tileRoom() : 0.0));
+    }
+}
+
+/**
+ * @brief The natural width of a text is measured once for a width: again within the same one, and
+ * within a narrower one that still holds its lines, it is the same without a layout; other words
+ * are measured anew.
+ */
+void TestAirEntryLayout::aTextIsMeasuredOnceForAWidth()
+{
+    const ChatMessage::Ptr entry = message(
+        member(QStringLiteral("Amina"), 2),
+        QStringLiteral("We are taking the tent, the stove and two lamps, and the rest stays here"));
+    Text* const words = wordsOf(*entry);
+    if (words == nullptr) {
+        QFAIL("The entry shows no words");
+    }
+    words->visibilityChanged(true);
+    const ChatLineContent::Measure wide = words->measureWithin(300);
+    QVERIFY(wide.width <= 300);
+    QVERIFY(wide.width > 200);
+    QVERIFY(wide.lastLine <= wide.width);
+    QVERIFY(wide.runsWithInterface);
+    QCOMPARE(words->measureWithin(300).width, wide.width);
+    QCOMPARE(words->measureWithin(wide.width).width, wide.width);
+    // As wide as it was measured, its lines lie as they were measured.
+    words->setWidth(static_cast<float>(wide.width));
+    const qreal height = words->boundingRect().height();
+    QCOMPARE(words->boundingRect().width(), wide.width);
+    words->setWidth(300);
+    QCOMPARE(words->boundingRect().height(), height);
+    // A narrower one breaks them anew.
+    const ChatLineContent::Measure narrow = words->measureWithin(140);
+    QVERIFY(narrow.width <= 140);
+    words->setWidth(140);
+    QVERIFY(words->boundingRect().height() > height);
+    // On one line it is as wide as it is in any wider room.
+    words->setText(QStringLiteral("Short"));
+    const qreal one = words->measureWithin(300).width;
+    QVERIFY(one < 140);
+    QCOMPARE(words->measureWithin(700).width, one);
 }
 
 /**
  * @brief A short line, and two lines whose last one is short: the time stands on the last line at
- * the far end of the column, on its baseline, and takes no height of its own.
+ * the end edge of the bubble, 8 px or more after the words and on their baseline, and takes no
+ * height of its own.
  */
 void TestAirEntryLayout::theMetaStandsOnTheLastLineWhenItFits()
 {
@@ -428,28 +537,28 @@ void TestAirEntryLayout::theMetaStandsOnTheLastLineWhenItFits()
         layOut(*entry, width);
         const Placed parts = placed(*entry);
         QVERIFY(!parts.lastLine.isNull());
-        QCOMPARE(parts.time.right(), columnEnd(width));
+        QCOMPARE(parts.time.right(), insideOf(*entry).right());
         QVERIFY(parts.time.left() >= parts.lastLine.right() + Space::s8);
         QVERIFY2(std::abs(parts.timeBaseline - parts.lastBaseline) < 0.01,
                  qPrintable(QStringLiteral("the time's baseline %1 is not the text's %2")
                                 .arg(parts.timeBaseline)
                                 .arg(parts.lastBaseline)));
         QVERIFY(parts.time.bottom() <= parts.line.bottom());
-        // As tall as its text with the 4 px above and below.
-        QCOMPARE(parts.line.height(), Space::s4 + parts.body.height() + Space::s4);
+        QCOMPARE(parts.line.height(), bubbleHeight(parts.body.height()));
     }
-    // The second has two lines, the time is on the lower one.
+    // The second has two lines, the time is on the lower one; the upper one makes the bubble wide.
     const ChatMessage::Ptr twoLines = message(member(QStringLiteral("Amina"), 2),
                                               QStringLiteral("The bus leaves the square\nat six"));
     layOut(*twoLines, width);
     const Placed parts = placed(*twoLines);
     QVERIFY(parts.lastLine.top() > parts.body.top());
     QVERIFY(parts.time.top() > parts.body.top() + parts.lastLine.height() / 2);
+    QVERIFY(parts.time.left() > parts.lastLine.right() + Space::s8);
 }
 
 /**
- * @brief A last line that leaves less than 8 px and the meta at its end: the meta takes a line of
- * its own right under the text, at the far end, as tall as itself.
+ * @brief A last line that leaves less than 8 px and the meta within the widest bubble: the meta
+ * takes a line of its own right under the text, at the end edge, as tall as itself.
  */
 void TestAirEntryLayout::theMetaTakesALineOfItsOwnWhenTheLastLineIsFull()
 {
@@ -465,16 +574,17 @@ void TestAirEntryLayout::theMetaTakesALineOfItsOwnWhenTheLastLineIsFull()
     const ChatMessage::Ptr entry = message(amina, words);
     layOut(*entry, width);
     const Placed parts = placed(*entry);
-    QCOMPARE(parts.time.right(), columnEnd(width));
+    QCOMPARE(parts.time.right(), insideOf(*entry).right());
     QCOMPARE(parts.time.top(), parts.body.bottom());
-    QCOMPARE(parts.line.height(), Space::s4 + parts.body.height() + parts.time.height() + Space::s4);
+    QCOMPARE(parts.line.height(), bubbleHeight(parts.body.height() + parts.time.height()));
+    QVERIFY(entry->bubbleRect().width() <= AirBubble::widestOf(width, 1.0, 0.0));
 
     // One letter less leaves the room, and the time goes back up.
     const ChatMessage::Ptr shorter = message(amina, words.left(words.size() - 1));
     layOut(*shorter, width);
     const Placed before = placed(*shorter);
     if (before.body.height() == parts.body.height()) {
-        QVERIFY(before.time.bottom() <= before.body.bottom() + 1);
+        QVERIFY(before.time.top() < before.body.bottom());
     }
 
     // Ours: the meta is the time and the mark, and takes the mark's height.
@@ -488,14 +598,14 @@ void TestAirEntryLayout::theMetaTakesALineOfItsOwnWhenTheLastLineIsFull()
     layOut(*our, width);
     const Placed ourParts = placed(*our);
     QVERIFY(!ourParts.mark.isNull());
-    QCOMPARE(ourParts.mark.right(), columnEnd(width));
+    QCOMPARE(ourParts.mark.right(), insideOf(*our).right());
     QCOMPARE(ourParts.mark.top(), ourParts.body.bottom());
-    QCOMPARE(ourParts.line.height(), Space::s4 + ourParts.body.height() + Size::mark + Space::s4);
+    QCOMPARE(ourParts.line.height(), bubbleHeight(ourParts.body.height() + Size::mark));
 }
 
 /**
- * @brief An Arabic paragraph in a left-to-right interface stands at the right, by its own
- * direction: its last line has no room at its end, and the time goes under it.
+ * @brief An Arabic paragraph in a left-to-right interface stands at the right of its bubble, by its
+ * own direction: its meta goes under it, whatever room its line leaves.
  */
 void TestAirEntryLayout::aRightToLeftParagraphHasItsMetaUnderItInALeftToRightInterface()
 {
@@ -505,23 +615,26 @@ void TestAirEntryLayout::aRightToLeftParagraphHasItsMetaUnderItInALeftToRightInt
     layOut(*entry, width);
     const Placed parts = placed(*entry);
     QVERIFY(!parts.lastLine.isNull());
-    QVERIFY2(parts.lastLine.right() > columnEnd(width) - 1, "the paragraph is not at the right");
-    QVERIFY(parts.lastLine.left() > parts.body.left() + parts.body.width() / 2);
-    QCOMPARE(parts.time.right(), columnEnd(width));
+    QVERIFY2(parts.lastLine.right() > insideOf(*entry).right() - 1,
+             "the paragraph is not at the right");
+    QCOMPARE(parts.time.right(), insideOf(*entry).right());
     QCOMPARE(parts.time.top(), parts.body.bottom());
+    // The bubble is at the start edge, as any of theirs.
+    QCOMPARE(entry->bubbleRect().left(), qreal(Space::s16));
 
     // A paragraph in each direction: the last one decides.
     const ChatMessage::Ptr mixed = message(member(QStringLiteral("Amina"), 2),
                                            QStringLiteral("نلتقي بعد صلاة العصر\nAt the gate"));
     layOut(*mixed, width);
     const Placed mixedParts = placed(*mixed);
-    QVERIFY(mixedParts.time.bottom() <= mixedParts.body.bottom() + 1);
+    QVERIFY(mixedParts.time.top() < mixedParts.body.bottom());
     QVERIFY(std::abs(mixedParts.timeBaseline - mixedParts.lastBaseline) < 0.01);
 }
 
 /**
- * @brief In an Arabic interface the meta stands at the left end: on the last line of an Arabic
- * paragraph, which stands at the right, and under an English one, which stands at the left.
+ * @brief In an Arabic interface theirs stand at the right edge and ours at the left one; the meta
+ * stands at the left end of the bubble: on the last line of an Arabic paragraph, which stands at
+ * the right, and under an English one, which stands at the left.
  */
 void TestAirEntryLayout::theMirrorInARightToLeftInterface()
 {
@@ -531,10 +644,11 @@ void TestAirEntryLayout::theMirrorInARightToLeftInterface()
         message(member(QStringLiteral("Amina"), 2), QStringLiteral("نلتقي بعد صلاة العصر"));
     layOut(*arabic, width, true);
     const Placed parts = placed(*arabic);
-    // The author and the text at the margin of the right edge.
-    QCOMPARE(arabic->getContent(0)->sceneBoundingRect().right(), width - Space::s16);
-    QCOMPARE(parts.body.right(), width - Space::s16);
-    QCOMPARE(parts.time.left(), qreal(Space::s16));
+    QCOMPARE(arabic->bubbleRect().right(), width - Space::s16);
+    // The author and the text at the right of the bubble.
+    QCOMPARE(arabic->getContent(0)->sceneBoundingRect().right(), insideOf(*arabic).right());
+    QCOMPARE(parts.body.right(), insideOf(*arabic).right());
+    QCOMPARE(parts.time.left(), insideOf(*arabic).left());
     QVERIFY(parts.time.right() + Space::s8 <= parts.lastLine.left());
     QVERIFY(std::abs(parts.timeBaseline - parts.lastBaseline) < 0.01);
 
@@ -543,18 +657,18 @@ void TestAirEntryLayout::theMirrorInARightToLeftInterface()
     layOut(*english, width);
     const Placed englishParts = placed(*english);
     QVERIFY(englishParts.lastLine.left() < englishParts.body.left() + 1);
-    QCOMPARE(englishParts.time.left(), qreal(Space::s16));
+    QCOMPARE(englishParts.time.left(), insideOf(*english).left());
     QCOMPARE(englishParts.time.top(), englishParts.body.bottom());
 
     // Emoji have no direction of their own: they run as the interface does, from the right, and
     // the time stands on their line.
     const ChatMessage::Ptr emoji =
-        message(member(QStringLiteral("Amina"), 2), QStringLiteral("\U0001F44D \U0001F389"));
+        message(member(QStringLiteral("Amina"), 2), QStringLiteral("\U0001F44D \U0001F389 !"));
     layOut(*emoji, width);
     const Placed emojiParts = placed(*emoji);
     QVERIFY(emojiParts.lastLine.right() > emojiParts.body.right() - 1);
     QVERIFY(std::abs(emojiParts.timeBaseline - emojiParts.lastBaseline) < 0.01);
-    QCOMPARE(emojiParts.time.left(), qreal(Space::s16));
+    QCOMPARE(emojiParts.time.left(), insideOf(*emoji).left());
 
     // Figures are read left to right in every language: the coordinates of a place keep their
     // order, start at the left, and have the time under them, as English does.
@@ -563,16 +677,27 @@ void TestAirEntryLayout::theMirrorInARightToLeftInterface()
     layOut(*figures, width);
     const Placed figureParts = placed(*figures);
     QVERIFY(figureParts.lastLine.left() < figureParts.body.left() + 1);
-    QCOMPARE(figureParts.time.left(), qreal(Space::s16));
+    QCOMPARE(figureParts.time.left(), insideOf(*figures).left());
     QCOMPARE(figureParts.time.top(), figureParts.body.bottom());
 
-    // Ours: the mark at the end, the time after it in the direction of the interface.
+    // Ours: at the left edge, the mark at the end, the time after it in the direction of the
+    // interface.
     const ChatMessage::Ptr our =
         message(ours(Air::EntryStatus::Delivered), QStringLiteral("نلتقي بعد صلاة العصر"));
     layOut(*our, width);
     const Placed ourParts = placed(*our);
-    QCOMPARE(ourParts.mark.left(), qreal(Space::s16));
+    QCOMPARE(our->bubbleRect().left(), qreal(Space::s16));
+    QCOMPARE(ourParts.mark.left(), insideOf(*our).left());
     QCOMPARE(ourParts.time.left(), ourParts.mark.right() + Space::s4);
+
+    // The tile of a group stands at the right of its bubbles.
+    const ChatMessage::Ptr inGroup =
+        message(member(QStringLiteral("Amina"), 2), QStringLiteral("نلتقي بعد صلاة العصر"));
+    inGroup->setTileColumn(true);
+    QVERIFY(inGroup->setTileShown(true));
+    layOut(*inGroup, width);
+    QCOMPARE(inGroup->bubbleRect().right(), width - Space::s16 - AirBubble::tileRoom());
+    QCOMPARE(inGroup->tileItem()->sceneBoundingRect().right(), width - Space::s16);
 }
 
 /**
@@ -596,12 +721,12 @@ void TestAirEntryLayout::anEditedEntrySaysSoBeforeItsTime()
                                        + caption.horizontalAdvance(QStringLiteral("17:05")));
 
     const Placed parts = placed(*entry);
-    QCOMPARE(parts.mark.right(), columnEnd(width));
+    QCOMPARE(parts.mark.right(), insideOf(*entry).right());
     QCOMPARE(parts.time.right(), parts.mark.left() - Space::s4);
     QVERIFY(std::abs(parts.timeBaseline - parts.lastBaseline) < 0.01);
     // No line of its own under the text.
     QCOMPARE(partOf<AirEntryNotes>(*entry)->boundingRect().height(), 0.0);
-    QCOMPARE(parts.line.height(), Space::s4 + parts.body.height() + Space::s4);
+    QCOMPARE(parts.line.height(), bubbleHeight(parts.body.height()));
     QCOMPARE(entry->spokenText().count(word), 1);
 
     // The word comes and goes with the edit, and the line is laid out again for it.
@@ -624,7 +749,7 @@ void TestAirEntryLayout::ourMarkStandsAfterTheTimeWhileItShows()
     layOut(*entry, width);
     Placed parts = placed(*entry);
     QVERIFY(!parts.mark.isNull());
-    QCOMPARE(parts.mark.right(), columnEnd(width));
+    QCOMPARE(parts.mark.right(), insideOf(*entry).right());
     QCOMPARE(parts.time.right(), parts.mark.left() - Space::s4);
     // The mark stands in the middle of the time.
     QCOMPARE(parts.mark.center().y(), parts.time.center().y());
@@ -633,34 +758,227 @@ void TestAirEntryLayout::ourMarkStandsAfterTheTimeWhileItShows()
     layOut(*entry, width);
     parts = placed(*entry);
     QVERIFY(parts.mark.isNull());
-    QCOMPARE(parts.time.right(), columnEnd(width));
+    QCOMPARE(parts.time.right(), insideOf(*entry).right());
     QVERIFY(!entry->setStatus(Air::EntryStatus::None));
     QVERIFY(entry->setStatus(Air::EntryStatus::Failed));
     QVERIFY(!entry->setStatus(Air::EntryStatus::Transit));
 }
 
 /**
- * @brief In a group the name of another member stands over the run in their tone, at the margin
- * as the text (the desktop draws no tiles of authors), 4 px over the text.
+ * @brief In a group the bubbles of another member start after the column of the tile, 16 + 28 + 8,
+ * whichever of the run shows it; the first names them on its first line, 2 px over the text, the
+ * last has their tile beside it, its bottom level with the bubble's, under which the reactions
+ * stand. What is said of the entry stays: who, when, the words.
  */
-void TestAirEntryLayout::aGroupEntryHasItsNameOverItsTextAtTheMargin()
+void TestAirEntryLayout::aGroupEntryHasItsNameInItsBubbleAndItsTileAtTheLastOne()
 {
     const qreal width = 600;
-    const ChatMessage::Ptr entry = message(member(QStringLiteral("Bilal Rahman"), 4),
+    const qreal start = Space::s16 + Size::tileCompact + Space::s8;
+    const ChatMessage::Ptr first = message(member(QStringLiteral("Bilal Rahman"), 4),
                                            QStringLiteral("Who brings the water?"));
-    layOut(*entry, width, true);
-    const ChatLineContent* const author = entry->getContent(0);
-    const Placed parts = placed(*entry);
-    QCOMPARE(author->pos().x(), qreal(Space::s16));
-    QCOMPARE(parts.body.left(), qreal(Space::s16));
-    QCOMPARE(parts.body.top(), author->sceneBoundingRect().bottom() + Space::s4);
-    QCOMPARE(parts.time.right(), columnEnd(width));
-    QVERIFY(parts.time.top() >= parts.body.top());
+    QVERIFY(first->setTileColumn(true));
+    QVERIFY(!first->setTileColumn(true));
+    layOut(*first, width, true);
+    const ChatLineContent* const author = first->getContent(0);
+    const Placed parts = placed(*first);
+    QCOMPARE(first->bubbleRect().left(), start);
+    QVERIFY(author->isVisible());
+    QCOMPARE(author->pos(), insideOf(*first).topLeft());
+    QCOMPARE(parts.body.left(), insideOf(*first).left());
+    QCOMPARE(parts.body.top(), author->sceneBoundingRect().bottom() + Space::s2);
+    QCOMPARE(parts.time.right(), insideOf(*first).right());
+    QVERIFY(first->tileItem() == nullptr);
     // Spoken as before: who, when, the words.
-    QCOMPARE(entry->spokenText(),
+    QCOMPARE(first->spokenText(),
              AirStrings::spokenEntry(QStringLiteral("Bilal Rahman"), QStringLiteral("17:05"),
                                      QStringLiteral("Who brings the water?"),
                                      Air::EntryStatus::None, false));
+
+    Air::EntryMarks reacted;
+    reacted.react(QStringLiteral("person-1"), QStringLiteral("\U0001F44D"), true);
+    const ChatMessage::Ptr last = message(member(QStringLiteral("Bilal Rahman"), 4),
+                                          QStringLiteral("And the bread?"), reacted);
+    last->setTileColumn(true);
+    QVERIFY(last->setTileShown(true));
+    QVERIFY(!last->setTileShown(true));
+    layOut(*last, width);
+    const AirTileItem* const tile = last->tileItem();
+    if (tile == nullptr) {
+        QFAIL("The last bubble of the run has no tile");
+    }
+    const QRectF shown = tile->sceneBoundingRect();
+    QCOMPARE(last->bubbleRect().left(), start);
+    QCOMPARE(shown.left(), qreal(Space::s16));
+    QCOMPARE(shown.size(), QSizeF(Size::tileCompact, Size::tileCompact));
+    QCOMPARE(shown.bottom(), last->bubbleRect().bottom());
+    QVERIFY(last->sceneBoundingRect().bottom() > last->bubbleRect().bottom());
+    QVERIFY(last->setTileShown(false));
+    QVERIFY(last->tileItem() == nullptr);
+
+    // Ours have neither the tile nor its column.
+    const ChatMessage::Ptr our = message(ours(Air::EntryStatus::Sent), QStringLiteral("I do"));
+    layOut(*our, width);
+    QCOMPARE(our->bubbleRect().right(), width - Space::s16);
+    QVERIFY(our->tileItem() == nullptr);
+}
+
+/**
+ * @brief The name over a run takes its author's tone and the label at 600, on at most two lines,
+ * also one word too long for a line; a founder or a moderator has the role after it, in words, the
+ * name isolated. A copy takes the name alone.
+ */
+void TestAirEntryLayout::aNameTakesTwoLinesAtMostAndTheRoleAfterIt()
+{
+    const qreal width = 300;
+    ChatMessage::AirLook amina = member(QStringLiteral("Amina"), 2);
+    amina.role = AirStrings::groupRoleText(Air::GroupRole::Moderator);
+    const ChatMessage::Ptr entry = message(amina, QStringLiteral("Ok"));
+    layOut(*entry, width, true);
+    const auto* const name = qobject_cast<const AirAuthorName*>(entry->getContent(0));
+    if (name == nullptr) {
+        QFAIL("The entry has no author");
+    }
+    QCOMPARE(name->getText(), QStringLiteral("Amina"));
+    QCOMPARE(name->getRole(), amina.role);
+    QCOMPARE(AirStrings::groupAuthorText(QStringLiteral("Amina"), amina.role),
+             Names::isolate(QStringLiteral("Amina")) + QStringLiteral(", moderator"));
+    QCOMPARE(name->paintedColor(), AirStyle::instance().tone(2));
+    const int line = AirStyle::instance().lineHeight(AirTokens::TextRole::Label);
+    QCOMPARE(name->boundingRect().height(), qreal(line));
+    // The name and the role are wider than the words: the bubble is as wide as they are.
+    QCOMPARE(insideOf(*entry).width(), name->textRect().width());
+
+    // The role goes with the rights, and the line is laid out again for it.
+    ChatMessage::AirLook plain = amina;
+    plain.role.clear();
+    QVERIFY(entry->updateAuthor(plain));
+    QVERIFY(!entry->updateAuthor(plain));
+    QVERIFY(name->getRole().isEmpty());
+
+    const QString longName =
+        QStringLiteral("Abdurrahman Nematullah Muhammad Yusuf Ibrahim Abdulkarim of Samarkand");
+    const ChatMessage::Ptr longer = message(member(longName, 3), QStringLiteral("Ok"));
+    layOut(*longer, width, true);
+    QCOMPARE(longer->getContent(0)->boundingRect().height(), qreal(2 * line));
+    QVERIFY(longer->bubbleRect().width() <= AirBubble::widestOf(width, 1.0, 0.0));
+    QCOMPARE(placed(*longer).body.top(),
+             longer->getContent(0)->sceneBoundingRect().bottom() + Space::s2);
+
+    const ChatMessage::Ptr oneWord =
+        message(member(QString(90, QLatin1Char('w')), 3), QStringLiteral("Ok"));
+    layOut(*oneWord, width, true);
+    QCOMPARE(oneWord->getContent(0)->boundingRect().height(), qreal(2 * line));
+    QVERIFY(oneWord->bubbleRect().width() <= AirBubble::widestOf(width, 1.0, 0.0));
+}
+
+/**
+ * @brief The log of a group: 2 px between the bubbles of a run and 8 between runs, 8 around the
+ * day, 2 between the rows nobody wrote; the name on the first bubble of a run, the tile at its
+ * last, which opens the member, and neither over ours.
+ */
+void TestAirEntryLayout::theLinesOfTheLogKeepTheirGaps()
+{
+    MockSettings coreSettings;
+    MockBootstrapListGenerator noNodes;
+    const ToxCorePtr core = Core::makeToxCore({}, coreSettings, noNodes);
+    if (!core) {
+        QSKIP("No core for the transcript");
+    }
+    FriendList friends;
+    GroupList groups;
+    SessionChatLog log(*core, friends, groups);
+    const QDateTime noon(QDate(2026, 11, 28), QTime(12, 0));
+    const ToxPk amina(QByteArray(ToxPk::size, '\x11'));
+    const ToxPk bilal(QByteArray(ToxPk::size, '\x22'));
+    const auto said = [&](const ToxPk& author, const QString& words, int seconds) {
+        Message text;
+        text.content = words;
+        text.isAction = false;
+        text.timestamp = noon.addSecs(seconds);
+        log.onRelayedMessageReceived(author,
+                                     author == amina ? QStringLiteral("Amina")
+                                                     : QStringLiteral("Bilal"),
+                                     text, false);
+    };
+    said(amina, QStringLiteral("First"), 0);
+    said(amina, QStringLiteral("Second"), 30);
+    said(bilal, QStringLiteral("Third"), 60);
+    said(core->getSelfPublicKey(), QStringLiteral("Fourth"), 90);
+    said(core->getSelfPublicKey(), QStringLiteral("Fifth"), 500);
+
+    ChatWidget transcript(log, *core, *documents, *smileys, *settings, style, messages, nullptr,
+                          ChatWidget::Kind::Group);
+    transcript.resize(560, 600);
+    transcript.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&transcript));
+    Air::GroupMember member;
+    member.publicKey = amina.toString();
+    member.name = QStringLiteral("Amina");
+    member.role = Air::GroupRole::Founder;
+    transcript.setMentionMembers({member});
+    const std::vector<ChatLine::Ptr> lines = transcript.spokenLines();
+    // The day, then the five, laid out for the width of the window.
+    QCOMPARE(lines.size(), size_t{6});
+    QTRY_VERIFY_WITH_TIMEOUT(lines.back()->bubbleRect().right() <= 560.0 - Space::s16, 5000);
+    const auto gapOver = [&lines](size_t at) {
+        return lines[at]->sceneBoundingRect().top() - lines[at - 1]->sceneBoundingRect().bottom();
+    };
+    QCOMPARE(gapOver(1), qreal(Space::s8));
+    QCOMPARE(gapOver(2), qreal(Space::s2));
+    QCOMPARE(gapOver(3), qreal(Space::s8));
+    QCOMPARE(gapOver(4), qreal(Space::s8));
+    // Ours, more than five minutes apart.
+    QCOMPARE(gapOver(5), qreal(Space::s8));
+    const QVector<bool> named = {true, false, true, false, false};
+    const QVector<bool> tiled = {false, true, true, false, false};
+    for (int i = 0; i < named.size(); ++i) {
+        const ChatLine& line = *lines[static_cast<size_t>(i) + 1];
+        QCOMPARE(line.isAuthorShown(), named.at(i));
+        QCOMPARE(line.getContent(0)->isVisible(), named.at(i));
+        QCOMPARE(line.tileItem() != nullptr, tiled.at(i));
+    }
+    // The corners of the author's side that face a bubble of the run.
+    QCOMPARE(lines[1]->bubbleItem()->corners().bottomLeft, qreal(AirTokens::Radius::bubbleInner));
+    QCOMPARE(lines[2]->bubbleItem()->corners().topLeft, qreal(AirTokens::Radius::bubbleInner));
+    QCOMPARE(lines[2]->bubbleItem()->corners().topRight,
+             AirBubble::fitted(AirBubble::sameCorners(AirTokens::Radius::bubble),
+                               lines[2]->bubbleRect().size())
+                 .topRight);
+    // Her role after her name, and her tile with her initials, which opens her menu.
+    const auto* const name = qobject_cast<const AirAuthorName*>(lines[1]->getContent(0));
+    if (name == nullptr) {
+        QFAIL("The run has no name");
+    }
+    QCOMPARE(name->getRole(), AirStrings::groupRoleText(Air::GroupRole::Founder));
+    const AirTileItem* const tile = lines[2]->tileItem();
+    if (tile == nullptr) {
+        QFAIL("The run has no tile");
+    }
+    QVERIFY(tile->opensMenu());
+    QCOMPARE(tile->shownFace().title, QStringLiteral("Amina"));
+    QCOMPARE(tile->shownFace().tone, Air::toneIndex(amina.toString()));
+    QVERIFY(tile->shownFace().photo.isNull());
+    QPixmap photo(64, 64);
+    photo.fill(Qt::red);
+    QHash<QString, QPixmap> photos;
+    photos.insert(amina.toString(), photo);
+    transcript.setMemberPhotos(photos);
+    QVERIFY(!tile->shownFace().photo.isNull());
+
+    // A press and a release on the tile open the member under it.
+    ChatLogIdx opened{99};
+    QPoint under;
+    connect(&transcript, &ChatWidget::authorClicked, &transcript,
+            [&opened, &under](ChatLogIdx idx, QPoint at) {
+                opened = idx;
+                under = at;
+            });
+    const QRectF where = tile->sceneBoundingRect();
+    const QPoint click = transcript.mapFromScene(where.center());
+    QTest::mouseClick(transcript.viewport(), Qt::LeftButton, Qt::NoModifier, click);
+    QTRY_COMPARE_WITH_TIMEOUT(opened, ChatLogIdx{1}, 2000);
+    const QPoint corner = transcript.mapFromScene(where.bottomLeft());
+    QCOMPARE(under, transcript.viewport()->mapToGlobal(corner));
 }
 
 /**
@@ -686,13 +1004,12 @@ void TestAirEntryLayout::theQuoteAndTheReactionsStayAboveAndBelow()
     const QRectF notes = partOf<AirEntryNotes>(*entry)->sceneBoundingRect();
     const Placed parts = placed(*entry);
     QVERIFY(quote.height() > 0);
-    QCOMPARE(quote.left(), qreal(Space::s16));
+    QCOMPARE(quote.topLeft(), insideOf(*entry).topLeft());
     QCOMPARE(parts.body.top(), quote.bottom() + Space::s4);
     QVERIFY(std::abs(parts.timeBaseline - parts.lastBaseline) < 0.01);
-    QCOMPARE(notes.top(), parts.body.bottom());
-    QVERIFY(parts.mark.bottom() <= notes.top() + Space::s4);
+    QCOMPARE(notes.top(), entry->bubbleRect().bottom());
 
-    // With the meta on a line of its own, the chips come under that line.
+    // With the meta on a line of its own, the chips come under the bubble all the same.
     const QString full = fullLastLine(
         ours(Air::EntryStatus::Seen),
         QStringLiteral("We are taking the tent, the stove and two lamps, and the rest stays home "
@@ -702,7 +1019,9 @@ void TestAirEntryLayout::theQuoteAndTheReactionsStayAboveAndBelow()
     const ChatMessage::Ptr longer = message(ours(Air::EntryStatus::Seen), full, reacted);
     layOut(*longer, width);
     const Placed longParts = placed(*longer);
-    QCOMPARE(partOf<AirEntryNotes>(*longer)->sceneBoundingRect().top(), longParts.mark.bottom());
+    QCOMPARE(longParts.mark.top(), longParts.body.bottom());
+    QCOMPARE(partOf<AirEntryNotes>(*longer)->sceneBoundingRect().top(),
+             longer->bubbleRect().bottom());
 }
 
 /**
@@ -717,18 +1036,24 @@ void TestAirEntryLayout::aBodyThatIsNotWordsKeepsClearOfTheMeta()
         layOut(*call, width);
         const Placed parts = placed(*call);
         QVERIFY(parts.lastLine.isNull());
-        QCOMPARE(parts.time.right(), columnEnd(width));
+        QCOMPARE(parts.time.right(), insideOf(*call).right());
         QCOMPARE(parts.time.bottom(), parts.body.bottom());
         QCOMPARE(parts.body.right(), parts.time.left() - Space::s8);
-        QCOMPARE(parts.line.height(), Space::s4 + parts.body.height() + Space::s4);
+        QCOMPARE(parts.line.height(), bubbleHeight(parts.body.height()));
+        QCOMPARE(call->bubbleRect().left(), qreal(Space::s16));
     }
+    // A call of ours stands at the end edge.
+    const ChatMessage::Ptr ourCall = ChatMessage::createCallEntry(
+        QStringLiteral("No answer"), false, true, fiveOClock, *documents, *settings, style);
+    layOut(*ourCall, 600);
+    QCOMPARE(ourCall->bubbleRect().right(), 600.0 - Space::s16);
 
     const ChatMessage::Ptr place = message(member(QStringLiteral("Amina"), 2),
                                            QStringLiteral("khandaq-location:55.75580,37.61730"));
     QVERIFY(qobject_cast<AirLocationCard*>(place->getContent(1)));
     layOut(*place, 600);
     const Placed parts = placed(*place);
-    QCOMPARE(parts.time.right(), columnEnd(600));
+    QCOMPARE(parts.time.right(), insideOf(*place).right());
     QCOMPARE(parts.time.bottom(), parts.body.bottom());
     QVERIFY(parts.body.right() <= parts.time.left() - Space::s8);
 }
@@ -758,12 +1083,12 @@ void TestAirEntryLayout::aFileEntryKeepsClearOfTheMeta()
         QVERIFY(card);
         layOut(*entry, width);
         const Placed parts = placed(*entry);
-        QCOMPARE(parts.time.right(), columnEnd(width));
+        QCOMPARE(parts.time.right(), insideOf(*entry).right());
         if (width > 400) {
             QVERIFY(parts.body.right() <= parts.time.left() - Space::s8);
             // At the foot of the card, not of the room its proxy keeps under it.
             QCOMPARE(parts.time.bottom(), parts.body.top() + card->getWidget()->height());
-            QCOMPARE(parts.line.height(), Space::s4 + parts.body.height() + Space::s4);
+            QCOMPARE(parts.line.height(), bubbleHeight(parts.body.height()));
         } else {
             QVERIFY(parts.body.right() > parts.time.left() - Space::s8);
             QCOMPARE(parts.time.top(), parts.body.bottom());
@@ -804,7 +1129,7 @@ void TestAirEntryLayout::aFileSentAsAReplyHasItsQuoteAboveTheCard()
     const QRectF plate = quote->sceneBoundingRect();
     const Placed parts = placed(*entry);
     QVERIFY(plate.height() > 0);
-    QCOMPARE(plate.left(), qreal(Space::s16));
+    QCOMPARE(plate.left(), insideOf(*entry).left());
     QCOMPARE(parts.body.top(), plate.bottom() + Space::s4);
     QVERIFY(parts.body.right() <= parts.time.left() - Space::s8);
     QVERIFY2(entry->spokenText().contains(
@@ -834,9 +1159,9 @@ void TestAirEntryLayout::aFileSentAsAReplyHasItsQuoteAboveTheCard()
 /**
  * @brief KHANDAQ (inbox #44): the words a member sends with a photo stand in the photo's run, the
  * author named once over both, as the phones draw a caption in the photo's bubble
- * (Air::isCaption); a photo after them goes on in the run, as a file after a text does, and words
- * that come more than 5 s after a photo name the author again, as after any file. The picture of
- * the transcript goes to KHANDAQ_TRANSCRIPT_SHOTS when it names a folder.
+ * (Air::isCaption); a photo after them goes on in the run, and so do words within five minutes
+ * (KHANDAQ #102: a run is whatever one author sends, five minutes and a day apart at most). The
+ * picture of the transcript goes to KHANDAQ_TRANSCRIPT_SHOTS when it names a folder.
  */
 void TestAirEntryLayout::aCaptionStandsInThePhotosRun()
 {
@@ -908,8 +1233,7 @@ void TestAirEntryLayout::aCaptionStandsInThePhotosRun()
         QVERIFY(QTest::qWaitForWindowExposed(&transcript));
         // ChatWidget keeps its scene under a name of its own.
         QGraphicsScene* const stage = transcript.QGraphicsView::scene();
-        // The names that show: Bilal's over the first photo, its caption and the second photo
-        // under it, and again over the words that came after the second.
+        // The names that show: Bilal's over the first photo, and nothing more in his run.
         const auto shownNames = [stage](const QString& name) {
             int shown = 0;
             for (QGraphicsItem* const item : stage->items()) {
@@ -924,7 +1248,7 @@ void TestAirEntryLayout::aCaptionStandsInThePhotosRun()
             return shown;
         };
         QTRY_COMPARE_WITH_TIMEOUT(shownNames(QStringLiteral("Amina")), 1, 5000);
-        QTRY_COMPARE_WITH_TIMEOUT(shownNames(bilalName), 2, 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(shownNames(bilalName), 1, 5000);
         if (folder.isEmpty()) {
             continue;
         }
@@ -1530,7 +1854,8 @@ void TestAirEntryLayout::theNameOfAKeyWeHadInTheGroupOpensNoMenu()
     QTRY_VERIFY_WITH_TIMEOUT(!labelWith(QStringLiteral("H")).isNull(), 5000);
     QTRY_VERIFY_WITH_TIMEOUT(!labelWith(QStringLiteral("Dana")).isNull(), 5000);
     // Read once each time, and checked: see anEntryWhoseAuthorNothingProvedNamesNobody.
-    AirLabel* ours = labelWith(QStringLiteral("H")).data();
+    const QPointer<AirLabel> oldLabel = labelWith(QStringLiteral("H"));
+    AirLabel* ours = oldLabel.data();
     AirLabel* member = labelWith(QStringLiteral("Dana")).data();
     if (ours == nullptr || member == nullptr) {
         QFAIL("The entries show no author");
@@ -1539,13 +1864,21 @@ void TestAirEntryLayout::theNameOfAKeyWeHadInTheGroupOpensNoMenu()
     QVERIFY(member->opensMenu());
 
     transcript.setGroupPreviousKeys({oldKey});
-    ours = labelWith(QStringLiteral("H")).data();
+    ours = oldLabel.data();
     member = labelWith(QStringLiteral("Dana")).data();
     if (ours == nullptr || member == nullptr) {
         QFAIL("The keys we had replaced the labels of the authors");
     }
     QVERIFY(!ours->opensMenu());
     QVERIFY(member->opensMenu());
+    // KHANDAQ (#102): it is ours now, at the end edge, without a name.
+    QVERIFY(!ours->isVisible());
+    const std::vector<ChatLine::Ptr> lines = transcript.spokenLines();
+    const auto oursLine = std::find_if(lines.cbegin(), lines.cend(), [](const ChatLine::Ptr& line) {
+        return line->getLayout() == ChatLine::Layout::AirEntry && line->isOwn();
+    });
+    QVERIFY(oursLine != lines.cend());
+    QVERIFY((*oursLine)->bubbleRect().right() > 400);
 }
 
 void TestAirEntryLayout::ourTextInAGroupHasOneCheckOnceItWentAndTwoOnceConfirmed()

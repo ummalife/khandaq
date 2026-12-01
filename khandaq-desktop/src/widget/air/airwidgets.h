@@ -25,6 +25,7 @@
 #include <QList>
 #include <QPointer>
 #include <QStringList>
+#include <QTextOption>
 
 #include <vector>
 
@@ -83,9 +84,11 @@ QString countText(int count);
 
 /**
  * The words in lines no wider than width, at most maxLines, with line breaks read as spaces; the
- * last line is cut short when the words go on.
+ * last line is cut short when the words go on. KHANDAQ (#102): wrapMode says where a line may end;
+ * a word wider than the line stays whole in it unless it may be broken.
  */
-QStringList linesOf(const QString& text, const QFont& font, int width, int maxLines);
+QStringList linesOf(const QString& text, const QFont& font, int width, int maxLines,
+                    QTextOption::WrapMode wrapMode = QTextOption::WordWrap);
 
 /** The direction of a person's own words, set by their first letter whatever the interface is. */
 Qt::LayoutDirection ownDirection(const QString& text);

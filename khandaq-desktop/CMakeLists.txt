@@ -215,6 +215,8 @@ set(${PROJECT_NAME}_SOURCES
   src/chatlog/airbubble.h
   src/chatlog/airbubbleitem.cpp
   src/chatlog/airbubbleitem.h
+  src/chatlog/airtileitem.cpp
+  src/chatlog/airtileitem.h
   src/chatlog/chatalbums.cpp
   src/chatlog/chatalbums.h
   src/chatlog/chatlinecontent.cpp

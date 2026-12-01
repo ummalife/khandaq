@@ -380,6 +380,7 @@ const Source sources[] = {
     {Text::GroupRoleModerator, QT_TRANSLATE_NOOP3("Air", "moderator", "group role, as a member row says it")},
     {Text::GroupRoleMember, QT_TRANSLATE_NOOP3("Air", "member", "group role, as a member row says it")},
     {Text::GroupRoleObserver, QT_TRANSLATE_NOOP3("Air", "observer", "group role, as a member row says it")},
+    {Text::GroupAuthorRole, QT_TRANSLATE_NOOP3("Air", "%1, %2", "group conversation: %1 wrote the message, %2 is their role (founder or moderator)")},
     {Text::GroupYouFounder, QT_TRANSLATE_NOOP3("Air", "You founded the group. You manage its members, moderators and settings.", "group dossier: Your role")},
     {Text::GroupYouModerator, QT_TRANSLATE_NOOP3("Air", "You are a moderator. You make members observers and observers members, and you can remove them from the group.", "group dossier: Your role")},
     {Text::GroupYouMember, QT_TRANSLATE_NOOP3("Air", "You are a member. You write in the group; the founder and the moderators manage it.", "group dossier: Your role")},
@@ -2096,6 +2097,11 @@ QString groupAskUnavailableText(Air::ComposeRight right, bool nobodyToAsk)
         return text(Text::GroupObserverNoPrivate);
     }
     return nobodyToAsk ? text(Text::GroupAskNobody) : QString();
+}
+
+QString groupAuthorText(const QString& name, const QString& role)
+{
+    return text(Text::GroupAuthorRole).arg(Names::isolate(name), role);
 }
 
 QString groupCounterText(int left)

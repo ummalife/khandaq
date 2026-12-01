@@ -160,7 +160,8 @@ QString AirPaint::countText(int count)
     return count > 99 ? QStringLiteral("99+") : QString::number(count);
 }
 
-QStringList AirPaint::linesOf(const QString& text, const QFont& font, int width, int maxLines)
+QStringList AirPaint::linesOf(const QString& text, const QFont& font, int width, int maxLines,
+                              QTextOption::WrapMode wrapMode)
 {
     QString flat = text;
     for (QChar& character : flat) {
@@ -176,6 +177,9 @@ QStringList AirPaint::linesOf(const QString& text, const QFont& font, int width,
         return lines;
     }
     QTextLayout layout(flat, font);
+    QTextOption option = layout.textOption();
+    option.setWrapMode(wrapMode);
+    layout.setTextOption(option);
     layout.beginLayout();
     for (;;) {
         QTextLine line = layout.createLine();

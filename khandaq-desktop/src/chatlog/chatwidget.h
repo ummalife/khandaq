@@ -21,7 +21,9 @@
 
 #include <QDateTime>
 #include <QGraphicsView>
+#include <QHash>
 #include <QMargins>
+#include <QPixmap>
 #include <QPointer>
 
 #include <functional>
@@ -132,9 +134,15 @@ public:
     /**
      * KHANDAQ (names, 30.11.2026, NAMES.md §4): the members of the group, us included, whose
      * handles a mention block must name them by to stand out (Air::knownMentions). The entries
-     * shown are drawn again when a key, a name or a handle changes.
+     * shown are drawn again when a key, a name, a handle or a role changes: KHANDAQ (01.12.2026,
+     * #102) the role of a founder or a moderator stands after their name.
      */
     void setMentionMembers(const QVector<Air::GroupMember>& members);
+    /**
+     * KHANDAQ (01.12.2026, #102): the photos of the members that are contacts, by their key in the
+     * group (upper case), for the tiles beside their runs.
+     */
+    void setMemberPhotos(const QHash<QString, QPixmap>& photos);
     /**
      * KHANDAQ (names, 30.11.2026, NAMES.md §9, audit X-3): who the quote of a reply names, from the
      * end of the key its head carries (Air::keyTail, upper case): the name this device gives them,
@@ -474,6 +482,18 @@ private:
      */
     bool isCaptionOf(ChatLogIdx fileIdx, ChatLogIdx idx) const;
     ChatMessage::AirLook lookOf(ChatLogIdx idx, const ChatLogItem& item) const;
+    /** Who wrote item, as lookOf says it: the name, the tone, the role, what is spoken. */
+    void signLook(ChatMessage::AirLook& look, const ChatLogItem& item) const;
+    /**
+     * KHANDAQ (#102): the role of the member of key in words, when it is the founder's or a
+     * moderator's; empty for anyone else.
+     */
+    QString roleWordOf(const ToxPk& key) const;
+    /**
+     * KHANDAQ (#102): shows the tile of the author of item beside line, which draws it, or takes it
+     * away. Returns whether it came or went.
+     */
+    bool showTile(ChatLine& line, const ChatLogItem& item, bool shown) const;
     /** KHANDAQ (names, 30.11.2026): AirLook::quoteName of an entry whose head is head. */
     QString quoteNameOf(const Air::ReplyMeta& head) const;
     /**
@@ -526,7 +546,10 @@ private:
     void openSystemNames(ChatLine& line, const ChatLogItem& item);
     /** The name of a system row under scenePos that opens a menu: its line and its index. */
     bool systemNameAt(QPointF scenePos, ChatLine::Ptr* line, int* index) const;
-    /** The entry whose author's name, one that opens a menu, stands at scenePos; name is where. */
+    /**
+     * The entry whose author's name or tile, one that opens a menu, stands at scenePos; name is
+     * where.
+     */
     bool authorNameAt(QPointF scenePos, ChatLogIdx& idx, QRectF* name = nullptr) const;
     /** KHANDAQ (26.11.2026): the key of the member a mention at scenePos names; empty for none. */
     QString mentionAt(QPointF scenePos) const;
@@ -660,8 +683,8 @@ private:
     bool workerStb = false;
     ChatLine::Ptr workerAnchorLine;
 
-    // layout: kq-log, 12 px above and below the entries and 2 px between them. The entries keep
-    // their own 16 px side padding.
+    // layout: kq-log, 12 px above and below the lines, and 2 px over "typing". KHANDAQ (#102): the
+    // lines say the gaps between them (ChatLine::gapUnder) and keep their own margins at the sides.
     QMargins margins = QMargins(0, 12, 0, 12);
     qreal lineSpacing = 2.0;
     bool personChat = false;
@@ -673,6 +696,8 @@ private:
     /** KHANDAQ (names, 30.11.2026): setMentionMembers, and what they are named by. */
     QVector<Air::GroupMember> mentionMembers;
     QStringList mentionNames;
+    /** KHANDAQ (#102): setMemberPhotos. */
+    QHash<QString, QPixmap> memberPhotos;
     /** KHANDAQ (names, 30.11.2026): setReplyAuthorNames. */
     std::function<QString(const QString& keyTail)> replyAuthorNames;
     /** The end of the log as the transcript heard of it: an entry told of past it is new. */

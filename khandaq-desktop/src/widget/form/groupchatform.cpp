@@ -572,8 +572,10 @@ void GroupChatForm::refreshMembers()
     // KHANDAQ (names, 30.11.2026): two members of one name are both listed, told apart by key.
     members = Air::sortedRoster(Air::withSharedNamesMarked(roster));
     // KHANDAQ (names, 30.11.2026, NAMES.md §4, §9): the mentions and the quotes of the transcript
-    // name them so.
+    // name them so. KHANDAQ (01.12.2026, #102): and the tiles beside their messages wear their
+    // photos.
     chatWidget->setMentionMembers(members);
+    chatWidget->setMemberPhotos(memberPhotos(members));
 
     int online = 0;
     for (const Air::GroupMember& member : members) {

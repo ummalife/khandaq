@@ -30,6 +30,15 @@ int ChatLineContent::getColumn() const
     return col;
 }
 
+ChatLineContent::Measure ChatLineContent::measureWithin(qreal most)
+{
+    setWidth(static_cast<float>(most));
+    Measure measure;
+    measure.width = qMin(most, boundingRect().width());
+    measure.lastLine = measure.width;
+    return measure;
+}
+
 int ChatLineContent::type() const
 {
     return GraphicsItemType::ChatLineContentType;

@@ -100,6 +100,52 @@ QString readMoreWords()
 }
 } // namespace
 
+AirLines::AirLines(AirTokens::TextRole role_, int weight_, int most_,
+                   QTextOption::WrapMode wrapMode_)
+    : role{role_}
+    , weight{weight_}
+    , most{most_}
+    , wrapMode{wrapMode_}
+{
+}
+
+void AirLines::fit(const QString& words, qreal room)
+{
+    const QFont type = font();
+    if (words == from && type == fromFont && room <= fromRoom && widest <= room) {
+        return;
+    }
+    from = words;
+    fromFont = type;
+    fromRoom = room;
+    broken = room >= 1 ? AirPaint::linesOf(words, type, static_cast<int>(room), most, wrapMode)
+                       : QStringList();
+    const QFontMetricsF metrics(type);
+    widest = 0;
+    for (const QString& line : broken) {
+        widest = std::max(widest, std::ceil(metrics.horizontalAdvance(line)));
+    }
+}
+
+const QStringList& AirLines::lines() const
+{
+    return broken;
+}
+
+qreal AirLines::width() const
+{
+    return widest;
+}
+
+QFont AirLines::font() const
+{
+    QFont result = air().font(role);
+    if (weight > 0) {
+        result.setWeight(weight);
+    }
+    return result;
+}
+
 AirLabel::AirLabel(const QString& text_, AirTokens::TextRole role_, Ink ink_, int weight_,
                    bool copied_, int tone_)
     : text{text_}
@@ -229,9 +275,22 @@ void AirLabel::setWidth(float width_)
     width = width_;
 }
 
+ChatLineContent::Measure AirLabel::measureWithin(qreal most)
+{
+    Measure measure;
+    measure.width = std::min(most, std::ceil(naturalWidth()));
+    measure.lastLine = measure.width;
+    return measure;
+}
+
+qreal AirLabel::lineHeight() const
+{
+    return air().lineHeight(role);
+}
+
 QRectF AirLabel::boundingRect() const
 {
-    return QRectF(0, 0, width, air().lineHeight(role));
+    return QRectF(0, 0, width, lineHeight());
 }
 
 void AirLabel::paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget)
@@ -302,6 +361,91 @@ QColor AirLabel::paintedColor() const
         return air().tone(tone);
     }
     return air().color(inkColor);
+}
+
+namespace {
+/** The lines an author's name takes before it is cut. */
+constexpr int authorLines = 2;
+} // namespace
+
+AirAuthorName::AirAuthorName(const QString& name, Ink ink_, int tone_)
+    : AirLabel(name, AirTokens::TextRole::Label, ink_, QFont::DemiBold, true, tone_)
+    , lines{AirTokens::TextRole::Label, QFont::DemiBold, authorLines,
+            QTextOption::WrapAtWordBoundaryOrAnywhere}
+{
+}
+
+bool AirAuthorName::setRole(const QString& memberRole_)
+{
+    if (memberRole == memberRole_) {
+        return false;
+    }
+    prepareGeometryChange();
+    memberRole = memberRole_;
+    update();
+    return true;
+}
+
+QString AirAuthorName::getRole() const
+{
+    return memberRole;
+}
+
+QString AirAuthorName::words() const
+{
+    const QString name = getText();
+    return memberRole.isEmpty() ? name : AirStrings::groupAuthorText(name, memberRole);
+}
+
+QRectF AirAuthorName::textRect() const
+{
+    const QRectF box = boundingRect();
+    const qreal shown = std::min(lines.width(), box.width());
+    const bool rightToLeft = QGuiApplication::layoutDirection() == Qt::RightToLeft;
+    return QRectF(rightToLeft ? box.right() - shown : box.left(), box.top(), shown, box.height());
+}
+
+void AirAuthorName::setWidth(float width_)
+{
+    AirLabel::setWidth(width_);
+    lines.fit(words(), width);
+}
+
+ChatLineContent::Measure AirAuthorName::measureWithin(qreal most)
+{
+    lines.fit(words(), most);
+    Measure measure;
+    measure.width = std::min(most, lines.width());
+    measure.lastLine = measure.width;
+    return measure;
+}
+
+QRectF AirAuthorName::boundingRect() const
+{
+    return QRectF(0, 0, width, std::max(1, lines.lines().size()) * lineHeight());
+}
+
+void AirAuthorName::paint(QPainter* painter, const QStyleOptionGraphicsItem* option,
+                          QWidget* widget)
+{
+    std::ignore = option;
+    std::ignore = widget;
+    painter->setFont(font());
+    painter->setPen(paintedColor());
+    const int flags = static_cast<int>(QStyle::visualAlignment(QGuiApplication::layoutDirection(),
+                                                               Qt::AlignLeft | Qt::AlignVCenter))
+                      | Qt::TextSingleLine;
+    // A name runs as its own letters do; with the role after it, the line is the interface's and
+    // the name stands isolated in it.
+    const Qt::LayoutDirection interfaceDirection = painter->layoutDirection();
+    painter->setLayoutDirection(memberRole.isEmpty() ? AirPaint::ownDirection(getText())
+                                                     : QGuiApplication::layoutDirection());
+    qreal top = 0.0;
+    for (const QString& line : lines.lines()) {
+        painter->drawText(QRectF(0, top, width, lineHeight()), flags, line);
+        top += lineHeight();
+    }
+    painter->setLayoutDirection(interfaceDirection);
 }
 
 AirMark::AirMark(Air::EntryStatus status_)
@@ -402,6 +546,16 @@ void AirCallLine::setWidth(float width_)
     width = width_;
 }
 
+ChatLineContent::Measure AirCallLine::measureWithin(qreal most)
+{
+    const QFontMetricsF metrics(air().font(AirTokens::TextRole::Body));
+    Measure measure;
+    measure.width = std::min(most, AirTokens::Size::icon + AirTokens::Space::s8
+                                       + std::ceil(metrics.horizontalAdvance(text)));
+    measure.lastLine = measure.width;
+    return measure;
+}
+
 QRectF AirCallLine::boundingRect() const
 {
     return QRectF(0, 0, width,
@@ -462,6 +616,10 @@ QFont quoteNameFont()
 namespace {
 /** The lock before the note of a private entry: as tall as a line of the caption it stands in. */
 constexpr int privateLockSide = AirTokens::Size::iconSmall;
+/** The lock and the gap after it. */
+constexpr int privateLockRoom = privateLockSide + AirTokens::Space::s4;
+/** The lines the note takes before it is cut. */
+constexpr int privateLines = 2;
 } // namespace
 
 AirReadMore::AirReadMore(bool shown_)
@@ -503,10 +661,30 @@ QRectF AirReadMore::textRect() const
     return QRectF(rightToLeft ? box.right() - words : box.left(), top, words, box.height() - top);
 }
 
+qreal AirReadMore::baseline() const
+{
+    // As paint() sets it, by the ascent and descent of the one line.
+    const QFontMetricsF metrics(readMoreFont());
+    const QRectF words = textRect();
+    return words.top() + (words.height() - metrics.ascent() - metrics.descent()) / 2.0
+           + metrics.ascent();
+}
+
 void AirReadMore::setWidth(float width_)
 {
     prepareGeometryChange();
     width = width_;
+}
+
+ChatLineContent::Measure AirReadMore::measureWithin(qreal most)
+{
+    Measure measure;
+    if (shown) {
+        measure.width = std::min(
+            most, std::ceil(QFontMetricsF(readMoreFont()).horizontalAdvance(readMoreWords())));
+    }
+    measure.lastLine = measure.width;
+    return measure;
 }
 
 QRectF AirReadMore::boundingRect() const
@@ -554,38 +732,42 @@ void AirReadMore::hoverLeaveEvent(QGraphicsSceneHoverEvent* event)
 
 AirPrivateNote::AirPrivateNote(const QString& note_)
     : note{note_}
+    , lines{AirTokens::TextRole::Caption, -1, privateLines, QTextOption::WordWrap}
 {
-}
-
-void AirPrivateNote::fit()
-{
-    using namespace AirTokens;
-    const int room = static_cast<int>(width) - privateLockSide - Space::s4;
-    lines = room > 0 ? AirPaint::linesOf(note, air().font(TextRole::Caption), room, 2)
-                     : QStringList();
 }
 
 void AirPrivateNote::setWidth(float width_)
 {
     prepareGeometryChange();
     width = width_;
-    fit();
+    lines.fit(note, width - privateLockRoom);
+}
+
+ChatLineContent::Measure AirPrivateNote::measureWithin(qreal most)
+{
+    lines.fit(note, most - privateLockRoom);
+    Measure measure;
+    if (!lines.lines().isEmpty()) {
+        measure.width = std::min(most, privateLockRoom + lines.width());
+    }
+    measure.lastLine = measure.width;
+    return measure;
 }
 
 QRectF AirPrivateNote::boundingRect() const
 {
-    if (lines.isEmpty()) {
+    if (lines.lines().isEmpty()) {
         return QRectF();
     }
     const qreal caption = air().lineHeight(AirTokens::TextRole::Caption);
-    return QRectF(0, 0, width, qMax<qreal>(privateLockSide, lines.size() * caption));
+    return QRectF(0, 0, width, qMax<qreal>(privateLockSide, lines.lines().size() * caption));
 }
 
 void AirPrivateNote::paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget)
 {
     using namespace AirTokens;
     std::ignore = option;
-    if (lines.isEmpty()) {
+    if (lines.lines().isEmpty()) {
         return;
     }
     const bool rightToLeft = QGuiApplication::layoutDirection() == Qt::RightToLeft;
@@ -598,12 +780,11 @@ void AirPrivateNote::paint(QPainter* painter, const QStyleOptionGraphicsItem* op
 
     painter->setFont(air().font(TextRole::Caption));
     painter->setPen(tint);
-    const int textStart = privateLockSide + Space::s4;
-    const int room = static_cast<int>(width) - textStart;
+    const int room = static_cast<int>(width) - privateLockRoom;
     const int flags = static_cast<int>(startEdge()) | Qt::TextSingleLine;
     qreal y = 0;
-    for (const QString& line : lines) {
-        const QRect box(rightToLeft ? 0 : textStart, static_cast<int>(y), room,
+    for (const QString& line : lines.lines()) {
+        const QRect box(rightToLeft ? 0 : privateLockRoom, static_cast<int>(y), room,
                         static_cast<int>(caption));
         AirPaint::ownText(*painter, box, flags, line);
         y += caption;

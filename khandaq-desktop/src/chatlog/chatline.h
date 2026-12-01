@@ -29,6 +29,7 @@
 #include <memory>
 
 class AirBubbleItem;
+class AirTileItem;
 class ChatWidget;
 class ChatLineContent;
 class QGraphicsItem;
@@ -79,24 +80,23 @@ public:
         /** The classic row of columns, sized by their ColumnFormat. */
         Columns,
         /**
-         * An entry of the transcript (design/system kq-entry): the author above the text, and
-         * (KHANDAQ, owner, 28.11.2026) the time and the state mark at the end of its last line.
+         * KHANDAQ (01.12.2026, #102): a message in its bubble (design/DESIGN.md, "Bubbles"): the
+         * author, the text, the time and the state mark at the end of its last line.
          * Contents: 0 the author, 1 the text, 2 the time, and 3 the state mark when there is one;
          * then the parts setEntryParts names.
          */
         AirEntry,
-        /** A day mark, set where the text of the entries starts: content 0. */
+        /** A day mark in the middle of the column: content 0. */
         AirDay,
         /**
          * KHANDAQ (beta ideas 2026-11-20): "Unread messages" over the first entry that came while
-         * the conversation was not in front, set where the text of the entries starts: content 0.
+         * the conversation was not in front, in the middle of the column: content 0.
          */
         AirUnread,
         /**
          * KHANDAQ (30.11.2026, owner task 9): a line nobody wrote ("Amina has joined the group"):
-         * its words (content 1) in the middle of the text column, 4 px over and under them; the
-         * author and the time are not shown (the time stays in a copy and in what a screen reader
-         * says).
+         * its words (content 1) in the middle of the column; the author and the time are not shown
+         * (the time stays in a copy and in what a screen reader says).
          */
         AirSystem,
     };
@@ -112,11 +112,6 @@ public:
     Layout getLayout() const;
     /** An entry shows its author only where a run of one author starts. Returns whether it changed. */
     bool setAuthorShown(bool shown);
-    /**
-     * KHANDAQ (30.11.2026, owner task 9): a system row right under another one (Layout::AirSystem)
-     * keeps no room over its words: the two stand 4 px apart.
-     */
-    void setJoinsAbove(bool joins);
     bool isAuthorShown() const;
     /**
      * A collapsed line takes no height and shows nothing: an item the log does not show. Returns
@@ -124,6 +119,35 @@ public:
      */
     bool setCollapsed(bool collapsed);
     bool isCollapsed() const;
+    /**
+     * KHANDAQ (01.12.2026, #102): what the bubble of an entry is filled with, and whether it is
+     * ours (setBubble).
+     */
+    AirBubble::Fill bubbleFill() const;
+    bool isOwn() const;
+    /** Where the entry stands in its run (AirBubble::placeOf). Returns whether it changed. */
+    bool setRunPlace(const AirBubble::Place& place);
+    const AirBubble::Place& runPlace() const;
+    /**
+     * The gap to the line shown above it: AirBubble::gapBetween what the two are. Where the line
+     * stands in its run says whether they are of one.
+     */
+    qreal gapUnder(const ChatLine& above) const;
+    /** The message font against the standard one, which the widest bubble follows. */
+    void setMessageScale(qreal scale);
+    /**
+     * In a group the bubbles of the others start after the column of the tile, whichever of a run
+     * shows it. Returns whether it changed.
+     */
+    bool setTileColumn(bool kept);
+    /** The tile of its author, beside the last bubble of a run. Returns whether it came or went. */
+    bool setTileShown(bool shown);
+    /** Null while it shows none. */
+    AirTileItem* tileItem() const;
+    /** What the entry stands on, in the coordinates of the scene; empty for a line without it. */
+    QRectF bubbleRect() const;
+    /** The item that draws it; null for a line without it. */
+    const AirBubbleItem* bubbleItem() const;
     void moveBy(qreal deltaY);
     void removeFromScene();
     void addToScene(QGraphicsScene* scene);
@@ -173,15 +197,6 @@ protected:
      * Returns whether anything changed.
      */
     bool setBubble(AirBubble::Fill fill, bool own);
-    AirBubble::Fill bubbleFill() const;
-    bool isOwn() const;
-    /** Where the entry stands in its run (AirBubble::placeOf). Returns whether it changed. */
-    bool setRunPlace(const AirBubble::Place& place);
-    const AirBubble::Place& runPlace() const;
-    /** What the entry stands on, in the coordinates of the scene; empty for a line without it. */
-    QRectF bubbleRect() const;
-    /** The item that draws it; null for a line without it. */
-    const AirBubbleItem* bubbleItem() const;
     /**
      * KHANDAQ (28.11.2026, owner item 2): the light on an entry that the tap on a quote brought to
      * the middle (ChatWidget::showEntry). KHANDAQ (#102): its bubble in the selected fill at level,
@@ -211,9 +226,20 @@ protected:
 
 private:
     /** The items of the line besides its contents, null for those it does not have. */
-    std::array<QGraphicsItem*, 1> ownItems() const;
+    std::array<QGraphicsItem*, 2> ownItems() const;
     /** Adds an item of the line to the scene its contents are in. */
     void joinScene(QGraphicsItem* item) const;
+    /** An entry in its bubble (Layout::AirEntry). */
+    void layoutEntry();
+    /** A line nobody wrote: the words of one content, the others hidden. */
+    void layoutWords(int column);
+    /**
+     * Places a part in the line, start from its start edge and top from its top; one that takes no
+     * room is not shown. Returns its height.
+     */
+    qreal placePart(ChatLineContent* part, qreal start, qreal top, qreal partWidth);
+    /** Where something partWidth wide stands whose start edge is start from that of the line. */
+    qreal leftOf(qreal start, qreal partWidth) const;
 
     int row = -1;
     QVector<ChatLineContent*> content;
@@ -224,7 +250,6 @@ private:
     bool isVisible = false;
     Layout lineLayout = Layout::Columns;
     bool authorShown = true;
-    bool joinsAbove = false;
     bool collapsed = false;
     int quoteColumn = -1;
     int notesColumn = -1;
@@ -235,4 +260,8 @@ private:
     AirBubble::Fill fill = AirBubble::Fill::Other;
     bool own = false;
     AirBubble::Place run;
+    qreal messageScale = 1.0;
+    bool tileColumn = false;
+    /** The tile of the author; null for an entry without it. */
+    AirTileItem* tile = nullptr;
 };

@@ -75,6 +75,11 @@ public:
         /** The author's tone, Air::youTone for our own messages; -1 signs the entry in ink-2. */
         int tone = -1;
         /**
+         * KHANDAQ (01.12.2026, #102): the role of a founder or a moderator of the group in words,
+         * after their name over their run (AirAuthorName); empty for anyone else.
+         */
+        QString role;
+        /**
          * KHANDAQ (01.12.2026, #102): ours, under any of our keys; in the notes everything is. Its
          * bubble stands at the end edge (ChatLine::setBubble).
          */
@@ -222,7 +227,8 @@ public:
     bool setQuoteName(const QString& name);
     /**
      * KHANDAQ (0.2.63): the author over the entry as look has them now: a member a group relayed an
-     * entry of before it knew them takes their name once it does (ChatHistory::nameUnnamedAuthors).
+     * entry of before it knew them takes their name once it does (ChatHistory::nameUnnamedAuthors),
+     * and one who was given a role or lost it takes the word for it (AirLook::role).
      * @return Whether it changed, and the line may with it
      */
     bool updateAuthor(const AirLook& look);

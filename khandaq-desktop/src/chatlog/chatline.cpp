@@ -19,6 +19,7 @@
 
 #include "chatline.h"
 #include "airbubbleitem.h"
+#include "airtileitem.h"
 #include "chatlinecontent.h"
 #include "chatlinecontentproxy.h"
 #include "content/airlabel.h"
@@ -40,6 +41,24 @@
 namespace {
 /** What a line stands on, behind the selection (-1) and the contents. */
 constexpr qreal bubbleZ = -2.0;
+/** The tile beside a bubble, among the contents. */
+constexpr qreal tileZ = 0.0;
+
+/** How a line stands in the log (AirBubble::gapBetween). */
+AirBubble::Stands standsOf(ChatLine::Layout layout)
+{
+    switch (layout) {
+    case ChatLine::Layout::AirDay:
+    case ChatLine::Layout::AirUnread:
+        return AirBubble::Stands::Mark;
+    case ChatLine::Layout::AirSystem:
+        return AirBubble::Stands::Service;
+    case ChatLine::Layout::AirEntry:
+    case ChatLine::Layout::Columns:
+        break;
+    }
+    return AirBubble::Stands::Bubble;
+}
 } // namespace
 
 ChatLine::ChatLine()
@@ -65,9 +84,9 @@ ChatLine::~ChatLine()
     }
 }
 
-std::array<QGraphicsItem*, 1> ChatLine::ownItems() const
+std::array<QGraphicsItem*, 2> ChatLine::ownItems() const
 {
-    return {{bubble}};
+    return {{bubble, tile}};
 }
 
 void ChatLine::joinScene(QGraphicsItem* item) const
@@ -98,7 +117,8 @@ ChatLineContent* ChatLine::getContent(int col) const
 ChatLineContent* ChatLine::getContent(QPointF scenePos) const
 {
     for (ChatLineContent* c : content) {
-        if (c->sceneBoundingRect().contains(scenePos))
+        // KHANDAQ (#102): a part that is not shown keeps the place it had.
+        if (c->isVisible() && c->sceneBoundingRect().contains(scenePos))
             return c;
     }
 
@@ -285,6 +305,49 @@ const AirBubble::Place& ChatLine::runPlace() const
     return run;
 }
 
+qreal ChatLine::gapUnder(const ChatLine& above) const
+{
+    return AirBubble::gapBetween(standsOf(above.lineLayout), standsOf(lineLayout), run.joinsAbove);
+}
+
+void ChatLine::setMessageScale(qreal scale)
+{
+    messageScale = scale;
+}
+
+bool ChatLine::setTileColumn(bool kept)
+{
+    if (tileColumn == kept) {
+        return false;
+    }
+    tileColumn = kept;
+    return true;
+}
+
+bool ChatLine::setTileShown(bool shown)
+{
+    if (shown == (tile != nullptr)) {
+        return false;
+    }
+    if (shown) {
+        tile = new AirTileItem(tileZ);
+        tile->setVisible(!collapsed);
+        joinScene(tile);
+    } else {
+        if (tile->scene()) {
+            tile->scene()->removeItem(tile);
+        }
+        delete tile;
+        tile = nullptr;
+    }
+    return true;
+}
+
+AirTileItem* ChatLine::tileItem() const
+{
+    return tile;
+}
+
 QRectF ChatLine::bubbleRect() const
 {
     return bubble && !collapsed ? bubble->box() : QRectF();
@@ -369,11 +432,6 @@ bool ChatLine::setAuthorShown(bool shown)
     return true;
 }
 
-void ChatLine::setJoinsAbove(bool joins)
-{
-    joinsAbove = joins;
-}
-
 bool ChatLine::isAuthorShown() const
 {
     return authorShown;
@@ -393,25 +451,29 @@ bool ChatLine::isCollapsed() const
     return collapsed;
 }
 
+qreal ChatLine::leftOf(qreal start, qreal partWidth) const
+{
+    const bool rightToLeft = QGuiApplication::layoutDirection() == Qt::RightToLeft;
+    return rightToLeft ? bbox.left() + width - start - partWidth : bbox.left() + start;
+}
+
+qreal ChatLine::placePart(ChatLineContent* part, qreal start, qreal top, qreal partWidth)
+{
+    part->setWidth(static_cast<float>(partWidth));
+    // A part may come out narrower than its room; it stands at the start edge.
+    const QRectF box = part->boundingRect();
+    part->setVisible(box.height() > 0);
+    part->setPos(leftOf(start, box.width()), bbox.top() + top);
+    return box.height();
+}
+
 /**
- * @brief Places an entry or a day mark of the transcript. The line runs from its start edge, the
- * left one in left-to-right languages: 16 px of padding, the text at most 760 px wide and 16 px of
- * padding at the far end. Wider lines keep the rest as margin. In the text column the author stands
- * above the quote of a reply, 4 px over the text, and the notes of the entry under the text.
- *
- * KHANDAQ (owner, 28.11.2026): no time column before the text and no column for the state mark
- * after it any more. The meta of an entry, "edited" and the time (content 2) and then the mark of
- * ours (content 3) 4 px apart, stands at the far end of the text column: on the last line of the
- * text, on its baseline, when that line leaves 8 px and the meta free at its end; else on a line
- * of its own right under the text. A body that is not words (a file, a call, a place) keeps 8 px
- * clear of the meta, which stands at its foot.
+ * @brief Places a line of the log: an entry in its bubble, or the words of a line nobody wrote. A
+ * collapsed line takes no room and shows nothing. What starts an edge starts the start edge of the
+ * interface, the left one in left-to-right languages.
  */
 void ChatLine::layoutAir(QPointF scenePos)
 {
-    using namespace AirTokens;
-    const AirStyle& air = AirStyle::instance();
-    const bool rightToLeft = QGuiApplication::layoutDirection() == Qt::RightToLeft;
-
     bbox.setTopLeft(scenePos);
     bbox.setWidth(width);
 
@@ -429,86 +491,57 @@ void ChatLine::layoutAir(QPointF scenePos)
         return;
     }
 
-    // start: distance from the start edge; top: from the top of the line.
-    const auto place = [&](ChatLineContent* c, qreal start, qreal top, qreal itemWidth) {
-        c->setVisible(true);
-        c->setWidth(static_cast<float>(itemWidth));
-        // A file card may come out narrower than its column; it stands at the start edge.
-        const qreal x = rightToLeft ? scenePos.x() + width - start - c->boundingRect().width()
-                                    : scenePos.x() + start;
-        c->setPos(x, scenePos.y() + top);
-    };
+    switch (lineLayout) {
+    case Layout::AirDay:
+    case Layout::AirUnread:
+        layoutWords(0);
+        break;
+    case Layout::AirSystem:
+        layoutWords(1);
+        break;
+    case Layout::AirEntry:
+        layoutEntry();
+        break;
+    case Layout::Columns:
+        break;
+    }
+}
 
-    const qreal edge = Space::s16;
-    const qreal textStart = edge;
-    const qreal textWidth = qBound<qreal>(0.0, width - 2 * edge, Size::textMeasure);
-
-    if (lineLayout == Layout::AirDay) {
-        place(content[0], textStart, Space::s12, textWidth);
-        for (int i = 1; i < content.size(); ++i) {
+void ChatLine::layoutWords(int column)
+{
+    const AirBubble::Column logColumn = AirBubble::columnOf(width);
+    const qreal edge = AirTokens::Space::s16;
+    for (int i = 0; i < content.size(); ++i) {
+        if (i != column) {
             content[i]->setVisible(false);
         }
-        bbox.setHeight(Space::s12 + air.lineHeight(TextRole::Caption) + Space::s4);
-        return;
     }
+    bbox.setHeight(placePart(content[column], logColumn.start + edge, 0,
+                             qMax(0.0, logColumn.width - 2 * edge)));
+}
 
-    // KHANDAQ (beta ideas 2026-11-20): the room iOS keeps over the entry for its unread mark, 8
-    // above the words and 4 below.
-    if (lineLayout == Layout::AirUnread) {
-        place(content[0], textStart, Space::s8, textWidth);
-        for (int i = 1; i < content.size(); ++i) {
-            content[i]->setVisible(false);
-        }
-        bbox.setHeight(Space::s8 + air.lineHeight(TextRole::Caption) + Space::s4);
-        return;
-    }
-
-    // KHANDAQ (30.11.2026, owner task 9): a line nobody wrote, in the middle of the text column,
-    // 4 px over and under its words; right under another one, none over them.
-    if (lineLayout == Layout::AirSystem) {
-        const qreal over = joinsAbove ? 0.0 : Space::s4;
-        place(content[1], textStart, over, textWidth);
-        for (int i = 0; i < content.size(); ++i) {
-            if (i != 1) {
-                content[i]->setVisible(false);
-            }
-        }
-        bbox.setHeight(over + content[1]->boundingRect().height() + Space::s4);
-        return;
-    }
-
-    const qreal top = Space::s4;
-    qreal y = top;
-    if (authorShown) {
-        // KHANDAQ (0.2.60): the 4 px the comment above always promised: without them the name read as a
-        // line of the text.
-        place(content[0], textStart, y, textWidth);
-        y += content[0]->boundingRect().height() + Space::s4;
-    } else {
-        content[0]->setVisible(false);
-    }
-
-    // A part that takes no room is left out, with its gap.
-    const auto placePart = [&](ChatLineContent* part, qreal gap) {
-        place(part, textStart, y, textWidth);
-        const qreal height = part->boundingRect().height();
-        if (height > 0) {
-            y += height + gap;
-        } else {
-            part->setVisible(false);
-        }
-    };
-
-    // KHANDAQ (26.11.2026): who a private message goes to, before anything of the message.
-    ChatLineContent* const privateNote = privatePart();
-    if (privateNote) {
-        placePart(privateNote, Space::s4);
-    }
-
-    ChatLineContent* const quote = quotePart();
-    if (quote) {
-        placePart(quote, Space::s4);
-    }
+/**
+ * @brief Places an entry in its bubble (DESIGN.md, "Bubbles"): in the column of the log, ours at
+ * its end edge, theirs at its start edge, after the column of the tile in a group; as wide as what
+ * it holds, at most the widest bubble. Inside, 12 px from the sides and 6 from the top and the
+ * bottom: the author of a run, the note of a private message, the quote of a reply, the text, Read
+ * more; the reactions under the bubble.
+ *
+ * KHANDAQ (owner, 28.11.2026): the meta, "edited" and the time (content 2) and then the mark of
+ * ours (content 3) 4 px apart, stands at the end edge: on the last line of the text, on its
+ * baseline, when that line leaves 8 px and the meta free within the widest bubble; else on a line
+ * of its own right under the text. Read more shares its line with it by the same rule. A body that
+ * is not words (a file, a call, a place) keeps 8 px clear of the meta, which stands at its foot.
+ */
+void ChatLine::layoutEntry()
+{
+    using namespace AirTokens;
+    const bool rightToLeft = QGuiApplication::layoutDirection() == Qt::RightToLeft;
+    const AirBubble::Column column = AirBubble::columnOf(width);
+    const qreal tileRoom = tileColumn ? AirBubble::tileRoom() : 0.0;
+    const qreal widest = AirBubble::widestOf(column.width, messageScale, tileRoom);
+    const qreal side = Space::s12;
+    const qreal innerMost = qMax(0.0, widest - 2 * side);
 
     // The meta: the time with "edited" before it, then the mark of ours while it shows a glyph.
     auto* const time = qobject_cast<AirLabel*>(content[2]);
@@ -521,77 +554,138 @@ void ChatLine::layoutAir(QPointF scenePos)
     const qreal metaHeight = qMax<qreal>(timeHeight, markShown ? Size::mark : 0);
     const qreal metaRoom = metaWidth > 0 ? Space::s8 + metaWidth : 0.0;
 
+    // How wide the bubble is inside: as wide as any part of it needs, at most innerMost.
     ChatLineContent* const body = content[1];
     const Text* const text = qobject_cast<const Text*>(body);
-    // KHANDAQ (30.11.2026, owner task 9): the words of a system row lay out as a text does.
-    const auto* const system = qobject_cast<const AirSystemLine*>(body);
-    const bool words = text || system;
-    place(body, textStart, y, words ? textWidth : qMax<qreal>(0.0, textWidth - metaRoom));
+    auto* const more = qobject_cast<AirReadMore*>(morePart());
+    const bool moreShown = text && more && more->isShown();
+    const ChatLineContent::Measure words = body->measureWithin(innerMost);
+    AirBubble::Fit fit;
+    if (moreShown) {
+        const qreal moreWidth = more->measureWithin(innerMost).width;
+        fit = AirBubble::fitText(qMax(words.width, moreWidth), moreWidth, true, metaWidth,
+                                 innerMost);
+    } else if (text) {
+        fit = AirBubble::fitText(words.width, words.lastLine, words.runsWithInterface, metaWidth,
+                                 innerMost);
+    } else {
+        fit = AirBubble::fitBody(words.width, metaWidth, innerMost);
+    }
+    qreal inner = fit.inner;
+    // What stands over the body, with the room under each.
+    struct Head
+    {
+        ChatLineContent* part;
+        qreal gap;
+    };
+    const std::array<Head, 3> heads = {{{authorShown ? content[0] : nullptr, Space::s2},
+                                        {privatePart(), Space::s4},
+                                        {quotePart(), Space::s4}}};
+    for (const Head& head : heads) {
+        if (head.part) {
+            inner = qMax(inner, head.part->measureWithin(innerMost).width);
+        }
+    }
+    if (!authorShown) {
+        content[0]->setVisible(false);
+    }
+
+    const qreal bubbleWidth = inner + 2 * side;
+    const qreal bubbleStart = own ? column.start + column.width - Space::s16 - bubbleWidth
+                                  : column.start + Space::s16 + tileRoom;
+    const qreal innerStart = bubbleStart + side;
+
+    qreal y = Space::s6;
+    for (const Head& head : heads) {
+        const qreal height = head.part ? placePart(head.part, innerStart, y, inner) : 0.0;
+        // A part that takes no room is left out, with its gap.
+        y += height > 0 ? height + head.gap : 0.0;
+    }
+
     const qreal bodyTop = y;
-    const QRectF bodyBox = body->boundingRect();
-    y += bodyBox.height();
+    y += placePart(body, innerStart, y, text ? inner : words.width);
+    const qreal bodyWidth = body->boundingRect().width();
 
     // The top of the meta's own box, metaHeight tall: the time and the mark stand in its middle.
+    bool metaOnItsLine = metaWidth > 0;
     qreal metaTop = y;
-    bool metaOnItsLine = true;
-    QRectF lastLine;
-    qreal lastBaseline = 0.0;
-    if (text ? text->lastTextLine(&lastLine, &lastBaseline)
-             : system && system->lastTextLine(&lastLine, &lastBaseline)) {
-        // The room the last line leaves at the end of the column, which is its right in a
-        // left-to-right interface and its left in a right-to-left one: the item is not mirrored.
-        const qreal room = rightToLeft ? lastLine.left() - (bodyBox.width() - textWidth)
-                                       : textWidth - lastLine.right();
-        if (room >= metaRoom) {
-            metaOnItsLine = false;
-            const qreal timeTop = time && timeWidth > 0
-                                      ? bodyTop + lastBaseline - time->baseline()
-                                      : bodyTop + lastLine.center().y() - timeHeight / 2;
-            metaTop = timeTop - (metaHeight - timeHeight) / 2;
+    const auto onBaseline = [&](qreal baseline) {
+        metaOnItsLine = false;
+        metaTop = baseline - time->baseline() - (metaHeight - timeHeight) / 2;
+    };
+    if (moreShown) {
+        const qreal moreTop = y;
+        y += placePart(more, innerStart, y, inner);
+        metaTop = y;
+        if (fit.metaShares && time) {
+            onBaseline(moreTop + more->baseline());
         }
-    } else if (!words && bodyBox.width() <= textWidth - metaRoom) {
-        // At the foot of the body, which kept clear of it. A body that could not (a file card at
-        // its least width in a narrow window) has the meta on a line of its own under it. A card
-        // stands in its proxy with some room under it, which is not the card's.
+    } else if (text) {
+        QRectF lastLine;
+        qreal lastBaseline = 0.0;
+        if (fit.metaShares && time && text->lastTextLine(&lastLine, &lastBaseline)) {
+            // The room the last line leaves at the end edge, the right one in a left-to-right
+            // interface and the left one in a right-to-left one: the item is not mirrored.
+            const qreal room = rightToLeft ? lastLine.left() - (bodyWidth - inner)
+                                           : inner - lastLine.right();
+            if (room >= metaRoom) {
+                onBaseline(bodyTop + lastBaseline);
+            }
+        }
+    } else if (fit.metaShares) {
+        // At the foot of the body, which kept clear of it. A card stands in its proxy with some
+        // room under it, which is not the card's.
         const auto* const card = qobject_cast<const ChatLineContentProxy*>(body);
         const qreal foot = card && card->getWidget()
                                ? qMin(y, bodyTop + card->getWidget()->height())
                                : y;
         metaOnItsLine = false;
         metaTop = qMax(bodyTop, foot - metaHeight);
+        y = qMax(y, metaTop + metaHeight);
+    }
+    if (more && !moreShown) {
+        more->setVisible(false);
     }
     if (metaOnItsLine) {
         y += metaHeight;
     }
-    y = qMax(y, metaTop + metaHeight);
 
-    const qreal metaStart = textStart + textWidth - metaWidth;
+    const qreal metaStart = innerStart + inner - metaWidth;
     if (time) {
-        place(time, metaStart, metaTop + (metaHeight - timeHeight) / 2, timeWidth);
+        placePart(time, metaStart, metaTop + (metaHeight - timeHeight) / 2, timeWidth);
     }
     if (markShown) {
-        place(mark, metaStart + timeWidth + markGap, metaTop + (metaHeight - Size::mark) / 2,
-              Size::mark);
+        placePart(mark, metaStart + timeWidth + markGap, metaTop + (metaHeight - Size::mark) / 2,
+                  Size::mark);
     } else if (mark) {
         mark->setVisible(false);
     }
 
-    // KHANDAQ (parity 28.11.2026): Read more under the text and its meta, the reactions under it.
-    ChatLineContent* const more = morePart();
-    if (more) {
-        placePart(more, 0);
-    }
-
-    ChatLineContent* const notes = notesPart();
-    if (notes) {
-        placePart(notes, 0);
-    }
-
-    bbox.setHeight(y + Space::s4);
+    // Whole pixels, whatever the lines of the text come to.
+    const qreal bubbleHeight = std::ceil(y + Space::s6);
     if (bubble) {
-        bubble->setBox(bbox, run.corners);
+        bubble->setBox(QRectF(leftOf(bubbleStart, bubbleWidth), bbox.top(), bubbleWidth,
+                              bubbleHeight),
+                       run.corners);
         bubble->setVisible(true);
     }
+    if (tile) {
+        // Level with the bottom of the bubble, whatever stands under it.
+        const qreal tileSide = tile->boundingRect().width();
+        tile->setPos(leftOf(column.start + Space::s16, tileSide),
+                     bbox.top() + bubbleHeight - tileSide);
+        tile->setVisible(true);
+    }
+
+    qreal bottom = bubbleHeight;
+    ChatLineContent* const notes = notesPart();
+    if (notes) {
+        // From the start edge of the bubble of theirs, to the end edge of ours.
+        const qreal notesWidth = notes->measureWithin(widest).width;
+        const qreal notesStart = own ? bubbleStart + bubbleWidth - notesWidth : bubbleStart;
+        bottom += placePart(notes, notesStart, bottom, notesWidth);
+    }
+    bbox.setHeight(bottom);
 }
 
 void ChatLine::layout(qreal w, QPointF scenePos)

@@ -30,9 +30,40 @@
 #include <QIcon>
 #include <QString>
 #include <QStringList>
+#include <QTextOption>
 #include <QVector>
 
 class SmileyPack;
+
+/**
+ * KHANDAQ (01.12.2026, #102): words broken into at most so many lines, kept from one layout of the
+ * log to the next: in a room between the widest of them and the one they were broken in they lie
+ * as they lay.
+ */
+class AirLines
+{
+public:
+    AirLines(AirTokens::TextRole role, int weight, int most, QTextOption::WrapMode wrapMode);
+
+    /** Breaks words into lines no wider than room, cut short when they go on (linesOf). */
+    void fit(const QString& words, qreal room);
+    const QStringList& lines() const;
+    /** The widest of the lines, in whole pixels. */
+    qreal width() const;
+    QFont font() const;
+
+private:
+    AirTokens::TextRole role;
+    int weight;
+    int most;
+    QTextOption::WrapMode wrapMode;
+    QStringList broken;
+    qreal widest = 0;
+    /** What they were broken from; a room below 0 for nothing yet. */
+    QString from;
+    QFont fromFont;
+    qreal fromRoom = -1;
+};
 
 /**
  * One line of quiet text in the transcript: the time of an entry, its author above the text, a day
@@ -82,7 +113,7 @@ public:
      * Where the text stands in the label: at the start edge of the interface, as wide as it shows
      * (cut short when the label is narrower).
      */
-    QRectF textRect() const;
+    virtual QRectF textRect() const;
     /**
      * KHANDAQ (0.2.58): the text opens a menu on a click (an author's name in a group, whose
      * member menu it opens): the pointer turns to a hand over it.
@@ -91,6 +122,7 @@ public:
     bool opensMenu() const;
 
     void setWidth(float width) override;
+    Measure measureWithin(qreal most) override;
     QRectF boundingRect() const override;
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
     QString getText() const override;
@@ -105,9 +137,13 @@ protected:
     void hoverMoveEvent(QGraphicsSceneHoverEvent* event) override;
     void hoverLeaveEvent(QGraphicsSceneHoverEvent* event) override;
 
-private:
     QFont font() const;
+    /** The height of one line of it. */
+    qreal lineHeight() const;
 
+    qreal width = 0;
+
+private:
     QString text;
     QString lead;
     AirTokens::TextRole role;
@@ -115,12 +151,40 @@ private:
     int weight;
     bool copied;
     int tone;
-    qreal width = 0;
     bool opens = false;
     /** The colours of ink and of the two quieter ones: the log's, or a bubble's. */
     AirTokens::Color inkColor = AirTokens::Color::Ink;
     AirTokens::Color ink2Color = AirTokens::Color::Ink2;
     AirTokens::Color ink3Color = AirTokens::Color::Ink3;
+};
+
+/**
+ * KHANDAQ (01.12.2026, #102): who wrote a run of a group, on the first line of its first bubble:
+ * the name in its author's tone and, for the founder and the moderators, their role after it
+ * ("Amina, moderator"), on at most two lines. A copy of the entry takes the name alone.
+ */
+class AirAuthorName : public AirLabel
+{
+    Q_OBJECT
+public:
+    AirAuthorName(const QString& name, Ink ink, int tone);
+
+    /** The role in words, empty for none. Returns whether it changed. */
+    bool setRole(const QString& memberRole);
+    QString getRole() const;
+
+    QRectF textRect() const override;
+    void setWidth(float width) override;
+    Measure measureWithin(qreal most) override;
+    QRectF boundingRect() const override;
+    void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
+
+private:
+    /** The name, with the role after it. */
+    QString words() const;
+
+    QString memberRole;
+    AirLines lines;
 };
 
 /** The state mark of one of our messages: a clock, one check, two checks, or the red alert. */
@@ -159,6 +223,7 @@ public:
     void setText(const QString& text);
 
     void setWidth(float width) override;
+    Measure measureWithin(qreal most) override;
     QRectF boundingRect() const override;
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
     QString getText() const override;
@@ -185,8 +250,11 @@ public:
     bool isShown() const;
     /** Where the words stand in the part, at the start edge of the interface; null while hidden. */
     QRectF textRect() const;
+    /** KHANDAQ (#102): how far under the top of the part its baseline lies. */
+    qreal baseline() const;
 
     void setWidth(float width) override;
+    Measure measureWithin(qreal most) override;
     QRectF boundingRect() const override;
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
     QString getSpokenText() const override;
@@ -213,6 +281,7 @@ public:
     explicit AirPrivateNote(const QString& note);
 
     void setWidth(float width) override;
+    Measure measureWithin(qreal most) override;
     QRectF boundingRect() const override;
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
     QString getText() const override;
@@ -220,11 +289,9 @@ public:
     qreal getAscent() const override;
 
 private:
-    void fit();
-
     QString note;
     qreal width = 0;
-    QStringList lines;
+    AirLines lines;
 };
 
 /**

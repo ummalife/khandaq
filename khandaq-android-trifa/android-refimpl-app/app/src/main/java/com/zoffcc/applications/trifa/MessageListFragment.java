@@ -811,6 +811,23 @@ public class MessageListFragment extends Fragment
     private static final java.util.concurrent.ExecutorService message_load_executor =
             java.util.concurrent.Executors.newSingleThreadExecutor();
 
+    /** The rows of the other person in a chat's list: what came under the view while it was away. */
+    static int incoming_rows(final List<com.zoffcc.applications.sorm.Message> rows)
+    {
+        int count = 0;
+        if (rows != null)
+        {
+            for (final com.zoffcc.applications.sorm.Message m : rows)
+            {
+                if ((m != null) && (m.direction == 0))
+                {
+                    count++;
+                }
+            }
+        }
+        return count;
+    }
+
     void update_all_messages_async(final boolean from_resume_fragment)
     {
         update_all_messages_async(from_resume_fragment, false);
@@ -856,6 +873,7 @@ public class MessageListFragment extends Fragment
                         try
                         {
                             final int number_of_items_old = data_values.size();
+                            final int incoming_old = incoming_rows(data_values);
                             // no early clear — shared list, see add_list_clear unchanged-skip
                             adapter.add_list_clear(ml);
                             if (scroll_to_end_if_at_bottom && is_at_bottom && (listingsView != null)
@@ -876,6 +894,15 @@ public class MessageListFragment extends Fragment
                             }
 
                             if (from_resume_fragment && (number_of_items_old > 0) &&
+                                (data_values.size() > number_of_items_old) && is_at_bottom
+                                && (incoming_rows(data_values) == incoming_old) && (listingsView != null))
+                            {
+                                // KHANDAQ (owner task 4, QA 01.12): rows of our own only, as an album sent from its
+                                // preview writes while the chat is paused: the chat follows them to the end, as after
+                                // a message sent from the field, with no down button over them.
+                                listingsView.scrollToPosition(adapter.getItemCount() - 1);
+                            }
+                            else if (from_resume_fragment && (number_of_items_old > 0) &&
                                 (data_values.size() > number_of_items_old))
                             {
                                 if (is_at_bottom)

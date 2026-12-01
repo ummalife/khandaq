@@ -56,6 +56,23 @@ final class MediaGalleryViewController: UIViewController {
     /// The page `inlinePlayer` is in.
     private weak var inlinePlayerPage: MediaPageCell?
 
+    /// KHANDAQ (inbox #92): the black behind the pages, which fades as a page follows the swipe to close, and under it
+    /// a still picture of the screen the gallery was opened over, which shows through.
+    private let backdrop = UIView()
+    private var underlay: UIView?
+    /// The page following the swipe to close, from the start of the swipe until it is back in place.
+    private weak var swipePage: MediaPageCell?
+    /// Whether the bars were hidden when the swipe started: a page that goes back brings them back as they were.
+    private var chromeHiddenBeforeSwipe = false
+    /// The controls and the black of a video's player before the swipe hid and cleared them.
+    private var playerLookBeforeSwipe: (showsControls: Bool, background: UIColor?)?
+    /// A page going back to its place or leaving the screen: no swipe starts meanwhile.
+    private var swipeAnimator: UIViewPropertyAnimator?
+    /// Reduce Motion, as the system has it. A var so that the tests can stand in for the setting.
+    static var isReduceMotionEnabled: () -> Bool = {
+        return UIAccessibilityIsReduceMotionEnabled()
+    }
+
     init(items: [GalleryItem], startIndex: Int) {
         self.items = items
         self.currentIndex = max(0, min(startIndex, max(0, items.count - 1)))
@@ -84,8 +101,10 @@ final class MediaGalleryViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .black
+        installBackdrop()
         installPager()
         installOverlay()
+        installDismissSwipe()
         DispatchQueue.main.async { [weak self] in
             guard let self = self, self.items.indices.contains(self.currentIndex) else { return }
             self.collectionView.scrollToItem(at: IndexPath(item: self.currentIndex, section: 0),
@@ -95,6 +114,13 @@ final class MediaGalleryViewController: UIViewController {
             // The page shown is laid out now: its video starts.
             self.collectionView.layoutIfNeeded()
             self.syncInlinePlayer()
+        }
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        if isBeingPresented {
+            installUnderlay()
         }
     }
 
@@ -114,6 +140,10 @@ final class MediaGalleryViewController: UIViewController {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         inlinePlayerPage?.playerInsets = inlinePlayerInsets()
+        if let underlay = underlay {
+            // Turned to another orientation, the screen under the gallery is no longer the one pictured.
+            underlay.isHidden = underlay.bounds.size != view.bounds.size
+        }
     }
 
     override var prefersStatusBarHidden: Bool { true }
@@ -121,7 +151,8 @@ final class MediaGalleryViewController: UIViewController {
     private func installPager() {
         collectionView.isPagingEnabled = true
         collectionView.showsHorizontalScrollIndicator = false
-        collectionView.backgroundColor = .black
+        // Clear over the backdrop, black as before, which the swipe to close fades.
+        collectionView.backgroundColor = .clear
         collectionView.dataSource = self
         collectionView.delegate = self
         collectionView.register(MediaPageCell.self, forCellWithReuseIdentifier: MediaPageCell.reuseId)
@@ -255,7 +286,20 @@ final class MediaGalleryViewController: UIViewController {
     }
 
     @objc private func closeTapped() {
-        dismiss(animated: true, completion: nil)
+        closeGallery(animated: true)
+    }
+
+    /// KHANDAQ (inbox #92): the one way the gallery closes: its back button, the swipe to close (once the page has left
+    /// the screen, so with no animation of its own) and the escape of VoiceOver. The video stops as the gallery goes
+    /// (viewWillDisappear).
+    private func closeGallery(animated: Bool) {
+        dismiss(animated: animated, completion: nil)
+    }
+
+    /// KHANDAQ (inbox #92): VoiceOver's escape, the two-finger Z, closes the gallery as its back button does.
+    override func accessibilityPerformEscape() -> Bool {
+        closeGallery(animated: true)
+        return true
     }
 
     @objc private func shareTapped() {
@@ -458,6 +502,220 @@ extension MediaGalleryViewController: UICollectionViewDataSource, UICollectionVi
     func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) {
         guard scrollView == collectionView else { return }
         syncInlinePlayer()
+    }
+}
+
+/**
+ KHANDAQ (inbox #92): the swipe that closes the gallery, as in Telegram. The photo or the video follows a finger dragged
+ up or down, the black behind it fades to the chat under the gallery and the bars hide; let go far enough, or thrown the
+ way it was dragged, it leaves that way fading and the gallery closes as its back button closes it; short of that it
+ springs back and the black and the bars come back. One pan on the gallery's view: a sideways drag stays with the pages,
+ a zoomed-in photo with its own scrolling, the controls and the time bar of a video with its player. With Reduce Motion
+ nothing flies: the page fades where it is. The numbers are MediaDismissSwipe's.
+ */
+extension MediaGalleryViewController: UIGestureRecognizerDelegate {
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        return dismissSwipeMayStart(at: touch.location(in: view))
+    }
+
+    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        guard let pan = gestureRecognizer as? UIPanGestureRecognizer, swipeAnimator == nil, swipePage == nil,
+              !collectionView.isDecelerating, let page = currentPage() else {
+            return false
+        }
+        let zoom = page.zoomScales
+        return MediaDismissSwipe.begins(velocity: pan.velocity(in: view), translation: pan.translation(in: view),
+                                        zoomScale: zoom.current, minimumZoomScale: zoom.minimum)
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+        // The pages, a photo and a player keep their own drags until this one starts; the pages stop then.
+        return otherGestureRecognizer.view?.isDescendant(of: collectionView) == true
+    }
+
+    /// Whether the swipe may start from `point` in the gallery's view: not on a control (a button of the gallery or of
+    /// a player, a slider) and not on the time bar at the bottom of a video's player.
+    func dismissSwipeMayStart(at point: CGPoint) -> Bool {
+        var touched = view.hitTest(point, with: nil)
+        while let current = touched, current !== view {
+            if current is UIControl {
+                return false
+            }
+            touched = current.superview
+        }
+        if let player = inlinePlayer, let page = inlinePlayerPage, page === currentPage() {
+            let playerView: UIView = player.controller.view
+            return !MediaDismissSwipe.isOnPlayerControls(point, playerFrame: playerView.convert(playerView.bounds, to: view))
+        }
+        return true
+    }
+
+    /// The action of the swipe; internal so that a test can play a drag through it.
+    @objc func dismissPanned(_ recognizer: UIPanGestureRecognizer) {
+        let offset = recognizer.translation(in: view).y
+        switch recognizer.state {
+            case .began:
+                startFollowingSwipe()
+                followSwipe(offset: offset)
+            case .changed:
+                followSwipe(offset: offset)
+            case .ended:
+                releaseSwipe(offset: offset, velocity: recognizer.velocity(in: view).y)
+            case .cancelled, .failed:
+                settleSwipe(offset: offset, velocity: 0)
+            default:
+                break
+        }
+    }
+
+    private func installBackdrop() {
+        backdrop.backgroundColor = .black
+        backdrop.isUserInteractionEnabled = false
+        backdrop.accessibilityIdentifier = "media.gallery.backdrop"
+        view.addSubview(backdrop)
+        backdrop.snp.makeConstraints { make in
+            make.edges.equalToSuperview()
+        }
+    }
+
+    private func installDismissSwipe() {
+        let pan = UIPanGestureRecognizer(target: self, action: #selector(dismissPanned(_:)))
+        // Two fingers pinch the photo.
+        pan.maximumNumberOfTouches = 1
+        pan.delegate = self
+        view.addGestureRecognizer(pan)
+    }
+
+    /// A still picture of the screen the gallery opens over, under the backdrop. The gallery is shown full screen, which
+    /// takes that screen out of the window as the gallery comes up (and keeps its appearance callbacks as they were);
+    /// the picture is what the swipe fades the black to, as Telegram fades to the chat.
+    private func installUnderlay() {
+        guard underlay == nil, let screen = presentingViewController?.view, screen.window != nil,
+              let picture = screen.snapshotView(afterScreenUpdates: false) else {
+            return
+        }
+        picture.frame = CGRect(origin: .zero, size: screen.bounds.size)
+        picture.isUserInteractionEnabled = false
+        picture.accessibilityElementsHidden = true
+        view.insertSubview(picture, at: 0)
+        underlay = picture
+    }
+
+    private func currentPage() -> MediaPageCell? {
+        return collectionView.cellForItem(at: IndexPath(item: currentIndex, section: 0)) as? MediaPageCell
+    }
+
+    private func startFollowingSwipe() {
+        guard swipePage == nil, let page = currentPage() else {
+            return
+        }
+        swipePage = page
+        chromeHiddenBeforeSwipe = chromeHidden
+        setChromeHidden(true)
+        // The pages stand still under the finger; a drag that moved them a little before this one took it goes back.
+        collectionView.isScrollEnabled = false
+        let width = collectionView.bounds.width
+        if width > 0 {
+            let x = (collectionView.contentOffset.x / width).rounded() * width
+            collectionView.setContentOffset(CGPoint(x: x, y: collectionView.contentOffset.y), animated: false)
+        }
+        page.isFollowingSwipe = true
+        if let player = inlinePlayer, page === inlinePlayerPage {
+            playerLookBeforeSwipe = (player.controller.showsPlaybackControls, player.controller.view.backgroundColor)
+            player.controller.showsPlaybackControls = false
+            player.controller.view.backgroundColor = .clear
+        }
+    }
+
+    private func followSwipe(offset: CGFloat) {
+        guard let page = swipePage else {
+            return
+        }
+        page.contentView.transform = CGAffineTransform(translationX: 0, y: offset)
+        backdrop.alpha = MediaDismissSwipe.backdropAlpha(offset: offset, height: view.bounds.height)
+    }
+
+    private func releaseSwipe(offset: CGFloat, velocity: CGFloat) {
+        switch MediaDismissSwipe.release(offset: offset, velocity: velocity, height: view.bounds.height) {
+            case .closeDown:
+                leaveBySwipe(offset: offset, velocity: velocity, direction: 1)
+            case .closeUp:
+                leaveBySwipe(offset: offset, velocity: velocity, direction: -1)
+            case .settle:
+                settleSwipe(offset: offset, velocity: velocity)
+        }
+    }
+
+    /// The page springs back to its place; the black and the bars come back.
+    private func settleSwipe(offset: CGFloat, velocity: CGFloat) {
+        guard let page = swipePage else {
+            return
+        }
+        let animator: UIViewPropertyAnimator
+        if MediaGalleryViewController.isReduceMotionEnabled() {
+            animator = UIViewPropertyAnimator(duration: KQMotion.tap, timingParameters: KQMotion.easeOut)
+        } else {
+            // The spring sets the duration itself.
+            animator = UIViewPropertyAnimator(duration: KQMotion.layout,
+                                              timingParameters: MediaDismissSwipe.springTiming(offset: offset, velocity: velocity))
+        }
+        let backdrop = self.backdrop
+        animator.addAnimations {
+            page.contentView.transform = .identity
+            backdrop.alpha = 1
+        }
+        animator.addCompletion { [weak self] _ in
+            self?.endFollowingSwipe()
+        }
+        swipeAnimator = animator
+        setChromeHidden(chromeHiddenBeforeSwipe)
+        animator.startAnimation()
+    }
+
+    private func endFollowingSwipe() {
+        swipeAnimator = nil
+        collectionView.isScrollEnabled = true
+        swipePage?.isFollowingSwipe = false
+        swipePage = nil
+        if let player = inlinePlayer, let before = playerLookBeforeSwipe {
+            player.controller.showsPlaybackControls = before.showsControls
+            player.controller.view.backgroundColor = before.background
+        }
+        playerLookBeforeSwipe = nil
+    }
+
+    /// The page leaves through the edge it was dragged toward, fading with the black behind it, and the gallery closes.
+    /// With Reduce Motion it only fades.
+    private func leaveBySwipe(offset: CGFloat, velocity: CGFloat, direction: CGFloat) {
+        guard let page = swipePage else {
+            return
+        }
+        // The video stops at once, not once its page is gone; the gallery's closing lets its player go.
+        inlinePlayer?.controller.player?.pause()
+        let animator: UIViewPropertyAnimator
+        if MediaGalleryViewController.isReduceMotionEnabled() {
+            animator = UIViewPropertyAnimator(duration: KQMotion.tap, timingParameters: KQMotion.easeOut)
+        } else {
+            let height = view.bounds.height
+            let duration = MediaDismissSwipe.flightDuration(offset: offset, velocity: velocity, height: height)
+            animator = UIViewPropertyAnimator(duration: duration, curve: .linear, animations: nil)
+            animator.addAnimations {
+                page.contentView.transform = CGAffineTransform(translationX: 0, y: direction * height)
+            }
+        }
+        let backdrop = self.backdrop
+        animator.addAnimations {
+            page.contentView.alpha = 0
+            backdrop.alpha = 0
+        }
+        animator.addCompletion { [weak self] _ in
+            // The animator lets go of the gallery; the page stays where it went, so no swipe starts again.
+            self?.swipeAnimator = nil
+            self?.closeGallery(animated: false)
+        }
+        swipeAnimator = animator
+        animator.startAnimation()
     }
 }
 

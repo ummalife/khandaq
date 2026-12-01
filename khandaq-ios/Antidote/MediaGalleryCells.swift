@@ -218,6 +218,24 @@ final class MediaPageCell: UICollectionViewCell, UIScrollViewDelegate {
         return isVideoCell ? nil : imageView
     }
 
+    /// KHANDAQ (inbox #92): how far the photo is zoomed, and its smallest: the gallery's swipe to close starts only on
+    /// a photo at its smallest, so a drag on a zoomed-in photo moves the photo.
+    var zoomScales: (current: CGFloat, minimum: CGFloat) {
+        return (scrollView.zoomScale, scrollView.minimumZoomScale)
+    }
+
+    /// KHANDAQ (inbox #92): the page follows the gallery's swipe to close. The black around its photo or video clears,
+    /// so that the black behind the pages, fading, shows through; the first frame under a player hides with it, or it
+    /// would stand out around the smaller video.
+    var isFollowingSwipe = false {
+        didSet {
+            let backdrop: UIColor = isFollowingSwipe ? .clear : .black
+            contentView.backgroundColor = backdrop
+            playerBackdrop.backgroundColor = backdrop
+            imageView.alpha = isFollowingSwipe && showsInlinePlayer ? 0 : 1
+        }
+    }
+
     @objc private func handleDoubleTap(_ gesture: UITapGestureRecognizer) {
         guard !isVideoCell else { return }
         scrollView.setZoomScale(scrollView.zoomScale > 1 ? 1 : 2.5, animated: true)

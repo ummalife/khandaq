@@ -1265,6 +1265,27 @@ History::SentFile History::sentFile(const ChatId& chatId, const QByteArray& file
     return sent;
 }
 
+bool History::hasReceivedFile(const ChatId& chatId, const ToxPk& author, const QByteArray& fileId)
+{
+    if (historyAccessBlocked() || author.isEmpty() || fileId.isEmpty()) {
+        return false;
+    }
+    QVector<QByteArray> boundParams{fileId};
+    QString queryString = QStringLiteral("SELECT 1 FROM file_transfers "
+                                         "JOIN history ON history.id = file_transfers.id "
+                                         "WHERE file_transfers.file_restart_id = ? "
+                                         "AND file_transfers.direction = %1 AND history.chat_id = ")
+                              .arg(static_cast<int>(ToxFile::RECEIVING));
+    addChatIdSubQuery(queryString, boundParams, chatId);
+    queryString += QStringLiteral(" AND file_transfers.sender_alias IN "
+                                  "(SELECT id FROM aliases WHERE owner = ");
+    addAuthorIdSubQuery(queryString, boundParams, author);
+    queryString += QStringLiteral(") LIMIT 1;");
+    bool found = false;
+    db->execNow({queryString, boundParams, [&found](const QVector<QVariant>&) { found = true; }});
+    return found;
+}
+
 void History::eraseFileEntry(const ChatId& chatId, const QByteArray& fileId, const ToxPk& author)
 {
     if (historyAccessBlocked()) {
@@ -1412,19 +1433,22 @@ void History::loadDeletions()
     }
 }
 
-QVector<History::KeptText> History::textsOf(const ChatId& chatId, const ToxPk& author, int limit)
+QVector<History::KeptText> History::textsOf(const ChatId& chatId, const ToxPk& author, int limit,
+                                            qint64 sinceMs)
 {
     QVector<KeptText> texts;
     if (historyAccessBlocked() || limit <= 0) {
         return texts;
     }
     QVector<QByteArray> boundParams;
-    QString queryString = QStringLiteral("SELECT history.timestamp, text_messages.message "
-                                         "FROM history "
-                                         "JOIN text_messages ON text_messages.id = history.id "
-                                         "JOIN aliases ON aliases.id = text_messages.sender_alias "
-                                         "WHERE length(text_messages.message) > 0 "
-                                         "AND history.chat_id = ");
+    QString queryString =
+        QStringLiteral("SELECT history.timestamp, text_messages.message, text_messages.msgv3_id "
+                       "FROM history "
+                       "JOIN text_messages ON text_messages.id = history.id "
+                       "JOIN aliases ON aliases.id = text_messages.sender_alias "
+                       "WHERE length(text_messages.message) > 0 "
+                       "AND history.timestamp >= %1 AND history.chat_id = ")
+            .arg(sinceMs > 0 ? sinceMs : qint64{0});
     addChatIdSubQuery(queryString, boundParams, chatId);
     queryString += QStringLiteral(" AND aliases.owner = ");
     addAuthorIdSubQuery(queryString, boundParams, author);
@@ -1432,7 +1456,7 @@ QVector<History::KeptText> History::textsOf(const ChatId& chatId, const ToxPk& a
     // Read as getMessagesForChat reads them, so that setMessageText finds the words again.
     db->execNow({queryString, boundParams, [&texts](const QVector<QVariant>& row) {
                      texts.append(KeptText{QDateTime::fromMSecsSinceEpoch(row[0].toLongLong()),
-                                           row[1].toString()});
+                                           row[1].toString(), row[2].toByteArray()});
                  }});
     return texts;
 }

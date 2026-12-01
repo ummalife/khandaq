@@ -123,6 +123,11 @@ public:
     Air::LocalStore::WaitingRequest request(const ToxPk& publicKey) const;
     void removeRequest(const ToxPk& publicKey);
     /**
+     * KHANDAQ (01.12.2026): Decline (Air::LocalStore::declineRequest): an offer of a member of a
+     * group stays declined, after a restart too. Written at once, like the requests.
+     */
+    void declineRequest(const ToxPk& publicKey);
+    /**
      * They became a contact while their request waited: it is answered, and the contact keeps the
      * time it came. Written at once, like the requests.
      */

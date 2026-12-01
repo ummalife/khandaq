@@ -20,6 +20,7 @@
 #pragma once
 
 #include <QByteArray>
+#include <QMap>
 #include <QString>
 #include <QStringList>
 #include <QVector>
@@ -304,16 +305,33 @@ struct EntryMarks
     static constexpr int maxEmoji = 12;
     static constexpr int maxActors = 128;
 
+    /** KHANDAQ (01.12.2026): the most reaction times kept (reactedAt), as many as actors. */
+    static constexpr int maxReactionTimes = maxEmoji * maxActors;
+
     bool edited = false;
     /** When the author last changed it, by their clock, in seconds since 1970. */
     quint32 editedAt = 0;
     QVector<Reaction> reactions;
+    /**
+     * KHANDAQ (01.12.2026): the time of the newest reaction (packet 0x43) each member of a group
+     * sent on it, by their clock, in seconds since 1970, under the key their reaction is kept
+     * under; kept after they took it back too (reactAt). At most maxReactionTimes.
+     */
+    QMap<QString, quint32> reactedAt;
 
     bool isEmpty() const;
     bool operator==(const EntryMarks& other) const;
     bool operator!=(const EntryMarks& other) const;
     /** Applies one reaction of actor; returns whether anything changed. */
     bool react(const QString& actor, const QString& emoji, bool add);
+    /**
+     * KHANDAQ (01.12.2026): applies the reaction of a member of a group, the state its packet
+     * carries with the time it was sent, by the rule the three clients keep: the newest of each
+     * actor wins, and one with an older or the same time as the newest kept changes nothing, a
+     * copy that toxcore hands over again included. A time of 0 is none: applied as react does.
+     * Returns whether the marks changed, the time kept included.
+     */
+    bool reactAt(const QString& actor, const QString& emoji, bool add, quint32 time);
     /** KHANDAQ (0.2.63): the emoji actor reacted with; empty for none. */
     QString emojiOf(const QString& actor) const;
     /**

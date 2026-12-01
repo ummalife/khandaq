@@ -134,6 +134,22 @@ Air::MessageEffect deletionOf(Anchor anchor, const QByteArray& anchorId)
     return effect;
 }
 
+/**
+ * KHANDAQ (01.12.2026): a member's reaction (packet 0x43) to the text of author with that id, sent
+ * at time, as Air::readGroupPacket reads it; an empty effect when it reads none.
+ */
+Air::MessageEffect groupReactionOf(const ToxPk& author, quint32 messageId, const QString& emoji,
+                                   bool add, quint32 time)
+{
+    Air::MessageEffect effect;
+    if (!Air::readGroupPacket(Air::groupReactionPacket(Anchor::Text, Air::groupWireId(messageId),
+                                                       author.getByteArray(), time, emoji, add),
+                              &effect)) {
+        return Air::MessageEffect();
+    }
+    return effect;
+}
+
 /** What AirLocal keeps between the starts of the app, in memory for every start of a test. */
 class MemoryEntryStore : public Air::EntryMarksStore
 {
@@ -402,6 +418,8 @@ private slots:
     void theLedgerTakesOurTextsFromTheHistoryOnce();
     void theKeysWeHadComeBackAtTheNextStart();
     void aRelayedTextStandsAtItsTimeAfterARestart();
+    void aReactionThatComesAgainChangesNothingAfterARestartToo();
+    void aRelayedCopyOfAnEditedTextChangesNothingAfterARestart();
 
 private:
     /** The conversation of the group as a start of the app makes it, on the same database. */
@@ -1968,6 +1986,104 @@ void TestChatHistory::aRelayedTextStandsAtItsTimeAfterARestart()
                                                 : ChatLogIdx(pos - 1);
         QCOMPARE(order.idxAt(DisplayPos(pos)), expected);
     }
+}
+
+/**
+ * KHANDAQ (01.12.2026): toxcore may hand a member's reaction (0x43) over again, after newer ones of
+ * theirs and after a restart. The newest of each member wins by the time the packet carries: a
+ * copy changes nothing, so a reaction taken back does not come back and one changed does not go
+ * back, in this run and after a restart (the entry store keeps the times with the marks).
+ */
+void TestChatHistory::aReactionThatComesAgainChangesNothingAfterARestartToo()
+{
+    dispatcher->onMessageReceived(yusuf, false, QStringLiteral("Salam"), 61);
+    const ChatLogIdx salam{chatHistory->getNextIdx().get() - 1};
+    const quint32 sent = 1795867300;
+    const QString hers = Air::LocalStore::hashedKey(maryam.toString());
+    const auto shown = [this, salam, &hers] {
+        return chatHistory->at(salam).getContentAsMessage().marks.emojiOf(hers);
+    };
+    const auto react = [this](const QString& emoji, bool add, quint32 time) {
+        return chatHistory->applyEffect(maryam, groupReactionOf(yusuf, 61, emoji, add, time),
+                                        groupSelf)
+            .change;
+    };
+    QVERIFY(react(QStringLiteral("👍"), true, sent) == Change::Reacted);
+    QVERIFY(react(QStringLiteral("❤️"), true, sent + 5) == Change::Reacted);
+    QCOMPARE(shown(), QStringLiteral("❤️"));
+    // The copy of her first changes nothing.
+    QVERIFY(react(QStringLiteral("👍"), true, sent) == Change::None);
+    QCOMPARE(shown(), QStringLiteral("❤️"));
+    QVERIFY(react(QStringLiteral("*"), false, sent + 9) == Change::Reacted);
+    QVERIFY(shown().isEmpty());
+    QVERIFY(react(QStringLiteral("❤️"), true, sent + 5) == Change::None);
+    QVERIFY(shown().isEmpty());
+
+    // Nor after a restart.
+    open();
+    QVERIFY(shown().isEmpty());
+    QVERIFY(react(QStringLiteral("👍"), true, sent) == Change::None);
+    QVERIFY(react(QStringLiteral("❤️"), true, sent + 5) == Change::None);
+    QVERIFY(shown().isEmpty());
+    // A newer one of hers is news.
+    QVERIFY(react(QStringLiteral("🔥"), true, sent + 20) == Change::Reacted);
+    QCOMPARE(shown(), QStringLiteral("🔥"));
+    open();
+    QCOMPARE(shown(), QStringLiteral("🔥"));
+}
+
+/**
+ * KHANDAQ (01.12.2026): a member relays from the history of the group a text the conversation keeps
+ * under its author and id, after a restart, when Core knows no copy of it (Air::SyncedTextLedger).
+ * Its words are the old ones its author edited since: it makes no second entry, leaves the edit
+ * as it is and is not told, relayed by another member or by its author; so for a text kept under
+ * "Author not confirmed" that its author edited too. Another text of theirs is news.
+ */
+void TestChatHistory::aRelayedCopyOfAnEditedTextChangesNothingAfterARestart()
+{
+    dispatcher->onMessageReceived(maryam, false, QStringLiteral("See you at five"), 81);
+    const ChatLogIdx live{chatHistory->getNextIdx().get() - 1};
+    const QDateTime liveAt = chatHistory->at(live).getTimestamp();
+    const QDateTime relayedAt = QDateTime::currentDateTime().addSecs(-10 * 60);
+    dispatcher->onSyncedMessageReceived(maryam, QStringLiteral("At the mosque"), 82, relayedAt);
+    const ChatLogIdx relayed{chatHistory->getNextIdx().get() - 1};
+    QVERIFY(chatHistory->at(relayed).isAuthorUnconfirmed());
+    const auto editOf = [](quint32 messageId, const QString& words) {
+        Air::MessageEffect edit;
+        edit.kind = Air::MessageEffect::Kind::Edit;
+        edit.anchor = Anchor::Text;
+        edit.anchorId = Air::groupWireId(messageId);
+        edit.time = 1795867400;
+        edit.text = words;
+        return edit;
+    };
+    const auto edited = [this](const Air::MessageEffect& edit) {
+        return chatHistory->applyEffect(maryam, edit, groupSelf).change == Change::Edited;
+    };
+    QVERIFY(edited(editOf(81, QStringLiteral("See you at six"))));
+    QVERIFY(edited(editOf(82, QStringLiteral("At home"))));
+    const size_t count = chatHistory->getNextIdx().get();
+
+    open();
+    told.clear();
+    dispatcher->onSyncedMessageReceived(maryam, QStringLiteral("See you at five"), 81, liveAt);
+    dispatcher->onSyncedMessageReceived(maryam, QStringLiteral("See you at five"), 81, liveAt,
+                                        true);
+    dispatcher->onSyncedMessageReceived(maryam, QStringLiteral("At the mosque"), 82, relayedAt);
+    dispatcher->onSyncedMessageReceived(maryam, QStringLiteral("At the mosque"), 82, relayedAt,
+                                        true);
+    QVERIFY(told.empty());
+    QCOMPARE(chatHistory->getNextIdx().get(), count);
+    QCOMPARE(chatHistory->at(live).getContentAsMessage().message.content,
+             QStringLiteral("See you at six"));
+    QCOMPARE(chatHistory->at(relayed).getContentAsMessage().message.content,
+             QStringLiteral("At home"));
+    QVERIFY(chatHistory->at(live).getContentAsMessage().marks.edited);
+
+    // Another text of hers is news.
+    dispatcher->onSyncedMessageReceived(maryam, QStringLiteral("Salam"), 83, relayedAt.addSecs(1));
+    QCOMPARE(told.size(), size_t{1});
+    QCOMPARE(chatHistory->getNextIdx().get(), count + 1);
 }
 
 int main(int argc, char* argv[])

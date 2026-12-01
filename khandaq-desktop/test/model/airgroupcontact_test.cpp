@@ -108,6 +108,8 @@ private slots:
     void gateKeepsMembersApart();
     void offerOfAMemberWaitsAsARequest();
     void offerOfAMemberIsCheckedAsItComes();
+    void aDeclinedOfferThatComesAgainWaitsForNothingAfterARestartToo();
+    void anAcceptedOfferThatComesAgainWaitsForNothingOnceTheContactIsRemoved();
     void ownOffersWaitForTheirAccept();
     void anOfferIsTakenOnceAndOnlyByItsMember();
     void membersBehindContactsAreKept();
@@ -314,6 +316,76 @@ void TestAirGroupContact::offerOfAMemberIsCheckedAsItComes()
     QVERIFY(store.block(hexOf(address()).left(64)));
     QVERIFY(!store.addGroupRequest(groupOffer(), now));
     QVERIFY(store.requests().isEmpty());
+}
+
+/**
+ * KHANDAQ (01.12.2026): toxcore may hand an offer (0x61) over again, later, after a restart too.
+ * One declined here stays declined, by its nonce from that member in that group: its copy waits
+ * for no answer, alerts nobody (Widget::onGroupContactPacket) and is not kept. A new offer of the
+ * member waits as before. At most answeredOfferLimit offers are kept so, the oldest going first.
+ */
+void TestAirGroupContact::aDeclinedOfferThatComesAgainWaitsForNothingAfterARestartToo()
+{
+    const QString key = hexOf(address()).left(64);
+    LocalStore store;
+    QVERIFY(store.addGroupRequest(groupOffer(), now));
+    QVERIFY(store.declineRequest(key));
+    QVERIFY(!store.hasRequest(key));
+    QVERIFY(!store.declineRequest(key));
+    QVERIFY(!store.addGroupRequest(groupOffer(), now.addSecs(60)));
+    LocalStore later = reloaded(store);
+    QVERIFY(!later.addGroupRequest(groupOffer(), now.addSecs(3600)));
+    QVERIFY(later.requests().isEmpty());
+
+    // A new offer of hers waits, and its copy does not take its place.
+    LocalStore::WaitingRequest again = groupOffer();
+    again.nonce = QByteArray::fromHex("1111111111111111");
+    QVERIFY(later.addGroupRequest(again, now.addSecs(3700)));
+    QVERIFY(!later.addGroupRequest(groupOffer(), now.addSecs(3800)));
+    QCOMPARE(later.request(key).nonce, again.nonce);
+
+    // The oldest of those answered go first.
+    const auto nonceOf = [](int number) {
+        QByteArray bytes(8, '\x5A');
+        bytes[6] = static_cast<char>((number >> 8) & 0xFF);
+        bytes[7] = static_cast<char>(number & 0xFF);
+        return bytes;
+    };
+    LocalStore many;
+    for (int i = 0; i <= LocalStore::answeredOfferLimit; ++i) {
+        LocalStore::WaitingRequest offer = groupOffer();
+        offer.nonce = nonceOf(i);
+        QVERIFY(many.addGroupRequest(offer, now));
+        QVERIFY(many.declineRequest(key));
+    }
+    LocalStore manyLater = reloaded(many);
+    LocalStore::WaitingRequest newest = groupOffer();
+    newest.nonce = nonceOf(LocalStore::answeredOfferLimit);
+    QVERIFY(!manyLater.addGroupRequest(newest, now));
+    LocalStore::WaitingRequest oldest = groupOffer();
+    oldest.nonce = nonceOf(0);
+    QVERIFY(manyLater.addGroupRequest(oldest, now));
+}
+
+/**
+ * KHANDAQ (01.12.2026): a copy of an offer accepted here waits for nothing either: it shows no
+ * request, also once the contact made by it is removed (a member who is still a contact gets the
+ * accept again, Widget::onGroupContactPacket). A new offer of the member waits as before.
+ */
+void TestAirGroupContact::anAcceptedOfferThatComesAgainWaitsForNothingOnceTheContactIsRemoved()
+{
+    const QString key = hexOf(address()).left(64);
+    LocalStore store;
+    QVERIFY(store.addGroupRequest(groupOffer(), now));
+    QVERIFY(store.acceptRequest(key));
+    QVERIFY(store.forget(key));
+    QVERIFY(!store.addGroupRequest(groupOffer(), now.addSecs(60)));
+    LocalStore later = reloaded(store);
+    QVERIFY(!later.addGroupRequest(groupOffer(), now.addSecs(3600)));
+    QVERIFY(later.requests().isEmpty());
+    LocalStore::WaitingRequest again = groupOffer();
+    again.nonce = QByteArray::fromHex("2222222222222222");
+    QVERIFY(later.addGroupRequest(again, now.addSecs(3700)));
 }
 
 void TestAirGroupContact::ownOffersWaitForTheirAccept()

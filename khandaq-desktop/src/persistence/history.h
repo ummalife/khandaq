@@ -351,6 +351,11 @@ public:
     void setMessageText(const ChatId& chatId, const ToxPk& author, const QDateTime& time,
                         const QString& current, const QString& text);
     /**
+     * KHANDAQ (01.12.2026): whether the chat keeps an entry of the file with this Tox file id that
+     * author sent here, whatever became of it: finished, stopped, cancelled or waiting for Accept.
+     */
+    bool hasReceivedFile(const ChatId& chatId, const ToxPk& author, const QByteArray& fileId);
+    /**
      * Erases the name and the place of a file its sender deleted (stage 3, item 10): the
      * conversation leaves a file without either out. A transfer that ends later keeps them erased.
      *
@@ -395,13 +400,20 @@ public:
         QDateTime time;
         /** Its words; an action with its prefix. */
         QString text;
+        /**
+         * KHANDAQ (01.12.2026): its msgv3_id, which a group's text keeps only as the mark of an
+         * author nothing proved (Air::unconfirmedAuthorStamp); empty otherwise.
+         */
+        QByteArray stamp;
     };
     /**
      * KHANDAQ (beta feedback 2026-11-22): author's texts in the chat that still have words, the
      * newest first, at most limit: those a deletion of a text the conversation has not loaded is
-     * looked for among (ChatHistory::applyEffect).
+     * looked for among (ChatHistory::applyEffect). KHANDAQ (01.12.2026): only those kept at
+     * sinceMs (milliseconds since 1970) or later, for a sinceMs above 0.
      */
-    QVector<KeptText> textsOf(const ChatId& chatId, const ToxPk& author, int limit);
+    QVector<KeptText> textsOf(const ChatId& chatId, const ToxPk& author, int limit,
+                              qint64 sinceMs = 0);
 
     /**
      * KHANDAQ (0.2.57): read receipts. The time, by our clock, of the newest of our own messages

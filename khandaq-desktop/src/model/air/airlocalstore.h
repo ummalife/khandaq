@@ -356,6 +356,15 @@ public:
     /** The request waiting from the key; one with an empty key when none waits. */
     WaitingRequest request(const QString& publicKey) const;
     bool removeRequest(const QString& publicKey);
+    /**
+     * KHANDAQ (01.12.2026): Decline of the request from the key: it stops waiting, and the offer
+     * of a member of a group stays answered, as one accepted does (acceptRequest): the same offer
+     * again, by its nonce from that member in that group, waits for no answer again
+     * (addGroupRequest), after a restart too. False when no request from the key waits.
+     */
+    bool declineRequest(const QString& publicKey);
+    /** KHANDAQ (01.12.2026): the most offers of members kept as answered; the oldest go. */
+    static constexpr int answeredOfferLimit = 256;
 
     /** Our offers to members of groups that wait for their accept, oldest first. */
     QVector<ContactOffer> contactOffers() const;
@@ -721,11 +730,18 @@ private:
     void limitKnownMembers(const QString& keptGroup);
     /** The id of an invitation: a hash of who sent it and what they sent. */
     static QString inviteId(const QString& inviterKey, const QByteArray& data);
+    /** KHANDAQ (01.12.2026): keeps an offer of a member of a group as answered (answeredOffers). */
+    void keepAnsweredOffer(const WaitingRequest& offer);
 
     QHash<QString, Contact> contacts;
     QHash<QString, QDateTime> since;
     QStringList blocked;
     QVector<WaitingRequest> waitingRequests;
+    /**
+     * KHANDAQ (01.12.2026): the offers of members of groups declined or accepted here, by group,
+     * member and nonce (answeredOfferKey), the oldest first; at most answeredOfferLimit.
+     */
+    QStringList answeredOffers;
     QVector<WaitingInvite> waitingInvites;
     QVector<OutgoingInvite> outgoingQueue;
     QVector<PrivateLine> privateMessages;

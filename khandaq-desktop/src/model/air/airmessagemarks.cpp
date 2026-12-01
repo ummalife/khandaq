@@ -215,6 +215,7 @@ bool readFileReplyBody(const QByteArray& packet, int at, FileReply* reply)
 
 constexpr int EntryMarks::maxEmoji;
 constexpr int EntryMarks::maxActors;
+constexpr int EntryMarks::maxReactionTimes;
 
 bool readFriendPacket(const QByteArray& packet, MessageEffect* effect)
 {
@@ -711,12 +712,13 @@ bool Reaction::operator==(const Reaction& other) const
 
 bool EntryMarks::isEmpty() const
 {
-    return !edited && reactions.isEmpty();
+    return !edited && reactions.isEmpty() && reactedAt.isEmpty();
 }
 
 bool EntryMarks::operator==(const EntryMarks& other) const
 {
-    return edited == other.edited && editedAt == other.editedAt && reactions == other.reactions;
+    return edited == other.edited && editedAt == other.editedAt && reactions == other.reactions
+           && reactedAt == other.reactedAt;
 }
 
 bool EntryMarks::operator!=(const EntryMarks& other) const
@@ -758,6 +760,38 @@ bool EntryMarks::react(const QString& actor, const QString& emoji, bool add)
         return false;
     }
     reactions = next;
+    return true;
+}
+
+bool EntryMarks::reactAt(const QString& actor, const QString& emoji, bool add, quint32 time)
+{
+    if (time == 0) {
+        return react(actor, emoji, add);
+    }
+    // KHANDAQ (01.12.2026): the packet carries the state, not the change, and toxcore may hand
+    // it over again later, after newer ones and after a restart: only a newer one is applied.
+    const auto kept = reactedAt.constFind(actor);
+    if (kept != reactedAt.constEnd() && time <= kept.value()) {
+        return false;
+    }
+    react(actor, emoji, add);
+    reactedAt.insert(actor, time);
+    // Bounded: of the others, the oldest time of an actor with no reaction now goes first, then
+    // the oldest of all. One comes in at a time, so one goes.
+    if (reactedAt.size() > maxReactionTimes) {
+        auto oldest = reactedAt.end();
+        auto oldestShown = reactedAt.end();
+        for (auto it = reactedAt.begin(); it != reactedAt.end(); ++it) {
+            if (it.key() == actor) {
+                continue;
+            }
+            auto& slot = emojiOf(it.key()).isEmpty() ? oldest : oldestShown;
+            if (slot == reactedAt.end() || it.value() < slot.value()) {
+                slot = it;
+            }
+        }
+        reactedAt.erase(oldest != reactedAt.end() ? oldest : oldestShown);
+    }
     return true;
 }
 

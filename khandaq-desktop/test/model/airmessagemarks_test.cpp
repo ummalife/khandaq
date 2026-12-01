@@ -143,6 +143,7 @@ private slots:
     void anEditThatWaitsForTheGroupStaysAfterARestart();
     void anEditGoesAgainAboutHalfAMinuteLater();
     void whoConfirmedOurTextStaysAfterARestart();
+    void aGroupReactionNoNewerThanTheNewestChangesNothingAfterARestartToo();
 };
 
 void TestAirMessageMarks::friendEdit186IsIdMagicVersionHashTimeAndTheNewText()
@@ -1334,6 +1335,73 @@ void TestAirMessageMarks::whoConfirmedOurTextStaysAfterARestart()
     QCOMPARE(manyReloaded.confirmers(
                  textEntryKey(chat, self, 1700000000000 + LocalStore::confirmedLimit)),
              QStringList{maryam});
+}
+
+/**
+ * KHANDAQ (01.12.2026): a member's reaction in a group (0x43) carries its state and the time it was
+ * sent, and toxcore may hand it over again later. The newest of each member wins: a copy, or one
+ * sent before or in the same second as the newest kept, changes nothing, a removal included, also
+ * after a restart (LocalStore keeps the times). A time of 0 is none: applied as react does. At most
+ * maxReactionTimes times, the oldest of a member with no reaction now going first.
+ */
+void TestAirMessageMarks::aGroupReactionNoNewerThanTheNewestChangesNothingAfterARestartToo()
+{
+    const QString amina = QStringLiteral("amina");
+    const QString yusuf = QStringLiteral("yusuf");
+    EntryMarks marks;
+    QVERIFY(marks.reactAt(amina, QStringLiteral("👍"), true, stamp));
+    QVERIFY(!marks.reactAt(amina, QStringLiteral("👍"), true, stamp));
+    QVERIFY(marks.reactAt(amina, QStringLiteral("❤️"), true, stamp + 5));
+    QVERIFY(marks.reactAt(amina, QStringLiteral("*"), false, stamp + 9));
+    // The copies of the first two bring nothing back, nor does one sent in the second of the last.
+    QVERIFY(!marks.reactAt(amina, QStringLiteral("👍"), true, stamp));
+    QVERIFY(!marks.reactAt(amina, QStringLiteral("❤️"), true, stamp + 5));
+    QVERIFY(!marks.reactAt(amina, QStringLiteral("🔥"), true, stamp + 9));
+    QVERIFY(marks.emojiOf(amina).isEmpty());
+    QCOMPARE(marks.reactedAt.value(amina), stamp + 9);
+    // What she took back is kept by its time.
+    QVERIFY(!marks.isEmpty());
+    // Each member has their own newest.
+    QVERIFY(marks.reactAt(yusuf, QStringLiteral("👍"), true, stamp + 1));
+    QCOMPARE(marks.emojiOf(yusuf), QStringLiteral("👍"));
+
+    const QString chat =
+        QStringLiteral("56A1ADE4B1C2D3E4F5061728394A5B6C7D8E9FA0B1C2D3E4F5061728394A5B6C");
+    const QString key =
+        textEntryKey(chat, QString::fromLatin1(authorKey.toHex().toUpper()), 1700000000123);
+    LocalStore store;
+    QVERIFY(store.setEntryMarks(key, marks));
+    LocalStore reloaded;
+    reloaded.load(store.save(), QDateTime::currentDateTimeUtc());
+    EntryMarks kept = reloaded.entryMarks(key);
+    QCOMPARE(kept, marks);
+    QVERIFY(!kept.reactAt(amina, QStringLiteral("❤️"), true, stamp + 5));
+    QVERIFY(!kept.reactAt(yusuf, QStringLiteral("*"), false, stamp));
+    QVERIFY(kept.emojiOf(amina).isEmpty());
+    QCOMPARE(kept.emojiOf(yusuf), QStringLiteral("👍"));
+    QVERIFY(kept.reactAt(amina, QStringLiteral("❤️"), true, stamp + 10));
+    QCOMPARE(kept.emojiOf(amina), QStringLiteral("❤️"));
+
+    // A time of 0 is none: applied as react does, and no time is kept.
+    EntryMarks timeless;
+    QVERIFY(timeless.reactAt(amina, QStringLiteral("👍"), true, 0));
+    QVERIFY(!timeless.reactAt(amina, QStringLiteral("👍"), true, 0));
+    QVERIFY(timeless.reactAt(amina, QStringLiteral("*"), false, 0));
+    QVERIFY(timeless.reactedAt.isEmpty());
+    QVERIFY(timeless.isEmpty());
+
+    EntryMarks crowd;
+    QVERIFY(crowd.reactAt(amina, QStringLiteral("👍"), true, stamp - 1));
+    for (int i = 1; i < EntryMarks::maxReactionTimes; ++i) {
+        QVERIFY(crowd.reactAt(QStringLiteral("actor%1").arg(i), QStringLiteral("*"), false,
+                              stamp + static_cast<quint32>(i)));
+    }
+    QCOMPARE(crowd.reactedAt.size(), EntryMarks::maxReactionTimes);
+    QVERIFY(crowd.reactAt(yusuf, QStringLiteral("👍"), true, stamp + 100000));
+    QCOMPARE(crowd.reactedAt.size(), EntryMarks::maxReactionTimes);
+    QVERIFY(!crowd.reactedAt.contains(QStringLiteral("actor1")));
+    QCOMPARE(crowd.reactedAt.value(amina), stamp - 1);
+    QCOMPARE(crowd.reactedAt.value(yusuf), stamp + 100000);
 }
 
 QTEST_GUILESS_MAIN(TestAirMessageMarks)

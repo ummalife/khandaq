@@ -5246,6 +5246,21 @@ void Core::sentGroupFileUnknown(const QByteArray& fileId)
     sentGroupFileLookups.notFound(fileId, monotonicMs());
 }
 
+void Core::dropGroupFileArrival(int groupnumber, const QByteArray& fileId)
+{
+    QMutexLocker ml{&coreLoopLock};
+    if (groupnumber < 0 || fileId.isEmpty()) {
+        return;
+    }
+    const QString key = ngcAssemblyKey(static_cast<uint32_t>(groupnumber), fileId);
+    const auto assembly = ngcIncomingAssemblies.constFind(key);
+    if (assembly != ngcIncomingAssemblies.constEnd()) {
+        QFile::remove(assembly.value().outPath);
+        ngcIncomingAssemblies.remove(key);
+    }
+    ngcFileMsgIdSeen(fileId);
+}
+
 /** @brief 0.2.57: the index of the resend whose packet may go at nowMs; -1 when none may. */
 int Core::nextGroupFileResend(qint64 nowMs) const
 {

@@ -267,6 +267,13 @@ void AirLocal::removeRequest(const ToxPk& publicKey)
     }
 }
 
+void AirLocal::declineRequest(const ToxPk& publicKey)
+{
+    if (store.declineRequest(publicKey.toString())) {
+        saveRequests();
+    }
+}
+
 void AirLocal::acceptRequest(const ToxPk& publicKey)
 {
     if (store.acceptRequest(publicKey.toString())) {

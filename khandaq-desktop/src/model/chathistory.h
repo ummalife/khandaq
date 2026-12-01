@@ -133,6 +133,14 @@ public:
     bool isDeleted(const ToxPk& author, Air::MessageEffect::Anchor anchor,
                    const QByteArray& anchorId) const;
     /**
+     * KHANDAQ (01.12.2026): whether the history keeps an entry of the file with this Tox file id
+     * that sender sent to this group, whatever became of it (History::hasReceivedFile): a copy of
+     * its offer that toxcore hands over again, after a restart too, shows nothing again, and a
+     * finished, cancelled or declined one does not start over (Widget::startGroupFileEntry). False
+     * between two people and without the history.
+     */
+    bool keepsReceivedFile(const ToxPk& sender, const QByteArray& fileId) const;
+    /**
      * KHANDAQ (28.11.2026): the reply a file of sender was sent as (packet 191 or 0x45, SPEC 28.11
      * item 2): their entry of that file shows it as a quote, and the entry store keeps it. One
      * whose entry is not shown yet waits for it a while (Air::FileReplyWaits); an entry of ours,
@@ -276,6 +284,14 @@ private:
      * deletion by author points at, which the conversation has not loaded (applyEffect).
      */
     void eraseUnloaded(const ToxPk& author, const Air::MessageEffect& effect);
+    /**
+     * KHANDAQ (01.12.2026): whether the history keeps a text of author with the id the group gave
+     * it (wireId), kept since sinceMs, that a copy relayed from the history of the group must not
+     * add to: one that came live or its author proved, or one its author edited. A text kept
+     * under "Author not confirmed" and never edited is none: K-01 keeps the words relayed under
+     * one id apart until the author proves some.
+     */
+    bool holdsGroupText(const ToxPk& author, const QByteArray& wireId, qint64 sinceMs) const;
     /**
      * KHANDAQ (wave 1, 30.11.2026): the history forgets a message or a file the session log
      * deleted (result): the history erases it, a reply to it says it was deleted after a restart

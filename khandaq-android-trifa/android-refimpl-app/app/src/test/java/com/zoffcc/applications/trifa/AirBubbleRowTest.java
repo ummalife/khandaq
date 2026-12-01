@@ -1,0 +1,329 @@
+package com.zoffcc.applications.trifa;
+
+import android.content.Context;
+import android.content.pm.ApplicationInfo;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+
+import androidx.test.core.app.ApplicationProvider;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * KHANDAQ (01.12.2026, #102): where a bubble stands in its row (design/DESIGN.md, "Bubbles: the conversation on every
+ * client", Sides and width): ours at the end edge, theirs at the start edge, at the margin of a column at most the text
+ * measure wide and centred past it; the tile level with the bottom of the bubble; the gap its run asks for above it; the
+ * check mark of Select at the start edge; the press on the bubble alone. At 1dp to 1px, the tokens read from their file.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class AirBubbleRowTest
+{
+    private static final int LOG = 360;
+    private static final int MARGIN = 8;
+
+    private Context app;
+
+    /** A row and what is in it. */
+    private static final class Row
+    {
+        AirBubbleRow row;
+        LinearLayout body;
+        AirBubbleLayout bubble;
+        View words;
+        View reactions;
+        AirTileView tile;
+    }
+
+    /** A view of a size of its own, as words are. */
+    private static final class Block extends View
+    {
+        private final int width;
+        private final int height;
+
+        Block(final Context context, final int width, final int height)
+        {
+            super(context);
+            this.width = width;
+            this.height = height;
+        }
+
+        @Override
+        protected void onMeasure(final int widthMeasureSpec, final int heightMeasureSpec)
+        {
+            setMeasuredDimension(resolveSize(width, widthMeasureSpec), resolveSize(height, heightMeasureSpec));
+        }
+    }
+
+    @Before
+    public void setUp()
+    {
+        app = ApplicationProvider.getApplicationContext();
+        // The app's manifest says android:supportsRtl; without the flag a view never resolves right to left.
+        app.getApplicationInfo().flags |= ApplicationInfo.FLAG_SUPPORTS_RTL;
+    }
+
+    private static LinearLayout.LayoutParams wrap()
+    {
+        return new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    }
+
+    /** A row of a message whose words are {@code width} wide, at a font scale, with a tile when asked. */
+    private Row row(final int width, final float fontScale, final boolean tile)
+    {
+        final Context context = BubbleTokens.context(app, fontScale);
+        final Row r = new Row();
+        r.row = new AirBubbleRow(context);
+        if (tile)
+        {
+            r.tile = new AirTileView(context);
+            r.row.addView(r.tile, new LinearLayout.LayoutParams(28, 28));
+        }
+        r.body = new LinearLayout(context);
+        r.body.setOrientation(LinearLayout.VERTICAL);
+        r.row.addView(r.body, wrap());
+        r.bubble = new AirBubbleLayout(context);
+        r.bubble.setLook(AirBubbleLayout.Kind.BUBBLE, 0xFFD9EFEA, 0xFFC3E3DB, 0xFFF4F5F8, 0x420A0C10);
+        r.words = new Block(context, width, 20);
+        r.bubble.addView(r.words, wrap());
+        r.body.addView(r.bubble, wrap());
+        r.reactions = new Block(context, 40, 24);
+        r.reactions.setVisibility(View.GONE);
+        r.body.addView(r.reactions, wrap());
+        return r;
+    }
+
+    private static void layOut(final Row r, final int log)
+    {
+        r.row.measure(View.MeasureSpec.makeMeasureSpec(log, View.MeasureSpec.EXACTLY),
+                      View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        r.row.layout(0, 0, log, r.row.getMeasuredHeight());
+    }
+
+    // ---- the sides ----
+
+    @Test
+    public void theirs_stand_at_the_start_edge_and_ours_at_the_end_edge()
+    {
+        final Row r = row(100, 1f, false);
+        r.row.setSide(AirBubbleRow.Side.START);
+        layOut(r, LOG);
+        assertEquals(MARGIN, r.row.bubbleBox().left);
+        assertEquals(124, r.row.bubbleBox().width());
+        r.row.setSide(AirBubbleRow.Side.END);
+        layOut(r, LOG);
+        assertEquals(LOG - MARGIN, r.row.bubbleBox().right);
+        // A service line has no side.
+        r.row.setSide(AirBubbleRow.Side.CENTER);
+        layOut(r, LOG);
+        assertEquals((LOG - 124) / 2, r.row.bubbleBox().left);
+    }
+
+    @Test
+    public void in_a_right_to_left_screen_the_sides_change_places()
+    {
+        final Row r = row(100, 1f, false);
+        r.row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        r.row.setSide(AirBubbleRow.Side.START);
+        layOut(r, LOG);
+        assertEquals(LOG - MARGIN, r.row.bubbleBox().right);
+        r.row.setSide(AirBubbleRow.Side.END);
+        layOut(r, LOG);
+        assertEquals(MARGIN, r.row.bubbleBox().left);
+    }
+
+    @Test
+    public void in_a_wide_log_the_column_is_the_text_measure_in_the_middle()
+    {
+        final Row r = row(100, 1f, false);
+        r.row.setSide(AirBubbleRow.Side.START);
+        layOut(r, 1000);
+        assertEquals(120 + MARGIN, r.row.bubbleBox().left);
+        r.row.setSide(AirBubbleRow.Side.END);
+        layOut(r, 1000);
+        assertEquals(880 - MARGIN, r.row.bubbleBox().right);
+    }
+
+    @Test
+    public void the_widest_bubble_is_four_fifths_of_the_column_and_all_of_it_at_the_accessibility_sizes()
+    {
+        final Row r = row(1000, 1f, false);
+        layOut(r, LOG);
+        assertEquals(288, r.row.bubbleBox().width());
+        final Row large = row(1000, 1.3f, false);
+        layOut(large, LOG);
+        assertEquals(LOG - 2 * MARGIN, large.row.bubbleBox().width());
+        final Row wide = row(1000, 1f, false);
+        layOut(wide, 1200);
+        assertEquals(AirBubbleWidth.inProportion(520, 16f * AirTranscript.textFactor(), 16f),
+                     wide.row.bubbleBox().width());
+    }
+
+    // ---- the gap above, and what stands under the bubble ----
+
+    @Test
+    public void the_gap_its_run_asks_for_stands_above_the_bubble()
+    {
+        final Row r = row(100, 1f, false);
+        r.row.setGapAbove(8);
+        layOut(r, LOG);
+        assertEquals(8, r.row.bubbleBox().top);
+        assertEquals(8 + 36, r.row.getHeight());
+        r.row.setGapAbove(2);
+        layOut(r, LOG);
+        assertEquals(2, r.row.bubbleBox().top);
+        assertEquals(2 + 36, r.row.getHeight());
+    }
+
+    @Test
+    public void the_reactions_stand_under_the_bubble_at_its_side_and_are_no_part_of_it()
+    {
+        final Row r = row(100, 1f, false);
+        r.reactions.setVisibility(View.VISIBLE);
+        r.row.setSide(AirBubbleRow.Side.START);
+        layOut(r, LOG);
+        assertEquals(36, r.row.bubbleBox().bottom);
+        assertEquals(36, r.body.getTop() + r.reactions.getTop());
+        assertEquals(MARGIN, r.body.getLeft() + r.reactions.getLeft());
+        r.row.setSide(AirBubbleRow.Side.END);
+        layOut(r, LOG);
+        assertEquals(LOG - MARGIN, r.body.getLeft() + r.reactions.getRight());
+        // Reactions wider than a short bubble leave it at its side too.
+        final Row shortOne = row(5, 1f, false);
+        shortOne.reactions.setVisibility(View.VISIBLE);
+        shortOne.row.setSide(AirBubbleRow.Side.END);
+        layOut(shortOne, LOG);
+        assertEquals(LOG - MARGIN, shortOne.row.bubbleBox().right);
+        assertEquals(5 + 24, shortOne.row.bubbleBox().width());
+    }
+
+    // ---- the tile ----
+
+    @Test
+    public void the_tile_stands_in_its_column_level_with_the_bottom_of_the_bubble()
+    {
+        final Row r = row(100, 1f, true);
+        r.row.setSide(AirBubbleRow.Side.START);
+        r.row.setGapAbove(8);
+        r.reactions.setVisibility(View.VISIBLE);
+        layOut(r, LOG);
+        assertEquals(MARGIN, r.tile.getLeft());
+        assertEquals(MARGIN + 28, r.tile.getRight());
+        assertEquals(r.row.bubbleBox().bottom, r.tile.getBottom());
+        // 8 after it the bubble, and the same where the tile is another bubble's.
+        assertEquals(MARGIN + 28 + 8, r.row.bubbleBox().left);
+        r.tile.setVisibility(View.INVISIBLE);
+        layOut(r, LOG);
+        assertEquals(MARGIN + 28 + 8, r.row.bubbleBox().left);
+        // Without a column at the margin.
+        r.tile.setVisibility(View.GONE);
+        layOut(r, LOG);
+        assertEquals(MARGIN, r.row.bubbleBox().left);
+        // Mirrored.
+        r.tile.setVisibility(View.VISIBLE);
+        r.row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        layOut(r, LOG);
+        assertEquals(LOG - MARGIN, r.tile.getRight());
+        assertEquals(LOG - MARGIN - 28 - 8, r.row.bubbleBox().right);
+    }
+
+    @Test
+    public void the_tile_does_not_make_the_row_taller()
+    {
+        final Row r = row(100, 1f, true);
+        r.row.setSide(AirBubbleRow.Side.START);
+        r.row.setGapAbove(8);
+        layOut(r, LOG);
+        assertEquals(8 + 36, r.row.getHeight());
+        r.tile.setVisibility(View.GONE);
+        layOut(r, LOG);
+        assertEquals(8 + 36, r.row.getHeight());
+    }
+
+    // ---- Select ----
+
+    @Test
+    public void a_chosen_message_of_theirs_moves_aside_for_its_check_mark_and_ours_stays()
+    {
+        final Row r = row(100, 1f, false);
+        r.row.setSide(AirBubbleRow.Side.START);
+        r.row.setChecked(true);
+        layOut(r, LOG);
+        assertEquals(MARGIN + 20 + 8, r.row.bubbleBox().left);
+        r.row.setSide(AirBubbleRow.Side.END);
+        layOut(r, LOG);
+        assertEquals(LOG - MARGIN, r.row.bubbleBox().right);
+        r.row.setSide(AirBubbleRow.Side.START);
+        r.row.setChecked(false);
+        layOut(r, LOG);
+        assertEquals(MARGIN, r.row.bubbleBox().left);
+    }
+
+    @Test
+    public void the_mark_of_a_choice_is_the_bubbles_and_the_rows_and_a_row_has_no_ground()
+    {
+        final Row r = row(100, 1f, false);
+        layOut(r, LOG);
+        // From any view of the row, as the press that chose it gives it.
+        AirBubbles.setChosen(r.words, true);
+        assertTrue(r.row.isChecked());
+        assertTrue(r.bubble.isChosen());
+        AirBubbles.setChosen(r.row, false);
+        assertFalse(r.row.isChecked());
+        assertFalse(r.bubble.isChosen());
+        r.row.setBackgroundColor(0xFFFF0000);
+        assertEquals(null, r.row.getBackground());
+    }
+
+    // ---- the press ----
+
+    @Test
+    public void outside_select_a_press_beside_the_bubble_is_no_press_on_the_message()
+    {
+        final Row r = row(100, 1f, false);
+        r.row.setClickable(true);
+        r.row.setGapAbove(8);
+        r.row.setSide(AirBubbleRow.Side.START);
+        layOut(r, LOG);
+        assertFalse(press(r, 300f, 20f));
+        assertFalse(press(r, 20f, 3f));
+        assertTrue(press(r, 20f, 20f));
+    }
+
+    private static boolean press(final Row r, final float x, final float y)
+    {
+        final MotionEvent down = MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_DOWN, x, y, 0);
+        try
+        {
+            return r.row.onTouchEvent(down);
+        }
+        finally
+        {
+            down.recycle();
+        }
+    }
+
+    @Test
+    public void the_row_of_a_message_is_found_by_its_container()
+    {
+        final Row r = row(100, 1f, false);
+        assertNotNull(r.row.bubble());
+        r.row.setId(org.khandaq.messenger.R.id.layout_message_container);
+        assertEquals(r.row, AirBubbleRow.of(r.row));
+        assertEquals(null, AirBubbleRow.of(null));
+        assertEquals(null, AirBubbleRow.of(new View(app)));
+    }
+}

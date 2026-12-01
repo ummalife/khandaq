@@ -3502,7 +3502,7 @@ public class GroupMessageListActivity extends AppCompatActivity
         {
             if (is_selected)
             {
-                v.setBackgroundColor(Color.TRANSPARENT);
+                AirBubbles.setChosen(v, false);
                 is_selected = false;
                 selected_group_messages.remove(message_.id);
                 selected_group_messages_text_only.remove(message_.id);
@@ -3537,7 +3537,8 @@ public class GroupMessageListActivity extends AppCompatActivity
             {
                 if (!selected_group_messages.isEmpty())
                 {
-                    v.setBackgroundResource(R.drawable.bg_message_selection); // KHANDAQ (#4): translucent teal selection (was opaque gray)
+                    // KHANDAQ (01.12.2026, #102): its bubble takes the selected fill, its row the check mark.
+                    AirBubbles.setChosen(v, true);
                     is_selected = true;
                     selected_group_messages.add(message_.id);
 
@@ -3616,7 +3617,7 @@ public class GroupMessageListActivity extends AppCompatActivity
                 {
                     try
                     {
-                        add_to_selection(v, message_);
+                        add_to_selection(message_);
                         ret.is_selected = true;
                         // KHANDAQ (wave 1, 30.11.2026): the message held down opens its menu beside it, as in
                         // Telegram (AirMessagePopup); its Select starts the selection bar. Without a window for the
@@ -3644,10 +3645,9 @@ public class GroupMessageListActivity extends AppCompatActivity
         return ret;
     }
 
-    /** The message joins the selection, and its row shows it. */
-    static void add_to_selection(final View v, final GroupMessage message_)
+    /** The message joins the selection; its row shows it once the bar of the selection is up ({@link #start_selection}). */
+    static void add_to_selection(final GroupMessage message_)
     {
-        v.setBackgroundResource(R.drawable.bg_message_selection); // KHANDAQ (#4): translucent teal selection (was opaque gray)
         selected_group_messages.add(message_.id);
 
         if (message_.TRIFA_MESSAGE_TYPE == TRIFA_MSG_TYPE_TEXT.value)
@@ -3692,6 +3692,12 @@ public class GroupMessageListActivity extends AppCompatActivity
             // the selection, so onPrepareActionMode hid "Reply" (empty selection) until
             // the overflow re-prepared it. Re-prepare now that the selection is set.
             amode.invalidate();
+            if (MainActivity.group_message_list_fragment != null
+                && MainActivity.group_message_list_fragment.adapter != null)
+            {
+                // KHANDAQ (01.12.2026, #102): the chosen message is drawn so while the bar is up.
+                MainActivity.group_message_list_fragment.adapter.redraw_selection_only();
+            }
         }
     }
 

@@ -447,10 +447,12 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
 
             // KHANDAQ: Telegram-style captions — merge an adjacent TEXT into its media bubble.
             ChatCaptionHelper.apply_caption_state(context, this.messagelistitems, position, holder);
-            // KHANDAQ (redesign, stage 3b): a file, a photo or a voice note is an entry of the transcript.
-            AirFileEntry.bindDirect(holder.itemView, m2, position);
+            // KHANDAQ (redesign, stage 3b): a file, a photo or a voice note is a message as any other.
+            AirFileEntry.bindDirect(holder.itemView, m2);
             // KHANDAQ (owner task 4): the anchor of a media album draws it; its other rows collapse.
             MediaAlbumUi.afterBind(context, album_index, position, holder);
+            // KHANDAQ (01.12.2026, #102): its place in its run, and whether it is chosen.
+            AirBubbles.boundDirect(this, holder.itemView, m2, position);
         }
         catch (Exception e)
         {
@@ -648,7 +650,6 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
         // frame as a progress tick used to fall through to the full bind and blink the preview (#172).
         // Only an unknown payload, or none, takes the full bind.
         boolean progress = false;
-        boolean selection = false;
         boolean caption = false;
         boolean air = false;
         boolean partial = !payloads.isEmpty();
@@ -658,10 +659,6 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
             {
                 progress = true;
             }
-            else if (p == PAYLOAD_SELECTION)
-            {
-                selection = true;
-            }
             else if (p == PAYLOAD_CAPTION)
             {
                 caption = true;
@@ -670,7 +667,7 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
             {
                 air = true;
             }
-            else if (p != MediaAlbumUi.PAYLOAD_ALBUM)
+            else if (p != PAYLOAD_SELECTION && p != MediaAlbumUi.PAYLOAD_ALBUM)
             {
                 partial = false;
                 break;
@@ -686,25 +683,6 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
                 {
                     ChatTransferProgressHelper.applyDirect(context, holder.itemView, m, m.direction == 1);
                 }
-                if (selection)
-                {
-                    // Only the background of the row container — deliberately nothing that would make
-                    // Glide re-evaluate an ImageView. R.id.layout_message_container exists in every 1:1
-                    // row layout (text, self-text, incoming file, outgoing file, both compact variants
-                    // and the paging rows), so this covers the whole list.
-                    final View container = holder.itemView.findViewById(R.id.layout_message_container);
-                    if (container != null)
-                    {
-                        if (MainActivity.selected_messages.contains(m.id))
-                        {
-                            container.setBackgroundResource(AirTranscript.SELECTED_BG);
-                        }
-                        else
-                        {
-                            container.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-                        }
-                    }
-                }
                 if (caption)
                 {
                     ChatCaptionHelper.apply_caption_state(context, this.messagelistitems, position, holder);
@@ -712,18 +690,21 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
                 // A neighbour that changed or went can start or end a run of one author, and a day.
                 if ((air || caption) && AirTranscript.isEntry(holder.itemView))
                 {
-                    AirTranscript.refreshState(holder.itemView, m, position);
+                    AirTranscript.refreshState(holder.itemView, m);
                     if (caption)
                     {
                         ChatDateSeparatorHelper.bindInlineDateHeader(holder.itemView, position, this);
                     }
                 }
-                // A file entry: its author over a run, its words and its mark follow its neighbours too.
+                // A file: its words and its mark follow its neighbours too.
                 if ((air || caption) && AirFileEntry.isEntry(holder.itemView))
                 {
-                    AirFileEntry.bindDirect(holder.itemView, m, position);
+                    AirFileEntry.bindDirect(holder.itemView, m);
                 }
                 MediaAlbumUi.afterBind(context, album_index, position, holder);
+                // Its place in its run and whether it is chosen (the selection payload asks for nothing else):
+                // deliberately nothing that would make Glide look at an ImageView again.
+                AirBubbles.boundDirect(this, holder.itemView, m, position);
                 menu_highlight.bound(holder, position);
                 return;
             }
@@ -902,6 +883,8 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
                     {
                         notify_caption_state(pos - 1);
                         notify_caption_state(pos + 1);
+                        // KHANDAQ (01.12.2026, #102): and where its run starts and ends.
+                        AirBubbles.neighboursChanged(this, context, pos - 1, pos + 1);
                     }
                     break;
                 }
@@ -935,6 +918,8 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
                     // the rows now meeting at pos may pair up (or lose their pair) as media + caption
                     notify_caption_state(pos - 1);
                     notify_caption_state(pos);
+                    // KHANDAQ (01.12.2026, #102): and be one run.
+                    AirBubbles.neighboursChanged(this, context, pos - 1, pos);
                     // KHANDAQ (inbox #10, 27.11): and a reply may quote the row that went.
                     notify_reply_rows();
                     break;

@@ -19,7 +19,7 @@ import java.util.TimeZone;
  */
 final class AirConversationModel
 {
-    /** Two messages of one author further apart than this start a new run, so the name shows again. */
+    /** Two messages of one author this far apart start a new run; less than it, they are of one. */
     static final long RUN_GAP_SECONDS = 300L;
     /** How long the day strip and the best hours remember an hour: the last seven days. */
     static final long KEEP_SECONDS = 7L * 86400L;
@@ -132,26 +132,54 @@ final class AirConversationModel
 
     // ---- runs of one author ----
 
-    /** What the transcript needs to know about a neighbouring entry to decide where a run starts. */
+    /** What the conversation needs to know about a neighbouring entry to decide where a run of bubbles starts. */
     static final class RunKey
     {
-        /** The author: an empty string for ourselves, the friend's key otherwise. */
+        /** The author: an empty string for ourselves, the key of the person or the member otherwise. */
         final String author;
         final long dateMs;
-        /** Text entries share runs; a call or a file stands on its own row and breaks the run after it. */
-        final boolean isText;
+        /** The time of the last message that stands in the entry: of the last photo of an album, of a caption. */
+        final long lastMs;
+        /**
+         * The entry takes part in runs, whatever its kind: a text, a file, a picture, a voice note and a call alike
+         * (#102; until the bubbles a file ended a run). False for one that stands as a run of one: a private message in
+         * the group feed, a message without a confirmed author, a large emoji, and everything that is no message.
+         */
+        final boolean joins;
+        /** A service line of a group: no bubble, it ends the run before it and stands close to the next such line. */
+        final boolean line;
 
-        RunKey(final String author, final long dateMs, final boolean isText)
+        RunKey(final String author, final long dateMs, final boolean joins)
+        {
+            this(author, dateMs, dateMs, joins, false);
+        }
+
+        private RunKey(final String author, final long dateMs, final long lastMs, final boolean joins,
+                       final boolean line)
         {
             this.author = author == null ? "" : author;
             this.dateMs = dateMs;
-            this.isText = isText;
+            this.lastMs = lastMs;
+            this.joins = joins;
+            this.line = line;
+        }
+
+        /** A service line of a group. */
+        static RunKey line(final long dateMs)
+        {
+            return new RunKey("", dateMs, dateMs, false, true);
+        }
+
+        /** The same entry, whose last message came at {@code lastMs}. */
+        RunKey until(final long lastMs)
+        {
+            return lastMs <= this.lastMs ? this : new RunKey(author, dateMs, lastMs, joins, line);
         }
     }
 
     /**
-     * An entry opens a new run (and shows its author) unless the entry before it in reading order is a
-     * text by the same author on the same day, written less than five minutes earlier.
+     * An entry opens a new run (and shows its author in a group) unless the entry before it in reading order is by the
+     * same author on the same day, less than five minutes earlier, and both take part in runs.
      */
     static boolean startsRun(final RunKey entry, final RunKey previous, final TimeZone zone)
     {
@@ -159,22 +187,22 @@ final class AirConversationModel
         {
             return true;
         }
-        if (!previous.isText || !previous.author.equals(entry.author))
+        if (!entry.joins || !previous.joins || !previous.author.equals(entry.author))
         {
             return true;
         }
-        if (!sameDay(previous.dateMs, entry.dateMs, zone))
+        if (!sameDay(previous.lastMs, entry.dateMs, zone))
         {
             return true;
         }
-        return entry.dateMs - previous.dateMs > RUN_GAP_SECONDS * 1000L;
+        return entry.dateMs - previous.lastMs >= RUN_GAP_SECONDS * 1000L;
     }
 
     /**
      * KHANDAQ (tester 21.11, 8255): an entry closes its run, and a group entry of another member shows its author's
      * tile, unless the entry after it in reading order ({@code next}, null for none) goes on with the run: the last
-     * entry, and one after which a run starts, close their runs. As AirTranscript.endsRun on iOS; the unread mark
-     * starts no run here, so it closes none either.
+     * entry, and one after which a run starts, close their runs. As AirTranscript.endsRun on iOS. The unread mark ends
+     * a run too; it is no entry, so AirBubbleRun says where it stands.
      */
     static boolean endsRun(final RunKey entry, final RunKey next, final TimeZone zone)
     {

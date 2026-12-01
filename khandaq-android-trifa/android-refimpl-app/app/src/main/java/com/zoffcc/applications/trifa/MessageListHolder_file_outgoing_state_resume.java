@@ -36,10 +36,8 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import com.bumptech.glide.Priority;
-import com.bumptech.glide.load.MultiTransformation;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.bumptech.glide.load.resource.bitmap.FitCenter;
-import com.bumptech.glide.load.resource.bitmap.RoundedCorners;
 import com.bumptech.glide.request.RequestOptions;
 import com.luseen.autolinklibrary.AutoLinkMode;
 import com.luseen.autolinklibrary.EmojiTextViewLinks;
@@ -318,10 +316,8 @@ public class MessageListHolder_file_outgoing_state_resume extends RecyclerView.V
             {
                 try
                 {
-                    // KHANDAQ (Figma): rounded photo bubble (FitCenter + RoundedCorners combined).
-                    final RequestOptions glide_options = new RequestOptions().transform(
-                            new MultiTransformation<>(new FitCenter(),
-                                    new RoundedCorners(ChatBubbleUiHelper.media_corner_radius_px(context))));
+                    // KHANDAQ (Figma): the whole photo (FitCenter); its bubble cuts it (#102).
+                    final RequestOptions glide_options = new RequestOptions().transform(new FitCenter());
 
                     GlideApp.
                             with(context).
@@ -330,7 +326,6 @@ public class MessageListHolder_file_outgoing_state_resume extends RecyclerView.V
                             diskCacheStrategy(DiskCacheStrategy.RESOURCE).
                             skipMemoryCache(false).
                             priority(Priority.LOW).
-                            placeholder(R.drawable.air_file_photo_ground).
                             into(ft_preview_image);
                 }
                 catch (Exception e)
@@ -343,10 +338,8 @@ public class MessageListHolder_file_outgoing_state_resume extends RecyclerView.V
                 java.io.File f2 = new java.io.File(message2.filename_fullpath);
                 try
                 {
-                    // KHANDAQ (Figma): rounded photo bubble (FitCenter + RoundedCorners combined).
-                    final RequestOptions glide_options = new RequestOptions().transform(
-                            new MultiTransformation<>(new FitCenter(),
-                                    new RoundedCorners(ChatBubbleUiHelper.media_corner_radius_px(context))));
+                    // KHANDAQ (Figma): the whole photo (FitCenter); its bubble cuts it (#102).
+                    final RequestOptions glide_options = new RequestOptions().transform(new FitCenter());
 
                     GlideApp.
                             with(context).
@@ -355,7 +348,6 @@ public class MessageListHolder_file_outgoing_state_resume extends RecyclerView.V
                             diskCacheStrategy(DiskCacheStrategy.RESOURCE).
                             skipMemoryCache(false).
                             priority(Priority.LOW).
-                            placeholder(R.drawable.air_file_photo_ground).
                             into(ft_preview_image);
                 }
                 catch (Exception e)
@@ -378,7 +370,6 @@ public class MessageListHolder_file_outgoing_state_resume extends RecyclerView.V
                     diskCacheStrategy(DiskCacheStrategy.NONE).
                     skipMemoryCache(false).
                     priority(Priority.LOW).
-                    placeholder(R.drawable.air_file_photo_ground).
                     into(ft_preview_image);
         }
 

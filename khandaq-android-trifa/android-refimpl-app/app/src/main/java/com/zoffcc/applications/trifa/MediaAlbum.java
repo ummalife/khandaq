@@ -167,7 +167,7 @@ final class MediaAlbum
 
     /**
      * The length of a video as its badge says it: "0:04", "12:34", "1:02:03"; null when not known. A cell of an album
-     * shows it over itself (QA 01.12); a video on its own draws it on its picture (ChatMediaHelper).
+     * shows it over itself (QA 01.12), a video on its own over its preview (AirFileEntry.showLength).
      */
     static String videoLength(final long durationMs)
     {

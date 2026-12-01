@@ -1,31 +1,47 @@
 package com.zoffcc.applications.trifa;
 
 import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Rect;
+import android.graphics.RectF;
 import android.text.Layout;
 import android.util.AttributeSet;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
+import androidx.core.graphics.ColorUtils;
 
 import org.khandaq.messenger.R;
 
 /**
- * KHANDAQ (owner, 28.11.2026): the meta of an entry of the transcript, the "edited" word, the time and the mark of
- * our own, at the trailing edge of the entry instead of a time column at its start and a mark column at its end.
- * The meta sits on the last line of the text, on its baseline, when the trailing side of that line has room for
- * {@link #GAP_TO_TEXT_DP} and the meta; otherwise it takes a line of its own right under the text, still at the
- * trailing edge. The room is read from the text's own laid-out line (android.text.Layout), never counted in
- * characters: a right-to-left paragraph in a left-to-right screen ends at the right edge, so its meta goes under
- * it, and the mirror case in a right-to-left screen. An entry without text (a file, a voice note, a photo without
- * a caption, a call row) narrows its body by the meta and stands the meta beside it, level with its bottom.
+ * KHANDAQ (owner, 28.11.2026; #102, 01.12.2026): the meta of a bubble, the "edited" word, the time and the mark of our
+ * own, at the end edge of the bubble's bottom (design/DESIGN.md, "Bubbles: the conversation on every client"). It ends
+ * the last line of the text, on its baseline, when that line leaves {@link #GAP_TO_TEXT_DP} and the meta free within
+ * the widest bubble: a bubble narrower than that grows for it. Otherwise it takes a line of its own right under the
+ * text, at the same edge. The line is the text's own laid-out one (android.text.Layout), never a count of characters; a
+ * last paragraph that runs against the interface ends at the far edge, so its meta always takes the next line. Read
+ * more and Retry stand under the text at the start edge, and the meta shares their line when the same room is left.
+ *
+ * <p>Measured with a limit it is as wide as the text and the meta need: the text is broken in the limit, once, and
+ * what it leaves empty beside its widest line is cut off, so nothing is laid out again when the bubble takes a width of
+ * its own. Only paragraphs of both directions in one text (each stands at its own side) are laid out again for it.
+ *
+ * <p>A body that is no text (a file, a voice note, a call row) has the meta beside it, level with its bottom, or under
+ * it when it leaves less than the gap; it never runs under the meta. Over a picture with nothing under it the meta
+ * stands on a plate of its own ({@link Place#OVER}), under a large emoji too ({@link Place#UNDER}).
  *
  * <p>The children are the body, then the meta pieces, found by id: {@code air_entry_edited}, {@code date_time},
- * {@code m_icon}. The body is the text itself, or a view whose last line may be a text of the entry
- * ({@link #setTailText}, the caption of a photo). It extends LinearLayout only so that its children keep the
- * LinearLayout.LayoutParams the row holders cast to; it measures and places them itself.
+ * {@code m_icon}; the row of Read more and Retry ({@code air_entry_meta}) and the length of a video
+ * ({@code air_media_length}) when the layout has them. The body is the text itself, or a view whose last line may be a
+ * text of the entry ({@link #setTailText}, the caption of a photo). It extends LinearLayout only so that its children
+ * keep the LinearLayout.LayoutParams the row holders cast to; it measures and places them itself. The sizes are the
+ * design's tokens in dp (AirBubbleTokensTest).
  */
 public class AirEntryMetaLayout extends LinearLayout
 {
@@ -33,40 +49,117 @@ public class AirEntryMetaLayout extends LinearLayout
     static final int GAP_TO_TEXT_DP = 8;
     /** Between the pieces of the meta: the edited word, the time and the mark. */
     static final int GAP_IN_META_DP = 4;
+    /** The padding of a bubble, which what stands under its picture keeps. */
+    static final int UNDER_PICTURE_SIDE_DP = 12;
+    static final int UNDER_PICTURE_BOTTOM_DP = 8;
+    /** The plate of the meta over a picture: from the picture's bottom and end edge, and its padding. */
+    static final int MEDIA_PLATE_INSET_DP = 6;
+    static final int MEDIA_PLATE_SIDE_DP = 6;
+    static final int MEDIA_PLATE_VERTICAL_DP = 2;
+    /** The service plate of the meta under a large emoji: from the emoji, its padding and its radius. */
+    static final int SERVICE_PLATE_GAP_DP = 2;
+    static final int SERVICE_PLATE_SIDE_DP = 10;
+    static final int SERVICE_PLATE_VERTICAL_DP = 4;
+    static final int SERVICE_PLATE_RADIUS_DP = 16;
+
+    /** Wider than any screen, for a measure without a limit. */
+    private static final int NO_LIMIT = 1 << 24;
+
+    /** Where the meta goes. */
+    enum Place
+    {
+        /** By the body: the last line of a text, beside everything else. */
+        BY_BODY,
+        /** Over the picture the body is, on a plate at its bottom end corner. */
+        OVER,
+        /** Under the large emoji the body is, on a plate at its end edge. */
+        UNDER
+    }
 
     @Nullable
     private TextView tailText;
     private boolean textBody = true;
+    private Place place = Place.BY_BODY;
+    /** The body takes all the width it can get (a voice note's wave): the meta keeps its room beside it. */
+    private boolean elastic;
+    /** A picture from edge to edge at the start of the body, and the size it wants; null for none. */
+    @Nullable
+    private View picture;
+    private int pictureWidth;
+    private int pictureHeight;
+    /** The state and the actions of a file inside the body: under its picture they keep the padding of the bubble. */
+    @Nullable
+    private View row;
+    /** A large emoji of ours stands at the end edge of what it and its meta take. */
+    private boolean bodyAtEnd;
+
+    private final Paint platePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint shadePaint = new Paint();
+    private final RectF plate = new RectF();
+    private final Rect shownPicture = new Rect();
+    private int shadeColor = Color.TRANSPARENT;
+    private float shade;
 
     // What the last measure decided, for the layout pass after it.
     private View body;
     private TextView edited;
     private TextView time;
     private View mark;
+    private View actions;
+    private View length;
+    private final View[] pieces = new View[3];
     @Nullable
     private TextView measuredTail;
     private boolean metaOnLastLine;
+    private boolean metaOnOwnLine;
+    private boolean metaBesideActions;
     private int metaWidth;
     private int metaAbove;
     private int metaBelow;
     private int topShift;
+    private int contentWidth;
+    private int contentHeight;
+
+    // The lines of the text as last laid out, kept by the layout they were read from.
+    @Nullable
+    private Layout readLayout;
+    private boolean readRtl;
+    private int widestLine;
+    private int lastLine;
+    /** Every line starts at one side, so the text keeps its breaks whatever width the bubble takes. */
+    private boolean oneSided;
+    private boolean startsRight;
+    private boolean lastAgainst;
+    // The limit the text was broken in, and the layout that came of it.
+    private int brokenIn = -1;
+    @Nullable
+    private Layout brokenLayout;
 
     public AirEntryMetaLayout(final Context context)
     {
         super(context);
-        setOrientation(VERTICAL);
+        init();
     }
 
     public AirEntryMetaLayout(final Context context, @Nullable final AttributeSet attrs)
     {
         super(context, attrs);
-        setOrientation(VERTICAL);
+        init();
     }
 
     public AirEntryMetaLayout(final Context context, @Nullable final AttributeSet attrs, final int defStyleAttr)
     {
         super(context, attrs, defStyleAttr);
+        init();
+    }
+
+    private void init()
+    {
         setOrientation(VERTICAL);
+        platePaint.setColor(Color.TRANSPARENT);
+        shadePaint.setColor(Color.TRANSPARENT);
+        // The plate of the meta is drawn between the children.
+        setWillNotDraw(true);
     }
 
     /**
@@ -95,16 +188,112 @@ public class AirEntryMetaLayout extends LinearLayout
         }
     }
 
+    /** Where the meta goes; the body at its end edge for a large emoji of ours. */
+    void setPlace(final Place place, final boolean bodyAtEnd)
+    {
+        if (this.place != place || this.bodyAtEnd != bodyAtEnd)
+        {
+            this.place = place;
+            this.bodyAtEnd = bodyAtEnd;
+            requestLayout();
+        }
+    }
+
+    /** A body that takes all the width it can get leaves the meta its room beside it. */
+    void setElastic(final boolean elastic)
+    {
+        if (this.elastic != elastic)
+        {
+            this.elastic = elastic;
+            requestLayout();
+        }
+    }
+
+    /** The state and the actions of a file, inside the body. */
+    void setRow(@Nullable final View row)
+    {
+        if (this.row != row)
+        {
+            this.row = row;
+            requestLayout();
+        }
+    }
+
+    /**
+     * The picture the body starts with, from edge to edge, and the size it wants; null for none. A narrower bubble
+     * takes it down in proportion; {@code height} of a picture that has its own for each width is not positive.
+     */
+    void setPicture(@Nullable final View picture, final int width, final int height)
+    {
+        if (this.picture != picture || pictureWidth != width || pictureHeight != height)
+        {
+            this.picture = picture;
+            pictureWidth = width;
+            pictureHeight = height;
+            if (picture != null)
+            {
+                picture.requestLayout();
+            }
+            requestLayout();
+        }
+    }
+
+    /** The body starts with a picture that fills its bubble from edge to edge. */
+    boolean isPictured()
+    {
+        return picture != null;
+    }
+
+    /** How wide the picture is in a bubble at most {@code limit} wide. */
+    int pictureWidth(final int limit)
+    {
+        return Math.min(limit, pictureWidth);
+    }
+
+    /** The plate of the meta, for {@link Place#OVER} and {@link Place#UNDER}. */
+    void setPlateColor(final int color)
+    {
+        if (platePaint.getColor() != color)
+        {
+            platePaint.setColor(color);
+            invalidate();
+        }
+    }
+
+    /** Over the picture, under its meta: how much of {@code color} shows, while the menu of the message is open. */
+    void setShade(final int color, final float amount)
+    {
+        if (shadeColor != color || shade != amount)
+        {
+            shadeColor = color;
+            shade = amount;
+            shadePaint.setColor(ColorUtils.setAlphaComponent(color, Math.round(Color.alpha(color) * amount)));
+            invalidate();
+        }
+    }
+
+    /** Whether the meta stands on a plate over the picture: the picture is all there is. */
+    boolean isMetaOver()
+    {
+        return place == Place.OVER;
+    }
+
     /** Whether the last layout pass put the meta on the last line of the text (for tests and the screenshots). */
     boolean isMetaOnLastLine()
     {
         return metaOnLastLine;
     }
 
-    /** Whether the meta stands on a line of its own under a text. */
+    /** Whether the meta stands on a line of its own under a text or a body. */
     boolean isMetaOnOwnLine()
     {
-        return measuredTail != null && !metaOnLastLine;
+        return metaOnOwnLine;
+    }
+
+    /** Whether the meta shares the line of Read more and Retry. */
+    boolean isMetaBesideActions()
+    {
+        return metaBesideActions;
     }
 
     // ---- the rule ----
@@ -122,6 +311,11 @@ public class AirEntryMetaLayout extends LinearLayout
             return false;
         }
         final int last = layout.getLineCount() - 1;
+        if (layout.getParagraphDirection(last) != (rtlScreen ? Layout.DIR_RIGHT_TO_LEFT : Layout.DIR_LEFT_TO_RIGHT))
+        {
+            // It ends at the far edge, however short it is.
+            return false;
+        }
         final float room = rtlScreen ? layoutLeft + layout.getLineLeft(last)
                                      : boxWidth - (layoutLeft + layout.getLineRight(last));
         return room >= gap + metaWidth;
@@ -135,6 +329,8 @@ public class AirEntryMetaLayout extends LinearLayout
         edited = null;
         time = null;
         mark = null;
+        actions = null;
+        length = null;
         for (int i = 0; i < getChildCount(); i++)
         {
             final View child = getChildAt(i);
@@ -151,16 +347,32 @@ public class AirEntryMetaLayout extends LinearLayout
             {
                 mark = child;
             }
+            else if (id == R.id.air_entry_meta)
+            {
+                actions = child;
+            }
+            else if (id == R.id.air_media_length)
+            {
+                length = child;
+            }
             else if (body == null)
             {
                 body = child;
             }
         }
+        pieces[0] = edited;
+        pieces[1] = time;
+        pieces[2] = mark;
     }
 
     private static boolean shown(@Nullable final View view)
     {
         return view != null && view.getVisibility() != GONE;
+    }
+
+    private boolean metaShown()
+    {
+        return shown(edited) || shown(time) || shown(mark);
     }
 
     /** The text the meta follows: the body when it is one, else the tail text while it shows inside the body. */
@@ -201,6 +413,17 @@ public class AirEntryMetaLayout extends LinearLayout
         return Math.round(dp * getResources().getDisplayMetrics().density);
     }
 
+    private static int unspecified()
+    {
+        return MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+    }
+
+    private static int width(final int limit, final boolean exact)
+    {
+        return limit >= NO_LIMIT ? unspecified()
+                                 : MeasureSpec.makeMeasureSpec(limit, exact ? MeasureSpec.EXACTLY : MeasureSpec.AT_MOST);
+    }
+
     @Override
     protected void onMeasure(final int widthMeasureSpec, final int heightMeasureSpec)
     {
@@ -210,84 +433,314 @@ public class AirEntryMetaLayout extends LinearLayout
             super.onMeasure(widthMeasureSpec, heightMeasureSpec);
             return;
         }
-        final int unspecified = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+        final int mode = MeasureSpec.getMode(widthMeasureSpec);
+        final boolean exact = mode == MeasureSpec.EXACTLY;
+        final int sides = getPaddingLeft() + getPaddingRight();
+        final int limit = mode == MeasureSpec.UNSPECIFIED ? NO_LIMIT
+                                                          : Math.max(0, MeasureSpec.getSize(widthMeasureSpec) - sides);
 
         // The meta: the pieces in a row, 4 apart, and how far it reaches above and below the time's baseline.
         metaWidth = 0;
-        int pieces = 0;
-        for (final View piece : new View[]{edited, time, mark})
+        int count = 0;
+        for (final View piece : pieces)
         {
             if (shown(piece))
             {
                 // As the layout sizes them: the words as wide as they are, the mark at its own size.
-                measureChild(piece, widthMeasureSpec, unspecified);
+                measureChild(piece, widthMeasureSpec, unspecified());
                 metaWidth += piece.getMeasuredWidth();
-                pieces++;
+                count++;
             }
         }
-        if (pieces > 1)
+        if (count > 1)
         {
-            metaWidth += (pieces - 1) * dp(GAP_IN_META_DP);
+            metaWidth += (count - 1) * dp(GAP_IN_META_DP);
         }
         measureExtents();
-        final int gap = dp(GAP_TO_TEXT_DP);
+        if (shown(actions))
+        {
+            actions.measure(width(limit, false), unspecified());
+        }
+        if (shown(length))
+        {
+            measureChild(length, widthMeasureSpec, unspecified());
+        }
 
+        fitPicture(limit);
         measuredTail = null;
         metaOnLastLine = false;
+        metaOnOwnLine = false;
+        metaBesideActions = false;
         topShift = 0;
-        final boolean metaShown = pieces > 0;
-        int width;
-        int height;
         if (!shown(body))
         {
-            width = metaWidth;
-            height = metaShown ? metaAbove + metaBelow : 0;
+            contentWidth = metaWidth;
+            contentHeight = count > 0 ? metaAbove + metaBelow : 0;
+        }
+        else if (place == Place.OVER)
+        {
+            body.measure(width(limit, exact), unspecified());
+            contentWidth = body.getMeasuredWidth();
+            contentHeight = body.getMeasuredHeight();
+        }
+        else if (place == Place.UNDER)
+        {
+            measureUnder(limit, count > 0);
         }
         else
         {
-            final TextView tail = tail();
-            final MarginLayoutParams lp = (MarginLayoutParams) body.getLayoutParams();
-            final int horizontalMargins = lp.leftMargin + lp.rightMargin;
-            final int verticalMargins = lp.topMargin + lp.bottomMargin;
-            if (tail != null)
+            measuredTail = tail();
+            if (measuredTail != null && measuredTail == body)
             {
-                // A text: the whole width, the meta on its last line or under it.
-                measureChildWithMargins(body, widthMeasureSpec, 0, heightMeasureSpec, 0);
-                measuredTail = tail;
-                final int bodyHeight = body.getMeasuredHeight() + verticalMargins;
-                width = Math.max(body.getMeasuredWidth() + horizontalMargins, metaWidth);
-                metaOnLastLine = metaShown && fitsOnLastLine(tail.getLayout(), tail.getCompoundPaddingLeft(),
-                                                             tail.getMeasuredWidth(), isRtl(), metaWidth, gap);
-                if (!metaShown)
-                {
-                    height = bodyHeight;
-                }
-                else if (metaOnLastLine)
-                {
-                    // The text's last line ends the body: the baseline is this far above the body's bottom.
-                    final int baselineY = bodyHeight - lp.bottomMargin - belowLastBaseline(tail);
-                    final int metaTop = baselineY - metaAbove;
-                    topShift = Math.max(0, -metaTop);
-                    height = Math.max(bodyHeight, baselineY + metaBelow) + topShift;
-                }
-                else
-                {
-                    height = bodyHeight + metaAbove + metaBelow;
-                }
+                measureText(measuredTail, limit, exact, count > 0);
+            }
+            else if (measuredTail != null)
+            {
+                measureTail(measuredTail, limit, exact, count > 0);
+            }
+            else if (picture != null && shown(row))
+            {
+                measureRowUnderPicture(row, limit, exact, count > 0);
             }
             else
             {
-                // Not a text: the body never runs under the meta, which stands beside it, level with its bottom.
-                final int room = metaShown ? metaWidth + gap : 0;
-                measureChildWithMargins(body, widthMeasureSpec, room, heightMeasureSpec, 0);
-                width = body.getMeasuredWidth() + horizontalMargins + room;
-                height = Math.max(body.getMeasuredHeight() + verticalMargins, metaShown ? metaAbove + metaBelow : 0);
+                measureBeside(limit, exact, count > 0);
             }
         }
-        width += getPaddingLeft() + getPaddingRight();
-        height += getPaddingTop() + getPaddingBottom();
+        final int width = contentWidth + sides;
+        final int height = contentHeight + getPaddingTop() + getPaddingBottom();
         setMeasuredDimension(resolveSize(Math.max(width, getSuggestedMinimumWidth()), widthMeasureSpec),
                              resolveSize(Math.max(height, getSuggestedMinimumHeight()), heightMeasureSpec));
+    }
+
+    /** The picture in the width its bubble has, changed in place: this is the pass that measures it. */
+    private void fitPicture(final int limit)
+    {
+        final ViewGroup.LayoutParams params = picture == null ? null : picture.getLayoutParams();
+        if (params == null || pictureWidth <= 0)
+        {
+            return;
+        }
+        final int width = pictureWidth(limit);
+        final int height = pictureHeight <= 0 ? params.height
+                                              : Math.max(1, Math.round(pictureHeight * (width / (float) pictureWidth)));
+        if (params.width != width || params.height != height)
+        {
+            params.width = width;
+            params.height = height;
+            forceLayoutUpFrom(picture);
+        }
+    }
+
+    /** What stands beside the edge of a picture, as the padding of the bubble does; 0 without one. */
+    private void rowMargins(final int start, final int end)
+    {
+        if (row == null || !(row.getLayoutParams() instanceof MarginLayoutParams))
+        {
+            return;
+        }
+        final MarginLayoutParams params = (MarginLayoutParams) row.getLayoutParams();
+        final int left = isRtl() ? end : start;
+        final int right = isRtl() ? start : end;
+        if (params.leftMargin != left || params.rightMargin != right)
+        {
+            params.leftMargin = left;
+            params.rightMargin = right;
+            forceLayoutUpFrom(row);
+        }
+    }
+
+    /** The next measure of the views from {@code view} up to this one is not answered from what they kept. */
+    private void forceLayoutUpFrom(final View view)
+    {
+        View at = view;
+        while (at != null && at != this)
+        {
+            at.forceLayout();
+            final ViewParent parent = at.getParent();
+            at = parent instanceof View ? (View) parent : null;
+        }
+    }
+
+    // ---- a text ----
+
+    private void measureText(final TextView text, final int limit, final boolean exact, final boolean metaShown)
+    {
+        final int gap = dp(GAP_TO_TEXT_DP);
+        final boolean kept = exact && brokenLayout != null && text.getLayout() == brokenLayout && brokenIn >= limit;
+        if (!kept)
+        {
+            text.measure(width(limit, false), unspecified());
+            brokenIn = limit;
+            brokenLayout = text.getLayout();
+        }
+        readLines(text);
+        final int textPaddings = text.getCompoundPaddingLeft() + text.getCompoundPaddingRight();
+        final int widest = widestLine + textPaddings;
+        final boolean act = shown(actions);
+        final int actWidth = act ? actions.getMeasuredWidth() : 0;
+        int wanted = Math.max(widest, actWidth);
+        if (metaShown)
+        {
+            if (act)
+            {
+                metaBesideActions = actWidth + gap + metaWidth <= limit;
+                wanted = Math.max(wanted, metaBesideActions ? actWidth + gap + metaWidth : metaWidth);
+            }
+            else
+            {
+                metaOnLastLine = !lastAgainst && lastLine + textPaddings + gap + metaWidth <= limit;
+                wanted = Math.max(wanted, metaOnLastLine ? lastLine + textPaddings + gap + metaWidth : metaWidth);
+            }
+        }
+        contentWidth = exact ? limit : Math.min(wanted, limit);
+        if (!oneSided && (text.getMeasuredWidth() != contentWidth || text.getLayout() == null
+                          || text.getLayout().getWidth() != contentWidth - textPaddings))
+        {
+            // Paragraphs of both directions, or centred words: each stands at its own place in the width the bubble
+            // takes, so the text is laid out in exactly it, and the last line is read again.
+            text.measure(width(contentWidth, true), unspecified());
+            brokenIn = contentWidth;
+            brokenLayout = text.getLayout();
+            readLines(text);
+            metaOnLastLine = metaOnLastLine && !lastAgainst
+                             && lastLine + textPaddings + gap + metaWidth <= contentWidth;
+        }
+        final int textHeight = text.getMeasuredHeight();
+        final int actHeight = act ? actions.getMeasuredHeight() : 0;
+        if (metaOnLastLine)
+        {
+            // The text's last line ends the body: the baseline is this far above the body's bottom.
+            final int baselineY = textHeight - belowLastBaseline(text);
+            topShift = Math.max(0, metaAbove - baselineY);
+            contentHeight = Math.max(textHeight, baselineY + metaBelow) + topShift;
+        }
+        else
+        {
+            metaOnOwnLine = metaShown && !metaBesideActions;
+            contentHeight = textHeight + (metaBesideActions ? Math.max(actHeight, metaAbove + metaBelow) : actHeight)
+                            + (metaOnOwnLine ? metaAbove + metaBelow : 0);
+        }
+    }
+
+    /** What the lines of the text take, kept while the text keeps its layout. */
+    private void readLines(final TextView text)
+    {
+        final Layout layout = text.getLayout();
+        final boolean rtl = isRtl();
+        if (layout != null && layout == readLayout && rtl == readRtl)
+        {
+            return;
+        }
+        readLayout = layout;
+        readRtl = rtl;
+        widestLine = 0;
+        lastLine = 0;
+        oneSided = true;
+        startsRight = rtl;
+        lastAgainst = false;
+        final int lines = layout == null ? 0 : layout.getLineCount();
+        if (lines == 0)
+        {
+            return;
+        }
+        final int first = layout.getParagraphDirection(0);
+        for (int i = 0; i < lines; i++)
+        {
+            final int wide = (int) Math.ceil(layout.getLineMax(i));
+            widestLine = Math.max(widestLine, wide);
+            lastLine = wide;
+            oneSided &= layout.getParagraphDirection(i) == first;
+        }
+        if (text.getTextAlignment() == TEXT_ALIGNMENT_CENTER)
+        {
+            oneSided = false;
+        }
+        startsRight = first == Layout.DIR_RIGHT_TO_LEFT;
+        lastAgainst = layout.getParagraphDirection(lines - 1) != (rtl ? Layout.DIR_RIGHT_TO_LEFT
+                                                                      : Layout.DIR_LEFT_TO_RIGHT);
+    }
+
+    // ---- everything else ----
+
+    /** A caption under a picture, the bottom of the body: the meta ends it by the rule of the text. */
+    private void measureTail(final TextView tail, final int limit, final boolean exact, final boolean metaShown)
+    {
+        final int gap = dp(GAP_TO_TEXT_DP);
+        final int side = picture != null ? dp(UNDER_PICTURE_SIDE_DP) : 0;
+        rowMargins(side, side);
+        body.measure(width(limit, exact), unspecified());
+        contentWidth = Math.max(body.getMeasuredWidth(), metaWidth);
+        contentHeight = body.getMeasuredHeight();
+        metaOnLastLine = metaShown && fitsOnLastLine(tail.getLayout(), tail.getCompoundPaddingLeft(),
+                                                     tail.getMeasuredWidth(), isRtl(), metaWidth, gap);
+        metaOnOwnLine = metaShown && !metaOnLastLine;
+        if (metaOnLastLine)
+        {
+            contentHeight = Math.max(contentHeight, contentHeight - belowLastBaseline(tail) + metaBelow);
+        }
+        else if (metaOnOwnLine)
+        {
+            contentHeight += metaAbove + metaBelow;
+        }
+        if (picture != null)
+        {
+            contentHeight += dp(UNDER_PICTURE_BOTTOM_DP);
+        }
+    }
+
+    /** The state and the actions under a picture, with the bubble's padding: the meta beside them, or under them. */
+    private void measureRowUnderPicture(final View under, final int limit, final boolean exact, final boolean metaShown)
+    {
+        final int side = dp(UNDER_PICTURE_SIDE_DP);
+        final int room = metaWidth + dp(GAP_TO_TEXT_DP);
+        final int inner = Math.max(0, limit - 2 * side);
+        under.measure(width(inner, false), unspecified());
+        final boolean beside = metaShown && under.getMeasuredWidth() + room <= inner;
+        metaOnOwnLine = metaShown && !beside;
+        rowMargins(side, side + (beside ? room : 0));
+        body.measure(width(limit, exact), unspecified());
+        contentWidth = body.getMeasuredWidth();
+        contentHeight = body.getMeasuredHeight() + (metaOnOwnLine ? metaAbove + metaBelow : 0)
+                        + dp(UNDER_PICTURE_BOTTOM_DP);
+    }
+
+    /** A body that is no text never runs under the meta: beside it, level with its bottom, or under it. */
+    private void measureBeside(final int limit, final boolean exact, final boolean metaShown)
+    {
+        final int room = metaShown ? metaWidth + dp(GAP_TO_TEXT_DP) : 0;
+        boolean beside = true;
+        rowMargins(0, 0);
+        if (elastic)
+        {
+            body.measure(width(Math.max(0, limit - room), true), unspecified());
+        }
+        else
+        {
+            body.measure(width(limit, false), unspecified());
+            beside = body.getMeasuredWidth() + room <= limit;
+            if (exact)
+            {
+                body.measure(width(Math.max(0, limit - (beside ? room : 0)), true), unspecified());
+            }
+        }
+        metaOnOwnLine = metaShown && !beside;
+        contentWidth = beside ? body.getMeasuredWidth() + room : Math.max(body.getMeasuredWidth(), metaWidth);
+        contentHeight = beside ? Math.max(body.getMeasuredHeight(), metaShown ? metaAbove + metaBelow : 0)
+                               : body.getMeasuredHeight() + (metaShown ? metaAbove + metaBelow : 0);
+    }
+
+    /** A large emoji and, 2 under it, the plate of its meta. */
+    private void measureUnder(final int limit, final boolean metaShown)
+    {
+        body.measure(width(limit, false), unspecified());
+        contentWidth = body.getMeasuredWidth();
+        contentHeight = body.getMeasuredHeight();
+        if (metaShown)
+        {
+            contentWidth = Math.max(contentWidth, metaWidth + 2 * dp(SERVICE_PLATE_SIDE_DP));
+            contentHeight += dp(SERVICE_PLATE_GAP_DP) + metaAbove + metaBelow + 2 * dp(SERVICE_PLATE_VERTICAL_DP);
+        }
     }
 
     /** From the baseline of the text's last line down to the bottom of its view. */
@@ -311,8 +764,9 @@ public class AirEntryMetaLayout extends LinearLayout
         int top = 0;
         int bottom = 0;
         boolean any = false;
-        for (final TextView words : new TextView[]{edited, time})
+        for (int i = 0; i < 2; i++)
         {
+            final TextView words = i == 0 ? edited : time;
             if (shown(words))
             {
                 final int pieceTop = -baselineOf(words);
@@ -359,65 +813,175 @@ public class AirEntryMetaLayout extends LinearLayout
     @Override
     protected void onLayout(final boolean changed, final int l, final int t, final int r, final int b)
     {
+        plate.setEmpty();
         if (body == null)
         {
             super.onLayout(changed, l, t, r, b);
             return;
         }
-        final int width = r - l;
         final boolean rtl = isRtl();
         final int innerLeft = getPaddingLeft();
-        final int innerRight = width - getPaddingRight();
+        final int innerRight = r - l - getPaddingRight();
         final int innerTop = getPaddingTop() + topShift;
-        final boolean metaShown = shown(edited) || shown(time) || shown(mark);
-
-        int bodyBottom = innerTop;
         if (shown(body))
         {
-            final MarginLayoutParams lp = (MarginLayoutParams) body.getLayoutParams();
             final int bodyWidth = body.getMeasuredWidth();
-            final int bodyLeft = rtl ? innerRight - lp.rightMargin - bodyWidth : innerLeft + lp.leftMargin;
-            final int bodyTop = innerTop + lp.topMargin;
-            body.layout(bodyLeft, bodyTop, bodyLeft + bodyWidth, bodyTop + body.getMeasuredHeight());
-            bodyBottom = bodyTop + body.getMeasuredHeight();
+            final boolean atRight = place == Place.UNDER ? bodyAtEnd != rtl
+                                                         : (measuredTail == body && measuredTail != null
+                                                            && textHasSide()) ? startsRight : rtl;
+            final int bodyLeft = atRight ? innerRight - bodyWidth : innerLeft;
+            body.layout(bodyLeft, innerTop, bodyLeft + bodyWidth, innerTop + body.getMeasuredHeight());
         }
-        if (!metaShown)
+        final int bodyBottom = shown(body) ? body.getBottom() : innerTop;
+        pictureBox(innerLeft, innerRight, innerTop, bodyBottom);
+        if (shown(length))
+        {
+            final int inset = dp(MEDIA_PLATE_INSET_DP);
+            final int lengthLeft = rtl ? shownPicture.right - inset - length.getMeasuredWidth()
+                                       : shownPicture.left + inset;
+            length.layout(lengthLeft, shownPicture.top + inset, lengthLeft + length.getMeasuredWidth(),
+                          shownPicture.top + inset + length.getMeasuredHeight());
+        }
+        if (shown(actions))
+        {
+            final int actionsLeft = rtl ? innerRight - actions.getMeasuredWidth() : innerLeft;
+            actions.layout(actionsLeft, bodyBottom, actionsLeft + actions.getMeasuredWidth(),
+                           bodyBottom + actions.getMeasuredHeight());
+        }
+        if (!metaShown())
         {
             return;
         }
-
-        final int baselineY;
-        final TextView tail = measuredTail;
-        if (tail != null && shown(body))
+        if (place == Place.OVER && shown(body))
         {
-            final int tailTop = topIn(tail);
-            final Layout layout = tail.getLayout();
-            if (metaOnLastLine && layout != null && layout.getLineCount() > 0)
-            {
-                baselineY = tailTop + tail.getTotalPaddingTop() + layout.getLineBaseline(layout.getLineCount() - 1);
-            }
-            else
-            {
-                // A line of its own, as tall as the meta, right under the text.
-                baselineY = tailTop + tail.getHeight() + metaAbove;
-            }
+            final int inset = dp(MEDIA_PLATE_INSET_DP);
+            placeOnPlate(rtl, rtl ? shownPicture.left + inset : shownPicture.right - inset, shownPicture.bottom - inset,
+                         dp(MEDIA_PLATE_SIDE_DP), dp(MEDIA_PLATE_VERTICAL_DP));
+        }
+        else if (place == Place.UNDER && shown(body))
+        {
+            // At the end edge of what the emoji and the plate take: it is the emoji's own end edge for the wider one.
+            final int from = bodyAtEnd != rtl ? innerRight - contentWidth : innerLeft;
+            final int bottom = bodyBottom + dp(SERVICE_PLATE_GAP_DP) + metaAbove + metaBelow
+                               + 2 * dp(SERVICE_PLATE_VERTICAL_DP);
+            placeOnPlate(rtl, rtl ? from : from + contentWidth, bottom, dp(SERVICE_PLATE_SIDE_DP),
+                         dp(SERVICE_PLATE_VERTICAL_DP));
         }
         else
         {
-            // Level with the bottom of the body, or of the meta when it is the taller.
-            baselineY = Math.max(bodyBottom, innerTop + metaAbove + metaBelow) - metaBelow;
+            placeMeta(rtl, edgeOf(rtl, innerLeft, innerRight), baselineY(innerTop, bodyBottom));
         }
-        placeMeta(rtl, rtl ? innerLeft : innerRight, baselineY);
     }
 
-    /** The pieces in reading order from the trailing edge inwards: the mark at the edge, then the time, then edited. */
+    /** Where the picture stands, the body when the frame knows none. */
+    private void pictureBox(final int innerLeft, final int innerRight, final int top, final int bottom)
+    {
+        if (picture == null)
+        {
+            shownPicture.set(innerLeft, top, innerRight, bottom);
+            return;
+        }
+        final int left = leftIn(picture);
+        final int pictureTop = topIn(picture);
+        shownPicture.set(left, pictureTop, left + picture.getWidth(), pictureTop + picture.getHeight());
+    }
+
+    /** Where the body stands in this layout, for the ground of a large emoji. */
+    void bodyBox(final Rect box)
+    {
+        if (shown(body))
+        {
+            box.set(body.getLeft(), body.getTop(), body.getRight(), body.getBottom());
+        }
+        else
+        {
+            box.setEmpty();
+        }
+    }
+
+    /** The text of one side stands at it, as wide as it was broken: what it leaves empty falls outside the bubble. */
+    private boolean textHasSide()
+    {
+        return oneSided;
+    }
+
+    /** The end edge the meta stands at: the caption's own, the padding under a picture, else the frame's. */
+    private int edgeOf(final boolean rtl, final int innerLeft, final int innerRight)
+    {
+        final TextView tail = measuredTail;
+        if (tail != null && tail != body && shown(body))
+        {
+            final int tailLeft = leftIn(tail);
+            return rtl ? tailLeft : tailLeft + tail.getWidth();
+        }
+        final int inset = picture != null && place == Place.BY_BODY ? dp(UNDER_PICTURE_SIDE_DP) : 0;
+        return rtl ? innerLeft + inset : innerRight - inset;
+    }
+
+    private int baselineY(final int innerTop, final int bodyBottom)
+    {
+        final TextView tail = measuredTail;
+        if (tail != null && shown(body) && metaOnLastLine)
+        {
+            final Layout layout = tail.getLayout();
+            if (layout != null && layout.getLineCount() > 0)
+            {
+                return topIn(tail) + tail.getTotalPaddingTop() + layout.getLineBaseline(layout.getLineCount() - 1);
+            }
+        }
+        if (metaBesideActions)
+        {
+            // On the line of Read more and Retry: on their baseline.
+            final int words = actionsBaseline();
+            return actions.getTop() + (words >= 0 ? words : (actions.getHeight() + metaAbove - metaBelow) / 2);
+        }
+        if (metaOnOwnLine)
+        {
+            // A line of its own, as tall as the meta, right under the text, its actions or the body.
+            return (shown(actions) ? actions.getBottom() : bodyBottom) + metaAbove;
+        }
+        // Level with the bottom of the body, or of the meta when it is the taller.
+        return Math.max(bodyBottom, innerTop + metaAbove + metaBelow) - metaBelow;
+    }
+
+    /** The baseline of the first word of Read more and Retry in their row; -1 without one. */
+    private int actionsBaseline()
+    {
+        if (!(actions instanceof ViewGroup))
+        {
+            return actions.getBaseline();
+        }
+        final ViewGroup words = (ViewGroup) actions;
+        for (int i = 0; i < words.getChildCount(); i++)
+        {
+            final View word = words.getChildAt(i);
+            if (shown(word) && word.getBaseline() >= 0)
+            {
+                return word.getTop() + word.getBaseline();
+            }
+        }
+        return -1;
+    }
+
+    /** The meta on its plate, whose end edge and bottom are given. */
+    private void placeOnPlate(final boolean rtl, final int edge, final int bottom, final int side, final int vertical)
+    {
+        final int plateWidth = metaWidth + 2 * side;
+        final int plateTop = bottom - (metaAbove + metaBelow + 2 * vertical);
+        final int plateLeft = rtl ? edge : edge - plateWidth;
+        plate.set(plateLeft, plateTop, plateLeft + plateWidth, bottom);
+        placeMeta(rtl, rtl ? edge + side : edge - side, bottom - vertical - metaBelow);
+    }
+
+    /** The pieces in reading order from the end edge inwards: the mark at the edge, then the time, then edited. */
     private void placeMeta(final boolean rtl, final int edge, final int baselineY)
     {
         final int gap = dp(GAP_IN_META_DP);
         int x = edge;
         boolean first = true;
-        for (final View piece : new View[]{mark, time, edited})
+        for (int i = pieces.length - 1; i >= 0; i--)
         {
+            final View piece = pieces[i];
             if (!shown(piece))
             {
                 continue;
@@ -447,5 +1011,58 @@ public class AirEntryMetaLayout extends LinearLayout
             at = parent instanceof View ? (View) parent : null;
         }
         return top;
+    }
+
+    /** The left of {@code view} in this layout's coordinates, through the views between them. */
+    private int leftIn(final View view)
+    {
+        int left = 0;
+        View at = view;
+        while (at != null && at != this)
+        {
+            left += at.getLeft();
+            final ViewParent parent = at.getParent();
+            at = parent instanceof View ? (View) parent : null;
+        }
+        return left;
+    }
+
+    // ---- drawing ----
+
+    /** The plate of the meta, for the tests; empty when it has none. */
+    RectF plate()
+    {
+        return new RectF(plate);
+    }
+
+    @Override
+    protected boolean drawChild(final Canvas canvas, final View child, final long drawingTime)
+    {
+        if (!plate.isEmpty() && Color.alpha(platePaint.getColor()) != 0 && child == firstPiece())
+        {
+            final float radius = place == Place.UNDER ? Math.min(dp(SERVICE_PLATE_RADIUS_DP), plate.height() / 2f)
+                                                      : plate.height() / 2f;
+            canvas.drawRoundRect(plate, radius, radius, platePaint);
+        }
+        final boolean more = super.drawChild(canvas, child, drawingTime);
+        if (child == body && shade > 0f && place == Place.OVER)
+        {
+            canvas.drawRect(shownPicture, shadePaint);
+        }
+        return more;
+    }
+
+    /** The piece of the meta drawn first: the plate goes under it. */
+    @Nullable
+    private View firstPiece()
+    {
+        for (final View piece : pieces)
+        {
+            if (shown(piece))
+            {
+                return piece;
+            }
+        }
+        return null;
     }
 }

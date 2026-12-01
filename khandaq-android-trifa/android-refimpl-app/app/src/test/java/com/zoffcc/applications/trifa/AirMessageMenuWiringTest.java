@@ -37,7 +37,7 @@ public class AirMessageMenuWiringTest
         final String press = bare(body(read(JAVA + "MessageListActivity.java"),
                                        "static long_click_message_return onLongClick_message_helper("));
         assertInOrder(press, "is_selected=selected_messages.contains(message_.id);", "if(selected_messages.isEmpty())",
-                      "add_to_selection(v,message_);", "if(!AirMessagePopup.openDirect(context,v,message_))",
+                      "add_to_selection(message_);", "if(!AirMessagePopup.openDirect(context,v,message_))",
                       "start_selection(context);");
         // The bar no longer starts on the press itself, only through start_selection.
         assertFalse(press.contains("startSupportActionMode"));
@@ -48,7 +48,7 @@ public class AirMessageMenuWiringTest
                                             "static GroupMessageListActivity.long_click_message_return "
                                             + "onLongClick_message_helper("));
         assertInOrder(groupPress, "is_selected=selected_group_messages.contains(message_.id);",
-                      "if(selected_group_messages.isEmpty())", "add_to_selection(v,message_);",
+                      "if(selected_group_messages.isEmpty())", "add_to_selection(message_);",
                       "if(!AirMessagePopup.openGroup(context,v,message_))", "start_selection(context);");
         assertFalse(groupPress.contains("startSupportActionMode"));
 

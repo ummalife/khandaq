@@ -3,7 +3,6 @@ package com.zoffcc.applications.trifa;
 import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Color;
-import android.graphics.Outline;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
@@ -11,7 +10,6 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -33,6 +31,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
+import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -304,6 +303,15 @@ final class MediaAlbumUi
                     }
                 }
             });
+        }
+
+        /**
+         * KHANDAQ (01.12.2026, #102): whether the row {@code id} is drawn by its album's anchor, as the last bind knew
+         * it: a row asks it of its neighbours, so the list is not walked again for each of them.
+         */
+        boolean hides(final long id)
+        {
+            return assembly.isHidden(id);
         }
 
         /** The album standing at, or including, the row {@code id}; null for none. */
@@ -789,7 +797,7 @@ final class MediaAlbumUi
         }
     }
 
-    /** The album in its anchor's file entry: the grid in place of the photo, the caption under it, all reactions. */
+    /** The album in its anchor's bubble: the grid in place of the photo, the caption under it, all reactions. */
     private static void drawAlbum(final Context context, final View itemView, final Album album)
     {
         final ViewGroup container = itemView.findViewById(R.id.ft_preview_container);
@@ -812,6 +820,8 @@ final class MediaAlbumUi
         // Its caption, drawn as the caption of a photo is (emoji, size), or none.
         final String caption = album.captionText(context);
         ChatCaptionHelper.show_caption(itemView, caption);
+        // KHANDAQ (#102): the grid fills the bubble, its meta over the grid or at the end of the caption.
+        AirFileEntry.albumDrawn(itemView);
 
         // QA 01.12: TalkBack says the album whole, as the list of chats does, not the entry of its first photo.
         final View entry = itemView.findViewById(R.id.layout_message_container);
@@ -864,40 +874,28 @@ final class MediaAlbumUi
 
     // ---- the grid ----
 
-    /** The cells of an album, laid out by section 4.1 at the width a photo has, mirrored right to left. */
+    /**
+     * The cells of an album, laid out by section 4.1 at the width the bubble has (#102: at most the one a photo has),
+     * mirrored right to left. The bubble cuts its corners.
+     */
     static final class AlbumGridView extends FrameLayout
     {
-        private final int radius;
+        /** The cells as last laid out, kept while neither the width nor what is in it changes. */
+        @Nullable
+        private MediaAlbum.Drawn drawn;
+        private int drawnCount;
+        private int drawnWidth;
+        private boolean drawnMirrored;
 
         AlbumGridView(final Context context)
         {
             super(context);
-            radius = ChatBubbleUiHelper.media_corner_radius_px(context);
-            setClipToOutline(true);
-            setOutlineProvider(new ViewOutlineProvider()
-            {
-                @Override
-                public void getOutline(final View view, final Outline outline)
-                {
-                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius);
-                }
-            });
         }
 
         void show(final Album album, final View itemView)
         {
             final Context context = getContext();
-            final int width = ChatBubbleUiHelper.media_thumb_max_w_px(context);
-            final boolean mirrored = itemView.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
             final List<Long> cells = album.grid.cells;
-            final MediaAlbum.Drawn drawn = MediaAlbum.drawnCells(cells.size(), width, mirrored);
-            final ViewGroup.LayoutParams own = getLayoutParams();
-            if ((own != null) && ((own.width != width) || (own.height != drawn.height)))
-            {
-                own.width = width;
-                own.height = drawn.height;
-                setLayoutParams(own);
-            }
             while (getChildCount() > cells.size())
             {
                 removeViewAt(getChildCount() - 1);
@@ -907,24 +905,48 @@ final class MediaAlbumUi
                 addView(new CellView(context), new LayoutParams(0, 0));
             }
             final View container = itemView.findViewById(R.id.layout_message_container);
+            final int plate = AirFileEntry.plateColor(itemView);
             for (int i = 0; i < cells.size(); i++)
             {
                 final CellView cell = (CellView) getChildAt(i);
-                final int[] box = drawn.cells[i];
-                final LayoutParams lp = (LayoutParams) cell.getLayoutParams();
-                if ((lp.width != box[2]) || (lp.height != box[3]) || (lp.leftMargin != box[0])
-                    || (lp.topMargin != box[1]))
-                {
-                    lp.width = box[2];
-                    lp.height = box[3];
-                    lp.leftMargin = box[0];
-                    lp.topMargin = box[1];
-                    lp.gravity = Gravity.TOP | Gravity.LEFT;
-                    cell.setLayoutParams(lp);
-                }
                 final long row = cells.get(i);
                 final int itemIndex = (row >= 0) ? album.grid.items.indexOf(row) : -1;
+                cell.setBackgroundColor(plate);
                 cell.bind(album, (itemIndex >= 0) ? album.items.get(itemIndex) : null, container);
+            }
+        }
+
+        @Override
+        protected void onMeasure(final int widthMeasureSpec, final int heightMeasureSpec)
+        {
+            final int most = ChatBubbleUiHelper.media_thumb_max_w_px(getContext());
+            final int width = MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED
+                              ? most : MeasureSpec.getSize(widthMeasureSpec);
+            place(width, getLayoutDirection() == View.LAYOUT_DIRECTION_RTL);
+            super.onMeasure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+                            MeasureSpec.makeMeasureSpec((drawn == null) ? 0 : drawn.height, MeasureSpec.EXACTLY));
+        }
+
+        /** The cells at their places in a grid {@code width} wide; inside the measure pass, so nothing asks for another. */
+        private void place(final int width, final boolean mirrored)
+        {
+            final int count = getChildCount();
+            if ((drawn == null) || (drawnCount != count) || (drawnWidth != width) || (drawnMirrored != mirrored))
+            {
+                drawn = (count == 0) ? null : MediaAlbum.drawnCells(count, width, mirrored);
+                drawnCount = count;
+                drawnWidth = width;
+                drawnMirrored = mirrored;
+            }
+            for (int i = 0; i < count; i++)
+            {
+                final int[] box = drawn.cells[i];
+                final LayoutParams lp = (LayoutParams) getChildAt(i).getLayoutParams();
+                lp.width = box[2];
+                lp.height = box[3];
+                lp.leftMargin = box[0];
+                lp.topMargin = box[1];
+                lp.gravity = Gravity.TOP | Gravity.LEFT;
             }
         }
     }
@@ -954,23 +976,21 @@ final class MediaAlbumUi
             state.setPadding(pad * 2, pad, pad * 2, pad);
             addView(state, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER));
             length = new TextView(context);
-            length.setTextColor(Color.WHITE);
-            length.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-            length.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            // KHANDAQ (#102): the plate over a picture, as the length of a video on its own has it.
+            length.setTextAppearance(R.style.TextAppearance_KQ_Caption);
+            length.setTextColor(ContextCompat.getColor(context, R.color.kq_fixed_white));
+            length.setFontFeatureSettings("tnum");
             length.setSingleLine(true);
             // "1:02:03" reads the same in every language.
             length.setTextDirection(View.TEXT_DIRECTION_LTR);
-            final android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
-            pill.setColor(0x66000000);
-            pill.setCornerRadius(pad * 2);
-            length.setBackground(pill);
-            length.setPadding(pad + pad / 2, pad / 3, pad + pad / 2, pad / 3);
+            length.setBackgroundResource(R.drawable.air_bg_media_plate);
+            final int plateVertical = context.getResources().getDimensionPixelSize(R.dimen.kq_space_2);
+            length.setPadding(pad, plateVertical, pad, plateVertical);
             length.setVisibility(View.GONE);
             final LayoutParams lengthAt = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT,
                                                            Gravity.TOP | Gravity.START);
             lengthAt.setMargins(pad, pad, pad, pad);
             addView(length, lengthAt);
-            setBackgroundColor(ContextCompat.getColor(context, R.color.kq_sunken));
         }
 
         /** Shows the length of the video this cell shows, if it is still the one. */

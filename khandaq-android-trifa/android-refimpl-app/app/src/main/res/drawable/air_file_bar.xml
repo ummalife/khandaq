@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     KHANDAQ (redesign, stage 3b): the 6dp bar of a file on its way (design/DESIGN.md, "Files, voice and
-    calls on the phone"): a sunken track, the part moved in ink, round ends. The fill grows from the
-    start of the line, the right in Arabic, with the bar's layout direction.
+    calls on the phone"): its track on the plate of the bubble, the part moved in ink (both take the bubble's own
+    colours as tints), round ends. The fill grows from the start of the line, the right in Arabic, with the bar's
+    layout direction.
 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@android:id/background">
         <shape android:shape="rectangle">
             <corners android:radius="3dp" />
-            <solid android:color="@color/kq_sunken" />
+            <solid android:color="@color/kq_bubble_other_plate" />
         </shape>
     </item>
     <item android:id="@android:id/progress">
@@ -17,7 +18,7 @@
             android:scaleWidth="100%">
             <shape android:shape="rectangle">
                 <corners android:radius="3dp" />
-                <solid android:color="@color/kq_ink" />
+                <solid android:color="@color/kq_bubble_other_ink" />
             </shape>
         </scale>
     </item>

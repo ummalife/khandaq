@@ -1,15 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    KHANDAQ (redesign, stage 2): a text message of the conversation with one person as an entry of the
-    transcript in design/system/index.html, as AirEntryTextCell on iOS: the author over the first entry
-    of a run, the text, and its meta. No bubble and no wallpaper; the day heads its messages where their
-    text starts. Every id the row holders and their helpers look up is kept (m_text, m_icon, date_time,
-    text_block_group, layout_message_container, the day mark, the reply quote and the reactions).
-    Stage 3b: the group conversation uses the same entry; only a group shows the private-message line
-    over the text.
-    KHANDAQ (owner, 28.11.2026): no time column at the start and no mark column at the end: the entry
-    starts at the 16 margin and its text runs to the other one. The meta (edited, the time, our mark)
-    stands at the trailing edge, on the text's last line or under it (AirEntryMetaLayout).
+    KHANDAQ (01.12.2026, #102): a text message of a conversation as a bubble (design/DESIGN.md, "Bubbles: the
+    conversation on every client"): ours at the end edge, theirs at the start edge, on the ground of the conversation.
+    The bubble holds, from its top, the author's name over the first bubble of a run in a group, the note of a private
+    message, the forwarded line, the quote, the text and its meta (edited, the time, our mark), and the reactions stand
+    under it. Every id the row holders and their helpers look up is kept (m_text, m_icon, date_time, text_block_group,
+    layout_message_container, the day mark, the reply quote and the reactions). A group's service line takes the same
+    row: its plate in the middle, without meta.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -17,15 +14,16 @@
     android:layout_height="wrap_content"
     android:orientation="vertical">
 
+    <!-- The day over the first message of it: 8 over its plate, and 8 under it are the message's own. -->
     <LinearLayout
         android:id="@+id/message_text_date"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
         android:orientation="horizontal"
-        android:paddingStart="@dimen/air_entry_text_start"
-        android:paddingTop="@dimen/kq_space_12"
-        android:paddingEnd="@dimen/kq_space_16"
-        android:paddingBottom="@dimen/kq_space_4"
+        android:paddingStart="@dimen/air_bubble_margin"
+        android:paddingTop="@dimen/kq_space_8"
+        android:paddingEnd="@dimen/air_bubble_margin"
         android:visibility="gone">
 
         <TextView
@@ -33,66 +31,74 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:accessibilityHeading="true"
-            android:textAlignment="viewStart"
+            android:background="@drawable/air_bg_service_plate"
+            android:gravity="center"
+            android:paddingStart="@dimen/kq_space_10"
+            android:paddingTop="@dimen/kq_space_4"
+            android:paddingEnd="@dimen/kq_space_10"
+            android:paddingBottom="@dimen/kq_space_4"
             android:textAppearance="@style/TextAppearance.KQ.Air.CaptionMedium"
-            android:textColor="@color/kq_ink_3" />
+            android:textColor="@color/kq_ink_2" />
     </LinearLayout>
 
-    <LinearLayout
+    <com.zoffcc.applications.trifa.AirBubbleRow
         android:id="@+id/layout_message_container"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:paddingStart="@dimen/kq_space_16"
-        android:paddingTop="@dimen/air_entry_inset"
-        android:paddingEnd="@dimen/kq_space_16"
-        android:paddingBottom="@dimen/air_entry_inset">
+        android:layout_height="wrap_content">
 
-        <!-- KHANDAQ (tester 21.11, 8255): the tile of the member who wrote a group entry, level with the bottom of
-             the last entry of their run (AirTranscript.bindAuthorTile). Gone everywhere else: our own entries, a
+        <!-- KHANDAQ (tester 21.11, 8255): the tile of the member who wrote a group message, level with the bottom of
+             the last bubble of their run (AirTranscript.bindAuthorTile). Gone everywhere else: our own messages, a
              service line, the conversation with one person. -->
         <com.zoffcc.applications.trifa.AirTileView
             android:id="@+id/air_entry_tile"
             android:layout_width="@dimen/kq_size_tile_compact"
             android:layout_height="@dimen/kq_size_tile_compact"
-            android:layout_gravity="bottom"
             android:importantForAccessibility="no"
             android:visibility="gone" />
 
         <LinearLayout
             android:id="@+id/air_entry_body"
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
             android:orientation="vertical">
 
-            <!-- KHANDAQ (0.2.60): a little air under the author, so the name does not run into the text. -->
-            <TextView
-                android:id="@+id/air_entry_author"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/kq_space_2"
-                android:ellipsize="end"
-                android:importantForAccessibility="no"
-                android:maxLines="1"
-                android:textAlignment="viewStart"
-                android:textAppearance="@style/TextAppearance.KQ.Air.LabelStrong"
-                android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/air_entry_note"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:importantForAccessibility="no"
-                android:textAlignment="viewStart"
-                android:textAppearance="@style/TextAppearance.KQ.Caption"
-                android:textColor="@color/kq_ink_2"
-                android:visibility="gone" />
-            <LinearLayout
+            <com.zoffcc.applications.trifa.AirBubbleLayout
                 android:id="@+id/text_block_group"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content">
+
+                <TextView
+                    android:id="@+id/air_entry_author"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:importantForAccessibility="no"
+                    android:maxLines="2"
+                    android:textAlignment="viewStart"
+                    android:textAppearance="@style/TextAppearance.KQ.Air.LabelStrong"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/air_entry_note"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:importantForAccessibility="no"
+                    android:textAlignment="viewStart"
+                    android:textAppearance="@style/TextAppearance.KQ.Caption"
+                    android:textColor="@color/kq_private"
+                    android:visibility="gone" />
+
+                <!-- KHANDAQ (01.12.2026, #102): where a forwarded message came from; its words stand after it without
+                     their header line (AirForward). -->
+                <TextView
+                    android:id="@+id/air_entry_forward"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:importantForAccessibility="no"
+                    android:textAlignment="viewStart"
+                    android:textAppearance="@style/TextAppearance.KQ.Label"
+                    android:textColor="@color/kq_bubble_other_meta"
+                    android:visibility="gone" />
 
                 <include layout="@layout/chat_message_reply_quote" />
 
@@ -102,17 +108,17 @@
                      (AirEntryTextView). -->
                 <com.zoffcc.applications.trifa.AirEntryMetaLayout
                     android:id="@+id/air_entry_frame"
-                    android:layout_width="match_parent"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content">
 
                     <com.zoffcc.applications.trifa.AirEntryTextView
                         android:id="@+id/m_text"
-                        android:layout_width="match_parent"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:textAlignment="textStart"
                         android:textAppearance="@style/TextAppearance.KQ.Body"
-                        android:textColor="@color/kq_ink"
-                        android:textColorLink="@color/kq_ink"
+                        android:textColor="@color/kq_bubble_other_ink"
+                        android:textColorLink="@color/kq_bubble_other_link"
                         app:emojiSize="@dimen/emoji_size_in_textview" />
 
                     <TextView
@@ -122,7 +128,7 @@
                         android:importantForAccessibility="no"
                         android:maxLines="1"
                         android:textAppearance="@style/TextAppearance.KQ.Caption"
-                        android:textColor="@color/kq_ink_3"
+                        android:textColor="@color/kq_bubble_other_meta"
                         android:visibility="gone" />
 
                     <TextView
@@ -133,7 +139,7 @@
                         android:importantForAccessibility="no"
                         android:maxLines="1"
                         android:textAppearance="@style/TextAppearance.KQ.Caption"
-                        android:textColor="@color/kq_ink_3" />
+                        android:textColor="@color/kq_bubble_other_meta" />
 
                     <ImageView
                         android:id="@+id/m_icon"
@@ -144,48 +150,47 @@
                         android:padding="1dp"
                         android:scaleType="fitCenter"
                         android:visibility="gone" />
+
+                    <!-- Under the text, at its start edge; the meta takes their line when it has room beside them. -->
+                    <LinearLayout
+                        android:id="@+id/air_entry_meta"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:visibility="gone">
+
+                        <!-- KHANDAQ (inbox #26, 27.11): under a message that shows only the start of its text
+                             (AirLongText), the whole text. -->
+                        <TextView
+                            android:id="@+id/air_entry_more"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="@dimen/kq_space_8"
+                            android:background="@drawable/air_bg_icon_button"
+                            android:gravity="center_vertical"
+                            android:minHeight="@dimen/kq_size_control"
+                            android:text="@string/air_entry_read_more"
+                            android:textAppearance="@style/TextAppearance.KQ.Label"
+                            android:textColor="@color/kq_bubble_other_meta"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/air_entry_retry"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/air_bg_icon_button"
+                            android:gravity="center_vertical"
+                            android:minHeight="@dimen/kq_size_control"
+                            android:text="@string/air_failed_retry"
+                            android:textAppearance="@style/TextAppearance.KQ.Label"
+                            android:textColor="@color/kq_danger"
+                            android:visibility="gone" />
+                    </LinearLayout>
                 </com.zoffcc.applications.trifa.AirEntryMetaLayout>
+            </com.zoffcc.applications.trifa.AirBubbleLayout>
 
-                <include layout="@layout/chat_reactions_row" />
-            </LinearLayout>
-            <LinearLayout
-                android:id="@+id/air_entry_meta"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:visibility="gone">
-
-                <!-- KHANDAQ (inbox #26, 27.11): under an entry that shows only the start of its text
-                     (AirLongText), the whole text. Underlined in the second ink, as Details. -->
-                <TextView
-                    android:id="@+id/air_entry_more"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="@dimen/kq_space_8"
-                    android:background="@drawable/air_bg_icon_button"
-                    android:gravity="center_vertical"
-                    android:minHeight="@dimen/kq_size_control"
-                    android:paddingEnd="@dimen/kq_space_4"
-                    android:text="@string/air_entry_read_more"
-                    android:textAppearance="@style/TextAppearance.KQ.Label"
-                    android:textColor="@color/kq_ink_2"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/air_entry_retry"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/air_bg_icon_button"
-                    android:gravity="center_vertical"
-                    android:minHeight="@dimen/kq_size_control"
-                    android:paddingStart="@dimen/kq_space_4"
-                    android:paddingEnd="@dimen/kq_space_4"
-                    android:text="@string/air_failed_retry"
-                    android:textAppearance="@style/TextAppearance.KQ.Label"
-                    android:textColor="@color/kq_danger"
-                    android:visibility="gone" />
-            </LinearLayout>
+            <include layout="@layout/chat_reactions_row" />
         </LinearLayout>
-    </LinearLayout>
+    </com.zoffcc.applications.trifa.AirBubbleRow>
 </LinearLayout>

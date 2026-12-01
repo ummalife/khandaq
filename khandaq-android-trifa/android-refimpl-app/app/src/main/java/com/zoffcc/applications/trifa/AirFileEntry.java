@@ -4,7 +4,10 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.graphics.BitmapFactory;
-import android.graphics.Outline;
+import android.graphics.Color;
+import android.graphics.PorterDuff;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.LayerDrawable;
 import android.media.ExifInterface;
 import android.net.Uri;
 import android.os.Handler;
@@ -14,7 +17,6 @@ import android.util.LruCache;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewOutlineProvider;
 import android.view.ViewParent;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -31,6 +33,8 @@ import com.zoffcc.applications.sorm.Filetransfer;
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.Message;
 
+import me.jagar.chatvoiceplayerlibrary.PlayerVisualizerSeekbar;
+
 import org.khandaq.messenger.R;
 
 import java.io.BufferedInputStream;
@@ -45,13 +49,13 @@ import static com.zoffcc.applications.trifa.ToxVars.TOX_FILE_CONTROL.TOX_FILE_CO
 import static com.zoffcc.applications.trifa.TrifaToxService.orma;
 
 /**
- * KHANDAQ (redesign, stage 3b): a file, a photo, a video or a voice note as an entry of the transcript
- * (design/DESIGN.md, "Files, voice and calls on the phone"), the same row as a text: the author over the first
- * entry of a run, the glyph, the name and the size, the 6dp bar while it moves, one line of state in words and
- * the actions in words under it. A photo or a video stands in a box of its own shape before its picture is there,
- * the caption under it; a voice note is its player. KHANDAQ (owner, 28.11.2026): the time and the mark of ours
- * are the entry's meta at its trailing edge, beside the bottom of the file, the player or the photo, or on the
- * last line of a caption (AirEntryMetaLayout); there is no time column and no mark column.
+ * KHANDAQ (redesign, stage 3b; #102, 01.12.2026): a file, a photo, a video or a voice note as a bubble of the
+ * conversation (design/DESIGN.md, "Bubbles: the conversation on every client"), the same row as a text: in a group the
+ * author over the first bubble of a run, the glyph on its plate, the name and the size, the 6dp bar while it moves, one
+ * line of state in words and the actions in words under it. A photo or a video fills the bubble from edge to edge, in a
+ * box of its own shape before its picture is there, the caption under it; a voice note is its player. The time and the
+ * mark of ours are the bubble's meta: over a picture with nothing under it, on the last line of a caption, else at the
+ * end edge, level with the bottom of the file or the player (AirEntryMetaLayout).
  *
  * The row holders and the transfer helpers keep their work: the state is read from the message and its
  * transfer as they are, and every action calls what the old buttons called. This class only draws, after
@@ -114,16 +118,6 @@ final class AirFileEntry
         return thread;
     });
 
-    private static final ViewOutlineProvider ROUNDED = new ViewOutlineProvider()
-    {
-        @Override
-        public void getOutline(final View view, final Outline outline)
-        {
-            outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(),
-                                 view.getResources().getDimension(R.dimen.kq_radius_card));
-        }
-    };
-
     private AirFileEntry()
     {
     }
@@ -170,7 +164,7 @@ final class AirFileEntry
     // ---- a conversation with one person ----
 
     /** After the row holder and the caption: the frame of the entry, then its state. */
-    static void bindDirect(@Nullable final View itemRoot, @Nullable final Message m, final int position)
+    static void bindDirect(@Nullable final View itemRoot, @Nullable final Message m)
     {
         if (!isEntry(itemRoot) || m == null)
         {
@@ -178,24 +172,15 @@ final class AirFileEntry
         }
         final Context context = itemRoot.getContext();
         final boolean outgoing = m.direction == 1;
+        // The side and the tint say whose it is, so no name is drawn with one person; TalkBack says it first.
         String full = "";
-        int color = AirUi.color(context, R.color.kq_ink_2);
         if (!FavoritesChatHelper.isFavoritesChat(m.tox_friendpubkey))
         {
-            if (outgoing)
-            {
-                full = context.getString(R.string.air_you);
-                color = AirUi.youColor(context); // KHANDAQ (0.2.60): tone-5, as over a text
-            }
-            else
-            {
-                full = personName(m);
-                color = AirUi.toneColor(context, AirModel.Tone.index(m.tox_friendpubkey));
-            }
+            full = outgoing ? context.getString(R.string.air_you) : personName(m);
         }
-        final String shown = (full.isEmpty() || !AirTranscript.startsDirectRun(context, m, position)) ? null
-                             : (outgoing ? full : AirConversationModel.shortName(full));
-        frame(new Views(itemRoot), AirTranscript.timeText(context, m, outgoing), full, shown, color);
+        final Views views = new Views(itemRoot);
+        look(views, m.id, AirTranscript.ours(m), AirTranscript.fillOf(m));
+        frame(views, AirTranscript.timeText(context, m, outgoing), full, null, 0, AirTranscript.fillOf(m));
         final MessageReplyHelper.ReplyMeta reply = HelperFileReply.replyOf(m.reply_header);
         HelperReply.markDeletedTarget(reply, m);
         bindQuote(itemRoot, reply, HelperReply::scrollToReplyTargetInDirectChat);
@@ -212,6 +197,7 @@ final class AirFileEntry
         }
         final Entry e = new Entry();
         e.outgoing = outgoing;
+        e.fill = AirTranscript.fillOf(m);
         e.voice = HelperFiletransfer.isAudioMessage(context, m);
         final String mime = HelperFiletransfer.guess_message_file_mime_type(context, m);
         e.video = mime != null && mime.startsWith("video/");
@@ -347,9 +333,7 @@ final class AirFileEntry
                 offerCopy(itemRoot, e);
                 break;
         }
-        // KHANDAQ (0.2.57): one person's conversation, with muted marks; a file that arrived turns seen once
-        // their watermark covers it (HelperMessageSeen).
-        e.direct = true;
+        // KHANDAQ (0.2.57): a file that arrived turns seen once their watermark covers it (HelperMessageSeen).
         e.status = (!outgoing || FavoritesChatHelper.isFavoritesChat(m.tox_friendpubkey))
                    ? AirConversationModel.EntryStatus.NONE
                    : directStatus(e.state, online).seenIf(HelperMessageSeen.coveredBySeen(m));
@@ -418,7 +402,7 @@ final class AirFileEntry
      * After the row holder and the caption: the frame of a group's file entry. The author is the name the
      * holder settled on (it keeps the rules on relayed history), with the founder's or a moderator's role.
      */
-    static void bindGroup(@Nullable final View itemRoot, @Nullable final GroupMessage m, final int position)
+    static void bindGroup(@Nullable final View itemRoot, @Nullable final GroupMessage m)
     {
         if (!isEntry(itemRoot) || m == null)
         {
@@ -427,12 +411,13 @@ final class AirFileEntry
         final Context context = itemRoot.getContext();
         final boolean outgoing = m.direction == 1;
         final Views views = new Views(itemRoot);
+        final AirBubbleFill fill = AirTranscript.fillOf(m, false);
         String full;
-        int color = AirUi.color(context, R.color.kq_ink_2);
+        // "Author not confirmed" is in the meta of its bubble.
+        int color = AirUi.color(context, fill.meta);
         if (outgoing)
         {
             full = context.getString(R.string.air_you);
-            color = AirUi.youColor(context); // KHANDAQ (0.2.60): tone-5, as over a text
         }
         else
         {
@@ -451,12 +436,10 @@ final class AirFileEntry
                 color = AirUi.toneColor(context, AirModel.Tone.index(TextUtils.isEmpty(key) ? name : key));
             }
         }
-        // KHANDAQ (tester 21.11, 8255): the member's tile the holder drew, put again by the entry's place in its run
-        // (a neighbour that comes or goes redraws only this frame), before the box of a photo is sized beside it.
-        AirTranscript.placeAuthorTile(views.tile, views.body, m, position);
-        final String shown = (full.isEmpty() || !AirTranscript.startsGroupRunFor(context, m, position)) ? null : full;
-        frame(views, AirUi.localDigits(context, HelperGeneric.format_group_message_time(m, outgoing)), full, shown,
-              color);
+        // "You" is drawn nowhere: the side and the tint say it. AirBubbles shows the name over the first of a run.
+        look(views, m.id, AirTranscript.ours(m), fill);
+        frame(views, AirUi.localDigits(context, HelperGeneric.format_group_message_time(m, outgoing)), full,
+              outgoing ? null : full, color, fill);
         final MessageReplyHelper.ReplyMeta reply = HelperFileReply.replyOf(m.reply_header);
         HelperReply.markDeletedTarget(reply, m);
         bindQuote(itemRoot, reply, HelperReply::scrollToReplyTargetInGroupChat);
@@ -480,6 +463,7 @@ final class AirFileEntry
         itemRoot.setTag(R.id.air_file_group_snapshot, new GroupStamp(m.id, snap));
         final Entry e = new Entry();
         e.outgoing = outgoing;
+        e.fill = AirTranscript.fillOf(m, false);
         e.voice = HelperFiletransfer.isGroupAudioMessage(context, m);
         e.video = HelperFiletransfer.isGroupVideoMessage(context, m);
         e.picture = e.video || HelperFiletransfer.isGroupImageMessage(context, m);
@@ -682,19 +666,29 @@ final class AirFileEntry
         itemRoot.setTag(R.id.air_file_spoken_quote, AirTranscript.spokenQuote(itemRoot.getContext(), reply));
     }
 
-    /**
-     * The time of the meta, the day mark, the author, and none of the old chrome. KHANDAQ (owner, 28.11.2026): the
-     * time is no column any more and the day mark stays at the 16 margin where the entry starts, as the layout has it.
-     */
-    private static void frame(final Views v, final CharSequence time, final String fullAuthor,
-                              @Nullable final String shownAuthor, final int authorColor)
+    /** The side of the bubble of the message {@code id} and its colours. */
+    private static void look(final Views v, final long id, final boolean ours, final AirBubbleFill fill)
     {
-        final Context context = v.root.getContext();
+        if (v.bubbleRow != null)
+        {
+            v.bubbleRow.setSide(ours ? AirBubbleRow.Side.END : AirBubbleRow.Side.START);
+        }
+        if (v.bubble instanceof AirBubbleLayout)
+        {
+            final AirBubbleLayout bubble = (AirBubbleLayout) v.bubble;
+            bubble.bindMessage(id);
+            bubble.setLook(AirBubbleLayout.Kind.BUBBLE, fill);
+        }
+    }
+
+    /** The time of the meta, the day mark, the author, the words of the caption, and none of the old chrome. */
+    private static void frame(final Views v, final CharSequence time, final String fullAuthor,
+                              @Nullable final String shownAuthor, final int authorColor, final AirBubbleFill fill)
+    {
         if (v.time != null)
         {
-            // The bubble's time style comes off: a caption in tabular figures, in the third ink.
+            // The old time style comes off: a caption in tabular figures, in the meta of the bubble (stand).
             v.time.setTextAppearance(R.style.TextAppearance_KQ_Caption);
-            v.time.setTextColor(AirUi.color(context, R.color.kq_ink_3));
             v.time.setFontFeatureSettings("tnum");
             v.time.setBackground(null);
             v.time.setPadding(0, 0, 0, 0);
@@ -711,13 +705,8 @@ final class AirFileEntry
         {
             v.dayRow.setBackground(null);
         }
-        AirTranscript.styleDayMark(v.dayLabel);
-        if (v.author != null)
-        {
-            v.author.setText(shownAuthor);
-            v.author.setTextColor(authorColor);
-            v.author.setVisibility(shownAuthor != null ? View.VISIBLE : View.GONE);
-        }
+        ChatDateSeparatorHelper.applyTheme(v.dayLabel);
+        AirTranscript.nameAuthor(v.author, shownAuthor, authorColor);
         v.root.setTag(R.id.air_file_spoken_author, fullAuthor);
         if (v.caption instanceof EmojiTextViewLinks)
         {
@@ -728,10 +717,10 @@ final class AirFileEntry
             final EmojiTextViewLinks caption = (EmojiTextViewLinks) v.caption;
             AirTranscript.bodyFace(caption);
             AirTranscript.bodySize(caption, caption.getText());
+            AirTranscript.inkWords(caption, fill);
         }
         if (v.caption != null)
         {
-            v.caption.setTextColor(AirUi.color(context, R.color.kq_ink));
             v.caption.setBackground(null);
         }
         hideLegacy(v);
@@ -740,6 +729,9 @@ final class AirFileEntry
     private static void render(final Context context, final Views v, final Entry e)
     {
         final Resources res = context.getResources();
+        final int ink = AirUi.color(context, e.fill.ink);
+        final int meta = AirUi.color(context, e.fill.meta);
+        final ColorStateList plate = ColorStateList.valueOf(AirUi.color(context, e.fill.plate));
         hideLegacy(v);
         if (v.previewContainer != null)
         {
@@ -747,8 +739,8 @@ final class AirFileEntry
             // KHANDAQ (QA live, F3): the row holders size this container for their old bubbles: a photo's
             // hugs its bitmap (wrap_content width), a finished file of theirs is pinned to 150dp. A recycled
             // row kept the last of them, so a plain file after a photo had its name cut down to the width of
-            // its actions with the size right after it, and under the 150dp a blank gap. The entry's content
-            // always takes the column's width and the height of what it holds.
+            // its actions with the size right after it, and under the 150dp a blank gap. The content takes the
+            // width its bubble gives it and the height of what it holds.
             matchColumn(v.previewContainer);
         }
         // A photo of theirs shows once it is here; until then the entry says the file and what it waits for.
@@ -776,23 +768,26 @@ final class AirFileEntry
         {
             v.icon.setImageResource(e.voice ? R.drawable.kq_ic_mic
                                             : (e.video ? R.drawable.kq_ic_video : R.drawable.kq_ic_file));
-            ImageViewCompat.setImageTintList(v.icon, ColorStateList.valueOf(AirUi.color(context, R.color.kq_ink_2)));
+            ImageViewCompat.setImageTintList(v.icon, ColorStateList.valueOf(ink));
+            v.icon.setBackgroundTintList(plate);
         }
         if (v.name != null)
         {
             v.name.setText(e.name);
-            v.name.setTextColor(AirUi.color(context, R.color.kq_ink));
+            v.name.setTextColor(ink);
         }
         if (v.size != null)
         {
             v.size.setText(e.total > 0 ? AirByteSize.text(context, e.total) : null);
-            v.size.setTextColor(AirUi.color(context, R.color.kq_ink_3));
+            v.size.setTextColor(meta);
             v.size.setVisibility(e.total > 0 ? View.VISIBLE : View.GONE);
         }
         if (v.bar != null)
         {
             if (e.bar && e.total > 0)
             {
+                v.bar.setProgressTintList(ColorStateList.valueOf(ink));
+                v.bar.setProgressBackgroundTintList(plate);
                 // No animation between ticks: the bar is where the bytes are.
                 v.bar.setMax(BAR_MAX);
                 v.bar.setProgress((int) Math.min(BAR_MAX, (BAR_MAX * e.done) / e.total));
@@ -807,7 +802,7 @@ final class AirFileEntry
         {
             final boolean says = !TextUtils.isEmpty(e.note);
             v.note.setText(says ? e.note : null);
-            v.note.setTextColor(AirUi.color(context, e.noteDanger ? R.color.kq_danger : R.color.kq_ink_3));
+            v.note.setTextColor(e.noteDanger ? AirUi.color(context, R.color.kq_danger) : meta);
             v.note.setVisibility(says ? View.VISIBLE : View.GONE);
         }
 
@@ -815,12 +810,13 @@ final class AirFileEntry
         {
             v.retry.setText(e.outgoing ? R.string.air_file_retry_outgoing : R.string.air_file_retry_incoming);
         }
-        boolean offers = action(v.accept, e.accept);
-        offers |= action(v.retry, e.retry);
-        offers |= action(v.decline, e.decline);
-        offers |= action(v.cancel, e.cancel);
-        offers |= action(v.save, e.save);
-        offers |= action(v.share, e.share);
+        // The first of the actions in ink, the rest in meta.
+        boolean offers = action(v.accept, e.accept, ink);
+        offers |= action(v.retry, e.retry, offers ? meta : ink);
+        offers |= action(v.decline, e.decline, offers ? meta : ink);
+        offers |= action(v.cancel, e.cancel, offers ? meta : ink);
+        offers |= action(v.save, e.save, offers ? meta : ink);
+        offers |= action(v.share, e.share, offers ? meta : ink);
         if (v.actions != null)
         {
             v.actions.setVisibility(offers ? View.VISIBLE : View.GONE);
@@ -848,17 +844,70 @@ final class AirFileEntry
             }
             final boolean says = head || visible(v.bar) || visible(v.note) || offers;
             v.row.setVisibility(says ? View.VISIBLE : View.GONE);
-            setTopMargin(v.row, head ? 0 : res.getDimensionPixelSize(R.dimen.kq_space_6));
+            // Under a picture the bubble's padding, under a player its gap.
+            setTopMargin(v.row, head ? 0 : res.getDimensionPixelSize(pictured ? R.dimen.kq_space_8 : R.dimen.kq_space_6));
         }
 
         if (pictured)
         {
             box(v, e);
         }
+        if (playable)
+        {
+            inkPlayer(v.player, e.fill);
+        }
+        if (v.length != null && !e.video)
+        {
+            v.length.setText(null);
+        }
+        stand(v, e.fill, e.status);
 
+        describe(context, v, e);
+    }
+
+    /**
+     * What fills the bubble and where its meta stands (#102): over a picture with nothing under it, on a plate; under
+     * one on the last line of its caption or beside the state of its file; else beside the file or the player. The inks
+     * of the meta are the bubble's, or those of the plate.
+     */
+    private static void stand(final Views v, final AirBubbleFill fill, final AirConversationModel.EntryStatus status)
+    {
+        final Context context = v.root.getContext();
+        final View grid = v.root.findViewById(R.id.air_album_grid);
+        final boolean album = visible(grid);
+        final boolean pictured = album || visible(v.preview);
+        final boolean over = pictured && !visible(v.caption) && !visible(v.row);
+        if (v.frame != null)
+        {
+            v.frame.setRow(v.row);
+            v.frame.setElastic(!pictured && visible(v.player));
+            if (!pictured)
+            {
+                v.frame.setPicture(null, 0, 0);
+            }
+            else if (album)
+            {
+                // The grid of an album has a height of its own for each width.
+                v.frame.setPicture(grid, ChatBubbleUiHelper.media_thumb_max_w_px(context), 0);
+            }
+            v.frame.setPlace(over ? AirEntryMetaLayout.Place.OVER : AirEntryMetaLayout.Place.BY_BODY, false);
+            v.frame.setPlateColor(over ? AirUi.color(context, R.color.kq_media_shade) : Color.TRANSPARENT);
+        }
+        if (v.length != null)
+        {
+            // Over a video on its own, once its length is known (showLength).
+            v.length.setVisibility(pictured && !album && !TextUtils.isEmpty(v.length.getText()) ? View.VISIBLE
+                                                                                               : View.GONE);
+        }
+        captionMargins(v.caption, pictured);
+        if (v.time != null)
+        {
+            v.time.setTextColor(AirUi.color(context, over ? R.color.kq_fixed_white : fill.meta));
+        }
         if (v.mark != null)
         {
-            if (e.status == AirConversationModel.EntryStatus.NONE)
+            v.mark.setTag(R.id.air_entry_status, status);
+            if (status == AirConversationModel.EntryStatus.NONE)
             {
                 // KHANDAQ (owner, 28.11.2026): gone, no column waits for it; the meta ends with the time.
                 v.mark.setVisibility(View.GONE);
@@ -866,23 +915,162 @@ final class AirFileEntry
             else
             {
                 v.mark.animate().cancel();
-                AirTranscript.setMarkIcon(v.mark, e.status, e.direct);
-                v.mark.setAlpha(AirTranscript.markAlpha(e.status));
+                if (over)
+                {
+                    AirTranscript.setMarkIconOverPicture(v.mark, status);
+                }
+                else
+                {
+                    AirTranscript.setMarkIcon(v.mark, status, fill);
+                }
+                v.mark.setAlpha(AirTranscript.markAlpha(status));
                 v.mark.setVisibility(View.VISIBLE);
             }
         }
-
-        describe(context, v, e);
     }
 
-    /** An action in words: shown with its work, or hidden without one. True when shown. */
-    private static boolean action(@Nullable final TextView view, @Nullable final View.OnClickListener work)
+    /** The grid and the caption of an album took the place of the photo (MediaAlbumUi): its meta goes by them. */
+    static void albumDrawn(@Nullable final View itemRoot)
+    {
+        if (!isEntry(itemRoot))
+        {
+            return;
+        }
+        final Views v = new Views(itemRoot);
+        final AirBubbleFill fill = fillOf(v);
+        if (v.caption instanceof EmojiTextViewLinks && visible(v.caption))
+        {
+            // The caption of an album reads as the caption of a photo does (frame).
+            final EmojiTextViewLinks caption = (EmojiTextViewLinks) v.caption;
+            AirTranscript.bodySize(caption, caption.getText());
+            AirTranscript.inkWords(caption, fill);
+        }
+        final Object status = v.mark == null ? null : v.mark.getTag(R.id.air_entry_status);
+        stand(v, fill, status instanceof AirConversationModel.EntryStatus ? (AirConversationModel.EntryStatus) status
+                                                                         : AirConversationModel.EntryStatus.NONE);
+    }
+
+    private static AirBubbleFill fillOf(final Views v)
+    {
+        return v.bubble instanceof AirBubbleLayout ? ((AirBubbleLayout) v.bubble).fill() : AirBubbleFill.OTHER;
+    }
+
+    /** The plate of the bubble {@code itemRoot} draws, under a picture that is not there yet. */
+    static int plateColor(final View itemRoot)
+    {
+        final AirBubbleRow row = AirBubbleRow.of(itemRoot);
+        final AirBubbleLayout bubble = row == null ? null : row.bubble();
+        return AirUi.color(itemRoot.getContext(), (bubble == null ? AirBubbleFill.OTHER : bubble.fill()).plate);
+    }
+
+    /** A caption keeps the bubble's padding under a picture, which has none; under anything else it is in the bubble's. */
+    private static void captionMargins(@Nullable final TextView caption, final boolean pictured)
+    {
+        if (caption == null || !(caption.getLayoutParams() instanceof ViewGroup.MarginLayoutParams))
+        {
+            return;
+        }
+        final Resources res = caption.getResources();
+        final int side = pictured ? res.getDimensionPixelSize(R.dimen.kq_space_12) : 0;
+        final int top = res.getDimensionPixelSize(pictured ? R.dimen.kq_space_8 : R.dimen.kq_space_6);
+        final ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) caption.getLayoutParams();
+        if (params.getMarginStart() != side || params.getMarginEnd() != side || params.topMargin != top)
+        {
+            params.setMarginStart(side);
+            params.setMarginEnd(side);
+            params.topMargin = top;
+            caption.setLayoutParams(params);
+        }
+    }
+
+    /**
+     * The inks of a voice note's player: Play on the plate with an ink glyph, the played part of the wave in ink, the
+     * rest and the length in meta, the speed on the plate.
+     */
+    private static void inkPlayer(final View player, final AirBubbleFill fill)
+    {
+        final Context context = player.getContext();
+        final int ink = AirUi.color(context, fill.ink);
+        final int meta = AirUi.color(context, fill.meta);
+        final int plate = AirUi.color(context, fill.plate);
+        // A press or a pointer shows on the plate; a note that waits has its glyph in meta.
+        final ColorStateList plates = new ColorStateList(
+                new int[][]{{android.R.attr.state_pressed}, {android.R.attr.state_hovered}, {}},
+                new int[]{AirUi.color(context, fill.selected), AirUi.color(context, fill.selected), plate});
+        final ColorStateList glyphs = new ColorStateList(new int[][]{{-android.R.attr.state_enabled}, {}},
+                                                         new int[]{meta, ink});
+        inkVoiceButton(player.findViewById(R.id.imgPlay), plates, glyphs);
+        inkVoiceButton(player.findViewById(R.id.imgPause), plates, glyphs);
+        final View wave = player.findViewById(R.id.seekBarV);
+        if (wave instanceof PlayerVisualizerSeekbar)
+        {
+            ((PlayerVisualizerSeekbar) wave).setColors(ink, meta);
+            wave.invalidate();
+        }
+        final TextView length = player.findViewById(R.id.txtTime);
+        if (length != null)
+        {
+            length.setTextColor(meta);
+        }
+        final TextView speed = player.findViewById(R.id.txtSpeed);
+        if (speed != null)
+        {
+            speed.setTextColor(ink);
+            speed.setBackgroundTintList(plates);
+        }
+        final ProgressBar waits = player.findViewById(R.id.pb_play);
+        if (waits != null && waits.getIndeterminateDrawable() != null)
+        {
+            waits.getIndeterminateDrawable().setColorFilter(meta, PorterDuff.Mode.SRC_IN);
+        }
+    }
+
+    private static void inkVoiceButton(@Nullable final View button, final ColorStateList plates,
+                                       final ColorStateList glyphs)
+    {
+        if (!(button instanceof ImageView))
+        {
+            return;
+        }
+        ImageViewCompat.setImageTintList((ImageView) button, glyphs);
+        // The disc alone: the focus ring over it keeps its colour.
+        final Drawable ground = button.getBackground();
+        final Drawable disc = ground instanceof LayerDrawable
+                              ? ((LayerDrawable) ground).findDrawableByLayerId(R.id.air_voice_disc) : null;
+        if (disc != null)
+        {
+            disc.mutate().setTintList(plates);
+        }
+    }
+
+    /** The length of the video {@code preview} shows, over the start of its top; nothing while it is not known. */
+    static void showLength(final View preview, final long durationMs)
+    {
+        ViewParent at = preview.getParent();
+        while (at instanceof View && !(at instanceof AirEntryMetaLayout))
+        {
+            at = at.getParent();
+        }
+        final TextView length = at instanceof AirEntryMetaLayout
+                                ? ((View) at).<TextView>findViewById(R.id.air_media_length) : null;
+        if (length != null)
+        {
+            final String label = MediaAlbum.videoLength(durationMs);
+            length.setText(label);
+            length.setVisibility(label != null && visible(preview) ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    /** An action in words, in its ink: shown with its work, or hidden without one. True when shown. */
+    private static boolean action(@Nullable final TextView view, @Nullable final View.OnClickListener work,
+                                  final int color)
     {
         if (view == null)
         {
             return false;
         }
         view.setOnClickListener(work);
+        view.setTextColor(color);
         view.setVisibility(work != null ? View.VISIBLE : View.GONE);
         return work != null;
     }
@@ -899,20 +1087,18 @@ final class AirFileEntry
         }
         if (v.bubble != null)
         {
-            v.bubble.setBackground(null);
-            v.bubble.setPadding(0, 0, 0, 0);
             v.bubble.setElevation(0f);
             v.bubble.setClipToOutline(false);
             final ViewGroup.LayoutParams params = v.bubble.getLayoutParams();
             if (params instanceof LinearLayout.LayoutParams)
             {
-                // The old outgoing photo moved the bubble to the far side; an entry keeps its column.
+                // The old outgoing photo moved its bubble to the far side; the row has the side (AirBubbleRow).
                 final LinearLayout.LayoutParams p = (LinearLayout.LayoutParams) params;
-                if (p.weight != 1f || p.width != 0 || p.leftMargin != 0 || p.rightMargin != 0
-                    || p.getMarginStart() != 0 || p.getMarginEnd() != 0)
+                if (p.weight != 0f || p.width != ViewGroup.LayoutParams.WRAP_CONTENT || p.leftMargin != 0
+                    || p.rightMargin != 0 || p.getMarginStart() != 0 || p.getMarginEnd() != 0)
                 {
-                    p.weight = 1f;
-                    p.width = 0;
+                    p.weight = 0f;
+                    p.width = ViewGroup.LayoutParams.WRAP_CONTENT;
                     p.leftMargin = 0;
                     p.rightMargin = 0;
                     p.setMarginStart(0);
@@ -967,9 +1153,10 @@ final class AirFileEntry
     // ---- the photo box ----
 
     /**
-     * A photo or a video stands in a box of its own shape, on the still sunken plate, before its picture
+     * A photo or a video stands in a box of its own shape, on the still plate of its bubble, before its picture
      * comes: the shape is read once from the file's header (turned by its EXIF orientation) off the main
-     * thread; until then, and for a video, the box has the usual shape of one.
+     * thread; until then, and for a video, the box has the usual shape of one. The bubble cuts its corners
+     * (AirBubbleLayout).
      */
     private static void box(final Views v, final Entry e)
     {
@@ -978,31 +1165,21 @@ final class AirFileEntry
         {
             return;
         }
-        final View box = boxOf(preview);
-        preview.setBackgroundResource(R.drawable.air_file_photo_ground);
+        final AirEntryMetaLayout frame = v.frame;
+        preview.setBackgroundColor(AirUi.color(preview.getContext(), e.fill.plate));
         if (preview instanceof ImageView)
         {
             ((ImageView) preview).setScaleType(ImageView.ScaleType.CENTER_CROP);
         }
-        preview.setOutlineProvider(ROUNDED);
-        preview.setClipToOutline(true);
-        if (box != preview)
-        {
-            box.setOutlineProvider(ROUNDED);
-            box.setClipToOutline(true);
-        }
-        // KHANDAQ (tester 21.11, 8255): beside the column of a member's tile the content is narrower by it.
-        // KHANDAQ (owner, 28.11.2026): and by the meta beside the photo, unless a caption under it takes the meta.
-        final int column = AirTranscript.authorTileRoom(v.tile) + (visible(v.caption) ? 0 : metaRoom(v, e));
         final String key = e.path == null ? "" : e.path;
         preview.setTag(R.id.air_file_aspect_key, key);
         final Float known = key.isEmpty() ? null : ASPECTS.get(key);
         if (known != null)
         {
-            size(preview, known, column);
+            size(frame, preview, known);
             return;
         }
-        size(preview, e.video ? VIDEO_ASPECT : PHOTO_ASPECT, column);
+        size(frame, preview, e.video ? VIDEO_ASPECT : PHOTO_ASPECT);
         if (e.video || key.isEmpty() || !READING.add(key))
         {
             return;
@@ -1023,9 +1200,9 @@ final class AirFileEntry
             {
                 final float found = read;
                 MAIN.post(() -> {
-                    if (key.equals(preview.getTag(R.id.air_file_aspect_key)))
+                    if (key.equals(preview.getTag(R.id.air_file_aspect_key)) && visible(preview))
                     {
-                        size(preview, found, column);
+                        size(frame, preview, found);
                     }
                 });
             }
@@ -1061,65 +1238,49 @@ final class AirFileEntry
         }
     }
 
-    /** The preview, or the frame the video chrome or the transfer overlay put around it. */
+    /** The preview, or the outermost of the frames the video chrome and the transfer overlay put around it. */
     private static View boxOf(final View preview)
     {
-        final ViewParent parent = preview.getParent();
-        return parent instanceof FrameLayout ? (View) parent : preview;
+        View box = preview;
+        while (box.getParent() instanceof FrameLayout && ((View) box.getParent()).getId() == View.NO_ID)
+        {
+            box = (View) box.getParent();
+        }
+        return box;
     }
 
     /**
-     * The width the meta takes beside a body that is not a text, with the gap before it (AirEntryMetaLayout): the
-     * time as it is written and, for ours, the mark.
+     * The box of a photo, for the frame to fit into its bubble (AirEntryMetaLayout): as large as it always was, and at
+     * least as wide as the least bubble of a picture.
      */
-    private static int metaRoom(final Views v, final Entry e)
-    {
-        final Resources res = v.root.getResources();
-        int room = 0;
-        if (v.time != null && v.time.getText() != null)
-        {
-            room += (int) Math.ceil(v.time.getPaint().measureText(v.time.getText().toString()));
-        }
-        if (e.status != AirConversationModel.EntryStatus.NONE)
-        {
-            room += res.getDimensionPixelSize(R.dimen.kq_space_4) + res.getDimensionPixelSize(R.dimen.kq_size_mark);
-        }
-        return room > 0 ? room + res.getDimensionPixelSize(R.dimen.kq_space_8) : 0;
-    }
-
-    /** The box of a photo: the screen less its margins and {@code column}, what stands beside the photo. */
-    private static void size(final View preview, final float shape, final int column)
+    private static void size(@Nullable final AirEntryMetaLayout frame, final View preview, final float shape)
     {
         final View box = boxOf(preview);
         final Context context = box.getContext();
-        final Resources res = context.getResources();
         final float aspect = Math.max(MIN_ASPECT, Math.min(MAX_ASPECT, shape));
-        final int room = Math.round(res.getConfiguration().screenWidthDp * res.getDisplayMetrics().density)
-                         - 2 * res.getDimensionPixelSize(R.dimen.kq_space_16) - column;
-        int width = Math.max(1, Math.min(ChatBubbleUiHelper.media_thumb_max_w_px(context), room));
+        int width = ChatBubbleUiHelper.media_thumb_max_w_px(context);
         int height = Math.max(1, Math.round(width / aspect));
         final int highest = ChatBubbleUiHelper.media_thumb_max_h_px(context);
         if (height > highest)
         {
             height = highest;
-            width = Math.max(1, Math.round(height * aspect));
+            width = Math.max(context.getResources().getDimensionPixelSize(R.dimen.kq_size_bubble_min),
+                             Math.round(height * aspect));
         }
-        final ViewGroup.LayoutParams params = box.getLayoutParams();
-        if (params != null && (params.width != width || params.height != height))
+        if (frame != null)
         {
-            params.width = width;
-            params.height = height;
-            box.setLayoutParams(params);
+            frame.setPicture(box, width, height);
         }
-        if (box != preview)
+        // Whatever stands between the box and the picture is as large as the box.
+        for (View inner = preview; inner != box; inner = (View) inner.getParent())
         {
-            final ViewGroup.LayoutParams inner = preview.getLayoutParams();
-            if (inner != null && (inner.width != ViewGroup.LayoutParams.MATCH_PARENT
-                                  || inner.height != ViewGroup.LayoutParams.MATCH_PARENT))
+            final ViewGroup.LayoutParams params = inner.getLayoutParams();
+            if (params != null && (params.width != ViewGroup.LayoutParams.MATCH_PARENT
+                                   || params.height != ViewGroup.LayoutParams.MATCH_PARENT))
             {
-                inner.width = ViewGroup.LayoutParams.MATCH_PARENT;
-                inner.height = ViewGroup.LayoutParams.MATCH_PARENT;
-                preview.setLayoutParams(inner);
+                params.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                params.height = ViewGroup.LayoutParams.MATCH_PARENT;
+                inner.setLayoutParams(params);
             }
         }
     }
@@ -1190,7 +1351,7 @@ final class AirFileEntry
         return view != null && view.getVisibility() == View.VISIBLE;
     }
 
-    /** The full width of the entry's column and the height of what the view holds; set only when it differs. */
+    /** The full width the view is given and the height of what it holds; set only when it differs. */
     private static void matchColumn(final View view)
     {
         final ViewGroup.LayoutParams params = view.getLayoutParams();
@@ -1222,8 +1383,8 @@ final class AirFileEntry
     {
         State state = State.DONE;
         boolean outgoing;
-        /** KHANDAQ (0.2.57): in a conversation with one person, whose marks are muted until seen. */
-        boolean direct;
+        /** The colours of its bubble. */
+        AirBubbleFill fill = AirBubbleFill.OTHER;
         boolean voice;
         boolean video;
         /** A photo or a video: shown in the box. */
@@ -1278,11 +1439,9 @@ final class AirFileEntry
         final TextView dayLabel;
         @Nullable
         final TextView author;
-        /** KHANDAQ (tester 21.11, 8255): the member's tile beside a group entry and the column after it. */
+        /** The row of the bubble, the container again. */
         @Nullable
-        final AirTileView tile;
-        @Nullable
-        final View body;
+        final AirBubbleRow bubbleRow;
         @Nullable
         final TextView peerName;
         @Nullable
@@ -1294,6 +1453,9 @@ final class AirFileEntry
         /** KHANDAQ (owner, 28.11.2026): the content and its meta, the time and our mark. */
         @Nullable
         final AirEntryMetaLayout frame;
+        /** The length of a video, over the start of its top. */
+        @Nullable
+        final TextView length;
         @Nullable
         final View previewContainer;
         @Nullable
@@ -1339,8 +1501,7 @@ final class AirFileEntry
             dayRow = root.findViewById(R.id.message_text_date);
             dayLabel = root.findViewById(R.id.message_text_date_string);
             author = root.findViewById(R.id.air_file_author);
-            tile = root.findViewById(R.id.air_file_tile);
-            body = root.findViewById(R.id.air_file_body);
+            bubbleRow = AirBubbleRow.of(root);
             peerName = root.findViewById(R.id.peer_name_text);
             fileRow = root.findViewById(R.id.air_file_row);
             ViewGroup found = root.findViewById(R.id.ft_incoming_rounded_bg);
@@ -1355,6 +1516,7 @@ final class AirFileEntry
             bubble = found;
             mark = root.findViewById(R.id.m_icon);
             frame = root.findViewById(R.id.air_file_frame);
+            length = root.findViewById(R.id.air_media_length);
             previewContainer = root.findViewById(R.id.ft_preview_container);
             preview = root.findViewById(R.id.ft_preview_image);
             player = root.findViewById(R.id.ft_audio_player);

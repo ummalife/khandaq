@@ -338,6 +338,33 @@ public class AirEntryMetaLayoutTest
         assertSame(layout, text.getLayout());
     }
 
+    /** Under the map of a place the words get the width of the bubble at once, and the rows live through a turn. */
+    @Test
+    public void a_text_whose_bubble_gets_narrower_is_broken_in_the_width_it_has_now()
+    {
+        final TextView text = text("The words of a message that takes more than the one line it would have in a screen "
+                                   + "as wide as this one is");
+        final Entry e = entry(text, false, false, true);
+        final int before = text.getLayout().getLineCount();
+        layOut(e, WIDTH / 2);
+        final Layout layout = text.getLayout();
+        assertTrue(layout.getLineCount() > before);
+        for (int i = 0; i < layout.getLineCount(); i++)
+        {
+            assertTrue(layout.getLineMax(i) <= WIDTH / 2f);
+        }
+        assertTrue(text.getRight() <= WIDTH / 2);
+        assertEquals(WIDTH / 2, e.mark.getRight());
+
+        // A line that has room in the narrower bubble too is not laid out again.
+        final TextView line = text("Salam");
+        final Entry one = entry(line, false, false, true);
+        final Layout once = line.getLayout();
+        layOut(one, WIDTH / 2);
+        assertSame(once, line.getLayout());
+        assertEquals(WIDTH / 2, one.mark.getRight());
+    }
+
     @Test
     public void paragraphs_of_both_directions_each_stand_at_their_own_side_of_the_bubble()
     {

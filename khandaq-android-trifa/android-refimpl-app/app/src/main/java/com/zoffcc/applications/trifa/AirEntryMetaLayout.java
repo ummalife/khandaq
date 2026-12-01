@@ -567,7 +567,10 @@ public class AirEntryMetaLayout extends LinearLayout
     private void measureText(final TextView text, final int limit, final boolean exact, final boolean metaShown)
     {
         final int gap = dp(GAP_TO_TEXT_DP);
-        final boolean kept = exact && brokenLayout != null && text.getLayout() == brokenLayout && brokenIn >= limit;
+        final int textPaddings = text.getCompoundPaddingLeft() + text.getCompoundPaddingRight();
+        // Broken in a wider limit, it has the same lines in this one while the widest of them has room.
+        final boolean kept = exact && brokenLayout != null && text.getLayout() == brokenLayout && brokenIn >= limit
+                             && widestLine + textPaddings <= limit;
         if (!kept)
         {
             text.measure(width(limit, false), unspecified());
@@ -575,7 +578,6 @@ public class AirEntryMetaLayout extends LinearLayout
             brokenLayout = text.getLayout();
         }
         readLines(text);
-        final int textPaddings = text.getCompoundPaddingLeft() + text.getCompoundPaddingRight();
         final int widest = widestLine + textPaddings;
         final boolean act = shown(actions);
         final int actWidth = act ? actions.getMeasuredWidth() : 0;

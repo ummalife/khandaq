@@ -608,10 +608,26 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         final boolean searchable = searchOffered;
         search.setVisibility(searchable ? View.VISIBLE : View.GONE);
         final boolean writes = s.group.right == AirGroupModel.ComposeRight.WRITE;
-        setText(membersHeading, getString(writes ? R.string.air_group_who_gets_now : R.string.air_group_members));
-
-        final List<AirGroupModel.Member> found = AirGroupModel.filtered(members, searchable ? query : "");
         final AirGroupModel.Reach reach = s.group.reach;
+        final String heading;
+        switch (reach.heading())
+        {
+            case SEEN:
+                heading = AirUi.localDigits(this, getString(R.string.air_group_members_seen_format, members.size()));
+                break;
+            case MEMBERS:
+            default:
+                heading = getString(writes ? R.string.air_group_who_gets_now : R.string.air_group_members);
+                break;
+        }
+        setText(membersHeading, heading);
+
+        // KHANDAQ (inbox #105): the current members, then those not seen for a long time under a heading of their own.
+        final String words = searchable ? query : "";
+        final List<AirGroupModel.Member> current = AirGroupModel.filtered(s.group.counts.current, words);
+        final List<AirGroupModel.Member> old = AirGroupModel.filtered(s.group.counts.old, words);
+        final List<AirGroupModel.Member> found = new ArrayList<>(current);
+        found.addAll(old);
         final String note;
         if (found.isEmpty() && searchable && !query.isEmpty())
         {
@@ -619,9 +635,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         }
         else if (writes)
         {
-            note = reach.connected && reach.recipients() > 0
-                   ? getString(R.string.air_group_who_gets_now_note_format, reach.online, reach.recipients())
-                   : AirGroupPanel.hintText(this, reach);
+            note = noteText(reach);
         }
         else
         {
@@ -632,7 +646,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
 
         final long now = System.currentTimeMillis();
         final StringBuilder print = new StringBuilder();
-        print.append(s.inTox).append('\n');
+        print.append(s.inTox).append('|').append(current.size()).append('\n');
         // KHANDAQ (inbox #81): a member behind whom a contact of ours is shows the contact's photo.
         final List<ChatBubbleUiHelper.AvatarMeta> photos = new ArrayList<>();
         for (final AirGroupModel.Member member : found)
@@ -651,19 +665,45 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         }
         membersShown = next;
         membersHolder.removeAllViews();
-        if (found.isEmpty())
+        if (!current.isEmpty())
         {
-            return;
+            membersHolder.addView(memberRows(s, current, photos, now), AirScreenKit.matchWidth());
         }
-        final LinearLayout plate = AirScreenKit.plate(this);
-        for (int i = 0; i < found.size(); i++)
+        if (!old.isEmpty())
         {
-            final AirGroupModel.Member member = found.get(i);
+            AirScreenKit.addSection(membersHolder, getString(R.string.air_group_members_old), null,
+                                    memberRows(s, old, photos.subList(current.size(), photos.size()), now));
+        }
+    }
+
+    /** The note over the members, for whoever may write: who gets a message now. */
+    private String noteText(final AirGroupModel.Reach reach)
+    {
+        switch (reach.note())
+        {
+            case ONLINE:
+                return getString(R.string.air_group_who_gets_now_open_note_format, reach.online);
+            case ONLINE_OF:
+                return getString(R.string.air_group_who_gets_now_note_format, reach.online, reach.recipients());
+            case HINT:
+            default:
+                return AirGroupPanel.hintText(this, reach);
+        }
+    }
+
+    /** The rows of one part of the list; {@code photos} begins with the first of them. */
+    private LinearLayout memberRows(final State s, final List<AirGroupModel.Member> members,
+                                    final List<ChatBubbleUiHelper.AvatarMeta> photos, final long now)
+    {
+        final LinearLayout plate = AirScreenKit.plate(this);
+        for (int i = 0; i < members.size(); i++)
+        {
+            final AirGroupModel.Member member = members.get(i);
             plate.addView(memberRow(member, photos.get(i), now,
                                     s.inTox && !member.self && !member.publicKey.isEmpty()),
                           AirScreenKit.matchWidth());
         }
-        membersHolder.addView(plate, AirScreenKit.matchWidth());
+        return plate;
     }
 
     /** A member: tile, name and the role with presence. Yours only says who you are; any other opens the actions. */

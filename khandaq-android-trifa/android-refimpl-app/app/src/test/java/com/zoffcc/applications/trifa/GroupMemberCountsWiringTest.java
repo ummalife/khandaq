@@ -1,0 +1,131 @@
+package com.zoffcc.applications.trifa;
+
+import org.junit.Test;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * KHANDAQ (inbox #105): where the numbers and the list of a group's members come from, pinned on the sources with their
+ * comments left out. The rule itself is GroupMemberCountsTest's; these are the lines that feed it and show it.
+ */
+public class GroupMemberCountsWiringTest
+{
+    @Test
+    public void the_header_the_hint_and_the_dossier_take_their_numbers_from_the_rule() throws Exception
+    {
+        final String panel = code("AirGroupPanel.java");
+        final String read = bare(body(panel, "static Snapshot read(final String groupId)"));
+        assertTrue(read.contains("read=HelperGroup.read_members_for_counts(groupId);"));
+        assertTrue(read.contains("(display.listed?live:known).add(member);"));
+        assertTrue(read.contains("GroupMemberCounts.of(AirGroupModel.privacyToShow(toxPrivacy,connected,"
+                                 + "HelperGroup.stored_group_privacy(groupId)),connected,"));
+        assertTrue(read.contains("self,live,known,read.gone,read.own_previous,read.peer_count);"));
+        // Not toxcore's saved peers, and the role of a member it does not list comes with the member's row.
+        assertFalse(read.contains("count_authoritative_group_members("));
+        assertFalse(read.contains("collect_group_members_for_display("));
+        assertTrue(read.contains("display.listed?roleOf(groupId,groupNum,display.pubkey,connected):display.stored_role;"));
+
+        final String dossier = code("AirGroupDossierActivity.java");
+        final String members = bare(body(dossier, "private void showMembers()"));
+        assertTrue(members.contains("AirGroupModel.filtered(s.group.counts.current,words);"));
+        assertTrue(members.contains("AirGroupModel.filtered(s.group.counts.old,words);"));
+        assertTrue(members.contains("R.string.air_group_members_seen_format,members.size()"));
+        assertTrue(members.contains("note=noteText(reach);"));
+        // The old ones under a heading of their own, which is there only with somebody under it.
+        assertTrue(members.contains("if(!old.isEmpty()){AirScreenKit.addSection(membersHolder,"
+                                    + "getString(R.string.air_group_members_old),null,"));
+        // A member that moves between the parts draws the list again, the rows being the same.
+        assertTrue(members.contains("print.append(s.inTox).append('|').append(current.size())"));
+    }
+
+    @Test
+    public void toxcores_saved_peers_take_nobody_out_of_the_numbers() throws Exception
+    {
+        final String group = code("HelperGroup.java");
+        final String append = bare(body(group, "private static void append_group_peers_from_db("));
+        assertTrue(append.contains("read!=null?null:get_saved_peer_roster_cached(group_identifier,group_num);"));
+        assertTrue(append.contains("own_previous.contains(key)||(read!=null&&read.gone.contains(key))"));
+        // The other lists read as before.
+        assertTrue(bare(body(group, "static List<GroupMemberDisplay> collect_group_members_for_display("))
+                           .contains("returncollect_group_members(group_identifier,null);"));
+    }
+
+    @Test
+    public void the_list_of_groups_counts_as_before() throws Exception
+    {
+        assertTrue(bare(code("AirRepository.java")).contains(
+                "online=(int)Math.max(0L,HelperGroup.count_authoritative_group_members(groupId)[0]-1L);"));
+    }
+
+    @Test
+    public void the_privacy_comes_without_a_read_of_the_database_per_event() throws Exception
+    {
+        assertTrue(bare(body(code("HelperGroup.java"), "static int stored_group_privacy("))
+                           .contains("returngroup_state(group_identifier).privacy;"));
+    }
+
+    @Test
+    public void the_contacts_are_read_for_the_name_of_a_test_peer_only() throws Exception
+    {
+        final String filter = bare(body(code("HelperGroup.java"), "static boolean is_likely_automated_test_peer("));
+        assertEquals("returnis_automated_test_name(name)"
+                     + "&&(pubkey==null||lookup_friendlist_by_pubkey(pubkey.trim())==null);", filter);
+    }
+
+    private static String code(final String name) throws IOException
+    {
+        return AntispamOnRequestTest.code(source(name));
+    }
+
+    private static String bare(final String text)
+    {
+        return text.replaceAll("\\s+", "");
+    }
+
+    private static String body(final String text, final String head)
+    {
+        final int at = text.indexOf(head);
+        assertTrue(head + " not found", at >= 0);
+        final int open = text.indexOf('{', at);
+        assertTrue("no opening brace", open >= 0);
+        int depth = 0;
+        for (int i = open; i < text.length(); i++)
+        {
+            final char c = text.charAt(i);
+            if (c == '{')
+            {
+                depth++;
+            }
+            else if (c == '}')
+            {
+                depth--;
+                if (depth == 0)
+                {
+                    return text.substring(open + 1, i);
+                }
+            }
+        }
+        throw new AssertionError("unbalanced braces");
+    }
+
+    private static String source(final String name) throws IOException
+    {
+        // Gradle runs unit tests from the module directory; an IDE may use the project root.
+        for (final String root : new String[]{"src/main/java", "app/src/main/java"})
+        {
+            final File file = new File(root, "com/zoffcc/applications/trifa/" + name);
+            if (file.isFile())
+            {
+                return new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+            }
+        }
+        throw new AssertionError(name + " not found from " + new File("").getAbsolutePath());
+    }
+}

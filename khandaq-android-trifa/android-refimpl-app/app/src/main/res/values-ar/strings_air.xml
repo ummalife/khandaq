@@ -345,6 +345,9 @@
     <string name="air_group_header_format">%1$s، %2$d متصلون الآن</string>
     <string name="air_group_header_none_format">%1$s، لا أحد غيرك متصل الآن</string>
     <string name="air_group_header_offline_format">%1$s، لا اتصال بالمجموعة</string>
+    <!-- KHANDAQ (inbox #105): a public group says no total; with somebody online it says air_reach_group_online -->
+    <string name="air_group_header_open_none">لا أحد غيرك متصل الآن</string>
+    <string name="air_group_header_open_offline">لا اتصال بالمجموعة</string>
     <string name="air_group_hint_offline">لا اتصال بالمجموعة: تنتظر الرسائل على هذا الجهاز وتُرسل عند الاتصال</string>
     <string name="air_group_hint_alone">أنت وحدك في المجموعة حتى الآن: ادعُ آخرين من ملف المجموعة</string>
     <string name="air_group_hint_none">لا أحد متصل الآن: يستلمها الأعضاء عند اتصالهم</string>
@@ -363,6 +366,14 @@
         <item quantity="few">يستلمها الآن %1$d من %2$d، والباقون عند اتصالهم</item>
         <item quantity="many">يستلمها الآن %1$d من %2$d، والباقون عند اتصالهم</item>
         <item quantity="other">يستلمها الآن %1$d من %2$d، والباقون عند اتصالهم</item>
+    </plurals>
+    <plurals name="air_group_hint_open_format">
+        <item quantity="zero">يستلمها الآن %1$d، والباقون عند اتصالهم</item>
+        <item quantity="one">يستلمها الآن %1$d، والباقون عند اتصالهم</item>
+        <item quantity="two">يستلمها الآن %1$d، والباقون عند اتصالهم</item>
+        <item quantity="few">يستلمها الآن %1$d، والباقون عند اتصالهم</item>
+        <item quantity="many">يستلمها الآن %1$d، والباقون عند اتصالهم</item>
+        <item quantity="other">يستلمها الآن %1$d، والباقون عند اتصالهم</item>
     </plurals>
     <string name="air_group_hint_one_other">العضو الآخر متصل ويستلمها الآن</string>
     <string name="air_group_get_now">يستلمونها الآن</string>
@@ -502,6 +513,8 @@
     <string name="air_group_dossier_title">المجموعة</string>
     <string name="air_group_who_gets_now">من يستلم الرسالة الآن</string>
     <string name="air_group_members">الأعضاء</string>
+    <string name="air_group_members_seen_format">الأعضاء الذين رآهم هذا الجهاز: %1$d</string>
+    <string name="air_group_members_old">لم يتصلوا منذ مدة طويلة</string>
     <string name="air_group_search_members">ابحث عن عضو</string>
     <string name="air_group_key">مفتاح المجموعة</string>
     <string name="air_group_copy_key">نسخ</string>
@@ -513,6 +526,7 @@
     <string name="air_group_settings_detail_name">اسمك في المجموعة، اسم المجموعة، من ينضم ومن يكتب</string>
     <string name="air_group_nobody_found">لا أحد بهذا الاسم</string>
     <string name="air_group_who_gets_now_note_format">متصلون الآن: %1$d من %2$d دون احتسابك. يستلم الباقون الرسائل عند اتصالهم.</string>
+    <string name="air_group_who_gets_now_open_note_format">متصلون الآن: %1$d دون احتسابك. يستلم الباقون الرسائل عند اتصالهم.</string>
     <string name="air_group_key_copied">نُسخ مفتاح المجموعة</string>
     <string name="air_group_clear_history">مسح السجل</string>
     <string name="air_group_clear_history_title">مسح سجل هذه المجموعة؟</string>

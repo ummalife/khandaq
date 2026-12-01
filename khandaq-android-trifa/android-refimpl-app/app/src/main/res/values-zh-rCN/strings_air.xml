@@ -295,6 +295,9 @@
     <string name="air_group_header_format">%1$s，%2$d 人在线</string>
     <string name="air_group_header_none_format">%1$s，当前仅你在线</string>
     <string name="air_group_header_offline_format">%1$s，未连接到群组</string>
+    <!-- KHANDAQ (inbox #105): a public group says no total; with somebody online it says air_reach_group_online -->
+    <string name="air_group_header_open_none">当前仅你在线</string>
+    <string name="air_group_header_open_offline">未连接到群组</string>
     <string name="air_group_hint_offline">未连接到群组：消息会留在本设备，连接后发出</string>
     <string name="air_group_hint_alone">群组里目前只有你：可在群组资料中邀请他人</string>
     <string name="air_group_hint_none">当前无人在线：成员上线后会收到</string>
@@ -303,6 +306,9 @@
     </plurals>
     <plurals name="air_group_hint_format">
         <item quantity="other">现在有 %1$d 人（共 %2$d 人）会收到，其他人上线后收到</item>
+    </plurals>
+    <plurals name="air_group_hint_open_format">
+        <item quantity="other">现在有 %1$d 人会收到，其他人上线后收到</item>
     </plurals>
     <string name="air_group_hint_one_other">另一位成员在线，会立即收到</string>
     <string name="air_group_get_now">立即收到</string>
@@ -437,6 +443,8 @@
     <string name="air_group_dossier_title">群组</string>
     <string name="air_group_who_gets_now">谁会立即收到消息</string>
     <string name="air_group_members">成员</string>
+    <string name="air_group_members_seen_format">此设备见过的成员：%1$d</string>
+    <string name="air_group_members_old">很久未上线</string>
     <string name="air_group_search_members">查找成员</string>
     <string name="air_group_key">群组密钥</string>
     <string name="air_group_copy_key">复制</string>
@@ -448,6 +456,7 @@
     <string name="air_group_settings_detail_name">你在群组中的名字、群组名称、谁能加入、谁能发言</string>
     <string name="air_group_nobody_found">没有这个名字的成员</string>
     <string name="air_group_who_gets_now_note_format">当前在线 %1$d 人（除你之外共 %2$d 人），其他人上线后会收到消息。</string>
+    <string name="air_group_who_gets_now_open_note_format">当前在线 %1$d 人（不含你），其他人上线后会收到消息。</string>
     <string name="air_group_key_copied">群组密钥已复制</string>
     <string name="air_group_clear_history">清空历史</string>
     <string name="air_group_clear_history_title">清空此群组的历史？</string>

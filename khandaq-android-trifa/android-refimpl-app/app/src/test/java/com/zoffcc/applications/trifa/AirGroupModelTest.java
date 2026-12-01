@@ -253,42 +253,84 @@ public class AirGroupModelTest
     @Test
     public void the_reach_counts_you_in_the_members_but_not_among_those_online()
     {
-        final AirGroupModel.Reach reach = new AirGroupModel.Reach(9, 7, 4, true);
+        final AirGroupModel.Reach reach = inviteOnly(9, 4, false, true);
         assertEquals(9, reach.total);
         assertEquals(4, reach.online);
         assertEquals(8, reach.recipients());
-        assertEquals(AirGroupModel.Reach.Header.SOME, reach.header());
+        assertEquals(AirGroupModel.Reach.Header.MEMBERS_ONLINE, reach.header());
         assertEquals(AirGroupModel.Reach.Hint.SOME, reach.hint());
         assertEquals(AirConversationModel.ComposeHint.Dot.LIVE, reach.dot());
-        // More members listed than toxcore counts: the list wins; never fewer than you alone.
-        assertEquals(12, new AirGroupModel.Reach(3, 12, 1, true).total);
-        assertEquals(1, new AirGroupModel.Reach(0, 0, 0, true).total);
+        // Never fewer than you alone.
+        assertEquals(1, inviteOnly(0, 0, false, true).total);
         // Online never counts you and never exceeds the others.
-        assertEquals(2, new AirGroupModel.Reach(3, 3, 9, true).online);
-        assertEquals(0, new AirGroupModel.Reach(3, 3, -2, true).online);
+        assertEquals(2, inviteOnly(3, 9, false, true).online);
+        assertEquals(0, inviteOnly(3, -2, false, true).online);
     }
 
     @Test
     public void the_hint_has_a_case_for_each_situation()
     {
-        final AirGroupModel.Reach offline = new AirGroupModel.Reach(5, 5, 3, false);
+        final AirGroupModel.Reach offline = inviteOnly(5, 3, false, false);
         assertEquals(0, offline.online);
-        assertEquals(AirGroupModel.Reach.Header.OFFLINE, offline.header());
+        assertEquals(AirGroupModel.Reach.Header.MEMBERS_OFFLINE, offline.header());
         assertEquals(AirGroupModel.Reach.Hint.OFFLINE, offline.hint());
         assertEquals(AirConversationModel.ComposeHint.Dot.TRANSIT, offline.dot());
 
-        final AirGroupModel.Reach alone = new AirGroupModel.Reach(1, 1, 0, true);
-        assertEquals(AirGroupModel.Reach.Header.NOBODY, alone.header());
+        final AirGroupModel.Reach alone = inviteOnly(1, 0, false, true);
+        assertEquals(AirGroupModel.Reach.Header.MEMBERS_ONLY_YOU, alone.header());
         assertEquals(AirGroupModel.Reach.Hint.ALONE, alone.hint());
         assertEquals(AirConversationModel.ComposeHint.Dot.NONE, alone.dot());
 
-        final AirGroupModel.Reach nobody = new AirGroupModel.Reach(4, 4, 0, true);
+        final AirGroupModel.Reach nobody = inviteOnly(4, 0, false, true);
         assertEquals(AirGroupModel.Reach.Hint.NOBODY, nobody.hint());
         assertEquals(AirConversationModel.ComposeHint.Dot.TRANSIT, nobody.dot());
 
-        assertEquals(AirGroupModel.Reach.Hint.ONE_OTHER, new AirGroupModel.Reach(2, 2, 1, true).hint());
-        assertEquals(AirGroupModel.Reach.Hint.ALL, new AirGroupModel.Reach(5, 5, 4, true).hint());
-        assertEquals(AirGroupModel.Reach.Hint.SOME, new AirGroupModel.Reach(5, 5, 3, true).hint());
+        assertEquals(AirGroupModel.Reach.Hint.ONE_OTHER, inviteOnly(2, 1, false, true).hint());
+        assertEquals(AirGroupModel.Reach.Hint.ALL, inviteOnly(5, 4, false, true).hint());
+        assertEquals(AirGroupModel.Reach.Hint.SOME, inviteOnly(5, 3, false, true).hint());
+    }
+
+    @Test
+    public void members_not_seen_for_a_long_time_get_it_later_though_no_number_has_them()
+    {
+        // KHANDAQ (inbox #105): nobody but them: you are not alone in the group.
+        assertEquals(AirGroupModel.Reach.Hint.NOBODY, inviteOnly(1, 0, true, true).hint());
+        // Everyone counted is online: the rest are they.
+        final AirGroupModel.Reach open = inviteOnly(3, 2, true, true);
+        assertEquals(AirGroupModel.Reach.Hint.OPEN, open.hint());
+        assertEquals(AirConversationModel.ComposeHint.Dot.LIVE, open.dot());
+        assertEquals(AirGroupModel.Reach.Hint.OPEN, inviteOnly(2, 1, true, true).hint());
+        assertEquals(AirGroupModel.Reach.Hint.SOME, inviteOnly(4, 2, true, true).hint());
+    }
+
+    @Test
+    public void a_public_group_says_no_total()
+    {
+        final AirGroupModel.Reach online = new AirGroupModel.Reach(true, 153, 52, false, true);
+        assertEquals(AirGroupModel.Reach.Header.ONLINE, online.header());
+        assertEquals(AirGroupModel.Reach.Hint.OPEN, online.hint());
+        assertEquals(AirGroupModel.Reach.Heading.SEEN, online.heading());
+        assertEquals(AirGroupModel.Reach.Note.ONLINE, online.note());
+        assertEquals(AirConversationModel.ComposeHint.Dot.LIVE, online.dot());
+        // Everyone this device knows is online, and it is still not "all": there may be others.
+        assertEquals(AirGroupModel.Reach.Hint.OPEN, new AirGroupModel.Reach(true, 2, 1, false, true).hint());
+
+        // Nor "only you so far": this device may not have seen anybody yet.
+        final AirGroupModel.Reach nobody = new AirGroupModel.Reach(true, 1, 0, false, true);
+        assertEquals(AirGroupModel.Reach.Header.ONLY_YOU, nobody.header());
+        assertEquals(AirGroupModel.Reach.Hint.NOBODY, nobody.hint());
+        assertEquals(AirGroupModel.Reach.Note.HINT, nobody.note());
+        assertEquals(AirConversationModel.ComposeHint.Dot.TRANSIT, nobody.dot());
+
+        final AirGroupModel.Reach offline = new AirGroupModel.Reach(true, 153, 52, false, false);
+        assertEquals(AirGroupModel.Reach.Header.OFFLINE, offline.header());
+        assertEquals(AirGroupModel.Reach.Hint.OFFLINE, offline.hint());
+        assertEquals(AirGroupModel.Reach.Note.HINT, offline.note());
+
+        // An invite-only group with the same numbers is another reach.
+        assertEquals(online, new AirGroupModel.Reach(true, 153, 52, false, true));
+        assertFalse(online.equals(inviteOnly(153, 52, false, true)));
+        assertFalse(online.equals(new AirGroupModel.Reach(true, 153, 52, true, true)));
     }
 
     @Test
@@ -491,6 +533,12 @@ public class AirGroupModelTest
         assertFalse(AirGroupModel.showsKey(PRIVATE));
         // Not known: the key of a group that may be private stays hidden.
         assertFalse(AirGroupModel.showsKey(UNKNOWN));
+    }
+
+    private static AirGroupModel.Reach inviteOnly(final int total, final int online, final boolean hasOld,
+                                                  final boolean connected)
+    {
+        return new AirGroupModel.Reach(false, total, online, hasOld, connected);
     }
 
     private static AirGroupModel.Member member(final String key, final String name, final int role,

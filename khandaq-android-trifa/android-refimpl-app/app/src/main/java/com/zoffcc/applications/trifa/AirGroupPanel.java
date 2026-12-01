@@ -114,18 +114,21 @@ final class AirGroupPanel
     {
         final String groupId;
         final String title;
+        /** The two parts of the dossier's list. */
+        final GroupMemberCounts counts;
         final AirGroupModel.Reach reach;
-        /** In the order of the dossier. */
+        /** In the order of the dossier, both parts. */
         final List<AirGroupModel.Member> members;
         final AirGroupModel.ComposeRight right;
 
-        Snapshot(final String groupId, final String title, final AirGroupModel.Reach reach,
-                 final List<AirGroupModel.Member> members, final AirGroupModel.ComposeRight right)
+        Snapshot(final String groupId, final String title, final GroupMemberCounts counts,
+                 final AirGroupModel.ComposeRight right)
         {
             this.groupId = groupId;
             this.title = title;
-            this.reach = reach;
-            this.members = members;
+            this.counts = counts;
+            this.reach = counts.reach;
+            this.members = counts.members();
             this.right = right;
         }
     }
@@ -233,6 +236,7 @@ final class AirGroupPanel
         boolean connected = false;
         int selfRole = -1;
         int voice = AirGroupModel.VOICE_ALL;
+        int toxPrivacy = AirGroupModel.PRIVACY_UNKNOWN;
         final AirLiveOverride.Source standIn = AirLiveOverride.group(groupId);
         if (standIn != null)
         {
@@ -247,6 +251,7 @@ final class AirGroupPanel
                             == TRIFAGlobals.TOX_GROUP_CONNECTION_STATUS.TOX_GROUP_CONNECTION_STATUS_CONNECTED.value;
                 selfRole = MainActivity.tox_group_self_get_role(groupNum);
                 voice = MainActivity.tox_group_get_voice_state(groupNum);
+                toxPrivacy = MainActivity.tox_group_get_privacy_state(groupNum);
             }
             catch (Throwable e)
             {
@@ -254,30 +259,50 @@ final class AirGroupPanel
             }
         }
 
-        final List<AirGroupModel.Member> members = new ArrayList<>();
+        // KHANDAQ (inbox #105): what GroupMemberCounts, the one rule of every client, counts and lists.
+        AirGroupModel.Member self = null;
+        final List<AirGroupModel.Member> live = new ArrayList<>();
+        final List<AirGroupModel.Member> known = new ArrayList<>();
+        HelperGroup.GroupMembersRead read = new HelperGroup.GroupMembersRead();
         try
         {
-            for (final HelperGroup.GroupMemberDisplay display : HelperGroup.dedupe_group_members_for_display(
-                    HelperGroup.collect_group_members_for_display(groupId)))
+            read = HelperGroup.read_members_for_counts(groupId);
+            for (final HelperGroup.GroupMemberDisplay display : read.members)
             {
                 if (display == null || TextUtils.isEmpty(display.pubkey))
                 {
                     continue;
                 }
                 // A role only where the row shows one (AirGroupModel.shownRole): another member's waits for
-                // the group to be connected.
-                final int known = display.self ? selfRole : roleOf(groupId, groupNum, display.pubkey, connected);
-                final int role = AirGroupModel.shownRole(connected, display.self, known);
+                // the group to be connected. One toxcore does not list has the role stored with its row (roleOf).
+                final int heldRole = display.self ? selfRole
+                                                  : display.listed
+                                                    ? roleOf(groupId, groupNum, display.pubkey, connected)
+                                                    : display.stored_role;
+                final int role = AirGroupModel.shownRole(connected, display.self, heldRole);
                 // The old member list labels our own row "Name (you)"; the dossier says who you are itself,
                 // and the tile takes its letters from the name, so ours is read without that suffix.
                 final String name = display.self
                                     ? HelperFriend.format_group_peer_list_display_name(
                                             display.pubkey, HelperGroup.resolve_group_self_raw_name(groupNum))
                                     : display.name;
-                final boolean online = AirGroupModel.shownOnline(connected, display.self, display.online);
-                // Out of the group your own row says "offline", never when this device last saw you.
-                final long lastSeen = display.self && !online ? 0L : display.last_seen_ms;
-                members.add(new AirGroupModel.Member(display.pubkey, name, role, online, lastSeen, display.self));
+                final boolean online = AirGroupModel.shownOnline(
+                        connected, display.self, HelperGroup.is_group_peer_online(display.connection_status));
+                final AirGroupModel.Member member = new AirGroupModel.Member(display.pubkey, name, role, online,
+                                                                             display.last_seen_ms, display.self);
+                if (display.self)
+                {
+                    self = member;
+                }
+                else
+                {
+                    (display.listed ? live : known).add(member);
+                }
+            }
+            for (final String key : read.listed_left_out)
+            {
+                // In toxcore's count and in no list: GroupMemberCounts takes the key only.
+                live.add(new AirGroupModel.Member(key, "", AirGroupModel.ROLE_UNKNOWN, false, 0L, false));
             }
         }
         catch (Throwable e)
@@ -288,14 +313,12 @@ final class AirGroupPanel
         // KHANDAQ (inbox #81): the contacts behind members, read here so that the first look has their photos.
         AirMemberContacts.readNow(groupId);
 
-        final long[] counted = HelperGroup.count_authoritative_group_members(groupId);
-        // toxcore's count includes us; online counts the others.
-        final AirGroupModel.Reach reach = new AirGroupModel.Reach(
-                (int) Math.min(Integer.MAX_VALUE, Math.max(0L, counted[0]) + Math.max(0L, counted[1])),
-                members.size(), (int) Math.max(0L, counted[0] - 1L), connected);
+        final GroupMemberCounts counts = GroupMemberCounts.of(
+                AirGroupModel.privacyToShow(toxPrivacy, connected, HelperGroup.stored_group_privacy(groupId)), connected,
+                System.currentTimeMillis(), self, live, known, read.gone, read.own_previous, read.peer_count);
         final AirGroupModel.ComposeRight right = selfRole < 0 ? AirGroupModel.ComposeRight.WRITE
                                                               : AirGroupModel.ComposeRight.make(selfRole, voice);
-        return new Snapshot(groupId, title, reach, AirGroupModel.sorted(members), right);
+        return new Snapshot(groupId, title, counts, right);
     }
 
     /** The group's name as the panel shows it: toxcore's title, else the stored one, else the start of its ID. */
@@ -513,7 +536,10 @@ final class AirGroupPanel
         }
     }
 
-    /** "9 members, 4 online now": the line under the group's name, in the conversation and its dossier. */
+    /**
+     * "9 members, 4 online now", or "52 online" in a public group: the line under the group's name, in the conversation
+     * and its dossier.
+     */
     static String headerText(final Context context, final AirGroupModel.Reach reach)
     {
         final String members = context.getResources().getQuantityString(R.plurals.air_group_members_count,
@@ -521,10 +547,16 @@ final class AirGroupPanel
         switch (reach.header())
         {
             case OFFLINE:
+                return context.getString(R.string.air_group_header_open_offline);
+            case ONLY_YOU:
+                return context.getString(R.string.air_group_header_open_none);
+            case ONLINE:
+                return context.getString(R.string.air_reach_group_online, reach.online);
+            case MEMBERS_OFFLINE:
                 return context.getString(R.string.air_group_header_offline_format, members);
-            case NOBODY:
+            case MEMBERS_ONLY_YOU:
                 return context.getString(R.string.air_group_header_none_format, members);
-            case SOME:
+            case MEMBERS_ONLINE:
             default:
                 return context.getString(R.string.air_group_header_format, members, reach.online);
         }
@@ -545,6 +577,9 @@ final class AirGroupPanel
                 return context.getString(R.string.air_group_hint_one_other);
             case ALL:
                 return context.getResources().getQuantityString(R.plurals.air_group_hint_all_format, reach.online,
+                                                                reach.online);
+            case OPEN:
+                return context.getResources().getQuantityString(R.plurals.air_group_hint_open_format, reach.online,
                                                                 reach.online);
             case SOME:
             default:

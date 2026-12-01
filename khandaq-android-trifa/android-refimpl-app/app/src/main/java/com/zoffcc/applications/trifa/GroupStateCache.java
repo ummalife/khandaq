@@ -26,11 +26,19 @@ final class GroupStateCache
 
         final boolean weLeft;
         final boolean active;
+        /** KHANDAQ (inbox #105): GroupDB.privacy_state, which the group's numbers ask at every read of its members. */
+        final int privacy;
 
         State(final boolean weLeft, final boolean active)
         {
+            this(weLeft, active, AirGroupModel.PRIVACY_UNKNOWN);
+        }
+
+        State(final boolean weLeft, final boolean active, final int privacy)
+        {
             this.weLeft = weLeft;
             this.active = active;
+            this.privacy = privacy;
         }
     }
 

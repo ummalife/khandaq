@@ -227,16 +227,14 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
  * The row itself is kept — discarding it would lose real history whenever a peer loses its key — but
  * the caller must render it as relayed content of unknown authorship.
  *
- * CONSERVATIVE COMPARED WITH ANDROID, deliberately and in the safe direction. Android also knows
- * whether the peer that RELAYED the row was the author (it stores the syncer pubkey) and keeps the
- * name in that case, because the transport authenticated it. iOS does not store the syncer, so it
- * passes NO and withholds the name there too. That case is rare — an author present enough to relay
- * has just announced, which refreshes their key and takes them out of the stale window — and
- * withholding a name is never the unsafe answer.
- *
  * KHANDAQ (inbox #72, K-01): YES as well once the author's live copy proved the row: a live text
  * toxcore took from the peer with the key the row claims, with its message id and exact words. A
  * row under a key that was ours stays NO.
+ *
+ * KHANDAQ (inbox #88): and once the author's own peer served the row as history (syncerIsAuthor, as
+ * Android and the desktop name it): a text by its message id and exact words, a file only for the row
+ * that copy made. The row does not say who relayed it, so the sync stores that proof when the copy
+ * comes (OCTNgcSignedHistory). A copy another member relays stays NO, as before.
  */
 - (BOOL)isGroupMessageAttributable:(nullable OCTMessageAbstract *)message inChat:(nullable OCTChat *)chat;
 

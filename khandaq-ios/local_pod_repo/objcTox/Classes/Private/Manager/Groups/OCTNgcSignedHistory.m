@@ -12,6 +12,8 @@
 static NSString *const kVerifiedRowPrefix = @"kqhistver_";
 /** KHANDAQ (inbox #72): what the author's live copy proved; never read as a verdict (see the header). */
 static NSString *const kLiveCopyRowPrefix = @"kqhistlive_";
+/** KHANDAQ (inbox #88): the file rows the author's own copy made; never read as a verdict either. */
+static NSString *const kAuthorFileRowPrefix = @"kqhistownfile_";
 
 NSString *const kOCTNgcSignedHistoryVerdictStoredNotification = @"kOCTNgcSignedHistoryVerdictStoredNotification";
 
@@ -385,7 +387,7 @@ static NSString *_Nullable liveCopyValue(NSString *_Nullable text)
     if (! self.setValueBlock(row, value)) {
         return NO;
     }
-    OCTLogInfo(@"signedHistory: the author's live copy proved a relayed row msgid=%u", messageId);
+    OCTLogInfo(@"signedHistory: the author's own copy proved a relayed row msgid=%u", messageId);
     // The row is on screen without its author's name, and nothing in the message object changed.
     [self scheduleVerdictRefreshForGroupId:groupId];
     return YES;
@@ -400,6 +402,45 @@ static NSString *_Nullable liveCopyValue(NSString *_Nullable text)
     NSString *value = liveCopyValue(text);
     // Re-hashed from the row being rendered, as for a verdict.
     return row != nil && value != nil && [value isEqualToString:self.getValueBlock(row) ?: @""];
+}
+
+#pragma mark - the author's own file
+
+- (nullable NSString *)authorFileRowKeyForGroupId:(nullable NSString *)groupId
+                                     msgIdHashHex:(nullable NSString *)msgIdHashHex
+                                     authorPubHex:(nullable NSString *)authorPubHex
+{
+    NSData *authorPub = [OCTNgcHskStore dataFromHex:authorPubHex];
+    NSData *msgIdHash = [OCTNgcHskStore dataFromHex:msgIdHashHex];
+    if (groupId.length == 0 || authorPub.length != kOCTNgcHistSigPubKeySize || msgIdHash.length != 32) {
+        return nil;
+    }
+    return [NSString stringWithFormat:@"%@%@|%@|%@", kAuthorFileRowPrefix, groupId.lowercaseString,
+            [OCTNgcHskStore hexFromData:msgIdHash], [OCTNgcHskStore hexFromData:authorPub]];
+}
+
+- (BOOL)recordAuthorRelayedFileForGroupId:(nullable NSString *)groupId
+                             msgIdHashHex:(nullable NSString *)msgIdHashHex
+                             authorPubHex:(nullable NSString *)authorPubHex
+                                    rowId:(nullable NSString *)rowId
+{
+    NSString *row = [self authorFileRowKeyForGroupId:groupId msgIdHashHex:msgIdHashHex authorPubHex:authorPubHex];
+    // One row for each file row the history made, which its budget bounds: no budget of its own, as for a live copy.
+    if (row == nil || rowId.length == 0 || ! self.setValueBlock(row, rowId)) {
+        return NO;
+    }
+    OCTLogInfo(@"signedHistory: the author's own copy made a relayed file row");
+    [self scheduleVerdictRefreshForGroupId:groupId];
+    return YES;
+}
+
+- (BOOL)isFileRowRelayedByAuthorForGroupId:(nullable NSString *)groupId
+                              msgIdHashHex:(nullable NSString *)msgIdHashHex
+                              authorPubHex:(nullable NSString *)authorPubHex
+                                     rowId:(nullable NSString *)rowId
+{
+    NSString *row = [self authorFileRowKeyForGroupId:groupId msgIdHashHex:msgIdHashHex authorPubHex:authorPubHex];
+    return row != nil && rowId.length > 0 && [rowId isEqualToString:self.getValueBlock(row) ?: @""];
 }
 
 - (OCTNgcDowngradeDecision)downgradeDecisionForGroupNumber:(uint32_t)groupNumber

@@ -31,6 +31,8 @@ final class ContactIdTests: XCTestCase {
 
     private let aminaKey = String(repeating: "A1", count: 32)
     private let bilalKey = String(repeating: "B1", count: 32)
+    /// The key of Bilal's own ID, which is not their key in any group.
+    private let bilalContactKey = String(repeating: "B3", count: 32)
     private let chenKey = String(repeating: "C1", count: 32)
     private let danaKey = String(repeating: "D1", count: 32)
     private let emreKey = String(repeating: "E1", count: 32)
@@ -541,6 +543,60 @@ final class ContactIdTests: XCTestCase {
         XCTAssertNil(groups.knownMemberName(forPublicKeyHex: String(repeating: "F1", count: 32), in: world.chat))
     }
 
+    // MARK: - A member who is a contact already (inbox #90)
+
+    // A contact added by their ID, or through another group, is no member of this one: NGC gives everyone a key of their
+    // own in each group. The exchange in this group links the two, and a member who is a contact already answers it at
+    // once. No row of a contact changes then, so the screens that draw the group's members (the photo of the contact, Add
+    // to contacts, where the contact is online) hear of it as a change of its members.
+
+    /// Bilal, a contact already, offers in this group: the accept goes at once, Bilal is known as the contact here, and
+    /// the screens of the group hear of it.
+    func testAnOfferFromAMemberWhoIsAContactAlreadyTellsTheScreensOfTheGroup() throws {
+        let world = try offerWorld(listing: [bilal(online: true)])
+        world.groups.refreshPeers(for: world.chat)
+        try addContact(key: bilalContactKey, friendNumber: 4, name: "Bilal Rahimov", to: world.realmManager)
+        let heard = listenForMembers(of: world)
+
+        try deliver(.offer, nonce: "0123456789abcdef", fromBilalIn: world)
+
+        XCTAssertEqual(world.groups.contactPublicKey(forMemberPublicKeyHex: bilalKey, in: world.chat), bilalContactKey)
+        XCTAssertEqual(world.tox.offers.compactMap { OCTGroupContactExchange.parsePacket($0.data)?.kind }, [.accept])
+        XCTAssertEqual(heard.chats, [world.chat.uniqueIdentifier], "the screens of the group did not hear that Bilal is the contact")
+    }
+
+    /// Add to contacts on Bilal, a contact already: their accept makes them known as the contact here, and the screens of
+    /// the group hear of it.
+    func testAnAcceptFromAMemberWhoIsAContactAlreadyTellsTheScreensOfTheGroup() throws {
+        let world = try offerWorld(listing: [bilal(online: true)])
+        world.groups.refreshPeers(for: world.chat)
+        try addContact(key: bilalContactKey, friendNumber: 4, name: "Bilal Rahimov", to: world.realmManager)
+        world.profile.friends = try friendsWorld(tox: world.tox, realmManager: world.realmManager).friends
+        XCTAssertEqual(world.groups.sendContactOfferToMember(withPublicKeyHex: bilalKey, in: world.chat), .sent)
+        let offer = try XCTUnwrap(world.tox.offers.first.flatMap { OCTGroupContactExchange.parsePacket($0.data) })
+        let heard = listenForMembers(of: world)
+
+        try deliver(.accept, nonce: offer.nonceHex, fromBilalIn: world)
+
+        XCTAssertEqual(world.groups.contactPublicKey(forMemberPublicKeyHex: bilalKey, in: world.chat), bilalContactKey)
+        XCTAssertEqual(heard.chats, [world.chat.uniqueIdentifier], "the screens of the group did not hear that Bilal is the contact")
+    }
+
+    /// An offer from a member who is no contact links nobody: it waits as a contact request, and the screens hear nothing.
+    func testAnOfferFromAMemberWhoIsNoContactTellsTheScreensNothing() throws {
+        let world = try offerWorld(listing: [bilal(online: true)])
+        world.groups.refreshPeers(for: world.chat)
+        let heard = listenForMembers(of: world)
+
+        try deliver(.offer, nonce: "0123456789abcdef", fromBilalIn: world)
+
+        XCTAssertNil(world.groups.contactPublicKey(forMemberPublicKeyHex: bilalKey, in: world.chat))
+        let requests = try GroupTestBed.appClass("OCTFriendRequest", as: OCTFriendRequest.Type.self)
+            .objects(in: world.realmManager.realm, with: NSPredicate(format: "publicKey ==[c] %@", bilalContactKey))
+        XCTAssertEqual(requests.count, 1, "the offer does not wait as a contact request")
+        XCTAssertEqual(heard.chats, [], "the screens heard of a member who is no contact")
+    }
+
     // MARK: - Strings
 
     func testTheNewStringsAreInEveryLanguageWithTheirPlaces() {
@@ -733,11 +789,30 @@ final class ContactIdTests: XCTestCase {
         kept += [members, tox, profile, impl]
         let chatId = try XCTUnwrap(bed.chat.groupChatIdHex).lowercased()
         return OfferWorld(groups: impl as AnyObject as! OCTSubmanagerGroups,
+                          impl: impl,
+                          profile: profile,
                           tox: tox,
                           store: try contactStore(on: bed.realmManager),
                           realmManager: bed.realmManager,
                           chat: bed.chat,
                           chatId: chatId)
+    }
+
+    /// Hands objcTox a packet of the exchange with Bilal's own ID from Bilal (peer 2) in the group of `world`, as toxcore's
+    /// callback of private packets does.
+    private func deliver(_ kind: OCTGroupContactPacketKind, nonce: String, fromBilalIn world: OfferWorld) throws {
+        let group = try XCTUnwrap(bed?.group)
+        let packet = try XCTUnwrap(OCTGroupContactExchange.packet(with: kind,
+                                                                  addressHex: address(key: bilalContactKey, antispam: "0BADF00D"),
+                                                                  nonceHex: nonce))
+        world.impl.tox(world.tox, groupCustomPrivatePacketWithGroupNumber: group, peerId: 2, data: packet)
+    }
+
+    /// The chats whose members objcTox says changed on the profile of `world`, from now until the test ends.
+    private func listenForMembers(of world: OfferWorld) -> MembersHeard {
+        let heard = MembersHeard(center: world.profile.notificationCenter)
+        kept.append(heard)
+        return heard
     }
 
     private func addContact(key: String, friendNumber: OCTToxFriendNumber, name: String, to realmManager: OCTRealmManager) throws {
@@ -928,6 +1003,9 @@ private struct FriendsWorld {
 
 private struct OfferWorld {
     let groups: OCTSubmanagerGroups
+    /// The same submanager, for the callbacks of toxcore it answers.
+    let impl: OCTSubmanagerGroupsImpl
+    let profile: ContactIdProfile
     let tox: OfferTox
     let store: OCTGroupContactStore
     let realmManager: OCTRealmManager
@@ -1142,12 +1220,33 @@ private final class OfferTox: NSObject {
     }
 }
 
+/// The chats objcTox names in its "the members of the group changed", as the screens of the group hear it.
+private final class MembersHeard {
+    private(set) var chats: [String] = []
+    private let center: NotificationCenter
+    private var token: NSObjectProtocol?
+
+    init(center: NotificationCenter) {
+        self.center = center
+        token = center.addObserver(forName: .octGroupPeersUpdated, object: nil, queue: nil) { [weak self] note in
+            self?.chats.append(note.userInfo?[kOCTGroupPeersUpdatedChatUniqueIdentifierKey] as? String ?? "")
+        }
+    }
+
+    deinit {
+        token.map { center.removeObserver($0) }
+    }
+}
+
 /// What the friends, user and groups submanagers ask their manager for (OCTSubmanagerDataSource): the stand-in for Tox,
 /// the profile's Realm, and nothing else of a manager.
 private final class ContactIdProfile: NSObject {
     private let tox: NSObject
     private let realmManager: OCTRealmManager
-    private let notificationCenter = NotificationCenter()
+    /// Where objcTox posts what it tells the screens.
+    let notificationCenter = NotificationCenter()
+    /// The friends submanager the groups submanager hands an accept to; none unless a test sets it.
+    var friends: NSObject?
 
     init(tox: NSObject, realmManager: OCTRealmManager) {
         self.tox = tox
@@ -1183,7 +1282,7 @@ private final class ContactIdProfile: NSObject {
     }
 
     @objc func managerGetFriends() -> NSObject? {
-        return nil
+        return friends
     }
 
     @objc func managerGetFiles() -> NSObject? {

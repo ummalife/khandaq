@@ -1869,17 +1869,21 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
         [self.signedHistory downgradeDecisionForUnsignableRecordInGroupNumber:(uint32_t)chat.groupNumber
                                                                  authorPubHex:authorPubHex];
 
-    // syncerIsAuthor:NO — see the header. iOS does not store which peer relayed the row, so it takes
-    // the conservative branch rather than guessing; that withholds a name in a rare case where
-    // Android would show it, which is the safe direction to be wrong in.
+    // syncerIsAuthor:NO — the row does not say which peer relayed it. The author's own relayed copy is
+    // asked below instead, from what the sync stored when it came (inbox #88).
     if (OCTNgcHistoryDowngradeRendersAsClaimedAuthor(decision, NO)) {
         return YES;
     }
 
-    // KHANDAQ (inbox #72, K-01): a row the rule withholds takes its author's name once the author's live copy proved
-    // it, as the signed copy does above. Asked last, so a row named already costs no read of the store. A key that was
-    // ours never gets here: the check of our keys above comes first.
-    return [self isGroupMessageAuthorProvedByLiveCopy:message inChat:chat];
+    // KHANDAQ (inbox #72, #88, K-01): a row the rule withholds takes its author's name once the author's own copy proved
+    // it, live or relayed by the author, as the signed copy does above. Asked last, so a row named already costs no read
+    // of the store. A key that was ours never gets here: the check of our keys above comes first.
+    OCTMessageFile *file = message.messageFile;
+    return [self isGroupMessageAuthorProvedByLiveCopy:message inChat:chat]
+        || (file != nil && [self.signedHistory isFileRowRelayedByAuthorForGroupId:chat.groupChatIdHex
+                                                                     msgIdHashHex:file.groupMsgIdHashHex
+                                                                     authorPubHex:file.groupSenderPubkey
+                                                                            rowId:message.uniqueIdentifier]);
 }
 
 - (BOOL)isGroupPeerOnlineWithId:(uint32_t)peerId inChat:(OCTChat *)chat
@@ -3274,11 +3278,16 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
         return;
     }
 
-    if (packet.kind == OCTGroupContactPacketKindOffer) {
-        [self handleGroupContactOffer:packet chat:chat chatIdHex:chatIdHex groupNumber:groupNumber peerId:peerId memberKey:memberKey];
-    }
-    else {
-        [self handleGroupContactAccept:packet chatIdHex:chatIdHex memberKey:memberKey];
+    BOOL linked = packet.kind == OCTGroupContactPacketKindOffer
+        ? [self handleGroupContactOffer:packet chat:chat chatIdHex:chatIdHex groupNumber:groupNumber peerId:peerId memberKey:memberKey]
+        : [self handleGroupContactAccept:packet chatIdHex:chatIdHex memberKey:memberKey];
+    // KHANDAQ (inbox #90): the member is known as a contact now. One who was a contact already (by their ID, or through
+    // another group, where NGC gives them another key) changes no row of a contact, and the screens of the group kept
+    // their initials until its members changed: they read the members again now, and the contact's photo with them.
+    if (linked) {
+        [[self.dataSource managerGetNotificationCenter] postNotificationName:kOCTGroupPeersUpdatedNotification
+                                                                      object:nil
+                                                                    userInfo:@{kOCTGroupPeersUpdatedChatUniqueIdentifierKey: chat.uniqueIdentifier}];
     }
 }
 
@@ -3297,7 +3306,8 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     return NO;
 }
 
-- (void)handleGroupContactOffer:(OCTGroupContactPacket *)packet
+/// YES when the member is known as a contact now.
+- (BOOL)handleGroupContactOffer:(OCTGroupContactPacket *)packet
                            chat:(OCTChat *)chat
                       chatIdHex:(NSString *)chatIdHex
                     groupNumber:(OCTToxGroupNumber)groupNumber
@@ -3305,13 +3315,13 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
                       memberKey:(NSString *)memberKey
 {
     if ([self isGroupContactSenderMutedWithKey:memberKey peerId:peerId chat:chat]) {
-        return;
+        return NO;
     }
     NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
     NSString *seenKey = [NSString stringWithFormat:@"%@|%@", chatIdHex, memberKey];
     NSNumber *seenAt = self.groupContactOffersSeenAt[seenKey];
     if (seenAt != nil && fabs(now - seenAt.doubleValue) < kOCTGroupContactOfferMinIntervalSec) {
-        return;
+        return NO;
     }
     self.groupContactOffersSeenAt[seenKey] = @(now);
 
@@ -3326,7 +3336,7 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
               forMember:memberKey
                 inGroup:chatIdHex];
         [self keepContactAddressOfGroupExchange:packet.addressHex];
-        return;
+        return YES;
     }
 
     NSString *memberName = [self groupPeerNameByPubkeyForGroupNumber:groupNumber peerId:peerId chat:chat] ?: @"";
@@ -3344,16 +3354,18 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     // An incoming contact request, where the requests by ID wait: one per key.
     NSPredicate *sameKey = [NSPredicate predicateWithFormat:@"publicKey ==[c] %@", contactKey];
     if ([realmManager objectsWithClass:[OCTFriendRequest class] predicate:sameKey].count > 0) {
-        return;
+        return NO;
     }
     OCTFriendRequest *request = [OCTFriendRequest new];
     request.publicKey = contactKey;
     request.message = OCTGroupContactLocalizedString(@"air_request_from_group_format", @"From the group «%@»", groupName);
     request.dateInterval = now;
     [realmManager addObject:request];
+    return NO;
 }
 
-- (void)handleGroupContactAccept:(OCTGroupContactPacket *)packet chatIdHex:(NSString *)chatIdHex memberKey:(NSString *)memberKey
+/// YES when the member is known as a contact now.
+- (BOOL)handleGroupContactAccept:(OCTGroupContactPacket *)packet chatIdHex:(NSString *)chatIdHex memberKey:(NSString *)memberKey
 {
     OCTGroupContactStore *store = [self groupContactStore];
     // It counts only as the answer of this member, in this group, to the offer with this nonce that we sent them, and
@@ -3372,14 +3384,15 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
                     inGroup:chatIdHex];
             [self keepContactAddressOfGroupExchange:packet.addressHex];
         }
-        return;
+        return NO;
     }
     id<OCTSubmanagerFriends> friends = [self.dataSource managerGetFriends];
     if ([friends isKindOfClass:[OCTSubmanagerFriendsImpl class]]) {
-        [(OCTSubmanagerFriendsImpl *)friends finishGroupContactOffer:offer
-                                                 contactPublicKeyHex:packet.publicKeyHex
-                                                   contactAddressHex:packet.addressHex];
+        return [(OCTSubmanagerFriendsImpl *)friends finishGroupContactOffer:offer
+                                                        contactPublicKeyHex:packet.publicKeyHex
+                                                          contactAddressHex:packet.addressHex];
     }
+    return NO;
 }
 
 #pragma mark - OCTToxDelegate
@@ -7547,6 +7560,20 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                        messageId:messageId
                                         textData:textData
                                             text:text];
+    };
+
+    // KHANDAQ (inbox #88, K-01): the author's own relayed copy proves a row as their live copy does (#72).
+    self.histSync.authorRelayedTextBlock = ^(OCTChat *chat, uint32_t messageId, NSString *text, NSString *authorPubkeyHex) {
+        [weakSelf proveRelayedGroupTextInChat:chat messageId:messageId text:text authorKeyHex:authorPubkeyHex];
+    };
+    self.histSync.authorRelayedFileBlock = ^(OCTChat *chat, OCTMessageAbstract *message) {
+        __strong typeof(weakSelf) self = weakSelf;
+
+        [self setupSignedHistoryIfNeeded];
+        [self.signedHistory recordAuthorRelayedFileForGroupId:chat.groupChatIdHex
+                                                 msgIdHashHex:message.messageFile.groupMsgIdHashHex
+                                                 authorPubHex:message.messageFile.groupSenderPubkey
+                                                        rowId:message.uniqueIdentifier];
     };
 
     self.histSync.historySyncPacketsForGroupBlock = ^NSArray<NSData *> *(uint32_t groupNumber) {

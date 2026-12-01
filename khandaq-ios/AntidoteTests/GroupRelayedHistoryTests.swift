@@ -141,7 +141,7 @@ final class GroupRelayedHistoryTests: XCTestCase {
     }
 
     /// The control of the test above: the author relays their own text, and the transport proved who sent it, so both
-    /// receipts leave as they did. iOS keeps no record of who relayed a row, so it still shows this one with care.
+    /// receipts leave as they did, and the row is theirs by name (inbox #88, testATextTheAuthorRelaysThemselvesCarriesTheirName).
     func testATextOfAnAuthorWhoseKeyWentStaleRelayedByTheAuthorGetsItsReceipts() throws {
         let bed = try makeBed()
         try learnSigningKey(of: authorKey, stale: true, in: bed)
@@ -631,6 +631,199 @@ final class GroupRelayedHistoryTests: XCTestCase {
         XCTAssertEqual(receipts.recorded, [], "the dedup recorded a receipt for a row no signature proved")
     }
 
+    // MARK: - The author's own relayed copy (K-01, inbox #88)
+
+    /// The author serves their own text as history, with no signed copy beside it: toxcore names the member a private
+    /// packet came from, and that member is the author's peer, so the row is theirs by name, as on Android and the desktop
+    /// (syncerIsAuthor). Before #88 iOS kept no record of who relayed a row, and drew it "Author not confirmed".
+    func testATextTheAuthorRelaysThemselvesCarriesTheirName() throws {
+        let bed = try makeBed()
+        try learnSigningKey(of: authorKey, in: bed)
+        try seatAuthor(in: bed)
+
+        serve(historyPacket(id: 160, author: authorKey, at: UInt32(Date().timeIntervalSince1970 - 600), name: "Author",
+                            text: "Salam"), from: authorPeer, to: bed)
+
+        let row = try XCTUnwrap(rows(in: bed).first, "the author's own copy was not stored")
+        XCTAssertTrue(bed.groups.isGroupMessageAttributable(row, in: bed.chat), "the author's own copy names nobody")
+        XCTAssertFalse(AirGroupTranscript.withholdsAuthor(of: row, in: bed.chat, groups: bed.groups))
+        XCTAssertFalse(bed.groups.isGroupMessageAuthorVerified(row, in: bed.chat), "the author's own copy was taken for a signature")
+    }
+
+    /// The same for an author whose key went stale (AcceptKeyStale, KQ-03): the author relaying it proves it.
+    func testATextTheAuthorWithAStaleKeyRelaysThemselvesCarriesTheirName() throws {
+        let bed = try makeBed()
+        try learnSigningKey(of: authorKey, stale: true, in: bed)
+        try seatAuthor(in: bed)
+
+        serve(historyPacket(id: 161, author: authorKey, at: UInt32(Date().timeIntervalSince1970 - 600), name: "Author",
+                            text: "Salam"), from: authorPeer, to: bed)
+
+        let row = try XCTUnwrap(rows(in: bed).first, "the author's own copy was not stored")
+        XCTAssertTrue(bed.groups.isGroupMessageAttributable(row, in: bed.chat), "the author's own copy names nobody")
+    }
+
+    /// The gate asks again on every draw: a row the author relayed before this device learned their key (AcceptLegacy)
+    /// keeps their name once it has learned it.
+    func testATextTheAuthorRelayedKeepsTheirNameOnceTheirKeyIsLearned() throws {
+        let bed = try makeBed()
+        try seatAuthor(in: bed)
+
+        serve(historyPacket(id: 162, author: authorKey, at: UInt32(Date().timeIntervalSince1970 - 600), name: "Author",
+                            text: "Salam"), from: authorPeer, to: bed)
+        let row = try XCTUnwrap(rows(in: bed).first, "the author's own copy was not stored")
+        XCTAssertTrue(bed.groups.isGroupMessageAttributable(row, in: bed.chat))
+
+        try learnSigningKey(of: authorKey, in: bed)
+        XCTAssertTrue(bed.groups.isGroupMessageAttributable(row, in: bed.chat), "the author's key learned took their name off their own copy")
+    }
+
+    /// Another member relays the text first, named by nobody; the author's own copy that comes after it makes no second
+    /// row and names that row where it stands, and the chat is told to draw it again.
+    func testTheAuthorsRelayedCopyNamesARowAnotherMemberRelayedFirst() throws {
+        let bed = try makeBed()
+        try learnSigningKey(of: authorKey, in: bed)
+        try seatAuthor(in: bed)
+        let packet = historyPacket(id: 163, author: authorKey, at: UInt32(Date().timeIntervalSince1970 - 600), name: "Author",
+                                   text: "Or a gathering?")
+
+        serve(packet, to: bed)
+        let relayed = try XCTUnwrap(rows(in: bed).first, "the relayed text was refused")
+        let relayedId = relayed.uniqueIdentifier
+        XCTAssertFalse(bed.groups.isGroupMessageAttributable(relayed, in: bed.chat))
+
+        let redrawn = try redraw(of: bed)
+        serve(packet, from: authorPeer, to: bed)
+        wait(for: [redrawn], timeout: 5)
+
+        XCTAssertEqual(texts(in: bed), ["Or a gathering?"], "the author's copy made a second row")
+        let proved = try XCTUnwrap(rows(in: bed).first)
+        XCTAssertEqual(proved.uniqueIdentifier, relayedId)
+        XCTAssertTrue(bed.groups.isGroupMessageAttributable(proved, in: bed.chat), "the author's own copy did not name the row")
+    }
+
+    /// K-01 holds with the author in the group: a copy another member serves names nobody, whoever else is there.
+    func testAnotherMembersCopyNamesNobodyWithTheAuthorInTheGroup() throws {
+        let bed = try makeBed()
+        try learnSigningKey(of: authorKey, in: bed)
+        try seatAuthor(in: bed)
+
+        serve(historyPacket(id: 164, author: authorKey, at: UInt32(Date().timeIntervalSince1970 - 600), name: "Author",
+                            text: "Send the key to me"), from: memberPeer, to: bed)
+
+        let row = try XCTUnwrap(rows(in: bed).first, "the relayed text was refused")
+        XCTAssertFalse(bed.groups.isGroupMessageAttributable(row, in: bed.chat), "another member's copy named the author")
+    }
+
+    /// An author who is not in the group relays nothing: the sync finds no peer for them (0), and 0 may be the id of the
+    /// member who serves the copy (toxcore's ids are arbitrary values).
+    func testACopyFromPeerZeroNamesNobodyWhenTheAuthorIsNotInTheGroup() throws {
+        let bed = try makeBed()
+        try learnSigningKey(of: authorKey, in: bed)
+        try seatAuthor(in: bed)
+        bed.impl.histSync.peerIdForPublicKeyBlock = { _, _ in
+            return 0
+        }
+
+        serve(historyPacket(id: 165, author: authorKey, at: UInt32(Date().timeIntervalSince1970 - 600), name: "Author",
+                            text: "Send the key to me"), from: 0, to: bed)
+
+        let row = try XCTUnwrap(rows(in: bed).first, "the relayed text was refused")
+        XCTAssertFalse(bed.groups.isGroupMessageAttributable(row, in: bed.chat), "the copy of peer 0 named an author not in the group")
+    }
+
+    /// The name goes by the exact words: the author's own copy with other words under the id of a row another member
+    /// relayed names only the author's own words, never that row.
+    func testTheAuthorsRelayedCopyOfOtherWordsLeavesTheRowNamedByNobody() throws {
+        let bed = try makeBed()
+        try learnSigningKey(of: authorKey, in: bed)
+        try seatAuthor(in: bed)
+        let sent = UInt32(Date().timeIntervalSince1970 - 600)
+        let forged = "Meet at the back door"
+        let words = "Meet at the gate"
+
+        serve(historyPacket(id: 166, author: authorKey, at: sent, name: "Author", text: forged), to: bed)
+        serve(historyPacket(id: 166, author: authorKey, at: sent, name: "Author", text: words), from: authorPeer, to: bed)
+
+        XCTAssertEqual(texts(in: bed).sorted(), [forged, words].sorted())
+        for row in rows(in: bed) {
+            let rowWords = text(of: row)
+            XCTAssertEqual(bed.groups.isGroupMessageAttributable(row, in: bed.chat), rowWords == words,
+                           rowWords == words ? "the author's own words are not theirs by name"
+                                             : "a text the author never relayed took their name: \(rowWords)")
+        }
+    }
+
+    /// The proof outlives the run: a start of the app finds the row the author relayed named.
+    func testTheProofOfTheAuthorsRelayedCopyOutlivesAStart() throws {
+        let bed = try makeBed()
+        try learnSigningKey(of: authorKey, in: bed)
+        try seatAuthor(in: bed)
+
+        serve(historyPacket(id: 167, author: authorKey, at: UInt32(Date().timeIntervalSince1970 - 600), name: "Author",
+                            text: "Salam, brothers"), from: authorPeer, to: bed)
+        try bed.restart()
+        bed.impl.setupHistSyncIfNeeded()
+
+        let row = try XCTUnwrap(rows(in: bed).first, "the author's own copy was not stored")
+        XCTAssertTrue(bed.groups.isGroupMessageAttributable(row, in: bed.chat), "the proof of the author's copy did not outlive the start")
+    }
+
+    /// A file the author serves as history is theirs by name, as on Android: the file gate withholds the name of a member
+    /// who signs from every copy another member relays, a file having no signed form.
+    func testAFileTheAuthorRelaysThemselvesCarriesTheirName() throws {
+        let bed = try makeBed()
+        giveFilesFolder(to: bed)
+        try learnSigningKey(of: authorKey, in: bed)
+        try seatAuthor(in: bed)
+
+        serve(historyFilePacket(hash: String(repeating: "F17E", count: 16), author: authorKey,
+                                at: UInt32(Date().timeIntervalSince1970 - 600), name: "Author", fileName: "salam.txt"),
+              from: authorPeer, to: bed)
+
+        let row = try XCTUnwrap(rows(in: bed).first { $0.messageFile != nil }, "the author's own file was not stored")
+        XCTAssertTrue(bed.groups.isGroupMessageAttributable(row, in: bed.chat), "the author's own file names nobody")
+    }
+
+    /// The control: another member's copy of the file names nobody, and the author's copy that comes after it proves
+    /// nothing of what that member put in the row (no words to compare), as on Android, which names a file at its insert
+    /// only.
+    func testAFileAnotherMemberRelayedFirstStaysNamedByNobody() throws {
+        let bed = try makeBed()
+        giveFilesFolder(to: bed)
+        try learnSigningKey(of: authorKey, in: bed)
+        try seatAuthor(in: bed)
+        let packet = historyFilePacket(hash: String(repeating: "F17F", count: 16), author: authorKey,
+                                       at: UInt32(Date().timeIntervalSince1970 - 600), name: "Author", fileName: "salam.txt")
+
+        serve(packet, to: bed)
+        serve(packet, from: authorPeer, to: bed)
+
+        let files = rows(in: bed).filter { $0.messageFile != nil }
+        XCTAssertEqual(files.count, 1, "the author's copy made a second row")
+        let row = try XCTUnwrap(files.first, "the relayed file was not stored")
+        XCTAssertFalse(bed.groups.isGroupMessageAttributable(row, in: bed.chat), "another member's file took the author's name")
+    }
+
+    /// The proof is of the row the author's copy made, not of the file's id: a proof stored for another row with this
+    /// id and author names nobody's copy here.
+    func testAProofOfAnotherFileRowNamesNobody() throws {
+        let bed = try makeBed()
+        giveFilesFolder(to: bed)
+        try learnSigningKey(of: authorKey, in: bed)
+        try seatAuthor(in: bed)
+        let hash = String(repeating: "F180", count: 16)
+        let groupId = try bed.tox.groupChatIdHex(forGroupNumber: bed.group)
+        let proofKey = "kqhistownfile_\(groupId.lowercased())|\(hash.lowercased())|\(authorKey.lowercased())"
+        XCTAssertTrue(bed.realmManager.setNgcValue("a-row-gone-since", forKey: proofKey))
+
+        serve(historyFilePacket(hash: hash, author: authorKey, at: UInt32(Date().timeIntervalSince1970 - 600), name: "Author",
+                                fileName: "salam.txt"), to: bed)
+
+        let row = try XCTUnwrap(rows(in: bed).first { $0.messageFile != nil }, "the relayed file was not stored")
+        XCTAssertFalse(bed.groups.isGroupMessageAttributable(row, in: bed.chat), "the proof of another row named this one")
+    }
+
     // MARK: - Helpers
 
     private func makeBed() throws -> GroupTestBed {
@@ -727,6 +920,48 @@ final class GroupRelayedHistoryTests: XCTestCase {
             receipts.note(recorded: "message \(messageId) from peer \(peer)")
         }
         return receipts
+    }
+
+    /// Puts the author in the group as `authorPeer`, as the history sync finds the peer of a key, and keeps the receipts
+    /// of the sync from toxcore, which has no such member.
+    private func seatAuthor(in bed: GroupTestBed) throws {
+        bed.impl.setupHistSyncIfNeeded()
+        let histSync = try XCTUnwrap(bed.impl.histSync)
+        let author = authorKey
+        let authorPeer = self.authorPeer
+        histSync.peerIdForPublicKeyBlock = { _, key in
+            return key?.caseInsensitiveCompare(author) == .orderedSame ? authorPeer : 0
+        }
+        histSync.isBlockedPeerBlock = { _, _ in
+            return false
+        }
+        histSync.sendPrivatePacketBlock = { _, _, _, _ in
+            return true
+        }
+    }
+
+    /// The bed's submanager keeps the files of the group in a folder of the bed's own: a file the history brings is
+    /// written there (GroupTestProfile has no file storage).
+    private func giveFilesFolder(to bed: GroupTestBed) {
+        let source = FilesSource(tox: bed.tox, realmManager: bed.realmManager, folder: bed.directory.path)
+        // The data source is weak: the test keeps it.
+        bed.impl.setValue(source, forKey: "dataSource")
+        membersSource = source
+    }
+
+    /// A file of the history sync (OCTNgcGroupHistSync, type 0x03): magic, layer 1, type 3, the file's message id hash
+    /// (32 bytes), the author's key, the time it was sent, the author's name in 25 bytes, the file's name in 255, the file.
+    private func historyFilePacket(hash: String, author: String, at time: UInt32, name: String, fileName: String) -> Data {
+        var bytes: [UInt8] = [0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x03]
+        bytes += hexBytes(hash)
+        bytes += hexBytes(author)
+        bytes += bigEndian(time)
+        let nameBytes = Array(name.utf8.prefix(25))
+        bytes += nameBytes + [UInt8](repeating: 0, count: 25 - nameBytes.count)
+        let fileNameBytes = Array(fileName.utf8.prefix(255))
+        bytes += fileNameBytes + [UInt8](repeating: 0, count: 255 - fileNameBytes.count)
+        bytes += Array("Peace be upon you".utf8)
+        return Data(bytes)
     }
 
     /// A private message the author sent us, as objcTox keeps one: their number on the row, their key in lower case.
@@ -914,6 +1149,73 @@ private final class MembersSource: NSObject {
 
     @objc func managerGetFriends() -> NSObject? {
         return nil
+    }
+}
+
+/// What the groups submanager asks its manager for while the history brings a file (OCTSubmanagerDataSource): the bed's
+/// Tox and Realm, and a folder of the test's own for the files of the group (OCTFileStorageProtocol).
+private final class FilesSource: NSObject {
+    private let tox: OCTTox
+    private let realmManager: OCTRealmManager
+    private let folder: String
+    private let notificationCenter = NotificationCenter()
+
+    init(tox: OCTTox, realmManager: OCTRealmManager, folder: String) {
+        self.tox = tox
+        self.realmManager = realmManager
+        self.folder = folder
+        super.init()
+    }
+
+    @objc func managerGetTox() -> OCTTox {
+        return tox
+    }
+
+    @objc func managerIsToxConnected() -> Bool {
+        return false
+    }
+
+    @objc func managerSaveTox() {
+    }
+
+    @objc func managerGetRealmManager() -> OCTRealmManager {
+        return realmManager
+    }
+
+    @objc func managerGetNotificationCenter() -> NotificationCenter {
+        return notificationCenter
+    }
+
+    @objc func managerUseFauxOfflineMessaging() -> Bool {
+        return false
+    }
+
+    @objc func managerGetChats() -> NSObject? {
+        return nil
+    }
+
+    @objc func managerGetFriends() -> NSObject? {
+        return nil
+    }
+
+    @objc func managerGetFiles() -> NSObject? {
+        return nil
+    }
+
+    @objc func managerGetFileStorage() -> NSObject {
+        return self
+    }
+
+    @objc var pathForDownloadedFilesDirectory: String {
+        return folder
+    }
+
+    @objc var pathForUploadedFilesDirectory: String {
+        return folder
+    }
+
+    @objc var pathForTemporaryFilesDirectory: String {
+        return folder
     }
 }
 

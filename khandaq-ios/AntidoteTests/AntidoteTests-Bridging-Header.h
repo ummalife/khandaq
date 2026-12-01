@@ -521,6 +521,10 @@ groupNumber:(OCTToxGroupNumber)groupNumber
 - (void)tox:(id)tox groupCustomPacketWithGroupNumber:(OCTToxGroupNumber)groupNumber
      peerId:(uint32_t)peerId
        data:(NSData *)data;
+// Inbox #90: and a member's private packet, a packet of the contact exchange among them.
+- (void)tox:(id)tox groupCustomPrivatePacketWithGroupNumber:(OCTToxGroupNumber)groupNumber
+     peerId:(uint32_t)peerId
+       data:(NSData *)data;
 // 29.11.2026 (inbox #50): the members of the group as a wake for a text or a file of ours sees them.
 - (nullable NSString *)groupWakeMembersOfChat:(nonnull OCTChat *)chat
                                   groupNumber:(OCTToxGroupNumber)groupNumber

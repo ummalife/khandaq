@@ -22,6 +22,7 @@ private let bilalMemberKey = String(repeating: "B1B2", count: 16)
 private let bilalHikingKey = String(repeating: "B5B6", count: 16)
 private let bilalCommunityKey = String(repeating: "B7B8", count: 16)
 private let chenMemberKey = String(repeating: "C1C2", count: 16)
+private let chenContactKey = String(repeating: "C3C4", count: 16)
 private let danaContactKey = String(repeating: "D3D4", count: 16)
 private let danaMemberKey = String(repeating: "D1D2", count: 16)
 private let bookClubId = String(repeating: "AB12", count: 16)
@@ -31,6 +32,7 @@ private let hikingId = String(repeating: "CD34", count: 16)
 private let bilalPhoto = CGSize(width: 7, height: 5)
 private let bilalNewPhoto = CGSize(width: 9, height: 4)
 private let danaPhoto = CGSize(width: 6, height: 6)
+private let chenPhoto = CGSize(width: 8, height: 3)
 
 /**
  P1: the member known as a contact has the contact's photo in the band of the group, beside their entries in the feed,
@@ -117,6 +119,25 @@ final class GroupMemberPhotoTests: XCTestCase {
         let removed = try authorFace(of: "From Bilal", in: screen)
         XCTAssertNil(removed.photo, "the feed keeps the photo of a contact removed")
         XCTAssertEqual(removed.initials, AirInitials.from("Bilal"))
+    }
+
+    /// KHANDAQ (inbox #90): Chen, a contact of yours by their ID, is linked to the member of this group by the exchange
+    /// here, which changes no row of a contact. objcTox says the members changed: the band and the feed show the photo.
+    func testAMemberLinkedToAContactLaterShowsTheirPhotoOnceTheMembersAreReadAgain() throws {
+        let club = try bookClub()
+        let world = club.world
+        let screen = try openGroup(club.chat, in: world)
+        try world.addContact("Chen Wei", key: chenContactKey, photo: chenPhoto)
+        settle(0.3)
+        XCTAssertNil(try authorFace(of: "From Chen", in: screen).photo, "a contact the member is not linked to lent them a photo")
+
+        world.groups.links[chenMemberKey] = chenContactKey
+        NotificationCenter.default.post(name: .octGroupPeersUpdated, object: nil,
+                                        userInfo: [kOCTGroupPeersUpdatedChatUniqueIdentifierKey: club.chat.uniqueIdentifier])
+        runMainLoop(until: { self.faces(in: screen.groupBand).compactMap { $0.photo?.size }.contains(chenPhoto) })
+        XCTAssertEqual(Set(faces(in: screen.groupBand).compactMap { $0.photo?.size }.map { "\($0)" }),
+                       Set([bilalPhoto, chenPhoto].map { "\($0)" }), "the band did not show the photo of the member linked")
+        XCTAssertEqual(try authorFace(of: "From Chen", in: screen).photo?.size, chenPhoto, "the feed did not show the photo")
     }
 
     func testTheMembersOfTheDossierShowThePhotoOfTheContactAMemberIs() throws {

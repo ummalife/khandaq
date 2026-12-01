@@ -739,15 +739,25 @@ final class FavoritesChatHelper
                 titles.add(title);
             }
         }
-        return withoutGroupTitles(words, titles);
+        final Set<String> people = new HashSet<>();
+        for (final FriendList friend : orma.selectFromFriendList().toList())
+        {
+            final String name = HelperFriend.clean_friend_name(friend.name, friend.tox_public_key_string);
+            if (!name.isEmpty())
+            {
+                people.add(name);
+            }
+        }
+        return withoutGroupTitles(words, titles, people);
     }
 
     /**
      * As above. A line of origin opens the text, stands under another one, or comes after the empty line between two
-     * messages of one forward, and has words under it; any other line is what the person wrote. A line that names one
-     * of {@code titles} only is left out.
+     * messages of one forward, and has words under it; any other line is what the person wrote. "Who · group" goes as
+     * "who". A line of one name may be of a person, or of a group whose author had no name, and that group may be called
+     * otherwise by now: it goes when one of {@code people}, the contacts by their own names, is called so.
      */
-    static String withoutGroupTitles(final String words, final Set<String> titles)
+    static String withoutGroupTitles(final String words, final Set<String> titles, final Set<String> people)
     {
         final String[] lines = words.split("\n", -1);
         final StringBuilder kept = new StringBuilder(words.length());
@@ -759,9 +769,13 @@ final class FavoritesChatHelper
             originComes = origin || line.trim().isEmpty();
             if (origin)
             {
-                final int group = line.indexOf(ORIGIN_GROUP);
-                line = group < 0 ? line : line.substring(0, group);
-                if (titles.contains(withoutIsolates(line.substring(ORIGIN_MARK.length())).trim()))
+                final String named = withoutIsolates(line.substring(ORIGIN_MARK.length())).trim();
+                final int group = titles.contains(named) ? -1 : line.indexOf(ORIGIN_GROUP);
+                if (group >= 0)
+                {
+                    line = line.substring(0, group);
+                }
+                else if (!people.contains(named))
                 {
                     continue;
                 }

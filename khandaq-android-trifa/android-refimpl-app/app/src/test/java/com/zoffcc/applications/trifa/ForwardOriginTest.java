@@ -19,7 +19,6 @@ import org.robolectric.annotation.Config;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
-import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -88,28 +87,39 @@ public class ForwardOriginTest
             assertFalse(origin, text.toPeople.contains(TITLE));
             assertEquals(MARK + "Bilal\n" + WORDS, withoutIsolates(text.toPeople));
         }
-        // A line that named the group only.
-        assertEquals(WORDS, ofSaved(MARK + TITLE + "\n" + WORDS).toPeople);
+        // A line that named the group only, by the title it has or had, whatever the title is made of.
+        final GroupDB dotted = new GroupDB();
+        dotted.group_identifier = GROUP.replace('5', '6');
+        dotted.name = "Circle" + DOT + "reading";
+        db.insertIntoGroupDB(dotted);
+        for (final String title : new String[]{TITLE, dotted.name, "What it was called before"})
+        {
+            assertEquals(title, WORDS, ofSaved(MARK + title + "\n" + WORDS).toPeople);
+        }
+    }
+
+    @Test
+    public void a_line_of_one_name_goes_to_people_when_a_contact_is_called_so()
+    {
+        insertAmina();
         // A forward between two people named one person.
         assertEquals(MARK + "Amina\n" + WORDS, ofSaved(MARK + "Amina\n" + WORDS).toPeople);
+        // The nickname they have here, which a version before wrote, and somebody who is no contact, or no more.
+        assertEquals(WORDS, ofSaved(MARK + "Neighbour\n" + WORDS).toPeople);
+        assertEquals(WORDS, ofSaved(MARK + "Zaynab\n" + WORDS).toPeople);
     }
 
     @Test
     public void every_line_of_origin_of_a_text_is_meant()
     {
-        final Set<String> titles = new HashSet<>(Collections.singletonList(TITLE));
         // Several messages forwarded at once were one text, an empty line between them.
         assertEquals(MARK + "Amina\nSalam\n\n" + MARK + "Bilal\n" + WORDS,
-                     FavoritesChatHelper.withoutGroupTitles(
-                             MARK + "Amina" + DOT + TITLE + "\nSalam\n\n" + MARK + "Bilal" + DOT + TITLE + "\n"
-                             + WORDS, titles));
+                     toPeople(MARK + "Amina" + DOT + TITLE + "\nSalam\n\n" + MARK + "Bilal" + DOT + TITLE + "\n"
+                              + WORDS));
         // A message forwarded again had a line for each time.
         assertEquals(MARK + "Bilal\n" + MARK + "Amina\n" + WORDS,
-                     FavoritesChatHelper.withoutGroupTitles(
-                             MARK + "Bilal\n" + MARK + "Amina" + DOT + TITLE + "\n" + WORDS, titles));
-        assertEquals(MARK + "Bilal\n" + WORDS,
-                     FavoritesChatHelper.withoutGroupTitles(
-                             MARK + "Bilal\n" + MARK + TITLE + "\n" + WORDS, titles));
+                     toPeople(MARK + "Bilal\n" + MARK + "Amina" + DOT + TITLE + "\n" + WORDS));
+        assertEquals(MARK + "Bilal\n" + WORDS, toPeople(MARK + "Bilal\n" + MARK + TITLE + "\n" + WORDS));
     }
 
     @Test
@@ -120,8 +130,7 @@ public class ForwardOriginTest
                 MARK + "Bilal" + DOT + TITLE + "\n \n", " " + MARK + "x" + DOT + "y\nz", "one\n\ntwo\n",
                 "\u21AABilal" + DOT + TITLE + "\n" + WORDS))
         {
-            assertEquals(note, note, FavoritesChatHelper.withoutGroupTitles(
-                    note, new HashSet<>(Collections.singletonList(TITLE))));
+            assertEquals(note, note, toPeople(note));
         }
         // Only Saved Messages hold such lines of ours: in a chat with a person they are that person's words.
         final Message theirs = direct(AMINA, MARK + "Bilal" + DOT + "Chess\n" + WORDS);
@@ -134,11 +143,7 @@ public class ForwardOriginTest
     @Test
     public void a_person_is_named_by_the_name_they_gave_themselves()
     {
-        final FriendList amina = new FriendList();
-        amina.tox_public_key_string = AMINA;
-        amina.name = "Amina";
-        amina.alias_name = "Neighbour";
-        db.insertIntoFriendList(amina);
+        insertAmina();
         final FavoritesChatHelper.ForwardText text = FavoritesChatHelper.forwardText(
                 context, Collections.singletonList(db.insertIntoMessage(direct(AMINA, WORDS))), true);
         assertEquals(MARK + "Amina\n" + WORDS, text.toPeople);
@@ -146,6 +151,22 @@ public class ForwardOriginTest
     }
 
     // ---- helpers ----
+
+    /** A contact with a nickname of this device's own. */
+    private void insertAmina()
+    {
+        final FriendList amina = new FriendList();
+        amina.tox_public_key_string = AMINA;
+        amina.name = "Amina";
+        amina.alias_name = "Neighbour";
+        db.insertIntoFriendList(amina);
+    }
+
+    private static String toPeople(final String words)
+    {
+        return FavoritesChatHelper.withoutGroupTitles(words, Collections.singleton(TITLE),
+                                                      new HashSet<>(Arrays.asList("Amina", "Bilal")));
+    }
 
     private FavoritesChatHelper.ForwardText ofGroup(final GroupMessage message)
     {

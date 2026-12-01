@@ -623,6 +623,7 @@
 "chat_select_action" = "Select";
 "chat_copy_text_action" = "Copy Text";
 "chat_copy_photo_action" = "Copy Photo";
+"chat_copy_link_action" = "Copy Link";
 "chat_translate_action" = "Translate";
 "chat_menu_read" = "read";
 "chat_menu_delivered" = "delivered";

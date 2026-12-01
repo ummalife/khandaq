@@ -591,13 +591,15 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
         if let editable = cell as? ChatEditable, !editable.shouldShowMenu() {
             return
         }
+        // KHANDAQ (01.12.2026): the link under the finger, for Copy Link, before the keyboard moves the log.
+        let pressedLink = (cell as? ChatBaseTextCell)?.link(at: gesture.location(in: cell))
         if #available(iOS 10.0, *) {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
         }
         // KHANDAQ (beta 8251): with the keyboard up the popup stood partly or wholly under it; the keyboard
         // goes down first and the popup opens where the log then shows the message (ChatPrivateController).
         guard isKeyboardShown, !message.isInvalidated, let messageId = message.uniqueIdentifier else {
-            presentGroupContextPopup(for: cell, message: message, indexPath: indexPath)
+            presentGroupContextPopup(for: cell, message: message, indexPath: indexPath, pressedLink: pressedLink)
             return
         }
         putKeyboardAway { [weak self] in
@@ -610,12 +612,13 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
                 return
             }
             let shown = self.messageEntry(atDisplayIndex: indexPath.row).message
-            self.presentGroupContextPopup(for: cell, message: shown, indexPath: indexPath)
+            self.presentGroupContextPopup(for: cell, message: shown, indexPath: indexPath, pressedLink: pressedLink)
         }
     }
 
-    fileprivate func presentGroupContextPopup(for cell: ChatMovableDateCell, message: OCTMessageAbstract, indexPath: IndexPath) {
-        let actions = groupContextActions(for: cell, message: message, indexPath: indexPath)
+    fileprivate func presentGroupContextPopup(for cell: ChatMovableDateCell, message: OCTMessageAbstract, indexPath: IndexPath,
+                                              pressedLink: String?) {
+        let actions = groupContextActions(for: cell, message: message, indexPath: indexPath, pressedLink: pressedLink)
 
         let editable = cell as? ChatEditable
         let bubbleRectInCell = editable?.menuTargetRect() ?? cell.bounds
@@ -641,7 +644,9 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
 
     /// The actions of the long-press menu of a message, under its reaction bar, in the order of ChatMessageMenu
     /// (wave 1, 30.11.2026: the menu of a chat with a person, with Report on someone else's message before Select).
-    func groupContextActions(for cell: ChatMovableDateCell, message: OCTMessageAbstract, indexPath: IndexPath) -> [ChatContextMenuAction] {
+    /// `pressedLink` is the link the long press was on.
+    func groupContextActions(for cell: ChatMovableDateCell, message: OCTMessageAbstract, indexPath: IndexPath,
+                             pressedLink: String? = nil) -> [ChatContextMenuAction] {
         let copied = copiedContent(of: message, storageIndex: messageEntry(atDisplayIndex: indexPath.row).storageIndex)
         var facts = ChatMessageMenuFacts()
         facts.canReply = canReply(to: message)
@@ -650,12 +655,14 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
         facts.canEdit = cell.isMenuActionSupportedByCell(#selector(ChatMovableDateCell.editMessageAction))
         facts.isPinned = ChatPinStore.isPinned(messageId: message.uniqueIdentifier, inChat: chat.uniqueIdentifier)
         facts.copied = copied
+        facts.link = copied.link(pressed: pressedLink)
         facts.canTranslate = ChatMessageTranslation.isAvailable
         // KHANDAQ (0.2.57, SPEC-community item 6): a file of Khandaq Community that waits for Accept is not
         // the person's to pass on.
         facts.canForward = KhandaqCommunity.fileHold(of: message, in: chat) == .none
         // KHANDAQ (0.2.57, SPEC-community item 5): a message or a file someone else sent can be reported.
         facts.canReport = !message.isOutgoing()
+        let link = facts.link
         return ChatMessageMenu.actions(for: ChatMessageMenu.items(for: facts)) { [weak self] item in
             guard let self = self else {
                 return
@@ -674,6 +681,10 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
                     self.pinnedBannerClosePressed()
                 case .copyText, .copyPhoto:
                     copied.copyToPasteboard()
+                case .copyLink:
+                    if let link = link {
+                        self.menuPasteboard.string = link
+                    }
                 case .translate:
                     if case .text(let words) = copied {
                         ChatMessageTranslation.present(words, from: self)

@@ -156,6 +156,81 @@ final class ChatMessageMenuTests: XCTestCase {
         XCTAssertEqual(ChatMessageCopy.of(try textMessage("   "), caption: nil, fileUTI: nil), .nothing)
     }
 
+    // MARK: - Copy Link
+
+    /// KHANDAQ (01.12.2026): words with a link have Copy Link right under Copy Text, as in Telegram; words without one,
+    /// a photo and a file have none.
+    func testWordsWithALinkHaveCopyLinkUnderCopyText() {
+        var facts = text("Join us: https://t.me/+2Mq8Om-abc")
+        facts.canEdit = true
+        facts.link = facts.copied.link(pressed: nil)
+
+        XCTAssertEqual(facts.link, "https://t.me/+2Mq8Om-abc")
+        XCTAssertEqual(ChatMessageMenu.items(for: facts),
+                       [.reply, .edit, .pin, .copyText, .copyLink, .translate, .forward, .delete, .select])
+
+        var plain = text("See you at six near the gate, call me at +90 555 000 00 00")
+        plain.link = plain.copied.link(pressed: nil)
+        XCTAssertNil(plain.link)
+        XCTAssertEqual(ChatMessageMenu.items(for: plain), [.reply, .pin, .copyText, .translate, .forward, .delete, .select])
+
+        var photo = ChatMessageMenuFacts()
+        photo.copied = .photo(path: "/tmp/photo.jpg")
+        photo.link = photo.copied.link(pressed: "https://example.com")
+        XCTAssertNil(photo.link)
+        XCTAssertFalse(ChatMessageMenu.items(for: photo).contains(.copyLink))
+        XCTAssertNil(ChatMessageCopy.nothing.link(pressed: nil))
+    }
+
+    /// The links the bubble shows (its data detector) and links written as Markdown, copied as the words write them.
+    func testTheLinksOfTheWords() {
+        func addresses(_ words: String) -> [String] {
+            return ChatMessageLinks.links(in: words).map { $0.address }
+        }
+
+        XCTAssertEqual(addresses("https://t.me/+2Mq8Om-abc"), ["https://t.me/+2Mq8Om-abc"])
+        XCTAssertEqual(addresses("My profile: https://khandaq.org/u#1A5A1A5A, add me."), ["https://khandaq.org/u#1A5A1A5A"])
+        XCTAssertEqual(addresses("The shop is at example.com now"), ["example.com"])
+        XCTAssertEqual(addresses("Write to amina@example.com"), ["amina@example.com"])
+        XCTAssertEqual(addresses("https://ru.wikipedia.org/wiki/\u{041C}\u{043E}\u{0441}\u{043A}\u{0432}\u{0430}"),
+                       ["https://ru.wikipedia.org/wiki/\u{041C}\u{043E}\u{0441}\u{043A}\u{0432}\u{0430}"],
+                       "a link in Russian letters is copied readable, not encoded")
+        XCTAssertEqual(addresses("Old https://example.com/old and new https://example.org/new"),
+                       ["https://example.com/old", "https://example.org/new"])
+        XCTAssertEqual(addresses("Salam! See you at six near the gate."), [])
+
+        let markdown = "Read [the plan](https://example.com/plan) first, then https://example.org/map"
+        let links = ChatMessageLinks.links(in: markdown)
+        XCTAssertEqual(links.map { $0.address }, ["https://example.com/plan", "https://example.org/map"])
+        XCTAssertEqual(links.first?.range, (markdown as NSString).range(of: "[the plan](https://example.com/plan)"),
+                       "a press on the label of a Markdown link does not take its address")
+        XCTAssertEqual(addresses("[not a link](just words)"), [])
+    }
+
+    /// Of several links Copy Link takes the one the long press was on, else the first.
+    func testCopyLinkTakesThePressedLinkElseTheFirst() {
+        let words = ChatMessageCopy.text("Old site https://example.com/old, new one https://khandaq.org/u#1A5A1A5A")
+
+        XCTAssertEqual(words.link(pressed: "https://khandaq.org/u#1A5A1A5A"), "https://khandaq.org/u#1A5A1A5A")
+        XCTAssertEqual(words.link(pressed: "https://example.com/old"), "https://example.com/old")
+        XCTAssertEqual(words.link(pressed: nil), "https://example.com/old")
+        XCTAssertEqual(words.link(pressed: "https://example.net/elsewhere"), "https://example.com/old",
+                       "a link that is not of these words was copied")
+    }
+
+    func testCopyLinkSaysItsWordsInEveryLanguageOfTheApp() {
+        let titles = ["en": "Copy Link", "ru": "\u{041A}\u{043E}\u{043F}\u{0438}\u{0440}\u{043E}\u{0432}\u{0430}\u{0442}\u{044C} "
+                      + "\u{0441}\u{0441}\u{044B}\u{043B}\u{043A}\u{0443}",
+                      "ar": "\u{0646}\u{0633}\u{062E} \u{0627}\u{0644}\u{0631}\u{0627}\u{0628}\u{0637}",
+                      "zh": "\u{590D}\u{5236}\u{94FE}\u{63A5}"]
+        for (code, title) in titles {
+            AppLanguage.set(code)
+            XCTAssertEqual(ChatMessageMenuItem.copyLink.title, title, code)
+        }
+        XCTAssertEqual(ChatMessageMenuItem.copyLink.glyph, "link")
+        XCTAssertNotNil(UIImage(systemName: ChatMessageMenuItem.copyLink.glyph), "no SF Symbol of the glyph")
+    }
+
     // MARK: - The footer
 
     func testTheFooterOfAReadMessageSaysWhenItWasRead() {

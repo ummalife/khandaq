@@ -10,12 +10,15 @@ import UIKit
 /// KHANDAQ (wave 1, 30.11.2026): the long-press menu of a message, as Telegram shows it (owner's screenshots), the same
 /// in a chat with a person and in a group: Reply, Edit, Pin, Copy Text, Translate, Forward, Delete, Report, Select. An
 /// item a message or the device has no use for is left out. Pure, so the tests check it without a screen.
+/// KHANDAQ (01.12.2026): Copy Link under Copy Text, for words with a link (ChatMessageLinks), as in Telegram: since
+/// #479 a long press on a link opens this menu, not the system's with its Copy Link.
 enum ChatMessageMenuItem: Equatable {
     case reply
     case edit
     case pin
     case unpin
     case copyText
+    case copyLink
     case copyPhoto
     case translate
     case forward
@@ -35,6 +38,8 @@ enum ChatMessageMenuItem: Equatable {
                 return String(localized: "air_pin_remove")
             case .copyText:
                 return String(localized: "chat_copy_text_action")
+            case .copyLink:
+                return String(localized: "chat_copy_link_action")
             case .copyPhoto:
                 return String(localized: "chat_copy_photo_action")
             case .translate:
@@ -63,6 +68,8 @@ enum ChatMessageMenuItem: Equatable {
                 return "pin.slash"
             case .copyText:
                 return "doc.on.doc"
+            case .copyLink:
+                return "link"
             case .copyPhoto:
                 return "photo.on.rectangle"
             case .translate:
@@ -91,6 +98,8 @@ struct ChatMessageMenuFacts: Equatable {
     var isPinned = false
     /// What Copy takes from the message: its words give Copy Text (and Translate), a photo without words Copy Photo.
     var copied = ChatMessageCopy.nothing
+    /// What Copy Link takes from the words (ChatMessageCopy.link(pressed:)); nil, and no Copy Link, without a link.
+    var link: String?
     /// The device translates in place (ChatMessageTranslation.isAvailable).
     var canTranslate = false
     var canForward = true
@@ -111,6 +120,9 @@ enum ChatMessageMenu {
         switch facts.copied {
             case .text:
                 items.append(.copyText)
+                if facts.link != nil {
+                    items.append(.copyLink)
+                }
                 if facts.canTranslate {
                     items.append(.translate)
                 }
@@ -169,6 +181,15 @@ enum ChatMessageCopy: Equatable {
         return .nothing
     }
 
+    /// The link Copy Link takes from the words: the one pressed (ChatBaseTextCell.link(at:)) when it is one of theirs,
+    /// else the first; nil for words without a link and for a photo or nothing.
+    func link(pressed: String?) -> String? {
+        guard case .text(let words) = self else {
+            return nil
+        }
+        return ChatMessageLinks.link(in: words, pressed: pressed)
+    }
+
     /// Puts it on the general pasteboard; a photo that no longer opens puts nothing.
     func copyToPasteboard() {
         switch self {
@@ -181,6 +202,62 @@ enum ChatMessageCopy: Equatable {
             case .nothing:
                 break
         }
+    }
+}
+
+/// KHANDAQ (01.12.2026): the links of the words of a message, for Copy Link: what the bubble's data detector shows as
+/// a link (a web address with or without its scheme, an e-mail address), and a link written as Markdown,
+/// "[label](address)", which iOS shows as it is written: a press on its label takes its address. A link is copied as
+/// the message writes it, not as the system would encode it: an address in Arabic or Russian letters stays readable.
+struct ChatMessageLink: Equatable {
+    /// Where the link stands in the words, in UTF-16 units (NSString, UITextView).
+    let range: NSRange
+    let address: String
+}
+
+enum ChatMessageLinks {
+    private static let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
+    private static let markdown = try? NSRegularExpression(pattern: #"\[([^\]\n]+)\]\(([^()\s]+)\)"#)
+
+    /// The links of `text`, in the order they stand.
+    static func links(in text: String) -> [ChatMessageLink] {
+        guard let detector = detector, !text.isEmpty else {
+            return []
+        }
+        let words = text as NSString
+        let whole = NSRange(location: 0, length: words.length)
+        var links: [ChatMessageLink] = []
+        for match in markdown?.matches(in: text, options: [], range: whole) ?? [] {
+            let address = words.substring(with: match.range(at: 2))
+            if isWholeLink(address, detector: detector) {
+                links.append(ChatMessageLink(range: match.range, address: address))
+            }
+        }
+        let written = links.map { $0.range }
+        for match in detector.matches(in: text, options: [], range: whole) where match.url != nil {
+            guard !written.contains(where: { NSIntersectionRange($0, match.range).length > 0 }) else {
+                continue
+            }
+            links.append(ChatMessageLink(range: match.range, address: words.substring(with: match.range)))
+        }
+        return links.sorted { $0.range.location < $1.range.location }
+    }
+
+    /// The link Copy Link takes from `text`: `pressed` when it is one of its links, else the first; nil without one.
+    static func link(in text: String, pressed: String?) -> String? {
+        let links = links(in: text)
+        if let pressed = pressed, links.contains(where: { $0.address == pressed }) {
+            return pressed
+        }
+        return links.first?.address
+    }
+
+    private static func isWholeLink(_ address: String, detector: NSDataDetector) -> Bool {
+        let whole = NSRange(location: 0, length: (address as NSString).length)
+        guard let match = detector.firstMatch(in: address, options: [], range: whole) else {
+            return false
+        }
+        return match.url != nil && match.range == whole
     }
 }
 

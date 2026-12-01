@@ -170,7 +170,8 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
 
     /// KHANDAQ (inbox #96, 01.12.2026): a long press on a message with a link opened the menu of the system over a white
     /// block (ChatLinkLongPressTests); the menu of the message stands around it as around any other, the message lifted
-    /// whole, its link as the log shows it, with nothing white at the end of it.
+    /// whole, its link as the log shows it, with nothing white at the end of it. Since 01.12.2026 the card has Copy Link
+    /// under Copy Text.
     func testTheMenuOfAMessageWithALink() {
         runChecks {
             let later = ChatContextMenuSnapshotTest.later
@@ -300,6 +301,8 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
         var facts = ChatMessageMenuFacts()
         facts.canEdit = isOutgoing
         facts.copied = .text(entry.text)
+        // KHANDAQ (01.12.2026): Copy Link under Copy Text for words with a link, the first when none was pressed.
+        facts.link = facts.copied.link(pressed: nil)
         facts.canTranslate = true
         let actions = ChatMessageMenu.actions(for: ChatMessageMenu.items(for: facts)) { _ in }
         let footer = isOutgoing ? ChatMessageMenuFooter(status: .seen, text: String(localized: "chat_menu_today_at", "15:32"))
@@ -482,6 +485,29 @@ final class ChatLinkLongPressTests: XCTestCase {
                                           interaction: .presentActions), false)
     }
 
+    /// KHANDAQ (01.12.2026): Copy Link of the menu takes the link the long press was on: the cell finds it under the
+    /// finger, among several, on a line of its own or wrapped, and the address of a Markdown link under its label; off
+    /// a link (the words, the time) it finds none, and the menu copies the first.
+    func testTheCellFindsTheLinkUnderTheFinger() throws {
+        let text = "Old site https://example.com/old, the new one https://khandaq.org/u#1A5A1A5A and "
+            + "[the plan](https://example.org/plan) for today"
+        let cell = try entryCell(text)
+        let textView = try XCTUnwrap(ChatLinkLongPressTests.textViews(in: cell).first, "the entry has no text view")
+        func press(_ words: String) -> String? {
+            let range = (text as NSString).range(of: words)
+            XCTAssertNotEqual(range.location, NSNotFound, words)
+            return cell.link(at: textView.convert(center(of: range, in: textView), to: cell))
+        }
+
+        XCTAssertEqual(press("example.com/old"), "https://example.com/old")
+        XCTAssertEqual(press("khandaq.org/u#1A5A"), "https://khandaq.org/u#1A5A1A5A")
+        XCTAssertEqual(press("the plan"), "https://example.org/plan")
+        XCTAssertNil(press("Old site"))
+        XCTAssertNil(press("for today"))
+        let end = NSRange(location: textView.attributedText.length - 1, length: 1)
+        XCTAssertNil(cell.link(at: textView.convert(center(of: end, in: textView), to: cell)), "the time has a link")
+    }
+
     // MARK: - Helpers
 
     static func textViews(in view: UIView) -> [UITextView] {
@@ -493,6 +519,24 @@ final class ChatLinkLongPressTests: XCTestCase {
     /// The text view of our entry with `text`, its time and its mark, in a window of the app's scene, once it has found
     /// its links.
     private func entryTextView(_ text: String) throws -> UITextView {
+        let cell = try entryCell(text)
+        let textView = try XCTUnwrap(ChatLinkLongPressTests.textViews(in: cell).first, "the entry has no text view")
+        let link = (text as NSString).range(of: "https://")
+        let deadline = Date().addingTimeInterval(5)
+        repeat {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        } while link.location != NSNotFound
+            && textView.attributedText.attribute(.link, at: link.location, effectiveRange: nil) == nil
+            && Date() < deadline
+        if link.location != NSNotFound {
+            XCTAssertNotNil(textView.attributedText.attribute(.link, at: link.location, effectiveRange: nil),
+                            "\(text): the link was not found in time")
+        }
+        return textView
+    }
+
+    /// Our entry with `text`, its time and its mark, laid out in a window of the app's scene.
+    private func entryCell(_ text: String) throws -> AirEntryTextCell {
         if window == nil {
             let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
                                       "the app has no window scene")
@@ -518,19 +562,7 @@ final class ChatLinkLongPressTests: XCTestCase {
         cell.frame = CGRect(x: 0, y: 200, width: 402, height: ceil(size.height))
         host.addSubview(cell)
         cell.layoutIfNeeded()
-        let textView = try XCTUnwrap(ChatLinkLongPressTests.textViews(in: cell).first, "the entry has no text view")
-        let link = (text as NSString).range(of: "https://")
-        let deadline = Date().addingTimeInterval(5)
-        repeat {
-            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
-        } while link.location != NSNotFound
-            && textView.attributedText.attribute(.link, at: link.location, effectiveRange: nil) == nil
-            && Date() < deadline
-        if link.location != NSNotFound {
-            XCTAssertNotNil(textView.attributedText.attribute(.link, at: link.location, effectiveRange: nil),
-                            "\(text): the link was not found in time")
-        }
-        return textView
+        return cell
     }
 
     /// The middle of the characters in `range`, in the text view.

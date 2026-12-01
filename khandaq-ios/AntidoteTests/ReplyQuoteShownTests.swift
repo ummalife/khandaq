@@ -160,7 +160,54 @@ final class ReplyQuoteShownTests: XCTestCase {
         XCTAssertEqual(quotes["Who is that"]?.name, "Bilal i", "the quotes say \(quotes)")
     }
 
+    /// KHANDAQ (01.12.2026): in a chat with a person Copy Link of a reply stands under Copy Text and puts on the
+    /// screen's pasteboard a link of the reply's own words, the one the long press was on, else the first; a reply
+    /// without a link has none. The pasteboard is one of the test's own, never the general one.
+    func testCopyLinkOfAReplyTakesALinkOfItsOwnWords() throws {
+        let ownKey = String(repeating: "C0DE", count: 16)
+        let friendKey = String(repeating: "1A5A", count: 16)
+        let words = "Old site https://example.com/old, the new one https://khandaq.org/u#1A5A1A5A"
+        let screen = try conversation(ownKey: ownKey, friendKey: friendKey, replies: [
+            (quotedTail: MessageReplyHelper.pubkeyTail(friendKey), quotedName: "Amina", body: words, file: false, ours: false),
+            (quotedTail: MessageReplyHelper.pubkeyTail(friendKey), quotedName: "Amina", body: "As I said", file: false, ours: false),
+        ])
+        let name = UIPasteboard.Name("khandaq.tests.copy-link.\(UUID().uuidString)")
+        let pasteboard = try XCTUnwrap(UIPasteboard(name: name, create: true))
+        defer {
+            UIPasteboard.remove(withName: name)
+        }
+        screen.menuPasteboard = pasteboard
+        let copyLink = String(localized: "chat_copy_link_action")
+
+        let titles = try menu(on: words, in: screen).map { $0.title }
+        let copyText = try XCTUnwrap(titles.firstIndex(of: String(localized: "chat_copy_text_action")))
+        XCTAssertEqual(titles.dropFirst(copyText + 1).first, copyLink, "Copy Link does not stand under Copy Text")
+        XCTAssertFalse(try menu(on: "As I said", in: screen).map { $0.title }.contains(copyLink))
+
+        try XCTUnwrap(try menu(on: words, pressedLink: "https://khandaq.org/u#1A5A1A5A", in: screen)
+            .first { $0.title == copyLink }).handler()
+        XCTAssertEqual(pasteboard.string, "https://khandaq.org/u#1A5A1A5A")
+        try XCTUnwrap(try menu(on: words, in: screen).first { $0.title == copyLink }).handler()
+        XCTAssertEqual(pasteboard.string, "https://example.com/old")
+    }
+
     // MARK: - Helpers
+
+    /// The menu of the entry of the feed with `words`, opened by a long press on `pressedLink`.
+    private func menu(on words: String, pressedLink: String? = nil, in screen: ChatPrivateController) throws -> [ChatContextMenuAction] {
+        let table = try XCTUnwrap(screen.view.descendants.compactMap { $0 as? UITableView }.first, "the chat has no feed")
+        let source = try XCTUnwrap(table.dataSource)
+        for row in 0..<table.numberOfRows(inSection: 0) {
+            guard MessageReplyHelper.plainBody(for: screen.messageEntry(atDisplayIndex: row).message) == words else {
+                continue
+            }
+            let indexPath = IndexPath(row: row, section: 0)
+            let cell = try XCTUnwrap(source.tableView(table, cellForRowAt: indexPath) as? ChatMovableDateCell, "row \(row) is no message")
+            return screen.contextActions(for: cell, indexPath: indexPath, pressedLink: pressedLink)
+        }
+        XCTFail("the feed has no entry \(words)")
+        return []
+    }
 
     private func defaultTheme() throws -> Theme {
         let path = try XCTUnwrap(Bundle.main.path(forResource: "default-theme", ofType: "yaml"))

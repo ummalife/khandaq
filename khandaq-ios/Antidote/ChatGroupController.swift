@@ -28,6 +28,8 @@ class ChatGroupController: PortraitChatController {
     let theme: Theme
     /// KHANDAQ (#192): Telegram-style floating reaction bar shown above a group message on long-press.
     let reactionPopup = ChatReactionPopup()
+    /// KHANDAQ (01.12.2026): where Copy Link of the menu puts the link; a test gives a pasteboard of its own.
+    var menuPasteboard = UIPasteboard.general
     weak var submanagerGroups: OCTSubmanagerGroups!
     weak var submanagerObjects: OCTSubmanagerObjects!
     fileprivate weak var submanagerFriends: OCTSubmanagerFriends!

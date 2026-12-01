@@ -802,8 +802,11 @@
       const time = $(".kq-entry-time", item).textContent;
       item.remove();
       const entry = document.createElement("div");
-      entry.className = "kq-entry is-me";
-      entry.innerHTML = `<span class="kq-entry-time">${esc(time)}</span><span class="kq-entry-text">${esc(text)}</span><span class="kq-st kq-st-sending" title="Отправляется">${icon("clock")}</span>`;
+      entry.className = index ? "kq-entry is-me is-run" : "kq-entry is-me";
+      entry.innerHTML = `<span class="kq-entry-text">${esc(text)}</span><span class="kq-entry-meta"><span class="kq-entry-time">${esc(time)}</span><span class="kq-st kq-st-sending" title="Отправляется">${icon("clock")}</span></span>`;
+      if (index) {
+        log.lastElementChild.classList.add("has-next");
+      }
       log.appendChild(entry);
       const left = items.length - index - 1;
       count.textContent = left ? `В пути: ${left} ${plural(left, "сообщение", "сообщения", "сообщений")}` : "Всё ушло";

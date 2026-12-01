@@ -42,5 +42,22 @@
     <color name="kq_ink_badge">#B8BBC0</color>
     <color name="kq_live_cell">#2C7052</color>
     <color name="kq_transit_tray">#261F14</color>
+    <color name="kq_bubble_own">#163836</color>
+    <color name="kq_bubble_own_ink">#E7EAEF</color>
+    <color name="kq_bubble_own_meta">#9FBDB6</color>
+    <color name="kq_bubble_own_link">#E7EAEF</color>
+    <color name="kq_bubble_own_plate">#0F2A28</color>
+    <color name="kq_bubble_own_selected">#1D4843</color>
+    <color name="kq_bubble_other">#1C222A</color>
+    <color name="kq_bubble_other_ink">#E7EAEF</color>
+    <color name="kq_bubble_other_meta">#959DAB</color>
+    <color name="kq_bubble_other_link">#E7EAEF</color>
+    <color name="kq_bubble_other_plate">#12161B</color>
+    <color name="kq_bubble_other_selected">#2C3541</color>
+    <color name="kq_service_plate">#171C22</color>
+    <color name="kq_mark_seen">#10B98F</color>
+    <color name="kq_media_seen">#10B98F</color>
+    <color name="kq_media_transit">#F0AA40</color>
+    <color name="kq_media_danger">#FF8B7E</color>
     <color name="kq_shadow">#99000000</color>
 </resources>

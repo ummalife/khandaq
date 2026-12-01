@@ -12,6 +12,7 @@ import com.zoffcc.applications.sorm.FileDB;
 import com.zoffcc.applications.sorm.FriendList;
 import com.zoffcc.applications.sorm.GroupDB;
 import com.zoffcc.applications.sorm.GroupMessage;
+import com.zoffcc.applications.sorm.GroupPeerDB;
 import com.zoffcc.applications.sorm.Message;
 
 import org.khandaq.messenger.R;
@@ -739,25 +740,35 @@ final class FavoritesChatHelper
                 titles.add(title);
             }
         }
-        final Set<String> people = new HashSet<>();
+        final Set<String> contacts = new HashSet<>();
+        final Set<String> nicknames = new HashSet<>();
         for (final FriendList friend : orma.selectFromFriendList().toList())
         {
-            final String name = HelperFriend.clean_friend_name(friend.name, friend.tox_public_key_string);
-            if (!name.isEmpty())
-            {
-                people.add(name);
-            }
+            contacts.add(HelperFriend.clean_friend_name(friend.name, friend.tox_public_key_string));
+            nicknames.add(NameRules.sanitizeIncomingName(friend.alias_name));
         }
-        return withoutGroupTitles(words, titles, people);
+        // A member whom a group had no name for went by the nickname the contact has here.
+        final Set<String> people = new HashSet<>();
+        for (final GroupPeerDB peer : orma.selectFromGroupPeerDB().toList())
+        {
+            people.add(HelperGroup.clean_group_peer_name(peer.peer_name, peer.tox_group_peer_pubkey));
+        }
+        people.removeAll(nicknames);
+        people.addAll(contacts);
+        contacts.remove("");
+        people.remove("");
+        return withoutGroupTitles(words, titles, contacts, people);
     }
 
     /**
      * As above. A line of origin opens the text, stands under another one, or comes after the empty line between two
      * messages of one forward, and has words under it; any other line is what the person wrote. "Who · group" goes as
-     * "who". A line of one name may be of a person, or of a group whose author had no name, and that group may be called
-     * otherwise by now: it goes when one of {@code people}, the contacts by their own names, is called so.
+     * "who" when one of {@code people}, the contacts and the members of the groups by their own names, is called so. A
+     * line of one name may be of a person, or of a group whose author had no name, and that group may be called otherwise
+     * by now: it goes when one of {@code contacts} is called so. Any other line is left out.
      */
-    static String withoutGroupTitles(final String words, final Set<String> titles, final Set<String> people)
+    static String withoutGroupTitles(final String words, final Set<String> titles, final Set<String> contacts,
+                                     final Set<String> people)
     {
         final String[] lines = words.split("\n", -1);
         final StringBuilder kept = new StringBuilder(words.length());
@@ -769,15 +780,16 @@ final class FavoritesChatHelper
             originComes = origin || line.trim().isEmpty();
             if (origin)
             {
-                final String named = withoutIsolates(line.substring(ORIGIN_MARK.length())).trim();
-                final int group = titles.contains(named) ? -1 : line.indexOf(ORIGIN_GROUP);
-                if (group >= 0)
+                final String named = nameIn(line);
+                if (!contacts.contains(named))
                 {
+                    final int group = titles.contains(named) ? -1
+                                      : line.indexOf(ORIGIN_GROUP, ORIGIN_MARK.length());
+                    if ((group < 0) || !people.contains(nameIn(line.substring(0, group))))
+                    {
+                        continue;
+                    }
                     line = line.substring(0, group);
-                }
-                else if (!people.contains(named))
-                {
-                    continue;
                 }
             }
             kept.append(line);
@@ -801,9 +813,11 @@ final class FavoritesChatHelper
         return false;
     }
 
-    private static String withoutIsolates(final String text)
+    /** What a line of origin names. */
+    private static String nameIn(final String originLine)
     {
-        return text.replace(String.valueOf(NameRules.FSI), "").replace(String.valueOf(NameRules.PDI), "");
+        return originLine.substring(ORIGIN_MARK.length()).replace(String.valueOf(NameRules.FSI), "")
+                         .replace(String.valueOf(NameRules.PDI), "").trim();
     }
 
     static boolean forwardDirectMessageFileToFavorites(final Context context, final Message message,

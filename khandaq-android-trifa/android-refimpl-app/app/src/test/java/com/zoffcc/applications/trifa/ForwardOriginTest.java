@@ -5,6 +5,7 @@ import android.content.Context;
 import com.zoffcc.applications.sorm.FriendList;
 import com.zoffcc.applications.sorm.GroupDB;
 import com.zoffcc.applications.sorm.GroupMessage;
+import com.zoffcc.applications.sorm.GroupPeerDB;
 import com.zoffcc.applications.sorm.InMemoryOrma;
 import com.zoffcc.applications.sorm.Message;
 
@@ -77,6 +78,7 @@ public class ForwardOriginTest
     @Test
     public void a_message_of_saved_messages_goes_to_people_without_the_title_in_it()
     {
+        insertPeer(BILAL, "Bilal");
         // As it is written now, and as it was before the names of a sentence were isolated.
         for (final String origin : new String[]{NameRules.isolate("Bilal") + DOT + NameRules.isolate(TITLE),
                                                 "Bilal" + DOT + TITLE, "Bilal" + DOT + TITLE + DOT + "2"})
@@ -107,6 +109,28 @@ public class ForwardOriginTest
         // The nickname they have here, which a version before wrote, and somebody who is no contact, or no more.
         assertEquals(WORDS, ofSaved(MARK + "Neighbour\n" + WORDS).toPeople);
         assertEquals(WORDS, ofSaved(MARK + "Zaynab\n" + WORDS).toPeople);
+        insertPeer(BILAL, "Bilal");
+        assertEquals("a member who is no contact: the line may be of a group called so", WORDS,
+                     ofSaved(MARK + "Bilal\n" + WORDS).toPeople);
+    }
+
+    @Test
+    public void a_member_is_named_to_people_by_the_name_they_gave_themselves()
+    {
+        insertAmina();
+        insertPeer(BILAL, "Bilal");
+        for (final String name : new String[]{"Bilal", "Amina"})
+        {
+            assertEquals(MARK + name + "\n" + WORDS, ofSaved(MARK + name + DOT + TITLE + "\n" + WORDS).toPeople);
+        }
+        // A member whom the group had no name for went by the nickname the contact has here, and could be kept by it.
+        insertPeer(AMINA, "Neighbour");
+        // Nor does a name nobody has now go: it may be a nickname the contact had.
+        for (final String name : new String[]{"Neighbour", "Zaynab", ""})
+        {
+            assertEquals(name, WORDS, ofSaved(MARK + name + DOT + TITLE + "\n" + WORDS).toPeople);
+        }
+        assertEquals(WORDS, ofSaved(MARK + DOT.trim() + " " + TITLE + "\n" + WORDS).toPeople);
     }
 
     @Test
@@ -162,10 +186,19 @@ public class ForwardOriginTest
         db.insertIntoFriendList(amina);
     }
 
+    private void insertPeer(final String key, final String name)
+    {
+        final GroupPeerDB peer = new GroupPeerDB();
+        peer.group_identifier = GROUP;
+        peer.tox_group_peer_pubkey = key;
+        peer.peer_name = name;
+        db.insertIntoGroupPeerDB(peer);
+    }
+
     private static String toPeople(final String words)
     {
-        return FavoritesChatHelper.withoutGroupTitles(words, Collections.singleton(TITLE),
-                                                      new HashSet<>(Arrays.asList("Amina", "Bilal")));
+        final HashSet<String> people = new HashSet<>(Arrays.asList("Amina", "Bilal"));
+        return FavoritesChatHelper.withoutGroupTitles(words, Collections.singleton(TITLE), people, people);
     }
 
     private FavoritesChatHelper.ForwardText ofGroup(final GroupMessage message)

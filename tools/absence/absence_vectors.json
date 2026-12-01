@@ -1162,7 +1162,7 @@
   },
   {
    "letter": "r1",
-   "says": "A row of a group's history is dated as the client shows it: by its receipt on Android, by the time it was sent on the desktop and on iOS.",
+   "says": "A row of a group's history is dated as the client shows it: by its receipt on Android, by the time it was sent on iOS, and on the desktop a text by the time it was sent and a file by its receipt.",
    "tests": {
     "android": [
      "a_chat_tells_its_mark_that_it_is_left_back_and_worked_in"

@@ -227,7 +227,7 @@ def glues():
                desktop=["absenceP_thePersonAtWorkSeesItAsItComes", "absenceP_theFirstTouchEndsTheRest"])
     yield glue("r1",
                "A row of a group's history is dated as the client shows it: by its receipt on Android, by the time it "
-               "was sent on the desktop and on iOS.",
+               "was sent on iOS, and on the desktop a text by the time it was sent and a file by its receipt.",
                android=[ANDROID_WIRING],
                desktop=["absenceL_aRowDatedBeforeItCarriesNoLine", "absenceM_onlyRowsDatedBeforeItMakeNoLine"])
 

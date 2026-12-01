@@ -1834,13 +1834,13 @@ in 0.2.67 on the clients named in each rule.
   - Back: it is on the screen again; a window shown while it is still minimised is not. The line is
     put once for an absence. A conversation left for another one is opened from the list, by its
     unread count (j).
-  - What counts: the entries that came since the leaving (a), count as unread, which is a text, a
-    file or a call of someone else and not what we sent from another device (d), and are dated no
+  - What counts: the entries that came since the leaving (a), that count as unread (a text, a file
+    or a call of someone else, not what we sent from another device: d), and that are dated no
     earlier than two seconds before the leaving (l, m). The date is the one the client counts unread
     by: the receipt, whatever the clock of the sender says (q), also of a private message written
     before the leaving (r2). Of a row of a group's history (r1): the line is there if the client
-    shows the catch-up by the time of receipt (Android), and is not if it shows it by the time of
-    sending (the desktop, iOS). An album counts once (e).
+    shows the catch-up by the time of receipt (Android, and the desktop for a file), and is not if
+    it shows it by the time of sending (iOS, and the desktop for a text). An album counts once (e).
   - The line stands over the first of them in the order the log shows them, whatever came first (l),
     and over the whole album when that is an item of one, even one begun before the leaving (e).
     With none, the line and the view stay as they were (h, k).

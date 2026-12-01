@@ -25,6 +25,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -227,6 +228,37 @@ public class NamesDisplayTest
         assertTrue(group.contains("final String shownName = NameRules.sanitizeIncomingName(s.selfName);"));
         assertTrue(group.contains(".detail(shownName);"));
         assertTrue(group.contains("staticRow(name, nameTitle, shownName);"));
+    }
+
+    @Test
+    public void the_media_viewer_names_the_sender_as_the_chat_does()
+    {
+        // KHANDAQ (owner task 4, QA 01.12): over a photo or a video the viewer showed our own name as kept.
+        final String kept = TRIFAGlobals.global_my_name;
+        try
+        {
+            TRIFAGlobals.global_my_name = " QA" + RLO + "074\u200b ";
+            final com.zoffcc.applications.sorm.Message own = new com.zoffcc.applications.sorm.Message();
+            own.direction = 1;
+            final String shown = ChatMediaHelper.senderNameForMessage(own);
+            assertEquals(NameRules.sanitizeIncomingName(TRIFAGlobals.global_my_name), shown);
+            assertFalse(shown.contains(RLO));
+            assertFalse(shown.contains("\u200b"));
+
+            // another person's name: cleaned too, the alias first
+            final com.zoffcc.applications.sorm.FriendList omar = new com.zoffcc.applications.sorm.FriendList();
+            omar.tox_public_key_string = OMAR;
+            omar.name = "Om" + RLO + "ar\u200b";
+            db.insertIntoFriendList(omar);
+            final com.zoffcc.applications.sorm.Message theirs = new com.zoffcc.applications.sorm.Message();
+            theirs.direction = 0;
+            theirs.tox_friendpubkey = OMAR;
+            assertEquals("Omar", ChatMediaHelper.senderNameForMessage(theirs));
+        }
+        finally
+        {
+            TRIFAGlobals.global_my_name = kept;
+        }
     }
 
     @Test

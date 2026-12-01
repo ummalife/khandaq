@@ -65,7 +65,9 @@ public final class ChatMediaHelper
     }
 
     // 1:1 sender: incoming (direction 0) = friend's display name; outgoing = own name.
-    private static String senderNameForMessage(final Message message)
+    // KHANDAQ (docs/NAMES.md §7, QA 01.12): our own name over the photo through the display path, cleaned, as the
+    // chat's header shows it; the viewer showed it as kept ("QA074" under a header of "QA").
+    static String senderNameForMessage(final Message message)
     {
         if (message == null)
         {
@@ -76,7 +78,7 @@ public final class ChatMediaHelper
             final String name = HelperFriend.get_friend_name_from_pubkey(message.tox_friendpubkey);
             return (name == null) ? "" : name;
         }
-        return (TRIFAGlobals.global_my_name == null) ? "" : TRIFAGlobals.global_my_name;
+        return NameRules.sanitizeIncomingName(TRIFAGlobals.global_my_name);
     }
 
     // timestampMillis: Message.sent_timestamp is already in milliseconds (System.currentTimeMillis()).

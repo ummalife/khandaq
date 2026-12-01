@@ -416,8 +416,9 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
 - **While its menu is open** (a long press, a right click) the bubble has the fill `bubble-own-selected` or
   `bubble-other-selected`, a mention and a private message of either side the second; it takes it in the `tap`
   time and gives it back as the menu closes. Its ink, its plates and its shape stay. A bubble that is all
-  picture takes `scrim` over the picture; a large emoji takes the selected fill of its side under it, with
-  radius `bubble`. Reactions, tile and the rest of the row stay as they are.
+  picture is cut out of the menu's scrim and is not dimmed itself (corrected on 01.12.2026); a large emoji
+  takes the selected fill of its side under it, with radius `bubble`. Reactions, tile and the rest of the row
+  stay as they are.
 - **On iOS** the menu is the app's own (`ChatReactionPopup`), because the system one has no room for the row of
   reactions: the lifted copy is the bubble in its own shape with the selected fill, with no plate under it,
   and the dim and the motion stay. If a screen shows the system menu, its preview (`UITargetedPreview`) is
@@ -426,8 +427,9 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
   has no ground. A tap anywhere in the row chooses it. Outside Select the press and the right click act on the
   bubble, a swipe to reply on the whole row; plates of days and service lines do not move with it.
 - **The light** of a tapped quote, a pinned message and a message found is the selected fill in the bubble's
-  shape (a picture and a large emoji as in the menu), over the 1.2 s it has today, in and out; with reduced
-  motion it stands still for that time. No translucent layer over the row.
+  shape (a bubble that is all picture takes `scrim` over the picture, a large emoji its fill as in the menu),
+  over the 1.2 s it has today, in and out; with reduced motion it stands still for that time. No translucent
+  layer over the row.
 
 #### Motion
 

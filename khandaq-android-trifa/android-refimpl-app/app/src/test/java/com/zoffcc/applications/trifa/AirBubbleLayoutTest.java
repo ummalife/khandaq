@@ -12,6 +12,7 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -73,6 +74,12 @@ public class AirBubbleLayoutTest
         context = ApplicationProvider.getApplicationContext();
         // The app's manifest says android:supportsRtl; without the flag a view never resolves right to left.
         context.getApplicationInfo().flags |= ApplicationInfo.FLAG_SUPPORTS_RTL;
+    }
+
+    @After
+    public void tearDown()
+    {
+        BubbleRows.motion(true);
     }
 
     private static LinearLayout.LayoutParams wrap()
@@ -492,20 +499,38 @@ public class AirBubbleLayoutTest
         assertEquals(measures, words.measures);
     }
 
-    @Test
-    public void over_a_picture_alone_the_scrim_shows_the_mark()
+    /** A white picture that is all there is in {@code bubble}, without a time over it. */
+    private AirEntryMetaLayout whitePicture(final AirBubbleLayout bubble)
     {
-        final AirBubbleLayout bubble = bubble();
         final View picture = new View(context);
         picture.setBackgroundColor(Color.WHITE);
         final AirEntryMetaLayout frame = pictured(bubble, picture, 200, 150, true);
         frame.findViewById(R.id.date_time).setVisibility(View.GONE);
         layOut(bubble);
-        assertEquals(Color.WHITE, draw(bubble).getPixel(100, 75));
+        return frame;
+    }
+
+    private static void assertDimmed(final boolean dimmed, final AirBubbleLayout bubble)
+    {
+        assertEquals(dimmed, draw(bubble).getPixel(100, 75) != Color.WHITE);
+    }
+
+    @Test
+    public void over_a_picture_alone_the_scrim_shows_the_choice_and_the_light()
+    {
+        final AirBubbleLayout bubble = bubble();
+        final AirEntryMetaLayout frame = whitePicture(bubble);
+        assertDimmed(false, bubble);
         bubble.setChosen(true);
-        assertTrue(Color.red(draw(bubble).getPixel(100, 75)) < 255);
+        assertDimmed(true, bubble);
         bubble.setChosen(false);
-        assertEquals(Color.WHITE, draw(bubble).getPixel(100, 75));
+        assertDimmed(false, bubble);
+        // With reduced motion the light stands still.
+        BubbleRows.motion(false);
+        bubble.light(ReplyTargetJump.FLASH_MS);
+        assertDimmed(true, bubble);
+        bubble.bindMessage(2L);
+        assertDimmed(false, bubble);
 
         // With a name over it, or a caption under it, the fill shows it and the picture stays as it is.
         add(bubble, R.id.air_file_author, 80, 14);
@@ -515,6 +540,35 @@ public class AirBubbleLayoutTest
         bubble.setChosen(true);
         assertEquals(Color.WHITE, draw(bubble).getPixel(100, frame.getTop() + 75));
         assertEquals(SELECTED, draw(bubble).getPixel(150, 4));
+    }
+
+    @Test
+    public void a_picture_alone_is_not_dimmed_while_its_menu_is_open()
+    {
+        final AirBubbleLayout bubble = bubble();
+        whitePicture(bubble);
+        bubble.setMenuOpen(true);
+        assertDimmed(false, bubble);
+        // Its fill is the selected one all the same, and the scrim of the menu leaves out all of it.
+        assertEquals(SELECTED, bubble.ground().color());
+        assertEquals(new Rect(0, 0, bubble.getWidth(), bubble.getHeight()), bubble.groundBox());
+        bubble.setMenuOpen(false);
+        assertDimmed(false, bubble);
+
+        // Nor by the light of the jump that brought it here, which is back as the menu goes,
+        BubbleRows.motion(false);
+        bubble.light(ReplyTargetJump.FLASH_MS);
+        bubble.setMenuOpen(true);
+        assertDimmed(false, bubble);
+        bubble.setMenuOpen(false);
+        assertDimmed(true, bubble);
+        // nor by the choice, when Select is picked under the menu, before the menu goes.
+        bubble.bindMessage(2L);
+        bubble.setMenuOpen(true);
+        bubble.setChosen(true);
+        assertDimmed(false, bubble);
+        bubble.setMenuOpen(false);
+        assertDimmed(true, bubble);
     }
 
     // ---- what the old bubbles gave their views ----

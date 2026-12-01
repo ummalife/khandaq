@@ -32,10 +32,13 @@ import androidx.annotation.Nullable;
  * <p>The corners of a picture: the four may differ, which a round outline cannot clip, so they are drawn over in the
  * colour of the conversation's ground, which nothing lies under and which no mark of a message changes.
  *
- * <p>A large emoji has no bubble: while it is marked, the selected fill of its side lies under the emoji alone. A
- * service line is a plate of its own colour and padding. It extends LinearLayout for the children's layout params the
- * row holders cast to; it measures and places the children itself, and neither a padding nor a background a holder of
- * the old bubbles gives it has an effect. The sizes are the design's tokens in dp (AirBubbleTokensTest).
+ * <p>A large emoji has no bubble: while it is marked, the selected fill of its side lies under the emoji alone. Over a
+ * bubble that is all picture lies the scrim while it is chosen or lit, and nothing while its menu is open: the scrim
+ * of the menu leaves it out (AirMenuHighlightUi). A service line is a plate of its own colour and padding.
+ *
+ * <p>It extends LinearLayout for the children's layout params the row holders cast to; it measures and places the
+ * children itself, and neither a padding nor a background a holder of the old bubbles gives it has an effect. The sizes
+ * are the design's tokens in dp (AirBubbleTokensTest).
  */
 public class AirBubbleLayout extends LinearLayout
 {
@@ -294,11 +297,12 @@ public class AirBubbleLayout extends LinearLayout
 
     private void remark()
     {
-        final float amount = Math.max(chosen ? 1f : 0f, Math.max(menu, light));
-        ground.setSelected(amount);
+        final float marked = Math.max(chosen ? 1f : 0f, light);
+        ground.setSelected(Math.max(marked, menu));
         if (frame != null)
         {
-            frame.setShade(scrim, allPicture ? amount : 0f);
+            // As its menu comes the shade of a choice or a light goes, and is back as the menu goes.
+            frame.setShade(scrim, allPicture ? marked * (1f - menu) : 0f);
         }
     }
 

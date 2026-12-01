@@ -262,7 +262,7 @@ public class AirEntryMetaLayout extends LinearLayout
         }
     }
 
-    /** Over the picture, under its meta: how much of {@code color} shows, while the menu of the message is open. */
+    /** Over the picture, under its meta: how much of {@code color} shows, while the message is chosen or lit. */
     void setShade(final int color, final float amount)
     {
         if (shadeColor != color || shade != amount)

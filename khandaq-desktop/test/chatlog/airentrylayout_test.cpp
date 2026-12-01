@@ -2629,12 +2629,12 @@ void TestAirEntryLayout::quotesAndMentionsNameMembersAsThisDeviceDoes()
                                            oursHead + QStringLiteral("Our plan")}),
                               5000);
     // KHANDAQ (#102): each name in the tone its person has here, ours in ours, in none for nobody.
-    const auto toneOver = [stage](const QString& said) {
+    const auto toneOver = [stage](const QString& sentence) {
         for (QGraphicsItem* const item : stage->items()) {
             if (item->type() == ChatLineContent::ChatLineContentType) {
                 const auto* const quote =
                     qobject_cast<const AirQuote*>(static_cast<ChatLineContent*>(item));
-                if (quote && quote->getSpokenText() == said) {
+                if (quote && quote->getSpokenText() == sentence) {
                     return quote->getTone();
                 }
             }

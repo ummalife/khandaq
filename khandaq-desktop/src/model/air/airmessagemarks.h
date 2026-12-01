@@ -242,6 +242,13 @@ QByteArray friendReactionPacket(MessageEffect::Anchor anchor, const QByteArray& 
 QByteArray groupReactionPacket(MessageEffect::Anchor anchor, const QByteArray& anchorId,
                                const QByteArray& author, quint32 time, const QString& emoji,
                                bool add);
+/**
+ * KHANDAQ (01.12.2026): the time our next reaction on a message of a group goes with, in seconds
+ * since 1970: now, or a second after the one our reaction before it on that message went with
+ * (sentBefore) when that is not older than now. The members keep the newest reaction of each
+ * member by it (EntryMarks::reactAt), and two of ours in one second would be one to them.
+ */
+quint32 nextReactionTime(quint32 sentBefore, quint32 now);
 
 /**
  * KHANDAQ (0.2.57): a read receipt between two people, the friend's lossless packet 189 of
@@ -327,9 +334,10 @@ struct EntryMarks
     /**
      * KHANDAQ (01.12.2026): applies the reaction of a member of a group, the state its packet
      * carries with the time it was sent, by the rule the three clients keep: the newest of each
-     * actor wins, and one with an older or the same time as the newest kept changes nothing, a
-     * copy that toxcore hands over again included. A time of 0 is none: applied as react does.
-     * Returns whether the marks changed, the time kept included.
+     * actor wins. One older than the newest kept changes nothing, nor does one of its second with
+     * the state the actor has now, a copy that toxcore hands over again included; another state
+     * in that second goes as it came (two quick taps of a build before 01.12.2026). A time of 0
+     * is none: applied as react does. Returns whether the marks changed, the time kept included.
      */
     bool reactAt(const QString& actor, const QString& emoji, bool add, quint32 time);
     /** KHANDAQ (0.2.63): the emoji actor reacted with; empty for none. */

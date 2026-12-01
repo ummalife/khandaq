@@ -27,6 +27,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <limits>
 
 namespace Air {
 
@@ -660,6 +661,15 @@ QByteArray groupReactionPacket(MessageEffect::Anchor anchor, const QByteArray& a
     return packet;
 }
 
+quint32 nextReactionTime(quint32 sentBefore, quint32 now)
+{
+    // A time past the last second a packet can carry is not one: now goes then.
+    if (sentBefore < now || sentBefore == std::numeric_limits<quint32>::max()) {
+        return now;
+    }
+    return sentBefore + 1;
+}
+
 QByteArray seenPacket(const SeenReceipt& receipt)
 {
     if (receipt.anchorId.size() != anchorLength) {
@@ -769,12 +779,24 @@ bool EntryMarks::reactAt(const QString& actor, const QString& emoji, bool add, q
         return react(actor, emoji, add);
     }
     // KHANDAQ (01.12.2026): the packet carries the state, not the change, and toxcore may hand
-    // it over again later, after newer ones and after a restart: only a newer one is applied.
+    // it over again later, after newer ones and after a restart: an older one changes nothing,
+    // nor does a copy of the newest, its second and its state. Another state in the second of the
+    // newest goes as it came: a build before 01.12.2026 sends two quick taps in one second, which
+    // a build since never does (nextReactionTime).
     const auto kept = reactedAt.constFind(actor);
-    if (kept != reactedAt.constEnd() && time <= kept.value()) {
+    const bool known = kept != reactedAt.constEnd();
+    const quint32 keptTime = known ? kept.value() : 0;
+    if (known && time < keptTime) {
         return false;
     }
-    react(actor, emoji, add);
+    const bool sameSecond = known && time == keptTime;
+    if (sameSecond && emojiOf(actor) == (add ? emoji : QString())) {
+        return false;
+    }
+    const bool shown = react(actor, emoji, add);
+    if (sameSecond) {
+        return shown;
+    }
     reactedAt.insert(actor, time);
     // Bounded: of the others, the oldest time of an actor with no reaction now goes first, then
     // the oldest of all. One comes in at a time, so one goes.

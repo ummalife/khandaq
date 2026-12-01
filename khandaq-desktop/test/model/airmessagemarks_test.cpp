@@ -144,6 +144,7 @@ private slots:
     void anEditGoesAgainAboutHalfAMinuteLater();
     void whoConfirmedOurTextStaysAfterARestart();
     void aGroupReactionNoNewerThanTheNewestChangesNothingAfterARestartToo();
+    void ourReactionsOnAMessageGoWithTimesThatGrow();
 };
 
 void TestAirMessageMarks::friendEdit186IsIdMagicVersionHashTimeAndTheNewText()
@@ -1339,10 +1340,12 @@ void TestAirMessageMarks::whoConfirmedOurTextStaysAfterARestart()
 
 /**
  * KHANDAQ (01.12.2026): a member's reaction in a group (0x43) carries its state and the time it was
- * sent, and toxcore may hand it over again later. The newest of each member wins: a copy, or one
- * sent before or in the same second as the newest kept, changes nothing, a removal included, also
- * after a restart (LocalStore keeps the times). A time of 0 is none: applied as react does. At most
- * maxReactionTimes times, the oldest of a member with no reaction now going first.
+ * sent, and toxcore may hand it over again later. The newest of each member wins: one sent before
+ * the newest kept changes nothing, nor does a copy of the newest (its second and its state), a
+ * removal included, also after a restart (LocalStore keeps the times). Another state in the second
+ * of the newest goes as it came, as two quick taps of a build before 01.12.2026 come. A time of 0
+ * is none: applied as react does. At most maxReactionTimes times, the oldest of a member with no
+ * reaction now going first.
  */
 void TestAirMessageMarks::aGroupReactionNoNewerThanTheNewestChangesNothingAfterARestartToo()
 {
@@ -1353,10 +1356,10 @@ void TestAirMessageMarks::aGroupReactionNoNewerThanTheNewestChangesNothingAfterA
     QVERIFY(!marks.reactAt(amina, QStringLiteral("👍"), true, stamp));
     QVERIFY(marks.reactAt(amina, QStringLiteral("❤️"), true, stamp + 5));
     QVERIFY(marks.reactAt(amina, QStringLiteral("*"), false, stamp + 9));
-    // The copies of the first two bring nothing back, nor does one sent in the second of the last.
+    // The copies of all three bring nothing back.
     QVERIFY(!marks.reactAt(amina, QStringLiteral("👍"), true, stamp));
     QVERIFY(!marks.reactAt(amina, QStringLiteral("❤️"), true, stamp + 5));
-    QVERIFY(!marks.reactAt(amina, QStringLiteral("🔥"), true, stamp + 9));
+    QVERIFY(!marks.reactAt(amina, QStringLiteral("*"), false, stamp + 9));
     QVERIFY(marks.emojiOf(amina).isEmpty());
     QCOMPARE(marks.reactedAt.value(amina), stamp + 9);
     // What she took back is kept by its time.
@@ -1382,6 +1385,21 @@ void TestAirMessageMarks::aGroupReactionNoNewerThanTheNewestChangesNothingAfterA
     QVERIFY(kept.reactAt(amina, QStringLiteral("❤️"), true, stamp + 10));
     QCOMPARE(kept.emojiOf(amina), QStringLiteral("❤️"));
 
+    // A copy of a reaction that others followed under its emoji leaves their order as it is.
+    EntryMarks order;
+    QVERIFY(order.reactAt(amina, QStringLiteral("👍"), true, stamp));
+    QVERIFY(order.reactAt(yusuf, QStringLiteral("👍"), true, stamp + 1));
+    const EntryMarks before = order;
+    QVERIFY(!order.reactAt(amina, QStringLiteral("👍"), true, stamp));
+    QCOMPARE(order, before);
+    // Two quick taps of a build before 01.12.2026 come in one second: the second, another state,
+    // goes as it came, and its copy changes nothing.
+    QVERIFY(order.reactAt(yusuf, QStringLiteral("*"), false, stamp + 1));
+    QVERIFY(order.emojiOf(yusuf).isEmpty());
+    QVERIFY(!order.reactAt(yusuf, QStringLiteral("*"), false, stamp + 1));
+    QCOMPARE(order.reactedAt.value(yusuf), stamp + 1);
+    QCOMPARE(order.emojiOf(amina), QStringLiteral("👍"));
+
     // A time of 0 is none: applied as react does, and no time is kept.
     EntryMarks timeless;
     QVERIFY(timeless.reactAt(amina, QStringLiteral("👍"), true, 0));
@@ -1402,6 +1420,36 @@ void TestAirMessageMarks::aGroupReactionNoNewerThanTheNewestChangesNothingAfterA
     QVERIFY(!crowd.reactedAt.contains(QStringLiteral("actor1")));
     QCOMPARE(crowd.reactedAt.value(amina), stamp - 1);
     QCOMPARE(crowd.reactedAt.value(yusuf), stamp + 100000);
+}
+
+/**
+ * KHANDAQ (01.12.2026): our reactions on one message go with times that grow, quick taps in one
+ * second too, so that the members tell each of them from a copy of the one before it
+ * (EntryMarks::reactAt), late copies included.
+ */
+void TestAirMessageMarks::ourReactionsOnAMessageGoWithTimesThatGrow()
+{
+    QCOMPARE(nextReactionTime(0, stamp), stamp);
+    QCOMPARE(nextReactionTime(stamp - 3, stamp), stamp);
+    QCOMPARE(nextReactionTime(stamp, stamp), stamp + 1);
+    QCOMPARE(nextReactionTime(stamp + 1, stamp), stamp + 2);
+    QCOMPARE(nextReactionTime(0xFFFFFFFFu, stamp), stamp);
+
+    // Three taps in one second, as the members see them: each counts, and its copy does not.
+    const QString us = QStringLiteral("us");
+    EntryMarks marks;
+    const quint32 first = nextReactionTime(0, stamp);
+    QVERIFY(marks.reactAt(us, QStringLiteral("👍"), true, first));
+    const quint32 second = nextReactionTime(first, stamp);
+    QVERIFY(marks.reactAt(us, QStringLiteral("*"), false, second));
+    QVERIFY(!marks.reactAt(us, QStringLiteral("*"), false, second));
+    const quint32 third = nextReactionTime(second, stamp);
+    QVERIFY(marks.reactAt(us, QStringLiteral("❤️"), true, third));
+    QCOMPARE(marks.emojiOf(us), QStringLiteral("❤️"));
+    // The copies of the first two, come late, take nothing back.
+    QVERIFY(!marks.reactAt(us, QStringLiteral("👍"), true, first));
+    QVERIFY(!marks.reactAt(us, QStringLiteral("*"), false, second));
+    QCOMPARE(marks.emojiOf(us), QStringLiteral("❤️"));
 }
 
 QTEST_GUILESS_MAIN(TestAirMessageMarks)

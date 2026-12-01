@@ -319,6 +319,11 @@ private:
      * gave its text; AirLocal keeps them across a restart.
      */
     QMap<QByteArray, QByteArray> pendingEdits;
+    /**
+     * KHANDAQ (01.12.2026): the time our newest reaction on each message went with, by the id of
+     * the text or the file, so that the next one on it goes after it (Air::nextReactionTime).
+     */
+    QHash<QByteArray, quint32> reactionsSentAt;
     /** They go a while after someone came to be reachable (GroupMessageDispatcher::joinGraceMs). */
     QTimer editsLater;
     QAction* reportAction = nullptr;

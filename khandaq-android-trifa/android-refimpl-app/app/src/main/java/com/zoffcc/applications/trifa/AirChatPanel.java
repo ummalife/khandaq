@@ -1819,9 +1819,13 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         trayDeparting = true;
         trayHead.setEnabled(false);
         trayIds = new ArrayList<>();
+        // KHANDAQ (01.12.2026, #102): only with the end of the log in view.
         for (final Long id : leaving)
         {
-            AirTranscript.markArrival(activity, id);
+            if (MessageListFragment.is_at_bottom)
+            {
+                AirTranscript.markUnloaded(activity, id);
+            }
         }
         reloadLog();
 

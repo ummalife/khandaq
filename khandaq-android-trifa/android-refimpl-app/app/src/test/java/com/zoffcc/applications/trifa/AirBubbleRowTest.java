@@ -253,6 +253,31 @@ public class AirBubbleRowTest
         assertEquals(8 + 36, r.row.getHeight());
     }
 
+    // ---- what arrives ----
+
+    @Test
+    public void a_tile_from_the_bubble_above_does_not_come_in_with_the_message()
+    {
+        final Row r = row(100, 1f, true);
+        final long key = -7001L;
+        AirTranscript.markArrival(key);
+        r.row.arrive(key, false);
+        assertEquals(0f, r.body.getAlpha(), 0f);
+        assertEquals(8f, r.body.getTranslationY(), 0f);
+        assertEquals(1f, r.tile.getAlpha(), 0f);
+        assertEquals(0f, r.tile.getTranslationY(), 0f);
+        // The first bubble of a run brings its own.
+        r.row.arrive(key, true);
+        assertEquals(0f, r.tile.getAlpha(), 0f);
+        assertEquals(8f, r.tile.getTranslationY(), 0f);
+        // Another message in the row stands in its place.
+        r.row.arrive(-7002L, true);
+        assertEquals(1f, r.body.getAlpha(), 0f);
+        assertEquals(0f, r.body.getTranslationY(), 0f);
+        assertEquals(1f, r.tile.getAlpha(), 0f);
+        assertEquals(0f, r.tile.getTranslationY(), 0f);
+    }
+
     // ---- Select ----
 
     @Test

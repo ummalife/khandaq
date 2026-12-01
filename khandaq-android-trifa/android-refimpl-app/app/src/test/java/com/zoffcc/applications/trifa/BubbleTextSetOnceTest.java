@@ -3,6 +3,8 @@ package com.zoffcc.applications.trifa;
 import android.content.Context;
 import android.text.Spannable;
 import android.text.Spanned;
+import android.text.TextPaint;
+import android.text.style.ClickableSpan;
 import android.text.style.DynamicDrawableSpan;
 
 import com.luseen.autolinklibrary.AutoLinkMode;
@@ -53,6 +55,8 @@ public class BubbleTextSetOnceTest
             super.setText(text, type);
         }
     }
+
+    private static final String SMILE = "\uD83D\uDE00";
 
     @BeforeClass
     public static void installTheSet()
@@ -120,6 +124,33 @@ public class BubbleTextSetOnceTest
         bubble.setAutoLinkText("hello 😀");
         assertEquals(1, bubble.sets);
         assertNotSame(picture, picture(bubble));
+    }
+
+    @Test
+    public void theInksAndTheEmojiSizeOfABubbleComeBeforeTheTextWhichIsSetOnceWithThem()
+    {
+        // KHANDAQ (01.12.2026, #102): a link keeps the colour and a picture the size they were set with.
+        final CountingBubble bubble = new CountingBubble(
+                BubbleTokens.context(ApplicationProvider.getApplicationContext(), 1f));
+        bubble.enableUnderLine();
+        for (final AirBubbleFill fill : new AirBubbleFill[]{AirBubbleFill.OWN, AirBubbleFill.OTHER})
+        {
+            bubble.sets = 0;
+            AirTranscript.inkWords(bubble, fill);
+            bubble.applyEmojiSize(48);
+            assertEquals(0, bubble.sets);
+            bubble.setAutoLinkText("see https://example.com " + SMILE);
+            assertEquals(1, bubble.sets);
+            assertEquals(48f, bubble.getEmojiSize(), 0f);
+            assertEquals(BubbleTokens.color(BubbleTokens.colorName(fill.ink), false), bubble.getCurrentTextColor());
+            final Spanned text = (Spanned) bubble.getText();
+            final ClickableSpan[] links = text.getSpans(0, text.length(), ClickableSpan.class);
+            assertEquals(1, links.length);
+            final TextPaint drawn = new TextPaint();
+            links[0].updateDrawState(drawn);
+            assertEquals(BubbleTokens.color(BubbleTokens.colorName(fill.link), false), drawn.getColor());
+            assertTrue(drawn.isUnderlineText());
+        }
     }
 
     /** The one picture of the set on the bubble's text. */

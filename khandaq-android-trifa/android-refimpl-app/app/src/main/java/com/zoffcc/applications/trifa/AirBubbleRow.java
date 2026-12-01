@@ -199,6 +199,20 @@ public class AirBubbleRow extends LinearLayout
         return checked;
     }
 
+    /**
+     * The message of {@code key} comes in, or stands in its place ({@link AirTranscript#applyArrival}): its bubble with
+     * what is under it, and its tile with it unless the tile came from the bubble above, which only changes its place.
+     */
+    void arrive(final long key, final boolean tileToo)
+    {
+        if (body == null)
+        {
+            findParts();
+        }
+        AirTranscript.applyArrival(body, key);
+        AirTranscript.applyArrival(tile, tileToo ? key : AirArrival.NONE);
+    }
+
     // ---- measuring ----
 
     /** The widest a plate in the middle of a log {@code log} wide may be: as the widest bubble beside nothing. */

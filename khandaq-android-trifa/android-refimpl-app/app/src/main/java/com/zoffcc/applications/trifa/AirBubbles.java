@@ -277,6 +277,7 @@ final class AirBubbles
             return;
         }
         place(itemView, row, direct(adapter, itemView.getContext(), m, position));
+        row.arrive(AirArrival.key(m), true);
         setChosen(row, choosing(itemView.getContext()) && MainActivity.selected_messages.contains(m.id));
     }
 
@@ -293,6 +294,7 @@ final class AirBubbles
         place(itemView, row, answer);
         AirTranscript.showAuthor(AirTranscript.authorOf(itemView), !answer.joinsAbove);
         AirTranscript.placeAuthorTile(AirTranscript.tileOf(itemView), m, !answer.joinsBelow);
+        row.arrive(AirArrival.key(m), !answer.joinsAbove);
         setChosen(row, choosing(itemView.getContext()) && MainActivity.selected_group_messages.contains(m.id));
     }
 

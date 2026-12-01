@@ -18,6 +18,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.AlphaAnimation;
 import android.view.animation.AnimationUtils;
 import android.view.animation.Interpolator;
 import android.widget.ImageView;
@@ -510,7 +511,6 @@ final class AirTranscript
         bindMore(views, cut, AirLongTextActivity.KIND_DIRECT, m.id);
 
         bindState(views, m);
-        applyArrival(views.container, m.id);
     }
 
     /**
@@ -1533,25 +1533,37 @@ final class AirTranscript
     // ---- arrival ----
 
     private static final Object ARRIVAL_LOCK = new Object();
-    /** Message id to the uptime its rise starts at. */
+    /** A message ({@link AirArrival#key}) to the uptime it begins to come in at. */
     private static final Map<Long, Long> ARRIVALS = new HashMap<>();
-    private static long lastArrivalStart = 0L;
+    private static long lastUnloaded = 0L;
     /** An arrival nobody draws within this long (scrolled away, another chat) is forgotten. */
     private static final long ARRIVAL_KEEP_MS = 3000L;
     private static Interpolator easeOut = null;
 
-    /**
-     * The entry of {@code id} rises into the log when it is next drawn: a message that just came in, or
-     * one of ours that just went out or left the tray. Several at once (the tray emptying) rise one by
-     * one, {@code kq_dur_stagger} apart. Nothing moves under reduced motion.
-     */
-    static void markArrival(final Context context, final long id)
+    /** The message of {@code key} ({@link AirArrival#key}) comes in when it is next drawn. */
+    static void markArrival(final long key)
     {
-        if (id <= 0L || context == null || AirUi.reducedMotion())
+        markArrival(key, 0L);
+    }
+
+    /**
+     * The text of {@code key}, which left the tray, comes in when it is next drawn. Several at once (the tray emptying)
+     * come in one by one, {@code kq_dur_stagger} apart; together with reduced motion.
+     */
+    static void markUnloaded(final Context context, final long key)
+    {
+        if (context != null)
+        {
+            markArrival(key, AirUi.reducedMotion() ? 0L : context.getResources().getInteger(R.integer.kq_dur_stagger));
+        }
+    }
+
+    private static void markArrival(final long key, final long apart)
+    {
+        if (key == AirArrival.NONE)
         {
             return;
         }
-        final long stagger = context.getResources().getInteger(R.integer.kq_dur_stagger);
         final long now = SystemClock.uptimeMillis();
         synchronized (ARRIVAL_LOCK)
         {
@@ -1563,66 +1575,86 @@ final class AirTranscript
                     it.remove();
                 }
             }
-            if (ARRIVALS.containsKey(id))
+            if (ARRIVALS.containsKey(key))
             {
                 return;
             }
-            final long start = Math.max(now, lastArrivalStart + stagger);
-            ARRIVALS.put(id, start);
-            lastArrivalStart = start;
+            final long start = apart > 0L ? Math.max(now, lastUnloaded + apart) : now;
+            ARRIVALS.put(key, start);
+            if (apart > 0L)
+            {
+                lastUnloaded = start;
+            }
+        }
+    }
+
+    @Nullable
+    private static Long arrivalOf(final long key)
+    {
+        synchronized (ARRIVAL_LOCK)
+        {
+            return key == AirArrival.NONE || ARRIVALS.isEmpty() ? null : ARRIVALS.get(key);
         }
     }
 
     /**
-     * Rises the entry of {@code id} 8dp into place with a fade, or puts it in place. Bound again while it
-     * rises (the list rebinds every row on an insert), it carries on from where it is.
+     * The view of the message of {@code key} rises 8dp into place and fades in, or stands in its place. Bound again on
+     * the way (the list binds its rows again on an insert), it carries on from where it is. With reduced motion it only
+     * fades, in an animation of the view's own, which the system plays when it plays no other.
      */
-    static void applyArrival(final View row, final long id)
+    static void applyArrival(@Nullable final View view, final long key)
     {
-        if (row == null)
+        if (view == null)
         {
             return;
         }
-        final Long start;
-        synchronized (ARRIVAL_LOCK)
-        {
-            start = ARRIVALS.get(id);
-        }
-        final Object previous = row.getTag(R.id.air_entry_arrival);
-        final long now = SystemClock.uptimeMillis();
-        final Context context = row.getContext();
-        final long duration = context.getResources().getInteger(R.integer.kq_dur_state);
-        if (start == null || AirUi.reducedMotion() || now - start >= duration)
+        final Object previous = view.getTag(R.id.air_entry_arrival);
+        final Long start = arrivalOf(key);
+        final Context context = view.getContext();
+        final boolean reduced = AirUi.reducedMotion();
+        final long duration = start == null ? 0L : AirUi.duration(context, R.integer.kq_dur_state);
+        final long elapsed = start == null ? 0L : SystemClock.uptimeMillis() - start;
+        if (start == null || elapsed >= duration)
         {
             if (previous != null)
             {
-                row.animate().cancel();
-                row.setTag(R.id.air_entry_arrival, null);
+                view.animate().cancel();
+                view.clearAnimation();
+                view.setTag(R.id.air_entry_arrival, null);
             }
-            row.setAlpha(1f);
-            row.setTranslationY(0f);
+            view.setAlpha(1f);
+            view.setTranslationY(0f);
             return;
         }
-        if (previous instanceof Long && (Long) previous == id && row.getAlpha() < 1f)
+        if (previous instanceof Long && (Long) previous == key && (view.getAlpha() < 1f || view.getAnimation() != null))
         {
-            // Already rising on this row: leave the running animation alone.
+            // Already coming in on this view: leave the running animation alone.
             return;
         }
         if (easeOut == null)
         {
             easeOut = AnimationUtils.loadInterpolator(context, R.interpolator.kq_ease_out);
         }
-        row.animate().cancel();
-        row.setTag(R.id.air_entry_arrival, id);
-        final float rise = context.getResources().getDimension(R.dimen.air_reveal_rise);
-        final long elapsed = now - start;
+        view.animate().cancel();
+        view.clearAnimation();
+        view.setTag(R.id.air_entry_arrival, key);
         final float done = elapsed <= 0L ? 0f : easeOut.getInterpolation(elapsed / (float) duration);
-        row.setAlpha(done);
-        row.setTranslationY(rise * (1f - done));
-        row.animate().alpha(1f).translationY(0f).setInterpolator(easeOut)
-           .setStartDelay(elapsed < 0L ? -elapsed : 0L)
-           .setDuration(elapsed < 0L ? duration : duration - elapsed)
-           .withEndAction(() -> row.setTag(R.id.air_entry_arrival, null))
-           .start();
+        if (reduced)
+        {
+            view.setAlpha(1f);
+            view.setTranslationY(0f);
+            final AlphaAnimation fade = new AlphaAnimation(done, 1f);
+            fade.setInterpolator(easeOut);
+            fade.setDuration(Math.min(duration, duration - elapsed));
+            view.startAnimation(fade);
+            return;
+        }
+        view.setAlpha(done);
+        view.setTranslationY(context.getResources().getDimension(R.dimen.air_reveal_rise) * (1f - done));
+        view.animate().alpha(1f).translationY(0f).setInterpolator(easeOut)
+            .setStartDelay(elapsed < 0L ? -elapsed : 0L)
+            .setDuration(elapsed < 0L ? duration : duration - elapsed)
+            .withEndAction(() -> view.setTag(R.id.air_entry_arrival, null))
+            .start();
     }
 }

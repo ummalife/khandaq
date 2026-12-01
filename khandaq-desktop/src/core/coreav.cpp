@@ -40,6 +40,7 @@
 #include <tox/toxav.h>
 
 #include <cassert>
+#include <vector>
 
 /**
  * @fn void CoreAV::avInvite(uint32_t friendId, bool video)
@@ -171,11 +172,24 @@ IAudioControl* CoreAV::getAudio()
 CoreAV::~CoreAV()
 {
     /* Gracefully leave calls and group calls to avoid deadlocks in destructor */
-    for (const auto& call : calls) {
-        cancelCall(call.first);
+    // KHANDAQ (01.12.2026): by their numbers, as each takes itself out of its map, and the CoreAV
+    // and Core threads may still end one meanwhile.
+    std::vector<uint32_t> friendNums;
+    std::vector<int> groupNums;
+    {
+        QReadLocker locker{&callsLock};
+        for (const auto& call : calls) {
+            friendNums.push_back(call.first);
+        }
+        for (const auto& call : groupCalls) {
+            groupNums.push_back(call.first);
+        }
     }
-    for (const auto& call : groupCalls) {
-        leaveGroupCall(call.first);
+    for (const uint32_t friendNum : friendNums) {
+        cancelCall(friendNum);
+    }
+    for (const int groupNum : groupNums) {
+        leaveGroupCall(groupNum);
     }
 
     assert(calls.empty());

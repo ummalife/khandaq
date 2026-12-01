@@ -59,6 +59,7 @@
 #include <cstdlib>
 #include <memory>
 #include <thread>
+#include <tuple>
 #include <vector>
 
 namespace {
@@ -264,18 +265,25 @@ private:
     std::thread speaker;
 };
 
-/** A node with calls, and what its CoreAV told of them. */
+/** What the CoreAV of a node told of its calls. */
+struct Told
+{
+    int invited = 0;
+    int started = 0;
+    int ended = 0;
+    int failed = 0;
+};
+
+/** A node with calls. */
 struct Node
 {
+    // Apart from the node: what another thread told may come after the node went.
+    const std::shared_ptr<Told> told = std::make_shared<Told>();
     MockBootstrapListGenerator nodes;
     MadeUpAudio audio;
     ToxCorePtr core;
     CoreAV::CoreAVPtr av;
     uint32_t other = 0;
-    int invited = 0;
-    int started = 0;
-    int ended = 0;
-    int failed = 0;
 
     AvLoop* loop() const
     {
@@ -315,14 +323,19 @@ private slots:
     void init();
     void cleanupTestCase();
 
+    void theNodesAreLinked();
     void theSoundOfACallGoesBothWays_data();
     void theSoundOfACallGoesBothWays();
     void aSecondCallRightAfterTheFirst();
     void aCallEndedAsItRings();
     void aCallNextToAGroupCall();
+    void aNodeGoesWithItsGroupCalls();
+    void aNodeGoesWithItsCalls();
 
 private:
     void make(Node& node);
+    /** Whether the test that runs needs Alice and Bob. */
+    bool needsTheLink() const;
     /** caller calls and callee answers: both hear each other. */
     void talk(Node& caller, Node& callee);
     /** One hangs up, and the loops of both rest. */
@@ -346,11 +359,12 @@ void TestCoreAvCalls::make(Node& node)
                                  *settings, *camera);
     QVERIFY(node.av);
     node.av->setAudio(node.audio);
-    connect(node.av.get(), &CoreAV::avInvite, this, [&node](uint32_t, bool) { ++node.invited; });
-    connect(node.av.get(), &CoreAV::avStart, this, [&node](uint32_t, bool) { ++node.started; });
-    connect(node.av.get(), &CoreAV::avEnd, this, [&node](uint32_t, bool error) {
-        ++node.ended;
-        node.failed += error ? 1 : 0;
+    const std::shared_ptr<Told> told = node.told;
+    connect(node.av.get(), &CoreAV::avInvite, this, [told](uint32_t, bool) { ++told->invited; });
+    connect(node.av.get(), &CoreAV::avStart, this, [told](uint32_t, bool) { ++told->started; });
+    connect(node.av.get(), &CoreAV::avEnd, this, [told](uint32_t, bool error) {
+        ++told->ended;
+        told->failed += error ? 1 : 0;
     });
     node.core->setAv(node.av.get());
     node.av->start();
@@ -385,13 +399,29 @@ void TestCoreAvCalls::initTestCase()
     QCOMPARE(bob->core->getFriendList().size(), 1);
     alice->other = alice->core->getFriendList().first();
     bob->other = bob->core->getFriendList().first();
-    QTRY_VERIFY_WITH_TIMEOUT(alice->linked() && bob->linked(), linkTimeoutMs);
+    std::ignore =
+        QTest::qWaitFor([this]() { return alice->linked() && bob->linked(); }, linkTimeoutMs);
+}
+
+void TestCoreAvCalls::theNodesAreLinked()
+{
+    // What follows needs it, and is skipped without it.
+    QVERIFY(alice->linked() && bob->linked());
+}
+
+bool TestCoreAvCalls::needsTheLink() const
+{
+    const QByteArray test = QTest::currentTestFunction();
+    return test != "aNodeGoesWithItsGroupCalls" && test != "theNodesAreLinked";
 }
 
 void TestCoreAvCalls::init()
 {
-    if (!alice || !bob) {
+    if (!settings) {
         QSKIP("No home of the test's own for the settings of calls");
+    }
+    if (!needsTheLink()) {
+        return;
     }
     if (!alice->linked() || !bob->linked()) {
         QSKIP("The two nodes have no link");
@@ -399,12 +429,8 @@ void TestCoreAvCalls::init()
     // Nothing is left of the test before.
     QVERIFY(alice->loop() && bob->loop());
     QTRY_VERIFY_WITH_TIMEOUT(!alice->iterates() && !bob->iterates(), callTimeoutMs);
-    for (Node* const node : {alice.get(), bob.get()}) {
-        node->invited = 0;
-        node->started = 0;
-        node->ended = 0;
-        node->failed = 0;
-    }
+    *alice->told = Told();
+    *bob->told = Told();
 }
 
 void TestCoreAvCalls::cleanupTestCase()
@@ -418,15 +444,15 @@ void TestCoreAvCalls::cleanupTestCase()
 
 void TestCoreAvCalls::talk(Node& caller, Node& callee)
 {
-    const int invited = callee.invited;
-    const int started = caller.started;
+    const int invited = callee.told->invited;
+    const int started = caller.told->started;
     QVERIFY(caller.av->startCall(caller.other, false));
     // The loop runs from the ring on, before the first frame.
     QVERIFY(caller.iterates());
-    QTRY_COMPARE_WITH_TIMEOUT(callee.invited, invited + 1, callTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(callee.told->invited, invited + 1, callTimeoutMs);
     QVERIFY(callee.iterates());
     QVERIFY(callee.av->answerCall(callee.other, false));
-    QTRY_COMPARE_WITH_TIMEOUT(caller.started, started + 1, callTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(caller.told->started, started + 1, callTimeoutMs);
     const int atCaller = caller.audio.heard;
     const int atCallee = callee.audio.heard;
     QTRY_VERIFY_WITH_TIMEOUT(caller.audio.heard >= atCaller + soundFrames
@@ -436,12 +462,12 @@ void TestCoreAvCalls::talk(Node& caller, Node& callee)
 
 void TestCoreAvCalls::hangUp(Node& one, Node& theOther)
 {
-    const int ended = theOther.ended;
+    const int ended = theOther.told->ended;
     QVERIFY(one.av->cancelCall(one.other));
-    QTRY_COMPARE_WITH_TIMEOUT(theOther.ended, ended + 1, callTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(theOther.told->ended, ended + 1, callTimeoutMs);
     QTRY_VERIFY_WITH_TIMEOUT(!one.iterates() && !theOther.iterates(), callTimeoutMs);
-    QCOMPARE(one.failed, 0);
-    QCOMPARE(theOther.failed, 0);
+    QCOMPARE(one.told->failed, 0);
+    QCOMPARE(theOther.told->failed, 0);
 }
 
 void TestCoreAvCalls::theSoundOfACallGoesBothWays_data()
@@ -483,7 +509,7 @@ void TestCoreAvCalls::aSecondCallRightAfterTheFirst()
     if (QTest::currentTestFailed()) {
         return;
     }
-    QCOMPARE(bob->ended, 1);
+    QCOMPARE(bob->told->ended, 1);
     hangUp(*alice, *bob);
     if (QTest::currentTestFailed()) {
         return;
@@ -500,7 +526,7 @@ void TestCoreAvCalls::aCallEndedAsItRings()
 {
     // The caller gives up before an answer: both rest.
     QVERIFY(alice->av->startCall(alice->other, false));
-    QTRY_COMPARE_WITH_TIMEOUT(bob->invited, 1, callTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(bob->told->invited, 1, callTimeoutMs);
     QVERIFY(alice->iterates() && bob->iterates());
     hangUp(*alice, *bob);
     if (QTest::currentTestFailed()) {
@@ -508,7 +534,7 @@ void TestCoreAvCalls::aCallEndedAsItRings()
     }
     // The other side declines.
     QVERIFY(alice->av->startCall(alice->other, false));
-    QTRY_COMPARE_WITH_TIMEOUT(bob->invited, 2, callTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(bob->told->invited, 2, callTimeoutMs);
     hangUp(*bob, *alice);
     if (QTest::currentTestFailed()) {
         return;
@@ -518,7 +544,7 @@ void TestCoreAvCalls::aCallEndedAsItRings()
     QVERIFY(alice->av->cancelCall(alice->other));
     // The thread of CoreAV may have iterated between the two: it rests at its next tick then.
     QTRY_VERIFY_WITH_TIMEOUT(!alice->iterates(), callTimeoutMs);
-    QTRY_VERIFY_WITH_TIMEOUT(bob->invited == 3 && bob->ended == 3 && !bob->iterates(),
+    QTRY_VERIFY_WITH_TIMEOUT(bob->told->invited == 3 && bob->told->ended == 3 && !bob->iterates(),
                              callTimeoutMs);
     talk(*alice, *bob);
     if (QTest::currentTestFailed()) {
@@ -551,6 +577,53 @@ void TestCoreAvCalls::aCallNextToAGroupCall()
     const int heard = alice->audio.heard;
     QTRY_VERIFY_WITH_TIMEOUT(alice->audio.heard >= heard + soundFrames, callTimeoutMs);
     hangUp(*alice, *bob);
+}
+
+void TestCoreAvCalls::aNodeGoesWithItsGroupCalls()
+{
+    // Each takes itself out of the calls as the node ends it (AddressSanitizer).
+    MockGroupQuery query;
+    query.setAsEmptyGroup();
+    MockCoreIdHandler ids;
+    FriendList friends;
+    std::vector<std::unique_ptr<Group>> groups;
+    Node node;
+    make(node);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    for (int number = 0; number < 5; ++number) {
+        groups.emplace_back(new Group(number, GroupId(), QStringLiteral("Voices"), true,
+                                      QStringLiteral("Alice"), query, ids, friends));
+        node.av->joinGroupCall(*groups.back());
+        QVERIFY(node.av->isCallActive(groups.back().get()));
+    }
+    node.av.reset();
+}
+
+void TestCoreAvCalls::aNodeGoesWithItsCalls()
+{
+    // Last: Alice goes in the middle of a call, with group calls next to it.
+    MockGroupQuery query;
+    query.setAsEmptyGroup();
+    MockCoreIdHandler ids;
+    FriendList friends;
+    const QString self = QStringLiteral("Alice");
+    Group one(1, GroupId(), QStringLiteral("One"), true, self, query, ids, friends);
+    Group two(2, GroupId(), QStringLiteral("Two"), true, self, query, ids, friends);
+    alice->av->joinGroupCall(one);
+    alice->av->joinGroupCall(two);
+    talk(*alice, *bob);
+    const bool talked = !QTest::currentTestFailed();
+    const std::shared_ptr<Told> told = alice->told;
+    alice.reset();
+    if (!talked) {
+        return;
+    }
+    QCOMPARE(told->ended, 1);
+    // Bob hears of it, or calls her offline later.
+    QTRY_COMPARE_WITH_TIMEOUT(bob->told->ended, 1, linkTimeoutMs);
+    QTRY_VERIFY_WITH_TIMEOUT(!bob->iterates(), callTimeoutMs);
 }
 
 int main(int argc, char* argv[])

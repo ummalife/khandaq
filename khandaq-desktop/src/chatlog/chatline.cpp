@@ -32,6 +32,7 @@
 #include <QGraphicsScene>
 #include <QGuiApplication>
 #include <QStringList>
+#include <QTransform>
 
 #include <algorithm>
 #include <cmath>
@@ -122,6 +123,9 @@ void ChatLine::joinScene(QGraphicsItem* item) const
 {
     if (!content.isEmpty() && content.first()->scene()) {
         content.first()->scene()->addItem(item);
+    }
+    if (isMoved()) {
+        drawMoved(item);
     }
 }
 
@@ -595,6 +599,9 @@ void ChatLine::replaceContent(int col, ChatLineContent* lineContent)
 
         if (scene)
             scene->addItem(content[col]);
+        if (isMoved()) {
+            drawMoved(content[col]);
+        }
 
         layout(width, bbox.topLeft());
         content[col]->visibilityChanged(isVisible);
@@ -1102,6 +1109,45 @@ void ChatLine::moveBy(qreal deltaY)
     }
 
     bbox.moveTop(bbox.top() + deltaY);
+}
+
+void ChatLine::drawLower(qreal by)
+{
+    logLower += by;
+    drawMoved();
+}
+
+void ChatLine::setArrival(qreal rise, qreal opacity)
+{
+    arrivalRise = rise;
+    arrivalOpacity = opacity;
+    drawMoved();
+}
+
+void ChatLine::drawMoved(QGraphicsItem* item) const
+{
+    const bool arrives = item != tile || !run.joinsAbove;
+    // By whole pixels, which keeps the words sharp.
+    const qreal by = std::round(arrives ? logLower + arrivalRise : logLower);
+    item->setTransform(QTransform::fromTranslate(0.0, by));
+    item->setOpacity(arrives ? arrivalOpacity : 1.0);
+}
+
+void ChatLine::drawMoved()
+{
+    for (ChatLineContent* const part : content) {
+        drawMoved(part);
+    }
+    for (QGraphicsItem* const item : ownItems()) {
+        if (item) {
+            drawMoved(item);
+        }
+    }
+}
+
+bool ChatLine::isMoved() const
+{
+    return std::round(logLower + arrivalRise) > 0 || arrivalOpacity < 1;
 }
 
 bool ChatLine::lessThanBSRectTop(const ChatLine::Ptr& lhs, const qreal& rhs)

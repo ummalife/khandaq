@@ -222,6 +222,21 @@ Fit fitBody(qreal natural, qreal metaWidth, qreal innerMost)
 }
 
 namespace {
+/** The most one of ours rises as it comes out of the field. */
+constexpr qreal mostRise = 64;
+} // namespace
+
+qreal riseOf(bool own, qreal height, qreal gapToField)
+{
+    return own ? qBound(0.0, height + gapToField, mostRise) : Space::s8;
+}
+
+qreal logRiseOf(bool own, qreal scrolled, qreal rise)
+{
+    return own ? qBound(0.0, scrolled, rise) : 0.0;
+}
+
+namespace {
 struct Range
 {
     uint first;

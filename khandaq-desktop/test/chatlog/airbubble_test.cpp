@@ -151,6 +151,7 @@ private slots:
     void theWidestBubble();
     void theMetaEndsTheLastLineOrTakesItsOwn();
     void aBodyThatIsNotWordsKeepsClearOfTheMeta();
+    void aMessageThatComesStartsLowerThanItsPlace();
     void oneToThreeEmojiAreLarge_data();
     void oneToThreeEmojiAreLarge();
     void theColoursOfABubbleByItsFill();
@@ -414,6 +415,27 @@ void TestAirBubble::aBodyThatIsNotWordsKeepsClearOfTheMeta()
     fit = AirBubble::fitBody(900, 40, 496);
     QVERIFY(!fit.metaShares);
     QCOMPARE(fit.inner, 496.0);
+}
+
+/**
+ * Theirs 8; ours its own height and the gap to the field, at most 64, and the log that scrolled for
+ * ours with it, by no more than that.
+ */
+void TestAirBubble::aMessageThatComesStartsLowerThanItsPlace()
+{
+    QCOMPARE(AirBubble::riseOf(false, 36, 12), 8.0);
+    QCOMPARE(AirBubble::riseOf(false, 400, 300), 8.0);
+    QCOMPARE(AirBubble::riseOf(true, 36, 12), 48.0);
+    QCOMPARE(AirBubble::riseOf(true, 52, 12), 64.0);
+    QCOMPARE(AirBubble::riseOf(true, 400, 12), 64.0);
+    QCOMPARE(AirBubble::riseOf(true, 36, 300), 64.0);
+
+    QCOMPARE(AirBubble::logRiseOf(true, 44, 48), 44.0);
+    QCOMPARE(AirBubble::logRiseOf(true, 408, 64), 64.0);
+    // A short conversation does not scroll, and one whose lines went over its top does not either.
+    QCOMPARE(AirBubble::logRiseOf(true, 0, 64), 0.0);
+    QCOMPARE(AirBubble::logRiseOf(true, -20, 64), 0.0);
+    QCOMPARE(AirBubble::logRiseOf(false, 44, 8), 0.0);
 }
 
 void TestAirBubble::oneToThreeEmojiAreLarge_data()

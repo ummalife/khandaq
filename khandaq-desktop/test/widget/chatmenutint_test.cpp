@@ -217,6 +217,15 @@ qreal lightOf(const ChatWidget& view, const ChatLine::Ptr& line)
     return level;
 }
 
+/** Whether a message is on its way to its place in view (ChatWidget::arrive). */
+bool moves(const ChatWidget& view)
+{
+    const QList<QGraphicsItem*> items = view.QGraphicsView::scene()->items();
+    return std::any_of(items.cbegin(), items.cend(), [](const QGraphicsItem* item) {
+        return item->opacity() < 1 || !item->transform().isIdentity();
+    });
+}
+
 /** The line view draws for the message with these words; null for none drawn. */
 ChatLine::Ptr lineSaying(const ChatWidget& view, const QString& words)
 {
@@ -309,7 +318,7 @@ private slots:
 private:
     /** A chat with a person of count messages, theirs and ours by turns; the third is long. */
     void open(int count);
-    /** Waits until the view lays its lines out no more: it does so on a timer. */
+    /** Waits until the view lays its lines out no more, on a timer, and each is in its place. */
     void settle();
     /** The line of the message at i of the chat open makes; null for none drawn. */
     ChatLine::Ptr lineAt(int i) const;
@@ -428,7 +437,8 @@ void TestChatMenuTint::settle()
         QTest::qWait(50);
         const QRectF scene = view->sceneRect();
         const int value = view->verticalScrollBar()->value();
-        steadyFor = scene == lastScene && value == lastValue ? steadyFor + 1 : 0;
+        const bool steady = scene == lastScene && value == lastValue && !moves(*view);
+        steadyFor = steady ? steadyFor + 1 : 0;
         lastScene = scene;
         lastValue = value;
     }

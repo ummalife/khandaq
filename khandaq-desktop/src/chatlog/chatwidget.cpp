@@ -995,6 +995,9 @@ void ChatWidget::startResizeWorker()
     if (chatLineStorage->empty())
         return;
 
+    // KHANDAQ (01.12.2026, #102): it lays out what stands in its place.
+    endArrivals();
+
     // (re)start the worker
     if (!workerTimer->isActive()) {
         // these values must not be reevaluated while the worker is running
@@ -1444,6 +1447,7 @@ void ChatWidget::refreshAuthorNames()
 
 void ChatWidget::clear()
 {
+    endArrivals();
     clearSelection();
     // KHANDAQ (beta ideas 2026-11-20): "Unread messages" goes with the entries, KHANDAQ
     // (29.11.2026, owner) as does the way back from a quote, and what the quotes were found.
@@ -1782,9 +1786,15 @@ void ChatWidget::checkVisibility()
         ? ChatLine::Ptr()
         : *std::prev(lowerBound);
 
+    // KHANDAQ (01.12.2026, #102): those that move up with a message of ours (arrive) show over the
+    // top of the view on their way.
+    const auto firstDrawn = std::lower_bound(chatLineStorage->begin(), lowerBound,
+                                             getVisibleRect().top() - arrivalReach,
+                                             ChatLine::lessThanBSRectBottom);
+
     // set visibilty
     QList<ChatLine::Ptr> newVisibleLines;
-    for (auto itr = lowerBound; itr != upperBound; ++itr) {
+    for (auto itr = firstDrawn; itr != upperBound; ++itr) {
         newVisibleLines.append(*itr);
 
         if (!visibleLines.contains(*itr))
@@ -1799,8 +1809,8 @@ void ChatWidget::checkVisibility()
 
     visibleLines = newVisibleLines;
 
-    if (!visibleLines.isEmpty()) {
-        emit firstVisibleLineChanged(lastLineBeforeVisible, visibleLines.at(0));
+    if (lowerBound != upperBound) {
+        emit firstVisibleLineChanged(lastLineBeforeVisible, *lowerBound);
     }
 }
 
@@ -1814,6 +1824,10 @@ void ChatWidget::scrollContentsBy(int dx, int dy)
     // is painted afresh while the ring shows.
     if (AirPaint::keyboardFocus(this)) {
         viewport()->update();
+    }
+    // KHANDAQ (01.12.2026, #102): away from the end it shows what is on its way in its place.
+    if (!stickToBottom()) {
+        endArrivals();
     }
     checkVisibility();
 }
@@ -2039,11 +2053,17 @@ void ChatWidget::onMessageUpdated(ChatLogIdx idx)
         closeTrail();
     }
     if (shouldRenderMessage(idx)) {
+        // KHANDAQ (01.12.2026, #102): what comes while the end is in view moves to its place.
+        const bool arrives = isNew && !chatLineStorage->contains(idx) && showsArrivals();
+        const int scrolledBefore = verticalScrollBar()->value();
         // KHANDAQ (30.11.2026, inbox #72): a row a member relays may stand among the lines drawn:
         // the view keeps what it shows.
         renderEntries({idx}, true);
         if (ours) {
             scrollToBottom();
+        }
+        if (arrives) {
+            arrive(idx, verticalScrollBar()->value() - scrolledBefore);
         }
     } else if (ours) {
         // The lines drawn are far up the conversation: they move to its end first.
@@ -2306,6 +2326,7 @@ void ChatWidget::hideEvent(QHideEvent* event)
         // KHANDAQ (01.12.2026, inbox #102): and the menu of a message, a window of its own.
         dropMenu();
     }
+    endArrivals();
     // Purge accumulated lines from the chatlog. We do not purge messages while
     // the chatlog is open because it causes flickers. When a user leaves the
     // chat we take the opportunity to remove old messages. If a user only has
@@ -3449,6 +3470,110 @@ void ChatWidget::showChoice(bool active, const std::vector<ChatLogIdx>& entries)
         if (const ChatLine::Ptr& line = (*chatLineStorage)[idx]) {
             line->setChosen(chosen.count(idx) != 0);
         }
+    }
+}
+
+namespace {
+/** KHANDAQ (01.12.2026, #102): a message on its way to its place, and the lines it moves along. */
+struct Arrival
+{
+    std::weak_ptr<ChatLine> line;
+    std::vector<std::weak_ptr<ChatLine>> over;
+    /** How much lower than their places they start. */
+    qreal rise = 0.0;
+    qreal logRise = 0.0;
+    /** How much of the way is left, 1 to 0; 0 before it starts. */
+    qreal left = 0.0;
+
+    void setLeft(qreal part);
+};
+
+void Arrival::setLeft(qreal part)
+{
+    // By the difference: a line may move up with several at once.
+    const qreal by = logRise * (part - left);
+    left = part;
+    if (const ChatLine::Ptr arriving = line.lock()) {
+        arriving->setArrival(rise * left, 1.0 - left);
+    }
+    for (const std::weak_ptr<ChatLine>& one : over) {
+        if (const ChatLine::Ptr moved = one.lock()) {
+            moved->drawLower(by);
+        }
+    }
+}
+
+/** How far from now the time is of a row a member relays from the history of a group: it stands. */
+constexpr qint64 historySecs = 60;
+} // namespace
+
+bool ChatWidget::showsArrivals() const
+{
+    return isVisible() && !workerTimer->isActive() && stickToBottom()
+           && selectionMode == SelectionMode::None;
+}
+
+void ChatWidget::arrive(ChatLogIdx idx, int scrolled)
+{
+    const ChatLine::Ptr line =
+        chatLineStorage->contains(idx) ? (*chatLineStorage)[idx] : ChatLine::Ptr();
+    // Not one that stands among others or waits in the tray, nor a line nobody wrote.
+    if (!line || line != chatLineStorage->back() || line->isCollapsed()
+        || line->getLayout() != ChatLine::Layout::AirEntry || !stickToBottom()) {
+        return;
+    }
+    const QDateTime sent = chatLog.at(idx).getTimestamp();
+    if (qAbs(sent.secsTo(QDateTime::currentDateTime())) >= historySecs) {
+        return;
+    }
+    const AirStyle& air = AirStyle::instance();
+    const bool own = line->isOwn();
+    const QRectF place = line->sceneBoundingRect();
+    const auto arrival = std::make_shared<Arrival>();
+    arrival->line = line;
+    if (!air.reducedMotion()) {
+        const qreal foot = mapToScene(QPoint(0, viewport()->height())).y();
+        arrival->rise =
+            AirBubble::riseOf(own, place.height(), qMax(0.0, foot - place.bottom()));
+        arrival->logRise = AirBubble::logRiseOf(own, scrolled, arrival->rise);
+    }
+    if (arrival->logRise > 0) {
+        arrivalReach += arrival->logRise;
+        const qreal top = mapToScene(QPoint(0, 0)).y() - arrivalReach;
+        for (auto it = std::lower_bound(chatLineStorage->begin(), chatLineStorage->end(), top,
+                                        ChatLine::lessThanBSRectBottom);
+             it != chatLineStorage->end() && *it != line; ++it) {
+            arrival->over.push_back(*it);
+        }
+        if (unreadMark) {
+            arrival->over.push_back(unreadMark);
+        }
+        checkVisibility();
+    }
+    arrival->setLeft(1.0);
+
+    auto* const motion = new QVariantAnimation(this);
+    motion->setStartValue(1.0);
+    motion->setEndValue(0.0);
+    motion->setDuration(air.duration(own ? AirTokens::Motion::layout : AirTokens::Motion::state));
+    motion->setEasingCurve(air.easeOut());
+    connect(motion, &QVariantAnimation::valueChanged, this,
+            [arrival](const QVariant& value) { arrival->setLeft(value.toReal()); });
+    connect(motion, &QVariantAnimation::finished, this, [this, motion, arrival] {
+        arrivals.removeOne(motion);
+        arrivalReach = arrivals.isEmpty() ? 0.0 : arrivalReach - arrival->logRise;
+        arrival->setLeft(0.0);
+        checkVisibility();
+    });
+    arrivals.append(motion);
+    motion->start(QAbstractAnimation::DeleteWhenStopped);
+}
+
+void ChatWidget::endArrivals()
+{
+    const QVector<QVariantAnimation*> moving = arrivals;
+    for (QVariantAnimation* const motion : moving) {
+        motion->setCurrentTime(motion->duration());
     }
 }
 

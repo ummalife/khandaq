@@ -25,6 +25,7 @@
 #include <QMargins>
 #include <QPixmap>
 #include <QPointer>
+#include <QVector>
 
 #include <functional>
 #include <memory>
@@ -612,6 +613,19 @@ private:
      * part of an album; null while none is drawn.
      */
     ChatLine::Ptr lineDrawing(ChatLogIdx idx) const;
+    /**
+     * KHANDAQ (01.12.2026, #102): whether a message that comes now moves to its place: while the
+     * conversation is open, its end in view and nothing selected that would move with the log.
+     */
+    bool showsArrivals() const;
+    /**
+     * KHANDAQ (01.12.2026, #102): the entry at idx, which came last, moves to its place
+     * (design/DESIGN.md, "Bubbles", motion): theirs rises a little and fades in; ours comes out of
+     * the field, and the log, which scrolled for it, moves up with it. With less motion it fades.
+     */
+    void arrive(ChatLogIdx idx, int scrolled);
+    /** What is on its way is in its place at once. */
+    void endArrivals();
     /** KHANDAQ (29.11.2026, owner): a click on the quote of the reply at idx leaves it. */
     void leaveReply(ChatLogIdx idx);
     /** Forgets the way back (replyTrail), and the round button goes. */
@@ -759,6 +773,12 @@ private:
     std::set<ChatLogIdx> chosen;
     /** KHANDAQ (01.12.2026, #102): the menu key asks for the menu now (event). */
     bool askedByKey = false;
+    /**
+     * KHANDAQ (01.12.2026, #102): the messages on their way (arrive), and how far over the top of
+     * the view the lines stand that are drawn in it as they move up with them.
+     */
+    QVector<QVariantAnimation*> arrivals;
+    qreal arrivalReach = 0.0;
     /** KHANDAQ (29.11.2026, owner): the way back (replyTrail), and the round button for it. */
     std::vector<ChatLogIdx> trail;
     /** From a click on a quote until the way back is done or forgotten. */

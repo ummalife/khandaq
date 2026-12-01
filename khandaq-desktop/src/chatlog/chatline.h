@@ -188,6 +188,16 @@ public:
      */
     bool showsAt(QPointF scenePos) const;
     void moveBy(qreal deltaY);
+    /**
+     * KHANDAQ (01.12.2026, #102): draws the line so much lower than it is drawn now, while one
+     * under it arrives (ChatWidget::arrive); its place in the log stays.
+     */
+    void drawLower(qreal by);
+    /**
+     * KHANDAQ (#102): draws it on its way as it arrives: rise lower than else, and so much of it, 0
+     * to 1. A tile that went to it from the bubble above is in its place at once.
+     */
+    void setArrival(qreal rise, qreal opacity);
     void removeFromScene();
     void addToScene(QGraphicsScene* scene);
     void setVisible(bool visible);
@@ -281,6 +291,10 @@ private:
     std::array<QGraphicsItem*, 4> ownItems() const;
     /** Adds an item of the line to the scene its contents are in. */
     void joinScene(QGraphicsItem* item) const;
+    /** Draws an item of the line, or all of them, where it is now (drawLower, setArrival). */
+    void drawMoved(QGraphicsItem* item) const;
+    void drawMoved();
+    bool isMoved() const;
     /** Takes an item of the line out of its scene and deletes it. */
     static void dropItem(QGraphicsItem* item);
     /** The bubble's fill, and the inks of what stands in it, from what the entry is now. */
@@ -337,6 +351,10 @@ private:
     AirBubbleItem* veil = nullptr;
     bool heldForMenu = false;
     bool heldForChoice = false;
+    /** How much lower than it stands it is drawn, with the log and as it arrives. */
+    qreal logLower = 0.0;
+    qreal arrivalRise = 0.0;
+    qreal arrivalOpacity = 1.0;
     bool captionBelow = false;
     bool captionTellsMark = false;
     bool captionOfAbove = false;

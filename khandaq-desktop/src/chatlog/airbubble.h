@@ -192,4 +192,15 @@ Fit fitBody(qreal natural, qreal metaWidth, qreal innerMost);
  */
 int largeEmojiCount(const QString& words);
 
+/**
+ * How much lower than its place a message starts that arrives: theirs 8; ours, which comes out of
+ * the field, by its own height and the gap to the field, at most 64.
+ */
+qreal riseOf(bool own, qreal height, qreal gapToField);
+/**
+ * How much lower than theirs the lines over it start, which move up with ours: by what the log
+ * scrolled for it, at most as much as it rises, so it never runs over them.
+ */
+qreal logRiseOf(bool own, qreal scrolled, qreal rise);
+
 } // namespace AirBubble

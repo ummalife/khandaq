@@ -10,6 +10,7 @@ tools/names/name_char_classes.json part ways.
 Encoding of RANGES: per range 9 ASCII characters, ranges in order and contiguous over
 U+0000..U+10FFFF: the first code point as 6 hex digits, the class as one letter (the keys of
 "classes", "_" for the space), the script as 2 hex digits (an index into SCRIPTS, 0 = no script).
+A range of class D is one system of ten digits (the reference emits it so).
 
 Usage:
   python3 -I tools/names/gen_name_classes_java.py [JSON] [JAVA]
@@ -75,7 +76,7 @@ def generate(json_path: Path) -> str:
         f"    static final String UNICODE_VERSION = \"{doc['unicode_version']}\";",
         f"    static final int RANGE_COUNT = {len(ranges)};",
         "",
-        "    /** Index 0: no script (a class other than L, M, C). */",
+        "    /** Index 0: no script (a class other than L, M, C, D). */",
         "    static final String[] SCRIPTS = {",
     ]
     row = "            "

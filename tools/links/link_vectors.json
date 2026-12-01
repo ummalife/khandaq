@@ -2307,13 +2307,39 @@
    "id": "build-u-legacy-name",
    "kind": "u",
    "ident": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
-   "name": "Иса123",
+   "name": "Иса_🌙",
    "note": "the name as others see it (NAMES §5)",
    "expect": {
     "web": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JjRgdCw.03F8C1",
     "scheme": "khandaq://u/1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JjRgdCw.03F8C1",
     "play_store": "https://play.google.com/store/apps/details?id=com.khandaq.messenger&referrer=khandaq%3A%2F%2Fu%2F1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
     "android_intent": "intent://u/1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JjRgdCw.03F8C1#Intent;scheme=khandaq;package=com.khandaq.messenger;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.khandaq.messenger%26referrer%3Dkhandaq%253A%252F%252Fu%252F1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226;end"
+   }
+  },
+  {
+   "id": "build-u-name-digits",
+   "kind": "u",
+   "ident": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+   "name": "Иса 123",
+   "note": "digits are part of a name (NAMES v2)",
+   "expect": {
+    "web": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JjRgdCwIDEyMw.BB63B8",
+    "scheme": "khandaq://u/1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JjRgdCwIDEyMw.BB63B8",
+    "play_store": "https://play.google.com/store/apps/details?id=com.khandaq.messenger&referrer=khandaq%3A%2F%2Fu%2F1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "android_intent": "intent://u/1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JjRgdCwIDEyMw.BB63B8#Intent;scheme=khandaq;package=com.khandaq.messenger;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.khandaq.messenger%26referrer%3Dkhandaq%253A%252F%252Fu%252F1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226;end"
+   }
+  },
+  {
+   "id": "build-u-name-hyphen",
+   "kind": "u",
+   "ident": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A",
+   "name": "Анна‐Мария",
+   "note": "",
+   "expect": {
+    "web": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JDQvdC90LAt0JzQsNGA0LjRjw.9F9BC5",
+    "scheme": "khandaq://u/1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JDQvdC90LAt0JzQsNGA0LjRjw.9F9BC5",
+    "play_store": "https://play.google.com/store/apps/details?id=com.khandaq.messenger&referrer=khandaq%3A%2F%2Fu%2F1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "android_intent": "intent://u/1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JDQvdC90LAt0JzQsNGA0LjRjw.9F9BC5#Intent;scheme=khandaq;package=com.khandaq.messenger;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.khandaq.messenger%26referrer%3Dkhandaq%253A%252F%252Fu%252F1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226;end"
    }
   },
   {

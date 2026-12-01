@@ -129,7 +129,8 @@ The wire format stays the one all three clients read since 2026-08: a block befo
 
 **Handles** are made the same way everywhere, from the member's name in the group:
 letters and digits of any script are kept, with the combining marks that follow them (Indic vowel
-signs), a run of spaces, `-` or `.` becomes one `_`, everything else is dropped, `_` at the end is trimmed; an empty result is `u` + the first 8 hex of the member
+signs), a run of spaces, `-` or `.` becomes one `_` (and so does the apostrophe of a name,
+docs/NAMES.md §4), everything else is dropped, `_` at the end is trimmed; an empty result is `u` + the first 8 hex of the member
 key; a handle that two members would share gets `_` + the first 4 hex of the member key.
 `@Иса Дагестани` → `@Иса_Дагестани`, `@محمد علي` → `@محمد_علي`.
 

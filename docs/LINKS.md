@@ -8,7 +8,7 @@ reference implementation live in [`tools/links/`](../tools/links/):
 | File | What |
 |---|---|
 | `docs/LINKS.md` | this document |
-| `tools/links/link_vectors.json` | 214 vectors: 157 `parse_link`, 15 `find_link`, 12 builder, 25 router, 5 pending-link cases |
+| `tools/links/link_vectors.json` | 216 vectors: 157 `parse_link`, 15 `find_link`, 14 builder, 25 router, 5 pending-link cases |
 | `tools/links/link_vectors_check.py` | the reference (Python 3.13, standard library + the name contract); `python3 -I tools/links/link_vectors_check.py` checks every vector, `--show TEXT` parses one, `--build KIND ID [NAME]` prints every form of a link |
 | `tools/links/build_link_vectors.py` | writes `link_vectors.json` from hand-written expectations, computing links, checks and Tox IDs with code of its own; refuses to write while the reference disagrees |
 

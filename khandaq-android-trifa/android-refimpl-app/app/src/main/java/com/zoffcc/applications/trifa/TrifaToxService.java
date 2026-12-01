@@ -2925,8 +2925,20 @@ public class TrifaToxService extends Service
                     }
                     m_unsent = fresh.get(0);
 
-                    MainActivity.send_message_result result = tox_friend_send_message_wrapper(
-                            m_unsent.tox_friendpubkey, 0, m_unsent.text, (m_unsent.sent_timestamp / 1000));
+                    // KHANDAQ (owner task 4): an album's caption goes with the tag its row keeps, and wakes nobody.
+                    final String caption_id = MediaAlbum.isTag(m_unsent.msg_idv3_hash, MediaAlbum.Where.TEXT)
+                                              ? m_unsent.msg_idv3_hash : null;
+                    MainActivity.send_message_result result;
+                    if (caption_id == null)
+                    {
+                        result = tox_friend_send_message_wrapper(
+                                m_unsent.tox_friendpubkey, 0, m_unsent.text, (m_unsent.sent_timestamp / 1000));
+                    }
+                    else
+                    {
+                        result = tox_friend_send_message_wrapper(m_unsent.tox_friendpubkey, 0, m_unsent.text,
+                                                                 (m_unsent.sent_timestamp / 1000), false, caption_id);
+                    }
 
                     if (result == null)
                     {

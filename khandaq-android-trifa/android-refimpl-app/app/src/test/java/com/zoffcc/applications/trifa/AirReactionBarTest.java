@@ -65,7 +65,8 @@ public class AirReactionBarTest
         assertEquals(7, HelperMessageReaction.QUICK_REACTIONS.length);
         final String bar = read(JAVA + "AirReactionBar.java");
         assertTrue(bar.contains("for (final String emoji : HelperMessageReaction.QUICK_REACTIONS)"));
-        assertTrue(bar.contains("final String own = HelperMessageReaction.ownEmojiOf(inGroup, id);"));
+        assertTrue(bar.contains("final String own = HelperMessageReaction.ownEmojiOf(inGroup, "
+                                + "MediaAlbumActions.firstItemOf(inGroup, id));"));
         assertTrue(bar.contains("cell.setSelected(ours);"));
         // A pick toggles, then ends the selection.
         final String pick = method(bar, "private void pick(final String emoji)");

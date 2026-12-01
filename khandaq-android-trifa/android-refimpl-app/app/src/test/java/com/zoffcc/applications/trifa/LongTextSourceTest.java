@@ -82,10 +82,11 @@ public class LongTextSourceTest
         final String send = flat(read("MessageListActivity.java"));
         // KHANDAQ (inbox #45): the parts are written on DirectTextParts.SENDER, which says which part wakes.
         assertTrue(flat(read("DirectTextParts.java")).contains("MessageSplitter.partWakes(i, parts.size())"));
-        assertTrue(send.contains("send_text_part(app, friend_pubkey, text, sent_timestamp, wakes, showInList,"
-                                 + " refusal_said)"));
+        // KHANDAQ (owner task 4): an album's caption, one message with its tag, wakes nobody: item 0 woke them.
+        assertTrue(send.contains("send_text_part(app, friend_pubkey, text, sent_timestamp, wakes && (partCaptionId"
+                                 + " == null), showInList, refusal_said, partCaptionId)"));
         assertTrue(send.contains("m.sent_push = wakes ? 0 : TrifaToxService.PUSH_WAKE_MAX_ATTEMPTS;"));
-        assertTrue(send.contains("(m.sent_timestamp / 1000), wakes);"));
+        assertTrue(send.contains("(m.sent_timestamp / 1000), wakes, captionId);"));
         assertTrue(send.contains("if (wakes && !HelperFriend.is_dm_message_send_success(res))"));
         // The wrapper wakes only when it is asked to; a message of its own still asks.
         final String helper = read("HelperGeneric.java");
@@ -121,10 +122,10 @@ public class LongTextSourceTest
         assertEquals(1, count(activity, bare("m.sent_timestamp = sent_timestamp;")));
         // The parts that wait before Tox runs (a caption's say whether its chat is on screen).
         assertEquals(1, count(activity, bare("AirChatPanel.queueUnsentText(friend_pubkey, text, sent_timestamp,"
-                                             + " showInList) > 0")));
+                                             + " showInList, waitingCaptionId) > 0")));
         // Every part goes stamped with its own row's time.
         assertEquals(1, count(activity, "tox_friend_send_message_wrapper("));
-        assertEquals(1, count(activity, bare("(m.sent_timestamp / 1000), wakes);")));
+        assertEquals(1, count(activity, bare("(m.sent_timestamp / 1000), wakes, captionId);")));
 
         // The parts of a waiting text split before it goes: the text after it goes after its last part.
         final String split = bare(method(read("TrifaToxService.java"),

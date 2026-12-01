@@ -227,6 +227,8 @@ public class ToolbarActionMode implements ActionMode.Callback
         {
             case R.id.action_delete:
                 action_active = true;
+                // KHANDAQ (owner task 4): a media album in the selection goes whole (DESIGN-media-albums.md 5.3).
+                MediaAlbumActions.expandSelectionForDelete();
                 // Toast.makeText(context, "You selected Delete menu.", Toast.LENGTH_SHORT).show(); // Show toast
                 if ((selected_conference_messages.isEmpty()) && (MainActivity.conference_message_list_activity == null))
                 {

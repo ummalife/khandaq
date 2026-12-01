@@ -90,6 +90,13 @@ public final class OutgoingAttachmentQueue
                                         final String groupId, final boolean activityPeer,
                                         final String caption)
     {
+        enqueueGroupUris(context, uris, groupId, activityPeer, caption, null);
+    }
+
+    /** KHANDAQ (owner task 4): as above; {@code album}, when not null, is the plan of the uris, its items in index order. */
+    static void enqueueGroupUris(final Context context, final List<Uri> uris, final String groupId,
+                                 final boolean activityPeer, final String caption, final MediaAlbum.Plan album)
+    {
         if (context == null || uris == null || uris.isEmpty() || groupId == null || groupId.isEmpty())
         {
             return;
@@ -103,7 +110,8 @@ public final class OutgoingAttachmentQueue
         final HelperFileReply.SendReply reply =
                 new HelperFileReply.SendReply(activityPeer ? HelperFileReply.takeForGroupFile(groupId) : null);
         // KHANDAQ (ANR): stage off the UI thread (the heavy file copy lives inside stageGroupBatch).
-        GROUP_STAGE_EXEC.execute(() -> stageGroupBatch(appContext, uris, groupId, activityPeer, key, caption, reply));
+        GROUP_STAGE_EXEC.execute(
+                () -> stageGroupBatch(appContext, uris, groupId, activityPeer, key, caption, reply, album));
     }
 
     public static void enqueueFriendUri(final Context context, final Uri uri,
@@ -176,20 +184,24 @@ public final class OutgoingAttachmentQueue
 
     private static void stageGroupBatch(final Context appContext, final List<Uri> uris,
                                         final String groupId, final boolean activityPeer, final String key,
-                                        final String caption, final HelperFileReply.SendReply reply)
+                                        final String caption, final HelperFileReply.SendReply reply,
+                                        final MediaAlbum.Plan album)
     {
         final List<GroupMessageListActivity.GroupOutgoingFileHandle> handles = new ArrayList<>();
 
-        for (Uri uri : uris)
+        for (int index = 0; index < uris.size(); index++)
         {
+            final Uri uri = uris.get(index);
             if (uri == null || !queueAcceptsUri(key, uri))
             {
                 continue;
             }
 
-            final GroupMessageListActivity.GroupOutgoingFileHandle handle =
-                    GroupMessageListActivity.add_attachment_from_uri(
-                            appContext, uri, groupId, activityPeer, false, reply);
+            // KHANDAQ (owner task 4): an album's item writes its row with its tagged id and its distinct name.
+            final GroupMessageListActivity.GroupOutgoingFileHandle handle = MediaAlbumSend.writing(
+                    MediaAlbumSend.item(album, index),
+                    () -> GroupMessageListActivity.add_attachment_from_uri(
+                            appContext, uri, groupId, activityPeer, false, reply));
             if (handle == null)
             {
                 queueReleaseUri(key, uri);
@@ -227,6 +239,8 @@ public final class OutgoingAttachmentQueue
             final List<Long> rows = MediaSendPreviewHelper.writeWaitingGroupCaption(
                     last.groupId, caption, fileSentTimestamp(last.groupId, last.msgIdHash));
             final GroupCaption pending = new GroupCaption(appContext, last.groupId, last.msgIdHash, caption, rows);
+            // KHANDAQ (owner task 4): an album wakes once, by item 0 (DESIGN-media-albums.md, section 5.6).
+            pending.wakes = (album == null);
             groupCaptions.put(captionKey(last.groupId, last.msgIdHash), pending);
             startGroupCaptionWatcher(pending, key);
         }
@@ -265,6 +279,8 @@ public final class OutgoingAttachmentQueue
         final String text;
         /** KHANDAQ (inbox #47): the dates of its rows written with the batch, held; empty when none could be. */
         final List<Long> rows;
+        /** KHANDAQ (owner task 4): false for the caption of an album, whose item 0 woke the members away. */
+        volatile boolean wakes = true;
         private final AtomicBoolean sent = new AtomicBoolean(false);
 
         GroupCaption(final Context appContext, final String groupId, final String msgIdHash, final String text,
@@ -300,6 +316,10 @@ public final class OutgoingAttachmentQueue
             for (final long at : rows)
             {
                 GroupCaptionHold.release(groupId, at);
+                if (!wakes)
+                {
+                    GroupCaptionHold.takeWake(groupId, at);
+                }
             }
             // The group's waiting messages go in their order, with the caption's rows; a flush running for the group
             // takes them in one more pass.

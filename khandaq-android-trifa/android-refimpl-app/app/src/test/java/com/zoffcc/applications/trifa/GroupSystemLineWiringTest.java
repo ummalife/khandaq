@@ -182,7 +182,11 @@ public class GroupSystemLineWiringTest
         assertFalse(quote.contains("GroupMentionHelper.parse"));
         final String preview = bare(body(code("ChatListUiHelper.java"), "private static String format_group_message_preview("
                                          + "final Context context, final GroupMessage message,"));
-        assertTrue(preview.contains(bare("final String body = serviceLine && !displayText.isEmpty() ?"
+        // A media album says "Album: 5 photos" first (owner task 4); a service line is never one.
+        assertTrue(preview.contains(bare("final String album = serviceLine ? null : MediaAlbumUi.listPreview(context,"
+                                         + " message);")));
+        assertTrue(preview.contains(bare("final String body = (album != null) ? truncate_preview(album)"
+                                         + " : serviceLine && !displayText.isEmpty() ?"
                                          + " truncate_preview(displayText) : format_message_body(context, displayText,"
                                          + " message.filename_fullpath);")));
     }

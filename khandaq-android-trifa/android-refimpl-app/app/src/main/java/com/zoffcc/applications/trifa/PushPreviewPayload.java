@@ -45,6 +45,15 @@ final class PushPreviewPayload
     String groupPeerKey;
     long ts;
     String eventKey;
+    /**
+     * KHANDAQ (owner task 4): the wake of a media album, carried by its item 0 (DESIGN-media-albums.md, 5.6): al its id
+     * (16 lowercase hex), an how many items, av how many videos, ac its caption (first 140 characters, cut as b is).
+     * Optional fields an old receiver ignores; albumId null for any other event.
+     */
+    String albumId;
+    int albumCount;
+    int albumVideos;
+    String albumCaption;
 
     private PushPreviewPayload(final String kind)
     {
@@ -131,6 +140,25 @@ final class PushPreviewPayload
         final PushPreviewPayload p = file(kind, fileName, null, senderName, tsSeconds);
         p.eventKey = groupFileEventKey(fileHashHex);
         return p;
+    }
+
+    /** KHANDAQ (owner task 4): k of an album: a photo, or a video when every item is one. */
+    static String albumKind(final MediaAlbum.Tag tag)
+    {
+        return (tag.videos >= tag.count) ? KIND_VIDEO : KIND_PHOTO;
+    }
+
+    /** KHANDAQ (owner task 4): the same file as item 0 of an album: al, an, av and, with one, ac. */
+    PushPreviewPayload inAlbum(final MediaAlbum.Tag tag, final String caption)
+    {
+        if (tag != null)
+        {
+            albumId = tag.albumId;
+            albumCount = tag.count;
+            albumVideos = tag.videos;
+            albumCaption = nonEmpty(firstCharacters(caption, TEXT_CHARACTERS));
+        }
+        return this;
     }
 
     /** The same event in a group: g (its name as the sender sees it) and gid (its chat id). */
@@ -258,6 +286,7 @@ final class PushPreviewPayload
         {
             return json;
         }
+        albumCaption = shortenToFit(Field.ALBUM_CAPTION);
         body = shortenToFit(Field.BODY);
         groupName = shortenToFit(Field.GROUP_NAME);
         senderName = shortenToFit(Field.SENDER_NAME);
@@ -267,7 +296,7 @@ final class PushPreviewPayload
 
     private enum Field
     {
-        BODY, GROUP_NAME, SENDER_NAME
+        BODY, GROUP_NAME, SENDER_NAME, ALBUM_CAPTION
     }
 
     /** The longest whole-character prefix of the field with which the JSON fits, or null when none does. */
@@ -309,6 +338,8 @@ final class PushPreviewPayload
                 return body;
             case GROUP_NAME:
                 return groupName;
+            case ALBUM_CAPTION:
+                return albumCaption;
             default:
                 return senderName;
         }
@@ -323,6 +354,9 @@ final class PushPreviewPayload
                 break;
             case GROUP_NAME:
                 groupName = value;
+                break;
+            case ALBUM_CAPTION:
+                albumCaption = value;
                 break;
             default:
                 senderName = value;
@@ -344,6 +378,13 @@ final class PushPreviewPayload
         appendString(json, "gp", groupPeerKey);
         json.append(",\"ts\":").append(ts);
         appendString(json, "h", eventKey);
+        if (albumId != null)
+        {
+            appendString(json, "al", albumId);
+            json.append(",\"an\":").append(albumCount);
+            json.append(",\"av\":").append(albumVideos);
+            appendString(json, "ac", albumCaption);
+        }
         json.append('}');
         return json.toString().getBytes(StandardCharsets.UTF_8);
     }
@@ -460,6 +501,19 @@ final class PushPreviewPayload
         final Object ts = fields.get("ts");
         p.ts = (ts instanceof Long) ? (Long) ts : 0L;
         p.eventKey = string(fields, "h");
+        // KHANDAQ (owner task 4): an album's fields, all of them sound or none.
+        final String al = string(fields, "al");
+        final Object an = fields.get("an");
+        final Object av = fields.get("av");
+        if ((al != null) && (al.length() == 16) && (MediaAlbum.unhex(al) != null) && (an instanceof Long)
+            && (av instanceof Long) && ((Long) an >= MediaAlbum.MIN_COUNT) && ((Long) an <= MediaAlbum.MAX_COUNT)
+            && ((Long) av >= 0) && ((Long) av <= (Long) an))
+        {
+            p.albumId = al.toLowerCase(Locale.ROOT);
+            p.albumCount = (int) (long) (Long) an;
+            p.albumVideos = (int) (long) (Long) av;
+            p.albumCaption = string(fields, "ac");
+        }
         return p;
     }
 

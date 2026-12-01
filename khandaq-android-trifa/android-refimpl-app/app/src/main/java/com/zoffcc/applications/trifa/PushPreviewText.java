@@ -56,6 +56,15 @@ final class PushPreviewText
 
         /** Reacted e to your location. */
         String reactionToLocation(String emoji);
+
+        /**
+         * KHANDAQ (owner task 4): a media album, its mark first: "📷 Album: 5 photos", "🎬 Album: 4 videos". Without
+         * words for it, the label of its kind.
+         */
+        default String album(final int count, final int videos)
+        {
+            return (videos >= count) ? video() : photo();
+        }
     }
 
     /** Title and body of the notification. */
@@ -142,10 +151,17 @@ final class PushPreviewText
                 body = labels.voice();
                 break;
             case PushPreviewPayload.KIND_VIDEO:
-                body = labels.video();
-                break;
             case PushPreviewPayload.KIND_PHOTO:
-                body = labels.photo();
+                if (p.albumId != null)
+                {
+                    // KHANDAQ (owner task 4): an album, its caption on the next line (DESIGN-media-albums.md, 5.6).
+                    body = labels.album(p.albumCount, p.albumVideos)
+                           + ((p.albumCaption != null) ? "\n" + p.albumCaption : "");
+                }
+                else
+                {
+                    body = PushPreviewPayload.KIND_VIDEO.equals(p.kind) ? labels.video() : labels.photo();
+                }
                 break;
             case PushPreviewPayload.KIND_FILE:
                 // KHANDAQ (docs/NAMES.md §8): the file's name display-safe (one line too).

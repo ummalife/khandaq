@@ -7,6 +7,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.ProgressBar;
 
@@ -77,6 +78,13 @@ public class MediaViewerActivity extends AppCompatActivity
     };
 
     @Override
+    public boolean dispatchTouchEvent(final MotionEvent event)
+    {
+        MediaAlbumViewer.onTouch(this, event);
+        return super.dispatchTouchEvent(event);
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState)
     {
         super.onCreate(savedInstanceState);
@@ -93,6 +101,8 @@ public class MediaViewerActivity extends AppCompatActivity
         // seek bar of a video.
         MediaSwipeDismissLayout.attach(this, findViewById(R.id.media_swipe_dismiss), findViewById(R.id.media_overlay_bar),
                                        photoView, playerView);
+        // KHANDAQ (owner task 4): a photo or a video of an album pages through the album.
+        MediaAlbumViewer.attach(this, getIntent().getLongExtra(ChatMediaHelper.EXTRA_MESSAGE_ID, -1L), photoView);
 
         final String mode = getIntent().getStringExtra(ChatMediaHelper.EXTRA_MODE);
         final String vfsPath = getIntent().getStringExtra(ChatMediaHelper.EXTRA_VFS_PATH);

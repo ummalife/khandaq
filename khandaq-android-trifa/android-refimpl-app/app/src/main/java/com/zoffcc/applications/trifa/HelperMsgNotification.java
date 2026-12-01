@@ -582,7 +582,10 @@ public class HelperMsgNotification
             // "khandaq-location:..."; every message notification and the in-app band come through here.
             final String shown_text = context_s == null ? notification_text
                                       : HelperLocationMessage.previewText(context_s, notification_text);
-            show_msg_notification(notification_title, shown_text, key, sent_at_ms, group_peer_key, event);
+            // KHANDAQ (owner task 4): one notification per media album, in its words (MediaAlbumAlerts).
+            final MediaAlbumAlerts.Shown album = MediaAlbumAlerts.of(context_s, key, group_peer_key, event, shown_text);
+            show_msg_notification(notification_title, (album != null) ? album.text : shown_text, key, sent_at_ms,
+                                  group_peer_key, (album != null) ? album.event : event);
         }
         else if (action == NOTIFICATION_EDIT_ACTION_REMOVE.value)
         {
@@ -1013,7 +1016,9 @@ public class HelperMsgNotification
                     // is never suppressed just because chat A notified within the window.
                     final String rl_key = (nf_key != null && nf_key.length() > 1) ? nf_key : "__default__";
                     final Long last_key_shown = last_shown_by_key.get(rl_key);
-                    if ((last_key_shown == null) ||
+                    // KHANDAQ (owner task 4): a silent update is not held back by the rate limit: the rows of an album
+                    // come within it, and its caption would never reach the notification (MediaAlbumAlerts).
+                    if (already_alerted || (last_key_shown == null) ||
                         ((last_key_shown + Notification_new_message_every_millis) < System.currentTimeMillis()))
                     {
                         if (PREF__notification)

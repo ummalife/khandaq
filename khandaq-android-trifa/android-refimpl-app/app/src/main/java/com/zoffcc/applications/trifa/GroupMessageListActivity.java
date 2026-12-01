@@ -3208,7 +3208,8 @@ public class GroupMessageListActivity extends AppCompatActivity
                 e.printStackTrace();
             }
 
-            final String fileName_ = HelperFiletransfer.resolve_attachment_display_name(c, data.getData(), fileName);
+            final String fileName_ = MediaAlbumSend.nameFor(
+                    data, HelperFiletransfer.resolve_attachment_display_name(c, data.getData(), fileName));
             if (fileName_ == null)
             {
                 return null;
@@ -5832,9 +5833,18 @@ public class GroupMessageListActivity extends AppCompatActivity
             m.filesize = 0;
         }
 
-        ByteBuffer hash_bytes = ByteBuffer.allocateDirect(TOX_HASH_LENGTH);
-        MainActivity.tox_messagev3_get_new_message_id(hash_bytes);
-        m.msg_id_hash = bytebuffer_to_hexstring(hash_bytes, true);
+        // KHANDAQ (owner task 4): an album's item takes its tagged id (MediaAlbumSend), any other file a new one.
+        final String album_item_id = MediaAlbumSend.writingItemId();
+        if (album_item_id != null)
+        {
+            m.msg_id_hash = album_item_id.toUpperCase(java.util.Locale.ROOT);
+        }
+        else
+        {
+            ByteBuffer hash_bytes = ByteBuffer.allocateDirect(TOX_HASH_LENGTH);
+            MainActivity.tox_messagev3_get_new_message_id(hash_bytes);
+            m.msg_id_hash = bytebuffer_to_hexstring(hash_bytes, true);
+        }
         m.message_id_tox = "";
         // KHANDAQ (owner, 28.11): the first file sent with the reply bar open answers what the bar quotes. Its send took
         // the reply as it was confirmed: by now, after the copy, the chat may be left or the bar given to a text.

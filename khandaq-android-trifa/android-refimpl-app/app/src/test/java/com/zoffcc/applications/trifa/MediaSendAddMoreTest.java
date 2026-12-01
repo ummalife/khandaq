@@ -98,8 +98,8 @@ public class MediaSendAddMoreTest
     public void the_screen_adds_with_the_chat_picker_and_keeps_the_edit()
     {
         final String helper = read(JAVA + "MediaSendPreviewHelper.java");
-        // The chats open the picker as before.
-        assertTrue(helper.contains("return buildMediaPickerIntent(context, Integer.MAX_VALUE);"));
+        // The chats open the picker for an album's most (owner task 4: up to 10 photos and videos).
+        assertTrue(helper.contains("return buildMediaPickerIntent(context, MediaAlbum.MAX_COUNT);"));
         final String screen = read(JAVA + "MediaSendPreviewActivity.java");
         assertTrue(screen.contains("MediaSendPreviewHelper.buildMediaPickerIntent(this, room), REQUEST_ADD_MORE"));
         assertTrue(screen.contains("MediaSendPreviewHelper.itemsToAdd(uris, media, addMoreRoom(), Uri::toString)"));

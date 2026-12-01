@@ -139,7 +139,8 @@ final class AirReactionBar
         gap = res.getDimensionPixelSize(R.dimen.kq_space_4);
         margin = res.getDimensionPixelSize(R.dimen.kq_space_8);
         barHeight = target + 2 * padding;
-        final String own = HelperMessageReaction.ownEmojiOf(inGroup, id);
+        // KHANDAQ (owner task 4): a media album's reaction is its item 0's (DESIGN-media-albums.md 5.4).
+        final String own = HelperMessageReaction.ownEmojiOf(inGroup, MediaAlbumActions.firstItemOf(inGroup, id));
         final LinearLayout plate = pill(log.getContext(), own, this::pick);
 
         final RelativeLayout.LayoutParams params = new RelativeLayout.LayoutParams(
@@ -204,7 +205,7 @@ final class AirReactionBar
 
     private void pick(final String emoji)
     {
-        final long id = messageId;
+        final long id = (messageId == NONE) ? NONE : MediaAlbumActions.firstItemOf(group, messageId);
         if (id == NONE)
         {
             return;

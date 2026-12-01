@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Owner task 4, media albums (DESIGN-media-albums.md, 1.5): the switch of the preview that sends two or more photos and videos as one album; off, each goes as a file of its own -->
+    <string name="album_group">组合发送</string>
+    <!-- The preview and the picker: why the eleventh photo or video is not taken -->
+    <string name="album_too_many">一次最多 10 张照片和视频</string>
+    <!-- The preview: under the caption past its limit; Send stays off -->
+    <string name="album_caption_too_long">说明文字太长：请缩短</string>
+    <!-- An album in the list of chats, a reply and a notification: %1$s is what it holds, as "5 photos" -->
+    <string name="album_words">相册：%1$s</string>
+    <!-- What an album holds: how many photos -->
+    <plurals name="album_photos">
+        <item quantity="other">%1$d 张照片</item>
+    </plurals>
+    <!-- What an album holds: how many videos -->
+    <plurals name="album_videos">
+        <item quantity="other">%1$d 个视频</item>
+    </plurals>
+    <!-- What an album holds: %1$s how many photos, %2$s how many videos, as "3 photos, 2 videos" -->
+    <string name="album_photos_videos">%1$s，%2$s</string>
+    <!-- The preview, over Send: %1$s the album, as "Album: 5 photos", %2$s the size of all of it, as "12.4 MB" -->
+    <string name="album_and_size">%1$s，%2$s</string>
+    <!-- The viewer of an album, over the photo: %1$d which one shows, %2$d how many the album has -->
+    <string name="album_viewer_count">%1$d / %2$d</string>
+    <!-- The menu of an album: accept every item still offered -->
+    <string name="album_download_all">全部下载</string>
+    <!-- The menu of an album: copy every item that is here into the gallery -->
+    <string name="album_save_all">全部保存</string>
+    <!-- The menu of an album: copy its words -->
+    <string name="album_copy_caption">复制说明</string>
+    <!-- The preview: the control on a photo or video that takes it out of what goes -->
+    <string name="album_remove_item">移除</string>
+    <!-- The preview: what a thumbnail of the strip says to a screen reader -->
+    <string name="album_move_item">拖动以调整顺序</string>
+    <!-- After Save all: the items are in the gallery -->
+    <string name="album_saved">已保存</string>
+</resources>

@@ -395,12 +395,14 @@ public class HelperFileReplyTest
         // A group: where the send is confirmed, on the thread that confirms it, before the staging thread copies the
         // files; the first file of the batch that writes its row takes it from there.
         final String queue = bare(code("trifa/OutgoingAttachmentQueue.java"));
-        final String enqueue = body(queue, "publicstaticvoidenqueueGroupUris(finalContextcontext,finalList<Uri>uris,"
-                                           + "finalStringgroupId,finalbooleanactivityPeer,finalStringcaption)");
+        // The batch's body sits in the overload that also takes a media album's plan (owner task 4).
+        final String enqueue = body(queue, "staticvoidenqueueGroupUris(finalContextcontext,finalList<Uri>uris,"
+                                           + "finalStringgroupId,finalbooleanactivityPeer,finalStringcaption,"
+                                           + "finalMediaAlbum.Planalbum)");
         final int taken = enqueue.indexOf("HelperFileReply.takeForGroupFile(groupId)");
         assertTrue(taken >= 0);
         assertTrue(taken < enqueue.indexOf("GROUP_STAGE_EXEC.execute("));
-        assertTrue(enqueue.contains("stageGroupBatch(appContext,uris,groupId,activityPeer,key,caption,reply)"));
+        assertTrue(enqueue.contains("stageGroupBatch(appContext,uris,groupId,activityPeer,key,caption,reply,album)"));
         assertTrue(body(queue, "privatestaticvoidstageGroupBatch(")
                 .contains("add_attachment_from_uri(appContext,uri,groupId,activityPeer,false,reply)"));
 

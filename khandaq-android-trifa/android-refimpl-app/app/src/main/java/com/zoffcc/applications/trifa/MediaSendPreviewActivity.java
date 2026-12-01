@@ -10,6 +10,8 @@ import android.graphics.Color;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -36,6 +38,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.core.content.IntentCompat;
 import androidx.core.os.BundleCompat;
+import androidx.appcompat.widget.SwitchCompat;
+import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager2.widget.ViewPager2;
@@ -62,6 +66,14 @@ public class MediaSendPreviewActivity extends AppCompatActivity
     private PreviewAdapter previewAdapter;
     private ImageButton editButton;
     private int editingPosition = -1;
+    // KHANDAQ (owner task 4): the album made here (DESIGN-media-albums.md 1.1).
+    private ImageButton sendButton;
+    private SwitchCompat groupSwitch;
+    private View albumBar;
+    private TextView albumLine;
+    private TextView captionError;
+    /** Counts the album lines asked for: a size read late for an older line is not shown. */
+    private int albumLineAsked = 0;
     /**
      * KHANDAQ (0.2.56): Back closes the open emoji panel first; on only while it is open, as Android 16 no
      * longer calls onBackPressed for an app that targets it. Back that leaves sends nothing: the result
@@ -141,7 +153,7 @@ public class MediaSendPreviewActivity extends AppCompatActivity
         thumbs.setAdapter(thumbAdapter);
 
         final ImageButton backButton = findViewById(R.id.media_preview_close);
-        final ImageButton sendButton = findViewById(R.id.media_preview_send);
+        sendButton = findViewById(R.id.media_preview_send);
         final ImageView emojiButton = findViewById(R.id.media_preview_emoji);
 
         // KHANDAQ (#7): crop/rotate the current photo before sending.
@@ -164,14 +176,49 @@ public class MediaSendPreviewActivity extends AppCompatActivity
             // KHANDAQ (Khandaq Testers 8265): the chat reads what was added here once this screen is gone.
             MediaSendPreviewHelper.grantContentUriReadPermissions(result, this, uris);
             final String caption = captionField.getText() == null ? "" : captionField.getText().toString().trim();
+            if (!captionAllowed())
+            {
+                return;
+            }
             if (!caption.isEmpty())
             {
                 result.putExtra(MediaSendPreviewHelper.EXTRA_CAPTION, caption);
             }
+            // KHANDAQ (owner task 4): "Group" on sends two to ten as one album; off, each as a file of its own.
+            result.putExtra(MediaSendPreviewHelper.EXTRA_GROUPED, groupSwitch.isChecked());
             setResult(Activity.RESULT_OK, result);
             finish();
         };
         sendButton.setOnClickListener(sendListener);
+
+        // KHANDAQ (owner task 4): the item on screen is removed, a thumbnail dragged to its place, "Group" sends the
+        // items as one album; the line over Send says what goes, and a caption past an album's limit keeps Send off.
+        groupSwitch = findViewById(R.id.media_preview_group);
+        albumBar = findViewById(R.id.media_preview_album_bar);
+        albumLine = findViewById(R.id.media_preview_album_line);
+        captionError = findViewById(R.id.media_preview_caption_error);
+        findViewById(R.id.media_preview_remove).setOnClickListener(v -> removeAt(pager.getCurrentItem()));
+        groupSwitch.setOnCheckedChangeListener((button, on) -> refreshAlbumBar());
+        new ItemTouchHelper(new ThumbMover()).attachToRecyclerView(thumbs);
+        captionField.addTextChangedListener(new TextWatcher()
+        {
+            @Override
+            public void beforeTextChanged(final CharSequence text, final int start, final int count, final int after)
+            {
+            }
+
+            @Override
+            public void onTextChanged(final CharSequence text, final int start, final int before, final int count)
+            {
+            }
+
+            @Override
+            public void afterTextChanged(final Editable text)
+            {
+                refreshCaptionLimit();
+            }
+        });
+        refreshAlbumBar();
 
         emojiPopup = EmojiPopup.Builder.fromRootView(findViewById(R.id.media_preview_root)).
                 setOnEmojiPopupShownListener(() -> {
@@ -271,6 +318,202 @@ public class MediaSendPreviewActivity extends AppCompatActivity
         pager.setCurrentItem(first, true);
         updateCounter(first);
         thumbs.scrollToPosition(first);
+        refreshAlbumBar();
+    }
+
+    // ---- the album (owner task 4) ----
+
+    /** Whether the items go as one album: 2 to 10 of them, with "Group" on. */
+    private boolean sendsAlbum()
+    {
+        final int n = (uris == null) ? 0 : uris.size();
+        return (groupSwitch != null) && groupSwitch.isChecked() && (n >= MediaAlbum.MIN_COUNT)
+               && (n <= MediaAlbum.MAX_COUNT);
+    }
+
+    /** An album's caption is at most 1334 bytes (DESIGN-media-albums.md 6); any other caption goes as a text does. */
+    private boolean captionAllowed()
+    {
+        final String caption = (captionField == null || captionField.getText() == null)
+                               ? "" : captionField.getText().toString().trim();
+        return !sendsAlbum() || MediaAlbum.captionFits(caption);
+    }
+
+    private void refreshCaptionLimit()
+    {
+        if ((sendButton == null) || (captionError == null))
+        {
+            return;
+        }
+        final boolean allowed = captionAllowed();
+        captionError.setVisibility(allowed ? View.GONE : View.VISIBLE);
+        sendButton.setEnabled(allowed);
+        sendButton.setAlpha(allowed ? 1f : 0.4f);
+    }
+
+    /** The line over Send: "Album: 5 photos, 12.4 MB" (the size once read), or why more than 10 go one by one. */
+    private void refreshAlbumBar()
+    {
+        if ((albumBar == null) || (uris == null))
+        {
+            return;
+        }
+        final int n = uris.size();
+        final int asked = ++albumLineAsked;
+        if (n > MediaAlbum.MAX_COUNT)
+        {
+            albumBar.setVisibility(View.VISIBLE);
+            groupSwitch.setVisibility(View.GONE);
+            albumLine.setText(R.string.album_too_many);
+        }
+        else if (n >= MediaAlbum.MIN_COUNT)
+        {
+            albumBar.setVisibility(View.VISIBLE);
+            groupSwitch.setVisibility(View.VISIBLE);
+            final List<Uri> items = new ArrayList<>(uris);
+            final boolean grouped = groupSwitch.isChecked();
+            final Context app = getApplicationContext();
+            final MediaAlbum.Words words = MediaAlbumUi.words(this);
+            new Thread(() -> {
+                int videos = 0;
+                long bytes = 0L;
+                for (final Uri uri : items)
+                {
+                    videos += MediaSendPreviewHelper.isVideoUri(app, uri) ? 1 : 0;
+                    bytes += Math.max(0L, HelperFiletransfer.resolve_uri_file_size(app, uri));
+                }
+                final String holds = grouped ? MediaAlbum.albumText(items.size(), videos, words)
+                                             : MediaAlbum.holdsText(items.size(), videos, words);
+                final String line = (bytes > 0L) ? getString(R.string.album_and_size, holds,
+                                                             AirByteSize.text(app, bytes)) : holds;
+                runOnUiThread(() -> {
+                    if ((asked == albumLineAsked) && !isFinishing())
+                    {
+                        albumLine.setText(line);
+                    }
+                });
+            }, "album-preview-line").start();
+        }
+        else
+        {
+            albumBar.setVisibility(View.GONE);
+        }
+        refreshCaptionLimit();
+    }
+
+    /** The item at {@code position} goes out of what is sent; with the last one the preview closes, sending nothing. */
+    private void removeAt(final int position)
+    {
+        if ((uris == null) || (position < 0) || (position >= uris.size()))
+        {
+            return;
+        }
+        uris.remove(position);
+        if (uris.isEmpty())
+        {
+            setResult(Activity.RESULT_CANCELED);
+            finish();
+            return;
+        }
+        previewAdapter.notifyItemRemoved(position);
+        thumbAdapter.notifyItemRemoved(position);
+        thumbAdapter.setAddShown(addMoreRoom() > 0);
+        final int shown = Math.min(position, uris.size() - 1);
+        thumbAdapter.setSelected(shown);
+        pager.setCurrentItem(shown, false);
+        counterView.setVisibility((uris.size() > 1) ? View.VISIBLE : View.GONE);
+        updateCounter(shown);
+        updateEditButtonVisibility(shown);
+        refreshAlbumBar();
+    }
+
+    /** A thumbnail held down is dragged along the strip to its new place; the tile that adds more stays last. */
+    private final class ThumbMover extends ItemTouchHelper.SimpleCallback
+    {
+        /** Where the item on screen stands while a thumbnail is dragged; -1 while none is. */
+        private int dragShown = -1;
+
+        ThumbMover()
+        {
+            super(ItemTouchHelper.START | ItemTouchHelper.END, 0);
+        }
+
+        @Override
+        public void onSelectedChanged(final RecyclerView.ViewHolder holder, final int actionState)
+        {
+            super.onSelectedChanged(holder, actionState);
+            if ((actionState == ItemTouchHelper.ACTION_STATE_DRAG) && (dragShown < 0))
+            {
+                dragShown = pager.getCurrentItem();
+            }
+        }
+
+        @Override
+        public void clearView(@NonNull final RecyclerView list, @NonNull final RecyclerView.ViewHolder holder)
+        {
+            super.clearView(list, holder);
+            if (dragShown < 0)
+            {
+                return;
+            }
+            // The pager and the strip follow once the thumbnail is let go: a rebind during the drag would drop it.
+            final int shown = Math.min(dragShown, uris.size() - 1);
+            dragShown = -1;
+            pager.setCurrentItem(shown, false);
+            thumbAdapter.selected = shown;
+            thumbAdapter.notifyItemRangeChanged(0, uris.size());
+            updateCounter(shown);
+            updateEditButtonVisibility(shown);
+        }
+
+        @Override
+        public int getMovementFlags(@NonNull final RecyclerView list, @NonNull final RecyclerView.ViewHolder holder)
+        {
+            return (holder instanceof ThumbnailAdapter.Holder) ? super.getMovementFlags(list, holder) : 0;
+        }
+
+        @Override
+        public boolean onMove(@NonNull final RecyclerView list, @NonNull final RecyclerView.ViewHolder from,
+                              @NonNull final RecyclerView.ViewHolder to)
+        {
+            final int a = from.getBindingAdapterPosition();
+            final int b = to.getBindingAdapterPosition();
+            if ((a < 0) || (b < 0) || (a >= uris.size()) || (b >= uris.size()) || (a == b))
+            {
+                return false;
+            }
+            uris.add(b, uris.remove(a));
+            thumbAdapter.notifyItemMoved(a, b);
+            previewAdapter.notifyItemMoved(a, b);
+            if (dragShown >= 0)
+            {
+                dragShown = movedIndex(dragShown, a, b);
+            }
+            return true;
+        }
+
+        @Override
+        public void onSwiped(@NonNull final RecyclerView.ViewHolder holder, final int direction)
+        {
+        }
+    }
+
+    /** Where the item at {@code index} stands once the item at {@code from} moved to {@code to}. */
+    static int movedIndex(final int index, final int from, final int to)
+    {
+        if (index == from)
+        {
+            return to;
+        }
+        if ((from < index) && (index <= to))
+        {
+            return index - 1;
+        }
+        if ((to <= index) && (index < from))
+        {
+            return index + 1;
+        }
+        return index;
     }
 
     // KHANDAQ (#7): show the edit (crop/rotate) button only for image pages, never for video.
@@ -468,6 +711,7 @@ public class MediaSendPreviewActivity extends AppCompatActivity
             {
                 thumbAdapter.notifyItemChanged(pos);
             }
+            refreshAlbumBar();
         }
     }
 
@@ -569,6 +813,8 @@ public class MediaSendPreviewActivity extends AppCompatActivity
             final boolean isVideo = MediaSendPreviewHelper.isVideoUri(context, uri);
             holder.videoIcon.setVisibility(isVideo ? View.VISIBLE : View.GONE);
             holder.selectedOverlay.setVisibility(position == selected ? View.VISIBLE : View.GONE);
+            // KHANDAQ (owner task 4): held down, a thumbnail is dragged to change the order.
+            holder.itemView.setContentDescription(context.getString(R.string.album_move_item));
 
             GlideApp.with(context).
                     load(uri).

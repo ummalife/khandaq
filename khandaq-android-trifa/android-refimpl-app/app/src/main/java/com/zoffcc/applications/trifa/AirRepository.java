@@ -776,8 +776,11 @@ final class AirRepository
         }
         else if (last != null)
         {
-            preview = ChatListUiHelper.air_message_body(context, HelperCall.shownText(context, last),
-                                                        last.filename_fullpath);
+            // KHANDAQ (owner task 4): an album says its caption, or "Album: 5 photos".
+            final String album = MediaAlbumUi.listPreview(context, last);
+            preview = (album != null) ? ChatListUiHelper.air_message_body(context, album, null)
+                                      : ChatListUiHelper.air_message_body(context, HelperCall.shownText(context, last),
+                                                                          last.filename_fullpath);
         }
         else
         {
@@ -1213,7 +1216,9 @@ final class AirRepository
         final AirModel.PreviewStyle style;
         if (last != null)
         {
-            preview = ChatListUiHelper.air_message_body(context, last.text, last.filename_fullpath);
+            final String album = MediaAlbumUi.listPreview(context, last);
+            preview = (album != null) ? ChatListUiHelper.air_message_body(context, album, null)
+                                      : ChatListUiHelper.air_message_body(context, last.text, last.filename_fullpath);
             style = AirModel.PreviewStyle.MESSAGE;
         }
         else

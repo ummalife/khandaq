@@ -450,8 +450,10 @@ public class HelperFileReplyTest
         }
         final String entry = code("trifa/AirFileEntry.java");
         assertEquals(2, count(entry, "HelperFileReply.replyOf(m.reply_header)"));
-        assertTrue(entry.contains("bindQuote(itemRoot, reply, HelperReply::scrollToReplyTargetInDirectChat);"));
-        assertTrue(entry.contains("bindQuote(itemRoot, reply, HelperReply::scrollToReplyTargetInGroupChat);"));
+        // KHANDAQ (01.12.2026, #102): in the colours of its bubble.
+        assertTrue(entry.contains("bindQuote(itemRoot, reply, AirTranscript.fillOf(m),"
+                                  + " HelperReply::scrollToReplyTargetInDirectChat);"));
+        assertTrue(entry.contains("bindQuote(itemRoot, reply, fill, HelperReply::scrollToReplyTargetInGroupChat);"));
         assertEquals(2, count(entry, "HelperReply.markDeletedTarget(reply, m);"));
     }
 

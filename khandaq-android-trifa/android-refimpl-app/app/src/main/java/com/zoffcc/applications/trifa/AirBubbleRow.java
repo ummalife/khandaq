@@ -48,6 +48,8 @@ public class AirBubbleRow extends LinearLayout
     private View body;
     @Nullable
     private AirBubbleLayout bubble;
+    @Nullable
+    private AirReactionsLayout reactions;
     private Side side = Side.START;
     private int gapAbove;
     private boolean checked;
@@ -98,6 +100,8 @@ public class AirBubbleRow extends LinearLayout
             }
         }
         bubble = bubbleIn(body);
+        final View under = body == null ? null : body.findViewById(R.id.reactions_row);
+        reactions = under instanceof AirReactionsLayout ? (AirReactionsLayout) under : null;
     }
 
     @Nullable
@@ -150,6 +154,10 @@ public class AirBubbleRow extends LinearLayout
             {
                 // The reactions under the bubble stand at its side.
                 ((LinearLayout) body).setGravity(gravityOf(side));
+            }
+            if (reactions != null)
+            {
+                reactions.setAtEnd(side == Side.END);
             }
             requestLayout();
         }

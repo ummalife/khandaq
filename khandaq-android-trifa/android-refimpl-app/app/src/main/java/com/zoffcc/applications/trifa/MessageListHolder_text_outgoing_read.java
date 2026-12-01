@@ -166,12 +166,12 @@ public class MessageListHolder_text_outgoing_read extends RecyclerView.ViewHolde
             // KHANDAQ (inbox #26, 27.11): the entry lays out at most the start of a long text (AirLongText).
             if ((search_messages_text == null) || (search_messages_text.length() == 0))
             {
-                textView.setAutoLinkText(AirLongText.shown(parsedMessage.bodyText, null));
+                textView.setAutoLinkText(AirLongText.shown(AirForward.words(parsedMessage.bodyText), null));
             }
             else
             {
-                textView.setAutoLinkTextHighlight(AirLongText.shown(parsedMessage.bodyText, search_messages_text),
-                                                  search_messages_text);
+                textView.setAutoLinkTextHighlight(AirLongText.shown(AirForward.words(parsedMessage.bodyText),
+                                                                    search_messages_text), search_messages_text);
             }
         }
 

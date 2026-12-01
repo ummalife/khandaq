@@ -1,7 +1,7 @@
 package com.zoffcc.applications.trifa;
 
 import android.view.View;
-import android.widget.LinearLayout;
+import android.view.ViewGroup;
 import android.widget.TextView;
 
 import org.json.JSONArray;
@@ -12,7 +12,8 @@ import org.khandaq.messenger.R;
  * KHANDAQ (#192): renders the reaction chips row (R.id.reactions_row, included in the bubble
  * layouts) from the message row's reactions JSON. A chip shows "<emoji> <count>" (count hidden
  * when 1), the chip carrying the user's own reaction gets the highlighted background, tapping a
- * chip toggles the own reaction via the supplied callback.
+ * chip toggles the own reaction via the supplied callback. Since the bubbles (01.12.2026, #102) the chips stand under
+ * the bubble (AirReactionsLayout) in the look of AirTranscript.styleReactionChip, whatever the message is.
  */
 public class ChatReactionsUiHelper
 {
@@ -25,7 +26,7 @@ public class ChatReactionsUiHelper
     {
         try
         {
-            final LinearLayout row = itemView.findViewById(R.id.reactions_row);
+            final ViewGroup row = itemView.findViewById(R.id.reactions_row);
             if (row == null)
             {
                 return;
@@ -48,13 +49,6 @@ public class ChatReactionsUiHelper
                 return;
             }
 
-            final float d = row.getResources().getDisplayMetrics().density;
-            final int padH = (int) (8 * d);
-            final int padV = (int) (3 * d);
-            final int margin = (int) (4 * d);
-            // KHANDAQ (redesign, stage 2): an entry of the transcript (no bubble) takes the design-system
-            // chips: a raised plate with a hairline, ink text, the count in tabular figures.
-            final boolean air = AirTranscript.isEntry(itemView);
             for (int i = 0; i < arr.length(); i++)
             {
                 final JSONObject entry = arr.getJSONObject(i);
@@ -77,21 +71,7 @@ public class ChatReactionsUiHelper
 
                 final TextView chip = new TextView(row.getContext());
                 chip.setText(count > 1 ? (emoji + " " + count) : emoji);
-                if (air)
-                {
-                    AirTranscript.styleReactionChip(chip, own);
-                }
-                else
-                {
-                    chip.setTextSize(13);
-                    chip.setTextColor(0xFFFFFFFF);
-                    chip.setPadding(padH, padV, padH, padV);
-                    chip.setBackgroundResource(own ? R.drawable.reaction_chip_bg_own : R.drawable.reaction_chip_bg);
-                }
-                final LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-                lp.setMargins(0, 0, margin, 0);
-                chip.setLayoutParams(lp);
+                AirTranscript.styleReactionChip(chip, own);
                 if (cb != null)
                 {
                     chip.setOnClickListener(v -> cb.onTap(emoji));

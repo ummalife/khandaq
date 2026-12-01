@@ -1,6 +1,7 @@
 package com.zoffcc.applications.trifa;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -8,6 +9,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.LayerDrawable;
 import android.os.SystemClock;
+import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.format.DateFormat;
@@ -19,9 +21,9 @@ import android.view.ViewGroup;
 import android.view.animation.AnimationUtils;
 import android.view.animation.Interpolator;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.annotation.ColorInt;
 import androidx.annotation.ColorRes;
 import androidx.annotation.DimenRes;
 import androidx.annotation.Nullable;
@@ -46,8 +48,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TimeZone;
 
+import static com.zoffcc.applications.trifa.GroupMessageListFragment.group_search_messages_text;
 import static com.zoffcc.applications.trifa.MainActivity.PREF_GLOBAL_FONT_SIZE_DEFAULT;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__global_font_size;
+import static com.zoffcc.applications.trifa.MessageListFragment.search_messages_text;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.MESSAGE_TEXT_SIZE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY;
@@ -209,6 +213,9 @@ final class AirTranscript
         final AirEntryMetaLayout frame;
         /** Group entries only: the private-message line over the text. */
         final TextView note;
+        /** KHANDAQ (01.12.2026, #102): where a forwarded message came from ({@link AirForward}). */
+        @Nullable
+        final TextView forward;
         /** What TalkBack says of the quote over a reply ({@link #spokenQuote}), kept for {@link #refreshState}. */
         String spokenQuote = "";
 
@@ -233,6 +240,7 @@ final class AirTranscript
             text = itemView.findViewById(R.id.m_text);
             frame = itemView.findViewById(R.id.air_entry_frame);
             note = itemView.findViewById(R.id.air_entry_note);
+            forward = itemView.findViewById(R.id.air_entry_forward);
         }
     }
 
@@ -464,7 +472,9 @@ final class AirTranscript
         final boolean outgoing = m.direction == 1;
         final boolean ours = ours(m);
         final boolean callNote = HelperMessageEdit.isLocalCallLogRow(m);
-        final boolean cut = !locationBound && parsed != null && AirLongText.isCut(parsed.bodyText);
+        final AirForward forward = parsed == null ? null : AirForward.of(parsed.bodyText);
+        final boolean cut = !locationBound && parsed != null
+                            && AirLongText.isCut(forward == null ? parsed.bodyText : forward.words);
         final AirBubbleFill fill = fillOf(m);
 
         look(views, m.id, ours ? AirBubbleRow.Side.END : AirBubbleRow.Side.START,
@@ -482,12 +492,13 @@ final class AirTranscript
         }
 
         bindTime(views, timeText(context, m, outgoing));
+        bindForward(views, forward, fill, search_messages_text);
 
         if (views.group != null)
         {
             ChatBubbleUiHelper.bind_reply_quote(views.group, parsed == null ? null : parsed.reply,
                                                 meta -> HelperReply.scrollToReplyTargetInDirectChat(meta));
-            styleQuote(views.group);
+            styleQuote(views.group, parsed == null ? null : parsed.reply, fill);
         }
         views.spokenQuote = spokenQuote(context, parsed == null ? null : parsed.reply);
 
@@ -500,6 +511,47 @@ final class AirTranscript
 
         bindState(views, m);
         applyArrival(views.container, m.id);
+    }
+
+    /**
+     * KHANDAQ (01.12.2026, #102): where a forwarded message came from, a line of its own over its quote and its words,
+     * in the meta colour of its bubble, with the chat's search marked in it as in them. No line in any other message.
+     */
+    private static void bindForward(final Views views, @Nullable final AirForward forward, final AirBubbleFill fill,
+                                    @Nullable final String search)
+    {
+        if (views.forward == null)
+        {
+            return;
+        }
+        views.forward.setVisibility(forward == null ? View.GONE : View.VISIBLE);
+        if (forward == null)
+        {
+            return;
+        }
+        final Context context = views.forward.getContext();
+        final StringBuilder said = new StringBuilder();
+        for (final String name : forward.names)
+        {
+            if (said.length() > 0)
+            {
+                said.append('\n');
+            }
+            said.append(name.isEmpty() ? context.getString(R.string.chat_forwarded_noname)
+                                       : context.getString(R.string.chat_forwarded_from_format, name));
+        }
+        final SpannableString line = new SpannableString(said);
+        AirSystemLine.markQuery(line, search);
+        views.forward.setText(line);
+        views.forward.setTextColor(AirUi.color(context, fill.meta));
+    }
+
+    /** The words of an entry as TalkBack says them: those of a forwarded one after where they came from. */
+    private static CharSequence spokenWords(final Views views)
+    {
+        final CharSequence words = views.text.getText();
+        return views.forward == null || views.forward.getVisibility() != View.VISIBLE
+               ? words : views.forward.getText() + ", " + words;
     }
 
     /**
@@ -602,7 +654,7 @@ final class AirTranscript
         if (views.container != null)
         {
             views.container.setContentDescription(spoken(context, fullAuthor, views.time.getText(), views.spokenQuote,
-                                                         views.text.getText(), m.edited, status));
+                                                         spokenWords(views), m.edited, status));
         }
         // The container speaks for the entry; the text is reached on its own only for its links.
         final CharSequence shown = views.text.getText();
@@ -728,7 +780,7 @@ final class AirTranscript
                 return;
         }
         mark.setImageResource(icon);
-        mark.setImageTintList(android.content.res.ColorStateList.valueOf(AirUi.color(context, tint)));
+        mark.setImageTintList(ColorStateList.valueOf(AirUi.color(context, tint)));
     }
 
     static float markAlpha(final AirConversationModel.EntryStatus status)
@@ -871,10 +923,14 @@ final class AirTranscript
         }
         final Context context = itemView.getContext();
         final boolean outgoing = m.direction == 1;
-        final boolean cut = !locationBound && parsed != null && AirLongText.isCut(parsed.bodyText);
 
         // KHANDAQ (owner, 30.11.2026): a service line is a quiet line in the middle (serviceLine).
         final boolean line = entry.system;
+        final AirBubbleFill fill = line ? AirBubbleFill.SERVICE : fillOf(m, entry.mentionsYou);
+        // Its words are never read as a message, so never as a forwarded one either.
+        final AirForward forward = line || parsed == null ? null : AirForward.of(parsed.bodyText);
+        final boolean cut = !locationBound && parsed != null
+                            && AirLongText.isCut(forward == null ? parsed.bodyText : forward.words);
         if (line)
         {
             look(views, m.id, AirBubbleRow.Side.CENTER, AirBubbleLayout.Kind.LINE, AirBubbleFill.SERVICE);
@@ -883,7 +939,7 @@ final class AirTranscript
         {
             look(views, m.id, ours(m) ? AirBubbleRow.Side.END : AirBubbleRow.Side.START,
                  !locationBound && isLargeEmoji(parsed) ? AirBubbleLayout.Kind.EMOJI : AirBubbleLayout.Kind.BUBBLE,
-                 fillOf(m, entry.mentionsYou));
+                 fill);
         }
         TextViewCompat.setCompoundDrawablesRelative(views.text, null, null, null, null);
         views.text.setCompoundDrawablePadding(0);
@@ -893,9 +949,10 @@ final class AirTranscript
         }
 
         bindTime(views, AirUi.localDigits(context, HelperGeneric.format_group_message_time(m, outgoing)));
+        bindForward(views, forward, fill, group_search_messages_text);
         if (views.group != null)
         {
-            styleQuote(views.group);
+            styleQuote(views.group, parsed == null ? null : parsed.reply, fill);
         }
         if (views.edited != null)
         {
@@ -1206,7 +1263,7 @@ final class AirTranscript
         if (views.container != null)
         {
             final StringBuilder spokenText = new StringBuilder(
-                    spoken(context, entry.author, views.time.getText(), views.spokenQuote, views.text.getText(),
+                    spoken(context, entry.author, views.time.getText(), views.spokenQuote, spokenWords(views),
                            m.edited, outgoingStatus(m, entry)));
             if (!TextUtils.isEmpty(entry.privateNote))
             {
@@ -1399,8 +1456,12 @@ final class AirTranscript
 
     // ---- the quote and the reactions ----
 
-    /** The quoted message over a reply: a sunken plate in the second ink, no stripe at the side. */
-    static void styleQuote(final View group)
+    /**
+     * The quoted message over a reply ({@link ChatBubbleUiHelper#bind_reply_quote} has put its words): a plate of the
+     * bubble, the name in the tone of the quoted person, the words in the bubble's ink, no stripe at the side.
+     */
+    static void styleQuote(final View group, @Nullable final MessageReplyHelper.ReplyMeta reply,
+                           final AirBubbleFill fill)
     {
         final View block = group.findViewById(R.id.chat_reply_quote_block);
         if (block == null || block.getVisibility() != View.VISIBLE)
@@ -1415,55 +1476,58 @@ final class AirTranscript
             bar.setVisibility(View.GONE);
         }
         block.setBackgroundResource(R.drawable.air_bg_quote);
+        block.setBackgroundTintList(ColorStateList.valueOf(AirUi.color(context, fill.plate)));
         final int h = res.getDimensionPixelSize(R.dimen.kq_space_8);
         final int v = res.getDimensionPixelSize(R.dimen.kq_space_4);
         block.setPaddingRelative(h, v, h, v);
-        if (block.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)
-        {
-            final ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) block.getLayoutParams();
-            params.bottomMargin = res.getDimensionPixelSize(R.dimen.kq_space_4);
-            block.setLayoutParams(params);
-        }
-        final int ink2 = AirUi.color(context, R.color.kq_ink_2);
         final TextView name = group.findViewById(R.id.chat_reply_quote_name);
         if (name != null)
         {
-            TextViewCompat.setTextAppearance(name, R.style.TextAppearance_KQ_Air_CaptionStrong);
+            TextViewCompat.setTextAppearance(name, R.style.TextAppearance_KQ_Air_LabelStrong);
             // The layout asks for bold, which AppCompat keeps across a text appearance: the semibold face
             // is already the weight, so the synthetic bold on top of it goes.
             final Typeface face = name.getTypeface();
             name.setTypeface(face == null ? null : Typeface.create(face, Typeface.NORMAL), Typeface.NORMAL);
-            TextViewCompat.setLineHeight(name, res.getDimensionPixelSize(R.dimen.kq_line_caption));
-            name.setTextColor(ink2);
+            TextViewCompat.setLineHeight(name, res.getDimensionPixelSize(R.dimen.kq_line_label));
+            name.setTextColor(quotedColor(context, reply, fill));
         }
         final TextView quoted = group.findViewById(R.id.chat_reply_quote_text);
         if (quoted != null)
         {
             TextViewCompat.setTextAppearance(quoted, R.style.TextAppearance_KQ_Caption);
             TextViewCompat.setLineHeight(quoted, res.getDimensionPixelSize(R.dimen.kq_line_caption));
-            quoted.setTextColor(ink2);
+            quoted.setTextColor(AirUi.color(context, fill.ink));
         }
     }
 
-    /** A reaction under an entry: a raised chip with a line, ink, the count in tabular figures. */
+    /** The colour of the name over a quote: the tone of the person it is of, ours, or the meta colour for nobody known. */
+    @ColorInt
+    static int quotedColor(final Context context, @Nullable final MessageReplyHelper.ReplyMeta reply,
+                           final AirBubbleFill fill)
+    {
+        if (reply != null && reply.authorIsSelf)
+        {
+            return AirUi.youColor(context);
+        }
+        return reply != null && !TextUtils.isEmpty(reply.authorKey)
+               ? AirUi.toneColor(context, AirModel.Tone.index(reply.authorKey)) : AirUi.color(context, fill.meta);
+    }
+
+    /** A reaction under a bubble: a pill on the colour of their bubbles, one that holds ours on that of ours. */
     static void styleReactionChip(final TextView chip, final boolean own)
     {
         final Context context = chip.getContext();
         final Resources res = context.getResources();
         TextViewCompat.setTextAppearance(chip, R.style.TextAppearance_KQ_Caption);
+        chip.setIncludeFontPadding(false);
         TextViewCompat.setLineHeight(chip, res.getDimensionPixelSize(R.dimen.kq_line_caption));
         chip.setFontFeatureSettings("tnum");
-        chip.setTextColor(AirUi.color(context, R.color.kq_ink));
+        chip.setMaxLines(1);
+        chip.setTextColor(AirUi.color(context, (own ? AirBubbleFill.OWN : AirBubbleFill.OTHER).ink));
         chip.setBackgroundResource(own ? R.drawable.air_bg_reaction_own : R.drawable.air_bg_reaction);
         final int h = res.getDimensionPixelSize(R.dimen.kq_space_8);
-        final int v = Math.round(3 * res.getDisplayMetrics().density);
+        final int v = res.getDimensionPixelSize(R.dimen.kq_space_4);
         chip.setPaddingRelative(h, v, h, v);
-        chip.setMinHeight(res.getDimensionPixelSize(R.dimen.kq_size_control_small));
-        chip.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        if (chip.getLayoutParams() instanceof LinearLayout.LayoutParams)
-        {
-            ((LinearLayout.LayoutParams) chip.getLayoutParams()).gravity = android.view.Gravity.CENTER_VERTICAL;
-        }
     }
 
     // ---- arrival ----

@@ -38,6 +38,14 @@ final class MessageReplyHelper
          * its words. It never goes on the wire; set where the reply is shown (HelperReply.markDeletedTarget).
          */
         boolean targetDeleted;
+        /**
+         * KHANDAQ (01.12.2026, #102): whose message the quote is, as far as this device knows: ours, or of the person or
+         * the member with this key, whose tone their name has; neither for an author unknown here. Never on the wire;
+         * set where the reply is shown (HelperReply.nameQuotedAuthor).
+         */
+        boolean authorIsSelf;
+        @Nullable
+        String authorKey;
     }
 
     static final class ParsedMessage

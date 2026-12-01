@@ -183,7 +183,7 @@ final class AirFileEntry
         frame(views, AirTranscript.timeText(context, m, outgoing), full, null, 0, AirTranscript.fillOf(m));
         final MessageReplyHelper.ReplyMeta reply = HelperFileReply.replyOf(m.reply_header);
         HelperReply.markDeletedTarget(reply, m);
-        bindQuote(itemRoot, reply, HelperReply::scrollToReplyTargetInDirectChat);
+        bindQuote(itemRoot, reply, AirTranscript.fillOf(m), HelperReply::scrollToReplyTargetInDirectChat);
         applyDirectState(context, itemRoot, m, outgoing);
     }
 
@@ -442,7 +442,7 @@ final class AirFileEntry
               outgoing ? null : full, color, fill);
         final MessageReplyHelper.ReplyMeta reply = HelperFileReply.replyOf(m.reply_header);
         HelperReply.markDeletedTarget(reply, m);
-        bindQuote(itemRoot, reply, HelperReply::scrollToReplyTargetInGroupChat);
+        bindQuote(itemRoot, reply, fill, HelperReply::scrollToReplyTargetInGroupChat);
         // The state came with the transfer helper during this bind; drawn again over what the frame reset.
         final Object stamp = itemRoot.getTag(R.id.air_file_group_snapshot);
         if (stamp instanceof GroupStamp && ((GroupStamp) stamp).messageId == m.id)
@@ -659,10 +659,10 @@ final class AirFileEntry
      * the same quote, a tap goes to the message it answers, and TalkBack says it after the time. None: no quote.
      */
     private static void bindQuote(final View itemRoot, @Nullable final MessageReplyHelper.ReplyMeta reply,
-                                  final ChatBubbleUiHelper.ReplyQuoteClickListener jump)
+                                  final AirBubbleFill fill, final ChatBubbleUiHelper.ReplyQuoteClickListener jump)
     {
         ChatBubbleUiHelper.bind_reply_quote(itemRoot, reply, jump);
-        AirTranscript.styleQuote(itemRoot);
+        AirTranscript.styleQuote(itemRoot, reply, fill);
         itemRoot.setTag(R.id.air_file_spoken_quote, AirTranscript.spokenQuote(itemRoot.getContext(), reply));
     }
 

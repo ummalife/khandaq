@@ -281,5 +281,34 @@ final class MediaAlbumViewer
                                               ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
         }
         root.addView(text, lp);
+
+        // QA 01.12: over a video it stands above the player's bar (its time, "0:00 / 0:04"), not on it.
+        final View bar = activity.findViewById(R.id.exo_bottom_bar);
+        if (bar != null)
+        {
+            bar.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> liftAbove(root, text, bar));
+            text.post(() -> liftAbove(root, text, bar));
+        }
+    }
+
+    /** Puts the caption just above the player's bar, where that bar is laid out; at the bottom where there is none. */
+    static void liftAbove(final ViewGroup root, final View caption, final View bar)
+    {
+        int lift = 0;
+        if (bar.getHeight() > 0)
+        {
+            final int[] at = new int[2];
+            final int[] base = new int[2];
+            bar.getLocationInWindow(at);
+            root.getLocationInWindow(base);
+            lift = Math.max(0, root.getHeight() - (at[1] - base[1]));
+        }
+        final ViewGroup.LayoutParams params = caption.getLayoutParams();
+        if ((params instanceof ViewGroup.MarginLayoutParams)
+            && (((ViewGroup.MarginLayoutParams) params).bottomMargin != lift))
+        {
+            ((ViewGroup.MarginLayoutParams) params).bottomMargin = lift;
+            caption.setLayoutParams(params);
+        }
     }
 }

@@ -205,6 +205,11 @@ public class MediaAlbumWiringTest
     @Test
     public void the_viewers_page_through_the_album_and_still_close_on_a_drag_down()
     {
+        // QA 01.12: over a video the caption stands above the player's bar, not on its time.
+        final String lifted = java("MediaAlbumViewer.java");
+        assertInOrder(lifted, "root.addView(text,lp);", "finalViewbar=activity.findViewById(R.id.exo_bottom_bar);",
+                      "bar.addOnLayoutChangeListener(", "liftAbove(root,text,bar)");
+        assertTrue(lifted.contains("lift=Math.max(0,root.getHeight()-(at[1]-base[1]));"));
         for (final String name : new String[]{"ImageviewerActivity_SD.java", "MediaViewerActivity.java"})
         {
             final String code = java(name);

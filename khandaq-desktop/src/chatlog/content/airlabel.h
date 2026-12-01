@@ -205,9 +205,18 @@ public:
     void setWidth(float width) override;
     QRectF boundingRect() const override;
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
+    /** KHANDAQ (#102): in a bubble one that went is in its meta, the others in its marks. */
+    void setBubbleInks(const AirBubble::Inks& inks) override;
+    /** The colour it is painted in now; the faint clock is drawn lighter than it. */
+    QColor paintedColor() const;
 
 private:
     Air::EntryStatus status;
+    /** The colour of the checks, and of those that say more than "went". */
+    AirTokens::Color metaColor = AirTokens::Color::Ink3;
+    AirTokens::Color seenColor = AirTokens::Color::MarkSeen;
+    AirTokens::Color transitColor = AirTokens::Color::Transit;
+    AirTokens::Color dangerColor = AirTokens::Color::Danger;
 };
 
 /**

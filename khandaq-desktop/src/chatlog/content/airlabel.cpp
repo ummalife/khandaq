@@ -490,39 +490,46 @@ void AirMark::paint(QPainter* painter, const QStyleOptionGraphicsItem* option, Q
         return;
     }
 
-    QColor color = air().color(Color::Ink3);
-    qreal opacity = 1.0;
-    switch (status) {
-    case Air::EntryStatus::Transit:
-        color = air().color(Color::Transit);
-        break;
-    case Air::EntryStatus::Sending:
-        // kq-st-sending: the faint clock of a message leaving right now.
-        opacity = 0.45;
-        break;
-    case Air::EntryStatus::Seen:
-        color = air().seenColor();
-        break;
-    case Air::EntryStatus::Failed:
-        color = air().color(Color::Danger);
-        break;
-    case Air::EntryStatus::None:
-    case Air::EntryStatus::Sent:
-    case Air::EntryStatus::Delivered:
-        // KHANDAQ (0.2.57): sent and delivered in the ink of the time beside them, as on the
-        // phones, so that only the teal of a message seen stands out. KHANDAQ (30.11.2026): our
-        // texts in a group reach them too, never seen (Air::groupTextStatus).
-        break;
-    }
-
+    // kq-st-sending: the faint clock of a message leaving right now.
+    const qreal opacity = status == Air::EntryStatus::Sending ? 0.45 : 1.0;
     const qreal dpr = widget ? widget->devicePixelRatioF() : qApp->devicePixelRatio();
     const int size = AirTokens::Size::iconSmall;
-    const QPixmap glyph = air().icon(icon, color, size, dpr);
+    const QPixmap glyph = air().icon(icon, paintedColor(), size, dpr);
     const qreal inset = (AirTokens::Size::mark - size) / 2.0;
-    painter->save();
-    painter->setOpacity(painter->opacity() * opacity);
+    const qreal shownOpacity = painter->opacity();
+    painter->setOpacity(shownOpacity * opacity);
     painter->drawPixmap(QPointF(inset, inset), glyph);
-    painter->restore();
+    painter->setOpacity(shownOpacity);
+}
+
+void AirMark::setBubbleInks(const AirBubble::Inks& inks)
+{
+    metaColor = inks.meta;
+    seenColor = inks.seen;
+    transitColor = inks.transit;
+    dangerColor = inks.danger;
+    update();
+}
+
+QColor AirMark::paintedColor() const
+{
+    switch (status) {
+    case Air::EntryStatus::Transit:
+        return air().color(transitColor);
+    case Air::EntryStatus::Seen:
+        return air().color(seenColor);
+    case Air::EntryStatus::Failed:
+        return air().color(dangerColor);
+    case Air::EntryStatus::None:
+    case Air::EntryStatus::Sending:
+    case Air::EntryStatus::Sent:
+    case Air::EntryStatus::Delivered:
+        break;
+    }
+    // KHANDAQ (0.2.57): sent and delivered in the ink of the time beside them, as on the phones, so
+    // that only the teal of a message seen stands out. KHANDAQ (30.11.2026): our texts in a group
+    // reach them too, never seen (Air::groupTextStatus).
+    return air().color(metaColor);
 }
 
 AirCallLine::AirCallLine(const QString& text_, bool answered_)

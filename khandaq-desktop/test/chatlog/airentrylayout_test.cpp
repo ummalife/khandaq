@@ -266,6 +266,7 @@ private slots:
     void theMirrorInARightToLeftInterface();
     void anEditedEntrySaysSoBeforeItsTime();
     void ourMarkStandsAfterTheTimeWhileItShows();
+    void theMetaTakesTheColoursOfItsBubble();
     void aGroupEntryHasItsNameInItsBubbleAndItsTileAtTheLastOne();
     void aNameTakesTwoLinesAtMostAndTheRoleAfterIt();
     void theLinesOfTheLogKeepTheirGaps();
@@ -762,6 +763,48 @@ void TestAirEntryLayout::ourMarkStandsAfterTheTimeWhileItShows()
     QVERIFY(!entry->setStatus(Air::EntryStatus::None));
     QVERIFY(entry->setStatus(Air::EntryStatus::Failed));
     QVERIFY(!entry->setStatus(Air::EntryStatus::Transit));
+}
+
+/**
+ * @brief The time is in the meta colour of its bubble, and so are one check and two of a message
+ * that went; the clock that waits, two checks of one that was seen and the mark of one refused are
+ * in colours of their own, in both themes.
+ */
+void TestAirEntryLayout::theMetaTakesTheColoursOfItsBubble()
+{
+    struct Case
+    {
+        Air::EntryStatus status;
+        Color color;
+    };
+    const std::vector<Case> cases = {{Air::EntryStatus::Transit, Color::Transit},
+                                     {Air::EntryStatus::Sending, Color::BubbleOwnMeta},
+                                     {Air::EntryStatus::Sent, Color::BubbleOwnMeta},
+                                     {Air::EntryStatus::Delivered, Color::BubbleOwnMeta},
+                                     {Air::EntryStatus::Seen, Color::MarkSeen},
+                                     {Air::EntryStatus::Failed, Color::Danger}};
+    for (const bool dark : {true, false}) {
+        settings->setThemeMode(dark ? Settings::ThemeMode::Dark : Settings::ThemeMode::Light);
+        AirStyle::instance().follow(*settings, style, nullptr);
+        const AirStyle& air = AirStyle::instance();
+        for (const Case& one : cases) {
+            const ChatMessage::Ptr entry = message(ours(one.status), QStringLiteral("On my way"));
+            const auto* const mark = qobject_cast<const AirMark*>(entry->getContent(3));
+            const auto* const time = qobject_cast<const AirLabel*>(entry->getContent(2));
+            if (mark == nullptr || time == nullptr) {
+                QFAIL("An entry of ours has no mark or no time");
+            }
+            QCOMPARE(mark->paintedColor(), air.color(one.color));
+            QCOMPARE(time->paintedColor(), air.color(Color::BubbleOwnMeta));
+        }
+        const ChatMessage::Ptr theirs =
+            message(member(QStringLiteral("Amina"), 2), QStringLiteral("On my way"));
+        const auto* const theirTime = qobject_cast<const AirLabel*>(theirs->getContent(2));
+        if (theirTime == nullptr) {
+            QFAIL("An entry has no time");
+        }
+        QCOMPARE(theirTime->paintedColor(), air.color(Color::BubbleOtherMeta));
+    }
 }
 
 /**

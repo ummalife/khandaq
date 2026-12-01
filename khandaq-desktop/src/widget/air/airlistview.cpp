@@ -1643,7 +1643,7 @@ void AirListView::paintEntry(QPainter& painter, const Line& line, const QRect& r
                 break;
             case Air::Delivery::Seen:
                 icon = QStringLiteral("check-double");
-                color = air().seenColor();
+                color = air().color(Color::MarkSeen);
                 break;
             case Air::Delivery::Failed:
                 icon = QStringLiteral("alert");

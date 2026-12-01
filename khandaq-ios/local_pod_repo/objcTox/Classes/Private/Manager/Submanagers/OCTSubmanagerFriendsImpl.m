@@ -354,8 +354,10 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
     NSParameterAssert(friendRequest);
 
     // KHANDAQ (26.11.2026): declining an offer from a group sends nothing, as declining a request by ID does.
+    // KHANDAQ (#48 packet copies): it stays declined: a copy of the offer toxcore hands over again asks nothing, after a
+    // restart too.
     if (friendRequest.publicKey.length > 0) {
-        [[self groupContactStore] removeIncomingOfferFromContact:friendRequest.publicKey];
+        [[self groupContactStore] answerIncomingOfferFromContact:friendRequest.publicKey at:[[NSDate date] timeIntervalSince1970]];
     }
     [[self.dataSource managerGetRealmManager] deleteObject:friendRequest];
 }
@@ -405,7 +407,8 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
     for (OCTFriendRequest *request in answered) {
         [realmManager deleteObject:request];
     }
-    [store removeIncomingOfferFromContact:contactKey];
+    // KHANDAQ (#48 packet copies): their offer that waited is answered by this, and a copy of it asks nothing.
+    [store answerIncomingOfferFromContact:contactKey at:[[NSDate date] timeIntervalSince1970]];
     [store saveLink:[[OCTGroupContactLink alloc] initWithContactPublicKeyHex:contactKey contactAddressHex:contactAddressHex]
           forMember:offer.memberPublicKeyHex
             inGroup:offer.groupChatIdHex];
@@ -917,7 +920,9 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
     [self.dataSource managerSaveTox];
 
     [realmManager deleteObject:friendRequest];
-    [store removeIncomingOfferFromContact:offer.contactPublicKeyHex];
+    // KHANDAQ (#48 packet copies): accepted, it asks nothing again when toxcore hands a copy over, once the contact is
+    // removed too.
+    [store answerIncomingOfferFromContact:offer.contactPublicKeyHex at:[[NSDate date] timeIntervalSince1970]];
     if (! [self createFriendWithFriendNumber:friendNumber addressHex:offer.contactAddressHex error:error]) {
         return NO;
     }

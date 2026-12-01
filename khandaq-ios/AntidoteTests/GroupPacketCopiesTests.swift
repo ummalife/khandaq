@@ -1,0 +1,984 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import XCTest
+@testable import Antidote
+
+/**
+ KHANDAQ (#48 packet copies): toxcore may hand a group custom packet over again later, after newer ones and after a
+ restart. A copy changes nothing the packet changed before, as on Android (#465) and the desktop (#464):
+
+ - 0x43 reaction: the newest of each member on a message wins by the time its packet carries, kept with the reactions
+   (also after a removal, at most 12 x 128). An older one changes nothing, nor does a copy of the newest (its second and
+   its state); another state in that second goes as it came (two quick taps of an older build). A time of 0 is none.
+   Only a change that shows is news. Our own reactions on a message go with times that grow.
+ - 0x61 contact offer: an offer declined or accepted here (group, member, nonce; at most 256) asks nothing again, after a
+   restart and once the contact is removed; a copy of the offer that waits leaves its card as it is; a contact hears the
+   accept again and keeps the link and the ID it has.
+ - 0x02 history text: a text kept under its author and id, live, proved or edited, takes no second row and the edit
+   stays. Rows nobody proved still stay apart (K-01).
+ */
+final class GroupPacketCopiesTests: XCTestCase {
+    /// The time of Android's tests (GroupPacketCopiesTest).
+    private let stamp: UInt32 = 1_795_867_300
+    // Keys, 64 hex digits each, upper case as toxcore gives them (named so that gitleaks does not take them for secrets).
+    private let aminaKey = String(repeating: "A1", count: 32)
+    private let yusufKey = String(repeating: "B2", count: 32)
+    private let bilalKey = String(repeating: "B1", count: 32)
+    /// The key of Bilal's own Tox ID, which his offers carry. Its last byte is below 0x80, as toxcore takes no other key
+    /// of a contact (public_key_valid).
+    private let bilalContactKey = String(repeating: "C0", count: 31) + "40"
+    private let authorKey = String(repeating: "A07A", count: 16)
+    private let authorSigningKey = String(repeating: "5161", count: 16)
+    private let memberKey = String(repeating: "B0B0", count: 16)
+    private let aminaPeer: UInt32 = 5
+    private let yusufPeer: UInt32 = 6
+    private let bilalPeer: UInt32 = 2
+    private let authorPeer: UInt32 = 9
+    private let relayPeer: UInt32 = 7
+    private let thumbsUp = "\u{1F44D}"
+    private let heart = "\u{2764}\u{FE0F}"
+    private let fire = "\u{1F525}"
+    private let verdictStored = Notification.Name("kOCTNgcSignedHistoryVerdictStoredNotification")
+
+    private var kept: [AnyObject] = []
+    private var beds: [GroupTestBed] = []
+
+    override func tearDown() {
+        kept.removeAll()
+        beds.forEach { $0.remove() }
+        beds.removeAll()
+        super.tearDown()
+    }
+
+    // MARK: - 0x43 reaction
+
+    /// Amina's three packets come again, before and after a restart: none brings back what a newer one changed, and a
+    /// newer one still goes. Each member has a newest of their own.
+    func testAReactionNoNewerThanTheNewestChangesNothingAfterARestartToo() throws {
+        let world = try copiesWorld()
+        let row = try storeLiveText(messageId: 0x0BAD_F00D, peerId: Int32(aminaPeer), key: aminaKey, in: world)
+
+        react(reaction(on: 0x0BAD_F00D, emoji: thumbsUp, at: stamp), from: aminaPeer, in: world)
+        XCTAssertEqual(shown(row), [thumbsUp: [aminaKey]])
+        let once = row.reactionsJSON
+        react(reaction(on: 0x0BAD_F00D, emoji: thumbsUp, at: stamp), from: aminaPeer, in: world)
+        XCTAssertEqual(row.reactionsJSON, once, "a copy of the newest changed the row")
+        react(reaction(on: 0x0BAD_F00D, emoji: heart, at: stamp + 5), from: aminaPeer, in: world)
+        react(reaction(on: 0x0BAD_F00D, emoji: nil, at: stamp + 9), from: aminaPeer, in: world)
+        XCTAssertEqual(shown(row), [:])
+
+        // The copies of all three bring nothing back.
+        react(reaction(on: 0x0BAD_F00D, emoji: thumbsUp, at: stamp), from: aminaPeer, in: world)
+        react(reaction(on: 0x0BAD_F00D, emoji: heart, at: stamp + 5), from: aminaPeer, in: world)
+        react(reaction(on: 0x0BAD_F00D, emoji: nil, at: stamp + 9), from: aminaPeer, in: world)
+        XCTAssertEqual(shown(row), [:], "an older reaction came back")
+        XCTAssertEqual(times(of: row)[aminaKey], stamp + 9, "what she took back is not kept by its time")
+
+        // Each member has their own newest: Amina's is no bar to Yusuf's.
+        react(reaction(on: 0x0BAD_F00D, emoji: thumbsUp, at: stamp + 1), from: yusufPeer, in: world)
+        XCTAssertEqual(shown(row), [thumbsUp: [yusufKey]])
+
+        try world.restart()
+        let before = row.reactionsJSON
+        react(reaction(on: 0x0BAD_F00D, emoji: heart, at: stamp + 5), from: aminaPeer, in: world)
+        react(reaction(on: 0x0BAD_F00D, emoji: nil, at: stamp), from: yusufPeer, in: world)
+        XCTAssertEqual(row.reactionsJSON, before, "a copy changed the row after a restart")
+        react(reaction(on: 0x0BAD_F00D, emoji: heart, at: stamp + 10), from: aminaPeer, in: world)
+        XCTAssertEqual(shown(row), [thumbsUp: [yusufKey], heart: [aminaKey]])
+    }
+
+    /// The chips the chat draws under the text (ChatReactionsFormat, as ChatGroupController reads the row) change once for
+    /// each reaction that shows: a copy, an older one and a newer one of the same state change nothing that shows, and the
+    /// times kept are no chip. Our own reaction on the row reads as before.
+    func testTheChipsChangeOnceForEachReactionThatShows() throws {
+        let world = try copiesWorld()
+        let row = try storeLiveText(messageId: 85, peerId: Int32(aminaPeer), key: aminaKey, in: world)
+        let packets: [(emoji: String?, time: UInt32)] = [(thumbsUp, stamp), (thumbsUp, stamp), (thumbsUp, stamp + 3), (heart, stamp + 5),
+                                                         (thumbsUp, stamp), (nil, stamp + 9), (nil, stamp + 9), (heart, stamp + 5)]
+        var chips = ChatReactionsFormat.chips(from: row.reactionsJSON)
+        var drawn: [[AirReactionChip]] = []
+        for packet in packets {
+            react(reaction(on: 85, emoji: packet.emoji, at: packet.time), from: aminaPeer, in: world)
+            let now = ChatReactionsFormat.chips(from: row.reactionsJSON)
+            if now != chips {
+                drawn.append(now)
+                chips = now
+            }
+        }
+
+        XCTAssertEqual(drawn, [[AirReactionChip(emoji: thumbsUp, count: 1, own: false)],
+                               [AirReactionChip(emoji: heart, count: 1, own: false)],
+                               []])
+        XCTAssertNotNil(row.reactionsJSON, "the time she took her reaction back with is not kept")
+        XCTAssertNil(ChatReactionsFormat.display(from: row.reactionsJSON))
+
+        world.groups.toggleReaction(onGroupMessage: row, emoji: fire, in: world.bed.chat)
+        XCTAssertEqual(ChatReactionsFormat.chips(from: row.reactionsJSON), [AirReactionChip(emoji: fire, count: 1, own: true)])
+        XCTAssertEqual(ChatReactionsFormat.ownEmoji(from: row.reactionsJSON), fire)
+        XCTAssertEqual(times(of: row)[aminaKey], stamp + 9)
+    }
+
+    /// A copy of a reaction others followed under its emoji leaves their order as it is: the row is not written.
+    func testACopyAfterOthersFollowedUnderItsEmojiLeavesTheRowAsItIs() throws {
+        let world = try copiesWorld()
+        let row = try storeLiveText(messageId: 81, peerId: Int32(aminaPeer), key: aminaKey, in: world)
+        react(reaction(on: 81, emoji: thumbsUp, at: stamp), from: aminaPeer, in: world)
+        react(reaction(on: 81, emoji: thumbsUp, at: stamp + 1), from: yusufPeer, in: world)
+        let before = row.reactionsJSON
+
+        react(reaction(on: 81, emoji: thumbsUp, at: stamp), from: aminaPeer, in: world)
+
+        XCTAssertEqual(row.reactionsJSON, before)
+        XCTAssertEqual(shown(row), [thumbsUp: [aminaKey, yusufKey]])
+    }
+
+    /// Two quick taps of a build before 01.12.2026 come in one second: the second, another state, goes as it came, and
+    /// its copy changes nothing. The time stays that second.
+    func testAnotherStateInTheSecondOfTheNewestGoesAsItCame() throws {
+        let world = try copiesWorld()
+        let row = try storeLiveText(messageId: 82, peerId: Int32(aminaPeer), key: aminaKey, in: world)
+        react(reaction(on: 82, emoji: thumbsUp, at: stamp), from: aminaPeer, in: world)
+        react(reaction(on: 82, emoji: thumbsUp, at: stamp + 1), from: yusufPeer, in: world)
+
+        react(reaction(on: 82, emoji: nil, at: stamp + 1), from: yusufPeer, in: world)
+        XCTAssertEqual(shown(row), [thumbsUp: [aminaKey]], "the second tap in that second was taken for a copy")
+        let before = row.reactionsJSON
+        react(reaction(on: 82, emoji: nil, at: stamp + 1), from: yusufPeer, in: world)
+        XCTAssertEqual(row.reactionsJSON, before, "a copy of the second tap changed the row")
+        XCTAssertEqual(times(of: row)[yusufKey], stamp + 1)
+
+        // A switch in that second goes as it came too.
+        react(reaction(on: 82, emoji: heart, at: stamp), from: aminaPeer, in: world)
+        XCTAssertEqual(shown(row), [heart: [aminaKey]])
+        XCTAssertEqual(times(of: row)[aminaKey], stamp)
+    }
+
+    /// A time of 0 is none: applied as before, and no time is kept for it.
+    func testATimeOfZeroIsAppliedAsBefore() throws {
+        let world = try copiesWorld()
+        let row = try storeLiveText(messageId: 83, peerId: Int32(aminaPeer), key: aminaKey, in: world)
+
+        react(reaction(on: 83, emoji: thumbsUp, at: 0), from: aminaPeer, in: world)
+        XCTAssertEqual(shown(row), [thumbsUp: [aminaKey]])
+        react(reaction(on: 83, emoji: nil, at: 0), from: aminaPeer, in: world)
+        XCTAssertNil(row.reactionsJSON, "a time was kept for a packet without one")
+        react(reaction(on: 83, emoji: heart, at: 0), from: aminaPeer, in: world)
+        XCTAssertEqual(shown(row), [heart: [aminaKey]])
+
+        // One with a time, then one without: the one without goes, and the time stays.
+        react(reaction(on: 83, emoji: thumbsUp, at: stamp), from: aminaPeer, in: world)
+        react(reaction(on: 83, emoji: fire, at: 0), from: aminaPeer, in: world)
+        XCTAssertEqual(shown(row), [fire: [aminaKey]])
+        XCTAssertEqual(times(of: row)[aminaKey], stamp)
+    }
+
+    /// The times stay within 12 x 128: of the others, the oldest time of a member with no reaction now goes first, then
+    /// the oldest of all. One comes in at a time, so one goes.
+    func testTheTimesStayWithinTwelveTimes128AndTheOldestOfAMemberWithoutAReactionGoesFirst() throws {
+        let world = try copiesWorld()
+        let row = try storeLiveText(messageId: 84, peerId: Int32(aminaPeer), key: aminaKey, in: world)
+        let maxTimes = 12 * 128
+        var crowd: [String: UInt32] = [aminaKey: stamp - 1]
+        for index in 1..<maxTimes {
+            crowd[actor(index)] = stamp + UInt32(index)
+        }
+        let seeded: [[String: Any]] = [["e": thumbsUp, "p": [aminaKey]], ["e": "", "p": [String](), "t": crowd]]
+        let json = try JSONSerialization.data(withJSONObject: seeded)
+        try write(in: world) {
+            row.reactionsJSON = String(data: json, encoding: .utf8)
+        }
+        XCTAssertEqual(times(of: row).count, maxTimes)
+
+        react(reaction(on: 84, emoji: thumbsUp, at: stamp + 100_000), from: yusufPeer, in: world)
+
+        let kept = times(of: row)
+        XCTAssertEqual(kept.count, maxTimes)
+        XCTAssertNil(kept[actor(1)], "the oldest time of a member without a reaction did not go first")
+        XCTAssertEqual(kept[aminaKey], stamp - 1, "the time of a member whose reaction shows went first")
+        XCTAssertEqual(kept[yusufKey], stamp + 100_000)
+        XCTAssertEqual(shown(row), [thumbsUp: [aminaKey, yusufKey]])
+    }
+
+    /// Only a change that shows is news: a copy, an older reaction, and a 13th emoji the row refuses tell nobody.
+    func testOnlyAReactionThatShowsIsToldAsOneToOurs() throws {
+        let emoji = [thumbsUp, heart, fire, "\u{1F602}", "\u{1F62E}", "\u{1F622}", "\u{1F64F}", "\u{1F44F}", "\u{1F389}",
+                     "\u{1F91D}", "\u{1F4AF}", "\u{2705}", "\u{2B50}"]
+        let others = (0..<12).map { MembersTox.Peer(peerId: 20 + UInt32($0), key: actor($0 + 1), name: "M\($0)", role: .user, online: true) }
+        let world = try copiesWorld(others: others)
+        let own = try storeOwnText(messageId: 0x00C0_FFEE, in: world)
+        var told = 0
+        let observer = world.profile.center.addObserver(forName: .octMessageReaction, object: nil, queue: nil) { _ in
+            told += 1
+        }
+        defer {
+            world.profile.center.removeObserver(observer)
+        }
+
+        react(reaction(on: 0x00C0_FFEE, author: world.ownKey, emoji: thumbsUp, at: stamp), from: aminaPeer, in: world)
+        XCTAssertEqual(told, 1)
+        react(reaction(on: 0x00C0_FFEE, author: world.ownKey, emoji: thumbsUp, at: stamp), from: aminaPeer, in: world)
+        react(reaction(on: 0x00C0_FFEE, author: world.ownKey, emoji: heart, at: stamp - 5), from: aminaPeer, in: world)
+        XCTAssertEqual(told, 1, "a copy or an older reaction was told")
+        XCTAssertEqual(shown(own), [thumbsUp: [aminaKey]])
+
+        for index in 0..<11 {
+            react(reaction(on: 0x00C0_FFEE, author: world.ownKey, emoji: emoji[index + 1], at: stamp), from: 20 + UInt32(index),
+                  in: world)
+        }
+        XCTAssertEqual(told, 12)
+        XCTAssertEqual(shown(own).count, 12)
+        react(reaction(on: 0x00C0_FFEE, author: world.ownKey, emoji: emoji[12], at: stamp), from: 31, in: world)
+        XCTAssertEqual(shown(own).count, 12)
+        XCTAssertEqual(told, 12, "a 13th emoji the row refused was told")
+    }
+
+    /// Our reactions on a message go with times that grow, quick taps in one second too, so that the members tell each
+    /// of them from a copy of the one before it, late copies included. The vectors of Android and the desktop.
+    func testOurReactionsOnAMessageGoWithTimesThatGrow() throws {
+        let groupsClass = try GroupTestBed.appClass("OCTSubmanagerGroupsImpl", as: OCTSubmanagerGroupsImpl.Type.self)
+        try requireSelector("nextGroupReactionTimeAfter:now:", of: groupsClass as AnyObject)
+        XCTAssertEqual(groupsClass.nextGroupReactionTime(after: 0, now: stamp), stamp)
+        XCTAssertEqual(groupsClass.nextGroupReactionTime(after: stamp - 3, now: stamp), stamp)
+        XCTAssertEqual(groupsClass.nextGroupReactionTime(after: stamp, now: stamp), stamp + 1)
+        XCTAssertEqual(groupsClass.nextGroupReactionTime(after: stamp + 1, now: stamp), stamp + 2)
+        XCTAssertEqual(groupsClass.nextGroupReactionTime(after: UInt32.max, now: stamp), stamp)
+
+        // Kept by message, for the 64 reacted on last.
+        let world = try copiesWorld()
+        let impl = world.impl
+        try requireSelector("nextGroupReactionTimeForMessageKey:now:", of: impl)
+        XCTAssertEqual(impl.nextGroupReactionTime(forMessageKey: "a", now: stamp), stamp)
+        XCTAssertEqual(impl.nextGroupReactionTime(forMessageKey: "a", now: stamp), stamp + 1)
+        XCTAssertEqual(impl.nextGroupReactionTime(forMessageKey: "b", now: stamp), stamp, "another message took the time of the first")
+        XCTAssertEqual(impl.nextGroupReactionTime(forMessageKey: "a", now: stamp + 30), stamp + 30)
+        for index in 0..<63 {
+            _ = impl.nextGroupReactionTime(forMessageKey: "m\(index)", now: stamp)
+        }
+        XCTAssertEqual(impl.nextGroupReactionTime(forMessageKey: "a", now: stamp + 30), stamp + 31,
+                       "one of the 64 messages reacted on last was forgotten")
+        for index in 0..<64 {
+            _ = impl.nextGroupReactionTime(forMessageKey: "n\(index)", now: stamp)
+        }
+        XCTAssertEqual(impl.nextGroupReactionTime(forMessageKey: "a", now: stamp + 30), stamp + 30,
+                       "more than 64 messages are kept")
+
+        // Three quick taps on a member's text: each packet goes after the one before it.
+        let row = try storeLiveText(messageId: 0x0BAD_F00D, peerId: Int32(aminaPeer), key: aminaKey, in: world)
+        let now = UInt32(Date().timeIntervalSince1970)
+        world.groups.toggleReaction(onGroupMessage: row, emoji: thumbsUp, in: world.bed.chat)
+        world.groups.toggleReaction(onGroupMessage: row, emoji: thumbsUp, in: world.bed.chat)
+        world.groups.toggleReaction(onGroupMessage: row, emoji: heart, in: world.bed.chat)
+        let sent = world.tox.sent.filter { $0.count > 77 && $0[7] == 0x43 }
+        XCTAssertEqual(sent.map { $0[77] }, [1, 0, 1], "not the three taps")
+        let sentTimes = sent.map { timeOf($0) }
+        XCTAssertEqual(sentTimes.count, 3)
+        XCTAssertGreaterThanOrEqual(sentTimes.first ?? 0, now)
+        XCTAssertEqual(sentTimes, sentTimes.sorted())
+        XCTAssertEqual(Set(sentTimes).count, 3, "two taps went with one second: \(sentTimes)")
+    }
+
+    // MARK: - 0x61 contact offer
+
+    /// A declined offer stays declined: its copy asks nothing, after a restart too. A new offer of the member asks.
+    func testADeclinedOfferThatComesAgainAsksNothingAfterARestartToo() throws {
+        let world = try copiesWorld()
+        let address = contactAddress(antispam: "0A0B0C0D")
+        let first = try offerPacket(address: address, nonce: "0123456789abcdef")
+
+        offer(first, in: world)
+        let request = try XCTUnwrap(requests(in: world).first, "the offer asked nothing")
+        world.friendsAPI.remove(request)
+        XCTAssertTrue(requests(in: world).isEmpty)
+        let heard = listenForMembers(of: world)
+
+        offer(first, in: world)
+        XCTAssertTrue(requests(in: world).isEmpty, "a declined offer asked again")
+        XCTAssertEqual(heard.chats, [], "the screens heard of a member who is no contact")
+        XCTAssertNil(world.store.incomingOffer(fromContact: bilalContactKey))
+        try requireSelector("isOfferAnsweredFromMember:inGroup:nonceHex:", of: world.store)
+        XCTAssertTrue(try contactStore(in: world).isOfferAnswered(fromMember: bilalKey.lowercased(), inGroup: world.chatId,
+                                                                  nonceHex: "0123456789abcdef"))
+
+        offer(try offerPacket(address: address, nonce: "fedcba9876543210"), in: world)
+        XCTAssertEqual(requests(in: world).count, 1, "a new offer of the member asked nothing")
+    }
+
+    /// An accepted offer asks nothing again when it comes once the contact is removed: no request, no accept.
+    func testAnAcceptedOfferThatComesAgainAsksNothingOnceTheContactIsRemoved() throws {
+        let world = try copiesWorld()
+        let address = contactAddress(antispam: "0A0B0C0D")
+        let first = try offerPacket(address: address, nonce: "00112233aabbccdd")
+
+        offer(first, in: world)
+        let request = try XCTUnwrap(requests(in: world).first, "the offer asked nothing")
+        try world.friendsAPI.approve(request)
+        let contact = try XCTUnwrap(contactRow(bilalContactKey, in: world), "the accept added no contact")
+        try world.friendsAPI.remove(unsafeBitCast(contact, to: OCTFriend.self))
+        XCTAssertNil(contactRow(bilalContactKey, in: world))
+        let acceptsBefore = world.tox.contactPackets.count
+
+        offer(first, in: world)
+        XCTAssertTrue(requests(in: world).isEmpty, "an accepted offer asked again once the contact was removed")
+        XCTAssertEqual(world.tox.contactPackets.count, acceptsBefore, "an accept went to a member who is no contact")
+
+        offer(try offerPacket(address: address, nonce: "99887766554433ff"), in: world)
+        XCTAssertEqual(requests(in: world).count, 1)
+    }
+
+    /// A copy of the offer that waits as a request leaves its card as it is.
+    func testACopyOfTheOfferThatWaitsLeavesItsCardAsItIs() throws {
+        let world = try copiesWorld()
+        let first = try offerPacket(address: contactAddress(antispam: "0A0B0C0D"), nonce: "0123456789abcdef")
+
+        offer(first, in: world)
+        let request = try XCTUnwrap(requests(in: world).first, "the offer asked nothing")
+        let requestId = request.uniqueIdentifier
+        let card = world.bed.realmManager.ngcValues(withKeyPrefix: "kqgcin|")
+        XCTAssertEqual(card.count, 1)
+
+        offer(first, in: world)
+
+        XCTAssertEqual(requests(in: world).map { $0.uniqueIdentifier }, [requestId])
+        XCTAssertEqual(world.bed.realmManager.ngcValues(withKeyPrefix: "kqgcin|"), card, "a copy wrote the card again")
+    }
+
+    /// Their key is a contact already: the accept goes at once, and its copy only hears the accept again. The link and
+    /// the ID the contact has since stay: the copy brings back the ID of then.
+    func testACopyOfAnOfferOfAContactOnlyHearsTheAcceptAgain() throws {
+        let world = try copiesWorld()
+        try addContact(key: bilalContactKey, in: world)
+        let then = contactAddress(antispam: "0A0B0C0D")
+        let since = contactAddress(antispam: "1A1B1C1D")
+        let first = try offerPacket(address: then, nonce: "0123456789abcdef")
+
+        offer(first, in: world)
+        XCTAssertEqual(acceptNonces(in: world), ["0123456789abcdef"])
+        XCTAssertEqual(linkAddress(in: world), then)
+        XCTAssertEqual(contactRow(bilalContactKey, in: world)?.value(forKey: "address") as? String, then)
+
+        XCTAssertTrue(world.friends.keepContactAddress(since))
+        let link = try GroupTestBed.appClass("OCTGroupContactLink", as: OCTGroupContactLink.Type.self)
+            .init(contactPublicKeyHex: bilalContactKey, contactAddressHex: since)
+        world.store.saveLink(link, forMember: bilalKey.lowercased(), inGroup: world.chatId)
+        let heard = listenForMembers(of: world)
+
+        offer(first, in: world)
+
+        XCTAssertEqual(acceptNonces(in: world), ["0123456789abcdef", "0123456789abcdef"], "the copy was not accepted again")
+        XCTAssertEqual(heard.chats, [world.bed.chat.uniqueIdentifier], "the copy did not tell the screens Bilal is the contact")
+        XCTAssertEqual(linkAddress(in: world), since, "a copy wrote the link of then")
+        XCTAssertEqual(contactRow(bilalContactKey, in: world)?.value(forKey: "address") as? String, since,
+                       "a copy brought back the ID of then")
+        XCTAssertTrue(requests(in: world).isEmpty)
+    }
+
+    /// The offers answered stay within 256: the oldest answer goes first, and they are read back after a restart.
+    func testTheOffersAnsweredStayWithin256() throws {
+        let world = try copiesWorld()
+        let store = world.store
+        try requireSelector("markOfferAnsweredFromMember:inGroup:nonceHex:at:", of: store)
+        let member = bilalKey.lowercased()
+        func nonce(_ index: Int) -> String {
+            return String(format: "%016x", index)
+        }
+        for index in 0...256 {
+            store.markOfferAnswered(fromMember: member, inGroup: world.chatId, nonceHex: nonce(index), at: 1_000 + Double(index))
+        }
+
+        let later = try contactStore(in: world)
+        XCTAssertEqual(world.bed.realmManager.ngcValues(withKeyPrefix: "kqgcans|").count, 256)
+        XCTAssertFalse(later.isOfferAnswered(fromMember: member, inGroup: world.chatId, nonceHex: nonce(0)), "the oldest stayed")
+        XCTAssertTrue(later.isOfferAnswered(fromMember: member, inGroup: world.chatId, nonceHex: nonce(1)))
+        XCTAssertTrue(later.isOfferAnswered(fromMember: member, inGroup: world.chatId, nonceHex: nonce(256)))
+        XCTAssertFalse(later.isOfferAnswered(fromMember: member, inGroup: world.chatId, nonceHex: nonce(257)))
+        XCTAssertFalse(later.isOfferAnswered(fromMember: aminaKey.lowercased(), inGroup: world.chatId, nonceHex: nonce(256)),
+                       "another member's offer with that nonce is taken for answered")
+    }
+
+    // MARK: - 0x02 history text
+
+    /// A text that came live is no second row when the history brings its id again with other words. Another author's
+    /// text under that id, and another id, are news.
+    func testAHistoryCopyOfALiveTextTakesNoSecondRow() throws {
+        let world = try copiesWorld(others: [author(), member()])
+        sendLive("Salam", id: 200, in: world)
+        XCTAssertEqual(texts(in: world), ["Salam"])
+        let sent = UInt32(Date().timeIntervalSince1970 - 600)
+
+        serve(historyPacket(id: 200, author: authorKey, at: sent, text: "Salam, the words of a relay"), in: world)
+        XCTAssertEqual(texts(in: world), ["Salam"], "the history made a second row of a live text")
+
+        serve(historyPacket(id: 200, author: memberKey, at: sent, text: "Another member's"), in: world)
+        serve(historyPacket(id: 201, author: authorKey, at: sent + 1, text: "The next one"), in: world)
+        XCTAssertEqual(texts(in: world).sorted(), ["Another member's", "Salam", "The next one"])
+    }
+
+    /// An edited text's old words handed over again add no row, after a restart too, and the edit stays.
+    func testAHistoryCopyOfAnEditedTextChangesNothingAfterARestart() throws {
+        let world = try copiesWorld(others: [author()])
+        try learnSigningKey(in: world)
+        let sent = UInt32(Date().timeIntervalSince1970 - 600)
+        let row = try XCTUnwrap(world.bed.realmManager.addGroupSyncedMessage(withText: "Meet at six", type: .normal,
+                                                                             chat: world.bed.chat, peerId: authorPeer,
+                                                                             peerName: "Author", senderPubkeyHex: authorKey,
+                                                                             messageId: 170, dateInterval: TimeInterval(sent)))
+        XCTAssertTrue(row.groupHistorySync)
+        XCTAssertFalse(world.groups.isGroupMessageAttributable(row, in: world.bed.chat),
+                       "the row is proved: the edit is not what keeps the copy out")
+
+        XCTAssertTrue(world.impl.handleIncomingGroupEditPacket(withGroupNumber: world.bed.group, peerId: authorPeer,
+                                                              data: editPacket(id: 170, at: sent + 60, text: "Meet at seven")))
+        XCTAssertEqual(texts(in: world), ["Meet at seven"])
+        XCTAssertTrue(row.edited)
+
+        try world.restart()
+        serve(historyPacket(id: 170, author: authorKey, at: sent, text: "Meet at six"), in: world)
+        XCTAssertEqual(texts(in: world), ["Meet at seven"], "the old words came back beside the edit")
+        XCTAssertTrue(row.edited)
+
+        serve(historyPacket(id: 171, author: authorKey, at: sent + 1, text: "Bring water"), in: world)
+        XCTAssertEqual(texts(in: world).sorted(), ["Bring water", "Meet at seven"])
+    }
+
+    /// Once the author proved a text, other words under its id are dropped.
+    func testOnceTheAuthorProvedATextOtherWordsUnderItsIdAreDropped() throws {
+        let world = try copiesWorld(others: [author()])
+        try learnSigningKey(in: world)
+        let sent = UInt32(Date().timeIntervalSince1970 - 600)
+        let words = "Meet at the gate"
+
+        serve(historyPacket(id: 190, author: authorKey, at: sent, text: words), in: world)
+        let relayed = try XCTUnwrap(rows(in: world).first, "the relayed text was refused")
+        XCTAssertFalse(world.groups.isGroupMessageAttributable(relayed, in: world.bed.chat))
+        let redrawn = try redraw(of: world)
+        sendLive(words, id: 190, in: world)
+        wait(for: [redrawn], timeout: 5)
+        XCTAssertTrue(world.groups.isGroupMessageAttributable(relayed, in: world.bed.chat), "the live copy proved nothing")
+
+        serve(historyPacket(id: 190, author: authorKey, at: sent + 2, text: "Meet at the back door"), in: world)
+        XCTAssertEqual(texts(in: world), [words], "other words came under the id of a text its author proved")
+    }
+
+    /// A text the author relayed themselves is proved as a live one (#88): a copy of it is no second row, and other
+    /// words under its id are dropped.
+    func testATextTheAuthorRelayedThemselvesHoldsItsId() throws {
+        let world = try copiesWorld(others: [author()])
+        try learnSigningKey(in: world)
+        seatAuthor(in: world)
+        let sent = UInt32(Date().timeIntervalSince1970 - 600)
+        let words = "Meet at the gate"
+
+        let redrawn = try redraw(of: world)
+        serve(historyPacket(id: 195, author: authorKey, at: sent, text: words), from: authorPeer, in: world)
+        wait(for: [redrawn], timeout: 5)
+        let relayed = try XCTUnwrap(rows(in: world).first, "the author's copy was refused")
+        XCTAssertTrue(world.groups.isGroupMessageAttributable(relayed, in: world.bed.chat), "the author's copy proved nothing")
+
+        serve(historyPacket(id: 195, author: authorKey, at: sent + 2, text: "Meet at the back door"), in: world)
+        serve(historyPacket(id: 195, author: authorKey, at: sent, text: words), in: world)
+        serve(historyPacket(id: 195, author: authorKey, at: sent, text: words), from: authorPeer, in: world)
+        XCTAssertEqual(texts(in: world), [words], "a copy under the id of a text its author relayed made a row")
+    }
+
+    /// K-01: rows nobody proved and nobody edited stay apart, each with its words, until the author proves some.
+    func testRowsNobodyProvedStayApart() throws {
+        let world = try copiesWorld(others: [author()])
+        try learnSigningKey(in: world)
+        let sent = UInt32(Date().timeIntervalSince1970 - 600)
+
+        serve(historyPacket(id: 180, author: authorKey, at: sent, text: "Meet at the back door"), in: world)
+        serve(historyPacket(id: 180, author: authorKey, at: sent + 2, text: "Meet at the gate"), in: world)
+
+        XCTAssertEqual(texts(in: world).sorted(), ["Meet at the back door", "Meet at the gate"],
+                       "a row nobody proved kept the other words out")
+        XCTAssertFalse(rows(in: world).contains { world.groups.isGroupMessageAttributable($0, in: world.bed.chat) })
+    }
+
+    // MARK: - Helpers
+
+    /// The groups and the friends submanagers on a bed of their own with its group «Book club», a stand-in for Tox that
+    /// lists Amina, Yusuf and Bilal (and `others`) and keeps every packet that goes, and the store of the exchange.
+    private func copiesWorld(others: [MembersTox.Peer] = []) throws -> CopiesWorld {
+        let bed = try GroupTestBed(peerName: "AZ iOS", groupName: "Book club")
+        beds.append(bed)
+        let ownKey = try bed.tox.groupSelfPublicKeyHex(forGroupNumber: bed.group).uppercased()
+        let peers = [MembersTox.Peer(peerId: aminaPeer, key: aminaKey, name: "Amina", role: .user, online: true),
+                     MembersTox.Peer(peerId: yusufPeer, key: yusufKey, name: "Yusuf", role: .user, online: true),
+                     MembersTox.Peer(peerId: bilalPeer, key: bilalKey, name: "Bilal", role: .user, online: true)] + others
+        let members = MembersTox(real: bed.tox, selfKey: ownKey, peers: peers)
+        let tox = CopiesTox(members: members)
+        let profile = CopiesProfile(tox: tox, realmManager: bed.realmManager)
+        let chats = try GroupTestBed.appClass("OCTSubmanagerChatsImpl", as: NSObject.Type.self).init()
+        let friends = try GroupTestBed.appClass("OCTSubmanagerFriendsImpl", as: OCTSubmanagerFriendsImpl.Type.self).init()
+        // The data sources are weak: the test keeps them.
+        chats.setValue(profile, forKey: "dataSource")
+        friends.setValue(profile, forKey: "dataSource")
+        profile.chats = chats
+        profile.friends = friends
+        let world = try CopiesWorld(bed: bed, tox: tox, profile: profile, friends: friends,
+                                    store: contactStore(on: bed.realmManager), ownKey: ownKey,
+                                    chatId: try XCTUnwrap(bed.chat.groupChatIdHex).lowercased())
+        kept += [members, tox, profile, chats, friends, world]
+        return world
+    }
+
+    private func contactStore(on realmManager: OCTRealmManager) throws -> OCTGroupContactStore {
+        return try GroupTestBed.appClass("OCTGroupContactStore", as: OCTGroupContactStore.Type.self).init(realmManager: realmManager)
+    }
+
+    /// The store of the exchange as a start of the app makes it again: the rows of the profile only.
+    private func contactStore(in world: CopiesWorld) throws -> OCTGroupContactStore {
+        return try contactStore(on: world.bed.realmManager)
+    }
+
+    /// A build without the change has no such method: the test fails instead of the run.
+    private func requireSelector(_ name: String, of object: AnyObject) throws {
+        guard object.responds(to: NSSelectorFromString(name)) else {
+            throw NSError(domain: "GroupPacketCopiesTests", code: 1, userInfo: [NSLocalizedDescriptionKey: "no \(name)"])
+        }
+    }
+
+    private func actor(_ index: Int) -> String {
+        return String(format: "%064X", index)
+    }
+
+    private func author() -> MembersTox.Peer {
+        return MembersTox.Peer(peerId: authorPeer, key: authorKey, name: "Author", role: .user, online: true)
+    }
+
+    private func member() -> MembersTox.Peer {
+        return MembersTox.Peer(peerId: 11, key: memberKey, name: "Member", role: .user, online: true)
+    }
+
+    // 0x43
+
+    /// A 0x43 on a text as Android and the desktop build it: the anchor type 1, the text's id in 4 bytes and zeros to 32,
+    /// the author's key (Amina's by default), the time, the action and the emoji; nil takes the reaction back ("*").
+    private func reaction(on messageId: UInt32, author: String? = nil, emoji: String?, at time: UInt32) -> [UInt8] {
+        let emojiBytes = Array((emoji ?? "*").utf8)
+        let action: UInt8 = emoji == nil ? 0 : 1
+        var packet: [UInt8] = [0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x43, 0x01]
+        packet += bigEndian(messageId)
+        packet += [UInt8](repeating: 0, count: 28)
+        packet += hexBytes(author ?? aminaKey)
+        packet += bigEndian(time)
+        packet += [action, UInt8(emojiBytes.count)]
+        packet += emojiBytes
+        return packet
+    }
+
+    /// Hands the groups submanager a 0x43 from the member with that peer number, as toxcore hands it.
+    private func react(_ packet: [UInt8], from peerId: UInt32, in world: CopiesWorld) {
+        XCTAssertTrue(world.impl.handleIncomingGroupReactionPacket(withGroupNumber: world.bed.group, peerId: peerId, data: Data(packet)))
+    }
+
+    /// Who reacted to the row with which emoji, as the chips show it.
+    private func shown(_ row: OCTMessageAbstract) -> [String: [String]] {
+        var reactions: [String: [String]] = [:]
+        for entry in entries(of: row) {
+            if let emoji = entry["e"] as? String, !emoji.isEmpty, let actors = entry["p"] as? [String], !actors.isEmpty {
+                reactions[emoji] = actors
+            }
+        }
+        return reactions
+    }
+
+    /// The time of each member's newest reaction the row keeps.
+    private func times(of row: OCTMessageAbstract) -> [String: UInt32] {
+        for entry in entries(of: row) {
+            if let times = entry["t"] as? [String: NSNumber] {
+                return times.mapValues { $0.uint32Value }
+            }
+        }
+        return [:]
+    }
+
+    private func entries(of row: OCTMessageAbstract) -> [[String: Any]] {
+        guard let data = row.reactionsJSON?.data(using: .utf8),
+              let entries = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] else {
+            return []
+        }
+        return entries
+    }
+
+    private func timeOf(_ packet: [UInt8]) -> UInt32 {
+        return UInt32(packet[73]) << 24 | UInt32(packet[74]) << 16 | UInt32(packet[75]) << 8 | UInt32(packet[76])
+    }
+
+    /// A member's text as objcTox stores one that came live: the peer number its author had then and the key it froze
+    /// on the row in lower case (freezeGroupTextSenderPubkeyOnMessage).
+    private func storeLiveText(messageId: UInt32, peerId: Int32, key: String, in world: CopiesWorld) throws -> OCTMessageAbstract {
+        let messageText = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        messageText.text = "Salam"
+        messageText.messageId = OCTToxMessageId(bitPattern: messageId)
+        messageText.groupPeerName = "Amina"
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.dateInterval = Date().timeIntervalSince1970
+        message.sortTimestamp = message.dateInterval
+        message.groupSyncDedupTimestamp = message.dateInterval
+        message.groupSenderPeerId = peerId
+        message.groupPrivatePeerPubkey = key.lowercased()
+        message.chatUniqueIdentifier = world.bed.chat.uniqueIdentifier
+        message.messageText = messageText
+        world.bed.realmManager.add(message)
+        return message
+    }
+
+    /// One of our own texts as objcTox stores it once it went with the id toxcore gave it.
+    private func storeOwnText(messageId: UInt32, in world: CopiesWorld) throws -> OCTMessageAbstract {
+        let messageText = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        messageText.text = "Salam"
+        messageText.isDelivered = true
+        messageText.messageId = OCTToxMessageId(bitPattern: messageId)
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.dateInterval = Date().timeIntervalSince1970
+        message.sortTimestamp = message.dateInterval
+        message.chatUniqueIdentifier = world.bed.chat.uniqueIdentifier
+        message.messageText = messageText
+        world.bed.realmManager.add(message)
+        return message
+    }
+
+    private func write(in world: CopiesWorld, _ change: () -> Void) throws {
+        let realm: RLMRealm = world.bed.realmManager.realm
+        realm.beginWriteTransaction()
+        change()
+        try realm.commitWriteTransaction()
+    }
+
+    // 0x61
+
+    /// Bilal's Tox ID with that antispam and the check toxcore puts after them.
+    private func contactAddress(antispam: String) -> String {
+        let bytes = hexBytes(bilalContactKey + antispam)
+        var check: [UInt8] = [0, 0]
+        for (index, byte) in bytes.enumerated() {
+            check[index % 2] ^= byte
+        }
+        return (bytes + check).map { String(format: "%02X", $0) }.joined()
+    }
+
+    private func offerPacket(address: String, nonce: String) throws -> Data {
+        return try XCTUnwrap(OCTGroupContactExchange.packet(with: .offer, addressHex: address, nonceHex: nonce))
+    }
+
+    /// Bilal's offer, as toxcore hands it over to a start of the app: the submanager made again, so that what it keeps in
+    /// memory (an offer of the member once a minute) is no bar to it.
+    private func offer(_ packet: Data, in world: CopiesWorld) {
+        XCTAssertNoThrow(try world.restart())
+        world.impl.handleGroupContactPacket(packet, groupNumber: world.bed.group, peerId: bilalPeer)
+    }
+
+    /// The chats whose members the world's submanagers say changed (kOCTGroupPeersUpdatedNotification), from now until
+    /// the test ends.
+    private func listenForMembers(of world: CopiesWorld) -> PeersHeard {
+        let heard = PeersHeard(center: world.profile.center)
+        kept.append(heard)
+        return heard
+    }
+
+    /// The contact requests that wait from Bilal's key.
+    private func requests(in world: CopiesWorld) -> [OCTFriendRequest] {
+        guard let requestClass = NSClassFromString("OCTFriendRequest"),
+              let results = world.bed.realmManager.objects(with: requestClass,
+                                                           predicate: NSPredicate(format: "publicKey ==[c] %@", bilalContactKey)) else {
+            return []
+        }
+        return (0..<results.count).map { unsafeBitCast(results.object(at: $0) as AnyObject, to: OCTFriendRequest.self) }
+    }
+
+    private func addContact(key: String, in world: CopiesWorld) throws {
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.publicKey = key
+        friend.nickname = "Bilal"
+        friend.name = "Bilal"
+        friend.friendNumber = 0
+        world.bed.realmManager.add(friend)
+    }
+
+    private func contactRow(_ key: String, in world: CopiesWorld) -> AnyObject? {
+        guard let friendClass = try? GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self) else {
+            return nil
+        }
+        let rows = friendClass.objects(in: world.bed.realmManager.realm, with: NSPredicate(format: "publicKey ==[c] %@", key))
+        return rows.count > 0 ? rows.object(at: 0) as AnyObject : nil
+    }
+
+    /// The ID the link of Bilal in the group keeps.
+    private func linkAddress(in world: CopiesWorld) -> String? {
+        return world.store.link(forMember: bilalKey.lowercased(), inGroup: world.chatId)?.value(forKey: "contactAddressHex") as? String
+    }
+
+    /// The nonces of the accepts (62) that went to Bilal.
+    private func acceptNonces(in world: CopiesWorld) -> [String] {
+        return world.tox.contactPackets.compactMap { sent in
+            guard sent.peerId == bilalPeer, let packet = OCTGroupContactExchange.parsePacket(sent.data), packet.kind == .accept else {
+                return nil
+            }
+            return packet.nonceHex.lowercased()
+        }
+    }
+
+    // 0x02
+
+    /// The author announced a signing key in this group a moment ago (OCTNgcHskDirectory): an unsigned copy of their text
+    /// is theirs only once they prove it.
+    private func learnSigningKey(in world: CopiesWorld) throws {
+        let recordClass = try GroupTestBed.appClass("OCTNgcHskRecord", as: OCTNgcHskRecord.Type.self)
+        let directoryClass = try GroupTestBed.appClass("OCTNgcHskDirectory", as: OCTNgcHskDirectory.Type.self)
+        let now = UInt64(Date().timeIntervalSince1970 * 1000)
+        let record = recordClass.init(hskPub: Data(hexBytes(authorSigningKey)), firstSeenMs: now - 60_000, lastSeenMs: now - 1_000)
+        let groupId = try world.bed.tox.groupChatIdHex(forGroupNumber: world.bed.group)
+        let key = try XCTUnwrap(directoryClass.rowKey(groupId: groupId, peerGroupPubHex: authorKey))
+        let value = try XCTUnwrap(directoryClass.encodeRecord(record))
+        XCTAssertTrue(world.bed.realmManager.setNgcValue(value, forKey: key))
+        // The signed history the submanager sets up with its sync, which says whether a row is the author's.
+        world.impl.setupHistSyncIfNeeded()
+    }
+
+    /// A message of the history sync (type 0x02): magic, layer 1, type 2, the message id, the author's key, the time it
+    /// was sent, the author's name in 25 bytes, the text.
+    private func historyPacket(id: UInt32, author: String, at time: UInt32, text: String) -> Data {
+        let name = Array("Author".utf8)
+        var packet: [UInt8] = [0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x02]
+        packet += bigEndian(id)
+        packet += hexBytes(author)
+        packet += bigEndian(time)
+        packet += name
+        packet += [UInt8](repeating: 0, count: 25 - name.count)
+        packet += Array(text.utf8)
+        return Data(packet)
+    }
+
+    /// A 0x41 of the author: the message id, the time of the edit, the new words.
+    private func editPacket(id: UInt32, at time: UInt32, text: String) -> Data {
+        var packet: [UInt8] = [0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x41]
+        packet += bigEndian(id)
+        packet += bigEndian(time)
+        packet += Array(text.utf8)
+        return Data(packet)
+    }
+
+    /// To the history sync the submanager sets up, as the private packet of a member who relays it (`peer`; by default
+    /// a member who is not the author).
+    private func serve(_ packet: Data, from peer: UInt32? = nil, in world: CopiesWorld) {
+        world.impl.setupHistSyncIfNeeded()
+        world.impl.histSync.handleIncomingPrivatePacket(withGroupNumber: world.bed.group, peerId: peer ?? relayPeer, data: packet)
+    }
+
+    /// toxcore names the author's peer by their key, so a copy that peer serves is the author's own (syncerIsAuthor).
+    private func seatAuthor(in world: CopiesWorld) {
+        world.impl.setupHistSyncIfNeeded()
+        let author = authorKey
+        let authorPeer = self.authorPeer
+        world.impl.histSync.peerIdForPublicKeyBlock = { _, key in
+            return key?.caseInsensitiveCompare(author) == .orderedSame ? authorPeer : 0
+        }
+    }
+
+    /// The chat of the world's group told to draw its rows again (kOCTNgcSignedHistoryVerdictStoredNotification); not the
+    /// chat of another bed, whose refresh may come late.
+    private func redraw(of world: CopiesWorld) throws -> XCTestExpectation {
+        let groupId = try world.bed.tox.groupChatIdHex(forGroupNumber: world.bed.group)
+        return expectation(forNotification: verdictStored, object: nil) { note in
+            (note.object as? String)?.caseInsensitiveCompare(groupId) == .orderedSame
+        }
+    }
+
+    /// A live text of the author in the group, as toxcore hands one to the submanager.
+    private func sendLive(_ text: String, id: UInt32, in world: CopiesWorld) {
+        world.impl.tox(world.tox, groupMessage: text, type: .normal, groupNumber: world.bed.group, peerId: authorPeer, messageId: id)
+    }
+
+    /// The public texts of the group's chat, system lines left out.
+    private func rows(in world: CopiesWorld) -> [OCTMessageAbstract] {
+        guard let messageClass = NSClassFromString("OCTMessageAbstract"),
+              let results = world.bed.realmManager.objects(with: messageClass,
+                                                           predicate: NSPredicate(format: "chatUniqueIdentifier == %@ AND groupSystemMessage == NO",
+                                                                                  world.bed.chat.uniqueIdentifier)) else {
+            XCTFail("no messages to read")
+            return []
+        }
+        return (0..<results.count).map { unsafeBitCast(results.object(at: $0) as AnyObject, to: OCTMessageAbstract.self) }
+    }
+
+    private func texts(in world: CopiesWorld) -> [String] {
+        return rows(in: world).map { ($0 as NSObject).value(forKeyPath: "messageText.text") as? String ?? "?" }
+    }
+
+    private func bigEndian(_ value: UInt32) -> [UInt8] {
+        return [UInt8(value >> 24 & 0xFF), UInt8(value >> 16 & 0xFF), UInt8(value >> 8 & 0xFF), UInt8(value & 0xFF)]
+    }
+
+    private func hexBytes(_ hex: String) -> [UInt8] {
+        var bytes = [UInt8]()
+        var index = hex.startIndex
+        while index < hex.endIndex {
+            let next = hex.index(index, offsetBy: 2)
+            bytes.append(UInt8(hex[index..<next], radix: 16) ?? 0)
+            index = next
+        }
+        return bytes
+    }
+}
+
+// MARK: - Stand-ins
+
+/// The groups submanager of objcTox on a bed of its own (GroupTestBed says why every object is of the app's copy of its
+/// class) with what it asks its manager for; a restart makes it again on the same profile.
+private final class CopiesWorld {
+    let bed: GroupTestBed
+    let tox: CopiesTox
+    let profile: CopiesProfile
+    let friends: OCTSubmanagerFriendsImpl
+    let store: OCTGroupContactStore
+    /// Our key in the bed's group, upper case.
+    let ownKey: String
+    /// The group's chat id, lower case, as the store of the exchange keeps it.
+    let chatId: String
+    private(set) var impl: OCTSubmanagerGroupsImpl
+
+    var groups: OCTSubmanagerGroups {
+        // The app's copy of the class conforms to the protocol, which the runtime knows by its name.
+        return impl as AnyObject as! OCTSubmanagerGroups
+    }
+
+    var friendsAPI: OCTSubmanagerFriends {
+        return friends as AnyObject as! OCTSubmanagerFriends
+    }
+
+    init(bed: GroupTestBed, tox: CopiesTox, profile: CopiesProfile, friends: OCTSubmanagerFriendsImpl, store: OCTGroupContactStore,
+         ownKey: String, chatId: String) throws {
+        self.bed = bed
+        self.tox = tox
+        self.profile = profile
+        self.friends = friends
+        self.store = store
+        self.ownKey = ownKey
+        self.chatId = chatId
+        self.impl = try CopiesWorld.makeGroups(profile: profile)
+    }
+
+    /// The submanager made again, as at a start of the app: what it kept in memory is gone, the profile's rows stay.
+    func restart() throws {
+        impl = try CopiesWorld.makeGroups(profile: profile)
+    }
+
+    private static func makeGroups(profile: CopiesProfile) throws -> OCTSubmanagerGroupsImpl {
+        let groups = try GroupTestBed.appClass("OCTSubmanagerGroupsImpl", as: OCTSubmanagerGroupsImpl.Type.self).init()
+        // The data source is weak: the world keeps it.
+        groups.setValue(profile, forKey: "dataSource")
+        return groups
+    }
+}
+
+/// Stands in for OCTTox: the members MembersTox lists, every packet sent to the group, and every packet of the contact
+/// exchange sent to a member, in order. Everything else goes to MembersTox, and on to the bed's Tox.
+private final class CopiesTox: NSObject {
+    let members: MembersTox
+    private(set) var sent: [[UInt8]] = []
+    private(set) var contactPackets: [(peerId: UInt32, data: Data)] = []
+
+    init(members: MembersTox) {
+        self.members = members
+        super.init()
+    }
+
+    override func forwardingTarget(for aSelector: Selector!) -> Any? {
+        return members
+    }
+
+    override func responds(to aSelector: Selector!) -> Bool {
+        return super.responds(to: aSelector) || members.responds(to: aSelector)
+    }
+
+    @objc(groupSendCustomPacket:groupNumber:lossless:error:)
+    func sendCustomPacket(_ data: Data, groupNumber: OCTToxGroupNumber, lossless: Bool, error: NSErrorPointer) -> Bool {
+        sent.append([UInt8](data))
+        return true
+    }
+
+    @objc(groupSendCustomPrivatePacket:groupNumber:peerId:lossless:error:)
+    func sendCustomPrivatePacket(_ data: Data, groupNumber: OCTToxGroupNumber, peerId: UInt32, lossless: Bool,
+                                 error: NSErrorPointer) -> Bool {
+        if OCTGroupContactExchange.isContactPacket(data) {
+            contactPackets.append((peerId: peerId, data: data))
+        }
+        return true
+    }
+}
+
+/// The chats a center names in its "the members of the group changed", in order.
+private final class PeersHeard {
+    private(set) var chats: [String] = []
+    private let center: NotificationCenter
+    private var token: NSObjectProtocol?
+
+    init(center: NotificationCenter) {
+        self.center = center
+        token = center.addObserver(forName: .octGroupPeersUpdated, object: nil, queue: nil) { [weak self] note in
+            self?.chats.append(note.userInfo?[kOCTGroupPeersUpdatedChatUniqueIdentifierKey] as? String ?? "")
+        }
+    }
+
+    deinit {
+        token.map { center.removeObserver($0) }
+    }
+}
+
+/// What the submanagers ask their manager for (OCTSubmanagerDataSource): the stand-in for Tox, the bed's Realm, a center
+/// of its own, and the chats and friends submanagers on the same profile.
+private final class CopiesProfile: NSObject {
+    let center = NotificationCenter()
+    var chats: NSObject?
+    var friends: NSObject?
+    private let tox: NSObject
+    private let realmManager: OCTRealmManager
+
+    init(tox: NSObject, realmManager: OCTRealmManager) {
+        self.tox = tox
+        self.realmManager = realmManager
+        super.init()
+    }
+
+    @objc func managerGetTox() -> NSObject {
+        return tox
+    }
+
+    @objc func managerIsToxConnected() -> Bool {
+        return false
+    }
+
+    @objc func managerSaveTox() {
+    }
+
+    @objc func managerGetRealmManager() -> OCTRealmManager {
+        return realmManager
+    }
+
+    @objc func managerGetNotificationCenter() -> NotificationCenter {
+        return center
+    }
+
+    @objc func managerUseFauxOfflineMessaging() -> Bool {
+        return false
+    }
+
+    @objc func managerGetChats() -> NSObject? {
+        return chats
+    }
+
+    @objc func managerGetFriends() -> NSObject? {
+        return friends
+    }
+
+    @objc func managerGetFiles() -> NSObject? {
+        return nil
+    }
+
+    @objc func managerGetFileStorage() -> NSObject? {
+        return nil
+    }
+}

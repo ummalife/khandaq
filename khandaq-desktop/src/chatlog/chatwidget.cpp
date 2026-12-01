@@ -55,6 +55,7 @@
 #include <QClipboard>
 #include <QContextMenuEvent>
 #include <QDebug>
+#include <QExposeEvent>
 #include <QLocale>
 #include <QMouseEvent>
 #include <QPainter>
@@ -62,6 +63,7 @@
 #include <QShortcut>
 #include <QTimer>
 #include <QVariantAnimation>
+#include <QWindow>
 
 #include <algorithm>
 #include <cassert>
@@ -596,6 +598,8 @@ ChatWidget::ChatWidget(IChatLog& chatLog_, const Core& core_, DocumentCache& doc
             closeTrail();
         }
     });
+    // KHANDAQ (01.12.2026, inbox #104): the bar held, before it moves.
+    connect(verticalScrollBar(), &QScrollBar::sliderPressed, this, &ChatWidget::noteTouch);
     // Back at the end by anything else, with no reply to go back to, the way back is done; lines
     // drawn again move the view on its way to where it goes, and do not count.
     connect(verticalScrollBar(), &QScrollBar::valueChanged, this, [this]() {
@@ -607,6 +611,8 @@ ChatWidget::ChatWidget(IChatLog& chatLog_, const Core& core_, DocumentCache& doc
     // KHANDAQ (30.11.2026, inbox #72): the last 100 places of the transcript (DisplayOrder).
     const DisplayPos end = displayOrder->end();
     renderMessages(displayOrder->clampedAdd(end, -100), end);
+
+    followExposure(QGuiApplication::platformName() == QLatin1String("cocoa"));
 }
 
 ChatWidget::~ChatWidget()
@@ -1835,6 +1841,7 @@ SearchResult ChatWidget::searchInOrder(const QString& phrase, const ParameterSea
 
 void ChatWidget::handleSearchResult(SearchResult result, SearchDirection direction)
 {
+    noteTouch();
     if (!result.found) {
         emit messageNotFoundShow(direction);
         return;
@@ -2470,12 +2477,14 @@ void ChatWidget::showEvent(QShowEvent* event)
     if (event->spontaneous() || !window()->isMinimized()) {
         endAbsence();
     }
+    watchWindow(exposureTold ? window()->windowHandle() : nullptr);
 }
 
 void ChatWidget::hideEvent(QHideEvent* event)
 {
     // KHANDAQ (power, 01.12.2026): the release of a button held as the chat went may never come.
     setSelectionScroll(AutoScrollDirection::NoDirection);
+    watchWindow(nullptr);
     noteAbsence();
     // KHANDAQ (beta ideas 2026-11-20): "Unread messages" stays while the conversation is open:
     // another one opening takes it away; a window minimized is hidden by the system and keeps it.
@@ -3525,6 +3534,7 @@ void ChatWidget::jumpToDate(QDate date) {
 
 void ChatWidget::jumpToIdx(ChatLogIdx idx)
 {
+    noteTouch();
     // KHANDAQ (30.11.2026, inbox #72): the end of the chat is its last entry as the transcript
     // shows it.
     if (idx == chatLog.getNextIdx()) {
@@ -3577,6 +3587,7 @@ void ChatWidget::showEntry(ChatLogIdx idx)
     if (idx < chatLog.getFirstIdx() || idx >= chatLog.getNextIdx()) {
         return;
     }
+    noteTouch();
     const auto show = [this, idx](const ChatLine::Ptr&) {
         // KHANDAQ (01.12.2026, #102): a part of an album stands in the bubble of its anchor, and
         // (inbox #109) a caption in that of its photo.
@@ -4074,6 +4085,7 @@ bool ChatWidget::atTheEnd(int position) const
 
 void ChatWidget::toTheEnd()
 {
+    noteTouch();
     if (!chatLineStorage->hasIndexedMessage() || windowEnd() >= displayOrder->end()) {
         scrollToBottom();
         return;
@@ -4417,6 +4429,47 @@ void ChatWidget::endAbsence()
     markAbsence(absence.backMs);
 }
 
+void ChatWidget::followExposure(bool told)
+{
+    exposureTold = told;
+    watchWindow(told && isVisible() ? window()->windowHandle() : nullptr);
+}
+
+void ChatWidget::noteExposure(bool seen)
+{
+    if (seen) {
+        endAbsence();
+    } else {
+        noteAbsence();
+    }
+}
+
+void ChatWidget::watchWindow(QWindow* handle)
+{
+    // Read once into a plain pointer: GCC's -Wnull-dereference, an error in the Windows build,
+    // cannot tell that a QPointer checked is still set when read again.
+    QWindow* const before = watchedWindow.data();
+    if (before == handle) {
+        return;
+    }
+    if (before) {
+        before->removeEventFilter(this);
+    }
+    watchedWindow = handle;
+    if (handle) {
+        handle->installEventFilter(this);
+    }
+}
+
+bool ChatWidget::eventFilter(QObject* watched, QEvent* event)
+{
+    if (watched == watchedWindow.data() && event->type() == QEvent::Expose) {
+        // With no region the window system shows none of the window.
+        noteExposure(!static_cast<QExposeEvent*>(event)->region().isEmpty());
+    }
+    return QGraphicsView::eventFilter(watched, event);
+}
+
 void ChatWidget::catchUp(bool inPlace)
 {
     const qint64 nowMs = QDateTime::currentMSecsSinceEpoch();
@@ -4434,6 +4487,10 @@ void ChatWidget::catchUp(bool inPlace)
 
 void ChatWidget::noteTouch()
 {
+    // The view rests at the line of a catch-up up to the first touch; that line moves it no more.
+    if (absenceMarked && Air::absenceGoesOn(absence, QDateTime::currentMSecsSinceEpoch())) {
+        restsOnUnread = false;
+    }
     absence.touched = true;
 }
 

@@ -24,7 +24,7 @@
 // was, the search and a quote finding it there, and the pages of the history coming in that order
 // whole. A chat with one person shows its entries as they came, whatever their time.
 // KHANDAQ (01.12.2026, inbox #104): and where the transcript stands as its window is back on the
-// screen (ChatWidget::markAbsence): the letters are those of airabsence_test.
+// screen (ChatWidget::markAbsence): the letters are those of tools/absence/absence_vectors.json.
 
 #include "src/chatlog/chatline.h"
 #include "src/chatlog/chatselection.h"
@@ -34,6 +34,7 @@
 #include "src/core/core.h"
 #include "src/friendlist.h"
 #include "src/grouplist.h"
+#include "src/model/air/airmodel.h"
 #include "src/model/sessionchatlog.h"
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
@@ -49,6 +50,7 @@
 #include <QApplication>
 #include <QDir>
 #include <QElapsedTimer>
+#include <QExposeEvent>
 #include <QFile>
 #include <QHash>
 #include <QRegularExpression>
@@ -58,6 +60,8 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QVBoxLayout>
+#include <QWheelEvent>
+#include <QWindow>
 #include <QtTest/QtTest>
 
 #include <algorithm>
@@ -147,7 +151,16 @@ private slots:
     void absenceN_theLineOfTheReturnStaysInView();
     void absenceP_thePersonAtWorkSeesItAsItComes_data();
     void absenceP_thePersonAtWorkSeesItAsItComes();
+    void absenceP_theFirstTouchEndsTheRest_data();
+    void absenceP_theFirstTouchEndsTheRest();
     void aWindowShownMinimizedIsNotBackYet();
+    void leaving_theAppHiddenAndSeenAgain_data();
+    void leaving_theAppHiddenAndSeenAgain();
+    void leaving_coveredAndMinimizedIsOneAbsence_data();
+    void leaving_coveredAndMinimizedIsOneAbsence();
+    void leaving_aChatHiddenInACoveredWindowIsNoAbsence();
+    void leaving_onlyTheWindowTheChatIsInCounts();
+    void leaving_aCoveredWindowIsShownWhereItHidesNothing();
     void aSelectionTakesTheEntriesInTheOrderShown();
     void theEntriesShownAndTheChoiceGoAsTheyStand();
     void theSearchGoesUpAndDownTheTranscriptAsShown();
@@ -166,6 +179,13 @@ private:
     void comes(int first, int count);
     /** "Unread messages", when its entry is drawn. */
     ChatLine::Ptr unreadLine() const;
+    /** The first entry the view shows, whole or in part. */
+    ChatLine::Ptr firstInView() const;
+    /** words as a reply to the entry at idx, under the head the clients write. */
+    QString answerTo(ChatLogIdx idx, const QString& words) const;
+    void turnTheWheel(int delta);
+    /** The window system tells window that it is seen, or no more. */
+    void tells(const QWidget& window, bool seen);
     static qint64 timeOf(int i);
     /** The transcript of log, at its foot. */
     void open(ChatWidget::Kind kind = ChatWidget::Kind::Group);
@@ -298,6 +318,44 @@ ChatLine::Ptr TestChatDisplayOrder::unreadLine() const
         }
     }
     return ChatLine::Ptr();
+}
+
+ChatLine::Ptr TestChatDisplayOrder::firstInView() const
+{
+    for (const ChatLine::Ptr& line : view->spokenLines()) {
+        if (line->getLayout() == ChatLine::Layout::AirEntry
+            && view->viewportRectOf(*line).bottom() > 0) {
+            return line;
+        }
+    }
+    return ChatLine::Ptr();
+}
+
+QString TestChatDisplayOrder::answerTo(ChatLogIdx idx, const QString& words) const
+{
+    const ChatLogItem& item = log->at(idx);
+    Air::ReplyMeta head;
+    head.authorKey = item.getSender().toString();
+    head.timeMs = item.getTimestamp().toMSecsSinceEpoch();
+    head.authorName = QStringLiteral("Maryam");
+    head.words = QStringLiteral("Quoted words.");
+    return Air::replyHead(head) + words;
+}
+
+void TestChatDisplayOrder::turnTheWheel(int delta)
+{
+    const QPoint point = view->viewport()->rect().center();
+    QWheelEvent turn(point, view->viewport()->mapToGlobal(point), QPoint(), QPoint(0, delta),
+                     Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+    QCoreApplication::sendEvent(view->viewport(), &turn);
+}
+
+void TestChatDisplayOrder::tells(const QWidget& window, bool seen)
+{
+    QWindow* const handle = window.windowHandle();
+    QVERIFY(handle);
+    QExposeEvent expose(seen ? QRegion(window.rect()) : QRegion());
+    QCoreApplication::sendEvent(handle, &expose);
 }
 
 void TestChatDisplayOrder::open(ChatWidget::Kind kind)
@@ -1134,6 +1192,115 @@ void TestChatDisplayOrder::absenceP_thePersonAtWorkSeesItAsItComes()
     QCOMPARE(view->verticalScrollBar()->value(), view->verticalScrollBar()->maximum());
 }
 
+void TestChatDisplayOrder::absenceP_theFirstTouchEndsTheRest_data()
+{
+    QTest::addColumn<QString>("touch");
+    QTest::addColumn<bool>("atTheFoot");
+    const auto add = [](const char* touch, bool atTheFoot) {
+        QTest::newRow(touch) << QString::fromLatin1(touch) << atTheFoot;
+    };
+    add("the wheel up", false);
+    add("the wheel down", true);
+    add("a key that scrolls", false);
+    add("the bar held", true);
+    add("a drag of the bar", false);
+    add("a press in the log", true);
+    add("typing", true);
+    add("a search", false);
+    add("a search near the end", true);
+    add("a search that finds nothing", true);
+    add("a quote", false);
+    add("a quote near the end", true);
+    add("a date", true);
+}
+
+/**
+ * The foot in view and the line above it, the view rests at the line: what comes next takes the
+ * line to the top, and a smaller window starts at it. After a touch the view goes as it does
+ * without a line: it stays at the foot it shows, or where the person took it.
+ */
+void TestChatDisplayOrder::absenceP_theFirstTouchEndsTheRest()
+{
+    QFETCH(QString, touch);
+    QFETCH(bool, atTheFoot);
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    fill(60);
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    QScrollBar* const bar = view->verticalScrollBar();
+    host->showMinimized();
+    comes(60, 1);
+    const bool nearTheEnd = touch == QStringLiteral("a quote near the end");
+    const ChatLogIdx quoted(nearTheEnd ? size_t{60} : size_t{20});
+    const ChatLogIdx reply = said(yusuf, answerTo(quoted, QStringLiteral("Entry 61.")),
+                                  QDateTime::currentMSecsSinceEpoch());
+    settle();
+    host->showNormal();
+    settle();
+    QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Entry 60.")) - 1);
+    const ChatLine::Ptr mark = unreadLine();
+    QVERIFY(mark);
+    QVERIFY(view->viewportRectOf(*mark).top() > 0);
+    QCOMPARE(bar->value(), bar->maximum());
+
+    if (touch == QStringLiteral("the wheel up")) {
+        turnTheWheel(120);
+    } else if (touch == QStringLiteral("the wheel down")) {
+        turnTheWheel(-120);
+    } else if (touch == QStringLiteral("a key that scrolls")) {
+        QTest::keyClick(view, Qt::Key_PageUp);
+    } else if (touch == QStringLiteral("the bar held")) {
+        bar->setSliderDown(true);
+    } else if (touch == QStringLiteral("a drag of the bar")) {
+        // What the bar does for the press, a move and the release of the mouse on its handle.
+        bar->setSliderDown(true);
+        bar->setSliderPosition(bar->sliderPosition() - 150);
+        bar->setSliderDown(false);
+    } else if (touch == QStringLiteral("a press in the log")) {
+        QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                          QPoint(view->viewport()->width() - 4, 4));
+    } else if (touch == QStringLiteral("typing")) {
+        // As the form tells it when its field changes.
+        view->noteTouch();
+    } else if (touch == QStringLiteral("a search")) {
+        view->startSearch(QStringLiteral("Entry 30."), ParameterSearch());
+    } else if (touch == QStringLiteral("a search near the end")) {
+        view->startSearch(QStringLiteral("Entry 60."), ParameterSearch());
+    } else if (touch == QStringLiteral("a search that finds nothing")) {
+        view->startSearch(QStringLiteral("Nobody said this."), ParameterSearch());
+    } else if (touch == QStringLiteral("a date")) {
+        view->jumpToDate(QDate::currentDate());
+    } else {
+        view->followQuote(reply);
+    }
+    settle();
+    QCOMPARE(bar->value() == bar->maximum(), atTheFoot);
+    const ChatLine::Ptr held = firstInView();
+    QVERIFY(held);
+    const int heldTop = view->viewportRectOf(*held).top();
+
+    const auto staysThere = [&]() {
+        return atTheFoot ? bar->value() == bar->maximum()
+                         : view->viewportRectOf(*held).top() == heldTop;
+    };
+    host->resize(560, 140);
+    settle();
+    QVERIFY(staysThere());
+    host->resize(560, 480);
+    settle();
+    QVERIFY(staysThere());
+    comes(62, 40);
+    settle();
+    QVERIFY(staysThere());
+    QCOMPARE(unreadLine(), mark);
+    QVERIFY(view->viewportRectOf(*mark).top() != 0);
+    bar->setSliderDown(false);
+}
+
 /** Widget::forceShow() hides and shows a window that may still be minimized. */
 void TestChatDisplayOrder::aWindowShownMinimizedIsNotBackYet()
 {
@@ -1159,6 +1326,174 @@ void TestChatDisplayOrder::aWindowShownMinimizedIsNotBackYet()
     host->showNormal();
     settle();
     QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Entry 60.")) - 1);
+}
+
+void TestChatDisplayOrder::leaving_theAppHiddenAndSeenAgain_data()
+{
+    QTest::addColumn<int>("count");
+    QTest::newRow("messages came") << 40;
+    QTest::newRow("nothing came") << 0;
+}
+
+/** As macOS hides an app (Cmd+H): the widgets stay shown, the window is told that it is not. */
+void TestChatDisplayOrder::leaving_theAppHiddenAndSeenAgain()
+{
+    QFETCH(int, count);
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    fill(60);
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    view->followExposure(true);
+    tells(*host, false);
+    comes(60, count);
+    settle();
+    QVERIFY(!unreadLine());
+    QCOMPARE(view->verticalScrollBar()->value(), view->verticalScrollBar()->maximum());
+
+    tells(*host, true);
+    settle();
+    const ChatLine::Ptr mark = unreadLine();
+    if (count == 0) {
+        QVERIFY(!mark);
+        QCOMPARE(view->verticalScrollBar()->value(), view->verticalScrollBar()->maximum());
+        return;
+    }
+    QVERIFY(mark);
+    QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Entry 60.")) - 1);
+    QCOMPARE(view->viewportRectOf(*mark).top(), 0);
+}
+
+void TestChatDisplayOrder::leaving_coveredAndMinimizedIsOneAbsence_data()
+{
+    QTest::addColumn<bool>("coveredFirst");
+    QTest::newRow("covered, then minimized") << true;
+    QTest::newRow("minimized, then covered") << false;
+}
+
+/** macOS tells a window that is minimized both, in either order: the line is that of the first. */
+void TestChatDisplayOrder::leaving_coveredAndMinimizedIsOneAbsence()
+{
+    QFETCH(bool, coveredFirst);
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    fill(60);
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    view->followExposure(true);
+    if (coveredFirst) {
+        tells(*host, false);
+        comes(60, 1);
+        host->showMinimized();
+    } else {
+        host->showMinimized();
+        comes(60, 1);
+        view->noteExposure(false);
+    }
+    comes(61, 2);
+    settle();
+    QVERIFY(!unreadLine());
+
+    host->showNormal();
+    settle();
+    const ChatLine::Ptr mark = unreadLine();
+    QVERIFY(mark);
+    QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Entry 60.")) - 1);
+    tells(*host, true);
+    settle();
+    QCOMPARE(unreadLine(), mark);
+    QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Entry 60.")) - 1);
+}
+
+void TestChatDisplayOrder::leaving_aChatHiddenInACoveredWindowIsNoAbsence()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    fill(60);
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    view->followExposure(true);
+    view->hide();
+    tells(*host, false);
+    view->noteExposure(false);
+    comes(60, 3);
+    view->noteExposure(true);
+    tells(*host, true);
+    view->show();
+    settle();
+    QVERIFY(placeOf(QStringLiteral("Entry 60.")) > 0);
+    QVERIFY(!unreadLine());
+}
+
+/** A conversation that moved into a window of its own hears no more of the one it was in. */
+void TestChatDisplayOrder::leaving_onlyTheWindowTheChatIsInCounts()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    fill(60);
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    view->followExposure(true);
+    QWidget other;
+    auto* const layout = new QVBoxLayout(&other);
+    layout->setContentsMargins(0, 0, 0, 0);
+    other.resize(560, 480);
+    other.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&other));
+    layout->addWidget(view);
+    view->show();
+    settle();
+
+    tells(*host, false);
+    comes(60, 1);
+    tells(*host, true);
+    settle();
+    QVERIFY(placeOf(QStringLiteral("Entry 60.")) > 0);
+    QVERIFY(!unreadLine());
+
+    tells(other, false);
+    comes(61, 40);
+    tells(other, true);
+    settle();
+    const ChatLine::Ptr mark = unreadLine();
+    QVERIFY(mark);
+    QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Entry 61.")) - 1);
+    QCOMPARE(view->viewportRectOf(*mark).top(), 0);
+}
+
+/** Windows and X11 hide what is in a window that goes off the screen: nothing else counts there. */
+void TestChatDisplayOrder::leaving_aCoveredWindowIsShownWhereItHidesNothing()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    if (QGuiApplication::platformName() == QLatin1String("cocoa")) {
+        QSKIP("A window covered here counts as off the screen");
+    }
+    fill(60);
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    tells(*host, false);
+    comes(60, 3);
+    tells(*host, true);
+    settle();
+    QVERIFY(placeOf(QStringLiteral("Entry 60.")) > 0);
+    QVERIFY(!unreadLine());
+    QCOMPARE(view->verticalScrollBar()->value(), view->verticalScrollBar()->maximum());
 }
 
 /** A selection of all copies the words in the order they stand. */

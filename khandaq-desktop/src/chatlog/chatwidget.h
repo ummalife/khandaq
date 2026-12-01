@@ -57,6 +57,7 @@ class QGraphicsRectItem;
 class QMouseEvent;
 class QTimer;
 class QVariantAnimation;
+class QWindow;
 class ChatLineContent;
 struct ToxFile;
 class SmileyPack;
@@ -266,8 +267,20 @@ public:
      * opening takes it away (hideEvent), as does a count of none.
      */
     void markUnread(int count, const QDateTime& since);
-    /** KHANDAQ (01.12.2026, inbox #104): the person is at work in the chat (Air::Absence). */
+    /**
+     * KHANDAQ (01.12.2026, inbox #104): the person is at work in the chat (Air::Absence): what is
+     * still missed as its window is back takes no line from here on, nor the view to one.
+     */
     void noteTouch();
+    /**
+     * KHANDAQ (01.12.2026, inbox #104): whether the window system tells the window of the chat that
+     * it is seen no more, or again (QExposeEvent). macOS does, and tells in no other way of an app
+     * it hides, of another Space and of a window all covered; elsewhere a window that goes off the
+     * screen hides what is in it.
+     */
+    void followExposure(bool told);
+    /** The window of the chat is seen again, or no more: an absence ends, or starts. */
+    void noteExposure(bool seen);
     /**
      * KHANDAQ (beta ideas 2026-11-20): the entry "Unread messages" stands over: the count-th one
      * back from the newest of the entries the log shows that count as unread, a text or a file of
@@ -446,6 +459,7 @@ protected:
     void resizeEvent(QResizeEvent* ev) final;
     void showEvent(QShowEvent* event) final;
     void hideEvent(QHideEvent* event) final;
+    bool eventFilter(QObject* watched, QEvent* event) final;
     void focusInEvent(QFocusEvent* ev) final;
     void focusOutEvent(QFocusEvent* ev) final;
     void wheelEvent(QWheelEvent *event) final;
@@ -727,6 +741,8 @@ private:
     void noteAbsence();
     /** KHANDAQ (01.12.2026, inbox #104): its window is back on the screen. */
     void endAbsence();
+    /** The window whose expose events count (followExposure); null for none. */
+    void watchWindow(QWindow* handle);
     /**
      * An entry came once the window is back: one of the absence still (Air::absenceGoesOn) takes
      * the line, or leaves the view at it; inPlace says whether the view was there as it came.
@@ -898,6 +914,9 @@ private:
     bool away = false;
     Air::Absence absence;
     bool absenceMarked = false;
+    /** KHANDAQ (01.12.2026, inbox #104): followExposure, and the window it watches. */
+    bool exposureTold = false;
+    QPointer<QWindow> watchedWindow;
     /** Lines whose file entry changed its height: laid out again on the next turn of the loop. */
     std::vector<std::weak_ptr<ChatLine>> resizedLines;
     QTimer* resizedLater = nullptr;

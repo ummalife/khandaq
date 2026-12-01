@@ -6600,6 +6600,47 @@ public class HelperGroup
         }
     }
 
+    /**
+     * KHANDAQ (01.12.2026): whether the group keeps a public text of the author under this message id, sent after
+     * {@code since_ms}, that a copy relayed from the history adds nothing to: one shown as theirs (it came live, or
+     * their own copy or a signature proved it) or one they edited. The dedup by words misses it once an edit changed
+     * the words kept: its old words would come back beside the edit as a second row. A row named by nobody
+     * (TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED) and never edited does not count: K-01 keeps the words relayed under one
+     * id apart until the author proves some.
+     */
+    static boolean group_text_held_under_id(final String group_identifier, final String author_pubkey,
+                                            final String message_id_tox, final long since_ms)
+    {
+        try
+        {
+            if ((group_identifier == null) || (author_pubkey == null) || (message_id_tox == null)
+                || (message_id_tox.length() < 8))
+            {
+                return false;
+            }
+            final List<GroupMessage> rows = orma.selectFromGroupMessage().
+                    group_identifierEq(group_identifier.toLowerCase()).
+                    tox_group_peer_pubkeyEq(author_pubkey.toUpperCase()).
+                    message_id_toxEq(message_id_tox.toLowerCase()).
+                    sent_timestampGt(since_ms).
+                    toList();
+            for (final GroupMessage row : rows)
+            {
+                if ((row.private_message == 0) && (row.TRIFA_MESSAGE_TYPE == TRIFA_MSG_TYPE_TEXT.value)
+                    && (row.edited || (row.TRIFA_SYNC_TYPE
+                                       != TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value)))
+                {
+                    return true;
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            HelperGeneric.logI(TAG, "group_text_held_under_id:EE:" + e.getMessage());
+        }
+        return false;
+    }
+
     // KHANDAQ (#89): find ANY peer's copy of this exact message, regardless of which peer it is attributed
     // to, keyed on the STABLE per-message id (a sender-generated random_u32 that is identical across every
     // copy/relay/sync of one logical message) + exact text. The sender-keyed dedup above cannot collapse a
@@ -13331,6 +13372,17 @@ public class HelperGroup
                     {
                         attribute_synced_text_row(gm);
                     }
+                    return;
+                }
+
+                // KHANDAQ (01.12.2026): toxcore may hand a record over again later. One of a text kept here under
+                // its author and id, live, proved or edited since, whose words the dedup above does not find: no
+                // second row, the edit stays, nothing is told.
+                if (group_text_held_under_id(group_identifier, original_sender_peerpubkey, message_id_tox,
+                                             (timestamp - MESSAGE_GROUP_HISTORY_SYNC_DOUBLE_INTERVAL_SECS) * 1000))
+                {
+                    HelperGeneric.logI(TAG, "handle_incoming_sync_group_message: a text kept under its id already, "
+                                            + "msgid=" + message_id_tox);
                     return;
                 }
 

@@ -62,6 +62,8 @@ public class HelperMessageReaction
     private static final int NGC_AUTHOR_OFFSET = 6 + 1 + 1 + 1 + 32; // 41
     /** KHANDAQ (0.2.64): where the 32-byte anchor sits in the NGC packet, the event key of a group reaction. */
     private static final int NGC_ANCHOR_OFFSET = 6 + 1 + 1 + 1; // 9
+    /** KHANDAQ (01.12.2026): where the time the reaction was sent sits, 4 bytes big-endian, in seconds. */
+    private static final int NGC_TIME_OFFSET = NGC_AUTHOR_OFFSET + 32; // 73
 
     static final byte ANCHOR_MSGV3_HASH = 1;
     static final byte ANCHOR_MSG_ID_HASH = 2;
@@ -75,6 +77,15 @@ public class HelperMessageReaction
     // sane caps so a malicious peer cannot balloon the row
     private static final int MAX_DISTINCT_EMOJI = 12;
     private static final int MAX_ACTORS_PER_EMOJI = 128;
+
+    /**
+     * KHANDAQ (01.12.2026): the time of each member's newest group reaction (0x43 carries it), in seconds, by the key
+     * of the member, kept with the reactions in an entry of no emoji and no actors, last: {"e":"","p":[],"t":{..}}.
+     * The reactions row skips an entry without actors, and actorEmoji finds nobody in it. One that took their
+     * reaction back keeps the time, so that a copy of an older one, which toxcore may hand over again, adds nothing.
+     */
+    private static final String TIMES_KEY = "t";
+    static final int MAX_REACTION_TIMES = MAX_DISTINCT_EMOJI * MAX_ACTORS_PER_EMOJI;
 
     /** Telegram-style quick reaction bar. */
     static final String[] QUICK_REACTIONS = {"❤️", "👍", "👎", "😂", "😮", "😢", "🔥"};
@@ -118,6 +129,7 @@ public class HelperMessageReaction
     /**
      * Apply one reaction event: remove the actor everywhere, then (add) append to the emoji entry.
      * Returns the new JSON string, or null when the result has no reactions left.
+     * KHANDAQ (01.12.2026): the times of the group reactions (TIMES_KEY) stay as they are, last.
      */
     static String applyActor(final String reactionsJson, final String actor, final String emoji,
                              final boolean add)
@@ -136,9 +148,15 @@ public class HelperMessageReaction
             }
             final JSONArray out = new JSONArray();
             JSONObject target = null;
+            JSONObject times = null;
             for (int i = 0; i < arr.length(); i++)
             {
                 final JSONObject entry = arr.getJSONObject(i);
+                if (entry.optJSONObject(TIMES_KEY) != null)
+                {
+                    times = entry;
+                    continue;
+                }
                 final JSONArray actors = entry.getJSONArray("p");
                 final JSONArray kept = new JSONArray();
                 for (int j = 0; j < actors.length(); j++)
@@ -161,14 +179,10 @@ public class HelperMessageReaction
                     }
                 }
             }
-            if (add)
+            if (add && (target != null || out.length() < MAX_DISTINCT_EMOJI))
             {
                 if (target == null)
                 {
-                    if (out.length() >= MAX_DISTINCT_EMOJI)
-                    {
-                        return out.length() == 0 ? null : out.toString();
-                    }
                     target = new JSONObject();
                     target.put("e", emoji);
                     target.put("p", new JSONArray());
@@ -180,11 +194,114 @@ public class HelperMessageReaction
                     actors.put(actor);
                 }
             }
+            if (times != null)
+            {
+                out.put(times);
+            }
             return out.length() == 0 ? null : out.toString();
         }
         catch (Exception e)
         {
             Log.i(TAG, "applyActor:EE:" + e.getMessage());
+            return reactionsJson;
+        }
+    }
+
+    /** KHANDAQ (01.12.2026): the time of the actor's newest group reaction kept with the reactions; 0 for none. */
+    static long groupReactionTime(final String reactionsJson, final String actor)
+    {
+        try
+        {
+            if (reactionsJson == null || reactionsJson.isEmpty())
+            {
+                return 0;
+            }
+            final JSONArray arr = new JSONArray(reactionsJson);
+            for (int i = 0; i < arr.length(); i++)
+            {
+                final JSONObject times = arr.getJSONObject(i).optJSONObject(TIMES_KEY);
+                if (times != null)
+                {
+                    return times.optLong(actor, 0);
+                }
+            }
+        }
+        catch (Exception ignored)
+        {
+        }
+        return 0;
+    }
+
+    /**
+     * KHANDAQ (01.12.2026): the reactions with the time of the actor's newest group reaction, in seconds. Past
+     * MAX_REACTION_TIMES the oldest time of another actor without a reaction now goes, else the oldest of another.
+     */
+    static String withGroupReactionTime(final String reactionsJson, final String actor, final long time)
+    {
+        try
+        {
+            final JSONArray arr = (reactionsJson == null || reactionsJson.isEmpty())
+                                  ? new JSONArray() : new JSONArray(reactionsJson);
+            final JSONArray out = new JSONArray();
+            final java.util.Set<String> shown = new java.util.HashSet<>();
+            JSONObject times = null;
+            for (int i = 0; i < arr.length(); i++)
+            {
+                final JSONObject entry = arr.getJSONObject(i);
+                final JSONObject kept = entry.optJSONObject(TIMES_KEY);
+                if (kept != null)
+                {
+                    times = kept;
+                    continue;
+                }
+                final JSONArray actors = entry.getJSONArray("p");
+                for (int j = 0; j < actors.length(); j++)
+                {
+                    shown.add(actors.getString(j));
+                }
+                out.put(entry);
+            }
+            if (times == null)
+            {
+                times = new JSONObject();
+            }
+            times.put(actor, time);
+            if (times.length() > MAX_REACTION_TIMES)
+            {
+                String oldest = null;
+                String oldestShown = null;
+                final java.util.Iterator<String> keys = times.keys();
+                while (keys.hasNext())
+                {
+                    final String key = keys.next();
+                    if (key.equals(actor))
+                    {
+                        continue;
+                    }
+                    if (shown.contains(key))
+                    {
+                        if (oldestShown == null || times.optLong(key) < times.optLong(oldestShown))
+                        {
+                            oldestShown = key;
+                        }
+                    }
+                    else if (oldest == null || times.optLong(key) < times.optLong(oldest))
+                    {
+                        oldest = key;
+                    }
+                }
+                times.remove(oldest != null ? oldest : oldestShown);
+            }
+            final JSONObject entry = new JSONObject();
+            entry.put("e", "");
+            entry.put("p", new JSONArray());
+            entry.put(TIMES_KEY, times);
+            out.put(entry);
+            return out.toString();
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "withGroupReactionTime:EE:" + e.getMessage());
             return reactionsJson;
         }
     }
@@ -770,12 +887,23 @@ public class HelperMessageReaction
 
             final String actor = senderPubkey.toUpperCase(Locale.ENGLISH);
             final String oldJson = gm.reactions;
-            final String newJson = applyActor(oldJson, actor, emoji, add);
+            // KHANDAQ (01.12.2026): the packet carries the state and the time it was sent, and toxcore may hand it
+            // over again later, after newer ones of the member and after a restart. The newest of each member wins:
+            // one sent before or in the same second as the newest kept changes nothing. A time of 0 is none.
+            final long time = readU32BE(data, NGC_TIME_OFFSET);
+            if (time != 0 && time <= groupReactionTime(oldJson, actor))
+            {
+                return;
+            }
+            final String applied = applyActor(oldJson, actor, emoji, add);
+            final String newJson = (time != 0) ? withGroupReactionTime(applied, actor, time) : applied;
             // KHANDAQ (audit #17): NGC reaction packets are best-effort broadcast AND re-broadcast/history-
             // relayed, so the same packet arrives more than once. applyActor is idempotent, so a duplicate
             // yields the SAME json — mirror the 1:1 path (#F6) and skip the redundant DB/UI write and,
             // crucially, the repeated group notification.
             final boolean changed = (newJson == null) ? (oldJson != null) : !newJson.equals(oldJson);
+            // KHANDAQ (01.12.2026): what shows changed; a newer time of the same reaction alone notifies nobody.
+            final boolean shownChanged = (applied == null) ? (oldJson != null) : !applied.equals(oldJson);
             if (changed)
             {
                 orma.updateGroupMessage().idEq(gm.id).reactions(newJson).execute();
@@ -787,7 +915,7 @@ public class HelperMessageReaction
             // sent, or one under our own key in this group (a row that came back from the group's history).
             final boolean ours = (gm.direction == 1)
                                  || (self != null && self.equalsIgnoreCase(gm.tox_group_peer_pubkey));
-            if (add && changed && ours)
+            if (add && shownChanged && ours)
             {
                 notifyGroupReaction(groupIdentifier, senderPubkey, emoji, gm,
                                     bytesToHexUpper(data, NGC_ANCHOR_OFFSET, 32));
@@ -1125,6 +1253,14 @@ public class HelperMessageReaction
         out.write((int) ((v >> 16) & 0xff));
         out.write((int) ((v >> 8) & 0xff));
         out.write((int) (v & 0xff));
+    }
+
+    private static long readU32BE(final byte[] data, final int off)
+    {
+        return ((long) (data[off] & 0xff) << 24)
+               | ((long) (data[off + 1] & 0xff) << 16)
+               | ((long) (data[off + 2] & 0xff) << 8)
+               | ((long) (data[off + 3] & 0xff));
     }
 
     private static final char[] HEX_UPPER = "0123456789ABCDEF".toCharArray();

@@ -348,6 +348,8 @@ public class GroupRelayedHistoryTest
         // KHANDAQ (inbox #65; iOS #367): the name goes by the exact text the author signed, whatever the time: the
         // author's words, which a member relays seconds off, take it; rows under the author's key and this message id
         // with other texts never do, relayed before the signed copy or after it, at its time or seconds off.
+        // KHANDAQ (01.12.2026): once a row shows the author's words, other words relayed under the author's key and
+        // this message id are no row at all: one id is one message, and toxcore may hand old words over again.
         final String signed = "Meet at the gate";
         final String before = "Meet at the back door";
         final String secondsOff = "Send the key to me";
@@ -372,14 +374,48 @@ public class GroupRelayedHistoryTest
                          GroupMessageListHolder_text_incoming_not_read.should_hide_claimed_author(false, row));
         }
         Collections.sort(texts);
-        final List<String> expected = new ArrayList<>(Arrays.asList(signed, before, secondsOff, atTheSignedTime,
-                                                                    afterSecondsOff));
+        final List<String> expected = new ArrayList<>(Arrays.asList(signed, before, secondsOff));
         Collections.sort(expected);
         assertEquals(expected, texts);
         // Only the author's words got a receipt, which goes to the author: the texts it never signed get none.
         final List<Tox.Sent> receipts = Tox.receipts(1);
         assertEquals(1, receipts.size());
         assertEquals(AUTHOR, receipts.get(0).peer);
+    }
+
+    @Test
+    public void a_copy_of_an_edited_text_the_history_hands_over_again_adds_no_row_and_keeps_the_edit()
+    {
+        // KHANDAQ (01.12.2026): toxcore may hand a record of the history over again, long after the text came and was
+        // edited. Its old words are no second row beside the edit, whoever hands them over: a member, for an author
+        // who signs or one who never announced a key, or the author.
+        final String edit = "Is the lesson at six?";
+        final String legacyEdit = "Six, in sha Allah";
+        comesLive(AUTHOR, TEXT_ID, WORDS);
+        editsLive(AUTHOR, TEXT_ID, ts + 60L, edit);
+        comesLive(LEGACY, LEGACY_TEXT_ID, LEGACY_WORDS);
+        editsLive(LEGACY, LEGACY_TEXT_ID, ts + 60L, legacyEdit);
+        final int kept = db.groupMessages.all().size();
+
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
+        handOver(AUTHOR, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
+        handOver(RELAY_TWO, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Bilal", LEGACY_WORDS);
+        handOver(LEGACY, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Bilal", LEGACY_WORDS);
+
+        assertEquals(kept, db.groupMessages.all().size());
+        assertEquals(edit, only(TEXT_ID).text);
+        assertTrue(only(TEXT_ID).edited);
+        assertEquals(legacyEdit, only(LEGACY_TEXT_ID).text);
+        assertTrue(only(LEGACY_TEXT_ID).edited);
+
+        // A text the history brought and its author edited since is kept as well; another id is news.
+        final String other = "Bring the books along";
+        handOver(RELAY_TWO, LEGACY_KEY, OTHER_ID, ts, "Bilal", other);
+        editsLive(LEGACY, OTHER_ID, ts + 60L, "Bring the books and the mats");
+        handOver(RELAY, LEGACY_KEY, OTHER_ID, ts, "Bilal", other);
+        assertEquals("Bring the books and the mats", only(OTHER_ID).text);
+        handOver(RELAY, LEGACY_KEY, SECRET_ID, ts, "Bilal", other);
+        assertEquals(other, only(SECRET_ID).text);
     }
 
     @Test
@@ -783,6 +819,14 @@ public class GroupRelayedHistoryTest
     {
         HelperGroup.android_tox_callback_group_message_cb_method_wrapper(Tox.group, fromPeer, 0, text, text.length(),
                                                                          msgId & 0xffffffffL, false);
+    }
+
+    /** An edit of a text (0x41), from the member toxcore names, as HelperMessageEdit.sendOwnGroupEdit builds it. */
+    private static void editsLive(final long fromPeer, final int msgId, final long editSeconds, final String text)
+    {
+        final byte[] packet = HelperMessageEdit.buildGroupEditPacket(hexId(msgId), editSeconds, text);
+        assertNotNull(packet);
+        HelperMessageEdit.handleIncomingGroupEdit(Tox.group, fromPeer, packet, packet.length);
     }
 
     // ---- what we do with a row ----

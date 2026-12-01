@@ -436,6 +436,23 @@ final class GroupContactExchange
             sendAccept(gid, member, packet.nonceHex());
             return;
         }
+        // KHANDAQ (01.12.2026): toxcore may hand an offer over again later, also after a restart. One answered here,
+        // declined, or accepted and the contact removed since, asks nothing again; a copy of the offer that waits
+        // leaves its card where it is and tells nobody again.
+        if (AirRequestStore.isAnswered(gid, member, packet.nonceHex()))
+        {
+            Log.i(TAG, "offer: answered here before, dropped");
+            return;
+        }
+        final AirRequestStore.Pending waiting = AirRequestStore.find(publicKey);
+        final String offerKey = AirRequestStore.offerKey(gid, member, packet.nonceHex());
+        if (waiting != null && waiting.group != null && offerKey != null
+            && offerKey.equals(AirRequestStore.offerKey(waiting.group.groupId, waiting.group.memberKey,
+                                                        waiting.group.nonce)))
+        {
+            Log.i(TAG, "offer: it waits already, dropped");
+            return;
+        }
         final String groupName = groupName(gid);
         final AirRequestStore.Pending pending = AirRequestStore.Pending.fromGroup(
                 publicKey, new AirRequestStore.GroupOffer(packet.addressHex(), gid, member, packet.nonceHex(), name,
@@ -510,6 +527,8 @@ final class GroupContactExchange
         // The ID of their offer, also when they were a contact already (DESIGN-contact-ids.md §1).
         ContactIds.learn(offer.address);
         sendAccept(offer.groupId, offer.memberKey, offer.nonce);
+        // KHANDAQ (01.12.2026): answered: a copy of the offer, after the contact is removed too, asks nothing again.
+        AirRequestStore.markAnswered(offer);
         return true;
     }
 

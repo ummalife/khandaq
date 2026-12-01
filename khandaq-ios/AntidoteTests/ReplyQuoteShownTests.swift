@@ -128,6 +128,20 @@ final class ReplyQuoteShownTests: XCTestCase {
         XCTAssertEqual(quotes["Coming"]?.words, String(localized: "voice_message_label"), "the quotes say \(quotes)")
     }
 
+    /// KHANDAQ (01.12.2026, review of #467): a quote with the tail of your key of a message you never sent here is not
+    /// "You" (a reply to a relayed row nobody confirmed carries the tail of whoever the row claims): it keeps the name its
+    /// header carries, and is not given your name here either.
+    func testAQuoteWithYourKeyOfAMessageYouNeverSentKeepsTheNameItsHeaderCarries() throws {
+        let ownKey = String(repeating: "C0DE", count: 16)
+        let friendKey = String(repeating: "1A5A", count: 16)
+        let unknown = String(localized: "chat_reply_unknown_sender")
+        let screen = try conversation(ownKey: ownKey, friendKey: friendKey, replies: [
+            (quotedTail: MessageReplyHelper.pubkeyTail(ownKey), quotedName: unknown, body: "Did you?", file: false, ours: false),
+        ], unsent: ["Did you?"])
+        let quotes = try shownQuotes(in: screen)
+        XCTAssertEqual(quotes["Did you?"]?.name, unknown, "the quotes say \(quotes)")
+    }
+
     /// KHANDAQ (names, docs/NAMES.md §9): the quote names its author as this device names the key its header carries,
     /// not by the name the one who answered wrote into it; a message of yours is still "You", and an author this device
     /// does not know is the header's name, cleaned.
@@ -179,11 +193,13 @@ final class ReplyQuoteShownTests: XCTestCase {
     }
 
     /// A chat with Amina with replies, hers or `ours`, that quote a message of the author with `quotedTail` and
-    /// `quotedName`: a text with the words `body` or a file of that name; ours quote a voice message. In a profile of the
-    /// test's own, on a screen loaded and laid out; our key is `ownKey`.
+    /// `quotedName`: a text with the words `body` or a file of that name; ours quote a voice message. A message quoted
+    /// with our tail is ours in the chat, a text or that voice message, unless the reply's body is `unsent`. In a profile
+    /// of the test's own, on a screen loaded and laid out; our key is `ownKey`.
     private func conversation(ownKey: String,
                               friendKey: String,
-                              replies: [(quotedTail: String, quotedName: String, body: String, file: Bool, ours: Bool)]) throws
+                              replies: [(quotedTail: String, quotedName: String, body: String, file: Bool, ours: Bool)],
+                              unsent: Set<String> = []) throws
         -> ChatPrivateController {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("reply-quote-you-\(UUID().uuidString)", isDirectory: true)
@@ -208,6 +224,9 @@ final class ReplyQuoteShownTests: XCTestCase {
             quoted.sortTimestampMs = Int64(1_800_000_000 + index) * 1000
             quoted.senderName = reply.quotedName
             quoted.previewText = reply.ours ? "voice_E4954286.file.m4a" : "See you at five"
+            if reply.quotedTail == MessageReplyHelper.pubkeyTail(ownKey), !unsent.contains(reply.body) {
+                realm.add(try sentMessage(quoting: quoted, in: chat, voice: reply.ours, directory: directory))
+            }
             let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
             message.chatUniqueIdentifier = chat.uniqueIdentifier
             message.senderUniqueIdentifier = reply.ours ? nil : friend.uniqueIdentifier
@@ -255,6 +274,34 @@ final class ReplyQuoteShownTests: XCTestCase {
         screen.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
         screen.view.layoutIfNeeded()
         return screen
+    }
+
+    /// The message of ours that `quoted` quotes, dated as it says: a text with its words, or the voice message.
+    private func sentMessage(quoting quoted: MessageReplyHelper.ReplyMeta,
+                             in chat: OCTChat,
+                             voice: Bool,
+                             directory: URL) throws -> OCTMessageAbstract {
+        let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = chat.uniqueIdentifier
+        message.dateInterval = TimeInterval(quoted.sortTimestampMs) / 1000
+        message.sortTimestamp = message.dateInterval
+        if voice {
+            let path = directory.appendingPathComponent(quoted.previewText)
+            try Data("voice".utf8).write(to: path)
+            let messageFile = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+            messageFile.fileName = quoted.previewText
+            messageFile.fileType = .ready
+            messageFile.fileSize = 5
+            messageFile.internalFilePath = path.path
+            message.messageFile = messageFile
+        }
+        else {
+            let messageText = try appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+            messageText.text = quoted.previewText
+            messageText.isDelivered = true
+            message.messageText = messageText
+        }
+        return message
     }
 
     /// The name and the words the quote over each reply of the screen's feed shows, by the words of the reply.

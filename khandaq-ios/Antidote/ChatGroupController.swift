@@ -1183,10 +1183,11 @@ extension ChatGroupController: UITableViewDataSource {
         }
         // KHANDAQ (wave 1, 30.11.2026, inbox #89): a quote of a message of ours names us "You"; another author is named
         // as this device names them (names, docs/NAMES.md §9).
-        model.replyMeta = MessageReplyHelper.namingYou(
-            MessageReplyHelper.namedLocally(deletedReplyTargets.marked(parsed.reply, of: message, in: messages),
-                                            by: replyAuthorNames),
-            ownTail: ownReplyTail)
+        // KHANDAQ (01.12.2026): ours as found here, not by the tail.
+        model.replyMeta = MessageReplyHelper.namedHere(deletedReplyTargets.marked(parsed.reply, of: message, in: messages),
+                                                       by: replyAuthorNames,
+                                                       ownTail: ownReplyTail,
+                                                       quotesOurs: quotesOurMessage)
         attachReplyQuoteHandler(to: model, of: message, messages: messages)
         model.searchHighlight = highlight
         model.dateString = dateText
@@ -1672,13 +1673,13 @@ private extension ChatGroupController {
         // KHANDAQ (28.11.2026): a file sent as a reply quotes the message it answers, as a text reply does.
         // KHANDAQ (wave 1, 30.11.2026, inbox #89): and names us "You" when it quotes a message of ours; another author
         // as this device names them (names, docs/NAMES.md §9).
-        model.replyMeta = MessageReplyHelper.namingYou(
-            MessageReplyHelper.namedLocally(
-                deletedReplyTargets.marked(MessageReplyHelper.parse(messageFile.replyHeader).reply,
-                                           of: message,
-                                           in: messages),
-                by: replyAuthorNames),
-            ownTail: ownReplyTail)
+        model.replyMeta = MessageReplyHelper.namedHere(
+            deletedReplyTargets.marked(MessageReplyHelper.parse(messageFile.replyHeader).reply,
+                                       of: message,
+                                       in: messages),
+            by: replyAuthorNames,
+            ownTail: ownReplyTail,
+            quotesOurs: quotesOurMessage)
         attachReplyQuoteHandler(to: model, of: message, messages: messages)
 
         let isVoice = VoiceMessageHelper.isVoiceMessage(fileName: messageFile.fileName,

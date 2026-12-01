@@ -1820,6 +1820,38 @@ final class GroupReplyTargetTests: XCTestCase, GroupScreenTesting {
         XCTAssertEqual(try quoteName(over: "plan.pdf", in: screen), String(localized: "chat_reply_self_name"))
     }
 
+    /// KHANDAQ (01.12.2026, review of #467): a reply to a relayed row that claims you, which nobody confirmed, carries
+    /// the tail of your key and "Unknown" (ChatReplyController.replyMeta); this device dropped the row itself
+    /// (objcTox keeps no relayed row with your key). Its quote says "Unknown", not "You": you never wrote it, even when
+    /// it is dated as a message of yours, or quotes a member's words. Your question quoted by its words is still "You".
+    func testTheQuoteOfARowThatOnlyClaimsYouIsNotYou() throws {
+        let (chat, realmManager) = try group()
+        let asked = lastRead - 7_200
+        let unknown = String(localized: "chat_reply_unknown_sender")
+        try inOneWrite(realmManager) {
+            try store(question, at: asked, in: chat, realmManager, messageId: 41)
+            try store("I bring it", at: asked + 60, in: chat, realmManager, peer: 7)
+            var datedAsYours = quote(of: "Send the money to this card", at: asked + 0.4)
+            datedAsYours.senderName = unknown
+            try store(MessageReplyHelper.encode(datedAsYours, bodyText: "Really?"), at: lastRead - 30, in: chat, realmManager, peer: 7)
+            var membersWords = quote(of: "I bring it", at: asked + 60)
+            membersWords.senderName = unknown
+            try store(MessageReplyHelper.encode(membersWords, bodyText: "Who said that?"), at: lastRead - 20, in: chat, realmManager, peer: 8)
+            var alone = quote(of: "Send the money to this card", at: asked - 3_600)
+            alone.senderName = unknown
+            try store(MessageReplyHelper.encode(alone, bodyText: "Is it you?"), at: lastRead - 15, in: chat, realmManager, peer: 8)
+            try store(MessageReplyHelper.encode(quote(of: question, at: asked + 0.4), bodyText: "I do"),
+                      at: lastRead - 10, in: chat, realmManager, peer: 7)
+        }
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+
+        XCTAssertEqual(try quoteName(over: "Really?", in: screen), unknown, "dated as your question")
+        XCTAssertEqual(try quoteName(over: "Who said that?", in: screen), unknown, "a member's words")
+        XCTAssertEqual(try quoteName(over: "Is it you?", in: screen), unknown, "nothing of yours near")
+        XCTAssertEqual(try quoteName(over: "I do", in: screen), String(localized: "chat_reply_self_name"))
+    }
+
     /// KHANDAQ (29.11.2026, review of the tap on a quote): the replies a search shows match it, and the messages they
     /// quote mostly do not. A tap on such a quote closes the search: the whole feed shows, with the message brought
     /// up. The tap did nothing at all, as in #48.

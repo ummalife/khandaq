@@ -3278,11 +3278,16 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
         return;
     }
 
-    if (packet.kind == OCTGroupContactPacketKindOffer) {
-        [self handleGroupContactOffer:packet chat:chat chatIdHex:chatIdHex groupNumber:groupNumber peerId:peerId memberKey:memberKey];
-    }
-    else {
-        [self handleGroupContactAccept:packet chatIdHex:chatIdHex memberKey:memberKey];
+    BOOL linked = packet.kind == OCTGroupContactPacketKindOffer
+        ? [self handleGroupContactOffer:packet chat:chat chatIdHex:chatIdHex groupNumber:groupNumber peerId:peerId memberKey:memberKey]
+        : [self handleGroupContactAccept:packet chatIdHex:chatIdHex memberKey:memberKey];
+    // KHANDAQ (inbox #90): the member is known as a contact now. One who was a contact already (by their ID, or through
+    // another group, where NGC gives them another key) changes no row of a contact, and the screens of the group kept
+    // their initials until its members changed: they read the members again now, and the contact's photo with them.
+    if (linked) {
+        [[self.dataSource managerGetNotificationCenter] postNotificationName:kOCTGroupPeersUpdatedNotification
+                                                                      object:nil
+                                                                    userInfo:@{kOCTGroupPeersUpdatedChatUniqueIdentifierKey: chat.uniqueIdentifier}];
     }
 }
 
@@ -3301,7 +3306,8 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     return NO;
 }
 
-- (void)handleGroupContactOffer:(OCTGroupContactPacket *)packet
+/// YES when the member is known as a contact now.
+- (BOOL)handleGroupContactOffer:(OCTGroupContactPacket *)packet
                            chat:(OCTChat *)chat
                       chatIdHex:(NSString *)chatIdHex
                     groupNumber:(OCTToxGroupNumber)groupNumber
@@ -3309,13 +3315,13 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
                       memberKey:(NSString *)memberKey
 {
     if ([self isGroupContactSenderMutedWithKey:memberKey peerId:peerId chat:chat]) {
-        return;
+        return NO;
     }
     NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
     NSString *seenKey = [NSString stringWithFormat:@"%@|%@", chatIdHex, memberKey];
     NSNumber *seenAt = self.groupContactOffersSeenAt[seenKey];
     if (seenAt != nil && fabs(now - seenAt.doubleValue) < kOCTGroupContactOfferMinIntervalSec) {
-        return;
+        return NO;
     }
     self.groupContactOffersSeenAt[seenKey] = @(now);
 
@@ -3330,7 +3336,7 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
               forMember:memberKey
                 inGroup:chatIdHex];
         [self keepContactAddressOfGroupExchange:packet.addressHex];
-        return;
+        return YES;
     }
 
     NSString *memberName = [self groupPeerNameByPubkeyForGroupNumber:groupNumber peerId:peerId chat:chat] ?: @"";
@@ -3348,16 +3354,18 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     // An incoming contact request, where the requests by ID wait: one per key.
     NSPredicate *sameKey = [NSPredicate predicateWithFormat:@"publicKey ==[c] %@", contactKey];
     if ([realmManager objectsWithClass:[OCTFriendRequest class] predicate:sameKey].count > 0) {
-        return;
+        return NO;
     }
     OCTFriendRequest *request = [OCTFriendRequest new];
     request.publicKey = contactKey;
     request.message = OCTGroupContactLocalizedString(@"air_request_from_group_format", @"From the group «%@»", groupName);
     request.dateInterval = now;
     [realmManager addObject:request];
+    return NO;
 }
 
-- (void)handleGroupContactAccept:(OCTGroupContactPacket *)packet chatIdHex:(NSString *)chatIdHex memberKey:(NSString *)memberKey
+/// YES when the member is known as a contact now.
+- (BOOL)handleGroupContactAccept:(OCTGroupContactPacket *)packet chatIdHex:(NSString *)chatIdHex memberKey:(NSString *)memberKey
 {
     OCTGroupContactStore *store = [self groupContactStore];
     // It counts only as the answer of this member, in this group, to the offer with this nonce that we sent them, and
@@ -3376,14 +3384,15 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
                     inGroup:chatIdHex];
             [self keepContactAddressOfGroupExchange:packet.addressHex];
         }
-        return;
+        return NO;
     }
     id<OCTSubmanagerFriends> friends = [self.dataSource managerGetFriends];
     if ([friends isKindOfClass:[OCTSubmanagerFriendsImpl class]]) {
-        [(OCTSubmanagerFriendsImpl *)friends finishGroupContactOffer:offer
-                                                 contactPublicKeyHex:packet.publicKeyHex
-                                                   contactAddressHex:packet.addressHex];
+        return [(OCTSubmanagerFriendsImpl *)friends finishGroupContactOffer:offer
+                                                        contactPublicKeyHex:packet.publicKeyHex
+                                                          contactAddressHex:packet.addressHex];
     }
+    return NO;
 }
 
 #pragma mark - OCTToxDelegate

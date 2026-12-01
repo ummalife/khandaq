@@ -20,10 +20,11 @@
 #include "src/core/toxcall.h"
 #include "audio/audio.h"
 #include "src/core/coreav.h"
+#include "src/core/toxcallaudio.h"
+#include "src/model/group.h"
 #include "src/persistence/settings.h"
 #include "src/video/camerasource.h"
 #include "src/video/corevideosource.h"
-#include "src/model/group.h"
 #include <QTimer>
 #include <QtConcurrent/QtConcurrent>
 
@@ -59,7 +60,6 @@ ToxCall::ToxCall(bool VideoEnabled_, CoreAV& av_, IAudioControl& audio_)
     : av{&av_}
     , audio(audio_)
     , videoEnabled{VideoEnabled_}
-    , audioSource(audio_.makeSource())
     , serial{++lastCallSerial}
 {}
 
@@ -157,12 +157,14 @@ ToxFriendCall::ToxFriendCall(uint32_t friendNum, bool VideoEnabled, CoreAV& av_,
     , friendId{friendNum}
     , cameraSource{cameraSource_}
 {
-    connect(audioSource.get(), &IAudioSource::frameAvailable, this,
-                         [this](const int16_t* pcm, size_t samples, uint8_t chans, uint32_t rate) {
-                             av->sendCallAudio(friendId, pcm, samples, chans, rate);
-                         });
-
-    connect(audioSource.get(), &IAudioSource::invalidated, this, &ToxFriendCall::onAudioSourceInvalidated);
+    // KHANDAQ (calls audio, 30.11.2026): a copy of each frame, not the backend's buffer, and a new
+    // source when another microphone is chosen. A child of the call, it goes to CoreAV's thread
+    // with it, where the frames are sent.
+    const ToxCallAudio::Send send = [this](const int16_t* pcm, size_t samples, uint8_t chans,
+                                           uint32_t rate) {
+        av->sendCallAudio(friendId, pcm, samples, chans, rate);
+    };
+    microphone.reset(new ToxCallAudio::Microphone(audio, send, this));
 
     if (sink) {
         audioSinkInvalid = sink->connectTo_invalidated(this, [this]() { onAudioSinkInvalidated(); });
@@ -192,18 +194,6 @@ ToxFriendCall::~ToxFriendCall()
         cameraSource.unsubscribe();
     }
     QObject::disconnect(audioSinkInvalid);
-}
-
-void ToxFriendCall::onAudioSourceInvalidated()
-{
-    auto newSrc = audio.makeSource();
-    connect(newSrc.get(), &IAudioSource::frameAvailable, this,
-                         [this](const int16_t* pcm, size_t samples, uint8_t chans, uint32_t rate) {
-                             av->sendCallAudio(friendId, pcm, samples, chans, rate);
-                         });
-    audioSource = std::move(newSrc);
-
-    connect(audioSource.get(), &IAudioSource::invalidated, this, &ToxFriendCall::onAudioSourceInvalidated);
 }
 
 void ToxFriendCall::onAudioSinkInvalidated()
@@ -240,39 +230,24 @@ ToxGroupCall::ToxGroupCall(const Group& group_, CoreAV& av_, IAudioControl& audi
     , group{group_}
 {
     // register audio
-    connect(audioSource.get(), &IAudioSource::frameAvailable, this,
-            [this](const int16_t* pcm, size_t samples, uint8_t chans, uint32_t rate) {
-                if (group.getPeersCount() <= 1) {
-                   return;
-                }
+    // KHANDAQ (calls audio, 30.11.2026): a copy of each frame, not the backend's buffer, and a new
+    // source when another microphone is chosen: before, a group call went on with the one that
+    // went, silent. A child of the call, it goes to CoreAV's thread with it.
+    const ToxCallAudio::Send send = [this](const int16_t* pcm, size_t samples, uint8_t chans,
+                                           uint32_t rate) {
+        if (group.getPeersCount() <= 1) {
+            return;
+        }
 
-                av->sendGroupCallAudio(group.getId(), pcm, samples, chans, rate);
-            });
-
-    connect(audioSource.get(), &IAudioSource::invalidated, this, &ToxGroupCall::onAudioSourceInvalidated);
+        av->sendGroupCallAudio(group.getId(), pcm, samples, chans, rate);
+    };
+    microphone.reset(new ToxCallAudio::Microphone(audio, send, this));
 }
 
 ToxGroupCall::~ToxGroupCall()
 {
     // disconnect all Qt connections
     clearPeers();
-}
-
-void ToxGroupCall::onAudioSourceInvalidated()
-{
-    auto newSrc = audio.makeSource();
-    connect(audioSource.get(), &IAudioSource::frameAvailable,
-            [this](const int16_t* pcm, size_t samples, uint8_t chans, uint32_t rate) {
-                if (group.getPeersCount() <= 1) {
-                   return;
-                }
-
-                av->sendGroupCallAudio(group.getId(), pcm, samples, chans, rate);
-            });
-
-    audioSource = std::move(newSrc);
-
-    connect(audioSource.get(), &IAudioSource::invalidated, this, &ToxGroupCall::onAudioSourceInvalidated);
 }
 
 

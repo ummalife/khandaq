@@ -32,6 +32,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cmath>
 
 namespace {
 void applyGain(int16_t* buffer, uint32_t bufferSize, qreal gainFactor)
@@ -42,6 +43,19 @@ void applyGain(int16_t* buffer, uint32_t bufferSize, qreal gainFactor)
             qBound<int16_t>(std::numeric_limits<int16_t>::min(), qRound(buffer[i] * gainFactor),
                             std::numeric_limits<int16_t>::max());
     }
+}
+
+/** KHANDAQ (calls audio, 30.11.2026): the RMS of a frame, 1 at full scale. */
+double frameLevel(const int16_t* data, size_t count)
+{
+    if (count == 0) {
+        return 0;
+    }
+    double sum = 0;
+    for (size_t i = 0; i < count; ++i) {
+        sum += static_cast<double>(data[i]) * data[i];
+    }
+    return std::sqrt(sum / static_cast<double>(count)) / 32768.0;
 }
 
 /**
@@ -63,6 +77,11 @@ const uint32_t AUDIO_CHANNELS = 2;
  * OpenAL Soft) and the reflections of a room that count.
  */
 const int ECHO_TAIL_MS = 400;
+/**
+ * KHANDAQ (calls audio, 30.11.2026): how far ahead of where a chat sound plays the echo canceller
+ * has it: past the frame the capture gives next, while the capture is read every 10 ms.
+ */
+const int64_t CHAT_SOUND_AHEAD_MS = 80;
 } // namespace
 
 constexpr qreal OpenAL::minInGain;
@@ -75,23 +94,17 @@ OpenAL::OpenAL(IAudioSettings& _settings)
     // initialize OpenAL error stack
     alGetError();
     alcGetError(nullptr);
+    playoutClock.start();
 
     echoCancellation = settings.getEchoCancellation();
     settings.connectTo_echoCancellationChanged(this,
                                               [this](bool enabled) { setEchoCancellation(enabled); });
 
     audioThread->setObjectName("qTox Audio");
-    QObject::connect(audioThread, &QThread::finished, &voiceTimer, &QTimer::stop);
     QObject::connect(audioThread, &QThread::finished, &captureTimer, &QTimer::stop);
     QObject::connect(audioThread, &QThread::finished, audioThread, &QThread::deleteLater);
 
     moveToThread(audioThread);
-
-    voiceTimer.setSingleShot(true);
-    voiceTimer.moveToThread(audioThread);
-    connect(this, &OpenAL::startActive, &voiceTimer,
-            static_cast<void (QTimer::*)(int)>(&QTimer::start));
-    connect(&voiceTimer, &QTimer::timeout, this, &OpenAL::stopActive);
 
     connect(&captureTimer, &QTimer::timeout, this, &OpenAL::doAudio);
     captureTimer.setInterval(AUDIO_FRAME_DURATION / 2);
@@ -227,6 +240,9 @@ bool OpenAL::reinitOutput(const QString& outDevDesc)
         removeCallSource(callSources.begin()->first);
     }
     callSinks.clear();
+    while (!chatSounds.empty()) {
+        forgetChatSound(chatSounds.begin()->first);
+    }
 
     cleanupOutput();
     const bool result = initOutput(outDevDesc);
@@ -306,6 +322,8 @@ void OpenAL::destroySink(AlSink& sink)
     const uint sid = sink.getSourceId();
     removeCallSource(sid);
     callSinks.erase(sid);
+    callPlayouts.erase(sid);
+    forgetChatSound(sid);
 
     if (alIsSource(sid)) {
         // stop playing, marks all buffers as processed
@@ -471,6 +489,8 @@ bool OpenAL::initOutput(const QString& deviceName)
     alListenerf(AL_GAIN, settings.getOutVolume() * 0.01f);
     checkAlError();
 
+    findDeviceClock();
+
     outputInitialized = true;
     return true;
 }
@@ -518,6 +538,12 @@ void OpenAL::playMono16Sound(AlSink& sink, const IAudioSink::Sound& sound, const
     alSourcei(sourceId, AL_BUFFER, bufid);
     alSourcePlay(sourceId);
     soundSinks.insert(&sink);
+
+    // KHANDAQ (calls audio, 30.11.2026): the sound it played before stopped; a call hears this one,
+    // as read from the file of its set.
+    forgetChatSound(sourceId);
+    chatSounds[sourceId].pcm = data;
+    referenceChatSounds();
 }
 
 void OpenAL::cleanupSound()
@@ -549,6 +575,89 @@ void OpenAL::playAudioBuffer(uint sourceId, const int16_t* data, int samples, un
     if (!(alOutDev && outputInitialized))
         return;
 
+    // KHANDAQ (calls audio, 30.11.2026): the other side of a call goes through its playout buffer.
+    if (callSinks.count(sourceId) != 0) {
+        playCallBuffer(sourceId, data, samples, channels, sampleRate);
+        return;
+    }
+    queueBuffer(sourceId, data, samples, channels, sampleRate);
+}
+
+/**
+ * KHANDAQ (calls audio, 30.11.2026): a frame of the other side of a call: queued, held until the
+ * source has enough to start, or dropped, as its PlayoutBuffer says; and what was held starts.
+ */
+void OpenAL::playCallBuffer(uint sourceId, const int16_t* data, int samples, unsigned channels,
+                            int sampleRate)
+{
+    if (!data || samples <= 0 || sampleRate <= 0) {
+        return;
+    }
+    CallPlayout& playout = callPlayouts[sourceId];
+    const int64_t now = playoutClockMs();
+    const int frameMs = static_cast<int>(int64_t{samples} * 1000 / sampleRate);
+    const size_t count = static_cast<size_t>(samples) * channels;
+    const PlayoutBuffer::Decision decision =
+        playout.buffer.arrive(now, frameMs, queuedCallMs(sourceId, sampleRate), playout.heldMs,
+                              frameLevel(data, count));
+    switch (decision) {
+    case PlayoutBuffer::Decision::Queue:
+        queueBuffer(sourceId, data, samples, channels, sampleRate);
+        break;
+    case PlayoutBuffer::Decision::Hold:
+        playout.held.push_back(CallPlayout::Frame{std::vector<int16_t>(data, data + count), samples,
+                                                  channels, sampleRate});
+        playout.heldMs += frameMs;
+        break;
+    case PlayoutBuffer::Decision::Drop:
+        break;
+    }
+    releaseHeld(sourceId, now);
+}
+
+/** KHANDAQ (calls audio, 30.11.2026): what the source of a call has still to play, in ms. */
+int OpenAL::queuedCallMs(uint sourceId, int sampleRate)
+{
+    const auto call = callSources.find(sourceId);
+    if (call == callSources.end()) {
+        return 0;
+    }
+    ALint queued = 0, offset = 0, state = AL_STOPPED;
+    alGetSourcei(sourceId, AL_BUFFERS_QUEUED, &queued);
+    alGetSourcei(sourceId, AL_SAMPLE_OFFSET, &offset);
+    alGetSourcei(sourceId, AL_SOURCE_STATE, &state);
+    alGetError();
+    if (state != AL_PLAYING) {
+        // A source that ran dry stops: what it still lists, it played.
+        return 0;
+    }
+    // The offset counts from the first buffer of the queue, the played ones it still holds too.
+    return static_cast<int>(
+        EchoCanceller::queueDelay(call->second, queued, 0, offset, 0, sampleRate, 1000));
+}
+
+/** KHANDAQ (calls audio, 30.11.2026): the frames held for a source of a call start, if it is time. */
+void OpenAL::releaseHeld(uint sourceId, int64_t nowMs)
+{
+    const auto it = callPlayouts.find(sourceId);
+    if (it == callPlayouts.end()) {
+        return;
+    }
+    CallPlayout& playout = it->second;
+    if (!playout.buffer.release(nowMs, playout.heldMs)) {
+        return;
+    }
+    std::deque<CallPlayout::Frame> held;
+    held.swap(playout.held);
+    playout.heldMs = 0;
+    for (const CallPlayout::Frame& frame : held) {
+        queueBuffer(sourceId, frame.pcm.data(), frame.samples, frame.channels, frame.sampleRate);
+    }
+}
+
+void OpenAL::queueBuffer(uint sourceId, const int16_t* data, int samples, unsigned channels,
+                         int sampleRate)
+{
     ALuint bufids[BUFFER_COUNT];
     ALint processed = 0, queued = 0;
     alGetSourcei(sourceId, AL_BUFFERS_PROCESSED, &processed);
@@ -582,14 +691,14 @@ void OpenAL::playAudioBuffer(uint sourceId, const int16_t* data, int samples, un
         ALint offset = 0;
         alGetSourcei(sourceId, AL_SAMPLE_OFFSET, &offset);
         // The microphone has heard the samples it holds since the frame it gives next.
-        ALint heard = 0;
-        if (alInDev) {
-            alcGetIntegerv(alInDev, ALC_CAPTURE_SAMPLES, 1, &heard);
-        }
+        const ALint heard = alInDev ? capturedSamples() : 0;
         alGetError();
         // KHANDAQ (review of #240, 29.11.2026): counted out of OpenAL, where a test reaches it.
-        delay = EchoCanceller::queueDelay(call->second, queued, processed, offset, heard, sampleRate,
-                                          static_cast<int>(AUDIO_SAMPLE_RATE));
+        // KHANDAQ (calls audio, 30.11.2026): and the device plays what OpenAL mixed its latency
+        // later: unseen, that latency took the tail of the filter, and at 450 ms the echo went by.
+        delay = EchoCanceller::queueDelay(call->second, queued, processed, offset, heard,
+                                          sampleRate, static_cast<int>(AUDIO_SAMPLE_RATE))
+                + outputLatency();
     }
 
     alBufferData(bufids[0], (channels == 1) ? AL_FORMAT_MONO16 : AL_FORMAT_STEREO16, data,
@@ -627,6 +736,9 @@ void OpenAL::cleanupInput()
     }
 
     delete[] inputBuffer;
+    // KHANDAQ (calls audio, 30.11.2026): what the threshold held back was of this microphone.
+    voiceGate.reset();
+    heldBack.clear();
 }
 
 /**
@@ -635,6 +747,9 @@ void OpenAL::cleanupInput()
 void OpenAL::cleanupOutput()
 {
     outputInitialized = false;
+    deviceInteger64 = nullptr;
+    // KHANDAQ (calls audio, 30.11.2026): what waited to play goes with the device.
+    callPlayouts.clear();
 
     if (alOutDev) {
         if (!alcMakeContextCurrent(nullptr)) {
@@ -677,40 +792,36 @@ qreal OpenAL::getVolume()
 }
 
 /**
- * @brief Called by voiceTimer's timeout to disable audio broadcasting
- */
-void OpenAL::stopActive()
-{
-    isActive = false;
-}
-
-/**
  * @brief handles recording of audio frames
  */
 void OpenAL::doInput()
 {
-    ALint curSamples = 0;
-    alcGetIntegerv(alInDev, ALC_CAPTURE_SAMPLES, sizeof(curSamples), &curSamples);
+    const ALint curSamples = capturedSamples();
     if (curSamples < static_cast<ALint>(AUDIO_FRAME_SAMPLE_COUNT_PER_CHANNEL)) {
         return;
     }
 
+    // KHANDAQ (calls audio, 30.11.2026): the chat sounds that play, before the frame they echo in.
+    referenceChatSounds();
+
     captureSamples(alInDev, inputBuffer, AUDIO_FRAME_SAMPLE_COUNT_PER_CHANNEL);
+
+    // KHANDAQ (calls audio, 30.11.2026): the gain of the settings goes before the echo canceller,
+    // whose AGC then brings a call to its loudness; after it, the gain took a call off that again.
+    applyGain(inputBuffer, AUDIO_FRAME_SAMPLE_COUNT_TOTAL, gainFactor);
 
     // KHANDAQ (parity 28.11.2026, calls #240): while a call plays, the microphone goes without what
     // the speakers play of it; outside a call, and while one only rings, the test of the microphone
     // and a voice note get it as it is.
-    if (echoCancellation && echoCanceller && !callSources.empty()) {
+    if (cancelsEcho()) {
         echoCanceller->capture(inputBuffer, static_cast<unsigned>(inputChannels));
     }
 
-    applyGain(inputBuffer, AUDIO_FRAME_SAMPLE_COUNT_TOTAL, gainFactor);
-
     auto volume = getVolume();
-    if (volume >= inputThreshold) {
-        isActive = true;
-        emit startActive(voiceHold);
-    } else if (!isActive) {
+    // KHANDAQ (calls audio, 30.11.2026): what goes of the frame (VoiceGate): nothing while the gate
+    // is closed, this frame while it is open, and the frames held back first when it opens.
+    const int going = voiceGate.frame(volume, inputThreshold);
+    if (!voiceGate.isOpen()) {
         volume = 0;
     }
 
@@ -719,20 +830,60 @@ void OpenAL::doInput()
         emit source->volumeAvailable(volume);
     }
 
+    const size_t first =
+        heldBack.size() - std::min(heldBack.size(), static_cast<size_t>(std::max(0, going - 1)));
     // NOTE(sudden6): this loop probably doesn't scale too well with many sources
     for (auto source : sources) {
-        // KHANDAQ (0.2.60): a voice note hears the quiet frames too (IAudioSource::setEveryFrame).
-        if (!isActive && !source->hearsEveryFrame()) {
-            continue;
+        // KHANDAQ (0.2.60): a voice note hears the quiet frames too (IAudioSource::setEveryFrame),
+        // each once: the frames held back went to it already.
+        if (!source->hearsEveryFrame()) {
+            if (going == 0) {
+                continue;
+            }
+            for (size_t i = first; i < heldBack.size(); ++i) {
+                const int16_t* const held = heldBack[i].data();
+                emit source->frameAvailable(held, AUDIO_FRAME_SAMPLE_COUNT_PER_CHANNEL,
+                                            inputChannels, AUDIO_SAMPLE_RATE);
+            }
         }
         emit source->frameAvailable(inputBuffer, AUDIO_FRAME_SAMPLE_COUNT_PER_CHANNEL, inputChannels,
                                     AUDIO_SAMPLE_RATE);
     }
+    holdBack(going == 0);
 }
 
+/**
+ * KHANDAQ (calls audio, 30.11.2026): keeps the frame just read among the held back ones while the
+ * gate is closed (as many as VoiceGate::lookbackFrames, their buffers used again), and lets them go
+ * once it went.
+ */
+void OpenAL::holdBack(bool closed)
+{
+    if (!closed) {
+        heldBack.clear();
+        return;
+    }
+    std::vector<int16_t> frame;
+    if (heldBack.size() >= static_cast<size_t>(VoiceGate::lookbackFrames)) {
+        frame = std::move(heldBack.front());
+        heldBack.pop_front();
+    }
+    frame.assign(inputBuffer, inputBuffer + AUDIO_FRAME_SAMPLE_COUNT_TOTAL);
+    heldBack.push_back(std::move(frame));
+}
+
+/**
+ * KHANDAQ (calls audio, 30.11.2026): what a source of a call held starts once it waited the target,
+ * though no frame comes after it.
+ */
 void OpenAL::doOutput()
 {
-    // Nothing
+    const int64_t now = playoutClockMs();
+    for (auto& entry : callPlayouts) {
+        if (!entry.second.held.empty()) {
+            releaseHeld(entry.first, now);
+        }
+    }
 }
 
 /**
@@ -742,7 +893,10 @@ void OpenAL::doAudio()
 {
     QMutexLocker lock(&audioLock);
 
-    // Output section does nothing
+    // KHANDAQ (calls audio, 30.11.2026): the output section starts what calls held.
+    if (alOutDev && outputInitialized && !callPlayouts.empty()) {
+        doOutput();
+    }
 
     // Input section
     if (alInDev && !sources.empty()) {
@@ -755,9 +909,53 @@ void OpenAL::captureSamples(ALCdevice* device, int16_t* buffer, ALCsizei samples
     alcCaptureSamples(device, buffer, samples);
 }
 
+/** KHANDAQ (calls audio, 30.11.2026): finds how to read the latency of the output device. */
+void OpenAL::findDeviceClock()
+{
+    deviceInteger64 = nullptr;
+    if (alcIsExtensionPresent(alOutDev, "ALC_SOFT_device_clock") != ALC_FALSE) {
+        deviceInteger64 = reinterpret_cast<LPALCGETINTEGER64VSOFT>(
+            alcGetProcAddress(alOutDev, "alcGetInteger64vSOFT"));
+    }
+    qDebug() << "Audio output latency" << outputLatency() << "samples"
+             << (deviceInteger64 ? "(ALC_SOFT_device_clock)" : "(one period of the mixer)");
+}
+
+ALCint OpenAL::capturedSamples()
+{
+    ALCint samples = 0;
+    alcGetIntegerv(alInDev, ALC_CAPTURE_SAMPLES, 1, &samples);
+    return samples;
+}
+
+int64_t OpenAL::outputLatency()
+{
+    if (!alOutDev) {
+        return 0;
+    }
+    const int64_t rate = AUDIO_SAMPLE_RATE;
+    if (deviceInteger64) {
+        ALCint64SOFT nanoseconds = 0;
+        alcGetError(alOutDev);
+        deviceInteger64(alOutDev, ALC_DEVICE_LATENCY_SOFT, 1, &nanoseconds);
+        if (alcGetError(alOutDev) == ALC_NO_ERROR && nanoseconds >= 0) {
+            return static_cast<int64_t>(nanoseconds) * rate / 1000000000;
+        }
+    }
+    ALCint refresh = 0;
+    alcGetIntegerv(alOutDev, ALC_REFRESH, 1, &refresh);
+    alcGetError(alOutDev);
+    return refresh > 0 ? rate / refresh : 0;
+}
+
 /**
  * @brief Returns true if the output device is open
  */
+int64_t OpenAL::playoutClockMs()
+{
+    return playoutClock.elapsed();
+}
+
 bool OpenAL::isOutputReady() const
 {
     QMutexLocker locker(&audioLock);
@@ -864,6 +1062,80 @@ void OpenAL::restartEchoCanceller()
     }
 }
 
+/** KHANDAQ (calls audio, 30.11.2026): whether the microphone goes through the echo canceller now. */
+bool OpenAL::cancelsEcho() const
+{
+    return echoCancellation && echoCanceller && !callSources.empty();
+}
+
+/**
+ * KHANDAQ (calls audio, 30.11.2026): gives the echo canceller the chat sounds that play, each from
+ * where it plays to CHAT_SOUND_AHEAD_MS past it, where the microphone hears them: the samples the
+ * capture holds and the latency of the output later. A looping tone goes round. A sound that played
+ * to its end keeps what the canceller has of it, for its echo still comes; one stopped before goes
+ * (forgetChatSound).
+ */
+void OpenAL::referenceChatSounds()
+{
+    if (chatSounds.empty()) {
+        return;
+    }
+    const bool cancelling = cancelsEcho() && echoCanceller->isValid();
+    const int64_t ahead = CHAT_SOUND_AHEAD_MS * AUDIO_SAMPLE_RATE / 1000;
+    int64_t heard = 0;
+    int64_t latency = 0;
+    if (cancelling) {
+        heard = alInDev ? capturedSamples() : 0;
+        latency = outputLatency();
+    }
+    for (auto it = chatSounds.begin(); it != chatSounds.end();) {
+        const uint sourceId = it->first;
+        ChatSound& sound = it->second;
+        ALint state = 0;
+        ALint offset = 0;
+        ALint looping = AL_FALSE;
+        alGetSourcei(sourceId, AL_SOURCE_STATE, &state);
+        alGetSourcei(sourceId, AL_SAMPLE_OFFSET, &offset);
+        alGetSourcei(sourceId, AL_LOOPING, &looping);
+        const int64_t length = sound.pcm.size() / 2;
+        if (state != AL_PLAYING || length == 0) {
+            it = chatSounds.erase(it);
+            continue;
+        }
+        if (offset < sound.offset) {
+            sound.looped += length;
+        }
+        sound.offset = offset;
+        const int64_t playing = sound.looped + offset;
+        const int64_t from = std::max(sound.fed, playing);
+        const int64_t to = looping != AL_FALSE ? playing + ahead : std::min(length, playing + ahead);
+        if (!cancelling || to <= from) {
+            sound.fed = std::max(sound.fed, playing);
+            ++it;
+            continue;
+        }
+        const auto* samples = reinterpret_cast<const int16_t*>(sound.pcm.constData());
+        chatSoundChunk.resize(static_cast<size_t>(to - from));
+        for (int64_t at = from; at < to; ++at) {
+            chatSoundChunk[static_cast<size_t>(at - from)] = samples[at % length];
+        }
+        echoCanceller->playback(sourceId, chatSoundChunk.data(), static_cast<int>(to - from), 1,
+                                static_cast<int>(AUDIO_SAMPLE_RATE),
+                                heard + latency + (from - playing));
+        sound.fed = to;
+        ++it;
+    }
+    alGetError();
+}
+
+/** KHANDAQ (calls audio, 30.11.2026): a chat sound stopped: what it had still to play goes. */
+void OpenAL::forgetChatSound(uint sourceId)
+{
+    if (chatSounds.erase(sourceId) != 0 && echoCanceller) {
+        echoCanceller->forget(sourceId);
+    }
+}
+
 void OpenAL::startLoop(uint sourceId)
 {
     QMutexLocker locker(&audioLock);
@@ -876,6 +1148,7 @@ void OpenAL::stopLoop(uint sourceId)
     alSourcei(sourceId, AL_LOOPING, AL_FALSE);
     alSourceStop(sourceId);
     cleanupBuffers(sourceId);
+    forgetChatSound(sourceId);
 }
 
 qreal OpenAL::inputGain() const

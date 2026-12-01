@@ -23,6 +23,7 @@
 // how much of the echo goes, and how much of the near end stays.
 
 #include "audio/src/backend/echocanceller.h"
+#include "test/audio/syntheticspeech.h"
 
 #include <speex/speex_resampler.h>
 
@@ -37,166 +38,10 @@
 #include <vector>
 
 namespace {
-const int rate = 48000;
+using namespace SyntheticSpeech;
 /** The frame of the capture, as the backend's: 20 ms. */
 const int frame = 960;
 const int tailMs = 400;
-const double pi = 3.14159265358979323846;
-
-/** A linear congruential generator, so that every run hears the same sounds. */
-class Random
-{
-public:
-    explicit Random(uint32_t seed)
-        : state{seed}
-    {}
-    /** Uniform in [-1, 1). */
-    double next()
-    {
-        state = state * 1664525u + 1013904223u;
-        return static_cast<double>(state >> 8) / 8388608.0 - 1.0;
-    }
-    /** Uniform in [0, 1). */
-    double unit()
-    {
-        return (next() + 1) / 2;
-    }
-
-private:
-    uint32_t state;
-};
-
-class Resonator
-{
-public:
-    double run(double x, double freq, double bandwidth)
-    {
-        const double r = std::exp(-pi * bandwidth / rate);
-        const double a1 = 2 * r * std::cos(2 * pi * freq / rate);
-        const double a2 = -r * r;
-        const double gain = (1 - r) * std::sqrt(1 - 2 * r * std::cos(4 * pi * freq / rate) + r * r);
-        const double y = gain * x + a1 * y1 + a2 * y2;
-        y2 = y1;
-        y1 = y;
-        return y;
-    }
-
-private:
-    double y1 = 0;
-    double y2 = 0;
-};
-
-/**
- * Speech of formants: voiced syllables on a pitch of 100 to 180 Hz, fricatives and pauses, of 80 to
- * 280 ms each, at about rms while it sounds.
- */
-std::vector<double> speech(int samples, uint32_t seed, double rms)
-{
-    Random random(seed);
-    std::vector<double> out(static_cast<size_t>(samples), 0.0);
-    Resonator f1;
-    Resonator f2;
-    Resonator f3;
-    double phase = 0;
-    int i = 0;
-    while (i < samples) {
-        const double kind = random.unit();
-        const int length = static_cast<int>((0.08 + 0.2 * random.unit()) * rate);
-        const double pitch = 100 + 80 * random.unit();
-        const double first = 350 + 400 * random.unit();
-        const double second = 900 + 1300 * random.unit();
-        const double hiss = 4500 + 2000 * random.unit();
-        for (int k = 0; k < length && i < samples; ++k, ++i) {
-            const double envelope = std::sin(pi * k / length);
-            double value = 0;
-            if (kind < 0.6) {
-                double pulse = 0.02 * random.next();
-                phase += pitch * (1 + 0.1 * std::sin(2 * pi * k / length)) / rate;
-                if (phase >= 1) {
-                    phase -= 1;
-                    pulse += 1;
-                }
-                value = f1.run(pulse, first, 90) + 0.6 * f2.run(pulse, second, 120)
-                        + 0.3 * f3.run(pulse, 2700, 160);
-            } else if (kind < 0.8) {
-                value = 0.15 * f3.run(random.next(), hiss, 2500);
-            }
-            out[static_cast<size_t>(i)] = envelope * value;
-        }
-    }
-    double sum = 0;
-    int sounding = 0;
-    for (const double value : out) {
-        if (value != 0) {
-            sum += value * value;
-            ++sounding;
-        }
-    }
-    const double scale = rms / std::sqrt(sum / std::max(1, sounding));
-    for (double& value : out) {
-        value *= scale;
-    }
-    return out;
-}
-
-/**
- * The way from the speakers to the microphone: a direct path delayMs after the sound, then 600
- * reflections over 250 ms that die away by 60 dB in that time, the whole at gain.
- */
-std::vector<double> roomEcho(const std::vector<double>& played, int delayMs, double gain)
-{
-    Random random(5);
-    const int delay = delayMs * rate / 1000;
-    const int reverb = rate / 4;
-    std::vector<std::pair<int, double>> taps;
-    taps.push_back(std::make_pair(delay, 1.0));
-    double energy = 1;
-    for (int i = 0; i < 600; ++i) {
-        const int at = static_cast<int>(random.unit() * reverb) + 1;
-        const double tap = 0.6 * random.next() * std::exp(-6.9 * at / reverb);
-        taps.push_back(std::make_pair(delay + at, tap));
-        energy += tap * tap;
-    }
-    std::vector<double> echo(played.size(), 0.0);
-    const double scale = gain / std::sqrt(energy);
-    for (const auto& tap : taps) {
-        const double weight = scale * tap.second;
-        for (size_t i = static_cast<size_t>(tap.first); i < played.size(); ++i) {
-            echo[i] += weight * played[i - static_cast<size_t>(tap.first)];
-        }
-    }
-    return echo;
-}
-
-int16_t pcm(double value)
-{
-    return static_cast<int16_t>(std::max(-32768.0, std::min(32767.0, std::round(value))));
-}
-
-std::vector<int16_t> pcm(const std::vector<double>& values, int from, int count)
-{
-    std::vector<int16_t> out(static_cast<size_t>(count));
-    for (int i = 0; i < count; ++i) {
-        const int at = from + i;
-        out[static_cast<size_t>(i)] =
-            at >= 0 && at < static_cast<int>(values.size()) ? pcm(values[static_cast<size_t>(at)]) : 0;
-    }
-    return out;
-}
-
-double power(const std::vector<double>& values, int from, int to)
-{
-    double sum = 0;
-    for (int i = from; i < to; ++i) {
-        sum += values[static_cast<size_t>(i)] * values[static_cast<size_t>(i)];
-    }
-    return sum / std::max(1, to - from);
-}
-
-double decibels(double ratio)
-{
-    return 10 * std::log10(ratio);
-}
 
 double correlation(const std::vector<double>& a, const std::vector<double>& b, int from, int to)
 {
@@ -285,6 +130,10 @@ private slots:
     void theQueueSaysWhenABufferPlays();
     void aSkipReadFromTheQueueIsFollowed();
     void aStereoMicrophoneIsMixedDown();
+    void aSteadyNoiseGoesDown();
+    void aNoiseThatStartsIsNotRaised();
+    void everyMicrophoneGoesOutAlike_data();
+    void everyMicrophoneGoesOutAlike();
 };
 
 void TestEchoCanceller::theEchoGoesAndTheNearEndStays()
@@ -316,13 +165,16 @@ void TestEchoCanceller::theEchoGoesAndTheNearEndStays()
           qPrintable(measured(decibels(power(mic, 0, 2 * rate) / power(out, 0, 2 * rate)))));
     QVERIFY2(echoDown > 25, qPrintable(measured(echoDown)));
 
-    // The near end alone comes out as it went in.
+    // The near end alone comes out alike, at the loudness of the AGC (KHANDAQ, calls audio,
+    // 30.11.2026: before the AGC, as loud as it went in). The AGC weighs this synthetic speech some
+    // 3.5 LU under real speech, which agc_bench has go out at -22 to -21 LUFS.
     const int alone = 10 * rate + rate / 2;
-    const double nearGain = decibels(power(out, alone, 13 * rate) / power(mic, alone, 13 * rate));
+    const double nearLoudness = loudness(out, alone, 13 * rate);
     const double nearAlike = correlation(out, near, alone, 13 * rate);
-    qInfo("near end alone: %s dB, correlation %s", qPrintable(measured(nearGain)),
+    qInfo("near end alone: %s LUFS (%s in), correlation %s", qPrintable(measured(nearLoudness)),
+          qPrintable(measured(loudness(mic, alone, 13 * rate))),
           qPrintable(QString::number(nearAlike, 'f', 4)));
-    QVERIFY2(std::fabs(nearGain) < 1, qPrintable(measured(nearGain)));
+    QVERIFY2(nearLoudness > -27 && nearLoudness < -22, qPrintable(measured(nearLoudness)));
     QVERIFY2(nearAlike > 0.95, qPrintable(QString::number(nearAlike, 'f', 4)));
 
     // Both talking: what comes out is the near end, more than what went in.
@@ -755,6 +607,123 @@ void TestEchoCanceller::aStereoMicrophoneIsMixedDown()
     qInfo("the channels differ in %d of %d samples; echo down %s dB from their mix", differ, samples,
           qPrintable(measured(echoDown)));
     QVERIFY2(echoDown > 20, qPrintable(measured(echoDown)));
+}
+
+void TestEchoCanceller::aSteadyNoiseGoesDown()
+{
+    // KHANDAQ (calls audio, 30.11.2026): a fan at about -45 dBFS by the microphone while the other
+    // side is still; the near end speaks from 6 s on. The fan goes down by more than 10 dB (about
+    // 18; 0.4 at 0 dB), and the AGC raises it none before the speech.
+    const int samples = 10 * rate;
+    std::vector<double> near = speech(samples, 77, 3000);
+    std::fill(near.begin(), near.begin() + 6 * rate, 0.0);
+    Random random(9);
+    std::vector<double> mic(near.size());
+    double hum = 0;
+    for (size_t i = 0; i < mic.size(); ++i) {
+        // a low-passed noise, as a fan's
+        hum = 0.9 * hum + 0.1 * random.next();
+        mic[i] = near[i] + 1700 * hum;
+    }
+    const std::vector<double> silence(near.size(), 0.0);
+
+    EchoCanceller canceller(rate, frame, tailMs);
+    const std::vector<double> out = cancel(canceller, mic, 2, buffers(canceller, silence, 0));
+    const double fanIn = decibels(power(mic, 3 * rate, 6 * rate) / (32768.0 * 32768.0));
+    const double fanDown = decibels(power(mic, 3 * rate, 6 * rate) / power(out, 3 * rate, 6 * rate));
+    qInfo("the fan at %s dBFS goes down %s dB", qPrintable(measured(fanIn)),
+          qPrintable(measured(fanDown)));
+    QVERIFY2(fanDown > 10, qPrintable(measured(fanDown)));
+
+    // The near end over it goes out at the loudness of the AGC, and further over the fan than it came.
+    const double speechOverFanIn = loudness(mic, 6 * rate, samples) - fanIn;
+    const double speechOverFanOut = loudness(out, 6 * rate, samples)
+                                    - decibels(power(out, 3 * rate, 6 * rate) / (32768.0 * 32768.0));
+    qInfo("the near end %s LU over the fan in, %s out", qPrintable(measured(speechOverFanIn)),
+          qPrintable(measured(speechOverFanOut)));
+    QVERIFY2(speechOverFanOut > speechOverFanIn + 5, qPrintable(measured(speechOverFanOut)));
+}
+
+void TestEchoCanceller::aNoiseThatStartsIsNotRaised()
+{
+    // KHANDAQ (calls audio, 30.11.2026): a fan at about -43 dBFS that starts 3 s into a still call.
+    // SpeexDSP takes it for speech until it learns it, and its AGC raised it by up to 20 dB, to
+    // -26 dBFS; it goes out no louder than it came, give or take what the noise suppression has not
+    // learnt yet.
+    const int samples = 8 * rate;
+    Random random(9);
+    std::vector<double> mic(static_cast<size_t>(samples));
+    double hum = 0;
+    for (size_t i = 0; i < mic.size(); ++i) {
+        hum = 0.9 * hum + 0.1 * random.next();
+        mic[i] = (static_cast<int>(i) < 3 * rate ? 30 : 1700) * hum;
+    }
+    const std::vector<double> silence(mic.size(), 0.0);
+
+    EchoCanceller canceller(rate, frame, tailMs);
+    const std::vector<double> out = cancel(canceller, mic, 1, buffers(canceller, silence, 0));
+    const double fanIn = decibels(power(mic, 4 * rate, 8 * rate - frame) / (32768.0 * 32768.0));
+    double loudest = -200;
+    for (int at = 3 * rate; at + rate / 2 <= samples - frame; at += rate / 2) {
+        loudest = std::max(loudest, decibels(power(out, at, at + rate / 2) / (32768.0 * 32768.0)));
+    }
+    qInfo("the fan at %s dBFS goes out at %s dBFS at most (in 500 ms)", qPrintable(measured(fanIn)),
+          qPrintable(measured(loudest)));
+    QVERIFY2(loudest < fanIn + 5, qPrintable(measured(loudest)));
+}
+
+void TestEchoCanceller::everyMicrophoneGoesOutAlike_data()
+{
+    // A microphone the near end speaks into at 2 to 64 times the level of another, each over a fan
+    // 30 dB under the speech, as agc_bench has them (avq/desktop-fix).
+    QTest::addColumn<double>("rms");
+    QTest::newRow("-42 dBFS") << 260.0;
+    QTest::newRow("-36 dBFS") << 520.0;
+    QTest::newRow("-26 dBFS") << 1640.0;
+    QTest::newRow("-16 dBFS") << 5200.0;
+    QTest::newRow("-10 dBFS") << 10400.0;
+}
+
+void TestEchoCanceller::everyMicrophoneGoesOutAlike()
+{
+    // KHANDAQ (calls audio, 30.11.2026): the AGC brings a call to the same loudness from any of them
+    // (-27 to -22 LUFS for this synthetic speech, which it weighs some 3.5 LU under real speech; from
+    // -42 to -9 LUFS in), clips no sample, and the fan in a pause after the speech stands no nearer
+    // the speech than it came.
+    QFETCH(double, rms);
+    const int samples = 14 * rate;
+    std::vector<double> near = speech(samples, 41, rms);
+    std::fill(near.begin(), near.begin() + rate, 0.0);
+    std::fill(near.begin() + 12 * rate, near.end(), 0.0);
+    Random random(13);
+    std::vector<double> mic(near.size());
+    double hum = 0;
+    // The fan of the hum below is 0.132 of its amplitude, RMS.
+    const double fan = rms / 31.6 / 0.132;
+    for (size_t i = 0; i < mic.size(); ++i) {
+        hum = 0.9 * hum + 0.1 * random.next();
+        mic[i] = near[i] + fan * hum;
+    }
+    const std::vector<double> silence(near.size(), 0.0);
+
+    EchoCanceller canceller(rate, frame, tailMs);
+    const std::vector<double> out = cancel(canceller, mic, 2, buffers(canceller, silence, 0));
+    const double in = loudness(mic, 6 * rate, 12 * rate);
+    const double speechOut = loudness(out, 6 * rate, 12 * rate);
+    int clipped = 0;
+    for (const double value : out) {
+        clipped += std::fabs(value) >= 32767 ? 1 : 0;
+    }
+    const int pause = 12 * rate + rate / 2;
+    const double fanUnderIn = in - decibels(power(mic, pause, samples - frame) / (32768.0 * 32768.0));
+    const double fanUnderOut =
+        speechOut - decibels(power(out, pause, samples - frame) / (32768.0 * 32768.0) + 1e-12);
+    qInfo("%s LUFS in, %s out; %d clipped; the fan in the pause %s LU under the speech in, %s out",
+          qPrintable(measured(in)), qPrintable(measured(speechOut)), clipped,
+          qPrintable(measured(fanUnderIn)), qPrintable(measured(fanUnderOut)));
+    QVERIFY2(speechOut > -27 && speechOut < -22, qPrintable(measured(speechOut)));
+    QCOMPARE(clipped, 0);
+    QVERIFY2(fanUnderOut > fanUnderIn, qPrintable(measured(fanUnderOut)));
 }
 
 QTEST_GUILESS_MAIN(TestEchoCanceller)

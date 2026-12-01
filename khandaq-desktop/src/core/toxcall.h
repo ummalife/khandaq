@@ -38,6 +38,9 @@ class CoreVideoSource;
 class CoreAV;
 class Group;
 class CameraSource;
+namespace ToxCallAudio {
+class Microphone;
+}
 
 class ToxCall : public QObject
 {
@@ -106,7 +109,8 @@ protected:
     bool videoBitrateCapped{false};
     // KHANDAQ (review of #240, 29.11.2026): getVideoStops.
     quint64 videoStops{0};
-    std::unique_ptr<IAudioSource> audioSource;
+    // KHANDAQ (calls audio, 30.11.2026): the microphone of the call, made by the friend or group call.
+    std::unique_ptr<ToxCallAudio::Microphone> microphone;
     const quint64 serial;
 };
 
@@ -126,7 +130,6 @@ public:
     void playAudioBuffer(const int16_t* data, int samples, unsigned channels, int sampleRate) const;
 
 private slots:
-    void onAudioSourceInvalidated();
     void onAudioSinkInvalidated();
 
 private:
@@ -162,6 +165,5 @@ private:
     const Group& group;
 
 private slots:
-    void onAudioSourceInvalidated();
     void onAudioSinkInvalidated(ToxPk peerId);
 };

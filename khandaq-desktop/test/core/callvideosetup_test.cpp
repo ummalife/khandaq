@@ -122,6 +122,10 @@ private slots:
     void noFrameGoesWithoutACallSendingVideo();
     void stoppingMarksTheCallsWhoseVideoStopped();
     void aStopWhileTheVideoRestartsIsNotLost();
+    void aSwitchToH264IsTakenOnce();
+    void aSwitchBackAndForthIsTakenAgain();
+    void aBitRateToxavDidNotTakeIsTriedAgain();
+    void theNextCallStartsOnVp8();
 };
 
 void TestCallVideoSetup::toxavWorksWithTheLockFree()
@@ -369,6 +373,63 @@ void TestCallVideoSetup::aStopWhileTheVideoRestartsIsNotLost()
     QCOMPARE(restarts, 2);
     QCOMPARE(stops, 1);
     QVERIFY(!calls[theFriend]->nullVideoBitrate);
+}
+
+void TestCallVideoSetup::aSwitchToH264IsTakenOnce()
+{
+    // KHANDAQ (calls video, 30.11.2026): toxav tells the encoder of a call at the switch and again
+    // every so often after: the next frame sets the bit rate of the switch, once.
+    CallVideoSetup::EncoderSwitches switches;
+    switches.forget(theFriend);
+    switches.inUse(theFriend, TOXAV_CALL_COMM_ENCODER_IN_USE_VP8);
+    QVERIFY(!switches.take(theFriend));
+    switches.inUse(theFriend, TOXAV_CALL_COMM_ENCODER_CURRENT_BITRATE);
+    switches.inUse(theFriend, TOXAV_CALL_COMM_ENCODER_IN_USE_H264);
+    QVERIFY(switches.take(theFriend));
+    QVERIFY(!switches.take(theFriend));
+    switches.inUse(theFriend, TOXAV_CALL_COMM_ENCODER_IN_USE_H264);
+    QVERIFY(!switches.take(theFriend));
+    QVERIFY(!switches.take(theFriend + 1));
+}
+
+void TestCallVideoSetup::aSwitchBackAndForthIsTakenAgain()
+{
+    CallVideoSetup::EncoderSwitches switches;
+    switches.inUse(theFriend, TOXAV_CALL_COMM_ENCODER_IN_USE_H264_OMX_PI);
+    QVERIFY(switches.take(theFriend));
+    switches.inUse(theFriend, TOXAV_CALL_COMM_ENCODER_IN_USE_VP8);
+    switches.inUse(theFriend, TOXAV_CALL_COMM_ENCODER_IN_USE_H264);
+    QVERIFY(switches.take(theFriend));
+    // Switched and back before a frame took it: nothing to take.
+    switches.inUse(theFriend, TOXAV_CALL_COMM_ENCODER_IN_USE_H265);
+    switches.inUse(theFriend, TOXAV_CALL_COMM_ENCODER_IN_USE_H264);
+    switches.inUse(theFriend, TOXAV_CALL_COMM_ENCODER_IN_USE_VP8);
+    QVERIFY(!switches.take(theFriend));
+}
+
+void TestCallVideoSetup::aBitRateToxavDidNotTakeIsTriedAgain()
+{
+    CallVideoSetup::EncoderSwitches switches;
+    switches.inUse(theFriend, TOXAV_CALL_COMM_ENCODER_IN_USE_H264);
+    QVERIFY(switches.take(theFriend));
+    switches.again(theFriend);
+    QVERIFY(switches.take(theFriend));
+    // Not after toxav went back to VP8.
+    switches.inUse(theFriend, TOXAV_CALL_COMM_ENCODER_IN_USE_VP8);
+    switches.again(theFriend);
+    QVERIFY(!switches.take(theFriend));
+}
+
+void TestCallVideoSetup::theNextCallStartsOnVp8()
+{
+    // A call on H.264 ended; the next one with the friend switches to H.264 too, without telling
+    // VP8 first.
+    CallVideoSetup::EncoderSwitches switches;
+    switches.inUse(theFriend, TOXAV_CALL_COMM_ENCODER_IN_USE_H264);
+    QVERIFY(switches.take(theFriend));
+    switches.forget(theFriend);
+    switches.inUse(theFriend, TOXAV_CALL_COMM_ENCODER_IN_USE_H264);
+    QVERIFY(switches.take(theFriend));
 }
 
 QTEST_GUILESS_MAIN(TestCallVideoSetup)

@@ -48,6 +48,10 @@ auto_test(core coregrouptitle "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (28.11.2026): a running core and the network the system tells of.
 auto_test(core corenetwork "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(core callvideosetup "" "")
+# KHANDAQ (calls audio, 30.11.2026): how a call takes the frames of its microphone.
+auto_test(core toxcallaudio "" "")
+# KHANDAQ (calls video, 30.11.2026): the size of the camera in a call.
+auto_test(video callvideomode "" "")
 auto_test(core chatid "" "")
 auto_test(core toxid "" "")
 auto_test(core toxstring "" "")
@@ -61,6 +65,12 @@ auto_test(core toxlogger "" "")
 auto_test(core fileprogress "" "")
 # KHANDAQ (parity 28.11.2026, calls #240): the echo canceller of calls on synthetic speech.
 auto_test(audio echocanceller "" "")
+# KHANDAQ (calls audio, 30.11.2026): the OpenAL backend of calls on a loopback device of OpenAL Soft.
+auto_test(audio openal "" "")
+# KHANDAQ (calls audio, 30.11.2026): the playout buffer of calls, before OpenAL.
+auto_test(audio playoutbuffer "" "")
+# KHANDAQ (calls audio, 30.11.2026): the gate of the microphone threshold: hangover, lookback.
+auto_test(audio voicegate "" "")
 auto_test(chatlog textformatter "" "")
 auto_test(net bsu "${${PROJECT_NAME}_RESOURCES}" "") # needs nodes list
 # KHANDAQ (0.2.66): the update, with a manifest signed by a throwaway test key.

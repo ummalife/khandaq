@@ -26,6 +26,7 @@ extern "C" {
 #include <libswscale/swscale.h>
 #pragma GCC diagnostic pop
 }
+#include "callvideomode.h"
 #include "cameradevice.h"
 #include "camerasource.h"
 #include "videoframe.h"
@@ -135,6 +136,16 @@ void CameraSource::setupDefault()
     } else {
         mode_ = VideoMode(settings.getCamVideoRes());
         mode_.FPS = settings.getCamVideoFPS();
+        // KHANDAQ (calls video, 30.11.2026): the user chose no mode (Settings > Video): not what
+        // the device gives, often 1080p, but 640x480 or 720p at 30 fps (CallVideoMode).
+        // A camera that lists no modes opens as before.
+        if (mode_.width <= 0 || mode_.height <= 0) {
+            const VideoMode preferred =
+                CallVideoMode::preferred(CameraDevice::getVideoModes(deviceName_));
+            if (preferred.width > 0 && preferred.height > 0) {
+                mode_ = preferred;
+            }
+        }
     }
 
     setupDevice(deviceName_, mode_);

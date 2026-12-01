@@ -30,7 +30,11 @@ set(SOURCE_FILES
     "src/backend/echocanceller.cpp"
     "src/backend/echocanceller.h"
     "src/backend/openal.cpp"
-    "src/backend/openal.h")
+    "src/backend/openal.h"
+    "src/backend/playoutbuffer.cpp"
+    "src/backend/playoutbuffer.h"
+    "src/backend/voicegate.cpp"
+    "src/backend/voicegate.h")
 
 add_library(audio_library STATIC ${SOURCE_FILES} resources/audio_res.qrc)
 

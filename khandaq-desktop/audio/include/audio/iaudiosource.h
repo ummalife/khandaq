@@ -28,7 +28,10 @@
  * uint32_t sampling_rate);
  *
  * When there are input subscribers, we regularly emit captured audio frames with this signal
- * Always connect with a blocking queued connection lambda, else the behaviour is undefined
+ * KHANDAQ (calls audio, 30.11.2026): pcm holds the frame only while the signal is emitted, on the
+ * audio thread under the backend's lock: connect directly and copy it there (ToxCallAudio::relay,
+ * AirVoiceRecorder). A queued connection reads the buffer after the next frame is in it, or after
+ * it is freed; a blocking queued one stops the audio thread on a thread that may wait for it.
  */
 
 class IAudioSource : public QObject

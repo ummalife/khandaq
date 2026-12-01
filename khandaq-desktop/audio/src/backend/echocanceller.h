@@ -36,14 +36,16 @@ struct SpeexResamplerState_;
  * from our speakers through our microphone.
  *
  * SpeexDSP's adaptive filter (MDF) learns the way from the speakers to the microphone and takes its
- * estimate of the echo out; its preprocessor then takes out the echo the filter left. Its noise
- * suppression is at 0 dB, so it takes out no noise. The preprocessor gives each frame out one
- * frame later: the microphone of a call is 20 ms later with it.
+ * estimate of the echo out; its preprocessor then takes out the echo the filter left, and a steady
+ * noise by up to 20 dB, and brings speech to some -22 LUFS, raising it only on what dips as speech
+ * does (KHANDAQ, calls audio, 30.11.2026). The preprocessor gives each frame out one frame later:
+ * the microphone of a call is 20 ms later with it.
  *
- * The far end it learns from is what the sources of a call play, each where it plays: a buffer
- * plays after what its source queued before it, and the backend says how long that is. It works in
- * mono at the rate of the capture; a stereo microphone is mixed down and goes out the same on both
- * channels; a source at another rate is resampled.
+ * The far end it learns from is what the sources of a call play, and the chat sounds that play
+ * meanwhile (KHANDAQ, calls audio, 30.11.2026), each where it plays: a buffer plays after what its
+ * source queued before it and the latency of the output device, and the backend says how long that
+ * is. It works in mono at the rate of the capture; a stereo microphone is mixed down and goes out
+ * the same on both channels; a source at another rate is resampled.
  *
  * Not thread safe: the backend calls it under its audio lock.
  */
@@ -125,6 +127,7 @@ private:
     };
 
     void makeStates();
+    void holdAgcOutsideSpeech();
     size_t slot(int64_t at) const;
     /**
      * What source has still to play, by samples later (earlier while by is negative): what goes
@@ -149,4 +152,6 @@ private:
     std::vector<int16_t> cleaned;
     std::vector<int16_t> played;
     std::vector<int16_t> resampled;
+    /** KHANDAQ (calls audio, 30.11.2026): the power of the last frames out of the filter, in dB. */
+    std::deque<double> levels;
 };

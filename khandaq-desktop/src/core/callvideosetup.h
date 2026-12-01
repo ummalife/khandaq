@@ -19,6 +19,8 @@
 
 #pragma once
 
+#include <QMutex>
+#include <QMutexLocker>
 #include <QReadLocker>
 #include <QReadWriteLock>
 #include <QWriteLocker>
@@ -27,6 +29,8 @@
 #include <tox/toxav.h>
 
 #include <cstdint>
+#include <map>
+#include <set>
 #include <utility>
 #include <vector>
 
@@ -168,5 +172,74 @@ void stop(QReadWriteLock& lock, Calls& calls, Stop stopVideo)
         }
     }
 }
+
+/**
+ * KHANDAQ (calls video, 30.11.2026): the calls whose video toxav switched to H.264. toxav switches
+ * when the other side says it decodes H.264, and starts that encoder at 180 kbit/s
+ * (VIDEO_BITRATE_INITIAL_VALUE_H264), under a third of what the call had: blocks for as long as its
+ * bandwidth control takes to climb back. It tells the encoder of a call through its call_comm
+ * callback, under the call's mutex: the switch is noted here, under a lock that holds nothing else,
+ * and the next frame of the call sets CoreAV::VIDEO_DEFAULT_BITRATE with every lock free
+ * (CoreAV::sendCallVideo).
+ */
+class EncoderSwitches
+{
+public:
+    /** toxav's call_comm callback: what the video of friendNum is encoded with now. */
+    void inUse(uint32_t friendNum, TOXAV_CALL_COMM_INFO info)
+    {
+        bool h264 = false;
+        switch (info) {
+        case TOXAV_CALL_COMM_ENCODER_IN_USE_H264:
+        case TOXAV_CALL_COMM_ENCODER_IN_USE_H264_OMX_PI:
+            h264 = true;
+            break;
+        case TOXAV_CALL_COMM_ENCODER_IN_USE_VP8:
+        case TOXAV_CALL_COMM_ENCODER_IN_USE_H265:
+            break;
+        default:
+            return;
+        }
+        QMutexLocker locker{&lock};
+        // A call starts on VP8 (forget); toxav tells the encoder again every so often.
+        bool& was = h264s[friendNum];
+        if (h264 && !was) {
+            switched.insert(friendNum);
+        } else if (!h264) {
+            switched.erase(friendNum);
+        }
+        was = h264;
+    }
+
+    /** Whether the video of friendNum went to H.264 since the last take, which this one is. */
+    bool take(uint32_t friendNum)
+    {
+        QMutexLocker locker{&lock};
+        return switched.erase(friendNum) > 0;
+    }
+
+    /** What a take found toxav did not take: the next frame tries again, while still on H.264. */
+    void again(uint32_t friendNum)
+    {
+        QMutexLocker locker{&lock};
+        const auto it = h264s.find(friendNum);
+        if (it != h264s.end() && it->second) {
+            switched.insert(friendNum);
+        }
+    }
+
+    /** A call with friendNum begins: its video starts on VP8. */
+    void forget(uint32_t friendNum)
+    {
+        QMutexLocker locker{&lock};
+        h264s.erase(friendNum);
+        switched.erase(friendNum);
+    }
+
+private:
+    QMutex lock;
+    std::map<uint32_t, bool> h264s;
+    std::set<uint32_t> switched;
+};
 
 } // namespace CallVideoSetup

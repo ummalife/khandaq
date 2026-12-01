@@ -123,6 +123,8 @@ docs/**
 # retirement date, and the evidence file is the measured relay state a release actually shipped
 # against. Both are the answer to a finding, so both have to leave this machine.
 !docs/PUSH-COMPATIBILITY.md
+# KHANDAQ (feature parity, 01.12.2026): the rule and the matrix of features are part of every pull request.
+!docs/PARITY.md
 # KHANDAQ (0.2.64): the push preview format is the contract iOS, Android and the relay all implement,
 # with the test vectors each of them checks; it has to travel with the code.
 !docs/PUSH_PREVIEWS.md

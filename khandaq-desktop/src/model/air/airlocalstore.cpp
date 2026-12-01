@@ -483,6 +483,7 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
     confirmedOrder.clear();
     groupEdits.clear();
     knownGroups.clear();
+    listedGroups.clear();
     pins.clear();
     communityJoined = false;
     communityGone = false;
@@ -1514,7 +1515,13 @@ bool LocalStore::dropPendingGroupEdit(const QString& groupKey, const QByteArray&
 
 QVector<KnownMember> LocalStore::knownMembers(const QString& groupKey) const
 {
-    return knownGroups.value(hashedKey(groupKey));
+    const QString group = hashedKey(groupKey);
+    QVector<KnownMember> members = knownGroups.value(group);
+    const QHash<QString, qint64> seen = listedGroups.value(group).seen;
+    for (KnownMember& member : members) {
+        member.seenMs = seen.value(member.key, member.seenMs);
+    }
+    return members;
 }
 
 QString LocalStore::knownMemberName(const QString& groupKey, const QString& memberKey) const
@@ -1563,11 +1570,13 @@ bool LocalStore::rememberMembers(const QString& groupKey, const QVector<KnownMem
     constexpr int listedNew = 1;
     constexpr int unlisted = 2;
     QVector<int> rank(kept.size(), unlisted);
+    QSet<QString> listedNow;
     for (const KnownMember& one : listed) {
         const QString key = normalizedKey(one.key);
         if (!isPublicKey(key) || own.contains(key)) {
             continue;
         }
+        listedNow.insert(key);
         const auto found = at.constFind(key);
         if (found == at.constEnd()) {
             KnownMember added;
@@ -1591,6 +1600,16 @@ bool LocalStore::rememberMembers(const QString& groupKey, const QVector<KnownMem
             known.name = one.name;
         }
         known.role = one.role;
+    }
+    // KHANDAQ (inbox #105): those listed at the last call were in the group until now.
+    Listed& last = listedGroups[group];
+    const QSet<QString> here = listedNow + last.keys;
+    last.keys = listedNow;
+    for (KnownMember& known : kept) {
+        if (!here.contains(known.key)) {
+            continue;
+        }
+        last.seen.insert(known.key, nowMs);
         if (nowMs - known.seenMs >= knownSeenStepMs || nowMs < known.seenMs) {
             known.seenMs = nowMs;
         }
@@ -2291,6 +2310,7 @@ bool LocalStore::forgetGroup(const QString& groupKey)
     const bool changed = privateMessages.size() != before;
     // KHANDAQ (inbox #50): and the members known in it.
     const bool membersGone = knownGroups.remove(hashedKey(group)) > 0;
+    listedGroups.remove(hashedKey(group));
     return forget(group) || changed || membersGone;
 }
 

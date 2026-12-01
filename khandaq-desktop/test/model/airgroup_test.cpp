@@ -1364,15 +1364,27 @@ void TestAirGroup::membersKnownInAGroupStayOnThisDeviceUntilTheyOrYouLeave()
     QCOMPARE(kept.at(0).name, QStringLiteral("Bilal Z"));
     QCOMPARE(kept.at(0).role, GroupRole::Moderator);
     QCOMPARE(kept.at(1).name, QStringLiteral("Chen"));
-    // Seen anew only a knownSeenStepMs later; a member not listed stays as seen then.
-    QCOMPARE(kept.at(0).seenMs, start);
-    QVERIFY(store.rememberMembers(groupKey,
-                                  {knownMember(chen, QStringLiteral("Chen"), GroupRole::Moderator)},
-                                  selfKey, start + LocalStore::knownSeenStepMs));
+    // Written as seen anew only a knownSeenStepMs later. KHANDAQ (inbox #105): while the app runs
+    // the time itself is known; a member not listed any more was there until now, and stays as
+    // seen then.
+    const auto written = [&](int index) {
+        LocalStore copy;
+        copy.load(store.save(), QDateTime::fromMSecsSinceEpoch(start));
+        return copy.knownMembers(groupKey).at(index).seenMs;
+    };
+    QCOMPARE(kept.at(0).seenMs, start + 120000);
+    QCOMPARE(written(0), start);
+    const QVector<KnownMember> onlyChen{
+        knownMember(chen, QStringLiteral("Chen"), GroupRole::Moderator)};
+    QVERIFY(!store.rememberMembers(groupKey, onlyChen, selfKey, start + 180000));
+    QVERIFY(store.rememberMembers(groupKey, onlyChen, selfKey,
+                                  start + LocalStore::knownSeenStepMs));
     kept = store.knownMembers(groupKey);
     QCOMPARE(kept.size(), 2);
-    QCOMPARE(kept.at(0).seenMs, start);
+    QCOMPARE(kept.at(0).seenMs, start + 180000);
     QCOMPARE(kept.at(1).seenMs, start + LocalStore::knownSeenStepMs);
+    QCOMPARE(written(0), start);
+    QCOMPARE(written(1), start + LocalStore::knownSeenStepMs);
 
     // You, kept while your key in the group was not known yet, go once it is.
     QVERIFY(store.rememberMembers(
@@ -1382,12 +1394,29 @@ void TestAirGroup::membersKnownInAGroupStayOnThisDeviceUntilTheyOrYouLeave()
     QVERIFY(store.rememberMembers(groupKey, {}, selfKey, start + LocalStore::knownSeenStepMs));
     QCOMPARE(keysOf(store.knownMembers(groupKey)), (QSet<QString>{bilal, chen}));
 
-    // With the profile: the order, the names, the roles and when they were seen come back, and
-    // another group has none of them.
+    // With the profile: the order, the names, the roles and when they were seen, as written, come
+    // back, and another group has none of them.
     LocalStore reloaded;
     reloaded.load(store.save(), QDateTime::fromMSecsSinceEpoch(start));
-    QVERIFY(reloaded.knownMembers(groupKey) == store.knownMembers(groupKey));
+    kept = store.knownMembers(groupKey);
+    kept[0].seenMs = start;
+    QVERIFY(reloaded.knownMembers(groupKey) == kept);
     QVERIFY(reloaded.knownMembers(otherPeerKey).isEmpty());
+    // KHANDAQ (inbox #105): one kept with no date was never seen.
+    QJsonObject root = QJsonDocument::fromJson(store.save()).object();
+    QJsonObject groups = root.value(QStringLiteral("knownMembers")).toObject();
+    QCOMPARE(groups.size(), 1);
+    const QString group = groups.constBegin().key();
+    QJsonArray members = groups.value(group).toArray();
+    QJsonObject undated = members.first().toObject();
+    undated.remove(QStringLiteral("seen"));
+    members.replace(0, undated);
+    groups.insert(group, members);
+    root.insert(QStringLiteral("knownMembers"), groups);
+    LocalStore withoutDate;
+    withoutDate.load(QJsonDocument(root).toJson(), QDateTime::fromMSecsSinceEpoch(start));
+    QCOMPARE(withoutDate.knownMembers(groupKey).at(0).key, bilal);
+    QCOMPARE(withoutDate.knownMembers(groupKey).at(0).seenMs, Q_INT64_C(0));
 
     // A member who left goes, once; the group you left takes the others along.
     QVERIFY(reloaded.forgetMember(groupKey, chen.toLower()));

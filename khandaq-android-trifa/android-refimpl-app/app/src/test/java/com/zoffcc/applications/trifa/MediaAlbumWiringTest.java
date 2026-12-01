@@ -170,6 +170,9 @@ public class MediaAlbumWiringTest
         assertTrue(media.contains("finallongdrawnMs=cell?-1:durationMs;"));
         assertTrue(media.contains("finalRequestOptionsglideOptions=cell?newRequestOptions().centerCrop():"));
         assertTrue(media.contains("composeVideoThumb(frame,drawnMs);"));
+        // TalkBack says the album whole, on the entry it stands on, after the entry said its first photo.
+        assertInOrder(ui, "ChatCaptionHelper.show_caption(itemView,caption);",
+                      "entry.setContentDescription(MediaAlbum.spoken(");
     }
 
     @Test

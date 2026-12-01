@@ -810,7 +810,20 @@ final class MediaAlbumUi
         view.show(album, itemView);
 
         // Its caption, drawn as the caption of a photo is (emoji, size), or none.
-        ChatCaptionHelper.show_caption(itemView, album.captionText(context));
+        final String caption = album.captionText(context);
+        ChatCaptionHelper.show_caption(itemView, caption);
+
+        // QA 01.12: TalkBack says the album whole, as the list of chats does, not the entry of its first photo.
+        final View entry = itemView.findViewById(R.id.layout_message_container);
+        if (entry != null)
+        {
+            final Object author = itemView.getTag(R.id.air_file_spoken_author);
+            final TextView time = itemView.findViewById(R.id.date_time);
+            entry.setContentDescription(MediaAlbum.spoken((author instanceof String) ? (String) author : null,
+                                                          (time == null) ? null : time.getText(),
+                                                          album.grid.shape.count, album.grid.shape.videos, caption,
+                                                          words(context)));
+        }
 
         // The reactions of all its rows, one count per emoji; a tap reacts to item 0 (section 5.4).
         final List<String> reactions = new ArrayList<>();

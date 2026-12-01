@@ -424,4 +424,14 @@ public class MediaAlbumTest
         assertNull(MediaAlbum.videoLength(-1));
     }
 
+    @Test
+    public void talkback_says_the_album_as_the_list_of_chats_does()
+    {
+        // QA 01.12: the entry said "12:08, Photo, 67 KB", its first photo only.
+        assertEquals("12:08, Album: 4 photos, 1 video",
+                     MediaAlbum.spoken(null, "12:08", 5, 1, null, MediaAlbum.ENGLISH));
+        assertEquals("Isa, 12:08, Album: 10 photos, Ten items",
+                     MediaAlbum.spoken("Isa", "12:08", 10, 0, "Ten items", MediaAlbum.ENGLISH));
+        assertEquals("Album: 2 videos", MediaAlbum.spoken(" ", null, 2, 2, "", MediaAlbum.ENGLISH));
+    }
 }

@@ -484,6 +484,13 @@ class ChatGroupController: PortraitChatController {
                   groupIdHex.caseInsensitiveCompare(self.chat.groupChatIdHex ?? "") == .orderedSame else {
                 return
             }
+            // KHANDAQ (01.12.2026): which album a row is of, and whose caption a text is, go by the author as well.
+            let albums = self.albumLog.signature
+            self.refreshAlbumLog()
+            guard self.albumLog.signature == albums else {
+                self.tableView.reloadDataKeepingSelection()
+                return
+            }
             // Only the visible rows, and only their decoration: reloading the whole table here would
             // fight the scroll position every time a sync burst lands.
             self.tableView.reloadVisibleRowsKeepingSelection()
@@ -1459,10 +1466,14 @@ extension ChatGroupController: UITableViewDelegate {
     /// KHANDAQ (#45): a caption is either flagged by the sender (isCaption) OR — for a RECEIVED message,
     /// where isCaption is never set, so the caption used to render as a standalone text bubble under the
     /// media — inferred by adjacency: a plain text immediately newer than the file, same sender &
-    /// direction, within 5s, that is not a system or shared-location message.
+    /// direction, within 5s, that is not a system or shared-location message. KHANDAQ (01.12.2026): in both cases
+    /// the author of the file wrote it, and somebody confirmed that author (captionAuthor(of:)). It went by the number of
+    /// the author and the time, so a line the history brought with another member's key and the second of their photo
+    /// stood under that photo as theirs, without "Author not confirmed".
     func isCaption(_ caption: OCTMessageAbstract, forFile file: OCTMessageAbstract) -> Bool {
+        // Set on a text of ours alone, as it goes out (markMessageAsCaption:): its photo is ours.
         if caption.isCaption {
-            return true
+            return isByTheAuthor(of: file, caption: caption)
         }
         guard caption.messageFile == nil,
               !caption.groupSystemMessage,
@@ -1470,12 +1481,28 @@ extension ChatGroupController: UITableViewDelegate {
               !caption.groupPrivateMessage,
               let text = caption.messageText?.text, !text.isEmpty,
               caption.isOutgoing() == file.isOutgoing(),
-              caption.groupSenderPeerId == file.groupSenderPeerId,
               LocationMessage.parse(GroupMentionHelper.parse(text).bodyText) == nil else {
             return false
         }
         let delta = caption.dateInterval - file.dateInterval
-        return delta >= 0 && delta <= 5.0
+        return delta >= 0 && delta <= 5.0 && isByTheAuthor(of: file, caption: caption)
+    }
+
+    /// Whether the author of `file` wrote `caption`, and nothing leaves that author unconfirmed.
+    private func isByTheAuthor(of file: OCTMessageAbstract, caption: OCTMessageAbstract) -> Bool {
+        guard let author = captionAuthor(of: file) else {
+            return false
+        }
+        return captionAuthor(of: caption) == author
+    }
+
+    private func captionAuthor(of message: OCTMessageAbstract) -> String? {
+        return AirGroupTranscript.confirmedAuthor(of: message, withheld: withholdsAuthor)
+    }
+
+    /// Whether `message` names nobody in this group where it would name a member.
+    func withholdsAuthor(of message: OCTMessageAbstract) -> Bool {
+        return AirGroupTranscript.withholdsAuthor(of: message, in: chat, groups: submanagerGroups)
     }
 
     /// KHANDAQ (#122): true only if the file message is actually rendered inline (downloaded/ready,

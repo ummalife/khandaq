@@ -13,7 +13,8 @@ extension ChatGroupController {
     /// Reads the albums of the feed again, after noting which of their rows moved; the feed is loaded again after it.
     func refreshAlbumLog() {
         noteAlbumMotion()
-        albumLog = MediaAlbumLog.build(messages: messages, isGroup: true, nowMs: MediaAlbumMotion.shared.now())
+        albumLog = MediaAlbumLog.build(messages: messages, isGroup: true, nowMs: MediaAlbumMotion.shared.now(),
+                                       withheld: withholdsAuthor)
         albumQuietTimer?.invalidate()
         albumQuietTimer = nil
         if let quietAtMs = albumLog.quietAtMs {

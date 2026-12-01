@@ -150,7 +150,9 @@ enum ChatListContent {
         // KHANDAQ (#41): only genuine incoming messages count: skip outgoing messages and "X joined"
         // system notices (isOutgoing() returns NO for system messages, so guard explicitly).
         // KHANDAQ (media albums, DESIGN-media-albums.md 5.5): an album with its caption counts once.
-        return MediaAlbumLog.unreadCount(of: unread, isGroup: chat.isGroup, countsAsUnread: countsAsUnread)
+        return MediaAlbumLog.unreadCount(of: unread, isGroup: chat.isGroup, countsAsUnread: countsAsUnread) {
+            AirGroupTranscript.withholdsAuthor(of: $0, in: chat, groups: submanagerGroups)
+        }
     }
 
     /// Clear the history, or leave the group and remove it; the caller presents the sheet (E21: from

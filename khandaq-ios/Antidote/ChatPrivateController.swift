@@ -973,7 +973,8 @@ extension ChatPrivateController {
     /// changed and the table is loaded again.
     @discardableResult
     fileprivate func refreshAlbumLog() -> Bool {
-        let fresh = MediaAlbumLog.build(messages: messages, isGroup: false, nowMs: MediaAlbumMotion.shared.now())
+        let fresh = MediaAlbumLog.build(messages: messages, isGroup: false, nowMs: MediaAlbumMotion.shared.now(),
+                                        withheld: { _ in false })
         let changed = fresh.signature != albumLog.signature
         albumLog = fresh
         albumQuietTimer?.invalidate()

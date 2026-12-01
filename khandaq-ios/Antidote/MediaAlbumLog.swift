@@ -136,11 +136,13 @@ final class MediaAlbumLog {
     }
 
     /// The albums among `messages`, a chat's log sorted as the log is (newest first). `isGroup` reads the group's ids
-    /// and its caption rule; `nowMs` is the moment the empty cells are drawn for.
+    /// and its caption rule; `nowMs` is the moment the empty cells are drawn for; `withheld` says of a row of a group
+    /// whether nobody confirmed its author (AirGroupTranscript.withholdsAuthor).
     static func build(messages: Results<OCTMessageAbstract>,
                       isGroup: Bool,
                       nowMs: Int64,
-                      motion: MediaAlbumMotion = .shared) -> MediaAlbumLog {
+                      motion: MediaAlbumMotion = .shared,
+                      withheld: (OCTMessageAbstract) -> Bool) -> MediaAlbumLog {
         let prefix = tagPrefix
         let tagged: Results<OCTMessageAbstract>
         if isGroup {
@@ -192,7 +194,7 @@ final class MediaAlbumLog {
             return left < right
         }
         let rows = ordered.enumerated().map { place, message in
-            row(of: message, n: place, isGroup: isGroup, motion: motion)
+            row(of: message, n: place, isGroup: isGroup, motion: motion, withheld: withheld)
         }
         let assembly = MediaAlbum.assemble(personChat: !isGroup, nowMs: nowMs, rows: rows)
         let albums: [Album] = assembly.grids.compactMap { grid in
@@ -216,30 +218,33 @@ final class MediaAlbumLog {
     }
 
     /// How `message` reads as a row of the assembly.
-    static func row(of message: OCTMessageAbstract, n: Int, isGroup: Bool, motion: MediaAlbumMotion = .shared) -> MediaAlbum.Row {
+    static func row(of message: OCTMessageAbstract, n: Int, isGroup: Bool, motion: MediaAlbumMotion = .shared,
+                    withheld: (OCTMessageAbstract) -> Bool) -> MediaAlbum.Row {
         let timeMs = Int64((message.dateInterval * 1000).rounded())
+        let author = self.author(of: message, isGroup: isGroup, withheld: withheld)
         if let file = message.messageFile {
             let id = (isGroup ? file.groupMsgIdHashHex : file.fileIdHex) ?? ""
-            return MediaAlbum.Row(n: n, isFile: true, author: author(of: message, isGroup: isGroup), id: id, timeMs: timeMs,
+            return MediaAlbum.Row(n: n, isFile: true, author: author, id: id, timeMs: timeMs,
                                   plain: false, movedMs: motion.movedMs(message.uniqueIdentifier))
         }
         let text = message.messageText
         let id = isGroup ? "" : (text?.msgv3HashHex ?? "")
-        return MediaAlbum.Row(n: n, isFile: false, author: author(of: message, isGroup: isGroup), id: id, timeMs: timeMs,
-                              plain: isPlainText(message), movedMs: nil)
+        return MediaAlbum.Row(n: n, isFile: false, author: author, id: id, timeMs: timeMs,
+                              plain: isPlainText(message) && !author.hasPrefix(unconfirmedPrefix), movedMs: nil)
     }
 
+    /// The author of a row nobody confirmed begins with it: a text of one is nobody's caption.
+    private static let unconfirmedPrefix = "unconfirmed:"
+
     /// Who wrote `message`, as the album key names them: ourselves or the contact between two people; ourselves or the
-    /// member by the key the row kept in a group.
-    static func author(of message: OCTMessageAbstract, isGroup: Bool) -> String {
-        if message.isOutgoing() {
-            return "self"
-        }
+    /// member a caption goes by in a group (AirGroupTranscript.confirmedAuthor). Rows nobody confirmed are never of one
+    /// album with the rows of the member whose key they name.
+    static func author(of message: OCTMessageAbstract, isGroup: Bool, withheld: (OCTMessageAbstract) -> Bool) -> String {
         guard isGroup else {
-            return "them"
+            return message.isOutgoing() ? "self" : "them"
         }
-        let key = AirGroupTranscript.authorKey(of: message).uppercased()
-        return key.isEmpty ? "peer:\(message.groupSenderPeerId)" : key
+        return AirGroupTranscript.confirmedAuthor(of: message, withheld: withheld)
+            ?? unconfirmedPrefix + AirGroupTranscript.authorKey(of: message).uppercased()
     }
 
     /// A text that can be a group caption (section 2.3): not private, no place, no action, not a line of the group, and
@@ -270,9 +275,10 @@ final class MediaAlbumLog {
     // MARK: - Counting
 
     /// KHANDAQ (media albums, section 5.5): of `messages`, the unread rows of one chat, those that count: an album with
-    /// its caption counts once. `countsAsUnread` says which rows count at all.
+    /// its caption counts once. `countsAsUnread` says which rows count at all, `withheld` what build's does.
     static func unreadCount(of messages: [OCTMessageAbstract], isGroup: Bool,
-                            countsAsUnread: (OCTMessageAbstract) -> Bool) -> Int {
+                            countsAsUnread: (OCTMessageAbstract) -> Bool,
+                            withheld: (OCTMessageAbstract) -> Bool) -> Int {
         let counted = messages.filter { !$0.isInvalidated && countsAsUnread($0) }
         let tagged = counted.contains { message in
             let id = message.messageFile.flatMap { isGroup ? $0.groupMsgIdHashHex : $0.fileIdHex }
@@ -284,7 +290,7 @@ final class MediaAlbumLog {
         }
         let ordered = counted.sorted { ($0.sortTimestamp, $0.dateInterval) < ($1.sortTimestamp, $1.dateInterval) }
         let rows = ordered.enumerated().map { place, message in
-            row(of: message, n: place, isGroup: isGroup, motion: MediaAlbumMotion())
+            row(of: message, n: place, isGroup: isGroup, motion: MediaAlbumMotion(), withheld: withheld)
         }
         let assembly = MediaAlbum.assemble(personChat: !isGroup, nowMs: 0, rows: rows)
         return counted.count - assembly.hidden.count
@@ -340,7 +346,8 @@ extension MediaAlbumAlertGate {
             return Verdict()
         }
         let chat = message.chatUniqueIdentifier
-        let author = MediaAlbumLog.author(of: message, isGroup: isGroup)
+        // A row the history brought never gets here (passAlbumGate): nothing is withheld of a live one.
+        let author = MediaAlbumLog.author(of: message, isGroup: isGroup, withheld: { _ in false })
         if let file = message.messageFile {
             return self.file(chat: chat, author: author, id: isGroup ? file.groupMsgIdHashHex : file.fileIdHex, nowMs: nowMs)
         }

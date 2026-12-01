@@ -107,6 +107,7 @@ public:
     std::unique_ptr<IAudioSink> makeSink();
     std::unique_ptr<IAudioSink> makeCallSink();
     void destroySink(AlSink& sink);
+    void forgetSink(AlSink& sink);
 
     std::unique_ptr<IAudioSource> makeSource();
     void destroySource(AlSource& source);

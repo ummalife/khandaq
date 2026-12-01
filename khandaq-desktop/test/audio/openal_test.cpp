@@ -286,6 +286,13 @@ public:
         cleanupSound();
     }
 
+    /** The sinks the backend looks at for the end of their chat sound. */
+    size_t sinksWithASound()
+    {
+        QMutexLocker locker(&audioLock);
+        return soundSinks.size();
+    }
+
     /** One tick of the audio thread: the microphone is read when it holds a frame. */
     void step()
     {
@@ -509,6 +516,9 @@ private slots:
     void anotherMicrophoneKeepsTheTicksOfItsListener();
     void aChatSoundTicksUntilItEnds();
     void theTimersFollowTheTicks();
+    void aSinkThatGoesAfterItsDeviceIsForgotten();
+    void aSoundEndsWithItsDevice();
+    void theOutputClosesWithTheLastSinkOfIt();
 };
 
 void TestOpenAL::initTestCase()
@@ -892,6 +902,92 @@ void TestOpenAL::theTimersFollowTheTicks()
     QCOMPARE(audio.timersActive(), Active(false, true));
     chat.reset();
     QCOMPARE(audio.timersActive(), Active(false, false));
+}
+
+// 01.12.2026: another output device while a chat sound plays.
+
+void TestOpenAL::aSinkThatGoesAfterItsDeviceIsForgotten()
+{
+    // As AVForm does when another device is chosen while the test sound plays: the device goes, and
+    // the sink with it, before the backend looks for the sounds that ended.
+    FakeAudioSettings settings;
+    LoopbackAudio audio(settings);
+    std::unique_ptr<IAudioSink> sink = audio.makeSink();
+    QVERIFY(sink);
+    sink->playMono16Sound(IAudioSink::Sound::Test, QString());
+    QCOMPARE(audio.sinksWithASound(), size_t{1});
+    QVERIFY(audio.reinitOutput(QStringLiteral("another")));
+    QVERIFY(!*sink);
+    sink = audio.makeSink();
+    QVERIFY(sink);
+    QCOMPARE(audio.sinksWithASound(), size_t{0});
+    QVERIFY(!audio.wantsSoundTicks());
+    audio.lookForEndedSounds();
+    // The new one plays and ends as any other.
+    QSignalSpy finished(static_cast<AlSink*>(sink.get()), &AlSink::finishedPlaying);
+    sink->playMono16Sound(IAudioSink::Sound::Test, QString());
+    QCOMPARE(audio.sinksWithASound(), size_t{1});
+    for (int i = 0; i < 100; ++i) {
+        std::ignore = audio.render(frame);
+    }
+    audio.lookForEndedSounds();
+    QCOMPARE(finished.count(), 1);
+    QCOMPARE(audio.sinksWithASound(), size_t{0});
+}
+
+void TestOpenAL::aSoundEndsWithItsDevice()
+{
+    // Widget lets its sink of the notifications go when the sound ended: one that lost its device
+    // is told so too, or no notification sounds after. The new device numbers its sources from the
+    // start, so a sink that plays there may have the number of the one that went.
+    FakeAudioSettings settings;
+    LoopbackAudio audio(settings);
+    std::unique_ptr<IAudioSink> notification = audio.makeSink();
+    QVERIFY(notification);
+    QSignalSpy finished(static_cast<AlSink*>(notification.get()), &AlSink::finishedPlaying);
+    notification->playMono16Sound(IAudioSink::Sound::NewMessage, QString());
+    QVERIFY(audio.reinitOutput(QStringLiteral("another")));
+    std::unique_ptr<IAudioSink> tone = audio.makeSink();
+    QVERIFY(tone);
+    QSignalSpy toneFinished(static_cast<AlSink*>(tone.get()), &AlSink::finishedPlaying);
+    tone->playMono16Sound(IAudioSink::Sound::IncomingCall, QString());
+    tone->startLoop();
+    QVERIFY(audio.wantsSoundTicks());
+    audio.lookForEndedSounds();
+    QCOMPARE(finished.count(), 1);
+    QCOMPARE(toneFinished.count(), 0);
+    QCOMPARE(audio.sinksWithASound(), size_t{1});
+    audio.lookForEndedSounds();
+    QCOMPARE(finished.count(), 1);
+    notification.reset();
+    QCOMPARE(audio.sinksWithASound(), size_t{1});
+    tone.reset();
+    QCOMPARE(audio.sinksWithASound(), size_t{0});
+    QVERIFY(!audio.wantsSoundTicks());
+}
+
+void TestOpenAL::theOutputClosesWithTheLastSinkOfIt()
+{
+    // A sink of the device that went does not keep the new one open.
+    FakeAudioSettings settings;
+    LoopbackAudio audio(settings);
+    std::unique_ptr<IAudioSink> gone = audio.makeSink();
+    QVERIFY(gone);
+    gone->playMono16Sound(IAudioSink::Sound::NewMessage, QString());
+    QVERIFY(audio.reinitOutput(QStringLiteral("another")));
+    std::unique_ptr<IAudioSink> sink = audio.makeSink();
+    QVERIFY(sink);
+    QVERIFY(audio.isOutputReady());
+    sink.reset();
+    QVERIFY(!audio.isOutputReady());
+    // And its end, told with no device open, reaches nothing of OpenAL.
+    QSignalSpy finished(static_cast<AlSink*>(gone.get()), &AlSink::finishedPlaying);
+    audio.lookForEndedSounds();
+    QCOMPARE(finished.count(), 1);
+    QVERIFY(!audio.wantsSoundTicks());
+    gone.reset();
+    sink = audio.makeSink();
+    QVERIFY(sink && audio.isOutputReady());
 }
 
 QTEST_GUILESS_MAIN(TestOpenAL)

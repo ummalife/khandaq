@@ -309,11 +309,11 @@ void OpenAL::destroySink(AlSink& sink)
 {
     QMutexLocker locker(&audioLock);
 
-    const auto sinksErased = sinks.erase(&sink);
-    const auto soundSinksErased = soundSinks.erase(&sink);
-
-    if (sinksErased == 0 && soundSinksErased == 0) {
+    soundSinks.erase(&sink);
+    if (sinks.erase(&sink) == 0) {
+        // Its source went with the device (reinitOutput): the number may be another's by now.
         qWarning() << "Destroying non-existent sink";
+        updateTicks();
         return;
     }
 
@@ -332,9 +332,21 @@ void OpenAL::destroySink(AlSink& sink)
         qWarning() << "Trying to delete invalid audio source" << sid;
     }
 
-    if (sinks.empty() && soundSinks.empty()) {
+    if (sinks.empty()) {
         cleanupOutput();
     }
+    updateTicks();
+}
+
+/**
+ * @brief Must be called by the destructor of an AlSink whose device went (AlSink::kill): its source
+ *        went with it, but the sound it played may not have been told to have ended yet
+ *        (cleanupSound).
+ */
+void OpenAL::forgetSink(AlSink& sink)
+{
+    QMutexLocker locker(&audioLock);
+    soundSinks.erase(&sink);
     updateTicks();
 }
 
@@ -555,10 +567,12 @@ void OpenAL::cleanupSound()
     auto sinkIt = soundSinks.begin();
     while (sinkIt != soundSinks.end()) {
         auto sink = *sinkIt;
-        ALuint sourceId = sink->getSourceId();
-        ALint state = 0;
-
-        alGetSourcei(sourceId, AL_SOURCE_STATE, &state);
+        // A sink that is not among the sinks lost its device (reinitOutput), and its sound ended
+        // with it; its source is none now, or another sink's of the new device.
+        ALint state = AL_STOPPED;
+        if (sinks.count(sink) != 0) {
+            alGetSourcei(sink->getSourceId(), AL_SOURCE_STATE, &state);
+        }
         if (state != AL_PLAYING) {
             sinkIt = soundSinks.erase(sinkIt);
             emit sink->finishedPlaying();

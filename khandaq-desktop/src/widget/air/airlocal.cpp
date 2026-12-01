@@ -92,7 +92,10 @@ void AirLocal::forget(const ToxPk& publicKey)
 {
     const QString key = publicKey.toString();
     const int waiting = store.requests().size() + store.invites().size();
-    if (!store.forget(key)) {
+    const bool forgotten = store.forget(key);
+    // KHANDAQ (01.12.2026): the members they were met as in groups stay (LocalStore::forget), and a
+    // group screen showing one of them as this contact hears of it all the same.
+    if (!forgotten && store.membersOfContact(key).isEmpty()) {
         return;
     }
     if (store.requests().size() + store.invites().size() != waiting) {

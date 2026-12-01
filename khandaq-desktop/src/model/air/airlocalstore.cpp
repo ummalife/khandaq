@@ -1227,7 +1227,10 @@ bool LocalStore::forget(const QString& publicKey)
                                        }),
                         outgoingQueue.end());
     changed = changed || outgoingQueue.size() != outgoingBefore;
-    // Our offers in a group left, and the members a removed contact or a left group stood for.
+    // Our offers in a group left, and the members a left group stood for. The members a removed
+    // contact was met as stay, as on iOS and Android: every screen shows one only while the key is
+    // a contact, so the member is a member only until the same key is a contact again. Their whole
+    // ID goes with the contact (contactAddress); the next exchange or request brings it again.
     const int offersBefore = offers.size();
     offers.erase(std::remove_if(offers.begin(), offers.end(),
                                 [&inviter](const ContactOffer& offer) {
@@ -1238,11 +1241,16 @@ bool LocalStore::forget(const QString& publicKey)
     const int membersBefore = memberContacts.size();
     memberContacts.erase(std::remove_if(memberContacts.begin(), memberContacts.end(),
                                         [&inviter](const MemberContact& member) {
-                                            return member.groupKey == inviter
-                                                   || member.contactKey == inviter;
+                                            return member.groupKey == inviter;
                                         }),
                          memberContacts.end());
     changed = changed || memberContacts.size() != membersBefore;
+    for (MemberContact& member : memberContacts) {
+        if (member.contactKey == inviter && !member.address.isEmpty()) {
+            member.address.clear();
+            changed = true;
+        }
+    }
     // KHANDAQ (29.11.2026, inbox #70): and the keys a removed contact or the members of a group
     // left told us.
     const int keysBefore = contactGroupKeys.size();

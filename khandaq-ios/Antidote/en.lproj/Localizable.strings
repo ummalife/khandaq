@@ -1265,11 +1265,13 @@
 "air_call_switch_camera" = "Switch camera";
 
 /* Redesign stage 3, E17: You */
-"air_you_share" = "Share ID";
+"air_you_share" = "Share link";
 "air_you_copy" = "Copy ID";
 "air_you_copied" = "ID copied";
-"air_you_qr" = "QR code of your ID";
-"air_you_qr_hint" = "Scanned in New contact on another phone";
+"air_you_copy_link" = "Copy link";
+"air_you_link_copied" = "Link copied";
+"air_you_qr" = "QR code of your link";
+"air_you_qr_hint" = "Scanned with a phone's camera or in New contact";
 "air_you_photo" = "Profile photo";
 "air_you_photo_hint" = "Changes the photo";
 "air_you_name" = "Name";
@@ -1286,6 +1288,30 @@
 "air_you_antispam_message" = "Your old ID will stop taking new requests. Contacts stay; the ID and the QR code change.";
 "air_you_antispam_action" = "Change";
 "air_you_antispam_done" = "Antispam changed: share the new ID";
+"air_you_reset_link" = "Reset link";
+"air_you_reset_link_title" = "Reset link?";
+"air_you_reset_link_message" = "Old links and QR codes will stop working. Your contacts stay.";
+"air_you_reset_link_action" = "Reset";
+"air_you_reset_link_done" = "Link reset: share the new one";
+"link_share_text_format" = "Add me on Khandaq: %@";
+"link_error_damaged" = "The link is damaged or cut short. Ask for it to be sent again.";
+"link_error_update" = "This link needs a newer version of Khandaq. Update the app.";
+"link_error_not_khandaq" = "This is not a Khandaq link.";
+"link_error_enter_id" = "Enter an ID yourself";
+"link_error_update_action" = "Update";
+"link_card_title" = "Invitation";
+"link_card_name_from_link" = "Name given in the link";
+"link_card_status_self" = "This is your own link.";
+"link_card_status_blocked" = "You blocked this person.";
+"link_card_status_request_sent" = "Request sent, waiting for a reply.";
+"link_card_status_request_received" = "This person has already sent you a request.";
+"link_card_unblock" = "Unblock";
+"link_card_send_message" = "Send a message";
+"link_card_open_chat" = "Open chat";
+"link_card_accept" = "Accept request";
+"link_card_add" = "Add to contacts";
+"link_card_show_id" = "Show the whole ID";
+"link_card_hide_id" = "Hide the ID";
 "air_you_security" = "Password and PIN";
 "air_you_logout" = "Log out";
 "air_you_logout_title" = "Log out of the profile?";
@@ -1461,6 +1487,9 @@
 "air_first_id_body" = "Send your ID to the people you want to write to, or show them the QR code.";
 "air_first_share" = "Share";
 "air_first_add_person" = "Add the first person";
+"air_first_invite_title" = "Have an invitation link?";
+"air_first_invite_paste" = "Paste link";
+"air_first_invite_note" = "Paste the link you were sent: it opens as soon as you are in.";
 "air_field_show_password" = "Show password";
 "air_field_hide_password" = "Hide password";
 "air_signin_go" = "Log in";

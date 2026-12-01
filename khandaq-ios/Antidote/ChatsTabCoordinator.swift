@@ -286,12 +286,9 @@ extension ChatsTabCoordinator: ChatGroupControllerDelegate {
 }
 
 extension ChatsTabCoordinator {
-    func joinGroupFromExternal(chatIdHex: String, password: String? = nil) {
-        if let existing = existingGroupChat(for: chatIdHex), existing.groupNumber >= 0 {
-            showChat(existing, animated: true)
-            return
-        }
-
+    /// KHANDAQ (links, task 11): a group link is the join sheet in every case (docs/LINKS.md §7): a group this profile is
+    /// in shows "Open the group" there, so nothing opens without a tap. `presenter`: what is on screen.
+    func joinGroupFromExternal(chatIdHex: String, password: String? = nil, from presenter: UIViewController? = nil) {
         if password != nil {
             switch joinGroup(withChatIdHex: chatIdHex, password: password) {
                 case .joined(let chat):
@@ -304,7 +301,7 @@ extension ChatsTabCoordinator {
 
         // A group link or QR code from elsewhere: the join sheet with the key in it, so the password
         // and how joining works are said before anything is sent.
-        presentJoinGroupSheet(key: chatIdHex, from: alertPresentingController())
+        presentJoinGroupSheet(key: chatIdHex, from: presenter ?? alertPresentingController())
     }
 }
 

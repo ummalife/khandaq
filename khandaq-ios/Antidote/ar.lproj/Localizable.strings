@@ -1254,11 +1254,13 @@
 "air_call_switch_camera" = "تبديل الكاميرا";
 
 /* Redesign stage 3, E17: You */
-"air_you_share" = "مشاركة المعرّف";
+"air_you_share" = "مشاركة الرابط";
 "air_you_copy" = "نسخ المعرّف";
 "air_you_copied" = "تم نسخ المعرّف";
-"air_you_qr" = "رمز QR لمعرّفك";
-"air_you_qr_hint" = "يُمسح من «جهة اتصال جديدة» على هاتف آخر";
+"air_you_copy_link" = "نسخ الرابط";
+"air_you_link_copied" = "تم نسخ الرابط";
+"air_you_qr" = "رمز QR لرابطك";
+"air_you_qr_hint" = "يُمسح بكاميرا الهاتف أو من «جهة اتصال جديدة»";
 "air_you_photo" = "صورة الملف الشخصي";
 "air_you_photo_hint" = "يغيّر الصورة";
 "air_you_name" = "الاسم";
@@ -1275,6 +1277,30 @@
 "air_you_antispam_message" = "سيتوقف معرّفك القديم عن استقبال طلبات جديدة. تبقى جهات اتصالك، ويتغيّر المعرّف ورمز QR.";
 "air_you_antispam_action" = "تغيير";
 "air_you_antispam_done" = "تم تغيير مضاد الإزعاج: شارك المعرّف الجديد";
+"air_you_reset_link" = "إعادة تعيين الرابط";
+"air_you_reset_link_title" = "إعادة تعيين الرابط؟";
+"air_you_reset_link_message" = "ستتوقف الروابط ورموز QR القديمة عن العمل. تبقى جهات اتصالك.";
+"air_you_reset_link_action" = "إعادة تعيين";
+"air_you_reset_link_done" = "تمت إعادة تعيين الرابط: شارك الرابط الجديد";
+"link_share_text_format" = "أضفني على Khandaq: %@";
+"link_error_damaged" = "الرابط تالف أو مقطوع. اطلب إرساله مرة أخرى.";
+"link_error_update" = "هذا الرابط يتطلب إصدارًا أحدث من Khandaq. حدّث التطبيق.";
+"link_error_not_khandaq" = "هذا ليس رابط Khandaq.";
+"link_error_enter_id" = "أدخل المعرّف بنفسك";
+"link_error_update_action" = "تحديث";
+"link_card_title" = "دعوة";
+"link_card_name_from_link" = "الاسم مذكور في الرابط";
+"link_card_status_self" = "هذا رابطك أنت.";
+"link_card_status_blocked" = "لقد حظرت هذا الشخص.";
+"link_card_status_request_sent" = "تم إرسال الطلب، بانتظار الرد.";
+"link_card_status_request_received" = "أرسل إليك هذا الشخص طلبًا بالفعل.";
+"link_card_unblock" = "إلغاء الحظر";
+"link_card_send_message" = "إرسال رسالة";
+"link_card_open_chat" = "فتح المحادثة";
+"link_card_accept" = "قبول الطلب";
+"link_card_add" = "إضافة إلى جهات الاتصال";
+"link_card_show_id" = "إظهار المعرّف كاملًا";
+"link_card_hide_id" = "إخفاء المعرّف";
 "air_you_security" = "كلمة المرور ورمز PIN";
 "air_you_logout" = "تسجيل الخروج";
 "air_you_logout_title" = "تسجيل الخروج من الملف الشخصي؟";
@@ -1450,6 +1476,9 @@
 "air_first_id_body" = "أرسل معرّفك إلى من تريد مراسلتهم، أو أرِهم رمز QR.";
 "air_first_share" = "مشاركة";
 "air_first_add_person" = "إضافة أول شخص";
+"air_first_invite_title" = "هل لديك رابط دعوة؟";
+"air_first_invite_paste" = "لصق الرابط";
+"air_first_invite_note" = "الصق الرابط الذي أُرسل إليك: سيُفتح فور دخولك.";
 "air_field_show_password" = "إظهار كلمة المرور";
 "air_field_hide_password" = "إخفاء كلمة المرور";
 "air_signin_go" = "تسجيل الدخول";

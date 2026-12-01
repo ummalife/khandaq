@@ -53,7 +53,7 @@ class YouScreenSnapshotTest: SnapshotBaseTest {
         host(controller, size: CGSize(width: width, height: 1700), style: .light)
 
         let view: UIView = controller.view
-        let identifiers = ["air.you.qr", "air.you.share", "air.you.copy", "air.you.photo", "air.you.id",
+        let identifiers = ["air.you.qr", "air.you.share", "air.you.copyLink", "air.you.copy", "air.you.resetLink", "air.you.photo", "air.you.id",
                            "air.you.logout", "air.you.delete"]
         for identifier in identifiers {
             guard let found = view.firstSubview(withAccessibilityIdentifier: identifier) else {

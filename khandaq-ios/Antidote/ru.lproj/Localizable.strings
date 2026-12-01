@@ -1267,11 +1267,13 @@
 "air_call_switch_camera" = "Сменить камеру";
 
 /* Redesign stage 3, E17: You */
-"air_you_share" = "Поделиться ID";
+"air_you_share" = "Поделиться ссылкой";
 "air_you_copy" = "Копировать ID";
 "air_you_copied" = "ID скопирован";
-"air_you_qr" = "QR-код вашего ID";
-"air_you_qr_hint" = "Его сканируют в «Новом контакте» на другом телефоне";
+"air_you_copy_link" = "Скопировать ссылку";
+"air_you_link_copied" = "Ссылка скопирована";
+"air_you_qr" = "QR-код вашей ссылки";
+"air_you_qr_hint" = "Его сканируют камерой телефона или в «Новом контакте»";
 "air_you_photo" = "Фото профиля";
 "air_you_photo_hint" = "Меняет фото";
 "air_you_name" = "Имя";
@@ -1288,6 +1290,30 @@
 "air_you_antispam_message" = "Старый ID перестанет принимать новые запросы. Контакты останутся, ID и QR-код сменятся.";
 "air_you_antispam_action" = "Сменить";
 "air_you_antispam_done" = "Антиспам сменён: делитесь новым ID";
+"air_you_reset_link" = "Сбросить ссылку";
+"air_you_reset_link_title" = "Сбросить ссылку?";
+"air_you_reset_link_message" = "Старые ссылки и QR-коды перестанут работать. Контакты останутся.";
+"air_you_reset_link_action" = "Сбросить";
+"air_you_reset_link_done" = "Ссылка сброшена: делитесь новой";
+"link_share_text_format" = "Добавьте меня в Khandaq: %@";
+"link_error_damaged" = "Ссылка повреждена или обрезана. Попросите прислать её ещё раз.";
+"link_error_update" = "Эта ссылка для более новой версии Khandaq. Обновите приложение.";
+"link_error_not_khandaq" = "Это не ссылка Khandaq.";
+"link_error_enter_id" = "Ввести ID вручную";
+"link_error_update_action" = "Обновить";
+"link_card_title" = "Приглашение";
+"link_card_name_from_link" = "Имя указано в ссылке";
+"link_card_status_self" = "Это ваша ссылка.";
+"link_card_status_blocked" = "Вы заблокировали этого человека.";
+"link_card_status_request_sent" = "Запрос отправлен, ждём ответа.";
+"link_card_status_request_received" = "Этот человек уже прислал вам запрос.";
+"link_card_unblock" = "Разблокировать";
+"link_card_send_message" = "Написать сообщение";
+"link_card_open_chat" = "Открыть чат";
+"link_card_accept" = "Принять запрос";
+"link_card_add" = "Добавить в контакты";
+"link_card_show_id" = "Показать весь ID";
+"link_card_hide_id" = "Скрыть ID";
 "air_you_security" = "Пароль и PIN-код";
 "air_you_logout" = "Выйти";
 "air_you_logout_title" = "Выйти из профиля?";
@@ -1463,6 +1489,9 @@
 "air_first_id_body" = "Отправьте ID тем, с кем хотите переписываться, или покажите им QR-код.";
 "air_first_share" = "Поделиться";
 "air_first_add_person" = "Добавить первого человека";
+"air_first_invite_title" = "Есть ссылка-приглашение?";
+"air_first_invite_paste" = "Вставить ссылку";
+"air_first_invite_note" = "Вставьте присланную ссылку: она откроется, как только вы войдёте.";
 "air_field_show_password" = "Показать пароль";
 "air_field_hide_password" = "Скрыть пароль";
 "air_signin_go" = "Войти";

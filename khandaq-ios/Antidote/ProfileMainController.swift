@@ -25,6 +25,9 @@ class ProfileMainController: AirScrollController {
     fileprivate let qrView = AirQRView()
     fileprivate let shareButton = AirButton(style: .ink, title: String(localized: "air_you_share"))
     fileprivate let copyButton = AirButton(style: .normal, title: String(localized: "air_you_copy"), icon: "copy")
+    // KHANDAQ (links, task 11): the QR code and Share hold your link; Copy link and Reset link next to Copy ID.
+    fileprivate let copyLinkButton = AirButton(style: .normal, title: String(localized: "air_you_copy_link"), icon: "copy")
+    fileprivate let resetLinkButton = AirButton(style: .normal, title: String(localized: "air_you_reset_link"))
     fileprivate let photoButton = AirYouPhotoButton()
     fileprivate let nameField = AirYouField(placeholder: String(localized: "air_you_name_placeholder"),
                                             maxBytes: Int(kOCTToxMaxNameLength))
@@ -77,6 +80,10 @@ private extension ProfileMainController {
         shareButton.addTarget(self, action: #selector(shareTapped), for: .touchUpInside)
         copyButton.accessibilityIdentifier = "air.you.copy"
         copyButton.addTarget(self, action: #selector(copyTapped), for: .touchUpInside)
+        copyLinkButton.accessibilityIdentifier = "air.you.copyLink"
+        copyLinkButton.addTarget(self, action: #selector(copyLinkTapped), for: .touchUpInside)
+        resetLinkButton.accessibilityIdentifier = "air.you.resetLink"
+        resetLinkButton.addTarget(self, action: #selector(resetLinkTapped), for: .touchUpInside)
         let qrHolder = UIView()
         qrHolder.addSubview(qrView)
         qrView.snp.makeConstraints {
@@ -85,7 +92,8 @@ private extension ProfileMainController {
             $0.width.lessThanOrEqualToSuperview()
             $0.width.lessThanOrEqualTo(AirQRView.maxSide)
         }
-        addSection(nil, views: [qrHolder, AirKit.buttonRow([shareButton, copyButton], traits: traitCollection)])
+        addSection(nil, views: [qrHolder, AirKit.buttonRow([shareButton, copyLinkButton], traits: traitCollection),
+                                AirKit.buttonRow([copyButton, resetLinkButton], traits: traitCollection)])
 
         // 2. Photo, name and status, edited where they stand.
         photoButton.addTarget(self, action: #selector(photoTapped), for: .touchUpInside)
@@ -147,7 +155,7 @@ private extension ProfileMainController {
         }
         logoutNote.text = logoutMessage
         let address = user.userAddress
-        qrView.text = address
+        qrView.text = ownLink ?? address
         idParts.configure(address: address)
 
         let name = user.userName() ?? "" // names: raw (the editor of your own name; the tile shows it cleaned)
@@ -168,13 +176,29 @@ private extension ProfileMainController {
 
 private extension ProfileMainController {
     @objc func shareTapped() {
-        guard let address = submanagerUser?.userAddress else {
+        guard let link = ownLink else {
             return
         }
-        let share = UIActivityViewController(activityItems: [address], applicationActivities: nil)
+        let share = UIActivityViewController(activityItems: [String(localized: "link_share_text_format", link)], applicationActivities: nil)
         share.popoverPresentationController?.sourceView = shareButton
         share.popoverPresentationController?.sourceRect = shareButton.bounds
         present(share, animated: true, completion: nil)
+    }
+
+    /// KHANDAQ (links, task 11): your link (docs/LINKS.md §5), with your name as a hint; nil before the profile is up.
+    var ownLink: String? {
+        guard let user = submanagerUser else {
+            return nil
+        }
+        return KhandaqLink.ownLink(address: user.userAddress, name: user.userName()) // names: raw (KhandaqLink cleans it)
+    }
+
+    @objc func copyLinkTapped() {
+        guard let link = ownLink else {
+            return
+        }
+        UIPasteboard.general.string = link
+        AirToast.show(String(localized: "air_you_link_copied"), in: view)
     }
 
     @objc func copyTapped() {
@@ -250,16 +274,27 @@ private extension ProfileMainController {
     // E21: the questions of You come from below, say what happens in one sentence and put the verb
     // on the button.
     @objc func antispamTapped() {
-        let sheet = AirConfirm.sheet(title: String(localized: "air_you_antispam_title"),
-                                     message: String(localized: "air_you_antispam_message"),
-                                     verb: String(localized: "air_you_antispam_action"),
-                                     source: view) { [weak self] in
+        changeAntispam(words: "air_you_antispam", source: view)
+    }
+
+    /// KHANDAQ (links, task 11): Reset link is Change antispam in the words of links (docs/LINKS.md §10): the link
+    /// holds the antispam, so the old links and QR codes stop taking requests.
+    @objc func resetLinkTapped() {
+        changeAntispam(words: "air_you_reset_link", source: resetLinkButton)
+    }
+
+    /// `words`: the prefix of the title, message, action and done strings.
+    func changeAntispam(words: String, source: UIView) {
+        let sheet = AirConfirm.sheet(title: String(localized: words + "_title"),
+                                     message: String(localized: words + "_message"),
+                                     verb: String(localized: words + "_action"),
+                                     source: source) { [weak self] in
             guard let self = self, let user = self.submanagerUser else {
                 return
             }
             user.nospam = AirYouId.newAntispam(replacing: user.nospam)
             self.refresh()
-            AirToast.show(String(localized: "air_you_antispam_done"), in: self.view)
+            AirToast.show(String(localized: words + "_done"), in: self.view)
         }
         present(sheet, animated: true, completion: nil)
     }

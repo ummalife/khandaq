@@ -955,15 +955,21 @@ final class AirPasswordChoiceController: AirStepController {
 /// into the app: adding the first person in the command line.
 final class AirIdReadyController: AirStepController {
     var onAddFirstPerson: (() -> Void)?
+    /// KHANDAQ (links, task 11): an invitation link pasted here, canonical (AirInvitePasteView).
+    var onInvitation: ((String) -> Void)?
+    let invitePaste = AirInvitePasteView()
 
     private let address: String
+    private let link: String
     private let qr = AirQRView()
     private let idView = AirIdAssemblyView()
     private let shareButton = AirButton(style: .normal, title: String(localized: "air_first_share"))
     private var assembled = false
 
-    init(address: String) {
+    /// `link`: the profile's own link (KhandaqLink.ownLink), what the QR code and Share hold.
+    init(address: String, link: String) {
         self.address = address
+        self.link = link
         super.init(title: String(localized: "air_first_id_title"),
                    body: String(localized: "air_first_id_body"),
                    mainTitle: String(localized: "air_first_add_person"),
@@ -978,7 +984,7 @@ final class AirIdReadyController: AirStepController {
         super.viewDidLoad()
         view.accessibilityIdentifier = "air.first.id.screen"
         navigationItem.hidesBackButton = true
-        qr.text = address
+        qr.text = link
         let qrRow = UIView()
         qrRow.addSubview(qr)
         qr.snp.makeConstraints {
@@ -993,6 +999,11 @@ final class AirIdReadyController: AirStepController {
         column.addArrangedSubview(idView)
         column.addArrangedSubview(shareButton)
         column.setCustomSpacing(KQSpace.x12, after: idView)
+        invitePaste.onLink = { [weak self] link in
+            self?.onInvitation?(link)
+        }
+        column.addArrangedSubview(invitePaste)
+        column.setCustomSpacing(KQSpace.x24, after: shareButton)
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -1009,7 +1020,7 @@ final class AirIdReadyController: AirStepController {
     }
 
     @objc private func shareTapped() {
-        let share = UIActivityViewController(activityItems: [address], applicationActivities: nil)
+        let share = UIActivityViewController(activityItems: [String(localized: "link_share_text_format", link)], applicationActivities: nil)
         share.popoverPresentationController?.sourceView = shareButton
         share.popoverPresentationController?.sourceRect = shareButton.bounds
         present(share, animated: true, completion: nil)

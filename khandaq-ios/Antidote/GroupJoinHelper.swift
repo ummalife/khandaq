@@ -6,25 +6,22 @@ import Foundation
 import UIKit
 
 enum GroupJoinHelper {
-    private static let prefix = "khandaq:group:"
-
+    /// The group key in a scanned or pasted text: a group link of any form through the one link parser (docs/LINKS.md;
+    /// a person's link and a damaged link are no group), else the bare 64 hex digits of a key, spaces and line breaks
+    /// aside.
     static func normalizedGroupChatIdHex(from string: String) -> String? {
-        var candidate = string.trimmingCharacters(in: .whitespacesAndNewlines)
-        let lower = candidate.lowercased()
-
-        if lower.hasPrefix(prefix) {
-            candidate = String(candidate.dropFirst(prefix.count))
+        // KHANDAQ (links, task 11): the links are KhandaqLink's (khandaq:group:, khandaq://group/, tox:<64 hex> and
+        // https://khandaq.org/g#...), no longer read here by hand.
+        switch KhandaqLink.find(string) {
+            case .link(let target):
+                return target.kind == "g" ? target.ident : nil
+            case .refused(let refusal, _) where refusal.isOurs:
+                // One of our links, damaged or too new: no key is dug out of it.
+                return nil
+            case .refused:
+                break
         }
-        else if lower.hasPrefix("khandaq://group/") {
-            candidate = String(candidate.dropFirst("khandaq://group/".count))
-        }
-        else if let url = URL(string: candidate), url.scheme?.lowercased() == "khandaq", url.host?.lowercased() == "group" {
-            candidate = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-            if candidate.isEmpty, let last = url.pathComponents.last, last != "/" {
-                candidate = last
-            }
-        }
-
+        let candidate = string.trimmingCharacters(in: .whitespacesAndNewlines)
         let hex = candidate.filter { character in
             guard let scalar = character.unicodeScalars.first else {
                 return false

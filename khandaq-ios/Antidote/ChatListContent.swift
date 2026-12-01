@@ -55,6 +55,10 @@ enum ChatListContent {
             return Preview(text: LocationMessage.parse(body) == nil ? body : LocationMessage.title, kind: .message)
         }
         else if let file = message.messageFile {
+            // KHANDAQ (media albums, DESIGN-media-albums.md 5.5): an album by its caption, else by what it holds.
+            if let album = MediaAlbumLog.listPreview(of: message, in: chat) {
+                return Preview(text: album, kind: .message)
+            }
             let fileName = NameDisplay.isolate(NameDisplay.fileName(file.fileName))
             return Preview(text: String(localized: message.isOutgoing() ? "chat_outgoing_file" : "chat_incoming_file") + " \(fileName)",
                            kind: .message)
@@ -136,18 +140,17 @@ enum ChatListContent {
         guard let results = submanagerObjects.objects(for: .messageAbstract, predicate: predicate) else {
             return 0
         }
-        var count = 0
+        var unread = [OCTMessageAbstract]()
         for index in 0..<results.count {
             guard let message = results.object(at: index) as? OCTMessageAbstract else {
                 continue
             }
-            // KHANDAQ (#41): only genuine incoming messages count: skip outgoing messages and "X joined"
-            // system notices (isOutgoing() returns NO for system messages, so guard explicitly).
-            if countsAsUnread(message) {
-                count += 1
-            }
+            unread.append(message)
         }
-        return count
+        // KHANDAQ (#41): only genuine incoming messages count: skip outgoing messages and "X joined"
+        // system notices (isOutgoing() returns NO for system messages, so guard explicitly).
+        // KHANDAQ (media albums, DESIGN-media-albums.md 5.5): an album with its caption counts once.
+        return MediaAlbumLog.unreadCount(of: unread, isGroup: chat.isGroup, countsAsUnread: countsAsUnread)
     }
 
     /// Clear the history, or leave the group and remove it; the caller presents the sheet (E21: from

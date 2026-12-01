@@ -142,6 +142,9 @@
 		1160B6821D5FC7CC002DF75B /* KeychainManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1160B6801D5FC7CC002DF75B /* KeychainManagerTests.swift */; };
 		KQCAPORDER00000000000001 /* OwnCaptionOrderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQCAPORDER00000000000002 /* OwnCaptionOrderTests.swift */; };
 		KQW1BATCHT00000000000001 /* GroupMediaBatchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQW1BATCHT00000000000002 /* GroupMediaBatchTests.swift */; };
+		KQALBUMTST00B00000000000 /* MediaAlbumVectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQALBUMTST00R00000000000 /* MediaAlbumVectorTests.swift */; };
+		KQALBUMTST01B00000000000 /* MediaAlbumTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQALBUMTST01R00000000000 /* MediaAlbumTests.swift */; };
+		KQALBUMTST02B00000000000 /* MediaAlbumCellSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQALBUMTST02R00000000000 /* MediaAlbumCellSnapshotTest.swift */; };
 		KQSAVEDEDIT0000000000001 /* SavedNoteEditTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSAVEDEDIT0000000000002 /* SavedNoteEditTests.swift */; };
 		KQFILEREPLY0000000000001 /* FileReplyPacketTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQFILEREPLY0000000000002 /* FileReplyPacketTests.swift */; };
 		KQDESKFILES0000000000001 /* GroupFileFromDesktopTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQDESKFILES0000000000002 /* GroupFileFromDesktopTests.swift */; };
@@ -455,6 +458,11 @@
 		B27VGR020608000000000001 /* GroupVoiceMessageRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = B27VGR010608000000000001 /* GroupVoiceMessageRecorder.swift */; };
 		B27VID020608000000000001 /* VideoSendPreprocessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = B27VID010608000000000001 /* VideoSendPreprocessor.swift */; };
 		KQW1BATCH000000000000001 /* GroupMediaBatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQW1BATCH000000000000002 /* GroupMediaBatch.swift */; };
+		KQALBUMAPP00B00000000000 /* MediaAlbum.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQALBUMAPP00R00000000000 /* MediaAlbum.swift */; };
+		KQALBUMAPP01B00000000000 /* MediaAlbumLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQALBUMAPP01R00000000000 /* MediaAlbumLog.swift */; };
+		KQALBUMAPP02B00000000000 /* MediaAlbumActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQALBUMAPP02R00000000000 /* MediaAlbumActions.swift */; };
+		KQALBUMAPP03B00000000000 /* ChatAlbumCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQALBUMAPP03R00000000000 /* ChatAlbumCell.swift */; };
+		KQALBUMAPP04B00000000000 /* ChatGroupController+Albums.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQALBUMAPP04R00000000000 /* ChatGroupController+Albums.swift */; };
 		B27VVD020608000000000001 /* GroupNgcVideoOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B27VVD010608000000000001 /* GroupNgcVideoOverlayView.swift */; };
 		B28PRS020608000000000001 /* FriendPresenceFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B28PRS010608000000000001 /* FriendPresenceFormatter.swift */; };
 		D4F896D05F7EAA7C321A2AA8 /* libPods-Antidote.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 034E57B3AE56E352BBAA0487 /* libPods-Antidote.a */; };
@@ -764,6 +772,9 @@
 		1160B6801D5FC7CC002DF75B /* KeychainManagerTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KeychainManagerTests.swift; sourceTree = "<group>"; };
 		KQCAPORDER00000000000002 /* OwnCaptionOrderTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OwnCaptionOrderTests.swift; sourceTree = "<group>"; };
 		KQW1BATCHT00000000000002 /* GroupMediaBatchTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupMediaBatchTests.swift; sourceTree = "<group>"; };
+		KQALBUMTST00R00000000000 /* MediaAlbumVectorTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaAlbumVectorTests.swift; sourceTree = "<group>"; };
+		KQALBUMTST01R00000000000 /* MediaAlbumTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaAlbumTests.swift; sourceTree = "<group>"; };
+		KQALBUMTST02R00000000000 /* MediaAlbumCellSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaAlbumCellSnapshotTest.swift; sourceTree = "<group>"; };
 		KQSAVEDEDIT0000000000002 /* SavedNoteEditTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SavedNoteEditTests.swift; sourceTree = "<group>"; };
 		KQFILEREPLY0000000000002 /* FileReplyPacketTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = FileReplyPacketTests.swift; sourceTree = "<group>"; };
 		KQDESKFILES0000000000002 /* GroupFileFromDesktopTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupFileFromDesktopTests.swift; sourceTree = "<group>"; };
@@ -1083,6 +1094,11 @@
 		B27VGR010608000000000001 /* GroupVoiceMessageRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupVoiceMessageRecorder.swift; sourceTree = "<group>"; };
 		B27VID010608000000000001 /* VideoSendPreprocessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoSendPreprocessor.swift; sourceTree = "<group>"; };
 		KQW1BATCH000000000000002 /* GroupMediaBatch.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupMediaBatch.swift; sourceTree = "<group>"; };
+		KQALBUMAPP00R00000000000 /* MediaAlbum.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaAlbum.swift; sourceTree = "<group>"; };
+		KQALBUMAPP01R00000000000 /* MediaAlbumLog.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaAlbumLog.swift; sourceTree = "<group>"; };
+		KQALBUMAPP02R00000000000 /* MediaAlbumActions.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaAlbumActions.swift; sourceTree = "<group>"; };
+		KQALBUMAPP03R00000000000 /* ChatAlbumCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatAlbumCell.swift; sourceTree = "<group>"; };
+		KQALBUMAPP04R00000000000 /* ChatGroupController+Albums.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ChatGroupController+Albums.swift"; sourceTree = "<group>"; };
 		B27VVD010608000000000001 /* GroupNgcVideoOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupNgcVideoOverlayView.swift; sourceTree = "<group>"; };
 		B28PRS010608000000000001 /* FriendPresenceFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendPresenceFormatter.swift; sourceTree = "<group>"; };
 		B3C17AF8CE3B4AD1B68F2B5B /* Pods-Antidote.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Antidote.release.xcconfig"; path = "Pods/Target Support Files/Pods-Antidote/Pods-Antidote.release.xcconfig"; sourceTree = "<group>"; };
@@ -1489,6 +1505,9 @@
 				1160B6801D5FC7CC002DF75B /* KeychainManagerTests.swift */,
 				KQCAPORDER00000000000002 /* OwnCaptionOrderTests.swift */,
 				KQW1BATCHT00000000000002 /* GroupMediaBatchTests.swift */,
+				KQALBUMTST00R00000000000 /* MediaAlbumVectorTests.swift */,
+				KQALBUMTST01R00000000000 /* MediaAlbumTests.swift */,
+				KQALBUMTST02R00000000000 /* MediaAlbumCellSnapshotTest.swift */,
 				KQSAVEDEDIT0000000000002 /* SavedNoteEditTests.swift */,
 				KQFILEREPLY0000000000002 /* FileReplyPacketTests.swift */,
 				KQDESKFILES0000000000002 /* GroupFileFromDesktopTests.swift */,
@@ -1531,6 +1550,11 @@
 				9CDE31E51E489B2700333E0D /* ChatInputViewManager.swift */,
 				B27VID010608000000000001 /* VideoSendPreprocessor.swift */,
 				KQW1BATCH000000000000002 /* GroupMediaBatch.swift */,
+				KQALBUMAPP00R00000000000 /* MediaAlbum.swift */,
+				KQALBUMAPP01R00000000000 /* MediaAlbumLog.swift */,
+				KQALBUMAPP02R00000000000 /* MediaAlbumActions.swift */,
+				KQALBUMAPP03R00000000000 /* ChatAlbumCell.swift */,
+				KQALBUMAPP04R00000000000 /* ChatGroupController+Albums.swift */,
 				B27VGR010608000000000001 /* GroupVoiceMessageRecorder.swift */,
 				B27THM010608000000000001 /* ThemeChrome.swift */,
 				B2BAIR010611000000000001 /* DesignTokens.swift */,
@@ -2474,6 +2498,11 @@
 				4E3D0F9527C9751300D5A068 /* LinearProgressBar.swift in Sources */,
 				B27VID020608000000000001 /* VideoSendPreprocessor.swift in Sources */,
 				KQW1BATCH000000000000001 /* GroupMediaBatch.swift in Sources */,
+				KQALBUMAPP00B00000000000 /* MediaAlbum.swift in Sources */,
+				KQALBUMAPP01B00000000000 /* MediaAlbumLog.swift in Sources */,
+				KQALBUMAPP02B00000000000 /* MediaAlbumActions.swift in Sources */,
+				KQALBUMAPP03B00000000000 /* ChatAlbumCell.swift in Sources */,
+				KQALBUMAPP04B00000000000 /* ChatGroupController+Albums.swift in Sources */,
 				B27VGR020608000000000001 /* GroupVoiceMessageRecorder.swift in Sources */,
 				B27THM020608000000000001 /* ThemeChrome.swift in Sources */,
 				B2BAIR020611000000000001 /* DesignTokens.swift in Sources */,
@@ -2733,6 +2762,9 @@
 				1160B6821D5FC7CC002DF75B /* KeychainManagerTests.swift in Sources */,
 				KQCAPORDER00000000000001 /* OwnCaptionOrderTests.swift in Sources */,
 				KQW1BATCHT00000000000001 /* GroupMediaBatchTests.swift in Sources */,
+				KQALBUMTST00B00000000000 /* MediaAlbumVectorTests.swift in Sources */,
+				KQALBUMTST01B00000000000 /* MediaAlbumTests.swift in Sources */,
+				KQALBUMTST02B00000000000 /* MediaAlbumCellSnapshotTest.swift in Sources */,
 				KQSAVEDEDIT0000000000001 /* SavedNoteEditTests.swift in Sources */,
 				KQFILEREPLY0000000000001 /* FileReplyPacketTests.swift in Sources */,
 				KQDESKFILES0000000000001 /* GroupFileFromDesktopTests.swift in Sources */,

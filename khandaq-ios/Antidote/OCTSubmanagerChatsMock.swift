@@ -162,6 +162,26 @@ class OCTSubmanagerChatsMock: NSObject, OCTSubmanagerChats {
         }
     }
 
+    /// KHANDAQ (media albums): the captions of albums asked to go, with their msgV3 ids, in order.
+    private(set) var sentAlbumCaptions: [(text: String, messageIdHex: String)] = []
+
+    /// KHANDAQ (media albums): stored as sendMessage stores a text, with the caption tag as its msgV3 id.
+    func sendAlbumCaption(to chat: OCTChat!,
+                          text: String!,
+                          messageIdHex: String!,
+                          successBlock userSuccessBlock: ((OCTMessageAbstract?) -> Void)!,
+                          failureBlock userFailureBlock: ((Error?) -> Void)!) {
+        sentAlbumCaptions.append((text: text ?? "", messageIdHex: messageIdHex ?? ""))
+        sendMessage(to: chat, text: text, type: .normal, successBlock: { [weak self] message in
+            if let message = message, let id = messageIdHex, let realm = self?.realm {
+                realm.beginWriteTransaction()
+                message.messageText?.msgv3HashHex = id
+                try? realm.commitWriteTransaction()
+            }
+            userSuccessBlock?(message)
+        }, failureBlock: userFailureBlock)
+    }
+
     /// The parts of one long text, each stored as sendMessage stores a text.
     func sendMessageParts(to chat: OCTChat!,
                           parts: [String]!,

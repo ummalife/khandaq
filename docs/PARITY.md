@@ -48,7 +48,7 @@ and `?`.
 | MSG-14 | Files, audio and voice notes of one conversation | yes | yes | part | part | part | Wave 1. The desktop lists only the latest files of a person, with no kinds and no dates, and nothing for a group. |
 | MSG-15 | Bubbles, mine and theirs on their own side | no | no | no | no | no | 0.2.99, all clients (#494). |
 | MSG-16 | The unread line over what came while an open conversation was out of sight | ? | no | no | no | no | Wave 1 (#104). iOS and the desktop draw the line only when the conversation is opened. Android is being read. |
-| MED-01 | Albums of up to ten photos and videos | yes | part | yes | yes | yes | iOS: written, in tests. |
+| MED-01 | Albums of up to ten photos and videos | yes | yes | yes | yes | yes | |
 | MED-02 | Crop, rotate, draw and write on a photo before sending | yes | yes | no | no | no | Wave 2. |
 | MED-03 | Photo viewer | yes | yes | yes | yes | yes | |
 | MED-04 | Video plays in the app, with a seek bar | yes | yes | no | no | no | Wave 2. The desktop hands the file to the player of the system. |
@@ -121,3 +121,5 @@ release. Nothing is listed as tested without a run.
 - Linux: the client is built and its tests run in a container. No run on a Linux desktop is recorded here yet.
 - MED-01 and MED-03 (#107): a click on a photo, a video or a cell of an album was used with a pointer on Linux (X in a
   container, light and dark, left to right and right to left). macOS and Windows: tests and builds, no pointer yet.
+- Albums on iOS (MED-01): unit tests, the shared vectors and snapshots on a simulator. Not used by hand: two phones, a
+  real network, the order by drag, Save all, the choice of where to forward, VoiceOver by ear.

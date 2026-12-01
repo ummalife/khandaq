@@ -729,7 +729,7 @@ fileprivate final class ChatReplySwipe: NSObject, UIGestureRecognizerDelegate {
 // coordinator so it works from both 1:1 and group controllers (which each hold only a subset of
 // submanagers). Wire format unchanged, so forwarded content stays cross-platform.
 enum MessageForwarder {
-    private static var toxManager: OCTManager? {
+    static var toxManager: OCTManager? {
         guard let appDelegate = UIApplication.shared.delegate as? AppDelegate,
               let running = appDelegate.coordinator?.activeCoordinator as? RunningCoordinator else {
             return nil
@@ -878,7 +878,7 @@ enum MessageForwarder {
 
     /// True when the message went: handed to the core, or kept in Saved Messages (KHANDAQ sounds, 29.11.2026).
     @discardableResult
-    private static func forward(_ message: OCTMessageAbstract, to chat: OCTChat, manager: OCTManager) -> Bool {
+    static func forward(_ message: OCTMessageAbstract, to chat: OCTChat, manager: OCTManager) -> Bool {
         // KHANDAQ (0.2.57, SPEC-community item 6): a file of Khandaq Community that waits for Accept stays
         // where it is, in a selection too.
         if message.messageFile != nil,

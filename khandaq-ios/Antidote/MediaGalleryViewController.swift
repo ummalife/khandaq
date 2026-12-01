@@ -18,6 +18,16 @@ struct GalleryItem {
     let isVideo: Bool
     let senderName: String
     let date: Date
+    /// KHANDAQ (media albums, DESIGN-media-albums.md 5.5): where the item stands in its album; nil out of one.
+    var album: GalleryAlbumPlace? = nil
+}
+
+/// KHANDAQ (media albums, DESIGN-media-albums.md 5.5): an item's place among the items of its album the viewer has, and
+/// the album's caption.
+struct GalleryAlbumPlace: Equatable {
+    let place: Int
+    let count: Int
+    let caption: String?
 }
 
 protocol MediaGalleryViewControllerDelegate: AnyObject {
@@ -39,6 +49,10 @@ final class MediaGalleryViewController: UIViewController {
     private let backButton = UIButton(type: .system)
     private let titleLabel = UILabel()
     private let dateLabel = UILabel()
+    /// KHANDAQ (media albums): "2 of 5" over an item of an album, and the album's caption over the thumbnails.
+    private let albumCounterLabel = UILabel()
+    private let albumCaptionBox = UIView()
+    private let albumCaptionLabel = UILabel()
     private let titleStack = UIStackView()
     /// KHANDAQ (tester 8263): the photo or the video shown, to another app, to Photos or to Files: the system
     /// share sheet, as QuickLook has it for the other files.
@@ -202,6 +216,12 @@ final class MediaGalleryViewController: UIViewController {
         titleStack.spacing = 1
         titleStack.addArrangedSubview(titleLabel)
         titleStack.addArrangedSubview(dateLabel)
+        albumCounterLabel.textColor = UIColor.white.withAlphaComponent(0.8)
+        albumCounterLabel.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+        albumCounterLabel.textAlignment = .center
+        albumCounterLabel.accessibilityIdentifier = "media.gallery.album.counter"
+        albumCounterLabel.isHidden = true
+        titleStack.addArrangedSubview(albumCounterLabel)
         titleStack.backgroundColor = UIColor.black.withAlphaComponent(0.35)
         titleStack.isLayoutMarginsRelativeArrangement = true
         titleStack.layoutMargins = UIEdgeInsets(top: 4, left: 14, bottom: 4, right: 14)
@@ -275,6 +295,27 @@ final class MediaGalleryViewController: UIViewController {
             make.centerY.equalTo(forwardButton)
             make.height.equalTo(Self.thumbSize)
         }
+
+        // KHANDAQ (media albums, DESIGN-media-albums.md 5.5): the caption of the album, over the thumbnails.
+        albumCaptionBox.backgroundColor = UIColor.black.withAlphaComponent(0.45)
+        albumCaptionBox.layer.cornerRadius = 12
+        albumCaptionBox.isHidden = true
+        view.addSubview(albumCaptionBox)
+        albumCaptionBox.snp.makeConstraints { make in
+            make.leading.equalToSuperview().offset(16)
+            make.trailing.equalToSuperview().offset(-16)
+            make.bottom.equalTo(thumbsCollection.snp.top).offset(-10)
+        }
+        albumCaptionLabel.textColor = .white
+        albumCaptionLabel.font = .preferredFont(forTextStyle: .subheadline)
+        albumCaptionLabel.adjustsFontForContentSizeCategory = true
+        albumCaptionLabel.numberOfLines = 4
+        albumCaptionLabel.textAlignment = .natural
+        albumCaptionLabel.accessibilityIdentifier = "media.gallery.album.caption"
+        albumCaptionBox.addSubview(albumCaptionLabel)
+        albumCaptionLabel.snp.makeConstraints { make in
+            make.edges.equalToSuperview().inset(UIEdgeInsets(top: 8, left: 12, bottom: 8, right: 12))
+        }
     }
 
     private func updateOverlayForCurrentItem() {
@@ -283,6 +324,17 @@ final class MediaGalleryViewController: UIViewController {
         titleLabel.text = item.senderName
         titleLabel.isHidden = item.senderName.isEmpty
         dateLabel.text = DateFormatter.galleryFormatter.string(from: item.date)
+        if let album = item.album, album.count > 1 {
+            albumCounterLabel.text = String(localized: "media_album_counter_format", album.place, album.count)
+            albumCounterLabel.isHidden = false
+        }
+        else {
+            albumCounterLabel.text = nil
+            albumCounterLabel.isHidden = true
+        }
+        let caption = item.album?.caption ?? ""
+        albumCaptionLabel.text = caption.isEmpty ? nil : caption
+        albumCaptionBox.isHidden = caption.isEmpty
     }
 
     @objc private func closeTapped() {
@@ -361,11 +413,15 @@ final class MediaGalleryViewController: UIViewController {
 
     /// KHANDAQ (inbox #83): the room of the player in its page, under the top bar and over the thumbnails, so the
     /// controls of the player and the buttons of the gallery never cover each other.
-    private func inlinePlayerInsets() -> UIEdgeInsets {
+    func inlinePlayerInsets() -> UIEdgeInsets {
         let top = topBar.frame.maxY
-        let bottom = thumbsCollection.isHidden
+        var bottom = thumbsCollection.isHidden
             ? view.bounds.maxY - view.safeAreaInsets.bottom
             : thumbsCollection.frame.minY - 8
+        // KHANDAQ (media albums): and over an album's caption.
+        if !albumCaptionBox.isHidden {
+            bottom = min(bottom, albumCaptionBox.frame.minY - 8)
+        }
         return UIEdgeInsets(top: top, left: 0, bottom: max(0, view.bounds.maxY - bottom), right: 0)
     }
 
@@ -390,6 +446,7 @@ final class MediaGalleryViewController: UIViewController {
             self.forwardButton.alpha = a
             self.deleteButton.alpha = a
             self.thumbsCollection.alpha = a
+            self.albumCaptionBox.alpha = a
         }
     }
 

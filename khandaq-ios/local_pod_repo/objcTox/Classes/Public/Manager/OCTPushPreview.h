@@ -187,6 +187,23 @@ FOUNDATION_EXPORT NSString *const kOCTPushPreviewWakeFieldPid;
 + (nullable NSDictionary<NSString *, NSString *> *)wakeFieldsForFriendPublicKey:(NSString *)publicKeyHex
                                                                           fields:(NSDictionary<NSString *, id> *)fields;
 
+#pragma mark - Albums (DESIGN-media-albums.md, section 5.6)
+
+/// KHANDAQ (media albums): whether a file whose 32-byte id is `idHex` (the Tox file id of a file to a person, the id of
+/// a group file) wakes anybody. An item of an album other than item 0 does not: the album wakes once, at item 0. Any
+/// other id does, as before.
++ (BOOL)albumFileWakes:(nullable NSString *)idHex;
+
+/// KHANDAQ (media albums): when `idHex` is item 0 of an album, `fields` say what the whole album holds: `k` is `photo`,
+/// or `video` when every item is a video; `al` the album id (16 lowercase hex), `an` how many items, `av` how many
+/// videos, `ac` the caption kept for the album (setAlbumCaption:forAlbumIdHex:), and no `b`. Any other id leaves
+/// `fields` as they are.
++ (void)addAlbumWakeFields:(NSMutableDictionary<NSString *, id> *)fields forFileIdHex:(nullable NSString *)idHex;
+
+/// KHANDAQ (media albums): keeps the caption of an album being sent, for the wake of its item 0 (`ac`), in memory for
+/// this run; nil or empty forgets it. `albumIdHex` is the album id, 16 hex.
++ (void)setAlbumCaption:(nullable NSString *)caption forAlbumIdHex:(NSString *)albumIdHex;
+
 @end
 
 /**

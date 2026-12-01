@@ -76,11 +76,39 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
     /// KHANDAQ (tester 8265): Close was tapped; what "Add" was still loading is not wanted any more.
     private var didCancel = false
 
-    init(items: [MediaSendPreviewItem], maxItemCount: Int = 1) {
-        self.items = items
+    // KHANDAQ (media albums, DESIGN-media-albums.md 1.1): two to ten photos and videos may go as one album.
+    /// The send offers the album: the strip that reorders, the remove control, the "Group" switch and the caption limit.
+    let offersAlbum: Bool
+    private let stripLayout = UICollectionViewFlowLayout()
+    private lazy var strip = UICollectionView(frame: .zero, collectionViewLayout: stripLayout)
+    private let removeButton = UIButton(type: .system)
+    /// Over the caption: what goes ("Album: 5 photos, 12.4 MB"), or why Send is off, and the "Group" switch.
+    private let albumBar = UIView()
+    private let summaryLabel = UILabel()
+    private let groupLabel = UILabel()
+    let groupSwitch = UISwitch()
+    private var albumBarHeight: Constraint?
+    /// More were handed over than one send takes: said once the screen is up.
+    private var refusedOnOpen = false
+    /// The bytes each item goes with, once counted, by itemKey.
+    private var itemBytes: [String: Int64] = [:]
+    private var stripThumbnails: [String: UIImage] = [:]
+    /// How many bytes a photo goes with; the group's input encodes its photos its own way.
+    var imageByteCount: (UIImage) -> Int64? = { image in
+        return UIImageJPEGRepresentation(image, 0.9).map { Int64($0.count) }
+    }
+
+    init(items: [MediaSendPreviewItem], maxItemCount: Int = 1, offersAlbum: Bool = false) {
+        self.items = Array(items.prefix(maxItemCount))
         self.maxItemCount = maxItemCount
+        self.offersAlbum = offersAlbum
         super.init()
         modalPresentationStyle = .fullScreen
+        // The 11th is refused (section 1.1); the copy of a video made for it goes.
+        refusedOnOpen = items.count > maxItemCount
+        for case .video(let url, _) in items.dropFirst(maxItemCount) {
+            try? FileManager.default.removeItem(at: url)
+        }
     }
 
     required init?(coder: NSCoder) {
@@ -94,7 +122,16 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
         installViews()
         installConstraints()
         wireActions()
+        installAlbumControls()
         showItem(at: currentIndex)
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        if refusedOnOpen {
+            refusedOnOpen = false
+            showLimitNotice()
+        }
     }
 
     private func installViews() {
@@ -247,8 +284,17 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
             make.width.height.equalTo(48)
         }
 
+        // KHANDAQ (media albums): the bar of the album over the caption, without height while it shows nothing.
+        bottomBar.addSubview(albumBar)
+        albumBar.snp.makeConstraints { make in
+            make.top.equalToSuperview().offset(8)
+            make.leading.equalToSuperview().offset(12)
+            make.trailing.equalToSuperview().offset(-12)
+            albumBarHeight = make.height.equalTo(0).constraint
+        }
+
         captionField.snp.makeConstraints { make in
-            make.top.equalToSuperview().offset(12)
+            make.top.equalTo(albumBar.snp.bottom).offset(4)
             make.leading.equalTo(editButton.snp.trailing).offset(6)
             make.trailing.equalTo(sendButton.snp.leading).offset(-8)
             captionHeightConstraint = make.height.equalTo(Self.captionMinHeight).constraint
@@ -402,6 +448,10 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
         for case .video(let url, _) in newItems.dropFirst(taken.count) {
             try? FileManager.default.removeItem(at: url)
         }
+        // KHANDAQ (media albums): the 11th is refused with a word, not left out silently.
+        if newItems.count > taken.count, !didConfirm, !didCancel {
+            showLimitNotice()
+        }
         guard !taken.isEmpty else {
             return
         }
@@ -421,6 +471,7 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
 
     func textViewDidChange(_ textView: UITextView) {
         updateCaptionHeight()
+        refreshAlbumControls()
         view.layoutIfNeeded()
     }
 
@@ -448,6 +499,7 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
                                    items.count)
         counterLabel.isHidden = items.count <= 1
         addButton.isHidden = items.count >= maxItemCount
+        refreshAlbumControls()
 
         // KHANDAQ (inbox #83): a video has nothing for the pencil, and shows none, as on Android; a grey one took a
         // tap that did nothing. Hidden, not taken out: its room stays, so the caption keeps its place and its lines
@@ -500,7 +552,7 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
     }
 
     @objc private func sendTapped() {
-        guard !didConfirm else {
+        guard !didConfirm, sendAllowed else {
             return
         }
         didConfirm = true
@@ -527,6 +579,337 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
         } catch {
             return nil
         }
+    }
+}
+
+// MARK: - Albums
+
+/// KHANDAQ (media albums, DESIGN-media-albums.md 1.1): the strip under the picture, where a thumbnail is dragged to a new
+/// place; the remove control of the item shown; the "Group" switch, on each time; the caption limit of an album; and the
+/// line that says what goes.
+extension MediaSendPreviewController: UICollectionViewDataSource, UICollectionViewDelegateFlowLayout {
+    /// The items go as one album: two to ten, offered, with "Group" on.
+    var sendsAsAlbum: Bool {
+        return offersAlbum && groupSwitch.isOn && (MediaAlbum.minCount...MediaAlbum.maxCount).contains(items.count)
+    }
+
+    /// The caption of an album fits its one message; any other caption goes in parts, as before.
+    var captionFits: Bool {
+        return !sendsAsAlbum || MediaAlbum.captionFits(captionField.text.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    fileprivate var sendAllowed: Bool {
+        return captionFits && !items.isEmpty
+    }
+
+    /// What the line over Send says: "Album: 5 photos, 12.4 MB", the size once every item is counted; the caption's
+    /// warning past its limit; nil when it says nothing.
+    var albumSummary: String? {
+        guard sendsAsAlbum else {
+            return nil
+        }
+        guard captionFits else {
+            return String(localized: "media_album_caption_too_long")
+        }
+        let videos = items.filter { if case .video = $0 { return true } else { return false } }.count
+        let title = MediaAlbum.title(count: items.count, videos: videos)
+        let counted = items.compactMap { itemBytes[Self.itemKey($0)] }
+        guard counted.count == items.count else {
+            return title
+        }
+        return String(localized: "media_send_summary_format", title, AirByteSize.text(counted.reduce(0, +)))
+    }
+
+    fileprivate func installAlbumControls() {
+        guard offersAlbum else {
+            return
+        }
+        removeButton.setImage(UIImage(systemName: "trash",
+                                      withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .semibold)), for: .normal)
+        removeButton.tintColor = .white
+        removeButton.accessibilityLabel = String(localized: "media_send_remove")
+        removeButton.accessibilityIdentifier = "media.preview.remove"
+        removeButton.backgroundColor = UIColor.black.withAlphaComponent(0.35)
+        removeButton.layer.cornerRadius = 22
+        removeButton.addTarget(self, action: #selector(removeTapped), for: .touchUpInside)
+        view.addSubview(removeButton)
+        removeButton.snp.makeConstraints { make in
+            make.top.equalTo(view.safeAreaLayoutGuide.snp.top).offset(8)
+            make.trailing.equalTo(addButton.snp.leading).offset(-8)
+            make.width.height.equalTo(44)
+        }
+
+        stripLayout.scrollDirection = .horizontal
+        stripLayout.itemSize = CGSize(width: 48, height: 48)
+        stripLayout.minimumLineSpacing = 6
+        strip.backgroundColor = .clear
+        strip.showsHorizontalScrollIndicator = false
+        strip.dataSource = self
+        strip.delegate = self
+        strip.register(MediaSendStripCell.self, forCellWithReuseIdentifier: MediaSendStripCell.reuseId)
+        strip.accessibilityIdentifier = "media.preview.strip"
+        let drag = UILongPressGestureRecognizer(target: self, action: #selector(stripDragged(_:)))
+        drag.minimumPressDuration = 0.2
+        strip.addGestureRecognizer(drag)
+        view.addSubview(strip)
+        strip.snp.makeConstraints { make in
+            make.leading.equalToSuperview().offset(8)
+            make.trailing.equalToSuperview().offset(-8)
+            make.bottom.equalTo(bottomBar.snp.top).offset(-8)
+            make.height.equalTo(52)
+        }
+
+        summaryLabel.font = .systemFont(ofSize: 13, weight: .medium)
+        summaryLabel.textColor = UIColor.white.withAlphaComponent(0.8)
+        summaryLabel.adjustsFontSizeToFitWidth = true
+        summaryLabel.minimumScaleFactor = 0.8
+        groupLabel.text = String(localized: "media_album_group_switch")
+        groupLabel.font = .systemFont(ofSize: 14, weight: .medium)
+        groupLabel.textColor = .white
+        groupLabel.isAccessibilityElement = false
+        groupSwitch.isOn = true
+        groupSwitch.onTintColor = UIColor(red: 0.01, green: 0.61, blue: 0.49, alpha: 1)
+        groupSwitch.accessibilityLabel = String(localized: "media_album_group_switch")
+        groupSwitch.accessibilityIdentifier = "media.preview.group"
+        groupSwitch.addTarget(self, action: #selector(groupSwitched), for: .valueChanged)
+        [summaryLabel, groupLabel, groupSwitch].forEach { albumBar.addSubview($0) }
+        groupSwitch.transform = CGAffineTransform(scaleX: 0.8, y: 0.8)
+        groupSwitch.snp.makeConstraints { make in
+            make.trailing.centerY.equalToSuperview()
+        }
+        groupLabel.snp.makeConstraints { make in
+            make.trailing.equalTo(groupSwitch.snp.leading).offset(-4)
+            make.centerY.equalToSuperview()
+        }
+        summaryLabel.snp.makeConstraints { make in
+            make.leading.centerY.equalToSuperview()
+            make.trailing.lessThanOrEqualTo(groupLabel.snp.leading).offset(-8)
+        }
+    }
+
+    /// Shows what the album controls say for the items and the caption now.
+    func refreshAlbumControls() {
+        guard offersAlbum, isViewLoaded else {
+            return
+        }
+        let several = items.count >= MediaAlbum.minCount
+        strip.isHidden = !several
+        strip.reloadData()
+        if several, items.indices.contains(currentIndex) {
+            strip.scrollToItem(at: IndexPath(item: currentIndex, section: 0), at: .centeredHorizontally, animated: false)
+        }
+        groupLabel.isHidden = !several
+        groupSwitch.isHidden = !several
+        let summary = albumSummary
+        summaryLabel.text = summary
+        summaryLabel.textColor = captionFits ? UIColor.white.withAlphaComponent(0.8) : UIColor(red: 1, green: 0.55, blue: 0.49, alpha: 1)
+        albumBarHeight?.update(offset: several ? 32 : 0)
+        albumBar.isHidden = !several
+        sendButton.isEnabled = sendAllowed
+        sendButton.alpha = sendAllowed ? 1 : 0.4
+        countItemBytes()
+    }
+
+    @objc private func groupSwitched() {
+        refreshAlbumControls()
+    }
+
+    @objc private func removeTapped() {
+        removeItem(at: currentIndex)
+    }
+
+    /// Takes item `index` out of the send; with none left the preview closes and nothing goes.
+    func removeItem(at index: Int) {
+        guard items.indices.contains(index), !didConfirm else {
+            return
+        }
+        let removed = items.remove(at: index)
+        if case .video(let url, _) = removed {
+            try? FileManager.default.removeItem(at: url)
+        }
+        guard !items.isEmpty else {
+            cancelTapped()
+            return
+        }
+        showItem(at: min(index, items.count - 1))
+    }
+
+    /// Moves item `source` to `destination`, the item shown staying shown; `redraw` false leaves the screen to the
+    /// strip that moved it.
+    func moveItem(from source: Int, to destination: Int, redraw: Bool = true) {
+        guard items.indices.contains(source), items.indices.contains(destination), source != destination else {
+            return
+        }
+        let shown = currentIndex
+        let item = items.remove(at: source)
+        items.insert(item, at: destination)
+        if shown == source {
+            currentIndex = destination
+        }
+        else if source < shown, destination >= shown {
+            currentIndex = shown - 1
+        }
+        else if source > shown, destination <= shown {
+            currentIndex = shown + 1
+        }
+        if redraw {
+            showItem(at: currentIndex)
+        }
+    }
+
+    fileprivate func showLimitNotice() {
+        _ = AirToast.show(String(localized: "media_album_limit"), in: view, above: bottomBar)
+    }
+
+    @objc private func stripDragged(_ recognizer: UILongPressGestureRecognizer) {
+        switch recognizer.state {
+            case .began:
+                guard let indexPath = strip.indexPathForItem(at: recognizer.location(in: strip)) else {
+                    return
+                }
+                strip.beginInteractiveMovementForItem(at: indexPath)
+            case .changed:
+                strip.updateInteractiveMovementTargetPosition(recognizer.location(in: strip))
+            case .ended:
+                strip.endInteractiveMovement()
+            default:
+                strip.cancelInteractiveMovement()
+        }
+    }
+
+    /// Counts the bytes of the items not counted yet, off the main queue, for the summary.
+    private func countItemBytes() {
+        guard sendsAsAlbum else {
+            return
+        }
+        let pending = items.filter { itemBytes[Self.itemKey($0)] == nil }
+        guard !pending.isEmpty else {
+            return
+        }
+        let count = imageByteCount
+        Self.previewQueue.async { [weak self] in
+            var counted: [String: Int64] = [:]
+            for item in pending {
+                switch item {
+                    case .image(let image, _):
+                        counted[Self.itemKey(item)] = count(image) ?? 0
+                    case .video(let url, _):
+                        let size = ((try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? NSNumber)?.int64Value
+                        counted[Self.itemKey(item)] = size ?? 0
+                }
+            }
+            DispatchQueue.main.async {
+                guard let self = self else {
+                    return
+                }
+                self.itemBytes.merge(counted) { first, _ in first }
+                self.summaryLabel.text = self.albumSummary
+            }
+        }
+    }
+
+    fileprivate static func itemKey(_ item: MediaSendPreviewItem) -> String {
+        switch item {
+            case .image(let image, _):
+                return "image:\(ObjectIdentifier(image).hashValue)"
+            case .video(let url, _):
+                return "video:" + url.path
+        }
+    }
+
+    func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
+        return items.count
+    }
+
+    func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
+        let cell = collectionView.dequeueReusableCell(withReuseIdentifier: MediaSendStripCell.reuseId, for: indexPath) as! MediaSendStripCell
+        guard items.indices.contains(indexPath.item) else {
+            return cell
+        }
+        let item = items[indexPath.item]
+        let key = Self.itemKey(item)
+        cell.key = key
+        cell.isCurrent = indexPath.item == currentIndex
+        cell.accessibilityLabel = String(localized: "media_album_counter_format", indexPath.item + 1, items.count)
+        cell.accessibilityHint = String(localized: "media_send_reorder_hint")
+        switch item {
+            case .image(let image, _):
+                cell.imageView.image = image
+            case .video(let url, _):
+                cell.imageView.image = stripThumbnails[key]
+                if stripThumbnails[key] == nil {
+                    Self.previewQueue.async { [weak self, weak cell] in
+                        let frame = Self.previewFrame(for: url)
+                        DispatchQueue.main.async {
+                            self?.stripThumbnails[key] = frame
+                            if let cell = cell, cell.key == key {
+                                cell.imageView.image = frame
+                            }
+                        }
+                    }
+                }
+        }
+        return cell
+    }
+
+    func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
+        showItem(at: indexPath.item)
+    }
+
+    func collectionView(_ collectionView: UICollectionView, canMoveItemAt indexPath: IndexPath) -> Bool {
+        return true
+    }
+
+    func collectionView(_ collectionView: UICollectionView, moveItemAt sourceIndexPath: IndexPath, to destinationIndexPath: IndexPath) {
+        moveItem(from: sourceIndexPath.item, to: destinationIndexPath.item, redraw: false)
+        // The strip ends its move first; then the page, the counter and the rings follow the new order.
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else {
+                return
+            }
+            self.showItem(at: self.currentIndex)
+        }
+    }
+}
+
+/// A thumbnail of the strip; the item shown has a ring.
+private final class MediaSendStripCell: UICollectionViewCell {
+    static let reuseId = "MediaSendStripCell"
+    let imageView = UIImageView()
+    var key = ""
+
+    var isCurrent = false {
+        didSet {
+            contentView.layer.borderWidth = isCurrent ? 2 : 0
+        }
+    }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        imageView.contentMode = .scaleAspectFill
+        imageView.clipsToBounds = true
+        contentView.addSubview(imageView)
+        contentView.layer.cornerRadius = 6
+        contentView.layer.borderColor = UIColor.white.cgColor
+        contentView.clipsToBounds = true
+        contentView.backgroundColor = UIColor(white: 0.2, alpha: 1)
+        isAccessibilityElement = true
+        accessibilityTraits = UIAccessibilityTraitButton
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        imageView.frame = contentView.bounds
+    }
+
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        imageView.image = nil
+        key = ""
     }
 }
 

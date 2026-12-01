@@ -607,16 +607,24 @@ static void KQRecordDelivery(NSString *chatId, NSString *messageId, NSTimeInterv
         return;
     }
 
+    // KHANDAQ (media albums, DESIGN-media-albums.md 5.6): one wake for an album, at its item 0; its other items wake
+    // nobody.
+    OCTMessageFile *file = message.messageFile;
+    if (! [OCTPushPreview albumFileWakes:file.fileIdHex]) {
+        return;
+    }
+
     // KHANDAQ (0.2.64): the wake says whether it is a voice message, a video, a photo or a file (and its
     // name), sealed for the friend's device.
     NSDictionary<NSString *, NSString *> *previewFields = nil;
-    OCTMessageFile *file = message.messageFile;
     if (file != nil && friend.publicKey.length > 0) {
         NSString *kind = [OCTPushPreview kindForFileName:file.fileName];
         NSMutableDictionary<NSString *, id> *fields = [self pushPreviewFieldsWithKind:kind];
         if ([kind isEqualToString:kOCTPushPreviewKindFile] && file.fileName.length > 0) {
             fields[@"b"] = file.fileName;
         }
+        // Item 0 of an album says what the whole album holds.
+        [OCTPushPreview addAlbumWakeFields:fields forFileIdHex:file.fileIdHex];
         if (file.fileIdHex.length == 64) {
             fields[@"h"] = [@"f:" stringByAppendingString:file.fileIdHex.uppercaseString];
         }
@@ -1082,6 +1090,28 @@ static void triggerPushWithPreview(NSString *used_pushToken,
                        type:type
            sentDateInterval:[[NSDate date] timeIntervalSince1970]
                  wakeFriend:YES
+               msgv3HashHex:nil
+               successBlock:userSuccessBlock
+               failureBlock:userFailureBlock];
+}
+
+- (void)sendAlbumCaptionToChat:(OCTChat *)chat
+                          text:(NSString *)text
+                  messageIdHex:(NSString *)messageIdHex
+                  successBlock:(void (^)(OCTMessageAbstract *message))userSuccessBlock
+                  failureBlock:(void (^)(NSError *error))userFailureBlock
+{
+    NSParameterAssert(chat);
+    NSParameterAssert(text);
+
+    // KHANDAQ (media albums): the msgV3 id is the caption tag, which the friend's device reads the album by; the wake
+    // of item 0 covered the caption, so the caption wakes nobody.
+    [self sendMessageToChat:chat
+                       text:text
+                       type:OCTToxMessageTypeNormal
+           sentDateInterval:[[NSDate date] timeIntervalSince1970]
+                 wakeFriend:NO
+               msgv3HashHex:(messageIdHex.length == TOX_MSGV3_MSGID_LENGTH * 2 ? messageIdHex.uppercaseString : nil)
                successBlock:userSuccessBlock
                failureBlock:userFailureBlock];
 }
@@ -1109,6 +1139,7 @@ static void triggerPushWithPreview(NSString *used_pushToken,
                            type:type
                sentDateInterval:firstSentDateInterval + index * 0.001
                      wakeFriend:(index == 0)
+                   msgv3HashHex:nil
                    successBlock:^(OCTMessageAbstract *message) {
             if (userSuccessBlock) {
                 userSuccessBlock(message, (NSInteger)index);
@@ -1127,12 +1158,15 @@ static void triggerPushWithPreview(NSString *used_pushToken,
  *        The msgV3 timestamp the receiver sorts it by is its whole seconds, or a second after the stamp
  *        of the text sent to the chat before (+textStampAfterStamp:now:).
  * @param wakeFriend Whether a friend who is offline is woken for this text.
+ * @param givenMsgv3HashHex The msgV3 id the text goes with (64 hex, KHANDAQ media albums: an album's caption tag); nil
+ *        for a new one.
  */
 - (void)sendMessageToChat:(OCTChat *)chat
                      text:(NSString *)text
                      type:(OCTToxMessageType)type
          sentDateInterval:(NSTimeInterval)sentDateInterval
                wakeFriend:(BOOL)wakeFriend
+             msgv3HashHex:(NSString *)givenMsgv3HashHex
              successBlock:(void (^)(OCTMessageAbstract *message))userSuccessBlock
              failureBlock:(void (^)(NSError *error))userFailureBlock
 {
@@ -1149,10 +1183,15 @@ static void triggerPushWithPreview(NSString *used_pushToken,
 
     if ((message_v3_hash_bin) && (message_v3_hash_hexstr))
     {
-        tox_messagev3_get_new_message_id(message_v3_hash_bin);
-        bin_to_hex((const char *)message_v3_hash_bin, (size_t)TOX_MSGV3_MSGID_LENGTH, message_v3_hash_hexstr);
+        if (givenMsgv3HashHex.length == TOX_MSGV3_MSGID_LENGTH * 2) {
+            msgv3HashHex = givenMsgv3HashHex;
+        }
+        else {
+            tox_messagev3_get_new_message_id(message_v3_hash_bin);
+            bin_to_hex((const char *)message_v3_hash_bin, (size_t)TOX_MSGV3_MSGID_LENGTH, message_v3_hash_hexstr);
 
-        msgv3HashHex = [[NSString alloc] initWithBytes:message_v3_hash_hexstr length:(TOX_MSGV3_MSGID_LENGTH * 2) encoding:NSUTF8StringEncoding];
+            msgv3HashHex = [[NSString alloc] initWithBytes:message_v3_hash_hexstr length:(TOX_MSGV3_MSGID_LENGTH * 2) encoding:NSUTF8StringEncoding];
+        }
 
         // HINT: set sent timestamp to now() as unixtimestamp value
         msgv3tssec = [self nextTextStampForChat:chat now:sentDateInterval];

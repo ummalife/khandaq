@@ -1,0 +1,140 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import UIKit
+
+/// KHANDAQ (media albums, DESIGN-media-albums.md 1.2, 4.2 and 5): the albums of a group's feed, each drawn as one entry at
+/// its earliest item; the rows of its other items and of its caption have none of their own.
+extension ChatGroupController {
+    /// A file entry filled once for the cells of a grid (prepareGroupFileCell).
+    private static let albumScratchCell = ChatIncomingFileCell()
+
+    /// Reads the albums of the feed again, after noting which of their rows moved; the feed is loaded again after it.
+    func refreshAlbumLog() {
+        noteAlbumMotion()
+        albumLog = MediaAlbumLog.build(messages: messages, isGroup: true, nowMs: MediaAlbumMotion.shared.now())
+        albumQuietTimer?.invalidate()
+        albumQuietTimer = nil
+        if let quietAtMs = albumLog.quietAtMs {
+            // The empty cells of an album that turned quiet go (section 2.6).
+            let delay = max(0.5, TimeInterval(quietAtMs - MediaAlbumMotion.shared.now()) / 1000 + 0.1)
+            albumQuietTimer = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { [weak self] _ in
+                self?.refreshAlbumLog()
+                self?.tableView?.reloadData()
+            }
+        }
+    }
+
+    /// A row of an album moved when it came since the feed was last read, or while its file moves; the feed's first
+    /// reading moves nothing.
+    private func noteAlbumMotion() {
+        let tagged = messages.objects(with: NSPredicate(format: "messageFile.groupMsgIdHashHex BEGINSWITH[c] %@", MediaAlbum.tagPrefixHex))
+        var seen = Set<String>()
+        for index in 0..<tagged.count {
+            guard let message = tagged.object(at: index), !message.isInvalidated, let id = message.uniqueIdentifier else {
+                continue
+            }
+            seen.insert(id)
+            if let known = albumRowsSeen, !known.contains(id) || message.messageFile?.fileType == .loading {
+                MediaAlbumMotion.shared.touch(id)
+            }
+        }
+        albumRowsSeen = seen
+    }
+
+    func albumCell(for album: MediaAlbumLog.Album, dateText: String, indexPath: IndexPath) -> UITableViewCell {
+        let cell = tableView.dequeueReusableCell(withIdentifier: ChatAlbumCell.staticReuseIdentifier, for: indexPath) as! ChatAlbumCell
+        cell.replySwipeDelegate = self
+        let model = albumModel(album)
+        model.dateString = dateText
+        model.timeText = dateText
+        model.dateSeparator = daySeparatorString(forDisplayIndex: indexPath.row)
+        model.transcriptMarks = true
+        // The band on any row of the album marks the album.
+        model.unreadSeparator = album.allRows.contains { unreadBand.marks($0.uniqueIdentifier) }
+        configureGroupEntry(model, message: album.anchor, row: indexPath.row)
+        cell.setupWithTheme(theme, model: model)
+        return cell
+    }
+
+    private func albumModel(_ album: MediaAlbumLog.Album) -> ChatAlbumCellModel {
+        let model = ChatAlbumCellModel()
+        let anchor = album.anchor
+        model.incoming = !anchor.isOutgoing()
+        model.tiles = album.cells.map { $0.map(albumTile(for:)) ?? .empty }
+        model.state = ChatAlbumCellModel.entryState(model.tiles.filter { !$0.isEmpty }.map { $0.state })
+        model.holds = MediaAlbum.title(count: album.grid.shape.count, videos: album.grid.shape.videos)
+        model.caption = album.captionText
+        model.reactionChips = MediaAlbum.mergedChips((album.itemsHere + (album.caption.map { [$0] } ?? [])).map { $0.reactionsJSON })
+        // An album sent as a reply carries the reply on item 0 (section 5.1).
+        let first = album.replyTarget
+        model.replyMeta = MessageReplyHelper.namedHere(
+            deletedReplyTargets.marked(MessageReplyHelper.parse(first.messageFile?.replyHeader).reply, of: first, in: messages),
+            by: replyAuthorNames,
+            ownTail: ownReplyTail,
+            quotesOurs: quotesOurMessage)
+        attachReplyQuoteHandler(to: model, of: first, messages: messages)
+        if !model.incoming {
+            model.delivered = album.itemsHere.allSatisfy { item in
+                item.messageFile.map { $0.isDelivered || $0.groupSyncConfirmations > 0 } ?? false
+            }
+        }
+        model.openHandle = model.tiles.first { $0.state == .done }?.openHandle
+        return model
+    }
+
+    /// One cell of a grid: the item's file as its own entry would show it, with its bar while it moves.
+    private func albumTile(for item: OCTMessageAbstract) -> MediaAlbumTileModel {
+        guard !item.isInvalidated, let file = item.messageFile else {
+            return .empty
+        }
+        let incoming = !item.isOutgoing()
+        let filled: ChatGenericFileCellModel = incoming ? ChatIncomingFileCellModel() : ChatOutgoingFileCellModel()
+        prepareAlbumTile(ChatGroupController.albumScratchCell, andModel: filled, withMessage: item)
+        let waits = KhandaqCommunity.fileHold(of: item, in: chat) != .none
+        let here = !waits && (item.isOutgoing() || file.fileType == .ready)
+        let path = here ? file.filePath().flatMap { FileManager.default.fileExists(atPath: $0) ? $0 : nil } : nil
+        var tile = MediaAlbumTileModel(file: filled,
+                                       messageId: item.uniqueIdentifier,
+                                       path: path,
+                                       isVideo: ChatFileMediaLoader.isVideoFile(uti: ChatFileMediaLoader.inferredUTI(for: file), fileName: file.fileName),
+                                       incoming: incoming)
+        if !waits && file.fileType == .loading {
+            let bridge = ChatGroupProgressBridge()
+            tile.progressObject = bridge
+            tile.progress = file.groupTransferProgress
+            bridge.observe(item)
+        }
+        return tile
+    }
+
+    /// Delete of an album (section 5.3): ours goes for everyone, the delete of each item and of its caption, or from this
+    /// phone; someone else's from this phone.
+    func confirmAlbumDelete(_ album: MediaAlbumLog.Album, sourceView: UIView) {
+        let rows = album.allRows
+        let alert = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
+        alert.popoverPresentationController?.sourceView = sourceView
+        alert.popoverPresentationController?.sourceRect = sourceView.bounds
+        if album.anchor.isOutgoing() {
+            alert.addAction(UIAlertAction(title: String(localized: "delete_for_everyone"), style: .destructive) { [weak self] _ in
+                guard let self = self else { return }
+                for row in rows where !row.isInvalidated {
+                    self.submanagerGroups.deleteGroupMessage(forBoth: row, in: self.chat)
+                }
+            })
+            alert.addAction(UIAlertAction(title: String(localized: "delete_for_me"), style: .destructive) { [weak self] _ in
+                guard let self = self else { return }
+                self.submanagerGroups.removeGroupMessages(rows.filter { !$0.isInvalidated }, in: self.chat)
+            })
+        }
+        else {
+            alert.addAction(UIAlertAction(title: String(localized: "delete_single_message"), style: .destructive) { [weak self] _ in
+                guard let self = self else { return }
+                self.submanagerGroups.removeGroupMessages(rows.filter { !$0.isInvalidated }, in: self.chat)
+            })
+        }
+        alert.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
+        present(alert, animated: true, completion: nil)
+    }
+}

@@ -34,14 +34,18 @@ class FilePreviewControllerDataSource: NSObject , QuickLookPreviewControllerData
         let isMedia: Bool
         let isOutgoing: Bool
         let date: TimeInterval
+        /// KHANDAQ (media albums): its place in its album.
+        var album: GalleryAlbumPlace? = nil
     }
 
     private let entries: [Entry]
     private let friendName: String
 
     /// `excludingMessageIds`: entries whose files are not to be shown, as those of Khandaq Community that wait
-    /// for Accept (KhandaqCommunity.heldMessageIds).
-    init(chat: OCTChat, submanagerObjects: OCTSubmanagerObjects, excludingMessageIds: [String] = []) {
+    /// for Accept (KhandaqCommunity.heldMessageIds). `albums`: the albums of the conversation, whose items the viewer
+    /// shows one after another in their order, and whose copies it leaves out (DESIGN-media-albums.md 5.5).
+    init(chat: OCTChat, submanagerObjects: OCTSubmanagerObjects, excludingMessageIds: [String] = [],
+         albums: MediaAlbumLog = .empty) {
         var subpredicates: [NSPredicate] = [
             NSPredicate(format: "chatUniqueIdentifier == %@ AND messageFile != nil", chat.uniqueIdentifier),
 
@@ -84,10 +88,53 @@ class FilePreviewControllerDataSource: NSObject , QuickLookPreviewControllerData
                                  isOutgoing: message.isOutgoing(),
                                  date: message.dateInterval))
         }
-        self.entries = entries
+        self.entries = albums.isEmpty ? entries : FilePreviewControllerDataSource.gathered(entries, albums: albums)
         self.friendName = (chat.friends.lastObject() as? OCTFriend)?.displayName ?? ""
 
         super.init()
+    }
+
+    /// The items of each album together, in the album's order, where the first of them stood; its copies out.
+    private static func gathered(_ entries: [Entry], albums: MediaAlbumLog) -> [Entry] {
+        var members: [String: [(n: Int, entry: Entry)]] = [:]
+        var anchorOf: [String: String] = [:]
+        var copies = Set<String>()
+        for entry in entries {
+            guard let album = albums.album(containingRowWithId: entry.messageId),
+                  let anchorId = album.anchor.isInvalidated ? nil : album.anchor.uniqueIdentifier else {
+                continue
+            }
+            guard let n = album.items.firstIndex(where: { item in
+                item.map { !$0.isInvalidated && $0.uniqueIdentifier == entry.messageId } ?? false
+            }) else {
+                copies.insert(entry.messageId)
+                continue
+            }
+            members[anchorId, default: []].append((n, entry))
+            anchorOf[entry.messageId] = anchorId
+        }
+        var placed = Set<String>()
+        var result: [Entry] = []
+        for entry in entries where !copies.contains(entry.messageId) {
+            guard let anchorId = anchorOf[entry.messageId] else {
+                result.append(entry)
+                continue
+            }
+            guard placed.insert(anchorId).inserted, let album = albums.album(containingRowWithId: entry.messageId) else {
+                continue
+            }
+            let ordered = (members[anchorId] ?? []).sorted { $0.n < $1.n }.map { $0.entry }
+            let media = ordered.filter { $0.isMedia }.count
+            var place = 0
+            for var member in ordered {
+                if member.isMedia {
+                    place += 1
+                    member.album = GalleryAlbumPlace(place: place, count: media, caption: album.captionText)
+                }
+                result.append(member)
+            }
+        }
+        return result
     }
 
     /// The number of the entry's file among the files, or nil when it is not one of them.
@@ -118,8 +165,10 @@ class FilePreviewControllerDataSource: NSObject , QuickLookPreviewControllerData
         return entries.filter { $0.isMedia }.map { entry in
             GalleryItem(url: entry.url,
                         isVideo: entry.isVideo,
-                        senderName: entry.isOutgoing ? myName : friendName,
-                        date: Date(timeIntervalSince1970: entry.date))
+                        // KHANDAQ (names, docs/NAMES.md §8): our own name cleaned as the contact's is, whoever opens the viewer.
+                        senderName: entry.isOutgoing ? NameDisplay.clean(myName) : friendName,
+                        date: Date(timeIntervalSince1970: entry.date),
+                        album: entry.album)
         }
     }
 }

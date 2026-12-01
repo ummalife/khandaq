@@ -1421,6 +1421,25 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
           successBlock:(void (^)(OCTMessageAbstract *message))successBlock
           failureBlock:(void (^)(NSError *error))failureBlock
 {
+    [self sendFileAtPath:filePath
+                  toChat:chat
+           moveToUploads:moveToUploads
+             replyHeader:replyHeader
+                msgIdHex:nil
+            offeredBlock:offeredBlock
+            successBlock:successBlock
+            failureBlock:failureBlock];
+}
+
+- (void)sendFileAtPath:(NSString *)filePath
+                toChat:(OCTChat *)chat
+          moveToUploads:(BOOL)moveToUploads
+           replyHeader:(nullable NSString *)replyHeader
+              msgIdHex:(nullable NSString *)givenMsgIdHex
+          offeredBlock:(nullable void (^)(OCTMessageAbstract *message))offeredBlock
+          successBlock:(void (^)(OCTMessageAbstract *message))successBlock
+          failureBlock:(void (^)(NSError *error))failureBlock
+{
     NSParameterAssert(filePath);
     NSParameterAssert(chat);
     NSAssert(chat.isGroup, @"Chat must be a group chat.");
@@ -1480,7 +1499,10 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
         return;
     }
 
-    NSString *msgIdHex = [OCTNgcGroupFileTransfer generateMsgIdHex];
+    // KHANDAQ (media albums): an item of an album goes with its tag as its id; any other file with a random one.
+    NSString *msgIdHex = [OCTPushPreview groupFileEventKeyWithMsgIdHex:givenMsgIdHex] != nil
+        ? givenMsgIdHex.uppercaseString
+        : [OCTNgcGroupFileTransfer generateMsgIdHex];
     NSString *fileUTI = [self fileUTIFromFileName:fileName];
     OCTToxGroupNumber groupNumber = (OCTToxGroupNumber)chat.groupNumber;
 
@@ -1684,6 +1706,13 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 
 - (void)releaseHeldGroupMessagesWithIdentifiers:(NSArray<NSString *> *)identifiers inChat:(OCTChat *)chat
 {
+    [self releaseHeldGroupMessagesWithIdentifiers:identifiers inChat:chat wakeAway:YES];
+}
+
+- (void)releaseHeldGroupMessagesWithIdentifiers:(NSArray<NSString *> *)identifiers
+                                         inChat:(OCTChat *)chat
+                                       wakeAway:(BOOL)wakeAway
+{
     NSParameterAssert(identifiers);
     NSParameterAssert(chat);
 
@@ -1702,6 +1731,10 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     }
 
     [self flushPendingGroupMessagesForChat:chat];
+
+    if (! wakeAway) {
+        return;
+    }
 
     // As a text sent now: woken for as it goes, or as it begins to wait (-sendMessageToChat:...).
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
@@ -4952,11 +4985,21 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
     }
     [self.groupFileWakesSent addObject:eventKey];
 
-    NSString *kind = [OCTPushPreview kindForFileName:fileName];
-    NSString *body = [kind isEqualToString:kOCTPushPreviewKindFile] && fileName.length > 0 ? fileName : nil;
+    // KHANDAQ (media albums, DESIGN-media-albums.md 5.6): one wake for an album, at its item 0, which says what the
+    // whole album holds; its other items wake nobody.
+    if (! [OCTPushPreview albumFileWakes:msgIdHex]) {
+        return;
+    }
+    NSMutableDictionary<NSString *, id> *album = [NSMutableDictionary dictionary];
+    [OCTPushPreview addAlbumWakeFields:album forFileIdHex:msgIdHex];
+
+    NSString *kind = album[@"k"] ?: [OCTPushPreview kindForFileName:fileName];
+    NSString *body = album.count == 0 && [kind isEqualToString:kOCTPushPreviewKindFile] && fileName.length > 0 ? fileName : nil;
+    [album removeObjectForKey:@"k"];
     [self wakeAwayContactsInGroupNumber:groupNumber
                                    kind:kind
                                    body:body
+                            extraFields:album
                           eventKeyBlock:^NSString *(NSString *ownKey) {
         return eventKey;
     }];
@@ -4974,6 +5017,17 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
 - (void)wakeAwayContactsInGroupNumber:(OCTToxGroupNumber)groupNumber
                                  kind:(NSString *)kind
                                  body:(nullable NSString *)body
+                        eventKeyBlock:(nullable NSString *_Nullable (^)(NSString *ownKey))eventKeyBlock
+{
+    [self wakeAwayContactsInGroupNumber:groupNumber kind:kind body:body extraFields:nil eventKeyBlock:eventKeyBlock];
+}
+
+/// KHANDAQ (media albums): as -wakeAwayContactsInGroupNumber:kind:body:eventKeyBlock:, with `extraFields` in the preview
+/// too (an album's `al`, `an`, `av` and `ac`). Main queue.
+- (void)wakeAwayContactsInGroupNumber:(OCTToxGroupNumber)groupNumber
+                                 kind:(NSString *)kind
+                                 body:(nullable NSString *)body
+                          extraFields:(nullable NSDictionary<NSString *, id> *)extraFields
                         eventKeyBlock:(nullable NSString *_Nullable (^)(NSString *ownKey))eventKeyBlock
 {
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
@@ -5028,13 +5082,16 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         return;
     }
 
-    NSDictionary<NSString *, id> *fields =
-        [OCTPushPreview groupWakeFieldsWithFields:[(OCTSubmanagerChatsImpl *)[self.dataSource managerGetChats] pushPreviewFieldsWithKind:kind]
-                                             body:body
-                                        groupName:chat.groupName
-                                        chatIdHex:chatIdHex
-                                         eventKey:eventKey
-                                 senderPeerKeyHex:ownKey];
+    NSMutableDictionary<NSString *, id> *own = [(OCTSubmanagerChatsImpl *)[self.dataSource managerGetChats] pushPreviewFieldsWithKind:kind];
+    if (extraFields.count > 0) {
+        [own addEntriesFromDictionary:extraFields];
+    }
+    NSDictionary<NSString *, id> *fields = [OCTPushPreview groupWakeFieldsWithFields:own
+                                                                                body:body
+                                                                           groupName:chat.groupName
+                                                                           chatIdHex:chatIdHex
+                                                                            eventKey:eventKey
+                                                                    senderPeerKeyHex:ownKey];
     if (fields == nil) {
         return;
     }

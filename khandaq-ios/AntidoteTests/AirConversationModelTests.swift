@@ -2828,3 +2828,124 @@ final class GroupComposeLimitTests: XCTestCase, GroupScreenTesting {
         XCTAssertEqual(hint.spokenCounter, String(localized: "air_compose_parts_format", 2))
     }
 }
+
+/**
+ KHANDAQ (media albums, DESIGN-media-albums.md 1.4): the menu of an album in a group copies a link of its caption, and the
+ button down of a group that ends with an album stays out of sight while the album's entry shows.
+ */
+final class GroupAlbumScreenTests: XCTestCase, GroupScreenTesting {
+    /// Now: an album is an album as long as its rows are not too old.
+    fileprivate let lastRead = Date().timeIntervalSince1970
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+
+    override func tearDown() {
+        closeGroupScreen()
+        super.tearDown()
+    }
+
+    func testTheMenuOfAnAlbumCopiesALinkOfItsCaption() throws {
+        let (chat, realmManager) = try group()
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 3, videos: 0, hasCaption: true))
+        for (index, id) in plan.itemIds.enumerated() {
+            try storeItem(id, at: lastRead - 20 + TimeInterval(index), in: chat, realmManager, peer: 7)
+        }
+        try store("Old site https://example.com/old, the new one https://khandaq.org/u#1A5A1A5A", at: lastRead - 17,
+                  in: chat, realmManager, peer: 7, messageId: 41)
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        let pasteboard = try XCTUnwrap(UIPasteboard(name: UIPasteboard.Name("khandaq.tests.album-link.\(UUID().uuidString)"), create: true))
+        defer {
+            UIPasteboard.remove(withName: pasteboard.name)
+        }
+        screen.menuPasteboard = pasteboard
+        let (table, row) = try albumRow(in: screen)
+        let cell = try XCTUnwrap(screen.tableView(table, cellForRowAt: IndexPath(row: row, section: 0)) as? ChatAlbumCell)
+        let message = screen.messageEntry(atDisplayIndex: row).message
+        func menu(_ pressedLink: String?) -> [ChatContextMenuAction] {
+            return screen.groupContextActions(for: cell, message: message, indexPath: IndexPath(row: row, section: 0), pressedLink: pressedLink)
+        }
+        let copyLink = String(localized: "chat_copy_link_action")
+        let titles = menu(nil).map { $0.title }
+        let caption = try XCTUnwrap(titles.firstIndex(of: String(localized: "media_album_copy_caption")), "\(titles)")
+        XCTAssertEqual(titles.dropFirst(caption + 1).first, copyLink, "Copy Link does not stand under Copy caption")
+        try XCTUnwrap(menu("https://khandaq.org/u#1A5A1A5A").first { $0.title == copyLink }).handler()
+        XCTAssertEqual(pasteboard.string, "https://khandaq.org/u#1A5A1A5A")
+        try XCTUnwrap(menu(nil).first { $0.title == copyLink }).handler()
+        XCTAssertEqual(pasteboard.string, "https://example.com/old")
+    }
+
+    func testAGroupThatEndsWithAnAlbumIsAtItsEnd() throws {
+        let (chat, realmManager) = try group()
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 4, videos: 0, hasCaption: false))
+        try inOneWrite(realmManager) {
+            for line in 0..<60 {
+                try store("Line \(line)", at: lastRead - 600 + TimeInterval(line), in: chat, realmManager, peer: 7)
+            }
+        }
+        for (index, id) in plan.itemIds.enumerated() {
+            try storeItem(id, at: lastRead - 20 + TimeInterval(index), in: chat, realmManager, peer: 7)
+        }
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        let (table, row) = try albumRow(in: screen)
+        XCTAssertGreaterThan(row, 0, "the album's other rows do not fold under it")
+        table.scrollToNewestRow(animated: false)
+        table.layoutIfNeeded()
+        screen.updateScrollDownButton()
+        settle(for: 0.5)
+        XCTAssertEqual(try downButton(of: screen).alpha, 0, "the button down stands over an album at the end")
+        // A little off the end the album still shows, and its folded rows are out of the view.
+        let album = table.rectForRow(at: IndexPath(row: row, section: 0))
+        XCTAssertGreaterThan(album.height, 80)
+        table.contentOffset = CGPoint(x: 0, y: album.minY + 40)
+        table.layoutIfNeeded()
+        screen.updateScrollDownButton()
+        settle(for: 0.5)
+        XCTAssertEqual(try downButton(of: screen).alpha, 0, "the button down stands over an album that shows")
+        table.contentOffset = CGPoint(x: 0, y: table.contentSize.height / 2)
+        table.layoutIfNeeded()
+        screen.updateScrollDownButton()
+        settle(for: 0.5)
+        XCTAssertEqual(try downButton(of: screen).alpha, 1, "the button down does not come up away from the end")
+    }
+
+    // MARK: - Helpers
+
+    @discardableResult
+    private func storeItem(_ id: String, at date: TimeInterval, in chat: OCTChat, _ realmManager: OCTRealmManager,
+                           peer: Int32) throws -> OCTMessageAbstract {
+        let file = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file.fileName = "photo.jpg"
+        file.groupMsgIdHashHex = id
+        let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = chat.uniqueIdentifier
+        message.dateInterval = date
+        message.sortTimestamp = date
+        message.groupSenderPeerId = peer
+        message.messageFile = file
+        realmManager.add(message)
+        return message
+    }
+
+    private func albumRow(in screen: ChatGroupController) throws -> (UITableView, Int) {
+        let table = try XCTUnwrap(screen.tableView)
+        let row = try XCTUnwrap((0..<table.numberOfRows(inSection: 0)).first {
+            screen.tableView(table, cellForRowAt: IndexPath(row: $0, section: 0)) is ChatAlbumCell
+        }, "the feed has no album")
+        return (table, row)
+    }
+
+    private func downButton(of screen: ChatGroupController) throws -> UIButton {
+        let name = String(localized: "air_chat_jump_latest")
+        func find(_ view: UIView) -> UIButton? {
+            if let button = view as? UIButton, button.accessibilityLabel == name {
+                return button
+            }
+            return view.subviews.lazy.compactMap { find($0) }.first
+        }
+        return try XCTUnwrap(find(screen.view), "the group has no button down")
+    }
+}

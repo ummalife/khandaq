@@ -73,6 +73,29 @@
           failureBlock:(nullable void (^)(NSError *__nonnull error))failureBlock;
 
 /**
+ * KHANDAQ (media albums, DESIGN-media-albums.md 2.5): as sendData:withFileName:replyHeader:toChat:failureBlock:, with the
+ * Tox file id the file goes with: `fileIdHex`, 64 hex, the item's album tag. Every offer, retry and resume of the file
+ * keeps it. nil, or one of another length, lets toxcore choose the id, as before.
+ */
+- (void)sendData:(nonnull NSData *)data
+    withFileName:(nonnull NSString *)fileName
+     replyHeader:(nullable NSString *)replyHeader
+       fileIdHex:(nullable NSString *)fileIdHex
+          toChat:(nonnull OCTChat *)chat
+    failureBlock:(nullable void (^)(NSError *__nonnull error))failureBlock;
+
+/**
+ * KHANDAQ (media albums): as sendFileAtPath:moveToUploads:replyHeader:toChat:failureBlock:, with the Tox file id the
+ * file goes with (see sendData:withFileName:replyHeader:fileIdHex:toChat:failureBlock:).
+ */
+- (void)sendFileAtPath:(nonnull NSString *)filePath
+         moveToUploads:(BOOL)moveToUploads
+           replyHeader:(nullable NSString *)replyHeader
+             fileIdHex:(nullable NSString *)fileIdHex
+                toChat:(nonnull OCTChat *)chat
+          failureBlock:(nullable void (^)(NSError *__nonnull error))failureBlock;
+
+/**
  * Accept file transfer.
  *
  * @param message Message with file transfer. Message should be incoming and have OCTMessageFile with

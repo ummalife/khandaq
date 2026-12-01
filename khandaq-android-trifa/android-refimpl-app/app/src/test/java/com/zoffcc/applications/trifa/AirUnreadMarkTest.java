@@ -283,6 +283,19 @@ public class AirUnreadMarkTest
         assertEquals(AirUnreadMark.NONE, late.anchorId());
     }
 
+    /** The log is read off the main thread, and the person may have taken it before it came. */
+    @Test
+    public void vector_p_a_touch_before_the_first_load_leaves_the_log_where_it_is()
+    {
+        final Log log = new Log(1, 2, 3);
+        final AirUnreadMark mark = leftAfterThree(log, true);
+        log.ids = new long[]{1, 2, 3, 4, 5};
+        mark.back(T + HOUR, HOUR, true);
+        mark.touched();
+        assertEquals("the log stays", -1, mark.resolveAbsence(5, T + HOUR));
+        assertEquals("the mark is put all the same", 4L, mark.anchorId());
+    }
+
     /** Between the scroll to the row and the layout that brings it in, the person may have taken the log. */
     @Test
     public void vector_p_a_touch_as_the_log_goes_to_the_mark_leaves_it_there()

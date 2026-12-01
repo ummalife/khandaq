@@ -326,7 +326,9 @@ final class AirUnreadMark extends RecyclerView.ItemDecoration
         {
             return -1;
         }
-        return line.moves ? firstUnreadPosition(rows, count, Collections.singleton(anchorId)) : -1;
+        // Touched between the return and this load, the log of a chat that is back stays where the person has it.
+        return (line.moves && !absence.touched) ? firstUnreadPosition(rows, count, Collections.singleton(anchorId))
+                                                : -1;
     }
 
     long anchorId()

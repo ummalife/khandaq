@@ -223,6 +223,7 @@ def glues():
                "The first touch of the person ends that: the wheel, a key that scrolls, the bar, a press in the log, "
                "typing, sending, a search, a quote or a date followed. From then on the line moves the view no more.",
                android=[ANDROID_CATCH_UP, ANDROID_WIRING,
+                        "vector_p_a_touch_before_the_first_load_leaves_the_log_where_it_is",
                         "vector_p_a_touch_as_the_log_goes_to_the_mark_leaves_it_there"],
                desktop=["absenceP_thePersonAtWorkSeesItAsItComes", "absenceP_theFirstTouchEndsTheRest"])
     yield glue("r1",

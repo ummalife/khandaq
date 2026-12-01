@@ -3095,11 +3095,11 @@ Air::RunKey ChatWidget::runKeyOf(const ChatLogItem& item) const
 bool ChatWidget::isOurs(const ChatLogItem& item) const
 {
     if (item.getContentType() == ChatLogItem::ContentType::systemMessage) {
-        // Nothing of an answered call says who called: it stands with those of the person.
+        // A call stands on the side of who called. The row of an answered one of a build before
+        // 0.2.99 does not say: it stands with those of the person.
         Air::CallEntry call;
         return Air::callEntryOf(item.getContentAsSystemMessage(), &call)
-               && (notesChat || call.outcome == Air::CallOutcome::NoAnswer
-                   || call.outcome == Air::CallOutcome::Outgoing);
+               && (notesChat || call.caller == Air::Caller::Us);
     }
     const ToxPk& sender = item.getSender();
     if (notesChat || sender == core.getSelfPublicKey()) {

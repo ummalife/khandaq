@@ -1425,7 +1425,9 @@ void ChatForm::recordCall(bool answered, bool error)
         addSystemInfoMessage(QDateTime::currentDateTime(),
                              error ? SystemMessageType::unexpectedCallEnd : SystemMessageType::callEnd,
                              Air::answeredCallArgs(name, seconds,
-                                                   secondsToDHMS(static_cast<quint32>(seconds))));
+                                                   secondsToDHMS(static_cast<quint32>(seconds)),
+                                                   callIncoming ? Air::Caller::Them
+                                                                : Air::Caller::Us));
     } else {
         addSystemInfoMessage(QDateTime::currentDateTime(),
                              callIncoming ? SystemMessageType::incomingCall

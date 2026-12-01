@@ -44,6 +44,7 @@
 #include "src/model/air/airlocalstore.h"
 #include "src/model/air/airlocation.h"
 #include "src/model/air/airlongtext.h"
+#include "src/model/air/airmedia.h"
 #include "src/model/air/airmention.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmessagemenu.h"
@@ -344,6 +345,7 @@ private slots:
     void theWordsOfAForwardStandUnderALineOfTheirOwn();
     void anEditMakesAForwardAndUnmakesOne();
     void aBodyThatIsNotWordsKeepsClearOfTheMeta();
+    void aCallStandsOnTheSideOfWhoCalled();
     void aPlaceFillsItsBubbleWithItsMap();
     void anAlbumFillsItsBubbleAndItsMetaStandsOverIt();
     void theCaptionOfAnAlbumStandsInItsBubble();
@@ -1692,6 +1694,81 @@ void TestAirEntryLayout::aBodyThatIsNotWordsKeepsClearOfTheMeta()
         QStringLiteral("No answer"), true, fiveOClock, *documents, *settings, style);
     layOut(*ourCall, 600);
     QCOMPARE(ourCall->bubbleRect().right(), 600.0 - Space::s16);
+}
+
+/**
+ * @brief KHANDAQ (#102): a call stands at the end edge when its row says that we called, else at
+ * the start edge: so does an answered one of a build before 0.2.99, whose row does not say.
+ */
+void TestAirEntryLayout::aCallStandsOnTheSideOfWhoCalled()
+{
+    MockSettings coreSettings;
+    MockBootstrapListGenerator noNodes;
+    const ToxCorePtr core = Core::makeToxCore({}, coreSettings, noNodes);
+    if (!core) {
+        QSKIP("No core for the transcript");
+    }
+    const QString name = QStringLiteral("Amina");
+    const QString length = QStringLiteral("Call duration: 47s");
+    const SystemMessage::Args byUs = Air::answeredCallArgs(name, 47, length, Air::Caller::Us);
+    const SystemMessage::Args byThem = Air::answeredCallArgs(name, 47, length, Air::Caller::Them);
+    const SystemMessage::Args unanswered = Air::unansweredCallArgs(name);
+    // Of older builds: the length in words, and the start of a call.
+    const SystemMessage::Args olderAnswered = {name, length, QString(), QString()};
+    const SystemMessage::Args olderStart = {name, QString(), QString(), QString()};
+    struct Call
+    {
+        SystemMessageType type;
+        SystemMessage::Args args;
+        bool own;
+    };
+    const std::vector<Call> calls = {
+        {SystemMessageType::callEnd, olderAnswered, false},
+        {SystemMessageType::unexpectedCallEnd, olderAnswered, false},
+        {SystemMessageType::callEnd, byUs, true},
+        {SystemMessageType::unexpectedCallEnd, byUs, true},
+        {SystemMessageType::callEnd, byThem, false},
+        {SystemMessageType::unexpectedCallEnd, byThem, false},
+        {SystemMessageType::incomingCall, unanswered, false},
+        {SystemMessageType::outgoingCall, unanswered, true},
+        {SystemMessageType::outgoingCall, olderStart, true},
+        {SystemMessageType::incomingCall, olderStart, false},
+    };
+
+    for (const bool rightToLeft : {false, true}) {
+        QGuiApplication::setLayoutDirection(rightToLeft ? Qt::RightToLeft : Qt::LeftToRight);
+        FriendList friends;
+        GroupList groups;
+        SessionChatLog log(*core, friends, groups);
+        QDateTime when(QDate(2026, 11, 28), QTime(12, 0));
+        for (const Call& call : calls) {
+            SystemMessage row;
+            row.messageType = call.type;
+            row.timestamp = when;
+            row.args = call.args;
+            log.addSystemMessage(row);
+            when = when.addSecs(600);
+        }
+        ChatWidget transcript(log, *core, *documents, *smileys, *settings, style, messages,
+                              nullptr, ChatWidget::Kind::Person);
+        transcript.resize(560, 800);
+        transcript.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&transcript));
+        const std::vector<ChatLine::Ptr> lines = transcript.spokenLines();
+        // The day, then the calls.
+        QCOMPARE(lines.size(), calls.size() + 1);
+        for (size_t i = 0; i < calls.size(); ++i) {
+            const ChatLine::Ptr line = lines[i + 1];
+            QVERIFY(line);
+            QCOMPARE(line->isOwn(), calls[i].own);
+            const bool atTheRight = calls[i].own != rightToLeft;
+            QTRY_COMPARE_WITH_TIMEOUT(atTheRight
+                                          ? transcript.sceneRect().width()
+                                                - line->bubbleRect().right()
+                                          : line->bubbleRect().left(),
+                                      qreal(Space::s16), 5000);
+        }
+    }
 }
 
 /**

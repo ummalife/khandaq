@@ -18,6 +18,7 @@
 */
 
 #include "src/model/air/airmedia.h"
+#include "src/model/air/airsystemrow.h"
 #include "src/widget/air/airstrings.h"
 
 #include <QBuffer>
@@ -135,6 +136,7 @@ private slots:
     void lengthsReadAsClocks();
     void callRowsReadAsOneEntryEach();
     void newCallRowsReadBackAsWritten();
+    void theRowOfAnAnsweredCallSaysWhoCalled();
 };
 
 void TestAirMedia::aVoiceNoteIsKnownByItsWholeSuffixInAnyCase()
@@ -880,6 +882,8 @@ void TestAirMedia::callRowsReadAsOneEntryEach()
                              &entry));
     QCOMPARE(entry.outcome, Air::CallOutcome::Answered);
     QCOMPARE(entry.seconds, qint64{252});
+    // Nothing in it says who called.
+    QCOMPARE(entry.caller, Air::Caller::Unknown);
     QVERIFY(Air::callEntryOf(callRow(SystemMessageType::unexpectedCallEnd,
                                      {QStringLiteral("Yusuf"),
                                       QStringLiteral("Длительность звонка: 1d02h 04m 12s"),
@@ -887,14 +891,17 @@ void TestAirMedia::callRowsReadAsOneEntryEach()
                              &entry));
     QCOMPARE(entry.outcome, Air::CallOutcome::CutOff);
     QCOMPARE(entry.seconds, qint64{93852});
+    QCOMPARE(entry.caller, Air::Caller::Unknown);
     QVERIFY(Air::callEntryOf(callRow(SystemMessageType::outgoingCall,
                                      {QStringLiteral("Yusuf"), QString(), QString(), QString()}),
                              &entry));
     QCOMPARE(entry.outcome, Air::CallOutcome::Outgoing);
+    QCOMPARE(entry.caller, Air::Caller::Us);
     QVERIFY(Air::callEntryOf(callRow(SystemMessageType::incomingCall,
                                      {QStringLiteral("Yusuf"), QString(), QString(), QString()}),
                              &entry));
     QCOMPARE(entry.outcome, Air::CallOutcome::Incoming);
+    QCOMPARE(entry.caller, Air::Caller::Them);
 
     // Anything else is not a call.
     QVERIFY(!Air::callEntryOf(callRow(SystemMessageType::peerNameChanged,
@@ -908,7 +915,8 @@ void TestAirMedia::newCallRowsReadBackAsWritten()
 {
     Air::CallEntry entry;
     const SystemMessage::Args answered =
-        Air::answeredCallArgs(QStringLiteral("Yusuf"), 47, QStringLiteral("Call duration: 47s"));
+        Air::answeredCallArgs(QStringLiteral("Yusuf"), 47, QStringLiteral("Call duration: 47s"),
+                              Air::Caller::Us);
     // An older build still shows the length after the name.
     QCOMPARE(answered[1], QStringLiteral("Call duration: 47s"));
     QVERIFY(Air::callEntryOf(callRow(SystemMessageType::callEnd, answered), &entry));
@@ -917,17 +925,72 @@ void TestAirMedia::newCallRowsReadBackAsWritten()
     // The seconds win over words that say otherwise.
     QVERIFY(Air::callEntryOf(callRow(SystemMessageType::callEnd,
                                      Air::answeredCallArgs(QStringLiteral("Yusuf"), 61,
-                                                           QStringLiteral("Call duration: 05s"))),
+                                                           QStringLiteral("Call duration: 05s"),
+                                                           Air::Caller::Them)),
                              &entry));
     QCOMPARE(entry.seconds, qint64{61});
-    QCOMPARE(Air::answeredCallArgs(QStringLiteral("Yusuf"), -3, QString())[2], QStringLiteral("0"));
+    QCOMPARE(Air::answeredCallArgs(QStringLiteral("Yusuf"), -3, QString(), Air::Caller::Them)[2],
+             QStringLiteral("0"));
 
     const SystemMessage::Args unanswered = Air::unansweredCallArgs(QStringLiteral("Yusuf"));
     QCOMPARE(unanswered[0], QStringLiteral("Yusuf"));
     QVERIFY(Air::callEntryOf(callRow(SystemMessageType::outgoingCall, unanswered), &entry));
     QCOMPARE(entry.outcome, Air::CallOutcome::NoAnswer);
+    QCOMPARE(entry.caller, Air::Caller::Us);
     QVERIFY(Air::callEntryOf(callRow(SystemMessageType::incomingCall, unanswered), &entry));
     QCOMPARE(entry.outcome, Air::CallOutcome::Missed);
+    QCOMPARE(entry.caller, Air::Caller::Them);
+}
+
+/**
+ * KHANDAQ (#102): the row of an answered call says who called, however the call ended, in an
+ * argument older builds leave empty and compare with the mark of an unanswered call only; nothing a
+ * row shows or a copy of it takes has it.
+ */
+void TestAirMedia::theRowOfAnAnsweredCallSaysWhoCalled()
+{
+    const QString name = QStringLiteral("Yusuf");
+    const QString length = QStringLiteral("Call duration: 47s");
+    const QString unanswered = Air::unansweredCallArgs(name)[3];
+    QVERIFY(!unanswered.isEmpty());
+    for (const SystemMessageType type :
+         {SystemMessageType::callEnd, SystemMessageType::unexpectedCallEnd}) {
+        for (const Air::Caller caller :
+             {Air::Caller::Us, Air::Caller::Them, Air::Caller::Unknown}) {
+            const SystemMessage row =
+                callRow(type, Air::answeredCallArgs(name, 47, length, caller));
+            Air::CallEntry entry;
+            QVERIFY(Air::callEntryOf(row, &entry));
+            QCOMPARE(entry.caller, caller);
+            QCOMPARE(entry.seconds, qint64{47});
+            QCOMPARE(entry.outcome, type == SystemMessageType::callEnd
+                                        ? Air::CallOutcome::Answered
+                                        : Air::CallOutcome::CutOff);
+            QCOMPARE(row.args[0], name);
+            QCOMPARE(row.args[1], length);
+            QCOMPARE(row.args[3].isEmpty(), caller == Air::Caller::Unknown);
+            QVERIFY(row.args[3] != unanswered);
+            if (row.args[3].isEmpty()) {
+                continue;
+            }
+            QVERIFY(!row.toString().contains(row.args[3]));
+            QVERIFY(!Air::systemRow(row).text().contains(row.args[3]));
+            QVERIFY(Air::systemRowKey(row).isEmpty());
+        }
+        // The mark of an unanswered call says nothing in the row of an answered one.
+        Air::CallEntry entry;
+        QVERIFY(Air::callEntryOf(callRow(type, Air::unansweredCallArgs(name)), &entry));
+        QCOMPARE(entry.caller, Air::Caller::Unknown);
+    }
+    // The two ways differ, and neither is a way to say an unanswered call.
+    const QString byUs = Air::answeredCallArgs(name, 47, length, Air::Caller::Us)[3];
+    const QString byThem = Air::answeredCallArgs(name, 47, length, Air::Caller::Them)[3];
+    QVERIFY(byUs != byThem);
+    Air::CallEntry entry;
+    const SystemMessage::Args started = {name, QString(), QString(), byThem};
+    QVERIFY(Air::callEntryOf(callRow(SystemMessageType::outgoingCall, started), &entry));
+    QCOMPARE(entry.outcome, Air::CallOutcome::Outgoing);
+    QCOMPARE(entry.caller, Air::Caller::Us);
 }
 
 QTEST_GUILESS_MAIN(TestAirMedia)

@@ -427,11 +427,21 @@ enum class CallOutcome
     Incoming,
 };
 
+/** KHANDAQ (01.12.2026, #102): who called. */
+enum class Caller
+{
+    /** An answered call in a row of a build before 0.2.99, which does not say. */
+    Unknown,
+    Us,
+    Them,
+};
+
 struct CallEntry
 {
     CallOutcome outcome = CallOutcome::Answered;
     /** How long it lasted, for Answered and CutOff. */
     qint64 seconds = 0;
+    Caller caller = Caller::Unknown;
 };
 
 /** Whether a row of the history is a call; entry, when given, takes what it says. */
@@ -439,9 +449,12 @@ bool callEntryOf(const SystemMessage& message, CallEntry* entry);
 
 /**
  * The row of a call that was answered. legacyText is what builds before this one show after the
- * name ("Call duration: 04m 12s"), so a history read by an older build still says it.
+ * name ("Call duration: 04m 12s"), so a history read by an older build still says it. KHANDAQ
+ * (01.12.2026, #102): caller goes into the argument older builds leave empty, and do not read, in
+ * the row of an answered call.
  */
-SystemMessage::Args answeredCallArgs(const QString& name, qint64 seconds, const QString& legacyText);
+SystemMessage::Args answeredCallArgs(const QString& name, qint64 seconds, const QString& legacyText,
+                                     Caller caller);
 
 /**
  * The row of a call nobody answered; it keeps the type of the way the call went (outgoingCall or

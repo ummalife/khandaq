@@ -472,6 +472,13 @@ bool ChatLine::standsUnderPhoto() const
     return photoWidth > 0;
 }
 
+bool ChatLine::showsAt(QPointF scenePos) const
+{
+    return bubbleRect().contains(scenePos)
+           || (plate && plate->isVisible() && plate->box().contains(scenePos))
+           || getContent(scenePos) != nullptr;
+}
+
 void ChatLine::setMessageScale(qreal scale)
 {
     messageScale = scale;
@@ -544,17 +551,23 @@ qreal ChatLine::light() const
 
 void ChatLine::setMenuTint(bool tinted)
 {
-    if (bubble) {
-        bubble->setHeld(tinted);
-    }
-    if (veil) {
-        veil->setHeld(tinted);
-    }
+    heldForMenu = tinted;
+    holdBubble();
 }
 
-QRectF ChatLine::menuTintRect() const
+void ChatLine::setChosen(bool chosen)
 {
-    return bubbleRect();
+    heldForChoice = chosen;
+    holdBubble();
+}
+
+void ChatLine::holdBubble()
+{
+    for (AirBubbleItem* const item : {bubble, veil}) {
+        if (item) {
+            item->setHeld(heldForMenu || heldForChoice);
+        }
+    }
 }
 
 void ChatLine::setMorePart(int more)

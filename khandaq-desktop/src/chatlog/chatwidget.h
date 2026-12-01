@@ -28,6 +28,7 @@
 
 #include <functional>
 #include <memory>
+#include <set>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -102,7 +103,11 @@ public:
     bool isEmpty() const;
     bool hasTextToBeCopied() const;
     ChatLineContent* getContentFromGlobalPos(QPoint pos) const;
-    /** Finds the log entry shown at pos (global); false when none of the log stands there. */
+    /**
+     * Finds the log entry shown at pos (global); false when none of the log stands there. KHANDAQ
+     * (01.12.2026, #102): its bubble and what stands out of it (ChatLine::showsAt); while messages
+     * are chosen (showChoice), and for the menu key, which points at none, its whole row.
+     */
     bool entryAtGlobalPos(QPoint pos, ChatLogIdx& idx) const;
     /**
      * KHANDAQ (0.2.58): the entry whose text holds the selection, when the selection lies in the
@@ -315,6 +320,11 @@ public:
      * whose message goes, or whose chat is left, closes.
      */
     void tintForMenu(ChatLogIdx idx, AirMessagePopup* menu);
+    /**
+     * KHANDAQ (01.12.2026, #102): whether messages are being chosen (ChatSelection), and which are:
+     * their bubbles stand in the selected fill.
+     */
+    void showChoice(bool active, const std::vector<ChatLogIdx>& entries);
     /** KHANDAQ (30.11.2026, owner task 9): a name in a system row that opens its member's menu. */
     struct SystemName
     {
@@ -407,6 +417,7 @@ protected:
     void scrollToBottom();
     void startResizeWorker();
 
+    bool event(QEvent* ev) final;
     void mouseDoubleClickEvent(QMouseEvent* ev) final;
     void mousePressEvent(QMouseEvent* ev) final;
     void mouseReleaseEvent(QMouseEvent* ev) final;
@@ -596,6 +607,11 @@ private:
     void endMenuTint();
     /** Ends the tint and closes its menu. */
     void dropMenu();
+    /**
+     * KHANDAQ (01.12.2026, #102): the line that draws the entry at idx, that of its anchor for a
+     * part of an album; null while none is drawn.
+     */
+    ChatLine::Ptr lineDrawing(ChatLogIdx idx) const;
     /** KHANDAQ (29.11.2026, owner): a click on the quote of the reply at idx leaves it. */
     void leaveReply(ChatLogIdx idx);
     /** Forgets the way back (replyTrail), and the round button goes. */
@@ -738,6 +754,11 @@ private:
     QPointer<AirMessagePopup> tintMenu;
     ChatLogIdx tintIdx{0};
     std::weak_ptr<ChatLine> tintLine;
+    /** KHANDAQ (01.12.2026, #102): showChoice. */
+    bool choosing = false;
+    std::set<ChatLogIdx> chosen;
+    /** KHANDAQ (01.12.2026, #102): the menu key asks for the menu now (event). */
+    bool askedByKey = false;
     /** KHANDAQ (29.11.2026, owner): the way back (replyTrail), and the round button for it. */
     std::vector<ChatLogIdx> trail;
     /** From a click on a quote until the way back is done or forgotten. */

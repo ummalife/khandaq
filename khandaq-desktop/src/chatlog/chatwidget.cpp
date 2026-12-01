@@ -50,6 +50,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QClipboard>
+#include <QContextMenuEvent>
 #include <QDebug>
 #include <QLocale>
 #include <QMouseEvent>
@@ -1137,7 +1138,8 @@ bool ChatWidget::entryAtGlobalPos(QPoint pos, ChatLogIdx& idx) const
     if (scenePos.y() < bounds.top() || scenePos.y() > bounds.bottom()) {
         return false;
     }
-    return idxOfLine(line, idx);
+    const bool wholeRow = choosing || askedByKey;
+    return (wholeRow || line->showsAt(scenePos)) && idxOfLine(line, idx);
 }
 
 bool ChatWidget::idxOfLine(const ChatLine::Ptr& line, ChatLogIdx& idx) const
@@ -1724,6 +1726,11 @@ void ChatWidget::handleSearchResult(SearchResult result, SearchDirection directi
         }
         scrollToLine(msg);
 
+        // KHANDAQ (01.12.2026, #102): the message found is lit, as one a quote leads to; a part of
+        // an album with the line that draws it.
+        const ChatLine::Ptr drawn = lineDrawing(searchPos.logIdx);
+        lightUp(drawn ? drawn : msg);
+
         // KHANDAQ (28.11.2026): a place is a card, not a text: the search brings it into view.
         // KHANDAQ (01.12.2026, #102): and so it does a match in the line of a forward.
         auto text = qobject_cast<Text*>(msg->getContent(1));
@@ -2261,6 +2268,23 @@ void ChatWidget::handleMultiClickEvent()
         }
         break;
     }
+}
+
+bool ChatWidget::event(QEvent* ev)
+{
+    if (ev->type() != QEvent::ContextMenu) {
+        return QGraphicsView::event(ev);
+    }
+    // KHANDAQ (01.12.2026, #102): the menu key comes here and the pointer to the viewport. The menu
+    // it opens may run a loop of its own, in which the view goes.
+    const QPointer<ChatWidget> alive(this);
+    const bool asked = askedByKey;
+    askedByKey = static_cast<QContextMenuEvent*>(ev)->reason() == QContextMenuEvent::Keyboard;
+    const bool taken = QGraphicsView::event(ev);
+    if (alive) {
+        askedByKey = asked;
+    }
+    return taken;
 }
 
 void ChatWidget::showEvent(QShowEvent* event)
@@ -2807,6 +2831,8 @@ size_t ChatWidget::applyEntryFlags()
         if (line->setCollapsed(collapsed)) {
             moved(position);
         }
+        // KHANDAQ (01.12.2026, #102): a line drawn anew is as chosen as its message.
+        line->setChosen(chosen.count(idx) != 0);
         if (collapsed) {
             continue;
         }
@@ -3232,9 +3258,11 @@ void ChatWidget::showEntry(ChatLogIdx idx)
     if (idx < chatLog.getFirstIdx() || idx >= chatLog.getNextIdx()) {
         return;
     }
-    const auto show = [this](const ChatLine::Ptr& line) {
-        centreOn(line);
-        lightUp(line);
+    const auto show = [this, idx](const ChatLine::Ptr& line) {
+        // KHANDAQ (01.12.2026, #102): a part of an album stands in the bubble of its anchor.
+        const ChatLine::Ptr drawn = lineDrawing(idx);
+        centreOn(drawn ? drawn : line);
+        lightUp(drawn ? drawn : line);
     };
     if (!chatLineStorage->contains(idx)) {
         reachIdx(idx, show);
@@ -3371,10 +3399,7 @@ void ChatWidget::refreshMenuTint()
         dropMenu();
         return;
     }
-    // The line of its anchor draws the whole album.
-    const ChatLogIdx drawnAt = albums->anchorOf(tintIdx);
-    const ChatLine::Ptr line =
-        chatLineStorage->contains(drawnAt) ? (*chatLineStorage)[drawnAt] : ChatLine::Ptr();
+    const ChatLine::Ptr line = lineDrawing(tintIdx);
     const ChatLine::Ptr tinted = tintLine.lock();
     if (tinted && tinted != line) {
         tinted->setMenuTint(false);
@@ -3406,6 +3431,24 @@ void ChatWidget::dropMenu()
     if (menu) {
         // Once what took the message away is done: a menu gives the focus back as it closes.
         QTimer::singleShot(0, menu, [menu] { menu->dismiss(); });
+    }
+}
+
+ChatLine::Ptr ChatWidget::lineDrawing(ChatLogIdx idx) const
+{
+    // The line of its anchor draws the whole album.
+    const ChatLogIdx drawnAt = albums->anchorOf(idx);
+    return chatLineStorage->contains(drawnAt) ? (*chatLineStorage)[drawnAt] : ChatLine::Ptr();
+}
+
+void ChatWidget::showChoice(bool active, const std::vector<ChatLogIdx>& entries)
+{
+    choosing = active;
+    chosen = std::set<ChatLogIdx>(entries.begin(), entries.end());
+    for (const ChatLogIdx idx : chatLineStorage->entries()) {
+        if (const ChatLine::Ptr& line = (*chatLineStorage)[idx]) {
+            line->setChosen(chosen.count(idx) != 0);
+        }
     }
 }
 

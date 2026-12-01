@@ -35,8 +35,9 @@
  * Telegram has them: Select in the menu of a message starts the choice with it, a click adds a
  * message or takes it away, and the last one taken away, Esc or Cancel end it. Forward, Delete and
  * Copy act on all of them, in the order of the conversation. It knows the messages by their
- * place in the log only: the view (ChatWidget) draws nothing for it, the marks beside the
- * messages and the bar under them do (AirSelectionGutter, AirSelectionBar).
+ * place in the log only: the marks beside the messages and the bar under them draw it
+ * (AirSelectionGutter, AirSelectionBar), and the view fills the bubbles of the chosen ones
+ * (ChatWidget::showChoice, KHANDAQ 01.12.2026, #102).
  */
 class ChatSelection : public QObject
 {

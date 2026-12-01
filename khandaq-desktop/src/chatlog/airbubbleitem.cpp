@@ -61,6 +61,7 @@ void AirBubbleItem::paint(QPainter* painter, const QStyleOptionGraphicsItem* opt
 {
     std::ignore = option;
     std::ignore = widget;
+    drawn = true;
     const QColor color = fill();
     if (color.alpha() == 0) {
         return;
@@ -135,7 +136,7 @@ void AirBubbleItem::setHeld(bool held_)
     fade.reset();
     const qreal target = held ? 1.0 : 0.0;
     const AirStyle& air = AirStyle::instance();
-    if (air.reducedMotion() || !scene()) {
+    if (air.reducedMotion() || !drawn || !scene()) {
         heldLevel = target;
         update();
         return;

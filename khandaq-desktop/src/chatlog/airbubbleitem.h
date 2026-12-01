@@ -71,7 +71,7 @@ public:
 
     /**
      * Selected while its menu is open or it is chosen: the fill comes and goes in the tap time,
-     * with reduced motion at once.
+     * with reduced motion at once; of an item not drawn yet at once as well.
      */
     void setHeld(bool held);
     bool isHeld() const;
@@ -89,6 +89,7 @@ private:
     AirTokens::Color rest = AirTokens::Color::BubbleOther;
     AirTokens::Color selected = AirTokens::Color::BubbleOtherSelected;
     bool filled = true;
+    bool drawn = false;
     bool held = false;
     qreal heldLevel = 0;
     qreal lightLevel = 0;

@@ -617,6 +617,8 @@ void GenericChatForm::askToDeleteEntries(const std::vector<ChatLogIdx>& entries)
 void GenericChatForm::refreshSelection()
 {
     const bool active = selection->isActive();
+    // KHANDAQ (01.12.2026, #102): the bubbles of the chosen ones, and the rows a click chooses by.
+    chatWidget->showChoice(active, selection->inOrder());
     selectionGutter->setVisible(active);
     selectionBar->setVisible(active);
     composer->setVisible(!active);

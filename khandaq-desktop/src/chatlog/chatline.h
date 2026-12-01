@@ -181,6 +181,12 @@ public:
     bool goesOnInCaption() const;
     /** Whether the line says the caption in the bubble of the photo above it, as laid out. */
     bool standsUnderPhoto() const;
+    /**
+     * KHANDAQ (#102): whether the line shows something of its message at scenePos: its bubble, or
+     * what stands out of one (the reactions, the meta of a large emoji and the name over that, the
+     * plate of a line nobody wrote); not the tile, nor the ground beside them.
+     */
+    bool showsAt(QPointF scenePos) const;
     void moveBy(qreal deltaY);
     void removeFromScene();
     void addToScene(QGraphicsScene* scene);
@@ -246,11 +252,8 @@ protected:
      * (ChatWidget::tintForMenu): its bubble takes the selected fill, and gives it back.
      */
     void setMenuTint(bool tinted);
-    /**
-     * KHANDAQ (01.12.2026, inbox #102): what the tint covers, in the coordinates of the scene: the
-     * bubble.
-     */
-    QRectF menuTintRect() const;
+    /** KHANDAQ (01.12.2026, #102): so does that of a chosen entry (ChatWidget::showChoice). */
+    void setChosen(bool chosen);
     /**
      * KHANDAQ (parity 28.11.2026, Android #247): Read more under the text and its meta, above the
      * notes, while the text shows only its start (AirReadMore); -1 for an entry without it.
@@ -290,6 +293,8 @@ private:
     void makePlate(const AirBubble::Inks& inks, qreal z);
     /** Whether the bubble is all picture: what covers it comes with that and goes. */
     void setVeiled(bool veiled);
+    /** The bubble, and what covers its picture, selected while the menu or the choice asks. */
+    void holdBubble();
     Meta measureMeta() const;
     /** Places the meta, start from the start edge of the line and top from its top. */
     void placeMeta(const Meta& meta, qreal start, qreal top);
@@ -330,6 +335,8 @@ private:
     AirBubbleItem* plate = nullptr;
     /** What covers the picture of a bubble that is all picture while it is selected. */
     AirBubbleItem* veil = nullptr;
+    bool heldForMenu = false;
+    bool heldForChoice = false;
     bool captionBelow = false;
     bool captionTellsMark = false;
     bool captionOfAbove = false;

@@ -3465,10 +3465,21 @@ void TestAirEntryLayout::aSearchFindsTheWordsUnderTheLineOfAForward()
         const qreal viewTop = transcript.mapToScene(QPoint(0, 0)).y();
         return matchY >= viewTop && matchY < viewTop + transcript.viewport()->height();
     };
+    // KHANDAQ (#102): the light of a message found, as of one a quote leads to.
+    const auto lit = [stage]() {
+        const QList<QGraphicsItem*> items = stage->items();
+        return std::any_of(items.cbegin(), items.cend(), [](const QGraphicsItem* item) {
+            const auto* const bubble = qgraphicsitem_cast<const AirBubbleItem*>(item);
+            return bubble && bubble->light() > 0;
+        });
+    };
     // The transcript stands at its end, below the match.
     QTRY_VERIFY_WITH_TIMEOUT(!inView(), 5000);
+    QVERIFY(!lit());
     transcript.startSearch(QStringLiteral("needle"), ParameterSearch());
     QTRY_VERIFY_WITH_TIMEOUT(inView(), 5000);
+    QTRY_VERIFY(lit());
+    QTRY_VERIFY_WITH_TIMEOUT(!lit(), 2 * ChatWidget::lightMs + 1000);
 }
 
 void TestAirEntryLayout::screenshots()

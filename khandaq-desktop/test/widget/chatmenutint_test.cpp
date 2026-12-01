@@ -19,7 +19,8 @@
 
 // KHANDAQ (01.12.2026, inbox #102): while the menu of a message is open the message stands in the
 // selected tint (ChatWidget::tintForMenu): its bubble, the whole album for a part of one, under its
-// words; one message at a time, until the menu closes, whatever closes it.
+// words; one message at a time, until the menu closes, whatever closes it. So does the bubble of
+// every message chosen in Select (ChatWidget::showChoice), where the whole row is the message.
 
 #include "src/chatlog/airbubbleitem.h"
 #include "src/chatlog/chatline.h"
@@ -41,6 +42,8 @@
 #include "src/persistence/settings.h"
 #include "src/persistence/smileypack.h"
 #include "src/widget/air/airmessagepopup.h"
+#include "src/widget/air/airpinnedbar.h"
+#include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airtokens.h"
 #include "src/widget/form/notesform.h"
@@ -168,6 +171,14 @@ bool onlyTinted(const ChatWidget& view, const ChatLine::Ptr& line)
                           [&line](const AirBubbleItem* tint) { return isOf(*tint, line); });
 }
 
+/** Whether what line stands on is held in the selected fill. */
+bool isTinted(const ChatWidget& view, const ChatLine::Ptr& line)
+{
+    const QVector<const AirBubbleItem*> tints = tintsOf(view);
+    return std::any_of(tints.cbegin(), tints.cend(),
+                       [&line](const AirBubbleItem* tint) { return isOf(*tint, line); });
+}
+
 /** The bubble of line, under its words; null for none drawn. */
 const AirBubbleItem* bubbleOf(const ChatWidget& view, const ChatLine::Ptr& line)
 {
@@ -280,6 +291,7 @@ private slots:
     void anotherMenuMovesTheTint();
     void aMessageThatGoesTakesItsMenuAlong();
     void aMenuOnAnyPartTintsTheWholeAlbum();
+    void aMenuOfABubbleThatIsAllPictureDarkensIt();
     void aSelectionTheTintWouldHideStaysWithoutIt();
     void theLightOfAJumpGivesWayToTheTint();
     void aThemeSwitchPaintsTheTintAgain();
@@ -288,6 +300,10 @@ private slots:
     void aChatLeftOrClearedClosesItsMenu();
     void aTranscriptThatGoesFirstLeavesTheMenuBe();
     void aRightClickAndTheMenuKeyTintTheMessageUnderThem();
+    void aPointIsOfAMessageAtItsBubbleOnly();
+    void theBubblesOfChosenMessagesStandInTheSelectedFill();
+    void linesDrawnAnewAreAsChosenAsTheirMessages();
+    void aClickAnywhereInARowChoosesItsMessageInSelect();
     void screenshots();
 
 private:
@@ -297,6 +313,8 @@ private:
     void settle();
     /** The line of the message at i of the chat open makes; null for none drawn. */
     ChatLine::Ptr lineAt(int i) const;
+    /** An album of three photos comes, with words under it or none; its parts, the words last. */
+    std::vector<ChatLogIdx> receiveAlbum(bool withWords);
     /** The line that draws an album; null for none. */
     ChatLine::Ptr albumLine() const;
     /** Where the lines of the view stand in it, in their order. */
@@ -420,6 +438,33 @@ void TestChatMenuTint::settle()
 ChatLine::Ptr TestChatMenuTint::lineAt(int i) const
 {
     return lineSaying(*view, headOf(i));
+}
+
+std::vector<ChatLogIdx> TestChatMenuTint::receiveAlbum(bool withWords)
+{
+    std::vector<ChatLogIdx> parts;
+    Air::Album::Tag tag;
+    tag.albumId = QByteArray(Air::Album::albumIdBytes, '\x41');
+    tag.count = 3;
+    tag.hasCaption = withWords;
+    for (int index = 0; index < tag.count; ++index) {
+        tag.index = index;
+        ToxFile photo(static_cast<uint32_t>(30 + index), 0,
+                      QStringLiteral("sea %1.jpg").arg(index), QString(), 64000,
+                      ToxFile::RECEIVING);
+        photo.resumeFileId = Air::Album::makeTag(tag);
+        parts.push_back(log->getNextIdx());
+        log->onFileUpdated(person, photo);
+    }
+    if (withWords) {
+        tag.index = -1;
+        parts.push_back(log->getNextIdx());
+        log->onMessageReceived(person,
+                               textAt(QStringLiteral("At the sea"),
+                                      QDateTime::currentMSecsSinceEpoch(),
+                                      Air::Album::makeTag(tag)));
+    }
+    return parts;
 }
 
 ChatLine::Ptr TestChatMenuTint::albumLine() const
@@ -691,25 +736,7 @@ void TestChatMenuTint::aMenuOnAnyPartTintsTheWholeAlbum()
     if (QTest::currentTestFailed()) {
         return;
     }
-    std::vector<ChatLogIdx> parts;
-    Air::Album::Tag tag;
-    tag.albumId = QByteArray(Air::Album::albumIdBytes, '\x41');
-    tag.count = 3;
-    tag.hasCaption = true;
-    for (int index = 0; index < tag.count; ++index) {
-        tag.index = index;
-        ToxFile photo(static_cast<uint32_t>(30 + index), 0,
-                      QStringLiteral("sea %1.jpg").arg(index), QString(), 64000,
-                      ToxFile::RECEIVING);
-        photo.resumeFileId = Air::Album::makeTag(tag);
-        parts.push_back(log->getNextIdx());
-        log->onFileUpdated(person, photo);
-    }
-    tag.index = -1;
-    parts.push_back(log->getNextIdx());
-    log->onMessageReceived(person,
-                           textAt(QStringLiteral("At the sea"),
-                                  QDateTime::currentMSecsSinceEpoch(), Air::Album::makeTag(tag)));
+    const std::vector<ChatLogIdx> parts = receiveAlbum(true);
     QTRY_VERIFY(view->albumGridAt(parts.front()) != nullptr);
     settle();
     const ChatLine::Ptr album = albumLine();
@@ -717,10 +744,14 @@ void TestChatMenuTint::aMenuOnAnyPartTintsTheWholeAlbum()
     for (const ChatLogIdx part : parts) {
         const QPointer<AirMessagePopup> menu = openMenu(part);
         QVERIFY(onlyTinted(*view, album));
-        QVERIFY(album->sceneBoundingRect().contains(album->getContent(1)->sceneBoundingRect()));
+        QVERIFY(album->bubbleRect().adjusted(-0.5, -0.5, 0.5, 0.5).contains(
+            album->getContent(1)->sceneBoundingRect()));
         closeMenu(menu);
         QVERIFY(tintsOf(*view).isEmpty());
         QTRY_VERIFY(!menu);
+        // KHANDAQ (#102): and a jump to any part of it lights it whole.
+        view->showEntry(part);
+        QTRY_VERIFY(lightOf(*view, album) > 0);
     }
     QPointer<AirMessagePopup> menu = openMenu(idxAt(1));
     QVERIFY(onlyTinted(*view, lineAt(1)));
@@ -735,6 +766,73 @@ void TestChatMenuTint::aMenuOnAnyPartTintsTheWholeAlbum()
     QTRY_VERIFY(!menu);
     settle();
     QVERIFY(tintsOf(*view).isEmpty());
+}
+
+/**
+ * A bubble that is all picture, as an album without words, takes the scrim over its picture and in
+ * its own shape; one with words under it has none.
+ */
+void TestChatMenuTint::aMenuOfABubbleThatIsAllPictureDarkensIt()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    open(2);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    const AirStyle& air = AirStyle::instance();
+    const QColor ground = air.color(AirTokens::Color::Bg);
+    const std::vector<ChatLogIdx> parts = receiveAlbum(false);
+    QTRY_VERIFY(view->albumGridAt(parts.front()) != nullptr);
+    settle();
+    const ChatLine::Ptr album = albumLine();
+    QVERIFY(album);
+    const AirBubbleItem* const veil = album->veilItem();
+    if (!veil) {
+        QFAIL("Nothing would cover the picture");
+    }
+    QCOMPARE(veil->box(), album->bubbleRect());
+    QCOMPARE(veil->fill().alpha(), 0);
+    const QRect bubble = bubbleRectOf(*view, album);
+    // In the first photo of the grid.
+    const QPoint inPhoto = bubble.topLeft() + QPoint(bubble.width() / 8, bubble.height() / 8);
+    QVERIFY(view->viewport()->rect().contains(bubble));
+    const QImage before = view->viewport()->grab().toImage();
+
+    const QPointer<AirMessagePopup> menu = openMenu(parts.front());
+    QVERIFY(onlyTinted(*view, album));
+    QTRY_COMPARE(veil->fill(), air.color(AirTokens::Color::Scrim));
+    const QImage shown = view->viewport()->grab().toImage();
+    QVERIFY(qGray(pixelAt(shown, inPhoto).rgb()) < qGray(pixelAt(before, inPhoto).rgb()));
+    for (const QPoint& corner : outsideOf(bubble)) {
+        QCOMPARE(pixelAt(shown, corner).name(), ground.name());
+    }
+    closeMenu(menu);
+    QVERIFY(tintsOf(*view).isEmpty());
+    QTRY_COMPARE(veil->fill().alpha(), 0);
+    const QImage after = view->viewport()->grab().toImage();
+    QCOMPARE(pixelAt(after, inPhoto).name(), pixelAt(before, inPhoto).name());
+    QTRY_VERIFY(!menu);
+
+    // The light of a jump darkens it the same way.
+    view->showEntry(parts.front());
+    QTRY_COMPARE(veil->fill(), air.color(AirTokens::Color::Scrim));
+
+    // A bubble of words only has nothing over them, nor has one with words under its pictures.
+    const ChatLine::Ptr words = lineAt(1);
+    QVERIFY(words);
+    QVERIFY(!words->veilItem());
+    open(2);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    const std::vector<ChatLogIdx> captioned = receiveAlbum(true);
+    QTRY_VERIFY(view->albumGridAt(captioned.front()) != nullptr);
+    settle();
+    const ChatLine::Ptr withWords = albumLine();
+    QVERIFY(withWords);
+    QVERIFY(!withWords->veilItem());
 }
 
 /**
@@ -1040,9 +1138,13 @@ void TestChatMenuTint::aRightClickAndTheMenuKeyTintTheMessageUnderThem()
     QTRY_VERIFY(!menu);
     QVERIFY(tintsOf(*transcript).isEmpty());
 
-    // The menu key (Shift+F10) goes to the widget with the focus.
+    // The menu key (Shift+F10) goes to the widget with the focus. It points at no bubble: the
+    // message is that of the row.
     point = pointOf(2);
     QVERIFY(point.y() >= 0);
+    point.setX(1);
+    ChatLogIdx none{0};
+    QVERIFY(!transcript->entryAtGlobalPos(transcript->mapToGlobal(point), none));
     QContextMenuEvent menuKey(QContextMenuEvent::Keyboard, point, transcript->mapToGlobal(point));
     QCoreApplication::sendEvent(transcript, &menuKey);
     menu = menuOf();
@@ -1053,6 +1155,190 @@ void TestChatMenuTint::aRightClickAndTheMenuKeyTintTheMessageUnderThem()
     QVERIFY(tintsOf(*transcript).isEmpty());
     QTRY_VERIFY(!menu);
     QVERIFY(!lineOf(2));
+}
+
+/**
+ * Outside Select the ground beside a bubble is of no message; while messages are chosen the whole
+ * row is.
+ */
+void TestChatMenuTint::aPointIsOfAMessageAtItsBubbleOnly()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    open(6);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    const auto entryAt = [this](const QPoint& point) {
+        ChatLogIdx idx{0};
+        return view->entryAtGlobalPos(view->mapToGlobal(point), idx) ? static_cast<int>(idx.get())
+                                                                     : -1;
+    };
+    // Theirs at the start edge, ours at the end edge.
+    for (const int i : {3, 4}) {
+        const QRect bubble = bubbleRectOf(*view, lineAt(i));
+        QVERIFY(!bubble.isEmpty());
+        const int edge = i % 2 != 0 ? 1 : view->viewport()->width() - 2;
+        const QPoint beside(edge, bubble.center().y());
+        QVERIFY(!bubble.contains(beside));
+        QCOMPARE(entryAt(bubble.center()), i);
+        QCOMPARE(entryAt(QPoint(bubble.left() + 1, bubble.center().y())), i);
+        QCOMPARE(entryAt(beside), -1);
+        view->showChoice(true, {idxAt(0)});
+        QCOMPARE(entryAt(bubble.center()), i);
+        QCOMPARE(entryAt(beside), i);
+        view->showChoice(false, {});
+        QCOMPARE(entryAt(beside), -1);
+        QCOMPARE(entryAt(bubble.center()), i);
+    }
+}
+
+/**
+ * In Select the bubbles of the chosen messages stand in the selected fill of their side, the row
+ * beside them has no ground; a menu that closes over one leaves it as chosen as it was.
+ */
+void TestChatMenuTint::theBubblesOfChosenMessagesStandInTheSelectedFill()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    open(6);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    const AirStyle& air = AirStyle::instance();
+    view->showChoice(true, {idxAt(1), idxAt(4)});
+    QCOMPARE(tintsOf(*view).size(), 2);
+    QVERIFY(isTinted(*view, lineAt(1)) && isTinted(*view, lineAt(4)));
+    QTRY_COMPARE(fillOf(*view, lineAt(1)), air.color(AirTokens::Color::BubbleOwnSelected));
+    QTRY_COMPARE(fillOf(*view, lineAt(4)), air.color(AirTokens::Color::BubbleOtherSelected));
+    QCOMPARE(fillOf(*view, lineAt(3)), air.color(AirTokens::Color::BubbleOwn));
+    const QImage shown = view->viewport()->grab().toImage();
+    for (const int i : {1, 4}) {
+        const QRect bubble = bubbleRectOf(*view, lineAt(i));
+        const int edge = i % 2 != 0 ? 1 : view->viewport()->width() - 2;
+        QCOMPARE(pixelAt(shown, QPoint(edge, bubble.center().y())).name(),
+                 air.color(AirTokens::Color::Bg).name());
+    }
+
+    QPointer<AirMessagePopup> menu = openMenu(idxAt(1));
+    QVERIFY(isTinted(*view, lineAt(1)));
+    closeMenu(menu);
+    QTRY_VERIFY(!menu);
+    QCOMPARE(tintsOf(*view).size(), 2);
+    QVERIFY(isTinted(*view, lineAt(1)));
+    menu = openMenu(idxAt(3));
+    QCOMPARE(tintsOf(*view).size(), 3);
+    closeMenu(menu);
+    QTRY_VERIFY(!menu);
+    QCOMPARE(tintsOf(*view).size(), 2);
+
+    view->showChoice(true, {idxAt(4)});
+    QVERIFY(onlyTinted(*view, lineAt(4)));
+    QTRY_COMPARE(fillOf(*view, lineAt(1)), air.color(AirTokens::Color::BubbleOwn));
+    view->showChoice(false, {});
+    QVERIFY(tintsOf(*view).isEmpty());
+    QTRY_COMPARE(fillOf(*view, lineAt(4)), air.color(AirTokens::Color::BubbleOther));
+}
+
+/** The lines drawn are those of a while: one drawn anew is as chosen as its message is. */
+void TestChatMenuTint::linesDrawnAnewAreAsChosenAsTheirMessages()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    open(400);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    const std::weak_ptr<ChatLine> drawnFirst = lineAt(399);
+    view->showChoice(true, {idxAt(399), idxAt(20)});
+    QVERIFY(onlyTinted(*view, lineAt(399)));
+    for (const int i : {200, 20}) {
+        view->jumpToIdx(idxAt(i));
+        QTRY_VERIFY(lineAt(i));
+        settle();
+    }
+    QVERIFY(!lineAt(399));
+    QVERIFY(onlyTinted(*view, lineAt(20)));
+    view->jumpToIdx(idxAt(399));
+    QTRY_VERIFY(lineAt(399));
+    settle();
+    QVERIFY(drawnFirst.lock() != lineAt(399));
+    QVERIFY(isTinted(*view, lineAt(399)));
+    QCOMPARE(fillOf(*view, lineAt(399)),
+             AirStyle::instance().color(AirTokens::Color::BubbleOwnSelected));
+}
+
+/**
+ * Select as a chat starts it, from the menu of a message: then a click anywhere in a row, beside
+ * its bubble too, chooses its message or takes it away, and the last one taken away ends it.
+ */
+void TestChatMenuTint::aClickAnywhereInARowChoosesItsMessageInSelect()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    NotesChat chat;
+    NotesDispatcher dispatcher(nullptr);
+    const std::unique_ptr<SessionChatLog> notes =
+        makeNotesLog(nullptr, dispatcher, *core, friendList, groupList);
+    for (int i = 0; i < 4; ++i) {
+        std::ignore = dispatcher.sendMessage(false, headOf(i));
+    }
+    NotesForm form(*core, chat, *notes, dispatcher, *documents, *smileys, *settings, style,
+                   messages, friendList, groupList);
+    form.resize(640, 480);
+    form.setVisible(true);
+    QVERIFY(QTest::qWaitForWindowExposed(&form));
+    ChatWidget* const transcript = form.findChild<ChatWidget*>();
+    AirSelectionGutter* const gutter = form.findChild<AirSelectionGutter*>();
+    QVERIFY(transcript);
+    QVERIFY(gutter);
+    QTRY_VERIFY(lineSaying(*transcript, headOf(3)));
+    QTest::qWait(200);
+    const auto lineOf = [transcript](int i) { return lineSaying(*transcript, headOf(i)); };
+
+    const QPoint point = bubbleRectOf(*transcript, lineOf(1)).center();
+    ChatLogIdx entry{0};
+    // A point of no message would open the menu of the chat, which runs a loop of its own.
+    QVERIFY(transcript->entryAtGlobalPos(transcript->mapToGlobal(point), entry));
+    QCOMPARE(entry.get(), idxAt(1).get());
+    QContextMenuEvent rightClick(QContextMenuEvent::Mouse, point,
+                                 transcript->viewport()->mapToGlobal(point));
+    QCoreApplication::sendEvent(transcript->viewport(), &rightClick);
+    const AirMessagePopup* const menu = form.findChild<AirMessagePopup*>();
+    QVERIFY(menu);
+    AirMessageMenuRow* select = nullptr;
+    for (AirMessageMenuRow* const row : menu->actionRows()) {
+        if (row->text() == AirStrings::text(AirStrings::Text::MessageSelect)) {
+            select = row;
+        }
+    }
+    QVERIFY(select);
+    select->click();
+    QTRY_VERIFY(gutter->isVisible());
+    QTRY_VERIFY(onlyTinted(*transcript, lineOf(1)));
+    // The marks beside the messages narrow the log.
+    QTest::qWait(200);
+
+    // Ours stand at the end edge: the start edge of a row is beside its bubble.
+    const auto clickRowOf = [transcript, &lineOf](int i) {
+        const QRect bubble = bubbleRectOf(*transcript, lineOf(i));
+        const QPoint beside(2, bubble.center().y());
+        if (!bubble.isEmpty() && !bubble.contains(beside)) {
+            QTest::mouseClick(transcript->viewport(), Qt::LeftButton, Qt::NoModifier, beside);
+        }
+    };
+    clickRowOf(2);
+    QCOMPARE(tintsOf(*transcript).size(), 2);
+    QVERIFY(isTinted(*transcript, lineOf(1)) && isTinted(*transcript, lineOf(2)));
+    clickRowOf(1);
+    QVERIFY(onlyTinted(*transcript, lineOf(2)));
+    clickRowOf(2);
+    QVERIFY(tintsOf(*transcript).isEmpty());
+    QVERIFY(!gutter->isVisible());
 }
 
 /**

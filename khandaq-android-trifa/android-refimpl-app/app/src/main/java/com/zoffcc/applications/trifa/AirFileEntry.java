@@ -1016,7 +1016,7 @@ final class AirFileEntry
         if (speed != null)
         {
             speed.setTextColor(ink);
-            speed.setBackgroundTintList(plates);
+            inkPlate(speed, plates);
         }
         final ProgressBar waits = player.findViewById(R.id.pb_play);
         if (waits != null && waits.getIndeterminateDrawable() != null)
@@ -1033,13 +1033,18 @@ final class AirFileEntry
             return;
         }
         ImageViewCompat.setImageTintList((ImageView) button, glyphs);
-        // The disc alone: the focus ring over it keeps its colour.
+        inkPlate(button, plates);
+    }
+
+    /** The plate under a button of the player alone: the focus ring over it keeps its colour. */
+    private static void inkPlate(final View button, final ColorStateList plates)
+    {
         final Drawable ground = button.getBackground();
-        final Drawable disc = ground instanceof LayerDrawable
-                              ? ((LayerDrawable) ground).findDrawableByLayerId(R.id.air_voice_disc) : null;
-        if (disc != null)
+        final Drawable plate = ground instanceof LayerDrawable
+                               ? ((LayerDrawable) ground).findDrawableByLayerId(R.id.air_voice_disc) : null;
+        if (plate != null)
         {
-            disc.mutate().setTintList(plates);
+            plate.mutate().setTintList(plates);
         }
     }
 

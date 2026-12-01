@@ -18,7 +18,7 @@
     <item name="air_system_line_buttons" type="id" />
     <!-- Issue #102: the length of a video, over its picture. -->
     <item name="air_media_length" type="id" />
-    <!-- Issue #102: the disc of a voice note's Play, which takes the plate of its bubble. -->
+    <!-- Issue #102: the plate under a voice note's Play and under its speed, which takes its bubble's colour. -->
     <item name="air_voice_disc" type="id" />
     <!-- The accessibility actions (edit, cancel) a tray row carries, kept to replace them on a rebind. -->
     <item name="air_tray_actions" type="id" />

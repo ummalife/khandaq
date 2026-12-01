@@ -147,19 +147,20 @@ public class MediaAlbumWiringTest
             final String code = java(name);
             assertTrue(name, code.contains("MediaAlbumUi.beforeBind(holder.itemView);"));
             assertTrue(name, code.contains("MediaAlbumUi.afterBind(context,album_index,position,holder);"));
-            assertTrue(name, code.contains("elseif(p!=MediaAlbumUi.PAYLOAD_ALBUM)"));
+            assertTrue(name, code.contains("&&p!=MediaAlbumUi.PAYLOAD_ALBUM)"));
             assertTrue(name, code.contains("newMediaAlbumUi.Index(this,items,"));
         }
         // The full bind restores what an album hid before the holder binds the row.
         final String direct = java("MessagelistAdapter.java");
         assertTrue(direct.indexOf("MediaAlbumUi.beforeBind(holder.itemView);")
                    < direct.indexOf("MediaAlbumUi.afterBind(context,album_index,position,holder);"));
-        // Read right to left, the grid is mirrored.
+        // Read right to left, the grid is mirrored; it is as wide as its bubble has it (#102).
         assertInOrder(java("MediaAlbumUi.java"),
-                      "finalbooleanmirrored=itemView.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL;",
-                      "MediaAlbum.drawnCells(cells.size(),width,mirrored);");
+                      "place(width,getLayoutDirection()==View.LAYOUT_DIRECTION_RTL);",
+                      "MediaAlbum.drawnCells(count,width,mirrored);");
         // QA 01.12: a video's cell shows its length over itself, at its start, inside it; its picture, cropped to
-        // the cell, draws no badge (which lost its start or all of it) and has no rounded corners inside the grid.
+        // the cell, draws no badge (which lost its start or all of it). Since the bubbles (#102) a video on its own
+        // shows its length the same way, and no picture has corners of its own: the bubble cuts it.
         final String ui = java("MediaAlbumUi.java");
         assertTrue(ui.contains("ChatMediaHelper.bindVideoPreview(context,cell.path,cell.id,cell.exportPath,picture,"
                                + "durationMs->showLength(key,durationMs));"));
@@ -167,9 +168,11 @@ public class MediaAlbumWiringTest
                                + "Gravity.TOP|Gravity.START);"));
         assertTrue(ui.contains("finalStringlabel=MediaAlbum.videoLength(durationMs);"));
         final String media = java("ChatMediaHelper.java");
-        assertTrue(media.contains("finallongdrawnMs=cell?-1:durationMs;"));
-        assertTrue(media.contains("finalRequestOptionsglideOptions=cell?newRequestOptions().centerCrop():"));
-        assertTrue(media.contains("composeVideoThumb(frame,drawnMs);"));
+        assertTrue(media.contains("finalRequestOptionsglideOptions=newRequestOptions().centerCrop();"));
+        assertTrue(media.contains("composeVideoThumb(frame);"));
+        assertTrue(media.contains("durationMs->AirFileEntry.showLength(previewImage,durationMs));"));
+        assertFalse(media.contains("RoundedCorners"));
+        assertTrue(java("AirFileEntry.java").contains("finalStringlabel=MediaAlbum.videoLength(durationMs);"));
         // TalkBack says the album whole, on the entry it stands on, after the entry said its first photo.
         assertInOrder(ui, "ChatCaptionHelper.show_caption(itemView,caption);",
                       "entry.setContentDescription(MediaAlbum.spoken(");

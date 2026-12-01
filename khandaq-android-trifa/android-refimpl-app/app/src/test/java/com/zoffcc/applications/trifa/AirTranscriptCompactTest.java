@@ -25,10 +25,11 @@ import static org.junit.Assert.fail;
 
 /**
  * KHANDAQ (owner, 28.11.2026): the conversation, with one person and in a group, without the time column and
- * without the "sender not verified" line. An entry starts at the 16 margin (a group member's entry after the tile's
- * column), its text runs to the other margin, and its meta (edited, the time, our mark) is at its trailing edge,
- * placed by AirEntryMetaLayout (its geometry: AirEntryMetaLayoutTest). The layouts and the wiring are read from the
- * resources and the sources, as the other audit tests do: the app's views cannot be inflated in a JVM test here.
+ * without the "sender not verified" line. KHANDAQ (01.12.2026, #102): a message is a bubble (AirBubbleLayout) in a row
+ * that stands it at its side (AirBubbleRow; their geometry: AirBubbleLayoutTest, AirBubbleRowTest), and its meta
+ * (edited, the time, our mark) is at the end edge of its bottom, placed by AirEntryMetaLayout (AirEntryMetaLayoutTest).
+ * The layouts and the wiring are read from the resources and the sources, as the other audit tests do: the app's views
+ * cannot be inflated in a JVM test here.
  */
 public class AirTranscriptCompactTest
 {
@@ -36,6 +37,8 @@ public class AirTranscriptCompactTest
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
     private static final String META_LAYOUT = "com.zoffcc.applications.trifa.AirEntryMetaLayout";
     private static final String ENTRY_TEXT = "com.zoffcc.applications.trifa.AirEntryTextView";
+    private static final String BUBBLE = "com.zoffcc.applications.trifa.AirBubbleLayout";
+    private static final String ROW = "com.zoffcc.applications.trifa.AirBubbleRow";
     private static final String[] FILE_LAYOUTS = {"message_list_ft_incoming.xml", "message_list_ft_incoming_compact.xml",
                                                   "message_list_ft_outgoing.xml", "message_list_ft_outgoing_compact.xml",
                                                   "message_group_list_ft_incoming.xml",
@@ -47,13 +50,7 @@ public class AirTranscriptCompactTest
     @Test
     public void no_entry_has_a_time_column_or_a_mark_column()
     {
-        final List<String> layouts = new ArrayList<>();
-        layouts.add("air_entry_text.xml");
-        for (final String file : FILE_LAYOUTS)
-        {
-            layouts.add(file);
-        }
-        for (final String name : layouts)
+        for (final String name : rows())
         {
             final String source = read(RES + "layout/" + name);
             assertFalse(name, source.contains("kq_size_time_column_phone"));
@@ -71,9 +68,9 @@ public class AirTranscriptCompactTest
             assertEquals(name, META_LAYOUT, ((Element) time.getParentNode()).getTagName());
             assertEquals(name, META_LAYOUT, ((Element) mark.getParentNode()).getTagName());
             assertEquals(name, "wrap_content", time.getAttribute("android:layout_width"));
-            // The caption type, ink-3, tabular figures, as the column had them.
+            // The caption type and tabular figures, as the column had them, in the meta colour of its bubble.
             assertEquals(name, "@style/TextAppearance.KQ.Caption", time.getAttribute("android:textAppearance"));
-            assertEquals(name, "@color/kq_ink_3", time.getAttribute("android:textColor"));
+            assertEquals(name, "@color/kq_bubble_other_meta", time.getAttribute("android:textColor"));
             assertEquals(name, "tnum", time.getAttribute("android:fontFeatureSettings"));
             // A mark is gone until our own entry has one: no column waits for it.
             assertEquals(name, "gone", mark.getAttribute("android:visibility"));
@@ -82,41 +79,87 @@ public class AirTranscriptCompactTest
     }
 
     @Test
+    public void every_row_is_a_bubble_at_its_side_and_the_bubble_holds_what_the_contract_puts_in_it()
+    {
+        for (final String name : rows())
+        {
+            final Document layout = xml(RES + "layout/" + name);
+            final Element container = byId(layout, "@+id/layout_message_container");
+            assertEquals(name, ROW, container.getTagName());
+            // The row and the bubble place their own: no padding, no background, no weight.
+            assertEquals(name, "", container.getAttribute("android:paddingStart"));
+            assertEquals(name, "", container.getAttribute("android:background"));
+            final Element bubble = only(layout, BUBBLE);
+            assertEquals(name, "wrap_content", bubble.getAttribute("android:layout_width"));
+            assertEquals(name, "", bubble.getAttribute("android:padding"));
+            assertEquals(name, "", bubble.getAttribute("android:background"));
+            // The name first, then the quote; the frame of the meta after them; the reactions are no part of it.
+            final String source = read(RES + "layout/" + name);
+            final int from = source.indexOf("<" + BUBBLE);
+            final int to = source.indexOf("</" + BUBBLE);
+            final String inside = source.substring(from, to);
+            final int author = inside.indexOf(name.equals("air_entry_text.xml") ? "@+id/air_entry_author"
+                                                                                : "@+id/air_file_author");
+            assertTrue(name, author > 0);
+            assertTrue(name, author < inside.indexOf("@layout/chat_message_reply_quote"));
+            assertTrue(name, inside.indexOf("@layout/chat_message_reply_quote") < inside.indexOf("<" + META_LAYOUT));
+            assertFalse(name, inside.contains("@layout/chat_reactions_row"));
+            assertTrue(name, source.indexOf("@layout/chat_reactions_row") > to);
+        }
+        // A text has a note and a forwarded line between them, in this order.
+        final String entry = read(RES + "layout/air_entry_text.xml");
+        assertTrue(entry.indexOf("@+id/air_entry_author") < entry.indexOf("@+id/air_entry_note"));
+        assertTrue(entry.indexOf("@+id/air_entry_note") < entry.indexOf("@+id/air_entry_forward"));
+        assertTrue(entry.indexOf("@+id/air_entry_forward") < entry.indexOf("@layout/chat_message_reply_quote"));
+        // Its name takes two lines at most, as a file's does.
+        assertEquals("2", byId(xml(RES + "layout/air_entry_text.xml"), "@+id/air_entry_author")
+                .getAttribute("android:maxLines"));
+        assertEquals("2", byId(xml(RES + "layout/" + FILE_LAYOUTS[4]), "@+id/air_file_author")
+                .getAttribute("android:maxLines"));
+        assertEquals(2, AirTranscript.AUTHOR_MAX_LINES);
+    }
+
+    @Test
     public void the_text_and_its_meta_share_one_layout_and_edited_joins_the_meta()
     {
         final Document entry = xml(RES + "layout/air_entry_text.xml");
         final Element frame = byId(entry, "@+id/air_entry_frame");
         assertEquals(META_LAYOUT, frame.getTagName());
-        assertEquals("match_parent", frame.getAttribute("android:layout_width"));
+        assertEquals("wrap_content", frame.getAttribute("android:layout_width"));
         final List<Element> kids = children(frame);
-        assertEquals(4, kids.size());
+        assertEquals(5, kids.size());
         assertEquals("@+id/m_text", kids.get(0).getAttribute("android:id"));
         assertEquals("@+id/air_entry_edited", kids.get(1).getAttribute("android:id"));
         assertEquals("@+id/date_time", kids.get(2).getAttribute("android:id"));
         assertEquals("@+id/m_icon", kids.get(3).getAttribute("android:id"));
-        // The frame is the text's place: the quote over it and the reactions under it stay in the text block.
-        final Element block = (Element) frame.getParentNode();
-        assertEquals("@+id/text_block_group", block.getAttribute("android:id"));
-        final List<Element> blockKids = children(block);
-        assertEquals(frame, blockKids.get(blockKids.size() - 2));
-        // Read more and Retry keep the row under the text; the edited word left it.
-        final List<Element> meta = children(byId(entry, "@+id/air_entry_meta"));
+        // Read more and Retry are inside the bubble, under the text; the meta may share their line.
+        assertEquals("@+id/air_entry_meta", kids.get(4).getAttribute("android:id"));
+        final List<Element> meta = children(kids.get(4));
         assertEquals(2, meta.size());
         assertEquals("@+id/air_entry_more", meta.get(0).getAttribute("android:id"));
         assertEquals("@+id/air_entry_retry", meta.get(1).getAttribute("android:id"));
-        // The edited word in the caption type and ink-3, beside the time.
+        // The frame is the bottom of the bubble.
+        final Element block = (Element) frame.getParentNode();
+        assertEquals("@+id/text_block_group", block.getAttribute("android:id"));
+        assertEquals(BUBBLE, block.getTagName());
+        final List<Element> blockKids = children(block);
+        assertEquals(frame, blockKids.get(blockKids.size() - 1));
+        // The edited word in the caption type and the meta colour, beside the time.
         final Element edited = kids.get(1);
         assertEquals("@style/TextAppearance.KQ.Caption", edited.getAttribute("android:textAppearance"));
-        assertEquals("@color/kq_ink_3", edited.getAttribute("android:textColor"));
+        assertEquals("@color/kq_bubble_other_meta", edited.getAttribute("android:textColor"));
         assertEquals("gone", edited.getAttribute("android:visibility"));
 
-        // The text runs to the 16 margin: no margins of the content, the container's padding 16 on both sides.
+        // The bubble and its reactions are as wide as they need, one under the other.
         final Element body = byId(entry, "@+id/air_entry_body");
         assertEquals("", body.getAttribute("android:layout_marginStart"));
         assertEquals("", body.getAttribute("android:layout_marginEnd"));
-        final Element container = byId(entry, "@+id/layout_message_container");
-        assertEquals("@dimen/kq_space_16", container.getAttribute("android:paddingStart"));
-        assertEquals("@dimen/kq_space_16", container.getAttribute("android:paddingEnd"));
+        assertEquals("wrap_content", body.getAttribute("android:layout_width"));
+        assertEquals("vertical", body.getAttribute("android:orientation"));
+        final List<Element> bodyKids = children(body);
+        assertEquals(2, bodyKids.size());
+        assertEquals(block, bodyKids.get(0));
+        assertEquals("@layout/chat_reactions_row", bodyKids.get(1).getAttribute("layout"));
     }
 
     @Test
@@ -145,10 +188,16 @@ public class AirTranscriptCompactTest
             final Element frame = byId(layout, "@+id/air_file_frame");
             assertEquals(name, META_LAYOUT, frame.getTagName());
             final List<Element> kids = children(frame);
-            assertEquals(name, 3, kids.size());
+            assertEquals(name, 4, kids.size());
             assertEquals(name, "@+id/ft_preview_container", kids.get(0).getAttribute("android:id"));
             assertEquals(name, "@+id/date_time", kids.get(1).getAttribute("android:id"));
             assertEquals(name, "@+id/m_icon", kids.get(2).getAttribute("android:id"));
+            // The length of a video, over its picture on the plate of the meta.
+            final Element length = kids.get(3);
+            assertEquals(name, "@id/air_media_length", length.getAttribute("android:id"));
+            assertEquals(name, "@drawable/air_bg_media_plate", length.getAttribute("android:background"));
+            assertEquals(name, "@color/kq_fixed_white", length.getAttribute("android:textColor"));
+            assertEquals(name, "gone", length.getAttribute("android:visibility"));
             // The caption is the last view of the content, the line the meta may follow.
             final List<Element> content = children(kids.get(0));
             assertEquals(name, "@+id/ft_caption_text", content.get(content.size() - 1).getAttribute("android:id"));
@@ -159,29 +208,64 @@ public class AirTranscriptCompactTest
         final String file = bare(code(JAVA + "AirFileEntry.java"));
         assertTrue(file.contains(bare("v.frame.setTailText(v.caption);")));
         assertTrue(file.contains(bare("frame = root.findViewById(R.id.air_file_frame);")));
-        // The photo box leaves the meta its room beside it, unless the caption takes the meta.
-        assertTrue(file.contains(bare("final int column = AirTranscript.authorTileRoom(v.tile) + (visible(v.caption) ? 0"
-                                      + " : metaRoom(v, e));")));
-        assertTrue(file.contains(bare("room > 0 ? room + res.getDimensionPixelSize(R.dimen.kq_space_8) : 0")));
+        // A picture with neither a caption nor a state under it has the meta over it, on the plate of the media.
+        assertTrue(file.contains(bare("final boolean pictured = album || visible(v.preview);")));
+        assertTrue(file.contains(bare("final boolean over = pictured && !visible(v.caption) && !visible(v.row);")));
+        assertTrue(file.contains(bare("v.frame.setPlace(over ? AirEntryMetaLayout.Place.OVER"
+                                      + " : AirEntryMetaLayout.Place.BY_BODY, false);")));
+        assertTrue(file.contains(bare("v.frame.setPlateColor(over ? AirUi.color(context, R.color.kq_media_shade)"
+                                      + " : Color.TRANSPARENT);")));
+        assertTrue(file.contains(bare("v.time.setTextColor(AirUi.color(context, over ? R.color.kq_fixed_white"
+                                      + " : fill.meta));")));
+        assertTrue(file.contains(bare("AirTranscript.setMarkIconOverPicture(v.mark, status);")));
         assertFalse(file.contains("timeColumnWidth"));
         assertFalse(file.contains("firstLine("));
     }
 
     @Test
-    public void the_day_and_the_unread_mark_start_at_the_16_margin()
+    public void the_day_the_floating_day_and_the_unread_mark_are_words_in_the_middle_on_the_service_plate()
     {
-        assertEquals("16dp", dimen(RES + "values/air_dimens.xml", "air_entry_text_start"));
-        for (final String name : new String[]{"air_entry_text.xml", "air_unread_mark.xml", FILE_LAYOUTS[0],
-                                              FILE_LAYOUTS[2], FILE_LAYOUTS[4]})
+        for (final String name : rows())
         {
-            assertTrue(name, read(RES + "layout/" + name).contains(
-                    "android:paddingStart=\"@dimen/air_entry_text_start\""));
+            final Document layout = xml(RES + "layout/" + name);
+            assertEquals(name, "center_horizontal", byId(layout, "@+id/message_text_date").getAttribute("android:gravity"));
+            final Element day = byId(layout, "@+id/message_text_date_string");
+            plate(name, day);
+            assertEquals(name, "@style/TextAppearance.KQ.Air.CaptionMedium", day.getAttribute("android:textAppearance"));
+            assertEquals(name, "@color/kq_ink_2", day.getAttribute("android:textColor"));
+            assertEquals(name, "wrap_content", day.getAttribute("android:layout_width"));
+            // TalkBack still goes from day to day.
+            assertEquals(name, "true", day.getAttribute("android:accessibilityHeading"));
         }
-        // Nothing moves the day mark after the time column any more; the unread mark reads where the day stands.
-        final String transcript = code(JAVA + "AirTranscript.java");
-        assertFalse(transcript.contains("dayRow"));
-        assertFalse(bare(body(transcript, "private static void bindTime(")).contains("timeColumnWidth"));
-        assertTrue(read(JAVA + "AirUnreadMark.java").contains("return day.getPaddingStart();"));
+        final Element unread = xml(RES + "layout/air_unread_mark.xml").getDocumentElement();
+        plate("air_unread_mark.xml", unread);
+        assertEquals("@color/kq_ink", unread.getAttribute("android:textColor"));
+        assertEquals("@style/TextAppearance.KQ.Air.CaptionMedium", unread.getAttribute("android:textAppearance"));
+        for (final String name : new String[]{"message_list_layout.xml", "group_message_list_layout.xml"})
+        {
+            plate(name, byId(xml(RES + "layout/" + name), "@+id/messages_floating_date"));
+        }
+        final String theme = bare(body(code(JAVA + "ChatDateSeparatorHelper.java"), "static void applyTheme("));
+        assertTrue(theme.contains(bare("R.color.kq_ink_2")));
+        assertTrue(theme.contains(bare("R.drawable.air_bg_service_plate")));
+        // The plate: the service colour, the radius of a bubble.
+        final String plate = read(RES + "drawable/air_bg_service_plate.xml");
+        assertTrue(plate.contains("@color/kq_service_plate"));
+        assertTrue(plate.contains("@dimen/kq_radius_bubble"));
+        // Nothing stands at the old 16 margin any more, nor after a time column.
+        assertFalse(read(RES + "values/air_dimens.xml").contains("air_entry_text_start"));
+        assertFalse(bare(body(code(JAVA + "AirTranscript.java"), "private static void bindTime(")).contains(
+                "timeColumnWidth"));
+    }
+
+    /** Words on the service plate: 10 at their sides, 4 over and under them. */
+    private static void plate(final String name, final Element words)
+    {
+        assertEquals(name, "@drawable/air_bg_service_plate", words.getAttribute("android:background"));
+        assertEquals(name, "@dimen/kq_space_10", words.getAttribute("android:paddingStart"));
+        assertEquals(name, "@dimen/kq_space_10", words.getAttribute("android:paddingEnd"));
+        assertEquals(name, "@dimen/kq_space_4", words.getAttribute("android:paddingTop"));
+        assertEquals(name, "@dimen/kq_space_4", words.getAttribute("android:paddingBottom"));
     }
 
     @Test
@@ -199,9 +283,9 @@ public class AirTranscriptCompactTest
         final String show = bare(body(code(JAVA + "AirTranscript.java"), "private static void showMark("));
         assertTrue(show.contains(bare("mark.setVisibility(View.GONE); return;")));
         assertFalse(show.contains("View.INVISIBLE"));
-        final String render = bare(body(code(JAVA + "AirFileEntry.java"), "private static void render("));
-        assertTrue(render.contains(bare("if (e.status == AirConversationModel.EntryStatus.NONE) {"
-                                        + " v.mark.setVisibility(View.GONE); }")));
+        final String stand = bare(body(code(JAVA + "AirFileEntry.java"), "private static void stand("));
+        assertTrue(stand.contains(bare("if (status == AirConversationModel.EntryStatus.NONE) {"
+                                       + " v.mark.setVisibility(View.GONE); }")));
     }
 
     @Test
@@ -276,6 +360,25 @@ public class AirTranscriptCompactTest
     }
 
     // ---- helpers ----
+
+    /** The layouts of the rows of both conversations. */
+    private static List<String> rows()
+    {
+        final List<String> layouts = new ArrayList<>();
+        layouts.add("air_entry_text.xml");
+        for (final String file : FILE_LAYOUTS)
+        {
+            layouts.add(file);
+        }
+        return layouts;
+    }
+
+    private static Element only(final Document layout, final String tag)
+    {
+        final NodeList nodes = layout.getElementsByTagName(tag);
+        assertEquals(tag, 1, nodes.getLength());
+        return (Element) nodes.item(0);
+    }
 
     private static List<Element> children(final Element parent)
     {

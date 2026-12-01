@@ -114,7 +114,8 @@ public class AirMenuHighlightWiringTest
             final String part = "public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder,";
             assertTrue(name, bare(body(java(name), part))
                     .contains("MediaAlbumUi.afterBind(context,album_index,position,holder);"
-                              + "menu_highlight.bound(holder,position);return;"));
+                              + "AirBubbles.bound" + (name.startsWith("Group") ? "Group" : "Direct")
+                              + "(this,holder.itemView,m,position);menu_highlight.bound(holder,position);return;"));
         }
         // Drawn again by that payload, so no picture loads anew.
         assertTrue(bare(body(java("AirMenuHighlightUi.java"), "private void redraw(")).contains(

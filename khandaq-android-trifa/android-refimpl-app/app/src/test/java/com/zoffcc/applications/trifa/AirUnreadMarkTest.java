@@ -188,12 +188,23 @@ public class AirUnreadMarkTest
     {
         final String layout = read(RES + "layout/air_unread_mark.xml");
         assertTrue(layout.contains("android:text=\"@string/air_unread_mark\""));
-        assertTrue(layout.contains("android:textAppearance=\"@style/TextAppearance.KQ.Air.CaptionStrong\""));
+        // KHANDAQ (01.12.2026, #102): the type and the plate of a day, in the middle, in ink; a day's is ink-2.
+        assertTrue(layout.contains("android:textAppearance=\"@style/TextAppearance.KQ.Air.CaptionMedium\""));
         assertTrue(layout.contains("android:textColor=\"@color/kq_ink\""));
-        assertTrue(layout.contains("android:textAlignment=\"viewStart\""));
+        assertTrue(layout.contains("android:background=\"@drawable/air_bg_service_plate\""));
+        assertTrue(layout.contains("android:gravity=\"center\""));
         final String entry = read(RES + "layout/air_entry_text.xml");
         assertTrue(entry.contains("android:id=\"@+id/message_text_date\""));
-        assertTrue(read(JAVA + "AirUnreadMark.java").contains("row.findViewById(R.id.message_text_date)"));
+        assertTrue(entry.contains("android:background=\"@drawable/air_bg_service_plate\""));
+        assertTrue(entry.contains("android:textAppearance=\"@style/TextAppearance.KQ.Air.CaptionMedium\""));
+        // As wide as its words, at most as the widest bubble of the log, 8 under what stands over it.
+        final String mark = read(JAVA + "AirUnreadMark.java").replaceAll("\\s+", "");
+        assertTrue(mark.contains("finalintwidest=AirBubbleRow.widestIn(parent.getResources(),width);"));
+        assertTrue(mark.contains("View.MeasureSpec.makeMeasureSpec(widest,View.MeasureSpec.AT_MOST)"));
+        assertTrue(mark.contains("outRect.top=parent.getResources().getDimensionPixelSize(R.dimen.kq_space_8)"
+                                 + "+mark.getMeasuredHeight();"));
+        // It ends the run before it.
+        assertTrue(mark.contains("AirBubbles.marked(list.getAdapter(),list.getContext(),position);"));
     }
 
     @Test

@@ -1,7 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Testers' ideas (0.2.67): the voice note's speed pill, the raised filter pill with its line and states, drawn
-     10dp in from the top and the bottom of its 48dp target. -->
-<inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:drawable="@drawable/air_bg_pill"
-    android:insetTop="@dimen/kq_space_10"
-    android:insetBottom="@dimen/kq_space_10" />
+<!-- Testers' ideas (0.2.67); #102, 01.12.2026: the voice note's speed, a pill drawn 10dp in from the top and the bottom
+     of its 48dp target: a plate of the bubble, which takes the bubble's own colours (AirFileEntry.inkPlayer), and the
+     focus ring under a keyboard. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@id/air_voice_disc"
+        android:bottom="@dimen/kq_space_10"
+        android:top="@dimen/kq_space_10">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/kq_bubble_other_plate" />
+            <corners android:radius="@dimen/kq_radius_round" />
+        </shape>
+    </item>
+    <item
+        android:bottom="@dimen/kq_space_10"
+        android:top="@dimen/kq_space_10">
+        <selector>
+            <item android:state_focused="true">
+                <shape android:shape="rectangle">
+                    <stroke android:width="@dimen/kq_stroke_focus" android:color="@color/kq_focus" />
+                    <corners android:radius="@dimen/kq_radius_round" />
+                </shape>
+            </item>
+        </selector>
+    </item>
+</layer-list>

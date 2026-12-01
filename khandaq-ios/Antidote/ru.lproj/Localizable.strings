@@ -624,6 +624,7 @@
 "chat_select_action" = "Выделить";
 "chat_copy_text_action" = "Копировать текст";
 "chat_copy_photo_action" = "Копировать фото";
+"chat_copy_link_action" = "Копировать ссылку";
 "chat_translate_action" = "Перевести";
 "chat_menu_read" = "прочитано";
 "chat_menu_delivered" = "доставлено";

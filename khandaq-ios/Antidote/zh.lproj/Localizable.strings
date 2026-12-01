@@ -637,6 +637,7 @@
 "chat_select_action" = "选择";
 "chat_copy_text_action" = "复制文本";
 "chat_copy_photo_action" = "复制照片";
+"chat_copy_link_action" = "复制链接";
 "chat_translate_action" = "翻译";
 "chat_menu_read" = "已读";
 "chat_menu_delivered" = "已送达";

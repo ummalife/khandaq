@@ -1369,8 +1369,40 @@ final class GroupMessageMenuTests: XCTestCase, GroupScreenTesting {
         XCTAssertEqual(groups.deletedForEveryone, [], "someone else's message was deleted for everyone")
     }
 
-    /// The menu of the entry with `text`.
-    private func menu(on text: String, in screen: ChatGroupController) throws -> [ChatContextMenuAction] {
+    /// KHANDAQ (01.12.2026): a message with links has Copy Link right under Copy Text, and it puts on the pasteboard of
+    /// the screen the link the long press was on, else the first; a message without a link has no Copy Link. The
+    /// pasteboard is one of the test's own, never the general one.
+    func testCopyLinkPutsThePressedLinkElseTheFirst() throws {
+        let (chat, realmManager) = try group()
+        let words = "Old site https://example.com/old, the new one https://khandaq.org/u#1A5A1A5A"
+        try store(words, at: lastRead - 20, in: chat, realmManager, peer: 7, messageId: 41)
+        try store("See you at six", at: lastRead - 10, in: chat, realmManager, messageId: 42)
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        let name = UIPasteboard.Name("khandaq.tests.copy-link.\(UUID().uuidString)")
+        let pasteboard = try XCTUnwrap(UIPasteboard(name: name, create: true))
+        defer {
+            UIPasteboard.remove(withName: name)
+        }
+        screen.menuPasteboard = pasteboard
+        let copyLink = String(localized: "chat_copy_link_action")
+
+        let titles = try menu(on: words, in: screen).map { $0.title }
+        let copyText = try XCTUnwrap(titles.firstIndex(of: String(localized: "chat_copy_text_action")))
+        XCTAssertEqual(titles.dropFirst(copyText + 1).first, copyLink, "Copy Link does not stand under Copy Text")
+        XCTAssertFalse(try menu(on: "See you at six", in: screen).map { $0.title }.contains(copyLink))
+
+        let pressed = try XCTUnwrap(try menu(on: words, pressedLink: "https://khandaq.org/u#1A5A1A5A", in: screen)
+            .first { $0.title == copyLink })
+        pressed.handler()
+        XCTAssertEqual(pasteboard.string, "https://khandaq.org/u#1A5A1A5A")
+        let unpressed = try XCTUnwrap(try menu(on: words, in: screen).first { $0.title == copyLink })
+        unpressed.handler()
+        XCTAssertEqual(pasteboard.string, "https://example.com/old")
+    }
+
+    /// The menu of the entry with `text`, opened by a long press on `pressedLink`.
+    private func menu(on text: String, pressedLink: String? = nil, in screen: ChatGroupController) throws -> [ChatContextMenuAction] {
         let table = try XCTUnwrap(screen.tableView)
         for row in 0..<table.numberOfRows(inSection: 0) {
             let message = screen.messageEntry(atDisplayIndex: row).message
@@ -1379,7 +1411,7 @@ final class GroupMessageMenuTests: XCTestCase, GroupScreenTesting {
             }
             let indexPath = IndexPath(row: row, section: 0)
             let cell = try XCTUnwrap(screen.tableView(table, cellForRowAt: indexPath) as? ChatMovableDateCell, "row \(row) is no message")
-            return screen.groupContextActions(for: cell, message: message, indexPath: indexPath)
+            return screen.groupContextActions(for: cell, message: message, indexPath: indexPath, pressedLink: pressedLink)
         }
         XCTFail("the feed has no entry \(text)")
         return []

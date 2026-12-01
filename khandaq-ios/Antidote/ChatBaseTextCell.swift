@@ -281,6 +281,13 @@ extension ChatBaseTextCell {
     }
 }
 
+extension ChatBaseTextCell {
+    /// KHANDAQ (01.12.2026): the address of the link under `point`, in the cell's coordinates (BubbleView.link(at:)).
+    func link(at point: CGPoint) -> String? {
+        return bubbleView.link(at: convert(point, to: bubbleView))
+    }
+}
+
 // ChatEditable
 extension ChatBaseTextCell {
     override func shouldShowMenu() -> Bool {

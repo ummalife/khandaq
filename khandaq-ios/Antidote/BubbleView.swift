@@ -392,6 +392,27 @@ class BubbleView: UIView {
         }
     }
 
+    /// KHANDAQ (01.12.2026): the address of the link of the text under `point`, in the bubble's coordinates, as
+    /// ChatMessageLinks finds it; nil off a link and for the coordinates under a map. Copy Link of the menu copies it.
+    func link(at point: CGPoint) -> String? {
+        guard locationCoordinates == nil, let text = text, !text.isEmpty else {
+            return nil
+        }
+        let touch = convert(point, to: textView)
+        for link in ChatMessageLinks.links(in: text) {
+            guard let start = textView.position(from: textView.beginningOfDocument, offset: link.range.location),
+                  let end = textView.position(from: start, offset: link.range.length),
+                  let range = textView.textRange(from: start, to: end) else {
+                continue
+            }
+            let rects = textView.selectionRects(for: range).compactMap { ($0 as? UITextSelectionRect)?.rect }
+            if rects.contains(where: { $0.insetBy(dx: -4, dy: -4).contains(touch) }) {
+                return link.address
+            }
+        }
+        return nil
+    }
+
     /// The key of the mention under `recognizer`'s touch, nil when the touch is on anything else.
     fileprivate func mentionKey(at recognizer: UIGestureRecognizer) -> String? {
         guard let text = textView.attributedText, text.length > 0 else {

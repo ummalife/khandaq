@@ -637,6 +637,7 @@
 "chat_select_action" = "تحديد";
 "chat_copy_text_action" = "نسخ النص";
 "chat_copy_photo_action" = "نسخ الصورة";
+"chat_copy_link_action" = "نسخ الرابط";
 "chat_translate_action" = "ترجمة";
 "chat_menu_read" = "تمت القراءة";
 "chat_menu_delivered" = "تم التسليم";

@@ -207,6 +207,8 @@ class ChatPrivateController: PortraitChatController {
 
     /// KHANDAQ (#192): Telegram-style floating reaction bar shown above the message on long-press.
     fileprivate let reactionPopup = ChatReactionPopup()
+    /// KHANDAQ (01.12.2026): where Copy Link of the menu puts the link; a test gives a pasteboard of its own.
+    var menuPasteboard = UIPasteboard.general
 
     fileprivate let showKeyboardOnAppear: Bool
     fileprivate var disableNextInputViewAnimation = false
@@ -1879,6 +1881,8 @@ private extension ChatPrivateController {
         if let editable = cell as? ChatEditable, !editable.shouldShowMenu() {
             return
         }
+        // KHANDAQ (01.12.2026): the link under the finger, for Copy Link, before the keyboard moves the log.
+        let pressedLink = (cell as? ChatBaseTextCell)?.link(at: gesture.location(in: cell))
         if #available(iOS 10.0, *) {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
         }
@@ -1887,7 +1891,7 @@ private extension ChatPrivateController {
         // The keyboard goes down first, and the popup opens around the message where the log then shows it.
         let message = messageEntry(atDisplayIndex: indexPath.row).message
         guard isKeyboardShown, !message.isInvalidated, let messageId = message.uniqueIdentifier else {
-            presentContextPopup(for: cell, indexPath: indexPath)
+            presentContextPopup(for: cell, indexPath: indexPath, pressedLink: pressedLink)
             return
         }
         putKeyboardAway { [weak self] in
@@ -1899,16 +1903,16 @@ private extension ChatPrivateController {
                   let cell = tableView.cellForRow(at: indexPath) as? ChatMovableDateCell else {
                 return
             }
-            self.presentContextPopup(for: cell, indexPath: indexPath)
+            self.presentContextPopup(for: cell, indexPath: indexPath, pressedLink: pressedLink)
         }
     }
 
     // KHANDAQ (#G5 reaction-row): the unified Telegram popup — reaction bar above + action list below,
     // one dimmed backdrop. Reuses the exact per-cell handlers the system menu used, minus "React"
     // (the bar handles it). Reactions and actions are gated by the cell exactly as before.
-    fileprivate func presentContextPopup(for cell: ChatMovableDateCell, indexPath: IndexPath) {
+    fileprivate func presentContextPopup(for cell: ChatMovableDateCell, indexPath: IndexPath, pressedLink: String?) {
         let message = messageEntry(atDisplayIndex: indexPath.row).message
-        let actions = contextActions(for: cell, indexPath: indexPath)
+        let actions = contextActions(for: cell, indexPath: indexPath, pressedLink: pressedLink)
 
         let editable = cell as? ChatEditable
         let bubbleRectInCell = editable?.menuTargetRect() ?? cell.bounds
@@ -1936,9 +1940,13 @@ private extension ChatPrivateController {
                                   onDismiss: { editable?.willHideMenu() })
     }
 
+}
+
+/// KHANDAQ (01.12.2026): the actions of the menu, open to the tests as the group's are (groupContextActions).
+extension ChatPrivateController {
     /// KHANDAQ (wave 1, 30.11.2026): the actions of the long-press menu of the message at `indexPath`, in the order of
-    /// ChatMessageMenu, each on the handler the system menu used.
-    func contextActions(for cell: ChatMovableDateCell, indexPath: IndexPath) -> [ChatContextMenuAction] {
+    /// ChatMessageMenu, each on the handler the system menu used. `pressedLink` is the link the long press was on.
+    func contextActions(for cell: ChatMovableDateCell, indexPath: IndexPath, pressedLink: String? = nil) -> [ChatContextMenuAction] {
         let entry = messageEntry(atDisplayIndex: indexPath.row)
         let message = entry.message
         let isPinned = ChatPinStore.isPinned(messageId: message.uniqueIdentifier, inChat: chat.uniqueIdentifier)
@@ -1948,7 +1956,9 @@ private extension ChatPrivateController {
         facts.canEdit = cell.isMenuActionSupportedByCell(#selector(ChatMovableDateCell.editMessageAction))
         facts.isPinned = isPinned
         facts.copied = copied
+        facts.link = copied.link(pressed: pressedLink)
         facts.canTranslate = ChatMessageTranslation.isAvailable
+        let link = facts.link
         return ChatMessageMenu.actions(for: ChatMessageMenu.items(for: facts)) { [weak self] item in
             guard let self = self else {
                 return
@@ -1965,6 +1975,10 @@ private extension ChatPrivateController {
                     self.pinnedBannerClosePressed()
                 case .copyText, .copyPhoto:
                     self.chatMovableDateCellCopyPressed(cell)
+                case .copyLink:
+                    if let link = link {
+                        self.menuPasteboard.string = link
+                    }
                 case .translate:
                     if case .text(let words) = copied {
                         ChatMessageTranslation.present(words, from: self)
@@ -1980,7 +1994,9 @@ private extension ChatPrivateController {
             }
         }
     }
+}
 
+private extension ChatPrivateController {
     /// What Copy takes from the message at `storageIndex`: its words, the caption of its file, or its photo.
     func copiedContent(of message: OCTMessageAbstract, storageIndex: Int) -> ChatMessageCopy {
         guard !message.isInvalidated else {

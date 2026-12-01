@@ -1,6 +1,6 @@
 # Design — authenticated authorship for NGC history sync
 
-**Status:** частично реализовано — точное состояние в §0 ниже, ему и верить. Ничто из сделанного не меняет исходящий трафик: версию `0x02` не отправляет ни один клиент, так что радиус поражения нулевой. (Изначально документ был чистым предложением; строка «nothing here is implemented» устарела и вводила в заблуждение.)
+**Status:** частично реализовано — точное состояние в §0 ниже и в разделах «Revised» ниже. Таблица §0 — на 13 авг.: с тех пор оба телефона объявляют ключ (`02 50`) и шлют подписанную копию `02 02` своих строк, когда отдают историю (перед `0x01`); чужие строки уходят без подписи, десктоп `0x02` не шлёт и не разбирает. (Изначально документ был чистым предложением; строка «nothing here is implemented» устарела и вводила в заблуждение.)
 **Closes:** external audit #2, finding 1 (the half that needs a protocol version).
 **Author:** written 11 Aug 2026 as the follow-up promised in `SECURITY-REVIEW2-RESPONSE.md`. Lives at the repo root, not under `docs/`, because `docs/**` is gitignored here.
 
@@ -339,10 +339,20 @@ have changed the receipts (every copy another member relays after it would recor
 confirmation, which the gate withholds for a row no signature covers), and it would have answered
 "signed" for such a row. So it has one reader,
 `isGroupMessageAttributable`, asked after our keys, the signature and the policy; the report still
-names the author of a relayed row on a signature alone. Not
-done: the author relaying their own unsigned copy (`syncerIsAuthor`) still names nobody on iOS, which
-keeps no record of the relaying peer; the same proof could be stored from there, and the author's
-live text covers the common case meanwhile. Relayed files (`0x03`) are unchanged.
+names the author of a relayed row on a signature alone. Relayed files (`0x03`) are unchanged here.
+
+**Revised 30 Nov 2026 (inbox #88): the author's own relayed copy names the row on iOS too.** The row
+keeps no record of the member who relayed it, so the sync stores the proof when the copy comes
+(`OCTNgcGroupHistSync`, `syncerIsAuthor`: the member toxcore names as the sender of the packet is the
+peer with the key the record claims, never 0). A text goes into the same `kqhistlive_` rows as the live
+copy, through the same lookup (`proveRelayedGroupTextInChat`): the row under that key with this message
+id (never 0) and these exact words, the one stored now or one another member relayed before. So it names
+the row whatever the gate decided for it, a fresh key (`REJECT`, no signed copy beside it) or a stale
+one, and it keeps the name when the gate asks again on a later draw with a key learned after the copy
+came. A file has no words to bind the proof to, so only the copy that makes the row counts, as on
+Android: `kqhistownfile_<group>|<file id hash>|<author>` holds the row's unique identifier, and a row
+made again from another member's copy is another row. A copy another member relays names nobody, as
+before; the receipts are unchanged.
 
 **Android too (task #53, 30 Nov 2026).** The author's live copy names the row there on the same terms
 (`GroupTextReceipts.liveCopyNamesRow`, `HelperGroup.name_kept_text_by_live_copy`). The row is the one
@@ -365,7 +375,7 @@ its own, because only the display reads that field:
 - **Serving.** Android serves no row that came through the history (`NgcHistoryServePolicy`, F-6 round 5),
   so the name goes no further than this phone.
 
-Unlike iOS, the author's own relayed copy names the row on Android as well.
+The author's own relayed copy names the row on Android as well, and on iOS since inbox #88.
 
 **Что не задето.** Живые сообщения не идут через этот путь. Автор, никогда не объявлявший ключ,
 не задет вообще (`ACCEPT_LEGACY`) — сегодня это подавляющее большинство. Переустановка обычно даёт

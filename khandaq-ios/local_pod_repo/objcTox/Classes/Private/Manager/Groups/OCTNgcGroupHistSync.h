@@ -87,6 +87,22 @@ typedef OCTNgcGroupHistSyncOwnText (^OCTNgcGroupHistSyncOwnRelayedTextBlock)(uin
  */
 @property (nonatomic, copy, nullable) OCTNgcGroupHistSyncOwnRelayedTextBlock ownRelayedTextBlock;
 
+/**
+ * KHANDAQ (inbox #88, K-01): a text record the author's own peer served (syncerIsAuthor: toxcore names the member a
+ * private packet came from, and it is the one with the key the record claims), after it was stored or found stored
+ * already. The text with this message id and these words under that key is the author's, as their live copy proves it
+ * (inbox #72), whatever the gate decided for it. Nil names such a row by nothing more, as before this property existed.
+ */
+@property (nonatomic, copy, nullable) void (^authorRelayedTextBlock)(OCTChat *chat, uint32_t messageId, NSString *text,
+                                                                      NSString *authorPubkeyHex);
+
+/**
+ * KHANDAQ (inbox #88, K-01): a file record the author's own peer served, once it is stored as `message`. Only the copy
+ * that made the row counts: a file record has no words to compare, so a later copy of a row another member served
+ * proves nothing of what that member put in it (as on Android, which names such a row at its insert only).
+ */
+@property (nonatomic, copy, nullable) void (^authorRelayedFileBlock)(OCTChat *chat, OCTMessageAbstract *message);
+
 /// KHANDAQ (0.2.57): the names, in lower case, the messages of the group give their files in its folder, gone or
 /// not, for the name of a file the group's history brings (OCTFileTools createNewGroupFilePathInDirectory:...).
 @property (nonatomic, copy, nullable) NSSet<NSString *> *(^incomingFileNamesInUseBlock)(uint32_t groupNumber);

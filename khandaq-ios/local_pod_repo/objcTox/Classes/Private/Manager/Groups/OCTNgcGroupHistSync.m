@@ -855,9 +855,9 @@ static const NSUInteger kOCTNgcHistBudgetMaxBytesPerGroupPerSession = 8 * 1024 *
     // the author relaying it proves the author, and the receipt told the author that a copy anybody
     // could have made had landed. Which member relayed it counts only once the author's peer is
     // known, so that half of the gate is asked below. The author's own relayed copy keeps both
-    // receipts, as the transport proved who sent it, although iOS keeps no record of the relaying
-    // peer and still draws the row with care (isGroupMessageAttributable). Android sends none for
-    // such a copy either (#411, GroupTextReceipts.forHistoryCopy).
+    // receipts, as the transport proved who sent it, and since inbox #88 it names the row too
+    // (authorRelayedTextBlock), as on Android (syncerIsAuthor). Android sends no receipt for a copy
+    // another member relays either (#411, GroupTextReceipts.forHistoryCopy).
     BOOL hasDowngradeDecision = NO;
     OCTNgcDowngradeDecision decision = OCTNgcDowngradeDecisionAcceptLegacy;
     if (self.signedHistory) {
@@ -883,12 +883,10 @@ static const NSUInteger kOCTNgcHistBudgetMaxBytesPerGroupPerSession = 8 * 1024 *
     // member who served it is the author's peer. An author not in the group (0) relayed nothing, and
     // toxcore's peer ids are arbitrary values, 0 among them. A rejected row stayed unproved above,
     // whoever relayed it.
-    if (hasDowngradeDecision) {
-        BOOL syncerIsAuthor = senderPeerId > 0 && senderPeerId == peerId;
+    const BOOL syncerIsAuthor = senderPeerId > 0 && senderPeerId == peerId;
 
-        if (! OCTNgcHistoryDowngradeRendersAsClaimedAuthor(decision, syncerIsAuthor)) {
-            unproved = YES;
-        }
+    if (hasDowngradeDecision && ! OCTNgcHistoryDowngradeRendersAsClaimedAuthor(decision, syncerIsAuthor)) {
+        unproved = YES;
     }
 
     OCTChat *chat = self.chatForGroupBlock(groupNumber, YES);
@@ -900,6 +898,10 @@ static const NSUInteger kOCTNgcHistBudgetMaxBytesPerGroupPerSession = 8 * 1024 *
     if (self.messageExistsBlock(chat, messageId, senderPeerId, senderPubkeyHex, peerName, text, (NSTimeInterval)timestamp)) {
         if (self.deliveryReceiptBlock && ! unproved) {
             self.deliveryReceiptBlock(chat, messageId, peerId);
+        }
+        // KHANDAQ (inbox #88): the author's own copy of a row another member relayed first names it where it stands.
+        if (syncerIsAuthor && self.authorRelayedTextBlock) {
+            self.authorRelayedTextBlock(chat, messageId, text, senderPubkeyHex);
         }
         return;
     }
@@ -917,6 +919,12 @@ static const NSUInteger kOCTNgcHistBudgetMaxBytesPerGroupPerSession = 8 * 1024 *
                                   messageId,
                                   (NSTimeInterval)timestamp);
     [self budgetRecordGroupNumber:groupNumber bytes:text.length];
+
+    // KHANDAQ (inbox #88): asked of the row just stored, so it keeps its author's name when the gate would decide
+    // otherwise later: it asks again on every draw, and a key learned after this copy came turns Legacy into Reject.
+    if (syncerIsAuthor && self.authorRelayedTextBlock) {
+        self.authorRelayedTextBlock(chat, messageId, text, senderPubkeyHex);
+    }
 
     if (senderPeerId > 0 && ! unproved) {
         [self sendDeliveryReceiptWithGroupNumber:groupNumber peerId:senderPeerId messageId:messageId];
@@ -958,7 +966,8 @@ static const NSUInteger kOCTNgcHistBudgetMaxBytesPerGroupPerSession = 8 * 1024 *
     // about is a third party claiming somebody else's authorship, and that is answered where the row
     // is rendered: OCTNgcHistoryDowngradeRendersAsClaimedAuthor now says NO for a rejected row as
     // well, and iOS always passes syncerIsAuthor:NO, so such a row is shown as relayed content of
-    // unknown authorship rather than as the person it names.
+    // unknown authorship rather than as the person it names, unless the author's own peer served
+    // the copy that made it (inbox #88, authorRelayedFileBlock below).
     if (self.signedHistory) {
         OCTNgcDowngradeDecision fileDecision =
             [self.signedHistory downgradeDecisionForUnsignableRecordInGroupNumber:groupNumber
@@ -1030,17 +1039,24 @@ static const NSUInteger kOCTNgcHistBudgetMaxBytesPerGroupPerSession = 8 * 1024 *
 
     NSString *fileUTI = self.fileUTIBlock(fileName);
 
-    self.insertSyncedFileBlock(chat,
-                               fileName,
-                               filePath,
-                               (uint64_t)fileData.length,
-                               fileUTI,
-                               senderPeerId,
-                               peerName,
-                               senderPubkeyHex,
-                               msgIdHashHex,
-                               (NSTimeInterval)timestamp);
+    OCTMessageAbstract *stored = self.insertSyncedFileBlock(chat,
+                                                            fileName,
+                                                            filePath,
+                                                            (uint64_t)fileData.length,
+                                                            fileUTI,
+                                                            senderPeerId,
+                                                            peerName,
+                                                            senderPubkeyHex,
+                                                            msgIdHashHex,
+                                                            (NSTimeInterval)timestamp);
     [self budgetRecordGroupNumber:groupNumber bytes:fileData.length];
+
+    // KHANDAQ (inbox #88, K-01): the row the author's own peer served names its author, as on Android, where the file
+    // gate above withholds the name of a member who signs from every other copy. An author not in the group (0)
+    // relayed nothing.
+    if (stored && senderPeerId > 0 && senderPeerId == peerId && self.authorRelayedFileBlock) {
+        self.authorRelayedFileBlock(chat, stored);
+    }
 }
 
 - (void)handleIncomingDeliveryReceiptWithGroupNumber:(uint32_t)groupNumber

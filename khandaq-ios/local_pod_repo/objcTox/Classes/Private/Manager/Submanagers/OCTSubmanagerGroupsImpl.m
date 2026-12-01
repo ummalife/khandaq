@@ -1869,17 +1869,21 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
         [self.signedHistory downgradeDecisionForUnsignableRecordInGroupNumber:(uint32_t)chat.groupNumber
                                                                  authorPubHex:authorPubHex];
 
-    // syncerIsAuthor:NO — see the header. iOS does not store which peer relayed the row, so it takes
-    // the conservative branch rather than guessing; that withholds a name in a rare case where
-    // Android would show it, which is the safe direction to be wrong in.
+    // syncerIsAuthor:NO — the row does not say which peer relayed it. The author's own relayed copy is
+    // asked below instead, from what the sync stored when it came (inbox #88).
     if (OCTNgcHistoryDowngradeRendersAsClaimedAuthor(decision, NO)) {
         return YES;
     }
 
-    // KHANDAQ (inbox #72, K-01): a row the rule withholds takes its author's name once the author's live copy proved
-    // it, as the signed copy does above. Asked last, so a row named already costs no read of the store. A key that was
-    // ours never gets here: the check of our keys above comes first.
-    return [self isGroupMessageAuthorProvedByLiveCopy:message inChat:chat];
+    // KHANDAQ (inbox #72, #88, K-01): a row the rule withholds takes its author's name once the author's own copy proved
+    // it, live or relayed by the author, as the signed copy does above. Asked last, so a row named already costs no read
+    // of the store. A key that was ours never gets here: the check of our keys above comes first.
+    OCTMessageFile *file = message.messageFile;
+    return [self isGroupMessageAuthorProvedByLiveCopy:message inChat:chat]
+        || (file != nil && [self.signedHistory isFileRowRelayedByAuthorForGroupId:chat.groupChatIdHex
+                                                                     msgIdHashHex:file.groupMsgIdHashHex
+                                                                     authorPubHex:file.groupSenderPubkey
+                                                                            rowId:message.uniqueIdentifier]);
 }
 
 - (BOOL)isGroupPeerOnlineWithId:(uint32_t)peerId inChat:(OCTChat *)chat
@@ -7547,6 +7551,20 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                        messageId:messageId
                                         textData:textData
                                             text:text];
+    };
+
+    // KHANDAQ (inbox #88, K-01): the author's own relayed copy proves a row as their live copy does (#72).
+    self.histSync.authorRelayedTextBlock = ^(OCTChat *chat, uint32_t messageId, NSString *text, NSString *authorPubkeyHex) {
+        [weakSelf proveRelayedGroupTextInChat:chat messageId:messageId text:text authorKeyHex:authorPubkeyHex];
+    };
+    self.histSync.authorRelayedFileBlock = ^(OCTChat *chat, OCTMessageAbstract *message) {
+        __strong typeof(weakSelf) self = weakSelf;
+
+        [self setupSignedHistoryIfNeeded];
+        [self.signedHistory recordAuthorRelayedFileForGroupId:chat.groupChatIdHex
+                                                 msgIdHashHex:message.messageFile.groupMsgIdHashHex
+                                                 authorPubHex:message.messageFile.groupSenderPubkey
+                                                        rowId:message.uniqueIdentifier];
     };
 
     self.histSync.historySyncPacketsForGroupBlock = ^NSArray<NSData *> *(uint32_t groupNumber) {

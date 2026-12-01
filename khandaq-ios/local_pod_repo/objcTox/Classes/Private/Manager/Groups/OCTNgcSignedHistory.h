@@ -145,6 +145,9 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
  * group again (kOCTNgcSignedHistoryVerdictStoredNotification). The same proof found stored already
  * writes nothing and posts nothing.
  *
+ * KHANDAQ (inbox #88): the author's own peer serving the row as history proves it the same way (syncerIsAuthor, as on
+ * Android and the desktop), so that copy is stored here too.
+ *
  * @return YES when the proof is stored, now or before.
  */
 - (BOOL)recordLiveCopyProofForGroupId:(nullable NSString *)groupId
@@ -160,6 +163,26 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
                                  messageId:(uint32_t)messageId
                               authorPubHex:(nullable NSString *)authorPubHex
                                       text:(nullable NSString *)text;
+
+/**
+ * KHANDAQ (inbox #88, K-01): a relayed FILE row stored from its author's own copy (OCTNgcGroupHistSync
+ * authorRelayedFileBlock). A file has no words to bind the proof to, so it is bound to the row it made: `rowId`, the
+ * row's unique identifier, under (group, the file's message id hash, author). A row made again later from another
+ * member's copy is another row and stays named by nobody. Kept apart from the verdicts and the live copies; it is
+ * never served on, and it vouches for nothing else. The chat is told to draw the group again.
+ *
+ * @return YES when the proof is stored.
+ */
+- (BOOL)recordAuthorRelayedFileForGroupId:(nullable NSString *)groupId
+                             msgIdHashHex:(nullable NSString *)msgIdHashHex
+                             authorPubHex:(nullable NSString *)authorPubHex
+                                    rowId:(nullable NSString *)rowId;
+
+/** KHANDAQ (inbox #88): whether the author's own copy made THIS file row (-recordAuthorRelayedFileForGroupId:...). */
+- (BOOL)isFileRowRelayedByAuthorForGroupId:(nullable NSString *)groupId
+                              msgIdHashHex:(nullable NSString *)msgIdHashHex
+                              authorPubHex:(nullable NSString *)authorPubHex
+                                     rowId:(nullable NSString *)rowId;
 
 /**
  * KHANDAQ (external audit 2026-08-21, K-01) — whether an UNSIGNED history row claiming `authorPubHex`

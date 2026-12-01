@@ -66,6 +66,8 @@ struct AirGroupInfo
     bool topicLocked = true;
     /** KHANDAQ (parity GRP-05): what the founder changes; the role and voice come from here. */
     AirGroupSetupInfo setup;
+    /** KHANDAQ (parity GRP-06): how many system messages the conversation has here. */
+    int systemMessages = 0;
     /** Everyone in the group, you included, in the order of the roster. */
     QVector<Air::GroupMember> members;
     /** The keys of the members whose messages come without a notification. */
@@ -155,6 +157,9 @@ signals:
     void peerLimitChangeRequested(int limit);
     /** KHANDAQ (parity GRP-05): "Enter password" on a group that refused ours. */
     void passwordAsked();
+    /** KHANDAQ (parity GRP-06): each asked once; clearing folds the dossier. */
+    void clearHistoryRequested();
+    void removeSystemMessagesRequested();
     /**
      * KHANDAQ (beta feedback 2026-11-22): a new name of ours in this group was typed, trimmed and
      * never empty; the field shows the one setInfo brings next. KHANDAQ (names, 30.11.2026): a name
@@ -255,6 +260,10 @@ private:
     AirButton* cancelInvites = nullptr;
     QLabel* inviteWhy = nullptr;
 
+    QLabel* historyTitle = nullptr;
+    AirButton* systemButton = nullptr;
+    AirButton* clearButton = nullptr;
+    QLabel* historyNote = nullptr;
     QLabel* notifyTitle = nullptr;
     QLabel* muteLabel = nullptr;
     AirSwitch* muteSwitch = nullptr;

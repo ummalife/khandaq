@@ -68,7 +68,7 @@ and `?`.
 | GRP-03 | Private messages to a member | yes | yes | yes | yes | yes | |
 | GRP-04 | Name of the group, own name in it | yes | yes | yes | yes | yes | |
 | GRP-05 | Password, member limit, who may write, topic lock | part | yes | yes | yes | yes | [GROUP-SETTINGS.md](GROUP-SETTINGS.md). Wave 1: Android asks again without end after a wrong password. |
-| GRP-06 | Clear the history of a group, remove service messages | yes | yes | no | no | no | Wave 1. |
+| GRP-06 | Clear the history of a group, remove service messages | yes | yes | yes | yes | yes | On the desktop the files of a cleared history stay on the disk. |
 | GRP-07 | History while you were away | yes | yes | yes | yes | yes | |
 | GRP-08 | Notify only when someone mentions you | no | no | yes | yes | yes | Wave 2. |
 | GRP-09 | Hide the messages of a member | no | no | yes | yes | yes | Wave 2. |

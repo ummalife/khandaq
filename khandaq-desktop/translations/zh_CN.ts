@@ -5425,6 +5425,56 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>title of the error when the group refused a change of its password, its member limit, who writes or who renames it</comment>
         <translation>无法更改群组设置</translation>
     </message>
+    <message>
+        <source>History</source>
+        <comment>group dossier section: the history of the group on this device</comment>
+        <translation>历史</translation>
+    </message>
+    <message>
+        <source>Remove service messages: %1</source>
+        <comment>group dossier button; %1 is how many there are</comment>
+        <translation>删除系统消息：%1 条</translation>
+    </message>
+    <message>
+        <source>Remove the service messages of this group?</source>
+        <comment>question before they are removed</comment>
+        <translation>删除此群组的系统消息？</translation>
+    </message>
+    <message>
+        <source>Notes about joins, leaves and changes of the group are removed from this device.</source>
+        <comment>what removing the service messages of a group does</comment>
+        <translation>将从本设备删除加入、退出和群组变更的通知。</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <comment>the verb of the question before the service messages of a group are removed</comment>
+        <translation>删除</translation>
+    </message>
+    <message>
+        <source>Clear history</source>
+        <comment>group dossier button, and the verb of its question</comment>
+        <translation>清空历史</translation>
+    </message>
+    <message>
+        <source>Clear the history of this group?</source>
+        <comment>question before the history of a group is cleared</comment>
+        <translation>清空此群组的历史？</translation>
+    </message>
+    <message>
+        <source>The messages are removed from this device only; the members keep theirs. The files you saved stay on the disk.</source>
+        <comment>what clearing the history of a group does</comment>
+        <translation>消息只会从本设备删除，成员那里仍会保留。已保存的文件仍保留在磁盘上。</translation>
+    </message>
+    <message>
+        <source>Only on this device.</source>
+        <comment>group dossier: under Clear history</comment>
+        <translation>仅在本设备上。</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t clear the history</source>
+        <comment>title of the error when the history of a group could not be cleared</comment>
+        <translation>无法清空历史</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

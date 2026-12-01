@@ -487,6 +487,16 @@ const Source sources[] = {
     {Text::JoinKeyBad, QT_TRANSLATE_NOOP3("Air", "A group key has 64 characters: 0 to 9 and A to F.", "join by key: why Join waits")},
     {Text::JoinAlready, QT_TRANSLATE_NOOP3("Air", "You are in this group already.", "join by key: the key is of a group in the list")},
     {Text::JoinOpen, QT_TRANSLATE_NOOP3("Air", "Open the group", "join by key: opens the group that is in the list already")},
+    // KHANDAQ (parity GRP-06): in the words of Android.
+    {Text::GroupHistory, QT_TRANSLATE_NOOP3("Air", "History", "group dossier section: the history of the group on this device")},
+    {Text::GroupRemoveSystem, QT_TRANSLATE_NOOP3("Air", "Remove service messages: %1", "group dossier button; %1 is how many there are")},
+    {Text::GroupRemoveSystemTitle, QT_TRANSLATE_NOOP3("Air", "Remove the service messages of this group?", "question before they are removed")},
+    {Text::GroupRemoveSystemMessage, QT_TRANSLATE_NOOP3("Air", "Notes about joins, leaves and changes of the group are removed from this device.", "what removing the service messages of a group does")},
+    {Text::GroupRemoveSystemAction, QT_TRANSLATE_NOOP3("Air", "Remove", "the verb of the question before the service messages of a group are removed")},
+    {Text::GroupClearHistory, QT_TRANSLATE_NOOP3("Air", "Clear history", "group dossier button, and the verb of its question")},
+    {Text::GroupClearHistoryTitle, QT_TRANSLATE_NOOP3("Air", "Clear the history of this group?", "question before the history of a group is cleared")},
+    {Text::GroupClearHistoryMessage, QT_TRANSLATE_NOOP3("Air", "The messages are removed from this device only; the members keep theirs. The files you saved stay on the disk.", "what clearing the history of a group does")},
+    {Text::GroupHistoryNote, QT_TRANSLATE_NOOP3("Air", "Only on this device.", "group dossier: under Clear history")},
     // KHANDAQ (parity GRP-05): in the words of Android and iOS.
     {Text::GroupWrite, QT_TRANSLATE_NOOP3("Air", "Who can write", "group dossier section: who may write in the group")},
     {Text::GroupVoiceAll, QT_TRANSLATE_NOOP3("Air", "All members", "who may write in a group")},
@@ -1028,6 +1038,7 @@ const Source sources[] = {
     {Text::ErrorKickTitle, QT_TRANSLATE_NOOP3("Air", "Couldn't remove the member", "title of the error when the group refused to remove a member")},
     {Text::ErrorPrivacyTitle, QT_TRANSLATE_NOOP3("Air", "Couldn't change who can join", "title of the error when the group refused a change of who can join")},
     {Text::ErrorGroupSettingTitle, QT_TRANSLATE_NOOP3("Air", "Couldn't change the group's settings", "title of the error when the group refused a change of its password, its member limit, who writes or who renames it")},
+    {Text::ErrorClearHistoryTitle, QT_TRANSLATE_NOOP3("Air", "Couldn't clear the history", "title of the error when the history of a group could not be cleared")},
     {Text::ErrorGroupSelfNameTitle, QT_TRANSLATE_NOOP3("Air", "Couldn't change your name in the group", "title of the error when the group refused our name in it")},
     // KHANDAQ (inbox #13, 27.11): a rename that toxcore refused; the group keeps its name.
     {Text::ErrorGroupRenameTitle, QT_TRANSLATE_NOOP3("Air", "Couldn't change the name", "title of the error when the group refused its new name")},

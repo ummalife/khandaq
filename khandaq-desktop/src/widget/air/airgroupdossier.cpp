@@ -244,6 +244,17 @@ AirGroupDossier::AirGroupDossier(QWidget* parent)
     body->addLayout(muteRow);
     mutedNote = makeLabel(TextRole::Caption, Color::Ink2, pageWidget);
     body->addWidget(mutedNote);
+
+    // KHANDAQ (parity GRP-06): the history on this device, as on Android and iOS.
+    body = section(right, &historyTitle);
+    systemButton = new AirButton(AirButton::Kind::Plain, pageWidget);
+    systemButton->setObjectName(QStringLiteral("groupRemoveSystem"));
+    body->addWidget(systemButton, 0, Qt::AlignLeading);
+    clearButton = new AirButton(AirButton::Kind::Danger, pageWidget);
+    clearButton->setObjectName(QStringLiteral("groupClearHistory"));
+    body->addWidget(clearButton, 0, Qt::AlignLeading);
+    historyNote = makeLabel(TextRole::Caption, Color::Ink2, pageWidget);
+    body->addWidget(historyNote);
     right->addStretch();
 
     // Leave the group, with what follows from it.
@@ -349,6 +360,21 @@ AirGroupDossier::AirGroupDossier(QWidget* parent)
         mutedNote->setText(AirStrings::text(muted ? Text::GroupMutedNote : Text::GroupUnmutedNote));
         emit muteChanged(muted);
     });
+    connect(systemButton, &AirButton::clicked, this, [this] {
+        AirDialog::confirm(this, AirStrings::text(Text::GroupRemoveSystemTitle),
+                           AirStrings::text(Text::GroupRemoveSystemMessage),
+                           AirStrings::text(Text::GroupRemoveSystemAction), AirDialog::Verb::Danger,
+                           [this] { emit removeSystemMessagesRequested(); });
+    });
+    connect(clearButton, &AirButton::clicked, this, [this] {
+        AirDialog::confirm(this, AirStrings::text(Text::GroupClearHistoryTitle),
+                           AirStrings::text(Text::GroupClearHistoryMessage),
+                           AirStrings::text(Text::GroupClearHistory), AirDialog::Verb::Danger,
+                           [this] {
+                               close();
+                               emit clearHistoryRequested();
+                           });
+    });
     connect(leaveButton, &AirButton::clicked, this, [this] {
         // The key lets nobody back into a group by invitation only.
         const bool open = info.privacy == Air::GroupPrivacy::Open;
@@ -434,6 +460,8 @@ void AirGroupDossier::setInfo(const AirGroupInfo& info_)
     info.setup.topicLocked = info.topicLocked;
     info.setup.community = Air::Community::isCommunity(chatId);
     setup->setInfo(info.setup);
+    systemButton->setText(AirStrings::text(Text::GroupRemoveSystem).arg(info.systemMessages));
+    systemButton->setVisible(info.systemMessages > 0);
     const QSignalBlocker blocker(muteSwitch);
     muteSwitch->setChecked(info.muted);
     mutedNote->setText(AirStrings::text(info.muted ? Text::GroupMutedNote : Text::GroupUnmutedNote));
@@ -467,6 +495,9 @@ void AirGroupDossier::retranslate()
     inviteNote->setText(AirStrings::text(Text::InviteOnlineNote));
     cancelInvites->setText(AirStrings::text(Text::Cancel));
     notifyTitle->setText(AirStrings::text(Text::DossierNotificationsTitle));
+    historyTitle->setText(AirStrings::text(Text::GroupHistory));
+    clearButton->setText(AirStrings::text(Text::GroupClearHistory));
+    historyNote->setText(AirStrings::text(Text::GroupHistoryNote));
     muteLabel->setText(AirStrings::text(Text::DossierMute));
     muteSwitch->setAccessibleName(muteLabel->text());
     leaveButton->setText(AirStrings::text(Text::GroupLeave));
@@ -508,6 +539,8 @@ void AirGroupDossier::restyle()
         {notifyTitle, TextRole::Label, Color::Ink3},
         {muteLabel, TextRole::Body, Color::Ink},
         {mutedNote, TextRole::Caption, Color::Ink2},
+        {historyTitle, TextRole::Label, Color::Ink3},
+        {historyNote, TextRole::Caption, Color::Ink2},
         {leaveNote, TextRole::Caption, Color::Ink2},
     };
     for (const auto& text : texts) {

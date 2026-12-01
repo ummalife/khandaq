@@ -44,6 +44,7 @@
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airpinnedbar.h"
 #include "src/widget/air/airstrings.h"
+#include "src/widget/tool/chatquotepreview.h"
 #include "src/widget/tool/chattextedit.h"
 
 #include <QClipboard>
@@ -166,6 +167,7 @@ void GenericChatForm::setUpMessageMenu()
             refreshPinnedBar();
         }
     });
+    connect(&chatLog, &IChatLog::cleared, this, &GenericChatForm::historyCleared);
 
     connect(selection, &ChatSelection::changed, this, &GenericChatForm::refreshSelection);
     connect(selectionGutter, &AirSelectionGutter::toggled, selection, &ChatSelection::toggle);
@@ -499,6 +501,18 @@ bool GenericChatForm::isPinnedEntry(ChatLogIdx idx) const
     Air::PinnedFound found;
     return pinStore && Air::findPinned(chatLog, pinStore->pinnedMessage(pinChatId), &found)
            && found.place.row < 0 && found.place.idx == idx;
+}
+
+void GenericChatForm::historyCleared()
+{
+    // What was being done to an entry that went ends with it; what was written stays in the field.
+    selection->end();
+    endEdit();
+    if (quotePreview->hasQuote()) {
+        quotePreview->clearQuote();
+    }
+    chatWidget->clear();
+    refreshPinnedBar();
 }
 
 void GenericChatForm::refreshPinnedBar()

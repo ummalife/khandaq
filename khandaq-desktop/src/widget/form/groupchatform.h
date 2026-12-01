@@ -120,6 +120,8 @@ public:
 signals:
     /** Leaving was confirmed in the dossier: the main window leaves the group. */
     void leaveRequested(const GroupId& groupId);
+    /** KHANDAQ (parity GRP-06): clearing the history of the group on this device was confirmed. */
+    void clearHistoryRequested(const GroupId& groupId);
     /** KHANDAQ (parity GRP-05): "Enter password" in the dossier of a group that refused ours. */
     void passwordAsked(const GroupId& groupId);
     /** KHANDAQ (0.2.57): Accept on a file of the group held for a tap: the main window writes it. */

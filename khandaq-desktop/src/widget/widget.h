@@ -285,6 +285,8 @@ public slots:
      * once for each reason, and a wrong password is asked for again.
      */
     void onGroupJoinRefused(const QByteArray& chatId, int reason);
+    /** KHANDAQ (parity GRP-06): the history of the group goes from this device; the group stays. */
+    void clearGroupHistory(const GroupId& groupId);
     /** KHANDAQ (parity GRP-05): joining by key opens with the key of the group, on its password. */
     void askGroupPassword(const GroupId& groupId);
     void onGroupJoinFailed(const QString& reason);

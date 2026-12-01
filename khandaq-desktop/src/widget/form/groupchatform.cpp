@@ -271,6 +271,13 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
         tellSetting(core.setGroupPeerLimit(static_cast<int>(group->getId()), limit),
                     AirStrings::text(AirText::GroupSettingSaved));
     });
+    // KHANDAQ (parity GRP-06): the main window lets go of the texts that wait for the group first.
+    connect(dossier, &AirGroupDossier::clearHistoryRequested, this,
+            [this] { emit clearHistoryRequested(group->getPersistentId()); });
+    connect(dossier, &AirGroupDossier::removeSystemMessagesRequested, this, [this] {
+        chatLog.removeSystemMessages();
+        refreshMembers();
+    });
     connect(dossier, &AirGroupDossier::passwordAsked, this,
             [this] { emit passwordAsked(group->getPersistentId()); });
     connect(dossier, &AirGroupDossier::selfNameRequested, this, &GroupChatForm::setNameInGroup);
@@ -739,6 +746,7 @@ AirGroupInfo GroupChatForm::dossierInfo() const
     info.setup.password = core.getGroupPassword(groupNumber);
     info.setup.peerLimit = core.getGroupPeerLimit(groupNumber);
     info.setup.peers = static_cast<int>(core.getGroupNumberPeers(groupNumber));
+    info.systemMessages = chatLog.systemMessageCount();
     info.setup.asksPassword = core.groupTakesPassword(group->getPersistentId().getByteArray());
     info.members = members;
     const QStringList blackList = settings.getBlackList();

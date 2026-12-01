@@ -259,6 +259,8 @@ public:
      * entries go with it. A group left keeps them while its history stays (forgetGroup).
      */
     void forgetPrivateEntries(const QString& groupKey);
+    /** KHANDAQ (parity GRP-06): the history of the group was cleared here, and the group stays. */
+    void forgetGroupHistory(const QString& groupKey);
     /** KHANDAQ (28.11.2026): the reply a file was sent as, under its fileEntryKey. */
     QString fileReply(const QString& key) const override;
     void setFileReply(const QString& key, const QString& head) override;

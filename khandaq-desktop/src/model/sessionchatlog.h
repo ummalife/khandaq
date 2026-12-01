@@ -80,6 +80,13 @@ public:
     bool editOwnMessage(ChatLogIdx idx, bool isAction, const QString& content, quint32 time);
 
     void hideItem(ChatLogIdx idx);
+    /**
+     * KHANDAQ (parity GRP-06): takes out every item but the files under way; nothing is signalled.
+     * An item keeps its index, as one hideItem took out.
+     */
+    void hideAll();
+    int systemMessageCount() const override;
+    void removeSystemMessages() override;
     /** Leaves out an item as it is loaded, one the history keeps erased; nothing is signalled. */
     void markHidden(ChatLogIdx idx);
     /**

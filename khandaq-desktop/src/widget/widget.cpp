@@ -3597,6 +3597,30 @@ void Widget::onGroupJoinRefused(const QByteArray& chatId, int reason)
                        AirDialog::Verb::Ink, [this, groupId] { askGroupPassword(groupId); });
 }
 
+void Widget::clearGroupHistory(const GroupId& groupId)
+{
+    const auto chatLog = groupChatLogs.value(groupId);
+    if (!chatLog) {
+        return;
+    }
+    // The texts that wait for the group go with their rows, and unsaid: a mark of one that fails
+    // refers to its row (discardGroup).
+    if (const auto dispatcher = groupMessageDispatchers.value(groupId)) {
+        dispatcher->dropWaiting(false);
+    }
+    // What a member could relay is kept deleted by the ids the local store has: it forgets them
+    // after. Nor while the rows may be there: a private message without its mark is shown as one of
+    // the group (29.11.2026, P0).
+    if (!chatLog->clearHistory()) {
+        AirDialog::notice(this, AirStrings::text(AirStrings::Text::ErrorClearHistoryTitle),
+                          AirStrings::text(AirStrings::Text::TryAgain));
+        return;
+    }
+    if (airLocal) {
+        airLocal->forgetGroupHistory(groupId.toString());
+    }
+}
+
 void Widget::askGroupPassword(const GroupId& groupId)
 {
     openJoinGroup(groupId.toString());
@@ -5180,6 +5204,7 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId)
     // The form goes with the group, so leaving waits until the dossier's click is over.
     connect(form, &GroupChatForm::leaveRequested, this, &Widget::leaveGroup, Qt::QueuedConnection);
     connect(form, &GroupChatForm::passwordAsked, this, &Widget::askGroupPassword);
+    connect(form, &GroupChatForm::clearHistoryRequested, this, &Widget::clearGroupHistory);
     // KHANDAQ (inbox #13, 27.11): the list's menu offers Rename as the dossier does.
     const QPointer<GroupChatForm> renamesForm(form);
     widget->setRenameOffered([renamesForm] { return renamesForm && renamesForm->offersRename(); });

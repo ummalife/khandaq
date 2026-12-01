@@ -339,6 +339,7 @@ private slots:
     void aPasswordIsSavedOnlyWhenItFits();
     void aMemberLimitIsANumberFrom1To65535();
     void theSettingsWaitWhileTheGroupIsDisconnected();
+    void theHistoryIsClearedAndItsServiceMessagesRemovedOnceAsked();
     void memberMenuIsTheSameFromTheRowAndFromTheirName();
     void aGroupByInvitationOnlySharesNoKeyAndItsFounderOpensIt();
     void privateThreadTellsAnObserverWhyItCannotAnswer();
@@ -1677,6 +1678,71 @@ void TestAirGroupViews::theSettingsWaitWhileTheGroupIsDisconnected()
     dossier->setInfo(info);
     QVERIFY(part<QWidget>(dossier, "groupVoiceFounder")->isEnabled());
     QVERIFY(!part<QWidget>(dossier, "groupSetupNote")->isVisibleTo(dossier));
+}
+
+/**
+ * KHANDAQ (parity GRP-06): a member of any role clears the history of the group on this device, and
+ * removes its service messages, each asked once; with none of those there is no such button.
+ */
+void TestAirGroupViews::theHistoryIsClearedAndItsServiceMessagesRemovedOnceAsked()
+{
+    QWidget host;
+    host.resize(1100, 900);
+    auto* const dossier = new AirGroupDossier(&host);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    const auto openDialog = [&host]() -> AirDialog* {
+        for (AirDialog* const dialog : host.findChildren<AirDialog*>()) {
+            if (dialog->isVisible()) {
+                return dialog;
+            }
+        }
+        return nullptr;
+    };
+    AirGroupInfo info = foundedGroup();
+    info.selfRole = Air::GroupRole::Observer;
+    dossier->setInfo(info);
+    dossier->open();
+    auto* const system = part<AirButton>(dossier, "groupRemoveSystem");
+    QVERIFY(!system->isVisibleTo(dossier));
+    info.systemMessages = 12;
+    dossier->setInfo(info);
+    QVERIFY(system->isVisibleTo(dossier));
+    QCOMPARE(system->text(), AirStrings::text(Text::GroupRemoveSystem).arg(12));
+
+    QSignalSpy removals(dossier, &AirGroupDossier::removeSystemMessagesRequested);
+    QSignalSpy clears(dossier, &AirGroupDossier::clearHistoryRequested);
+    system->click();
+    AirDialog* dialog = openDialog();
+    QVERIFY(dialog);
+    QVERIFY(showsText(dialog, AirStrings::text(Text::GroupRemoveSystemMessage)));
+    part<AirButton>(dialog, "dialogCancel")->click();
+    QCOMPARE(removals.count(), 0);
+    system->click();
+    dialog = openDialog();
+    QVERIFY(dialog);
+    part<AirButton>(dialog, "dialogConfirm")->click();
+    QCOMPARE(removals.count(), 1);
+    QVERIFY(dossier->isOpen());
+    info.systemMessages = 0;
+    dossier->setInfo(info);
+    QVERIFY(!system->isVisibleTo(dossier));
+
+    auto* const clear = part<AirButton>(dossier, "groupClearHistory");
+    clear->click();
+    dialog = openDialog();
+    QVERIFY(dialog);
+    QVERIFY(showsText(dialog, AirStrings::text(Text::GroupClearHistoryMessage)));
+    part<AirButton>(dialog, "dialogCancel")->click();
+    QCOMPARE(clears.count(), 0);
+    QVERIFY(dossier->isOpen());
+    clear->click();
+    dialog = openDialog();
+    QVERIFY(dialog);
+    part<AirButton>(dialog, "dialogConfirm")->click();
+    QCOMPARE(clears.count(), 1);
+    QCOMPARE(removals.count(), 1);
+    QVERIFY(!dossier->isOpen());
 }
 
 /**

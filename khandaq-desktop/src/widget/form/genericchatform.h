@@ -313,6 +313,8 @@ protected:
     virtual void sendEdit(ChatLogIdx idx, const QString& raw);
     /** The edit ends: the bar goes, Send says "Send", and the field takes back its draft. */
     void endEdit();
+    /** KHANDAQ (parity GRP-06): the history of the chat was cleared (IChatLog::cleared). */
+    void historyCleared();
     bool isEditing() const;
     ChatLogIdx editedEntry() const;
     /**

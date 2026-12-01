@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""The shared test vectors of replies to a picture with a caption (inbox #109): the rule of design/DESIGN.md ("Replies,
-forwards, reactions") as a reference implementation, the cases, and reply_vectors.json, which the tests of the clients
-read.
+"""The shared test vectors of replies: to a picture with a caption (inbox #109), and whom the head of a reply names
+(inbox #115). The rules of design/DESIGN.md ("Replies, forwards, reactions") and docs/NAMES.md 9 as a reference
+implementation, the cases, and reply_vectors.json, which the tests of the clients read.
 
     python3 -I build_reply_vectors.py [--check] [FILE]     FILE: reply_vectors.json next to this script
 
@@ -19,12 +19,25 @@ reply (0 for a reply that came over the wire), "ms", "author" (null names nobody
 quote brings to the middle and lights, all of its bubble: "leadsTo", null when the log holds no such message. "before"
 is where the tap leads in a client from before this rule, when that is another row.
 
-"glue" is what a client does round the two functions, in words, with the tests that hold each client to it: none in a
+"heads" is whom a head names, as it goes out and as the line over the quote shows it. "unknownWords" are the words that
+the clients up to 0.2.98 wrote in place of a name, in their four languages. A case there has a "log" as above and what
+this device knows of the people by their key, "known": the "name" they gave themselves and the "alias" they have here;
+"X" is somebody it does not know. "writes" are replies begun to a row: the "author" whose key the tail of the head is of
+(null for none), the "name" in it, and what stands "over" the field: "you", the "name", or "message" for no name.
+"reads" are heads that came: the "id" of the row on this device, 0 when they were written on another, "ms", the
+"author" of the tail, "name", "words", the "reply" row of the log when it is there, and what the quote "shows": "you",
+the "name" ("said") or the "label" of the key "of" somebody known, the "header" for the name that came ("said"),
+"unconfirmed" or "unknown". The name has the tone of the author it is "of", and none for the last three. "drafts" are
+replies that a chat kept with the words in its field: "kept" as it was written, "ours" when it answers a message of
+ours, and what goes out. "wires" are heads as they travel: the text that is written, and read as these fields.
+
+"glue" is what a client does round the functions, in words, with the tests that hold each client to it: none in a
 client that has no port of the rule yet. What a case comes to is written by hand and must be what the reference says,
-and a test that is named must be in the file of its client.
+and a test that is named must be in a file of its client.
 """
 import json
 import sys
+import unicodedata
 from pathlib import Path
 
 SECOND = 1_000
@@ -38,12 +51,14 @@ QUOTE_CHARACTERS = 200
 ELLIPSIS = "…"
 
 ROOT = Path(__file__).resolve().parents[2]
+ANDROID_TESTS = "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/"
 TEST_FILES = {
-    "android": "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/"
-               "ReplyCaptionTest.java",
-    "desktop": "khandaq-desktop/test/widget/chatreplycaption_test.cpp",
-    "ios": None,
+    "android": [ANDROID_TESTS + "ReplyCaptionTest.java"],
+    "desktop": ["khandaq-desktop/test/widget/chatreplycaption_test.cpp"],
+    "ios": [],
 }
+# What the clients up to 0.2.98 wrote in place of a name they did not have: English, Russian, Arabic, Chinese.
+UNKNOWN_WORDS = ["Unknown", "Неизвестно", "غير معروف", "未知"]
 
 
 def is_picture(row):
@@ -147,6 +162,78 @@ def leads_to(one, head, words=words_of):
     return shown_by(one)[row["row"]] if row else None
 
 
+def clean(name):
+    """What the rules of names (docs/NAMES.md 5) leave of the names here: no invisible characters, one line."""
+    return " ".join("".join(c for c in name if unicodedata.category(c) not in ("Cc", "Cf")).split())
+
+
+def is_unknown_word(name):
+    return clean(name).casefold() in [word.casefold() for word in UNKNOWN_WORDS]
+
+
+def own_name(one, author):
+    """The name an author gave themselves, as a head carries it; a word for nobody is no name."""
+    name = clean(one["known"].get(author, {}).get("name", ""))
+    return "" if is_unknown_word(name) else name
+
+
+def head_of(one, row):
+    """Whom the head of a reply to a message names: the author whose key tail it carries, or None, and the name."""
+    return (row["author"], own_name(one, row["author"])) if row["confirmed"] else (None, "")
+
+
+def over_field(one, row):
+    if row["confirmed"] and row["author"] == "me":
+        return "you"
+    return "name" if head_of(one, row)[1] else "message"
+
+
+def person(one, author):
+    """Somebody this device knows, as it shows them: (what it shows, of whom, the name)."""
+    if author == "me":
+        return "you", "me", None
+    known = one["known"][author]
+    name = clean(known.get("alias", "")) or clean(known["name"])
+    return ("name", author, name) if name else ("label", author, None)
+
+
+def quoted_here(one, head):
+    """The message of a confirmed author that a head without an author quotes: the one its tap leads to, when it says
+    the words at that time, and nobody else said them then; or None."""
+    others = dict(one, log=[row for row in one["log"] if row["row"] != head["reply"]])
+    near = [row for row in others["log"] if abs(row["ms"] - head["ms"]) <= SAME_TIME_MS
+            and says(head["words"], (words_of(others, row) or {}).get("words"))]
+    row = found(others, head, words_of)
+    if row not in near or not row["confirmed"] or any(other["author"] != row["author"] for other in near):
+        return None
+    return row
+
+
+def over_quote(one, head):
+    """Whom the line over a quote names: (what it shows, of whom, the name)."""
+    name = clean(head["name"])
+    if is_unknown_word(name):
+        return "unknown", None, None
+    if head["author"] is None and not name:
+        row = quoted_here(one, head)
+        return person(one, row["author"]) if row else ("unconfirmed", None, None)
+    if head["author"] in one["known"]:
+        return person(one, head["author"])
+    return ("header", None, name) if name else ("unknown", None, None)
+
+
+def sent_draft(draft):
+    """Whom a reply kept with a draft names when it goes out: a word of an older version names nobody, and the tail next
+    to it may be of an author nobody confirmed; that of a message of ours is ours."""
+    if not is_unknown_word(draft["name"]):
+        return draft["author"], clean(draft["name"])
+    return (draft["author"] if draft["ours"] else None), ""
+
+
+def wire_of(wire):
+    return "[KQ|%d|%s|%d|%s]\n%s\n[KQ/end]\n" % (wire["id"], wire["tail"], wire["ms"], wire["name"], wire["words"])
+
+
 def text(row, author, ms, words, confirmed=True):
     return {"row": row, "kind": "text", "author": author, "confirmed": confirmed, "ms": ms, "words": words}
 
@@ -178,6 +265,24 @@ def case(says_, log, by, quotes=(), taps=(), group=True):
     shown = {str(row["row"]): row["row"] for row in log}
     shown.update({str(row): anchor for row, anchor in by.items()})
     return {"says": says_, "group": group, "log": log, "shownBy": shown, "quotes": list(quotes), "taps": list(taps)}
+
+
+def head_case(says_, known, log, writes=(), reads=(), group=True):
+    return {"says": says_, "group": group, "known": known, "log": log, "writes": list(writes), "reads": list(reads)}
+
+
+def write(row, author, name, over):
+    return {"row": row, "author": author, "name": name, "over": over}
+
+
+def read(ms, author, name, words, shows, of=None, said=None, row_id=0, reply=None):
+    return {"id": row_id, "ms": ms, "author": author, "name": name, "words": words, "reply": reply, "shows": shows,
+            "of": of, "said": said}
+
+
+def draft(says_, author, name, sent_author, sent_name, over, ours=False):
+    return {"says": says_, "kept": {"author": author, "name": name, "ours": ours},
+            "goesOut": {"author": sent_author, "name": sent_name}, "over": over}
 
 
 SEA = "The sea this morning"
@@ -298,6 +403,148 @@ def cases():
                [quote(2, None), quote(4, 4)], [tap(0, "A", SEA, 4)])
 
 
+LESSON = "Is the lesson at nine?"
+TEN = "At ten"
+THANKS = "Thank you"
+BOOKS = "Bring your books"
+LATE = "I will be late"
+YES = "Yes"
+OTHER = "Somebody Else"
+PEOPLE = {"me": {"name": "Yusuf"}, "A": {"name": "Amina"}, "B": {"name": "Bilal"}, "C": {"name": ""}}
+
+
+def day():
+    """A morning in a group: a member, ours, a member without a name, and two from the history whose authors nobody
+    confirmed, the second under our key."""
+    return [text(1, "A", 0, LESSON), text(2, "me", MINUTE, TEN), text(3, "C", 2 * MINUTE, THANKS),
+            text(4, "A", 3 * MINUTE, BOOKS, confirmed=False), text(5, "me", 4 * MINUTE, LATE, confirmed=False)]
+
+
+def head_cases():
+    yield head_case("In a group a head has the key and the name of the author: of a member, and ours. A member without "
+                    "a name is named by the key alone, and nobody by the head of a reply to a message whose author is "
+                    "not confirmed, whoever it says that is.", PEOPLE, day(),
+                    writes=[write(1, "A", "Amina", "name"), write(2, "me", "Yusuf", "you"),
+                            write(3, "C", "", "message"), write(4, None, "", "message"),
+                            write(5, None, "", "message")])
+    yield head_case("The quote names whose key it is as this device does, whatever name came with it.", PEOPLE, day(),
+                    reads=[read(0, "A", "Amina", LESSON, "name", "A", "Amina"),
+                           read(0, "A", "", LESSON, "name", "A", "Amina"),
+                           read(0, "A", OTHER, LESSON, "name", "A", "Amina"),
+                           read(MINUTE, "me", "Yusuf", TEN, "you", "me"), read(MINUTE, "me", "", TEN, "you", "me"),
+                           read(MINUTE, "me", OTHER, TEN, "you", "me"),
+                           read(2 * MINUTE, "C", "", THANKS, "label", "C"),
+                           read(2 * MINUTE, "C", OTHER, THANKS, "label", "C")])
+    yield head_case("A key this device does not know: the name that came, and no tone; without one, nobody known. A "
+                    "head of an older version may have a name and no key.", PEOPLE, day(),
+                    reads=[read(0, "X", "Zaynab", SEA, "header", said="Zaynab"), read(0, "X", "", SEA, "unknown"),
+                           read(0, None, "Zaynab", SEA, "header", said="Zaynab")])
+    yield head_case("A head that names nobody, of a message whose author is confirmed here: the quote names them, as "
+                    "the tap leads to what they said.", PEOPLE, day(),
+                    reads=[read(0, None, "", LESSON, "name", "A", "Amina"), read(MINUTE, None, "", TEN, "you", "me"),
+                           read(2 * MINUTE, None, "", THANKS, "label", "C"),
+                           read(SAME_TIME_MS, None, "", LESSON, "name", "A", "Amina"),
+                           read(-SAME_TIME_MS, None, "", LESSON, "name", "A", "Amina")])
+    yield head_case("A head that names nobody, and no confirmed author here said that then.", PEOPLE, day(),
+                    reads=[read(3 * MINUTE, None, "", BOOKS, "unconfirmed"),
+                           read(4 * MINUTE, None, "", LATE, "unconfirmed"),
+                           read(5 * MINUTE, None, "", SEA, "unconfirmed"),
+                           read(0, None, "", "Is the lesson at ten?", "unconfirmed"),
+                           read(SAME_TIME_MS + 1, None, "", LESSON, "unconfirmed")])
+    yield head_case("Two members said the same words at the same time: a head that names nobody names neither.", PEOPLE,
+                    [text(1, "A", 0, YES), text(2, "B", 2 * SECOND, YES)],
+                    reads=[read(0, None, "", YES, "unconfirmed"), read(2 * SECOND, None, "", YES, "unconfirmed"),
+                           read(0, "A", "Amina", YES, "name", "A", "Amina")])
+    yield head_case("So it is when one of the two is not confirmed.", PEOPLE,
+                    [text(1, "A", 0, YES), text(2, "B", 2 * SECOND, YES, confirmed=False)],
+                    reads=[read(0, None, "", YES, "unconfirmed")])
+    yield head_case("One member said them twice.", PEOPLE, [text(1, "A", 0, YES), text(2, "A", 2 * SECOND, YES)],
+                    reads=[read(0, None, "", YES, "name", "A", "Amina"),
+                           read(2 * SECOND, None, "", YES, "name", "A", "Amina")])
+    yield head_case("One member said them, and a message with the same words names that member, not confirmed: the "
+                    "nearer of the two is the one quoted.", PEOPLE,
+                    [text(1, "A", 0, YES), text(2, "A", 3 * SECOND, YES, confirmed=False)],
+                    reads=[read(0, None, "", YES, "name", "A", "Amina"),
+                           read(3 * SECOND, None, "", YES, "unconfirmed")])
+    yield head_case("The reply says the words it quotes: it is not one of those who said them.", PEOPLE,
+                    [text(1, "A", 0, YES), text(2, "B", 3 * SECOND, YES)],
+                    reads=[read(0, None, "", YES, "name", "A", "Amina", reply=2)])
+    yield head_case("A reply written on this device, whose head has the id of the message: not confirmed still.",
+                    PEOPLE, [text(1, "A", 0, BOOKS, confirmed=False)],
+                    reads=[read(0, None, "", BOOKS, "unconfirmed", row_id=1)])
+    yield head_case("And confirmed since.", PEOPLE, [text(1, "A", 0, BOOKS)],
+                    reads=[read(0, None, "", BOOKS, "name", "A", "Amina", row_id=1)])
+    yield head_case("The message was edited since: it says other words. Another member says the old ones a little "
+                    "later.", PEOPLE, [text(1, "A", 0, BOOKS + " and a pen"), text(2, "B", 2 * SECOND, BOOKS)],
+                    reads=[read(0, None, "", BOOKS, "unconfirmed", row_id=1)])
+    yield head_case("The label of a picture names nobody.", PEOPLE, [photo(1, "A", 0)],
+                    reads=[read(0, None, "", "Photo", "unconfirmed")])
+    yield head_case("A photo of a member and its caption.", PEOPLE, [photo(1, "A", 0), text(2, "A", 300, SEA)],
+                    reads=[read(300, None, "", SEA, "name", "A", "Amina")])
+    yield head_case("A quote that was cut.", PEOPLE, [text(1, "A", 0, LONG)],
+                    reads=[read(0, None, "", CUT, "name", "A", "Amina")])
+    yield head_case("A word that an older version wrote in place of a name: nobody known, whatever the tail is of, and "
+                    "neither their tone nor ours.", PEOPLE, day(),
+                    reads=[one for word in UNKNOWN_WORDS
+                           for one in (read(0, "A", word, LESSON, "unknown"), read(MINUTE, "me", word, TEN, "unknown"),
+                                       read(0, None, word, LESSON, "unknown"), read(0, "X", word, SEA, "unknown"))]
+                    + [read(0, "A", "UNKNOWN", LESSON, "unknown"),
+                       read(0, "A", "неизвестно", LESSON, "unknown")])
+    yield head_case("A name that only starts with such a word is a name.", PEOPLE, day(),
+                    reads=[read(0, "X", "Unknown Soldier", SEA, "header", said="Unknown Soldier"),
+                           read(0, "A", "Unknown Soldier", LESSON, "name", "A", "Amina")])
+    for word in UNKNOWN_WORDS + ["UNKNOWN", "неизвестно"]:
+        yield head_case("A member, and we, whose own name is such a word, %s: the head has the key alone, and the "
+                        "quote names the member as the chat does." % json.dumps(word, ensure_ascii=False),
+                        {"me": {"name": word}, "A": {"name": word}},
+                        [text(1, "A", 0, LESSON), text(2, "me", MINUTE, TEN)],
+                        writes=[write(1, "A", "", "message"), write(2, "me", "", "you")],
+                        reads=[read(0, "A", "", LESSON, "name", "A", word), read(MINUTE, "me", "", TEN, "you", "me")])
+    yield head_case("We have no name.", {"me": {"name": ""}, "A": {"name": "Amina"}},
+                    [text(1, "A", 0, LESSON), text(2, "me", MINUTE, TEN)], writes=[write(2, "me", "", "you")],
+                    reads=[read(MINUTE, "me", "", TEN, "you", "me"), read(MINUTE, None, "", TEN, "you", "me")])
+
+    two = [text(1, "A", 0, LESSON), text(2, "me", MINUTE, TEN)]
+    yield head_case("Between two people, a contact with a name of this device's own: the head has the name they gave "
+                    "themselves, and the quote here the one they have here.",
+                    {"me": {"name": "Yusuf"}, "A": {"name": "Amina", "alias": "Mum"}}, two,
+                    writes=[write(1, "A", "Amina", "name"), write(2, "me", "Yusuf", "you")],
+                    reads=[read(0, "A", "Amina", LESSON, "name", "A", "Mum"),
+                           read(0, "A", "", LESSON, "name", "A", "Mum"),
+                           read(MINUTE, "me", "Yusuf", TEN, "you", "me"),
+                           read(0, "X", "Zaynab", SEA, "header", said="Zaynab"),
+                           read(0, None, "", LESSON, "name", "A", "Mum"),
+                           read(5 * MINUTE, None, "", SEA, "unconfirmed")]
+                    + [read(0, "A", word, LESSON, "unknown") for word in UNKNOWN_WORDS], group=False)
+    yield head_case("Between two people, a contact that has only a name of this device's own: it does not travel.",
+                    {"me": {"name": "Yusuf"}, "A": {"name": "", "alias": "Mum"}}, two,
+                    writes=[write(1, "A", "", "message")], reads=[read(0, "A", "", LESSON, "name", "A", "Mum")],
+                    group=False)
+    yield head_case("Between two people, a contact without a name.", {"me": {"name": ""}, "A": {"name": ""}}, two,
+                    writes=[write(1, "A", "", "message"), write(2, "me", "", "you")],
+                    reads=[read(0, "A", "", LESSON, "label", "A"), read(0, "A", OTHER, LESSON, "label", "A"),
+                           read(MINUTE, "me", "", TEN, "you", "me")], group=False)
+
+
+def drafts():
+    yield draft("A reply to a member.", "A", "Amina", "A", "Amina", "name")
+    yield draft("A reply to a message of ours.", "me", "Yusuf", "me", "Yusuf", "you", ours=True)
+    yield draft("A reply to a member without a name.", "A", "", "A", "", "message")
+    yield draft("A reply to a message whose author is not confirmed.", None, "", None, "", "message")
+    for word in UNKNOWN_WORDS:
+        yield draft("A reply kept by an older version with the word %s: the tail next to it may be of an author nobody "
+                    "confirmed." % json.dumps(word, ensure_ascii=False), "A", word, None, "", "message")
+    yield draft("Such a word and no tail.", None, "Unknown", None, "", "message")
+    yield draft("A reply of an older version to a message of ours, when we had no name.", "me", "Unknown", "me", "",
+                "you", ours=True)
+
+
+def wires():
+    for tail, name in (("", ""), ("ABCDEF12", ""), ("ABCDEF12", "Amina")):
+        wire = {"id": 7, "tail": tail, "ms": 1_795_000_000_000, "name": name, "words": LESSON}
+        yield dict(wire, text=wire_of(wire))
+
+
 def glue(letter, says_, android=(), desktop=(), ios=()):
     return {"letter": letter, "says": says_,
             "tests": {"android": list(android), "desktop": list(desktop), "ios": list(ios)}}
@@ -333,25 +580,45 @@ def wrong_cases(all_cases):
                                                                              before)
 
 
+def wrong_heads(all_cases, all_drafts):
+    for one in all_cases:
+        rows = {row["row"]: row for row in one["log"]}
+        for ask in one["writes"]:
+            says_ = head_of(one, rows[ask["row"]]) + (over_field(one, rows[ask["row"]]),)
+            if says_ != (ask["author"], ask["name"], ask["over"]):
+                yield "%s\n  a reply to %s: the reference says %s" % (one["says"], ask["row"], says_)
+        for head in one["reads"]:
+            says_ = over_quote(one, head)
+            if says_ != (head["shows"], head["of"], head["said"]):
+                yield "%s\n  the head %s: the reference says %s" % (one["says"], json.dumps(head), says_)
+    for one in all_drafts:
+        kept, out = one["kept"], sent_draft(one["kept"])
+        over = "you" if kept["ours"] else "name" if out[1] else "message"
+        if out + (over,) != (one["goesOut"]["author"], one["goesOut"]["name"], one["over"]):
+            yield "%s\n  the draft: the reference says %s" % (one["says"], out + (over,))
+
+
 def missing_tests(all_glue):
-    for client, name in TEST_FILES.items():
-        body = (ROOT / name).read_text(encoding="utf-8") if name else ""
+    for client, names in TEST_FILES.items():
+        body = "".join((ROOT / name).read_text(encoding="utf-8") for name in names)
         for one in all_glue:
             for test in one["tests"][client]:
                 if "%s(" % test not in body:
-                    yield "%s: no test %s in %s" % (one["letter"], test, name)
+                    yield "%s: no test %s in %s" % (one["letter"], test, ", ".join(names))
 
 
 def main(argv):
     check = "--check" in argv
     files = [a for a in argv[1:] if not a.startswith("--")] or [str(Path(__file__).with_name("reply_vectors.json"))]
-    all_cases, all_glue = list(cases()), list(glues())
-    wrong = list(wrong_cases(all_cases)) + list(missing_tests(all_glue))
+    all_cases, all_heads, all_drafts, all_glue = list(cases()), list(head_cases()), list(drafts()), list(glues())
+    wrong = list(wrong_cases(all_cases)) + list(wrong_heads(all_heads, all_drafts)) + list(missing_tests(all_glue))
     if wrong:
         print("\n".join(wrong), file=sys.stderr)
         return 1
     body = json.dumps({"rule": "design/DESIGN.md, \"Replies, forwards, reactions\"", "captionMs": CAPTION_MS,
                        "sameTimeMs": SAME_TIME_MS, "sameWordsMs": SAME_WORDS_MS, "cases": all_cases,
+                       "heads": {"unknownWords": UNKNOWN_WORDS, "cases": all_heads, "drafts": all_drafts,
+                                 "wires": list(wires())},
                        "glue": all_glue, "testFiles": TEST_FILES}, ensure_ascii=False, indent=1) + "\n"
     for path in files:
         if check:

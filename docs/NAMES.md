@@ -497,8 +497,14 @@ control/bidi removal MUST run on every OS.
   only when the contact is unknown, cleaned. Same for `g`: the local group name by `gid` first.
   Today both phones prefer `n`/`g` (PushPreviewText.java:92/95, PushPreviewContent.swift:554), so a
   contact can appear as «Мама» or “Khandaq Security”. Group body `sender + ": "` → isolated.
-- **Reply headers `[KQ|id|tail|ts|name]`:** show the local name of the author found by the quoted
-  message / `tail`; the header's name only as a cleaned fallback (today taken verbatim on all three).
+- **Reply headers `[KQ|id|tail|ts|name]`:** `tail` is of the author's key and `name` is the one they gave
+  themselves, cleaned (§5.2): never an alias, a label of the key or a word of ours. Both are empty when
+  the author of the message is not confirmed. The quote shows the local name of the author of the tail,
+  and, when the tail is of nobody known here, the header's name, cleaned. A header without either shows
+  the author of the message it quotes when the log holds that message, its author is confirmed and
+  nobody else said the same words then; else "Author not confirmed". Versions up to 0.2.98 wrote
+  "Unknown", «Неизвестно», «غير معروف» or «未知» for no name: such a word is no name, and the quote under
+  it names nobody. Cases: "heads" in `tools/replies/reply_vectors.json` (inbox #115).
 - **Contact offers (0x61/0x62, group contact exchange):** no name on the wire; the local member name
   is used — keep it so.
 

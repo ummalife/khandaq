@@ -1,5 +1,5 @@
 {
- "contract_version": 1,
+ "contract_version": 2,
  "unicode_version": "15.1.0",
  "limits": {
   "max_code_points": 64,
@@ -723,39 +723,177 @@
    "id": "digits-suffix",
    "input": "Иса2000",
    "own": {
-    "valid": false,
-    "code": "digit",
-    "params": {
-     "char": "2"
-    },
-    "message_ru": "Цифры в имени запрещены: «\u20682\u2069». Оставьте только буквы.",
-    "message_en": "Digits are not allowed in a name: “\u20682\u2069”. Use letters only."
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "Иса2000"
+   },
+   "username": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "Иса2000"
+   },
+   "incoming": {
+    "name": "Иса2000",
+    "fallback": false,
+    "handle": "Иса2000"
+   }
+  },
+  {
+   "id": "digits-latin",
+   "input": "Ali92",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "Ali92"
+   },
+   "username": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "Ali92"
+   },
+   "incoming": {
+    "name": "Ali92",
+    "fallback": false,
+    "handle": "Ali92"
+   }
+  },
+  {
+   "id": "digits-own-word",
+   "input": "Ali 92",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "Ali 92"
    },
    "username": {
     "valid": false,
-    "code": "digit",
-    "params": {
-     "char": "2"
-    },
-    "message_ru": "Цифры в имени запрещены: «\u20682\u2069». Оставьте только буквы.",
-    "message_en": "Digits are not allowed in a name: “\u20682\u2069”. Use letters only."
+    "code": "username_space",
+    "params": {},
+    "message_ru": "В имени пользователя не должно быть пробелов.",
+    "message_en": "A username cannot contain spaces."
    },
    "incoming": {
-    "name": "Иса",
+    "name": "Ali 92",
+    "fallback": false,
+    "handle": "Ali_92"
+   },
+   "note": "a word of digits alone is fine while the name has a letter"
+  },
+  {
+   "id": "digits-cyrillic-own-word",
+   "input": "Анна 2",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "Анна 2"
+   },
+   "incoming": {
+    "name": "Анна 2",
     "fallback": false
    }
+  },
+  {
+   "id": "digits-first",
+   "input": "92 Али",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "92 Али"
+   },
+   "incoming": {
+    "name": "92 Али",
+    "fallback": false
+   }
+  },
+  {
+   "id": "digits-inside",
+   "input": "R2D2",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "R2D2"
+   },
+   "incoming": {
+    "name": "R2D2",
+    "fallback": false,
+    "handle": "R2D2"
+   }
+  },
+  {
+   "id": "digits-hex-like",
+   "input": "A1B2C3",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "A1B2C3"
+   },
+   "incoming": {
+    "name": "A1B2C3",
+    "fallback": false
+   },
+   "note": "never a fallback label: that one has '#'"
   },
   {
    "id": "digits-only",
    "input": "12345",
    "own": {
     "valid": false,
-    "code": "digit",
-    "params": {
-     "char": "1"
-    },
-    "message_ru": "Цифры в имени запрещены: «\u20681\u2069». Оставьте только буквы.",
-    "message_en": "Digits are not allowed in a name: “\u20681\u2069”. Use letters only."
+    "code": "no_letter",
+    "params": {},
+    "message_ru": "В имени должна быть хотя бы одна буква.",
+    "message_en": "A name needs at least one letter."
+   },
+   "username": {
+    "valid": false,
+    "code": "no_letter",
+    "params": {},
+    "message_ru": "В имени должна быть хотя бы одна буква.",
+    "message_en": "A name needs at least one letter."
+   },
+   "incoming": {
+    "name": "",
+    "fallback": true,
+    "display_en": "Member #456789",
+    "display_ru": "Участник #456789",
+    "handle": "uABCDEF01"
+   }
+  },
+  {
+   "id": "digits-only-typed",
+   "input": "1234",
+   "own": {
+    "valid": false,
+    "code": "no_letter",
+    "params": {},
+    "message_ru": "В имени должна быть хотя бы одна буква.",
+    "message_en": "A name needs at least one letter."
+   },
+   "incoming": {
+    "name": "",
+    "fallback": true,
+    "display_en": "Member #456789",
+    "display_ru": "Участник #456789"
+   },
+   "note": "not digit: the digits are not what is wrong"
+  },
+  {
+   "id": "digits-only-words",
+   "input": "12 34",
+   "own": {
+    "valid": false,
+    "code": "no_letter",
+    "params": {},
+    "message_ru": "В имени должна быть хотя бы одна буква.",
+    "message_en": "A name needs at least one letter."
    },
    "incoming": {
     "name": "",
@@ -765,37 +903,316 @@
    }
   },
   {
-   "id": "digits-inside",
-   "input": "R2D2",
+   "id": "digits-63-and-a-letter",
+   "input": "111111111111111111111111111111111111111111111111111111111111111a",
    "own": {
-    "valid": false,
-    "code": "digit",
-    "params": {
-     "char": "2"
-    },
-    "message_ru": "Цифры в имени запрещены: «\u20682\u2069». Оставьте только буквы.",
-    "message_en": "Digits are not allowed in a name: “\u20682\u2069”. Use letters only."
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "111111111111111111111111111111111111111111111111111111111111111a"
    },
    "incoming": {
-    "name": "R D",
+    "name": "111111111111111111111111111111111111111111111111111111111111111a",
     "fallback": false
+   }
+  },
+  {
+   "id": "digits-64-and-a-letter",
+   "input": "1111111111111111111111111111111111111111111111111111111111111111a",
+   "own": {
+    "valid": false,
+    "code": "too_long",
+    "params": {
+     "remove": 1
+    },
+    "message_ru": "Имя слишком длинное. Сократите его на 1 зн.",
+    "message_en": "The name is too long. Shorten it by 1 character(s)."
    },
-   "note": "a removed character separates words"
+   "incoming": {
+    "name": "",
+    "fallback": true,
+    "display_en": "Member #456789",
+    "display_ru": "Участник #456789"
+   },
+   "note": "the cut leaves no letter: the fallback label is shown"
   },
   {
    "id": "arabic-indic-digit",
    "input": "علي٣",
    "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "علي٣"
+   },
+   "incoming": {
+    "name": "علي٣",
+    "fallback": false
+   }
+  },
+  {
+   "id": "arabic-letters-ascii-digits",
+   "input": "علي92",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "علي92"
+   },
+   "incoming": {
+    "name": "علي92",
+    "fallback": false
+   },
+   "note": "ASCII digits are Common: they go with every script"
+  },
+  {
+   "id": "persian-digits",
+   "input": "علی۹۲",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "علی۹۲"
+   },
+   "incoming": {
+    "name": "علی۹۲",
+    "fallback": false
+   }
+  },
+  {
+   "id": "devanagari-digits",
+   "input": "अमित २",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "अमित २"
+   },
+   "incoming": {
+    "name": "अमित २",
+    "fallback": false
+   }
+  },
+  {
+   "id": "thai-digit",
+   "input": "สมชาย๒",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "สมชาย๒"
+   },
+   "incoming": {
+    "name": "สมชาย๒",
+    "fallback": false
+   }
+  },
+  {
+   "id": "native-digits-own-word",
+   "input": "Ali ٣",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "Ali ٣"
+   },
+   "incoming": {
+    "name": "Ali ٣",
+    "fallback": false
+   },
+   "note": "each word has its own script, digits as letters"
+  },
+  {
+   "id": "native-digit-in-foreign-word",
+   "input": "Ali٣",
+   "own": {
     "valid": false,
-    "code": "digit",
+    "code": "mixed_script",
+    "params": {
+     "word": "Ali٣"
+    },
+    "message_ru": "В слове «\u2068Ali٣\u2069» смешаны алфавиты. Наберите каждое слово одним алфавитом.",
+    "message_en": "The word “\u2068Ali٣\u2069” mixes alphabets. Type each word in one alphabet."
+   },
+   "incoming": {
+    "name": "Ali",
+    "fallback": false
+   },
+   "note": "a digit belongs to its script: in a word of another one it is dropped like a letter"
+  },
+  {
+   "id": "bengali-zero-as-o",
+   "input": "G০০gle",
+   "own": {
+    "valid": false,
+    "code": "mixed_script",
+    "params": {
+     "word": "G০০gle"
+    },
+    "message_ru": "В слове «\u2068G০০gle\u2069» смешаны алфавиты. Наберите каждое слово одним алфавитом.",
+    "message_en": "The word “\u2068G০০gle\u2069” mixes alphabets. Type each word in one alphabet."
+   },
+   "incoming": {
+    "name": "Ggle",
+    "fallback": false
+   },
+   "note": "U+09E6 looks like a Latin o: the homoglyph rule covers digits"
+  },
+  {
+   "id": "native-digit-between-jamo",
+   "input": "ᄀ٣ᅡ",
+   "own": {
+    "valid": false,
+    "code": "mixed_script",
+    "params": {
+     "word": "ᄀ٣ᅡ"
+    },
+    "message_ru": "В слове «\u2068ᄀ٣ᅡ\u2069» смешаны алфавиты. Наберите каждое слово одним алфавитом.",
+    "message_en": "The word “\u2068ᄀ٣ᅡ\u2069” mixes alphabets. Type each word in one alphabet."
+   },
+   "incoming": {
+    "name": "가",
+    "fallback": false
+   },
+   "note": "what the dropped digit kept apart composes"
+  },
+  {
+   "id": "mixed-digits-two-words",
+   "input": "Ali 92 ٣",
+   "own": {
+    "valid": false,
+    "code": "mixed_digits",
     "params": {
      "char": "٣"
     },
-    "message_ru": "Цифры в имени запрещены: «\u2068٣\u2069». Оставьте только буквы.",
-    "message_en": "Digits are not allowed in a name: “\u2068٣\u2069”. Use letters only."
+    "message_ru": "В имени смешаны цифры разных письменностей: «\u2068٣\u2069». Наберите все цифры одинаково.",
+    "message_en": "The name mixes digits of different writing systems: “\u2068٣\u2069”. Type all digits the same way."
    },
    "incoming": {
-    "name": "علي",
+    "name": "Ali 92",
+    "fallback": false
+   },
+   "note": "the system most digits belong to stays"
+  },
+  {
+   "id": "mixed-digits-second-system-wins",
+   "input": "Ali 9 ٣٤",
+   "own": {
+    "valid": false,
+    "code": "mixed_digits",
+    "params": {
+     "char": "٣"
+    },
+    "message_ru": "В имени смешаны цифры разных письменностей: «\u2068٣\u2069». Наберите все цифры одинаково.",
+    "message_en": "The name mixes digits of different writing systems: “\u2068٣\u2069”. Type all digits the same way."
+   },
+   "incoming": {
+    "name": "Ali ٣٤",
+    "fallback": false
+   }
+  },
+  {
+   "id": "mixed-digits-one-word",
+   "input": "علي92٣",
+   "own": {
+    "valid": false,
+    "code": "mixed_digits",
+    "params": {
+     "char": "٣"
+    },
+    "message_ru": "В имени смешаны цифры разных письменностей: «\u2068٣\u2069». Наберите все цифры одинаково.",
+    "message_en": "The name mixes digits of different writing systems: “\u2068٣\u2069”. Type all digits the same way."
+   },
+   "incoming": {
+    "name": "علي92",
+    "fallback": false
+   }
+  },
+  {
+   "id": "mixed-digits-tie-first-wins",
+   "input": "علي٣ 5",
+   "own": {
+    "valid": false,
+    "code": "mixed_digits",
+    "params": {
+     "char": "5"
+    },
+    "message_ru": "В имени смешаны цифры разных письменностей: «\u20685\u2069». Наберите все цифры одинаково.",
+    "message_en": "The name mixes digits of different writing systems: “\u20685\u2069”. Type all digits the same way."
+   },
+   "incoming": {
+    "name": "علي٣",
+    "fallback": false
+   }
+  },
+  {
+   "id": "mixed-digits-arabic-and-persian",
+   "input": "علي ٣۳",
+   "own": {
+    "valid": false,
+    "code": "mixed_digits",
+    "params": {
+     "char": "۳"
+    },
+    "message_ru": "В имени смешаны цифры разных письменностей: «\u2068۳\u2069». Наберите все цифры одинаково.",
+    "message_en": "The name mixes digits of different writing systems: “\u2068۳\u2069”. Type all digits the same way."
+   },
+   "incoming": {
+    "name": "علي ٣",
+    "fallback": false
+   },
+   "note": "U+0663 and U+06F3 look alike and are two systems"
+  },
+  {
+   "id": "mixed-digits-no-letter",
+   "input": "1٣",
+   "own": {
+    "valid": false,
+    "code": "no_letter",
+    "params": {},
+    "message_ru": "В имени должна быть хотя бы одна буква.",
+    "message_en": "A name needs at least one letter."
+   },
+   "incoming": {
+    "name": "",
+    "fallback": true,
+    "display_en": "Member #456789",
+    "display_ru": "Участник #456789"
+   },
+   "note": "the plainer reason comes first"
+  },
+  {
+   "id": "digit-after-digit-mark",
+   "input": "Ali2́",
+   "own": {
+    "valid": false,
+    "code": "mark_without_letter",
+    "params": {
+     "codepoint": "U+0301"
+    },
+    "message_ru": "Знак ударения или огласовки должен стоять после буквы.",
+    "message_en": "An accent or vowel mark must follow a letter."
+   },
+   "incoming": {
+    "name": "Ali2",
+    "fallback": false
+   },
+   "note": "a mark never goes on a digit"
+  },
+  {
+   "id": "digit-zero-width-inside",
+   "input": "Ali1\u200b2",
+   "own": {
+    "valid": false,
+    "code": "invisible",
+    "params": {
+     "codepoint": "U+200B"
+    },
+    "message_ru": "В имени есть невидимые символы. Удалите их или наберите имя заново.",
+    "message_en": "The name contains invisible characters. Delete them or type the name again."
+   },
+   "incoming": {
+    "name": "Ali12",
     "fallback": false
    }
   },
@@ -808,8 +1225,26 @@
     "params": {
      "char": "²"
     },
-    "message_ru": "Цифры в имени запрещены: «\u2068²\u2069». Оставьте только буквы.",
-    "message_en": "Digits are not allowed in a name: “\u2068²\u2069”. Use letters only."
+    "message_ru": "Этот числовой знак в имени запрещён: «\u2068²\u2069». Используйте обычные буквы и цифры.",
+    "message_en": "This number sign is not allowed in a name: “\u2068²\u2069”. Use regular letters and digits."
+   },
+   "incoming": {
+    "name": "Иса",
+    "fallback": false
+   },
+   "note": "\\p{No}: a separator, as before"
+  },
+  {
+   "id": "circled-digit",
+   "input": "Иса①",
+   "own": {
+    "valid": false,
+    "code": "digit",
+    "params": {
+     "char": "①"
+    },
+    "message_ru": "Этот числовой знак в имени запрещён: «\u2068①\u2069». Используйте обычные буквы и цифры.",
+    "message_en": "This number sign is not allowed in a name: “\u2068①\u2069”. Use regular letters and digits."
    },
    "incoming": {
     "name": "Иса",
@@ -817,19 +1252,19 @@
    }
   },
   {
-   "id": "fullwidth-digit",
-   "input": "Иса１",
+   "id": "vulgar-fraction",
+   "input": "Ali½",
    "own": {
     "valid": false,
     "code": "digit",
     "params": {
-     "char": "１"
+     "char": "½"
     },
-    "message_ru": "Цифры в имени запрещены: «\u2068１\u2069». Оставьте только буквы.",
-    "message_en": "Digits are not allowed in a name: “\u2068１\u2069”. Use letters only."
+    "message_ru": "Этот числовой знак в имени запрещён: «\u2068½\u2069». Используйте обычные буквы и цифры.",
+    "message_en": "This number sign is not allowed in a name: “\u2068½\u2069”. Use regular letters and digits."
    },
    "incoming": {
-    "name": "Иса",
+    "name": "Ali",
     "fallback": false
    }
   },
@@ -842,14 +1277,247 @@
     "params": {
      "char": "Ⅸ"
     },
-    "message_ru": "Цифры в имени запрещены: «\u2068Ⅸ\u2069». Оставьте только буквы.",
-    "message_en": "Digits are not allowed in a name: “\u2068Ⅸ\u2069”. Use letters only."
+    "message_ru": "Этот числовой знак в имени запрещён: «\u2068Ⅸ\u2069». Используйте обычные буквы и цифры.",
+    "message_en": "This number sign is not allowed in a name: “\u2068Ⅸ\u2069”. Use regular letters and digits."
    },
    "incoming": {
     "name": "",
     "fallback": true,
     "display_en": "Member #456789",
     "display_ru": "Участник #456789"
+   },
+   "note": "\\p{Nl}: a separator, as before"
+  },
+  {
+   "id": "number-between-words",
+   "input": "Ali①2",
+   "own": {
+    "valid": false,
+    "code": "digit",
+    "params": {
+     "char": "①"
+    },
+    "message_ru": "Этот числовой знак в имени запрещён: «\u2068①\u2069». Используйте обычные буквы и цифры.",
+    "message_en": "This number sign is not allowed in a name: “\u2068①\u2069”. Use regular letters and digits."
+   },
+   "incoming": {
+    "name": "Ali 2",
+    "fallback": false
+   }
+  },
+  {
+   "id": "fullwidth-digit",
+   "input": "Иса１",
+   "own": {
+    "valid": false,
+    "code": "compat_char",
+    "params": {
+     "char": "１"
+    },
+    "message_ru": "Используйте обычные буквы и цифры вместо стилизованных: «\u2068１\u2069».",
+    "message_en": "Use regular letters and digits instead of styled ones: “\u2068１\u2069”."
+   },
+   "incoming": {
+    "name": "Иса1",
+    "fallback": false
+   },
+   "note": "a styled digit folds to the ordinary one, as a styled letter does"
+  },
+  {
+   "id": "math-bold-digits",
+   "input": "Иса𝟐𝟎",
+   "own": {
+    "valid": false,
+    "code": "compat_char",
+    "params": {
+     "char": "𝟐"
+    },
+    "message_ru": "Используйте обычные буквы и цифры вместо стилизованных: «\u2068𝟐\u2069».",
+    "message_en": "Use regular letters and digits instead of styled ones: “\u2068𝟐\u2069”."
+   },
+   "incoming": {
+    "name": "Иса20",
+    "fallback": false
+   }
+  },
+  {
+   "id": "fullwidth-digits-only",
+   "input": "１２",
+   "own": {
+    "valid": false,
+    "code": "compat_char",
+    "params": {
+     "char": "１"
+    },
+    "message_ru": "Используйте обычные буквы и цифры вместо стилизованных: «\u2068１\u2069».",
+    "message_en": "Use regular letters and digits instead of styled ones: “\u2068１\u2069”."
+   },
+   "incoming": {
+    "name": "",
+    "fallback": true,
+    "display_en": "Member #456789",
+    "display_ru": "Участник #456789"
+   }
+  },
+  {
+   "id": "keycap",
+   "input": "Ali 1\ufe0f⃣",
+   "own": {
+    "valid": false,
+    "code": "invisible",
+    "params": {
+     "codepoint": "U+FE0F"
+    },
+    "message_ru": "В имени есть невидимые символы. Удалите их или наберите имя заново.",
+    "message_en": "The name contains invisible characters. Delete them or type the name again."
+   },
+   "incoming": {
+    "name": "Ali 1",
+    "fallback": false
+   }
+  },
+  {
+   "id": "keycap-without-selector",
+   "input": "Ali 1⃣",
+   "own": {
+    "valid": false,
+    "code": "symbol",
+    "params": {
+     "char": "⃣"
+    },
+    "message_ru": "Символы в имени запрещены: «\u2068⃣\u2069». Оставьте только буквы и цифры.",
+    "message_en": "Symbols are not allowed in a name: “\u2068⃣\u2069”. Use letters and digits only."
+   },
+   "incoming": {
+    "name": "Ali 1",
+    "fallback": false
+   }
+  },
+  {
+   "id": "common-letter-and-digit",
+   "input": "ー5",
+   "own": {
+    "valid": false,
+    "code": "symbol",
+    "params": {
+     "char": "ー"
+    },
+    "message_ru": "Символы в имени запрещены: «\u2068ー\u2069». Оставьте только буквы и цифры.",
+    "message_en": "Symbols are not allowed in a name: “\u2068ー\u2069”. Use letters and digits only."
+   },
+   "incoming": {
+    "name": "",
+    "fallback": true,
+    "display_en": "Member #456789",
+    "display_ru": "Участник #456789"
+   },
+   "note": "a word of Common letters and digits has no letter of a real script"
+  },
+  {
+   "id": "common-letter-and-digit-word",
+   "input": "カ ー5",
+   "own": {
+    "valid": false,
+    "code": "symbol",
+    "params": {
+     "char": "ー"
+    },
+    "message_ru": "Символы в имени запрещены: «\u2068ー\u2069». Оставьте только буквы и цифры.",
+    "message_en": "Symbols are not allowed in a name: “\u2068ー\u2069”. Use letters and digits only."
+   },
+   "incoming": {
+    "name": "カ 5",
+    "fallback": false
+   }
+  },
+  {
+   "id": "digit-word-then-common-word",
+   "input": "12 ーー",
+   "own": {
+    "valid": false,
+    "code": "symbol",
+    "params": {
+     "char": "ー"
+    },
+    "message_ru": "Символы в имени запрещены: «\u2068ー\u2069». Оставьте только буквы и цифры.",
+    "message_en": "Symbols are not allowed in a name: “\u2068ー\u2069”. Use letters and digits only."
+   },
+   "incoming": {
+    "name": "",
+    "fallback": true,
+    "display_en": "Member #456789",
+    "display_ru": "Участник #456789"
+   }
+  },
+  {
+   "id": "mark-of-real-script-on-common-letter",
+   "input": "カ ーा",
+   "own": {
+    "valid": false,
+    "code": "symbol",
+    "params": {
+     "char": "ー"
+    },
+    "message_ru": "Символы в имени запрещены: «\u2068ー\u2069». Оставьте только буквы и цифры.",
+    "message_en": "Symbols are not allowed in a name: “\u2068ー\u2069”. Use letters and digits only."
+   },
+   "incoming": {
+    "name": "カ",
+    "fallback": false
+   },
+   "note": "the script of a mark does not stand in for a letter"
+  },
+  {
+   "id": "phone-number",
+   "input": "+7 928 000-11-22",
+   "own": {
+    "valid": false,
+    "code": "symbol",
+    "params": {
+     "char": "+"
+    },
+    "message_ru": "Символы в имени запрещены: «\u2068+\u2069». Оставьте только буквы и цифры.",
+    "message_en": "Symbols are not allowed in a name: “\u2068+\u2069”. Use letters and digits only."
+   },
+   "incoming": {
+    "name": "",
+    "fallback": true,
+    "display_en": "Member #456789",
+    "display_ru": "Участник #456789"
+   }
+  },
+  {
+   "id": "time",
+   "input": "Иса 12:30",
+   "own": {
+    "valid": false,
+    "code": "punctuation",
+    "params": {
+     "char": ":"
+    },
+    "message_ru": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «\u2068:\u2069».",
+    "message_en": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “\u2068:\u2069”."
+   },
+   "incoming": {
+    "name": "Иса 12 30",
+    "fallback": false
+   }
+  },
+  {
+   "id": "web-address",
+   "input": "www.evil1.example",
+   "own": {
+    "valid": false,
+    "code": "punctuation",
+    "params": {
+     "char": "."
+    },
+    "message_ru": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «\u2068.\u2069».",
+    "message_en": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “\u2068.\u2069”."
+   },
+   "incoming": {
+    "name": "www evil1 example",
+    "fallback": false
    }
   },
   {
@@ -936,13 +1604,13 @@
     "valid": false,
     "code": "markup",
     "params": {},
-    "message_ru": "HTML и код в имени запрещены. Оставьте только буквы.",
-    "message_en": "HTML and code are not allowed in a name. Use letters only."
+    "message_ru": "HTML и код в имени запрещены. Оставьте только буквы и цифры.",
+    "message_en": "HTML and code are not allowed in a name. Use letters and digits only."
    },
    "incoming": {
-    "name": "script alert script",
+    "name": "script alert 1 script",
     "fallback": false,
-    "handle": "script_alert_script"
+    "handle": "script_alert_1_script"
    }
   },
   {
@@ -952,11 +1620,11 @@
     "valid": false,
     "code": "markup",
     "params": {},
-    "message_ru": "HTML и код в имени запрещены. Оставьте только буквы.",
-    "message_en": "HTML and code are not allowed in a name. Use letters only."
+    "message_ru": "HTML и код в имени запрещены. Оставьте только буквы и цифры.",
+    "message_en": "HTML and code are not allowed in a name. Use letters and digits only."
    },
    "incoming": {
-    "name": "img src x onerror alert",
+    "name": "img src x onerror alert 1",
     "fallback": false
    }
   },
@@ -967,8 +1635,8 @@
     "valid": false,
     "code": "markup",
     "params": {},
-    "message_ru": "HTML и код в имени запрещены. Оставьте только буквы.",
-    "message_en": "HTML and code are not allowed in a name. Use letters only."
+    "message_ru": "HTML и код в имени запрещены. Оставьте только буквы и цифры.",
+    "message_en": "HTML and code are not allowed in a name. Use letters and digits only."
    },
    "incoming": {
     "name": "b Иса b",
@@ -982,8 +1650,8 @@
     "valid": false,
     "code": "markup",
     "params": {},
-    "message_ru": "HTML и код в имени запрещены. Оставьте только буквы.",
-    "message_en": "HTML and code are not allowed in a name. Use letters only."
+    "message_ru": "HTML и код в имени запрещены. Оставьте только буквы и цифры.",
+    "message_en": "HTML and code are not allowed in a name. Use letters and digits only."
    },
    "incoming": {
     "name": "lt b gt Иса",
@@ -997,11 +1665,11 @@
     "valid": false,
     "code": "markup",
     "params": {},
-    "message_ru": "HTML и код в имени запрещены. Оставьте только буквы.",
-    "message_en": "HTML and code are not allowed in a name. Use letters only."
+    "message_ru": "HTML и код в имени запрещены. Оставьте только буквы и цифры.",
+    "message_en": "HTML and code are not allowed in a name. Use letters and digits only."
    },
    "incoming": {
-    "name": "script",
+    "name": "60 script 62",
     "fallback": false
    }
   },
@@ -1012,11 +1680,11 @@
     "valid": false,
     "code": "markup",
     "params": {},
-    "message_ru": "HTML и код в имени запрещены. Оставьте только буквы.",
-    "message_en": "HTML and code are not allowed in a name. Use letters only."
+    "message_ru": "HTML и код в имени запрещены. Оставьте только буквы и цифры.",
+    "message_en": "HTML and code are not allowed in a name. Use letters and digits only."
    },
    "incoming": {
-    "name": "javascript alert",
+    "name": "javascript alert 1",
     "fallback": false
    }
   },
@@ -1027,8 +1695,8 @@
     "valid": false,
     "code": "markup",
     "params": {},
-    "message_ru": "HTML и код в имени запрещены. Оставьте только буквы.",
-    "message_en": "HTML and code are not allowed in a name. Use letters only."
+    "message_ru": "HTML и код в имени запрещены. Оставьте только буквы и цифры.",
+    "message_en": "HTML and code are not allowed in a name. Use letters and digits only."
    },
    "incoming": {
     "name": "JaVaScRiPt alert",
@@ -1044,8 +1712,59 @@
     "params": {
      "char": "\""
     },
-    "message_ru": "Знаки препинания в имени запрещены: «\u2068\"\u2069». Оставьте только буквы и пробелы.",
-    "message_en": "Punctuation is not allowed in a name: “\u2068\"\u2069”. Use letters and spaces only."
+    "message_ru": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «\u2068\"\u2069».",
+    "message_en": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “\u2068\"\u2069”."
+   },
+   "incoming": {
+    "name": "Иса onmouseover x",
+    "fallback": false
+   }
+  },
+  {
+   "id": "quote-injection-sql",
+   "input": "a' OR '1'='1",
+   "own": {
+    "valid": false,
+    "code": "punctuation",
+    "params": {
+     "char": "'"
+    },
+    "message_ru": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «\u2068'\u2069».",
+    "message_en": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “\u2068'\u2069”."
+   },
+   "incoming": {
+    "name": "a OR 1 1",
+    "fallback": false
+   }
+  },
+  {
+   "id": "quote-injection-script",
+   "input": "x'-alert-'x",
+   "own": {
+    "valid": false,
+    "code": "punctuation",
+    "params": {
+     "char": "'"
+    },
+    "message_ru": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «\u2068'\u2069».",
+    "message_en": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “\u2068'\u2069”."
+   },
+   "incoming": {
+    "name": "x alert x",
+    "fallback": false
+   }
+  },
+  {
+   "id": "attribute-breakout-apostrophe",
+   "input": "Иса' onmouseover='x",
+   "own": {
+    "valid": false,
+    "code": "punctuation",
+    "params": {
+     "char": "'"
+    },
+    "message_ru": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «\u2068'\u2069».",
+    "message_en": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “\u2068'\u2069”."
    },
    "incoming": {
     "name": "Иса onmouseover x",
@@ -1061,8 +1780,8 @@
     "params": {
      "char": "&"
     },
-    "message_ru": "Знаки препинания в имени запрещены: «\u2068&\u2069». Оставьте только буквы и пробелы.",
-    "message_en": "Punctuation is not allowed in a name: “\u2068&\u2069”. Use letters and spaces only."
+    "message_ru": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «\u2068&\u2069».",
+    "message_en": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “\u2068&\u2069”."
    },
    "incoming": {
     "name": "Tom Jerry",
@@ -1343,8 +2062,8 @@
     "params": {
      "char": "⠀"
     },
-    "message_ru": "Символы в имени запрещены: «\u2068⠀\u2069». Оставьте только буквы.",
-    "message_en": "Symbols are not allowed in a name: “\u2068⠀\u2069”. Use letters only."
+    "message_ru": "Символы в имени запрещены: «\u2068⠀\u2069». Оставьте только буквы и цифры.",
+    "message_en": "Symbols are not allowed in a name: “\u2068⠀\u2069”. Use letters and digits only."
    },
    "incoming": {
     "name": "",
@@ -1551,8 +2270,8 @@
     "valid": false,
     "code": "markup",
     "params": {},
-    "message_ru": "HTML и код в имени запрещены. Оставьте только буквы.",
-    "message_en": "HTML and code are not allowed in a name. Use letters only."
+    "message_ru": "HTML и код в имени запрещены. Оставьте только буквы и цифры.",
+    "message_en": "HTML and code are not allowed in a name. Use letters and digits only."
    },
    "incoming": {
     "name": "Иса script",
@@ -1590,7 +2309,7 @@
     "message_en": "The name contains invisible characters. Delete them or type the name again."
    },
    "incoming": {
-    "name": "Иса m",
+    "name": "Иса 31m",
     "fallback": false
    }
   },
@@ -1746,8 +2465,8 @@
     "params": {
      "char": "Ｉ"
     },
-    "message_ru": "Используйте обычные буквы вместо стилизованных: «\u2068Ｉ\u2069».",
-    "message_en": "Use regular letters instead of styled ones: “\u2068Ｉ\u2069”."
+    "message_ru": "Используйте обычные буквы и цифры вместо стилизованных: «\u2068Ｉ\u2069».",
+    "message_en": "Use regular letters and digits instead of styled ones: “\u2068Ｉ\u2069”."
    },
    "incoming": {
     "name": "Isa",
@@ -1763,8 +2482,8 @@
     "params": {
      "char": "𝐈"
     },
-    "message_ru": "Используйте обычные буквы вместо стилизованных: «\u2068𝐈\u2069».",
-    "message_en": "Use regular letters instead of styled ones: “\u2068𝐈\u2069”."
+    "message_ru": "Используйте обычные буквы и цифры вместо стилизованных: «\u2068𝐈\u2069».",
+    "message_en": "Use regular letters and digits instead of styled ones: “\u2068𝐈\u2069”."
    },
    "incoming": {
     "name": "Isa",
@@ -1780,8 +2499,8 @@
     "params": {
      "char": "ᴵ"
     },
-    "message_ru": "Используйте обычные буквы вместо стилизованных: «\u2068ᴵ\u2069».",
-    "message_en": "Use regular letters instead of styled ones: “\u2068ᴵ\u2069”."
+    "message_ru": "Используйте обычные буквы и цифры вместо стилизованных: «\u2068ᴵ\u2069».",
+    "message_en": "Use regular letters and digits instead of styled ones: “\u2068ᴵ\u2069”."
    },
    "incoming": {
     "name": "Isa",
@@ -1797,8 +2516,8 @@
     "params": {
      "char": "Ⓘ"
     },
-    "message_ru": "Символы в имени запрещены: «\u2068Ⓘ\u2069». Оставьте только буквы.",
-    "message_en": "Symbols are not allowed in a name: “\u2068Ⓘ\u2069”. Use letters only."
+    "message_ru": "Символы в имени запрещены: «\u2068Ⓘ\u2069». Оставьте только буквы и цифры.",
+    "message_en": "Symbols are not allowed in a name: “\u2068Ⓘ\u2069”. Use letters and digits only."
    },
    "incoming": {
     "name": "",
@@ -1817,8 +2536,8 @@
     "params": {
      "char": "ﻣ"
     },
-    "message_ru": "Используйте обычные буквы вместо стилизованных: «\u2068ﻣ\u2069».",
-    "message_en": "Use regular letters instead of styled ones: “\u2068ﻣ\u2069”."
+    "message_ru": "Используйте обычные буквы и цифры вместо стилизованных: «\u2068ﻣ\u2069».",
+    "message_en": "Use regular letters and digits instead of styled ones: “\u2068ﻣ\u2069”."
    },
    "incoming": {
     "name": "محمد",
@@ -1834,8 +2553,8 @@
     "params": {
      "char": "ﬁ"
     },
-    "message_ru": "Используйте обычные буквы вместо стилизованных: «\u2068ﬁ\u2069».",
-    "message_en": "Use regular letters instead of styled ones: “\u2068ﬁ\u2069”."
+    "message_ru": "Используйте обычные буквы и цифры вместо стилизованных: «\u2068ﬁ\u2069».",
+    "message_en": "Use regular letters and digits instead of styled ones: “\u2068ﬁ\u2069”."
    },
    "incoming": {
     "name": "fiona",
@@ -1971,8 +2690,8 @@
     "params": {
      "char": "ـ"
     },
-    "message_ru": "Символы в имени запрещены: «\u2068ـ\u2069». Оставьте только буквы.",
-    "message_en": "Symbols are not allowed in a name: “\u2068ـ\u2069”. Use letters only."
+    "message_ru": "Символы в имени запрещены: «\u2068ـ\u2069». Оставьте только буквы и цифры.",
+    "message_en": "Symbols are not allowed in a name: “\u2068ـ\u2069”. Use letters and digits only."
    },
    "incoming": {
     "name": "",
@@ -1991,8 +2710,8 @@
     "params": {
      "char": "ー"
     },
-    "message_ru": "Символы в имени запрещены: «\u2068ー\u2069». Оставьте только буквы.",
-    "message_en": "Symbols are not allowed in a name: “\u2068ー\u2069”. Use letters only."
+    "message_ru": "Символы в имени запрещены: «\u2068ー\u2069». Оставьте только буквы и цифры.",
+    "message_en": "Symbols are not allowed in a name: “\u2068ー\u2069”. Use letters and digits only."
    },
    "incoming": {
     "name": "",
@@ -2005,13 +2724,274 @@
    "id": "hyphen",
    "input": "Анна-Мария",
    "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "Анна-Мария"
+   },
+   "username": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "Анна-Мария"
+   },
+   "incoming": {
+    "name": "Анна-Мария",
+    "fallback": false,
+    "handle": "Анна_Мария"
+   }
+  },
+  {
+   "id": "hyphen-latin",
+   "input": "al-Qurashi",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "al-Qurashi"
+   },
+   "incoming": {
+    "name": "al-Qurashi",
+    "fallback": false,
+    "handle": "al_Qurashi"
+   }
+  },
+  {
+   "id": "hyphen-three-parts",
+   "input": "Жан-Поль-Иса",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "Жан-Поль-Иса"
+   },
+   "incoming": {
+    "name": "Жан-Поль-Иса",
+    "fallback": false
+   }
+  },
+  {
+   "id": "hyphen-u2010",
+   "input": "Анна‐Мария",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "Анна-Мария"
+   },
+   "username": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "Анна-Мария"
+   },
+   "incoming": {
+    "name": "Анна-Мария",
+    "fallback": false
+   },
+   "note": "kept in the ASCII form, so that look-alikes are one name"
+  },
+  {
+   "id": "apostrophe",
+   "input": "O'Brien",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "O'Brien"
+   },
+   "incoming": {
+    "name": "O'Brien",
+    "fallback": false,
+    "handle": "O_Brien"
+   }
+  },
+  {
+   "id": "apostrophe-u2019",
+   "input": "O’Brien",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "O'Brien"
+   },
+   "incoming": {
+    "name": "O'Brien",
+    "fallback": false,
+    "handle": "O_Brien"
+   },
+   "note": "what a phone keyboard types"
+  },
+  {
+   "id": "apostrophe-cyrillic",
+   "input": "Дем'ян",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "Дем'ян"
+   },
+   "incoming": {
+    "name": "Дем'ян",
+    "fallback": false
+   }
+  },
+  {
+   "id": "hyphen-and-apostrophe",
+   "input": "Jean-Luc d'Arc",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "Jean-Luc d'Arc"
+   },
+   "incoming": {
+    "name": "Jean-Luc d'Arc",
+    "fallback": false,
+    "handle": "Jean_Luc_d_Arc"
+   }
+  },
+  {
+   "id": "hyphen-han-kana",
+   "input": "田中-さくら",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "田中-さくら"
+   },
+   "incoming": {
+    "name": "田中-さくら",
+    "fallback": false
+   }
+  },
+  {
+   "id": "hyphen-after-mark",
+   "input": "q́-a",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "q́-a"
+   },
+   "incoming": {
+    "name": "q́-a",
+    "fallback": false
+   },
+   "note": "the marks belong to the letter before"
+  },
+  {
+   "id": "hyphen-word-with-digits",
+   "input": "A2B-C3D",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "A2B-C3D"
+   },
+   "incoming": {
+    "name": "A2B-C3D",
+    "fallback": false
+   }
+  },
+  {
+   "id": "hyphen-first",
+   "input": "-Анна",
+   "own": {
     "valid": false,
     "code": "punctuation",
     "params": {
      "char": "-"
     },
-    "message_ru": "Знаки препинания в имени запрещены: «\u2068-\u2069». Оставьте только буквы и пробелы.",
-    "message_en": "Punctuation is not allowed in a name: “\u2068-\u2069”. Use letters and spaces only."
+    "message_ru": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «\u2068-\u2069».",
+    "message_en": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “\u2068-\u2069”."
+   },
+   "incoming": {
+    "name": "Анна",
+    "fallback": false
+   }
+  },
+  {
+   "id": "hyphen-last",
+   "input": "Анна-",
+   "own": {
+    "valid": false,
+    "code": "punctuation",
+    "params": {
+     "char": "-"
+    },
+    "message_ru": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «\u2068-\u2069».",
+    "message_en": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “\u2068-\u2069”."
+   },
+   "incoming": {
+    "name": "Анна",
+    "fallback": false
+   }
+  },
+  {
+   "id": "hyphen-only",
+   "input": "-",
+   "own": {
+    "valid": false,
+    "code": "punctuation",
+    "params": {
+     "char": "-"
+    },
+    "message_ru": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «\u2068-\u2069».",
+    "message_en": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “\u2068-\u2069”."
+   },
+   "incoming": {
+    "name": "",
+    "fallback": true,
+    "display_en": "Member #456789",
+    "display_ru": "Участник #456789"
+   }
+  },
+  {
+   "id": "apostrophe-first",
+   "input": "'Анна",
+   "own": {
+    "valid": false,
+    "code": "punctuation",
+    "params": {
+     "char": "'"
+    },
+    "message_ru": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «\u2068'\u2069».",
+    "message_en": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “\u2068'\u2069”."
+   },
+   "incoming": {
+    "name": "Анна",
+    "fallback": false
+   }
+  },
+  {
+   "id": "apostrophe-last",
+   "input": "Анна’",
+   "own": {
+    "valid": false,
+    "code": "punctuation",
+    "params": {
+     "char": "’"
+    },
+    "message_ru": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «\u2068’\u2069».",
+    "message_en": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “\u2068’\u2069”."
+   },
+   "incoming": {
+    "name": "Анна",
+    "fallback": false
+   }
+  },
+  {
+   "id": "hyphen-twice",
+   "input": "Анна--Мария",
+   "own": {
+    "valid": false,
+    "code": "punctuation",
+    "params": {
+     "char": "-"
+    },
+    "message_ru": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «\u2068-\u2069».",
+    "message_en": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “\u2068-\u2069”."
    },
    "incoming": {
     "name": "Анна Мария",
@@ -2019,19 +2999,461 @@
    }
   },
   {
-   "id": "apostrophe",
-   "input": "O'Brien",
+   "id": "hyphen-then-apostrophe",
+   "input": "Анна-'Мария",
+   "own": {
+    "valid": false,
+    "code": "punctuation",
+    "params": {
+     "char": "-"
+    },
+    "message_ru": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «\u2068-\u2069».",
+    "message_en": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “\u2068-\u2069”."
+   },
+   "incoming": {
+    "name": "Анна Мария",
+    "fallback": false
+   }
+  },
+  {
+   "id": "hyphen-before-space",
+   "input": "Анна- Мария",
+   "own": {
+    "valid": false,
+    "code": "punctuation",
+    "params": {
+     "char": "-"
+    },
+    "message_ru": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «\u2068-\u2069».",
+    "message_en": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “\u2068-\u2069”."
+   },
+   "incoming": {
+    "name": "Анна Мария",
+    "fallback": false
+   }
+  },
+  {
+   "id": "hyphen-after-space",
+   "input": "Анна -Мария",
+   "own": {
+    "valid": false,
+    "code": "punctuation",
+    "params": {
+     "char": "-"
+    },
+    "message_ru": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «\u2068-\u2069».",
+    "message_en": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “\u2068-\u2069”."
+   },
+   "incoming": {
+    "name": "Анна Мария",
+    "fallback": false
+   }
+  },
+  {
+   "id": "hyphen-before-digit",
+   "input": "Анна-2",
+   "own": {
+    "valid": false,
+    "code": "punctuation",
+    "params": {
+     "char": "-"
+    },
+    "message_ru": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «\u2068-\u2069».",
+    "message_en": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “\u2068-\u2069”."
+   },
+   "incoming": {
+    "name": "Анна 2",
+    "fallback": false
+   }
+  },
+  {
+   "id": "hyphen-after-digit",
+   "input": "2-Анна",
+   "own": {
+    "valid": false,
+    "code": "punctuation",
+    "params": {
+     "char": "-"
+    },
+    "message_ru": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «\u2068-\u2069».",
+    "message_en": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “\u2068-\u2069”."
+   },
+   "incoming": {
+    "name": "2 Анна",
+    "fallback": false
+   }
+  },
+  {
+   "id": "hyphen-between-digits",
+   "input": "Ali 1-2",
+   "own": {
+    "valid": false,
+    "code": "punctuation",
+    "params": {
+     "char": "-"
+    },
+    "message_ru": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «\u2068-\u2069».",
+    "message_en": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “\u2068-\u2069”."
+   },
+   "incoming": {
+    "name": "Ali 1 2",
+    "fallback": false
+   }
+  },
+  {
+   "id": "apostrophe-after-digit",
+   "input": "R2'Анна",
    "own": {
     "valid": false,
     "code": "punctuation",
     "params": {
      "char": "'"
     },
-    "message_ru": "Знаки препинания в имени запрещены: «\u2068'\u2069». Оставьте только буквы и пробелы.",
-    "message_en": "Punctuation is not allowed in a name: “\u2068'\u2069”. Use letters and spaces only."
+    "message_ru": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «\u2068'\u2069».",
+    "message_en": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “\u2068'\u2069”."
+   },
+   "incoming": {
+    "name": "R2 Анна",
+    "fallback": false
+   }
+  },
+  {
+   "id": "hyphen-before-mark",
+   "input": "a-́b",
+   "own": {
+    "valid": false,
+    "code": "punctuation",
+    "params": {
+     "char": "-"
+    },
+    "message_ru": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «\u2068-\u2069».",
+    "message_en": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “\u2068-\u2069”."
+   },
+   "incoming": {
+    "name": "a-b",
+    "fallback": false
+   }
+  },
+  {
+   "id": "hyphen-before-invisible",
+   "input": "Анна-\u200bМария",
+   "own": {
+    "valid": false,
+    "code": "punctuation",
+    "params": {
+     "char": "-"
+    },
+    "message_ru": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «\u2068-\u2069».",
+    "message_en": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “\u2068-\u2069”."
+   },
+   "incoming": {
+    "name": "Анна-Мария",
+    "fallback": false
+   },
+   "note": "the invisible character goes first"
+  },
+  {
+   "id": "hyphen-before-styled-letter",
+   "input": "a-ｂ",
+   "own": {
+    "valid": false,
+    "code": "punctuation",
+    "params": {
+     "char": "-"
+    },
+    "message_ru": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «\u2068-\u2069».",
+    "message_en": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “\u2068-\u2069”."
+   },
+   "incoming": {
+    "name": "a-b",
+    "fallback": false
+   }
+  },
+  {
+   "id": "hyphen-two-scripts",
+   "input": "Анна-Maria",
+   "own": {
+    "valid": false,
+    "code": "mixed_script",
+    "params": {
+     "word": "Анна-Maria"
+    },
+    "message_ru": "В слове «\u2068Анна-Maria\u2069» смешаны алфавиты. Наберите каждое слово одним алфавитом.",
+    "message_en": "The word “\u2068Анна-Maria\u2069” mixes alphabets. Type each word in one alphabet."
+   },
+   "incoming": {
+    "name": "Анна Maria",
+    "fallback": false
+   },
+   "note": "one word may not mix scripts: the parts become two words, none is lost"
+  },
+  {
+   "id": "hyphen-homoglyph-part",
+   "input": "Аdmin-Иван",
+   "own": {
+    "valid": false,
+    "code": "mixed_script",
+    "params": {
+     "word": "Аdmin-Иван"
+    },
+    "message_ru": "В слове «\u2068Аdmin-Иван\u2069» смешаны алфавиты. Наберите каждое слово одним алфавитом.",
+    "message_en": "The word “\u2068Аdmin-Иван\u2069” mixes alphabets. Type each word in one alphabet."
+   },
+   "incoming": {
+    "name": "dmin Иван",
+    "fallback": false
+   }
+  },
+  {
+   "id": "hyphen-third-part-other-script",
+   "input": "田中-さくら-김",
+   "own": {
+    "valid": false,
+    "code": "mixed_script",
+    "params": {
+     "word": "田中-さくら-김"
+    },
+    "message_ru": "В слове «\u2068田中-さくら-김\u2069» смешаны алфавиты. Наберите каждое слово одним алфавитом.",
+    "message_en": "The word “\u2068田中-さくら-김\u2069” mixes alphabets. Type each word in one alphabet."
+   },
+   "incoming": {
+    "name": "田中-さくら 김",
+    "fallback": false
+   }
+  },
+  {
+   "id": "hyphen-u2010-two-scripts",
+   "input": "Анна‐Maria",
+   "own": {
+    "valid": false,
+    "code": "mixed_script",
+    "params": {
+     "word": "Анна-Maria"
+    },
+    "message_ru": "В слове «\u2068Анна-Maria\u2069» смешаны алфавиты. Наберите каждое слово одним алфавитом.",
+    "message_en": "The word “\u2068Анна-Maria\u2069” mixes alphabets. Type each word in one alphabet."
+   },
+   "incoming": {
+    "name": "Анна Maria",
+    "fallback": false
+   }
+  },
+  {
+   "id": "hyphen-dropped-digit-beside",
+   "input": "a٣-b",
+   "own": {
+    "valid": false,
+    "code": "punctuation",
+    "params": {
+     "char": "-"
+    },
+    "message_ru": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «\u2068-\u2069».",
+    "message_en": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “\u2068-\u2069”."
+   },
+   "incoming": {
+    "name": "a-b",
+    "fallback": false
+   },
+   "note": "what stands beside the connector is what is left after the other rules"
+  },
+  {
+   "id": "hyphen-common-letter-part",
+   "input": "カ-ー",
+   "own": {
+    "valid": false,
+    "code": "symbol",
+    "params": {
+     "char": "ー"
+    },
+    "message_ru": "Символы в имени запрещены: «\u2068ー\u2069». Оставьте только буквы и цифры.",
+    "message_en": "Symbols are not allowed in a name: “\u2068ー\u2069”. Use letters and digits only."
+   },
+   "incoming": {
+    "name": "カ",
+    "fallback": false
+   }
+  },
+  {
+   "id": "hyphen-at-the-limit",
+   "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-b",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-b"
+   },
+   "incoming": {
+    "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-b",
+    "fallback": false
+   }
+  },
+  {
+   "id": "hyphen-over-the-limit",
+   "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-b",
+   "own": {
+    "valid": false,
+    "code": "too_long",
+    "params": {
+     "remove": 1
+    },
+    "message_ru": "Имя слишком длинное. Сократите его на 1 зн.",
+    "message_en": "The name is too long. Shorten it by 1 character(s)."
+   },
+   "incoming": {
+    "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "fallback": false
+   },
+   "note": "a cut never leaves a connector at the end"
+  },
+  {
+   "id": "hyphen-cut-leaves-common-only-part",
+   "input": "カカカカカカカカカカカカカカカカカカカカカカカカカカカカカカカカカカカカカカカカカ-ーカ",
+   "own": {
+    "valid": false,
+    "code": "too_long",
+    "params": {
+     "remove": 1
+    },
+    "message_ru": "Имя слишком длинное. Сократите его на 1 зн.",
+    "message_en": "The name is too long. Shorten it by 1 character(s)."
+   },
+   "incoming": {
+    "name": "カカカカカカカカカカカカカカカカカカカカカカカカカカカカカカカカカカカカカカカカカ",
+    "fallback": false
+   }
+  },
+  {
+   "id": "apostrophe-u2019-bytes",
+   "input": "ЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯ’ЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯ",
+   "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "ЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯ'ЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯ"
+   },
+   "incoming": {
+    "name": "ЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯ'ЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯЯ",
+    "fallback": false
+   },
+   "note": "127 bytes as sent; the typed form would be 129"
+  },
+  {
+   "id": "non-breaking-hyphen",
+   "input": "Анна‑Мария",
+   "own": {
+    "valid": false,
+    "code": "punctuation",
+    "params": {
+     "char": "‑"
+    },
+    "message_ru": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «\u2068‑\u2069».",
+    "message_en": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “\u2068‑\u2069”."
+   },
+   "incoming": {
+    "name": "Анна Мария",
+    "fallback": false
+   },
+   "note": "only U+002D, U+2010, U+0027 and U+2019"
+  },
+  {
+   "id": "en-dash",
+   "input": "Анна–Мария",
+   "own": {
+    "valid": false,
+    "code": "punctuation",
+    "params": {
+     "char": "–"
+    },
+    "message_ru": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «\u2068–\u2069».",
+    "message_en": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “\u2068–\u2069”."
+   },
+   "incoming": {
+    "name": "Анна Мария",
+    "fallback": false
+   }
+  },
+  {
+   "id": "minus-sign",
+   "input": "Анна−Мария",
+   "own": {
+    "valid": false,
+    "code": "symbol",
+    "params": {
+     "char": "−"
+    },
+    "message_ru": "Символы в имени запрещены: «\u2068−\u2069». Оставьте только буквы и цифры.",
+    "message_en": "Symbols are not allowed in a name: “\u2068−\u2069”. Use letters and digits only."
+   },
+   "incoming": {
+    "name": "Анна Мария",
+    "fallback": false
+   }
+  },
+  {
+   "id": "fullwidth-hyphen",
+   "input": "Анна－Мария",
+   "own": {
+    "valid": false,
+    "code": "punctuation",
+    "params": {
+     "char": "－"
+    },
+    "message_ru": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «\u2068－\u2069».",
+    "message_en": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “\u2068－\u2069”."
+   },
+   "incoming": {
+    "name": "Анна Мария",
+    "fallback": false
+   }
+  },
+  {
+   "id": "left-single-quote",
+   "input": "O‘Brien",
+   "own": {
+    "valid": false,
+    "code": "punctuation",
+    "params": {
+     "char": "‘"
+    },
+    "message_ru": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «\u2068‘\u2069».",
+    "message_en": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “\u2068‘\u2069”."
    },
    "incoming": {
     "name": "O Brien",
+    "fallback": false
+   }
+  },
+  {
+   "id": "grave-accent",
+   "input": "O`Brien",
+   "own": {
+    "valid": false,
+    "code": "symbol",
+    "params": {
+     "char": "`"
+    },
+    "message_ru": "Символы в имени запрещены: «\u2068`\u2069». Оставьте только буквы и цифры.",
+    "message_en": "Symbols are not allowed in a name: “\u2068`\u2069”. Use letters and digits only."
+   },
+   "incoming": {
+    "name": "O Brien",
+    "fallback": false
+   }
+  },
+  {
+   "id": "hebrew-maqaf",
+   "input": "בן־דוד",
+   "own": {
+    "valid": false,
+    "code": "punctuation",
+    "params": {
+     "char": "־"
+    },
+    "message_ru": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «\u2068־\u2069».",
+    "message_en": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “\u2068־\u2069”."
+   },
+   "incoming": {
+    "name": "בן דוד",
     "fallback": false
    }
   },
@@ -2044,8 +3466,8 @@
     "params": {
      "char": "."
     },
-    "message_ru": "Знаки препинания в имени запрещены: «\u2068.\u2069». Оставьте только буквы и пробелы.",
-    "message_en": "Punctuation is not allowed in a name: “\u2068.\u2069”. Use letters and spaces only."
+    "message_ru": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «\u2068.\u2069».",
+    "message_en": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “\u2068.\u2069”."
    },
    "incoming": {
     "name": "J Smith",
@@ -2061,8 +3483,8 @@
     "params": {
      "char": "_"
     },
-    "message_ru": "Знаки препинания в имени запрещены: «\u2068_\u2069». Оставьте только буквы и пробелы.",
-    "message_en": "Punctuation is not allowed in a name: “\u2068_\u2069”. Use letters and spaces only."
+    "message_ru": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «\u2068_\u2069».",
+    "message_en": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “\u2068_\u2069”."
    },
    "incoming": {
     "name": "Иса Дагестани",
@@ -2078,8 +3500,8 @@
     "params": {
      "char": "@"
     },
-    "message_ru": "Знаки препинания в имени запрещены: «\u2068@\u2069». Оставьте только буквы и пробелы.",
-    "message_en": "Punctuation is not allowed in a name: “\u2068@\u2069”. Use letters and spaces only."
+    "message_ru": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «\u2068@\u2069».",
+    "message_en": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “\u2068@\u2069”."
    },
    "incoming": {
     "name": "isa",
@@ -2095,8 +3517,8 @@
     "params": {
      "char": "$"
     },
-    "message_ru": "Символы в имени запрещены: «\u2068$\u2069». Оставьте только буквы.",
-    "message_en": "Symbols are not allowed in a name: “\u2068$\u2069”. Use letters only."
+    "message_ru": "Символы в имени запрещены: «\u2068$\u2069». Оставьте только буквы и цифры.",
+    "message_en": "Symbols are not allowed in a name: “\u2068$\u2069”. Use letters and digits only."
    },
    "incoming": {
     "name": "Иса",
@@ -2112,8 +3534,8 @@
     "params": {
      "char": "+"
     },
-    "message_ru": "Символы в имени запрещены: «\u2068+\u2069». Оставьте только буквы.",
-    "message_en": "Symbols are not allowed in a name: “\u2068+\u2069”. Use letters only."
+    "message_ru": "Символы в имени запрещены: «\u2068+\u2069». Оставьте только буквы и цифры.",
+    "message_en": "Symbols are not allowed in a name: “\u2068+\u2069”. Use letters and digits only."
    },
    "incoming": {
     "name": "a b",
@@ -2144,25 +3566,45 @@
    "id": "username-digits",
    "input": "isa2000",
    "own": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "isa2000"
+   },
+   "username": {
+    "valid": true,
+    "code": null,
+    "params": {},
+    "normalized": "isa2000"
+   },
+   "incoming": {
+    "name": "isa2000",
+    "fallback": false
+   }
+  },
+  {
+   "id": "username-mixed-digits",
+   "input": "isa2٣",
+   "own": {
     "valid": false,
-    "code": "digit",
+    "code": "mixed_digits",
     "params": {
-     "char": "2"
+     "char": "٣"
     },
-    "message_ru": "Цифры в имени запрещены: «\u20682\u2069». Оставьте только буквы.",
-    "message_en": "Digits are not allowed in a name: “\u20682\u2069”. Use letters only."
+    "message_ru": "В имени смешаны цифры разных письменностей: «\u2068٣\u2069». Наберите все цифры одинаково.",
+    "message_en": "The name mixes digits of different writing systems: “\u2068٣\u2069”. Type all digits the same way."
    },
    "username": {
     "valid": false,
-    "code": "digit",
+    "code": "mixed_digits",
     "params": {
-     "char": "2"
+     "char": "٣"
     },
-    "message_ru": "Цифры в имени запрещены: «\u20682\u2069». Оставьте только буквы.",
-    "message_en": "Digits are not allowed in a name: “\u20682\u2069”. Use letters only."
+    "message_ru": "В имени смешаны цифры разных письменностей: «\u2068٣\u2069». Наберите все цифры одинаково.",
+    "message_en": "The name mixes digits of different writing systems: “\u2068٣\u2069”. Type all digits the same way."
    },
    "incoming": {
-    "name": "isa",
+    "name": "isa2",
     "fallback": false
    }
   },
@@ -2207,6 +3649,39 @@
     "name": "Иса b",
     "fallback": false
    }
+  },
+  {
+   "id": "wire-digits-and-hyphen",
+   "input_hex": "416c2d416b626172203932",
+   "incoming": {
+    "name": "Al-Akbar 92",
+    "fallback": false
+   }
+  },
+  {
+   "id": "wire-digits-only",
+   "input_hex": "31323334",
+   "incoming": {
+    "name": "",
+    "fallback": true
+   }
+  },
+  {
+   "id": "wire-typographic-apostrophe",
+   "input_hex": "4fe28099427269656e",
+   "incoming": {
+    "name": "O'Brien",
+    "fallback": false
+   }
+  },
+  {
+   "id": "wire-cut-inside-apostrophe",
+   "input_hex": "4fe280",
+   "incoming": {
+    "name": "O",
+    "fallback": false
+   },
+   "note": "the cut U+2019 is U+FFFD, removed"
   },
   {
    "id": "wire-125-bytes-of-tags",
@@ -2295,6 +3770,36 @@
    "id": "handle-collision-suffix",
    "handle": "Иса_1A2B",
    "result": "Иса_1A2B"
+  },
+  {
+   "id": "handle-digits",
+   "handle": "Ali92",
+   "result": "Ali92"
+  },
+  {
+   "id": "handle-arabic-digits",
+   "handle": "علي_٣",
+   "result": "علي_٣"
+  },
+  {
+   "id": "handle-hyphen",
+   "handle": "Анна-Мария",
+   "result": null
+  },
+  {
+   "id": "handle-apostrophe",
+   "handle": "O'Brien",
+   "result": null
+  },
+  {
+   "id": "handle-superscript-digit",
+   "handle": "Иса²",
+   "result": null
+  },
+  {
+   "id": "handle-fullwidth-digit",
+   "handle": "Иса１",
+   "result": null
   },
   {
    "id": "handle-nfd-normalized",

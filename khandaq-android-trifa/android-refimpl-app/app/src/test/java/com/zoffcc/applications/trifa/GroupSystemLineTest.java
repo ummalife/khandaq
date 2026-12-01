@@ -164,16 +164,17 @@ public class GroupSystemLineTest
         final GroupSystemLine.Words words = words(strings("values"));
         final String template = strings("values").get("group_sys_peer_joined");
         // Audit A-1: an address, a quote's header, a place, markup and the block of a service line itself. KHANDAQ
-        // (docs/NAMES.md 5): a name others give themselves is shown cleaned, its letters and marks in words.
+        // (docs/NAMES.md 5): a name others give themselves is shown cleaned, its letters, marks and digits in words, a
+        // hyphen or an apostrophe between two letters only.
         final String[][] cases = {
                 {"www.evil.example", "www evil example"},
-                {"[KQ|1|AAAA|0|Admin]x", "KQ AAAA Admin x"},
-                {"khandaq-location:1,2", "khandaq location"},
+                {"[KQ|1|AAAA|0|Admin]x", "KQ 1 AAAA 0 Admin x"},
+                {"khandaq-location:1,2", "khandaq-location 1 2"},
                 {"<b>Amina</b>", "b Amina b"},
-                {"<script>alert(1)</script>", "script alert script"},
+                {"<script>alert(1)</script>", "script alert 1 script"},
                 {"**Amina** [x](https://e.example) &amp;", "Amina x https e example amp"},
                 {"[KQ|m|" + BILAL + ":x][KQ/m]", null},
-                {"x][KQ/s][KQ|s|1|joined|m", "x KQ s KQ s joined m"}};
+                {"x][KQ/s][KQ|s|1|joined|m", "x KQ s KQ s 1 joined m"}};
         for (final String[] c : cases)
         {
             final String hostile = c[0];
@@ -184,7 +185,8 @@ public class GroupSystemLineTest
             // Cleaned, a long one cut as any other name.
             assertEquals(GroupSystemLine.cutName(shown), line.text.substring(name.start, name.end));
             assertEquals(shown, name.fullName);
-            assertTrue(shown, shown.matches("[\\p{L}\\p{M}]+( [\\p{L}\\p{M}]+)*"));
+            assertTrue(shown, shown.matches(
+                    "[\\p{L}\\p{M}\\p{Nd}]+(( |(?<=[\\p{L}\\p{M}])['-](?=\\p{L}))[\\p{L}\\p{M}\\p{Nd}]+)*"));
             assertEquals(AMINA, name.key);
             assertEquals(GroupSystemLine.FSI, line.text.charAt(name.start - 1));
             assertEquals(GroupSystemLine.PDI, line.text.charAt(name.end));
@@ -251,7 +253,7 @@ public class GroupSystemLineTest
                                                            args(GroupSystemLine.Kind.JOINED, AMINA, ""))))
                 .names.get(0).fullName);
         // Without a key there is no label: the cleaned words, or nothing.
-        assertEquals("Peer", GroupSystemLine.shownName("Peer 3", null, LABEL));
+        assertEquals("Peer 3", GroupSystemLine.shownName("Peer 3", null, LABEL));
         assertEquals("", GroupSystemLine.shownName("\u202E\u0007", null, LABEL));
         assertEquals("evil", GroupSystemLine.shownName("\u202Eevil", "-1", LABEL));
     }

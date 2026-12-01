@@ -17,7 +17,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * KHANDAQ (docs/NAMES.md, contract v1): the one rule for names on Android, a port of the reference
+ * KHANDAQ (docs/NAMES.md, contract v2): the one rule for names on Android, a port of the reference
  * tools/names/name_vectors_check.py. Pure Java; the words of the errors and of the fallback label come from the
  * resources (NameRulesText).
  *
@@ -32,7 +32,7 @@ import java.util.regex.Pattern;
  */
 final class NameRules
 {
-    static final int CONTRACT_VERSION = 1;
+    static final int CONTRACT_VERSION = 2;
     static final int MAX_CODE_POINTS = 64;
     static final int MAX_UTF8_BYTES = 128;
     static final int MAX_MARKS_PER_LETTER = 4;
@@ -42,7 +42,10 @@ final class NameRules
     static final char WHITESPACE = 'W';
     static final char INVISIBLE = 'I';
     static final char UNSUPPORTED = 'U';
+    /** A decimal digit of any script (Nd); one range of the table is one system of ten digits. */
     static final char DIGIT = 'D';
+    /** Any other number: a superscript, a circled number, a Roman numeral, a fraction (Nl, No). */
+    static final char NUMBER = 'N';
     static final char PUNCTUATION = 'P';
     static final char SYMBOL = 'S';
     static final char EMOJI = 'E';
@@ -68,6 +71,8 @@ final class NameRules
     static final String CODE_TOO_MANY_MARKS = "too_many_marks";
     static final String CODE_COMPAT_CHAR = "compat_char";
     static final String CODE_MIXED_SCRIPT = "mixed_script";
+    static final String CODE_NO_LETTER = "no_letter";
+    static final String CODE_MIXED_DIGITS = "mixed_digits";
     static final String CODE_USERNAME_SPACE = "username_space";
 
     /** What validateOwnName checks: a display name, or a single word (a future username). */
@@ -174,7 +179,7 @@ final class NameRules
         return CLASSES[rangeOf(cp)];
     }
 
-    /** The Unicode Script of a letter, mark or styled letter; "" for any other class. */
+    /** The Unicode Script of a letter, mark, digit or styled one of them; "" for any other class. */
     static String scriptOf(final int cp)
     {
         if (cp < 0 || cp > 0x10FFFF)
@@ -187,6 +192,37 @@ final class NameRules
     private static boolean neutral(final String script)
     {
         return "Common".equals(script) || "Inherited".equals(script);
+    }
+
+    /** A letter of a script, not a Common one (U+30FC, U+02BC, U+0640). */
+    private static boolean realLetter(final int cp)
+    {
+        return classify(cp) == LETTER && !neutral(scriptOf(cp));
+    }
+
+    /** The zero of the ten digits a digit belongs to, -1 for anything else: one range is one system. */
+    private static int digitSystem(final int cp)
+    {
+        return classify(cp) == DIGIT ? STARTS[rangeOf(cp)] : -1;
+    }
+
+    /**
+     * The ASCII form of the only punctuation a name keeps, and only between two letters: a hyphen (U+002D, U+2010)
+     * and an apostrophe (U+0027, U+2019). 0 for anything else.
+     */
+    private static char connector(final int cp)
+    {
+        switch (cp)
+        {
+            case 0x002D:
+            case 0x2010:
+                return '-';
+            case 0x0027:
+            case 0x2019:
+                return '\'';
+            default:
+                return 0;
+        }
     }
 
     private static final List<Set<String>> SCRIPT_COMBOS = Arrays.asList(
@@ -215,7 +251,7 @@ final class NameRules
         return false;
     }
 
-    /** The scripts of the letters and marks of text, without Common and Inherited. */
+    /** The scripts of the letters, marks and digits of text, without Common and Inherited. */
     private static Set<String> realScripts(final String text)
     {
         final Set<String> out = new LinkedHashSet<>();
@@ -223,7 +259,7 @@ final class NameRules
         {
             final int cp = text.codePointAt(i);
             final String sc = scriptOf(cp);
-            if (!neutral(sc))
+            if (!sc.isEmpty() && !neutral(sc))
             {
                 out.add(sc);
             }
@@ -464,12 +500,18 @@ final class NameRules
                     return Verdict.error(CODE_INVISIBLE, "codepoint", codepointLabel(ch));
                 case UNSUPPORTED:
                     return Verdict.error(CODE_UNSUPPORTED, "codepoint", codepointLabel(ch));
-                case DIGIT:
+                case NUMBER:
                     return Verdict.error(CODE_DIGIT, "char", cp(ch));
                 case EMOJI:
                     return Verdict.error(CODE_EMOJI);
                 case PUNCTUATION:
-                    return Verdict.error(CODE_PUNCTUATION, "char", cp(ch));
+                    if (connector(ch) == 0 || (prev != LETTER && prev != MARK) || i >= s.length()
+                        || classify(s.codePointAt(i)) != LETTER)
+                    {
+                        return Verdict.error(CODE_PUNCTUATION, "char", cp(ch));
+                    }
+                    prev = PUNCTUATION;
+                    break;
                 case SYMBOL:
                     return Verdict.error(CODE_SYMBOL, "char", cp(ch));
                 case COMPAT:
@@ -478,6 +520,9 @@ final class NameRules
                     prev = LETTER;
                     marks = 0;
                     lastMark = -1;
+                    break;
+                case DIGIT:
+                    prev = DIGIT;
                     break;
                 default: // MARK
                     if (prev != LETTER && prev != MARK)
@@ -495,25 +540,88 @@ final class NameRules
             }
         }
 
-        for (final String word : s.split(" ", -1))
+        final String name = connectorsInAscii(s);
+        if (!hasLetter(name))
         {
-            final Set<String> real = realScripts(word);
-            if (real.isEmpty())
+            return Verdict.error(CODE_NO_LETTER);
+        }
+        int system = -1;
+        for (int i = 0; i < name.length(); )
+        {
+            final int ch = name.codePointAt(i);
+            i += Character.charCount(ch);
+            final int own = digitSystem(ch);
+            if (own >= 0 && system >= 0 && own != system)
             {
-                return Verdict.error(CODE_SYMBOL, "char", cp(word.codePointAt(0)));
+                return Verdict.error(CODE_MIXED_DIGITS, "char", cp(ch));
             }
-            if (!scriptsFit(real))
+            if (own >= 0)
+            {
+                system = own;
+            }
+        }
+        for (final String word : name.split(" ", -1))
+        {
+            // Part by part: a part with letters has one of a script.
+            int firstLetter = -1;
+            boolean real = false;
+            for (int i = 0; i < word.length(); )
+            {
+                final int ch = word.codePointAt(i);
+                i += Character.charCount(ch);
+                if (classify(ch) == LETTER)
+                {
+                    firstLetter = firstLetter < 0 ? ch : firstLetter;
+                    real = real || realLetter(ch);
+                }
+                if (firstLetter >= 0 && !real && (i == word.length() || connector(word.codePointAt(i)) != 0))
+                {
+                    return Verdict.error(CODE_SYMBOL, "char", cp(firstLetter));
+                }
+                if (connector(ch) != 0)
+                {
+                    firstLetter = -1;
+                    real = false;
+                }
+            }
+            if (!scriptsFit(realScripts(word)))
             {
                 return Verdict.error(CODE_MIXED_SCRIPT, "word", word);
             }
         }
 
-        final int remove = overLimit(s);
+        final int remove = overLimit(name);
         if (remove > 0)
         {
             return Verdict.error(CODE_TOO_LONG, "remove", remove);
         }
-        return Verdict.ok(s);
+        return Verdict.ok(name);
+    }
+
+    private static String connectorsInAscii(final String s)
+    {
+        final StringBuilder out = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++)
+        {
+            // Every connector is in the BMP, and no half of a pair is one.
+            final char form = connector(s.charAt(i));
+            out.append(form != 0 ? form : s.charAt(i));
+        }
+        return out.toString();
+    }
+
+    private static boolean hasLetter(final String s)
+    {
+        for (int i = 0; i < s.length(); )
+        {
+            final int ch = s.codePointAt(i);
+            if (classify(ch) == LETTER)
+            {
+                return true;
+            }
+            i += Character.charCount(ch);
+        }
+        return false;
     }
 
     /** How many code points must go from the end so that s fits both limits (0 when it fits). */
@@ -581,9 +689,37 @@ final class NameRules
 
     private static String clean(final String raw)
     {
-        final String s = fold(nfc(raw));
-        final List<String> words = new ArrayList<>();
+        String s = cleanParts(fold(nfc(raw)));
+        while (true)
+        {
+            final String cut = cutToLimits(s);
+            if (cut.equals(s))
+            {
+                return s;
+            }
+            s = cleanParts(cut);
+        }
+    }
+
+    /** A run of letters, marks and digits, and what stands before it: a connector, or a space. */
+    private static final class Part
+    {
+        final char joiner;
+        String text;
+
+        Part(final char joiner, final String text)
+        {
+            this.joiner = joiner;
+            this.text = text;
+        }
+    }
+
+    /** The parts of a name; two separators in a row have an empty part between them. */
+    private static List<Part> parts(final String s)
+    {
+        final List<Part> out = new ArrayList<>();
         final StringBuilder current = new StringBuilder();
+        char joiner = ' ';
         for (int i = 0; i < s.length(); )
         {
             final int ch = s.codePointAt(i);
@@ -593,44 +729,139 @@ final class NameRules
             {
                 continue;
             }
-            if (cls == LETTER || cls == MARK)
+            if (cls == LETTER || cls == MARK || cls == DIGIT)
             {
                 current.appendCodePoint(ch);
             }
-            else if (current.length() > 0)
+            else // SPACE, WHITESPACE, NUMBER, PUNCTUATION, SYMBOL, EMOJI
             {
-                words.add(current.toString());
+                out.add(new Part(joiner, current.toString()));
                 current.setLength(0);
+                final char form = connector(ch);
+                joiner = form != 0 ? form : ' ';
             }
         }
-        if (current.length() > 0)
+        out.add(new Part(joiner, current.toString()));
+        return out;
+    }
+
+    /**
+     * Drops the digits of every system but the one most digits of the name belong to; of equals, the one that comes
+     * first.
+     */
+    private static void keepOneDigitSystem(final List<Part> parts)
+    {
+        final Map<Integer, Integer> count = new LinkedHashMap<>(); // in order of appearance
+        for (final Part part : parts)
         {
-            words.add(current.toString());
+            for (int i = 0; i < part.text.length(); )
+            {
+                final int ch = part.text.codePointAt(i);
+                i += Character.charCount(ch);
+                final int system = digitSystem(ch);
+                if (system >= 0)
+                {
+                    final Integer known = count.get(system);
+                    count.put(system, known == null ? 1 : known + 1);
+                }
+            }
         }
-        final StringBuilder kept = new StringBuilder();
-        for (String word : words)
+        if (count.size() < 2)
         {
-            word = filterWord(markRules(word));
-            while (true)
+            return;
+        }
+        int best = -1;
+        int bestCount = 0;
+        for (final Map.Entry<Integer, Integer> one : count.entrySet())
+        {
+            if (one.getValue() > bestCount)
             {
-                // NFC may reorder or compose marks the filter left; settle both rules.
-                final String settled = markRules(nfc(word));
-                if (settled.equals(word))
-                {
-                    break;
-                }
-                word = settled;
-            }
-            if (!word.isEmpty())
-            {
-                if (kept.length() > 0)
-                {
-                    kept.append(' ');
-                }
-                kept.append(word);
+                best = one.getKey();
+                bestCount = one.getValue();
             }
         }
-        return truncate(kept.toString());
+        for (final Part part : parts)
+        {
+            final StringBuilder kept = new StringBuilder(part.text.length());
+            for (int i = 0; i < part.text.length(); )
+            {
+                final int ch = part.text.codePointAt(i);
+                i += Character.charCount(ch);
+                final int system = digitSystem(ch);
+                if (system < 0 || system == best)
+                {
+                    kept.appendCodePoint(ch);
+                }
+            }
+            part.text = settle(kept.toString());
+        }
+    }
+
+    /** Steps 3 to 5 of §5.1. */
+    private static String cleanParts(final String s)
+    {
+        final List<Part> parts = parts(s);
+        for (final Part part : parts)
+        {
+            part.text = settle(filterPart(markRules(part.text)));
+        }
+        keepOneDigitSystem(parts);
+
+        final StringBuilder out = new StringBuilder(s.length());
+        String before = ""; // the part right before this one
+        Set<String> scripts = new LinkedHashSet<>(); // of the word so far
+        for (final Part part : parts)
+        {
+            if (!part.text.isEmpty())
+            {
+                final Set<String> own = realScripts(part.text);
+                final Set<String> together = new LinkedHashSet<>(scripts);
+                together.addAll(own);
+                if (part.joiner != ' ' && endsWithLetterOrMark(before)
+                    && classify(part.text.codePointAt(0)) == LETTER && scriptsFit(together))
+                {
+                    out.append(part.joiner);
+                    scripts = together;
+                }
+                else
+                {
+                    if (out.length() > 0)
+                    {
+                        out.append(' ');
+                    }
+                    scripts = own;
+                }
+                out.append(part.text);
+            }
+            before = part.text;
+        }
+        final String cleaned = out.toString();
+        return hasLetter(cleaned) ? cleaned : "";
+    }
+
+    private static boolean endsWithLetterOrMark(final String text)
+    {
+        if (text.isEmpty())
+        {
+            return false;
+        }
+        final char cls = classify(text.codePointBefore(text.length()));
+        return cls == LETTER || cls == MARK;
+    }
+
+    /** NFC may reorder or compose marks the filter left: NFC and the mark rule until both hold. */
+    private static String settle(final String part)
+    {
+        String s = part;
+        while (true)
+        {
+            final String settled = markRules(nfc(s));
+            if (settled.equals(s))
+            {
+                return s;
+            }
+            s = settled;
+        }
     }
 
     private static String fold(final String s)
@@ -667,7 +898,7 @@ final class NameRules
         return nfc(out.toString());
     }
 
-    /** A word as [letter + its marks, ...]; a space or any other non-mark starts a cluster. */
+    /** A word as [letter + its marks, ...]; a space, a digit, a connector or any other non-mark starts a cluster. */
     private static List<String> clusters(final String word)
     {
         final List<String> out = new ArrayList<>();
@@ -687,24 +918,30 @@ final class NameRules
         return out;
     }
 
-    /** Keeps the letters of the word's dominant script (set) and drops the others with their marks. */
-    private static String filterWord(final String word)
+    /**
+     * Keeps the letters of the part's dominant script (set); drops the others with their marks, and the digits of
+     * other scripts. A part without a letter of a real script keeps only its digits.
+     */
+    private static String filterPart(final String word)
     {
         final List<String> clusters = clusters(word);
-        final List<String> scripts = new ArrayList<>(clusters.size());
         final List<String> real = new ArrayList<>();
+        final StringBuilder digits = new StringBuilder();
         for (final String c : clusters)
         {
-            final String sc = scriptOf(c.codePointAt(0));
-            scripts.add(sc);
-            if (!neutral(sc))
+            final int head = c.codePointAt(0);
+            if (realLetter(head))
             {
-                real.add(sc);
+                real.add(scriptOf(head));
+            }
+            else if (classify(head) == DIGIT)
+            {
+                digits.appendCodePoint(head);
             }
         }
         if (real.isEmpty())
         {
-            return "";
+            return digits.toString();
         }
         if (scriptsFit(realScripts(word)))
         {
@@ -750,13 +987,12 @@ final class NameRules
             }
         }
         final StringBuilder out = new StringBuilder(word.length());
-        for (int k = 0; k < clusters.size(); k++)
+        for (final String cluster : clusters)
         {
-            final String sc = scripts.get(k);
+            final int head = cluster.codePointAt(0);
+            final String sc = scriptOf(head);
             if (neutral(sc) || best.contains(sc))
             {
-                final String cluster = clusters.get(k);
-                final int head = cluster.codePointAt(0);
                 out.appendCodePoint(head);
                 for (int i = Character.charCount(head); i < cluster.length(); )
                 {
@@ -770,8 +1006,7 @@ final class NameRules
                 }
             }
         }
-        final String result = out.toString();
-        return realScripts(result).isEmpty() ? "" : result;
+        return out.toString();
     }
 
     /** Marks only after a letter, at most MAX_MARKS_PER_LETTER, never the same twice in a row. */
@@ -785,7 +1020,8 @@ final class NameRules
         {
             final int ch = word.codePointAt(i);
             i += Character.charCount(ch);
-            if (classify(ch) == MARK)
+            final char cls = classify(ch);
+            if (cls == MARK)
             {
                 if (afterLetter && marks < MAX_MARKS_PER_LETTER && ch != lastMark)
                 {
@@ -797,7 +1033,7 @@ final class NameRules
             else
             {
                 out.appendCodePoint(ch);
-                afterLetter = true;
+                afterLetter = cls == LETTER;
                 marks = 0;
                 lastMark = -1;
             }
@@ -805,45 +1041,23 @@ final class NameRules
         return out.toString();
     }
 
-    /**
-     * Cut before a letter (with its marks) so both limits hold; a cut word left without a letter of a real script
-     * goes as well.
-     */
-    private static String truncate(final String s)
+    /** Cuts before a letter (with its marks), a digit, a connector or a space so that both limits hold. */
+    private static String cutToLimits(final String s)
     {
-        final StringBuilder out = new StringBuilder(s.length());
         int cps = 0;
         int size = 0;
-        boolean cut = false;
+        int end = 0;
         for (final String cluster : clusters(s))
         {
-            final int cCps = codePointCount(cluster);
-            final int cSize = utf8Length(cluster);
-            if (cps + cCps > MAX_CODE_POINTS || size + cSize > MAX_UTF8_BYTES)
+            cps += codePointCount(cluster);
+            size += utf8Length(cluster);
+            if (cps > MAX_CODE_POINTS || size > MAX_UTF8_BYTES)
             {
-                cut = true;
                 break;
             }
-            out.append(cluster);
-            cps += cCps;
-            size += cSize;
+            end += cluster.length();
         }
-        int end = out.length();
-        while (end > 0 && out.charAt(end - 1) == ' ')
-        {
-            end--;
-        }
-        String result = out.substring(0, end);
-        if (cut && !result.isEmpty())
-        {
-            final int space = result.lastIndexOf(' ');
-            final String last = space < 0 ? result : result.substring(space + 1);
-            if (realScripts(last).isEmpty())
-            {
-                result = space < 0 ? "" : result.substring(0, space);
-            }
-        }
-        return result;
+        return s.substring(0, end);
     }
 
     /** The key part of a fallback label: the last 6 hex digits of the key, upper case. */
@@ -893,7 +1107,7 @@ final class NameRules
     {
         if (cleanName != null && !cleanName.isEmpty())
         {
-            return cleanName.replace(' ', '_');
+            return cleanName.replace(' ', '_').replace('-', '_').replace('\'', '_');
         }
         final String key = publicKeyHex == null ? "" : publicKeyHex.trim();
         return "u" + key.substring(0, Math.min(8, key.length())).toUpperCase(Locale.ROOT);

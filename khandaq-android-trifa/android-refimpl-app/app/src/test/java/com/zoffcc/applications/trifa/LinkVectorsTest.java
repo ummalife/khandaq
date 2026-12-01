@@ -168,7 +168,7 @@ public class LinkVectorsTest
             }
         }
         assertNoFailures(failures);
-        assertEquals(12, n);
+        assertEquals(14, n);
         assertEquals(LinkNames.FULL_NAMES_CONTRACT ? new HashSet<String>() : NAMES_BUILD_CASES, skipped);
     }
 

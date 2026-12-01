@@ -92,6 +92,8 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
     private var refusedOnOpen = false
     /// The bytes each item goes with, once counted, by itemKey.
     private var itemBytes: [String: Int64] = [:]
+    /// The items being counted: a key typed in the caption never has them counted again.
+    private var itemsBeingCounted = Set<String>()
     private var stripThumbnails: [String: UIImage] = [:]
     /// How many bytes a photo goes with; the group's input encodes its photos its own way.
     var imageByteCount: (UIImage) -> Int64? = { image in
@@ -471,7 +473,7 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
 
     func textViewDidChange(_ textView: UITextView) {
         updateCaptionHeight()
-        refreshAlbumControls()
+        refreshAlbumSummary()
         view.layoutIfNeeded()
     }
 
@@ -700,14 +702,21 @@ extension MediaSendPreviewController: UICollectionViewDataSource, UICollectionVi
         }
         groupLabel.isHidden = !several
         groupSwitch.isHidden = !several
-        let summary = albumSummary
-        summaryLabel.text = summary
-        summaryLabel.textColor = captionFits ? UIColor.white.withAlphaComponent(0.8) : UIColor(red: 1, green: 0.55, blue: 0.49, alpha: 1)
         albumBarHeight?.update(offset: several ? 32 : 0)
         albumBar.isHidden = !several
+        refreshAlbumSummary()
+        countItemBytes()
+    }
+
+    /// Shows what the caption changes: the line over Send, and whether Send is on.
+    private func refreshAlbumSummary() {
+        guard offersAlbum, isViewLoaded else {
+            return
+        }
+        summaryLabel.text = albumSummary
+        summaryLabel.textColor = captionFits ? UIColor.white.withAlphaComponent(0.8) : UIColor(red: 1, green: 0.55, blue: 0.49, alpha: 1)
         sendButton.isEnabled = sendAllowed
         sendButton.alpha = sendAllowed ? 1 : 0.4
-        countItemBytes()
     }
 
     @objc private func groupSwitched() {
@@ -782,17 +791,18 @@ extension MediaSendPreviewController: UICollectionViewDataSource, UICollectionVi
         guard sendsAsAlbum else {
             return
         }
-        let pending = items.filter { itemBytes[Self.itemKey($0)] == nil }
+        let pending = items.filter { itemBytes[Self.itemKey($0)] == nil && !itemsBeingCounted.contains(Self.itemKey($0)) }
         guard !pending.isEmpty else {
             return
         }
+        itemsBeingCounted.formUnion(pending.map { Self.itemKey($0) })
         let count = imageByteCount
         Self.previewQueue.async { [weak self] in
             var counted: [String: Int64] = [:]
             for item in pending {
                 switch item {
                     case .image(let image, _):
-                        counted[Self.itemKey(item)] = count(image) ?? 0
+                        counted[Self.itemKey(item)] = autoreleasepool { count(image) } ?? 0
                     case .video(let url, _):
                         let size = ((try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? NSNumber)?.int64Value
                         counted[Self.itemKey(item)] = size ?? 0
@@ -803,6 +813,7 @@ extension MediaSendPreviewController: UICollectionViewDataSource, UICollectionVi
                     return
                 }
                 self.itemBytes.merge(counted) { first, _ in first }
+                self.itemsBeingCounted.subtract(counted.keys)
                 self.summaryLabel.text = self.albumSummary
             }
         }

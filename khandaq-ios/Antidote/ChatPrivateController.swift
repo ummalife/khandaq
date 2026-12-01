@@ -854,7 +854,8 @@ extension ChatPrivateController {
         // KHANDAQ (audit #3): $0.row is a DISPLAY index; when a message-search filter is active it
         // differs from the storage index, so map through the display→storage translation (as the group
         // controller does) — otherwise «Удалить у всех»/forward would target an unrelated message.
-        let toRemove = selectedRows.map { self.messageEntry(atDisplayIndex: $0.row).message }
+        // KHANDAQ (media albums, DESIGN-media-albums.md 5.3): an album picked goes whole.
+        let toRemove = picked(at: selectedRows).flatMap { $0.rows }
         let hasOwn = toRemove.contains { $0.isOutgoing() }
 
         // KHANDAQ (#205): scope choice for the multi-select delete (mirrors the single-message path).
@@ -882,10 +883,11 @@ extension ChatPrivateController {
         }
         // KHANDAQ (audit #3): display→storage translation (see delete path) so forward sends the
         // actually-selected messages even while a search filter is active.
-        let ordered = selectedRows.sorted { $0.row < $1.row }.map { self.messageEntry(atDisplayIndex: $0.row).message }
+        // KHANDAQ (media albums, DESIGN-media-albums.md 5.2): an album picked goes whole, as a new album.
+        let ordered = picked(at: selectedRows.sorted { $0.row < $1.row })
         let source: UIView = editMessagesToolbar ?? view
         toggleTableViewEditing(false, animated: true)
-        MessageForwarder.presentForwardPicker(forMessages: ordered, from: self, sourceView: source)
+        MessageForwarder.presentForwardPicker(forPicked: ordered, from: self, sourceView: source)
     }
 
     @objc func deleteAllMessagesButtonPressed(_ barButtonItem: UIBarButtonItem) {
@@ -1109,6 +1111,13 @@ extension ChatPrivateController {
                 return false
         }
         return true
+    }
+
+    /// What the entries picked at `rows` stand for: a message, or an album whole.
+    func picked(at rows: [IndexPath]) -> [MessageForwarder.Picked] {
+        return rows.map { indexPath in
+            album(atDisplayIndex: indexPath.row).map { .album($0) } ?? .message(messageEntry(atDisplayIndex: indexPath.row).message)
+        }
     }
 
     /// The album the cell at `indexPath` draws; nil for any other entry.

@@ -112,6 +112,11 @@ final class MediaAlbumLog {
         return anchorOfRow[messageId].flatMap { byAnchor[$0] }
     }
 
+    /// What the entry of `message` stands for when it is picked: every row of the album it draws, or itself.
+    func rows(pickedWith message: OCTMessageAbstract) -> [OCTMessageAbstract] {
+        return album(anchoredAt: message)?.allRows ?? [message]
+    }
+
     /// Whether the row of `message` is drawn by its album's entry, not by a row of its own.
     func hides(_ message: OCTMessageAbstract) -> Bool {
         guard !message.isInvalidated, let id = message.uniqueIdentifier else {

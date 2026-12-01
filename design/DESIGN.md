@@ -395,7 +395,11 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
 - **The quote** stands after the name, the note and the forwarded line: a plate of the bubble with radius
   `small`, padding 4 and 8, the name (`label`, 600) in the tone of the quoted person ("You" in `tone-5`; meta
   when nobody is known), the words in the bubble's ink, caption, two lines at most, the picture as today. A
-  tap brings the quoted message and lights it.
+  tap brings the quoted message and lights it. A reply to a photo or a video with a caption quotes the
+  caption, as one to an album does, and names the picture; to one without, it quotes what it is ("Photo").
+  The caption is the one the client shows under the picture. A quote of the picture or of its caption leads
+  to the bubble of both, which comes to the middle and is lit whole (01.12.2026, inbox #109). The cases, and
+  the tests that hold each client to them: `tools/replies/reply_vectors.json`.
 - **A forwarded message** says "Forwarded from" and the name, isolated, as a line of its own in meta, `label`.
   The text on the wire keeps its header line.
 - **Reactions** are chips under the bubble, 4 below, starting at its start edge for theirs and ending at its

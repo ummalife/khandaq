@@ -728,13 +728,7 @@ void GenericChatForm::showAlbumMenu(ChatLogIdx idx, const QPoint& globalPos)
     const ChatLogIdx first(static_cast<size_t>(
         !album.items.isEmpty() && album.items.at(0) >= 0 ? album.items.at(0) : album.anchor));
     menuEntry = first;
-    QString caption;
-    if (album.caption >= 0) {
-        const ChatLogItem& words = chatLog.at(ChatLogIdx(static_cast<size_t>(album.caption)));
-        if (words.getContentType() == ChatLogItem::ContentType::message) {
-            caption = AirStrings::transcriptWords(words.getContentAsMessage().message.content);
-        }
-    }
+    const QString caption = chatWidget->captionWords(first);
     const QString quoted = caption.trimmed().isEmpty()
                                ? AirStrings::albumText(album.shape.count, album.shape.videos)
                                : caption;

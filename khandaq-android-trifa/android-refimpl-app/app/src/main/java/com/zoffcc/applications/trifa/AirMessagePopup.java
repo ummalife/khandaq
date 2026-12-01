@@ -48,7 +48,6 @@ import com.zoffcc.applications.sorm.Message;
 import org.khandaq.messenger.R;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
@@ -189,7 +188,7 @@ final class AirMessagePopup
         else if (isFile && !callRow)
         {
             held.album = MediaAlbumUi.albumOf(false, m.id);
-            held.text = (held.album != null) ? held.album.captionText(context) : directCaption(context, m);
+            held.text = (held.album != null) ? held.album.captionText(context) : directCaption(m);
         }
         held.canReact = HelperMessageReaction.canReactToCurrentSelection();
         held.facts = facts(context, m.direction == 1, false, isText, !callRow, held);
@@ -230,7 +229,7 @@ final class AirMessagePopup
         else if (isFile)
         {
             held.album = MediaAlbumUi.albumOf(true, m.id);
-            held.text = (held.album != null) ? held.album.captionText(context) : groupCaption(context, m);
+            held.text = (held.album != null) ? held.album.captionText(context) : groupCaption(m);
         }
         held.canReact = HelperMessageReaction.canReactToCurrentSelection();
         held.facts = facts(context, m.direction == 1, true, isText, true, held);
@@ -1055,53 +1054,29 @@ final class AirMessagePopup
 
     // ---- captions ----
 
-    /** The caption of a photo or video of the conversation on screen, from the row after it; null when none. */
+    /** The caption of a photo or video of the conversation on screen; null when none. */
     @Nullable
-    private static String directCaption(final Context context, final Message file)
+    private static String directCaption(final Message file)
     {
         final MessageListFragment log = MainActivity.message_list_fragment;
         if (log == null || log.adapter == null)
         {
             return null;
         }
-        final MessagelistAdapter adapter = log.adapter;
-        for (int i = 0; i < adapter.getItemCount(); i++)
-        {
-            final Message m = adapter.getMessageAtPosition(i);
-            if (m != null && m.id == file.id)
-            {
-                final Message next = i + 1 < adapter.getItemCount() ? adapter.getMessageAtPosition(i + 1) : null;
-                final String caption = (next == null) ? null
-                                                      : ChatCaptionHelper.caption_for_file(context,
-                                                                                           Arrays.asList(m, next), 0);
-                return caption == null ? null : GroupMentionHelper.cleanForClipboard(caption);
-            }
-        }
-        return null;
+        final Message caption = log.adapter.captionOf(file);
+        return caption == null ? null : GroupMentionHelper.cleanForClipboard(caption.text);
     }
 
     /** The caption of a photo or video of the group on screen; null when none. */
     @Nullable
-    private static String groupCaption(final Context context, final GroupMessage file)
+    private static String groupCaption(final GroupMessage file)
     {
         final GroupMessageListFragment log = MainActivity.group_message_list_fragment;
         if (log == null || log.adapter == null)
         {
             return null;
         }
-        final GroupMessagelistAdapter adapter = log.adapter;
-        for (int i = 0; i < adapter.getItemCount(); i++)
-        {
-            final GroupMessage m = adapter.getMessageAtPosition(i);
-            if (m != null && m.id == file.id)
-            {
-                final GroupMessage next = i + 1 < adapter.getItemCount() ? adapter.getMessageAtPosition(i + 1) : null;
-                final String caption = (next == null) ? null
-                                                      : ChatCaptionHelper.group_caption_for_file(
-                                                              context, Arrays.asList(m, next), 0);
-                return caption == null ? null : GroupMentionHelper.cleanForClipboard(caption);
-            }
-        }
-        return null;
+        final GroupMessage caption = log.adapter.captionOf(file);
+        return caption == null ? null : GroupMentionHelper.cleanForClipboard(caption.text);
     }
 }

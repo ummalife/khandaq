@@ -32,6 +32,7 @@ import com.zoffcc.applications.sorm.Message;
 
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 
 import androidx.annotation.Nullable;
 import androidx.annotation.NonNull;
@@ -1026,12 +1027,32 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
         // person for what came in and us for what we sent: the tail was compared with the person's key on every row,
         // and the quote over a reply from the other side named no message.
         final String ownTail = MessageReplyHelper.pubkeyTail(MessageReplyHelper.ownPublicKey());
+        // KHANDAQ (inbox #109): a photo says the words of the caption under it, and the row that shows the message is
+        // the one to go to: the photo of a caption, the anchor of an album.
+        final Map<Long, Object> ofAlbums = album_index.captions();
         final List<ReplyTargetMatcher.Row> rows = new java.util.ArrayList<>(messagelistitems.size());
-        for (final Message message : messagelistitems)
+        for (int i = 0; i < messagelistitems.size(); i++)
         {
-            rows.add(message == null ? null : ReplyTargetMatcher.directRow(message, ownTail));
+            final Message message = messagelistitems.get(i);
+            final int at = i;
+            rows.add(message == null ? null : ReplyTargetMatcher.directRow(message, ownTail, () -> {
+                final Message caption = ofAlbums.containsKey(message.id)
+                                        ? (Message) ofAlbums.get(message.id)
+                                        : ChatCaptionHelper.caption_row(context, messagelistitems, at, album_index);
+                return (caption == null) ? null : caption.text;
+            }));
         }
-        return ReplyTargetMatcher.find(rows, replyMeta);
+        final int found = ReplyTargetMatcher.find(rows, replyMeta);
+        return ChatCaptionHelper.is_merged_caption(context, messagelistitems, found, album_index)
+               ? found - 1 : album_index.shownAt(found);
+    }
+
+    /** KHANDAQ (inbox #109): the text the chat shows as the caption of the photo or the video {@code file}, or null. */
+    @Nullable
+    Message captionOf(final Message file)
+    {
+        return ChatCaptionHelper.caption_row(context, messagelistitems,
+                                             MediaAlbumUi.positionOf(messagelistitems, file.id), album_index);
     }
 
     public static class DateTime_in_out

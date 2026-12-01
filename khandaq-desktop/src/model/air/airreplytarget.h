@@ -58,8 +58,9 @@ struct ReplyRow
     /** The tail of its author's key (keyTail), as a head names them; empty when unknown. */
     QString authorTail;
     /**
-     * The words a quote of it carries, without the head of a reply and the mentions; none for a
-     * file, which a quote names by a label.
+     * The words a quote of it carries, without the head of a reply and the mentions: of a photo,
+     * a video or an album those of its caption (inbox #109). None for any other file, which a
+     * quote names by a label.
      */
     QString words;
 

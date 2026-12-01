@@ -926,8 +926,8 @@ void TestChatHistory::aQuoteFindsAMessageTheConversationHasNotLoaded()
     Air::ReplyMeta head;
     QVERIFY(ChatWidget::replyHeadOf(chatHistory->at(reply), &head));
     ChatLogIdx found{reply};
-    QVERIFY(ChatWidget::replyTargetIdx(*chatHistory, reply, head, idHandler.getSelfPublicKey(),
-                                       groupSelf, &found));
+    QVERIFY(ChatWidget::replyTargetIdx(*chatHistory, ChatWidget::Kind::Group, reply, head,
+                                       idHandler.getSelfPublicKey(), groupSelf, &found));
     QCOMPARE(found, oldText);
 }
 
@@ -976,7 +976,8 @@ void TestChatHistory::aQuoteOfCommonWordsAsksTheHistoryLittle()
     history->sync();
     const quint64 before = database->statementsRun();
     ChatLogIdx found{reply};
-    QVERIFY(ChatWidget::replyTargetIdx(*chatHistory, reply, head, self, groupSelf, &found));
+    QVERIFY(ChatWidget::replyTargetIdx(*chatHistory, ChatWidget::Kind::Group, reply, head, self,
+                                       groupSelf, &found));
     QCOMPARE(found.get(), static_cast<size_t>(target));
     // The newest time among those not held, the entries of the five seconds, those of the
     // fortnight, and the index of hers.
@@ -1037,7 +1038,8 @@ void TestChatHistory::aQuoteAmongThousandsLoadsNothing()
     clock.start();
     QVERIFY(!ChatWidget::replyTargetDeleted(*chatHistory, reply, head, self, groupSelf));
     ChatLogIdx found{reply};
-    QVERIFY(ChatWidget::replyTargetIdx(*chatHistory, reply, head, self, groupSelf, &found));
+    QVERIFY(ChatWidget::replyTargetIdx(*chatHistory, ChatWidget::Kind::Group, reply, head, self,
+                                       groupSelf, &found));
     const qint64 foundMs = clock.elapsed();
     QCOMPARE(found.get(), static_cast<size_t>(target));
     QCOMPARE(chatHistory->firstHeldIdx().get(), held.get());
@@ -1046,13 +1048,15 @@ void TestChatHistory::aQuoteAmongThousandsLoadsNothing()
     head.words = QStringLiteral("Other words");
     head.timeMs = deletedAt.toMSecsSinceEpoch();
     QVERIFY(ChatWidget::replyTargetDeleted(*chatHistory, reply, head, self, groupSelf));
-    QVERIFY(ChatWidget::replyTargetIdx(*chatHistory, reply, head, self, groupSelf, &found));
+    QVERIFY(ChatWidget::replyTargetIdx(*chatHistory, ChatWidget::Kind::Group, reply, head, self,
+                                       groupSelf, &found));
     QCOMPARE(found.get(), static_cast<size_t>(target));
     // A quote that names no message of the chat, at a time nobody wrote.
     head.localId = 5;
     head.timeMs = start + 4000 * step + step / 2;
     clock.restart();
-    QVERIFY(!ChatWidget::replyTargetIdx(*chatHistory, reply, head, self, groupSelf, &found));
+    QVERIFY(!ChatWidget::replyTargetIdx(*chatHistory, ChatWidget::Kind::Group, reply, head, self,
+                                        groupSelf, &found));
     const qint64 missedMs = clock.elapsed();
     QCOMPARE(chatHistory->firstHeldIdx().get(), held.get());
 

@@ -1,0 +1,2696 @@
+{
+ "rule": "design/DESIGN.md, \"Replies, forwards, reactions\"",
+ "captionMs": 5000,
+ "sameTimeMs": 5000,
+ "sameWordsMs": 1209600000,
+ "cases": [
+  {
+   "says": "In a group, a photo with a caption: a reply to it quotes the caption, and a tap on that quote leads to the photo, whichever device reads it.",
+   "group": true,
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "B",
+     "confirmed": true,
+     "ms": -60000,
+     "words": "Good morning"
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "1": 1,
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [
+    {
+     "row": 1,
+     "quotes": 1
+    },
+    {
+     "row": 2,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 2,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": -60000,
+     "author": "B",
+     "words": "Good morning",
+     "leadsTo": 1
+    }
+   ]
+  },
+  {
+   "says": "In a group, a reply written before captions were quoted says the label: its tap leads to the photo, and one that names the caption itself leads there too.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 300,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 3,
+     "ms": 300,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "In a group, a photo without a caption: a reply to it quotes the label.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 5001,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 3,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 5001,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "In a group, a video has a caption as a photo does.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "video",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Video",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "In a group, a text after a file that is no picture is no caption.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "file",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 3,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "report.pdf",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 300,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "In a group, ours with a caption of ours.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "me",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "me",
+     "confirmed": true,
+     "ms": 1,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 2,
+     "ms": 0,
+     "author": "me",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "me",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "In a group, a text of the other side right after a photo is no caption.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "me",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 3,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 300,
+     "author": "me",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "In a group, two photos in a row with the same caption: the tap leads to the one the reply is to. The two captions are as far from the second photo, and a client from before takes the first.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 200,
+     "words": "The sea this morning"
+    },
+    {
+     "row": 4,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 400
+    },
+    {
+     "row": 5,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 600,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2,
+    "4": 4,
+    "5": 4
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 3
+    },
+    {
+     "row": 4,
+     "quotes": 5
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 400,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 4,
+     "before": 2
+    }
+   ]
+  },
+  {
+   "says": "In a group, a caption edited after the reply: the quote keeps the old words, and the time and the author still name the photo.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea, all day"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "In a group, a long caption: the quote is cut, and what it starts with names the photo.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. "
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have…",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "In a group, a photo that two devices date a minute apart: its caption names it, its label does not.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 60000
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 60300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": null
+    }
+   ]
+  },
+  {
+   "says": "In a group, a caption that is only a quoted word of another message: the photo it stands under is nearer in time.",
+   "group": true,
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": -60000,
+     "words": "The sea this morning"
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "1": 1,
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [
+    {
+     "row": 1,
+     "quotes": 1
+    },
+    {
+     "row": 2,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": -60000,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 1
+    }
+   ]
+  },
+  {
+   "says": "In a group, an album with a caption: a reply to it quotes the caption, and whatever of the album a head names, the tap leads to its anchor.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 700,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1200,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2,
+    "4": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 4
+    }
+   ],
+   "taps": [
+    {
+     "id": 2,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 700,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 1200,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "In a group, an album without a caption: the label of the album. A text right after it is a message by itself.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": false
+     }
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 700,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": false
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1200,
+     "words": "Look"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2,
+    "4": 4
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 4,
+     "quotes": 4
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Album: 2 photos",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 700,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 1200,
+     "author": "A",
+     "words": "Look",
+     "leadsTo": 4
+    }
+   ]
+  },
+  {
+   "says": "In a group, the second item of an album came first: the album stands at it, and the tap leads there.",
+   "group": true,
+   "log": [
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 700,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1200,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "3": 3,
+    "2": 3,
+    "4": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 4
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 700,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "In a group, two albums one after the other, each item as it came through, with the same caption: the tap leads to the one the reply is to. The caption of the first is nearer in time to the start of the second, and a client from before takes it.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 30000,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 31000,
+     "words": "The sea this morning"
+    },
+    {
+     "row": 5,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 40000,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 2,
+      "caption": true
+     }
+    },
+    {
+     "row": 6,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 70000,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 2,
+      "caption": true
+     }
+    },
+    {
+     "row": 7,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 71000,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2,
+    "4": 2,
+    "5": 5,
+    "6": 5,
+    "7": 5
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 4
+    },
+    {
+     "row": 5,
+     "quotes": 7
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 40000,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 5,
+     "before": 2
+    }
+   ]
+  },
+  {
+   "says": "In a group, one item left of an album: a photo with the caption under it.",
+   "group": true,
+   "log": [
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 500,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "3": 3,
+    "4": 3
+   },
+   "quotes": [
+    {
+     "row": 3,
+     "quotes": 4
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "Between two people, a photo with a caption: a reply to it quotes the caption, and a tap on that quote leads to the photo, whichever device reads it.",
+   "group": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "me",
+     "confirmed": true,
+     "ms": -60000,
+     "words": "Good morning"
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "1": 1,
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [
+    {
+     "row": 1,
+     "quotes": 1
+    },
+    {
+     "row": 2,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 2,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": -60000,
+     "author": "me",
+     "words": "Good morning",
+     "leadsTo": 1
+    }
+   ]
+  },
+  {
+   "says": "Between two people, a reply written before captions were quoted says the label: its tap leads to the photo, and one that names the caption itself leads there too.",
+   "group": false,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 300,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 3,
+     "ms": 300,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "Between two people, a photo without a caption: a reply to it quotes the label.",
+   "group": false,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 5001,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 3,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 5001,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "Between two people, a video has a caption as a photo does.",
+   "group": false,
+   "log": [
+    {
+     "row": 2,
+     "kind": "video",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Video",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "Between two people, a text after a file that is no picture is no caption.",
+   "group": false,
+   "log": [
+    {
+     "row": 2,
+     "kind": "file",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 3,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "report.pdf",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 300,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "Between two people, ours with a caption of ours.",
+   "group": false,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "me",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "me",
+     "confirmed": true,
+     "ms": 1,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 2,
+     "ms": 0,
+     "author": "me",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "me",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "Between two people, a text of the other side right after a photo is no caption.",
+   "group": false,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "me",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 3,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 300,
+     "author": "me",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "Between two people, two photos in a row with the same caption: the tap leads to the one the reply is to. The two captions are as far from the second photo, and a client from before takes the first.",
+   "group": false,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 200,
+     "words": "The sea this morning"
+    },
+    {
+     "row": 4,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 400
+    },
+    {
+     "row": 5,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 600,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2,
+    "4": 4,
+    "5": 4
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 3
+    },
+    {
+     "row": 4,
+     "quotes": 5
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 400,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 4,
+     "before": 2
+    }
+   ]
+  },
+  {
+   "says": "Between two people, a caption edited after the reply: the quote keeps the old words, and the time and the author still name the photo.",
+   "group": false,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea, all day"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "Between two people, a long caption: the quote is cut, and what it starts with names the photo.",
+   "group": false,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. "
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have…",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "Between two people, a photo that two devices date a minute apart: its caption names it, its label does not.",
+   "group": false,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 60000
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 60300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": null
+    }
+   ]
+  },
+  {
+   "says": "Between two people, a caption that is only a quoted word of another message: the photo it stands under is nearer in time.",
+   "group": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": -60000,
+     "words": "The sea this morning"
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "1": 1,
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [
+    {
+     "row": 1,
+     "quotes": 1
+    },
+    {
+     "row": 2,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": -60000,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 1
+    }
+   ]
+  },
+  {
+   "says": "Between two people, an album with a caption: a reply to it quotes the caption, and whatever of the album a head names, the tap leads to its anchor.",
+   "group": false,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 700,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1200,
+     "words": "The sea this morning",
+     "album": {
+      "index": -1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2,
+    "4": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 4
+    }
+   ],
+   "taps": [
+    {
+     "id": 2,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 700,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 1200,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "Between two people, an album without a caption: the label of the album. A text right after it is a message by itself.",
+   "group": false,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": false
+     }
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 700,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": false
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1200,
+     "words": "Look"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2,
+    "4": 4
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 4,
+     "quotes": 4
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Album: 2 photos",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 700,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 1200,
+     "author": "A",
+     "words": "Look",
+     "leadsTo": 4
+    }
+   ]
+  },
+  {
+   "says": "Between two people, the second item of an album came first: the album stands at it, and the tap leads there.",
+   "group": false,
+   "log": [
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 700,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1200,
+     "words": "The sea this morning",
+     "album": {
+      "index": -1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    }
+   ],
+   "shownBy": {
+    "3": 3,
+    "2": 3,
+    "4": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 4
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 700,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "Between two people, two albums one after the other, each item as it came through, with the same caption: the tap leads to the one the reply is to. The caption of the first is nearer in time to the start of the second, and a client from before takes it.",
+   "group": false,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 30000,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 31000,
+     "words": "The sea this morning",
+     "album": {
+      "index": -1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 5,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 40000,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 2,
+      "caption": true
+     }
+    },
+    {
+     "row": 6,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 70000,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 2,
+      "caption": true
+     }
+    },
+    {
+     "row": 7,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 71000,
+     "words": "The sea this morning",
+     "album": {
+      "index": -1,
+      "count": 2,
+      "of": 2,
+      "caption": true
+     }
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2,
+    "4": 2,
+    "5": 5,
+    "6": 5,
+    "7": 5
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 4
+    },
+    {
+     "row": 5,
+     "quotes": 7
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 40000,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 5,
+     "before": 2
+    }
+   ]
+  },
+  {
+   "says": "Between two people, one item left of an album: a photo with the caption under it.",
+   "group": false,
+   "log": [
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 500,
+     "words": "The sea this morning",
+     "album": {
+      "index": -1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    }
+   ],
+   "shownBy": {
+    "3": 3,
+    "4": 3
+   },
+   "quotes": [
+    {
+     "row": 3,
+     "quotes": 4
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "Between two people, the caption of an album came before its items, and a text stands right after them.",
+   "group": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": -200,
+     "words": "The sea this morning",
+     "album": {
+      "index": -1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 700,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1200,
+     "words": "Look"
+    }
+   ],
+   "shownBy": {
+    "1": 2,
+    "2": 2,
+    "3": 2,
+    "4": 4
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 1
+    },
+    {
+     "row": 4,
+     "quotes": 4
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 1200,
+     "author": "A",
+     "words": "Look",
+     "leadsTo": 4
+    }
+   ]
+  },
+  {
+   "says": "A caption without its photo, which went only to those who were online: the tap leads to the caption, which says the quoted words.",
+   "group": true,
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "B",
+     "confirmed": true,
+     "ms": -60000,
+     "words": "Good morning"
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "1": 1,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 3,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "The same caption from the history of the group, its author not confirmed.",
+   "group": true,
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "B",
+     "confirmed": true,
+     "ms": -60000,
+     "words": "Good morning"
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": false,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "1": 1,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 3,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "A text whose author is not confirmed, right after a photo, is no caption of it: a reply to the photo quotes the label.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": false,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 3,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "A photo whose author is not confirmed takes no caption.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": false,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 3,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "Nor one of a text that is not confirmed either.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": false,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": false,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 3,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "A message of another member between a photo and the words: they are no caption.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "B",
+     "confirmed": true,
+     "ms": 100,
+     "words": "Where is it?"
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3,
+    "4": 4
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 4,
+     "quotes": 4
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "A text of another member right after a photo is no caption.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "B",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 300,
+     "author": "B",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "A message of another member between an album and its caption changes nothing.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 700,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "B",
+     "confirmed": true,
+     "ms": 900,
+     "words": "Nice"
+    },
+    {
+     "row": 5,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1200,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2,
+    "4": 4,
+    "5": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 5
+    },
+    {
+     "row": 4,
+     "quotes": 4
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 900,
+     "author": "B",
+     "words": "Nice",
+     "leadsTo": 4
+    }
+   ]
+  },
+  {
+   "says": "The words of an album whose author is not confirmed are no caption of it.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 700,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": false,
+     "ms": 1200,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2,
+    "4": 4
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 4,
+     "quotes": 4
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 4
+    },
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Album: 2 photos",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "The caption of an album whose last item did not come is a message by itself.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 3,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 700,
+     "album": {
+      "index": 1,
+      "count": 3,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1200,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2,
+    "4": 4
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 4,
+     "quotes": 4
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 4
+    }
+   ]
+  }
+ ],
+ "glue": [
+  {
+   "letter": "cases",
+   "says": "Every case, on the rows the client itself keeps and folds.",
+   "tests": {
+    "android": [
+     "every_case_of_the_vectors"
+    ],
+    "desktop": [
+     "everyCaseOfTheVectors"
+    ],
+    "ios": []
+   }
+  },
+  {
+   "letter": "reply",
+   "says": "The words are taken from the caption as the log shows it when the reply is begun; the id, the time and the tail of the key are those of the picture, the first item of an album.",
+   "tests": {
+    "android": [
+     "a_reply_names_the_picture_and_says_its_caption"
+    ],
+    "desktop": [
+     "aReplyNamesThePictureAndSaysItsCaption"
+    ],
+    "ios": []
+   }
+  },
+  {
+   "letter": "light",
+   "says": "The tap brings the picture and its caption to the middle together and lights the whole bubble.",
+   "tests": {
+    "android": [
+     "the_tap_lights_the_bubble_that_shows_the_message"
+    ],
+    "desktop": [
+     "theWholeBubbleIsLit"
+    ],
+    "ios": []
+   }
+  }
+ ],
+ "testFiles": {
+  "android": "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/ReplyCaptionTest.java",
+  "desktop": "khandaq-desktop/test/widget/chatreplycaption_test.cpp",
+  "ios": null
+ }
+}

@@ -1078,9 +1078,13 @@ bool GenericChatForm::startReply(ChatLogIdx idx, const QString& words)
     const ChatLogItem& item = chatLog.at(idx);
     QString shown;
     if (item.getContentType() == ChatLogItem::ContentType::fileTransfer) {
-        // KHANDAQ (inbox #84): a file is quoted as Android quotes it, a voice note as "Voice
-        // message" and not by the name of its file; any other file by its name.
-        shown = AirStrings::quotedFileWords(item.getContentAsFile().file.fileName);
+        // KHANDAQ (01.12.2026, inbox #109): a photo or a video with a caption by the caption, as
+        // an album is. KHANDAQ (inbox #84): any other file as Android quotes it, a voice note as
+        // "Voice message" and not by the name of its file; a file of no kind by its name.
+        shown = chatWidget->captionWords(idx);
+        if (Air::replyQuote(shown).isEmpty()) {
+            shown = AirStrings::quotedFileWords(item.getContentAsFile().file.fileName);
+        }
     } else {
         // KHANDAQ (28.11.2026): a place is quoted by the words it came as, as the phones quote it;
         // the quote shows it by its name (AirStrings::shownWords). The id stays what it was.

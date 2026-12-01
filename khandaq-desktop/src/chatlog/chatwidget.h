@@ -28,6 +28,7 @@
 #include <QVector>
 
 #include <functional>
+#include <map>
 #include <memory>
 #include <set>
 #include <unordered_map>
@@ -209,6 +210,12 @@ public:
     /** The head of the reply the entry is, a text's or a file's (ToxFile::replyHeader). */
     static bool replyHeadOf(const ChatLogItem& item, Air::ReplyMeta* head);
     /**
+     * KHANDAQ (01.12.2026, inbox #109): the words a reply to the photo or the video at idx quotes:
+     * those of the caption the transcript shows under it, or under its album; empty for none, and
+     * while the picture is not here.
+     */
+    QString captionWords(ChatLogIdx idx) const;
+    /**
      * KHANDAQ (28.11.2026, owner item 2 and inbox #46): the entry as the head of a reply names it
      * (Air::ReplyRow): its id (replyLocalId), its time, the words a quote of it carries (none for
      * a file, which the phones quote by a label) and its author as a reply here names them: whoever
@@ -226,11 +233,14 @@ public:
      * KHANDAQ (29.11.2026, review): read by their time (IChatLog::entriesDated), which loads none
      * of them: those within Air::replySameTimeMs first, then, unless one of them settles it
      * (Air::replyTargetSettled), those of the days round it that say the quoted words. A head
-     * without a time names nothing.
+     * without a time names nothing. KHANDAQ (01.12.2026, inbox #109): among the first of these a
+     * photo or a video, and each item of an album, says the words of its caption, as the
+     * transcript of kind shows it.
      * @return Whether the log holds it, then at found
      */
-    static bool replyTargetIdx(const IChatLog& log, ChatLogIdx reply, const Air::ReplyMeta& head,
-                               const ToxPk& self, const ToxPk& groupSelf, ChatLogIdx* found);
+    static bool replyTargetIdx(const IChatLog& log, Kind kind, ChatLogIdx reply,
+                               const Air::ReplyMeta& head, const ToxPk& self,
+                               const ToxPk& groupSelf, ChatLogIdx* found);
     /**
      * KHANDAQ (28.11.2026, inbox #10): whether the message head names was deleted here
      * (Air::replyTargetDeleted, IChatLog::deletedTargets): a deletion of its author lies within
@@ -591,14 +601,15 @@ private:
     /** Runs then on the line of the entry at idx once the lines are drawn again, if it is drawn. */
     void afterRender(ChatLogIdx idx, const std::function<void(const ChatLine::Ptr&)>& then);
     /**
-     * The value of the bar that puts line in the middle of the view; for a line taller than the
-     * view, its top at the top of it.
+     * The value of the bar that puts lines in the middle of the view; for lines taller together
+     * than the view, their top at the top of it.
      */
-    qreal middleOf(const ChatLine& line) const;
-    /** Scrolls line to the middle of the view (middleOf). */
-    void centreOn(const ChatLine::Ptr& line);
-    /** Lights line (showEntry), taking the light of another one away. */
-    void lightUp(const ChatLine::Ptr& line);
+    qreal middleOf(const std::vector<ChatLine::Ptr>& lines) const;
+    /** Scrolls lines to the middle of the view (middleOf). */
+    void centreOn(const std::vector<ChatLine::Ptr>& lines);
+    /** Lights lines (showEntry), taking the light of others away. */
+    void lightUp(const std::vector<ChatLine::Ptr>& lines);
+    void setLight(qreal level);
     void endLight();
     /**
      * KHANDAQ (01.12.2026, inbox #102): puts the tint of the open menu (tintForMenu) on the line
@@ -613,6 +624,12 @@ private:
      * part of an album; null while none is drawn.
      */
     ChatLine::Ptr lineDrawing(ChatLogIdx idx) const;
+    /**
+     * KHANDAQ (01.12.2026, inbox #109): the lines of the bubble that shows the entry at idx, top
+     * down: lineDrawing, its own while the anchor of its album is not drawn, and the photo whose
+     * caption it says or the caption that goes on in its bubble. None while it is not drawn.
+     */
+    std::vector<ChatLine::Ptr> linesShowing(ChatLogIdx idx) const;
     /**
      * KHANDAQ (01.12.2026, #102): whether a message that comes now moves to its place: while the
      * conversation is open, its end in view and nothing selected that would move with the log.
@@ -763,9 +780,11 @@ private:
      * (FileTransferWidget::holdsPointer).
      */
     bool knobPressed = false;
-    /** KHANDAQ (28.11.2026): the line that is lit (showEntry), and the light's animation. */
-    std::weak_ptr<ChatLine> lightLine;
+    /** KHANDAQ (28.11.2026): the lines that are lit (showEntry), and the light's animation. */
+    std::vector<std::weak_ptr<ChatLine>> litLines;
     QPointer<QVariantAnimation> lightFade;
+    /** KHANDAQ (#109): the captions by the photos they stand under (applyEntryFlags). */
+    std::map<ChatLogIdx, ChatLogIdx> captions;
     /** KHANDAQ (01.12.2026, inbox #102): tintForMenu: the menu, its message and the line tinted. */
     QPointer<AirMessagePopup> tintMenu;
     ChatLogIdx tintIdx{0};

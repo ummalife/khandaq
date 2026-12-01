@@ -330,6 +330,38 @@ final class MediaAlbumUi
             return current().gridOf(id) != null;
         }
 
+        /** KHANDAQ (01.12.2026, #109): the rows of the captions of the albums, by the rows of their albums. */
+        Map<Long, Object> captions()
+        {
+            final Map<Long, Object> out = new HashMap<>();
+            for (final MediaAlbum.Grid grid : current().grids)
+            {
+                if (grid.caption >= 0)
+                {
+                    for (final long row : grid.rows())
+                    {
+                        out.put(row, rows.get(grid.caption));
+                    }
+                }
+            }
+            return out;
+        }
+
+        /**
+         * KHANDAQ (01.12.2026, #109): where the list shows the row at {@code position}: at the anchor of its album, or
+         * there when it is of none.
+         */
+        int shownAt(final int position)
+        {
+            if ((position < 0) || (position >= list.size()))
+            {
+                return position;
+            }
+            final MediaAlbum.Grid grid = current().gridOf(idOf(list.get(position)));
+            final int anchor = (grid == null) ? -1 : positionOf(list, grid.anchor);
+            return (anchor < 0) ? position : anchor;
+        }
+
         /** The album standing at, or including, the row {@code id}; null for none. */
         Album albumOf(final long id)
         {

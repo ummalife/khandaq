@@ -36,15 +36,21 @@ ChatAlbums::ChatAlbums(const IChatLog& log_, bool personChat_)
 bool ChatAlbums::rowOf(const IChatLog& log, ChatLogIdx idx, bool personChat, qint64 movedMs,
                        Air::Album::Row* row)
 {
-    if (!log.isShown(idx)) {
+    if (!log.isShown(idx)
+        || !rowOf(log.at(idx), !log.privateEntry(idx).isNull(), personChat, movedMs, row)) {
         return false;
     }
-    const ChatLogItem& item = log.at(idx);
+    row->n = static_cast<qint64>(idx.get());
+    return true;
+}
+
+bool ChatAlbums::rowOf(const ChatLogItem& item, bool forOne, bool personChat, qint64 movedMs,
+                       Air::Album::Row* row)
+{
     const QDateTime time = item.getTimestamp();
     // KHANDAQ (01.12.2026): a text whose author is not confirmed (K-01) is nobody's caption, and a
     // file like that is in an album only with others like it, never in one of the member it names.
     const bool confirmed = !item.isAuthorUnconfirmed();
-    row->n = static_cast<qint64>(idx.get());
     row->author = confirmed ? item.getSender().toString()
                             : QStringLiteral("unconfirmed:") + item.getSender().toString();
     row->timeMs = time.isValid() ? time.toMSecsSinceEpoch() : 0;
@@ -65,7 +71,7 @@ bool ChatAlbums::rowOf(const IChatLog& log, ChatLogIdx idx, bool personChat, qin
             row->id = message.wireId;
         }
         Air::Location place;
-        row->plain = confirmed && !message.isAction && log.privateEntry(idx).isNull()
+        row->plain = confirmed && !message.isAction && !forOne
                      && !Air::messageLocation(message.content, place)
                      && !Air::plainMessageBody(message.content).trimmed().isEmpty();
         return true;

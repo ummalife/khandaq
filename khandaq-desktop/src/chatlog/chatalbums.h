@@ -72,6 +72,12 @@ public:
     /** The row of the entry at idx as assemble reads it; false for one that is no row. */
     static bool rowOf(const IChatLog& log, ChatLogIdx idx, bool personChat, qint64 movedMs,
                       Air::Album::Row* row);
+    /**
+     * KHANDAQ (01.12.2026, inbox #109): the row of an item, whichever entry it is of: all but its
+     * place. forOne: the item is a private message of a group.
+     */
+    static bool rowOf(const ChatLogItem& item, bool forOne, bool personChat, qint64 movedMs,
+                      Air::Album::Row* row);
 
 private:
     QString partOf(ChatLogIdx idx) const;

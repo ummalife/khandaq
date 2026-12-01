@@ -32,6 +32,7 @@ import com.zoffcc.applications.sorm.GroupMessage;
 
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -883,12 +884,33 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
         // header. A message that came late (offline, history sync) is dated here by its arrival and on the
         // replier's phone maybe by its sending, further apart than the 5 s slack: its sending time and its
         // words still name it.
+        // KHANDAQ (inbox #109): a photo says the words of the caption under it, and the row that shows the message is
+        // the one to go to: the photo of a caption, the anchor of an album.
+        final Map<Long, Object> ofAlbums = album_index.captions();
         final List<ReplyTargetMatcher.Row> rows = new java.util.ArrayList<>(messagelistitems.size());
-        for (final GroupMessage message : messagelistitems)
+        for (int i = 0; i < messagelistitems.size(); i++)
         {
-            rows.add(message == null ? null : ReplyTargetMatcher.groupRow(message));
+            final GroupMessage message = messagelistitems.get(i);
+            final int at = i;
+            rows.add(message == null ? null : ReplyTargetMatcher.groupRow(message, () -> {
+                final GroupMessage caption = ofAlbums.containsKey(message.id)
+                                             ? (GroupMessage) ofAlbums.get(message.id)
+                                             : ChatCaptionHelper.group_caption_row(context, messagelistitems, at,
+                                                                                   album_index);
+                return (caption == null) ? null : caption.text;
+            }));
         }
-        return ReplyTargetMatcher.find(rows, replyMeta);
+        final int found = ReplyTargetMatcher.find(rows, replyMeta);
+        return ChatCaptionHelper.is_merged_group_caption(context, messagelistitems, found, album_index)
+               ? found - 1 : album_index.shownAt(found);
+    }
+
+    /** KHANDAQ (inbox #109): the text the group shows as the caption of the photo or the video {@code file}, or null. */
+    @Nullable
+    GroupMessage captionOf(final GroupMessage file)
+    {
+        return ChatCaptionHelper.group_caption_row(context, messagelistitems,
+                                                   MediaAlbumUi.positionOf(messagelistitems, file.id), album_index);
     }
 
     public GroupMessage get_item(int position)

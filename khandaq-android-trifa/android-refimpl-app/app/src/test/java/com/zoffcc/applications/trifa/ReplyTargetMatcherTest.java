@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Supplier;
 
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT;
@@ -35,6 +36,8 @@ public class ReplyTargetMatcherTest
     private static final String PEER_Y = "D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4DDDD0004";
     private static final long T = 1_795_870_000_000L;
     private static final long HOUR = 3_600_000L;
+    /** The caption of a message that shows none. */
+    private static final Supplier<String> NONE = () -> null;
 
     // ---- a chat with one person -----------------------------------------------------------------------------------
 
@@ -89,18 +92,19 @@ public class ReplyTargetMatcherTest
     @Test
     public void the_rows_of_a_chat_with_one_person_name_their_authors()
     {
-        final ReplyTargetMatcher.Row in = ReplyTargetMatcher.directRow(direct(1, 0, T, T, "hi"), tail(ME));
-        final ReplyTargetMatcher.Row out = ReplyTargetMatcher.directRow(direct(2, 1, T, T, "hi"), tail(ME));
+        final ReplyTargetMatcher.Row in = ReplyTargetMatcher.directRow(direct(1, 0, T, T, "hi"), tail(ME), NONE);
+        final ReplyTargetMatcher.Row out = ReplyTargetMatcher.directRow(direct(2, 1, T, T, "hi"), tail(ME), NONE);
         assertEquals(tail(PERSON), in.authorTail);
         assertEquals(tail(ME), out.authorTail);
-        assertEquals("", ReplyTargetMatcher.directRow(direct(2, 1, T, T, "hi"), null).authorTail);
+        assertEquals("", ReplyTargetMatcher.directRow(direct(2, 1, T, T, "hi"), null, NONE).authorTail);
 
         // A reply's words are its body, as a quote of it carries them; a file is quoted by a label.
         final String replyText = MessageReplyHelper.encode(meta(9, tail(PERSON), T, "the question"), "the answer");
-        assertEquals("the answer", ReplyTargetMatcher.directRow(direct(3, 1, T, T, replyText), tail(ME)).words());
+        assertEquals("the answer",
+                     ReplyTargetMatcher.directRow(direct(3, 1, T, T, replyText), tail(ME), NONE).words());
         final Message file = direct(4, 0, T, T, "photo.jpg");
         file.TRIFA_MESSAGE_TYPE = TRIFA_MSG_FILE.value;
-        assertNull(ReplyTargetMatcher.directRow(file, tail(ME)).words());
+        assertNull(ReplyTargetMatcher.directRow(file, tail(ME), NONE).words());
     }
 
     // ---- a group -----------------------------------------------------------------------------------------------------
@@ -162,10 +166,10 @@ public class ReplyTargetMatcherTest
         final String mentioned = GroupMentionHelper.encodeMentionsBlock("@sam look at this",
                                                                         Collections.singletonList(sam));
         assertTrue(mentioned.startsWith(GroupMentionHelper.MENTION_BLOCK_PREFIX));
-        assertEquals("@sam look at this", ReplyTargetMatcher.groupRow(group(1, PEER_X, T, T, mentioned)).words());
+        assertEquals("@sam look at this", ReplyTargetMatcher.groupRow(group(1, PEER_X, T, T, mentioned), NONE).words());
         assertNull(ReplyTargetMatcher.groupRow(group(2, TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY, T, T,
-                                                     "joined")).words());
-        assertEquals(tail(PEER_X), ReplyTargetMatcher.groupRow(group(3, PEER_X, T, T, "hi")).authorTail);
+                                                     "joined"), NONE).words());
+        assertEquals(tail(PEER_X), ReplyTargetMatcher.groupRow(group(3, PEER_X, T, T, "hi"), NONE).authorTail);
     }
 
     // ---- the replier's phone, the words ----------------------------------------------------------------------------------
@@ -226,14 +230,14 @@ public class ReplyTargetMatcherTest
     public void both_chats_find_the_message_here_and_show_it()
     {
         final String direct = body(source("MessagelistAdapter.java"), "public int findPositionForReply(");
-        assertTrue(direct.contains("ReplyTargetMatcher.directRow(message, ownTail)"));
+        assertTrue(direct.contains("ReplyTargetMatcher.directRow(message, ownTail, () -> {"));
         assertTrue(direct.contains("MessageReplyHelper.pubkeyTail(MessageReplyHelper.ownPublicKey())"));
-        assertTrue(direct.contains("return ReplyTargetMatcher.find(rows, replyMeta);"));
+        assertTrue(direct.contains("final int found = ReplyTargetMatcher.find(rows, replyMeta);"));
         assertFalse(direct.contains("tox_friendpubkey).equals(replyMeta.senderPubkeyTail)"));
 
         final String group = body(source("GroupMessagelistAdapter.java"), "public int findPositionForReply(");
-        assertTrue(group.contains("ReplyTargetMatcher.groupRow(message)"));
-        assertTrue(group.contains("return ReplyTargetMatcher.find(rows, replyMeta);"));
+        assertTrue(group.contains("ReplyTargetMatcher.groupRow(message, () -> {"));
+        assertTrue(group.contains("final int found = ReplyTargetMatcher.find(rows, replyMeta);"));
         assertFalse(group.contains("5000L"));
 
         for (final String fragment : new String[]{"MessageListFragment.java", "GroupMessageListFragment.java"})
@@ -308,7 +312,7 @@ public class ReplyTargetMatcherTest
         final List<ReplyTargetMatcher.Row> rows = new ArrayList<>();
         for (final Message m : chat)
         {
-            rows.add(ReplyTargetMatcher.directRow(m, tail(ME)));
+            rows.add(ReplyTargetMatcher.directRow(m, tail(ME), NONE));
         }
         return rows;
     }
@@ -318,7 +322,7 @@ public class ReplyTargetMatcherTest
         final List<ReplyTargetMatcher.Row> rows = new ArrayList<>();
         for (final GroupMessage m : group)
         {
-            rows.add(ReplyTargetMatcher.groupRow(m));
+            rows.add(ReplyTargetMatcher.groupRow(m, NONE));
         }
         return rows;
     }

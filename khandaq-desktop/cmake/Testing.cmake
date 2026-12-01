@@ -275,6 +275,12 @@ auto_test(widget chatvoiceknob "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (01.12.2026, inbox #107): a click on the picture of a photo, a video or a cell of an album.
 auto_test(widget chatpreviewclick "${${PROJECT_NAME}_RESOURCES};test/model/fixtures/videos.qrc"
           "mock_library")
+# KHANDAQ (01.12.2026, inbox #109): a reply to a photo with a caption, against the cases every client reads, where the
+# repository keeps them (design/DESIGN.md).
+set(KHANDAQ_REPLY_VECTORS "${CMAKE_SOURCE_DIR}/../tools/replies/reply_vectors.json")
+auto_test(widget chatreplycaption "${${PROJECT_NAME}_RESOURCES};test/model/fixtures/videos.qrc"
+          "mock_library")
+target_compile_definitions(test_chatreplycaption PRIVATE KHANDAQ_REPLY_VECTORS="${KHANDAQ_REPLY_VECTORS}")
 # KHANDAQ (30.11.2026, inbox #72, K-01 rule f): a group shows a relayed row at its time.
 auto_test(widget chatdisplayorder "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (01.12.2026, inbox #102): a message stands in the selected tint while its menu is open.

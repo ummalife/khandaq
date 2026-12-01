@@ -510,7 +510,15 @@ final class ChatReplyPreviewController
         {
             // KHANDAQ (owner task 4): a reply to an album quotes its caption, or "Album: 5 photos" (5.1).
             final String album = MediaAlbumUi.quoteOf(context, false, message.id);
-            return (album != null) ? album : ChatMediaHelper.messageMediaDisplayLabel(context, message);
+            if (album != null)
+            {
+                return album;
+            }
+            // KHANDAQ (inbox #109): one to a photo or a video the caption under it, else its label.
+            final MessageListFragment log = MainActivity.message_list_fragment;
+            final String caption = ((log == null) || (log.adapter == null))
+                                   ? null : MediaAlbumUi.shownText(context, log.adapter.captionOf(message));
+            return (caption != null) ? caption : ChatMediaHelper.messageMediaDisplayLabel(context, message);
         }
         final String displayText = message.text == null ? "" : message.text;
         final String body = MessageReplyHelper.parse(displayText).bodyText;
@@ -528,7 +536,15 @@ final class ChatReplyPreviewController
         {
             // KHANDAQ (owner task 4): a reply to an album quotes its caption, or "Album: 5 photos" (5.1).
             final String album = MediaAlbumUi.quoteOf(context, true, message.id);
-            return (album != null) ? album : ChatMediaHelper.groupMessageMediaDisplayLabel(context, message);
+            if (album != null)
+            {
+                return album;
+            }
+            // KHANDAQ (inbox #109): one to a photo or a video the caption under it, else its label.
+            final GroupMessageListFragment log = MainActivity.group_message_list_fragment;
+            final String caption = ((log == null) || (log.adapter == null))
+                                   ? null : MediaAlbumUi.shownText(context, log.adapter.captionOf(message));
+            return (caption != null) ? caption : ChatMediaHelper.groupMessageMediaDisplayLabel(context, message);
         }
         final String displayText = GroupMessageLayoutHelper.displayTextForMessage(context, message);
         // KHANDAQ (#T5): strip BOTH the reply header and the @mention block so the reply quote never

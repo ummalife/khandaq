@@ -14,6 +14,7 @@ import org.khandaq.messenger.R;
 
 import java.util.List;
 
+import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
 import static com.zoffcc.applications.trifa.MainActivity.PREF__global_font_size;
@@ -186,6 +187,18 @@ public class ChatCaptionHelper
         return is_merged_caption(c, items, pos) && !albums.draws(items.get(pos - 1).id);
     }
 
+    /**
+     * KHANDAQ (01.12.2026, #109): the text that the row of the photo or the video at {@code pos} shows as its caption;
+     * null for none.
+     */
+    @Nullable
+    static Message caption_row(final Context c, final List<Message> items, final int pos,
+                               final MediaAlbumUi.Index albums)
+    {
+        return ((pos >= 0) && ((pos + 1) < items.size()) && is_merged_caption(c, items, pos + 1, albums))
+               ? items.get(pos + 1) : null;
+    }
+
     static void apply_caption_state(final Context c, final List<Message> items, final int pos,
                                     final RecyclerView.ViewHolder holder, final MediaAlbumUi.Index albums)
     {
@@ -314,6 +327,15 @@ public class ChatCaptionHelper
                                            final MediaAlbumUi.Index albums)
     {
         return is_merged_group_caption(c, items, pos) && !albums.draws(items.get(pos - 1).id);
+    }
+
+    /** KHANDAQ (01.12.2026, #109): as {@link #caption_row}, in a group. */
+    @Nullable
+    static GroupMessage group_caption_row(final Context c, final List<GroupMessage> items, final int pos,
+                                          final MediaAlbumUi.Index albums)
+    {
+        return ((pos >= 0) && ((pos + 1) < items.size()) && is_merged_group_caption(c, items, pos + 1, albums))
+               ? items.get(pos + 1) : null;
     }
 
     static void apply_group_caption_state(final Context c, final List<GroupMessage> items, final int pos,

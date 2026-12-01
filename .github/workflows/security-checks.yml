@@ -533,6 +533,13 @@ jobs:
           set -euo pipefail
           python3 scripts/check-gc-deferred-invite.py
           python3 scripts/check-gc-deferred-invite.py --self-test
+      # KHANDAQ (feature parity, 01.12.2026): the matrix of features must say for every platform what it has, and why
+      # or what comes next where something is missing.
+      - name: The feature matrix must be whole
+        run: |
+          set -euo pipefail
+          python3 scripts/check-parity.py
+          python3 scripts/check-parity.py --self-test
       # KHANDAQ (0.2.59): a desktop that joined a group by its key stayed out of it while a friend inside sent it
       # an invite every 30 s: the desktop copy of toxcore dropped the invite as "already added". Android and iOS
       # carried the fix; every copy of toxcore (and the Android build) must let a friend's invite finish a join

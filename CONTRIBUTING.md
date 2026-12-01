@@ -9,6 +9,14 @@ Thank you for helping improve Khandaq Messenger.
 3. Make focused changes with clear commit messages
 4. Open a Pull Request describing **what** and **why**
 
+## Every platform: the definition of done
+
+Khandaq is one messenger on Android, iOS, macOS, Windows and Linux. A feature, a fix or an improvement is done only
+when it is in every client it applies to and has been used there by hand. A platform is left out only for a reason that
+lies in its operating system, and the reason is written down. The rule, the matrix of features and what is still
+missing are in [docs/PARITY.md](docs/PARITY.md); change the matrix in the same pull request
+(`python3 scripts/check-parity.py` checks it).
+
 ## Code guidelines
 
 - Preserve **Tox protocol compatibility** — do not break interoperability with other Tox clients unless explicitly discussed.

@@ -1,0 +1,123 @@
+# How many are in a group: one rule for every Khandaq client (v1)
+
+Version 1, 01.12.2026 (inbox #105), written against master `007466de` after one public group read 128 members on an iPhone,
+194 on Windows and 225 on Android. The rule, its cases and a reference implementation live in
+[`tools/members/`](../tools/members/):
+
+| File | What |
+|---|---|
+| `docs/MEMBERS.md` | this document |
+| `tools/members/member_vectors.json` | 35 cases: what a client knows of a group, and what its header, hint, heading, note and list say |
+| `tools/members/build_member_vectors.py` | the reference implementation and the cases; writes the vectors, `--check` compares them |
+
+The tests of the three clients read `member_vectors.json`. Where this document and the reference disagree, the reference
+plus the vectors win and the document gets fixed.
+
+## Why the numbers differed
+
+A group (toxcore's NGC) has no server. A device knows the peers that are in the group at the same moment, and nothing else:
+toxcore tells no one how many ever joined, and there is nobody to ask. What a client adds to the live peers is its own
+memory, and the memories are not alike: the iPhone and the desktop keep the keys they saw since the version that began to
+keep them, Android keeps every row it ever wrote for the group and the peers of toxcore's saved list. Each one counted its
+own memory and called it the number of members. A number like that cannot be made the same on three devices, so the rule
+does not try:
+
+- a **public** group says who is online now, which every device that is in the group sees nearly alike, and no total;
+- an **invite-only** group, where the people know each other, has a total, of the members this device knows and has seen
+  within 30 days, by one formula on every client. Two devices that were in the group the same month agree.
+
+Still, "online" is each device's own view of the same moment: it may differ by one or two for seconds while peers come and
+go.
+
+## Words
+
+- **you**: your key in the group now. Always one member, always on the list.
+- **live**: the peers toxcore lists now, you left out. A live member is *online* when its connection is not NONE.
+- **known**: the keys this device keeps for the group, each with when this device last saw that member online.
+- **gone**: a key that said it is leaving, left, or was removed, and is not back yet (below). Never counted, never listed,
+  though toxcore may still list it.
+- **own previous**: a key you had in the group before. Never counted, never listed.
+- Keys are compared without regard to letter case. A key is one member, live first.
+- **recent**: seen within 30 days (30 * 86 400 000 ms, the last millisecond included) or in the future (a clock moved
+  back). With no date it is not recent. A live member is always recent.
+- **old**: known, not live, not recent.
+- **public**: the group is not known to be invite-only. Privacy not known yet (its state has not come) is public: better no
+  number than a wrong one.
+
+## The date
+
+It is moved only by the key being in the group as this device sees it: listed by toxcore, a join, an exit, a live message.
+Not by a row of handed-over history, a mute, or a name. A key this device wrote down without ever seeing it online (an
+import of toxcore's saved peers, a row of history) has no date. No date that is already stored is changed afterwards: one
+that a client once wrote falsely goes away by itself within 30 days.
+
+## When a gone key is back
+
+- It joins again (toxcore's join), or
+- a live text, public or private, comes from it 10 seconds or more after the mark (a removal leaves a moment in which
+  toxcore still hands over what that peer sent), or
+- toxcore lists it, confirmed, with no mark waiting for an exit: a leave notice that no exit followed within its window
+  (5 minutes on every client), a missed join.
+
+Tests, on every client (each one by its own state machine):
+
+| | What happens | The key is |
+|---|---|---|
+| g1 | a notice, an exit, a join | gone, gone, back |
+| g2 | a notice, an exit, a live text 60 s later without a join | back |
+| g3 | removed by us, a live text 1 s later; one 60 s later | gone; back |
+| g4 | removed by a moderator, then a join | back |
+| g5 | a notice, no exit, toxcore still lists the key after the window | back |
+| g6 | a notice, no exit, not listed after the window | gone |
+| g7 | an exit without a notice (an app closed, a lost connection) | never gone, an offline member |
+| g8 | gone, the app restarts, toxcore lists the key again | back, and in the list when it goes offline after that |
+
+## The numbers
+
+- `online` = the live members that are online; 0 while the group is not connected.
+- `total` = the larger of toxcore's peer count less the listed keys that are gone or own previous, and 1 + live + recent;
+  at least 1. The old are not in it.
+- `recipients` = `total` - 1. `online` is never more than `recipients`.
+
+## A public group
+
+| Header | When |
+|---|---|
+| "52 online" (`online`) | connected, somebody else is online |
+| "only you online now" (`only_you`) | connected, nobody else is |
+| "not connected to the group" (`offline`) | not connected |
+
+The hint under the field: `offline`; `nobody` when nobody else is online; else `open`: "52 get it now, the rest when they
+come online". Never with "of N", and never `alone`: this device may simply not have seen anybody yet.
+
+The dossier and the member list are headed "Members this device has seen: N": N rows, you and the old ones among them.
+
+The note over the list, for whoever may write: `online` ("Online now: 52, not counting you. The others get messages when
+they come online."), or what the hint says while nobody else is online or the group is not connected (`hint`).
+
+## An invite-only group
+
+Header: "9 members, 4 online now" (`members_online`), "9 members, only you online now" (`members_only_you`), "9 members, not
+connected to the group" (`members_offline`), the number being `total`. In the header of 0.3.0, where that does not fit
+whole, "not connected to the group" alone stays.
+
+Hint: `offline`; `alone` when `total` is 1 and there is nobody old; `nobody` when nobody else is online; when everyone
+counted is online: `open` if there is anybody old ("the rest when they come online" are they), else `one_other` for one and
+`all` for more; else `some`: "4 of 8 get it now, the rest when they come online".
+
+The member list keeps its heading. The note: `online_of` ("Online now: 4 of 8, not counting you. The others get messages
+when they come online.", the 8 is `recipients`), or what the hint says while there is nobody to count or the group is not
+connected (`hint`).
+
+## The list, in both
+
+First the current members (you, the live, the recent), then, under "Not seen for a long time", the old ones; that heading is
+there only with somebody under it. Inside each part: by role (founder, moderators, members, observers; an unknown role as a
+member), then online first, then, offline, the most recently seen first (no date last), then by name, then by key. Names are
+compared as each client compares them today: without regard to case, by the language of the app. The search covers both
+parts, and its threshold counts both.
+
+## Unchanged
+
+The list of groups, who may write, the strip "Get it now", mentions, invitations, what goes over the wire, what is stored.
+The words exist in English here; every client has them in its own translation files, with its language's plural forms.

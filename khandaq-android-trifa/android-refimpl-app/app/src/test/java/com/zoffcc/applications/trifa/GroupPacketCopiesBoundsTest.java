@@ -137,6 +137,27 @@ public class GroupPacketCopiesBoundsTest
         return String.format(Locale.ROOT, "%064X", n);
     }
 
+    @Test
+    public void our_reactions_on_a_message_go_with_times_that_grow()
+    {
+        assertEquals(1000L, HelperMessageReaction.nextReactionTime(0L, 1000L));
+        assertEquals(1000L, HelperMessageReaction.nextReactionTime(997L, 1000L));
+        assertEquals(1001L, HelperMessageReaction.nextReactionTime(1000L, 1000L));
+        assertEquals(1002L, HelperMessageReaction.nextReactionTime(1001L, 1000L));
+        assertEquals(1000L, HelperMessageReaction.nextReactionTime(4_294_967_295L, 1000L));
+
+        // Three taps on one message in one second and one on another: each message goes its own way, and once the
+        // clock is past the last, now goes again.
+        final String one = GROUP + ":times-one";
+        final String other = GROUP + ":times-other";
+        assertEquals(2000L, HelperMessageReaction.nextGroupReactionTime(one, 2000L));
+        assertEquals(2001L, HelperMessageReaction.nextGroupReactionTime(one, 2000L));
+        assertEquals(2000L, HelperMessageReaction.nextGroupReactionTime(other, 2000L));
+        assertEquals(2002L, HelperMessageReaction.nextGroupReactionTime(one, 2000L));
+        assertEquals(2003L, HelperMessageReaction.nextGroupReactionTime(one, 2003L));
+        assertEquals(2010L, HelperMessageReaction.nextGroupReactionTime(other, 2010L));
+    }
+
     private static String offer(final int n)
     {
         return AirRequestStore.offerKey(GROUP, MEMBER, String.format(Locale.ROOT, "%016x", n));

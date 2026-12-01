@@ -121,12 +121,12 @@ public class GroupPacketCopiesTest
         react(MARYAM, "👍", true, T);
         assertEquals("❤️", reactionOf(MARYAM_KEY));
 
-        // She takes it back. Her reactions come again, and one of the same second: nothing either.
+        // She takes it back. Her reactions come again, the removal too: nothing either.
         react(MARYAM, "❤️", false, T + 9);
         assertNull(reactionOf(MARYAM_KEY));
         react(MARYAM, "❤️", true, T + 5);
         react(MARYAM, "👍", true, T);
-        react(MARYAM, "😂", true, T + 9);
+        react(MARYAM, "❤️", false, T + 9);
         assertNull(reactionOf(MARYAM_KEY));
         // The time kept is no reaction to show.
         assertEquals(0, chips());
@@ -149,6 +149,32 @@ public class GroupPacketCopiesTest
         // A reaction without a time (0) goes as before.
         react(HAFSA, "😂", true, 0L);
         assertEquals("😂", reactionOf(HAFSA_KEY));
+
+        // A copy of her newest, once another member followed her under its emoji, leaves the row as it is.
+        react(HAFSA, "🔥", true, T + 30);
+        final String before = row().reactions;
+        react(MARYAM, "🔥", true, T + 20);
+        assertEquals(before, row().reactions);
+        // Two quick taps of a build before 01.12.2026 come in one second: the second, another state, goes as it
+        // came, and its copy changes nothing.
+        react(MARYAM, "🔥", false, T + 20);
+        assertNull(reactionOf(MARYAM_KEY));
+        react(MARYAM, "🔥", false, T + 20);
+        assertNull(reactionOf(MARYAM_KEY));
+        assertEquals("🔥", reactionOf(HAFSA_KEY));
+
+        // Three quick taps of a build since then go with times that grow: each counts, and late copies of the
+        // first two take nothing back.
+        final long first = HelperMessageReaction.nextReactionTime(0L, T + 40);
+        final long second = HelperMessageReaction.nextReactionTime(first, T + 40);
+        final long third = HelperMessageReaction.nextReactionTime(second, T + 40);
+        react(MARYAM, "👍", true, first);
+        react(MARYAM, "👍", false, second);
+        assertNull(reactionOf(MARYAM_KEY));
+        react(MARYAM, "❤️", true, third);
+        react(MARYAM, "👍", true, first);
+        react(MARYAM, "👍", false, second);
+        assertEquals("❤️", reactionOf(MARYAM_KEY));
     }
 
     // ---- 0x61: an offer of a contact ----

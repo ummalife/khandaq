@@ -87,6 +87,14 @@ public class HelperMessageReaction
     private static final String TIMES_KEY = "t";
     static final int MAX_REACTION_TIMES = MAX_DISTINCT_EMOJI * MAX_ACTORS_PER_EMOJI;
 
+    /**
+     * KHANDAQ (01.12.2026): the time our newest reaction on each message of a group went with, in seconds, by group and
+     * anchor, the message reacted on last at the end. Only a time not older than now still counts, so a few are enough.
+     */
+    private static final java.util.LinkedHashMap<String, Long> GROUP_REACTIONS_SENT_AT =
+            new java.util.LinkedHashMap<>();
+    private static final int GROUP_REACTIONS_SENT_LIMIT = 64;
+
     /** Telegram-style quick reaction bar. */
     static final String[] QUICK_REACTIONS = {"❤️", "👍", "👎", "😂", "😮", "😢", "🔥"};
 
@@ -204,6 +212,35 @@ public class HelperMessageReaction
         {
             Log.i(TAG, "applyActor:EE:" + e.getMessage());
             return reactionsJson;
+        }
+    }
+
+    /**
+     * KHANDAQ (01.12.2026): the time our next reaction on a message of a group goes with, in seconds: now, or a second
+     * after the one our reaction before it on that message went with (sentBefore) when that is not older than now. The
+     * members keep the newest reaction of each member by it (handleIncomingGroupReaction), and two of ours in one
+     * second would be one to them. A time past the last second a packet carries is none: now goes then.
+     */
+    static long nextReactionTime(final long sentBefore, final long now)
+    {
+        return (sentBefore >= now && sentBefore < 0xFFFFFFFFL) ? sentBefore + 1 : now;
+    }
+
+    /** KHANDAQ (01.12.2026): {@link #nextReactionTime} for the message {@code messageKey} ("group:anchor"), kept. */
+    static long nextGroupReactionTime(final String messageKey, final long now)
+    {
+        synchronized (GROUP_REACTIONS_SENT_AT)
+        {
+            final Long before = GROUP_REACTIONS_SENT_AT.remove(messageKey);
+            final long time = nextReactionTime(before == null ? 0L : before, now);
+            GROUP_REACTIONS_SENT_AT.put(messageKey, time);
+            if (GROUP_REACTIONS_SENT_AT.size() > GROUP_REACTIONS_SENT_LIMIT)
+            {
+                final java.util.Iterator<String> oldest = GROUP_REACTIONS_SENT_AT.keySet().iterator();
+                oldest.next();
+                oldest.remove();
+            }
+            return time;
         }
     }
 
@@ -765,9 +802,13 @@ public class HelperMessageReaction
                 final String anchorHex = (anchorType == ANCHOR_MSG_ID_HASH)
                                          ? gm.msg_id_hash : gm.message_id_tox;
                 final String own = actorEmoji(gm.reactions, OWN_MARKER);
+                // KHANDAQ (01.12.2026): each of ours on a message goes after the one before it, two quick taps in one
+                // second too: the members keep the newest of each member by its time.
+                final long time = nextGroupReactionTime(gm.group_identifier + ":" + anchorHex,
+                                                        System.currentTimeMillis() / 1000);
                 final byte[] pkt = buildGroupReactionPacket(anchorType, anchorHex,
                                                             gm.tox_group_peer_pubkey,
-                                                            System.currentTimeMillis() / 1000,
+                                                            time,
                                                             own != null ? own : REMOVE_PLACEHOLDER,
                                                             own != null);
                 if (pkt == null)
@@ -889,14 +930,22 @@ public class HelperMessageReaction
             final String oldJson = gm.reactions;
             // KHANDAQ (01.12.2026): the packet carries the state and the time it was sent, and toxcore may hand it
             // over again later, after newer ones of the member and after a restart. The newest of each member wins:
-            // one sent before or in the same second as the newest kept changes nothing. A time of 0 is none.
+            // one sent before the newest kept changes nothing, nor does a copy of the newest, its second and its
+            // state. Another state in that second goes as it came: a build before 01.12.2026 sends two quick taps in
+            // one second, which a build since never does (nextGroupReactionTime). A time of 0 is none.
             final long time = readU32BE(data, NGC_TIME_OFFSET);
-            if (time != 0 && time <= groupReactionTime(oldJson, actor))
+            final long keptTime = (time != 0) ? groupReactionTime(oldJson, actor) : 0;
+            if (time != 0 && time < keptTime)
+            {
+                return;
+            }
+            final boolean sameSecond = (time != 0) && (time == keptTime);
+            if (sameSecond && java.util.Objects.equals(add ? emoji : null, actorEmoji(oldJson, actor)))
             {
                 return;
             }
             final String applied = applyActor(oldJson, actor, emoji, add);
-            final String newJson = (time != 0) ? withGroupReactionTime(applied, actor, time) : applied;
+            final String newJson = (time != 0 && !sameSecond) ? withGroupReactionTime(applied, actor, time) : applied;
             // KHANDAQ (audit #17): NGC reaction packets are best-effort broadcast AND re-broadcast/history-
             // relayed, so the same packet arrives more than once. applyActor is idempotent, so a duplicate
             // yields the SAME json — mirror the 1:1 path (#F6) and skip the redundant DB/UI write and,

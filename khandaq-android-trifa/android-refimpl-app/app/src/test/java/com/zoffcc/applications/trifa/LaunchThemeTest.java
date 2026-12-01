@@ -1,0 +1,289 @@
+package com.zoffcc.applications.trifa;
+
+import android.app.Activity;
+import android.app.Application;
+import android.content.SharedPreferences;
+import android.content.res.Resources;
+import android.os.Build;
+import android.preference.PreferenceManager;
+
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.khandaq.messenger.R;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
+import org.robolectric.util.ReflectionHelpers;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.NodeList;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+import javax.xml.parsers.DocumentBuilderFactory;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * KHANDAQ (inbox #108): the system draws the launch screen in the theme chosen in the app, where it can (Android 12 and
+ * later). The screen itself is the system's, so what is tested is what the system is told and when, the two themes it is
+ * given (their files, since the app's resources are not loaded in the unit tests) and the places that tell it.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, application = Application.class, shadows = {LaunchThemeTest.Screen.class})
+public class LaunchThemeTest
+{
+    private static final String RES = "src/main/res/";
+    private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
+
+    private Activity activity;
+    private SharedPreferences prefs;
+
+    @Before
+    public void setUp()
+    {
+        Screen.told.clear();
+        Screen.refuses = false;
+        activity = Robolectric.buildActivity(Activity.class).setup().get();
+        prefs = PreferenceManager.getDefaultSharedPreferences(activity);
+    }
+
+    // ---- what the system is told ----
+
+    @Test
+    public void a_choice_has_the_launch_screen_of_its_theme()
+    {
+        assertEquals("as in the system", Resources.ID_NULL, LaunchTheme.styleOf("0"));
+        assertEquals("dark", R.style.SplashTheme_Dark, LaunchTheme.styleOf("1"));
+        assertEquals("light", R.style.SplashTheme_Light, LaunchTheme.styleOf("2"));
+        // MainApplication.applyDarkModeFromPref reads whatever else is stored as light.
+        assertEquals(R.style.SplashTheme_Light, LaunchTheme.styleOf("3"));
+    }
+
+    @Test
+    public void the_system_is_told_of_each_change_once()
+    {
+        LaunchTheme.tell(activity, "1");
+        LaunchTheme.tell(activity, "1");
+        LaunchTheme.tell(activity, "2");
+        LaunchTheme.tell(activity, "0");
+        LaunchTheme.tell(activity, "0");
+        assertEquals(Arrays.asList(R.style.SplashTheme_Dark, R.style.SplashTheme_Light, Resources.ID_NULL), Screen.told);
+        assertEquals("0", prefs.getString(LaunchTheme.PREF_TOLD, null));
+    }
+
+    /** The data of the app was cleared, and the system may still keep a theme the app chose before that. */
+    @Test
+    public void the_first_start_gives_the_launch_screen_to_the_manifest()
+    {
+        LaunchTheme.tell(activity, "0");
+        assertEquals(Collections.singletonList(Resources.ID_NULL), Screen.told);
+    }
+
+    @Test
+    public void a_system_that_refuses_is_told_again_at_the_next_start()
+    {
+        Screen.refuses = true;
+        LaunchTheme.tell(activity, "1");
+        assertNull(prefs.getString(LaunchTheme.PREF_TOLD, null));
+        Screen.refuses = false;
+        LaunchTheme.tell(activity, "1");
+        assertEquals(Collections.singletonList(R.style.SplashTheme_Dark), Screen.told);
+        assertEquals("1", prefs.getString(LaunchTheme.PREF_TOLD, null));
+    }
+
+    @Test
+    public void an_older_android_keeps_no_theme_and_is_told_nothing()
+    {
+        final int level = Build.VERSION.SDK_INT;
+        ReflectionHelpers.setStaticField(Build.VERSION.class, "SDK_INT", Build.VERSION_CODES.R);
+        try
+        {
+            LaunchTheme.tell(activity, "1");
+        }
+        finally
+        {
+            ReflectionHelpers.setStaticField(Build.VERSION.class, "SDK_INT", level);
+        }
+        assertTrue(Screen.told.isEmpty());
+        assertFalse(prefs.contains(LaunchTheme.PREF_TOLD));
+    }
+
+    // ---- the two themes ----
+
+    /** The colours of the launch screen of each theme, under names that do not change with the phone's theme. */
+    @Test
+    public void the_launch_screens_have_the_grounds_of_their_themes() throws Exception
+    {
+        assertEquals(colour("values", "onboarding_form_bg"), colour("values", "launch_bg_light"));
+        assertEquals(colour("values-night", "onboarding_form_bg"), colour("values", "launch_bg_dark"));
+        for (final File folder : new File(RES).listFiles((dir, name) -> name.startsWith("values-")))
+        {
+            final String other = folder.getName();
+            assertNull(other, colour(other, "launch_bg_light"));
+            assertNull(other, colour(other, "launch_bg_dark"));
+            assertNull(other, style(other, "SplashTheme.Light"));
+            assertNull(other, style(other, "SplashTheme.Dark"));
+        }
+    }
+
+    @Test
+    public void a_launch_screen_is_of_its_theme_whatever_the_phones_is() throws Exception
+    {
+        assertLaunchScreen("SplashTheme.Light", "@color/launch_bg_light", "true");
+        assertLaunchScreen("SplashTheme.Dark", "@color/launch_bg_dark", "false");
+    }
+
+    private static void assertLaunchScreen(final String name, final String ground, final String darkIcons)
+            throws Exception
+    {
+        final Element style = style("values", name);
+        assertNotNull(name, style);
+        // The rest is SplashTheme's, by the name's own first part.
+        assertFalse(name, style.hasAttribute("parent"));
+        assertEquals(name, ground, item(style, "android:windowBackground"));
+        assertEquals(name, ground, item(style, "android:windowSplashScreenBackground"));
+        assertEquals(name, ground, item(style, "android:statusBarColor"));
+        assertEquals(name, darkIcons, item(style, "android:windowLightStatusBar"));
+    }
+
+    // ---- who tells the system ----
+
+    @Test
+    public void a_choice_tells_the_system_and_so_does_the_main_screen() throws Exception
+    {
+        final String theme = bare(body(code("ThemeTransitionHelper.java"), "static void recreateWithThemeCrossfade("));
+        assertBefore(theme, "LaunchTheme.tell(activity,darkModePrefValue);",
+                     "MainApplication.applyDarkModeFromPref(darkModePrefValue);");
+        final String same = bare(body(code("ThemeTransitionHelper.java"), "static void applyThemeChoice("));
+        assertBefore(same, "LaunchTheme.tell(activity,darkModePrefValue);",
+                     "MainApplication.applyDarkModeFromPref(darkModePrefValue);");
+        // The system looks the activity up, which an activity that is not created yet may not survive: once resumed.
+        final String main = bare(body(code("MainActivity.java"), "protected void onResume()"));
+        assertBefore(main, "super.onResume();", "LaunchTheme.tell(this,PreferenceManager.getDefaultSharedPreferences"
+                                                + "(this).getString(\"dark_mode_pref\",\"0\"));");
+    }
+
+    /** The screen of a first launch, and of an Android that keeps no theme. */
+    @Test
+    public void the_manifest_still_has_the_launch_theme_that_follows_the_phone() throws Exception
+    {
+        final NodeList activities = parsed("src/main/AndroidManifest.xml").getElementsByTagName("activity");
+        for (int i = 0; i < activities.getLength(); i++)
+        {
+            final Element found = (Element) activities.item(i);
+            if (found.getAttribute("android:name").endsWith(".StartMainActivityWrapper"))
+            {
+                assertEquals("@style/SplashTheme", found.getAttribute("android:theme"));
+                return;
+            }
+        }
+        throw new AssertionError("no launcher activity");
+    }
+
+    // ---- helpers ----
+
+    /** The launch screen of the system: the themes it is told. */
+    @Implements(className = "android.window.SplashScreen$SplashScreenImpl", minSdk = Build.VERSION_CODES.S,
+                isInAndroidSdk = false)
+    public static class Screen
+    {
+        static final List<Integer> told = new ArrayList<>();
+        static boolean refuses = false;
+
+        @Implementation
+        protected void setSplashScreenTheme(final int themeId)
+        {
+            if (refuses)
+            {
+                throw new SecurityException("refused");
+            }
+            told.add(themeId);
+        }
+    }
+
+    private static Document parsed(final String path) throws Exception
+    {
+        return DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(new File(path));
+    }
+
+    private static Element named(final String folder, final String file, final String tag, final String name)
+            throws Exception
+    {
+        final File at = new File(RES + folder + "/" + file);
+        if (!at.isFile())
+        {
+            return null;
+        }
+        final NodeList found = parsed(at.getPath()).getElementsByTagName(tag);
+        for (int i = 0; i < found.getLength(); i++)
+        {
+            if (name.equals(((Element) found.item(i)).getAttribute("name")))
+            {
+                return (Element) found.item(i);
+            }
+        }
+        return null;
+    }
+
+    private static String colour(final String folder, final String name) throws Exception
+    {
+        final Element found = named(folder, "colors.xml", "color", name);
+        return found == null ? null : found.getTextContent().trim();
+    }
+
+    private static Element style(final String folder, final String name) throws Exception
+    {
+        return named(folder, "styles.xml", "style", name);
+    }
+
+    private static String item(final Element style, final String name)
+    {
+        final NodeList items = style.getElementsByTagName("item");
+        for (int i = 0; i < items.getLength(); i++)
+        {
+            if (name.equals(((Element) items.item(i)).getAttribute("name")))
+            {
+                return items.item(i).getTextContent().trim();
+            }
+        }
+        return null;
+    }
+
+    private static String code(final String name) throws IOException
+    {
+        return AntispamOnRequestTest.code(new String(Files.readAllBytes(new File(JAVA + name).toPath()),
+                                                     StandardCharsets.UTF_8));
+    }
+
+    private static String bare(final String text)
+    {
+        return PowerWiringTest.bare(text);
+    }
+
+    private static String body(final String text, final String head)
+    {
+        return PowerWiringTest.body(text, head);
+    }
+
+    private static void assertBefore(final String text, final String first, final String then)
+    {
+        final int at = text.indexOf(first);
+        assertTrue(first + " not found", at >= 0);
+        assertTrue(then + " not found after " + first, text.indexOf(then, at + first.length()) >= 0);
+    }
+}

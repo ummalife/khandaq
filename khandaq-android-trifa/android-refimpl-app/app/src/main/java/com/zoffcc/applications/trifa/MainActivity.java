@@ -3859,6 +3859,8 @@ public class MainActivity extends AppCompatActivity
         main_activity_resumed = true;
         main_activity_resumed_ts = System.currentTimeMillis();
         super.onResume();
+        // KHANDAQ (inbox #108): a theme chosen before this version.
+        LaunchTheme.tell(this, PreferenceManager.getDefaultSharedPreferences(this).getString("dark_mode_pref", "0"));
         refreshFriendListFragmentReferences();
         // A filter Air restored with its state did not pass through applyFilter.
         updateMainBackCallback();

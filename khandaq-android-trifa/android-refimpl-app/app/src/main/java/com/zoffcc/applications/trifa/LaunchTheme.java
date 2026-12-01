@@ -1,0 +1,87 @@
+package com.zoffcc.applications.trifa;
+
+import android.app.Activity;
+import android.content.SharedPreferences;
+import android.content.res.Resources;
+import android.os.Build;
+import android.preference.PreferenceManager;
+import android.util.Log;
+
+import org.khandaq.messenger.R;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.annotation.RequiresApi;
+import androidx.annotation.StyleRes;
+
+/**
+ * KHANDAQ (inbox #108): the launch screen in the theme chosen in the app. The system draws it before the app runs, in
+ * the system's own theme: with Dark chosen in the app on a light phone a white screen came before the dark one, and with
+ * Light on a dark phone the reverse. Android 12 and later keep a theme for the launch screens of an app, and the app
+ * says which one. Nothing on screen changes by that, unlike with a night mode set for the whole app, which draws every
+ * open screen a second time. "As in the system" gives the launch screen back to the manifest. An older Android draws
+ * the manifest's theme whatever the app chose (docs/PARITY.md, SET-05).
+ */
+final class LaunchTheme
+{
+    private static final String TAG = "trifa.LaunchTheme";
+
+    /** The choice the system was told last: it is told of a change, not at each start. */
+    static final String PREF_TOLD = "launch_theme_told";
+
+    private LaunchTheme()
+    {
+    }
+
+    /** {@code choice} (dark_mode_pref) is the theme of the app: the next launch screen comes in it. */
+    static void tell(@NonNull final Activity activity, @Nullable final String choice)
+    {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || choice == null)
+        {
+            return;
+        }
+        final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
+        if (choice.equals(prefs.getString(PREF_TOLD, null)))
+        {
+            return;
+        }
+        try
+        {
+            Api31.keep(activity, styleOf(choice));
+            prefs.edit().putString(PREF_TOLD, choice).apply();
+        }
+        catch (RuntimeException e)
+        {
+            // The launch screen stays as it was; the system is told again when the app is next opened.
+            Log.i(TAG, "tell:EE:" + e.getMessage());
+        }
+    }
+
+    /** The launch theme of a choice, read as MainApplication.applyDarkModeFromPref reads it; none for the system's. */
+    @StyleRes
+    static int styleOf(@NonNull final String choice)
+    {
+        switch (choice)
+        {
+            case "0":
+                return Resources.ID_NULL;
+            case "1":
+                return R.style.SplashTheme_Dark;
+            default:
+                return R.style.SplashTheme_Light;
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.S)
+    private static final class Api31
+    {
+        private Api31()
+        {
+        }
+
+        static void keep(final Activity activity, @StyleRes final int style)
+        {
+            activity.getSplashScreen().setSplashScreenTheme(style);
+        }
+    }
+}

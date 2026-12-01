@@ -42,6 +42,8 @@ final class ThemeTransitionHelper
         captureSnapshot(activity);
         final SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(activity);
         settings.edit().putString("dark_mode_pref", darkModePrefValue).apply();
+        // KHANDAQ (inbox #108): and the next launch screen.
+        LaunchTheme.tell(activity, darkModePrefValue);
         // KHANDAQ: AppCompatDelegate.setDefaultNightMode() already recreates the started activity
         // (MainActivity does NOT handle uiMode in configChanges). The previous explicit
         // activity.recreate() ran a SECOND recreate → the slow/janky double-rebuild. Let night-mode
@@ -77,6 +79,7 @@ final class ThemeTransitionHelper
             return;
         }
         PreferenceManager.getDefaultSharedPreferences(activity).edit().putString("dark_mode_pref", darkModePrefValue).apply();
+        LaunchTheme.tell(activity, darkModePrefValue);
         MainApplication.applyDarkModeFromPref(darkModePrefValue);
     }
 

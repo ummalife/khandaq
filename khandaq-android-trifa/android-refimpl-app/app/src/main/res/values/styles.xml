@@ -1,8 +1,24 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
 
     <!-- KHANDAQ splash: launcher windowBackground = centered wordmark on form bg (day/night) -->
     <style name="SplashTheme" parent="AppTheme">
         <item name="android:windowBackground">@drawable/splash_bg</item>
+    </style>
+
+    <!-- KHANDAQ (inbox #108): the launch screen in the theme chosen in the app, which Android 12 and later draw in place
+         of SplashTheme once the app has said so (LaunchTheme). The system keeps the theme by its name: do not rename. -->
+    <style name="SplashTheme.Light">
+        <item name="android:windowBackground">@color/launch_bg_light</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/launch_bg_light</item>
+        <item name="android:statusBarColor">@color/launch_bg_light</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <style name="SplashTheme.Dark">
+        <item name="android:windowBackground">@color/launch_bg_dark</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/launch_bg_dark</item>
+        <item name="android:statusBarColor">@color/launch_bg_dark</item>
+        <item name="android:windowLightStatusBar">false</item>
     </style>
 
     <!-- KHANDAQ bottom-nav active indicator pill (Figma: pale teal behind the active item) -->

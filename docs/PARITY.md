@@ -100,6 +100,7 @@ and `?`.
 | SET-02 | Size of the text | yes | yes | yes | yes | yes | |
 | SET-03 | Hide emoji of living beings | yes | no | no | no | no | Wave 2. |
 | SET-04 | Download rules, service messages on or off | yes | yes | yes | yes | yes | |
+| SET-05 | Launch screen in the theme chosen in the app | part | no | ? | ? | ? | Android 12 and later; an older one draws the launch screen itself, in the theme of the phone, and takes no other. iOS: 0.3.0. The desktop: the first frame of the window in the dark theme is to be looked at, on Windows first. |
 | SYS-01 | Share into Khandaq from another program | yes | yes | part | part | part | Wave 3. A computer takes dropped and pasted files. |
 | SYS-02 | Updates | n/a | n/a | yes | yes | yes | The stores update the phones. |
 | PWR-01 | Little work in the background | part | part | part | part | part | Android in tests, the desktop and iOS written. |

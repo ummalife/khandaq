@@ -19,9 +19,10 @@
 
 // KHANDAQ (28.11.2026, owner item 2 and inbox #46): a click on the quote over a reply finds the
 // message it quotes, as the phones find it (Air::findReplyTarget), brings it to the middle of the
-// transcript and makes it glow; a quote of a message the chat does not hold says so. KHANDAQ
+// transcript and lights it; a quote of a message the chat does not hold says so. KHANDAQ
 // (28.11.2026, inbox #10): the quote of a message deleted here says so and leads nowhere.
 
+#include "src/chatlog/airbubbleitem.h"
 #include "src/chatlog/chatline.h"
 #include "src/chatlog/chatwidget.h"
 #include "src/chatlog/content/airlabel.h"
@@ -59,7 +60,6 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
-#include <QGraphicsRectItem>
 #include <QGraphicsScene>
 #include <QMouseEvent>
 #include <QScrollBar>
@@ -188,43 +188,48 @@ AirQuote* quoteIn(const ChatLine& line)
     }
 }
 
-/** The z of a glow (ChatLine::setGlow): over the ground of a private entry, under the rest. */
-constexpr qreal glowZ = -1.5;
-
-/** The glows in the scene line stands in: the rects of ChatLine::setGlow. */
-QVector<const QGraphicsRectItem*> glowsBy(const ChatLine& line)
+/** The bubbles lit in the scene line stands in (ChatLine::setLight). */
+QVector<const AirBubbleItem*> lightsBy(const ChatLine& line)
 {
-    QVector<const QGraphicsRectItem*> glows;
+    QVector<const AirBubbleItem*> lights;
     const ChatLineContent* const first = line.getContent(0);
     const QGraphicsScene* const scene = first ? first->scene() : nullptr;
     if (!scene) {
-        return glows;
+        return lights;
     }
     for (QGraphicsItem* const item : scene->items()) {
-        const auto* const rect = qgraphicsitem_cast<const QGraphicsRectItem*>(item);
-        if (rect && qFuzzyCompare(rect->zValue(), glowZ)) {
-            glows.append(rect);
+        const auto* const bubble = qgraphicsitem_cast<const AirBubbleItem*>(item);
+        if (bubble && bubble->light() > 0) {
+            lights.append(bubble);
         }
     }
-    return glows;
+    return lights;
 }
 
-/** The glow over line; null while it has none. */
-const QGraphicsRectItem* glowOver(const ChatLine& line)
+/** The bubble of line while it is lit; null while it is not. */
+const AirBubbleItem* lightOver(const ChatLine& line)
 {
-    for (const QGraphicsRectItem* const glow : glowsBy(line)) {
-        if (glow->sceneBoundingRect() == line.sceneBoundingRect()) {
-            return glow;
+    const QRectF row = line.sceneBoundingRect().adjusted(-0.5, -0.5, 0.5, 0.5);
+    for (const AirBubbleItem* const light : lightsBy(line)) {
+        if (row.contains(light->box())) {
+            return light;
         }
     }
     return nullptr;
 }
 
-/** How bright line glows, of 255; 0 while it does not. */
-int glowOf(const ChatLine::Ptr& line)
+/** How far the light of line has come, 0 to 1; 0 while it has none. */
+qreal lightOf(const ChatLine::Ptr& line)
 {
-    const QGraphicsRectItem* const glow = line ? glowOver(*line) : nullptr;
-    return glow ? glow->brush().color().alpha() : 0;
+    const AirBubbleItem* const light = line ? lightOver(*line) : nullptr;
+    return light ? light->light() : 0.0;
+}
+
+/** The colour the bubble of line draws with while it is lit; none while it is not. */
+QColor litFillOf(const ChatLine::Ptr& line)
+{
+    const AirBubbleItem* const light = line ? lightOver(*line) : nullptr;
+    return light ? light->fill() : QColor();
 }
 
 // KHANDAQ (29.11.2026, review): two months back and more, so that its 30 days after it are past
@@ -258,10 +263,10 @@ private slots:
     void aHeadWithoutATimeNamesNothingHere();
     void anOldMessageRelayedAfterNewOnesIsFound();
     void aLiveMessageRelayedAfterItsDayIsNotDeleted();
-    void theGlowComesStaysAndGoesOrStandsStill();
+    void theLightComesStaysAndGoesOrStandsStill();
 
     // The transcript.
-    void aClickOnTheQuoteBringsItsMessageToTheMiddleAndItGlows();
+    void aClickOnTheQuoteBringsItsMessageToTheMiddleAndLightsIt();
     void aMessageNotDrawnIsDrawnFirstAndTheNewestStays();
     void theBarAtTheTopDrawsTheEntriesBeforeAndTheNewestStays();
     void aQuoteOfAMessageNotInTheChatSaysSo();
@@ -321,8 +326,8 @@ private:
     void clickQuote(const ChatLine::Ptr& line);
     /** Whether line stands in the middle of the view. */
     bool centred(const ChatLine::Ptr& line) const;
-    /** How many lines glow. */
-    int glowing() const;
+    /** How many bubbles are lit. */
+    int litBubbles() const;
     AirToast* toast() const;
     void moveTo(const QPoint& point, Qt::MouseButtons buttons);
 
@@ -559,10 +564,10 @@ bool TestChatQuoteJump::centred(const ChatLine::Ptr& line) const
     return qAbs(shown.center().y() - view->viewport()->height() / 2) <= 2;
 }
 
-int TestChatQuoteJump::glowing() const
+int TestChatQuoteJump::litBubbles() const
 {
     const std::vector<ChatLine::Ptr> lines = view->spokenLines();
-    return lines.empty() || !lines.front() ? 0 : glowsBy(*lines.front()).size();
+    return lines.empty() || !lines.front() ? 0 : lightsBy(*lines.front()).size();
 }
 
 AirToast* TestChatQuoteJump::toast() const
@@ -935,31 +940,32 @@ void TestChatQuoteJump::aLiveMessageRelayedAfterItsDayIsNotDeleted()
 }
 
 /**
- * The glow comes up over the first third of its while, stays and goes over the last third; with
+ * The light comes up over the first third of its while, stays and goes over the last third; with
  * less motion it stands still the whole while. It is gone after it.
  */
-void TestChatQuoteJump::theGlowComesStaysAndGoesOrStandsStill()
+void TestChatQuoteJump::theLightComesStaysAndGoesOrStandsStill()
 {
-    const int third = ChatWidget::glowMs / 3;
-    QCOMPARE(ChatWidget::glowAlphaAt(0, false), 0);
-    QVERIFY(ChatWidget::glowAlphaAt(third / 2, false) > 0);
-    QVERIFY(ChatWidget::glowAlphaAt(third / 2, false) < ChatWidget::glowPeak);
-    QVERIFY(ChatWidget::glowAlphaAt(third / 4, false) < ChatWidget::glowAlphaAt(third / 2, false));
-    QCOMPARE(ChatWidget::glowAlphaAt(third, false), ChatWidget::glowPeak);
-    QCOMPARE(ChatWidget::glowAlphaAt(ChatWidget::glowMs / 2, false), ChatWidget::glowPeak);
-    QCOMPARE(ChatWidget::glowAlphaAt(2 * third, false), ChatWidget::glowPeak);
-    QVERIFY(ChatWidget::glowAlphaAt(2 * third + third / 2, false) < ChatWidget::glowPeak);
-    QVERIFY(ChatWidget::glowAlphaAt(ChatWidget::glowMs - 10, false) < 10);
-    QCOMPARE(ChatWidget::glowAlphaAt(ChatWidget::glowMs, false), 0);
-    QCOMPARE(ChatWidget::glowAlphaAt(-1, false), 0);
-    for (const int elapsed : {0, 1, third / 2, ChatWidget::glowMs / 2, ChatWidget::glowMs - 1}) {
-        QCOMPARE(ChatWidget::glowAlphaAt(elapsed, true), ChatWidget::glowPeak);
+    const int third = ChatWidget::lightMs / 3;
+    QCOMPARE(ChatWidget::lightLevelAt(0, false), 0.0);
+    QVERIFY(ChatWidget::lightLevelAt(third / 2, false) > 0.0);
+    QVERIFY(ChatWidget::lightLevelAt(third / 2, false) < 1.0);
+    QVERIFY(ChatWidget::lightLevelAt(third / 4, false)
+            < ChatWidget::lightLevelAt(third / 2, false));
+    QCOMPARE(ChatWidget::lightLevelAt(third, false), 1.0);
+    QCOMPARE(ChatWidget::lightLevelAt(ChatWidget::lightMs / 2, false), 1.0);
+    QCOMPARE(ChatWidget::lightLevelAt(2 * third, false), 1.0);
+    QVERIFY(ChatWidget::lightLevelAt(2 * third + third / 2, false) < 1.0);
+    QVERIFY(ChatWidget::lightLevelAt(ChatWidget::lightMs - 10, false) < 0.15);
+    QCOMPARE(ChatWidget::lightLevelAt(ChatWidget::lightMs, false), 0.0);
+    QCOMPARE(ChatWidget::lightLevelAt(-1, false), 0.0);
+    for (const int elapsed : {0, 1, third / 2, ChatWidget::lightMs / 2, ChatWidget::lightMs - 1}) {
+        QCOMPARE(ChatWidget::lightLevelAt(elapsed, true), 1.0);
     }
-    QCOMPARE(ChatWidget::glowAlphaAt(ChatWidget::glowMs, true), 0);
+    QCOMPARE(ChatWidget::lightLevelAt(ChatWidget::lightMs, true), 0.0);
 }
 
-/** A message drawn: the click brings it to the middle, and it glows in the ink of the quote. */
-void TestChatQuoteJump::aClickOnTheQuoteBringsItsMessageToTheMiddleAndItGlows()
+/** A message drawn: the click brings it to the middle, and its bubble lights up and goes back. */
+void TestChatQuoteJump::aClickOnTheQuoteBringsItsMessageToTheMiddleAndLightsIt()
 {
     if (!core) {
         QSKIP("No home of the test's own, or no core, for a transcript");
@@ -977,28 +983,26 @@ void TestChatQuoteJump::aClickOnTheQuoteBringsItsMessageToTheMiddleAndItGlows()
     QVERIFY(!centred(target));
 
     clickQuote(reply);
-    QTRY_VERIFY(glowOf(target) > 0);
+    QTRY_VERIFY(lightOf(target) > 0);
     QVERIFY(centred(target));
-    QCOMPARE(glowing(), 1);
-    QTRY_COMPARE_WITH_TIMEOUT(glowOf(target), ChatWidget::glowPeak, ChatWidget::glowMs);
+    QCOMPARE(litBubbles(), 1);
+    QTRY_VERIFY_WITH_TIMEOUT(lightOf(target) >= 1.0, ChatWidget::lightMs);
 
-    // Over the whole entry, behind its words, in the ink the quote writes in.
-    const QGraphicsRectItem* const glow = glowOver(*target);
-    QVERIFY(glow);
-    QColor ink = AirStyle::instance().color(AirTokens::Color::Ink);
-    ink.setAlpha(ChatWidget::glowPeak);
-    QCOMPARE(glow->brush().color(), ink);
-    QCOMPARE(glow->sceneBoundingRect(), target->sceneBoundingRect());
+    // The bubble itself takes the selected fill of its side, in its shape: nothing over the row.
+    const QColor lit = litFillOf(target);
+    const AirStyle& air = AirStyle::instance();
+    QVERIFY(lit == air.color(AirTokens::Color::BubbleOtherSelected)
+            || lit == air.color(AirTokens::Color::BubbleOwnSelected));
 
-    QTRY_COMPARE_WITH_TIMEOUT(glowOf(target), 0, ChatWidget::glowMs + 1000);
-    QCOMPARE(glowing(), 0);
+    QTRY_VERIFY_WITH_TIMEOUT(lightOf(target) <= 0.0, ChatWidget::lightMs + 1000);
+    QCOMPARE(litBubbles(), 0);
     QVERIFY(centred(target));
     QVERIFY(!toast());
 }
 
 /**
  * The 14th is older than the 100 entries drawn: the entries round it are drawn first, then it comes
- * to the middle and glows. The entries drawn before stay, the newest among them.
+ * to the middle and is lit. The entries drawn before stay, the newest among them.
  */
 void TestChatQuoteJump::aMessageNotDrawnIsDrawnFirstAndTheNewestStays()
 {
@@ -1013,7 +1017,7 @@ void TestChatQuoteJump::aMessageNotDrawnIsDrawnFirstAndTheNewestStays()
     QVERIFY(!lineSaying(targetWords));
     QVERIFY(!lineSaying(QStringLiteral("Words of entry 0.")));
     clickQuote(lineSaying(QStringLiteral("Fine by me.")));
-    QTRY_VERIFY(glowOf(lineSaying(targetWords)) > 0);
+    QTRY_VERIFY(lightOf(lineSaying(targetWords)) > 0);
     QVERIFY(centred(lineSaying(targetWords)));
     QVERIFY(lineSaying(QStringLiteral("Words of entry 0.")));
     for (int i = 15; i < 110; ++i) {
@@ -1074,7 +1078,7 @@ void TestChatQuoteJump::aQuoteOfAMessageNotInTheChatSaysSo()
     QCOMPARE(shown->text(), AirStrings::text(AirStrings::Text::ReplyTargetMissing));
     QCOMPARE(shown->text(), QStringLiteral("The quoted message is not in this chat"));
     QCOMPARE(view->verticalScrollBar()->value(), before);
-    QCOMPARE(glowing(), 0);
+    QCOMPARE(litBubbles(), 0);
 }
 
 /**
@@ -1109,7 +1113,7 @@ void TestChatQuoteJump::aDragAcrossTheQuoteSelectsAndGoesNowhere()
         QVERIFY(view->hasTextToBeCopied());
         QTest::mouseRelease(view->viewport(), Qt::LeftButton, Qt::NoModifier, to);
         QTest::qWait(200);
-        QCOMPARE(glowing(), 0);
+        QCOMPARE(litBubbles(), 0);
         QVERIFY(!toast());
         QCOMPARE(view->verticalScrollBar()->value(), before);
         // Not a double click.
@@ -1118,7 +1122,7 @@ void TestChatQuoteJump::aDragAcrossTheQuoteSelectsAndGoesNowhere()
 
     // A press and a release on it, without a drag between them, go.
     QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, from);
-    QTRY_COMPARE(glowing(), 1);
+    QTRY_COMPARE(litBubbles(), 1);
 }
 
 /** A hand over a quote that leads somewhere, and only over it. */
@@ -1186,7 +1190,7 @@ void TestChatQuoteJump::aScreenReaderGoesToTheQuotedMessage()
     QVERIFY(target);
     QVERIFY(!centred(target));
     action->doAction(press);
-    QTRY_VERIFY(glowOf(target) > 0);
+    QTRY_VERIFY(lightOf(target) > 0);
     QVERIFY(centred(target));
 }
 
@@ -1236,7 +1240,7 @@ void TestChatQuoteJump::aQuoteOfAMessageDeletedInTheChatTurnsAndLeadsNowhere()
     QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, point);
     QTest::qWait(200);
     QVERIFY(!toast());
-    QCOMPARE(glowing(), 0);
+    QCOMPARE(litBubbles(), 0);
     QCOMPARE(view->verticalScrollBar()->value(), before);
     QVERIFY(!view->followQuoteOf(reply));
 
@@ -1257,7 +1261,7 @@ void TestChatQuoteJump::aQuoteOfAMessageDeletedInTheChatTurnsAndLeadsNowhere()
 
 /**
  * KHANDAQ (29.11.2026, owner): as in Telegram, the round button over the foot of the view goes
- * back to the reply a click on its quote left, in the middle and glowing as the message was, then
+ * back to the reply a click on its quote left, in the middle and lit as the message was, then
  * to the end of the chat, and goes. A short view keeps the reply clear of the foot.
  */
 void TestChatQuoteJump::theRoundButtonGoesBackToTheReplyThenToTheEnd()
@@ -1279,7 +1283,7 @@ void TestChatQuoteJump::theRoundButtonGoesBackToTheReplyThenToTheEnd()
     const ChatLine::Ptr reply = lineSaying(QStringLiteral("I will."));
     const ChatLine::Ptr target = lineSaying(QStringLiteral("Bring the blue folder."));
     clickQuote(reply);
-    QTRY_VERIFY(glowOf(target) > 0);
+    QTRY_VERIFY(lightOf(target) > 0);
     QVERIFY(centred(target));
     QCOMPARE(view->replyTrail().size(), static_cast<size_t>(1));
     QCOMPARE(view->replyTrail().front().get(), static_cast<size_t>(111));
@@ -1293,7 +1297,7 @@ void TestChatQuoteJump::theRoundButtonGoesBackToTheReplyThenToTheEnd()
     QCOMPARE(back->geometry().right(), area.right() - AirTokens::Space::s16);
 
     QTest::mouseClick(back, Qt::LeftButton);
-    QTRY_VERIFY(glowOf(reply) > 0);
+    QTRY_VERIFY(lightOf(reply) > 0);
     QVERIFY(centred(reply));
     QVERIFY(view->replyTrail().empty());
     // Short of the end, it goes there now.
@@ -1341,7 +1345,7 @@ void TestChatQuoteJump::jumpsOneAfterAnotherComeBackInTurn()
     QCOMPARE(view->replyTrail().at(1).get(), static_cast<size_t>(113));
 
     QTest::mouseClick(back, Qt::LeftButton);
-    QTRY_VERIFY(glowOf(second) > 0);
+    QTRY_VERIFY(lightOf(second) > 0);
     // In view from top to bottom; near the foot it cannot come to the middle.
     const QRect shown = view->viewportRectOf(*second);
     QVERIFY2(shown.top() >= 0 && shown.bottom() < view->viewport()->height(),
@@ -1354,7 +1358,7 @@ void TestChatQuoteJump::jumpsOneAfterAnotherComeBackInTurn()
     QCOMPARE(back->accessibleName(), QStringLiteral("Back to the reply"));
 
     QTest::mouseClick(back, Qt::LeftButton);
-    QTRY_VERIFY(glowOf(first) > 0);
+    QTRY_VERIFY(lightOf(first) > 0);
     QVERIFY(centred(first));
     QVERIFY(view->replyTrail().empty());
     QVERIFY(back->isVisible());
@@ -1381,7 +1385,7 @@ void TestChatQuoteJump::aReplyAtTheFootComesBackAndTheWayBackIsDone()
     QTRY_VERIFY(centred(lineSaying(QStringLiteral("A typo here."))));
     QVERIFY(back->isVisible());
     QTest::mouseClick(back, Qt::LeftButton);
-    QTRY_VERIFY(glowOf(reply) > 0);
+    QTRY_VERIFY(lightOf(reply) > 0);
     QTRY_COMPARE(view->verticalScrollBar()->value(), view->verticalScrollBar()->maximum());
     QVERIFY(view->replyTrail().empty());
     QVERIFY(!back->isVisible());
@@ -1644,7 +1648,7 @@ void TestChatQuoteJump::aQuoteThatNamesNoTimeLeadsNowhere()
         clickQuote(reply);
         QTest::qWait(200);
         QVERIFY(!toast());
-        QCOMPARE(glowing(), 0);
+        QCOMPARE(litBubbles(), 0);
         QCOMPARE(view->verticalScrollBar()->value(), before);
         QVERIFY(view->replyTrail().empty());
     }
@@ -1691,7 +1695,7 @@ void TestChatQuoteJump::aScreenReaderFindsTheRoundButtonAfterTheLines()
     const ChatLine::Ptr folder = lineSaying(QStringLiteral("Bring the blue folder."));
     QVERIFY(folder);
     go->doAction(QAccessibleActionInterface::pressAction());
-    QTRY_VERIFY(glowOf(folder) > 0);
+    QTRY_VERIFY(lightOf(folder) > 0);
 
     said = AirAccessible::spokenTree(view);
     QVERIFY(said.contains(backSaid));
@@ -1714,7 +1718,7 @@ void TestChatQuoteJump::aScreenReaderFindsTheRoundButtonAfterTheLines()
     const ChatLine::Ptr mine = lineSaying(QStringLiteral("I will."));
     QVERIFY(mine);
     press->doAction(QAccessibleActionInterface::pressAction());
-    QTRY_VERIFY(glowOf(mine) > 0);
+    QTRY_VERIFY(lightOf(mine) > 0);
     said = AirAccessible::spokenTree(view);
     QVERIFY(!said.contains(backSaid));
     QVERIFY(said.contains(downSaid));
@@ -1732,7 +1736,7 @@ void TestChatQuoteJump::aScreenReaderFindsTheRoundButtonAfterTheLines()
 
 /**
  * KHANDAQ (29.11.2026, review): a quote whose message the view shows without leaving the end of
- * the chat glows it there and leaves no way back: there is nothing to come back to.
+ * the chat lights it there and leaves no way back: there is nothing to come back to.
  */
 void TestChatQuoteJump::aJumpThatStaysAtTheEndLeavesNoWayBack()
 {
@@ -1756,7 +1760,7 @@ void TestChatQuoteJump::aJumpThatStaysAtTheEndLeavesNoWayBack()
     const ChatLine::Ptr target = lineSaying(QStringLiteral("The newest words."));
     QVERIFY(target);
     clickQuote(reply);
-    QTRY_VERIFY(glowOf(target) > 0);
+    QTRY_VERIFY(lightOf(target) > 0);
     QCOMPARE(bar->value(), bar->maximum());
     QVERIFY(view->replyTrail().empty());
     QAbstractButton* const back = trailButton();
@@ -2030,7 +2034,7 @@ void TestChatQuoteJump::aJumpToAnEntryClearedAwayBringsTheHistoryBack()
 }
 
 /**
- * The message a click on the quote brought to the middle, at the height of its glow, left to right
+ * The message a click on the quote brought to the middle, at the height of its light, left to right
  * and right to left; drawn into the folder KHANDAQ_TRANSCRIPT_SHOTS names.
  */
 void TestChatQuoteJump::screenshots()
@@ -2053,8 +2057,8 @@ void TestChatQuoteJump::screenshots()
                                                 : QStringLiteral("Bring the blue folder.");
         const ChatLine::Ptr target = lineSaying(targetWords);
         QVERIFY(target);
-        QTRY_COMPARE_WITH_TIMEOUT(glowOf(target), ChatWidget::glowPeak, ChatWidget::glowMs);
-        const QString name = QStringLiteral("quote-glow-%1-light.png")
+        QTRY_VERIFY_WITH_TIMEOUT(lightOf(target) >= 1.0, ChatWidget::lightMs);
+        const QString name = QStringLiteral("quote-light-%1-light.png")
                                  .arg(rightToLeft ? QStringLiteral("rtl") : QStringLiteral("ltr"));
         const QString path = QDir(folder).filePath(name);
         QVERIFY2(host->grab().toImage().save(path), qPrintable(path));

@@ -18,6 +18,7 @@
 */
 
 #include "chatline.h"
+#include "airbubbleitem.h"
 #include "chatlinecontent.h"
 #include "chatlinecontentproxy.h"
 #include "content/airlabel.h"
@@ -28,15 +29,18 @@
 #include "src/widget/air/airtokens.h"
 
 #include <QDebug>
-#include <QGraphicsRectItem>
 #include <QGraphicsScene>
-#include <QPen>
 #include <QGuiApplication>
 #include <QStringList>
 #include <QWidget>
 
 #include <algorithm>
 #include <cmath>
+
+namespace {
+/** What a line stands on, behind the selection (-1) and the contents. */
+constexpr qreal bubbleZ = -2.0;
+} // namespace
 
 ChatLine::ChatLine()
 {
@@ -50,14 +54,26 @@ ChatLine::~ChatLine()
 
         delete c;
     }
-    for (QGraphicsRectItem* const under : {ground, tint, glow}) {
-        if (!under) {
+    for (QGraphicsItem* const item : ownItems()) {
+        if (!item) {
             continue;
         }
-        if (under->scene()) {
-            under->scene()->removeItem(under);
+        if (item->scene()) {
+            item->scene()->removeItem(item);
         }
-        delete under;
+        delete item;
+    }
+}
+
+std::array<QGraphicsItem*, 1> ChatLine::ownItems() const
+{
+    return {{bubble}};
+}
+
+void ChatLine::joinScene(QGraphicsItem* item) const
+{
+    if (!content.isEmpty() && content.first()->scene()) {
+        content.first()->scene()->addItem(item);
     }
 }
 
@@ -95,9 +111,9 @@ void ChatLine::removeFromScene()
         if (c->scene())
             c->scene()->removeItem(c);
     }
-    for (QGraphicsRectItem* const under : {ground, tint, glow}) {
-        if (under && under->scene()) {
-            under->scene()->removeItem(under);
+    for (QGraphicsItem* const item : ownItems()) {
+        if (item && item->scene()) {
+            item->scene()->removeItem(item);
         }
     }
 }
@@ -109,9 +125,9 @@ void ChatLine::addToScene(QGraphicsScene* scene)
 
     for (ChatLineContent* c : content)
         scene->addItem(c);
-    for (QGraphicsRectItem* const under : {ground, tint, glow}) {
-        if (under) {
-            scene->addItem(under);
+    for (QGraphicsItem* const item : ownItems()) {
+        if (item) {
+            scene->addItem(item);
         }
     }
 }
@@ -120,9 +136,9 @@ void ChatLine::setVisible(bool visible)
 {
     for (ChatLineContent* c : content)
         c->setVisible(visible);
-    for (QGraphicsRectItem* const under : {ground, tint, glow}) {
-        if (under) {
-            under->setVisible(visible && !collapsed);
+    for (QGraphicsItem* const item : ownItems()) {
+        if (item) {
+            item->setVisible(visible && !collapsed);
         }
     }
 }
@@ -150,14 +166,10 @@ void ChatLine::reloadTheme()
     for (ChatLineContent* c : content) {
         c->reloadTheme();
     }
-    if (ground) {
-        ground->setBrush(AirStyle::instance().color(AirTokens::Color::PrivateSoft));
-    }
-    if (tint) {
-        tint->setBrush(AirStyle::instance().color(AirTokens::Color::Selected));
-    }
-    if (glow) {
-        setGlow(glowAlpha());
+    for (QGraphicsItem* const item : ownItems()) {
+        if (item) {
+            item->update();
+        }
     }
 }
 
@@ -222,19 +234,6 @@ ChatLineContent* ChatLine::notesPart() const
 void ChatLine::setPrivatePart(int note)
 {
     privateColumn = note;
-    if (note < 0 || ground) {
-        return;
-    }
-    // Behind the selection (-1) and the contents: it takes no clicks and draws only the ground.
-    ground = new QGraphicsRectItem();
-    ground->setPen(Qt::NoPen);
-    ground->setBrush(AirStyle::instance().color(AirTokens::Color::PrivateSoft));
-    ground->setZValue(-2.0);
-    ground->setAcceptedMouseButtons(Qt::NoButton);
-    ground->setAcceptHoverEvents(false);
-    if (!content.isEmpty() && content.first()->scene()) {
-        content.first()->scene()->addItem(ground);
-    }
 }
 
 ChatLineContent* ChatLine::privatePart() const
@@ -242,74 +241,82 @@ ChatLineContent* ChatLine::privatePart() const
     return privateColumn >= 0 ? getContent(privateColumn) : nullptr;
 }
 
-void ChatLine::setGlow(int alpha)
+bool ChatLine::setBubble(AirBubble::Fill fill_, bool own_)
 {
-    if (alpha <= 0) {
-        if (glow) {
-            if (glow->scene()) {
-                glow->scene()->removeItem(glow);
-            }
-            delete glow;
-            glow = nullptr;
-        }
-        return;
+    const bool made = !bubble;
+    if (!made && fill == fill_ && own == own_) {
+        return false;
     }
-    if (!glow) {
-        // Over the ground of a private entry (-2), under the selection (-1) and the contents.
-        glow = new QGraphicsRectItem();
-        glow->setPen(Qt::NoPen);
-        glow->setZValue(-1.5);
-        glow->setAcceptedMouseButtons(Qt::NoButton);
-        glow->setAcceptHoverEvents(false);
-        glow->setRect(bbox);
-        glow->setVisible(!collapsed);
-        if (!content.isEmpty() && content.first()->scene()) {
-            content.first()->scene()->addItem(glow);
-        }
+    fill = fill_;
+    own = own_;
+    if (made) {
+        bubble = new AirBubbleItem(bubbleZ);
+        bubble->setVisible(!collapsed);
+        joinScene(bubble);
     }
-    QColor ink = AirStyle::instance().color(AirTokens::Color::Ink);
-    ink.setAlpha(std::min(alpha, 255));
-    glow->setBrush(ink);
+    const AirBubble::Inks inks = AirBubble::inksOf(fill);
+    bubble->setFill(inks.fill, inks.selected);
+    for (ChatLineContent* const part : content) {
+        part->setBubbleInks(inks);
+    }
+    return true;
 }
 
-int ChatLine::glowAlpha() const
+AirBubble::Fill ChatLine::bubbleFill() const
 {
-    return glow ? glow->brush().color().alpha() : 0;
+    return fill;
+}
+
+bool ChatLine::isOwn() const
+{
+    return own;
+}
+
+bool ChatLine::setRunPlace(const AirBubble::Place& place)
+{
+    const bool changed = run.joinsAbove != place.joinsAbove || run.joinsBelow != place.joinsBelow
+                         || run.gapAbove != place.gapAbove || run.corners != place.corners;
+    run = place;
+    return changed;
+}
+
+const AirBubble::Place& ChatLine::runPlace() const
+{
+    return run;
+}
+
+QRectF ChatLine::bubbleRect() const
+{
+    return bubble && !collapsed ? bubble->box() : QRectF();
+}
+
+const AirBubbleItem* ChatLine::bubbleItem() const
+{
+    return bubble;
+}
+
+void ChatLine::setLight(qreal level)
+{
+    if (bubble) {
+        bubble->setLight(level);
+    }
+}
+
+qreal ChatLine::light() const
+{
+    return bubble ? bubble->light() : 0.0;
 }
 
 void ChatLine::setMenuTint(bool tinted)
 {
-    if (!tinted) {
-        if (tint) {
-            if (tint->scene()) {
-                tint->scene()->removeItem(tint);
-            }
-            delete tint;
-            tint = nullptr;
-        }
-        return;
-    }
-    if (tint) {
-        return;
-    }
-    // Over the ground of a private entry (-2), under the glow (-1.5), the selection (-1) and the
-    // contents.
-    tint = new QGraphicsRectItem();
-    tint->setPen(Qt::NoPen);
-    tint->setBrush(AirStyle::instance().color(AirTokens::Color::Selected));
-    tint->setZValue(-1.75);
-    tint->setAcceptedMouseButtons(Qt::NoButton);
-    tint->setAcceptHoverEvents(false);
-    tint->setRect(menuTintRect());
-    tint->setVisible(!collapsed);
-    if (!content.isEmpty() && content.first()->scene()) {
-        content.first()->scene()->addItem(tint);
+    if (bubble) {
+        bubble->setHeld(tinted);
     }
 }
 
 QRectF ChatLine::menuTintRect() const
 {
-    return bbox;
+    return bubbleRect();
 }
 
 void ChatLine::setMorePart(int more)
@@ -330,6 +337,9 @@ void ChatLine::replaceContent(int col, ChatLineContent* lineContent)
 
         content[col] = lineContent;
         lineContent->setIndex(row, col);
+        if (bubble) {
+            lineContent->setBubbleInks(AirBubble::inksOf(fill));
+        }
 
         if (scene)
             scene->addItem(content[col]);
@@ -410,9 +420,9 @@ void ChatLine::layoutAir(QPointF scenePos)
             c->setVisible(false);
             c->setPos(scenePos);
         }
-        for (QGraphicsRectItem* const under : {ground, tint, glow}) {
-            if (under) {
-                under->setVisible(false);
+        for (QGraphicsItem* const item : ownItems()) {
+            if (item) {
+                item->setVisible(false);
             }
         }
         bbox.setHeight(0);
@@ -464,13 +474,6 @@ void ChatLine::layoutAir(QPointF scenePos)
             }
         }
         bbox.setHeight(over + content[1]->boundingRect().height() + Space::s4);
-        for (QGraphicsRectItem* const under : {ground, tint, glow}) {
-            if (under) {
-                under->setPos(0, 0);
-                under->setRect(under == tint ? menuTintRect() : bbox);
-                under->setVisible(true);
-            }
-        }
         return;
     }
 
@@ -585,13 +588,9 @@ void ChatLine::layoutAir(QPointF scenePos)
     }
 
     bbox.setHeight(y + Space::s4);
-    for (QGraphicsRectItem* const under : {ground, tint, glow}) {
-        if (under) {
-            // The scene's own coordinates: the item stays at the origin and takes the entry's box.
-            under->setPos(0, 0);
-            under->setRect(under == tint ? menuTintRect() : bbox);
-            under->setVisible(true);
-        }
+    if (bubble) {
+        bubble->setBox(bbox, run.corners);
+        bubble->setVisible(true);
     }
 }
 
@@ -676,9 +675,9 @@ void ChatLine::moveBy(qreal deltaY)
     // reposition only
     for (ChatLineContent* c : content)
         c->moveBy(0, deltaY);
-    for (QGraphicsRectItem* const under : {ground, tint, glow}) {
-        if (under) {
-            under->moveBy(0, deltaY);
+    for (QGraphicsItem* const item : ownItems()) {
+        if (item) {
+            item->moveBy(0, deltaY);
         }
     }
 

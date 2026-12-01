@@ -85,6 +85,8 @@ auto_test(chatlog chatlinestorage "" "")
 auto_test(chatlog chatselection "" "")
 # KHANDAQ (30.11.2026, inbox #72, K-01 rule f): the order a transcript shows its entries in.
 auto_test(chatlog displayorder "" "")
+# KHANDAQ (01.12.2026, #102): the bubbles of a conversation; the Plex faces and the themes.
+auto_test(chatlog airbubble "${${PROJECT_NAME}_RESOURCES}" "")
 # KHANDAQ (30.11.2026): the albums a transcript draws as one entry.
 auto_test(chatlog chatalbums "" "")
 auto_test(chatlog chatlinecontentproxy "" "")

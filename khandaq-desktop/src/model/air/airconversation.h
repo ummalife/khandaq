@@ -117,17 +117,17 @@ struct RunKey
     /** The author: an empty string for ourselves, the friend's key otherwise. */
     QString author;
     QDateTime date;
-    /** Text entries share runs; a call or a file stands on its own row and breaks the run after it. */
+    /** A text, not a file or a call; what a file's caption is told by (isCaption). */
     bool isText = true;
 };
 
-/** Two messages of one author further apart than this start a new run, so the name shows again. */
+/** Two messages of one author this far apart start a new run, so the name shows again. */
 constexpr qint64 runGapSeconds = 300;
 
 /**
  * An entry opens a new run (and shows its author) unless the entry before it in reading order is
- * a text by the same author on the same day, written at most five minutes earlier. previous is
- * null for the first entry.
+ * of the same author on the same day, written less than five minutes earlier. KHANDAQ (01.12.2026,
+ * #102): whatever the two are: until now a file ended a run. previous is null for the first entry.
  */
 bool startsRun(const RunKey& entry, const RunKey* previous);
 

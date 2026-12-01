@@ -19,15 +19,19 @@
 
 #pragma once
 
+#include "airbubble.h"
+
 #include <QPointF>
 #include <QString>
 #include <QRectF>
 #include <QVector>
+#include <array>
 #include <memory>
 
+class AirBubbleItem;
 class ChatWidget;
 class ChatLineContent;
-class QGraphicsRectItem;
+class QGraphicsItem;
 class QGraphicsScene;
 class QStyleOptionGraphicsItem;
 class QFont;
@@ -158,27 +162,41 @@ protected:
     ChatLineContent* notesPart() const;
     /**
      * KHANDAQ (26.11.2026): a private message of a group (DESIGN-group-contacts-private-mentions.md,
-     * part 2): the note that says so, on the first line under the author, and the private-soft
-     * ground under the whole entry, behind its contents and the selection.
+     * part 2): the note that says so, on the first line under the author; its bubble is private
+     * (setBubble).
      */
     void setPrivatePart(int note);
     ChatLineContent* privatePart() const;
     /**
-     * KHANDAQ (28.11.2026, owner item 2): the glow over an entry that the tap on a quote brought to
-     * the middle (ChatWidget::showEntry): ink at alpha, of 255, over the whole entry, behind its
-     * contents and the selection and over the ground of a private entry; 0 takes it away.
+     * KHANDAQ (01.12.2026, #102): the bubble of an entry: what it is filled with, and whether it is
+     * ours, at the end edge of the column (DESIGN.md, "Bubbles"). Its contents take the inks of it.
+     * Returns whether anything changed.
      */
-    void setGlow(int alpha);
-    int glowAlpha() const;
+    bool setBubble(AirBubble::Fill fill, bool own);
+    AirBubble::Fill bubbleFill() const;
+    bool isOwn() const;
+    /** Where the entry stands in its run (AirBubble::placeOf). Returns whether it changed. */
+    bool setRunPlace(const AirBubble::Place& place);
+    const AirBubble::Place& runPlace() const;
+    /** What the entry stands on, in the coordinates of the scene; empty for a line without it. */
+    QRectF bubbleRect() const;
+    /** The item that draws it; null for a line without it. */
+    const AirBubbleItem* bubbleItem() const;
+    /**
+     * KHANDAQ (28.11.2026, owner item 2): the light on an entry that the tap on a quote brought to
+     * the middle (ChatWidget::showEntry). KHANDAQ (#102): its bubble in the selected fill at level,
+     * 0 to 1.
+     */
+    void setLight(qreal level);
+    qreal light() const;
     /**
      * KHANDAQ (01.12.2026, inbox #102): the tint of an entry whose menu is open
-     * (ChatWidget::tintForMenu): the selected colour over menuTintRect, behind the contents, the
-     * selection and the glow and over the ground of a private entry; false takes it away.
+     * (ChatWidget::tintForMenu): its bubble takes the selected fill, and gives it back.
      */
     void setMenuTint(bool tinted);
     /**
      * KHANDAQ (01.12.2026, inbox #102): what the tint covers, in the coordinates of the scene: the
-     * whole entry, from margin to margin.
+     * bubble.
      */
     QRectF menuTintRect() const;
     /**
@@ -192,6 +210,11 @@ protected:
     void visibilityChanged(bool visible);
 
 private:
+    /** The items of the line besides its contents, null for those it does not have. */
+    std::array<QGraphicsItem*, 1> ownItems() const;
+    /** Adds an item of the line to the scene its contents are in. */
+    void joinScene(QGraphicsItem* item) const;
+
     int row = -1;
     QVector<ChatLineContent*> content;
     QVector<ColumnFormat> format;
@@ -207,10 +230,9 @@ private:
     int notesColumn = -1;
     int privateColumn = -1;
     int moreColumn = -1;
-    /** The ground of a private entry; null for any other line. */
-    QGraphicsRectItem* ground = nullptr;
-    /** The glow of setGlow; null while it has none. */
-    QGraphicsRectItem* glow = nullptr;
-    /** The tint of setMenuTint; null while it has none. */
-    QGraphicsRectItem* tint = nullptr;
+    /** KHANDAQ (#102): what an entry stands on; null for a line that is none. */
+    AirBubbleItem* bubble = nullptr;
+    AirBubble::Fill fill = AirBubble::Fill::Other;
+    bool own = false;
+    AirBubble::Place run;
 };

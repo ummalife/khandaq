@@ -297,6 +297,7 @@ ChatMessage::Ptr ChatMessage::createChatMessage(const AirLook& look, const QStri
         msg->addColumn(new AirPrivateNote(look.privateNote), ColumnFormat());
         msg->setPrivatePart(msg->getColumnCount() - 1);
     }
+    msg->updateBubble(look.own);
     return msg;
 }
 
@@ -358,6 +359,7 @@ ChatMessage::Ptr ChatMessage::createFileTransferMessage(
     msg->addColumn(new AirEntryNotes(reactions, reactionPictures(smileyPack, settings)),
                    ColumnFormat());
     msg->setEntryParts(quote, quote + 1);
+    msg->updateBubble(look.own);
 
     return msg;
 }
@@ -397,10 +399,11 @@ ChatMessage::Ptr ChatMessage::createAlbumMessage(const AirLook& look, QWidget* g
     msg->addColumn(new AirEntryNotes(reactions, reactionPictures(smileyPack, settings)),
                    ColumnFormat());
     msg->setEntryParts(quote, quote + 1);
+    msg->updateBubble(look.own);
     return msg;
 }
 
-ChatMessage::Ptr ChatMessage::createCallEntry(const QString& words, bool answered,
+ChatMessage::Ptr ChatMessage::createCallEntry(const QString& words, bool answered, bool own,
                                               const QDateTime& date, DocumentCache& documentCache,
                                               Settings& settings, Style& style)
 {
@@ -411,6 +414,7 @@ ChatMessage::Ptr ChatMessage::createCallEntry(const QString& words, bool answere
     msg->addColumn(new AirCallLine(words, answered), ColumnFormat());
     msg->addColumn(timeLabel(date), ColumnFormat());
     msg->setAuthorShown(false);
+    msg->updateBubble(own);
     return msg;
 }
 
@@ -521,6 +525,7 @@ bool ChatMessage::updateMessage(const QString& rawMessage, MessageType type,
     messageType = type;
     action = type == ACTION;
     mentionsYou = type == ALERT;
+    updateBubble(isOwn());
     replaceContent(1, createBody(rawMessage, senderName, messageType, wholeText, startEnd,
                                  mentions, documentCache, smileyPack, settings, style));
     if (auto* const more = qobject_cast<AirReadMore*>(morePart())) {
@@ -608,18 +613,31 @@ void ChatMessage::setQuoteNamed(bool named)
 bool ChatMessage::updateAuthor(const AirLook& look)
 {
     spokenWho = look.spokenWho;
+    // KHANDAQ (#102): a key we had in the group before makes it ours.
+    const bool sideChanged = updateBubble(look.own);
     auto* const author = qobject_cast<AirLabel*>(getContent(0));
     if (!author) {
-        return false;
+        return sideChanged;
     }
     // KHANDAQ (K-01, 29.11.2026, inbox #72): an entry under "Author not confirmed" takes the tone
     // of its author with their name once their copy proves it; a repaint, the height stays.
     author->setInk(authorInk(look), look.tone);
     if (author->getText() == look.who) {
-        return false;
+        return sideChanged;
     }
     author->setText(look.who);
     return true;
+}
+
+bool ChatMessage::updateBubble(bool ours)
+{
+    using AirBubble::Fill;
+    // A private message is private on either side, a mention of us in it changes nothing.
+    const Fill filled = privatePart()          ? Fill::Private
+                        : messageType == ALERT ? Fill::Mention
+                        : ours                 ? Fill::Own
+                                               : Fill::Other;
+    return setBubble(filled, ours);
 }
 
 QString ChatMessage::spokenText() const

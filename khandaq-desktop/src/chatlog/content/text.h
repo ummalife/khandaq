@@ -84,6 +84,7 @@ public:
 
     void visibilityChanged(bool visible) final;
     void reloadTheme() final;
+    void setBubbleInks(const AirBubble::Inks& inks) final;
 
     qreal getAscent() const final;
     /**
@@ -156,6 +157,9 @@ private:
     TextType textType;
     QColor color;
     QColor customColor;
+    /** KHANDAQ (#102): the bubble the words stand in, and whether they stand in one. */
+    AirBubble::Inks inks = AirBubble::inksOf(AirBubble::Fill::Other);
+    bool inBubble = false;
     DocumentCache& documentCache;
     Settings& settings;
     QString defStyleSheet;

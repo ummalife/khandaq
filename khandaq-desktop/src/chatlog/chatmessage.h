@@ -74,6 +74,11 @@ public:
         QString who;
         /** The author's tone, Air::youTone for our own messages; -1 signs the entry in ink-2. */
         int tone = -1;
+        /**
+         * KHANDAQ (01.12.2026, #102): ours, under any of our keys; in the notes everything is. Its
+         * bubble stands at the end edge (ChatLine::setBubble).
+         */
+        bool own = false;
         /** Our own messages to a person and our texts in a group carry a state mark. */
         bool hasMark = false;
         Air::EntryStatus status = Air::EntryStatus::None;
@@ -146,8 +151,11 @@ public:
                                                DocumentCache& documentCache,
                                                SmileyPack& smileyPack, Settings& settings,
                                                Style& style);
-    /** A call: the phone glyph and its words ("Call, 4:12", "Missed call"), without an author. */
-    static ChatMessage::Ptr createCallEntry(const QString& words, bool answered,
+    /**
+     * A call: the phone glyph and its words ("Call, 4:12", "Missed call"), without an author.
+     * KHANDAQ (#102): own: we called, so its bubble stands at the end edge.
+     */
+    static ChatMessage::Ptr createCallEntry(const QString& words, bool answered, bool own,
                                             const QDateTime& date, DocumentCache& documentCache,
                                             Settings& settings, Style& style);
     /** "Today", "Yesterday" or the date, above the first entry of a day. */
@@ -232,6 +240,8 @@ public:
 protected:
     static QString detectQuotes(const QString& str, MessageType type);
     static QString wrapDiv(const QString& str, const QString& div);
+    /** KHANDAQ (#102): the bubble of the entry (setBubble) from what it is now. */
+    bool updateBubble(bool ours);
 
 private:
     /**

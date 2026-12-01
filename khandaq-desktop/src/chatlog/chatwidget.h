@@ -150,20 +150,19 @@ public:
     void jumpToIdx(ChatLogIdx idx);
     /**
      * KHANDAQ (28.11.2026, owner item 2): brings the entry at idx to the middle of the view, drawn
-     * first when it is not (as jumpToIdx draws it), and makes it glow for glowMs, as the phones
-     * do; with less motion the glow stands still for the same while.
+     * first when it is not (as jumpToIdx draws it), and lights it for lightMs, as the phones do;
+     * with less motion the light stands still for the same while.
      */
     void showEntry(ChatLogIdx idx);
-    /** How long the entry a quote led to glows (Android ReplyTargetJump.FLASH_MS). */
-    static constexpr int glowMs = 1200;
-    /** The glow at its brightest, of 255: faint enough to read through (FLASH_ALPHA). */
-    static constexpr int glowPeak = 72;
+    /** How long the light on an entry lasts, in and out (Android ReplyTargetJump.FLASH_MS). */
+    static constexpr int lightMs = 1200;
     /**
-     * How bright the glow is elapsedMs after it started, of 255: it comes up over the first third
-     * of glowMs, stays at glowPeak and goes over the last third, each way eased as the motion of
-     * the interface is; still, it stays at glowPeak the whole while. 0 outside it.
+     * KHANDAQ (01.12.2026, #102): how far the selected fill has come elapsedMs after the light
+     * started, 0 to 1: it comes up over the first third of lightMs, stays and goes over the last
+     * third, each way eased as the motion of the interface is; still, it stays the whole while. 0
+     * outside it.
      */
-    static int glowAlphaAt(int elapsedMs, bool still);
+    static qreal lightLevelAt(int elapsedMs, bool still);
     /**
      * KHANDAQ (28.11.2026, owner item 2): goes to the message the quote of the reply at idx names
      * (replyTargetIdx), or says that the chat does not hold it: what a click on the quote does.
@@ -176,7 +175,7 @@ public:
     /**
      * KHANDAQ (29.11.2026, owner): what the round button over the foot of the view does, as in
      * Telegram: goes back to the latest reply a click on a quote left (replyTrail), brought to the
-     * middle and glowing as followQuote shows a message; with none left, to the end of the chat.
+     * middle and lit as followQuote shows a message; with none left, to the end of the chat.
      */
     void goBack();
     /**
@@ -443,7 +442,7 @@ private:
      */
     void renderEntries(const std::vector<ChatLogIdx>& entries, bool keepView);
     void insertChatlines(std::map<ChatLogIdx, ChatLine::Ptr> chatLines, bool keepView);
-    void renderItem(ChatLogIdx idx, const ChatLogItem& item, bool hideName, bool colorizeNames_,
+    void renderItem(ChatLogIdx idx, const ChatLogItem& item, bool colorizeNames_,
                     ChatLine::Ptr& chatMessage);
     void renderFile(const ChatMessage::AirLook& look, ToxFile file, QDateTime timestamp,
                     const Air::EntryMarks& marks, ChatLine::Ptr& chatMessage);
@@ -459,13 +458,15 @@ private:
      * part changed, and the anchor of an entry among them that is part of an album.
      */
     void refreshAlbums(const std::vector<ChatLogIdx>& entries);
-    /**
-     * KHANDAQ (30.11.2026, inbox #72): previous is the entry shown right before the one at idx, in
-     * the order of the transcript.
-     */
-    bool needsToHideName(ChatLogIdx idx, ChatLogIdx previous, bool prevIdxRendered) const;
-    /** The run rule of the redesign looks at the author, the time and the kind of an entry. */
+    /** The run rule of the redesign looks at the author and the time of an entry. */
     Air::RunKey runKeyOf(const ChatLogItem& item) const;
+    /**
+     * KHANDAQ (01.12.2026, #102): whether the entry is ours: everything in the notes; a text or a
+     * file under any key we have or had; a call we made.
+     */
+    bool isOurs(const ChatLogItem& item) const;
+    /** KHANDAQ (#102): what AirBubble::placeOf needs to know of the entry that line draws. */
+    AirBubble::RunEntry runEntryOf(const ChatLine& line, const ChatLogItem& item) const;
     /**
      * KHANDAQ (inbox #44): whether the entry at idx is the caption of the file at fileIdx, the entry
      * shown right before it (Air::isCaption): it stands in the run of the photo, its author not
@@ -482,9 +483,10 @@ private:
     Air::EntryStatus statusOf(const ChatLogItem& item, bool privateEntry) const;
     bool isCollapsedAt(ChatLogIdx idx) const;
     /**
-     * Brings every rendered line in line with the log: which lines the log leaves out, where the
-     * runs of one author start, the state marks. Returns the position of the first line whose
-     * height changed, or the number of lines when none did.
+     * Brings every rendered line in line with the log: which lines the log leaves out, where each
+     * stands in its run (AirBubble::placeOf) and whether it names its author, the state marks.
+     * Returns the position of the first line whose height or place changed, or the number of lines
+     * when none did.
      */
     size_t applyEntryFlags();
     /** applyEntryFlags(), then lays out again what moved. */
@@ -551,9 +553,9 @@ private:
     qreal middleOf(const ChatLine& line) const;
     /** Scrolls line to the middle of the view (middleOf). */
     void centreOn(const ChatLine::Ptr& line);
-    /** Makes line glow (showEntry), taking the glow of another line away. */
-    void glowOver(const ChatLine::Ptr& line);
-    void endGlow();
+    /** Lights line (showEntry), taking the light of another one away. */
+    void lightUp(const ChatLine::Ptr& line);
+    void endLight();
     /**
      * KHANDAQ (01.12.2026, inbox #102): puts the tint of the open menu (tintForMenu) on the line
      * that draws its message now; a menu whose message went closes.
@@ -694,9 +696,9 @@ private:
      * (FileTransferWidget::holdsPointer).
      */
     bool knobPressed = false;
-    /** KHANDAQ (28.11.2026): the line that glows (showEntry), and the glow's animation. */
-    std::weak_ptr<ChatLine> glowLine;
-    QPointer<QVariantAnimation> glowFade;
+    /** KHANDAQ (28.11.2026): the line that is lit (showEntry), and the light's animation. */
+    std::weak_ptr<ChatLine> lightLine;
+    QPointer<QVariantAnimation> lightFade;
     /** KHANDAQ (01.12.2026, inbox #102): tintForMenu: the menu, its message and the line tinted. */
     QPointer<AirMessagePopup> tintMenu;
     ChatLogIdx tintIdx{0};

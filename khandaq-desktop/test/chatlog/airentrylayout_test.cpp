@@ -713,7 +713,7 @@ void TestAirEntryLayout::aBodyThatIsNotWordsKeepsClearOfTheMeta()
 {
     for (const qreal width : {600.0, 200.0}) {
         const ChatMessage::Ptr call = ChatMessage::createCallEntry(
-            QStringLiteral("Call, 4:12"), true, fiveOClock, *documents, *settings, style);
+            QStringLiteral("Call, 4:12"), true, false, fiveOClock, *documents, *settings, style);
         layOut(*call, width);
         const Placed parts = placed(*call);
         QVERIFY(parts.lastLine.isNull());
@@ -2195,7 +2195,7 @@ void TestAirEntryLayout::screenshots()
                                                            *smileys, *settings, style, messages),
                     false);
             }
-            add(ChatMessage::createCallEntry(QStringLiteral("Call, 4:12"), true, next(),
+            add(ChatMessage::createCallEntry(QStringLiteral("Call, 4:12"), true, false, next(),
                                              *documents, *settings, style),
                 false);
             add(ChatMessage::createChatInfoMessage(

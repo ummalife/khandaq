@@ -19,6 +19,8 @@
 
 #pragma once
 
+#include "airbubble.h"
+
 #include <QGraphicsItem>
 
 class ChatLine;
@@ -68,6 +70,13 @@ public:
 
     virtual void visibilityChanged(bool visible);
     virtual void reloadTheme();
+
+    /**
+     * KHANDAQ (01.12.2026, #102): the colours of the bubble the content stands in
+     * (ChatLine::setBubble): it draws with them from then on. One that stands in no bubble keeps
+     * the inks of the log.
+     */
+    virtual void setBubbleInks(const AirBubble::Inks& inks);
 
 private:
     friend class ChatLine;

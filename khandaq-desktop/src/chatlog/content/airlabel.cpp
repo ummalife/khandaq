@@ -239,26 +239,10 @@ void AirLabel::paint(QPainter* painter, const QStyleOptionGraphicsItem* option, 
     std::ignore = option;
     std::ignore = widget;
 
-    QColor color;
-    switch (ink) {
-    case Ink::Ink:
-        color = air().color(Color::Ink);
-        break;
-    case Ink::Ink2:
-        color = air().color(Color::Ink2);
-        break;
-    case Ink::Ink3:
-        color = air().color(Color::Ink3);
-        break;
-    case Ink::Tone:
-        color = air().tone(tone);
-        break;
-    }
-
     const QFont labelFont = font();
     const QFontMetricsF metrics(labelFont);
     painter->setFont(labelFont);
-    painter->setPen(color);
+    painter->setPen(paintedColor());
     // As the names in the list: at the start edge of the interface, written in the label's own
     // direction. The alignment is absolute, so the view's painter does not mirror it once more.
     const Qt::Alignment start =
@@ -295,6 +279,29 @@ QString AirLabel::getSpokenText() const
 qreal AirLabel::getAscent() const
 {
     return QFontMetricsF(font()).ascent();
+}
+
+void AirLabel::setBubbleInks(const AirBubble::Inks& inks)
+{
+    inkColor = inks.ink;
+    ink2Color = inks.meta;
+    ink3Color = inks.meta;
+    update();
+}
+
+QColor AirLabel::paintedColor() const
+{
+    switch (ink) {
+    case Ink::Ink:
+        break;
+    case Ink::Ink2:
+        return air().color(ink2Color);
+    case Ink::Ink3:
+        return air().color(ink3Color);
+    case Ink::Tone:
+        return air().tone(tone);
+    }
+    return air().color(inkColor);
 }
 
 AirMark::AirMark(Air::EntryStatus status_)

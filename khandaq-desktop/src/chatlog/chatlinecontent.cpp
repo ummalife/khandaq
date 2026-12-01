@@ -99,6 +99,11 @@ void ChatLineContent::reloadTheme()
 {
 }
 
+void ChatLineContent::setBubbleInks(const AirBubble::Inks& inks)
+{
+    std::ignore = inks;
+}
+
 QString ChatLineContent::getText() const
 {
     return QString();

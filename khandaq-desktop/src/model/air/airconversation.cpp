@@ -162,13 +162,13 @@ bool startsRun(const RunKey& entry, const RunKey* previous)
     if (!previous) {
         return true;
     }
-    if (!previous->isText || previous->author != entry.author) {
+    if (previous->author != entry.author) {
         return true;
     }
     if (inZoneOf(previous->date, entry.date).date() != entry.date.date()) {
         return true;
     }
-    return previous->date.secsTo(entry.date) > runGapSeconds;
+    return previous->date.secsTo(entry.date) >= runGapSeconds;
 }
 
 QString shortName(const QString& name)

@@ -22,6 +22,7 @@
 #include "src/model/air/airmention.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstrings.h"
+#include "src/widget/air/airstyle.h"
 
 #include <QAbstractTextDocumentLayout>
 #include <QApplication>
@@ -336,6 +337,14 @@ void Text::reloadTheme()
     dirty = true;
     regenerate();
     update();
+}
+
+void Text::setBubbleInks(const AirBubble::Inks& inks_)
+{
+    inks = inks_;
+    inBubble = true;
+    color = textColor();
+    dirty = true;
 }
 
 qreal Text::getAscent() const
@@ -654,6 +663,10 @@ void Text::selectText(QTextCursor& cursor, const std::pair<int, int>& point)
 
 QColor Text::textColor() const
 {
+    // KHANDAQ (#102): in a bubble, its ink, an action too.
+    if (inBubble) {
+        return AirStyle::instance().color(inks.ink);
+    }
     QColor c = style.getColor(Style::ColorPalette::MainText);
     if (textType == ACTION) {
         c = style.getColor(Style::ColorPalette::Action);

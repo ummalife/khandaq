@@ -25,6 +25,7 @@
 #include "src/model/air/airmessagemarks.h"
 #include "src/widget/air/airtokens.h"
 
+#include <QColor>
 #include <QFont>
 #include <QIcon>
 #include <QString>
@@ -95,6 +96,10 @@ public:
     QString getText() const override;
     QString getSpokenText() const override;
     qreal getAscent() const override;
+    /** KHANDAQ (#102): in a bubble ink is its ink, ink-2 and ink-3 are its meta. */
+    void setBubbleInks(const AirBubble::Inks& inks) override;
+    /** The colour it is painted in now. */
+    QColor paintedColor() const;
 
 protected:
     void hoverMoveEvent(QGraphicsSceneHoverEvent* event) override;
@@ -112,6 +117,10 @@ private:
     int tone;
     qreal width = 0;
     bool opens = false;
+    /** The colours of ink and of the two quieter ones: the log's, or a bubble's. */
+    AirTokens::Color inkColor = AirTokens::Color::Ink;
+    AirTokens::Color ink2Color = AirTokens::Color::Ink2;
+    AirTokens::Color ink3Color = AirTokens::Color::Ink3;
 };
 
 /** The state mark of one of our messages: a clock, one check, two checks, or the red alert. */

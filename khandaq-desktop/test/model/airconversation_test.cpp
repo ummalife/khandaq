@@ -231,15 +231,22 @@ void TestAirConversation::aRunGoesOnForTheSameAuthorWithinFiveMinutesOfTheSameDa
     const QDateTime start = date(2026, 11, 11, 12, 0);
     const Air::RunKey first{QStringLiteral("peer"), start, true};
     const Air::RunKey soon{QStringLiteral("peer"), start.addSecs(4 * 60), true};
+    // KHANDAQ (01.12.2026, #102): less than five minutes after the one before.
+    const Air::RunKey justInTime{QStringLiteral("peer"), start.addSecs(299), true};
+    const Air::RunKey fiveMinutes{QStringLiteral("peer"), start.addSecs(300), true};
     const Air::RunKey late{QStringLiteral("peer"), start.addSecs(6 * 60), true};
     const Air::RunKey other{QString(), start.addSecs(60), true};
     const Air::RunKey file{QStringLiteral("peer"), start.addSecs(60), false};
 
     QVERIFY(Air::startsRun(first, nullptr));
     QVERIFY(!Air::startsRun(soon, &first));
+    QVERIFY(!Air::startsRun(justInTime, &first));
+    QVERIFY(Air::startsRun(fiveMinutes, &first));
     QVERIFY(Air::startsRun(late, &first));
     QVERIFY(Air::startsRun(other, &first));
-    QVERIFY(Air::startsRun(soon, &file));
+    // A file, a photo and a call take part: until now they ended a run.
+    QVERIFY(!Air::startsRun(soon, &file));
+    QVERIFY(!Air::startsRun(file, &first));
 
     const Air::RunKey beforeMidnight{QStringLiteral("peer"), date(2026, 11, 10, 23, 58), true};
     const Air::RunKey afterMidnight{QStringLiteral("peer"), date(2026, 11, 11, 0, 1), true};

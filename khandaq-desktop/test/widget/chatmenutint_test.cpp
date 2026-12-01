@@ -18,9 +18,10 @@
 */
 
 // KHANDAQ (01.12.2026, inbox #102): while the menu of a message is open the message stands in the
-// selected tint (ChatWidget::tintForMenu): its whole row, the whole album for a part of one, under
-// its words; one message at a time, until the menu closes, whatever closes it.
+// selected tint (ChatWidget::tintForMenu): its bubble, the whole album for a part of one, under its
+// words; one message at a time, until the menu closes, whatever closes it.
 
+#include "src/chatlog/airbubbleitem.h"
 #include "src/chatlog/chatline.h"
 #include "src/chatlog/chatlinecontent.h"
 #include "src/chatlog/chatlinecontentproxy.h"
@@ -50,16 +51,13 @@
 #include "mock/mockcoresettings.h"
 
 #include <QApplication>
-#include <QBrush>
 #include <QContextMenuEvent>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
-#include <QGraphicsRectItem>
 #include <QGraphicsScene>
 #include <QImage>
 #include <QMouseEvent>
-#include <QPen>
 #include <QPointer>
 #include <QScrollBar>
 #include <QStandardPaths>
@@ -128,47 +126,84 @@ ChatLogIdx idxAt(int i)
     return ChatLogIdx(static_cast<size_t>(i));
 }
 
-/** The z of the tint (ChatLine::setMenuTint): over a private ground, under the glow. */
-constexpr qreal tintZ = -1.75;
-/** The z of the glow of a jump (ChatLine::setGlow). */
-constexpr qreal glowZ = -1.5;
-
-/** The rects of ChatLine at z shown in the scene of view. */
-QVector<const QGraphicsRectItem*> rectsAt(const ChatWidget& view, qreal z)
+/** What the lines of view stand on, as shown in its scene (AirBubbleItem). */
+QVector<const AirBubbleItem*> bubblesOf(const ChatWidget& view)
 {
-    QVector<const QGraphicsRectItem*> rects;
+    QVector<const AirBubbleItem*> bubbles;
     // ChatWidget has a scene of its own, which hides the one of the view.
     for (QGraphicsItem* const item : view.QGraphicsView::scene()->items()) {
-        const auto* const rect = qgraphicsitem_cast<const QGraphicsRectItem*>(item);
-        if (rect && rect->isVisible() && qFuzzyCompare(rect->zValue(), z)) {
-            rects.append(rect);
+        const auto* const bubble = qgraphicsitem_cast<const AirBubbleItem*>(item);
+        if (bubble && bubble->isVisible()) {
+            bubbles.append(bubble);
         }
     }
-    return rects;
+    return bubbles;
 }
 
-QVector<const QGraphicsRectItem*> tintsOf(const ChatWidget& view)
+/** Those held in the selected fill (ChatLine::setMenuTint). */
+QVector<const AirBubbleItem*> tintsOf(const ChatWidget& view)
 {
-    return rectsAt(view, tintZ);
+    QVector<const AirBubbleItem*> tints;
+    for (const AirBubbleItem* const bubble : bubblesOf(view)) {
+        if (bubble->isHeld()) {
+            tints.append(bubble);
+        }
+    }
+    return tints;
 }
 
-/** Whether line stands in the tint, its whole row, and nothing else does. */
+/** Whether bubble is of line. */
+bool isOf(const AirBubbleItem& bubble, const ChatLine::Ptr& line)
+{
+    return line
+           && line->sceneBoundingRect().adjusted(-0.5, -0.5, 0.5, 0.5).contains(bubble.box());
+}
+
+/** Whether what line stands on is held in the selected fill, and nothing of another line is. */
 bool onlyTinted(const ChatWidget& view, const ChatLine::Ptr& line)
 {
-    const QVector<const QGraphicsRectItem*> tints = tintsOf(view);
-    return line && tints.size() == 1
-           && tints.first()->sceneBoundingRect() == line->sceneBoundingRect();
+    const QVector<const AirBubbleItem*> tints = tintsOf(view);
+    return !tints.isEmpty()
+           && std::all_of(tints.cbegin(), tints.cend(),
+                          [&line](const AirBubbleItem* tint) { return isOf(*tint, line); });
 }
 
-/** How bright line glows, of 255; 0 while it does not. */
-int glowOf(const ChatWidget& view, const ChatLine::Ptr& line)
+/** The bubble of line, under its words; null for none drawn. */
+const AirBubbleItem* bubbleOf(const ChatWidget& view, const ChatLine::Ptr& line)
 {
-    for (const QGraphicsRectItem* const glow : rectsAt(view, glowZ)) {
-        if (line && glow->sceneBoundingRect() == line->sceneBoundingRect()) {
-            return glow->brush().color().alpha();
+    const AirBubbleItem* lowest = nullptr;
+    for (const AirBubbleItem* const bubble : bubblesOf(view)) {
+        if (isOf(*bubble, line) && (!lowest || bubble->zValue() < lowest->zValue())) {
+            lowest = bubble;
         }
     }
-    return 0;
+    return lowest;
+}
+
+/** Where the bubble of line stands in view; empty for none drawn. */
+QRect bubbleRectOf(const ChatWidget& view, const ChatLine::Ptr& line)
+{
+    const AirBubbleItem* const bubble = bubbleOf(view, line);
+    return bubble ? view.mapFromScene(bubble->box()).boundingRect() : QRect();
+}
+
+/** The colour the bubble of line draws with now; none for none drawn. */
+QColor fillOf(const ChatWidget& view, const ChatLine::Ptr& line)
+{
+    const AirBubbleItem* const bubble = bubbleOf(view, line);
+    return bubble ? bubble->fill() : QColor();
+}
+
+/** How far the light of line has come, 0 to 1; 0 while it has none. */
+qreal lightOf(const ChatWidget& view, const ChatLine::Ptr& line)
+{
+    qreal level = 0.0;
+    for (const AirBubbleItem* const bubble : bubblesOf(view)) {
+        if (isOf(*bubble, line)) {
+            level = qMax(level, bubble->light());
+        }
+    }
+    return level;
 }
 
 /** The line view draws for the message with these words; null for none drawn. */
@@ -190,10 +225,17 @@ QColor pixelAt(const QImage& picture, const QPoint& point)
     return QColor(picture.pixel(point * picture.devicePixelRatio()));
 }
 
-/** The corners of a row, clear of its first and last pixels, and of its words by its margins. */
-std::vector<QPoint> cornersOf(const QRect& row)
+/** The corners of a bubble, inside its radii of 16, clear of its words by its padding. */
+std::vector<QPoint> cornersOf(const QRect& bubble)
 {
-    const QRect inner = row.adjusted(2, 2, -3, -3);
+    const QRect inner = bubble.adjusted(6, 6, -7, -7);
+    return {inner.topLeft(), inner.topRight(), inner.bottomLeft(), inner.bottomRight()};
+}
+
+/** The very corners of a bubble, outside its radii: the ground shows there. */
+std::vector<QPoint> outsideOf(const QRect& bubble)
+{
+    const QRect inner = bubble.adjusted(0, 0, -1, -1);
     return {inner.topLeft(), inner.topRight(), inner.bottomLeft(), inner.bottomRight()};
 }
 
@@ -232,14 +274,14 @@ private slots:
     void cleanupTestCase();
     void cleanup();
 
-    void theMessageOfAnOpenMenuStandsInTheSelectedTint();
+    void theBubbleOfAnOpenMenuTakesTheSelectedFill();
     void theTintGoesHoweverTheMenuCloses();
     void theTintIsGoneBeforeTheActionRuns();
     void anotherMenuMovesTheTint();
     void aMessageThatGoesTakesItsMenuAlong();
     void aMenuOnAnyPartTintsTheWholeAlbum();
     void aSelectionTheTintWouldHideStaysWithoutIt();
-    void theGlowOfAJumpGivesWayToTheTint();
+    void theLightOfAJumpGivesWayToTheTint();
     void aThemeSwitchPaintsTheTintAgain();
     void theTintKeepsToItsMessageAsTheLinesMove();
     void linesDrawnAnewKeepTheTintToItsMessage();
@@ -416,10 +458,11 @@ QPointer<AirMessagePopup> TestChatMenuTint::openMenu(ChatLogIdx idx,
 }
 
 /**
- * The whole row of the message, margin to margin, stands in the selected colour while its menu is
- * open, one line or several, its words over it; no other row does, and nothing moves for it.
+ * The bubble of the message, in its own shape, stands in the selected colour of its side while its
+ * menu is open, one line or several, its words over it; no other bubble does, the ground stays as
+ * it is, and nothing moves for it.
  */
-void TestChatMenuTint::theMessageOfAnOpenMenuStandsInTheSelectedTint()
+void TestChatMenuTint::theBubbleOfAnOpenMenuTakesTheSelectedFill()
 {
     if (!core) {
         QSKIP("No home of the test's own, or no core, for a transcript");
@@ -428,16 +471,25 @@ void TestChatMenuTint::theMessageOfAnOpenMenuStandsInTheSelectedTint()
     if (QTest::currentTestFailed()) {
         return;
     }
-    const QColor selected = AirStyle::instance().color(AirTokens::Color::Selected);
-    const QColor ground = style.getColor(Style::ColorPalette::GroundBase);
-    QVERIFY(selected.name() != ground.name());
-    for (const int i : {4, 2}) {
+    const AirStyle& air = AirStyle::instance();
+    const QColor ground = air.color(AirTokens::Color::Bg);
+    // Theirs of one line, theirs of several, ours; with the one under it, of the other side.
+    for (const int i : {4, 2, 3}) {
+        const bool own = i % 2 != 0;
+        const QColor rest = air.color(own ? AirTokens::Color::BubbleOwn
+                                          : AirTokens::Color::BubbleOther);
+        const QColor selected = air.color(own ? AirTokens::Color::BubbleOwnSelected
+                                              : AirTokens::Color::BubbleOtherSelected);
+        const QColor restBelow = air.color(own ? AirTokens::Color::BubbleOther
+                                               : AirTokens::Color::BubbleOwn);
+        QVERIFY(selected.name() != rest.name() && selected.name() != ground.name());
         const ChatLine::Ptr line = lineAt(i);
         const ChatLine::Ptr below = lineAt(i + 1);
         QVERIFY(line && below);
-        const QRect row = view->viewportRectOf(*line);
-        const QRect next = view->viewportRectOf(*below);
-        for (const QPoint& corner : cornersOf(row)) {
+        const QRect bubble = bubbleRectOf(*view, line);
+        const QRect next = bubbleRectOf(*view, below);
+        QVERIFY(!bubble.isEmpty() && !next.isEmpty());
+        for (const QPoint& corner : cornersOf(bubble)) {
             QVERIFY(view->viewport()->rect().contains(corner));
         }
         const QRectF sceneBefore = view->sceneRect();
@@ -447,14 +499,18 @@ void TestChatMenuTint::theMessageOfAnOpenMenuStandsInTheSelectedTint()
         const QPointer<AirMessagePopup> menu = openMenu(idxAt(i));
         QVERIFY(isOpen(menu));
         QVERIFY(onlyTinted(*view, line));
-        QCOMPARE(tintsOf(*view).first()->brush().color(), selected);
-        QCOMPARE(tintsOf(*view).first()->pen().style(), Qt::NoPen);
+        QCOMPARE(tintsOf(*view).size(), 1);
+        // It comes in the tap time.
+        QTRY_COMPARE(fillOf(*view, line), selected);
         const QImage shown = view->viewport()->grab().toImage();
-        for (const QPoint& corner : cornersOf(row)) {
+        for (const QPoint& corner : cornersOf(bubble)) {
             QCOMPARE(pixelAt(shown, corner).name(), selected.name());
         }
-        for (const QPoint& corner : cornersOf(next)) {
+        for (const QPoint& corner : outsideOf(bubble)) {
             QCOMPARE(pixelAt(shown, corner).name(), ground.name());
+        }
+        for (const QPoint& corner : cornersOf(next)) {
+            QCOMPARE(pixelAt(shown, corner).name(), restBelow.name());
         }
         bool wordsShow = false;
         const QRectF words = line->getContent(1)->sceneBoundingRect();
@@ -474,9 +530,10 @@ void TestChatMenuTint::theMessageOfAnOpenMenuStandsInTheSelectedTint()
 
         closeMenu(menu);
         QVERIFY(tintsOf(*view).isEmpty());
+        QTRY_COMPARE(fillOf(*view, line), rest);
         const QImage after = view->viewport()->grab().toImage();
-        for (const QPoint& corner : cornersOf(row)) {
-            QCOMPARE(pixelAt(after, corner).name(), ground.name());
+        for (const QPoint& corner : cornersOf(bubble)) {
+            QCOMPARE(pixelAt(after, corner).name(), rest.name());
         }
         QTRY_VERIFY(!menu);
     }
@@ -681,8 +738,8 @@ void TestChatMenuTint::aMenuOnAnyPartTintsTheWholeAlbum()
 }
 
 /**
- * Words selected in the colour of the tint would go under it: their row has none. Once the menu
- * has the focus they are drawn lighter, and both show.
+ * Words selected as the focus draws them would go under the tint: their bubble has none. Once the
+ * menu has the focus they are drawn lighter, and both show.
  */
 void TestChatMenuTint::aSelectionTheTintWouldHideStaysWithoutIt()
 {
@@ -729,10 +786,10 @@ void TestChatMenuTint::aSelectionTheTintWouldHideStaysWithoutIt()
 }
 
 /**
- * The menu of the message a jump led to ends its glow; a glow elsewhere goes on, and one that
- * starts while the menu is open shows over the tint.
+ * The menu of the message a jump led to ends its light; a light elsewhere goes on, and one that
+ * starts while the menu is open goes with the tint, the bubble in one fill.
  */
-void TestChatMenuTint::theGlowOfAJumpGivesWayToTheTint()
+void TestChatMenuTint::theLightOfAJumpGivesWayToTheTint()
 {
     if (!core) {
         QSKIP("No home of the test's own, or no core, for a transcript");
@@ -745,27 +802,27 @@ void TestChatMenuTint::theGlowOfAJumpGivesWayToTheTint()
     const ChatLine::Ptr other = lineAt(5);
     QVERIFY(line && other);
     view->showEntry(idxAt(3));
-    QTRY_VERIFY(glowOf(*view, line) > 0);
+    QTRY_VERIFY(lightOf(*view, line) > 0);
     QPointer<AirMessagePopup> menu = openMenu(idxAt(3));
     QVERIFY(onlyTinted(*view, line));
-    QCOMPARE(glowOf(*view, line), 0);
+    QCOMPARE(lightOf(*view, line), 0.0);
     QTest::qWait(150);
-    QCOMPARE(glowOf(*view, line), 0);
+    QCOMPARE(lightOf(*view, line), 0.0);
 
     view->showEntry(idxAt(3));
-    QTRY_VERIFY(glowOf(*view, line) > 0);
+    QTRY_VERIFY(lightOf(*view, line) > 0);
     QVERIFY(onlyTinted(*view, line));
     closeMenu(menu);
     QVERIFY(tintsOf(*view).isEmpty());
-    QVERIFY(glowOf(*view, line) > 0);
+    QVERIFY(lightOf(*view, line) > 0);
     QTRY_VERIFY(!menu);
 
     view->showEntry(idxAt(5));
-    QTRY_VERIFY(glowOf(*view, other) > 0);
+    QTRY_VERIFY(lightOf(*view, other) > 0);
     menu = openMenu(idxAt(3));
     QVERIFY(onlyTinted(*view, line));
-    QVERIFY(glowOf(*view, other) > 0);
-    QTRY_COMPARE_WITH_TIMEOUT(glowOf(*view, other), 0, 2 * ChatWidget::glowMs + 1000);
+    QVERIFY(lightOf(*view, other) > 0);
+    QTRY_VERIFY_WITH_TIMEOUT(lightOf(*view, other) <= 0, 2 * ChatWidget::lightMs + 1000);
     QVERIFY(onlyTinted(*view, line));
     closeMenu(menu);
 }
@@ -782,20 +839,21 @@ void TestChatMenuTint::aThemeSwitchPaintsTheTintAgain()
     }
     const QPointer<AirMessagePopup> menu = openMenu(idxAt(3));
     QVERIFY(onlyTinted(*view, lineAt(3)));
-    const QColor light = AirStyle::instance().color(AirTokens::Color::Selected);
-    QCOMPARE(tintsOf(*view).first()->brush().color(), light);
+    // Ours.
+    const QColor light = AirStyle::instance().color(AirTokens::Color::BubbleOwnSelected);
+    QTRY_COMPARE(fillOf(*view, lineAt(3)), light);
     settings->setThemeMode(Settings::ThemeMode::Dark);
     QVERIFY(AirStyle::instance().isDark());
-    const QColor dark = AirStyle::instance().color(AirTokens::Color::Selected);
+    const QColor dark = AirStyle::instance().color(AirTokens::Color::BubbleOwnSelected);
     QVERIFY(dark != light);
     QVERIFY(onlyTinted(*view, lineAt(3)));
-    QCOMPARE(tintsOf(*view).first()->brush().color(), dark);
+    QCOMPARE(fillOf(*view, lineAt(3)), dark);
     QVERIFY(isOpen(menu));
     closeMenu(menu);
     QVERIFY(tintsOf(*view).isEmpty());
 }
 
-/** A window that narrows, and a message that comes, move the row: the tint goes with it. */
+/** A window that narrows, and a message that comes, move the bubble: the tint goes with it. */
 void TestChatMenuTint::theTintKeepsToItsMessageAsTheLinesMove()
 {
     if (!core) {
@@ -955,11 +1013,11 @@ void TestChatMenuTint::aRightClickAndTheMenuKeyTintTheMessageUnderThem()
     QTest::qWait(200);
 
     const auto lineOf = [transcript](int i) { return lineSaying(*transcript, headOf(i)); };
-    // Where the note at i stands; a point of no message would open the menu of the chat, which
-    // runs a loop of its own.
+    // Where the bubble of the note at i stands; a point of no message would open the menu of the
+    // chat, which runs a loop of its own.
     const auto pointOf = [transcript, &lineOf](int i) -> QPoint {
-        const ChatLine::Ptr line = lineOf(i);
-        const QPoint point = line ? transcript->viewportRectOf(*line).center() : QPoint(-1, -1);
+        const QRect bubble = bubbleRectOf(*transcript, lineOf(i));
+        const QPoint point = bubble.isEmpty() ? QPoint(-1, -1) : bubble.center();
         ChatLogIdx entry{0};
         return transcript->entryAtGlobalPos(transcript->mapToGlobal(point), entry)
                        && entry == idxAt(i)

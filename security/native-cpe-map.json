@@ -94,6 +94,10 @@
     "toxext_messages": {
       "cpe": null,
       "why": "нет записи в NVD"
+    },
+    "speexdsp": {
+      "cpe": null,
+      "why": "no CPE in NVD (checked 01.12.2026): its xiph:speex entries are the speech codec, a library of its own that is not shipped"
     }
   },
   "patched": {

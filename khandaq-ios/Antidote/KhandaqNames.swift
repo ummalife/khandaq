@@ -5,12 +5,12 @@
 import Foundation
 
 /**
- KHANDAQ (names, contract v1, docs/NAMES.md): one rule for every name, ported from the reference
+ KHANDAQ (names, contract v2, docs/NAMES.md): one rule for every name, ported from the reference
  tools/names/name_vectors_check.py and checked against tools/names/name_vectors.json (NameRulesTests).
 
  - `validateOwnName` — the name a person types for themselves (profile name, name in a group, a contact's alias).
  - `sanitizeIncomingName` — a name from anybody else; never fails, may give "" (then `fallbackLabel`).
- - `sanitizeDisplayText` — a group name, topic or file name: no letters-only rule, but no control, invisible or
+ - `sanitizeDisplayText` — a group name, topic or file name: keeps any visible character, but no control, invisible or
    bidi characters, one line.
  - `isolate` — FSI ... PDI around a name put into a sentence.
 
@@ -22,7 +22,7 @@ import Foundation
  The file is built into the app and into the push extension, so it keeps to Foundation and its own texts.
  */
 enum KhandaqNames {
-    static let contractVersion = 1
+    static let contractVersion = 2
     static let maxCodePoints = 64
     static let maxUTF8Bytes = 128
     static let maxMarksPerLetter = 4
@@ -31,9 +31,10 @@ enum KhandaqNames {
     static let fsi: Unicode.Scalar = "\u{2068}"
     static let pdi: Unicode.Scalar = "\u{2069}"
 
-    /// The class of a code point (contract §2).
+    /// The class of a code point (contract §2): `digit` is a decimal digit of any script, `number` any other number
+    /// (a superscript, a circled number, a Roman numeral, a fraction).
     enum CharClass: UInt8 {
-        case space, whitespace, invisible, unsupported, digit, punctuation, symbol, emoji, compat, letter, mark
+        case space, whitespace, invisible, unsupported, digit, number, punctuation, symbol, emoji, compat, letter, mark
 
         init?(code: String) {
             switch code {
@@ -42,6 +43,7 @@ enum KhandaqNames {
                 case "I": self = .invisible
                 case "U": self = .unsupported
                 case "D": self = .digit
+                case "N": self = .number
                 case "P": self = .punctuation
                 case "S": self = .symbol
                 case "E": self = .emoji
@@ -189,9 +191,17 @@ enum KhandaqNames {
             return index(of: scalar.value).map { classes[$0] } ?? .unsupported
         }
 
-        /// The script id of a letter or mark; 0 ("") for the rest.
+        /// The script id of a letter, mark or digit; 0 ("") for the rest.
         func script(_ scalar: Unicode.Scalar) -> UInt16 {
             return index(of: scalar.value).map { scripts[$0] } ?? 0
+        }
+
+        /// The zero of the ten digits a digit belongs to (one range is one system); nil for anything else.
+        func digitSystem(_ scalar: Unicode.Scalar) -> UInt32? {
+            guard let range = index(of: scalar.value), classes[range] == .digit else {
+                return nil
+            }
+            return starts[range]
         }
 
         func scriptName(_ id: UInt16) -> String {
@@ -242,6 +252,7 @@ enum KhandaqNames {
         return scripts.count <= 1 || scriptCombos.contains { scripts.isSubset(of: $0) }
     }
 
+    /// The scripts of the letters, marks and digits, without Common and Inherited.
     private static func realScripts(_ scalars: [Unicode.Scalar]) -> Set<UInt16> {
         var out = Set<UInt16>()
         for scalar in scalars {
@@ -251,6 +262,25 @@ enum KhandaqNames {
             }
         }
         return out
+    }
+
+    private static func isLetter(_ scalar: Unicode.Scalar) -> Bool {
+        return classify(scalar) == .letter
+    }
+
+    /// A letter of a script, not a Common one (U+30FC, U+02BC, U+0640).
+    private static func isRealLetter(_ scalar: Unicode.Scalar) -> Bool {
+        return isLetter(scalar) && !table.isNeutral(table.script(scalar))
+    }
+
+    /// The ASCII form of the only punctuation a name keeps, and only between two letters: a hyphen (U+002D, U+2010)
+    /// and an apostrophe (U+0027, U+2019). Nil for anything else.
+    private static func connector(_ scalar: Unicode.Scalar) -> Unicode.Scalar? {
+        switch scalar.value {
+            case 0x002D, 0x2010: return "-"
+            case 0x0027, 0x2019: return "'"
+            default: return nil
+        }
     }
 
     // MARK: - Scalars
@@ -437,7 +467,7 @@ enum KhandaqNames {
         var previous: CharClass?
         var marks = 0
         var lastMark: Unicode.Scalar?
-        for scalar in s {
+        for (i, scalar) in s.enumerated() {
             switch classify(scalar) {
                 case .space:
                     if kind == .username {
@@ -453,12 +483,16 @@ enum KhandaqNames {
                     return .invalid("invisible", codepointParam(scalar))
                 case .unsupported:
                     return .invalid("unsupported", codepointParam(scalar))
-                case .digit:
+                case .number:
                     return .invalid("digit", ["char": .text(String(Character(scalar)))])
                 case .emoji:
                     return .invalid("emoji")
                 case .punctuation:
-                    return .invalid("punctuation", ["char": .text(String(Character(scalar)))])
+                    guard connector(scalar) != nil, previous == .letter || previous == .mark,
+                          i + 1 < s.count, isLetter(s[i + 1]) else {
+                        return .invalid("punctuation", ["char": .text(String(Character(scalar)))])
+                    }
+                    previous = .punctuation
                 case .symbol:
                     return .invalid("symbol", ["char": .text(String(Character(scalar)))])
                 case .compat:
@@ -467,6 +501,8 @@ enum KhandaqNames {
                     previous = .letter
                     marks = 0
                     lastMark = nil
+                case .digit:
+                    previous = .digit
                 case .mark:
                     guard previous == .letter || previous == .mark else {
                         return .invalid("mark_without_letter", codepointParam(scalar))
@@ -480,22 +516,38 @@ enum KhandaqNames {
             }
         }
 
-        for word in s.split(separator: " ", omittingEmptySubsequences: false) {
-            let word = Array(word)
-            let real = realScripts(word)
-            if real.isEmpty {
-                return .invalid("symbol", ["char": .text(word.first.map { String(Character($0)) } ?? "")])
+        let name = s.map { connector($0) ?? $0 }
+        if !name.contains(where: isLetter) {
+            return .invalid("no_letter")
+        }
+        var system: UInt32?
+        for scalar in name {
+            guard let own = table.digitSystem(scalar) else {
+                continue
             }
-            if !scriptsFit(real) {
+            if let first = system, first != own {
+                return .invalid("mixed_digits", ["char": .text(String(Character(scalar)))])
+            }
+            system = own
+        }
+        for slice in name.split(separator: " ", omittingEmptySubsequences: false) {
+            let word = Array(slice)
+            // A part between connectors that has letters has one of a script.
+            for part in word.split(whereSeparator: { connector($0) != nil }) {
+                if let first = part.first(where: isLetter), !part.contains(where: isRealLetter) {
+                    return .invalid("symbol", ["char": .text(String(Character(first)))])
+                }
+            }
+            if !scriptsFit(realScripts(word)) {
                 return .invalid("mixed_script", ["word": .text(string(word))])
             }
         }
 
-        let remove = overLimit(s)
+        let remove = overLimit(name)
         if remove > 0 {
             return .invalid("too_long", ["remove": .number(remove)])
         }
-        return .valid(string(s))
+        return .valid(string(name))
     }
 
     /// How many code points must go from the end so that `s` fits both limits (0 when it fits).
@@ -529,7 +581,7 @@ enum KhandaqNames {
         return nfc(out)
     }
 
-    /// A word as [letter + its marks, ...].
+    /// A word as [letter + its marks, ...]; a digit, a connector and a space are clusters of their own.
     private static func clusters(_ word: [Unicode.Scalar]) -> [[Unicode.Scalar]] {
         var out: [[Unicode.Scalar]] = []
         for scalar in word {
@@ -543,13 +595,13 @@ enum KhandaqNames {
         return out
     }
 
-    /// Keeps the letters of the word's dominant script (set); drops the others with their marks.
-    private static func filterWord(_ word: [Unicode.Scalar]) -> [Unicode.Scalar] {
-        let parts = clusters(word)
-        let scripts = parts.map { table.script($0[0]) }
-        let real = scripts.filter { !table.isNeutral($0) }
+    /// Keeps the letters of the part's dominant script (set); drops the others with their marks, and the digits of
+    /// other scripts. A part without a letter of a real script keeps only its digits.
+    private static func filterPart(_ word: [Unicode.Scalar]) -> [Unicode.Scalar] {
+        let pieces = clusters(word)
+        let real = pieces.filter { isRealLetter($0[0]) }.map { table.script($0[0]) }
         guard let first = real.first else {
-            return []
+            return pieces.map { $0[0] }.filter { classify($0) == .digit }
         }
         if scriptsFit(realScripts(word)) {
             return word
@@ -575,7 +627,11 @@ enum KhandaqNames {
             }
         }
         var kept: [Unicode.Scalar] = []
-        for (cluster, script) in zip(parts, scripts) where table.isNeutral(script) || best.contains(script) {
+        for cluster in pieces {
+            let script = table.script(cluster[0])
+            guard table.isNeutral(script) || best.contains(script) else {
+                continue
+            }
             kept.append(cluster[0])
             for mark in cluster.dropFirst() {
                 let markScript = table.script(mark)
@@ -584,7 +640,7 @@ enum KhandaqNames {
                 }
             }
         }
-        return realScripts(kept).isEmpty ? [] : kept
+        return kept
     }
 
     /// Marks only after a letter, at most `maxMarksPerLetter`, never the same twice in a row.
@@ -594,7 +650,8 @@ enum KhandaqNames {
         var marks = 0
         var lastMark: Unicode.Scalar?
         for scalar in word {
-            if classify(scalar) == .mark {
+            let cls = classify(scalar)
+            if cls == .mark {
                 if hasBase, marks < maxMarksPerLetter, scalar != lastMark {
                     out.append(scalar)
                     marks += 1
@@ -603,7 +660,7 @@ enum KhandaqNames {
             }
             else {
                 out.append(scalar)
-                hasBase = true
+                hasBase = cls == .letter
                 marks = 0
                 lastMark = nil
             }
@@ -611,74 +668,127 @@ enum KhandaqNames {
         return out
     }
 
-    /// Cuts before a letter (with its marks) so both limits hold; a cut last word left without a letter of a real
-    /// script goes as well.
-    private static func truncate(_ s: [Unicode.Scalar]) -> [Unicode.Scalar] {
+    /// NFC may reorder or compose marks the filter left: NFC and the mark rule until neither changes the part.
+    private static func settle(_ part: [Unicode.Scalar]) -> [Unicode.Scalar] {
+        var s = part
+        while true {
+            let settled = markRules(nfc(s))
+            if settled == s {
+                return s
+            }
+            s = settled
+        }
+    }
+
+    /// A run of letters, marks and digits, and what stands before it: a connector, or a space.
+    private struct Part {
+        let joiner: Unicode.Scalar
+        var text: [Unicode.Scalar]
+    }
+
+    /// The parts of a name; two separators in a row have an empty part between them.
+    private static func parts(_ s: [Unicode.Scalar]) -> [Part] {
+        var out: [Part] = []
+        var current = Part(joiner: " ", text: [])
+        for scalar in s {
+            switch classify(scalar) {
+                case .invisible, .unsupported, .compat:
+                    continue
+                case .letter, .mark, .digit:
+                    current.text.append(scalar)
+                case .space, .whitespace, .number, .punctuation, .symbol, .emoji:
+                    out.append(current)
+                    current = Part(joiner: connector(scalar) ?? " ", text: [])
+            }
+        }
+        out.append(current)
+        return out
+    }
+
+    /// Drops the digits of every system but the one most digits of the name belong to; of equals, the one that comes
+    /// first.
+    private static func keepOneDigitSystem(_ parts: inout [Part]) {
+        var order: [UInt32] = []
+        var count: [UInt32: Int] = [:]
+        for part in parts {
+            for system in part.text.compactMap(table.digitSystem) {
+                if count[system] == nil {
+                    order.append(system)
+                }
+                count[system, default: 0] += 1
+            }
+        }
+        guard order.count > 1 else {
+            return
+        }
+        var best = order[0]
+        for system in order where count[system, default: 0] > count[best, default: 0] {
+            best = system
+        }
+        for i in parts.indices {
+            parts[i].text = settle(parts[i].text.filter { (table.digitSystem($0) ?? best) == best })
+        }
+    }
+
+    /// Steps 3 to 5 of contract §5.1.
+    private static func cleaned(_ s: [Unicode.Scalar]) -> [Unicode.Scalar] {
+        var all = parts(s)
+        for i in all.indices {
+            all[i].text = settle(filterPart(markRules(all[i].text)))
+        }
+        keepOneDigitSystem(&all)
+
         var out: [Unicode.Scalar] = []
-        var count = 0
+        // The last code point of the part right before this one, and the scripts of the word so far.
+        var before: Unicode.Scalar?
+        var scripts = Set<UInt16>()
+        for part in all {
+            if let first = part.text.first {
+                let own = realScripts(part.text)
+                let together = scripts.union(own)
+                let afterLetter = before.map { isLetter($0) || classify($0) == .mark } ?? false
+                if part.joiner != " ", afterLetter, isLetter(first), scriptsFit(together) {
+                    out.append(part.joiner)
+                    scripts = together
+                }
+                else {
+                    if !out.isEmpty {
+                        out.append(" ")
+                    }
+                    scripts = own
+                }
+                out.append(contentsOf: part.text)
+            }
+            before = part.text.last
+        }
+        return out.contains(where: isLetter) ? out : []
+    }
+
+    /// Cuts before a letter (with its marks), a digit, a connector or a space so both limits hold.
+    private static func cutToLimits(_ s: [Unicode.Scalar]) -> [Unicode.Scalar] {
+        var end = 0
         var size = 0
-        var cut = false
         for cluster in clusters(s) {
-            let clusterSize = utf8Length(cluster)
-            if count + cluster.count > maxCodePoints || size + clusterSize > maxUTF8Bytes {
-                cut = true
+            size += utf8Length(cluster)
+            if end + cluster.count > maxCodePoints || size > maxUTF8Bytes {
                 break
             }
-            out.append(contentsOf: cluster)
-            count += cluster.count
-            size += clusterSize
+            end += cluster.count
         }
-        while out.last == " " {
-            out.removeLast()
-        }
-        if cut, !out.isEmpty {
-            let lastSpace = out.lastIndex(of: " ")
-            let last = lastSpace.map { Array(out[($0 + 1)...]) } ?? out
-            if realScripts(last).isEmpty {
-                out = lastSpace.map { Array(out[..<$0]) } ?? []
-            }
-        }
-        return out
+        return Array(s[..<end])
     }
 
     /// What a client shows for a name it did not type itself (contract §5.1). Never fails; "" means the fallback
     /// label. The result passes `validateOwnName` unchanged unless it is empty, and cleaning it again changes nothing.
     static func sanitizeIncomingName(_ raw: String) -> String {
-        let s = fold(nfc(scalars(raw)))
-        var words: [[Unicode.Scalar]] = []
-        var current: [Unicode.Scalar] = []
-        for scalar in s {
-            switch classify(scalar) {
-                case .invisible, .unsupported, .compat:
-                    continue
-                case .letter, .mark:
-                    current.append(scalar)
-                default:
-                    if !current.isEmpty {
-                        words.append(current)
-                        current = []
-                    }
+        var s = cleaned(fold(nfc(scalars(raw))))
+        while true {
+            let cut = cutToLimits(s)
+            if cut.count == s.count {
+                return string(s)
             }
+            s = cleaned(cut)
         }
-        if !current.isEmpty {
-            words.append(current)
-        }
-        var kept: [[Unicode.Scalar]] = []
-        for word in words {
-            var word = filterWord(markRules(word))
-            while true {
-                // NFC may reorder or compose marks the filter left; settle both rules.
-                let settled = markRules(nfc(word))
-                if settled == word {
-                    break
-                }
-                word = settled
-            }
-            if !word.isEmpty {
-                kept.append(word)
-            }
-        }
-        return string(truncate(Array(kept.joined(separator: [" "]))))
     }
 
     static func sanitizeIncomingName(bytes: Data) -> String {
@@ -710,12 +820,12 @@ enum KhandaqNames {
 
     // MARK: - Mentions (§4)
 
-    /// The @handle of a member, from a CLEANED name: its words joined with "_"; empty → "u" + the first 8 hex of the key.
+    /// The @handle of a member, from a CLEANED name: "_" for a space, a hyphen and an apostrophe; empty → "u" + the first 8 hex of the key.
     static func mentionHandle(cleanName: String, publicKey: String) -> String {
         if cleanName.isEmpty {
             return "u" + String(publicKey.prefix(8)).uppercased()
         }
-        return cleanName.replacingOccurrences(of: " ", with: "_")
+        return string(scalars(cleanName).map { $0 == " " || connector($0) != nil ? "_" : $0 })
     }
 
     /// A handle from a received mention block, NFC; nil when it is not 1–64 letters, marks, digits or "_".
@@ -817,10 +927,10 @@ enum KhandaqNames {
         "en": [
             "empty": "Enter a name.",
             "too_long": "The name is too long. Shorten it by {remove} character(s).",
-            "markup": "HTML and code are not allowed in a name. Use letters only.",
-            "digit": "Digits are not allowed in a name: “{char}”. Use letters only.",
-            "punctuation": "Punctuation is not allowed in a name: “{char}”. Use letters and spaces only.",
-            "symbol": "Symbols are not allowed in a name: “{char}”. Use letters only.",
+            "markup": "HTML and code are not allowed in a name. Use letters and digits only.",
+            "digit": "This number sign is not allowed in a name: “{char}”. Use regular letters and digits.",
+            "punctuation": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “{char}”.",
+            "symbol": "Symbols are not allowed in a name: “{char}”. Use letters and digits only.",
             "emoji": "Emoji are not allowed in a name. Remove them.",
             "space": "Separate words with a regular space only — no tabs or line breaks.",
             "double_space": "Use a single space between words.",
@@ -828,8 +938,10 @@ enum KhandaqNames {
             "unsupported": "The name contains an unsupported character. Type the name again.",
             "mark_without_letter": "An accent or vowel mark must follow a letter.",
             "too_many_marks": "Too many marks on one letter: keep at most {max} different ones.",
-            "compat_char": "Use regular letters instead of styled ones: “{char}”.",
+            "compat_char": "Use regular letters and digits instead of styled ones: “{char}”.",
             "mixed_script": "The word “{word}” mixes alphabets. Type each word in one alphabet.",
+            "no_letter": "A name needs at least one letter.",
+            "mixed_digits": "The name mixes digits of different writing systems: “{char}”. Type all digits the same way.",
             "username_space": "A username cannot contain spaces.",
             "fallback_member": "Member",
             "fallback_contact": "Contact",
@@ -837,10 +949,10 @@ enum KhandaqNames {
         "ru": [
             "empty": "Введите имя.",
             "too_long": "Имя слишком длинное. Сократите его на {remove} зн.",
-            "markup": "HTML и код в имени запрещены. Оставьте только буквы.",
-            "digit": "Цифры в имени запрещены: «{char}». Оставьте только буквы.",
-            "punctuation": "Знаки препинания в имени запрещены: «{char}». Оставьте только буквы и пробелы.",
-            "symbol": "Символы в имени запрещены: «{char}». Оставьте только буквы.",
+            "markup": "HTML и код в имени запрещены. Оставьте только буквы и цифры.",
+            "digit": "Этот числовой знак в имени запрещён: «{char}». Используйте обычные буквы и цифры.",
+            "punctuation": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «{char}».",
+            "symbol": "Символы в имени запрещены: «{char}». Оставьте только буквы и цифры.",
             "emoji": "Эмодзи в имени запрещены. Уберите их.",
             "space": "Между словами можно ставить только обычный пробел — без табуляции и переносов строки.",
             "double_space": "Между словами — только один пробел.",
@@ -848,8 +960,10 @@ enum KhandaqNames {
             "unsupported": "В имени есть неподдерживаемый символ. Наберите имя заново.",
             "mark_without_letter": "Знак ударения или огласовки должен стоять после буквы.",
             "too_many_marks": "Над одной буквой слишком много знаков: оставьте не больше {max} разных.",
-            "compat_char": "Используйте обычные буквы вместо стилизованных: «{char}».",
+            "compat_char": "Используйте обычные буквы и цифры вместо стилизованных: «{char}».",
             "mixed_script": "В слове «{word}» смешаны алфавиты. Наберите каждое слово одним алфавитом.",
+            "no_letter": "В имени должна быть хотя бы одна буква.",
+            "mixed_digits": "В имени смешаны цифры разных письменностей: «{char}». Наберите все цифры одинаково.",
             "username_space": "В имени пользователя не должно быть пробелов.",
             "fallback_member": "Участник",
             "fallback_contact": "Контакт",
@@ -857,10 +971,10 @@ enum KhandaqNames {
         "ar": [
             "empty": "أدخل اسمًا.",
             "too_long": "الاسم طويل جدًا. اختصره بمقدار {remove} حرف.",
-            "markup": "لا يُسمح بـ HTML أو الشيفرة في الاسم. استخدم الحروف فقط.",
-            "digit": "لا يُسمح بالأرقام في الاسم: «{char}». استخدم الحروف فقط.",
-            "punctuation": "لا يُسمح بعلامات الترقيم في الاسم: «{char}». استخدم الحروف والمسافات فقط.",
-            "symbol": "لا يُسمح بالرموز في الاسم: «{char}». استخدم الحروف فقط.",
+            "markup": "لا يُسمح بـ HTML أو الشيفرة في الاسم. استخدم الحروف والأرقام فقط.",
+            "digit": "لا يُسمح بهذا الرمز العددي في الاسم: «{char}». استخدم الحروف والأرقام العادية.",
+            "punctuation": "يمكن وضع الشرطة أو الفاصلة العليا بين حرفين فقط، ولا يُسمح بعلامات ترقيم أخرى: «{char}».",
+            "symbol": "لا يُسمح بالرموز في الاسم: «{char}». استخدم الحروف والأرقام فقط.",
             "emoji": "لا يُسمح بالرموز التعبيرية في الاسم. احذفها.",
             "space": "افصل بين الكلمات بمسافة عادية فقط، دون علامات جدولة أو أسطر جديدة.",
             "double_space": "استخدم مسافة واحدة فقط بين الكلمات.",
@@ -868,8 +982,10 @@ enum KhandaqNames {
             "unsupported": "يحتوي الاسم على حرف غير مدعوم. اكتب الاسم من جديد.",
             "mark_without_letter": "يجب أن تأتي علامة النبر أو التشكيل بعد حرف.",
             "too_many_marks": "علامات كثيرة جدًا على حرف واحد: أبقِ {max} علامات مختلفة على الأكثر.",
-            "compat_char": "استخدم الحروف العادية بدلًا من الحروف المزخرفة: «{char}».",
+            "compat_char": "استخدم الحروف والأرقام العادية بدلًا من المزخرفة: «{char}».",
             "mixed_script": "الكلمة «{word}» تمزج بين أبجديات مختلفة. اكتب كل كلمة بأبجدية واحدة.",
+            "no_letter": "يجب أن يحتوي الاسم على حرف واحد على الأقل.",
+            "mixed_digits": "في الاسم أرقام من أنظمة كتابة مختلفة: «{char}». اكتب كل الأرقام بالشكل نفسه.",
             "username_space": "لا يمكن أن يحتوي اسم المستخدم على مسافات.",
             "fallback_member": "عضو",
             "fallback_contact": "جهة اتصال",
@@ -877,10 +993,10 @@ enum KhandaqNames {
         "zh": [
             "empty": "请输入名字。",
             "too_long": "名字太长。请删去 {remove} 个字符。",
-            "markup": "名字中不允许使用 HTML 和代码。请只使用文字。",
-            "digit": "名字中不允许使用数字：“{char}”。请只使用文字。",
-            "punctuation": "名字中不允许使用标点符号：“{char}”。请只使用文字和空格。",
-            "symbol": "名字中不允许使用符号：“{char}”。请只使用文字。",
+            "markup": "名字中不允许使用 HTML 和代码。请只使用文字和数字。",
+            "digit": "名字中不允许使用这种数字符号：“{char}”。请使用普通的文字和数字。",
+            "punctuation": "连字符和撇号只能放在两个文字之间，不能使用其他标点符号：“{char}”。",
+            "symbol": "名字中不允许使用符号：“{char}”。请只使用文字和数字。",
             "emoji": "名字中不允许使用表情符号。请删除它们。",
             "space": "词与词之间只能使用普通空格，不能使用制表符或换行。",
             "double_space": "词与词之间只能有一个空格。",
@@ -888,8 +1004,10 @@ enum KhandaqNames {
             "unsupported": "名字中含有不支持的字符。请重新输入名字。",
             "mark_without_letter": "重音或元音符号必须紧跟在字母之后。",
             "too_many_marks": "一个字母上的符号太多：最多保留 {max} 个不同的符号。",
-            "compat_char": "请使用普通字母代替花式字母：“{char}”。",
+            "compat_char": "请使用普通的字母和数字代替花式字符：“{char}”。",
             "mixed_script": "“{word}”一词混用了不同的文字。请每个词只用一种文字输入。",
+            "no_letter": "名字中至少要有一个字母或文字。",
+            "mixed_digits": "名字中混用了不同文字的数字：“{char}”。所有数字请使用同一种写法。",
             "username_space": "用户名不能包含空格。",
             "fallback_member": "成员",
             "fallback_contact": "联系人",

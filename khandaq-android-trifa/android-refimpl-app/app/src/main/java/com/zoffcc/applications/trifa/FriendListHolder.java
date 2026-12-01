@@ -785,6 +785,10 @@ public class FriendListHolder extends RecyclerView.ViewHolder implements View.On
                         ChatFavoritesHelper.toggleFavoriteFriend(v.getContext(), f2);
                         notifyFavoriteChanged(v);
                         break;
+                    case R.id.item_toggle_pin:
+                        // KHANDAQ (wave 1, 30.11.2026): to the top of the list or back to its place.
+                        ChatPins.toggleFromMenu(v, ChatFavoritesHelper.friendKey(f2.tox_public_key_string));
+                        break;
                     case R.id.item_dummy01:
                         break;
                     case R.id.item_delete:
@@ -895,6 +899,10 @@ public class FriendListHolder extends RecyclerView.ViewHolder implements View.On
                     ChatFavoritesHelper.friendKey(f2.tox_public_key_string));
             favoriteItem.setTitle(isFavorite ? R.string.chat_filter_remove_favorite : R.string.chat_filter_add_favorite);
         }
+        // KHANDAQ (wave 1): Saved Messages, a row of its own in Air, is pinned from that row (AirFragment).
+        ChatPins.bindMenuItem(menu.getMenu().findItem(R.id.item_toggle_pin), v.getContext(),
+                              FavoritesChatHelper.isFavoritesChat(f2.tox_public_key_string)
+                              ? null : ChatFavoritesHelper.friendKey(f2.tox_public_key_string));
         // KHANDAQ (sounds v2, 30.11): Mute notifications, a block of its own (ChatMuteMenu, docs/SOUNDS.md rule 11).
         ChatMuteMenu.add(v.getContext(), menu.getMenu(),
                 new ChatMuteMenu.Chat(ChatMuteStore.Kind.CONTACT, f2.tox_public_key_string, f2.muted_until,

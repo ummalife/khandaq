@@ -32,14 +32,15 @@ import java.util.List;
  * sound" (or "Turn on sound"), "Vibrate only" (rules 10 and 12), the fixed times, "Until a date and time" and
  * "Forever". Each item carries its own click listener, so a menu that adds them needs nothing else:
  * PopupMenu and the options menu ask an item's own listener first. The items stand in a group of their own at the end
- * of the menu, apart from what the menu had.
+ * of the menu, apart from what the menu had; a row menu of the list keeps its items but Pin in the secondary category
+ * (wave 1), so it reads Pin, Mute notifications, then the rest, as in Telegram.
  */
 final class ChatMuteMenu
 {
     /** The group of the items, so that a menu built again can take them out first. */
     static final int GROUP = 0x4b4d5554;
 
-    /** After every item a menu has from its XML. */
+    /** After every item a menu has from its XML in the menu's own category (not those in the secondary one). */
     private static final int ORDER = 1000;
 
     /** The items' ids: outside the range of R.id, so that no menu's own item has one of them. */

@@ -58,6 +58,7 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirErrorDetails.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirFileEntry.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirFirstLaunchActivity.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirForwardPicker.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirFragment.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirGroupDossierActivity.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirGroupMemberChoices.java
@@ -72,12 +73,15 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirLinkMarkView.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirLinkQuestion.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirLiveOverride.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirMessageMenu.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirMessagePopup.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirModel.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirNetworkActivity.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirNewContactActivity.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirNewContactModel.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirNewGroupActivity.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirPathView.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirPinnedMessageBar.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirProfileCheck.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirQuestion.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirRepository.java
@@ -97,6 +101,7 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/CallAudioService.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/CallingWaitingActivity.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/ChangePasswordActivity.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/ChatPins.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/CheckPasswordActivity.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/ConferenceMessageListHolder_text_incoming_not_read.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/ConferenceMessageListHolder_text_outgoing_read.java
@@ -109,6 +114,7 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/MainHeaderBrandingHelper.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/MessageListHolder_file_incoming_state_pause_not_yet_accepted.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/MessageListHolder_file_outgoing_state_resume.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/MessagePins.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/PinActivity.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/ProfileDetailsActivity.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/SecureRandomString.java
@@ -150,6 +156,7 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_pin_delete_lock.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_pin_key.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_pin_key_lock.xml
+  khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_pinned_bar.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_plate.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_quote.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_reaction.xml
@@ -213,6 +220,7 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/layout/air_entry_text.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/layout/air_message_row.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/layout/air_pill.xml
+  khandaq-android-trifa/android-refimpl-app/app/src/main/res/layout/air_pinned_message_bar.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/layout/air_pref_screen.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/layout/air_request_card.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/layout/air_row.xml
@@ -234,6 +242,7 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/layout/voiceplayerview_main_view.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/menu/menu_chat_header.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/menu/menu_group_chat_header.xml
+  khandaq-android-trifa/android-refimpl-app/app/src/main/res/menu/menu_saved_item.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-ar/air_type.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-ar/kq_type.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-ar/strings_air.xml
@@ -322,6 +331,7 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/AirContactMarksTest.java
   khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/AirConversationModelTest.java
   khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/AirErrorCodeTest.java
+  khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/AirForwardPickerTest.java
   khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/AirGroupMemberChoicesTest.java
   khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/AirGroupModelTest.java
   khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/AirGroupSettingsModelTest.java
@@ -329,6 +339,9 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/AirInviteStoreTest.java
   khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/AirLinkQuestionTest.java
   khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/AirLiveOverrideTest.java
+  khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/AirMessageMenuTest.java
+  khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/AirMessageMenuWiringTest.java
+  khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/AirMessageServiceLineTest.java
   khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/AirModelTest.java
   khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/AirNewContactModelTest.java
   khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/AirProfileCheckTest.java
@@ -337,7 +350,10 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/AirSheetKeyboardTest.java
   khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/AirUtf8LimitTest.java
   khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/CallEntryTest.java
+  khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/ChatPinsTest.java
+  khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/ChatRowMenuOrderTest.java
   khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/MessagePacketFormatTest.java
+  khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/MessagePinsTest.java
   khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/MessageReplyHelperTest.java
   khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/SecureRandomStringTest.java
   khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/ToxSaveSummaryTest.java

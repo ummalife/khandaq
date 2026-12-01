@@ -553,4 +553,27 @@
     <string name="air_nc_verdict_own_key">This is your own key.</string>
     <string name="air_nc_verdict_key_contact_format">«%1$s» is in your contacts.</string>
     <string name="air_nc_verdict_key_only">This is a key, not an ID: a Khandaq ID has 76 characters. Ask them for their ID, or use Add to contacts on them in a group.</string>
+    <!-- KHANDAQ (wave 1, 30.11.2026): pinned chats (ChatPins). -->
+    <string name="air_chat_pin">Pin</string>
+    <string name="air_chat_unpin">Unpin</string>
+    <string name="air_chat_pin_limit">You can pin up to %1$d chats</string>
+    <string name="air_row_pinned">pinned</string>
+    <!-- KHANDAQ (wave 1, 30.11.2026): the menu of a message, its footer, the pinned message, Forward. -->
+    <string name="air_msg_menu_title">Message actions</string>
+    <string name="air_msg_copy_text">Copy Text</string>
+    <string name="air_msg_translate">Translate</string>
+    <string name="air_msg_forward">Forward</string>
+    <string name="air_msg_select">Select</string>
+    <string name="air_msg_pinned_title">Pinned Message</string>
+    <string name="air_msg_pinned_not_loaded">The pinned message is not in the loaded part of the chat</string>
+    <string name="air_msg_read_today">today at %1$s</string>
+    <string name="air_msg_read_yesterday">yesterday at %1$s</string>
+    <string name="air_msg_read_on">%1$s at %2$s</string>
+    <string name="air_msg_delivered_today">delivered at %1$s</string>
+    <string name="air_msg_delivered_yesterday">delivered yesterday at %1$s</string>
+    <string name="air_msg_delivered_on">delivered %1$s at %2$s</string>
+    <string name="air_forward_title">Forward to</string>
+    <string name="air_forward_search">Search chats</string>
+    <string name="air_forward_none">No chat by that name</string>
+    <string name="air_forward_done">Forwarded to %1$s</string>
 </resources>

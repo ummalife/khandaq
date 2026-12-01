@@ -33,6 +33,12 @@ final class AirReactionBar
     private static final String TAG = "trifa.AirReactionBar";
     static final long NONE = -1L;
 
+    /** A tap on one of the emoji of the pill. */
+    interface Pick
+    {
+        void picked(String emoji);
+    }
+
     private final Context context;
     private LinearLayout bar = null;
     private RecyclerView list = null;
@@ -134,8 +140,35 @@ final class AirReactionBar
         margin = res.getDimensionPixelSize(R.dimen.kq_space_8);
         barHeight = target + 2 * padding;
         final String own = HelperMessageReaction.ownEmojiOf(inGroup, id);
+        final LinearLayout plate = pill(log.getContext(), own, this::pick);
 
-        final LinearLayout plate = new LinearLayout(log.getContext());
+        final RelativeLayout.LayoutParams params = new RelativeLayout.LayoutParams(
+                width(HelperMessageReaction.QUICK_REACTIONS.length, target, padding, log.getWidth() - 2 * margin),
+                barHeight);
+        params.addRule(RelativeLayout.ALIGN_PARENT_TOP);
+        params.addRule(RelativeLayout.CENTER_HORIZONTAL);
+        plate.setVisibility(View.INVISIBLE);
+        ((ViewGroup) log.getParent()).addView(plate, params);
+
+        bar = plate;
+        list = log;
+        messageId = id;
+        group = inGroup;
+        observer = log.getViewTreeObserver();
+        observer.addOnPreDrawListener(follow);
+    }
+
+    /**
+     * The pill of the seven quick reactions, {@code own} (ours on the message, or null) marked; a tap is
+     * {@code pick}'s. KHANDAQ (wave 1, 30.11.2026): also over the menu of a message held down (AirMessagePopup).
+     */
+    @SuppressLint("ClickableViewAccessibility")
+    static LinearLayout pill(final Context context, final String own, final Pick pick)
+    {
+        final Resources res = context.getResources();
+        final int target = res.getDimensionPixelSize(R.dimen.kq_size_target_android);
+        final int padding = res.getDimensionPixelSize(R.dimen.kq_space_4);
+        final LinearLayout plate = new LinearLayout(context);
         plate.setOrientation(LinearLayout.HORIZONTAL);
         plate.setGravity(Gravity.CENTER_VERTICAL);
         plate.setBackgroundResource(R.drawable.air_bg_reaction_bar);
@@ -163,24 +196,10 @@ final class AirReactionBar
             cell.setClickable(true);
             cell.setFocusable(true);
             AirUi.markAsToggle(cell);
-            cell.setOnClickListener(v -> pick(emoji));
+            cell.setOnClickListener(v -> pick.picked(emoji));
             plate.addView(cell, new LinearLayout.LayoutParams(0, target, 1f));
         }
-
-        final RelativeLayout.LayoutParams params = new RelativeLayout.LayoutParams(
-                width(HelperMessageReaction.QUICK_REACTIONS.length, target, padding, log.getWidth() - 2 * margin),
-                barHeight);
-        params.addRule(RelativeLayout.ALIGN_PARENT_TOP);
-        params.addRule(RelativeLayout.CENTER_HORIZONTAL);
-        plate.setVisibility(View.INVISIBLE);
-        ((ViewGroup) log.getParent()).addView(plate, params);
-
-        bar = plate;
-        list = log;
-        messageId = id;
-        group = inGroup;
-        observer = log.getViewTreeObserver();
-        observer.addOnPreDrawListener(follow);
+        return plate;
     }
 
     private void pick(final String emoji)

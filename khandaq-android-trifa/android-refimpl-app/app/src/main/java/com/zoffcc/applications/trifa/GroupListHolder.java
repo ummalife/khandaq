@@ -373,6 +373,10 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
                         ChatFavoritesHelper.toggleFavoriteGroup(v.getContext(), f2);
                         FriendListHolder.notifyFavoriteChanged(v);
                         break;
+                    case R.id.item_toggle_pin:
+                        // KHANDAQ (wave 1, 30.11.2026): to the top of the list or back to its place.
+                        ChatPins.toggleFromMenu(v, ChatFavoritesHelper.groupKey(f2.group_identifier));
+                        break;
                     case R.id.item_dummy01:
                         break;
                     case R.id.item_delete:
@@ -393,6 +397,9 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
                     ChatFavoritesHelper.groupKey(f2.group_identifier));
             favoriteItem.setTitle(isFavorite ? R.string.chat_filter_remove_favorite : R.string.chat_filter_add_favorite);
         }
+        // KHANDAQ (wave 1): none for Khandaq Community, which the product pins (ChatPins.offersPin).
+        ChatPins.bindMenuItem(menu.getMenu().findItem(R.id.item_toggle_pin), v.getContext(),
+                              ChatFavoritesHelper.groupKey(f2.group_identifier));
 
         // KHANDAQ (sounds v2, 30.11): Mute notifications, a block of its own (ChatMuteMenu, docs/SOUNDS.md rule 11).
         ChatMuteMenu.add(v.getContext(), menu.getMenu(),

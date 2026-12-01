@@ -112,6 +112,19 @@
     <!--<uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>-->
     <!--<uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>-->
 
+    <!-- KHANDAQ (wave 1, 30.11.2026): Translate in the menu of a message is offered only when something on the phone takes
+         the text (AirMessagePopup.translateIntent); since Android 11 the app sees those apps only for what it names here.
+         Not a permission: the text goes to the app the person picks, and the app sends it nowhere itself. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TRANSLATE" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT" />
+            <data android:mimeType="text/plain" />
+        </intent>
+    </queries>
+
     <application
         android:name="com.zoffcc.applications.trifa.MainApplication"
         android:allowBackup="false"

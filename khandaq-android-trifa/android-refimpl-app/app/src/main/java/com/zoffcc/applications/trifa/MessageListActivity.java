@@ -1134,6 +1134,8 @@ public class MessageListActivity extends AppCompatActivity
 
         HelperGeneric.logI(TAG, "onPause");
         super.onPause();
+        // KHANDAQ (wave 1, 30.11.2026): the menu of a message goes with its screen.
+        AirMessagePopup.dismissShown();
 
         ChatInputBarHelper.resetMicSendIcon(ml_button_recaudio, AirChatPanel.micIcon(this));
         ml_button_recaudio.setBackgroundResource(R.drawable.air_bg_composer_button);
@@ -4342,6 +4344,9 @@ public class MessageListActivity extends AppCompatActivity
 
     static boolean onClick_message_helper(final View v, boolean is_selected, final Message message_)
     {
+        // KHANDAQ (wave 1, 30.11.2026): whether the row is chosen is the selection's to say, not the row's: the menu of a
+        // message (AirMessagePopup) lets its message go without the row being told.
+        is_selected = selected_messages.contains(message_.id);
         try
         {
             if (is_selected)
@@ -4367,7 +4372,7 @@ public class MessageListActivity extends AppCompatActivity
 
                 if (selected_messages.size() == 1)
                 {
-                    amode_info_menu_item.setVisible(true);
+                    amode_info_menu_item.setVisible(ToolbarActionMode.MESSAGE_INFO);
                 }
                 else
                 {
@@ -4418,7 +4423,7 @@ public class MessageListActivity extends AppCompatActivity
 
                     if (selected_messages.size() == 1)
                     {
-                        amode_info_menu_item.setVisible(true);
+                        amode_info_menu_item.setVisible(ToolbarActionMode.MESSAGE_INFO);
                     }
                     else
                     {
@@ -4464,6 +4469,8 @@ public class MessageListActivity extends AppCompatActivity
 
         try
         {
+            // KHANDAQ (wave 1, 30.11.2026): as for a tap, the selection says whether the row is chosen.
+            is_selected = selected_messages.contains(message_.id);
             if (is_selected)
             {
                 ret.is_selected = true;
@@ -4474,51 +4481,14 @@ public class MessageListActivity extends AppCompatActivity
                 {
                     try
                     {
-                        amode = message_list_activity.startSupportActionMode(new ToolbarActionMode(context));
-                        amode_save_menu_item = amode.getMenu().findItem(R.id.action_save);
-                        amode_info_menu_item = amode.getMenu().findItem(R.id.action_info);
-                        v.setBackgroundResource(AirTranscript.selectionPlate(v)); // KHANDAQ (#4, redesign stage 2): the plate of the screen the row is on
+                        add_to_selection(v, message_);
                         ret.is_selected = true;
-                        selected_messages.add(message_.id);
-                        if (message_.TRIFA_MESSAGE_TYPE == TRIFA_MSG_TYPE_TEXT.value)
+                        // KHANDAQ (wave 1, 30.11.2026): the message held down opens its menu beside it, as in
+                        // Telegram (AirMessagePopup); its Select starts the selection bar. Without a window for the
+                        // menu the bar comes at once, as before.
+                        if (!AirMessagePopup.openDirect(context, v, message_))
                         {
-                            selected_messages_text_only.add(message_.id);
-                        }
-                        else if (message_.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
-                        {
-                            // KHANDAQ (#13): voice messages are listen-only — never offer "save" for them.
-                            if (message_.direction == 0 && !HelperFiletransfer.isVoiceMessage(message_))
-                            {
-                                selected_messages_incoming_file.add(message_.id);
-                            }
-                        }
-
-                        if (selected_messages_incoming_file.size() == selected_messages.size())
-                        {
-                            amode_save_menu_item.setVisible(true);
-                        }
-                        else
-                        {
-                            amode_save_menu_item.setVisible(false);
-                        }
-
-                        if (selected_messages.size() == 1)
-                        {
-                            amode_info_menu_item.setVisible(true);
-                        }
-                        else
-                        {
-                            amode_info_menu_item.setVisible(false);
-                        }
-
-                        if (amode != null)
-                        {
-                            amode.setTitle(String.valueOf(selected_messages.size()));
-                            // KHANDAQ (tester): startSupportActionMode() ran onPrepareActionMode BEFORE the
-                            // message was added to selected_messages, so canReplyToCurrentSelection() was
-                            // evaluated on an empty selection and the "Reply" icon stayed hidden until the
-                            // overflow re-prepared the menu. Re-prepare now that the selection is set.
-                            amode.invalidate();
+                            start_selection(context);
                         }
                         ret.ret_value = true;
                         return ret;
@@ -4537,6 +4507,63 @@ public class MessageListActivity extends AppCompatActivity
 
         ret.ret_value = true;
         return ret;
+    }
+
+    /** The message joins the selection, and its row shows it. */
+    static void add_to_selection(final View v, final Message message_)
+    {
+        v.setBackgroundResource(AirTranscript.selectionPlate(v)); // KHANDAQ (#4, redesign stage 2): the plate of the screen the row is on
+        selected_messages.add(message_.id);
+        if (message_.TRIFA_MESSAGE_TYPE == TRIFA_MSG_TYPE_TEXT.value)
+        {
+            selected_messages_text_only.add(message_.id);
+        }
+        else if (message_.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
+        {
+            // KHANDAQ (#13): voice messages are listen-only: never offer "save" for them.
+            if (message_.direction == 0 && !HelperFiletransfer.isVoiceMessage(message_))
+            {
+                selected_messages_incoming_file.add(message_.id);
+            }
+        }
+    }
+
+    /**
+     * The selection bar over what is selected: the Select of a message's menu, or a long press with no window for the
+     * menu. KHANDAQ (wave 1, 30.11.2026): split from the long press.
+     */
+    static void start_selection(final Context context)
+    {
+        amode = message_list_activity.startSupportActionMode(new ToolbarActionMode(context));
+        amode_save_menu_item = amode.getMenu().findItem(R.id.action_save);
+        amode_info_menu_item = amode.getMenu().findItem(R.id.action_info);
+        if (selected_messages_incoming_file.size() == selected_messages.size())
+        {
+            amode_save_menu_item.setVisible(true);
+        }
+        else
+        {
+            amode_save_menu_item.setVisible(false);
+        }
+
+        if (selected_messages.size() == 1)
+        {
+            amode_info_menu_item.setVisible(ToolbarActionMode.MESSAGE_INFO);
+        }
+        else
+        {
+            amode_info_menu_item.setVisible(false);
+        }
+
+        if (amode != null)
+        {
+            amode.setTitle(String.valueOf(selected_messages.size()));
+            // KHANDAQ (tester): startSupportActionMode() ran onPrepareActionMode BEFORE the
+            // message was added to selected_messages, so canReplyToCurrentSelection() was
+            // evaluated on an empty selection and the "Reply" icon stayed hidden until the
+            // overflow re-prepared the menu. Re-prepare now that the selection is set.
+            amode.invalidate();
+        }
     }
 
     static void show_messagelist_for_friend(Context c, String friend_pubkey, String fill_out_text)

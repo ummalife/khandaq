@@ -406,9 +406,20 @@ final class AirModel
         final int tone;
         /**
          * KHANDAQ (0.2.57): the row stands at the top of the chats under no heading, whatever its reach
-         * (KhandaqCommunity.pinned: Khandaq Community while the person is in it).
+         * (KhandaqCommunity.pinned: Khandaq Community while the person is in it). KHANDAQ (wave 1, 30.11.2026): also
+         * Saved Messages until the person unpins it, and the chats the person pinned (ChatPins).
          */
         final boolean pinned;
+        /**
+         * KHANDAQ (wave 1): where a pinned row stands among the pinned, lower first: Saved Messages
+         * ({@link #PIN_SAVED}), the chats the person pinned (1 for the one pinned last), Khandaq Community
+         * ({@link #PIN_PRODUCT}); {@link #PIN_NONE} for a row that is not pinned.
+         */
+        final int pinRank;
+
+        static final int PIN_NONE = -1;
+        static final int PIN_SAVED = 0;
+        static final int PIN_PRODUCT = Integer.MAX_VALUE;
 
         Entry(final String id, final EntryKind kind, final String title, final Reach reach, final String preview,
               final PreviewStyle previewStyle, final Delivery lastDelivery, final String timeText,
@@ -419,10 +430,20 @@ final class AirModel
                  unreadCount, isFavorite, photoKey, tone, false);
         }
 
+        /** {@code pinned}: pinned by the product (Khandaq Community), standing last among the pinned. */
         Entry(final String id, final EntryKind kind, final String title, final Reach reach, final String preview,
               final PreviewStyle previewStyle, final Delivery lastDelivery, final String timeText,
               final long activity, final int transitCount, final int unreadCount, final boolean isFavorite,
               final String photoKey, final int tone, final boolean pinned)
+        {
+            this(id, kind, title, reach, preview, previewStyle, lastDelivery, timeText, activity, transitCount,
+                 unreadCount, isFavorite, photoKey, tone, pinned ? PIN_PRODUCT : PIN_NONE);
+        }
+
+        private Entry(final String id, final EntryKind kind, final String title, final Reach reach,
+                      final String preview, final PreviewStyle previewStyle, final Delivery lastDelivery,
+                      final String timeText, final long activity, final int transitCount, final int unreadCount,
+                      final boolean isFavorite, final String photoKey, final int tone, final int pinRank)
         {
             this.id = id;
             this.kind = kind;
@@ -438,7 +459,37 @@ final class AirModel
             this.isFavorite = isFavorite;
             this.photoKey = photoKey;
             this.tone = tone;
-            this.pinned = pinned;
+            this.pinRank = pinRank < 0 ? PIN_NONE : pinRank;
+            this.pinned = this.pinRank != PIN_NONE;
+        }
+
+        /**
+         * The same row at {@code rank} among the pinned ({@link #PIN_NONE} unpins it). A row pinned by the product
+         * keeps its place: the person neither pins nor unpins Khandaq Community.
+         */
+        Entry withPin(final int rank)
+        {
+            if (pinRank == PIN_PRODUCT || rank == pinRank)
+            {
+                return this;
+            }
+            return new Entry(id, kind, title, reach, preview, previewStyle, lastDelivery, timeText, activity,
+                             transitCount, unreadCount, isFavorite, photoKey, tone, rank);
+        }
+
+        /**
+         * KHANDAQ (wave 1): the row shows a pin: pinned by the person, Saved Messages included; Khandaq Community,
+         * pinned by the product, keeps its row as it was.
+         */
+        boolean showsPin()
+        {
+            return pinned && pinRank != PIN_PRODUCT;
+        }
+
+        /** The pin drawn in the row: as in Telegram, the unread count takes its place. */
+        boolean pinMarkShows()
+        {
+            return showsPin() && unreadCount == 0;
         }
 
         SectionKind section()
@@ -468,7 +519,7 @@ final class AirModel
             final Entry that = (Entry) other;
             return activity == that.activity && transitCount == that.transitCount
                    && unreadCount == that.unreadCount && isFavorite == that.isFavorite && tone == that.tone
-                   && pinned == that.pinned && id.equals(that.id) && kind == that.kind && title.equals(that.title)
+                   && pinRank == that.pinRank && id.equals(that.id) && kind == that.kind && title.equals(that.title)
                    && reach.equals(that.reach) && preview.equals(that.preview)
                    && previewStyle == that.previewStyle && lastDelivery == that.lastDelivery
                    && timeText.equals(that.timeText) && Objects.equals(photoKey, that.photoKey);
@@ -478,7 +529,7 @@ final class AirModel
         public int hashCode()
         {
             return Objects.hash(id, kind, title, reach, preview, previewStyle, lastDelivery, timeText, activity,
-                                transitCount, unreadCount, isFavorite, photoKey, tone, pinned);
+                                transitCount, unreadCount, isFavorite, photoKey, tone, pinRank);
         }
 
         @Override
@@ -623,17 +674,22 @@ final class AirModel
 
     enum SectionKind
     {
-        REQUESTS("requests"),
-        /** KHANDAQ (0.2.57): the pinned row (Entry.pinned), above every other chat, below the request cards. */
+        /**
+         * KHANDAQ (0.2.57): the pinned rows (Entry.pinned), above every other chat. KHANDAQ (wave 1, 30.11.2026): first
+         * in the list, above the request cards too, as in Telegram: Saved Messages, the chats the person pinned (the
+         * one pinned last first), then Khandaq Community.
+         */
         PINNED("pinned"),
+        REQUESTS("requests"),
         LIVE("live"),
         AWAY("away"),
+        /** Saved Messages once the person unpinned it. */
         SAVED("saved"),
         MESSAGES("messages");
 
-        /** The order sections stand in, top to bottom. */
+        /** The order sections stand in, top to bottom; ListBuilder.build follows it. */
         static final List<SectionKind> ORDER = Collections.unmodifiableList(
-                java.util.Arrays.asList(REQUESTS, PINNED, LIVE, AWAY, SAVED, MESSAGES));
+                java.util.Arrays.asList(PINNED, REQUESTS, LIVE, AWAY, SAVED, MESSAGES));
 
         final String accessibilityName;
 
@@ -900,63 +956,51 @@ final class AirModel
             }
 
             final List<Section> sections = new ArrayList<>();
-
-            if (!searching && (filter == Filter.ALL || filter == Filter.REQUESTS) && !requests.isEmpty())
-            {
-                final List<Request> newestFirst = new ArrayList<>(requests);
-                Collections.sort(newestFirst, new Comparator<Request>()
-                {
-                    @Override
-                    public int compare(final Request first, final Request second)
-                    {
-                        if (first.date != second.date)
-                        {
-                            return first.date > second.date ? -1 : 1;
-                        }
-                        return first.id.compareTo(second.id);
-                    }
-                });
-                final List<Item> items = new ArrayList<>();
-                for (final Request request : newestFirst)
-                {
-                    items.add(Item.of(request));
-                }
-                sections.add(new Section(SectionKind.REQUESTS, items));
-            }
-
             final Comparator<Entry> order = rowOrder();
-            for (final SectionKind kind : new SectionKind[]{SectionKind.PINNED, SectionKind.LIVE, SectionKind.AWAY,
-                                                            SectionKind.SAVED})
-            {
-                final List<Entry> inSection = new ArrayList<>();
-                for (final Entry entry : visible)
-                {
-                    if (entry.section() == kind)
-                    {
-                        inSection.add(entry);
-                    }
-                }
-                if (inSection.isEmpty())
-                {
-                    continue;
-                }
-                Collections.sort(inSection, order);
-                final List<Item> items = new ArrayList<>();
-                for (final Entry entry : inSection)
-                {
-                    items.add(Item.of(entry));
-                }
-                sections.add(new Section(kind, items));
-            }
-
-            if (searching && messageHits != null && !messageHits.isEmpty())
+            final Comparator<Entry> pinOrder = pinOrder(order);
+            for (final SectionKind kind : SectionKind.ORDER)
             {
                 final List<Item> items = new ArrayList<>();
-                for (final MessageHit hit : messageHits)
+                switch (kind)
                 {
-                    items.add(Item.of(hit));
+                    case REQUESTS:
+                        if (!searching && (filter == Filter.ALL || filter == Filter.REQUESTS))
+                        {
+                            for (final Request request : newestFirst(requests))
+                            {
+                                items.add(Item.of(request));
+                            }
+                        }
+                        break;
+                    case MESSAGES:
+                        if (searching && messageHits != null)
+                        {
+                            for (final MessageHit hit : messageHits)
+                            {
+                                items.add(Item.of(hit));
+                            }
+                        }
+                        break;
+                    default:
+                        final List<Entry> inSection = new ArrayList<>();
+                        for (final Entry entry : visible)
+                        {
+                            if (entry.section() == kind)
+                            {
+                                inSection.add(entry);
+                            }
+                        }
+                        Collections.sort(inSection, kind == SectionKind.PINNED ? pinOrder : order);
+                        for (final Entry entry : inSection)
+                        {
+                            items.add(Item.of(entry));
+                        }
+                        break;
                 }
-                sections.add(new Section(SectionKind.MESSAGES, items));
+                if (!items.isEmpty())
+                {
+                    sections.add(new Section(kind, items));
+                }
             }
 
             final EmptyState state = emptyState(sections, entries, visible, requests, filter, searching);
@@ -981,11 +1025,48 @@ final class AirModel
 
         /**
          * Saved Messages, and the pinned row that stands wherever it does (KHANDAQ 0.2.57): every person has them, so
-         * they neither need a star to be among the favorites nor make the list any less empty.
+         * they neither need a star to be among the favorites nor make the list any less empty. KHANDAQ (wave 1): a
+         * chat the person pinned is a chat like any other here: the Favorites filter keeps going by the stars.
          */
         private static boolean alwaysListed(final Entry entry)
         {
-            return entry.kind == EntryKind.SAVED || entry.pinned;
+            return entry.kind == EntryKind.SAVED || entry.pinRank == Entry.PIN_PRODUCT;
+        }
+
+        /** The request cards, the newest first. */
+        private static List<Request> newestFirst(final List<Request> requests)
+        {
+            final List<Request> sorted = new ArrayList<>(requests);
+            Collections.sort(sorted, new Comparator<Request>()
+            {
+                @Override
+                public int compare(final Request first, final Request second)
+                {
+                    if (first.date != second.date)
+                    {
+                        return first.date > second.date ? -1 : 1;
+                    }
+                    return first.id.compareTo(second.id);
+                }
+            });
+            return sorted;
+        }
+
+        /** KHANDAQ (wave 1): the pinned rows by their rank (Entry.pinRank), then as any other rows. */
+        static Comparator<Entry> pinOrder(final Comparator<Entry> then)
+        {
+            return new Comparator<Entry>()
+            {
+                @Override
+                public int compare(final Entry first, final Entry second)
+                {
+                    if (first.pinRank != second.pinRank)
+                    {
+                        return first.pinRank < second.pinRank ? -1 : 1;
+                    }
+                    return then.compare(first, second);
+                }
+            };
         }
 
         /** Latest activity first; contacts without a conversation (no activity) last, by name. */

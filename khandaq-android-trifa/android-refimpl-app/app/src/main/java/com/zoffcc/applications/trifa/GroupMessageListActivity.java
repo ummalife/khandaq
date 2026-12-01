@@ -1626,6 +1626,8 @@ public class GroupMessageListActivity extends AppCompatActivity
     {
         HelperGeneric.logI(TAG, "onPause");
         super.onPause();
+        // KHANDAQ (wave 1, 30.11.2026): the menu of a message goes with its screen.
+        AirMessagePopup.dismissShown();
         if (groupMentionInputController != null)
         {
             groupMentionInputController.dismiss();
@@ -3478,6 +3480,9 @@ public class GroupMessageListActivity extends AppCompatActivity
 
     static boolean onClick_message_helper(final View v, boolean is_selected, final GroupMessage message_)
     {
+        // KHANDAQ (wave 1, 30.11.2026): whether the row is chosen is the selection's to say, not the row's: the menu of a
+        // message (AirMessagePopup) lets its message go without the row being told.
+        is_selected = selected_group_messages.contains(message_.id);
         try
         {
             if (is_selected)
@@ -3487,18 +3492,13 @@ public class GroupMessageListActivity extends AppCompatActivity
                 selected_group_messages.remove(message_.id);
                 selected_group_messages_text_only.remove(message_.id);
                 selected_group_messages_incoming_file.remove(message_.id);
-                if (selected_group_messages_incoming_file.size() == selected_group_messages.size())
-                {
-                    amode_save_menu_item.setVisible(true);
-                }
-                else
-                {
-                    amode_save_menu_item.setVisible(false);
-                }
+                // KHANDAQ (wave 1, 30.11.2026): no Export in a group: each file has its own on its row, and this one did
+                // nothing there (ToolbarActionMode, action_save).
+                amode_save_menu_item.setVisible(false);
 
                 if (selected_group_messages.size() == 1)
                 {
-                    amode_info_menu_item.setVisible(true);
+                    amode_info_menu_item.setVisible(ToolbarActionMode.MESSAGE_INFO);
                 }
                 else
                 {
@@ -3539,19 +3539,13 @@ public class GroupMessageListActivity extends AppCompatActivity
                         }
                     }
 
-                    if (selected_group_messages_incoming_file.size() == selected_group_messages.size())
-                    {
-                        amode_save_menu_item.setVisible(true);
-                    }
-                    else
-                    {
-                        amode_save_menu_item.setVisible(false);
-                    }
+                    // KHANDAQ (wave 1, 30.11.2026): no Export in a group (see above).
+                    amode_save_menu_item.setVisible(false);
 
 
                     if (selected_group_messages.size() == 1)
                     {
-                        amode_info_menu_item.setVisible(true);
+                        amode_info_menu_item.setVisible(ToolbarActionMode.MESSAGE_INFO);
                     }
                     else
                     {
@@ -3595,6 +3589,8 @@ public class GroupMessageListActivity extends AppCompatActivity
 
         try
         {
+            // KHANDAQ (wave 1, 30.11.2026): as for a tap, the selection says whether the row is chosen.
+            is_selected = selected_group_messages.contains(message_.id);
             if (is_selected)
             {
                 ret.is_selected = true;
@@ -3605,53 +3601,14 @@ public class GroupMessageListActivity extends AppCompatActivity
                 {
                     try
                     {
-                        amode = MainActivity.group_message_list_activity.startSupportActionMode(
-                                new ToolbarActionMode(context));
-                        amode_save_menu_item = amode.getMenu().findItem(R.id.action_save);
-                        amode_info_menu_item = amode.getMenu().findItem(R.id.action_info);
-                        v.setBackgroundResource(R.drawable.bg_message_selection); // KHANDAQ (#4): translucent teal selection (was opaque gray)
+                        add_to_selection(v, message_);
                         ret.is_selected = true;
-                        selected_group_messages.add(message_.id);
-
-                        if (message_.TRIFA_MESSAGE_TYPE == TRIFA_MSG_TYPE_TEXT.value)
+                        // KHANDAQ (wave 1, 30.11.2026): the message held down opens its menu beside it, as in
+                        // Telegram (AirMessagePopup); its Select starts the selection bar. Without a window for the
+                        // menu the bar comes at once, as before.
+                        if (!AirMessagePopup.openGroup(context, v, message_))
                         {
-                            selected_group_messages_text_only.add(message_.id);
-                        }
-                        else if (message_.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
-                        {
-                            // KHANDAQ (#13): voice messages are listen-only — never offer "save" for them.
-                            if (message_.direction == 0 && !HelperFiletransfer.isVoiceMessagePath(message_.filename_fullpath))
-                            {
-                                selected_group_messages_incoming_file.add(message_.id);
-                            }
-                        }
-
-                        if (selected_group_messages_incoming_file.size() == selected_group_messages.size())
-                        {
-                            amode_save_menu_item.setVisible(true);
-                        }
-                        else
-                        {
-                            amode_save_menu_item.setVisible(false);
-                        }
-
-
-                        if (selected_group_messages.size() == 1)
-                        {
-                            amode_info_menu_item.setVisible(true);
-                        }
-                        else
-                        {
-                            amode_info_menu_item.setVisible(false);
-                        }
-
-                        if (amode != null)
-                        {
-                            amode.setTitle(String.valueOf(selected_group_messages.size()));
-                            // KHANDAQ (tester): action mode was started BEFORE the message was added to
-                            // the selection, so onPrepareActionMode hid "Reply" (empty selection) until
-                            // the overflow re-prepared it. Re-prepare now that the selection is set.
-                            amode.invalidate();
+                            start_selection(context);
                         }
                         ret.ret_value = true;
                         return ret;
@@ -3670,6 +3627,57 @@ public class GroupMessageListActivity extends AppCompatActivity
 
         ret.ret_value = true;
         return ret;
+    }
+
+    /** The message joins the selection, and its row shows it. */
+    static void add_to_selection(final View v, final GroupMessage message_)
+    {
+        v.setBackgroundResource(R.drawable.bg_message_selection); // KHANDAQ (#4): translucent teal selection (was opaque gray)
+        selected_group_messages.add(message_.id);
+
+        if (message_.TRIFA_MESSAGE_TYPE == TRIFA_MSG_TYPE_TEXT.value)
+        {
+            selected_group_messages_text_only.add(message_.id);
+        }
+        else if (message_.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
+        {
+            // KHANDAQ (#13): voice messages are listen-only: never offer "save" for them.
+            if (message_.direction == 0 && !HelperFiletransfer.isVoiceMessagePath(message_.filename_fullpath))
+            {
+                selected_group_messages_incoming_file.add(message_.id);
+            }
+        }
+    }
+
+    /**
+     * The selection bar over what is selected: the Select of a message's menu, or a long press with no window for the
+     * menu. KHANDAQ (wave 1, 30.11.2026): split from the long press.
+     */
+    static void start_selection(final Context context)
+    {
+        amode = MainActivity.group_message_list_activity.startSupportActionMode(new ToolbarActionMode(context));
+        amode_save_menu_item = amode.getMenu().findItem(R.id.action_save);
+        amode_info_menu_item = amode.getMenu().findItem(R.id.action_info);
+        // KHANDAQ (wave 1, 30.11.2026): no Export in a group (onClick_message_helper).
+        amode_save_menu_item.setVisible(false);
+
+        if (selected_group_messages.size() == 1)
+        {
+            amode_info_menu_item.setVisible(ToolbarActionMode.MESSAGE_INFO);
+        }
+        else
+        {
+            amode_info_menu_item.setVisible(false);
+        }
+
+        if (amode != null)
+        {
+            amode.setTitle(String.valueOf(selected_group_messages.size()));
+            // KHANDAQ (tester): action mode was started BEFORE the message was added to
+            // the selection, so onPrepareActionMode hid "Reply" (empty selection) until
+            // the overflow re-prepared it. Re-prepare now that the selection is set.
+            amode.invalidate();
+        }
     }
 
     synchronized void update_group_all_users()

@@ -174,7 +174,16 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   change the same screen comes back over Air. The iPad keeps its split view.
 - **One list for people, groups and requests.** Sections by reachability: Requests, Online now,
   Offline, Just for you. A contact without a chat is listed too and opens a new chat. Ties within a
-  section are broken by name, so rows do not jump while nothing changes.
+  section are broken by name, so rows do not jump while nothing changes. On Android (wave 1,
+  30.11.2026) the pinned rows stand above them all, Requests included, under no heading: Saved
+  Messages, then the chats the person pinned (the one pinned last first), then Khandaq Community.
+  Pin and Unpin stand first in the menu of a row (a long press), before Mute notifications, as in
+  Telegram; at most five chats, Saved Messages and Khandaq Community not counted; a sixth says so
+  in a toast and changes nothing. Khandaq Community offers no Pin. The pins stay on this device,
+  next to the stars of Favorites, and a deleted chat drops out; the Favorites filter still goes by
+  the stars. A pinned row shows a pin where the unread count stands when there is none, and moves
+  in the layout time, at once with reduced motion. The desktop pins as well (Desktop wave 1, below);
+  iOS keeps the order above until it takes them.
 - **Reach in a few words**, not a status: "online", "online, relay", "connecting", "waiting for
   reply", "5 min ago", "3 h ago", "2 d ago", "a while ago"; for a group, "4 online". The words come
   from the link the app really has, not from the status the person set.
@@ -211,7 +220,7 @@ Deferred, with the screens they belong to:
 
 | What | Why not now | Where |
 | --- | --- | --- |
-| Pinned chats | needs a stored order, a new field in the chat store | stage 3, list |
+| Pinned chats | needs a stored order, a new field in the chat store; Android and the desktop have them since wave 1 (30.11.2026: the list paragraph above, Desktop wave 1) | stage 3, list |
 | Mute and mark read as swipe actions | mute exists only for groups (`groupNotificationsSilent`); a one-to-one mute needs a new stored field | stage 3, list |
 | A flag for messages that mention you | the list would need a count of unread mentions per chat, which nothing keeps yet | stage 3, groups (E13) |
 | "Paste ID" button for the clipboard | a programmatic clipboard read makes iOS ask for permission; pasting into the command line already works | stage 3, new contact (E11) |
@@ -278,7 +287,9 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   preview shows it, since the notification extension cannot read the mute (docs/PUSH_PREVIEWS.md).
   Block is local as well, below.
 - **For yourself** stays last in the list with the bookmark tile: no marks, no tray, no dossier, the
-  hint says the note stays on this device, and the header keeps search and files.
+  hint says the note stays on this device, and the header keeps search and files. On Android (wave 1,
+  30.11.2026) it stands first, pinned, until the person picks Unpin in its row menu; then it is last
+  again, under its heading, and Pin in the same menu brings it back up.
 - **At the accessibility text sizes** (stage 5) the time leaves its column for the line above the
   text, and at the start of a run the time and the author are one line that wraps at its words, so a
   long first name goes whole to the next line. The band keeps the presence line, whole, and leaves
@@ -363,6 +374,24 @@ and Chinese. Only what differs from iOS, or is particular to Android, is listed 
   takes its keyboard down as it closes and is not closed by a tap outside, as an alert on iOS.
 - **For yourself:** no band, no tray, no dossier and no marks; the hint says the note stays on this
   device.
+- **Menu of a message** (wave 1, 30.11.2026). A long press opens a menu beside the message, under it
+  or above it where there is no room, as in Telegram: the seven quick reactions on top, then the
+  items with their icons on a `raised` card of radius `sheet` with the `lift` shadow, Delete in
+  `danger`. The items that apply, in this order: Reply, Edit (our own text), Pin or Unpin, Copy Text
+  (a photo's caption too), Translate (when the phone can: its translate action, else a chosen app that
+  acts on text), Forward (texts, to any chat chosen from the list of Air with a search), Delete (ours:
+  for me or for everyone, as before), Report (theirs, in a group), Select (the selection bar the long
+  press opened before). Under a line, on our own message to one person: "today at 15:32", "yesterday
+  at", or a date, when it was read; "delivered at" when it was not; "sending" before that. The time of
+  reading is when the first seen that covered the message reached us, kept next to the seen
+  watermark; a message read before this version says it was seen, without a time. In with a scale
+  from 0.96 and a fade in the `state` time on the `out` curve, out with a fade in the `tap` time; with
+  reduced motion only the fade, at most 120 ms. The press gives the system's own haptic. Message Info
+  stays for a debug build with trace logging; the selection of a group offers no Export, each file
+  has its own on its row.
+- **Pinned message** (wave 1). One per chat, on this device. A plate over the log says "Pinned
+  Message" with the start of the text; a tap brings the message to the middle of the log and makes it
+  glow as a tap on a quote does, the cross unpins it, and a deleted message takes its pin with it.
 
 Deferred on Android:
 

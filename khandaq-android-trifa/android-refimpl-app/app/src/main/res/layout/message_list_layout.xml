@@ -12,10 +12,20 @@
     android:layout_height="match_parent"
     android:background="@color/kq_surface">
 
+    <!-- KHANDAQ (wave 1, 30.11.2026): the pinned message, over the log (AirPinnedMessageBar). -->
+    <include
+        android:id="@+id/air_pinned_bar"
+        layout="@layout/air_pinned_message_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentTop="true" />
+
     <com.l4digital.fastscroll.FastScrollRecyclerView
         android:id="@+id/msg_rv_list"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:layout_below="@id/air_pinned_bar"
+        android:layout_alignWithParentIfMissing="true"
         android:clipToPadding="false"
         android:paddingTop="@dimen/kq_space_4"
         android:paddingBottom="@dimen/kq_space_8"
@@ -31,6 +41,8 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_below="@id/air_pinned_bar"
+        android:layout_alignWithParentIfMissing="true"
         android:gravity="center_horizontal"
         android:orientation="horizontal">
 

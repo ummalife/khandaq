@@ -11,6 +11,7 @@ import android.util.Log;
 import com.zoffcc.applications.sorm.FriendList;
 import com.zoffcc.applications.sorm.Message;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -62,6 +63,13 @@ final class HelperMessageSeen
     static final String WATERMARK_KEY_PREFIX = "kqseen_w_";
     /** The anchor that waits for the person: "type:id:seen seconds". */
     static final String PENDING_KEY_PREFIX = "kqseen_p_";
+    /**
+     * KHANDAQ (wave 1, 30.11.2026): when each step of the watermark reached us, "watermark:ms,..." by rising watermark,
+     * ms 0 when not known (the steps before this build). The menu of a message says "read today at 15:32" with it.
+     */
+    static final String SEEN_TIMES_KEY_PREFIX = "kqseen_t_";
+    /** Steps kept per person; past it the two oldest become one whose time is not known. */
+    static final int SEEN_STEPS_MAX = 64;
 
     /** At most one packet per friend in this long; a later anchor replaces the one that waits meanwhile. */
     static final long MIN_GAP_MS = 1000L;
@@ -224,6 +232,88 @@ final class HelperMessageSeen
         void log(String line);
     }
 
+    /**
+     * KHANDAQ (wave 1, 30.11.2026): the steps {@code stored} with the watermark moved from {@code previousMs} to
+     * {@code sentMs} at {@code nowMs}. A watermark this record does not know yet (one from before this build) goes in
+     * first with no time, so what it covers says "read" without when; past {@link #SEEN_STEPS_MAX} steps the two oldest
+     * become one with no time.
+     */
+    static String addSeenStep(final String stored, final long previousMs, final long sentMs, final long nowMs)
+    {
+        final List<long[]> steps = seenSteps(stored);
+        final long last = steps.isEmpty() ? 0L : steps.get(steps.size() - 1)[0];
+        if (previousMs > last && previousMs < sentMs)
+        {
+            steps.add(new long[]{previousMs, 0L});
+        }
+        if (sentMs > (steps.isEmpty() ? 0L : steps.get(steps.size() - 1)[0]))
+        {
+            steps.add(new long[]{sentMs, Math.max(0L, nowMs)});
+        }
+        while (steps.size() > SEEN_STEPS_MAX)
+        {
+            final long[] second = steps.remove(1);
+            steps.set(0, new long[]{second[0], 0L});
+        }
+        final StringBuilder out = new StringBuilder();
+        for (final long[] step : steps)
+        {
+            if (out.length() > 0)
+            {
+                out.append(',');
+            }
+            out.append(step[0]).append(':').append(step[1]);
+        }
+        return out.toString();
+    }
+
+    /** When the first step that covers {@code sentMs} reached us; 0 when none does or its time is not known. */
+    static long seenStepAt(final String stored, final long sentMs)
+    {
+        for (final long[] step : seenSteps(stored))
+        {
+            if (sentMs <= step[0])
+            {
+                return step[1];
+            }
+        }
+        return 0L;
+    }
+
+    /** The steps of a stored record by rising watermark; what does not read as one is left out. */
+    private static List<long[]> seenSteps(final String stored)
+    {
+        final List<long[]> steps = new ArrayList<>();
+        if (stored == null)
+        {
+            return steps;
+        }
+        long last = 0L;
+        for (final String part : stored.split(","))
+        {
+            final int colon = part.indexOf(':');
+            if (colon <= 0)
+            {
+                continue;
+            }
+            try
+            {
+                final long watermark = Long.parseLong(part.substring(0, colon).trim());
+                final long at = Long.parseLong(part.substring(colon + 1).trim());
+                if (watermark > last)
+                {
+                    steps.add(new long[]{watermark, Math.max(0L, at)});
+                    last = watermark;
+                }
+            }
+            catch (NumberFormatException ignored)
+            {
+                // A damaged step: the others still say when.
+            }
+        }
+        return steps;
+    }
+
     /** True when the watermark covers an item sent at {@code sentMs}; nothing is covered before the first packet. */
     static boolean isCovered(final long sentMs, final long watermarkMs)
     {
@@ -272,8 +362,17 @@ final class HelperMessageSeen
             return known.computeIfAbsent(key, this::load);
         }
 
-        /** W = max(W, sentMs). True when it moved; it is stored then. */
+        /** W = max(W, sentMs), now. True when it moved; it is stored then. */
         boolean advance(final String publicKey, final long sentMs)
+        {
+            return advance(publicKey, sentMs, System.currentTimeMillis());
+        }
+
+        /**
+         * W = max(W, sentMs), the seen that says so having reached us at {@code nowMs} (our clock). True when it moved;
+         * it is stored then, with when.
+         */
+        boolean advance(final String publicKey, final long sentMs, final long nowMs)
         {
             final String key = normalize(publicKey);
             if (key == null || sentMs <= 0L || !store.ready())
@@ -288,6 +387,8 @@ final class HelperMessageSeen
                     return current;
                 }
                 store.set(WATERMARK_KEY_PREFIX + k, Long.toString(sentMs));
+                store.set(SEEN_TIMES_KEY_PREFIX + k,
+                          addSeenStep(store.get(SEEN_TIMES_KEY_PREFIX + k), current, sentMs, nowMs));
                 moved[0] = true;
                 return sentMs;
             });
@@ -306,8 +407,23 @@ final class HelperMessageSeen
             if (store.ready())
             {
                 store.delete(WATERMARK_KEY_PREFIX + key);
+                store.delete(SEEN_TIMES_KEY_PREFIX + key);
             }
             known.remove(key);
+        }
+
+        /**
+         * KHANDAQ (wave 1, 30.11.2026): when the first seen of the person that covered our item sent at {@code sentMs}
+         * reached us, ms of our clock; 0 when it is not covered, or was before this build (not known).
+         */
+        long seenAt(final String publicKey, final long sentMs)
+        {
+            final String key = normalize(publicKey);
+            if (key == null || !isCovered(sentMs, get(key)) || !store.ready())
+            {
+                return 0L;
+            }
+            return seenStepAt(store.get(SEEN_TIMES_KEY_PREFIX + key), sentMs);
         }
 
         private long load(final String key)
@@ -825,6 +941,19 @@ final class HelperMessageSeen
         }
         final String key = normalize(m.tox_friendpubkey);
         return key != null && isCovered(m.sent_timestamp, watermarks.get(key));
+    }
+
+    /**
+     * KHANDAQ (wave 1, 30.11.2026): when the person's seen that first covered our item {@code m} reached us, ms; 0 when
+     * it has not been seen, or was seen before this build.
+     */
+    static long seenAt(final Message m)
+    {
+        if (m == null || m.direction != 1)
+        {
+            return 0L;
+        }
+        return watermarks.seenAt(m.tox_friendpubkey, m.sent_timestamp);
     }
 
     /** The watermark moved: the open conversation redraws its marks, the list its row. */

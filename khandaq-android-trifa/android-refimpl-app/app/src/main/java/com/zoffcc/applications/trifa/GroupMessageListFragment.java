@@ -76,6 +76,8 @@ public class GroupMessageListFragment extends Fragment
     final ReplyTargetSearch reply_target_search = new ReplyTargetSearch();
     // KHANDAQ (owner, 29.11): the replies taps on quotes left, for the down button (back_to_reply); the group's own.
     final ReplyReturn reply_return = new ReplyReturn();
+    // KHANDAQ (wave 1, 30.11.2026): the plate of the pinned message over the log looks again after a burst of changes.
+    private final Runnable pinned_refresh = this::refresh_pinned_bar;
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState)
@@ -311,6 +313,8 @@ public class GroupMessageListFragment extends Fragment
 
         listingsView.addOnScrollListener(mScrollListener);
         listingsView.setAdapter(adapter);
+        // KHANDAQ (wave 1, 30.11.2026): a message deleted or edited changes what the pinned plate shows.
+        adapter.registerAdapterDataObserver(AirPinnedMessageBar.watcher(pinned_refresh));
         // KHANDAQ (testers' ideas, 0.2.67): the log is loaded above; opened with unread messages, it opens at the first.
         unread_mark.place(listingsView, null);
         // --------------
@@ -468,6 +472,7 @@ public class GroupMessageListFragment extends Fragment
         MainActivity.group_message_list_fragment = null;
         // KHANDAQ (inbox #46, under a search): a group that is left looks for no quote, not even when its log comes.
         reply_target_search.cancel();
+        AirPinnedMessageBar.forget(pinned_refresh);
     }
 
     void stopVisibleVoicePlayback()
@@ -962,5 +967,72 @@ public class GroupMessageListFragment extends Fragment
     void on_log_loaded()
     {
         reply_target_search.loaded(search_filters_log(), this::scrollToReplyTarget);
+        // The pinned plate looks at the log loaded, on the main thread.
+        AirPinnedMessageBar.soon(pinned_refresh);
+    }
+
+    /**
+     * KHANDAQ (wave 1, 30.11.2026): the plate over the log shows the message the group has pinned (AirPinnedMessageBar),
+     * from the log or, when a page or a search leaves it out, from the database; a message that is gone takes its pin
+     * with it. Main thread.
+     */
+    void refresh_pinned_bar()
+    {
+        final GroupMessagelistAdapter shown = adapter;
+        AirPinnedMessageBar.bind(getView(), listingsView, MessagePins.groupKey(current_group_id),
+                                 new AirPinnedMessageBar.Log()
+                                 {
+                                     @Override
+                                     public int count()
+                                     {
+                                         return (shown == null) ? 0 : shown.getItemCount();
+                                     }
+
+                                     @Override
+                                     public long idAt(final int position)
+                                     {
+                                         final GroupMessage m = (shown == null) ? null
+                                                                                : shown.getMessageAtPosition(position);
+                                         return (m == null) ? MessagePins.NONE : m.id;
+                                     }
+
+                                     @Override
+                                     public String wordsOf(final long id)
+                                     {
+                                         final GroupMessage m = pinned_message(shown, id);
+                                         if (m == null)
+                                         {
+                                             return null;
+                                         }
+                                         // A service line in its words, through no parser (#450, NAMES.md 6.1).
+                                         final String words = (m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
+                                                              ? ChatMediaHelper.groupMessageMediaDisplayLabel(getContext(), m)
+                                                              : GroupMessageLayoutHelper.plainTextForMessage(
+                                                                      getContext(), m);
+                                         return (words == null) ? "" : words;
+                                     }
+                                 });
+    }
+
+    /** The message {@code id}, from the log when it holds it, else from the database; null when it is gone. */
+    private static GroupMessage pinned_message(final GroupMessagelistAdapter shown, final long id)
+    {
+        for (int i = 0; (shown != null) && (i < shown.getItemCount()); i++)
+        {
+            final GroupMessage m = shown.getMessageAtPosition(i);
+            if ((m != null) && (m.id == id))
+            {
+                return m;
+            }
+        }
+        if (orma == null)
+        {
+            // The database is not open: nothing is known to be gone.
+            final GroupMessage unknown = new GroupMessage();
+            unknown.id = id;
+            return unknown;
+        }
+        final List<GroupMessage> rows = orma.selectFromGroupMessage().idEq(id).toList();
+        return (rows == null || rows.isEmpty()) ? null : rows.get(0);
     }
 }

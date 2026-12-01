@@ -537,4 +537,27 @@
     <string name="air_nc_verdict_own_key">这是你自己的密钥。</string>
     <string name="air_nc_verdict_key_contact_format">「%1$s」已在你的联系人中。</string>
     <string name="air_nc_verdict_key_only">这是密钥，不是 ID：Khandaq ID 有 76 个字符。请向对方要 ID，或在群组中对其使用“添加到联系人”。</string>
+    <!-- KHANDAQ (wave 1, 30.11.2026): pinned chats (ChatPins). -->
+    <string name="air_chat_pin">置顶</string>
+    <string name="air_chat_unpin">取消置顶</string>
+    <string name="air_chat_pin_limit">最多可以置顶 %1$d 个聊天</string>
+    <string name="air_row_pinned">已置顶</string>
+    <!-- KHANDAQ (wave 1, 30.11.2026): the menu of a message, its footer, the pinned message, Forward. -->
+    <string name="air_msg_menu_title">消息操作</string>
+    <string name="air_msg_copy_text">复制文本</string>
+    <string name="air_msg_translate">翻译</string>
+    <string name="air_msg_forward">转发</string>
+    <string name="air_msg_select">选择</string>
+    <string name="air_msg_pinned_title">置顶消息</string>
+    <string name="air_msg_pinned_not_loaded">置顶消息不在已加载的聊天记录中</string>
+    <string name="air_msg_read_today">今天 %1$s</string>
+    <string name="air_msg_read_yesterday">昨天 %1$s</string>
+    <string name="air_msg_read_on">%1$s %2$s</string>
+    <string name="air_msg_delivered_today">%1$s 已送达</string>
+    <string name="air_msg_delivered_yesterday">昨天 %1$s 已送达</string>
+    <string name="air_msg_delivered_on">%1$s %2$s 已送达</string>
+    <string name="air_forward_title">转发到</string>
+    <string name="air_forward_search">搜索聊天</string>
+    <string name="air_forward_none">没有这个名称的聊天</string>
+    <string name="air_forward_done">已转发给 %1$s</string>
 </resources>

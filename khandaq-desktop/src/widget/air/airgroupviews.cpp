@@ -215,7 +215,7 @@ void AirGetNowBand::setMembers(const QVector<Air::GroupMember>& reachable,
         tile->setPerson(member.name, Air::toneIndex(member.toneKey()));
         tile->setPhoto(photos.value(member.publicKey));
         // KHANDAQ (names, 30.11.2026, audit D-1): a tooltip is rich text whenever it looks like
-        // markup: a member named <img src=file:…> had the picture loaded, <a> and <font> applied.
+        // markup: a member named <img src=file:...> had the picture loaded, <a> and <font> applied.
         tile->setToolTip(Qt::convertFromPlainText(member.name, Qt::WhiteSpaceNormal));
         shownKeys.insert(member.toneKey());
         if (fade && !before.contains(member.toneKey())) {

@@ -119,3 +119,5 @@ release. Nothing is listed as tested without a run.
 - The matrix was made on 1 December 2026 by reading the code and the texts of the three clients at `007466de`. It was
   not made by running them, so a `yes` can still hide a defect on one platform.
 - Linux: the client is built and its tests run in a container. No run on a Linux desktop is recorded here yet.
+- MED-01 and MED-03 (#107): a click on a photo, a video or a cell of an album was used with a pointer on Linux (X in a
+  container, light and dark, left to right and right to left). macOS and Windows: tests and builds, no pointer yet.

@@ -1,0 +1,569 @@
+/*
+    Copyright © 2026 by The Khandaq Project
+
+    This file is part of Khandaq, a Qt-based graphical interface for Tox.
+
+    Khandaq is libre software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Khandaq is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+// KHANDAQ (01.12.2026, inbox #107): a click on the picture of a photo, of a video or of a cell of
+// an album in the transcript. It did nothing: in the scene of the transcript the release of a press
+// that nobody took comes to nobody, and the box of a picture took no press. The clicks here go to
+// the viewport of a ChatWidget, as the pointer's do. A drag selects, as it did.
+
+#include "src/chatlog/chatline.h"
+#include "src/chatlog/chatlinecontent.h"
+#include "src/chatlog/chatlinecontentproxy.h"
+#include "src/chatlog/chatwidget.h"
+#include "src/chatlog/content/airalbumgrid.h"
+#include "src/chatlog/content/filetransferwidget.h"
+#include "src/chatlog/documentcache.h"
+#include "src/core/core.h"
+#include "src/core/toxfile.h"
+#include "src/friendlist.h"
+#include "src/grouplist.h"
+#include "src/model/air/airalbum.h"
+#include "src/model/air/airvideoframe.h"
+#include "src/model/friend.h"
+#include "src/model/sessionchatlog.h"
+#include "src/persistence/paths.h"
+#include "src/persistence/settings.h"
+#include "src/persistence/smileypack.h"
+#include "src/widget/air/airstyle.h"
+#include "src/widget/style.h"
+#include "src/widget/tool/imageviewerwidget.h"
+#include "src/widget/tool/imessageboxmanager.h"
+
+#include "mock/mockbootstraplistgenerator.h"
+#include "mock/mockcoresettings.h"
+
+#include <QApplication>
+#include <QColor>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QFileInfo>
+#include <QGraphicsProxyWidget>
+#include <QImage>
+#include <QMouseEvent>
+#include <QPointer>
+#include <QScrollBar>
+#include <QStandardPaths>
+#include <QTemporaryDir>
+#include <QVBoxLayout>
+#include <QtTest/QtTest>
+
+#include <algorithm>
+#include <iterator>
+#include <memory>
+#include <tuple>
+
+namespace {
+ToxPk keyOf(uint8_t fill)
+{
+    uint8_t bytes[ToxPk::size];
+    std::fill(std::begin(bytes), std::end(bytes), fill);
+    return ToxPk(bytes);
+}
+
+/** Shows no dialog, and keeps what the system was asked to open. */
+class QuietMessages : public IMessageBoxManager
+{
+public:
+    void showInfo(const QString&, const QString&) override {}
+    void showWarning(const QString&, const QString&) override {}
+    void showError(const QString&, const QString&) override {}
+    bool askQuestion(const QString&, const QString&, bool defaultAns, bool, bool) override
+    {
+        return defaultAns;
+    }
+    bool askQuestion(const QString&, const QString&, const QString&, const QString&,
+                     bool defaultAns, bool) override
+    {
+        return defaultAns;
+    }
+    void confirmExecutableOpen(const QFileInfo& file) override
+    {
+        opened.append(file.filePath());
+    }
+
+    QStringList opened;
+};
+
+Message textAt(const QString& content, qint64 timeMs)
+{
+    Message message;
+    message.content = content;
+    message.isAction = false;
+    message.timestamp = QDateTime::fromMSecsSinceEpoch(timeMs);
+    return message;
+}
+
+/** The viewer that shows a picture now; null for none. */
+ImageViewerWidget* viewer()
+{
+    for (QWidget* const window : QApplication::topLevelWidgets()) {
+        auto* const shown = qobject_cast<ImageViewerWidget*>(window);
+        if (shown && shown->isVisible()) {
+            return shown;
+        }
+    }
+    return nullptr;
+}
+} // namespace
+
+class TestChatPreviewClick : public QObject
+{
+    Q_OBJECT
+public:
+    explicit TestChatPreviewClick(const QString& home_)
+        : home{QDir::cleanPath(home_)}
+    {
+    }
+
+private slots:
+    void initTestCase();
+    void cleanupTestCase();
+    void init();
+    void cleanup();
+
+    void aClickOnAPhotoOpensItInTheViewer();
+    void theSecondClickOfADoubleOneLeavesTheViewerOpen();
+    void aClickOnAVideoOpensIt();
+    void aDragFromAPhotoSelectsAndOpensNothing();
+    void anyOtherButtonOpensNothing();
+    void aClickOnACellOfAnAlbumOpensTheAlbum();
+    void aClickOnACellThatWaitsForAcceptAcceptsIt();
+
+private:
+    /** A chat of kind with the files in log between words of it. */
+    void open(ChatWidget::Kind kind = ChatWidget::Kind::Person);
+    /** Waits until the view lays its lines out no more: it does so on a timer. */
+    void settle();
+    /** A file of the person in log; with a path it came whole, without one it waits. */
+    void receive(uint32_t number, const QString& fileName, const QString& path,
+                 const QByteArray& fileId = QByteArray());
+    /** Writes a photo of one colour; its path. */
+    QString photo(const QString& fileName);
+    /** The boxes of the pictures of the transcript, in its order. */
+    QList<QWidget*> boxes() const;
+    /** Waits until the first picture stands and nothing moves; the point of its middle. */
+    QPoint pictureShown();
+    /** The point of the viewport in the middle of box. */
+    QPoint middleOf(const QWidget& box) const;
+    /** The point of the viewport in the middle of the words of a message. */
+    QPoint wordsPoint(const QString& words) const;
+    void sendMouse(QEvent::Type type, const QPoint& at, Qt::MouseButton button = Qt::LeftButton);
+    void click(const QPoint& at, Qt::MouseButton button = Qt::LeftButton);
+    /** Moves the pointer held down from one point to the other, as a hand does: all the way. */
+    void moveHeld(const QPoint& from, const QPoint& to);
+
+    const QString home;
+    QuietMessages messages;
+    std::unique_ptr<Settings> settings;
+    Style style;
+    std::unique_ptr<SmileyPack> smileys;
+    std::unique_ptr<DocumentCache> documents;
+    MockSettings coreSettings;
+    MockBootstrapListGenerator noNodes;
+    ToxCorePtr core;
+    FriendList friendList;
+    GroupList groupList;
+    QTemporaryDir files;
+    std::unique_ptr<SessionChatLog> log;
+    std::unique_ptr<QWidget> host;
+    ChatWidget* view = nullptr;
+    /** The names of the held files the transcript said were accepted. */
+    QStringList accepted;
+    const ToxPk person = keyOf(0x22);
+    const int doubleClickMs = QApplication::doubleClickInterval();
+    qint64 start = 0;
+};
+
+void TestChatPreviewClick::initTestCase()
+{
+    // A Settings reads and writes the settings file of the Khandaq of this computer: it is made
+    // only when that file lies in the home of the test.
+    const QString folder = QDir::cleanPath(Paths().getSettingsDirPath());
+    if (home.isEmpty() || !folder.startsWith(home + QLatin1Char('/')) || !files.isValid()) {
+        return;
+    }
+    settings.reset(new Settings(messages));
+    settings->setUseEmoticons(false);
+    smileys.reset(new SmileyPack(*settings));
+    std::ignore = smileys->getEmoticons();
+    documents.reset(new DocumentCache(*smileys, *settings));
+    settings->setThemeMode(Settings::ThemeMode::Light);
+    AirStyle::instance().follow(*settings, style, nullptr);
+    Friend* const maryam = friendList.addFriend(0, person, *settings);
+    QVERIFY(maryam);
+    maryam->setName(QStringLiteral("Maryam"));
+    // A core that is never started or told of a node: it stays off every network.
+    core = Core::makeToxCore({}, coreSettings, noNodes);
+}
+
+void TestChatPreviewClick::cleanupTestCase()
+{
+    core.reset();
+    documents.reset();
+    smileys.reset();
+    settings.reset();
+}
+
+void TestChatPreviewClick::init()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, for a transcript with files");
+    }
+    messages.opened.clear();
+    accepted.clear();
+    log.reset(new SessionChatLog(*core, friendList, groupList));
+    start = QDateTime::currentMSecsSinceEpoch() - 3600000LL;
+    log->onMessageReceived(person, textAt(QStringLiteral("The first words."), start));
+}
+
+void TestChatPreviewClick::cleanup()
+{
+    QApplication::setDoubleClickInterval(doubleClickMs);
+    while (ImageViewerWidget* const shown = viewer()) {
+        delete shown;
+    }
+    view = nullptr;
+    host.reset();
+    log.reset();
+}
+
+void TestChatPreviewClick::open(ChatWidget::Kind kind)
+{
+    log->onMessageReceived(person, textAt(QStringLiteral("The newest words."), start + 600000LL));
+    host.reset(new QWidget());
+    auto* const layout = new QVBoxLayout(host.get());
+    layout->setContentsMargins(0, 0, 0, 0);
+    view = new ChatWidget(*log, *core, *documents, *smileys, *settings, style, messages,
+                          host.get(), kind);
+    layout->addWidget(view);
+    host->resize(560, 640);
+    host->show();
+    QVERIFY(QTest::qWaitForWindowExposed(host.get()));
+    settle();
+}
+
+void TestChatPreviewClick::settle()
+{
+    QElapsedTimer waited;
+    waited.start();
+    QRectF lastScene;
+    int lastValue = -1;
+    int steadyFor = 0;
+    while (steadyFor < 3 && waited.elapsed() < 10000) {
+        QTest::qWait(50);
+        const QRectF scene = view->sceneRect();
+        const int value = view->verticalScrollBar()->value();
+        steadyFor = scene == lastScene && value == lastValue ? steadyFor + 1 : 0;
+        lastScene = scene;
+        lastValue = value;
+    }
+    QVERIFY2(steadyFor >= 3, "The transcript kept laying its lines out");
+}
+
+void TestChatPreviewClick::receive(uint32_t number, const QString& fileName, const QString& path,
+                                   const QByteArray& fileId)
+{
+    const qint64 size = path.isEmpty() ? 64000 : QFileInfo(path).size();
+    ToxFile file(number, 0, fileName, path, static_cast<uint64_t>(size), ToxFile::RECEIVING);
+    file.resumeFileId = fileId;
+    log->onFileUpdated(person, file);
+    if (!path.isEmpty()) {
+        file.status = ToxFile::FINISHED;
+        log->onFileUpdated(person, file);
+    }
+}
+
+QString TestChatPreviewClick::photo(const QString& fileName)
+{
+    const QString path = files.filePath(fileName);
+    QImage picture(QSize(300, 200), QImage::Format_RGB32);
+    picture.fill(QColor(0x20, 0x40, 0xd0));
+    return picture.save(path, "PNG") ? path : QString();
+}
+
+QList<QWidget*> TestChatPreviewClick::boxes() const
+{
+    QList<QWidget*> found;
+    for (const ChatLine::Ptr& line : view->spokenLines()) {
+        // A file, or an album, stands in the second part of its entry, under its author.
+        const auto* const proxy =
+            line ? qobject_cast<ChatLineContentProxy*>(line->getContent(1)) : nullptr;
+        const QWidget* const widget = proxy ? proxy->getWidget() : nullptr;
+        if (widget) {
+            found += widget->findChildren<QWidget*>(QStringLiteral("filePreview"));
+        }
+    }
+    return found;
+}
+
+QPoint TestChatPreviewClick::pictureShown()
+{
+    QElapsedTimer waited;
+    waited.start();
+    while (waited.elapsed() < 10000) {
+        const QList<QWidget*> found = boxes();
+        if (!found.isEmpty() && found.first()->isVisible()) {
+            break;
+        }
+        QTest::qWait(50);
+    }
+    settle();
+    const QList<QWidget*> found = boxes();
+    return found.isEmpty() || !found.first()->isVisible() ? QPoint(-1, -1)
+                                                          : middleOf(*found.first());
+}
+
+QPoint TestChatPreviewClick::middleOf(const QWidget& box) const
+{
+    // The proxy holds the widget the box lies in: the entry of a file, or the grid of an album.
+    const QWidget* const root = box.window();
+    if (!root->graphicsProxyWidget()) {
+        return QPoint(-1, -1);
+    }
+    const QPointF inRoot(box.mapTo(root, box.rect().center()));
+    return view->mapFromScene(root->graphicsProxyWidget()->mapToScene(inRoot));
+}
+
+QPoint TestChatPreviewClick::wordsPoint(const QString& words) const
+{
+    for (const ChatLine::Ptr& line : view->spokenLines()) {
+        const ChatLineContent* const body = line ? line->getContent(1) : nullptr;
+        if (body && body->getSpokenText().contains(words)) {
+            return view->mapFromScene(body->sceneBoundingRect().center());
+        }
+    }
+    return QPoint(-1, -1);
+}
+
+void TestChatPreviewClick::sendMouse(QEvent::Type type, const QPoint& at, Qt::MouseButton button)
+{
+    const Qt::MouseButton changed = type == QEvent::MouseMove ? Qt::NoButton : button;
+    const Qt::MouseButtons held =
+        type == QEvent::MouseButtonRelease ? Qt::MouseButtons() : Qt::MouseButtons(button);
+    QMouseEvent event(type, at, view->viewport()->mapToGlobal(at), changed, held, Qt::NoModifier);
+    QCoreApplication::sendEvent(view->viewport(), &event);
+}
+
+void TestChatPreviewClick::click(const QPoint& at, Qt::MouseButton button)
+{
+    sendMouse(QEvent::MouseButtonPress, at, button);
+    sendMouse(QEvent::MouseButtonRelease, at, button);
+}
+
+void TestChatPreviewClick::moveHeld(const QPoint& from, const QPoint& to)
+{
+    const QPoint way = to - from;
+    const int steps = qMax(1, way.manhattanLength() / 4);
+    for (int step = 1; step <= steps; ++step) {
+        sendMouse(QEvent::MouseMove, from + QPoint(way.x() * step / steps, way.y() * step / steps));
+    }
+}
+
+void TestChatPreviewClick::aClickOnAPhotoOpensItInTheViewer()
+{
+    const QString path = photo(QStringLiteral("IMG_0500.png"));
+    receive(1, QStringLiteral("IMG_0500.png"), path);
+    open();
+    const QPoint at = pictureShown();
+    QVERIFY(view->viewport()->rect().contains(at));
+
+    click(at);
+    QTRY_VERIFY(viewer());
+    QTest::qWait(100);
+    int viewers = 0;
+    for (const QWidget* const window : QApplication::topLevelWidgets()) {
+        viewers += qobject_cast<const ImageViewerWidget*>(window) ? 1 : 0;
+    }
+    QCOMPARE(viewers, 1);
+    QVERIFY(!view->hasTextToBeCopied());
+    QVERIFY(messages.opened.isEmpty());
+}
+
+void TestChatPreviewClick::theSecondClickOfADoubleOneLeavesTheViewerOpen()
+{
+    // However long the test takes, the next press is the second click of a double one.
+    QApplication::setDoubleClickInterval(600000);
+    const QString path = photo(QStringLiteral("IMG_0501.png"));
+    const QPointer<ImageViewerWidget> shown = new ImageViewerWidget(path);
+    QVERIFY(QTest::qWaitForWindowExposed(shown.data()));
+    QTest::mouseClick(shown.data(), Qt::LeftButton);
+    QVERIFY(shown);
+    QVERIFY(shown->isVisible());
+
+    // A press that is none of a double one closes it, as before.
+    QApplication::setDoubleClickInterval(1);
+    QTest::qWait(20);
+    QTest::mousePress(shown.data(), Qt::LeftButton);
+    QTRY_VERIFY(!shown || !shown->isVisible());
+}
+
+void TestChatPreviewClick::aClickOnAVideoOpensIt()
+{
+    if (!AirVideoFrame::canRead()) {
+        QSKIP("This FFmpeg cannot read a video");
+    }
+    const QString path = files.filePath(QStringLiteral("clip.mp4"));
+    QVERIFY(QFile::copy(QStringLiteral(":/videos/video-halves.mp4"), path));
+    receive(2, QStringLiteral("clip.mp4"), path);
+    open();
+    const QPoint at = pictureShown();
+    QVERIFY(view->viewport()->rect().contains(at));
+
+    click(at);
+    QTRY_COMPARE(messages.opened, QStringList{path});
+    QTest::qWait(100);
+    QCOMPARE(messages.opened, QStringList{path});
+    QVERIFY(!viewer());
+}
+
+void TestChatPreviewClick::aDragFromAPhotoSelectsAndOpensNothing()
+{
+    const QString path = photo(QStringLiteral("IMG_0502.png"));
+    receive(3, QStringLiteral("IMG_0502.png"), path);
+    open();
+    const QPoint at = pictureShown();
+    const QPoint words = wordsPoint(QStringLiteral("The newest words."));
+    QVERIFY(view->viewport()->rect().contains(at));
+    QVERIFY(view->viewport()->rect().contains(words));
+
+    // Away from where it was pressed and back there, past the distance that starts a selection.
+    const QPoint further = at + QPoint(QApplication::startDragDistance() + 20, 0);
+    sendMouse(QEvent::MouseButtonPress, at);
+    moveHeld(at, further);
+    moveHeld(further, at);
+    sendMouse(QEvent::MouseButtonRelease, at);
+    QTest::qWait(200);
+    QVERIFY(!viewer());
+
+    // To the words under it: it selects the entries on its way, as a drag from words does.
+    sendMouse(QEvent::MouseButtonPress, at);
+    moveHeld(at, words);
+    sendMouse(QEvent::MouseButtonRelease, words);
+    QVERIFY(view->hasTextToBeCopied());
+    const QString selected = view->getSelectedText();
+    QVERIFY2(selected.contains(QStringLiteral("The newest words.")), qPrintable(selected));
+    QTest::qWait(200);
+    QVERIFY(!viewer());
+
+    // A drag across words selects them, and the box it never touched opens nothing.
+    const QPoint wordsFurther = words + QPoint(QApplication::startDragDistance() + 20, 0);
+    sendMouse(QEvent::MouseButtonPress, words);
+    moveHeld(words, wordsFurther);
+    QVERIFY(view->hasTextToBeCopied());
+    sendMouse(QEvent::MouseButtonRelease, wordsFurther);
+    QTest::qWait(200);
+    QVERIFY(!viewer());
+
+    // From words into the box: the release over it is no click of it.
+    sendMouse(QEvent::MouseButtonPress, words);
+    moveHeld(words, at);
+    sendMouse(QEvent::MouseButtonRelease, at);
+    QVERIFY(view->hasTextToBeCopied());
+    QTest::qWait(200);
+    QVERIFY(!viewer());
+
+    // A click after them is a click.
+    click(at);
+    QTRY_VERIFY(viewer());
+}
+
+void TestChatPreviewClick::anyOtherButtonOpensNothing()
+{
+    const QString path = photo(QStringLiteral("IMG_0503.png"));
+    receive(4, QStringLiteral("IMG_0503.png"), path);
+    open();
+    const QPoint at = pictureShown();
+    QVERIFY(view->viewport()->rect().contains(at));
+
+    for (const Qt::MouseButton button : {Qt::RightButton, Qt::MiddleButton}) {
+        click(at, button);
+    }
+    QTest::qWait(200);
+    QVERIFY(!viewer());
+    QVERIFY(messages.opened.isEmpty());
+}
+
+void TestChatPreviewClick::aClickOnACellOfAnAlbumOpensTheAlbum()
+{
+    Air::Album::Tag tag;
+    tag.albumId = QByteArray(Air::Album::albumIdBytes, '\x41');
+    tag.count = 2;
+    for (int index = 0; index < tag.count; ++index) {
+        tag.index = index;
+        const QString name = QStringLiteral("sea %1.png").arg(index);
+        receive(static_cast<uint32_t>(10 + index), name, photo(name), Air::Album::makeTag(tag));
+    }
+    open();
+    QTRY_COMPARE(boxes().size(), 2);
+    settle();
+    const QPoint at = middleOf(*boxes().at(1));
+    QVERIFY(view->viewport()->rect().contains(at));
+
+    click(at);
+    QTRY_VERIFY(viewer());
+    QVERIFY(messages.opened.isEmpty());
+}
+
+void TestChatPreviewClick::aClickOnACellThatWaitsForAcceptAcceptsIt()
+{
+    Air::Album::Tag tag;
+    tag.albumId = QByteArray(Air::Album::albumIdBytes, '\x42');
+    tag.count = 2;
+    for (int index = 0; index < tag.count; ++index) {
+        tag.index = index;
+        // In a group: here already, and held until Accept (Air::Community::HeldFiles).
+        receive(static_cast<uint32_t>(20 + index), QStringLiteral("dunes %1.png").arg(index),
+                QString(), Air::Album::makeTag(tag));
+    }
+    open(ChatWidget::Kind::Group);
+    connect(view, &ChatWidget::heldFileAccepted, this,
+            [this](const ToxFile& file) { accepted.append(file.fileName); });
+    QTRY_COMPARE(boxes().size(), 2);
+    settle();
+    const QPoint at = middleOf(*boxes().at(0));
+    QVERIFY(view->viewport()->rect().contains(at));
+
+    click(at);
+    QTRY_COMPARE(accepted, QStringList{QStringLiteral("dunes 0.png")});
+    QTest::qWait(100);
+    QCOMPARE(accepted.size(), 1);
+    QVERIFY(!viewer());
+}
+
+int main(int argc, char* argv[])
+{
+    // The transcript needs a platform, not a screen: CI runs the tests without a display.
+    if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) {
+        qputenv("QT_QPA_PLATFORM", "offscreen");
+    }
+    // The transcript needs a Settings, which reads and writes the settings of the home folder: the
+    // test gets a home of its own, which goes with it.
+    QTemporaryDir home;
+    if (home.isValid()) {
+        qputenv("HOME", QFile::encodeName(home.path()));
+        QStandardPaths::setTestModeEnabled(true);
+    }
+    QApplication app(argc, argv);
+    AirStyle::installFonts();
+    TestChatPreviewClick test(home.isValid() ? home.path() : QString());
+    return QTest::qExec(&test, argc, argv);
+}
+
+#include "chatpreviewclick_test.moc"

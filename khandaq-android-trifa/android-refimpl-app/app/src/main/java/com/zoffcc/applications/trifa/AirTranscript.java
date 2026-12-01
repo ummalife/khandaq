@@ -6,12 +6,14 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.LayerDrawable;
 import android.os.SystemClock;
 import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.format.DateFormat;
 import android.text.style.ClickableSpan;
 import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.AnimationUtils;
@@ -317,9 +319,13 @@ final class AirTranscript
 
     // ---- whose it is ----
 
-    /** Ours stand at the end edge: what we wrote, and everything in Saved Messages. */
+    /** Ours stand at the end edge: what we wrote, the calls that were not theirs, and everything in Saved Messages. */
     static boolean ours(final Message m)
     {
+        if (HelperMessageEdit.isLocalCallLogRow(m))
+        {
+            return !HelperCall.wasMissed(m);
+        }
         return m.direction == 1 || FavoritesChatHelper.isFavoritesChat(m.tox_friendpubkey);
     }
 
@@ -464,10 +470,11 @@ final class AirTranscript
         look(views, m.id, ours ? AirBubbleRow.Side.END : AirBubbleRow.Side.START,
              !callNote && !locationBound && isLargeEmoji(parsed) ? AirBubbleLayout.Kind.EMOJI
                                                                 : AirBubbleLayout.Kind.BUBBLE, fill);
-        // KHANDAQ (redesign, E9): a call is an entry with the phone glyph before its words.
-        TextViewCompat.setCompoundDrawablesRelative(views.text, callNote ? callGlyph(context) : null, null,
+        // KHANDAQ (redesign, E9): a call is an entry with the phone glyph before its words, on a plate as a file's is.
+        TextViewCompat.setCompoundDrawablesRelative(views.text, callNote ? callGlyph(context, fill) : null, null,
                                                     null, null);
-        views.text.setCompoundDrawablePadding(callNote ? res.getDimensionPixelSize(R.dimen.kq_space_8) : 0);
+        views.text.setCompoundDrawablePadding(callNote ? res.getDimensionPixelSize(R.dimen.kq_space_10) : 0);
+        views.text.setGravity(Gravity.START | (callNote ? Gravity.CENTER_VERTICAL : Gravity.TOP));
         if (views.frame != null)
         {
             // A call row is not a text: its meta stands beside it, level with its bottom, as beside a file.
@@ -525,19 +532,27 @@ final class AirTranscript
         views.time.setVisibility(View.VISIBLE);
     }
 
-    /** The phone glyph of a call entry, in the second ink and the size of the design's icons. */
-    private static Drawable callGlyph(final Context context)
+    /** The phone glyph of a call entry, in the ink and the size of the design's icons, on a plate of its bubble. */
+    @Nullable
+    private static Drawable callGlyph(final Context context, final AirBubbleFill fill)
     {
         final Drawable icon = AppCompatResources.getDrawable(context, R.drawable.kq_ic_phone);
-        if (icon == null)
+        final Drawable ground = AppCompatResources.getDrawable(context, R.drawable.air_bg_bubble_plate);
+        if (icon == null || ground == null)
         {
             return null;
         }
         final Drawable glyph = DrawableCompat.wrap(icon.mutate());
-        DrawableCompat.setTint(glyph, AirUi.color(context, R.color.kq_ink_2));
-        final int size = context.getResources().getDimensionPixelSize(R.dimen.kq_size_icon);
-        glyph.setBounds(0, 0, size, size);
-        return glyph;
+        DrawableCompat.setTint(glyph, AirUi.color(context, fill.ink));
+        final Drawable plate = DrawableCompat.wrap(ground.mutate());
+        DrawableCompat.setTint(plate, AirUi.color(context, fill.plate));
+        final Resources res = context.getResources();
+        final int size = res.getDimensionPixelSize(R.dimen.kq_size_control);
+        final int inset = (size - res.getDimensionPixelSize(R.dimen.kq_size_icon)) / 2;
+        final LayerDrawable both = new LayerDrawable(new Drawable[]{plate, glyph});
+        both.setLayerInset(1, inset, inset, inset, inset);
+        both.setBounds(0, 0, size, size);
+        return both;
     }
 
     /**

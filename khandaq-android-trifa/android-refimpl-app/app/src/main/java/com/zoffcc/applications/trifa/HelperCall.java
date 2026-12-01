@@ -312,6 +312,21 @@ public final class HelperCall
     }
 
     /**
+     * KHANDAQ (01.12.2026, #102): a call entry stands on the side of who called. The history keeps every entry as ours
+     * (logCallEntry) and says nothing else of who called, so only its words tell: a call nobody answered here was
+     * theirs, one nobody answered there was ours, and one that was answered may have been either.
+     */
+    static boolean wasMissed(final Message m)
+    {
+        if ((m == null) || (context_s == null) || !HelperMessageEdit.isLocalCallLogRow(m))
+        {
+            return false;
+        }
+        final StoredCall call = readStoredCall(m.text, callWords(context_s));
+        return (call != null) && (call.kind == StoredCall.MISSED);
+    }
+
+    /**
      * Reads a stored entry against {missed, no answer, "Call, %1$s"} of each language. The length of a
      * call is digits of any script with colons between them; it comes back in ASCII digits.
      */

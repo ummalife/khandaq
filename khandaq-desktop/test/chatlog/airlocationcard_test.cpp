@@ -422,6 +422,7 @@ private slots:
     void theCoordinatesAreInTabularFigures();
     void aClickOpensThePlaceOnOpenStreetMap();
     void theCardShowsTheGlyphThenTheMap();
+    void inABubbleTheMapFillsItAndTheWordsTakeItsInks();
     void aLocationMessageIsACardInTheTranscript();
     void aQuoteOfAPlaceSaysItsName();
     void twoPlacesSentInAGroupAreCards();
@@ -810,6 +811,47 @@ void TestAirLocationCard::theCardShowsTheGlyphThenTheMap()
     QVERIFY2(pixelsNear(shown, QRect(170, 108, 80, 10), QColor(48, 59, 54), 60) > 10,
              "no attribution on the plate");
     QCOMPARE(pixelsNear(shown, QRect(0, 100, 150, 20), plate, 9), 0);
+}
+
+/**
+ * @brief KHANDAQ (01.12.2026, #102): in a bubble the map fills it from edge to edge and is cut by
+ * its outline, on the plate of the bubble until it comes; the words under it, in the inks of the
+ * bubble, keep 12 px off the sides. Its height is that of a card on the log.
+ */
+void TestAirLocationCard::inABubbleTheMapFillsItAndTheWordsTakeItsInks()
+{
+    TileManager manager;
+    LocationMapLoader loader(&manager);
+    AirLocationCard plain(redSquare, nullptr, style, loader);
+    plain.setWidth(400);
+    const AirStyle& air = AirStyle::instance();
+    for (const AirBubble::Fill fill : {AirBubble::Fill::Own, AirBubble::Fill::Other}) {
+        const AirBubble::Inks inks = AirBubble::inksOf(fill);
+        AirLocationCard card(redSquare, nullptr, style, loader);
+        QCOMPARE(card.measureWithin(480).width, qreal(Air::LocationMap::width));
+        QCOMPARE(card.measureWithin(200).width, 200.0);
+        card.setBubbleInks(inks);
+        card.setWidth(Air::LocationMap::width);
+        QCOMPARE(card.boundingRect(), plain.boundingRect());
+        QCOMPARE(card.picture().height, qreal(Air::LocationMap::height));
+        QVERIFY(!card.picture().alone);
+
+        // The corners of the bubble at its bottom are under the words.
+        card.setBubbleOutline(card.boundingRect(),
+                              AirBubble::sameCorners(AirTokens::Radius::bubble));
+        const QImage waiting = painted(card);
+        QCOMPARE(waiting.pixelColor(20, 20), air.color(inks.plate));
+        QCOMPARE(waiting.pixelColor(0, 0), air.color(Color::Bg));
+        QCOMPARE(waiting.pixelColor(0, Air::LocationMap::height - 1), air.color(inks.plate));
+        QVERIFY2(pixelsNear(waiting, QRect(114, 44, 32, 32), air.color(inks.meta), 40) > 20,
+                 "no glyph in the middle of the box");
+        QVERIFY2(pixelsNear(waiting, QRect(12, 128, 120, 21), air.color(inks.ink), 60) > 10,
+                 "no title under the box");
+        QVERIFY2(pixelsNear(waiting, QRect(12, 149, 160, 16), air.color(inks.meta), 60) > 10,
+                 "no coordinates under the title");
+        QCOMPARE(pixelsNear(waiting, QRect(0, 128, 11, 37), air.color(inks.ink), 60), 0);
+        QVERIFY(card.lastBaseline() > 149 && card.lastBaseline() < 165);
+    }
 }
 
 void TestAirLocationCard::aLocationMessageIsACardInTheTranscript()

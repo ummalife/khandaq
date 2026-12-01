@@ -566,8 +566,9 @@ void ChatWidget::layout(int start, int end, qreal width)
         AirBubble::scaleOf(ChatMessage::bodyFont(settings),
                            AirStyle::instance().font(AirTokens::TextRole::Body));
     const auto place = [&](ChatLine* line) {
-        if (!line->isCollapsed() && shownBefore) {
-            h += line->gapUnder(*shownBefore);
+        if (!line->isCollapsed()) {
+            line->followPhoto(shownBefore);
+            h += shownBefore ? line->gapUnder(*shownBefore) : 0.0;
         }
         line->setMessageScale(messageScale);
         line->layout(width, QPointF(0.0, h));
@@ -2499,9 +2500,7 @@ void ChatWidget::renderItem(ChatLogIdx idx, const ChatLogItem& item, bool colori
         // A call is an entry of its own: one row per call, with its length or how it went.
         Air::CallEntry call;
         if (Air::callEntryOf(systemMessage, &call)) {
-            const bool answered = call.outcome == Air::CallOutcome::Answered
-                                  || call.outcome == Air::CallOutcome::CutOff;
-            chatMessage = ChatMessage::createCallEntry(AirStrings::callEntryText(call), answered,
+            chatMessage = ChatMessage::createCallEntry(AirStrings::callEntryText(call),
                                                        isOurs(item), systemMessage.timestamp,
                                                        documentCache, settings, style);
             break;
@@ -2701,6 +2700,29 @@ bool ChatWidget::isCollapsedAt(ChatLogIdx idx) const
            && item.getContentAsMessage().state == MessageState::pending;
 }
 
+namespace {
+/** The file entry of a line, or null for a line of another kind. */
+FileTransferWidget* fileEntryOf(const ChatLine& line)
+{
+    auto* const proxy = qobject_cast<ChatLineContentProxy*>(line.getContent(1));
+    return proxy ? qobject_cast<FileTransferWidget*>(proxy->getWidget()) : nullptr;
+}
+
+/** KHANDAQ (30.11.2026): the grid of an album a line draws, or null for a line of another kind. */
+AirAlbumGrid* albumGridOf(const ChatLine& line)
+{
+    auto* const proxy = qobject_cast<ChatLineContentProxy*>(line.getContent(1));
+    return proxy ? qobject_cast<AirAlbumGrid*>(proxy->getWidget()) : nullptr;
+}
+
+/** KHANDAQ (#102): what the mark of a line says; None for a line without one. */
+Air::EntryStatus markOf(const ChatLine& line)
+{
+    const auto* const mark = qobject_cast<AirMark*>(line.getContent(3));
+    return mark ? mark->getStatus() : Air::EntryStatus::None;
+}
+} // namespace
+
 size_t ChatWidget::applyEntryFlags()
 {
     const size_t count = chatLineStorage->size();
@@ -2784,6 +2806,13 @@ size_t ChatWidget::applyEntryFlags()
     }
     closeDay();
 
+    // KHANDAQ (#102): the words under a photo are its caption, in its bubble, when nothing else
+    // stands between the two, as their own quote, and one fill is right for both.
+    const auto isCaptioned = [this](const Standing& photo, const Standing& words) {
+        const ChatLineContent* const quote = words.line->quotePart();
+        return fileEntryOf(*photo.line) && photo.line->bubbleFill() == words.line->bubbleFill()
+               && (!quote || quote->getSpokenText().isEmpty()) && isCaptionOf(photo.idx, words.idx);
+    };
     const bool rightToLeft = QGuiApplication::layoutDirection() == Qt::RightToLeft;
     for (size_t i = 0; i < standing.size(); ++i) {
         const Standing& here = standing[i];
@@ -2796,6 +2825,15 @@ size_t ChatWidget::applyEntryFlags()
             AirBubble::placeOf(here.entry, above ? &above->entry : nullptr,
                                below ? &below->entry : nullptr, rightToLeft);
         if (here.line->setRunPlace(place)) {
+            moved(here.position);
+        }
+        const bool captioned = place.joinsBelow && below && isCaptioned(here, *below);
+        const Air::EntryStatus state = markOf(*here.line);
+        const bool tellsMark =
+            captioned && (state == Air::EntryStatus::None || state == markOf(*below->line));
+        const bool captionMoved = here.line->setCaptionOfAbove(
+            place.joinsAbove && above && isCaptioned(*above, here));
+        if (here.line->setCaptionBelow(captioned, tellsMark) || captionMoved) {
             moved(here.position);
         }
         // In a group the first bubble of a run of someone else names them; with one person, and
@@ -2869,22 +2907,6 @@ void ChatWidget::setPersonName(const QString& name)
     personName = name;
     refreshFileEntries();
 }
-
-namespace {
-/** The file entry of a line, or null for a line of another kind. */
-FileTransferWidget* fileEntryOf(const ChatLine& line)
-{
-    auto* const proxy = qobject_cast<ChatLineContentProxy*>(line.getContent(1));
-    return proxy ? qobject_cast<FileTransferWidget*>(proxy->getWidget()) : nullptr;
-}
-
-/** KHANDAQ (30.11.2026): the grid of an album a line draws, or null for a line of another kind. */
-AirAlbumGrid* albumGridOf(const ChatLine& line)
-{
-    auto* const proxy = qobject_cast<ChatLineContentProxy*>(line.getContent(1));
-    return proxy ? qobject_cast<AirAlbumGrid*>(proxy->getWidget()) : nullptr;
-}
-} // namespace
 
 void ChatWidget::refreshFileEntries()
 {
@@ -3986,7 +4008,7 @@ bool ChatWidget::renderAlbum(ChatLogIdx idx, const ChatMessage::AirLook& look,
             });
             connect(entry, &FileTransferWidget::heldFileAccepted, this,
                     &ChatWidget::heldFileAccepted);
-            chatMessage->replaceContent(1, new ChatLineContentProxy(entry, 320, 0.6f));
+            chatMessage->replaceContent(1, new ChatLineContentProxy(entry, 0, 1.0f));
         }
         return false;
     }
@@ -4057,7 +4079,7 @@ bool ChatWidget::renderAlbum(ChatLogIdx idx, const ChatMessage::AirLook& look,
                                                       replyHeader, documentCache, smileyPack,
                                                       settings, style);
     } else if (fresh) {
-        chatMessage->replaceContent(1, new ChatLineContentProxy(drawn, 320, 0.6f));
+        chatMessage->replaceContent(1, new ChatLineContentProxy(drawn, 0, 1.0f));
     }
     const std::weak_ptr<ChatLine> line = chatMessage;
     if (fresh) {

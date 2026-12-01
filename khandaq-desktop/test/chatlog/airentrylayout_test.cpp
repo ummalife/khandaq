@@ -28,6 +28,7 @@
 #include "src/chatlog/chatmessage.h"
 #include "src/chatlog/chatlinecontentproxy.h"
 #include "src/chatlog/chatwidget.h"
+#include "src/chatlog/content/airalbumgrid.h"
 #include "src/chatlog/content/airlabel.h"
 #include "src/chatlog/content/airlocationcard.h"
 #include "src/chatlog/content/airsystemline.h"
@@ -60,6 +61,7 @@
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airtokens.h"
+#include "src/widget/air/airwidgets.h"
 #include "src/widget/style.h"
 #include "src/widget/tool/imessageboxmanager.h"
 #include "src/widget/translator.h"
@@ -150,6 +152,14 @@ QRectF insideOf(const ChatLine& entry)
 qreal bubbleHeight(qreal inside)
 {
     return std::ceil(Space::s6 + inside + Space::s6);
+}
+
+/** The place of an entry that is a run of its own. */
+AirBubble::Place runOfOne()
+{
+    AirBubble::Place place;
+    place.corners = AirBubble::sameCorners(AirTokens::Radius::bubble);
+    return place;
 }
 
 /** The parts of a laid-out entry the meta is checked against, in the scene. */
@@ -304,6 +314,11 @@ private slots:
     void aLargeEmojiIsARunOfItsOwn();
     void theQuoteAndTheReactionsStayAboveAndBelow();
     void aBodyThatIsNotWordsKeepsClearOfTheMeta();
+    void aPlaceFillsItsBubbleWithItsMap();
+    void anAlbumFillsItsBubbleAndItsMetaStandsOverIt();
+    void theCaptionOfAnAlbumStandsInItsBubble();
+    void aNarrowPictureStandsInTheMiddleOfItsBubble();
+    void theGlyphsOfFilesAndCallsStandOnThePlateOfTheirBubble();
     void aFileEntryKeepsClearOfTheMeta();
     void aFileSentAsAReplyHasItsQuoteAboveTheCard();
     void aCaptionStandsInThePhotosRun();
@@ -327,6 +342,9 @@ private:
     ChatMessage::Ptr message(const ChatMessage::AirLook& look, const QString& words,
                              const Air::EntryMarks& marks = Air::EntryMarks{},
                              const QDateTime& when = fiveOClock);
+    /** An album of three photos that wait, with the words of its caption or none. */
+    ChatMessage::Ptr album(CoreFile& files, const ChatMessage::AirLook& look,
+                           const QString& caption);
     /** Laid out width wide at the top of the scene, its words kept as when in view. */
     void layOut(ChatLine& entry, qreal width, bool authorShown = false);
     /**
@@ -383,6 +401,29 @@ ChatMessage::Ptr TestAirEntryLayout::message(const ChatMessage::AirLook& look,
 {
     return ChatMessage::createChatMessage(look, look.who, words, ChatMessage::NORMAL, when, marks,
                                           *documents, *smileys, *settings, style);
+}
+
+ChatMessage::Ptr TestAirEntryLayout::album(CoreFile& files, const ChatMessage::AirLook& look,
+                                           const QString& caption)
+{
+    Air::Album::Tag tag;
+    tag.albumId = QByteArray(Air::Album::albumIdBytes, '\x21');
+    tag.count = 3;
+    QVector<AirAlbumGrid::Cell> cells(tag.count);
+    for (int index = 0; index < tag.count; ++index) {
+        tag.index = index;
+        ToxFile photo(static_cast<uint32_t>(10 + index), 0,
+                      QStringLiteral("sea %1.jpg").arg(index), QString(), 64000,
+                      ToxFile::RECEIVING);
+        photo.resumeFileId = Air::Album::makeTag(tag);
+        cells[index].here = true;
+        cells[index].file = photo;
+    }
+    auto* const grid = new AirAlbumGrid(files, *settings, style, messages);
+    grid->setConversation(false, look.who, true);
+    grid->setAlbum(cells, caption);
+    return ChatMessage::createAlbumMessage(look, grid, fiveOClock, Air::EntryMarks{}, QString(),
+                                           *documents, *smileys, *settings, style);
 }
 
 void TestAirEntryLayout::layOut(ChatLine& entry, qreal width, bool authorShown)
@@ -1366,10 +1407,12 @@ void TestAirEntryLayout::aBodyThatIsNotWordsKeepsClearOfTheMeta()
 {
     for (const qreal width : {600.0, 240.0}) {
         const ChatMessage::Ptr call = ChatMessage::createCallEntry(
-            QStringLiteral("Call, 4:12"), true, false, fiveOClock, *documents, *settings, style);
+            QStringLiteral("Call, 4:12"), false, fiveOClock, *documents, *settings, style);
         layOut(*call, width);
         const Placed parts = placed(*call);
         QVERIFY(parts.lastLine.isNull());
+        // The glyph stands on its plate, 36 px a side.
+        QCOMPARE(parts.body.height(), qreal(Size::control));
         QCOMPARE(parts.time.right(), insideOf(*call).right());
         QCOMPARE(parts.time.bottom(), parts.body.bottom());
         QCOMPARE(parts.body.right(), parts.time.left() - Space::s8);
@@ -1378,23 +1421,273 @@ void TestAirEntryLayout::aBodyThatIsNotWordsKeepsClearOfTheMeta()
     }
     // A call of ours stands at the end edge.
     const ChatMessage::Ptr ourCall = ChatMessage::createCallEntry(
-        QStringLiteral("No answer"), false, true, fiveOClock, *documents, *settings, style);
+        QStringLiteral("No answer"), true, fiveOClock, *documents, *settings, style);
     layOut(*ourCall, 600);
     QCOMPARE(ourCall->bubbleRect().right(), 600.0 - Space::s16);
-
-    const ChatMessage::Ptr place = message(member(QStringLiteral("Amina"), 2),
-                                           QStringLiteral("khandaq-location:55.75580,37.61730"));
-    QVERIFY(qobject_cast<AirLocationCard*>(place->getContent(1)));
-    layOut(*place, 600);
-    const Placed parts = placed(*place);
-    QCOMPARE(parts.time.right(), insideOf(*place).right());
-    QCOMPARE(parts.time.bottom(), parts.body.bottom());
-    QVERIFY(parts.body.right() <= parts.time.left() - Space::s8);
 }
 
 /**
- * @brief A file card keeps clear of the meta too; in a window too narrow for its least width the
- * meta takes a line of its own under it.
+ * @brief KHANDAQ (#102): the map of a place fills its bubble from edge to edge, which is as wide as
+ * it; the words under it keep 12 px off the sides, and the time ends the line of the coordinates,
+ * on its baseline. A name over it keeps its padding.
+ */
+void TestAirEntryLayout::aPlaceFillsItsBubbleWithItsMap()
+{
+    const ChatMessage::Ptr place = message(member(QStringLiteral("Amina"), 2),
+                                           QStringLiteral("khandaq-location:55.75580,37.61730"));
+    const auto* const card = qobject_cast<const AirLocationCard*>(place->getContent(1));
+    if (card == nullptr) {
+        QFAIL("The place has no card");
+    }
+    for (const bool named : {false, true}) {
+        layOut(*place, 600, named);
+        const Placed parts = placed(*place);
+        const QRectF bubble = place->bubbleRect();
+        QCOMPARE(bubble.left(), qreal(Space::s16));
+        QCOMPARE(bubble.width(), qreal(Air::LocationMap::width));
+        QCOMPARE(parts.body.left(), bubble.left());
+        QCOMPARE(parts.body.width(), bubble.width());
+        const qreal over = parts.body.top() - bubble.top();
+        if (named) {
+            const QRectF name = place->getContent(0)->sceneBoundingRect();
+            QCOMPARE(name.topLeft(), insideOf(*place).topLeft());
+            QCOMPARE(parts.body.top(), name.bottom() + Space::s2);
+        } else {
+            QCOMPARE(over, 0.0);
+        }
+        QCOMPARE(bubble.height(), std::ceil(over + parts.body.height() + Space::s6));
+        QCOMPARE(parts.time.right(), bubble.right() - Space::s12);
+        QVERIFY(std::abs(parts.timeBaseline - (parts.body.top() + card->lastBaseline())) < 0.01);
+        QVERIFY(place->plateItem() == nullptr);
+        QVERIFY(place->veilItem() == nullptr);
+    }
+}
+
+/**
+ * @brief KHANDAQ (#102): an album without words fills its bubble from edge to edge and is cut by
+ * its outline. Its meta stands over it on one plate, 6 px from the bottom and the end edge, in the
+ * colours of what stands over a picture; what covers it while it is selected stands between them.
+ */
+void TestAirEntryLayout::anAlbumFillsItsBubbleAndItsMetaStandsOverIt()
+{
+    MockSettings coreSettings;
+    MockBootstrapListGenerator noNodes;
+    const ToxCorePtr core = Core::makeToxCore({}, coreSettings, noNodes);
+    if (!core) {
+        QSKIP("No core to take the files of");
+    }
+    const AirStyle& air = AirStyle::instance();
+    for (const bool rightToLeft : {false, true}) {
+        QGuiApplication::setLayoutDirection(rightToLeft ? Qt::RightToLeft : Qt::LeftToRight);
+        const ChatMessage::Ptr entry =
+            album(*core->getCoreFile(), ours(Air::EntryStatus::Seen), QString());
+        entry->setRunPlace(runOfOne());
+        layOut(*entry, 600);
+        const Placed parts = placed(*entry);
+        const QRectF bubble = entry->bubbleRect();
+        QCOMPARE(bubble.width(), qreal(AirAlbumGrid::gridWidth));
+        QCOMPARE(parts.body, bubble);
+        QCOMPARE(rightToLeft ? bubble.left() : 600.0 - bubble.right(), qreal(Space::s16));
+
+        const AirBubbleItem* const bubbleItem = entry->bubbleItem();
+        const AirBubbleItem* const plate = entry->plateItem();
+        const AirBubbleItem* const veil = entry->veilItem();
+        if (bubbleItem == nullptr || plate == nullptr || veil == nullptr) {
+            QFAIL("The album has no bubble, no plate or no veil");
+        }
+        const QRectF box = plate->box();
+        QCOMPARE(bubble.bottom() - box.bottom(), qreal(Space::s6));
+        QCOMPARE(rightToLeft ? box.left() - bubble.left() : bubble.right() - box.right(),
+                 qreal(Space::s6));
+        QCOMPARE(plate->corners().topLeft, box.height() / 2);
+        QCOMPARE(plate->fill(), air.color(Color::MediaShade));
+        const QRectF inside = box.adjusted(Space::s6, Space::s2, -Space::s6, -Space::s2);
+        QVERIFY(inside.adjusted(-0.01, -0.01, 0.01, 0.01).contains(parts.time));
+        QVERIFY(inside.adjusted(-0.01, -0.01, 0.01, 0.01).contains(parts.mark));
+        const auto* const time = qobject_cast<const AirLabel*>(entry->getContent(2));
+        const auto* const mark = qobject_cast<const AirMark*>(entry->getContent(3));
+        if (time == nullptr || mark == nullptr) {
+            QFAIL("The album has no time or no mark");
+        }
+        QCOMPARE(time->paintedColor(), air.color(Color::FixedWhite));
+        QCOMPARE(mark->paintedColor(), air.color(Color::MediaSeen));
+
+        QCOMPARE(veil->box(), bubble);
+        QVERIFY(veil->corners() == bubbleItem->corners());
+        QCOMPARE(veil->fill().alpha(), 0);
+        const ChatLineContent* const body = entry->getContent(1);
+        QVERIFY(bubbleItem->zValue() < body->zValue());
+        QVERIFY(body->zValue() < veil->zValue());
+        QVERIFY(veil->zValue() < plate->zValue());
+        QVERIFY(plate->zValue() < time->zValue());
+        QCOMPARE(time->zValue(), mark->zValue());
+
+        const auto* const proxy = qobject_cast<const ChatLineContentProxy*>(body);
+        if (proxy == nullptr) {
+            QFAIL("The album has no grid");
+        }
+        const QImage shot = proxy->getWidget()->grab().toImage();
+        QCOMPARE(shot.pixelColor(0, 0).alpha(), 0);
+        QCOMPARE(shot.pixelColor(shot.width() - 1, 0).alpha(), 0);
+        QCOMPARE(shot.pixelColor(0, shot.height() - 1).alpha(), 0);
+        QCOMPARE(shot.pixelColor(20, 2).alpha(), 255);
+    }
+}
+
+/**
+ * @brief KHANDAQ (#102): the caption of an album stands in its bubble under the grid, 12 px off the
+ * sides, and the time of it all ends the last line of the words as of a text; words that run the
+ * other way have it under them. Nothing stands over the grid then.
+ */
+void TestAirEntryLayout::theCaptionOfAnAlbumStandsInItsBubble()
+{
+    MockSettings coreSettings;
+    MockBootstrapListGenerator noNodes;
+    const ToxCorePtr core = Core::makeToxCore({}, coreSettings, noNodes);
+    if (!core) {
+        QSKIP("No core to take the files of");
+    }
+    const QString arabic = QStringLiteral("\u0639\u0646\u062F \u0627\u0644\u0628\u062D\u0631");
+    for (const QString& caption : {QStringLiteral("At the sea"), arabic}) {
+        const ChatMessage::Ptr entry =
+            album(*core->getCoreFile(), member(QStringLiteral("Amina"), 2), caption);
+        layOut(*entry, 600);
+        const Placed parts = placed(*entry);
+        const QRectF bubble = entry->bubbleRect();
+        QVERIFY(entry->plateItem() == nullptr);
+        QVERIFY(entry->veilItem() == nullptr);
+        QCOMPARE(bubble.width(), qreal(AirAlbumGrid::gridWidth));
+        QCOMPARE(parts.body.topLeft(), bubble.topLeft());
+        QCOMPARE(parts.body.width(), bubble.width());
+        int grid = 0;
+        std::ignore = Air::Album::drawnCells(3, AirAlbumGrid::gridWidth, false, &grid);
+        QVERIFY(parts.body.height() > grid + Space::s6);
+        QCOMPARE(parts.time.right(), bubble.right() - Space::s12);
+        const ChatLineContent* const body = entry->getContent(1);
+        if (caption == arabic) {
+            QCOMPARE(parts.time.top(), parts.body.bottom());
+            QCOMPARE(bubble.bottom(), std::ceil(parts.time.bottom() + Space::s6));
+        } else {
+            const qreal wordsBaseline = parts.body.top() + body->lastBaseline();
+            QVERIFY(std::abs(parts.timeBaseline - wordsBaseline) < 0.01);
+            QCOMPARE(bubble.bottom(), parts.body.bottom() + Space::s6);
+        }
+    }
+}
+
+/**
+ * @brief KHANDAQ (#102): a picture narrower than the least bubble stands in the middle of it on its
+ * plate and is cut by its outline; the words under it go on under themselves where the bubble is
+ * too narrow for a row of them, and the bubble is no wider than the widest of them needs.
+ */
+void TestAirEntryLayout::aNarrowPictureStandsInTheMiddleOfItsBubble()
+{
+    MockSettings coreSettings;
+    MockBootstrapListGenerator noNodes;
+    const ToxCorePtr core = Core::makeToxCore({}, coreSettings, noNodes);
+    if (!core) {
+        QSKIP("No core to take the files of");
+    }
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("tower.png"));
+    QImage tower(40, 200, QImage::Format_RGB32);
+    tower.fill(Qt::red);
+    QVERIFY(tower.save(path));
+    ToxFile file(1, 0, QStringLiteral("tower.png"), path,
+                 static_cast<uint64_t>(QFileInfo(path).size()), ToxFile::RECEIVING);
+    file.status = ToxFile::FINISHED;
+    const ChatMessage::Ptr entry = ChatMessage::createFileTransferMessage(
+        member(QStringLiteral("Amina"), 2), *core->getCoreFile(), file, fiveOClock,
+        Air::EntryMarks{}, *documents, *smileys, *settings, style, messages);
+    const auto* const proxy = qobject_cast<const ChatLineContentProxy*>(entry->getContent(1));
+    QWidget* const card = proxy ? proxy->getWidget() : nullptr;
+    const QWidget* const picture =
+        card ? card->findChild<QWidget*>(QStringLiteral("filePreview")) : nullptr;
+    if (picture == nullptr) {
+        QFAIL("The picture has no entry");
+    }
+    entry->setRunPlace(runOfOne());
+    layOut(*entry, 600);
+    card->grab();
+    QTRY_VERIFY_WITH_TIMEOUT(picture->isVisibleTo(card), 5000);
+    layOut(*entry, 600);
+
+    std::vector<const AirButton*> actions;
+    int widest = 0;
+    for (const AirButton* const button : card->findChildren<AirButton*>()) {
+        if (button->isVisibleTo(card)) {
+            actions.push_back(button);
+            widest = std::max(widest, button->width());
+        }
+    }
+    QCOMPARE(actions.size(), size_t{2});
+    QCOMPARE(actions.front()->pos(), QPoint(0, 0));
+    QCOMPARE(actions.back()->pos(), QPoint(0, actions.front()->height()));
+    QCOMPARE(card->width(), std::max<int>(Size::bubbleMin, widest + 2 * Space::s12));
+    QCOMPARE(entry->bubbleRect().width(), qreal(card->width()));
+    QCOMPARE(picture->size(), QSize(40, 200));
+    QCOMPARE(picture->pos(), QPoint((card->width() - 40) / 2, 0));
+
+    const QImage shot = card->grab().toImage();
+    const QRgb plate = AirStyle::instance().color(Color::BubbleOtherPlate).rgba();
+    QCOMPARE(shot.pixelColor(0, 0).alpha(), 0);
+    QCOMPARE(shot.pixelColor(4, 100).rgba(), plate);
+    QCOMPARE(shot.pixelColor(shot.width() - 5, 100).rgba(), plate);
+    QCOMPARE(shot.pixelColor(shot.width() / 2, 100).rgba(), QColor(Qt::red).rgba());
+}
+
+/**
+ * @brief KHANDAQ (#102): the glyph of a file and that of a call stand on the plate of their bubble,
+ * 36 px a side, of our side and of theirs, in both themes.
+ */
+void TestAirEntryLayout::theGlyphsOfFilesAndCallsStandOnThePlateOfTheirBubble()
+{
+    MockSettings coreSettings;
+    MockBootstrapListGenerator noNodes;
+    const ToxCorePtr core = Core::makeToxCore({}, coreSettings, noNodes);
+    if (!core) {
+        QSKIP("No core to take the files of");
+    }
+    for (const bool dark : {true, false}) {
+        settings->setThemeMode(dark ? Settings::ThemeMode::Dark : Settings::ThemeMode::Light);
+        AirStyle::instance().follow(*settings, style, nullptr);
+        for (const bool own : {true, false}) {
+            const AirBubble::Inks inks =
+                AirBubble::inksOf(own ? AirBubble::Fill::Own : AirBubble::Fill::Other);
+            const QRgb plate = AirStyle::instance().color(inks.plate).rgba();
+            ToxFile file(1, 0, QStringLiteral("a.pdf"), QString(), 2048,
+                         own ? ToxFile::SENDING : ToxFile::RECEIVING);
+            const ChatMessage::Ptr entry = ChatMessage::createFileTransferMessage(
+                own ? ours(Air::EntryStatus::Sent) : member(QStringLiteral("Amina"), 2),
+                *core->getCoreFile(), file, fiveOClock, Air::EntryMarks{}, *documents, *smileys,
+                *settings, style, messages);
+            layOut(*entry, 600);
+            const auto* const proxy =
+                qobject_cast<const ChatLineContentProxy*>(entry->getContent(1));
+            if (proxy == nullptr) {
+                QFAIL("The file has no entry");
+            }
+            const QImage shot = proxy->getWidget()->grab().toImage();
+            QCOMPARE(shot.pixelColor(Size::control / 2, 3).rgba(), plate);
+
+            const ChatMessage::Ptr call = ChatMessage::createCallEntry(
+                QStringLiteral("Call, 4:12"), own, fiveOClock, *documents, *settings, style);
+            layOut(*call, 600);
+            QImage line(Size::control, Size::control, QImage::Format_ARGB32_Premultiplied);
+            line.fill(Qt::transparent);
+            QPainter painter(&line);
+            call->getContent(1)->paint(&painter, nullptr, nullptr);
+            painter.end();
+            QCOMPARE(line.pixelColor(Size::control / 2, 3).rgba(), plate);
+            QCOMPARE(line.pixelColor(0, 0).alpha(), 0);
+        }
+    }
+}
+
+/**
+ * @brief A file entry keeps clear of the meta too: as wide as its line, the meta stands 8 px after
+ * it at its foot; one that fills the widest bubble has it on a line of its own under it.
  */
 void TestAirEntryLayout::aFileEntryKeepsClearOfTheMeta()
 {
@@ -1406,26 +1699,31 @@ void TestAirEntryLayout::aFileEntryKeepsClearOfTheMeta()
     if (!core) {
         QSKIP("No core to take the files of");
     }
-    ToxFile file(1, 0, QStringLiteral("route.pdf"), QString(), 2048, ToxFile::RECEIVING);
-    file.status = ToxFile::FINISHED;
-    // The card takes 60% of its room and at least 320 px: at 300 px it cannot keep clear.
-    for (const qreal width : {600.0, 300.0}) {
+    const QString longName = QStringLiteral("Everything we take along to the lake.pdf");
+    for (const QString& name : {QStringLiteral("a.pdf"), longName}) {
+        ToxFile file(1, 0, name, QString(), 2048, ToxFile::RECEIVING);
+        file.status = ToxFile::FINISHED;
         const ChatMessage::Ptr entry = ChatMessage::createFileTransferMessage(
             member(QStringLiteral("Amina"), 2), *core->getCoreFile(), file, fiveOClock,
             Air::EntryMarks{}, *documents, *smileys, *settings, style, messages);
         const auto* const card = qobject_cast<ChatLineContentProxy*>(entry->getContent(1));
         QVERIFY(card);
-        layOut(*entry, width);
+        layOut(*entry, 400);
         const Placed parts = placed(*entry);
+        // Nothing of the room of its proxy is left under the card in a bubble.
+        QCOMPARE(parts.body.height(), qreal(card->getWidget()->height()));
+        QCOMPARE(parts.body.topLeft(), insideOf(*entry).topLeft());
         QCOMPARE(parts.time.right(), insideOf(*entry).right());
-        if (width > 400) {
-            QVERIFY(parts.body.right() <= parts.time.left() - Space::s8);
-            // At the foot of the card, not of the room its proxy keeps under it.
-            QCOMPARE(parts.time.bottom(), parts.body.top() + card->getWidget()->height());
-            QCOMPARE(parts.line.height(), bubbleHeight(parts.body.height()));
-        } else {
-            QVERIFY(parts.body.right() > parts.time.left() - Space::s8);
+        if (name == longName) {
+            QCOMPARE(parts.body.width(), insideOf(*entry).width());
+            QCOMPARE(entry->bubbleRect().width(), AirBubble::widestOf(400, 1.0, 0.0));
             QCOMPARE(parts.time.top(), parts.body.bottom());
+            QCOMPARE(parts.line.height(),
+                     bubbleHeight(parts.body.height() + parts.time.height()));
+        } else {
+            QCOMPARE(parts.body.right(), parts.time.left() - Space::s8);
+            QCOMPARE(parts.time.bottom(), parts.body.bottom());
+            QCOMPARE(parts.line.height(), bubbleHeight(parts.body.height()));
         }
     }
 }
@@ -1465,7 +1763,8 @@ void TestAirEntryLayout::aFileSentAsAReplyHasItsQuoteAboveTheCard()
     QVERIFY(plate.height() > 0);
     QCOMPARE(plate.left(), insideOf(*entry).left());
     QCOMPARE(parts.body.top(), plate.bottom() + Space::s4);
-    QVERIFY(parts.body.right() <= parts.time.left() - Space::s8);
+    QVERIFY(parts.body.right() <= parts.time.left() - Space::s8
+            || parts.time.top() >= parts.body.bottom());
     QVERIFY2(entry->spokenText().contains(
                  AirStrings::spokenQuote(QStringLiteral("Amina"), QStringLiteral("See you at five"))),
              qPrintable(entry->spokenText()));
@@ -1583,6 +1882,46 @@ void TestAirEntryLayout::aCaptionStandsInThePhotosRun()
         };
         QTRY_COMPARE_WITH_TIMEOUT(shownNames(QStringLiteral("Amina")), 1, 5000);
         QTRY_COMPARE_WITH_TIMEOUT(shownNames(bilalName), 1, 5000);
+
+        // KHANDAQ (#102): once the photo over it is there, the caption goes on in its bubble, as
+        // wide as it, right under it, with the time of both; the others stand for themselves.
+        std::vector<ChatLine::Ptr> entries;
+        size_t captionAt = 0;
+        for (const ChatLine::Ptr& line : transcript.spokenLines()) {
+            if (line->getLayout() != ChatLine::Layout::AirEntry) {
+                continue;
+            }
+            if (line->spokenText().contains(QStringLiteral("the water is warm"))) {
+                captionAt = entries.size();
+            }
+            entries.push_back(line);
+        }
+        QCOMPARE(entries.size(), size_t{5});
+        QVERIFY(captionAt > 0);
+        const ChatLine::Ptr photoLine = entries[captionAt - 1];
+        const ChatLine::Ptr captionLine = entries[captionAt];
+        QTRY_VERIFY_WITH_TIMEOUT(photoLine->goesOnInCaption(), 5000);
+        QTRY_VERIFY_WITH_TIMEOUT(captionLine->standsUnderPhoto(), 5000);
+        const QRectF photoBox = photoLine->bubbleRect();
+        const QRectF captionBox = captionLine->bubbleRect();
+        QCOMPARE(captionBox.left(), photoBox.left());
+        QCOMPARE(captionBox.width(), photoBox.width());
+        QCOMPARE(captionLine->sceneBoundingRect().top(), photoLine->sceneBoundingRect().bottom());
+        const AirBubbleItem* const photoBubble = photoLine->bubbleItem();
+        const AirBubbleItem* const captionBubble = captionLine->bubbleItem();
+        if (photoBubble == nullptr || captionBubble == nullptr) {
+            QFAIL("A photo or its caption has no bubble");
+        }
+        QCOMPARE(photoBubble->corners().bottomLeft, 0.0);
+        QCOMPARE(photoBubble->corners().bottomRight, 0.0);
+        QCOMPARE(captionBubble->corners().topLeft, 0.0);
+        QCOMPARE(captionBubble->corners().topRight, 0.0);
+        QVERIFY(!photoLine->getContent(2)->isVisible());
+        QVERIFY(captionLine->getContent(2)->isVisible());
+        for (size_t at = 0; at < entries.size(); ++at) {
+            QCOMPARE(entries[at]->goesOnInCaption(), at + 1 == captionAt);
+            QCOMPARE(entries[at]->standsUnderPhoto(), at == captionAt);
+        }
         if (folder.isEmpty()) {
             continue;
         }
@@ -2375,7 +2714,7 @@ void TestAirEntryLayout::aVideoShowsItsFirstPictureWithAPlayMark()
         return proxy ? qobject_cast<FileTransferWidget*>(proxy->getWidget()) : nullptr;
     };
     // The height the entry asks for at its width: a box of 240 x 135 for the video of 320 x 180,
-    // 169 x 300 for the one held upright, the line of a file under 100 px.
+    // 169 x 300 for the one held upright, the line of a file under 120 px.
     const auto tall = [](FileTransferWidget* card) { return card->heightForWidth(card->width()); };
     const auto blueAt = [](const QImage& image, int x, int y) {
         const QColor colour = image.pixelColor(x, y);
@@ -2392,7 +2731,7 @@ void TestAirEntryLayout::aVideoShowsItsFirstPictureWithAPlayMark()
         QFAIL("The video of ours has no card");
     }
     layOut(*sent, 560);
-    QVERIFY(tall(sentCard) < 100);
+    QVERIFY(tall(sentCard) < 120);
     sentCard->grab();
     QTRY_VERIFY_WITH_TIMEOUT(tall(sentCard) >= 135, 5000);
     layOut(*sent, 560);
@@ -2404,6 +2743,9 @@ void TestAirEntryLayout::aVideoShowsItsFirstPictureWithAPlayMark()
     const QColor tip = shot.pixelColor(121, 67);
     QVERIFY2(tip.red() > 220 && tip.green() > 220 && tip.blue() > 220, qPrintable(tip.name()));
     QVERIFY(shot.pixelColor(104, 67).value() < shot.pixelColor(30, 67).value() - 30);
+    // KHANDAQ (#102): its length at its top start corner, on a plate 6 px from both edges.
+    QVERIFY(shot.pixelColor(9, 16).value() < shot.pixelColor(30, 60).value() - 30);
+    QVERIFY(blueAt(shot, 3, 16));
 
     // Kept: another entry of that video has its picture at once.
     const ChatMessage::Ptr again = entryOf(ours(Air::EntryStatus::Transit), goes);
@@ -2423,7 +2765,7 @@ void TestAirEntryLayout::aVideoShowsItsFirstPictureWithAPlayMark()
     layOut(*theirs, 560);
     theirsCard->grab();
     QTest::qWait(200);
-    QVERIFY(tall(theirsCard) < 100);
+    QVERIFY(tall(theirsCard) < 120);
     comes.status = ToxFile::FINISHED;
     theirsCard->onFileTransferUpdate(comes);
     theirsCard->grab();
@@ -2438,7 +2780,7 @@ void TestAirEntryLayout::aVideoShowsItsFirstPictureWithAPlayMark()
     layOut(*notVideo, 560);
     brokenCard->grab();
     QTest::qWait(500);
-    QVERIFY(tall(brokenCard) < 100);
+    QVERIFY(tall(brokenCard) < 120);
 
     const QString folder = qEnvironmentVariable("KHANDAQ_TRANSCRIPT_SHOTS");
     if (folder.isEmpty()) {
@@ -2868,7 +3210,7 @@ void TestAirEntryLayout::screenshots()
                                                            *smileys, *settings, style, messages),
                     false);
             }
-            add(ChatMessage::createCallEntry(QStringLiteral("Call, 4:12"), true, false, next(),
+            add(ChatMessage::createCallEntry(QStringLiteral("Call, 4:12"), false, next(),
                                              *documents, *settings, style),
                 false);
             add(ChatMessage::createChatInfoMessage(

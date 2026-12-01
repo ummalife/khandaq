@@ -225,6 +225,13 @@ double AirProgressBar::progress() const
     return share;
 }
 
+void AirProgressBar::setInks(Color track, Color done)
+{
+    trackColor = track;
+    doneColor = done;
+    update();
+}
+
 QSize AirProgressBar::sizeHint() const
 {
     return QSize(Size::controlSmall * 4, Size::bar);
@@ -237,7 +244,7 @@ void AirProgressBar::paintEvent(QPaintEvent*)
     painter.setPen(Qt::NoPen);
     const QRectF track(rect());
     const qreal radius = track.height() / 2;
-    painter.setBrush(air().color(Color::Sunken));
+    painter.setBrush(air().color(trackColor));
     painter.drawRoundedRect(track, radius, radius);
     if (share <= 0) {
         return;
@@ -247,7 +254,7 @@ void AirProgressBar::paintEvent(QPaintEvent*)
     const QRectF fill = layoutDirection() == Qt::RightToLeft
                             ? QRectF(track.right() - done, track.top(), done, track.height())
                             : QRectF(track.left(), track.top(), done, track.height());
-    painter.setBrush(air().color(Color::Ink));
+    painter.setBrush(air().color(doneColor));
     painter.drawRoundedRect(fill, radius, radius);
 }
 
@@ -296,6 +303,15 @@ qint64 AirVoiceWave::length() const
 bool AirVoiceWave::isHeld() const
 {
     return held;
+}
+
+void AirVoiceWave::setInks(Color ink, Color meta)
+{
+    playedColor = ink;
+    restColor = meta;
+    playedDisabled = meta;
+    restDisabled = meta;
+    update();
 }
 
 int AirVoiceWave::knobDiameter() const
@@ -382,8 +398,8 @@ void AirVoiceWave::paintEvent(QPaintEvent*)
         qMax<qreal>(Stroke::strong, (track - spacing * (waveBars - 1)) / waveBars);
     const qreal step = barWidth + spacing;
     const bool rightToLeft = layoutDirection() == Qt::RightToLeft;
-    const QColor playedColor = air().color(isEnabled() ? Color::Ink : Color::Ink3);
-    const QColor restColor = air().color(isEnabled() ? Color::LineStrong : Color::Line);
+    const QColor playedInk = air().color(isEnabled() ? playedColor : playedDisabled);
+    const QColor restInk = air().color(isEnabled() ? restColor : restDisabled);
     // A bar is played once the knob has passed its middle, so the ink ends at the knob.
     const qreal reached = share * track;
     for (int index = 0; index < waveBars; ++index) {
@@ -392,7 +408,7 @@ void AirVoiceWave::paintEvent(QPaintEvent*)
         const qreal left =
             rightToLeft ? width() - knobInset - fromStart - barWidth : knobInset + fromStart;
         const QRectF bar(left, (height() - barHeightPx) / 2, barWidth, barHeightPx);
-        painter.setBrush(fromStart + barWidth / 2 <= reached ? playedColor : restColor);
+        painter.setBrush(fromStart + barWidth / 2 <= reached ? playedInk : restInk);
         painter.drawRoundedRect(bar, barWidth / 2, barWidth / 2);
     }
     // The knob, over the bars, in the colour of the part played.
@@ -400,7 +416,7 @@ void AirVoiceWave::paintEvent(QPaintEvent*)
     const QPointF centre(Air::VoiceSeek::knobX(share, width(), knobInset, rightToLeft),
                          height() / 2.0);
     const QRectF knob(centre.x() - diameter / 2, centre.y() - diameter / 2, diameter, diameter);
-    painter.setBrush(playedColor);
+    painter.setBrush(playedInk);
     painter.drawEllipse(knob);
     if (AirPaint::keyboardFocus(this)) {
         const qreal ring = Stroke::focus + 1;
@@ -1022,6 +1038,15 @@ void AirVoiceNote::setTitle(const QString& title_)
     refresh();
 }
 
+void AirVoiceNote::setInks(Color plate, Color ink, Color meta)
+{
+    button->setInks(plate, ink, meta);
+    wave->setInks(ink, meta);
+    speedButton->setPlate(plate, ink);
+    timeColor = meta;
+    restyle();
+}
+
 QString AirVoiceNote::name() const
 {
     return title.isEmpty() ? AirStrings::text(Text::VoiceNote) : title;
@@ -1082,7 +1107,7 @@ void AirVoiceNote::followSound()
 void AirVoiceNote::restyle()
 {
     time->setFont(air().font(TextRole::Caption));
-    AirPaint::textColor(time, air().color(Color::Ink3));
+    AirPaint::textColor(time, air().color(timeColor));
     wave->update();
     keepSpeedWidth();
 }

@@ -20,6 +20,7 @@
 #include "audio/iaudiocontrol.h"
 #include "audio/iaudiosink.h"
 #include "audio/iaudiosource.h"
+#include "src/chatlog/airbubble.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airplaybackspeed.h"
 #include "src/model/air/airvoicedecoder.h"
@@ -347,6 +348,7 @@ private slots:
     void aNoteThatCanBeFetchedIsAskedForByListen();
     void aNoteThatIsHereShowsItsLength();
     void thePlayButtonIsADiscWithATriangleOrTwoBars();
+    void inABubbleANoteAndABarTakeItsInks();
     void eachPhaseOfACallHasItsOwnButtons();
     void theBandSaysTheStateInWords();
     void theButtonsOfTheBandAskForTheirActions();
@@ -471,6 +473,19 @@ void TestAirMediaParts::theKnobStandsOutOnEveryGroundOfANoteInBothThemes()
                  qPrintable(QStringLiteral("light %1").arg(under)));
         QVERIFY2(contrast(AirTokens::darkColors[ink], AirTokens::darkColors[under]) >= 3.0,
                  qPrintable(QStringLiteral("dark %1").arg(under)));
+    }
+    // KHANDAQ (#102): in a bubble it is the ink of that, on its fill at rest and selected.
+    for (const AirBubble::Fill fill : {AirBubble::Fill::Own, AirBubble::Fill::Other,
+                                       AirBubble::Fill::Mention, AirBubble::Fill::Private}) {
+        const AirBubble::Inks inks = AirBubble::inksOf(fill);
+        const int knob = static_cast<int>(inks.ink);
+        for (const Color ground : {inks.fill, inks.selected}) {
+            const int under = static_cast<int>(ground);
+            QVERIFY2(contrast(AirTokens::lightColors[knob], AirTokens::lightColors[under]) >= 3.0,
+                     qPrintable(QStringLiteral("light bubble %1").arg(under)));
+            QVERIFY2(contrast(AirTokens::darkColors[knob], AirTokens::darkColors[under]) >= 3.0,
+                     qPrintable(QStringLiteral("dark bubble %1").arg(under)));
+        }
     }
 }
 
@@ -1130,6 +1145,43 @@ void TestAirMediaParts::thePlayButtonIsADiscWithATriangleOrTwoBars()
     button.setPlaying(false);
     button.setEnabled(false);
     QVERIFY(isColour(drawn(button), 18, 5, Color::Sunken));
+}
+
+void TestAirMediaParts::inABubbleANoteAndABarTakeItsInks()
+{
+    // KHANDAQ (01.12.2026, #102): the button is a plate of the bubble with its glyph in the ink,
+    // in the meta while it waits; the wave is played in the ink, the rest of it in the meta.
+    for (const AirBubble::Fill fill : {AirBubble::Fill::Own, AirBubble::Fill::Other}) {
+        const AirBubble::Inks inks = AirBubble::inksOf(fill);
+        AirPlayButton button;
+        button.setInks(inks.plate, inks.ink, inks.meta);
+        const QImage play = drawn(button);
+        QCOMPARE(qAlpha(play.pixel(1, 1)), 0);
+        QVERIFY(isColour(play, 18, 5, inks.plate));
+        QVERIFY(isColour(play, 19, 18, inks.ink));
+        button.setEnabled(false);
+        const QImage waits = drawn(button);
+        QVERIFY(isColour(waits, 18, 5, inks.plate));
+        QVERIFY(isColour(waits, 19, 18, inks.meta));
+
+        AirVoiceWave wave;
+        wave.resize(218, 28);
+        wave.setInks(inks.ink, inks.meta);
+        // The knob stands at the start edge, 9 px in.
+        QVERIFY(isColour(drawnWave(wave), 9, 14, inks.ink));
+        wave.setEnabled(false);
+        QVERIFY(isColour(drawnWave(wave), 9, 14, inks.meta));
+
+        AirProgressBar bar;
+        bar.resize(100, AirTokens::Size::bar);
+        bar.setInks(inks.plate, inks.ink);
+        bar.setProgress(0.5);
+        QImage line(bar.size(), QImage::Format_ARGB32_Premultiplied);
+        line.fill(Qt::transparent);
+        bar.render(&line, QPoint(), QRegion(), QWidget::DrawChildren);
+        QVERIFY(isColour(line, 25, 3, inks.ink));
+        QVERIFY(isColour(line, 75, 3, inks.plate));
+    }
 }
 
 void TestAirMediaParts::eachPhaseOfACallHasItsOwnButtons()

@@ -213,6 +213,8 @@ set(${PROJECT_NAME}_SOURCES
   src/nexus.h
   src/chatlog/airbubble.cpp
   src/chatlog/airbubble.h
+  src/chatlog/airbubblebody.cpp
+  src/chatlog/airbubblebody.h
   src/chatlog/airbubbleitem.cpp
   src/chatlog/airbubbleitem.h
   src/chatlog/airtileitem.cpp

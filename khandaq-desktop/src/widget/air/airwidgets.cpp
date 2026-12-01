@@ -510,6 +510,15 @@ bool AirPlayButton::isPlaying() const
     return playing;
 }
 
+void AirPlayButton::setInks(Color plate, Color ink, Color meta)
+{
+    inBubble = true;
+    plateColor = plate;
+    inkColor = ink;
+    metaColor = meta;
+    update();
+}
+
 QSize AirPlayButton::sizeHint() const
 {
     return QSize(Size::control, Size::control);
@@ -538,11 +547,18 @@ void AirPlayButton::paintEvent(QPaintEvent*)
     const QRectF disc(box.center().x() - side / 2.0, box.center().y() - side / 2.0, side, side);
 
     const bool enabled = isEnabled();
-    const QColor fill = !enabled ? air().color(Color::Sunken)
-                        : isDown() ? air().color(Color::InkPressed)
-                        : hovered  ? air().color(Color::InkHover)
-                                   : air().color(Color::Ink);
-    const QColor mark = enabled ? air().color(Color::OnInk) : air().color(Color::Ink3);
+    QColor fill;
+    QColor mark;
+    if (inBubble) {
+        fill = air().color(plateColor);
+        mark = air().color(enabled ? inkColor : metaColor);
+    } else {
+        fill = !enabled   ? air().color(Color::Sunken)
+               : isDown() ? air().color(Color::InkPressed)
+               : hovered  ? air().color(Color::InkHover)
+                          : air().color(Color::Ink);
+        mark = enabled ? air().color(Color::OnInk) : air().color(Color::Ink3);
+    }
     painter.setPen(Qt::NoPen);
     painter.setBrush(fill);
     painter.drawEllipse(disc);
@@ -610,6 +626,24 @@ void AirButton::setEmphasis(bool emphasis_)
     update();
 }
 
+void AirButton::setInks(Color ink, Color meta)
+{
+    inkColor = ink;
+    quietColor = meta;
+    disabledColor = meta;
+    update();
+}
+
+void AirButton::setPlate(Color plate, Color ink)
+{
+    if (!plated) {
+        plated = true;
+        updateGeometry();
+    }
+    plateColor = plate;
+    setInks(ink, ink);
+}
+
 void AirButton::drawLabel(QPainter& painter, const QRectF& box) const
 {
     const int flags = Qt::AlignCenter | Qt::TextSingleLine;
@@ -627,7 +661,8 @@ QSize AirButton::sizeHint() const
         return QSize(metrics.horizontalAdvance(text()) + 2 * Space::s2, Size::controlSmall);
     }
     if (kind == Kind::Quiet) {
-        return QSize(metrics.horizontalAdvance(text()) + 2 * Space::s4, Size::controlSmall);
+        return QSize(metrics.horizontalAdvance(text()) + 2 * (plated ? Space::s8 : Space::s4),
+                     Size::controlSmall);
     }
     if (kind == Kind::OnInk) {
         QFont font = air().font(TextRole::Label);
@@ -684,12 +719,17 @@ void AirButton::paintEvent(QPaintEvent*)
     if (quiet) {
         // Underlined words without a frame; pressing does not move them.
         box = rect();
-        ink = !isEnabled()                      ? air().color(Color::Ink3)
+        ink = !isEnabled()                      ? air().color(disabledColor)
               : kind == Kind::Retry             ? air().color(Color::Danger)
-              : hovered || isDown() || emphasis ? air().color(Color::Ink)
-                                                : air().color(Color::Ink2);
+              : hovered || isDown() || emphasis ? air().color(inkColor)
+                                                : air().color(quietColor);
+        if (plated) {
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(air().color(plateColor));
+            painter.drawRoundedRect(box, Radius::control, Radius::control);
+        }
         QFont font = air().font(TextRole::Label);
-        font.setUnderline(true);
+        font.setUnderline(!plated);
         painter.setFont(font);
         painter.setPen(ink);
         drawLabel(painter, box);

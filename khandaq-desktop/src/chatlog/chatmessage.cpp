@@ -341,8 +341,9 @@ ChatMessage::Ptr ChatMessage::createFileTransferMessage(
 
     msg->setLayout(Layout::AirEntry);
     msg->addColumn(authorLabel(look), ColumnFormat());
+    // KHANDAQ (#102): as wide as the bubble gives it (ChatLine::layoutEntry).
     msg->addColumn(new ChatLineContentProxy(new FileTransferWidget(
-                   nullptr, coreFile, file, settings, style, messageBoxManager), 320, 0.6f),
+                   nullptr, coreFile, file, settings, style, messageBoxManager), 0, 1.0f),
                    ColumnFormat(1.0, ColumnFormat::VariableSize));
     msg->addColumn(timeLabel(date), ColumnFormat());
     // A file of ours to a person takes the mark a message takes, at the far end of the text.
@@ -385,7 +386,7 @@ ChatMessage::Ptr ChatMessage::createAlbumMessage(const AirLook& look, QWidget* g
     // file's line reads an album's the same way.
     msg->setLayout(Layout::AirEntry);
     msg->addColumn(authorLabel(look), ColumnFormat());
-    msg->addColumn(new ChatLineContentProxy(grid, 320, 0.6f),
+    msg->addColumn(new ChatLineContentProxy(grid, 0, 1.0f),
                    ColumnFormat(1.0, ColumnFormat::VariableSize));
     msg->addColumn(timeLabel(date), ColumnFormat());
     if (look.hasMark) {
@@ -410,15 +411,15 @@ ChatMessage::Ptr ChatMessage::createAlbumMessage(const AirLook& look, QWidget* g
     return msg;
 }
 
-ChatMessage::Ptr ChatMessage::createCallEntry(const QString& words, bool answered, bool own,
-                                              const QDateTime& date, DocumentCache& documentCache,
-                                              Settings& settings, Style& style)
+ChatMessage::Ptr ChatMessage::createCallEntry(const QString& words, bool own, const QDateTime& date,
+                                              DocumentCache& documentCache, Settings& settings,
+                                              Style& style)
 {
     ChatMessage::Ptr msg = ChatMessage::Ptr(new ChatMessage(documentCache, settings, style));
     msg->setLayout(Layout::AirEntry);
     msg->addColumn(new AirLabel(QString(), AirTokens::TextRole::Label, AirLabel::Ink::Ink2, -1, false),
                    ColumnFormat());
-    msg->addColumn(new AirCallLine(words, answered), ColumnFormat());
+    msg->addColumn(new AirCallLine(words), ColumnFormat());
     msg->addColumn(timeLabel(date), ColumnFormat());
     msg->setAuthorShown(false);
     msg->updateBubble(own);

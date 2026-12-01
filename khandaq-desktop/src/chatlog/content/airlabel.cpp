@@ -582,9 +582,8 @@ QColor AirMark::paintedColor() const
     return air().color(metaColor);
 }
 
-AirCallLine::AirCallLine(const QString& text_, bool answered_)
+AirCallLine::AirCallLine(const QString& text_)
     : text{text_}
-    , answered{answered_}
 {
 }
 
@@ -594,6 +593,7 @@ void AirCallLine::setText(const QString& text_)
         return;
     }
     text = text_;
+    natural = -1.0;
     update();
 }
 
@@ -605,18 +605,32 @@ void AirCallLine::setWidth(float width_)
 
 ChatLineContent::Measure AirCallLine::measureWithin(qreal most)
 {
-    const QFontMetricsF metrics(air().font(AirTokens::TextRole::Body));
+    if (natural < 0) {
+        const QFontMetricsF metrics(air().font(AirTokens::TextRole::Body));
+        natural = AirTokens::Size::control + AirTokens::Space::s10
+                  + std::ceil(metrics.horizontalAdvance(text));
+    }
     Measure measure;
-    measure.width = std::min(most, AirTokens::Size::icon + AirTokens::Space::s8
-                                       + std::ceil(metrics.horizontalAdvance(text)));
+    measure.width = std::min(most, natural);
     measure.lastLine = measure.width;
     return measure;
 }
 
 QRectF AirCallLine::boundingRect() const
 {
-    return QRectF(0, 0, width,
-                  qMax<qreal>(AirTokens::Size::icon, air().lineHeight(AirTokens::TextRole::Body)));
+    return QRectF(0, 0, width, AirTokens::Size::control);
+}
+
+void AirCallLine::reloadTheme()
+{
+    natural = -1.0;
+    update();
+}
+
+void AirCallLine::setBubbleInks(const AirBubble::Inks& inks)
+{
+    colors = inks;
+    update();
 }
 
 void AirCallLine::paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget)
@@ -624,20 +638,28 @@ void AirCallLine::paint(QPainter* painter, const QStyleOptionGraphicsItem* optio
     std::ignore = option;
     const QRectF box = boundingRect();
     const bool rightToLeft = QGuiApplication::layoutDirection() == Qt::RightToLeft;
+    const int side = AirTokens::Size::control;
     const int glyph = AirTokens::Size::icon;
-    const qreal gap = AirTokens::Space::s8;
+    const qreal gap = AirTokens::Space::s10;
     const qreal dpr = widget ? widget->devicePixelRatioF() : qApp->devicePixelRatio();
-    const qreal glyphX = rightToLeft ? box.right() - glyph : box.left();
-    painter->drawPixmap(QPointF(glyphX, box.top() + (box.height() - glyph) / 2.0),
-                        air().icon(QStringLiteral("phone"), air().color(Color::Ink2), glyph, dpr));
+    const QRectF plate(rightToLeft ? box.right() - side : box.left(), box.top(), side, side);
+    const bool smooth = painter->testRenderHint(QPainter::Antialiasing);
+    painter->setRenderHint(QPainter::Antialiasing, true);
+    painter->setPen(Qt::NoPen);
+    painter->setBrush(air().color(colors.plate));
+    painter->drawRoundedRect(plate, AirTokens::Radius::control, AirTokens::Radius::control);
+    painter->setRenderHint(QPainter::Antialiasing, smooth);
+    const qreal edge = (side - glyph) / 2.0;
+    painter->drawPixmap(plate.topLeft() + QPointF(edge, edge),
+                        air().icon(QStringLiteral("phone"), air().color(colors.meta), glyph, dpr));
 
     const QFont font = air().font(AirTokens::TextRole::Body);
     painter->setFont(font);
-    painter->setPen(air().color(answered ? Color::Ink : Color::Ink2));
+    painter->setPen(air().color(colors.ink));
     const QRectF words =
         rightToLeft
-            ? QRectF(box.left(), box.top(), box.width() - glyph - gap, box.height())
-            : QRectF(box.left() + glyph + gap, box.top(), box.width() - glyph - gap, box.height());
+            ? QRectF(box.left(), box.top(), box.width() - side - gap, box.height())
+            : QRectF(box.left() + side + gap, box.top(), box.width() - side - gap, box.height());
     const QString shown = QFontMetricsF(font).elidedText(text, Qt::ElideRight, words.width());
     const Qt::Alignment start =
         QStyle::visualAlignment(QGuiApplication::layoutDirection(), Qt::AlignLeft | Qt::AlignVCenter);

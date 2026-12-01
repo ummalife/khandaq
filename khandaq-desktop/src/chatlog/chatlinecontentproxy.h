@@ -22,6 +22,7 @@
 #include "chatlinecontent.h"
 #include <QGraphicsProxyWidget>
 
+class AirBubbleBody;
 class FileTransferWidget;
 
 class ChatLineContentProxy : public ChatLineContent
@@ -46,6 +47,13 @@ public:
     /** The name the widget gives a screen reader: a file says its name, size and state. */
     QString getSpokenText() const override;
 
+    /** KHANDAQ (#102): what stands in a bubble is asked of the widget (AirBubbleBody). */
+    Measure measureWithin(qreal most) override;
+    Picture picture() const override;
+    void setBubbleOutline(const QRectF& box, const AirBubble::Corners& corners) override;
+    qreal lastBaseline() const override;
+    void setBubbleInks(const AirBubble::Inks& inks) override;
+
     QWidget* getWidget() const;
     ChatLineContentProxyType getWidgetType() const;
 
@@ -54,8 +62,13 @@ protected:
                          float widthInPercent);
 
 private:
+    /** The widget as what stands in a bubble; null for one that is not asked. */
+    AirBubbleBody* bubbleBody() const;
+
     QGraphicsProxyWidget* proxy;
     float widthPercent;
     int widthMin;
+    /** The room under the widget; none under what stands in a bubble, which has its padding. */
+    int roomBelow = 5;
     const ChatLineContentProxyType widgetType;
 };

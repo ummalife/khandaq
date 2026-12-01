@@ -69,6 +69,11 @@ public:
      */
     void setOwnDirection(bool ownDirection);
     /**
+     * KHANDAQ (01.12.2026, #102): whether a paragraph runs as the interface does: one of emoji or
+     * signs, without a letter of either direction and without a figure.
+     */
+    static bool runsAsInterface(const QString& paragraph);
+    /**
      * KHANDAQ (01.12.2026, #102): the words are emoji and nothing else, set side px big (a message
      * that stands without a bubble), or as big as the settings have emoji when that is more; 0 for
      * words.

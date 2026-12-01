@@ -160,9 +160,9 @@ public:
      * A call: the phone glyph and its words ("Call, 4:12", "Missed call"), without an author.
      * KHANDAQ (#102): own: we called, so its bubble stands at the end edge.
      */
-    static ChatMessage::Ptr createCallEntry(const QString& words, bool answered, bool own,
-                                            const QDateTime& date, DocumentCache& documentCache,
-                                            Settings& settings, Style& style);
+    static ChatMessage::Ptr createCallEntry(const QString& words, bool own, const QDateTime& date,
+                                            DocumentCache& documentCache, Settings& settings,
+                                            Style& style);
     /** "Today", "Yesterday" or the date, above the first entry of a day. */
     static ChatMessage::Ptr createDayMark(const QString& text, DocumentCache& documentCache,
                                           Settings& settings, Style& style);

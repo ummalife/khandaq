@@ -251,6 +251,11 @@ void Text::setOwnDirection(bool ownDirection_)
     wordsChanged();
 }
 
+bool Text::runsAsInterface(const QString& paragraph)
+{
+    return !hasStrongLetter(paragraph) && !hasFigure(paragraph);
+}
+
 void Text::setEmojiSide(int side)
 {
     if (emojiSide == side) {
@@ -644,7 +649,7 @@ void Text::fillDocument(qreal at)
         // on iOS).
         if (ownDirection && !startAligned && QGuiApplication::layoutDirection() == Qt::RightToLeft) {
             for (QTextBlock block = doc->begin(); block.isValid(); block = block.next()) {
-                if (!hasStrongLetter(block.text()) && !hasFigure(block.text())) {
+                if (runsAsInterface(block.text())) {
                     QTextBlockFormat format = block.blockFormat();
                     format.setLayoutDirection(Qt::RightToLeft);
                     QTextCursor(block).setBlockFormat(format);

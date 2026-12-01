@@ -241,14 +241,15 @@ private:
 };
 
 /**
- * A call in the transcript: the phone glyph, then "Call, 4:12" in ink, or "Missed call" and
- * "No answer" in ink-2, in the body text.
+ * A call in the transcript: the phone glyph, then "Call, 4:12", "Missed call" or "No answer" in the
+ * body text. KHANDAQ (01.12.2026, #102): the glyph in the meta of the bubble on a plate of it, the
+ * words in its ink.
  */
 class AirCallLine : public ChatLineContent
 {
     Q_OBJECT
 public:
-    AirCallLine(const QString& text, bool answered);
+    explicit AirCallLine(const QString& text);
 
     void setText(const QString& text);
 
@@ -258,11 +259,15 @@ public:
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
     QString getText() const override;
     qreal getAscent() const override;
+    void reloadTheme() override;
+    void setBubbleInks(const AirBubble::Inks& inks) override;
 
 private:
     QString text;
-    bool answered;
     qreal width = 0;
+    /** The glyph, the gap and the words on one line; negative until it is measured. */
+    qreal natural = -1.0;
+    AirBubble::Inks colors = AirBubble::inksOf(AirBubble::Fill::Other);
 };
 
 /**

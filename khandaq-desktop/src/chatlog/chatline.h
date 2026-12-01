@@ -157,10 +157,30 @@ public:
     /** The item that draws it; null for a line without it. */
     const AirBubbleItem* bubbleItem() const;
     /**
-     * The plate of a line nobody wrote, or of the meta that stands out of its bubble; null for an
-     * entry whose meta stands in it.
+     * The plate of a line nobody wrote, or of the meta that stands out of its bubble or over its
+     * picture; null for an entry whose meta stands in the bubble.
      */
     const AirBubbleItem* plateItem() const;
+    /**
+     * KHANDAQ (#102): what covers the picture of a bubble that is all picture while that is
+     * selected; null for any other.
+     */
+    const AirBubbleItem* veilItem() const;
+    /**
+     * KHANDAQ (#102): the next line says the caption of the photo of this one, in a bubble that
+     * goes on from its own (ChatWidget::isCaptionOf); tellsMark: the mark of this one says no more
+     * than that of the caption. It shows so while the photo is there and nobody has reacted to it.
+     * Returns whether it changed.
+     */
+    bool setCaptionBelow(bool below, bool tellsMark);
+    /** The line says the caption of the photo of the line above it. Returns whether it changed. */
+    bool setCaptionOfAbove(bool caption);
+    /** Takes the width of the photo above, the last line shown before this one, or null. */
+    void followPhoto(const ChatLine* above);
+    /** Whether the bubble of the photo goes on in the caption under it, as laid out. */
+    bool goesOnInCaption() const;
+    /** Whether the line says the caption in the bubble of the photo above it, as laid out. */
+    bool standsUnderPhoto() const;
     void moveBy(qreal deltaY);
     void removeFromScene();
     void addToScene(QGraphicsScene* scene);
@@ -243,13 +263,16 @@ private:
     enum class MetaGround
     {
         Bubble,
+        /** Under a large emoji. */
         ServicePlate,
+        /** Over a picture. */
+        MediaPlate,
     };
     /** "edited" and the time, then the mark of ours while it shows a glyph, as laid out. */
     struct Meta;
 
     /** The items of the line besides its contents, null for those it does not have. */
-    std::array<QGraphicsItem*, 3> ownItems() const;
+    std::array<QGraphicsItem*, 4> ownItems() const;
     /** Adds an item of the line to the scene its contents are in. */
     void joinScene(QGraphicsItem* item) const;
     /** Takes an item of the line out of its scene and deletes it. */
@@ -260,7 +283,10 @@ private:
     void inkMeta();
     /** Where the meta stands; its plate comes with it and goes. */
     void setMetaGround(MetaGround ground);
-    void makePlate();
+    /** Makes the plate with the fill of inks, at z. */
+    void makePlate(const AirBubble::Inks& inks, qreal z);
+    /** Whether the bubble is all picture: what covers it comes with that and goes. */
+    void setVeiled(bool veiled);
     Meta measureMeta() const;
     /** Places the meta, start from the start edge of the line and top from its top. */
     void placeMeta(const Meta& meta, qreal start, qreal top);
@@ -298,6 +324,15 @@ private:
     MetaGround metaGround = MetaGround::Bubble;
     /** What the meta stands on while it is not the bubble, and the words nobody wrote. */
     AirBubbleItem* plate = nullptr;
+    /** What covers the picture of a bubble that is all picture while it is selected. */
+    AirBubbleItem* veil = nullptr;
+    bool captionBelow = false;
+    bool captionTellsMark = false;
+    bool captionOfAbove = false;
+    /** As laid out: the caption under it goes on in its bubble. */
+    bool goesOn = false;
+    /** How wide the bubble of the photo above is whose caption it says; 0 for none. */
+    qreal photoWidth = 0.0;
     AirBubble::Place run;
     qreal messageScale = 1.0;
     bool tileColumn = false;

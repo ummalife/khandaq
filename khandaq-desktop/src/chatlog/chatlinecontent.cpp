@@ -39,6 +39,22 @@ ChatLineContent::Measure ChatLineContent::measureWithin(qreal most)
     return measure;
 }
 
+ChatLineContent::Picture ChatLineContent::picture() const
+{
+    return Picture();
+}
+
+void ChatLineContent::setBubbleOutline(const QRectF& box, const AirBubble::Corners& corners)
+{
+    std::ignore = box;
+    std::ignore = corners;
+}
+
+qreal ChatLineContent::lastBaseline() const
+{
+    return -1.0;
+}
+
 int ChatLineContent::type() const
 {
     return GraphicsItemType::ChatLineContentType;

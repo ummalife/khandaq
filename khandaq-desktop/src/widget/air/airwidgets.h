@@ -19,6 +19,8 @@
 
 #pragma once
 
+#include "src/widget/air/airtokens.h"
+
 #include <QAbstractButton>
 #include <QFrame>
 #include <QPixmap>
@@ -221,6 +223,11 @@ public:
 
     void setPlaying(bool playing);
     bool isPlaying() const;
+    /**
+     * KHANDAQ (01.12.2026, #102): in a bubble of the conversation: its disc in plate, the glyph on
+     * it in ink, in meta while there is nothing to play.
+     */
+    void setInks(AirTokens::Color plate, AirTokens::Color ink, AirTokens::Color meta);
 
     QSize sizeHint() const override;
 
@@ -232,6 +239,11 @@ protected:
 private:
     bool playing = false;
     bool hovered = false;
+    /** The inks of setInks, taken from it on. */
+    bool inBubble = false;
+    AirTokens::Color plateColor = AirTokens::Color::BubbleOtherPlate;
+    AirTokens::Color inkColor = AirTokens::Color::BubbleOtherInk;
+    AirTokens::Color metaColor = AirTokens::Color::BubbleOtherMeta;
 };
 
 /** kq-btn: a text button. Ink for the one main action, plain otherwise. */
@@ -261,6 +273,16 @@ public:
     void setOwnWords(bool ownWords);
     /** A quiet button that is the action its row waits for (Accept, Send again): in ink, not ink-2. */
     void setEmphasis(bool emphasis);
+    /**
+     * KHANDAQ (01.12.2026, #102): a quiet button in a bubble of the conversation: ink and meta
+     * take the place of ink and ink-2.
+     */
+    void setInks(AirTokens::Color ink, AirTokens::Color meta);
+    /**
+     * KHANDAQ (#102): a quiet button on a plate of a bubble (the speed of a voice note): its words
+     * in ink, not underlined.
+     */
+    void setPlate(AirTokens::Color plate, AirTokens::Color ink);
 
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
@@ -277,6 +299,11 @@ private:
     bool ownWords = false;
     bool emphasis = false;
     bool hovered = false;
+    AirTokens::Color inkColor = AirTokens::Color::Ink;
+    AirTokens::Color quietColor = AirTokens::Color::Ink2;
+    AirTokens::Color disabledColor = AirTokens::Color::Ink3;
+    bool plated = false;
+    AirTokens::Color plateColor = AirTokens::Color::BubbleOtherPlate;
 };
 
 /**

@@ -27,6 +27,7 @@
 #include <QVector>
 #include <QWidget>
 
+#include "src/chatlog/airbubblebody.h"
 #include "src/core/toxfile.h"
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airmedia.h"
@@ -38,13 +39,15 @@ class AirVoiceNote;
 class CoreFile;
 class IMessageBoxManager;
 class QAbstractButton;
-class QHBoxLayout;
 class QLabel;
 class QLineEdit;
+class QVBoxLayout;
 class Settings;
 class Style;
 
 namespace FileEntryParts {
+class Actions;
+class Glyph;
 class Name;
 class Preview;
 
@@ -58,6 +61,8 @@ struct Look
     bool onDisk = false;
     /** The picture of a photo or the first one of a video, in the pixels of its box, or none. */
     QImage picture;
+    /** KHANDAQ (#102): the length of a video with a picture, in ms; -1 for none known. */
+    qint64 videoLengthMs = -1;
     /**
      * The length of a voice note from its header, in milliseconds; -1 when not known. KHANDAQ
      * (media seek, 30.11.2026): of an audio file that plays in its entry too.
@@ -73,6 +78,10 @@ struct Look
  * here, the bar with what is left, one line of state in words and the actions as quiet buttons. The
  * words and the actions follow Air::fileEntryState.
  *
+ * KHANDAQ (01.12.2026, #102): it stands in a bubble (DESIGN.md, "Bubbles"), in its inks: a picture
+ * fills the bubble from edge to edge and is cut by its outline, what stands under it keeps 12 px
+ * off the sides; the glyph, Play and the track stand on its plate.
+ *
  * KHANDAQ (0.2.91): the entry reads nothing of its file on the main thread. Whether the file is
  * there, the picture of a photo or a video and the length of a voice note are read on threads of
  * their own, and only once the entry is drawn: the transcripts of all chats, built as the app
@@ -82,9 +91,10 @@ struct Look
  * The entry tells its height for a width (heightForWidth) and says when it changed, so the line of
  * the transcript around it lays out again.
  */
-class FileTransferWidget final : public QWidget
+class FileTransferWidget final : public QWidget, public AirBubbleBody
 {
     Q_OBJECT
+    Q_INTERFACES(AirBubbleBody)
 
 public:
     FileTransferWidget(QWidget* parent, CoreFile& _coreFile, ToxFile file, Settings& settings,
@@ -115,6 +125,11 @@ public:
      * (Accept, Send again, Resume), or opens the album on it once it is here (cellOpened).
      */
     void setCell(const QSize& size);
+    /**
+     * KHANDAQ (01.12.2026, #102): what cuts the picture of a cell: the outline of the bubble of its
+     * album, in the coordinates of the cell.
+     */
+    void setCellOutline(const QRectF& box, const AirBubble::Corners& corners);
     /** KHANDAQ (30.11.2026): the actions the entry offers now, in its order. */
     QVector<Air::FileAction> offeredActions() const;
     /** KHANDAQ (30.11.2026): does what the button of action does (an album's Download all). */
@@ -136,8 +151,19 @@ public:
     int heightForWidth(int width) const override;
     QSize sizeHint() const override;
 
+    /**
+     * KHANDAQ (01.12.2026, #102): as wide as its picture, at least the smallest bubble of one
+     * (bubble-min), or as its lines need. The words of a transfer change as it moves, so they count
+     * for nothing then.
+     */
+    ChatLineContent::Measure measureWithin(int most) const override;
+    ChatLineContent::Picture picture() const override;
+    void setBubbleOutline(const QRectF& box, const AirBubble::Corners& corners) override;
+    qreal lastBaseline() const override;
+    void setBubbleInks(const AirBubble::Inks& inks) override;
+
 signals:
-    /** The entry grew or shrank: a bar, a note or a preview came or went. */
+    /** The entry needs another size: a bar, a note or a preview came or went. */
     void heightChanged();
     /**
      * KHANDAQ (0.2.57): Accept or Listen on a group file that came and is held for a tap
@@ -149,12 +175,25 @@ signals:
 
 protected:
     void paintEvent(QPaintEvent* event) override;
+    void resizeEvent(QResizeEvent* event) override;
 
 private:
     void restyle();
     void retranslate();
     /** Shows the state of the transfer in fileInfo; the parts that change size say so. */
     void refresh();
+    /** KHANDAQ (#102): places the picture and the lines in the size the entry has. */
+    void place();
+    /** The box of the picture in an entry that wide: its own, at most that wide; empty for none. */
+    QSize previewBox(int entryWidth) const;
+    /** Whether something stands under the picture, or in its place. */
+    bool hasLines() const;
+    /** How wide the lines of an entry without a picture need to be. */
+    int linesWidth() const;
+    /** How wide the last line is in a room that wide. */
+    int lastLineWidth(int room) const;
+    /** How wide the note is on one line. */
+    int noteWidth() const;
     void setActions(const QVector<Air::FileAction>& actions);
     void act(Air::FileAction action);
     void accept();
@@ -183,8 +222,11 @@ private:
      * shown at once.
      */
     void showKeptPicture(bool video);
-    /** Shows the picture in the box; false for none, and the entry stays the line of a file. */
-    bool showPicture(const QImage& picture);
+    /**
+     * Shows the picture in the box, of a video with its length; false for none, and the entry stays
+     * the line of a file.
+     */
+    bool showPicture(const QImage& image, qint64 videoLengthMs);
     Air::FileFacts facts() const;
     QString sizeText() const;
     void tellHeight();
@@ -202,18 +244,28 @@ private:
     /** Send again was pressed once: the new transfer is an entry of its own. */
     bool resent = false;
     QElapsedTimer lastProgress;
-    int lastHeight = -1;
+    /** The width the entry asked for last (tellHeight). */
+    int toldWidth = -1;
 
     FileEntryParts::Preview* preview = nullptr;
+    /** KHANDAQ (#102): the box of the picture the preview shows, in its own shape. */
+    QSize pictureBox;
+    /** What stands under the picture, or is the entry alone: the parts below, one under another. */
+    QWidget* lines = nullptr;
+    QVBoxLayout* column = nullptr;
     AirVoiceNote* voice = nullptr;
     QWidget* head = nullptr;
-    QLabel* icon = nullptr;
+    FileEntryParts::Glyph* icon = nullptr;
     FileEntryParts::Name* name = nullptr;
     QLabel* size = nullptr;
     AirProgressBar* bar = nullptr;
     QLabel* note = nullptr;
-    QWidget* actionsRow = nullptr;
-    QHBoxLayout* actionsLayout = nullptr;
+    FileEntryParts::Actions* actionsRow = nullptr;
+    /** KHANDAQ (#102): the inks of the bubble the entry stands in, and its outline. */
+    AirBubble::Inks inks = AirBubble::inksOf(AirBubble::Fill::Other);
+    QRectF outlineBox;
+    AirBubble::Corners outlineCorners;
+    QPainterPath outline;
     QVector<Air::FileAction> shownActions;
     QVector<AirButton*> actionButtons;
 

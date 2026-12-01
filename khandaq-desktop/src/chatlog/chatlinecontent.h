@@ -59,6 +59,28 @@ public:
      */
     virtual Measure measureWithin(qreal most);
 
+    /**
+     * KHANDAQ (01.12.2026, #102): the picture a content shows (a photo, the first one of a video,
+     * an album, a map). It fills its bubble from edge to edge and is cut by its corners (DESIGN.md,
+     * "Pictures, files, voice, calls, places"): such a content is measured and laid out as wide as
+     * the bubble, its words 12 px from the sides.
+     */
+    struct Picture
+    {
+        /** How tall it is from the top of the content, as laid out; 0 for none. */
+        qreal height = 0.0;
+        /** Nothing stands under it in the content. */
+        bool alone = false;
+    };
+    virtual Picture picture() const;
+    /** The outline of the bubble in the coordinates of the content: it cuts the picture. */
+    virtual void setBubbleOutline(const QRectF& box, const AirBubble::Corners& corners);
+    /**
+     * Under the top of the content, as laid out, the baseline of the last line of the words that
+     * end it; negative for one that ends with something else.
+     */
+    virtual qreal lastBaseline() const;
+
     int type() const final;
 
     virtual void selectionMouseMove(QPointF scenePos);

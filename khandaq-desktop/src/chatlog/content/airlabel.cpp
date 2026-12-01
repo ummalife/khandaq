@@ -696,7 +696,7 @@ ChatLineContent::Measure AirReadMore::measureWithin(qreal most)
 
 QRectF AirReadMore::boundingRect() const
 {
-    // 4 px under the meta, then a line of the label type.
+    // 4 px under the words, then a line of the label type.
     return QRectF(0, 0, width,
                   shown ? AirTokens::Space::s4 + air().lineHeight(AirTokens::TextRole::Label) : 0);
 }
@@ -709,7 +709,7 @@ void AirReadMore::paint(QPainter* painter, const QStyleOptionGraphicsItem* optio
         return;
     }
     painter->setFont(readMoreFont());
-    painter->setPen(air().color(Color::Ink2));
+    painter->setPen(paintedColor());
     const Qt::Alignment start =
         QStyle::visualAlignment(QGuiApplication::layoutDirection(), Qt::AlignLeft | Qt::AlignVCenter);
     AirPaint::ownText(*painter, textRect().toAlignedRect(),
@@ -719,6 +719,17 @@ void AirReadMore::paint(QPainter* painter, const QStyleOptionGraphicsItem* optio
 QString AirReadMore::getSpokenText() const
 {
     return shown ? readMoreWords() : QString();
+}
+
+void AirReadMore::setBubbleInks(const AirBubble::Inks& inks)
+{
+    color = inks.meta;
+    update();
+}
+
+QColor AirReadMore::paintedColor() const
+{
+    return air().color(color);
 }
 
 void AirReadMore::hoverMoveEvent(QGraphicsSceneHoverEvent* event)

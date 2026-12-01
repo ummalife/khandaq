@@ -246,9 +246,10 @@ private:
 
 /**
  * KHANDAQ (parity 28.11.2026, Android #247): Read more under the text of an entry that shows only
- * its start (Air::longTextHead), under its meta: underlined, in the label type and ink-2, at the
- * start edge, as the phones have it (air_entry_more). It takes no room while the words show whole;
- * a click on its words shows them all (ChatWidget::readMoreAt).
+ * its start (Air::longTextHead), inside its bubble: underlined, in the label type and the bubble's
+ * meta, at the start edge, as the phones have it (air_entry_more); the time shares its line. It
+ * takes no room while the words show whole; a click on its words shows them all
+ * (ChatWidget::readMoreAt).
  */
 class AirReadMore : public ChatLineContent
 {
@@ -267,6 +268,9 @@ public:
     QRectF boundingRect() const override;
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
     QString getSpokenText() const override;
+    void setBubbleInks(const AirBubble::Inks& inks) override;
+    /** The colour it is painted in now. */
+    QColor paintedColor() const;
 
 protected:
     void hoverMoveEvent(QGraphicsSceneHoverEvent* event) override;
@@ -275,6 +279,7 @@ protected:
 private:
     bool shown;
     qreal width = 0;
+    AirTokens::Color color = AirTokens::Color::Ink2;
 };
 
 /**

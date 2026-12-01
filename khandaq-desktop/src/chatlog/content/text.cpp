@@ -603,7 +603,7 @@ void Text::fillDocument(qreal at)
 
             doc->setPlainText(elidedText);
         } else {
-            doc->setDefaultStyleSheet(defStyleSheet);
+            doc->setDefaultStyleSheet(inBubble ? defStyleSheet + bubbleRules() : defStyleSheet);
             doc->setHtml(text);
         }
 
@@ -760,6 +760,16 @@ void Text::selectText(QTextCursor& cursor, const std::pair<int, int>& point)
         regenerate();
         update();
     }
+}
+
+QString Text::bubbleRules() const
+{
+    const AirStyle& air = AirStyle::instance();
+    const QString ink = air.color(inks.ink).name();
+    // A link is underlined by itself; a mention, which is not, has its weight in the style.
+    return QStringLiteral("a { color: %1; } a.mention { color: %2; } .action { color: %2; } "
+                          ".quote { color: %3; }")
+        .arg(air.color(inks.link).name(), ink, air.color(inks.meta).name());
 }
 
 QColor Text::textColor() const

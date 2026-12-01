@@ -138,6 +138,11 @@ protected:
 private:
     void selectText(QTextCursor& cursor, const std::pair<int, int>& point);
     QColor textColor() const;
+    /**
+     * KHANDAQ (#102): the colours of what stands out among the words of a bubble, as rules after
+     * those of the style of the log: the later of two alike holds.
+     */
+    QString bubbleRules() const;
 
     QString text;
     QString rawText;

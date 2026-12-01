@@ -77,6 +77,10 @@
 #include <QSet>
 #include <QStandardPaths>
 #include <QTemporaryDir>
+#include <QTextBlock>
+#include <QTextCharFormat>
+#include <QTextDocument>
+#include <QTextFragment>
 #include <QtTest/QtTest>
 
 #include <algorithm>
@@ -214,6 +218,29 @@ QString longNote(int count)
     return text;
 }
 
+/** A text whose document the test looks into. */
+class OpenText : public Text
+{
+public:
+    using Text::Text;
+
+    /** How the document sets the fragment that holds words; an empty format while none does. */
+    QTextCharFormat formatOf(const QString& words) const
+    {
+        if (doc == nullptr) {
+            return QTextCharFormat();
+        }
+        for (QTextBlock block = doc->begin(); block.isValid(); block = block.next()) {
+            for (QTextBlock::Iterator at = block.begin(); at != block.end(); ++at) {
+                if (at.fragment().text().contains(words)) {
+                    return at.fragment().charFormat();
+                }
+            }
+        }
+        return QTextCharFormat();
+    }
+};
+
 /** The words of an entry, content 1, while they are a text. */
 Text* wordsOf(const ChatLine& entry)
 {
@@ -267,6 +294,7 @@ private slots:
     void anEditedEntrySaysSoBeforeItsTime();
     void ourMarkStandsAfterTheTimeWhileItShows();
     void theMetaTakesTheColoursOfItsBubble();
+    void linksAndMentionsTakeTheColoursOfTheirBubble();
     void aGroupEntryHasItsNameInItsBubbleAndItsTileAtTheLastOne();
     void aNameTakesTwoLinesAtMostAndTheRoleAfterIt();
     void theLinesOfTheLogKeepTheirGaps();
@@ -804,6 +832,51 @@ void TestAirEntryLayout::theMetaTakesTheColoursOfItsBubble()
             QFAIL("An entry has no time");
         }
         QCOMPARE(theirTime->paintedColor(), air.color(Color::BubbleOtherMeta));
+    }
+}
+
+/**
+ * @brief In a bubble a link is in its link colour and underlined, a mention in its ink, bold and
+ * not underlined, a line quoted with ">" in its meta, an action in its ink as the words around it;
+ * Read more is in its meta. Outside one they keep the colours of the log.
+ */
+void TestAirEntryLayout::linksAndMentionsTakeTheColoursOfTheirBubble()
+{
+    const QString html =
+        QStringLiteral("<p class=\"msg\">See <a href=\"https://khandaq.org\">the site</a>, "
+                       "<a class=\"mention\" href=\"kqmention:1\">@amina</a> "
+                       "<span class=quote>&gt; before </span><span class=action>waves</span></p>");
+    const std::vector<AirBubble::Fill> fills = {AirBubble::Fill::Own, AirBubble::Fill::Other,
+                                                AirBubble::Fill::Mention, AirBubble::Fill::Private};
+    for (const bool dark : {true, false}) {
+        settings->setThemeMode(dark ? Settings::ThemeMode::Dark : Settings::ThemeMode::Light);
+        AirStyle::instance().follow(*settings, style, nullptr);
+        const AirStyle& air = AirStyle::instance();
+        for (const AirBubble::Fill fill : fills) {
+            const AirBubble::Inks inks = AirBubble::inksOf(fill);
+            OpenText words(*documents, *settings, style, html, ChatMessage::bodyFont(*settings));
+            words.setBubbleInks(inks);
+            words.visibilityChanged(true);
+            words.setWidth(400);
+            const QTextCharFormat link = words.formatOf(QStringLiteral("the site"));
+            QVERIFY(link.isAnchor());
+            QVERIFY(link.fontUnderline());
+            QCOMPARE(link.foreground().color(), air.color(inks.link));
+            const QTextCharFormat mention = words.formatOf(QStringLiteral("@amina"));
+            QVERIFY(mention.isAnchor());
+            QVERIFY(!mention.fontUnderline());
+            QVERIFY(mention.fontWeight() >= QFont::DemiBold);
+            QCOMPARE(mention.foreground().color(), air.color(inks.ink));
+            QCOMPARE(words.formatOf(QStringLiteral("before")).foreground().color(),
+                     air.color(inks.meta));
+            QCOMPARE(words.formatOf(QStringLiteral("waves")).foreground().color(),
+                     air.color(inks.ink));
+
+            AirReadMore more(true);
+            QCOMPARE(more.paintedColor(), air.color(Color::Ink2));
+            more.setBubbleInks(inks);
+            QCOMPARE(more.paintedColor(), air.color(inks.meta));
+        }
     }
 }
 
@@ -2213,10 +2286,10 @@ void TestAirEntryLayout::aVideoShowsItsFirstPictureWithAPlayMark()
 
 /**
  * @brief KHANDAQ (parity 28.11.2026, Android #247): words longer than 3,000 chars show their start,
- * cut as on the phones, with an ellipsis, and Read more under the text and its time (DESIGN.md,
- * the conversation), above the reactions; Copy takes them whole, a selection the words shown. Read
- * more shows them all, and an edit then keeps them so. The pictures go to KHANDAQ_TRANSCRIPT_SHOTS
- * when it names a folder.
+ * cut as on the phones, with an ellipsis, and Read more under the text, inside its bubble, with the
+ * time at the end of its line (DESIGN.md, "Bubbles"); Copy takes them whole, a selection the words
+ * shown. Read more shows them all, and an edit then keeps them so. The pictures go to
+ * KHANDAQ_TRANSCRIPT_SHOTS when it names a folder.
  */
 void TestAirEntryLayout::aLongTextShowsItsStartAndReadMoreTheRest()
 {
@@ -2238,7 +2311,7 @@ void TestAirEntryLayout::aLongTextShowsItsStartAndReadMoreTheRest()
     }
     QCOMPARE(start->getText(), note);
     const qreal startHeight = entry->sceneBoundingRect().height();
-    // Read more under the words and their time, the reactions under it.
+    // Read more under the words, the time at the end of its line, the reactions under the bubble.
     const AirReadMore* const more = partOf<AirReadMore>(*entry);
     const ChatLineContent* const notes = partOf<AirEntryNotes>(*entry);
     if (!more || !notes) {
@@ -2249,13 +2322,15 @@ void TestAirEntryLayout::aLongTextShowsItsStartAndReadMoreTheRest()
     const Placed parts = placed(*entry);
     const QRectF moreBox = more->sceneBoundingRect();
     QVERIFY(moreBox.top() >= parts.body.bottom() - 0.01);
-    QVERIFY(moreBox.top() >= parts.time.bottom() - 0.01);
-    QVERIFY(notes->sceneBoundingRect().top() >= moreBox.bottom() - 0.01);
-    // Its words at the start edge, the 16 px margin, where the text starts.
+    QCOMPARE(parts.time.right(), insideOf(*entry).right());
+    QVERIFY(std::abs(parts.timeBaseline - (moreBox.top() + more->baseline())) < 0.01);
+    QVERIFY(moreBox.bottom() <= insideOf(*entry).bottom() + 1);
+    QCOMPARE(notes->sceneBoundingRect().top(), entry->bubbleRect().bottom());
+    // Its words at the start edge of the bubble, where the text starts, clear of the time.
     const QRectF moreWords = more->textRect().translated(moreBox.topLeft());
     QVERIFY(!moreWords.isEmpty());
     QCOMPARE(moreWords.left(), parts.body.left());
-    QVERIFY(moreWords.width() < 200);
+    QVERIFY(moreWords.right() + Space::s8 <= parts.time.left());
     // A selection over all the words takes those shown and the ellipsis.
     const QRectF box = start->sceneBoundingRect();
     start->selectionStarted(box.topLeft() + QPointF(1, 1));
@@ -2277,6 +2352,10 @@ void TestAirEntryLayout::aLongTextShowsItsStartAndReadMoreTheRest()
     QVERIFY(!more->isShown());
     QVERIFY(!more->isVisible());
     QVERIFY(more->textRect().isNull());
+    // The time is back with the last line of the words.
+    const Placed wholeParts = placed(*entry);
+    QCOMPARE(wholeParts.time.right(), insideOf(*entry).right());
+    QVERIFY(wholeParts.time.top() > moreBox.bottom());
     const qreal wholeHeight = entry->sceneBoundingRect().height();
     QVERIFY2(wholeHeight > 8 * startHeight,
              qPrintable(QStringLiteral("start %1 px, whole %2 px").arg(startHeight).arg(wholeHeight)));

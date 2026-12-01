@@ -64,6 +64,8 @@ final class ChatListUiHelper
         try
         {
             count = TrifaToxService.orma.selectFromMessage().tox_friendpubkeyEq(friendPubkey).is_newEq(true).count();
+            // KHANDAQ (owner task 4): an album with its caption is one message (DESIGN-media-albums.md 5.5).
+            count = MediaAlbumUi.countedFriendUnread(friendPubkey, count);
         }
         catch (Exception ignored)
         {
@@ -90,6 +92,8 @@ final class ChatListUiHelper
         try
         {
             count = TrifaToxService.orma.selectFromGroupMessage().group_identifierEq(lower).is_newEq(true).count();
+            // KHANDAQ (owner task 4): an album with its caption is one message (DESIGN-media-albums.md 5.5).
+            count = MediaAlbumUi.countedGroupUnread(lower, count);
         }
         catch (Exception ignored)
         {
@@ -187,6 +191,8 @@ final class ChatListUiHelper
         final String filename;
         final boolean outgoing;
         final long timestampMs;
+        /** KHANDAQ (owner task 4): the newest row, for an album's preview (MediaAlbumUi.listPreview); null for none. */
+        Message latest;
 
         FriendLastMsg(final boolean h, final String t, final String f, final boolean o, final long ts)
         {
@@ -232,6 +238,7 @@ final class ChatListUiHelper
                         : Math.max(msg.rcvd_timestamp, msg.sent_timestamp);
                 v = new FriendLastMsg(true, msg.text, msg.filename_fullpath, msg.direction == 1,
                         normalize_message_timestamp_ms(tms));
+                v.latest = msg;
             }
         }
         catch (Exception ignored)
@@ -480,7 +487,10 @@ final class ChatListUiHelper
             {
                 return context.getString(R.string.chat_list_no_messages);
             }
-            return format_message_preview(context, lm.text, lm.filename, lm.outgoing);
+            // KHANDAQ (owner task 4): an album says its caption, or "Album: 5 photos".
+            final String album = MediaAlbumUi.listPreview(context, lm.latest);
+            return (album != null) ? format_message_preview(context, album, null, lm.outgoing)
+                                   : format_message_preview(context, lm.text, lm.filename, lm.outgoing);
         }
         catch (Exception ignored)
         {
@@ -594,7 +604,10 @@ final class ChatListUiHelper
         // KHANDAQ (owner, 30.11.2026): a service line in its words, through no parser of a message: a member's name in
         // it is not taken for a place, a file or a quote (NAMES.md 6.1).
         final boolean serviceLine = TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(message.tox_group_peer_pubkey);
-        final String body = serviceLine && !displayText.isEmpty()
+        // KHANDAQ (owner task 4): an album says "Album: 5 photos" (DESIGN-media-albums.md 5.5).
+        final String album = serviceLine ? null : MediaAlbumUi.listPreview(context, message);
+        final String body = (album != null) ? truncate_preview(album)
+                            : serviceLine && !displayText.isEmpty()
                             ? truncate_preview(displayText)
                             : format_message_body(context, displayText, message.filename_fullpath);
         final boolean outgoing = message.direction == 1;

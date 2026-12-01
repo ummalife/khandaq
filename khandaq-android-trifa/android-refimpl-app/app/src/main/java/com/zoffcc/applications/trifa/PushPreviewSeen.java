@@ -59,8 +59,26 @@ final class PushPreviewSeen
         /** A reaction: with message previews off its notification says "New reaction". */
         final boolean reaction;
 
+        /**
+         * KHANDAQ (owner task 4): the id of the row when it is a media album's tag (MediaAlbum): a file's id, or a
+         * text's msgV3 id between two people; null otherwise. Where it was read: FILE or TEXT.
+         */
+        final String albumWireId;
+        final MediaAlbum.Where albumWhere;
+        /** KHANDAQ (owner task 4): a plain group text, which may be the caption of its author's album. */
+        final boolean groupText;
+
         Event(final List<String> marks, final boolean reaction)
         {
+            this(marks, reaction, null, null, false);
+        }
+
+        Event(final List<String> marks, final boolean reaction, final String albumWireId,
+              final MediaAlbum.Where albumWhere, final boolean groupText)
+        {
+            this.albumWireId = MediaAlbum.isTag(albumWireId, albumWhere) ? albumWireId : null;
+            this.albumWhere = (this.albumWireId != null) ? albumWhere : null;
+            this.groupText = groupText;
             this.marks = Collections.unmodifiableList(marks);
             this.reaction = reaction;
         }
@@ -76,6 +94,28 @@ final class PushPreviewSeen
     static String eventMark(final String eventKey)
     {
         return (eventKey == null || eventKey.isEmpty()) ? null : EVENT + digest(eventKey);
+    }
+
+    /**
+     * KHANDAQ (owner task 4): the mark of a media album, "al:" + its id, which every row of the album and a push preview
+     * of it carry: the first alerts, the others only bring the notification up to date (DESIGN-media-albums.md, 5.6).
+     */
+    static String albumMark(final String albumId)
+    {
+        return (albumId == null || albumId.isEmpty()) ? null : eventMark("al:" + albumId.toLowerCase(Locale.ROOT));
+    }
+
+    /** KHANDAQ (owner task 4): the event with one more mark, the album's. */
+    static Event withAlbumMark(final Event event, final String albumId)
+    {
+        final String mark = albumMark(albumId);
+        if ((event == null) || (mark == null) || event.marks.contains(mark))
+        {
+            return event;
+        }
+        final List<String> list = new ArrayList<>(event.marks);
+        list.add(mark);
+        return new Event(list, event.reaction, event.albumWireId, event.albumWhere, event.groupText);
     }
 
     static String textMark(final String senderKey, final String text)
@@ -102,8 +142,10 @@ final class PushPreviewSeen
     /** The event a preview tells of, as the push handler knows it. */
     static Event forPreview(final String senderKey, final PushPreviewPayload p)
     {
-        final List<String> list = new ArrayList<>(2);
+        final List<String> list = new ArrayList<>(3);
         add(list, eventMark(p.eventKey));
+        // KHANDAQ (owner task 4): an album's preview stands for all its rows.
+        add(list, albumMark(p.albumId));
         // What it says only for a preview without an event key: with one, the same words are another event.
         if (list.isEmpty() && !p.isGroupEvent())
         {
@@ -138,7 +180,7 @@ final class PushPreviewSeen
                            PushPreviewPayload.firstCharacters(shownText, PushPreviewPayload.TEXT_CHARACTERS)));
         add(list, textMark(senderKey,
                            PushPreviewPayload.firstCharacters(rawText, PushPreviewPayload.TEXT_CHARACTERS)));
-        return new Event(list, false);
+        return new Event(list, false, msgV3Hash, MediaAlbum.Where.TEXT, false);
     }
 
     /** A 1:1 file that came over Tox, of the kind its sender gave it (PushPreviewPayload.fileKind). */
@@ -147,7 +189,7 @@ final class PushPreviewSeen
         final List<String> list = new ArrayList<>(2);
         add(list, eventMark(PushPreviewPayload.fileEventKey(fileIdHex)));
         add(list, fileMark(senderKey, kind, fileName));
-        return new Event(list, false);
+        return new Event(list, false, fileIdHex, MediaAlbum.Where.FILE, false);
     }
 
     /**
@@ -173,7 +215,7 @@ final class PushPreviewSeen
                            PushPreviewPayload.firstCharacters(shownText, PushPreviewPayload.TEXT_CHARACTERS)));
         add(list, textMark(senderPeerKey,
                            PushPreviewPayload.firstCharacters(rawText, PushPreviewPayload.TEXT_CHARACTERS)));
-        return new Event(list, false);
+        return new Event(list, false, null, null, true);
     }
 
     /** As above, with the message id as a row keeps it (message_id_tox: 8 hex); no event mark for any other. */
@@ -197,7 +239,7 @@ final class PushPreviewSeen
     {
         final List<String> list = new ArrayList<>(1);
         add(list, eventMark(PushPreviewPayload.groupFileEventKey(fileHashHex)));
-        return new Event(list, false);
+        return new Event(list, false, fileHashHex, MediaAlbum.Where.FILE, false);
     }
 
     /** A reaction that came over Tox, its anchor as on the wire. */

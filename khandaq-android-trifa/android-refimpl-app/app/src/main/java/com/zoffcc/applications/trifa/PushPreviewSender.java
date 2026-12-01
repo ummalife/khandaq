@@ -185,7 +185,13 @@ final class PushPreviewSender
         else if (m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
         {
             final String name = wireFileName(m);
-            payload = PushPreviewPayload.file(messageKind(m), shownFileName(name), fileAnchor(m), ownName(), ts);
+            final String anchor = fileAnchor(m);
+            // KHANDAQ (owner task 4): item 0 of an album wakes for the album (DESIGN-media-albums.md, 5.6).
+            final MediaAlbum.Tag album = MediaAlbum.readTag(anchor, MediaAlbum.Where.FILE);
+            payload = (album != null)
+                      ? PushPreviewPayload.file(PushPreviewPayload.albumKind(album), null, anchor, ownName(), ts)
+                                          .inAlbum(album, MediaAlbumSend.captionOf(album.albumId))
+                      : PushPreviewPayload.file(messageKind(m), shownFileName(name), anchor, ownName(), ts);
         }
         else
         {
@@ -352,6 +358,12 @@ final class PushPreviewSender
         {
             return;
         }
+        // KHANDAQ (owner task 4): an album wakes once, by its item 0, for the whole album (DESIGN-media-albums.md, 5.6).
+        final MediaAlbum.Tag album = MediaAlbum.readTag(g.msg_id_hash, MediaAlbum.Where.FILE);
+        if ((album != null) && (album.index != 0))
+        {
+            return;
+        }
         final String file = g.group_identifier.toLowerCase(Locale.ROOT) + "|" + g.msg_id_hash.toUpperCase(Locale.ROOT);
         if (OFFERED_FILES.put(file, Boolean.TRUE) != null)
         {
@@ -359,9 +371,12 @@ final class PushPreviewSender
         }
         final String ownPeerKey = HelperGroup.tox_group_self_get_public_key__wrapper(groupNumber);
         // ts is when it goes, as for a text: a file that waited days for a member is no stale preview (48 hours).
-        final PushPreviewPayload payload = PushPreviewPayload.groupFile(messageKind(g), shownFileName(g.file_name),
-                                                                        g.msg_id_hash, ownName(),
-                                                                        System.currentTimeMillis() / 1000L);
+        final PushPreviewPayload payload = (album != null)
+                ? PushPreviewPayload.groupFile(PushPreviewPayload.albumKind(album), null, g.msg_id_hash, ownName(),
+                                               System.currentTimeMillis() / 1000L)
+                                    .inAlbum(album, MediaAlbumSend.captionOf(album.albumId))
+                : PushPreviewPayload.groupFile(messageKind(g), shownFileName(g.file_name), g.msg_id_hash, ownName(),
+                                               System.currentTimeMillis() / 1000L);
         wakeGroupMembers(g.group_identifier, ownPeerKey, payload, payload.eventKey);
     }
 

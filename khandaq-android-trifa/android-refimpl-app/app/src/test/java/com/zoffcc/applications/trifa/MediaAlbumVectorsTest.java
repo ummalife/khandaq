@@ -1,0 +1,436 @@
+package com.zoffcc.applications.trifa;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import org.junit.Test;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.concurrent.TimeUnit;
+
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * KHANDAQ (owner task 4): the media album rules against the vectors every client shares (media_album_vectors.py, section
+ * 7 of DESIGN-media-albums.md). The vectors are copied into the test resources as the script prints them with --json;
+ * the copy is frozen by the script's own digest, so a copy that drifts from the script fails here, and the script
+ * re-derives and checks itself with --check.
+ */
+public class MediaAlbumVectorsTest
+{
+    /** media_album_vectors.py EXPECTED_DIGEST: the sha256 of the canonical JSON of the vectors. */
+    static final String FROZEN_DIGEST = "28e3c021e19856c323ac460e938a6c5b3c751fc9c679a80932af1e9a17465839";
+
+    private static JsonObject vectors()
+    {
+        return JsonParser.parseString(resource()).getAsJsonObject();
+    }
+
+    private static String resource()
+    {
+        try (InputStream in = MediaAlbumVectorsTest.class.getResourceAsStream("/media_album_vectors.json"))
+        {
+            assertNotNull("media_album_vectors.json in the test resources", in);
+            final ByteArrayOutputStream out = new ByteArrayOutputStream();
+            final byte[] buffer = new byte[8192];
+            int n;
+            while ((n = in.read(buffer)) > 0)
+            {
+                out.write(buffer, 0, n);
+            }
+            return new String(out.toByteArray(), StandardCharsets.UTF_8);
+        }
+        catch (IOException e)
+        {
+            throw new AssertionError(e);
+        }
+    }
+
+    // ---- the copy is the script's ----
+
+    @Test
+    public void copy_is_frozen_by_the_scripts_digest() throws Exception
+    {
+        assertEquals(FROZEN_DIGEST, sha256(canonical(vectors())));
+    }
+
+    @Test
+    public void script_checks_itself_and_names_the_same_digest() throws Exception
+    {
+        final File script = script();
+        final String source = new String(Files.readAllBytes(script.toPath()), StandardCharsets.UTF_8);
+        assertTrue("the script's frozen digest", source.contains("EXPECTED_DIGEST = \"" + FROZEN_DIGEST + "\""));
+        final Process process = new ProcessBuilder("python3", "-I", script.getAbsolutePath(), "--check")
+                .redirectErrorStream(true).start();
+        final String output;
+        try (InputStream in = process.getInputStream())
+        {
+            final ByteArrayOutputStream out = new ByteArrayOutputStream();
+            final byte[] buffer = new byte[8192];
+            int n;
+            while ((n = in.read(buffer)) > 0)
+            {
+                out.write(buffer, 0, n);
+            }
+            output = new String(out.toByteArray(), StandardCharsets.UTF_8);
+        }
+        assertTrue("--check ends", process.waitFor(60, TimeUnit.SECONDS));
+        assertEquals(output, 0, process.exitValue());
+        assertTrue(output, output.contains("76/76 checks match"));
+        assertTrue(output, !output.contains("MISMATCH"));
+    }
+
+    @Test
+    public void canonical_json_escapes_as_python_does()
+    {
+        final JsonElement value = JsonParser.parseString("{\"b\":[1,null,true],\"a\":\"\\u00e9\\ud83d\\udcf7\\n\\\"\"}");
+        assertEquals("{\"a\":\"\\u00e9\\ud83d\\udcf7\\n\\\"\",\"b\":[1,null,true]}", canonical(value));
+    }
+
+    // ---- tags ----
+
+    @Test
+    public void tags_read_as_the_vectors_say()
+    {
+        int checked = 0;
+        for (final JsonElement e : vectors().getAsJsonArray("tags"))
+        {
+            final JsonObject v = e.getAsJsonObject();
+            final String name = v.get("name").getAsString();
+            final MediaAlbum.Where where = "file".equals(v.get("where").getAsString())
+                                           ? MediaAlbum.Where.FILE : MediaAlbum.Where.TEXT;
+            final MediaAlbum.Tag tag = MediaAlbum.readTag(v.get("hex").getAsString(), where);
+            if (v.get("read").isJsonNull())
+            {
+                assertNull(name, tag);
+            }
+            else
+            {
+                final JsonObject read = v.getAsJsonObject("read");
+                assertNotNull(name, tag);
+                assertEquals(name, read.get("album").getAsString(), tag.albumId);
+                assertEquals(name, read.get("index").isJsonNull() ? -1 : read.get("index").getAsInt(), tag.index);
+                assertEquals(name, read.get("count").getAsInt(), tag.count);
+                assertEquals(name, read.get("videos").getAsInt(), tag.videos);
+                assertEquals(name, read.get("caption").getAsBoolean(), tag.hasCaption);
+            }
+            checked++;
+        }
+        assertEquals(16, checked);
+    }
+
+    @Test
+    public void made_tags_read_back()
+    {
+        final byte[] random = new byte[16];
+        for (int i = 0; i < 16; i++)
+        {
+            random[i] = (byte) (0xA0 + i);
+        }
+        // The vector item-first: album 0102030405060708, index 0 of 3, one video, a caption.
+        assertEquals("4B514101010203040506070800030101A0A1A2A3A4A5A6A7A8A9AAABACADAEAF",
+                     MediaAlbum.makeTag("0102030405060708", 0, 3, 1, true, random));
+        final String caption = MediaAlbum.makeTag("0102030405060708", -1, 3, 1, true, random);
+        assertEquals(-1, MediaAlbum.readTag(caption, MediaAlbum.Where.TEXT).index);
+        assertNull(MediaAlbum.readTag(caption, MediaAlbum.Where.FILE));
+    }
+
+    // ---- the grid ----
+
+    @Test
+    public void grid_cells_and_canvas_as_the_vectors_say()
+    {
+        final JsonObject grids = vectors().getAsJsonObject("grids");
+        for (int n = 2; n <= 10; n++)
+        {
+            final JsonObject g = grids.getAsJsonObject(Integer.toString(n));
+            assertArrayEquals("n=" + n, ints(g.getAsJsonArray("cells")), MediaAlbum.gridCells(n));
+            final JsonArray canvas = g.getAsJsonArray("canvas");
+            assertEquals(600, canvas.get(0).getAsInt());
+            assertEquals("n=" + n, canvas.get(1).getAsInt(), MediaAlbum.canvasHeight(n));
+        }
+        assertEquals(9, grids.size());
+    }
+
+    @Test
+    public void drawn_cells_as_the_vectors_say()
+    {
+        int checked = 0;
+        for (final JsonElement e : vectors().getAsJsonArray("drawn"))
+        {
+            final JsonObject v = e.getAsJsonObject();
+            final MediaAlbum.Drawn drawn = MediaAlbum.drawnCells(v.get("n").getAsInt(), v.get("width").getAsInt(),
+                                                                 v.get("mirrored").getAsBoolean());
+            assertEquals(v.toString(), v.get("height").getAsInt(), drawn.height);
+            assertArrayEquals(v.toString(), ints(v.getAsJsonArray("cells")), drawn.cells);
+            checked++;
+        }
+        assertEquals(22, checked);
+    }
+
+    // ---- names and words ----
+
+    @Test
+    public void names_as_the_vectors_say()
+    {
+        int checked = 0;
+        for (final JsonElement e : vectors().getAsJsonArray("names"))
+        {
+            final JsonObject v = e.getAsJsonObject();
+            assertEquals(strings(v.getAsJsonArray("sent")), MediaAlbum.distinctNames(strings(v.getAsJsonArray("names"))));
+            checked++;
+        }
+        assertEquals(7, checked);
+    }
+
+    @Test
+    public void notification_bodies_as_the_vectors_say()
+    {
+        int checked = 0;
+        for (final JsonElement e : vectors().getAsJsonArray("bodies"))
+        {
+            final JsonObject v = e.getAsJsonObject();
+            assertEquals(v.get("body").getAsString(),
+                         MediaAlbum.alertText(v.get("count").getAsInt(), v.get("videos").getAsInt(), null,
+                                              MediaAlbum.ENGLISH));
+            checked++;
+        }
+        assertEquals(4, checked);
+    }
+
+    // ---- assembly ----
+
+    @Test
+    public void assembly_as_the_vectors_say()
+    {
+        int checked = 0;
+        for (final JsonElement e : vectors().getAsJsonArray("assembly"))
+        {
+            final JsonObject v = e.getAsJsonObject();
+            final String name = v.get("name").getAsString();
+            final List<MediaAlbum.Row> rows = new ArrayList<>();
+            for (final JsonElement r : v.getAsJsonArray("rows"))
+            {
+                final JsonObject row = r.getAsJsonObject();
+                rows.add(new MediaAlbum.Row(row.get("n").getAsLong(), "file".equals(row.get("kind").getAsString()),
+                                            row.get("author").getAsString(),
+                                            row.get("id").isJsonNull() ? null : row.get("id").getAsString(),
+                                            row.get("t").getAsLong(),
+                                            row.has("plain") && !row.get("plain").isJsonNull()
+                                            && row.get("plain").getAsBoolean(),
+                                            (!row.has("moved") || row.get("moved").isJsonNull()) ? -1L
+                                                                                      : row.get("moved").getAsLong()));
+            }
+            final MediaAlbum.Assembly got = MediaAlbum.assemble("person".equals(v.get("chat").getAsString()),
+                                                                v.get("now").getAsLong(), rows);
+            final JsonObject result = v.getAsJsonObject("result");
+            final JsonArray grids = result.getAsJsonArray("grids");
+            assertEquals(name, grids.size(), got.grids.size());
+            for (int i = 0; i < grids.size(); i++)
+            {
+                final JsonObject want = grids.get(i).getAsJsonObject();
+                final MediaAlbum.Grid grid = got.grids.get(i);
+                assertEquals(name, want.get("anchor").getAsLong(), grid.anchor);
+                assertEquals(name, want.get("album").getAsString(), grid.shape.albumId);
+                assertEquals(name, want.get("author").getAsString(), grid.author);
+                final List<Long> cells = new ArrayList<>();
+                for (final JsonElement c : want.getAsJsonArray("cells"))
+                {
+                    cells.add(c.isJsonNull() ? -1L : c.getAsLong());
+                }
+                assertEquals(name, cells, grid.cells);
+                assertEquals(name, want.get("caption").isJsonNull() ? -1L : want.get("caption").getAsLong(),
+                             grid.caption);
+            }
+            final List<Long> hidden = new ArrayList<>();
+            for (final JsonElement h : result.getAsJsonArray("hidden"))
+            {
+                hidden.add(h.getAsLong());
+            }
+            assertEquals(name, hidden, got.hidden);
+            checked++;
+        }
+        assertEquals(17, checked);
+    }
+
+    // ---- helpers ----
+
+    /** media_album_vectors.py at the root of the checkout, found from the module's directory. */
+    static File script()
+    {
+        File dir = new File("").getAbsoluteFile();
+        while (dir != null)
+        {
+            final File candidate = new File(dir, "media_album_vectors.py");
+            if (candidate.isFile())
+            {
+                return candidate;
+            }
+            dir = dir.getParentFile();
+        }
+        throw new AssertionError("media_album_vectors.py not found above " + new File("").getAbsolutePath());
+    }
+
+    private static int[][] ints(final JsonArray cells)
+    {
+        final int[][] out = new int[cells.size()][];
+        for (int i = 0; i < cells.size(); i++)
+        {
+            final JsonArray cell = cells.get(i).getAsJsonArray();
+            out[i] = new int[cell.size()];
+            for (int j = 0; j < cell.size(); j++)
+            {
+                out[i][j] = cell.get(j).getAsInt();
+            }
+        }
+        return out;
+    }
+
+    private static List<String> strings(final JsonArray array)
+    {
+        final List<String> out = new ArrayList<>();
+        for (final JsonElement e : array)
+        {
+            out.add(e.getAsString());
+        }
+        return out;
+    }
+
+    static String sha256(final String text) throws Exception
+    {
+        final byte[] digest = MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.US_ASCII));
+        final StringBuilder out = new StringBuilder();
+        for (final byte b : digest)
+        {
+            out.append(String.format(Locale.ROOT, "%02x", b & 0xFF));
+        }
+        return out.toString();
+    }
+
+    /** json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True), as Python writes it. */
+    static String canonical(final JsonElement value)
+    {
+        final StringBuilder out = new StringBuilder();
+        write(out, value);
+        return out.toString();
+    }
+
+    private static void write(final StringBuilder out, final JsonElement value)
+    {
+        if (value == null || value.isJsonNull())
+        {
+            out.append("null");
+        }
+        else if (value.isJsonObject())
+        {
+            final Map<String, JsonElement> sorted = new TreeMap<>();
+            for (final Map.Entry<String, JsonElement> entry : value.getAsJsonObject().entrySet())
+            {
+                sorted.put(entry.getKey(), entry.getValue());
+            }
+            out.append('{');
+            boolean first = true;
+            for (final Map.Entry<String, JsonElement> entry : sorted.entrySet())
+            {
+                if (!first)
+                {
+                    out.append(',');
+                }
+                first = false;
+                quote(out, entry.getKey());
+                out.append(':');
+                write(out, entry.getValue());
+            }
+            out.append('}');
+        }
+        else if (value.isJsonArray())
+        {
+            out.append('[');
+            boolean first = true;
+            for (final JsonElement element : value.getAsJsonArray())
+            {
+                if (!first)
+                {
+                    out.append(',');
+                }
+                first = false;
+                write(out, element);
+            }
+            out.append(']');
+        }
+        else if (value.getAsJsonPrimitive().isString())
+        {
+            quote(out, value.getAsString());
+        }
+        else if (value.getAsJsonPrimitive().isBoolean())
+        {
+            out.append(value.getAsBoolean() ? "true" : "false");
+        }
+        else
+        {
+            // The vectors hold integers only; their lexical form is Python's.
+            out.append(value.getAsJsonPrimitive().getAsString());
+        }
+    }
+
+    private static void quote(final StringBuilder out, final String s)
+    {
+        out.append('"');
+        for (int i = 0; i < s.length(); i++)
+        {
+            final char c = s.charAt(i);
+            switch (c)
+            {
+                case '"':
+                    out.append("\\\"");
+                    break;
+                case '\\':
+                    out.append("\\\\");
+                    break;
+                case '\n':
+                    out.append("\\n");
+                    break;
+                case '\r':
+                    out.append("\\r");
+                    break;
+                case '\t':
+                    out.append("\\t");
+                    break;
+                case '\b':
+                    out.append("\\b");
+                    break;
+                case '\f':
+                    out.append("\\f");
+                    break;
+                default:
+                    if ((c < 0x20) || (c > 0x7E))
+                    {
+                        out.append(String.format(Locale.ROOT, "\\u%04x", (int) c));
+                    }
+                    else
+                    {
+                        out.append(c);
+                    }
+                    break;
+            }
+        }
+        out.append('"');
+    }
+}

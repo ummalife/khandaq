@@ -33,6 +33,8 @@ public final class MediaSendPreviewHelper
     public static final String EXTRA_ACTIVITY_PEER = "media_send_activity_peer";
     public static final String EXTRA_URI_LIST = "media_send_uri_list";
     public static final String EXTRA_CAPTION = "media_send_caption";
+    /** KHANDAQ (owner task 4): the "Group" switch of the preview; on, two to ten photos and videos go as one album. */
+    public static final String EXTRA_GROUPED = "media_send_grouped";
 
     public static final String TARGET_FRIEND = "friend";
     public static final String TARGET_GROUP = "group";
@@ -58,7 +60,8 @@ public final class MediaSendPreviewHelper
      */
     public static Intent buildMediaPickerIntent(final Context context)
     {
-        return buildMediaPickerIntent(context, Integer.MAX_VALUE);
+        // KHANDAQ (owner task 4): the picker takes up to 10 photos and videos, an album's most.
+        return buildMediaPickerIntent(context, MediaAlbum.MAX_COUNT);
     }
 
     /**
@@ -109,17 +112,25 @@ public final class MediaSendPreviewHelper
      */
     static int sendItemLimit()
     {
+        int picker = 0;
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU)
         {
             try
             {
-                return Math.max(0, android.provider.MediaStore.getPickImagesMaxLimit());
+                picker = Math.max(0, android.provider.MediaStore.getPickImagesMaxLimit());
             }
             catch (Throwable ignored)
             {
             }
         }
-        return 0;
+        // KHANDAQ (owner task 4): and never past an album's 10 (DESIGN-media-albums.md 1.1).
+        return sendItemLimit(picker);
+    }
+
+    /** One send's most: the picker's own limit (0 for none), at most an album's 10. */
+    static int sendItemLimit(final int pickerLimit)
+    {
+        return (pickerLimit > 0) ? Math.min(pickerLimit, MediaAlbum.MAX_COUNT) : MediaAlbum.MAX_COUNT;
     }
 
     /** KHANDAQ (Khandaq Testers 8265): how many more items a send of {@code selected} takes; a limit of 0 is none. */
@@ -282,12 +293,13 @@ public final class MediaSendPreviewHelper
         persistUriPermissions(activity, uris);
 
         final String caption = data.getStringExtra(EXTRA_CAPTION);
-        sendConfirmedMedia(activity, uris, caption, target, friendnum, groupId, activityPeer);
+        sendConfirmedMedia(activity, uris, caption, target, friendnum, groupId, activityPeer,
+                           data.getBooleanExtra(EXTRA_GROUPED, true));
     }
 
     static void sendConfirmedMedia(final Context context, final List<Uri> uris, final String caption,
                                    final String target, final long friendnum, final String groupId,
-                                   final boolean activityPeer)
+                                   final boolean activityPeer, final boolean grouped)
     {
         final String captionText = (caption == null || caption.trim().isEmpty()) ? null : caption.trim();
 
@@ -311,7 +323,9 @@ public final class MediaSendPreviewHelper
             {
                 KhandaqSounds.messageSent();
             }
-            OutgoingAttachmentQueue.enqueueGroupUris(context, groupUris, groupId, activityPeer, captionText);
+            // KHANDAQ (owner task 4): two to ten photos and videos with "Group" on go as one album.
+            OutgoingAttachmentQueue.enqueueGroupUris(context, groupUris, groupId, activityPeer, captionText,
+                                                     MediaAlbumSend.planFor(context, groupUris, captionText, grouped));
             return;
         }
 
@@ -322,9 +336,11 @@ public final class MediaSendPreviewHelper
         final HelperFileReply.SendReply reply = HelperFileReply.startDirectSend(pk);
         // KHANDAQ (0.2.56): the files picked here are one batch: the caption follows them (below).
         final OutgoingFilePreparation.Batch batch = OutgoingFilePreparation.ACTIVE.openBatch();
+        // KHANDAQ (owner task 4): two to ten photos and videos with "Group" on go as one album, the caption with its tag.
+        final MediaAlbum.Plan album = MediaAlbumSend.planFor(context, uris, captionText, grouped);
         try
         {
-            dispatchAttachments(context, uris, target, friendnum, groupId, activityPeer);
+            dispatchAttachments(context, uris, target, friendnum, groupId, activityPeer, album);
         }
         finally
         {
@@ -356,13 +372,15 @@ public final class MediaSendPreviewHelper
         }
         final String body = HelperGeneric.normalize_chat_input_text(captionText);
         final String fullText = body;
+        // A caption past one message goes as an ordinary text: its parts would share the one id.
+        final String captionId = ((album != null) && MediaAlbum.captionFits(body)) ? album.captionId : null;
         MessageListActivity.after_outgoing_file_preparations(() ->
         {
             try
             {
                 if (batch.captionGoes())
                 {
-                    MessageListActivity.send_caption_text(pk, body, fullText);
+                    MessageListActivity.send_caption_text(pk, body, fullText, captionId);
                 }
                 else
                 {
@@ -376,10 +394,14 @@ public final class MediaSendPreviewHelper
         });
     }
 
-    /** Send picked URIs through the legacy attachment path (async friendnum wait, proven stable). */
-    public static void dispatchAttachments(final Context context, final List<Uri> uris,
-                                           final String target, final long friendnum,
-                                           final String groupId, final boolean activityPeer)
+    /**
+     * Send picked URIs through the legacy attachment path (async friendnum wait, proven stable).
+     * KHANDAQ (owner task 4): {@code album}, when not null, is the plan of a send to a person, the uris its items in
+     * index order.
+     */
+    public static void dispatchAttachments(final Context context, final List<Uri> uris, final String target,
+                                           final long friendnum, final String groupId, final boolean activityPeer,
+                                           final MediaAlbum.Plan album)
     {
         if (context == null || uris == null || uris.isEmpty())
         {
@@ -407,8 +429,9 @@ public final class MediaSendPreviewHelper
             return;
         }
 
-        for (Uri uri : uris)
+        for (int index = 0; index < uris.size(); index++)
         {
+            final Uri uri = uris.get(index);
             if (uri == null)
             {
                 continue;
@@ -417,9 +440,18 @@ public final class MediaSendPreviewHelper
             final Intent single = new Intent();
             single.setData(uri);
             single.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            MediaAlbumSend.putItem(single, album, index);
 
             MessageListActivity.add_attachment(context, single, single, friendnum, activityPeer);
         }
+    }
+
+    /** As above, files of their own. */
+    public static void dispatchAttachments(final Context context, final List<Uri> uris,
+                                           final String target, final long friendnum,
+                                           final String groupId, final boolean activityPeer)
+    {
+        dispatchAttachments(context, uris, target, friendnum, groupId, activityPeer, null);
     }
 
     public static void persistUriPermissions(final Context context, final List<Uri> uris)

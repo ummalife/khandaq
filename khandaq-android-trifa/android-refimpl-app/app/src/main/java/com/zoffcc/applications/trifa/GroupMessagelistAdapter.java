@@ -51,6 +51,8 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
 
     private final List<com.zoffcc.applications.sorm.GroupMessage> messagelistitems;
     private Context context;
+    /** KHANDAQ (owner task 4): the media albums of these rows (MediaAlbumUi). */
+    final MediaAlbumUi.Index album_index;
     /**
      * KHANDAQ (search highlight, 29.11): the group's search query the rows on show were drawn with. Each row marks its
      * match of the query as it binds (GroupMessageListFragment.group_search_messages_text); null while no query is on.
@@ -95,6 +97,7 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
 
         this.messagelistitems = items;
         this.context = context;
+        this.album_index = new MediaAlbumUi.Index(this, items, true);
     }
 
     @Override
@@ -224,12 +227,15 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
         }
 
         final GroupMessage m2 = this.messagelistitems.get(position);
+        MediaAlbumUi.beforeBind(holder.itemView);
         bindViewHolderForType(holder, m2);
 
         // KHANDAQ: Telegram-style captions — merge an adjacent TEXT into its media bubble.
         ChatCaptionHelper.apply_group_caption_state(context, this.messagelistitems, position, holder);
         // KHANDAQ (redesign, stage 3b): a file, a photo or a voice note is an entry of the transcript.
         AirFileEntry.bindGroup(holder.itemView, m2, position);
+        // KHANDAQ (owner task 4): the anchor of a media album draws it; its other rows collapse.
+        MediaAlbumUi.afterBind(context, album_index, position, holder);
     }
 
     private void bindViewHolderForType(final RecyclerView.ViewHolder holder, final GroupMessage message)
@@ -557,7 +563,7 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
             {
                 memberPhoto = true;
             }
-            else
+            else if (p != MediaAlbumUi.PAYLOAD_ALBUM)
             {
                 partial = false;
                 break;
@@ -608,6 +614,7 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
                     AirTranscript.bindAuthorPhoto(holder.itemView.findViewById(R.id.air_entry_tile), m);
                     AirTranscript.bindAuthorPhoto(holder.itemView.findViewById(R.id.air_file_tile), m);
                 }
+                MediaAlbumUi.afterBind(context, album_index, position, holder);
                 return;
             }
             catch (Exception ignored)

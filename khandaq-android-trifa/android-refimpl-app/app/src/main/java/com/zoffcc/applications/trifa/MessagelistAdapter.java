@@ -58,6 +58,8 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
 
     private final List<com.zoffcc.applications.sorm.Message> messagelistitems;
     private Context context;
+    /** KHANDAQ (owner task 4): the media albums of these rows (MediaAlbumUi). */
+    final MediaAlbumUi.Index album_index;
     /**
      * KHANDAQ (search highlight, 29.11): the chat's search query the rows on show were drawn with. Each row marks its
      * match of the query as it binds (MessageListFragment.search_messages_text); null while no query is on.
@@ -76,6 +78,7 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
 
         this.messagelistitems = items;
         this.context = context;
+        this.album_index = new MediaAlbumUi.Index(this, items, false);
     }
 
     @Override
@@ -382,6 +385,7 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
         try
         {
             Message m2 = (Message) this.messagelistitems.get(position);
+            MediaAlbumUi.beforeBind(holder.itemView);
 
             switch (getItemViewType(position))
             {
@@ -442,6 +446,8 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
             ChatCaptionHelper.apply_caption_state(context, this.messagelistitems, position, holder);
             // KHANDAQ (redesign, stage 3b): a file, a photo or a voice note is an entry of the transcript.
             AirFileEntry.bindDirect(holder.itemView, m2, position);
+            // KHANDAQ (owner task 4): the anchor of a media album draws it; its other rows collapse.
+            MediaAlbumUi.afterBind(context, album_index, position, holder);
         }
         catch (Exception e)
         {
@@ -659,7 +665,7 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
             {
                 air = true;
             }
-            else
+            else if (p != MediaAlbumUi.PAYLOAD_ALBUM)
             {
                 partial = false;
                 break;
@@ -712,6 +718,7 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
                 {
                     AirFileEntry.bindDirect(holder.itemView, m, position);
                 }
+                MediaAlbumUi.afterBind(context, album_index, position, holder);
                 return;
             }
             catch (Exception ignored)

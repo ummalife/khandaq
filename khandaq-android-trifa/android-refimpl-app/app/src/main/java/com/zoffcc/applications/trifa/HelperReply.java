@@ -322,7 +322,8 @@ final class HelperReply
         {
             return;
         }
-        final long messageId = selected_messages.iterator().next();
+        // KHANDAQ (owner task 4): a reply to a media album names its item 0 (DESIGN-media-albums.md 5.1).
+        final long messageId = MediaAlbumActions.firstItemOf(false, selected_messages.iterator().next());
         try
         {
             final java.util.List<Message> rows = orma.selectFromMessage().idEq(messageId).toList();
@@ -342,7 +343,8 @@ final class HelperReply
         {
             return;
         }
-        final long messageId = selected_group_messages.iterator().next();
+        // KHANDAQ (owner task 4): a reply to a media album names its item 0 (DESIGN-media-albums.md 5.1).
+        final long messageId = MediaAlbumActions.firstItemOf(true, selected_group_messages.iterator().next());
         try
         {
             final java.util.List<GroupMessage> rows = orma.selectFromGroupMessage().idEq(messageId).toList();

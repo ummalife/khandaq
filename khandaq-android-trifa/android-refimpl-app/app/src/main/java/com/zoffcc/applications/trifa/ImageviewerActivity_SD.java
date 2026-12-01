@@ -23,6 +23,7 @@ import org.khandaq.messenger.R;
 
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.MotionEvent;
 
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.bumptech.glide.request.RequestOptions;
@@ -38,6 +39,13 @@ public class ImageviewerActivity_SD extends AppCompatActivity
     private static final String TAG = "trifa.ImageviewerActySD";
 
     @Override
+    public boolean dispatchTouchEvent(final MotionEvent event)
+    {
+        MediaAlbumViewer.onTouch(this, event);
+        return super.dispatchTouchEvent(event);
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState)
     {
         super.onCreate(savedInstanceState);
@@ -48,6 +56,9 @@ public class ImageviewerActivity_SD extends AppCompatActivity
         // KHANDAQ (inbox #92): a drag up or down closes the viewer, not while the photo is zoomed in.
         MediaSwipeDismissLayout.attach(this, findViewById(R.id.media_swipe_dismiss), findViewById(R.id.media_overlay_bar),
                                        findViewById(R.id.big_image), null);
+        // KHANDAQ (owner task 4): a photo of an album pages through the album.
+        MediaAlbumViewer.attach(this, MediaAlbumViewer.idOfCacheKey(getIntent().getStringExtra("image_cache_key")),
+                                findViewById(R.id.big_image));
 
         String image_filename = getIntent().getStringExtra("image_filename");
         String storage_frame_work = getIntent().getStringExtra("storage_frame_work");

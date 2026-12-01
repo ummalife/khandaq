@@ -344,6 +344,12 @@ public final class PushPreviewReceiver
             }
 
             @Override
+            public String album(final int count, final int videos)
+            {
+                return MediaAlbum.alertText(count, videos, null, MediaAlbumUi.words(context));
+            }
+
+            @Override
             public String newMessage()
             {
                 return context.getString(R.string.push_preview_new_message);

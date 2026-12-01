@@ -165,7 +165,7 @@ public class AirMessageMenuWiringTest
         assertTrue(popup.contains("column.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(motion.inMs)"));
         assertTrue(popup.contains("root.animate().alpha(0f).setDuration(motion.outMs).withEndAction(this::dismissNow)"));
         // The reactions on top are the pill of the selection bar.
-        assertTrue(popup.contains("AirReactionBar.pill(activity,HelperMessageReaction.ownEmojiOf(held.group,held.id),"
+        assertTrue(popup.contains("AirReactionBar.pill(activity,HelperMessageReaction.ownEmojiOf(held.group,held.reactedId()),"
                                   + "this::react);"));
         // The haptic of a long press is the system's: the press is consumed, so View.performLongClick plays it.
         assertTrue(bare(body(read(JAVA + "MessageListActivity.java"),

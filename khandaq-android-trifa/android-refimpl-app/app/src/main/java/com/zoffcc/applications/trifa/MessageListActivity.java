@@ -2271,7 +2271,18 @@ public class MessageListActivity extends AppCompatActivity
      */
     static void send_caption_text(final String friend_pubkey, final String body, final String fullText)
     {
-        send_composed_text_message(context_s, null, friend_pubkey, body, fullText);
+        send_caption_text(friend_pubkey, body, fullText, null);
+    }
+
+    /**
+     * KHANDAQ (owner task 4): an album's caption, with {@code captionId} its tag as its msgV3 id (MediaAlbum), kept by
+     * its row and passed again at every resend; it wakes nobody, item 0 of its album did. Null sends a plain caption.
+     */
+    static void send_caption_text(final String friend_pubkey, final String body, final String fullText,
+                                  final String captionId)
+    {
+        send_composed_text_message(context_s, null, friend_pubkey, body, fullText,
+                                   MediaAlbum.isTag(captionId, MediaAlbum.Where.TEXT) ? captionId : null);
     }
 
     /**
@@ -2283,10 +2294,12 @@ public class MessageListActivity extends AppCompatActivity
      * DirectTextParts.SENDER. Written here, a text of 191 parts to someone offline kept the main thread about
      * 16 seconds, and Android offered to close the app. What is decided here, on the caller's thread, is
      * cheap: how the text is cut and the times of its parts.
+     * KHANDAQ (owner task 4): {@code captionId}, an album caption's tag (send_caption_text), for a text that goes
+     * as one message; null for any other.
      */
     private static void send_composed_text_message(final Context c, final MessageListActivity composer,
                                                    final String friend_pubkey, final String body,
-                                                   final String fullText)
+                                                   final String fullText, final String captionId)
     {
         if ((fullText == null) || fullText.isEmpty())
         {
@@ -2305,7 +2318,7 @@ public class MessageListActivity extends AppCompatActivity
         if (FavoritesChatHelper.isFavoritesChat(friend_pubkey))
         {
             // KHANDAQ (#14): Saved Messages are stored locally — no Tox per-message length limit, keep full text.
-            final long rowId = FavoritesChatHelper.sendTextMessage(fullText, showInList);
+            final long rowId = FavoritesChatHelper.sendTextMessage(fullText, showInList, captionId);
             if (rowId <= 0)
             {
                 AirComposerNotice.say(c.getString(R.string.dm_send_failed_friend), true);
@@ -2350,12 +2363,15 @@ public class MessageListActivity extends AppCompatActivity
                     composer.emojiPopup.dismiss();
                 }
             }
+            // KHANDAQ (owner task 4): an album's caption keeps its tag while it waits, and wakes nobody.
+            final String waitingCaptionId = (parts.size() == 1) ? captionId : null;
             DirectTextParts.SENDER.execute(() -> {
                 final int failed = DirectTextParts.writeAll(fullText, parts, first_sent_timestamp,
                                                             (text, sent_timestamp, wakes) ->
                                                                     AirChatPanel.queueUnsentText(friend_pubkey, text,
                                                                                                  sent_timestamp,
-                                                                                                 showInList) > 0);
+                                                                                                 showInList,
+                                                                                                 waitingCaptionId) > 0);
                 if (failed >= 0)
                 {
                     AirComposerNotice.say(app.getString(R.string.dm_send_failed_not_ready), true);
@@ -2412,18 +2428,30 @@ public class MessageListActivity extends AppCompatActivity
             }
             stop_self_typing_indicator_s();
         }
+        // KHANDAQ (owner task 4): an album's caption goes with its tag when it goes as one message, and wakes nobody.
+        final String partCaptionId = (parts.size() == 1) ? captionId : null;
         DirectTextParts.SENDER.execute(() -> {
             // Other refusals than waiting speak up once for all the parts of a text.
             final boolean[] refusal_said = {false};
             final int failed = DirectTextParts.writeAll(fullText, parts, first_sent_timestamp,
                                                         (text, sent_timestamp, wakes) ->
                                                                 send_text_part(app, friend_pubkey, text, sent_timestamp,
-                                                                               wakes, showInList, refusal_said));
+                                                                               wakes && (partCaptionId == null),
+                                                                               showInList, refusal_said,
+                                                                               partCaptionId));
             if ((failed >= 0) && fromField)
             {
                 give_back_unsent_text(friend_pubkey, DirectTextParts.unsentRest(fullText, body, parts, failed));
             }
         });
+    }
+
+    /** As above, for a text with no album caption's tag. */
+    private static void send_composed_text_message(final Context c, final MessageListActivity composer,
+                                                   final String friend_pubkey, final String body,
+                                                   final String fullText)
+    {
+        send_composed_text_message(c, composer, friend_pubkey, body, fullText, null);
     }
 
     /**
@@ -2434,7 +2462,7 @@ public class MessageListActivity extends AppCompatActivity
      */
     private static boolean send_text_part(final Context app, final String friend_pubkey, final String msg,
                                           final long sent_timestamp, final boolean wakes, final boolean showInList,
-                                          final boolean[] refusal_said)
+                                          final boolean[] refusal_said, final String captionId)
     {
         Message m = new Message();
         m.tox_friendpubkey = friend_pubkey;
@@ -2449,12 +2477,14 @@ public class MessageListActivity extends AppCompatActivity
         m.msg_version = 0;
         m.resend_count = 0; // we have tried to resend this message "0" times
         m.sent_push = wakes ? 0 : TrifaToxService.PUSH_WAKE_MAX_ATTEMPTS;
-        m.msg_idv3_hash = "";
+        // KHANDAQ (owner task 4): an album's caption keeps its tag, also when it cannot go now.
+        m.msg_idv3_hash = (captionId != null) ? captionId : "";
         m.msg_id_hash = "";
         m.raw_msgv2_bytes = "";
 
         MainActivity.send_message_result result = tox_friend_send_message_wrapper(friend_pubkey, 0, msg,
-                                                                                  (m.sent_timestamp / 1000), wakes);
+                                                                                  (m.sent_timestamp / 1000), wakes,
+                                                                                  captionId);
 
         if (result == null)
         {
@@ -2778,7 +2808,10 @@ public class MessageListActivity extends AppCompatActivity
                 e.printStackTrace();
             }
 
-            final String fileName_ = HelperFiletransfer.resolve_attachment_display_name(c, data.getData(), fileName);
+            // KHANDAQ (owner task 4): an album's item goes with its distinct name and its tagged id (MediaAlbumSend).
+            final String fileName_ = MediaAlbumSend.nameFor(
+                    data, HelperFiletransfer.resolve_attachment_display_name(c, data.getData(), fileName));
+            final String[] album_item = {MediaAlbumSend.itemIdOf(data), null};
 
             if (fileName_ != null)
             {
@@ -2811,8 +2844,10 @@ public class MessageListActivity extends AppCompatActivity
 
                             HelperGeneric.logI(TAG, "add_outgoing_file:dispatch favorites=" + favoritesChat
                                     + " fn=" + fn + " file=" + fileName_);
-                            add_outgoing_file(c, fn, data.getData().toString(), fileName_, data.getData(), 0, false,
-                                    activity_friend_num, false);
+                            final long send_fn = fn;
+                            MediaAlbumSend.writing(album_item,
+                                    () -> add_outgoing_file(c, send_fn, data.getData().toString(), fileName_,
+                                                            data.getData(), 0, false, activity_friend_num, false));
                         }
                         catch (Exception e)
                         {
@@ -3055,6 +3090,7 @@ public class MessageListActivity extends AppCompatActivity
         m.text = HelperFiletransfer.buildOutgoingFileMessageText(c, ofw.filename_wrapped, ofw.file_size_wrapped);
         m.storage_frame_work = false;
         m.sent_push = 0;
+        album_item_row(m);
         m.is_new = false; // no notification for outgoing filetransfers
         m.filetransfer_kind = TOX_FILE_KIND_DATA.value;
         // KHANDAQ (owner, 28.11): the first file sent with the reply bar open answers what the bar quotes.
@@ -3459,6 +3495,7 @@ public class MessageListActivity extends AppCompatActivity
             m.sent_timestamp = System.currentTimeMillis();
             m.text = HelperFiletransfer.buildOutgoingFileMessageText(c, filename, file_size);
             m.storage_frame_work = true;
+            album_item_row(m);
             m.is_new = false; // no notification for outgoing filetransfers
             m.filetransfer_kind = TOX_FILE_KIND_DATA.value;
             // KHANDAQ (owner, 28.11): the first file sent with the reply bar open answers what the bar quotes.
@@ -3484,6 +3521,24 @@ public class MessageListActivity extends AppCompatActivity
 
             finish_outgoing_file_enqueue(new_msg_id, update_message_view, startTransferImmediately);
             return new_msg_id;
+        }
+    }
+
+    /**
+     * KHANDAQ (owner task 4): the row of an album's item, written now (MediaAlbumSend.writing), takes its tagged id as
+     * its Tox file id, which every offer reuses (HelperFiletransfer.start_outgoing_ft); only item 0 wakes the person.
+     */
+    private static void album_item_row(final Message m)
+    {
+        final String item_id = MediaAlbumSend.writingItemId();
+        if (item_id == null)
+        {
+            return;
+        }
+        m.ft_id_anchor_hex = item_id.toUpperCase(java.util.Locale.ROOT);
+        if (!MediaAlbumSend.wakes(item_id))
+        {
+            m.sent_push = TrifaToxService.PUSH_WAKE_MAX_ATTEMPTS;
         }
     }
 

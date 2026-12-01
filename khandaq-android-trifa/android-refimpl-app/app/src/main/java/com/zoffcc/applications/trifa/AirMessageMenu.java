@@ -14,6 +14,8 @@ import java.util.TimeZone;
  * Edit, and in a group Report before Select), and what its footer says of our own message in a conversation with one
  * person: read today at 15:32, delivered at 15:32, sending. Pure: AirMessagePopup asks it with what it knows of the
  * message and draws the answer. An item a message cannot have, or the device cannot do, is not offered at all.
+ * A media album (owner task 4, DESIGN-media-albums.md 1.4) offers Copy Caption for Copy Text, Forward (to Saved
+ * Messages, as a new album), and Download All and Save All before Delete, where Telegram has Save to Gallery.
  */
 final class AirMessageMenu
 {
@@ -24,8 +26,14 @@ final class AirMessageMenu
         PIN,
         UNPIN,
         COPY_TEXT,
+        /** An album's: its caption (owner task 4). */
+        COPY_CAPTION,
         TRANSLATE,
         FORWARD,
+        /** An album's: accept every item still offered. */
+        DOWNLOAD_ALL,
+        /** An album's: every item that is here into the gallery. */
+        SAVE_ALL,
         DELETE,
         REPORT,
         SELECT
@@ -52,6 +60,14 @@ final class AirMessageMenu
         boolean canTranslate;
         /** One message someone else wrote in a group (HelperMessageReport). */
         boolean canReport;
+        /** It is a media album (MediaAlbumUi): its words are its caption, and it goes, is saved or fetched whole. */
+        boolean album;
+        /** Of an album: an item of it is here (it can be forwarded). */
+        boolean albumHere;
+        /** Of an album: an item someone else sent is here (it can be saved into the gallery). */
+        boolean albumSavable;
+        /** Of an album: an item of it is offered and not accepted. */
+        boolean albumWaiting;
 
         Facts()
         {
@@ -80,15 +96,23 @@ final class AirMessageMenu
         }
         if (facts.hasText)
         {
-            items.add(Item.COPY_TEXT);
+            items.add(facts.album ? Item.COPY_CAPTION : Item.COPY_TEXT);
             if (facts.canTranslate)
             {
                 items.add(Item.TRANSLATE);
             }
         }
-        if (facts.hasText && facts.isText)
+        if ((facts.hasText && facts.isText) || (facts.album && facts.albumHere))
         {
             items.add(Item.FORWARD);
+        }
+        if (facts.album && facts.albumWaiting)
+        {
+            items.add(Item.DOWNLOAD_ALL);
+        }
+        if (facts.album && facts.albumSavable)
+        {
+            items.add(Item.SAVE_ALL);
         }
         items.add(Item.DELETE);
         if (facts.group && !facts.own && facts.canReport)

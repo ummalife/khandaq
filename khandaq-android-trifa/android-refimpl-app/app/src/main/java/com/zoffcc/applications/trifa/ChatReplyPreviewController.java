@@ -480,7 +480,9 @@ final class ChatReplyPreviewController
     {
         if (message.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
         {
-            return ChatMediaHelper.messageMediaDisplayLabel(context, message);
+            // KHANDAQ (owner task 4): a reply to an album quotes its caption, or "Album: 5 photos" (5.1).
+            final String album = MediaAlbumUi.quoteOf(context, false, message.id);
+            return (album != null) ? album : ChatMediaHelper.messageMediaDisplayLabel(context, message);
         }
         final String displayText = message.text == null ? "" : message.text;
         final String body = MessageReplyHelper.parse(displayText).bodyText;
@@ -496,7 +498,9 @@ final class ChatReplyPreviewController
     {
         if (message.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
         {
-            return ChatMediaHelper.groupMessageMediaDisplayLabel(context, message);
+            // KHANDAQ (owner task 4): a reply to an album quotes its caption, or "Album: 5 photos" (5.1).
+            final String album = MediaAlbumUi.quoteOf(context, true, message.id);
+            return (album != null) ? album : ChatMediaHelper.groupMessageMediaDisplayLabel(context, message);
         }
         final String displayText = GroupMessageLayoutHelper.displayTextForMessage(context, message);
         // KHANDAQ (#T5): strip BOTH the reply header and the @mention block so the reply quote never

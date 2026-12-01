@@ -1,0 +1,294 @@
+package com.zoffcc.applications.trifa;
+
+import org.junit.Test;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Random;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static com.zoffcc.applications.trifa.ChatPinsTest.assertInOrder;
+import static com.zoffcc.applications.trifa.ChatPinsTest.bare;
+import static com.zoffcc.applications.trifa.ChatPinsTest.body;
+import static com.zoffcc.applications.trifa.ChatPinsTest.read;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * KHANDAQ (owner task 4): where the media album is wired into the app (section 8 of DESIGN-media-albums.md), its
+ * strings in the four languages, and that an old client gets what it gets today: files of their own and a text.
+ */
+public class MediaAlbumWiringTest
+{
+    private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
+    private static final String RES = "src/main/res/";
+
+    private static String java(final String name)
+    {
+        return bare(read(JAVA + name));
+    }
+
+    // ---- an old client (2.7) ----
+
+    @Test
+    public void an_album_on_the_wire_is_files_of_their_own_and_a_text_with_ids_of_the_usual_length()
+    {
+        final MediaAlbum.Plan plan = MediaAlbum.plan(Arrays.asList("a.jpg", "a.jpg", "b.mp4"),
+                                                     Arrays.asList(false, false, true), "Trip", new Random(11));
+        assertNotNull(plan);
+        final List<String> ids = new ArrayList<>(plan.itemIds);
+        ids.add(plan.captionId);
+        for (final String id : ids)
+        {
+            // A Tox file id, a group file's id and a msgV3 id are 32 bytes each: an old client takes the tag as one.
+            assertEquals(ToxVars.TOX_FILE_ID_LENGTH * 2, id.length());
+            assertEquals(ToxVars.TOX_HASH_LENGTH * 2, id.length());
+            assertEquals(ToxVars.TOX_MSGV3_MSGID_LENGTH * 2, id.length());
+            assertNotNull("offered again under the same id", FileResume.reusableFileId(id));
+        }
+        // Every id differs, and an old client keeps each file under a name of its own.
+        assertEquals(4, new TreeSet<>(ids).size());
+        assertEquals(3, new TreeSet<>(plan.names).size());
+
+        // What an old client sends (ids of no album) shows here as it did: no album, nothing hidden.
+        final List<MediaAlbum.Row> rows = new ArrayList<>();
+        for (int i = 0; i < 3; i++)
+        {
+            rows.add(new MediaAlbum.Row(i, true, "A", MediaAlbumTest.repeat("0" + i, 32), 100 + i, false, -1));
+        }
+        rows.add(new MediaAlbum.Row(3, false, "A", MediaAlbumTest.repeat("ab", 32), 104, true, -1));
+        final MediaAlbum.Assembly assembly = MediaAlbum.assemble(true, 1_000_000L, rows);
+        assertTrue(assembly.grids.isEmpty());
+        assertTrue(assembly.hidden.isEmpty());
+    }
+
+    @Test
+    public void the_items_and_the_caption_go_by_the_paths_of_a_file_and_a_text_with_no_packet_of_their_own()
+    {
+        // Between two people: each item is a file offer under its tagged id, kept for every offer.
+        final String direct = java("MessageListActivity.java");
+        assertTrue(direct.contains("MediaAlbumSend.writing(album_item,()->add_outgoing_file(c,send_fn,"));
+        assertTrue(direct.contains("m.ft_id_anchor_hex=item_id.toUpperCase(java.util.Locale.ROOT);"));
+        assertTrue(java("HelperFiletransfer.java").contains(
+                "finalStringanchor=FileResume.reusableFileId(m.ft_id_anchor_hex);"));
+        // The caption is a text whose msgV3 id is its tag, now and when it is sent again.
+        assertTrue(java("HelperGeneric.java").contains("new_msgv3_id(hash_bytes,preset_msgv3_id);"));
+        assertTrue(direct.contains("m.msg_idv3_hash=(captionId!=null)?captionId:\"\";"));
+        // A caption that waited goes with its tag and wakes nobody; any other waiting text goes as before.
+        assertTrue(java("TrifaToxService.java").contains(
+                "result=tox_friend_send_message_wrapper(m_unsent.tox_friendpubkey,0,m_unsent.text,"
+                + "(m_unsent.sent_timestamp/1000),false,caption_id);"));
+        // In a group: each item is a group file under its tagged id, the caption a text after the last.
+        assertTrue(java("GroupMessageListActivity.java").contains(
+                "finalStringalbum_item_id=MediaAlbumSend.writingItemId();if(album_item_id!=null){"
+                + "m.msg_id_hash=album_item_id.toUpperCase(java.util.Locale.ROOT);}"));
+        assertTrue(java("OutgoingAttachmentQueue.java").contains(
+                "MediaAlbumSend.writing(MediaAlbumSend.item(album,index),()->GroupMessageListActivity"
+                + ".add_attachment_from_uri(appContext,uri,groupId,activityPeer,false,reply));"));
+        // No new packet: nothing of the album touches the packet ids.
+        for (final String name : new String[]{"MediaAlbum.java", "MediaAlbumSend.java", "MediaAlbumUi.java",
+                                              "MediaAlbumActions.java", "MediaAlbumAlerts.java",
+                                              "MediaAlbumViewer.java"})
+        {
+            final String code = java(name);
+            assertFalse(name, code.contains("tox_friend_send_lossless_packet"));
+            assertFalse(name, code.contains("tox_group_send_custom_packet"));
+            assertFalse(name, code.contains("CONTROL_PROXY_MESSAGE_TYPE"));
+        }
+    }
+
+    // ---- sending ----
+
+    @Test
+    public void the_preview_removes_reorders_groups_and_holds_back_a_caption_too_long()
+    {
+        final String screen = java("MediaSendPreviewActivity.java");
+        assertTrue(screen.contains("result.putExtra(MediaSendPreviewHelper.EXTRA_GROUPED,groupSwitch.isChecked());"));
+        assertInOrder(screen, "if(!captionAllowed()){return;}",
+                      "result.putExtra(MediaSendPreviewHelper.EXTRA_CAPTION,caption);");
+        assertTrue(screen.contains("return!sendsAlbum()||MediaAlbum.captionFits(caption);"));
+        assertTrue(screen.contains("sendButton.setEnabled(allowed);"));
+        assertTrue(screen.contains("newItemTouchHelper(newThumbMover()).attachToRecyclerView(thumbs);"));
+        assertTrue(screen.contains("findViewById(R.id.media_preview_remove).setOnClickListener(v->removeAt("
+                                   + "pager.getCurrentItem()));"));
+        // Removing the last item closes the preview, sending nothing.
+        assertInOrder(body(screen, "privatevoidremoveAt(finalintposition)"), "uris.remove(position);",
+                      "if(uris.isEmpty()){setResult(Activity.RESULT_CANCELED);finish();return;}");
+        assertTrue(screen.contains("getString(R.string.album_and_size,holds,AirByteSize.text(app,bytes))"));
+
+        final String layout = bare(read(RES + "layout/activity_media_send_preview.xml"));
+        assertInOrder(layout, "android:id=\"@+id/media_preview_album_line\"",
+                      "androidx.appcompat.widget.SwitchCompat", "android:id=\"@+id/media_preview_group\"",
+                      "android:checked=\"true\"", "android:text=\"@string/album_group\"",
+                      "android:id=\"@+id/media_preview_caption\"", "android:id=\"@+id/media_preview_caption_error\"",
+                      "android:text=\"@string/album_caption_too_long\"");
+        assertTrue(layout.contains("android:contentDescription=\"@string/album_remove_item\""));
+
+        // The sheet refuses the 11th, the picker stops at 10.
+        final String sheet = java("MediaGridAdapter.java");
+        assertTrue(sheet.contains("selected.size()>=MediaAlbum.MAX_COUNT"));
+        assertTrue(sheet.contains("R.string.album_too_many"));
+        assertTrue(java("MediaSendPreviewHelper.java").contains(
+                "returnbuildMediaPickerIntent(context,MediaAlbum.MAX_COUNT);"));
+    }
+
+    // ---- showing ----
+
+    @Test
+    public void both_chats_draw_the_album_on_its_anchor_and_collapse_its_other_rows()
+    {
+        for (final String name : new String[]{"MessagelistAdapter.java", "GroupMessagelistAdapter.java"})
+        {
+            final String code = java(name);
+            assertTrue(name, code.contains("MediaAlbumUi.beforeBind(holder.itemView);"));
+            assertTrue(name, code.contains("MediaAlbumUi.afterBind(context,album_index,position,holder);"));
+            assertTrue(name, code.contains("elseif(p!=MediaAlbumUi.PAYLOAD_ALBUM)"));
+            assertTrue(name, code.contains("newMediaAlbumUi.Index(this,items,"));
+        }
+        // The full bind restores what an album hid before the holder binds the row.
+        final String direct = java("MessagelistAdapter.java");
+        assertTrue(direct.indexOf("MediaAlbumUi.beforeBind(holder.itemView);")
+                   < direct.indexOf("MediaAlbumUi.afterBind(context,album_index,position,holder);"));
+        // Read right to left, the grid is mirrored.
+        assertInOrder(java("MediaAlbumUi.java"),
+                      "finalbooleanmirrored=itemView.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL;",
+                      "MediaAlbum.drawnCells(cells.size(),width,mirrored);");
+    }
+
+    @Test
+    public void the_list_of_chats_the_unread_count_the_quote_and_the_notification_say_album()
+    {
+        final String list = java("ChatListUiHelper.java");
+        assertTrue(list.contains("MediaAlbumUi.listPreview("));
+        assertTrue(list.contains("MediaAlbumUi.countedFriendUnread("));
+        assertTrue(list.contains("MediaAlbumUi.countedGroupUnread("));
+        assertTrue(java("AirRepository.java").contains("MediaAlbumUi.listPreview("));
+        final String quote = java("ChatReplyPreviewController.java");
+        assertTrue(quote.contains("MediaAlbumUi.quoteOf(context,false,message.id);"));
+        assertTrue(quote.contains("MediaAlbumUi.quoteOf(context,true,message.id);"));
+        final String alerts = java("HelperMsgNotification.java");
+        assertInOrder(alerts, "finalMediaAlbumAlerts.Shownalbum=MediaAlbumAlerts.of(context_s,key,group_peer_key,"
+                              + "event,shown_text);",
+                      "show_msg_notification(notification_title,(album!=null)?album.text:shown_text,key,"
+                      + "sent_at_ms,group_peer_key,(album!=null)?album.event:event);");
+        assertTrue(alerts.contains("if(already_alerted||(last_key_shown==null)||"));
+    }
+
+    @Test
+    public void one_wake_per_album_from_item_0()
+    {
+        final String push = java("PushPreviewSender.java");
+        assertTrue(push.contains(".inAlbum(album,MediaAlbumSend.captionOf(album.albumId))"));
+        assertTrue(push.contains("if((album!=null)&&(album.index!=0)){return;}"));
+        assertTrue(java("MessageListActivity.java").contains(
+                "if(!MediaAlbumSend.wakes(item_id)){m.sent_push=TrifaToxService.PUSH_WAKE_MAX_ATTEMPTS;}"));
+        assertTrue(java("PushPreviewSeen.java").contains("add(list,albumMark(p.albumId));"));
+    }
+
+    @Test
+    public void the_viewers_page_through_the_album_and_still_close_on_a_drag_down()
+    {
+        for (final String name : new String[]{"ImageviewerActivity_SD.java", "MediaViewerActivity.java"})
+        {
+            final String code = java(name);
+            assertTrue(name, code.contains("publicbooleandispatchTouchEvent(finalMotionEventevent){"
+                                           + "MediaAlbumViewer.onTouch(this,event);"
+                                           + "returnsuper.dispatchTouchEvent(event);}"));
+            assertInOrder(code, "MediaSwipeDismissLayout.attach(this,", "MediaAlbumViewer.attach(this,");
+        }
+        final String viewer = java("MediaAlbumViewer.java");
+        // The swipe that closes is left alone: a page turns on a throw clearly more across than down.
+        assertTrue(viewer.contains("(Math.abs(dx)<=Math.abs(dy)*1.5f)"));
+        assertFalse(viewer.contains("MediaSwipeDismissLayout.attach("));
+        assertTrue(viewer.contains("activity.getString(R.string.album_viewer_count,page.at+1,page.rows.size())"));
+    }
+
+    // ---- actions (1.4, section 5) ----
+
+    @Test
+    public void the_albums_actions_reply_and_react_on_item_0_and_delete_the_whole_album()
+    {
+        final String reply = java("HelperReply.java");
+        assertTrue(reply.contains("MediaAlbumActions.firstItemOf(false,selected_messages.iterator().next());"));
+        assertTrue(reply.contains("MediaAlbumActions.firstItemOf(true,selected_group_messages.iterator().next());"));
+        final String popup = java("AirMessagePopup.java");
+        assertTrue(popup.contains("HelperMessageReaction.toggleOwnReaction(held.group,held.reactedId(),emoji);"));
+        assertTrue(popup.contains("longreactedId(){return(album!=null)?album.firstItemId():id;}"));
+        assertTrue(java("MediaAlbumActions.java").contains("return(album==null)?id:album.firstItemId();"));
+        assertTrue(popup.contains("MediaAlbumActions.putFacts(context,held.album,facts);"));
+        assertTrue(popup.contains("caseDOWNLOAD_ALL:MediaAlbumActions.downloadAll(activity,held.album);"));
+        assertTrue(popup.contains("caseSAVE_ALL:MediaAlbumActions.saveAll(activity,held.album);"));
+        assertTrue(popup.contains("if(held.album!=null){end.run();MediaAlbumActions.forwardToSaved(activity,"
+                                  + "held.album);break;}"));
+        assertTrue(java("AirReactionBar.java").contains(
+                "finallongid=(messageId==NONE)?NONE:MediaAlbumActions.firstItemOf(group,messageId);"));
+        assertInOrder(java("ToolbarActionMode.java"), "caseR.id.action_delete:",
+                      "MediaAlbumActions.expandSelectionForDelete();");
+        // The reactions of all its rows show on the album; a tap on one reacts to item 0.
+        final String ui = java("MediaAlbumUi.java");
+        assertTrue(ui.contains("MediaAlbum.mergedReactions("));
+        assertTrue(ui.contains("finallongfirstItem=album.firstItemId();"));
+        assertTrue(ui.contains("emoji->HelperMessageReaction.toggleOwnReaction(album.group,firstItem,emoji)"));
+        // One album, one reaction on item 0, and only through HelperMessageReaction (its times, #465).
+        for (final String name : new String[]{"MediaAlbum.java", "MediaAlbumUi.java", "MediaAlbumActions.java",
+                                              "MediaAlbumAlerts.java", "MediaAlbumViewer.java", "MediaAlbumSend.java",
+                                              "AirMessagePopup.java", "AirReactionBar.java"})
+        {
+            final String code = java(name);
+            for (final String around : new String[]{"toggleOwnFriendReaction(", "toggleOwnGroupReaction(",
+                                                    "applyActor(", "withGroupReactionTime(", ".reactions("})
+            {
+                assertFalse(name + " " + around, code.contains(around));
+            }
+        }
+    }
+
+    // ---- strings (1.5) ----
+
+    private static final String[] LOCALES = {"values", "values-ru", "values-ar", "values-zh-rCN"};
+
+    private static TreeSet<String> names(final String xml)
+    {
+        final TreeSet<String> out = new TreeSet<>();
+        final Matcher m = Pattern.compile("<(string|plurals) name=\"([a-z_]+)\"").matcher(xml);
+        while (m.find())
+        {
+            out.add(m.group(2));
+        }
+        return out;
+    }
+
+    @Test
+    public void every_language_has_every_string_of_the_album()
+    {
+        final TreeSet<String> english = names(read(RES + "values/strings_album.xml"));
+        assertEquals(15, english.size());
+        for (final String locale : LOCALES)
+        {
+            final String xml = read(RES + locale + "/strings_album.xml");
+            assertEquals(locale, english, names(xml));
+            assertTrue(locale, xml.contains("<item quantity=\"other\">%1$d"));
+        }
+        final String ru = read(RES + "values-ru/strings_album.xml");
+        assertTrue(ru.contains("<string name=\"album_group\">Группировать</string>"));
+        assertTrue(ru.contains("<string name=\"album_too_many\">Не больше 10 фото и видео за раз</string>"));
+        assertTrue(ru.contains("<string name=\"album_caption_too_long\">Подпись слишком длинная: сократите её</string>"));
+        assertTrue(ru.contains("<string name=\"album_words\">Альбом: %1$s</string>"));
+        assertTrue(ru.contains("<string name=\"album_viewer_count\">%1$d из %2$d</string>"));
+        assertTrue(ru.contains("<string name=\"album_copy_caption\">Копировать подпись</string>"));
+        final String en = read(RES + "values/strings_album.xml");
+        assertTrue(en.contains("<string name=\"album_too_many\">Up to 10 photos and videos at once</string>"));
+        assertTrue(en.contains("<string name=\"album_caption_too_long\">The caption is too long: shorten it</string>"));
+        // Arabic counts in six forms.
+        final String ar = read(RES + "values-ar/strings_album.xml");
+        for (final String quantity : new String[]{"zero", "one", "two", "few", "many", "other"})
+        {
+            assertTrue(quantity, ar.contains("<item quantity=\"" + quantity + "\">"));
+        }
+    }
+}

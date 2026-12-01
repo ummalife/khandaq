@@ -3891,7 +3891,9 @@ public class HelperGeneric
      * KHANDAQ (0.2.56): may_wake says whether a friend who is offline gets a wake push for this message.
      * Only the last part of a long text asks for one (MessageSplitter.partWakes).
      */
-    public static MainActivity.send_message_result tox_friend_send_message_wrapper(final String friend_pubkey, int a_TOX_MESSAGE_TYPE, @NonNull String message, long timestamp_unixtime_seconds, final boolean may_wake)
+    // KHANDAQ (owner task 4): preset_msgv3_id, when 32 bytes of hex, is the message's msgV3 id instead of a new
+    // one: an album's caption with its tag (MediaAlbum), now and at every resend.
+    public static MainActivity.send_message_result tox_friend_send_message_wrapper(final String friend_pubkey, int a_TOX_MESSAGE_TYPE, @NonNull String message, long timestamp_unixtime_seconds, final boolean may_wake, final String preset_msgv3_id)
     {
         // Log.d(TAG, "tox_friend_send_message_wrapper:" + friend_pubkey);
         long friendnum_to_use = tox_friend_by_public_key__wrapper(friend_pubkey);
@@ -3924,7 +3926,7 @@ public class HelperGeneric
         {
             final MainActivity.send_message_result result = new MainActivity.send_message_result();
             final ByteBuffer hash_bytes = ByteBuffer.allocateDirect(TOX_HASH_LENGTH);
-            MainActivity.tox_messagev3_get_new_message_id(hash_bytes);
+            new_msgv3_id(hash_bytes, preset_msgv3_id);
             result.msg_num = 1;
             result.msg_v2 = false;
             result.msg_hash_hex = "";
@@ -3974,7 +3976,7 @@ public class HelperGeneric
             // (delivered) and drops a resent copy. A failed send keeps no hash, as an offline one: the row
             // waits as unsent (message_id -1) and goes out whole again.
             final ByteBuffer hash_bytes = ByteBuffer.allocateDirect(TOX_HASH_LENGTH);
-            MainActivity.tox_messagev3_get_new_message_id(hash_bytes);
+            new_msgv3_id(hash_bytes, preset_msgv3_id);
             final boolean sent = MessageChunker.sendChunked(friendnum_to_use, message,
                                                             bytebuffer_to_bytearray(hash_bytes),
                                                             timestamp_unixtime_seconds);
@@ -4036,7 +4038,7 @@ public class HelperGeneric
 
             // TRIfA msgV3 peers
             ByteBuffer hash_bytes = ByteBuffer.allocateDirect(TOX_HASH_LENGTH);
-            MainActivity.tox_messagev3_get_new_message_id(hash_bytes);
+            new_msgv3_id(hash_bytes, preset_msgv3_id);
             long res = MainActivity.tox_messagev3_friend_send_message(friendnum_to_use, a_TOX_MESSAGE_TYPE, message,
                                                                       hash_bytes, timestamp_unixtime_seconds);
 
@@ -4116,6 +4118,28 @@ public class HelperGeneric
                 return result;
             }
         }
+    }
+
+    /** As above, with a new msgV3 id. */
+    public static MainActivity.send_message_result tox_friend_send_message_wrapper(final String friend_pubkey, int a_TOX_MESSAGE_TYPE, @NonNull String message, long timestamp_unixtime_seconds, final boolean may_wake)
+    {
+        return tox_friend_send_message_wrapper(friend_pubkey, a_TOX_MESSAGE_TYPE, message, timestamp_unixtime_seconds,
+                                               may_wake, null);
+    }
+
+    /** KHANDAQ (owner task 4): fills a msgV3 id: the preset one when it is 32 bytes of hex, else a new one. */
+    static void new_msgv3_id(final ByteBuffer hash_bytes, final String preset_msgv3_id)
+    {
+        final byte[] preset = MediaAlbum.unhex(preset_msgv3_id);
+        if ((preset != null) && (preset.length == TOX_HASH_LENGTH))
+        {
+            for (int i = 0; i < preset.length; i++)
+            {
+                hash_bytes.put(i, preset[i]);
+            }
+            return;
+        }
+        MainActivity.tox_messagev3_get_new_message_id(hash_bytes);
     }
 
     /** A message of its own: a friend who is offline gets a wake push for it. */

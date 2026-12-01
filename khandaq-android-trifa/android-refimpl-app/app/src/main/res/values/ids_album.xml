@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Owner task 4: the grid of a media album in its anchor row, and the mark of a row the album hides (MediaAlbumUi). -->
+    <item name="air_album_grid" type="id" />
+    <item name="air_album_hidden" type="id" />
+    <item name="air_album_views" type="id" />
+    <!-- Owner task 4: the caption over the photo in the viewer of an album (MediaAlbumViewer). -->
+    <item name="media_album_caption" type="id" />
+</resources>

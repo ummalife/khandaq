@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Owner task 4, media albums (DESIGN-media-albums.md, 1.5): the switch of the preview that sends two or more photos and videos as one album; off, each goes as a file of its own -->
+    <string name="album_group">تجميع</string>
+    <!-- The preview and the picker: why the eleventh photo or video is not taken -->
+    <string name="album_too_many">حتى 10 صور ومقاطع فيديو في المرة الواحدة</string>
+    <!-- The preview: under the caption past its limit; Send stays off -->
+    <string name="album_caption_too_long">التعليق طويل جدًا: اختصره</string>
+    <!-- An album in the list of chats, a reply and a notification: %1$s is what it holds, as "5 photos" -->
+    <string name="album_words">ألبوم: %1$s</string>
+    <!-- What an album holds: how many photos -->
+    <plurals name="album_photos">
+        <item quantity="zero">%1$d صورة</item>
+        <item quantity="one">صورة واحدة</item>
+        <item quantity="two">صورتان</item>
+        <item quantity="few">%1$d صور</item>
+        <item quantity="many">%1$d صورة</item>
+        <item quantity="other">%1$d صورة</item>
+    </plurals>
+    <!-- What an album holds: how many videos -->
+    <plurals name="album_videos">
+        <item quantity="zero">%1$d فيديو</item>
+        <item quantity="one">فيديو واحد</item>
+        <item quantity="two">فيديوهان</item>
+        <item quantity="few">%1$d فيديوهات</item>
+        <item quantity="many">%1$d فيديو</item>
+        <item quantity="other">%1$d فيديو</item>
+    </plurals>
+    <!-- What an album holds: %1$s how many photos, %2$s how many videos, as "3 photos, 2 videos" -->
+    <string name="album_photos_videos">%1$s، %2$s</string>
+    <!-- The preview, over Send: %1$s the album, as "Album: 5 photos", %2$s the size of all of it, as "12.4 MB" -->
+    <string name="album_and_size">%1$s، %2$s</string>
+    <!-- The viewer of an album, over the photo: %1$d which one shows, %2$d how many the album has -->
+    <string name="album_viewer_count">%1$d من %2$d</string>
+    <!-- The menu of an album: accept every item still offered -->
+    <string name="album_download_all">تنزيل الكل</string>
+    <!-- The menu of an album: copy every item that is here into the gallery -->
+    <string name="album_save_all">حفظ الكل</string>
+    <!-- The menu of an album: copy its words -->
+    <string name="album_copy_caption">نسخ التعليق</string>
+    <!-- The preview: the control on a photo or video that takes it out of what goes -->
+    <string name="album_remove_item">إزالة</string>
+    <!-- The preview: what a thumbnail of the strip says to a screen reader -->
+    <string name="album_move_item">اسحب لتغيير الترتيب</string>
+    <!-- After Save all: the items are in the gallery -->
+    <string name="album_saved">تم الحفظ</string>
+</resources>

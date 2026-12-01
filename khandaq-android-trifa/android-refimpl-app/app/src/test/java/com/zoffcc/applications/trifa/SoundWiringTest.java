@@ -46,8 +46,8 @@ public class SoundWiringTest
         // No retry, resend, delivery watchdog or service loop is among them.
         assertEquals(new TreeSet<>(Arrays.asList("AirForwardPicker.java", "ConferenceMessageListActivity.java",
                                                  "FavoritesChatHelper.java", "GroupMessageListActivity.java",
-                                                 "MediaSendPreviewHelper.java", "MessageListActivity.java",
-                                                 "ShareActivity.java")), found);
+                                                 "MediaAlbumActions.java", "MediaSendPreviewHelper.java",
+                                                 "MessageListActivity.java", "ShareActivity.java")), found);
         assertEquals(4, count(code("MessageListActivity.java"), SENT));
         assertEquals(5, count(code("GroupMessageListActivity.java"), SENT));
         assertEquals(2, count(code("MediaSendPreviewHelper.java"), SENT));
@@ -113,8 +113,9 @@ public class SoundWiringTest
         final String confirmed = body(media, "static void sendConfirmedMedia(");
         assertEquals(1, count(confirmed, SENT));
         assertTrue(confirmed.indexOf(SENT) < confirmed.indexOf("OutgoingAttachmentQueue.enqueueGroupUris("));
-        // The contact's branch plays through dispatchAttachments, and its caption is a caption.
-        assertTrue(confirmed.indexOf("dispatchAttachments(context, uris, target, friendnum, groupId, activityPeer);")
+        // The contact's branch plays through dispatchAttachments, and its caption is a caption (with an album's plan).
+        assertTrue(confirmed.indexOf("dispatchAttachments(context, uris, target, friendnum, groupId, activityPeer, "
+                                     + "album);")
                    > confirmed.indexOf("return;"));
 
         final String forward = body(code("FavoritesChatHelper.java"), "private static void forwardFromIds(");

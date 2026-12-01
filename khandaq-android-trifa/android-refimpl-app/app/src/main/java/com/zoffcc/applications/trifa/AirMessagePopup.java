@@ -90,6 +90,14 @@ final class AirMessagePopup
         AirMessageMenu.Footer footer = AirMessageMenu.Footer.NONE;
         AirConversationModel.EntryStatus status = AirConversationModel.EntryStatus.NONE;
         View row;
+        /** The media album the message stands for (owner task 4), or null. */
+        MediaAlbumUi.Album album;
+
+        /** The row a reaction anchors on: item 0 of an album (DESIGN-media-albums.md 5.4), else the message. */
+        long reactedId()
+        {
+            return (album != null) ? album.firstItemId() : id;
+        }
     }
 
     // ---- opening ----
@@ -121,7 +129,8 @@ final class AirMessagePopup
         }
         else if (isFile && !callRow)
         {
-            held.text = directCaption(context, m);
+            held.album = MediaAlbumUi.albumOf(false, m.id);
+            held.text = (held.album != null) ? held.album.captionText(context) : directCaption(context, m);
         }
         held.canReact = HelperMessageReaction.canReactToCurrentSelection();
         held.facts = facts(context, m.direction == 1, false, isText, !callRow, held);
@@ -159,7 +168,8 @@ final class AirMessagePopup
         }
         else if (isFile)
         {
-            held.text = groupCaption(context, m);
+            held.album = MediaAlbumUi.albumOf(true, m.id);
+            held.text = (held.album != null) ? held.album.captionText(context) : groupCaption(context, m);
         }
         held.canReact = HelperMessageReaction.canReactToCurrentSelection();
         held.facts = facts(context, m.direction == 1, true, isText, true, held);
@@ -180,6 +190,7 @@ final class AirMessagePopup
         facts.canPin = pinnable && held.chatKey != null && held.id > 0L;
         facts.pinned = facts.canPin && MessagePins.isPinned(MessagePins.prefs(context), held.chatKey, held.id);
         facts.canTranslate = facts.hasText && translateIntent(context, held.text) != null;
+        MediaAlbumActions.putFacts(context, held.album, facts);
         return facts;
     }
 
@@ -261,7 +272,7 @@ final class AirMessagePopup
             final int target = res.getDimensionPixelSize(R.dimen.kq_size_target_android);
             final int padding = res.getDimensionPixelSize(R.dimen.kq_space_4);
             final LinearLayout reactions = AirReactionBar.pill(activity,
-                                                               HelperMessageReaction.ownEmojiOf(held.group, held.id),
+                                                               HelperMessageReaction.ownEmojiOf(held.group, held.reactedId()),
                                                                this::react);
             final int room = res.getDisplayMetrics().widthPixels - 2 * side;
             final LinearLayout.LayoutParams reactionParams = new LinearLayout.LayoutParams(
@@ -520,11 +531,15 @@ final class AirMessagePopup
             case UNPIN:
                 return R.drawable.ic_msg_action_pin;
             case COPY_TEXT:
+            case COPY_CAPTION:
                 return R.drawable.ic_msg_action_copy;
             case TRANSLATE:
                 return R.drawable.ic_msg_action_translate;
             case FORWARD:
                 return R.drawable.ic_msg_action_forward;
+            case DOWNLOAD_ALL:
+            case SAVE_ALL:
+                return R.drawable.ic_msg_action_save;
             case DELETE:
                 return R.drawable.ic_msg_action_delete;
             case REPORT:
@@ -554,6 +569,12 @@ final class AirMessagePopup
                 return R.string.air_msg_translate;
             case FORWARD:
                 return R.string.air_msg_forward;
+            case COPY_CAPTION:
+                return R.string.album_copy_caption;
+            case DOWNLOAD_ALL:
+                return R.string.album_download_all;
+            case SAVE_ALL:
+                return R.string.album_save_all;
             case DELETE:
                 return R.string.layout___delete;
             case REPORT:
@@ -617,6 +638,7 @@ final class AirMessagePopup
                 AirPinnedMessageBar.refreshShown();
                 break;
             case COPY_TEXT:
+            case COPY_CAPTION:
                 copy(activity, held.text);
                 end.run();
                 break;
@@ -624,8 +646,23 @@ final class AirMessagePopup
                 translate(activity, held.text);
                 end.run();
                 break;
+            case DOWNLOAD_ALL:
+                MediaAlbumActions.downloadAll(activity, held.album);
+                end.run();
+                break;
+            case SAVE_ALL:
+                MediaAlbumActions.saveAll(activity, held.album);
+                end.run();
+                break;
             case FORWARD:
             {
+                if (held.album != null)
+                {
+                    // Its items that are here go to Saved Messages as a new album (DESIGN-media-albums.md 5.2).
+                    end.run();
+                    MediaAlbumActions.forwardToSaved(activity, held.album);
+                    break;
+                }
                 // The line of origin is taken from the message while it is still selected.
                 final String text = FavoritesChatHelper.forwardText(activity, Collections.singletonList(held.id),
                                                                     !held.group);
@@ -655,7 +692,8 @@ final class AirMessagePopup
             return;
         }
         handled = true;
-        HelperMessageReaction.toggleOwnReaction(held.group, held.id, emoji);
+        // An album's reaction anchors on item 0 (DESIGN-media-albums.md 5.4).
+        HelperMessageReaction.toggleOwnReaction(held.group, held.reactedId(), emoji);
         ToolbarActionMode.clear_selection();
         close();
     }

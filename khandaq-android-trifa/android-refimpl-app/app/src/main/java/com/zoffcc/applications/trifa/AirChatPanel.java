@@ -2104,6 +2104,16 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     static long queueUnsentText(final String friendPublicKey, final String text, final long sentTimestamp,
                                 final boolean showInList)
     {
+        return queueUnsentText(friendPublicKey, text, sentTimestamp, showInList, null);
+    }
+
+    /**
+     * As above. KHANDAQ (owner task 4): {@code captionId}, an album caption's tag, is the row's msgV3 id while it
+     * waits and when it goes (TrifaToxService passes it again); such a caption wakes nobody, item 0 of its album did.
+     */
+    static long queueUnsentText(final String friendPublicKey, final String text, final long sentTimestamp,
+                                final boolean showInList, final String captionId)
+    {
         if (TrifaToxService.orma == null || TextUtils.isEmpty(friendPublicKey) || TextUtils.isEmpty(text))
         {
             return -1L;
@@ -2120,8 +2130,8 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         m.text = text;
         m.msg_version = 0;
         m.resend_count = 0;
-        m.sent_push = 0;
-        m.msg_idv3_hash = "";
+        m.sent_push = (captionId != null) ? TrifaToxService.PUSH_WAKE_MAX_ATTEMPTS : 0;
+        m.msg_idv3_hash = (captionId != null) ? captionId : "";
         m.msg_id_hash = "";
         m.raw_msgv2_bytes = "";
         m.message_id = -1L;

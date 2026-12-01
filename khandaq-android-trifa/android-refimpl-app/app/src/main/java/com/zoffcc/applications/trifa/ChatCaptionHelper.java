@@ -308,7 +308,13 @@ public class ChatCaptionHelper
 
     private static void show_caption_in_file_row(final RecyclerView.ViewHolder holder, final String caption)
     {
-        final EmojiTextViewLinks tv = holder.itemView.findViewById(R.id.ft_caption_text);
+        show_caption(holder.itemView, caption);
+    }
+
+    /** The caption under a photo of this file row; none when null or blank. Also the caption of an album (MediaAlbumUi). */
+    static void show_caption(final View itemView, final String caption)
+    {
+        final EmojiTextViewLinks tv = itemView.findViewById(R.id.ft_caption_text);
         if (tv == null)
         {
             return;
@@ -330,7 +336,12 @@ public class ChatCaptionHelper
 
     private static void collapse_text_row(final RecyclerView.ViewHolder holder, final boolean collapse)
     {
-        final View v = holder.itemView;
+        collapse_row(holder.itemView, collapse);
+    }
+
+    /** A row at no height, or back at its own when it was; also a row a media album holds (MediaAlbumUi). */
+    static void collapse_row(final View v, final boolean collapse)
+    {
         final ViewGroup.LayoutParams lp = v.getLayoutParams();
         if (lp == null)
         {

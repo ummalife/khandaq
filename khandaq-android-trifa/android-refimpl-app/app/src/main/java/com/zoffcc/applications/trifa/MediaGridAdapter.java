@@ -70,7 +70,7 @@ class MediaGridAdapter extends RecyclerView.Adapter<MediaGridAdapter.VH>
             final int pos = vh.getBindingAdapterPosition();
             if (pos != RecyclerView.NO_POSITION)
             {
-                toggle(items.get(pos));
+                toggle(view.getContext(), items.get(pos));
             }
         });
         vh.itemView.setOnClickListener(view ->
@@ -83,7 +83,7 @@ class MediaGridAdapter extends RecyclerView.Adapter<MediaGridAdapter.VH>
             final Uri uri = items.get(pos);
             if (!selected.isEmpty())
             {
-                toggle(uri);
+                toggle(view.getContext(), uri);
             }
             else if (pickCallback != null && uri != null)
             {
@@ -136,7 +136,7 @@ class MediaGridAdapter extends RecyclerView.Adapter<MediaGridAdapter.VH>
         h.thumb.setAlpha(isSelected ? 0.6f : 1f);
     }
 
-    private void toggle(final Uri uri)
+    private void toggle(final Context context, final Uri uri)
     {
         if (uri == null)
         {
@@ -145,6 +145,12 @@ class MediaGridAdapter extends RecyclerView.Adapter<MediaGridAdapter.VH>
         if (selected.contains(uri))
         {
             selected.remove(uri);
+        }
+        else if (selected.size() >= MediaAlbum.MAX_COUNT)
+        {
+            // KHANDAQ (owner task 4): one send takes up to 10 photos and videos (DESIGN-media-albums.md 1.1).
+            android.widget.Toast.makeText(context, R.string.album_too_many, android.widget.Toast.LENGTH_SHORT).show();
+            return;
         }
         else
         {

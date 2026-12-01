@@ -213,6 +213,12 @@ final class FavoritesChatHelper
 
     static long sendTextMessage(final String rawText, final boolean updateMessageView)
     {
+        return sendTextMessage(rawText, updateMessageView, null);
+    }
+
+    /** As above; {@code captionId}, an album caption's tag (MediaAlbum), is kept as the note's msgV3 id. */
+    static long sendTextMessage(final String rawText, final boolean updateMessageView, final String captionId)
+    {
         if (orma == null)
         {
             return -1L;
@@ -245,7 +251,7 @@ final class FavoritesChatHelper
         m.msg_version = 0;
         m.resend_count = 1;
         m.sent_push = 0;
-        m.msg_idv3_hash = "";
+        m.msg_idv3_hash = MediaAlbum.isTag(captionId, MediaAlbum.Where.TEXT) ? captionId : "";
         m.msg_id_hash = "";
         m.raw_msgv2_bytes = "";
 
@@ -360,6 +366,11 @@ final class FavoritesChatHelper
         m.raw_msgv2_bytes = "";
         // KHANDAQ (owner, 28.11): a file kept here with the reply bar open answers what the bar quotes, as one sent.
         m.reply_header = HelperFileReply.takeForDirectFile(CHAT_ID);
+        // KHANDAQ (owner task 4): an album's item kept here takes its tagged id (MediaAlbumSend.writing).
+        if (MediaAlbumSend.writingItemId() != null)
+        {
+            m.ft_id_anchor_hex = MediaAlbumSend.writingItemId().toUpperCase(java.util.Locale.ROOT);
+        }
 
         final long rowId = insert_into_message_db(m, updateMessageView);
         refreshChatList();
@@ -421,7 +432,7 @@ final class FavoritesChatHelper
         return -1L;
     }
 
-    private static boolean shouldRefreshFavoritesMessageView()
+    static boolean shouldRefreshFavoritesMessageView()
     {
         return (MainActivity.message_list_activity != null)
                 && isFavoritesChat(MainActivity.message_list_activity.get_friend_pubkey());
@@ -661,7 +672,7 @@ final class FavoritesChatHelper
         return sender != null ? sender : title;
     }
 
-    private static boolean forwardDirectMessageFileToFavorites(final Context context, final Message message,
+    static boolean forwardDirectMessageFileToFavorites(final Context context, final Message message,
                                                              final boolean refreshUi)
     {
         final LocalFileSource source = resolveDirectMessageFileSource(message);
@@ -672,7 +683,7 @@ final class FavoritesChatHelper
         return sendLocalOutgoingFile(context, source.path, source.name, source.size, refreshUi) > 0L;
     }
 
-    private static boolean forwardGroupMessageFileToFavorites(final Context context, final GroupMessage message,
+    static boolean forwardGroupMessageFileToFavorites(final Context context, final GroupMessage message,
                                                               final boolean refreshUi)
     {
         final LocalFileSource source = resolveGroupMessageFileSource(message);

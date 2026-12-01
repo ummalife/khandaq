@@ -1,0 +1,285 @@
+package com.zoffcc.applications.trifa;
+
+import android.app.Activity;
+import android.content.Context;
+import android.graphics.Color;
+import android.util.TypedValue;
+import android.view.GestureDetector;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewConfiguration;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.RelativeLayout;
+import android.widget.TextView;
+
+import com.github.chrisbanes.photoview.PhotoView;
+import com.zoffcc.applications.sorm.GroupMessage;
+import com.zoffcc.applications.sorm.Message;
+
+import org.khandaq.messenger.R;
+
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+/**
+ * KHANDAQ (owner task 4): the viewer of a photo or a video of an album pages through the album (DESIGN-media-albums.md,
+ * section 4.3): a throw sideways, of a photo not zoomed in, opens the item next to it (to the left in a language read
+ * right to left), "2 of 5" stands under the sender in the top bar and the album's caption at the bottom. Each item
+ * opens as it always does (ChatMediaHelper), so a drag up or down still closes the viewer (MediaSwipeDismissLayout,
+ * untouched); the page that was shown goes once the next one is up. Only the items that are here are paged through;
+ * a video plays in its own viewer, as any video does. Main thread.
+ */
+final class MediaAlbumViewer
+{
+    /** How long an album tapped waits for its viewer to open (a photo kept encrypted is decrypted first). */
+    static final long PENDING_MS = 30_000L;
+
+    /** The items of an album that are here, and which one a viewer shows. */
+    private static final class Pages
+    {
+        final List<Object> rows;
+        final int at;
+        final String caption;
+        final long openedAtMs;
+        WeakReference<Activity> previous;
+        GestureDetector gestures;
+
+        Pages(final List<Object> rows, final int at, final String caption, final long openedAtMs)
+        {
+            this.rows = Collections.unmodifiableList(rows);
+            this.at = at;
+            this.caption = caption;
+            this.openedAtMs = openedAtMs;
+        }
+    }
+
+    /** The page asked for and not yet shown. */
+    private static Pages pending = null;
+    /** The page each open viewer shows. */
+    private static final Map<Activity, Pages> SHOWN = new WeakHashMap<>();
+
+    private MediaAlbumViewer()
+    {
+    }
+
+    /** Opens the item {@code id} of {@code album} in its viewer, which then pages through the items that are here. */
+    static void open(final Context context, final MediaAlbumUi.Album album, final long id)
+    {
+        final List<Object> here = new ArrayList<>();
+        int at = -1;
+        for (final Object row : album.present())
+        {
+            final MediaAlbumUi.Cell cell = album.group ? MediaAlbumUi.Cell.ofGroup(context, (GroupMessage) row)
+                                                       : MediaAlbumUi.Cell.ofDirect(context, (Message) row);
+            if (cell.here)
+            {
+                if (cell.id == id)
+                {
+                    at = here.size();
+                }
+                here.add(row);
+            }
+        }
+        pending = (at < 0) ? null : new Pages(here, at, album.captionText(context), System.currentTimeMillis());
+        final Object row = (at < 0) ? null : here.get(at);
+        if (row != null)
+        {
+            openOne(context, row);
+        }
+    }
+
+    private static void openOne(final Context context, final Object row)
+    {
+        if (row instanceof Message)
+        {
+            final Message m = (Message) row;
+            ChatMediaHelper.openMessageMedia(context, m, (m.direction == 1)
+                                                         ? null
+                                                         : HelperFiletransfer.check_if_incoming_file_was_exported(m));
+        }
+        else if (row instanceof GroupMessage)
+        {
+            ChatMediaHelper.openGroupMessageMedia(context, (GroupMessage) row, null);
+        }
+    }
+
+    /** The id of the message an image viewer shows, from its cache key ("path#id"); -1 when it has none. */
+    static long idOfCacheKey(final String cacheKey)
+    {
+        if (cacheKey == null)
+        {
+            return -1L;
+        }
+        final int hash = cacheKey.lastIndexOf('#');
+        if ((hash < 0) || (hash == cacheKey.length() - 1))
+        {
+            return -1L;
+        }
+        try
+        {
+            return Long.parseLong(cacheKey.substring(hash + 1));
+        }
+        catch (NumberFormatException e)
+        {
+            return -1L;
+        }
+    }
+
+    /**
+     * A viewer that opened, showing the message {@code messageId}: when it is the page of an album asked for, it shows
+     * where it stands and the caption, pages on a throw sideways, and the page shown before goes.
+     */
+    static void attach(final Activity activity, final long messageId, final PhotoView photo)
+    {
+        final Pages page = pending;
+        if ((page == null) || (messageId < 0)
+            || (System.currentTimeMillis() - page.openedAtMs > PENDING_MS)
+            || (MediaAlbumUi.idOf(page.rows.get(page.at)) != messageId))
+        {
+            return;
+        }
+        pending = null;
+        SHOWN.put(activity, page);
+        final Activity previous = (page.previous == null) ? null : page.previous.get();
+        if ((previous != null) && !previous.isFinishing())
+        {
+            previous.finish();
+            previous.overridePendingTransition(0, 0);
+        }
+        page.previous = null;
+        showWhere(activity, page);
+        showCaption(activity, page.caption);
+
+        final int minDistance = Math.round(48 * activity.getResources().getDisplayMetrics().density);
+        final int minVelocity = ViewConfiguration.get(activity).getScaledMinimumFlingVelocity() * 4;
+        final boolean rtl = activity.getWindow().getDecorView().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        page.gestures = new GestureDetector(activity, new GestureDetector.SimpleOnGestureListener()
+        {
+            @Override
+            public boolean onFling(final MotionEvent down, final MotionEvent up, final float vx, final float vy)
+            {
+                if ((down == null) || (up == null) || activity.isFinishing())
+                {
+                    return false;
+                }
+                final boolean zoomed = (photo != null) && photo.isShown()
+                                       && MediaSwipeDismissLayout.isZoomedIn(photo.getScale(), photo.getMinimumScale());
+                final int step = step(up.getX() - down.getX(), up.getY() - down.getY(), vx, minDistance, minVelocity,
+                                      rtl, zoomed);
+                if (step == 0)
+                {
+                    return false;
+                }
+                final View progress = activity.findViewById(R.id.exo_progress);
+                final View root = activity.findViewById(R.id.media_swipe_dismiss);
+                if ((root instanceof ViewGroup)
+                    && MediaSwipeDismissLayout.isOver((ViewGroup) root, progress, down.getX(), down.getY(), minDistance))
+                {
+                    // The seek bar of a video takes a finger moved sideways.
+                    return false;
+                }
+                return turn(activity, page, step);
+            }
+        });
+    }
+
+    /** A viewer's touch, before its views have it: a throw sideways may turn the page. It takes nothing away. */
+    static void onTouch(final Activity activity, final MotionEvent event)
+    {
+        final Pages page = SHOWN.get(activity);
+        if ((page != null) && (page.gestures != null))
+        {
+            page.gestures.onTouchEvent(event);
+        }
+    }
+
+    /**
+     * Which way a throw turns the page: +1 to the next item, -1 to the one before, 0 for none. A throw is clearly more
+     * across than down, at least minDistance px long and minVelocity px a second fast; a zoomed-in photo pans instead.
+     * Read right to left, the next item is to the left.
+     */
+    static int step(final float dx, final float dy, final float vx, final float minDistance, final float minVelocity,
+                    final boolean rtl, final boolean zoomed)
+    {
+        if (zoomed || (Math.abs(dx) < minDistance) || (Math.abs(vx) < minVelocity)
+            || (Math.abs(dx) <= Math.abs(dy) * 1.5f) || (Math.signum(dx) != Math.signum(vx)))
+        {
+            return 0;
+        }
+        final int towardsNext = (dx < 0) ? 1 : -1;
+        return rtl ? -towardsNext : towardsNext;
+    }
+
+    private static boolean turn(final Activity activity, final Pages page, final int step)
+    {
+        final int to = page.at + step;
+        if ((to < 0) || (to >= page.rows.size()))
+        {
+            return false;
+        }
+        final Pages next = new Pages(new ArrayList<>(page.rows), to, page.caption, System.currentTimeMillis());
+        next.previous = new WeakReference<>(activity);
+        pending = next;
+        openOne(activity, page.rows.get(to));
+        return true;
+    }
+
+    /** "2 of 5" after the date under the sender. */
+    private static void showWhere(final Activity activity, final Pages page)
+    {
+        final TextView date = activity.findViewById(R.id.media_overlay_date);
+        if (date == null)
+        {
+            return;
+        }
+        final String where = activity.getString(R.string.album_viewer_count, page.at + 1, page.rows.size());
+        final CharSequence was = (date.getVisibility() == View.VISIBLE) ? date.getText() : null;
+        date.setText(((was == null) || (was.length() == 0)) ? where : was + " · " + where);
+        date.setVisibility(View.VISIBLE);
+    }
+
+    /** The album's caption at the bottom, over the photo. */
+    private static void showCaption(final Activity activity, final String caption)
+    {
+        if ((caption == null) || caption.trim().isEmpty())
+        {
+            return;
+        }
+        final View swipe = activity.findViewById(R.id.media_swipe_dismiss);
+        final ViewGroup root = (swipe == null) ? null : (ViewGroup) swipe.getParent();
+        if (root == null)
+        {
+            return;
+        }
+        final TextView text = new TextView(activity);
+        text.setId(R.id.media_album_caption);
+        text.setText(caption);
+        text.setTextColor(Color.WHITE);
+        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        text.setMaxLines(6);
+        text.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        text.setBackgroundColor(0x99000000);
+        final int pad = Math.round(16 * activity.getResources().getDisplayMetrics().density);
+        text.setPadding(pad, pad / 2, pad, pad);
+        final ViewGroup.LayoutParams lp;
+        if (root instanceof RelativeLayout)
+        {
+            final RelativeLayout.LayoutParams rl = new RelativeLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rl.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM);
+            lp = rl;
+        }
+        else
+        {
+            lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                              ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+        }
+        root.addView(text, lp);
+    }
+}

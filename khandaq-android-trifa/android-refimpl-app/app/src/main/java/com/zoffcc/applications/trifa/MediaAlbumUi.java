@@ -1,0 +1,1153 @@
+package com.zoffcc.applications.trifa;
+
+import android.content.Context;
+import android.content.res.Resources;
+import android.graphics.Color;
+import android.graphics.Outline;
+import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.TextView;
+
+import com.bumptech.glide.Priority;
+import com.bumptech.glide.load.engine.DiskCacheStrategy;
+import com.bumptech.glide.request.RequestOptions;
+import com.zoffcc.applications.sorm.GroupMessage;
+import com.zoffcc.applications.sorm.Message;
+
+import org.khandaq.messenger.R;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+import androidx.core.content.ContextCompat;
+import androidx.recyclerview.widget.RecyclerView;
+
+import static com.zoffcc.applications.trifa.MainActivity.VFS_ENCRYPT;
+import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE;
+import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY;
+import static com.zoffcc.applications.trifa.ToxVars.TOX_FILE_CONTROL.TOX_FILE_CONTROL_PAUSE;
+import static com.zoffcc.applications.trifa.ToxVars.TOX_FILE_CONTROL.TOX_FILE_CONTROL_RESUME;
+
+/**
+ * KHANDAQ (owner task 4): a media album in the chat (DESIGN-media-albums.md, sections 1.2 and 4.2). Each adapter keeps
+ * an {@link Index}, the albums of its rows (MediaAlbum.assemble), made again only when a row that may be of an album
+ * changes or the album's 90 s run out. The album is one entry: the row of its earliest item draws the grid of section
+ * 4.1 in place of its photo, with the caption under it and the reactions of all its rows; the rows of its other items,
+ * of its caption and of the copies of its items collapse, as a merged caption does (ChatCaptionHelper). Each cell
+ * keeps the states of a file: offered (a tap accepts that item), its progress while it moves, Send again or Download
+ * again; an item that has not come yet is an empty cell while the album still moves. A tap on a cell that is here
+ * opens the viewer on it, which pages through the album (MediaAlbumViewer).
+ */
+final class MediaAlbumUi
+{
+    private static final String TAG = "trifa.MediaAlbumUi";
+    /** The author of our own rows between two people. */
+    static final String SELF = "self";
+    /** Redraws the grid of an anchor only: an item of it changed (MessagelistAdapter, GroupMessagelistAdapter). */
+    static final Object PAYLOAD_ALBUM = new Object();
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final int ROLE_ANCHOR = 1;
+    private static final int ROLE_HIDDEN = 2;
+
+    private MediaAlbumUi()
+    {
+    }
+
+    // ---- words ----
+
+    /** The words of an album in the language of the app. */
+    static MediaAlbum.Words words(final Context context)
+    {
+        final Resources res = context.getResources();
+        return new MediaAlbum.Words()
+        {
+            @Override
+            public String photos(final int n)
+            {
+                return res.getQuantityString(R.plurals.album_photos, n, n);
+            }
+
+            @Override
+            public String videos(final int n)
+            {
+                return res.getQuantityString(R.plurals.album_videos, n, n);
+            }
+
+            @Override
+            public String photosAndVideos(final String photos, final String videos)
+            {
+                return res.getString(R.string.album_photos_videos, photos, videos);
+            }
+
+            @Override
+            public String album(final String holds)
+            {
+                return res.getString(R.string.album_words, holds);
+            }
+        };
+    }
+
+    // ---- the albums of an adapter ----
+
+    /** One album of the chat on screen, its rows as the adapter holds them. */
+    static final class Album
+    {
+        final boolean group;
+        final MediaAlbum.Grid grid;
+        /** The rows of its items by index (Message or GroupMessage), null for an item that is not here. */
+        final List<Object> items;
+        /** The row of its caption, or null. */
+        final Object caption;
+
+        Album(final boolean group, final MediaAlbum.Grid grid, final List<Object> items, final Object caption)
+        {
+            this.group = group;
+            this.grid = grid;
+            this.items = Collections.unmodifiableList(items);
+            this.caption = caption;
+        }
+
+        /** The words of its caption as the chat shows them, or null. */
+        String captionText(final Context context)
+        {
+            return shownText(context, caption);
+        }
+
+        /** The rows of the album: its items, its caption and the copies of its items. */
+        List<Long> rowIds()
+        {
+            return grid.rows();
+        }
+
+        /** The row of item 0 (or of the earliest item here): what a reply and a reaction from its menu anchor on. */
+        long firstItemId()
+        {
+            return grid.firstItem();
+        }
+
+        /** The items that are here, in index order. */
+        List<Object> present()
+        {
+            final List<Object> out = new ArrayList<>();
+            for (final Object item : items)
+            {
+                if (item != null)
+                {
+                    out.add(item);
+                }
+            }
+            return out;
+        }
+    }
+
+    /**
+     * The albums of one adapter's rows. Made again when a row that may be of one changes, or when an album that waits
+     * stops waiting; a row whose part changed is drawn again (its anchor's grid only, when only its cells changed).
+     * Main thread.
+     */
+    static final class Index
+    {
+        final boolean group;
+        private final RecyclerView.Adapter<?> adapter;
+        private final List<?> list;
+        private long signature = Long.MIN_VALUE;
+        private MediaAlbum.Assembly assembly = MediaAlbum.Assembly.NONE;
+        private final Map<Long, Object> rows = new HashMap<>();
+        private Map<Long, Integer> roles = new HashMap<>();
+        private Map<Long, String> grids = new HashMap<>();
+        /** What the anchor last drew of each row of its album: a change of it draws the anchor again. */
+        private final Map<Long, String> drawn = new HashMap<>();
+        private long quietScheduled = -1L;
+        private final Runnable quietTick = () -> {
+            quietScheduled = -1L;
+            signature = Long.MIN_VALUE;
+            current();
+        };
+
+        Index(final RecyclerView.Adapter<?> adapter, final List<?> list, final boolean group)
+        {
+            this.adapter = adapter;
+            this.list = list;
+            this.group = group;
+        }
+
+        /** The albums of the adapter's rows now. */
+        MediaAlbum.Assembly current()
+        {
+            final long now = System.currentTimeMillis();
+            final long sig = signatureOf(list);
+            if ((sig == signature) && ((assembly.quietAtMs < 0) || (now < assembly.quietAtMs)))
+            {
+                return assembly;
+            }
+            signature = sig;
+            assembly = assemble(now);
+            redrawChanged();
+            if (assembly.quietAtMs > 0)
+            {
+                if (quietScheduled != assembly.quietAtMs)
+                {
+                    MAIN.removeCallbacks(quietTick);
+                    quietScheduled = assembly.quietAtMs;
+                    MAIN.postDelayed(quietTick, Math.max(0L, assembly.quietAtMs - now) + 50L);
+                }
+            }
+            else if (quietScheduled >= 0)
+            {
+                MAIN.removeCallbacks(quietTick);
+                quietScheduled = -1L;
+            }
+            return assembly;
+        }
+
+        private MediaAlbum.Assembly assemble(final long now)
+        {
+            rows.clear();
+            final List<MediaAlbum.Row> candidates = new ArrayList<>();
+            final Map<String, List<Long>> fileTimes = new HashMap<>();
+            final List<Object> snapshot = new ArrayList<>(list);
+            for (final Object o : snapshot)
+            {
+                final MediaAlbum.Row row = rowOf(o, now);
+                if ((row != null) && row.file && mayBeTag(row.id))
+                {
+                    candidates.add(row);
+                    rows.put(row.n, o);
+                    fileTimes.computeIfAbsent(row.author, k -> new ArrayList<>()).add(row.timeMs);
+                }
+            }
+            if (candidates.isEmpty())
+            {
+                return MediaAlbum.Assembly.NONE;
+            }
+            for (final Object o : snapshot)
+            {
+                final MediaAlbum.Row row = rowOf(o, now);
+                if ((row == null) || row.file)
+                {
+                    continue;
+                }
+                // Between two people the caption carries its tag; in a group only a text of an author of an album,
+                // at most 5 s after one of its items, may be its caption (section 2.3).
+                final boolean candidate = group ? (row.plain && within(fileTimes.get(row.author), row.timeMs))
+                                                : mayBeTag(row.id);
+                if (candidate)
+                {
+                    candidates.add(row);
+                    rows.put(row.n, o);
+                }
+            }
+            return MediaAlbum.assemble(!group, now, candidates);
+        }
+
+        /** Rows that became or stopped being an anchor or hidden are drawn again whole; anchors whose cells changed, their grid. */
+        private void redrawChanged()
+        {
+            final Map<Long, Integer> nowRoles = new HashMap<>();
+            final Map<Long, String> nowGrids = new HashMap<>();
+            for (final MediaAlbum.Grid grid : assembly.grids)
+            {
+                nowRoles.put(grid.anchor, ROLE_ANCHOR);
+                nowGrids.put(grid.anchor, grid.cells + "|" + grid.items + "|" + grid.caption);
+            }
+            for (final long row : assembly.hidden)
+            {
+                nowRoles.put(row, ROLE_HIDDEN);
+            }
+            final Set<Long> changed = new HashSet<>(roles.keySet());
+            changed.addAll(nowRoles.keySet());
+            for (final long row : changed)
+            {
+                final Integer was = roles.get(row);
+                final Integer is = nowRoles.get(row);
+                if ((was == null) ? (is != null) : !was.equals(is))
+                {
+                    post(row, null);
+                }
+                else if ((is != null) && (is == ROLE_ANCHOR) && !nowGrids.get(row).equals(grids.get(row)))
+                {
+                    post(row, PAYLOAD_ALBUM);
+                }
+            }
+            roles = nowRoles;
+            grids = nowGrids;
+        }
+
+        /** Draws the row {@code id} again after this frame: whole (payload null) or its grid only. */
+        private void post(final long id, final Object payload)
+        {
+            MAIN.post(() -> {
+                final int at = positionOf(list, id);
+                if (at >= 0)
+                {
+                    if (payload == null)
+                    {
+                        adapter.notifyItemChanged(at);
+                    }
+                    else
+                    {
+                        adapter.notifyItemChanged(at, payload);
+                    }
+                }
+            });
+        }
+
+        /** The album standing at, or including, the row {@code id}; null for none. */
+        Album albumOf(final long id)
+        {
+            current();
+            final MediaAlbum.Grid grid = assembly.gridOf(id);
+            if (grid == null)
+            {
+                return null;
+            }
+            final List<Object> items = new ArrayList<>();
+            for (final long row : grid.items)
+            {
+                items.add((row >= 0) ? rows.get(row) : null);
+            }
+            return new Album(group, grid, items, (grid.caption >= 0) ? rows.get(grid.caption) : null);
+        }
+
+        /** A row the album hides was drawn: when it changed since its anchor drew it, the anchor's grid is drawn again. */
+        private void hiddenRowBound(final Context context, final long id, final Object row)
+        {
+            final MediaAlbum.Grid grid = assembly.gridOf(id);
+            if ((grid == null) || grid.copies.contains(id))
+            {
+                return;
+            }
+            final String now = drawnOf(context, group, row);
+            final String before = drawn.get(id);
+            if ((before != null) && !before.equals(now))
+            {
+                drawn.put(id, now);
+                post(grid.anchor, PAYLOAD_ALBUM);
+            }
+        }
+
+        private void anchorDrawn(final Context context, final Album album)
+        {
+            for (final Object row : album.items)
+            {
+                if (row != null)
+                {
+                    drawn.put(idOf(row), drawnOf(context, group, row));
+                }
+            }
+            if (album.caption != null)
+            {
+                drawn.put(idOf(album.caption), drawnOf(context, group, album.caption));
+            }
+        }
+
+        private static boolean within(final List<Long> times, final long t)
+        {
+            if (times == null)
+            {
+                return false;
+            }
+            for (final long file : times)
+            {
+                if ((t - file >= 0) && (t - file <= MediaAlbum.CAPTION_WINDOW_MS))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /** What changes the albums: the rows that may be of one, their states, and the rows around them. */
+        private static long signatureOf(final List<?> list)
+        {
+            long sig = list.size();
+            for (final Object o : list)
+            {
+                if (o instanceof Message)
+                {
+                    final Message m = (Message) o;
+                    final boolean file = m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value;
+                    final String id = file ? m.ft_id_anchor_hex : m.msg_idv3_hash;
+                    if (mayBeTag(id))
+                    {
+                        sig = sig * 31 + m.id * 17 + id.hashCode() + m.state * 7L + (m.ft_accepted ? 3 : 0)
+                              + ((m.filedb_id > 0) ? 5 : 0);
+                    }
+                }
+                else if (o instanceof GroupMessage)
+                {
+                    final GroupMessage g = (GroupMessage) o;
+                    final boolean tagged = (g.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value) && mayBeTag(g.msg_id_hash);
+                    sig = sig * 31 + g.id * (tagged ? 17 : 3) + (tagged ? g.msg_id_hash.hashCode() : 0);
+                }
+            }
+            return sig;
+        }
+    }
+
+    /** A cheap first look: the id begins as a tag of version 1 does. */
+    static boolean mayBeTag(final String id)
+    {
+        return (id != null) && (id.length() == 2 * MediaAlbum.TAG_BYTES) && id.regionMatches(true, 0, "4B514101", 0, 8);
+    }
+
+    /** A row as assemble reads it; null for anything but a Message or a GroupMessage. */
+    static MediaAlbum.Row rowOf(final Object o, final long now)
+    {
+        if (o instanceof Message)
+        {
+            final Message m = (Message) o;
+            final boolean file = m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value;
+            final boolean own = m.direction == 1;
+            // Theirs moved when its offer came, and moves while its bytes come.
+            long moved = -1L;
+            if (!own && file)
+            {
+                moved = (m.state == TOX_FILE_CONTROL_RESUME.value)
+                        ? now : ChatListUiHelper.normalize_message_timestamp_ms(m.rcvd_timestamp);
+            }
+            return new MediaAlbum.Row(m.id, file, own ? SELF : upper(m.tox_friendpubkey),
+                                      file ? m.ft_id_anchor_hex : m.msg_idv3_hash, m.sent_timestamp, false,
+                                      (moved > 0) ? moved : -1L);
+        }
+        if (o instanceof GroupMessage)
+        {
+            final GroupMessage g = (GroupMessage) o;
+            final boolean file = g.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value;
+            final boolean own = g.direction == 1;
+            // A member's row is written when it comes: its time is that.
+            final long t = (!own && (g.rcvd_timestamp > 0)) ? g.rcvd_timestamp : g.sent_timestamp;
+            final boolean plain = !file && (g.private_message == 0) && (g.text != null)
+                                  && !TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(g.tox_group_peer_pubkey)
+                                  && (HelperLocationMessage.parse(g.text) == null);
+            return new MediaAlbum.Row(g.id, file, upper(g.tox_group_peer_pubkey), file ? g.msg_id_hash : null, t,
+                                      plain, (!own && file) ? t : -1L);
+        }
+        return null;
+    }
+
+    // ---- the album of a message on screen ----
+
+    /** The album of a row of the chat or the group on screen, or null. */
+    static Album albumOf(final boolean group, final long id)
+    {
+        if (group)
+        {
+            final GroupMessageListFragment log = MainActivity.group_message_list_fragment;
+            return ((log == null) || (log.adapter == null)) ? null : log.adapter.album_index.albumOf(id);
+        }
+        final MessageListFragment log = MainActivity.message_list_fragment;
+        return ((log == null) || (log.adapter == null)) ? null : log.adapter.album_index.albumOf(id);
+    }
+
+    /**
+     * The quote of a reply to an album (section 5.1): its caption, or "Album: 5 photos"; null for a row of no album on
+     * screen.
+     */
+    static String quoteOf(final Context context, final boolean group, final long id)
+    {
+        final Album album = albumOf(group, id);
+        if (album == null)
+        {
+            return null;
+        }
+        final String caption = album.captionText(context);
+        return (caption != null) ? caption
+                                 : MediaAlbum.albumText(album.grid.shape.count, album.grid.shape.videos,
+                                                        words(context));
+    }
+
+    // ---- the list of chats ----
+
+    /**
+     * What the list of chats says of a chat whose newest row is an item of an album (5.5): its caption, else "Album: 5
+     * photos"; null for any other row. Between two people the caption may have come before the items.
+     */
+    static String listPreview(final Context context, final Object newest)
+    {
+        try
+        {
+            if ((newest instanceof Message) && isFile(newest))
+            {
+                final Message m = (Message) newest;
+                final MediaAlbum.Tag tag = MediaAlbum.readTag(m.ft_id_anchor_hex, MediaAlbum.Where.FILE);
+                if (tag == null)
+                {
+                    return null;
+                }
+                if (tag.hasCaption && (TrifaToxService.orma != null))
+                {
+                    final List<Message> captions = TrifaToxService.orma.selectFromMessage()
+                            .tox_friendpubkeyEq(m.tox_friendpubkey).directionEq(m.direction)
+                            .msg_idv3_hashLike("4B514101" + tag.albumId + "FF%").limit(1).toList();
+                    final String caption = captions.isEmpty() ? null : shownText(context, captions.get(0));
+                    if (caption != null)
+                    {
+                        return caption;
+                    }
+                }
+                return MediaAlbum.albumText(tag.count, tag.videos, words(context));
+            }
+            if ((newest instanceof GroupMessage) && isFile(newest))
+            {
+                final MediaAlbum.Tag tag = MediaAlbum.readTag(((GroupMessage) newest).msg_id_hash,
+                                                              MediaAlbum.Where.FILE);
+                return (tag == null) ? null : MediaAlbum.albumText(tag.count, tag.videos, words(context));
+            }
+        }
+        catch (Exception e)
+        {
+            android.util.Log.i(TAG, "listPreview:EE:" + e.getMessage());
+        }
+        return null;
+    }
+
+    // ---- unread (5.5) ----
+
+    /** The unread count of a chat with one person, {@code total} unread rows, an album with its caption once. */
+    static int countedFriendUnread(final String friendPubkey, final int total)
+    {
+        if ((total < MediaAlbum.MIN_COUNT) || (TrifaToxService.orma == null))
+        {
+            return total;
+        }
+        try
+        {
+            final List<Object> rows = new ArrayList<>();
+            for (final Message m : TrifaToxService.orma.selectFromMessage().tox_friendpubkeyEq(friendPubkey)
+                    .is_newEq(true).TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_FILE.value).toList())
+            {
+                if (mayBeTag(m.ft_id_anchor_hex))
+                {
+                    rows.add(m);
+                }
+            }
+            if (rows.isEmpty())
+            {
+                return total;
+            }
+            rows.addAll(TrifaToxService.orma.selectFromMessage().tox_friendpubkeyEq(friendPubkey).is_newEq(true)
+                                .msg_idv3_hashLike(MediaAlbum.TAG_PREFIX_LIKE).toList());
+            return MediaAlbum.countedUnread(total, true, unreadRows(rows));
+        }
+        catch (Exception e)
+        {
+            return total;
+        }
+    }
+
+    /** The unread count of a group, {@code total} unread rows, an album with its caption once. */
+    static int countedGroupUnread(final String groupIdentifierLower, final int total)
+    {
+        if ((total < MediaAlbum.MIN_COUNT) || (TrifaToxService.orma == null))
+        {
+            return total;
+        }
+        try
+        {
+            final List<GroupMessage> files = TrifaToxService.orma.selectFromGroupMessage()
+                    .group_identifierEq(groupIdentifierLower).is_newEq(true)
+                    .msg_id_hashLike(MediaAlbum.TAG_PREFIX_LIKE).toList();
+            if (files.isEmpty())
+            {
+                return total;
+            }
+            final List<Object> rows = new ArrayList<Object>(files);
+            long first = Long.MAX_VALUE;
+            long last = Long.MIN_VALUE;
+            for (final GroupMessage g : files)
+            {
+                final long t = rowOf(g, 0L).timeMs;
+                first = Math.min(first, t);
+                last = Math.max(last, t);
+            }
+            // The texts that may be a caption: unread, at most 5 s after an item (assemble takes the right ones).
+            for (final GroupMessage g : TrifaToxService.orma.selectFromGroupMessage()
+                    .group_identifierEq(groupIdentifierLower).is_newEq(true)
+                    .TRIFA_MESSAGE_TYPEEq(TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value)
+                    .rcvd_timestampGe(first).rcvd_timestampLe(last + MediaAlbum.CAPTION_WINDOW_MS).toList())
+            {
+                rows.add(g);
+            }
+            return MediaAlbum.countedUnread(total, false, unreadRows(rows));
+        }
+        catch (Exception e)
+        {
+            return total;
+        }
+    }
+
+    /** Unread rows as assemble reads them, every one here for good (no empty cells). */
+    private static List<MediaAlbum.Row> unreadRows(final List<Object> rows)
+    {
+        final List<MediaAlbum.Row> out = new ArrayList<>();
+        for (final Object o : rows)
+        {
+            final MediaAlbum.Row row = rowOf(o, 0L);
+            if (row != null)
+            {
+                out.add(new MediaAlbum.Row(row.n, row.file, row.author, row.id, row.timeMs, row.plain, -1L));
+            }
+        }
+        return out;
+    }
+
+    /** The words of a text row as the chat shows them: without a reply's header or a group's mention block. */
+    static String shownText(final Context context, final Object row)
+    {
+        String text = null;
+        if (row instanceof Message)
+        {
+            final String raw = ((Message) row).text;
+            final String body = (raw == null) ? null : MessageReplyHelper.parse(raw).bodyText;
+            text = ((body != null) && !body.trim().isEmpty()) ? body : raw;
+        }
+        else if (row instanceof GroupMessage)
+        {
+            text = GroupMessageLayoutHelper.plainTextForMessage(context, (GroupMessage) row);
+        }
+        return ((text == null) || text.trim().isEmpty()) ? null : text.trim();
+    }
+
+    // ---- binding a row ----
+
+    /** Before a row is bound whole: what an album hid in its holder comes back, so the holder binds as it always did. */
+    static void beforeBind(final View itemView)
+    {
+        release(itemView);
+    }
+
+    /**
+     * After the row at {@code position} is bound (whole or in part): an album's anchor draws the album, a row the
+     * album holds collapses, any other row stands as it is.
+     */
+    static void afterBind(final Context context, final Index index, final int position,
+                          final RecyclerView.ViewHolder holder)
+    {
+        try
+        {
+            final List<?> rows = index.list;
+            if ((position < 0) || (position >= rows.size()))
+            {
+                return;
+            }
+            final Object row = rows.get(position);
+            final long id = idOf(row);
+            final boolean file = isFile(row);
+            final View itemView = holder.itemView;
+            final MediaAlbum.Assembly assembly = index.current();
+            if (assembly.isHidden(id))
+            {
+                release(itemView);
+                collapse(itemView, true, file);
+                index.hiddenRowBound(context, id, row);
+                return;
+            }
+            collapse(itemView, false, file);
+            final Album album = (assembly.gridAt(id) != null) ? index.albumOf(id) : null;
+            if (album == null)
+            {
+                release(itemView);
+                return;
+            }
+            drawAlbum(context, itemView, album);
+            index.anchorDrawn(context, album);
+        }
+        catch (Exception e)
+        {
+            android.util.Log.i(TAG, "afterBind:EE:" + e.getMessage());
+        }
+    }
+
+    static int positionOf(final List<?> rows, final long id)
+    {
+        for (int i = 0; i < rows.size(); i++)
+        {
+            if (idOf(rows.get(i)) == id)
+            {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    static long idOf(final Object o)
+    {
+        if (o instanceof Message)
+        {
+            return ((Message) o).id;
+        }
+        if (o instanceof GroupMessage)
+        {
+            return ((GroupMessage) o).id;
+        }
+        return -1L;
+    }
+
+    private static boolean isFile(final Object o)
+    {
+        if (o instanceof Message)
+        {
+            return ((Message) o).TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value;
+        }
+        return (o instanceof GroupMessage) && (((GroupMessage) o).TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value);
+    }
+
+    /**
+     * A row the album holds stands at no height. A file row it let go of comes back here; a text row comes back by
+     * ChatCaptionHelper, which binds every text row before this and keeps a merged caption collapsed.
+     */
+    private static void collapse(final View v, final boolean hidden, final boolean file)
+    {
+        final boolean wasHidden = Boolean.TRUE.equals(v.getTag(R.id.air_album_hidden));
+        if (hidden)
+        {
+            v.setTag(R.id.air_album_hidden, Boolean.TRUE);
+            ChatCaptionHelper.collapse_row(v, true);
+            return;
+        }
+        if (wasHidden)
+        {
+            v.setTag(R.id.air_album_hidden, null);
+            if (file)
+            {
+                ChatCaptionHelper.collapse_row(v, false);
+            }
+        }
+    }
+
+    /** The views of a file row the album stands in place of. */
+    private static final int[] HIDDEN_VIEWS = {R.id.ft_preview_image, R.id.ft_audio_player,
+                                               R.id.ft_file_attachment_row, R.id.ft_progressbar,
+                                               R.id.ft_buttons_container, R.id.ft_export_button_container,
+                                               R.id.m_text};
+
+    /** Hides the views the album stands in place of, keeping what each showed for {@link #release}. */
+    private static void hideForAlbum(final View itemView)
+    {
+        @SuppressWarnings("unchecked")
+        Map<View, Integer> before = (Map<View, Integer>) itemView.getTag(R.id.air_album_views);
+        if (before == null)
+        {
+            before = new HashMap<>();
+            itemView.setTag(R.id.air_album_views, before);
+        }
+        for (final int id : HIDDEN_VIEWS)
+        {
+            final View v = itemView.findViewById(id);
+            if (v != null)
+            {
+                if (!before.containsKey(v))
+                {
+                    before.put(v, v.getVisibility());
+                }
+                v.setVisibility(View.GONE);
+            }
+        }
+        final View container = itemView.findViewById(R.id.ft_preview_container);
+        if (container != null)
+        {
+            if (!before.containsKey(container))
+            {
+                before.put(container, container.getVisibility());
+            }
+            container.setVisibility(View.VISIBLE);
+        }
+    }
+
+    /** The holder is no album's anchor (any more): what the album hid shows as it did, the grid goes. */
+    private static void release(final View itemView)
+    {
+        @SuppressWarnings("unchecked")
+        final Map<View, Integer> before = (Map<View, Integer>) itemView.getTag(R.id.air_album_views);
+        if (before != null)
+        {
+            itemView.setTag(R.id.air_album_views, null);
+            for (final Map.Entry<View, Integer> e : before.entrySet())
+            {
+                e.getKey().setVisibility(e.getValue());
+            }
+        }
+        final View grid = itemView.findViewById(R.id.air_album_grid);
+        if (grid != null)
+        {
+            grid.setVisibility(View.GONE);
+        }
+    }
+
+    /** The album in its anchor's file entry: the grid in place of the photo, the caption under it, all reactions. */
+    private static void drawAlbum(final Context context, final View itemView, final Album album)
+    {
+        final ViewGroup container = itemView.findViewById(R.id.ft_preview_container);
+        if (container == null)
+        {
+            return;
+        }
+        AlbumGridView view = itemView.findViewById(R.id.air_album_grid);
+        if (view == null)
+        {
+            view = new AlbumGridView(context);
+            view.setId(R.id.air_album_grid);
+            container.addView(view, 0, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                                                                  ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        hideForAlbum(itemView);
+        view.setVisibility(View.VISIBLE);
+        view.show(album, itemView);
+
+        // Its caption, drawn as the caption of a photo is (emoji, size), or none.
+        ChatCaptionHelper.show_caption(itemView, album.captionText(context));
+
+        // The reactions of all its rows, one count per emoji; a tap reacts to item 0 (section 5.4).
+        final List<String> reactions = new ArrayList<>();
+        for (final Object row : album.items)
+        {
+            reactions.add(reactionsOf(row));
+        }
+        reactions.add(reactionsOf(album.caption));
+        final long firstItem = album.firstItemId();
+        ChatReactionsUiHelper.bind_reactions_row(itemView, MediaAlbum.mergedReactions(reactions),
+                                                 emoji -> HelperMessageReaction.toggleOwnReaction(album.group,
+                                                                                                 firstItem, emoji));
+    }
+
+    private static String reactionsOf(final Object row)
+    {
+        if (row instanceof Message)
+        {
+            return ((Message) row).reactions;
+        }
+        if (row instanceof GroupMessage)
+        {
+            return ((GroupMessage) row).reactions;
+        }
+        return null;
+    }
+
+    /** What the anchor shows of a row of its album: its cell and its reactions, or a caption's words. */
+    private static String drawnOf(final Context context, final boolean group, final Object row)
+    {
+        if (!isFile(row))
+        {
+            return shownText(context, row) + "|" + reactionsOf(row);
+        }
+        final Cell cell = group ? Cell.ofGroup(context, (GroupMessage) row) : Cell.ofDirect(context, (Message) row);
+        return cell.here + "|" + cell.stateText() + "|" + reactionsOf(row);
+    }
+
+    // ---- the grid ----
+
+    /** The cells of an album, laid out by section 4.1 at the width a photo has, mirrored right to left. */
+    static final class AlbumGridView extends FrameLayout
+    {
+        private final int radius;
+
+        AlbumGridView(final Context context)
+        {
+            super(context);
+            radius = ChatBubbleUiHelper.media_corner_radius_px(context);
+            setClipToOutline(true);
+            setOutlineProvider(new ViewOutlineProvider()
+            {
+                @Override
+                public void getOutline(final View view, final Outline outline)
+                {
+                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius);
+                }
+            });
+        }
+
+        void show(final Album album, final View itemView)
+        {
+            final Context context = getContext();
+            final int width = ChatBubbleUiHelper.media_thumb_max_w_px(context);
+            final boolean mirrored = itemView.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            final List<Long> cells = album.grid.cells;
+            final MediaAlbum.Drawn drawn = MediaAlbum.drawnCells(cells.size(), width, mirrored);
+            final ViewGroup.LayoutParams own = getLayoutParams();
+            if ((own != null) && ((own.width != width) || (own.height != drawn.height)))
+            {
+                own.width = width;
+                own.height = drawn.height;
+                setLayoutParams(own);
+            }
+            while (getChildCount() > cells.size())
+            {
+                removeViewAt(getChildCount() - 1);
+            }
+            while (getChildCount() < cells.size())
+            {
+                addView(new CellView(context), new LayoutParams(0, 0));
+            }
+            final View container = itemView.findViewById(R.id.layout_message_container);
+            for (int i = 0; i < cells.size(); i++)
+            {
+                final CellView cell = (CellView) getChildAt(i);
+                final int[] box = drawn.cells[i];
+                final LayoutParams lp = (LayoutParams) cell.getLayoutParams();
+                if ((lp.width != box[2]) || (lp.height != box[3]) || (lp.leftMargin != box[0])
+                    || (lp.topMargin != box[1]))
+                {
+                    lp.width = box[2];
+                    lp.height = box[3];
+                    lp.leftMargin = box[0];
+                    lp.topMargin = box[1];
+                    lp.gravity = Gravity.TOP | Gravity.LEFT;
+                    cell.setLayoutParams(lp);
+                }
+                final long row = cells.get(i);
+                final int itemIndex = (row >= 0) ? album.grid.items.indexOf(row) : -1;
+                cell.bind(album, (itemIndex >= 0) ? album.items.get(itemIndex) : null, container);
+            }
+        }
+    }
+
+    /** One cell: the picture cropped to it, and over it the state of its file. */
+    static final class CellView extends FrameLayout
+    {
+        final ImageView picture;
+        final TextView state;
+        /** What the picture shows now: the same again is not loaded again. */
+        private String shown = null;
+
+        CellView(final Context context)
+        {
+            super(context);
+            picture = new ImageView(context);
+            picture.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            addView(picture, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+            state = new TextView(context);
+            state.setTextColor(Color.WHITE);
+            state.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            state.setGravity(Gravity.CENTER);
+            state.setBackgroundResource(R.drawable.bg_media_overlay_top);
+            final int pad = Math.round(6 * context.getResources().getDisplayMetrics().density);
+            state.setPadding(pad * 2, pad, pad * 2, pad);
+            addView(state, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+            setBackgroundColor(ContextCompat.getColor(context, R.color.kq_sunken));
+        }
+
+        void bind(final Album album, final Object row, final View container)
+        {
+            final Context context = getContext();
+            // A long press anywhere on the album opens the album's menu.
+            setOnLongClickListener((container != null) ? v -> container.performLongClick() : null);
+            if (row == null)
+            {
+                // An item that has not come yet, while the album still moves.
+                clearPicture(context);
+                state.setVisibility(View.GONE);
+                setOnClickListener(null);
+                setClickable(false);
+                setContentDescription(null);
+                return;
+            }
+            final Cell cell = album.group ? Cell.ofGroup(context, (GroupMessage) row)
+                                          : Cell.ofDirect(context, (Message) row);
+            setContentDescription(context.getString(cell.video ? R.string.media_label_video
+                                                               : R.string.media_label_photo));
+            if (cell.here)
+            {
+                showPicture(context, cell);
+            }
+            else
+            {
+                clearPicture(context);
+            }
+            final String said = cell.stateText();
+            state.setText(said);
+            state.setVisibility((said == null) ? View.GONE : View.VISIBLE);
+            setOnClickListener(v -> cell.tap(v.getContext(), album, container));
+        }
+
+        private void clearPicture(final Context context)
+        {
+            if (shown != null)
+            {
+                GlideApp.with(context).clear(picture);
+                picture.setImageDrawable(null);
+                shown = null;
+            }
+        }
+
+        private void showPicture(final Context context, final Cell cell)
+        {
+            final String key = cell.id + ":" + cell.path;
+            if (key.equals(shown))
+            {
+                return;
+            }
+            try
+            {
+                if (cell.video)
+                {
+                    ChatMediaHelper.bindVideoPreview(context, cell.path, cell.id, cell.exportPath, picture);
+                    shown = key;
+                    return;
+                }
+                final Object model = cell.model();
+                if (model == null)
+                {
+                    return;
+                }
+                GlideApp.with(context).load(model).apply(new RequestOptions().centerCrop())
+                        .diskCacheStrategy(DiskCacheStrategy.NONE).priority(Priority.LOW).into(picture);
+                shown = key;
+            }
+            catch (Exception e)
+            {
+                android.util.Log.i(TAG, "showPicture:EE:" + e.getMessage());
+            }
+        }
+    }
+
+    /** What a cell shows of one item, and what a tap on it does. */
+    static final class Cell
+    {
+        Message message;
+        GroupMessage groupMessage;
+        long id;
+        boolean video;
+        boolean own;
+        boolean here;
+        boolean storageFramework;
+        String path;
+        String exportPath;
+        ChatTransferProgressHelper.Snapshot snapshot;
+        /** Theirs, offered and not accepted: a tap accepts it (between two people) or fetches it (in a group). */
+        boolean waiting;
+
+        static Cell ofDirect(final Context context, final Message m)
+        {
+            final Cell c = new Cell();
+            c.message = m;
+            c.id = m.id;
+            c.own = m.direction == 1;
+            final String mime = HelperFiletransfer.guess_message_file_mime_type(context, m);
+            c.video = (mime != null) && mime.startsWith("video/");
+            c.storageFramework = m.storage_frame_work;
+            c.path = m.filename_fullpath;
+            c.exportPath = c.own ? null : HelperFiletransfer.check_if_incoming_file_was_exported(m);
+            c.here = c.own || HelperFiletransfer.is_message_file_complete(m);
+            c.snapshot = ChatTransferProgressHelper.snapshotFromMessage(context, m, c.own);
+            c.waiting = !c.own && !c.here && !m.ft_accepted && (m.state == TOX_FILE_CONTROL_PAUSE.value);
+            return c;
+        }
+
+        static Cell ofGroup(final Context context, final GroupMessage g)
+        {
+            final Cell c = new Cell();
+            c.groupMessage = g;
+            c.id = g.id;
+            c.own = g.direction == 1;
+            c.video = HelperFiletransfer.isGroupVideoMessage(context, g);
+            c.path = HelperFiletransfer.resolveGroupMessageMediaPath(g);
+            c.here = HelperFiletransfer.isGroupMessageMediaReady(g, null);
+            c.snapshot = ChatTransferProgressHelper.snapshotFromGroupMessage(context, g, c.own);
+            c.waiting = !c.own && !c.here
+                        && !HelperGroup.ngc_incoming_download_allowed(g.group_identifier, g.msg_id_hash);
+            return c;
+        }
+
+        Object model()
+        {
+            if (path == null)
+            {
+                return null;
+            }
+            if (storageFramework)
+            {
+                return Uri.parse(path);
+            }
+            final java.io.File plain = new java.io.File(path);
+            if (plain.isFile())
+            {
+                return plain;
+            }
+            return VFS_ENCRYPT ? new info.guardianproject.iocipher.File(path) : plain;
+        }
+
+        /** The state over the cell: the arrow of an offered item, its progress, the arrow of Send or Download again. */
+        String stateText()
+        {
+            if (waiting)
+            {
+                return "↓";
+            }
+            if (snapshot == null)
+            {
+                return null;
+            }
+            switch (snapshot.phase)
+            {
+                case TRANSFERRING:
+                    return String.format(Locale.ROOT, "%d%%", Math.max(0, Math.min(100, snapshot.percent)));
+                case PENDING:
+                    return here ? null : "…";
+                case FAILED:
+                    return "↻";
+                default:
+                    return null;
+            }
+        }
+
+        /** Accepts or fetches an offered item, sends or fetches a failed one again, or opens one that is here. */
+        void tap(final Context context, final Album album, final View container)
+        {
+            // While messages are being selected, a tap on the album selects it, as on any row.
+            final boolean selecting = album.group ? !MainActivity.selected_group_messages.isEmpty()
+                                                  : !MainActivity.selected_messages.isEmpty();
+            if (selecting)
+            {
+                if (container != null)
+                {
+                    container.performClick();
+                }
+                return;
+            }
+            if (waiting)
+            {
+                if (message != null)
+                {
+                    HelperFiletransfer.accept_incoming_filetransfer_by_person(message);
+                }
+                else
+                {
+                    ChatMediaHelper.openGroupMessageMedia(context, groupMessage, null);
+                }
+                return;
+            }
+            if ((snapshot != null) && (snapshot.phase == ChatTransferProgressHelper.Phase.FAILED))
+            {
+                final ChatTransferProgressHelper.Callbacks callbacks = (message != null)
+                        ? ChatTransferProgressHelper.directCallbacks(context, null, message, own)
+                        : ChatTransferProgressHelper.groupCallbacks(context, groupMessage, own);
+                callbacks.onRetry();
+                return;
+            }
+            if (here)
+            {
+                MediaAlbumViewer.open(context, album, id);
+            }
+        }
+    }
+
+    private static String upper(final String s)
+    {
+        return (s == null) ? "" : s.toUpperCase(Locale.ROOT);
+    }
+}

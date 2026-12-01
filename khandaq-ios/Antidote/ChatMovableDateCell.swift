@@ -841,7 +841,7 @@ enum MessageForwarder {
     }
 
     /// KHANDAQ (#39): the name of a "Forwarded from …" header — own messages → "You"; group messages → the frozen
-    /// group peer name; 1:1 → the friend's nickname. KHANDAQ (inbox #65, review): a relayed entry of a group whose
+    /// group peer name; 1:1 → the friend's own name. KHANDAQ (inbox #65, review): a relayed entry of a group whose
     /// author nobody confirmed (withholdsAuthor: AirGroupTranscript.withholdsAuthor) → "Unknown", as a reply to it
     /// names them (ChatReplyController.replyMeta): the header travels, and it carried the name the entry claims
     /// while the conversation showed "Author not confirmed".
@@ -868,7 +868,10 @@ enum MessageForwarder {
             return name
         }
         if let senderId = message.senderUniqueIdentifier, let friend = friend(senderId) {
-            return clean(friend.cleanName) ?? NameDisplay.contact(nickname: nil, name: nil, publicKey: friend.publicKey)
+            // KHANDAQ (01.12.2026): the header travels, so it has the name they give themselves: the alias you gave them
+            // stays on this device (docs/NAMES.md §1).
+            return clean(NameDisplay.contactCleanName(nickname: nil, name: friend.name, publicKey: friend.publicKey))
+                ?? NameDisplay.contact(nickname: nil, name: nil, publicKey: friend.publicKey)
         }
         return String(localized: "chat_reply_unknown_sender")
     }

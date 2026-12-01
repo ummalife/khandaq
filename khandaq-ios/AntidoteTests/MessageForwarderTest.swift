@@ -34,6 +34,47 @@ class MessageForwarderTest: XCTestCase {
                        "safe.m4a")
     }
 
+    // MARK: Who a forward and a reply name
+
+    private let contactKey = String(repeating: "1A5A", count: 16)
+
+    /// A contact called `name` by themselves and `alias` by you, and their message, of the app's copy of the classes
+    /// (OwnCaptionOrderTests says why).
+    private func contact(name: String?, alias: String) throws -> (friend: OCTFriend, message: OCTMessageAbstract) {
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.publicKey = contactKey
+        friend.name = name
+        friend.nickname = alias
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.senderUniqueIdentifier = friend.uniqueIdentifier
+        message.messageText = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        message.messageText?.text = "Salam"
+        return (friend, message)
+    }
+
+    private func replyName(of message: OCTMessageAbstract, by friend: OCTFriend) throws -> String {
+        let own = ChatReplyController.OwnAuthor(name: "Isa", publicKey: String(repeating: "B0B0", count: 16))
+        return try XCTUnwrap(ChatReplyController.replyMeta(for: message, own: own, friend: { _ in friend })).senderName
+    }
+
+    /// The header of a forward and of a reply goes to others: it named the contact by the alias you gave them, which
+    /// stays on this device (docs/NAMES.md §1).
+    func testTheAliasYouGaveAContactNeverTravels() throws {
+        let named = try contact(name: "Amina", alias: "Debtor")
+        XCTAssertEqual(MessageForwarder.forwardSourceName(for: named.message, withholdsAuthor: false, friend: { _ in named.friend }),
+                       "Amina")
+        XCTAssertEqual(try replyName(of: named.message, by: named.friend), "Amina")
+
+        // Without a name of their own they are the label of their key.
+        for name in [nil, "", "\u{202E}\u{200B}"] {
+            let unnamed = try contact(name: name, alias: "Debtor")
+            let label = KhandaqNames.fallbackLabel(publicKey: contactKey, role: .contact, language: NameDisplay.language)
+            XCTAssertEqual(MessageForwarder.forwardSourceName(for: unnamed.message, withholdsAuthor: false,
+                                                              friend: { _ in unnamed.friend }), label)
+            XCTAssertEqual(try replyName(of: unnamed.message, by: unnamed.friend), label)
+        }
+    }
+
     // MARK: A forwarded text
 
     private let header = MessageReplyHelper.forwardMark + "Forwarded from Amina"

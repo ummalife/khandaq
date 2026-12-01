@@ -38,6 +38,7 @@
 #include "src/persistence/settings.h"
 #include "src/persistence/smileypack.h"
 #include "src/platform/mediaaccess.h"
+#include "src/widget/air/airchatparts.h"
 #include "src/widget/air/aircomposer.h"
 #include "src/widget/air/airmediaparts.h"
 #include "src/widget/air/airoverlay.h"
@@ -227,11 +228,10 @@ GenericChatForm::GenericChatForm(const Core& core_, const Chat* chat, IChatLog& 
     curRow = 0;
     headWidget = new ChatFormHeader(settings, style);
     searchForm = new SearchForm(settings, style);
-    dateInfo = new QLabel(this);
+    dateInfo = new AirDayPlate(this);
     chatWidget = new ChatWidget(chatLog_, core, documentCache, smileyPack, settings, style,
                                 messageBoxManager, this, chatWidgetKind(chat));
     searchForm->hide();
-    dateInfo->setAlignment(Qt::AlignHCenter);
     dateInfo->setVisible(false);
 
     // settings
@@ -1703,8 +1703,7 @@ void GenericChatForm::updateShowDateInfo(const ChatLine::Ptr& prevLine, const Ch
     const auto date = getTime(effectiveTopLine);
 
     if (date.isValid() && date.date() != QDate::currentDate()) {
-        const auto dateText = QStringLiteral("<b>%1<\b>").arg(date.toString(settings.getDateFormat()));
-        dateInfo->setText(dateText);
+        dateInfo->setText(date.toString(settings.getDateFormat()));
         dateInfo->setVisible(true);
     } else {
         dateInfo->setVisible(false);

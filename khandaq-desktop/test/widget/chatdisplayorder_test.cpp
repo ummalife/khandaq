@@ -37,6 +37,7 @@
 #include "src/persistence/settings.h"
 #include "src/persistence/smileypack.h"
 #include "src/widget/air/airstyle.h"
+#include "src/widget/air/airtokens.h"
 #include "src/widget/style.h"
 #include "src/widget/tool/imessageboxmanager.h"
 
@@ -575,14 +576,14 @@ void TestChatDisplayOrder::unreadMessagesStaysOverTheFirstUnread()
     };
     const ChatLine::Ptr mark = markLine();
     QVERIFY(mark);
-    QCOMPARE(view->viewportRectOf(*mark).top(), 0);
+    QCOMPARE(view->viewportRectOf(*mark).top(), AirTokens::Space::s8);
 
     relayed(bilal, QStringLiteral("Relayed 1."), timeOf(40) + 20000);
     settle();
     QCOMPARE(placeOf(QStringLiteral("Relayed 1.")), placeOf(QStringLiteral("Entry 40.")) + 1);
     QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Entry 60.")) - 1);
     QCOMPARE(markLine(), mark);
-    QCOMPARE(view->viewportRectOf(*mark).top(), 0);
+    QCOMPARE(view->viewportRectOf(*mark).top(), AirTokens::Space::s8);
 
     // Counted again with a row relayed from among the unread, a second before the first of them:
     // the line stands over it, the first of them shown.
@@ -594,7 +595,7 @@ void TestChatDisplayOrder::unreadMessagesStaysOverTheFirstUnread()
     QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Relayed 2.")) - 1);
     const ChatLine::Ptr again = markLine();
     QVERIFY(again);
-    QCOMPARE(view->viewportRectOf(*again).top(), 0);
+    QCOMPARE(view->viewportRectOf(*again).top(), AirTokens::Space::s8);
 }
 
 /** A selection of all copies the words in the order they stand. */

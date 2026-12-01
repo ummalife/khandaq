@@ -328,13 +328,21 @@ void ChatLine::setMetaGround(MetaGround ground)
     if (ground == MetaGround::Bubble) {
         dropItem(plate);
         plate = nullptr;
-    } else if (!plate) {
-        plate = new AirBubbleItem(bubbleZ);
-        const AirBubble::Inks inks = AirBubble::serviceInks();
-        // It keeps its colour while the entry is selected.
-        plate->setFill(inks.fill, inks.selected);
-        joinScene(plate);
+    } else {
+        makePlate();
     }
+}
+
+void ChatLine::makePlate()
+{
+    if (plate) {
+        return;
+    }
+    plate = new AirBubbleItem(bubbleZ);
+    const AirBubble::Inks inks = AirBubble::serviceInks();
+    // It keeps its colour while the entry is selected.
+    plate->setFill(inks.fill, inks.selected);
+    joinScene(plate);
 }
 
 void ChatLine::setLargeEmoji(bool large)
@@ -581,17 +589,32 @@ void ChatLine::layoutAir(QPointF scenePos)
     }
 }
 
+/**
+ * @brief Places a line nobody wrote, a day, the unread mark or a service line (DESIGN.md,
+ * "Bubbles"): its words on a plate in the middle of the column, at most as wide as the widest
+ * bubble.
+ */
 void ChatLine::layoutWords(int column)
 {
     const AirBubble::Column logColumn = AirBubble::columnOf(width);
-    const qreal edge = AirTokens::Space::s16;
+    const qreal widest = AirBubble::widestOf(logColumn.width, messageScale, 0.0);
     for (int i = 0; i < content.size(); ++i) {
         if (i != column) {
             content[i]->setVisible(false);
         }
     }
-    bbox.setHeight(placePart(content[column], logColumn.start + edge, 0,
-                             qMax(0.0, logColumn.width - 2 * edge)));
+    ChatLineContent* const words = content[column];
+    const qreal wordsWidth = words->measureWithin(qMax(0.0, widest - 2 * platePadding)).width;
+    const qreal plateWidth = wordsWidth + 2 * platePadding;
+    // On a whole pixel, which keeps its edges sharp.
+    const qreal start = logColumn.start + std::floor((logColumn.width - plateWidth) / 2);
+    const qreal wordsHeight = placePart(words, start + platePadding, plateEdge, wordsWidth);
+    bbox.setHeight(wordsHeight > 0 ? wordsHeight + 2 * plateEdge : 0.0);
+
+    makePlate();
+    plate->setBox(QRectF(leftOf(start, plateWidth), bbox.top(), plateWidth, bbox.height()),
+                  AirBubble::sameCorners(AirTokens::Radius::bubble));
+    plate->setVisible(wordsHeight > 0);
 }
 
 ChatLine::Meta ChatLine::measureMeta() const

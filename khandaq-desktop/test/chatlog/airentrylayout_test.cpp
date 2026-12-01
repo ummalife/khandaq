@@ -54,6 +54,7 @@
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
 #include "src/persistence/smileypack.h"
+#include "src/widget/air/airchatparts.h"
 #include "src/widget/air/airlistview.h"
 #include "src/widget/air/airsource.h"
 #include "src/widget/air/airstrings.h"
@@ -316,6 +317,8 @@ private slots:
     void aVideoShowsItsFirstPictureWithAPlayMark();
     void aLongTextShowsItsStartAndReadMoreTheRest();
     void readMoreAndASearchShowTheRestInTheTranscript();
+    void daysTheUnreadMarkAndServiceLinesStandOnPlates();
+    void theDayOverTheLogStandsOnTheSamePlate();
     void aSystemRowStandsCompactInTheMiddleAndSetsItsNamesApart();
     void screenshots();
     void systemRowScreenshots();
@@ -454,27 +457,6 @@ void TestAirEntryLayout::aBubbleIsAsWideAsItsWordsAtItsEdgeOfTheColumn()
     }
     QCOMPARE(AirBubble::columnOf(1200).start, 220.0);
     QCOMPARE(AirBubble::columnOf(1200).width, qreal(Size::textMeasure));
-
-    const ChatMessage::Ptr day =
-        ChatMessage::createDayMark(QStringLiteral("Today"), *documents, *settings, style);
-    day->layout(600, QPointF(0, 0));
-    QCOMPARE(day->getContent(0)->pos().x(), qreal(Space::s16));
-
-    // A line nobody wrote: its words in the middle of the column, its time not shown (owner task
-    // 9, aSystemRowStandsCompactInTheMiddleAndSetsItsNamesApart).
-    const ChatMessage::Ptr info = ChatMessage::createChatInfoMessage(
-        Air::fillSystemRow(QStringLiteral("The title is now Weekend camp"), {}), ChatMessage::INFO,
-        fiveOClock, *documents, *settings, style);
-    layOut(*info, 600);
-    QVERIFY(info->getLayout() == ChatLine::Layout::AirSystem);
-    QVERIFY(!info->getContent(2)->isVisible());
-    const auto* const infoWords = qobject_cast<const AirSystemLine*>(info->getContent(1));
-    QVERIFY(infoWords);
-    QRectF infoLine;
-    qreal infoBaseline = 0;
-    QVERIFY(infoWords->lastTextLine(&infoLine, &infoBaseline));
-    const qreal infoCentre = infoWords->sceneBoundingRect().left() + infoLine.center().x();
-    QVERIFY(std::abs(infoCentre - 300.0) <= 1.0);
 }
 
 /**
@@ -2941,11 +2923,145 @@ void TestAirEntryLayout::screenshots()
 }
 
 /**
+ * @brief KHANDAQ (01.12.2026, #102): a day, the unread mark and a service line stand on a plate in
+ * the middle of the column: the words 10 px from its sides and 4 from its top and bottom, its
+ * corners 16 px round, at most half of its height; as wide as the words, at most the widest bubble,
+ * then they wrap. The day is in ink-2 and the unread mark in ink, both at weight 500; a copy takes
+ * neither. No side and no bubble.
+ */
+void TestAirEntryLayout::daysTheUnreadMarkAndServiceLinesStandOnPlates()
+{
+    const QString unreadWords = AirStrings::text(AirStrings::Text::TranscriptUnread);
+    const ChatMessage::Ptr day =
+        ChatMessage::createDayMark(QStringLiteral("Today"), *documents, *settings, style);
+    const ChatMessage::Ptr unread =
+        ChatMessage::createUnreadMark(unreadWords, *documents, *settings, style);
+    const ChatMessage::Ptr info = ChatMessage::createChatInfoMessage(
+        Air::fillSystemRow(QStringLiteral("The title is now Weekend camp"), {}), ChatMessage::INFO,
+        fiveOClock, *documents, *settings, style);
+    QVERIFY(info->getLayout() == ChatLine::Layout::AirSystem);
+    struct Plated
+    {
+        ChatLine* line;
+        int column;
+    };
+    const std::vector<Plated> marks = {{day.get(), 0}, {unread.get(), 0}, {info.get(), 1}};
+    const qreal caption = AirStyle::instance().lineHeight(AirTokens::TextRole::Caption);
+    for (const bool rightToLeft : {false, true}) {
+        QGuiApplication::setLayoutDirection(rightToLeft ? Qt::RightToLeft : Qt::LeftToRight);
+        for (const qreal width : {600.0, 601.0, 1200.0, 160.0}) {
+            const AirBubble::Column column = AirBubble::columnOf(width);
+            for (const Plated& mark : marks) {
+                mark.line->layout(width, QPointF(0, 40));
+                const AirBubbleItem* const plate = mark.line->plateItem();
+                if (plate == nullptr) {
+                    QFAIL("The line has no plate");
+                }
+                const QRectF box = plate->box();
+                QCOMPARE(mark.line->getContent(mark.column)->sceneBoundingRect(),
+                         box.adjusted(Space::s10, Space::s4, -Space::s10, -Space::s4));
+                QCOMPARE(mark.line->sceneBoundingRect(), QRectF(0, 40, width, box.height()));
+                QVERIFY2(std::abs(box.center().x() - (column.start + column.width / 2)) <= 0.5,
+                         qPrintable(QStringLiteral("a plate centred at %1 in a log of %2")
+                                        .arg(QString::number(box.center().x()),
+                                             QString::number(width))));
+                QVERIFY(box.width() <= AirBubble::widestOf(column.width, 1.0, 0.0));
+                const qreal radius = std::min<qreal>(AirTokens::Radius::bubble, box.height() / 2);
+                QVERIFY(plate->corners() == AirBubble::sameCorners(radius));
+                QVERIFY(mark.line->bubbleItem() == nullptr);
+                QVERIFY(mark.line->bubbleRect().isEmpty());
+                for (int part = 0; part < mark.line->getColumnCount(); ++part) {
+                    QCOMPARE(mark.line->getContent(part)->isVisible(), part == mark.column);
+                }
+            }
+            QCOMPARE(day->plateItem()->box().height(), caption + 2 * Space::s4);
+        }
+    }
+    QGuiApplication::setLayoutDirection(Qt::LeftToRight);
+
+    // The words are of the caption at weight 500; more of them than the widest bubble holds wrap.
+    QFont medium = AirStyle::instance().font(AirTokens::TextRole::Caption);
+    medium.setWeight(QFont::Medium);
+    for (const Plated& mark : {marks[0], marks[1]}) {
+        const auto* const words = qobject_cast<const AirLabel*>(mark.line->getContent(0));
+        if (words == nullptr) {
+            QFAIL("The line has no words");
+        }
+        QCOMPARE(words->naturalWidth(),
+                 QFontMetricsF(medium).horizontalAdvance(words->getSpokenText()));
+        QCOMPARE(words->getText(), QString());
+    }
+    QCOMPARE(unread->getContent(0)->getSpokenText(), unreadWords);
+    const ChatMessage::Ptr wide =
+        ChatMessage::createUnreadMark(QStringLiteral("Unread messages of everybody in the camp"),
+                                      *documents, *settings, style);
+    wide->layout(160, QPointF(0, 0));
+    const qreal wordsHeight = wide->getContent(0)->boundingRect().height();
+    QVERIFY(wordsHeight >= 2 * caption);
+    QCOMPARE(wide->plateItem()->box().height(), wordsHeight + 2 * Space::s4);
+    // The widest bubble follows the message size.
+    const QString many = QStringLiteral("Unread messages of everybody in the camp ").repeated(6);
+    const ChatMessage::Ptr scaled =
+        ChatMessage::createUnreadMark(many, *documents, *settings, style);
+    scaled->layout(760, QPointF(0, 0));
+    QVERIFY(scaled->plateItem()->box().width() <= 520);
+    scaled->setMessageScale(1.1);
+    scaled->layout(760, QPointF(0, 0));
+    QVERIFY(scaled->plateItem()->box().width() > 520);
+
+    for (const bool dark : {false, true}) {
+        settings->setThemeMode(dark ? Settings::ThemeMode::Dark : Settings::ThemeMode::Light);
+        AirStyle::instance().follow(*settings, style, nullptr);
+        for (const Plated& mark : marks) {
+            QCOMPARE(mark.line->plateItem()->fill(),
+                     AirStyle::instance().color(Color::ServicePlate));
+        }
+        const auto inkOf = [](const ChatLine& line) {
+            const auto* const words = qobject_cast<const AirLabel*>(line.getContent(0));
+            return words ? words->paintedColor() : QColor();
+        };
+        QCOMPARE(inkOf(*day), AirStyle::instance().color(Color::Ink2));
+        QCOMPARE(inkOf(*unread), AirStyle::instance().color(Color::Ink));
+    }
+    settings->setThemeMode(Settings::ThemeMode::Light);
+    AirStyle::instance().follow(*settings, style, nullptr);
+}
+
+/**
+ * @brief KHANDAQ (01.12.2026, #102): the day over a scrolled log is the plate of a day mark: as
+ * tall, in the middle of the widget, on the ground of the log; a longer day than the widget holds
+ * is cut.
+ */
+void TestAirEntryLayout::theDayOverTheLogStandsOnTheSamePlate()
+{
+    AirDayPlate day;
+    day.setText(QStringLiteral("28.11.2026"));
+    day.resize(600, day.sizeHint().height());
+    const QRect plate = day.plateRect();
+    QCOMPARE(plate.height(),
+             AirStyle::instance().lineHeight(AirTokens::TextRole::Caption) + 2 * Space::s4);
+    QVERIFY(std::abs(plate.left() - (600 - plate.right() - 1)) <= 1);
+    QVERIFY(plate.top() > 0);
+    const ChatMessage::Ptr mark =
+        ChatMessage::createDayMark(day.text(), *documents, *settings, style);
+    mark->layout(600, QPointF(0, 0));
+    QVERIFY(std::abs(mark->plateItem()->box().width() - plate.width()) <= 1.0);
+    const QImage image = day.grab().toImage();
+    const qreal dpr = image.devicePixelRatio();
+    const QPoint inside(qRound((plate.left() + Space::s6) * dpr),
+                        qRound(plate.center().y() * dpr));
+    QCOMPARE(image.pixelColor(inside), AirStyle::instance().color(Color::ServicePlate));
+    QCOMPARE(image.pixelColor(QPoint(2, 2)), AirStyle::instance().color(Color::Bg));
+    day.resize(60, day.height());
+    QVERIFY(day.plateRect().width() <= 60 - 2 * Space::s16);
+}
+
+/**
  * @brief KHANDAQ (30.11.2026, owner task 9): the system rows of a group, as on the owner's
- * screenshot (three members joined, one after another) but compact: each in the middle of the
- * column, at the size of a label, 4 px over and under its words and 4 px from the next row, the
- * time not shown. A name that opens its member's menu is in ink and a step bolder, the rest in
- * ink-2, as a name of before is; a row longer than two lines cuts its names, not its words.
+ * screenshot (three members joined, one after another) but compact: each on its plate (#102) in the
+ * middle of the column, in the caption, 2 px from the next row, the time not shown. A name that
+ * opens its member's menu is in their tone and a step bolder, the rest in ink-2, as a name of
+ * before is; a row longer than two lines cuts its names, not its words.
  */
 void TestAirEntryLayout::aSystemRowStandsCompactInTheMiddleAndSetsItsNamesApart()
 {
@@ -3016,11 +3132,10 @@ void TestAirEntryLayout::aSystemRowStandsCompactInTheMiddleAndSetsItsNamesApart(
         QVERIFY(rowOf(at));
     }
 
-    const qreal width = lines[2]->sceneBoundingRect().width();
-    const qreal middle =
-        Space::s16 + qBound<qreal>(0, width - 2 * Space::s16, Size::textMeasure) / 2;
-    const qreal lineHeight = AirStyle::instance().lineHeight(AirTokens::TextRole::Label);
-    const qreal gap = 2; // ChatWidget::lineSpacing
+    const AirBubble::Column column =
+        AirBubble::columnOf(lines[2]->sceneBoundingRect().width());
+    const qreal middle = column.start + column.width / 2;
+    const qreal lineHeight = AirStyle::instance().lineHeight(AirTokens::TextRole::Caption);
     for (size_t at = 2; at <= 7; ++at) {
         const ChatLine& line = *lines[at];
         AirSystemLine* const row = rowOf(at);
@@ -3042,21 +3157,31 @@ void TestAirEntryLayout::aSystemRowStandsCompactInTheMiddleAndSetsItsNamesApart(
                                      QString::number(middle))));
         QVERIFY(row->lineCount() >= 1);
         QVERIFY(row->lineCount() <= AirSystemLine::maxLines);
+        // Its words are as wide as the longest of their lines, on their plate.
+        const AirBubbleItem* const plate = line.plateItem();
+        if (plate == nullptr) {
+            QFAIL("A row has no plate");
+        }
+        QCOMPARE(row->sceneBoundingRect(),
+                 plate->box().adjusted(Space::s10, Space::s4, -Space::s10, -Space::s4));
+        QCOMPARE(row->boundingRect().height(), row->lineCount() * lineHeight);
+        QCOMPARE(plate->fill(), AirStyle::instance().color(Color::ServicePlate));
+        QVERIFY(last.left() >= -0.5);
+        QVERIFY(last.right() <= row->boundingRect().width() + 0.5);
     }
-    // The first row stands where an entry would, 4 px over its words; each next one 4 px under the
-    // words before it; the message after, an entry's room away.
+    // The first row stands 8 px under the message, each next one 2 px under the plate of the one
+    // before it, the message after them 8 px under the last.
     const ChatLine& message = *lines[1];
-    QCOMPARE(lines[2]->sceneBoundingRect().top(), message.sceneBoundingRect().bottom() + gap);
-    QCOMPARE(rowOf(2)->sceneBoundingRect().top(),
-             lines[2]->sceneBoundingRect().top() + qreal(Space::s4));
+    QCOMPARE(lines[2]->sceneBoundingRect().top(),
+             message.sceneBoundingRect().bottom() + Space::s8);
     QCOMPARE(lines[2]->sceneBoundingRect().height(),
              qreal(Space::s4) + lineHeight + qreal(Space::s4));
     for (size_t at = 3; at <= 7; ++at) {
-        QCOMPARE(lines[at]->sceneBoundingRect().top(), lines[at - 1]->sceneBoundingRect().bottom());
-        QCOMPARE(rowOf(at)->sceneBoundingRect().top() - rowOf(at - 1)->sceneBoundingRect().bottom(),
-                 qreal(Space::s4));
+        QCOMPARE(lines[at]->sceneBoundingRect().top(),
+                 lines[at - 1]->sceneBoundingRect().bottom() + Space::s2);
     }
-    QCOMPARE(lines[8]->sceneBoundingRect().top(), lines[7]->sceneBoundingRect().bottom() + gap);
+    QCOMPARE(lines[8]->sceneBoundingRect().top(),
+             lines[7]->sceneBoundingRect().bottom() + Space::s8);
 
     // KHANDAQ (names, 01.12.2026): a name comes cleaned and no longer than the rules keep one
     // (docs/NAMES.md §5.1, 64 code points): the row of a name of 144 letters names what the rules
@@ -3074,8 +3199,8 @@ void TestAirEntryLayout::aSystemRowStandsCompactInTheMiddleAndSetsItsNamesApart(
     // A long name is cut in a column too narrow for its row, and the words of the row stay whole
     // on two lines; the menu and a copy keep the whole name. Two lines of this column hold 80 % of
     // the words: the name has to give.
-    const QFontMetricsF label(AirStyle::instance().font(AirTokens::TextRole::Label));
-    const qreal narrow = label.horizontalAdvance(joinedWords) * 0.4;
+    const QFontMetricsF caption(AirStyle::instance().font(AirTokens::TextRole::Caption));
+    const qreal narrow = caption.horizontalAdvance(joinedWords) * 0.4;
     AirSystemLine cut(capped->getRow());
     cut.setWidth(narrow);
     QCOMPARE(cut.lineCount(), 2);
@@ -3094,8 +3219,25 @@ void TestAirEntryLayout::aSystemRowStandsCompactInTheMiddleAndSetsItsNamesApart(
     QVERIFY(twoCut.shownText().contains(QStringLiteral(" is now known as ")));
     QCOMPARE(twoCut.shownText().count(QChar(0x2026)), 2);
 
+    // Measured once for a room, the lines lie as they lay in any room their words fit, centred in
+    // it; a name is found where it is drawn.
+    AirSystemLine measured(rowOf(2)->getRow());
+    const qreal natural = measured.measureWithin(400).width;
+    QVERIFY(natural > 0);
+    QVERIFY(natural < 400);
+    measured.setWidth(static_cast<float>(natural));
+    QCOMPARE(measured.boundingRect(), QRectF(0, 0, natural, lineHeight));
+    QRectF only;
+    qreal onlyBaseline = 0;
+    QVERIFY(measured.lastTextLine(&only, &onlyBaseline));
+    QVERIFY(std::abs(only.center().x() - natural / 2) <= 0.5);
+    QVERIFY(measured.nameRect(0).left() >= -0.5);
+    QVERIFY(measured.nameRect(0).right() <= natural + 0.5);
+    QCOMPARE(measured.measureWithin(400).width, natural);
+    QCOMPARE(measured.boundingRect().width(), natural);
+
     // The inks: the scene drawn at twice its size, the inkiest pixel of a part of a row.
-    const QColor ground = AirStyle::instance().color(Color::Bg);
+    const QColor ground = AirStyle::instance().color(Color::ServicePlate);
     const auto inkiest = [&](const QRectF& sceneArea) {
         const qreal scale = 2;
         QImage image(qCeil(sceneArea.width() * scale), qCeil(sceneArea.height() * scale),
@@ -3164,7 +3306,7 @@ void TestAirEntryLayout::aSystemRowStandsCompactInTheMiddleAndSetsItsNamesApart(
     const QRectF yusufName = yusuf->mapRectToScene(yusuf->nameRect(0));
     QVERIFY2(near(inkiest(yusufName), ink2), qPrintable(inkiest(yusufName).name()));
     // A name that opens is a step bolder: it takes more room than the same name that does not.
-    QFont words = AirStyle::instance().font(AirTokens::TextRole::Label);
+    QFont words = AirStyle::instance().font(AirTokens::TextRole::Caption);
     words.setWeight(QFont::Normal);
     QFont bolder = words;
     bolder.setWeight(QFont::Medium);
@@ -3173,8 +3315,8 @@ void TestAirEntryLayout::aSystemRowStandsCompactInTheMiddleAndSetsItsNamesApart(
                      - QFontMetricsF(bolder).horizontalAdvance(QStringLiteral("Usama")))
             <= 1.0);
 
-    // In both themes the two inks and every tone of a member read on the ground at AA, 4.5:1 and
-    // more.
+    // In both themes the two inks and every tone of a member read on the plate at AA, 4.5:1 and
+    // more, and so do the inks on what is chosen of a row.
     const auto luminance = [](const QColor& color) {
         const auto channel = [](qreal value) {
             return value <= 0.03928 ? value / 12.92 : std::pow((value + 0.055) / 1.055, 2.4);
@@ -3190,11 +3332,13 @@ void TestAirEntryLayout::aSystemRowStandsCompactInTheMiddleAndSetsItsNamesApart(
     for (const bool dark : {false, true}) {
         settings->setThemeMode(dark ? Settings::ThemeMode::Dark : Settings::ThemeMode::Light);
         AirStyle::instance().follow(*settings, style, nullptr);
-        const QColor bg = AirStyle::instance().color(Color::Bg);
-        QVERIFY(contrast(AirStyle::instance().color(Color::Ink), bg) >= 4.5);
-        QVERIFY(contrast(AirStyle::instance().color(Color::Ink2), bg) >= 4.5);
+        const QColor plate = AirStyle::instance().color(Color::ServicePlate);
+        for (const QColor& under : {plate, AirStyle::instance().color(Color::LineStrong)}) {
+            QVERIFY(contrast(AirStyle::instance().color(Color::Ink), under) >= 4.5);
+            QVERIFY(contrast(AirStyle::instance().color(Color::Ink2), under) >= 4.5);
+        }
         for (int tone = 0; tone < AirTokens::toneCount; ++tone) {
-            const qreal ratio = contrast(AirStyle::instance().tone(tone), bg);
+            const qreal ratio = contrast(AirStyle::instance().tone(tone), plate);
             QVERIFY2(ratio >= 4.5, qPrintable(QStringLiteral("tone %1 at %2:1 in the %3 theme")
                                                   .arg(QString::number(tone + 1),
                                                        QString::number(ratio, 'f', 2),

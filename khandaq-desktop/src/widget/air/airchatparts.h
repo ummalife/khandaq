@@ -23,11 +23,11 @@
 #include "src/widget/air/airtokens.h"
 
 #include <QAbstractButton>
+#include <QLabel>
 #include <QPixmap>
 #include <QPointer>
 #include <QWidget>
 
-class QLabel;
 class QPainter;
 class QVariantAnimation;
 
@@ -95,6 +95,26 @@ protected:
 private:
     int side;
     Face face;
+};
+
+/**
+ * KHANDAQ (01.12.2026, #102): the day over a scrolled log, on the plate a day mark in the log has,
+ * on the ground of the log.
+ */
+class AirDayPlate : public QLabel
+{
+    Q_OBJECT
+public:
+    explicit AirDayPlate(QWidget* parent = nullptr);
+
+    /** Where the plate stands in the widget: in the middle, as wide as the day. */
+    QRect plateRect() const;
+
+    QSize sizeHint() const override;
+    QSize minimumSizeHint() const override;
+
+protected:
+    void paintEvent(QPaintEvent* event) override;
 };
 
 /** kq-lm: 30 by 10 px, a line between two points, broken by a relay or dashed when offline. */

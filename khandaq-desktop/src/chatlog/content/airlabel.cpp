@@ -34,6 +34,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <tuple>
 
 using AirTokens::Color;
@@ -446,6 +447,55 @@ void AirAuthorName::paint(QPainter* painter, const QStyleOptionGraphicsItem* opt
         top += lineHeight();
     }
     painter->setLayoutDirection(interfaceDirection);
+}
+
+AirPlateLabel::AirPlateLabel(const QString& text_, Ink ink_)
+    : AirLabel(text_, AirTokens::TextRole::Caption, ink_, QFont::Medium, false)
+    , lines{AirTokens::TextRole::Caption, QFont::Medium, std::numeric_limits<int>::max(),
+            QTextOption::WrapAtWordBoundaryOrAnywhere}
+{
+}
+
+QRectF AirPlateLabel::textRect() const
+{
+    const QRectF box = boundingRect();
+    const qreal shown = std::min(lines.width(), box.width());
+    return QRectF(box.left() + (box.width() - shown) / 2, box.top(), shown, box.height());
+}
+
+void AirPlateLabel::setWidth(float width_)
+{
+    AirLabel::setWidth(width_);
+    lines.fit(getSpokenText(), width);
+}
+
+ChatLineContent::Measure AirPlateLabel::measureWithin(qreal most)
+{
+    lines.fit(getSpokenText(), most);
+    Measure measure;
+    measure.width = std::min(most, lines.width());
+    measure.lastLine = measure.width;
+    return measure;
+}
+
+QRectF AirPlateLabel::boundingRect() const
+{
+    return QRectF(0, 0, width, lines.lines().size() * lineHeight());
+}
+
+void AirPlateLabel::paint(QPainter* painter, const QStyleOptionGraphicsItem* option,
+                          QWidget* widget)
+{
+    std::ignore = option;
+    std::ignore = widget;
+    painter->setFont(font());
+    painter->setPen(paintedColor());
+    const int flags = Qt::AlignCenter | Qt::TextSingleLine;
+    qreal top = 0.0;
+    for (const QString& line : lines.lines()) {
+        AirPaint::ownText(*painter, QRectF(0, top, width, lineHeight()).toRect(), flags, line);
+        top += lineHeight();
+    }
 }
 
 AirMark::AirMark(Air::EntryStatus status_)

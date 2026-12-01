@@ -28,7 +28,6 @@
 
 #include <QBoxLayout>
 #include <QFontMetricsF>
-#include <QLabel>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPixmapCache>
@@ -61,6 +60,20 @@ constexpr qreal pathDash = 4;
 constexpr qreal pathGap = 5;
 /** How many times the dashes run their length before they stand (a little over ten seconds). */
 constexpr int pathRuns = 12;
+
+/** The type of a day on its plate, as ChatMessage::createDayMark sets it. */
+QFont dayPlateFont()
+{
+    QFont font = air().font(TextRole::Caption);
+    font.setWeight(QFont::Medium);
+    return font;
+}
+
+/** The height of the plate: a line of the caption with 4 px over and under it. */
+int dayPlateHeight()
+{
+    return air().lineHeight(TextRole::Caption) + 2 * Space::s4;
+}
 } // namespace
 
 // ---- AirTile ----
@@ -301,6 +314,53 @@ void AirLinkMark::paintEvent(QPaintEvent*)
         break;
     }
     }
+}
+
+// ---- AirDayPlate ----
+
+AirDayPlate::AirDayPlate(QWidget* parent)
+    : QLabel(parent)
+{
+    setTextFormat(Qt::PlainText);
+    setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+    AirPaint::followTheme(this);
+}
+
+QRect AirDayPlate::plateRect() const
+{
+    const int most = qMax(0, width() - 2 * Space::s16);
+    const QSize plate(qMin(most, QFontMetrics(dayPlateFont()).horizontalAdvance(text())
+                                     + 2 * Space::s10),
+                      dayPlateHeight());
+    return QRect(QPoint((width() - plate.width()) / 2, (height() - plate.height()) / 2), plate);
+}
+
+QSize AirDayPlate::sizeHint() const
+{
+    return QSize(QFontMetrics(dayPlateFont()).horizontalAdvance(text())
+                     + 2 * (Space::s10 + Space::s16),
+                 dayPlateHeight() + 2 * Space::s4);
+}
+
+QSize AirDayPlate::minimumSizeHint() const
+{
+    return QSize(0, sizeHint().height());
+}
+
+void AirDayPlate::paintEvent(QPaintEvent*)
+{
+    QPainter painter(this);
+    painter.fillRect(rect(), air().color(Color::Bg));
+    const QRect plate = plateRect();
+    painter.setRenderHint(QPainter::Antialiasing);
+    AirPaint::box(painter, plate, qMin<qreal>(Radius::bubble, plate.height() / 2.0),
+                  air().color(Color::ServicePlate), QColor());
+    const QFont dayFont = dayPlateFont();
+    painter.setFont(dayFont);
+    painter.setPen(air().color(Color::Ink2));
+    const QRect words = plate.adjusted(Space::s10, 0, -Space::s10, 0);
+    AirPaint::ownText(painter, words, Qt::AlignCenter | Qt::TextSingleLine,
+                      QFontMetrics(dayFont).elidedText(text(), Qt::ElideRight, words.width()));
 }
 
 // ---- AirDayStrip ----

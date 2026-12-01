@@ -187,6 +187,27 @@ private:
     AirLines lines;
 };
 
+/**
+ * KHANDAQ (01.12.2026, #102): the words of a day and of the unread mark: centred in the caption at
+ * weight 500 on the plate of their line (ChatLine), on as many lines as they take. They are spoken
+ * and not copied.
+ */
+class AirPlateLabel : public AirLabel
+{
+    Q_OBJECT
+public:
+    AirPlateLabel(const QString& text, Ink ink);
+
+    QRectF textRect() const override;
+    void setWidth(float width) override;
+    Measure measureWithin(qreal most) override;
+    QRectF boundingRect() const override;
+    void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
+
+private:
+    AirLines lines;
+};
+
 /** The state mark of one of our messages: a clock, one check, two checks, or the red alert. */
 class AirMark : public ChatLineContent
 {

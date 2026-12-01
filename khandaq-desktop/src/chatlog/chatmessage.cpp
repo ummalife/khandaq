@@ -432,9 +432,7 @@ ChatMessage::Ptr ChatMessage::createDayMark(const QString& text, DocumentCache& 
     msg->setLayout(Layout::AirDay);
     // Three contents, as every line of the log has: a copied selection skips a line whose
     // content 1 says nothing.
-    msg->addColumn(new AirLabel(text, AirTokens::TextRole::Caption, AirLabel::Ink::Ink3,
-                                QFont::Medium, false),
-                   ColumnFormat());
+    msg->addColumn(new AirPlateLabel(text, AirLabel::Ink::Ink2), ColumnFormat());
     msg->addColumn(new AirLabel(QString(), AirTokens::TextRole::Caption, AirLabel::Ink::Ink3, -1, false),
                    ColumnFormat());
     msg->addColumn(new AirLabel(QString(), AirTokens::TextRole::Caption, AirLabel::Ink::Ink3, -1, false),
@@ -447,10 +445,8 @@ ChatMessage::Ptr ChatMessage::createUnreadMark(const QString& text, DocumentCach
 {
     ChatMessage::Ptr msg = ChatMessage::Ptr(new ChatMessage(documentCache, settings, style));
     msg->setLayout(Layout::AirUnread);
-    // The caption of iOS in ink at weight 600; three contents, as a day mark has.
-    msg->addColumn(new AirLabel(text, AirTokens::TextRole::Caption, AirLabel::Ink::Ink,
-                                QFont::DemiBold, false),
-                   ColumnFormat());
+    // KHANDAQ (#102): as a day mark in ink; three contents, as it has.
+    msg->addColumn(new AirPlateLabel(text, AirLabel::Ink::Ink), ColumnFormat());
     for (int i = 0; i < 2; ++i) {
         msg->addColumn(new AirLabel(QString(), AirTokens::TextRole::Caption, AirLabel::Ink::Ink3,
                                     -1, false),

@@ -50,6 +50,7 @@ class ImagePreviewButton;
 class MaskablePixmapWidget;
 class SearchForm;
 class Widget;
+class AirDayPlate;
 // KHANDAQ (wave 1, 30.11.2026): the menu of a message, the pinned message and the choice of
 // messages (genericchatformmenu.cpp).
 class AirLocal;
@@ -59,7 +60,6 @@ class AirSelectionGutter;
 class ChatSelection;
 class QShortcut;
 
-class QLabel;
 class QPushButton;
 class QSplitter;
 class QToolButton;
@@ -437,7 +437,7 @@ protected:
     ChatFormHeader* headWidget;
 
     SearchForm *searchForm;
-    QLabel *dateInfo;
+    AirDayPlate* dateInfo;
     ChatWidget* chatWidget;
     ChatQuotePreview* quotePreview;
     ChatTextEdit* msgEdit;

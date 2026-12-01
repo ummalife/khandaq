@@ -86,17 +86,17 @@ public:
          * then the parts setEntryParts names.
          */
         AirEntry,
-        /** A day mark in the middle of the column: content 0. */
+        /** A day mark on its plate in the middle of the column: content 0. */
         AirDay,
         /**
          * KHANDAQ (beta ideas 2026-11-20): "Unread messages" over the first entry that came while
-         * the conversation was not in front, in the middle of the column: content 0.
+         * the conversation was not in front, on its plate in the middle of the column: content 0.
          */
         AirUnread,
         /**
          * KHANDAQ (30.11.2026, owner task 9): a line nobody wrote ("Amina has joined the group"):
-         * its words (content 1) in the middle of the column; the author and the time are not shown
-         * (the time stays in a copy and in what a screen reader says).
+         * its words (content 1) on their plate in the middle of the column; the author and the time
+         * are not shown (the time stays in a copy and in what a screen reader says).
          */
         AirSystem,
     };
@@ -156,7 +156,10 @@ public:
     QRectF bubbleRect() const;
     /** The item that draws it; null for a line without it. */
     const AirBubbleItem* bubbleItem() const;
-    /** The plate of the meta that stands out of its bubble; null while it stands in it. */
+    /**
+     * The plate of a line nobody wrote, or of the meta that stands out of its bubble; null for an
+     * entry whose meta stands in it.
+     */
     const AirBubbleItem* plateItem() const;
     void moveBy(qreal deltaY);
     void removeFromScene();
@@ -257,12 +260,13 @@ private:
     void inkMeta();
     /** Where the meta stands; its plate comes with it and goes. */
     void setMetaGround(MetaGround ground);
+    void makePlate();
     Meta measureMeta() const;
     /** Places the meta, start from the start edge of the line and top from its top. */
     void placeMeta(const Meta& meta, qreal start, qreal top);
     /** An entry in its bubble (Layout::AirEntry). */
     void layoutEntry();
-    /** A line nobody wrote: the words of one content, the others hidden. */
+    /** A line nobody wrote: the words of one content on a plate, the others hidden. */
     void layoutWords(int column);
     /**
      * Places a part in the line, start from its start edge and top from its top; one that takes no
@@ -292,7 +296,7 @@ private:
     bool own = false;
     bool largeEmoji = false;
     MetaGround metaGround = MetaGround::Bubble;
-    /** What the meta stands on while it is not the bubble; null otherwise. */
+    /** What the meta stands on while it is not the bubble, and the words nobody wrote. */
     AirBubbleItem* plate = nullptr;
     AirBubble::Place run;
     qreal messageScale = 1.0;

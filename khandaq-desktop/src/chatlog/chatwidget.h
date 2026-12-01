@@ -542,8 +542,11 @@ private:
      * a group, someone else's (opensAuthorMenu asks it of an author).
      */
     bool opensMemberMenu(const ToxPk& key) const;
-    /** Which names of line, a system row of item, open their member's menu (opensMemberMenu). */
-    void openSystemNames(ChatLine& line, const ChatLogItem& item);
+    /**
+     * Which names of line, a system row of item, open their member's menu (opensMemberMenu).
+     * Returns whether any changed.
+     */
+    bool openSystemNames(ChatLine& line, const ChatLogItem& item);
     /** The name of a system row under scenePos that opens a menu: its line and its index. */
     bool systemNameAt(QPointF scenePos, ChatLine::Ptr* line, int* index) const;
     /**

@@ -569,6 +569,7 @@ void ChatWidget::layout(int start, int end, qreal width)
         if (!line->isCollapsed() && shownBefore) {
             h += line->gapUnder(*shownBefore);
         }
+        line->setMessageScale(messageScale);
         line->layout(width, QPointF(0.0, h));
         if (!line->isCollapsed()) {
             h = line->sceneBoundingRect().bottom();
@@ -583,7 +584,6 @@ void ChatWidget::layout(int start, int end, qreal width)
         if (line == unreadEntry) {
             place(unreadMark.get());
         }
-        line->setMessageScale(messageScale);
         place(line);
     }
 }
@@ -1287,19 +1287,18 @@ bool ChatWidget::opensMemberMenu(const ToxPk& key) const
            && (groupSelfKey.isEmpty() || key != groupSelfKey) && !groupPreviousKeys.contains(key);
 }
 
-void ChatWidget::openSystemNames(ChatLine& line, const ChatLogItem& item)
+bool ChatWidget::openSystemNames(ChatLine& line, const ChatLogItem& item)
 {
     auto* const words = qobject_cast<AirSystemLine*>(line.getContent(1));
     if (!words) {
-        return;
+        return false;
     }
     // A row nothing proved names nobody, as an entry does (K-01); none is made so, but none opens.
     if (item.isAuthorUnconfirmed()) {
-        words->setOpens(nullptr);
-        return;
+        return words->setOpens(nullptr);
     }
     const QPointer<ChatWidget> view(this);
-    words->setOpens(
+    return words->setOpens(
         [view](const QString& key) { return view && view->opensMemberMenu(ToxPk(key)); });
 }
 
@@ -1418,6 +1417,7 @@ void ChatWidget::refreshAuthorNames()
     if (!chatLineStorage->hasIndexedMessage()) {
         return;
     }
+    bool resized = false;
     for (auto i = chatLineStorage->firstIdx(); i <= chatLineStorage->lastIdx(); ++i) {
         if (!chatLineStorage->contains(i)) {
             continue;
@@ -1428,7 +1428,11 @@ void ChatWidget::refreshAuthorNames()
                                  && opensAuthorMenu(chatLog.at(i)));
         }
         // KHANDAQ (30.11.2026, owner task 9): so does a name in a system row, by the same keys.
-        openSystemNames(*line, chatLog.at(i));
+        resized = openSystemNames(*line, chatLog.at(i)) || resized;
+    }
+    // KHANDAQ (#102): a name that opens is a step bolder, and the plate as wide as the words.
+    if (resized) {
+        forceRelayout();
     }
 }
 
@@ -3841,7 +3845,9 @@ void ChatWidget::restOnUnread()
         return;
     }
     updateSceneRect();
-    verticalScrollBar()->setValue(qRound(unreadMark->sceneBoundingRect().top()));
+    // KHANDAQ (#102): with the gap the log keeps over its plate.
+    verticalScrollBar()->setValue(
+        qRound(unreadMark->sceneBoundingRect().top() - AirTokens::Space::s8));
 }
 
 void ChatWidget::dropUnreadMark()

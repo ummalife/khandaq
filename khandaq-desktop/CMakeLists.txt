@@ -261,6 +261,8 @@ set(${PROJECT_NAME}_SOURCES
   src/core/toxfileprogress.h
   src/chatlog/textformatter.cpp
   src/chatlog/textformatter.h
+  src/core/avloop.cpp
+  src/core/avloop.h
   src/core/callvideosetup.h
   src/core/coreav.cpp
   src/core/coreav.h

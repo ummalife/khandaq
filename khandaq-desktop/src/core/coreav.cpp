@@ -21,6 +21,7 @@
 #include "coreav.h"
 #include "core.h"
 #include "audio/iaudiosettings.h"
+#include "src/core/avloop.h"
 #include "src/core/callvideosetup.h"
 #include "src/model/friend.h"
 #include "src/model/group.h"
@@ -34,7 +35,6 @@
 #include <QCoreApplication>
 #include <QDebug>
 #include <QThread>
-#include <QTimer>
 #include <QtConcurrent/QtConcurrentRun>
 
 #include <tox/toxav.h>
@@ -87,25 +87,22 @@ CoreAV::CoreAV(std::unique_ptr<ToxAV, ToxAVDeleter> toxav_, CompatibleRecursiveM
     : audio{nullptr}
     , toxav{std::move(toxav_)}
     , coreavThread{new QThread{this}}
-    , iterateTimer{new QTimer{this}}
+    , loop{new AvLoop{[this]() { return hasCalls(); }, [this]() { return process(); }, this}}
     , coreLock{toxCoreLock}
     , audioSettings{audioSettings_}
     , groupSettings{groupSettings_}
     , cameraSource{cameraSource_}
 {
     assert(coreavThread);
-    assert(iterateTimer);
+    assert(loop);
 
     coreavThread->setObjectName("qTox CoreAV");
     moveToThread(coreavThread.get());
 
     connectCallbacks();
 
-    iterateTimer->setSingleShot(true);
-
-    connect(iterateTimer, &QTimer::timeout, this, &CoreAV::process);
-    connect(coreavThread.get(), &QThread::finished, iterateTimer, &QTimer::stop);
-    connect(coreavThread.get(), &QThread::started, this, &CoreAV::process);
+    connect(coreavThread.get(), &QThread::finished, loop, &AvLoop::stop);
+    connect(coreavThread.get(), &QThread::started, loop, &AvLoop::wake);
 }
 
 void CoreAV::connectCallbacks()
@@ -196,11 +193,21 @@ void CoreAV::start()
     coreavThread->start();
 }
 
-void CoreAV::process()
+/** Iterates toxav once, and returns in how many ms it wants to be iterated again (AvLoop). */
+unsigned CoreAV::process()
 {
     assert(QThread::currentThread() == coreavThread.get());
     toxav_iterate(toxav.get());
-    iterateTimer->start(toxav_iteration_interval(toxav.get()));
+    return toxav_iteration_interval(toxav.get());
+}
+
+/**
+ * KHANDAQ (power, 01.12.2026): whether toxav has a call to iterate (AvLoop), ringing or going on.
+ */
+bool CoreAV::hasCalls() const
+{
+    QReadLocker locker{&callsLock};
+    return !calls.empty();
 }
 
 /**
@@ -370,6 +377,8 @@ bool CoreAV::startCall(uint32_t friendNum, bool video, CallError* error)
     // KHANDAQ (calls video, 30.11.2026): the video of the call starts on VP8.
     encoderSwitches.forget(friendNum);
     calls.emplace(friendNum, std::move(call));
+    locker.unlock();
+    loop->wake();
     return true;
 }
 
@@ -860,6 +869,7 @@ void CoreAV::callCallback(ToxAV* toxav, uint32_t friendNum, bool audio, bool vid
     // Must explicitely unlock, because a deadlock can happen via ChatForm/Audio
     locker.unlock();
 
+    self->loop->wake();
     emit self->avInvite(friendNum, video);
 }
 

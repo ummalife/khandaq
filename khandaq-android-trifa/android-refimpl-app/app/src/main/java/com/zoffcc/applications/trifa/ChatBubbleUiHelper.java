@@ -66,14 +66,6 @@ final class ChatBubbleUiHelper
     {
     }
 
-    static void apply_chat_screen_background(final View view)
-    {
-        if (view != null)
-        {
-            view.setBackgroundColor(ContextCompat.getColor(view.getContext(), R.color.tg_chat_screen_bg));
-        }
-    }
-
     static GradientDrawable create_incoming_bubble_drawable(final Context context)
     {
         return create_bubble_drawable(context, false);

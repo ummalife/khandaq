@@ -22,7 +22,6 @@ package com.zoffcc.applications.trifa;
 import org.khandaq.messenger.R;
 
 import android.content.Context;
-import android.graphics.Color;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
@@ -71,14 +70,7 @@ public class ConferenceMessageListHolder_error extends RecyclerView.ViewHolder
             is_selected = selected_conference_messages.contains(m.id);
         }
 
-        if (is_selected)
-        {
-            layout_message_container.setBackgroundResource(R.drawable.bg_message_selection);
-        }
-        else
-        {
-            layout_message_container.setBackgroundColor(Color.TRANSPARENT);
-        }
+        ConferenceMessageListActivity.show_chosen(layout_message_container, is_selected);
 
         layout_message_container.setOnClickListener(onclick_listener);
         layout_message_container.setOnLongClickListener(onlongclick_listener);

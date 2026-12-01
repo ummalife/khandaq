@@ -247,7 +247,7 @@ public class AirTranscriptCompactTest
         assertEquals("@style/TextAppearance.KQ.Air.CaptionMedium", unread.getAttribute("android:textAppearance"));
         for (final String name : new String[]{"message_list_layout.xml", "group_message_list_layout.xml"})
         {
-            plate(name, byId(xml(RES + "layout/" + name), "@+id/messages_floating_date"));
+            plate(name, byId(xml(RES + "layout/" + name), "@+id/scroll_date_header"));
         }
         final String theme = bare(body(code(JAVA + "ChatDateSeparatorHelper.java"), "static void applyTheme("));
         assertTrue(theme.contains(bare("R.color.kq_ink_2")));

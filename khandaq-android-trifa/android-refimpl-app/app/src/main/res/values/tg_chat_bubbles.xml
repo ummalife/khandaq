@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Messenger UX metrics (Telegram-like layout). Colors = Khandaq identity only. -->
 <resources>
-    <!-- KHANDAQ: matches the light Figma chat wallpaper background (drawable-nodpi/chat_wallpaper.png) -->
-    <color name="tg_chat_screen_bg">#DFEBE4</color>
     <color name="tg_bubble_incoming">@color/khandaq_bubble_in_light</color>
     <color name="tg_bubble_incoming_stroke">@color/khandaq_stroke_light</color>
     <color name="tg_bubble_outgoing">@color/khandaq_bubble_out_light</color>
@@ -21,7 +19,6 @@
     <color name="tg_chat_input_text">@color/khandaq_graphite</color>
     <color name="tg_chat_input_hint">@color/khandaq_text_muted</color>
     <color name="tg_date_separator_text">@color/khandaq_graphite</color>
-    <color name="tg_date_separator_bg">#F0FFFFFF</color> <!-- KHANDAQ #155: opaque enough so the floating date pill stays readable over dark images -->
 
     <color name="tg_date_separator_line">#CCE0E0E0</color>
     <color name="tg_chat_header_bg">@color/tg_chat_bg</color>

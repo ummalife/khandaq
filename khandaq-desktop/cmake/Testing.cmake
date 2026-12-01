@@ -227,6 +227,8 @@ auto_test(widget chatquotepreview "res/air.qrc" "") # the x icon
 auto_test(widget removechatdialog "" "mock_library")
 auto_test(widget chattextedit "" "")
 auto_test(widget notesform "${${PROJECT_NAME}_RESOURCES}" "mock_library") # the edit in the field
+# KHANDAQ (power, 01.12.2026): a selection past an edge scrolls, and its timer runs only then.
+auto_test(widget chatselectionscroll "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (30.11.2026, owner task 9): a name in a system row of a group opens the member's menu; the
 # Plex faces, and a core that never goes online.
 auto_test(widget groupsystemrows "${${PROJECT_NAME}_RESOURCES}" "mock_library")

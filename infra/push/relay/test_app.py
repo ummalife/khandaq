@@ -1610,6 +1610,23 @@ def test_a_repeat_message_is_silent_everywhere(relay):
                            "payload": {"aps": {"content-available": 1}}}
 
 
+def test_a_plain_wake_takes_the_place_of_the_one_shown_on_android(relay, tmp_path, monkeypatch):
+    """NOT-04: the FCM SDK draws a plain wake while the app is not running. Without a tag each wake
+    gets a place of its own, and Android 16 mutes the one that joins the others."""
+    m = relay()
+    account = tmp_path / "service-account.json"
+    account.write_text("{}")
+    monkeypatch.setattr(m, "FCM_SERVICE_ACCOUNT_FILE", str(account))
+    posted = []
+    monkeypatch.setattr(m, "_fcm_v1_post",
+                        lambda token, payload: (posted.append(payload), (True, "ok"))[1])
+    assert m._send_fcm_v1(TOKEN, SENDER) == (True, "ok")
+    msg = posted[0]["message"]
+    assert msg["android"] == {"priority": "HIGH",
+                              "notification": {"channel_id": "khandaq_fcm_wake", "tag": "khandaq_wake"}}
+    assert msg["data"] == {"wake": "1", "sender_pubkey": SENDER}
+
+
 def test_the_legacy_endpoint_never_takes_a_preview(relay):
     m = relay()
     ts = int(time.time())

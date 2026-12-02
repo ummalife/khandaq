@@ -145,8 +145,12 @@ release. Nothing is listed as tested without a run.
   interface takes the next line, as the design says. The whole app compiles for Windows with warnings as errors.
   Not tried: a window on a screen and a real pointer on macOS, Windows or Linux, a large font; Linux was not built
   for this change.
-- MSG-16: written for Android and the desktop, seen on no screen yet. By hand first: Cmd+H, another Space and a window
-  covered whole on macOS, minimise and the tray on Windows and Linux, a locked phone, and a return without a network.
+- MSG-16: Android was used on an emulator with Android 16, in a release try build of 0.2.99 (2 December): in a chat
+  with the network off a text waited, the photo picker covered the chat, the network came back and the answer came
+  under the picker; back from the picker "Unread messages" stood over the answer with the view at the line, and a
+  photo sent from the preview took the view to the end of the log. Not tried there: a locked phone. The desktop is
+  seen on no screen yet. By hand first: Cmd+H, another Space and a window covered whole on macOS, minimise and the
+  tray on Windows and Linux.
 - MSG-18: written for Android and the desktop, seen on no screen yet. By hand first: from each client, a reply to a
   member, to us, to a member without a name and to a message whose author nobody confirmed, read on the others; a
   reply kept by 0.2.98 with "Unknown"; a contact with an alias; a member who calls themselves "You".

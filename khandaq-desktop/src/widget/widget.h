@@ -45,11 +45,11 @@
 #include "src/model/friendmessagedispatcher.h"
 #include "src/model/groupmessagedispatcher.h"
 #include "src/model/notificationgenerator.h"
+#include "src/widget/trayicons.h"
 #if DESKTOP_NOTIFICATIONS
 #include "src/platform/desktop_notifications/desktopnotify.h"
 #else
 #include "src/platform/traynotify.h"
-#include "src/widget/trayicons.h"
 #endif
 
 #include <functional>

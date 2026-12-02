@@ -805,9 +805,11 @@ void GenericChatForm::showAlbumMenu(ChatLogIdx idx, const QPoint& globalPos)
             break;
         case Air::MessageAction::Edit:
         case Air::MessageAction::CopyText:
+        case Air::MessageAction::CopyLink:
         case Air::MessageAction::CopyPhoto:
         case Air::MessageAction::Translate:
-            // An album is not edited, and its caption is copied as Copy caption.
+            // An album is not edited, and its caption is copied as Copy caption. A link pressed in
+            // the caption opens the menu of a message, which copies it (showMessageMenu).
             break;
         }
     }

@@ -53,8 +53,8 @@ public:
 
     void readFile(const QString& path);
     void readPicture(const QImage& picture);
-    /** The picture of data, or the picture file it names, as a file manager copies one. */
-    void readData(const QMimeData* data);
+    /** The picture of mime data, or the picture file it names, as a file manager copies one. */
+    void readData(const QMimeData* mime);
     /** Nobody waits for the picture being read any more: what it gives is told to nobody. */
     void cancel();
     bool isReading() const;

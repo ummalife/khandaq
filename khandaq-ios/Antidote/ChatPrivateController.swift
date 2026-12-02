@@ -454,7 +454,7 @@ class ChatPrivateController: PortraitChatController {
     }
 
     /// KHANDAQ (02.12.2026, inbox #115): this chat as the line over the quote of `reply` reads it (ReplyHeads.Chat).
-    fileprivate func replyHeadsChat(for reply: OCTMessageAbstract) -> ReplyHeads.Chat {
+    fileprivate func replyHeadsChat(for reply: OCTMessageAbstract?) -> ReplyHeads.Chat {
         let messages = self.messages
         return ReplyHeads.chat(near: { ReplyTargetMatcher.messagesNear($0, in: messages) },
                                reply: reply,
@@ -543,10 +543,16 @@ class ChatPrivateController: PortraitChatController {
         return MessageReplyHelper.pubkeyTail(submanagerUser?.publicKey)
     }
 
-    /// KHANDAQ (01.12.2026, review of #467): whether a quote names a message we sent in this chat (ReplyTargetMatcher
-    /// .quotesOurs), the proof that it may name us "You".
-    fileprivate func quotesOurMessage(_ meta: MessageReplyHelper.ReplyMeta) -> Bool {
-        return ReplyTargetMatcher.quotesOurs(meta, in: messages, authors: replyTargetAuthors)
+    /// KHANDAQ (02.12.2026, inbox #115): a reply of ours that did not go, as it comes back to the field: the bar says "In
+    /// reply to yourself" when the line over its quote would say "You" (ReplyHeads.quotedAuthor), and its head stays as
+    /// it was written. nil for none.
+    func resumedReply(_ meta: MessageReplyHelper.ReplyMeta?) -> MessageReplyHelper.ReplyMeta? {
+        guard var meta = meta else {
+            return nil
+        }
+        let ours = ReplyHeads.quotedAuthor(meta, in: replyHeadsChat(for: nil), ourReply: true) == .you
+        meta.localSenderName = ours ? String(localized: "chat_reply_self_name") : nil
+        return meta
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -2647,7 +2653,7 @@ private extension ChatPrivateController {
                         return
                     }
                     if deletions.isEmpty && insertions.isEmpty {
-                        self.updateTableViewWithModifications(modifications)
+                        self.updateTableViewWithModifications(modifications + self.repliesQuotingNear(modifications))
                     }
                     // KHANDAQ (#179): deleted rows leave their neighbours stale — bubble grouping,
                     // corner rounding and the shared timestamp are computed from adjacent messages,
@@ -2709,8 +2715,10 @@ private extension ChatPrivateController {
                                 }
                                 tableView.endUpdates()
                             }
-                            if !modifications.isEmpty {
-                                self.updateTableViewWithModifications(modifications)
+                            // KHANDAQ (02.12.2026, inbox #115): and the replies on screen that may quote what came.
+                            let redrawn = modifications + self.repliesQuotingNear(insertions + modifications)
+                            if !redrawn.isEmpty {
+                                self.updateTableViewWithModifications(redrawn)
                             }
                         }
                         else {
@@ -2733,6 +2741,52 @@ private extension ChatPrivateController {
                     log("ChatPrivateController messages notification error: \(error)")
             }
         }
+    }
+
+    /// KHANDAQ (02.12.2026, inbox #115): the replies on screen whose heads are dated near a message of `changed`, storage
+    /// indices of messages that came or changed: it may be the message they quote, and whose it is may be told otherwise
+    /// now (ReplyHeads.quotedAuthor), so their quotes are drawn again, and no other row, as the desktop's forgetQuotesNear
+    /// and Android's notify_replies_near do. Storage indices, those of `changed` left out; a row off the screen is drawn
+    /// as it comes.
+    func repliesQuotingNear(_ changed: [Int]) -> [Int] {
+        guard let tableView = tableView else {
+            return []
+        }
+        let came = changed.compactMap { index -> OCTMessageAbstract? in
+            guard index >= 0, index < messages.count else {
+                return nil
+            }
+            let message = messages[index]
+            return message.isInvalidated ? nil : message
+        }
+        guard !came.isEmpty else {
+            return []
+        }
+        let drawn = Set(changed)
+        var found: [Int] = []
+        for path in tableView.indexPathsForVisibleRows ?? [] where path.row < displayableRowCount() {
+            let entry = messageEntry(atDisplayIndex: path.row)
+            guard !drawn.contains(entry.storageIndex), let headMs = quotedHead(of: entry.message)?.sortTimestampMs,
+                  came.contains(where: { ReplyTargetMatcher.isNear($0, headMs) }) else {
+                continue
+            }
+            found.append(entry.storageIndex)
+        }
+        return found
+    }
+
+    /// The head the quote over the entry of `message` is drawn from: a text's, a file's, or that of item 0 of its album.
+    func quotedHead(of message: OCTMessageAbstract) -> MessageReplyHelper.ReplyMeta? {
+        guard !message.isInvalidated else {
+            return nil
+        }
+        if messageSearchQuery.isEmpty, let album = albumLog.album(containing: message) {
+            return MessageReplyHelper.parse(album.replyTarget.messageFile?.replyHeader).reply
+        }
+        if let file = message.messageFile {
+            return MessageReplyHelper.parse(file.replyHeader).reply
+        }
+        return MessageReplyHelper.parse(message.messageText?.text).reply
     }
 
     func updateTableViewWithDeletions(_ deletions: [Int]) {
@@ -4380,8 +4434,7 @@ extension ChatPrivateController {
             AirFailedSends.shared.remove(id: id, fromChat: chatId)
             self.messageEditor.cancel()
             // The header names you as the others know you; the bar says "yourself" (ChatReplyController).
-            if let reply = MessageReplyHelper.namingYou(parsed.reply, ownTail: self.ownReplyTail,
-                                                        quotesOurs: self.quotesOurMessage) {
+            if let reply = self.resumedReply(parsed.reply) {
                 self.replyController.resumeReply(reply, theme: self.theme)
             }
             self.chatInputView.text = parsed.bodyText

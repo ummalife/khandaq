@@ -87,18 +87,27 @@ enum ForwardHeaders {
                 : ""
             break
         }
-        if said.isEmpty || nobodyWords.contains(said) || said == "(null)" || said.lowercased() == "null" {
+        if isNobody(said) {
             return Named(name: "", group: nil)
         }
         let dot = said.range(of: ForwardHeaders.dot)
         let rawPerson = dot.map { String(said[..<$0.lowerBound]) } ?? said
-        var person = isLabel(rawPerson) ? KhandaqNames.sanitizeDisplayText(rawPerson) : KhandaqNames.sanitizeIncomingName(rawPerson)
+        // Nobody, with the group: what a client writes for a member whose authorship nobody confirmed
+        // ("Forwarded · Lessons").
+        var person = isNobody(rawPerson) ? ""
+            : isLabel(rawPerson) ? KhandaqNames.sanitizeDisplayText(rawPerson) : KhandaqNames.sanitizeIncomingName(rawPerson)
         let group = dot.map { KhandaqNames.sanitizeDisplayText(String(said[$0.upperBound...])) } ?? ""
         // A word for nobody names nobody, before the group too ("Unknown · Lessons").
         if ReplyHeads.isUnknownWord(person) {
             person = ""
         }
         return Named(name: person, group: group.isEmpty ? nil : group)
+    }
+
+    /// Whether the words of a line, or those before its dot, name nobody: none, the words of a line that names nobody in
+    /// any of the languages, "(null)" and "null" in any case.
+    private static func isNobody(_ said: String) -> Bool {
+        return said.isEmpty || nobodyWords.contains(said) || said == "(null)" || said.lowercased() == "null"
     }
 
     /// Whether a name is the label of a key ("Member #A1B2C3", in any language): it is kept as it is.
@@ -259,8 +268,8 @@ enum ForwardHeaders {
     }
 
     /// The header line of a forward in the words of this device: the mark and "Forwarded from" and the name (`label`, the
-    /// label of the author's key, for .label), and the group after a dot; the mark and "Forwarded" for nobody, and the
-    /// word for nobody before the dot of a group ("Unknown · Lessons"), which every client reads as nobody.
+    /// label of the author's key, for .label), and the group after a dot; the mark and "Forwarded" for nobody, before the
+    /// dot of a group too ("Forwarded · Lessons"), which every client reads as nobody with the group.
     static func headerLine(_ header: Header, label: String) -> String {
         let name: String
         let group: String?
@@ -272,9 +281,6 @@ enum ForwardHeaders {
                 name = label
                 group = inGroup
         }
-        if name.isEmpty, let group = group {
-            return mark + nobody + dot + oneLine(group)
-        }
         let said = name.isEmpty
             ? String(localized: "chat_forwarded_noname")
             : String(localized: "chat_forwarded_from_format", oneLine(name) as NSString)
@@ -282,12 +288,6 @@ enum ForwardHeaders {
     }
 
     // MARK: - Helpers
-
-    /// The word for nobody in the language of this device, one that every client reads as nobody.
-    private static var nobody: String {
-        let word = String(localized: "chat_reply_unknown_sender")
-        return ReplyHeads.isUnknownWord(word) ? word : ReplyHeads.unknownWords[0]
-    }
 
     /// A name or a group on the one line of a header.
     private static func oneLine(_ text: String) -> String {

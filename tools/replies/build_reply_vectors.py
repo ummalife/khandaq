@@ -65,7 +65,9 @@ TEST_FILES = {
                 ANDROID_TESTS + "ReplyHeadsTest.java"],
     "desktop": ["khandaq-desktop/test/widget/chatreplycaption_test.cpp",
                 "khandaq-desktop/test/model/airreplyheads_test.cpp"],
-    "ios": ["khandaq-ios/AntidoteTests/ReplyHeadsVectorsTests.swift"],
+    "ios": ["khandaq-ios/AntidoteTests/ReplyHeadsVectorsTests.swift",
+            "khandaq-ios/AntidoteTests/ReplyQuoteShownTests.swift",
+            "khandaq-ios/AntidoteTests/AirConversationModelTests.swift"],
 }
 # What the clients up to 0.2.98 wrote in place of a name they did not have: English, Russian, Arabic, Chinese.
 UNKNOWN_WORDS = ["Unknown", "Неизвестно", "غير معروف", "未知"]
@@ -810,7 +812,9 @@ def glues():
                "its head stays as it came.",
                android=["a_quote_keeps_its_head_and_says_the_same_when_it_is_asked_again",
                         "a_quote_is_drawn_again_when_the_message_it_quotes_comes_or_changes"],
-               desktop=["aQuoteSaysItsAuthorAnewWhenItsMessageComesOrChanges"])
+               desktop=["aQuoteSaysItsAuthorAnewWhenItsMessageComesOrChanges"],
+               ios=["testAQuoteSaysItsAuthorAnewWhenItsMessageComesOrChanges",
+                    "testAQuoteIsDrawnAgainWhenTheMessageItQuotesComesOrChanges"])
 
 
 def wrong_cases(all_cases):

@@ -150,7 +150,10 @@ release. Nothing is listed as tested without a run.
   reply kept by 0.2.98 with "Unknown"; a contact with an alias; a member who calls themselves "You".
 - MSG-18 on iOS (#115): the heads of `tools/replies` on rows as objcTox keeps them, in unit tests on a simulator; no
   screen and no second device yet. The quote over a reply has one colour on iOS: the tone of the person it names is
-  not drawn. By hand first: the cases above, from iOS to Android and the desktop and back.
+  not drawn. A quote says its author anew on the screens of a person and of a group in unit tests (a group draws its
+  table again on any change of its messages, as before); a reply that did not go comes back to the field by the same
+  rule, in a unit test of the screen, not through its sheet. By hand first: the cases above, from iOS to Android and
+  the desktop and back.
 - MSG-19: written for Android and the desktop. The desktop transcript was drawn offscreen on macOS, light and dark:
   Saved Messages with forwards of two people and one of ours, and a group with a forward of a member nobody
   confirmed (`forwardScreenshots`). No window on a screen, no Windows or Linux build and no phone yet. By hand

@@ -3378,6 +3378,130 @@ final class GroupCaptionAuthorTests: XCTestCase, GroupScreenTesting {
     }
 }
 
+/// A group whose history brings entries nobody confirmed the authors of until `confirms`.
+private final class LateConfirmations: OCTSubmanagerGroupsMock {
+    var confirms = false
+
+    override func isGroupMessageAttributable(_ message: OCTMessageAbstract?, in chat: OCTChat?) -> Bool {
+        guard let message = message, message.groupHistorySync else {
+            return true
+        }
+        return confirms
+    }
+}
+
+/**
+ KHANDAQ (02.12.2026, inbox #115, "again" of tools/replies/reply_vectors.json): the line over a quote in a group says its
+ author anew when the message it quotes comes, has its author confirmed or changes, as on Android and the desktop; a quote
+ of another time says what it said. Read from the cells on the screen as they were last drawn: a group draws its table
+ again on any change of its messages, and its rows on the screen on a verdict of the history (ChatGroupController).
+ */
+final class GroupQuoteAgainTests: XCTestCase, GroupScreenTesting {
+    fileprivate let lastRead = Date().timeIntervalSince1970
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+
+    override func tearDown() {
+        closeGroupScreen()
+        super.tearDown()
+    }
+
+    func testAQuoteSaysItsAuthorAnewWhenItsMessageComesOrChanges() throws {
+        let (chat, realmManager) = try group()
+        // An id of this run's own: the screen of an earlier run that UIKit has not let go yet takes no verdict of this one.
+        try inOneWrite(realmManager) {
+            chat.groupChatIdHex = (UUID().uuidString + UUID().uuidString).replacingOccurrences(of: "-", with: "")
+        }
+        try member(peerId: 7, key: amina, name: "Amina", in: chat, realmManager)
+        try member(peerId: 8, key: bilal, name: "Bilal", in: chat, realmManager)
+        let asked = lastRead - 3_600
+        let lesson = "Is the lesson at nine?"
+        let tea = "Who brings the tea?"
+        try storeWords("Good morning", of: bilal, at: asked - 3_600, in: chat, realmManager, peer: 8)
+        // Bilal's replies to words of nobody he named, and Amina's to his message.
+        try storeWords(MessageReplyHelper.encode(head(lesson, at: asked), bodyText: "At ten"), of: bilal, at: asked + 60, in: chat,
+                       realmManager, peer: 8)
+        try storeWords(MessageReplyHelper.encode(head(tea, at: asked + 600), bodyText: "I do"), of: bilal, at: asked + 660, in: chat,
+                       realmManager, peer: 8)
+        var bilals = head("Good morning", at: asked - 3_600)
+        bilals.senderPubkeyTail = MessageReplyHelper.pubkeyTail(bilal)
+        bilals.senderName = "Bilal"
+        try storeWords(MessageReplyHelper.encode(bilals, bodyText: "Morning"), of: amina, at: asked + 720, in: chat, realmManager, peer: 7)
+        let groups = LateConfirmations()
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.4)
+        let unconfirmed = String(localized: "air_group_author_unconfirmed")
+        XCTAssertEqual(try nameOnScreen(over: "At ten", in: screen), unconfirmed)
+        XCTAssertEqual(try nameOnScreen(over: "I do", in: screen), unconfirmed)
+        XCTAssertEqual(try nameOnScreen(over: "Morning", in: screen), "Bilal")
+
+        // Amina's question comes, live: its author is known.
+        try storeWords(tea, of: amina, at: asked + 600, in: chat, realmManager, peer: 7)
+        settle(for: 0.3)
+        XCTAssertEqual(try nameOnScreen(over: "I do", in: screen), "Amina", "the quote does not say whose message came")
+
+        // The history brings her other question, and nobody confirmed its author yet.
+        let relayed = try storeWords(lesson, of: amina, at: asked, in: chat, realmManager, peer: 7, synced: true)
+        settle(for: 0.3)
+        XCTAssertEqual(try nameOnScreen(over: "At ten", in: screen), unconfirmed, "the quote names an author nobody confirmed")
+
+        // Its author is confirmed.
+        groups.confirms = true
+        NotificationCenter.default.post(name: .octNgcSignedHistoryVerdictStored, object: chat.groupChatIdHex)
+        settle(for: 0.3)
+        XCTAssertEqual(try nameOnScreen(over: "At ten", in: screen), "Amina", "the quote does not say the author confirmed")
+
+        // She changes its words: the quote says what it said before.
+        try inOneWrite(realmManager) {
+            relayed.messageText?.text = "Is the lesson at ten?"
+            relayed.edited = true
+        }
+        settle(for: 0.3)
+        XCTAssertEqual(try nameOnScreen(over: "At ten", in: screen), unconfirmed, "the quote still names the author of words no more said")
+        XCTAssertEqual(try nameOnScreen(over: "I do", in: screen), "Amina")
+        XCTAssertEqual(try nameOnScreen(over: "Morning", in: screen), "Bilal", "a quote of another time changed")
+    }
+
+    // MARK: - Helpers
+
+    /// A member of the group as objcTox keeps them.
+    private func member(peerId: Int32, key: String, name: String, in chat: OCTChat, _ realmManager: OCTRealmManager) throws {
+        let peer = try appClass("OCTGroupPeer", as: OCTGroupPeer.Type.self).init()
+        peer.chatUniqueIdentifier = chat.uniqueIdentifier
+        peer.peerId = peerId
+        peer.peerName = name
+        peer.peerPublicKeyHex = key
+        realmManager.add(peer)
+    }
+
+    /// The head of a reply to `words` of `time` that names nobody.
+    private func head(_ words: String, at time: TimeInterval) -> MessageReplyHelper.ReplyMeta {
+        var head = MessageReplyHelper.ReplyMeta()
+        head.sortTimestampMs = Int64(time * 1000)
+        head.previewText = words
+        return head
+    }
+
+    /// The name the quote over the entry whose own words are `body` shows on the screen now, as it was last drawn.
+    private func nameOnScreen(over body: String, in screen: ChatGroupController) throws -> String? {
+        let table = try XCTUnwrap(screen.tableView)
+        table.layoutIfNeeded()
+        let row = try XCTUnwrap((0..<table.numberOfRows(inSection: 0)).first {
+            MessageReplyHelper.plainBody(for: screen.messageEntry(atDisplayIndex: $0).message) == body
+        }, "the feed has no reply \(body)")
+        let cell = try XCTUnwrap(table.cellForRow(at: IndexPath(row: row, section: 0)), "the reply \(body) is not on the screen")
+        let quote = try XCTUnwrap(views(in: cell).compactMap { $0 as? ChatReplyQuoteView }.first { !$0.isHidden },
+                                  "the reply \(body) shows no quote")
+        return views(in: quote).compactMap { $0 as? UILabel }.first?.text
+    }
+
+    private func views(in view: UIView) -> [UIView] {
+        return view.subviews.flatMap { [$0] + views(in: $0) }
+    }
+}
+
 /**
  KHANDAQ (01.12.2026, one rule of the three clients): the caption of an album is its author's and confirmed, as that of one
  photo, and an item nobody confirmed is not of one album with the items of the member whose key it names.

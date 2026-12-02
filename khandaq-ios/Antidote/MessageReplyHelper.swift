@@ -296,8 +296,8 @@ enum MessageReplyHelper {
     /// (ChatReplyController.replyMeta), and a reply to our own voice message showed our profile name. Ours is a quote
     /// whose header has the tail of our key in the chat (`ownTail`: our key with a person, our key in a group), whether
     /// we answered or someone answered us. The header itself is not changed.
-    /// KHANDAQ (01.12.2026, review of #467): and of a message that is ours for certain (`quotesOurs`, as
-    /// ReplyTargetMatcher.quotesOurs finds it in the chat). The tail alone is not: a reply to a relayed row nobody
+    /// KHANDAQ (01.12.2026, review of #467): and of a message that is ours for certain (`quotesOurs`; the screens ask
+    /// ReplyHeads.quotedAuthor, namedHere). The tail alone is not: a reply to a relayed row nobody
     /// confirmed carries the tail of the author the row claims, who read "You" over words they never wrote.
     static func namingYou(_ meta: ReplyMeta?, ownTail: String, quotesOurs: (ReplyMeta) -> Bool) -> ReplyMeta? {
         guard var meta = meta, isOwnTail(meta.senderPubkeyTail, ownTail), quotesOurs(meta) else {

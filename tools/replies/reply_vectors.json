@@ -8793,7 +8793,10 @@
     "desktop": [
      "aQuoteSaysItsAuthorAnewWhenItsMessageComesOrChanges"
     ],
-    "ios": []
+    "ios": [
+     "testAQuoteSaysItsAuthorAnewWhenItsMessageComesOrChanges",
+     "testAQuoteIsDrawnAgainWhenTheMessageItQuotesComesOrChanges"
+    ]
    }
   }
  ],
@@ -8808,7 +8811,9 @@
    "khandaq-desktop/test/model/airreplyheads_test.cpp"
   ],
   "ios": [
-   "khandaq-ios/AntidoteTests/ReplyHeadsVectorsTests.swift"
+   "khandaq-ios/AntidoteTests/ReplyHeadsVectorsTests.swift",
+   "khandaq-ios/AntidoteTests/ReplyQuoteShownTests.swift",
+   "khandaq-ios/AntidoteTests/AirConversationModelTests.swift"
   ]
  }
 }

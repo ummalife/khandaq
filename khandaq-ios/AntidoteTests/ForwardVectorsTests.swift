@@ -62,6 +62,11 @@ final class ForwardVectorsTests: XCTestCase {
             if read != ForwardHeaders.Named(name: "", group: nil) {
                 wrong.append("\(words.debugDescription) names \(String(describing: read))")
             }
+            // Nobody with the group, as a client writes a member whose authorship nobody confirmed.
+            let grouped = ForwardHeaders.parse(ForwardHeaders.mark + words + ForwardHeaders.dot + "Lessons\nSalam")?.names.first
+            if grouped != ForwardHeaders.Named(name: "", group: "Lessons") {
+                wrong.append("\(words.debugDescription) with the group names \(String(describing: grouped))")
+            }
         }
         XCTAssertTrue(wrong.isEmpty, wrong.joined(separator: "\n"))
     }
@@ -206,15 +211,15 @@ final class ForwardVectorsTests: XCTestCase {
     }
 
     /// The header lines this client writes: in its own words, the name on one line, the group after the dot, and nobody
-    /// as "Forwarded", or as the word for nobody before the group of a member whose authorship nobody confirmed, which
-    /// every client reads as nobody (the Russian "Unknown · Lessons" of the reads).
+    /// as "Forwarded", before the group of a member whose authorship nobody confirmed too, which every client reads as
+    /// nobody with the group. A word for nobody kept by the build before ("Unknown · Lessons") is only read.
     func testTheHeaderLinesThisClientWrites() {
         let label = "Member #A1B2C3"
         XCTAssertEqual(ForwardHeaders.headerLine(.named(name: "Amina", group: nil), label: label), "\u{21AA} Forwarded from Amina")
         XCTAssertEqual(ForwardHeaders.headerLine(.named(name: "Amina", group: "Lessons"), label: label),
                        "\u{21AA} Forwarded from Amina \u{00B7} Lessons")
         XCTAssertEqual(ForwardHeaders.headerLine(.named(name: "", group: nil), label: label), "\u{21AA} Forwarded")
-        XCTAssertEqual(ForwardHeaders.headerLine(.named(name: "", group: "Lessons"), label: label), "\u{21AA} Unknown \u{00B7} Lessons")
+        XCTAssertEqual(ForwardHeaders.headerLine(.named(name: "", group: "Lessons"), label: label), "\u{21AA} Forwarded \u{00B7} Lessons")
         XCTAssertEqual(ForwardHeaders.headerLine(.label(group: nil), label: label), "\u{21AA} Forwarded from Member #A1B2C3")
         XCTAssertEqual(ForwardHeaders.headerLine(.named(name: "Ami\nna", group: "Less\r\nons"), label: label),
                        "\u{21AA} Forwarded from Ami na \u{00B7} Less  ons")
@@ -224,6 +229,8 @@ final class ForwardVectorsTests: XCTestCase {
         for language in ["ru", "ar", "zh"] {
             AppLanguage.set(language)
             let line = ForwardHeaders.headerLine(.named(name: "", group: "Lessons"), label: label)
+            XCTAssertEqual(line, ForwardHeaders.mark + String(localized: "chat_forwarded_noname") + ForwardHeaders.dot + "Lessons", language)
+            XCTAssertFalse(ReplyHeads.unknownWords.contains { line.contains($0) }, "\(language): \(line) says a word for nobody")
             XCTAssertEqual(ForwardHeaders.parse(line + "\nSalam")?.names, [ForwardHeaders.Named(name: "", group: "Lessons")], language)
             let alone = ForwardHeaders.headerLine(.named(name: "", group: nil), label: label)
             XCTAssertEqual(ForwardHeaders.parse(alone + "\nSalam")?.names, [ForwardHeaders.Named(name: "", group: nil)], language)
@@ -276,7 +283,7 @@ final class ForwardVectorsTests: XCTestCase {
             "\u{21AA} Forwarded from Amina\nSalam",
             "Salam",
             "\u{21AA} Forwarded from Amina \u{00B7} Lessons\nSalam",
-            "\u{21AA} Unknown \u{00B7} Lessons\nSalam",
+            "\u{21AA} Forwarded \u{00B7} Lessons\nSalam",
         ])
         XCTAssertTrue(bed.chats.sent.isEmpty && bed.groups.sent.isEmpty, "Saved Messages went to the core")
 

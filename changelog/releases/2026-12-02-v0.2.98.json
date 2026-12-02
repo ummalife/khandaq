@@ -1,8 +1,8 @@
 {
   "version": "0.2.98",
   "date": "2026-12-02",
-  "title": "Names with digits, hyphens and apostrophes; a group restored after a restart that connects with a friend who has just joined it; less battery use on Android in the background; a message sent right after an album shown on Android; a click on a photo, a video or a cell of an album that opens it on the desktop; captions in groups shown under a photo only when their author is confirmed",
-  "summary": "Names can have digits, and a hyphen or an apostrophe between letters. Names that look alike are told apart by a key mark. A group Khandaq restores after a restart connects with a friend who has just joined it. On Android, Khandaq uses less battery while it is in the background or the screen is off. On Android, a message sent right after an album is shown. On the desktop, a click on a photo, a video or a cell of an album opens it. In a group, a caption is shown under a photo only when its author is confirmed. Android gets 0.2.98 and the desktop 0.2.98; the iPhone is at TestFlight build 143029 (1.4.34).",
+  "title": "Names with digits, hyphens and apostrophes; a group restored after a restart that connects with a friend who has just joined it; a call and a message that sound on Android 16 when a Khandaq notification is already in the shade; less battery use on Android in the background; a message sent right after an album shown on Android; a click on a photo, a video or a cell of an album that opens it on the desktop; captions in groups shown under a photo only when their author is confirmed",
+  "summary": "Names can have digits, and a hyphen or an apostrophe between letters. Names that look alike are told apart by a key mark. A group Khandaq restores after a restart connects with a friend who has just joined it. On Android 16, a call and a message sound when a Khandaq notification is already in the shade. On Android, Khandaq uses less battery while it is in the background or the screen is off. On Android, a message sent right after an album is shown. On the desktop, a click on a photo, a video or a cell of an album opens it. In a group, a caption is shown under a photo only when its author is confirmed. Android gets 0.2.98 and the desktop 0.2.98; the iPhone is at TestFlight build 143029 (1.4.34).",
   "commits": [],
   "changes": [
     {
@@ -21,6 +21,14 @@
       "platforms": [
         "android",
         "desktop"
+      ]
+    },
+    {
+      "severity": "important",
+      "title": "Android 16: a call and a message sound when a Khandaq notification is already in the shade",
+      "description": "On Android 16, a call that came while a Khandaq notification was already in the shade made no sound and did not light the screen, and the first message of another chat made no sound: the system gathers the notifications of an app and mutes the one that joins. Now they sound, and the call opens over the lock screen as it does without one (#510).",
+      "platforms": [
+        "android"
       ]
     },
     {

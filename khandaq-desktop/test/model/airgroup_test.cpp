@@ -593,7 +593,9 @@ void TestAirGroup::countsOfTheClients()
     const QJsonObject self = item.value(QStringLiteral("self")).toObject();
     const QJsonArray live = item.value(QStringLiteral("live")).toArray();
     const QStringList gone = keysIn(item, QStringLiteral("gone"));
-    const QStringList previous = keysIn(item, QStringLiteral("ownPrevious"));
+    // As Core::getGroupPreviousSelfKeys has them (OwnGroupKeys::previous): never our key now.
+    QStringList previous = keysIn(item, QStringLiteral("ownPrevious"));
+    previous.removeAll(keyIn(self));
 
     QVector<Air::GroupMember> roster{member(0, wordIn(self, QStringLiteral("name")), roleIn(self),
                                             true, true, keyIn(self))};
@@ -602,6 +604,10 @@ void TestAirGroup::countsOfTheClients()
         const QJsonObject one = value.toObject();
         if (gone.contains(keyIn(one)) || previous.contains(keyIn(one))) {
             ++leftOut;
+            continue;
+        }
+        if (keyIn(one) == keyIn(self)) {
+            // toxcore lists us too: we are the first row already, as the form takes us once.
             continue;
         }
         roster.append(member(static_cast<quint32>(roster.size()),

@@ -247,6 +247,10 @@ public class GroupDeparturesTest
         // The next read has it: it was in the group when that began.
         assertTrue(marks.listed(KEY, false, NOW + 6L, NOW + 9L));
         assertFalse(marks.contains(KEY));
+        // One made in the millisecond the read began holds as well: which of the two came first is not known.
+        marks.mark(KEY, NOW + 20L);
+        assertFalse(marks.listed(KEY, false, NOW + 20L, NOW + 29L));
+        assertTrue(marks.contains(KEY));
     }
 
     @Test

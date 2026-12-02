@@ -469,11 +469,19 @@ final class AirGroupPanel
         setText(name, s.title);
         bindTile(s.groupId, s.title);
 
-        final String header = headerText(activity, s.reach);
+        // KHANDAQ (UX-1, 02.12.2026): while our own node is not online, nothing of the members' presence is known:
+        // the line says the state of our node in the words of the Network screen, with no count, and no tile of who
+        // gets a message now (head-and-field, "Our own node is off or connecting"). toxcore keeps a group connected
+        // for a while after the network goes, so the counts of before stood there, "6 online now" with no network.
+        final AirModel.NetworkState own = AirNetworkActivity.stateNow();
+        final boolean nodeOnline = AirConversationModel.nodeOnline(own);
+        final String header = nodeOnline ? headerText(activity, s.reach)
+                                         : activity.getString(AirNetworkActivity.titleOf(own));
         setText(counts, header);
         final boolean writes = s.right == AirGroupModel.ComposeRight.WRITE;
-        final List<AirGroupModel.Member> reachable = s.reach.connected ? AirGroupModel.reachableNow(s.members)
-                                                                       : new ArrayList<AirGroupModel.Member>();
+        final List<AirGroupModel.Member> reachable = nodeOnline && s.reach.connected
+                                                     ? AirGroupModel.reachableNow(s.members)
+                                                     : new ArrayList<AirGroupModel.Member>();
         showTiles(s.groupId, reachable);
         final boolean showsReach = writes && !reachable.isEmpty();
         reachRow.setVisibility(showsReach ? View.VISIBLE : View.GONE);

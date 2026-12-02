@@ -38,6 +38,7 @@ import static com.zoffcc.applications.trifa.BubbleRows.FILL;
 import static com.zoffcc.applications.trifa.BubbleRows.SELECTED;
 import static com.zoffcc.applications.trifa.BubbleRows.bubble;
 import static com.zoffcc.applications.trifa.BubbleRows.frames;
+import static com.zoffcc.applications.trifa.BubbleRows.framesOnTheClock;
 import static com.zoffcc.applications.trifa.BubbleRows.motion;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -74,6 +75,7 @@ public class AirMenuHighlightRowsTest
     /** A chat of {@code count} messages, the ids from 1, shown from its first. */
     private void chat(final int count)
     {
+        framesOnTheClock();
         final Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
         log = new ArrayList<>();
         for (int id = 1; id <= count; id++)

@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 
 import static com.zoffcc.applications.trifa.BubbleRows.frames;
+import static com.zoffcc.applications.trifa.BubbleRows.framesOnTheClock;
 import static com.zoffcc.applications.trifa.BubbleRows.motion;
 import static com.zoffcc.applications.trifa.ChatPinsTest.assertInOrder;
 import static com.zoffcc.applications.trifa.ChatPinsTest.body;
@@ -89,6 +90,7 @@ public class AirArrivalTest
         final Map<?, ?> marked = ReflectionHelpers.getStaticField(AirTranscript.class, "ARRIVALS");
         marked.clear();
         ReflectionHelpers.setStaticField(AirTranscript.class, "lastUnloaded", 0L);
+        framesOnTheClock();
     }
 
     @After

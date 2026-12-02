@@ -12,6 +12,7 @@ import android.widget.LinearLayout;
 import androidx.recyclerview.widget.RecyclerView;
 
 import org.khandaq.messenger.R;
+import org.robolectric.shadows.ShadowChoreographer;
 import org.robolectric.util.ReflectionHelpers;
 
 import java.time.Duration;
@@ -32,6 +33,8 @@ final class BubbleRows
     static final int WORDS_WIDTH = 100;
     static final int WORDS_HEIGHT = 20;
     static final Rect BUBBLE = new Rect(8, 0, 8 + WORDS_WIDTH + 24, WORDS_HEIGHT + 16);
+    /** A frame of the screen. */
+    private static final Duration FRAME = Duration.ofMillis(16);
 
     private BubbleRows()
     {
@@ -94,7 +97,18 @@ final class BubbleRows
     {
         for (int i = 0; i < count; i++)
         {
-            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16));
+            shadowOf(Looper.getMainLooper()).idleFor(FRAME);
         }
+    }
+
+    /**
+     * The screen draws a frame every 16 ms of the clock that {@link #frames} moves, as a phone does, so that a test
+     * sees an animation on its way. Left as it is, Robolectric's choreographer moves the clock by itself for each
+     * frame asked for, and an animation runs to its end within one frame. Robolectric puts it back after each test.
+     */
+    static void framesOnTheClock()
+    {
+        ShadowChoreographer.setPaused(true);
+        ShadowChoreographer.setFrameDelay(FRAME);
     }
 }

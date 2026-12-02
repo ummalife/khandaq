@@ -1785,6 +1785,11 @@
         <translation>наблюдатель</translation>
     </message>
     <message>
+        <source>%1, %2</source>
+        <comment>group conversation: %1 wrote the message, %2 is their role (founder or moderator)</comment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
         <source>You founded the group. You manage its members, moderators and settings.</source>
         <comment>group dossier: Your role</comment>
         <translation>Вы основали группу: управляете участниками, модераторами и настройками.</translation>

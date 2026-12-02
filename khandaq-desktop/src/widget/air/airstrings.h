@@ -349,6 +349,7 @@ enum class Text
     GroupRoleModerator,
     GroupRoleMember,
     GroupRoleObserver,
+    GroupAuthorRole,
     GroupYouFounder,
     GroupYouModerator,
     GroupYouMember,
@@ -1217,6 +1218,12 @@ QString messageWords(const QString& raw);
  */
 QString transcriptWords(const QString& raw);
 /**
+ * KHANDAQ (01.12.2026, #102): the line over the words of a forward, "Forwarded from Amina", from
+ * what its header says (Air::ForwardedText::source) in the language of who sent it: the name is
+ * cleaned and isolated (docs/NAMES.md), "Unknown" for none.
+ */
+QString forwardLine(const QString& source);
+/**
  * KHANDAQ (28.11.2026): the words a reply to a message quotes: messageWords, but a place keeps the
  * words it came as ("khandaq-location:LAT,LON"), which every client reads, so that the quote goes
  * out as the phones send theirs and reads in the language of whoever opens it.
@@ -1337,6 +1344,11 @@ QString dayHintText(const Air::DayStrip& strip, bool hasBest, int bestFrom, int 
 
 /** "founder", "moderator", "member", "observer". */
 QString groupRoleText(Air::GroupRole role);
+/**
+ * KHANDAQ (01.12.2026, #102): the author over a run of a group and their role ("Amina, moderator"),
+ * the name isolated in it.
+ */
+QString groupAuthorText(const QString& name, const QString& role);
 /** Your role in the dossier: what it may do, in one or two sentences. */
 QString groupRoleExplanation(Air::GroupRole role);
 /** "9 members, 4 online now", "only you online now" or "not connected to the group". */

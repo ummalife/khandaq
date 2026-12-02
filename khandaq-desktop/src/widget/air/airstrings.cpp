@@ -380,6 +380,7 @@ const Source sources[] = {
     {Text::GroupRoleModerator, QT_TRANSLATE_NOOP3("Air", "moderator", "group role, as a member row says it")},
     {Text::GroupRoleMember, QT_TRANSLATE_NOOP3("Air", "member", "group role, as a member row says it")},
     {Text::GroupRoleObserver, QT_TRANSLATE_NOOP3("Air", "observer", "group role, as a member row says it")},
+    {Text::GroupAuthorRole, QT_TRANSLATE_NOOP3("Air", "%1, %2", "group conversation: %1 wrote the message, %2 is their role (founder or moderator)")},
     {Text::GroupYouFounder, QT_TRANSLATE_NOOP3("Air", "You founded the group. You manage its members, moderators and settings.", "group dossier: Your role")},
     {Text::GroupYouModerator, QT_TRANSLATE_NOOP3("Air", "You are a moderator. You make members observers and observers members, and you can remove them from the group.", "group dossier: Your role")},
     {Text::GroupYouMember, QT_TRANSLATE_NOOP3("Air", "You are a member. You write in the group; the founder and the moderators manage it.", "group dossier: Your role")},
@@ -1782,6 +1783,48 @@ QString transcriptWords(const QString& raw)
     return wordsOf(raw, PlaceAs::Caption);
 }
 
+namespace {
+/**
+ * KHANDAQ (01.12.2026, #102): what the header of a forward says before the name, in each language a
+ * client writes it in (Text::ForwardedFrom, the string of iOS): it travels in the language of who
+ * sent it. Android writes the name alone.
+ */
+const QStringList& forwardedFromWords()
+{
+    static const QStringList words = {
+        QStringLiteral("Forwarded from "),
+        QStringLiteral("\u041f\u0435\u0440\u0435\u0441\u043b\u0430\u043d\u043e "
+                       "\u043e\u0442 "), // ru
+        QStringLiteral("\u0623\u064f\u0639\u064a\u062f "
+                       "\u062a\u0648\u062c\u064a\u0647\u0647\u0627 \u0645\u0646 "), // ar
+        QStringLiteral("\u0645\u0639\u0627\u062f "
+                       "\u062a\u0648\u062c\u064a\u0647\u0647\u0627 \u0645\u0646 "), // ar, iOS
+        QStringLiteral("\u8f6c\u53d1\u81ea"), // zh
+    };
+    return words;
+}
+} // namespace
+
+QString forwardLine(const QString& source)
+{
+    QString name;
+    const QStringList& openings = forwardedFromWords();
+    const auto said = std::find_if(openings.cbegin(), openings.cend(),
+                                   [&source](const QString& words) {
+                                       return source.startsWith(words) || source == words.trimmed();
+                                   });
+    if (said != openings.cend()) {
+        const QString given = source.mid(said->size()).trimmed();
+        // What an iOS of before wrote for a name it had none for.
+        const bool none = given == QLatin1String("(null)")
+                          || given.compare(QLatin1String("null"), Qt::CaseInsensitive) == 0;
+        name = none ? QString() : Names::cleanIncomingName(given);
+    } else {
+        name = Names::sanitizeDisplayText(source);
+    }
+    return text(Text::ForwardedFrom).arg(Names::isolate(replyName(name)));
+}
+
 QString quotedWords(const QString& raw)
 {
     return wordsOf(raw, PlaceAs::Wire);
@@ -2147,6 +2190,11 @@ QString groupAskUnavailableText(Air::ComposeRight right, bool nobodyToAsk)
     return nobodyToAsk ? text(Text::GroupAskNobody) : QString();
 }
 
+QString groupAuthorText(const QString& name, const QString& role)
+{
+    return text(Text::GroupAuthorRole).arg(Names::isolate(name), role);
+}
+
 QString groupCounterText(int left)
 {
     return left >= 0 ? text(Text::BytesLeft, left) : text(Text::GroupBytesOver, -left);
@@ -2267,7 +2315,10 @@ QString fileNoteText(const Air::FileEntryState& state, const QString& person, co
     case Air::FileNote::PausedThere:
         return text(Text::FilePausedThere);
     case Air::FileNote::WaitsAccept:
-        return text(Text::FileWaitsAccept).arg(Names::isolate(person));
+        // KHANDAQ (0.2.99): a person always has a name or the label of their key (docs/NAMES.md 5.2);
+        // where none was given, no line is shown rather than one that names nobody.
+        return person.isEmpty() ? QString()
+                                : text(Text::FileWaitsAccept).arg(Names::isolate(person));
     case Air::FileNote::WaitsMembers:
         return text(Text::FileWaitsMembers);
     case Air::FileNote::DownloadStopped:

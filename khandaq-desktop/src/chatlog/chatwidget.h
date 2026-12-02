@@ -21,11 +21,15 @@
 
 #include <QDateTime>
 #include <QGraphicsView>
+#include <QHash>
 #include <QMargins>
+#include <QPixmap>
 #include <QPointer>
+#include <QVector>
 
 #include <functional>
 #include <memory>
+#include <set>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -36,6 +40,7 @@
 #include "src/model/ichatlog.h"
 
 class AirAlbumGrid;
+class AirMessagePopup;
 class ChatAlbums;
 namespace Air {
 namespace Album {
@@ -99,7 +104,11 @@ public:
     bool isEmpty() const;
     bool hasTextToBeCopied() const;
     ChatLineContent* getContentFromGlobalPos(QPoint pos) const;
-    /** Finds the log entry shown at pos (global); false when none of the log stands there. */
+    /**
+     * Finds the log entry shown at pos (global); false when none of the log stands there. KHANDAQ
+     * (01.12.2026, #102): its bubble and what stands out of it (ChatLine::showsAt); while messages
+     * are chosen (showChoice), and for the menu key, which points at none, its whole row.
+     */
     bool entryAtGlobalPos(QPoint pos, ChatLogIdx& idx) const;
     /**
      * KHANDAQ (0.2.58): the entry whose text holds the selection, when the selection lies in the
@@ -131,15 +140,23 @@ public:
     /**
      * KHANDAQ (names, 30.11.2026, NAMES.md §4): the members of the group, us included, whose
      * handles a mention block must name them by to stand out (Air::knownMentions). The entries
-     * shown are drawn again when a key, a name or a handle changes.
+     * shown are drawn again when a key, a name, a handle or a role changes: KHANDAQ (01.12.2026,
+     * #102) the role of a founder or a moderator stands after their name.
      */
     void setMentionMembers(const QVector<Air::GroupMember>& members);
     /**
+     * KHANDAQ (01.12.2026, #102): the photos of the members that are contacts, by their key in the
+     * group (upper case), for the tiles beside their runs.
+     */
+    void setMemberPhotos(const QHash<QString, QPixmap>& photos);
+    /**
      * KHANDAQ (names, 30.11.2026, NAMES.md §9, audit X-3): who the quote of a reply names, from the
      * end of the key its head carries (Air::keyTail, upper case): the name this device gives them,
-     * empty for nobody here.
+     * empty for nobody here. KHANDAQ (01.12.2026, #102): and the tone they have here
+     * (Air::toneIndex), -1 for nobody.
      */
-    void setReplyAuthorNames(std::function<QString(const QString& keyTail)> nameOf);
+    void setReplyAuthorNames(std::function<QString(const QString& keyTail)> nameOf,
+                             std::function<int(const QString& keyTail)> toneOf = nullptr);
     /** Draws the entries shown again: the names in their quotes and mentions changed. */
     void refreshNamedParts();
     const uint repNameAfter = 5 * 60;
@@ -149,20 +166,19 @@ public:
     void jumpToIdx(ChatLogIdx idx);
     /**
      * KHANDAQ (28.11.2026, owner item 2): brings the entry at idx to the middle of the view, drawn
-     * first when it is not (as jumpToIdx draws it), and makes it glow for glowMs, as the phones
-     * do; with less motion the glow stands still for the same while.
+     * first when it is not (as jumpToIdx draws it), and lights it for lightMs, as the phones do;
+     * with less motion the light stands still for the same while.
      */
     void showEntry(ChatLogIdx idx);
-    /** How long the entry a quote led to glows (Android ReplyTargetJump.FLASH_MS). */
-    static constexpr int glowMs = 1200;
-    /** The glow at its brightest, of 255: faint enough to read through (FLASH_ALPHA). */
-    static constexpr int glowPeak = 72;
+    /** How long the light on an entry lasts, in and out (Android ReplyTargetJump.FLASH_MS). */
+    static constexpr int lightMs = 1200;
     /**
-     * How bright the glow is elapsedMs after it started, of 255: it comes up over the first third
-     * of glowMs, stays at glowPeak and goes over the last third, each way eased as the motion of
-     * the interface is; still, it stays at glowPeak the whole while. 0 outside it.
+     * KHANDAQ (01.12.2026, #102): how far the selected fill has come elapsedMs after the light
+     * started, 0 to 1: it comes up over the first third of lightMs, stays and goes over the last
+     * third, each way eased as the motion of the interface is; still, it stays the whole while. 0
+     * outside it.
      */
-    static int glowAlphaAt(int elapsedMs, bool still);
+    static qreal lightLevelAt(int elapsedMs, bool still);
     /**
      * KHANDAQ (28.11.2026, owner item 2): goes to the message the quote of the reply at idx names
      * (replyTargetIdx), or says that the chat does not hold it: what a click on the quote does.
@@ -175,7 +191,7 @@ public:
     /**
      * KHANDAQ (29.11.2026, owner): what the round button over the foot of the view does, as in
      * Telegram: goes back to the latest reply a click on a quote left (replyTrail), brought to the
-     * middle and glowing as followQuote shows a message; with none left, to the end of the chat.
+     * middle and lit as followQuote shows a message; with none left, to the end of the chat.
      */
     void goBack();
     /**
@@ -298,6 +314,18 @@ public:
     const Air::Album::Grid* albumOf(ChatLogIdx idx) const;
     /** KHANDAQ (30.11.2026): the grid drawn for the album at its anchor idx; null for none. */
     AirAlbumGrid* albumGridAt(ChatLogIdx idx) const;
+    /**
+     * KHANDAQ (01.12.2026, inbox #102): while menu, the menu of the message at idx, is open, the
+     * message stands in the selected tint (ChatLine::setMenuTint), the whole album for a part of
+     * one. The tint goes as the menu closes, whatever closes it, and another menu moves it; a menu
+     * whose message goes, or whose chat is left, closes.
+     */
+    void tintForMenu(ChatLogIdx idx, AirMessagePopup* menu);
+    /**
+     * KHANDAQ (01.12.2026, #102): whether messages are being chosen (ChatSelection), and which are:
+     * their bubbles stand in the selected fill.
+     */
+    void showChoice(bool active, const std::vector<ChatLogIdx>& entries);
     /** KHANDAQ (30.11.2026, owner task 9): a name in a system row that opens its member's menu. */
     struct SystemName
     {
@@ -390,6 +418,7 @@ protected:
     void scrollToBottom();
     void startResizeWorker();
 
+    bool event(QEvent* ev) final;
     void mouseDoubleClickEvent(QMouseEvent* ev) final;
     void mousePressEvent(QMouseEvent* ev) final;
     void mouseReleaseEvent(QMouseEvent* ev) final;
@@ -435,7 +464,7 @@ private:
      */
     void renderEntries(const std::vector<ChatLogIdx>& entries, bool keepView);
     void insertChatlines(std::map<ChatLogIdx, ChatLine::Ptr> chatLines, bool keepView);
-    void renderItem(ChatLogIdx idx, const ChatLogItem& item, bool hideName, bool colorizeNames_,
+    void renderItem(ChatLogIdx idx, const ChatLogItem& item, bool colorizeNames_,
                     ChatLine::Ptr& chatMessage);
     void renderFile(const ChatMessage::AirLook& look, ToxFile file, QDateTime timestamp,
                     const Air::EntryMarks& marks, ChatLine::Ptr& chatMessage);
@@ -451,13 +480,15 @@ private:
      * part changed, and the anchor of an entry among them that is part of an album.
      */
     void refreshAlbums(const std::vector<ChatLogIdx>& entries);
-    /**
-     * KHANDAQ (30.11.2026, inbox #72): previous is the entry shown right before the one at idx, in
-     * the order of the transcript.
-     */
-    bool needsToHideName(ChatLogIdx idx, ChatLogIdx previous, bool prevIdxRendered) const;
-    /** The run rule of the redesign looks at the author, the time and the kind of an entry. */
+    /** The run rule of the redesign looks at the author and the time of an entry. */
     Air::RunKey runKeyOf(const ChatLogItem& item) const;
+    /**
+     * KHANDAQ (01.12.2026, #102): whether the entry is ours: everything in the notes; a text or a
+     * file under any key we have or had; a call we made.
+     */
+    bool isOurs(const ChatLogItem& item) const;
+    /** KHANDAQ (#102): what AirBubble::placeOf needs to know of the entry that line draws. */
+    AirBubble::RunEntry runEntryOf(const ChatLine& line, const ChatLogItem& item) const;
     /**
      * KHANDAQ (inbox #44): whether the entry at idx is the caption of the file at fileIdx, the entry
      * shown right before it (Air::isCaption): it stands in the run of the photo, its author not
@@ -465,8 +496,24 @@ private:
      */
     bool isCaptionOf(ChatLogIdx fileIdx, ChatLogIdx idx) const;
     ChatMessage::AirLook lookOf(ChatLogIdx idx, const ChatLogItem& item) const;
+    /** Who wrote item, as lookOf says it: the name, the tone, the role, what is spoken. */
+    void signLook(ChatMessage::AirLook& look, const ChatLogItem& item) const;
+    /**
+     * KHANDAQ (#102): the role of the member of key in words, when it is the founder's or a
+     * moderator's; empty for anyone else.
+     */
+    QString roleWordOf(const ToxPk& key) const;
+    /**
+     * KHANDAQ (#102): shows the tile of the author of item beside line, which draws it, or takes it
+     * away. Returns whether it came or went.
+     */
+    bool showTile(ChatLine& line, const ChatLogItem& item, bool shown) const;
     /** KHANDAQ (names, 30.11.2026): AirLook::quoteName of an entry whose head is head. */
     QString quoteNameOf(const Air::ReplyMeta& head) const;
+    /** KHANDAQ (#102): AirLook::quoteTone of an entry whose head is head. */
+    int quoteToneOf(const Air::ReplyMeta& head) const;
+    /** Whether a key of ours ends so (Air::keyTail). */
+    bool isOurKeyTail(const QString& tail) const;
     /**
      * The mark of our own entry. KHANDAQ (30.11.2026): privateEntry: a private message to a member
      * of the group (Air::PrivateEntry), which keeps one check whoever confirms what.
@@ -474,9 +521,10 @@ private:
     Air::EntryStatus statusOf(const ChatLogItem& item, bool privateEntry) const;
     bool isCollapsedAt(ChatLogIdx idx) const;
     /**
-     * Brings every rendered line in line with the log: which lines the log leaves out, where the
-     * runs of one author start, the state marks. Returns the position of the first line whose
-     * height changed, or the number of lines when none did.
+     * Brings every rendered line in line with the log: which lines the log leaves out, where each
+     * stands in its run (AirBubble::placeOf) and whether it names its author, the state marks.
+     * Returns the position of the first line whose height or place changed, or the number of lines
+     * when none did.
      */
     size_t applyEntryFlags();
     /** applyEntryFlags(), then lays out again what moved. */
@@ -512,11 +560,17 @@ private:
      * a group, someone else's (opensAuthorMenu asks it of an author).
      */
     bool opensMemberMenu(const ToxPk& key) const;
-    /** Which names of line, a system row of item, open their member's menu (opensMemberMenu). */
-    void openSystemNames(ChatLine& line, const ChatLogItem& item);
+    /**
+     * Which names of line, a system row of item, open their member's menu (opensMemberMenu).
+     * Returns whether any changed.
+     */
+    bool openSystemNames(ChatLine& line, const ChatLogItem& item);
     /** The name of a system row under scenePos that opens a menu: its line and its index. */
     bool systemNameAt(QPointF scenePos, ChatLine::Ptr* line, int* index) const;
-    /** The entry whose author's name, one that opens a menu, stands at scenePos; name is where. */
+    /**
+     * The entry whose author's name or tile, one that opens a menu, stands at scenePos; name is
+     * where.
+     */
     bool authorNameAt(QPointF scenePos, ChatLogIdx& idx, QRectF* name = nullptr) const;
     /** KHANDAQ (26.11.2026): the key of the member a mention at scenePos names; empty for none. */
     QString mentionAt(QPointF scenePos) const;
@@ -543,9 +597,35 @@ private:
     qreal middleOf(const ChatLine& line) const;
     /** Scrolls line to the middle of the view (middleOf). */
     void centreOn(const ChatLine::Ptr& line);
-    /** Makes line glow (showEntry), taking the glow of another line away. */
-    void glowOver(const ChatLine::Ptr& line);
-    void endGlow();
+    /** Lights line (showEntry), taking the light of another one away. */
+    void lightUp(const ChatLine::Ptr& line);
+    void endLight();
+    /**
+     * KHANDAQ (01.12.2026, inbox #102): puts the tint of the open menu (tintForMenu) on the line
+     * that draws its message now; a menu whose message went closes.
+     */
+    void refreshMenuTint();
+    void endMenuTint();
+    /** Ends the tint and closes its menu. */
+    void dropMenu();
+    /**
+     * KHANDAQ (01.12.2026, #102): the line that draws the entry at idx, that of its anchor for a
+     * part of an album; null while none is drawn.
+     */
+    ChatLine::Ptr lineDrawing(ChatLogIdx idx) const;
+    /**
+     * KHANDAQ (01.12.2026, #102): whether a message that comes now moves to its place: while the
+     * conversation is open, its end in view and nothing selected that would move with the log.
+     */
+    bool showsArrivals() const;
+    /**
+     * KHANDAQ (01.12.2026, #102): the entry at idx, which came last, moves to its place
+     * (design/DESIGN.md, "Bubbles", motion): theirs rises a little and fades in; ours comes out of
+     * the field, and the log, which scrolled for it, moves up with it. With less motion it fades.
+     */
+    void arrive(ChatLogIdx idx, int scrolled);
+    /** What is on its way is in its place at once. */
+    void endArrivals();
     /** KHANDAQ (29.11.2026, owner): a click on the quote of the reply at idx leaves it. */
     void leaveReply(ChatLogIdx idx);
     /** Forgets the way back (replyTrail), and the round button goes. */
@@ -644,8 +724,8 @@ private:
     bool workerStb = false;
     ChatLine::Ptr workerAnchorLine;
 
-    // layout: kq-log, 12 px above and below the entries and 2 px between them. The entries keep
-    // their own 16 px side padding.
+    // layout: kq-log, 12 px above and below the lines, and 2 px over "typing". KHANDAQ (#102): the
+    // lines say the gaps between them (ChatLine::gapUnder) and keep their own margins at the sides.
     QMargins margins = QMargins(0, 12, 0, 12);
     qreal lineSpacing = 2.0;
     bool personChat = false;
@@ -657,8 +737,11 @@ private:
     /** KHANDAQ (names, 30.11.2026): setMentionMembers, and what they are named by. */
     QVector<Air::GroupMember> mentionMembers;
     QStringList mentionNames;
+    /** KHANDAQ (#102): setMemberPhotos. */
+    QHash<QString, QPixmap> memberPhotos;
     /** KHANDAQ (names, 30.11.2026): setReplyAuthorNames. */
     std::function<QString(const QString& keyTail)> replyAuthorNames;
+    std::function<int(const QString& keyTail)> replyAuthorTones;
     /** The end of the log as the transcript heard of it: an entry told of past it is new. */
     ChatLogIdx seenEnd{0};
     /**
@@ -680,9 +763,24 @@ private:
      * (FileTransferWidget::holdsPointer).
      */
     bool knobPressed = false;
-    /** KHANDAQ (28.11.2026): the line that glows (showEntry), and the glow's animation. */
-    std::weak_ptr<ChatLine> glowLine;
-    QPointer<QVariantAnimation> glowFade;
+    /** KHANDAQ (28.11.2026): the line that is lit (showEntry), and the light's animation. */
+    std::weak_ptr<ChatLine> lightLine;
+    QPointer<QVariantAnimation> lightFade;
+    /** KHANDAQ (01.12.2026, inbox #102): tintForMenu: the menu, its message and the line tinted. */
+    QPointer<AirMessagePopup> tintMenu;
+    ChatLogIdx tintIdx{0};
+    std::weak_ptr<ChatLine> tintLine;
+    /** KHANDAQ (01.12.2026, #102): showChoice. */
+    bool choosing = false;
+    std::set<ChatLogIdx> chosen;
+    /** KHANDAQ (01.12.2026, #102): the menu key asks for the menu now (event). */
+    bool askedByKey = false;
+    /**
+     * KHANDAQ (01.12.2026, #102): the messages on their way (arrive), and how far over the top of
+     * the view the lines stand that are drawn in it as they move up with them.
+     */
+    QVector<QVariantAnimation*> arrivals;
+    qreal arrivalReach = 0.0;
     /** KHANDAQ (29.11.2026, owner): the way back (replyTrail), and the round button for it. */
     std::vector<ChatLogIdx> trail;
     /** From a click on a quote until the way back is done or forgotten. */

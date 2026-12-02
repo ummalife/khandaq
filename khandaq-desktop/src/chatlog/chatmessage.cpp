@@ -18,6 +18,7 @@
 */
 
 #include "chatmessage.h"
+#include "airbubble.h"
 #include "chatlinecontentproxy.h"
 #include "textformatter.h"
 #include "content/filetransferwidget.h"
@@ -31,6 +32,7 @@
 #include "src/model/air/airlocation.h"
 #include "src/model/air/airlongtext.h"
 #include "src/model/air/airmention.h"
+#include "src/model/air/airmessagemenu.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/names/namerules.h"
 #include "src/net/locationmaploader.h"
@@ -68,17 +70,18 @@ QString entryTime(const QDateTime& date)
                           : QString();
 }
 
-/** The author label and the time of an entry: contents 0 and 2. */
 /** The ink of an author's name: their tone, or ink-2 for none. */
 AirLabel::Ink authorInk(const ChatMessage::AirLook& look)
 {
     return look.tone < 0 ? AirLabel::Ink::Ink2 : AirLabel::Ink::Tone;
 }
 
+/** The author and the time of an entry: contents 0 and 2. */
 AirLabel* authorLabel(const ChatMessage::AirLook& look)
 {
-    return new AirLabel(look.who, AirTokens::TextRole::Label, authorInk(look), QFont::DemiBold,
-                        true, look.tone);
+    auto* const author = new AirAuthorName(look.who, authorInk(look), look.tone);
+    author->setRole(look.role);
+    return author;
 }
 
 AirLabel* timeLabel(const QDateTime& date)
@@ -144,7 +147,7 @@ QString quoteNameShown(const QString& localName, const Air::MessageText& read)
 } // namespace
 
 ChatLineContent* ChatMessage::createBody(const QString& rawMessage, const QString& sender,
-                                         MessageType type, bool whole, int& startEnd,
+                                         MessageType type, bool whole, int bodyStart, int& startEnd,
                                          const QVector<Air::Mention>& mentions,
                                          DocumentCache& documentCache, SmileyPack& smileyPack,
                                          Settings& settings, Style& style)
@@ -158,28 +161,34 @@ ChatLineContent* ChatMessage::createBody(const QString& rawMessage, const QStrin
     }
 
     const QString words = AirStrings::transcriptWords(rawMessage);
+    // KHANDAQ (#102): the header of a forward stands on a line of its own.
+    const QString shown = words.mid(bodyStart);
     // KHANDAQ (parity 28.11.2026, Android #247): all the formatting and the layout below cost as
     // much as the words are long, so long words show their start until Read more.
     Air::LongTextCut head;
-    head.end = words.size();
-    head.next = words.size();
-    if (!whole && Air::isLongText(words)) {
-        head = Air::longTextHead(words);
-        startEnd = head.end;
+    head.end = shown.size();
+    head.next = shown.size();
+    if (!whole && Air::isLongText(shown)) {
+        head = Air::longTextHead(shown);
+        startEnd = bodyStart + head.end;
     }
     // A text that holds the marks itself shows its mentions plain. KHANDAQ (names, 30.11.2026,
     // NAMES.md §4): only the mentions of members by their handles here stand out (AirLook::mentions).
     QVector<Air::MentionSpan> spans =
-        words.contains(mentionOpen) || words.contains(mentionClose)
+        shown.contains(mentionOpen) || shown.contains(mentionClose)
             ? QVector<Air::MentionSpan>()
-            : Air::mentionSpans(words, mentions);
+            : Air::mentionSpans(shown, mentions);
     // The start shows the mentions it holds whole.
     spans.erase(std::remove_if(spans.begin(), spans.end(),
                                [&head](const Air::MentionSpan& span) {
                                    return span.start + span.length > head.end;
                                }),
                 spans.end());
-    QString text = markMentions(words.left(head.end), spans).toHtmlEscaped();
+    QString text = markMentions(shown.left(head.end), spans).toHtmlEscaped();
+    if (type == NORMAL && AirBubble::largeEmojiCount(words) > 0) {
+        // KHANDAQ (#102): emoji and nothing else: no line before them or after.
+        text = text.trimmed();
+    }
 
     // Avoid UI freeze on pathological markdown from untrusted contacts (#11). KHANDAQ (parity
     // 28.11.2026): longer words show without the markdown, no longer cut where it would stop: the
@@ -217,7 +226,7 @@ ChatLineContent* ChatMessage::createBody(const QString& rawMessage, const QStrin
     // An open mark the formatting cut off has no link to open.
     text.remove(mentionOpen);
     // The start ends in an ellipsis when more words follow it, as on the phones.
-    if (head.next < words.size()) {
+    if (head.next < shown.size()) {
         text += QChar(0x2026);
     }
 
@@ -266,12 +275,13 @@ ChatMessage::Ptr ChatMessage::createChatMessage(const AirLook& look, const QStri
     if (type == ACTION) {
         msg->setAsAction();
     }
+    msg->readForward();
 
     const Air::MessageText read = Air::readMessageText(rawMessage);
     msg->setLayout(Layout::AirEntry);
     msg->addColumn(authorLabel(look), ColumnFormat());
-    msg->addColumn(createBody(rawMessage, sender, type, false, msg->startEnd, msg->mentions,
-                              documentCache, smileyPack, settings, style),
+    msg->addColumn(createBody(rawMessage, sender, type, false, msg->bodyStart, msg->startEnd,
+                              msg->mentions, documentCache, smileyPack, settings, style),
                    ColumnFormat());
     AirLabel* const time = timeLabel(date);
     time->setLead(editedLead(marks));
@@ -285,9 +295,14 @@ ChatMessage::Ptr ChatMessage::createChatMessage(const AirLook& look, const QStri
                                       read.reply ? read.replyPreview : QString());
     quoted->setDeleted(look.quoteDeleted);
     quoted->setNamed(look.quoteNamed);
+    quoted->setTone(look.quoteTone);
     msg->addColumn(quoted, ColumnFormat());
     msg->addColumn(new AirEntryNotes(marks, reactionPictures(smileyPack, settings)), ColumnFormat());
     msg->setEntryParts(quote, quote + 1);
+    // KHANDAQ (#102): and for the line of a forward, which an edit may make of it.
+    msg->addColumn(new AirForwardLine(QString()), ColumnFormat());
+    msg->setForwardPart(msg->getColumnCount() - 1);
+    msg->showForward();
     // KHANDAQ (parity 28.11.2026): Read more, while the words show their start; an edit may make
     // them long later.
     msg->addColumn(new AirReadMore(msg->startEnd >= 0), ColumnFormat());
@@ -297,6 +312,8 @@ ChatMessage::Ptr ChatMessage::createChatMessage(const AirLook& look, const QStri
         msg->addColumn(new AirPrivateNote(look.privateNote), ColumnFormat());
         msg->setPrivatePart(msg->getColumnCount() - 1);
     }
+    msg->updateBubble(look.own);
+    msg->updateLargeEmoji();
     return msg;
 }
 
@@ -333,8 +350,9 @@ ChatMessage::Ptr ChatMessage::createFileTransferMessage(
 
     msg->setLayout(Layout::AirEntry);
     msg->addColumn(authorLabel(look), ColumnFormat());
+    // KHANDAQ (#102): as wide as the bubble gives it (ChatLine::layoutEntry).
     msg->addColumn(new ChatLineContentProxy(new FileTransferWidget(
-                   nullptr, coreFile, file, settings, style, messageBoxManager), 320, 0.6f),
+                   nullptr, coreFile, file, settings, style, messageBoxManager), 0, 1.0f),
                    ColumnFormat(1.0, ColumnFormat::VariableSize));
     msg->addColumn(timeLabel(date), ColumnFormat());
     // A file of ours to a person takes the mark a message takes, at the far end of the text.
@@ -351,6 +369,7 @@ ChatMessage::Ptr ChatMessage::createFileTransferMessage(
                                       reply.reply ? reply.replyPreview : QString());
     quoted->setDeleted(look.quoteDeleted);
     quoted->setNamed(look.quoteNamed);
+    quoted->setTone(look.quoteTone);
     msg->addColumn(quoted, ColumnFormat());
     // A file is not edited, but people react to it.
     Air::EntryMarks reactions = marks;
@@ -358,6 +377,7 @@ ChatMessage::Ptr ChatMessage::createFileTransferMessage(
     msg->addColumn(new AirEntryNotes(reactions, reactionPictures(smileyPack, settings)),
                    ColumnFormat());
     msg->setEntryParts(quote, quote + 1);
+    msg->updateBubble(look.own);
 
     return msg;
 }
@@ -376,7 +396,7 @@ ChatMessage::Ptr ChatMessage::createAlbumMessage(const AirLook& look, QWidget* g
     // file's line reads an album's the same way.
     msg->setLayout(Layout::AirEntry);
     msg->addColumn(authorLabel(look), ColumnFormat());
-    msg->addColumn(new ChatLineContentProxy(grid, 320, 0.6f),
+    msg->addColumn(new ChatLineContentProxy(grid, 0, 1.0f),
                    ColumnFormat(1.0, ColumnFormat::VariableSize));
     msg->addColumn(timeLabel(date), ColumnFormat());
     if (look.hasMark) {
@@ -391,26 +411,29 @@ ChatMessage::Ptr ChatMessage::createAlbumMessage(const AirLook& look, QWidget* g
                                       reply.reply ? reply.replyPreview : QString());
     quoted->setDeleted(look.quoteDeleted);
     quoted->setNamed(look.quoteNamed);
+    quoted->setTone(look.quoteTone);
     msg->addColumn(quoted, ColumnFormat());
     Air::EntryMarks reactions = marks;
     reactions.edited = false;
     msg->addColumn(new AirEntryNotes(reactions, reactionPictures(smileyPack, settings)),
                    ColumnFormat());
     msg->setEntryParts(quote, quote + 1);
+    msg->updateBubble(look.own);
     return msg;
 }
 
-ChatMessage::Ptr ChatMessage::createCallEntry(const QString& words, bool answered,
-                                              const QDateTime& date, DocumentCache& documentCache,
-                                              Settings& settings, Style& style)
+ChatMessage::Ptr ChatMessage::createCallEntry(const QString& words, bool own, const QDateTime& date,
+                                              DocumentCache& documentCache, Settings& settings,
+                                              Style& style)
 {
     ChatMessage::Ptr msg = ChatMessage::Ptr(new ChatMessage(documentCache, settings, style));
     msg->setLayout(Layout::AirEntry);
     msg->addColumn(new AirLabel(QString(), AirTokens::TextRole::Label, AirLabel::Ink::Ink2, -1, false),
                    ColumnFormat());
-    msg->addColumn(new AirCallLine(words, answered), ColumnFormat());
+    msg->addColumn(new AirCallLine(words), ColumnFormat());
     msg->addColumn(timeLabel(date), ColumnFormat());
     msg->setAuthorShown(false);
+    msg->updateBubble(own);
     return msg;
 }
 
@@ -421,9 +444,7 @@ ChatMessage::Ptr ChatMessage::createDayMark(const QString& text, DocumentCache& 
     msg->setLayout(Layout::AirDay);
     // Three contents, as every line of the log has: a copied selection skips a line whose
     // content 1 says nothing.
-    msg->addColumn(new AirLabel(text, AirTokens::TextRole::Caption, AirLabel::Ink::Ink3,
-                                QFont::Medium, false),
-                   ColumnFormat());
+    msg->addColumn(new AirPlateLabel(text, AirLabel::Ink::Ink2), ColumnFormat());
     msg->addColumn(new AirLabel(QString(), AirTokens::TextRole::Caption, AirLabel::Ink::Ink3, -1, false),
                    ColumnFormat());
     msg->addColumn(new AirLabel(QString(), AirTokens::TextRole::Caption, AirLabel::Ink::Ink3, -1, false),
@@ -436,10 +457,8 @@ ChatMessage::Ptr ChatMessage::createUnreadMark(const QString& text, DocumentCach
 {
     ChatMessage::Ptr msg = ChatMessage::Ptr(new ChatMessage(documentCache, settings, style));
     msg->setLayout(Layout::AirUnread);
-    // The caption of iOS in ink at weight 600; three contents, as a day mark has.
-    msg->addColumn(new AirLabel(text, AirTokens::TextRole::Caption, AirLabel::Ink::Ink,
-                                QFont::DemiBold, false),
-                   ColumnFormat());
+    // KHANDAQ (#102): as a day mark in ink; three contents, as it has.
+    msg->addColumn(new AirPlateLabel(text, AirLabel::Ink::Ink), ColumnFormat());
     for (int i = 0; i < 2; ++i) {
         msg->addColumn(new AirLabel(QString(), AirTokens::TextRole::Caption, AirLabel::Ink::Ink3,
                                     -1, false),
@@ -508,6 +527,8 @@ bool ChatMessage::updateMessage(const QString& rawMessage, MessageType type,
                                 const QVector<Air::Mention>& known)
 {
     bool resized = updateMarks(marks);
+    // KHANDAQ (#102): the line of a forward is in the language of now.
+    resized = showForward() || resized;
     if ((rawMessage == rawText && type == messageType && known == mentions)
         || getLayout() != Layout::AirEntry) {
         return resized;
@@ -521,11 +542,15 @@ bool ChatMessage::updateMessage(const QString& rawMessage, MessageType type,
     messageType = type;
     action = type == ACTION;
     mentionsYou = type == ALERT;
-    replaceContent(1, createBody(rawMessage, senderName, messageType, wholeText, startEnd,
-                                 mentions, documentCache, smileyPack, settings, style));
+    updateBubble(isOwn());
+    updateLargeEmoji();
+    readForward();
+    replaceContent(1, createBody(rawMessage, senderName, messageType, wholeText, bodyStart,
+                                 startEnd, mentions, documentCache, smileyPack, settings, style));
     if (auto* const more = qobject_cast<AirReadMore*>(morePart())) {
         more->setShown(startEnd >= 0);
     }
+    showForward();
     showQuote();
     return true;
 }
@@ -540,14 +565,19 @@ int ChatMessage::textStartEnd() const
     return startEnd;
 }
 
+int ChatMessage::textStart() const
+{
+    return bodyStart;
+}
+
 bool ChatMessage::showWholeText(SmileyPack& smileyPack)
 {
     if (startEnd < 0) {
         return false;
     }
     wholeText = true;
-    replaceContent(1, createBody(rawText, senderName, messageType, wholeText, startEnd, mentions,
-                                 documentCache, smileyPack, settings, style));
+    replaceContent(1, createBody(rawText, senderName, messageType, wholeText, bodyStart, startEnd,
+                                 mentions, documentCache, smileyPack, settings, style));
     if (auto* const more = qobject_cast<AirReadMore*>(morePart())) {
         more->setShown(false);
     }
@@ -591,6 +621,36 @@ bool ChatMessage::showQuote()
                            read.reply ? read.replyPreview : QString());
 }
 
+void ChatMessage::setQuoteTone(int tone)
+{
+    auto* const quote = qobject_cast<AirQuote*>(quotePart());
+    if (quote) {
+        quote->setTone(tone);
+    }
+}
+
+void ChatMessage::readForward()
+{
+    // An action is one line of its author, whatever it opens with.
+    const Air::ForwardedText forward =
+        messageType != ACTION && rawText.contains(Air::forwardMark())
+            ? Air::readForward(AirStrings::transcriptWords(rawText))
+            : Air::ForwardedText();
+    bodyStart = forward.bodyStart;
+    forwardSource = forward.source;
+}
+
+bool ChatMessage::showForward()
+{
+    auto* const line = qobject_cast<AirForwardLine*>(forwardPart());
+    const QString words = bodyStart > 0 ? AirStrings::forwardLine(forwardSource) : QString();
+    if (!line || line->getSpokenText() == words) {
+        return false;
+    }
+    line->setText(words);
+    return true;
+}
+
 bool ChatMessage::setQuoteDeleted(bool deleted)
 {
     auto* const quote = qobject_cast<AirQuote*>(quotePart());
@@ -608,18 +668,41 @@ void ChatMessage::setQuoteNamed(bool named)
 bool ChatMessage::updateAuthor(const AirLook& look)
 {
     spokenWho = look.spokenWho;
+    // KHANDAQ (#102): a key we had in the group before makes it ours.
+    const bool sideChanged = updateBubble(look.own);
     auto* const author = qobject_cast<AirLabel*>(getContent(0));
     if (!author) {
-        return false;
+        return sideChanged;
     }
     // KHANDAQ (K-01, 29.11.2026, inbox #72): an entry under "Author not confirmed" takes the tone
     // of its author with their name once their copy proves it; a repaint, the height stays.
     author->setInk(authorInk(look), look.tone);
+    auto* const named = qobject_cast<AirAuthorName*>(author);
+    const bool roleChanged = named && named->setRole(look.role);
     if (author->getText() == look.who) {
-        return false;
+        return sideChanged || roleChanged;
     }
     author->setText(look.who);
     return true;
+}
+
+bool ChatMessage::updateBubble(bool ours)
+{
+    using AirBubble::Fill;
+    // A private message is private on either side, a mention of us in it changes nothing.
+    const Fill filled = privatePart()          ? Fill::Private
+                        : messageType == ALERT ? Fill::Mention
+                        : ours                 ? Fill::Own
+                                               : Fill::Other;
+    return setBubble(filled, ours);
+}
+
+void ChatMessage::updateLargeEmoji()
+{
+    const Air::MessageText read = Air::readMessageText(rawText);
+    const bool quoted = read.reply && !read.replyPreview.isEmpty();
+    setLargeEmoji(messageType == NORMAL && !privatePart() && !quoted
+                  && AirBubble::largeEmojiCount(AirStrings::transcriptWords(rawText)) > 0);
 }
 
 QString ChatMessage::spokenText() const

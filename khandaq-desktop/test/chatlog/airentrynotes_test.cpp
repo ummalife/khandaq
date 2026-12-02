@@ -51,6 +51,25 @@ Air::EntryMarks reacted(const std::vector<std::pair<QString, int>>& reactions, b
     return marks;
 }
 
+/** The height of a chip: a line of the caption and 4 px over and under it. */
+qreal chipHeight()
+{
+    return Space::s4 + AirStyle::instance().lineHeight(AirTokens::TextRole::Caption) + Space::s4;
+}
+
+/** One reaction of one person each, of as many emoji as given. */
+std::vector<std::pair<QString, int>> manyReactions()
+{
+    std::vector<std::pair<QString, int>> many;
+    for (const QString& emoji :
+         {QStringLiteral("\U0001F600"), QStringLiteral("\U0001F601"), QStringLiteral("\U0001F602"),
+          QStringLiteral("\U0001F603"), QStringLiteral("\U0001F604"), QStringLiteral("\U0001F605"),
+          QStringLiteral("\U0001F606"), QStringLiteral("\U0001F607")}) {
+        many.emplace_back(emoji, 1);
+    }
+    return many;
+}
+
 /** The notes painted at width on the ground of the log. */
 QImage painted(AirEntryNotes& notes, int width)
 {
@@ -69,31 +88,45 @@ const QString thumbsUp = QStringLiteral("\U0001F44D");
 } // namespace
 
 /**
- * The reactions under an entry on the desktop (0.2.61): chips as the phones draw them, each on the
- * raised plate with a hairline, the count after the emoji, and an emoji the smiley pack has no
- * picture of drawn in the emoji font. They were a line of label text in ink-2, where the ✍️ of an
- * iPhone came out as a small grey ✍ that nobody took for a reaction.
+ * The reactions under an entry on the desktop (0.2.61): chips as the phones draw them, the count
+ * after the emoji, and an emoji the smiley pack has no picture of drawn in the emoji font. They
+ * were a line of label text in ink-2, where the ✍️ of an iPhone came out as a small grey ✍ that
+ * nobody took for a reaction. KHANDAQ (01.12.2026, #102): each on the fill of a bubble, in rows
+ * under it.
  */
 class TestAirEntryNotes : public QObject
 {
     Q_OBJECT
 private slots:
+    void cleanup();
+
     void chipsTakeALineOfTheirOwn();
     void eachReactionIsAChipFromTheStartEdge();
-    void aChipIsTheRaisedPlateWithItsEmojiDrawn();
-    void chipsStopWhereTheColumnEnds();
+    void aChipStandsOnTheFillOfABubbleWithItsEmojiDrawn();
+    void aChipWeChoseTooStandsOnTheFillOfOurs();
+    void chipsWrapWithinTheRoomTheyHave();
+    void chipsUnderOursEndAtTheEndEdge();
+    void chipsAreMirroredInARightToLeftInterface();
     void aPrivateEntrySaysSoWithTheLockInThePrivateColour();
 };
+
+void TestAirEntryNotes::cleanup()
+{
+    QGuiApplication::setLayoutDirection(Qt::LeftToRight);
+}
 
 void TestAirEntryNotes::chipsTakeALineOfTheirOwn()
 {
     AirEntryNotes none(Air::EntryMarks{}, nullptr);
+    QCOMPARE(none.measureWithin(400).width, 0.0);
     none.setWidth(400);
     QCOMPARE(none.boundingRect().height(), 0.0);
 
     AirEntryNotes chips(reacted({{writingHand, 1}}), nullptr);
+    // They are there before they are laid out: the words under a photo ask (ChatLine).
+    QVERIFY(chips.boundingRect().height() > 0);
     chips.setWidth(400);
-    QCOMPARE(chips.boundingRect().height(), qreal(Space::s4 + Size::controlSmall));
+    QCOMPARE(chips.boundingRect().height(), Space::s4 + chipHeight());
 
     // KHANDAQ (owner, 28.11.2026): "edited" stands before the time at the end of the entry, no
     // longer on a line of its own under the chips; the notes still say it.
@@ -104,6 +137,12 @@ void TestAirEntryNotes::chipsTakeALineOfTheirOwn()
     edited.setWidth(400);
     QCOMPARE(edited.boundingRect().height(), 0.0);
     QCOMPARE(edited.getSpokenText(), AirStrings::text(AirStrings::Text::MessageEdited));
+
+    // A reaction more is laid out again: the chips of ours end at the end edge. "Edited" alone
+    // takes no room here.
+    QVERIFY(chips.setNotes(reacted({{writingHand, 2}})));
+    QVERIFY(!chips.setNotes(reacted({{writingHand, 2}})));
+    QVERIFY(!chips.setNotes(reacted({{writingHand, 2}}, true)));
 }
 
 void TestAirEntryNotes::eachReactionIsAChipFromTheStartEdge()
@@ -114,26 +153,30 @@ void TestAirEntryNotes::eachReactionIsAChipFromTheStartEdge()
     QCOMPARE(plates.size(), 2);
     QCOMPARE(plates.at(0).left(), 0.0);
     QCOMPARE(plates.at(0).top(), qreal(Space::s4));
-    QCOMPARE(plates.at(0).height(), qreal(Size::controlSmall));
+    QCOMPARE(plates.at(0).height(), chipHeight());
     QCOMPARE(plates.at(1).left(), plates.at(0).right() + Space::s4);
+    QCOMPARE(plates.at(1).top(), plates.at(0).top());
+    // As wide as its chips, measured.
+    QCOMPARE(notes.measureWithin(400).width, plates.at(1).right());
     // A chip holds its emoji between the paddings, and the count after a gap.
     QVERIFY2(plates.at(0).width() >= Space::s8 + Size::iconSmall + Space::s8, "the chip is narrower than its emoji");
     QVERIFY2(plates.at(1).width() > Space::s8 + Size::iconSmall + Space::s4 + Space::s8, "the count has no room");
 }
 
-void TestAirEntryNotes::aChipIsTheRaisedPlateWithItsEmojiDrawn()
+void TestAirEntryNotes::aChipStandsOnTheFillOfABubbleWithItsEmojiDrawn()
 {
     AirEntryNotes notes(reacted({{writingHand, 1}, {thumbsUp, 2}}), nullptr);
     const QImage image = painted(notes, 400);
     const QVector<QRectF> plates = notes.plates();
     QCOMPARE(plates.size(), 2);
     const AirStyle& air = AirStyle::instance();
-    const QColor raised = air.color(Color::Raised);
+    const QColor fill = air.color(Color::BubbleOther);
     const QColor ground = air.color(Color::Bg);
     const int middle = qRound(plates.at(0).center().y());
 
-    // The plate inside its hairline, before the emoji, is the raised colour.
-    QCOMPARE(image.pixelColor(qRound(plates.at(0).left()) + 5, middle).rgb(), raised.rgb());
+    // The plate, before the emoji and at its very edge: it has no line around it.
+    QCOMPARE(image.pixelColor(qRound(plates.at(0).left()) + 5, middle).rgb(), fill.rgb());
+    QCOMPARE(image.pixelColor(qRound(plates.at(0).left()) + 1, middle).rgb(), fill.rgb());
     // Between two chips the ground shows.
     const int between = qRound((plates.at(0).right() + plates.at(1).left()) / 2);
     QCOMPARE(image.pixelColor(between, middle).rgb(), ground.rgb());
@@ -147,7 +190,7 @@ void TestAirEntryNotes::aChipIsTheRaisedPlateWithItsEmojiDrawn()
     int drawn = 0;
     for (int y = emoji.top(); y <= emoji.bottom(); ++y) {
         for (int x = emoji.left(); x <= emoji.right(); ++x) {
-            if (image.pixelColor(x, y).rgb() != raised.rgb()) {
+            if (image.pixelColor(x, y).rgb() != fill.rgb()) {
                 ++drawn;
             }
         }
@@ -155,21 +198,106 @@ void TestAirEntryNotes::aChipIsTheRaisedPlateWithItsEmojiDrawn()
     QVERIFY2(drawn > 10, qPrintable(QStringLiteral("the emoji left its chip empty (%1 pixels)").arg(drawn)));
 }
 
-void TestAirEntryNotes::chipsStopWhereTheColumnEnds()
+/** KHANDAQ (#102): the chip that holds our own reaction is on the fill of our bubbles. */
+void TestAirEntryNotes::aChipWeChoseTooStandsOnTheFillOfOurs()
 {
-    std::vector<std::pair<QString, int>> many;
-    const QStringList emoji = {QStringLiteral("\U0001F600"), QStringLiteral("\U0001F601"),
-                               QStringLiteral("\U0001F602"), QStringLiteral("\U0001F603"),
-                               QStringLiteral("\U0001F604"), QStringLiteral("\U0001F605"),
-                               QStringLiteral("\U0001F606"), QStringLiteral("\U0001F607")};
-    for (const QString& one : emoji) {
-        many.emplace_back(one, 1);
-    }
-    AirEntryNotes notes(reacted(many), nullptr);
-    notes.setWidth(120);
+    Air::EntryMarks marks = reacted({{writingHand, 1}, {thumbsUp, 1}});
+    marks.react(Air::ownReactionActor(), thumbsUp, true);
+    AirEntryNotes notes(marks, nullptr);
+    const QImage image = painted(notes, 400);
     const QVector<QRectF> plates = notes.plates();
-    QVERIFY2(!plates.isEmpty() && plates.size() < emoji.size(), "the chips do not stop at the column's end");
-    QVERIFY(plates.last().right() <= 120);
+    QCOMPARE(plates.size(), 2);
+    const AirStyle& air = AirStyle::instance();
+    const auto fillOf = [&image, &plates](int chip) {
+        return image.pixelColor(qRound(plates.at(chip).left()) + 5,
+                                qRound(plates.at(chip).center().y()));
+    };
+    QCOMPARE(fillOf(0).rgb(), air.color(Color::BubbleOther).rgb());
+    QCOMPARE(fillOf(1).rgb(), air.color(Color::BubbleOwn).rgb());
+
+    // Taken back, it is the others' again.
+    marks.react(Air::ownReactionActor(), thumbsUp, false);
+    QVERIFY(notes.setNotes(marks));
+    const QImage after = painted(notes, 400);
+    QCOMPARE(after.pixelColor(qRound(notes.plates().at(1).left()) + 5,
+                              qRound(notes.plates().at(1).center().y()))
+                 .rgb(),
+             air.color(Color::BubbleOther).rgb());
+}
+
+/** KHANDAQ (#102): no chip is left out: they go on in rows 4 px apart, each from the start edge. */
+void TestAirEntryNotes::chipsWrapWithinTheRoomTheyHave()
+{
+    const std::vector<std::pair<QString, int>> many = manyReactions();
+    AirEntryNotes notes(reacted(many), nullptr);
+    const qreal room = 120;
+    const qreal width = notes.measureWithin(room).width;
+    QVERIFY(width > 0 && width <= room);
+    notes.setWidth(static_cast<float>(width));
+    const QVector<QRectF> plates = notes.plates();
+    QCOMPARE(plates.size(), static_cast<int>(many.size()));
+    int rows = 1;
+    qreal widest = plates.first().right();
+    for (int i = 1; i < plates.size(); ++i) {
+        if (plates.at(i).top() > plates.at(i - 1).top()) {
+            ++rows;
+            QCOMPARE(plates.at(i).top(), plates.at(i - 1).bottom() + Space::s4);
+            QCOMPARE(plates.at(i).left(), 0.0);
+            // It did not fit on the row before.
+            QVERIFY(plates.at(i - 1).right() + Space::s4 + plates.at(i).width() > room);
+        } else {
+            QCOMPARE(plates.at(i).left(), plates.at(i - 1).right() + Space::s4);
+        }
+        widest = qMax(widest, plates.at(i).right());
+    }
+    QVERIFY2(rows > 1, "the chips do not wrap");
+    QCOMPARE(width, widest);
+    QCOMPARE(notes.boundingRect().size(),
+             QSizeF(width, Space::s4 + rows * chipHeight() + (rows - 1) * Space::s4));
+
+    // With more room they stand in fewer rows again.
+    const qreal wider = notes.measureWithin(1000).width;
+    QVERIFY(wider > width);
+    notes.setWidth(static_cast<float>(wider));
+    QCOMPARE(notes.boundingRect().height(), Space::s4 + chipHeight());
+    QCOMPARE(notes.plates().last().right(), wider);
+}
+
+/** KHANDAQ (#102): under a bubble of ours every row ends at the end edge. */
+void TestAirEntryNotes::chipsUnderOursEndAtTheEndEdge()
+{
+    AirEntryNotes notes(reacted(manyReactions()), nullptr);
+    notes.setOwn(true);
+    const qreal width = notes.measureWithin(120).width;
+    notes.setWidth(static_cast<float>(width));
+    const QVector<QRectF> plates = notes.plates();
+    QVERIFY(plates.last().top() > plates.first().top());
+    for (int i = 0; i < plates.size(); ++i) {
+        const bool lastOfRow =
+            i + 1 == plates.size() || plates.at(i + 1).top() > plates.at(i).top();
+        QVERIFY(plates.at(i).left() >= 0);
+        if (lastOfRow) {
+            QCOMPARE(plates.at(i).right(), width);
+        } else {
+            QCOMPARE(plates.at(i + 1).left(), plates.at(i).right() + Space::s4);
+        }
+    }
+}
+
+/** In a language written from the right the first chip stands at the right edge. */
+void TestAirEntryNotes::chipsAreMirroredInARightToLeftInterface()
+{
+    AirEntryNotes notes(reacted({{writingHand, 1}, {thumbsUp, 2}}), nullptr);
+    const qreal width = notes.measureWithin(400).width;
+    notes.setWidth(static_cast<float>(width));
+    const QVector<QRectF> plates = notes.plates();
+    QGuiApplication::setLayoutDirection(Qt::RightToLeft);
+    const QVector<QRectF> mirrored = notes.plates();
+    QCOMPARE(mirrored.size(), plates.size());
+    for (int i = 0; i < plates.size(); ++i) {
+        QCOMPARE(mirrored.at(i).right(), width - plates.at(i).left());
+        QCOMPARE(mirrored.at(i).size(), plates.at(i).size());
+    }
 }
 
 /**

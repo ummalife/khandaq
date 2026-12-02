@@ -28,7 +28,6 @@
 
 #include <QBoxLayout>
 #include <QFontMetricsF>
-#include <QLabel>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPixmapCache>
@@ -61,6 +60,20 @@ constexpr qreal pathDash = 4;
 constexpr qreal pathGap = 5;
 /** How many times the dashes run their length before they stand (a little over ten seconds). */
 constexpr int pathRuns = 12;
+
+/** The type of a day on its plate, as ChatMessage::createDayMark sets it. */
+QFont dayPlateFont()
+{
+    QFont font = air().font(TextRole::Caption);
+    font.setWeight(QFont::Medium);
+    return font;
+}
+
+/** The height of the plate: a line of the caption with 4 px over and under it. */
+int dayPlateHeight()
+{
+    return air().lineHeight(TextRole::Caption) + 2 * Space::s4;
+}
 } // namespace
 
 // ---- AirTile ----
@@ -74,26 +87,26 @@ AirTile::AirTile(int side_, QWidget* parent)
     AirPaint::followTheme(this);
 }
 
-void AirTile::setPerson(const QString& title_, int tone_)
+void AirTile::setPerson(const QString& title, int tone)
 {
-    title = title_;
-    tone = tone_;
+    face.title = title;
+    face.tone = tone;
     update();
 }
 
-void AirTile::setKind(Kind kind_)
+void AirTile::setKind(Kind kind)
 {
-    if (kind == kind_) {
+    if (face.kind == kind) {
         return;
     }
-    kind = kind_;
+    face.kind = kind;
     updateGeometry();
     update();
 }
 
-void AirTile::setPhoto(const QPixmap& photo_)
+void AirTile::setPhoto(const QPixmap& photo)
 {
-    photo = photo_;
+    face.photo = photo;
     update();
 }
 
@@ -114,25 +127,31 @@ AirTile::Kind AirTile::groupKind(const QByteArray& groupChatId)
 
 QSize AirTile::sizeHint() const
 {
-    const int extra = kind == Kind::Group ? groupOffset : 0;
+    const int extra = face.kind == Kind::Group ? groupOffset : 0;
     return QSize(side + extra, side + extra);
 }
 
 void AirTile::paintEvent(QPaintEvent*)
 {
     QPainter painter(this);
+    paintFace(painter, QPoint(), side, face, layoutDirection() == Qt::RightToLeft,
+              devicePixelRatioF());
+}
+
+void AirTile::paintFace(QPainter& painter, const QPoint& at, int side, const Face& face,
+                        bool rightToLeft, qreal dpr)
+{
     painter.setRenderHint(QPainter::Antialiasing);
     painter.setRenderHint(QPainter::SmoothPixmapTransform);
 
-    const bool rightToLeft = layoutDirection() == Qt::RightToLeft;
+    const Kind kind = face.kind;
     const int extra = kind == Kind::Group ? groupOffset : 0;
     // The tile sits at the bottom and the start; a group's second outline takes the rest.
-    const QRect tile(rightToLeft ? extra : 0, extra, side, side);
+    const QRect tile(at.x() + (rightToLeft ? extra : 0), at.y() + extra, side, side);
 
     // Khandaq Community wears the logo as a person wears a photo; without it, its initials.
-    const QPixmap shown = kind == Kind::Community ? communityLogo() : photo;
+    const QPixmap shown = kind == Kind::Community ? communityLogo() : face.photo;
     if (!shown.isNull() && (kind == Kind::Person || kind == Kind::Community)) {
-        const qreal dpr = devicePixelRatioF();
         const int pixels = qRound(side * dpr);
         QPixmap rounded(pixels, pixels);
         rounded.fill(Qt::transparent);
@@ -163,8 +182,8 @@ void AirTile::paintEvent(QPaintEvent*)
         painter.drawRoundedRect(QRectF(tile).adjusted(0.5, 0.5, -0.5, -0.5), Radius::control,
                                 Radius::control);
         const int icon = side > Size::tileDesk ? Size::icon : Size::iconSmall;
-        const QPixmap glyph = air().icon(QStringLiteral("user-plus"), air().color(Color::Ink3),
-                                         icon, devicePixelRatioF());
+        const QPixmap glyph =
+            air().icon(QStringLiteral("user-plus"), air().color(Color::Ink3), icon, dpr);
         painter.drawPixmap(tile.x() + (side - icon) / 2, tile.y() + (side - icon) / 2, glyph);
         return;
     }
@@ -173,14 +192,26 @@ void AirTile::paintEvent(QPaintEvent*)
         AirPaint::box(painter, back, Radius::control, air().color(Color::Surface),
                       air().color(Color::LineStrong));
     }
-    AirPaint::box(painter, tile, Radius::control, air().color(Color::Sunken), air().color(Color::Line));
+    const bool unconfirmed = kind == Kind::Unconfirmed;
+    AirPaint::box(painter, tile, Radius::control, air().color(Color::Sunken),
+                  unconfirmed ? QColor() : air().color(Color::Line));
 
     if (kind == Kind::Saved) {
         const int icon = side > Size::tileDesk ? Size::icon : Size::iconSmall;
         const QPixmap glyph = air().icon(QStringLiteral("bookmark"), air().color(Color::Ink), icon,
-                                         devicePixelRatioF());
+                                         dpr);
         painter.drawPixmap(tile.x() + (side - icon) / 2, tile.y() + (side - icon) / 2, glyph);
         return;
+    }
+    if (unconfirmed) {
+        // The frame of what is not settled yet, as on the phones: 4 of line, 2 apart.
+        QPen dashed(air().color(Color::LineStrong), Stroke::hairline);
+        dashed.setCapStyle(Qt::FlatCap);
+        dashed.setDashPattern({qreal(Space::s4), qreal(Space::s2)});
+        painter.setPen(dashed);
+        painter.setBrush(Qt::NoBrush);
+        painter.drawRoundedRect(QRectF(tile).adjusted(0.5, 0.5, -0.5, -0.5), Radius::control,
+                                Radius::control);
     }
 
     // Caption type at the desk size, scaled with the tile for the bigger one of the dossier.
@@ -189,8 +220,9 @@ void AirTile::paintEvent(QPaintEvent*)
     // Air fonts are sized in points, so the scale goes on the point size.
     font.setPointSizeF(font.pointSizeF() * side / static_cast<qreal>(Size::tileDesk));
     painter.setFont(font);
-    painter.setPen(air().tone(tone));
-    painter.drawText(tile, Qt::AlignCenter, Air::initials(title));
+    painter.setPen(unconfirmed ? air().color(Color::Ink3) : air().tone(face.tone));
+    painter.drawText(tile, Qt::AlignCenter,
+                     unconfirmed ? QStringLiteral("?") : Air::initials(face.title));
 }
 
 // ---- AirLinkMark ----
@@ -282,6 +314,53 @@ void AirLinkMark::paintEvent(QPaintEvent*)
         break;
     }
     }
+}
+
+// ---- AirDayPlate ----
+
+AirDayPlate::AirDayPlate(QWidget* parent)
+    : QLabel(parent)
+{
+    setTextFormat(Qt::PlainText);
+    setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+    AirPaint::followTheme(this);
+}
+
+QRect AirDayPlate::plateRect() const
+{
+    const int most = qMax(0, width() - 2 * Space::s16);
+    const QSize plate(qMin(most, QFontMetrics(dayPlateFont()).horizontalAdvance(text())
+                                     + 2 * Space::s10),
+                      dayPlateHeight());
+    return QRect(QPoint((width() - plate.width()) / 2, (height() - plate.height()) / 2), plate);
+}
+
+QSize AirDayPlate::sizeHint() const
+{
+    return QSize(QFontMetrics(dayPlateFont()).horizontalAdvance(text())
+                     + 2 * (Space::s10 + Space::s16),
+                 dayPlateHeight() + 2 * Space::s4);
+}
+
+QSize AirDayPlate::minimumSizeHint() const
+{
+    return QSize(0, sizeHint().height());
+}
+
+void AirDayPlate::paintEvent(QPaintEvent*)
+{
+    QPainter painter(this);
+    painter.fillRect(rect(), air().color(Color::Bg));
+    const QRect plate = plateRect();
+    painter.setRenderHint(QPainter::Antialiasing);
+    AirPaint::box(painter, plate, qMin<qreal>(Radius::bubble, plate.height() / 2.0),
+                  air().color(Color::ServicePlate), QColor());
+    const QFont dayFont = dayPlateFont();
+    painter.setFont(dayFont);
+    painter.setPen(air().color(Color::Ink2));
+    const QRect words = plate.adjusted(Space::s10, 0, -Space::s10, 0);
+    AirPaint::ownText(painter, words, Qt::AlignCenter | Qt::TextSingleLine,
+                      QFontMetrics(dayFont).elidedText(text(), Qt::ElideRight, words.width()));
 }
 
 // ---- AirDayStrip ----

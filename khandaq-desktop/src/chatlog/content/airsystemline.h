@@ -38,8 +38,9 @@ class QTextLayout;
  * apart for the eye (the member's tone, as their name over a message, a step bolder, among words
  * in ink-2), for the pointer (a hand over it) and for a screen reader (ChatWidget::systemNames);
  * which names do is the transcript's to say (setOpens), by the key, as for the name over a
- * message. The words stand in the middle of the column, at the size of a label, on two lines at
- * most: a longer row has its names cut. They select and copy as a text does.
+ * message. KHANDAQ (01.12.2026, #102): the words stand centred in the caption on the plate of their
+ * line (ChatLine), on two lines at most: a longer row has its names cut. They select and copy as a
+ * text does.
  */
 class AirSystemLine : public ChatLineContent
 {
@@ -82,6 +83,7 @@ public:
     static constexpr int maxLines = 2;
 
     void setWidth(float width) override;
+    Measure measureWithin(qreal most) override;
     QRectF boundingRect() const override;
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
     QString getText() const override;
@@ -107,9 +109,11 @@ private:
     QFont nameFont() const;
     /** The row with each name cut to room wide at most, with an ellipsis at its end. */
     Air::SystemRow cutNames(qreal room) const;
-    /** Lays out shown. */
+    /** Lays out shown in the room the lines are broken in. */
     void layOutWords();
     void layOut();
+    /** How far from the start of the layout's line the item lies: the lines are centred in both. */
+    qreal shift() const;
     /** The position in the words under pos (item coordinates); -1 off them. */
     int positionAt(QPointF pos, bool onChar) const;
     int selectionStart() const;
@@ -123,7 +127,13 @@ private:
     std::function<bool(const QString& key)> opensKey;
     std::unique_ptr<QTextLayout> layout;
     qreal width = 0;
-    QSizeF size;
+    /**
+     * KHANDAQ (#102): the room the lines are broken in, and the widest of them: the item is as wide
+     * as its words, and between the two the lines lie as they lay.
+     */
+    qreal brokenIn = 0;
+    qreal widest = 0;
+    qreal height = 0;
     int selectionAnchor = -1;
     int selectionEnd = -1;
     bool selectionHasFocus = true;

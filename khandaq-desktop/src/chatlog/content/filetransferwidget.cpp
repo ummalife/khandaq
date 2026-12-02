@@ -69,6 +69,9 @@
 #include <QtConcurrent/QtConcurrentRun>
 #include <QtMath>
 
+#include <algorithm>
+#include <iterator>
+
 using AirStrings::Text;
 using AirTokens::Color;
 using AirTokens::TextRole;
@@ -88,6 +91,12 @@ const AirStyle& air()
  */
 constexpr int previewMaxWidth = 240;
 constexpr int previewMaxHeight = 300;
+
+/**
+ * KHANDAQ (01.12.2026, #102): how wide a file that moves is, whatever its words say now: as wide as
+ * the entry of a file was at least before it stood in a bubble.
+ */
+constexpr int movingWidth = 320;
 
 /**
  * A picture a contact sent is read only when it is one of these formats and its header does not
@@ -169,6 +178,8 @@ struct KeptPicture
     qint64 bytes = -1;
     qint64 modifiedMs = -1;
     QImage picture;
+    /** KHANDAQ (#102): the length of a video, in milliseconds; -1 for none known. */
+    qint64 videoLengthMs = -1;
 };
 
 /**
@@ -313,10 +324,20 @@ QImage videoPicture(const QString& path, qreal ratio)
 }
 
 /**
+ * KHANDAQ (01.12.2026, #102): the length of the video at path from its header, in milliseconds; -1
+ * for a format whose header is not read. Off the main thread.
+ */
+qint64 videoLength(const QString& path)
+{
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? Air::mp4DurationMs(file) : -1;
+}
+
+/**
  * KHANDAQ (0.2.91): the picture of the photo or the video at path (info) as its box shows it: the
  * one kept while the file is the one it was read from, else read now and kept. Off the main thread.
  */
-QImage boxPicture(const QString& path, const QFileInfo& info, bool video, qreal ratio)
+KeptPicture boxPicture(const QString& path, const QFileInfo& info, bool video, qreal ratio)
 {
     KeptPicture now;
     if (info.isFile()) {
@@ -328,14 +349,15 @@ QImage boxPicture(const QString& path, const QFileInfo& info, bool video, qreal 
     KeptPicture kept;
     if (now.bytes >= 0 && keptPicture(key, &kept) && kept.bytes == now.bytes
         && kept.modifiedMs == now.modifiedMs) {
-        return kept.picture;
+        return kept;
     }
     now.picture = video ? videoPicture(path, ratio) : photoPicture(path, ratio);
+    now.videoLengthMs = video && !now.picture.isNull() ? videoLength(path) : -1;
     // Only a file that is there is kept: the picture of one that is not goes with its entry.
     if (now.bytes >= 0) {
         keepPicture(key, now);
     }
-    return now.picture;
+    return now;
 }
 
 /**
@@ -356,7 +378,9 @@ FileEntryParts::Look readLook(const QString& path, Shows shows, bool incoming, b
     case Shows::Photo:
     case Shows::Video:
         if (here || !incoming) {
-            look.picture = boxPicture(path, info, shows == Shows::Video, ratio);
+            const KeptPicture found = boxPicture(path, info, shows == Shows::Video, ratio);
+            look.picture = found.picture;
+            look.videoLengthMs = found.videoLengthMs;
         }
         break;
     case Shows::VoiceNote:
@@ -394,8 +418,30 @@ public:
 
     void setText(const QString& text_)
     {
+        if (text == text_) {
+            return;
+        }
         text = text_;
+        wholeWidth = -1;
         update();
+    }
+
+    /** KHANDAQ (01.12.2026, #102): the ink of the bubble it stands in. */
+    void setInk(Color ink_)
+    {
+        ink = ink_;
+        // The type may have changed with the theme.
+        wholeWidth = -1;
+        update();
+    }
+
+    /** KHANDAQ (#102): how wide the whole name is. */
+    int naturalWidth() const
+    {
+        if (wholeWidth < 0) {
+            wholeWidth = qCeil(QFontMetricsF(type()).horizontalAdvance(text));
+        }
+        return wholeWidth;
     }
 
     QSize minimumSizeHint() const override
@@ -407,25 +453,191 @@ protected:
     void paintEvent(QPaintEvent*) override
     {
         QPainter painter(this);
-        QFont font = air().font(TextRole::Label);
-        font.setWeight(QFont::DemiBold);
-        painter.setFont(font);
-        painter.setPen(air().color(Color::Ink));
-        const QString shown = QFontMetricsF(font).elidedText(text, Qt::ElideMiddle, width());
+        const QFont drawn = type();
+        painter.setFont(drawn);
+        painter.setPen(air().color(ink));
+        const QString shown = QFontMetricsF(drawn).elidedText(text, Qt::ElideMiddle, width());
         const Qt::Alignment start =
             QStyle::visualAlignment(layoutDirection(), Qt::AlignLeft | Qt::AlignVCenter);
         AirPaint::ownText(painter, rect(), static_cast<int>(start) | Qt::TextSingleLine, shown);
     }
 
 private:
+    static QFont type()
+    {
+        QFont result = air().font(TextRole::Label);
+        result.setWeight(QFont::DemiBold);
+        return result;
+    }
+
     QString text;
+    Color ink = Color::Ink;
+    /** The width of the whole name once it was asked for; -1 before. */
+    mutable int wholeWidth = -1;
 };
 
 Name::~Name() = default;
 
+/** KHANDAQ (01.12.2026, #102): the glyph of a file on the plate of the bubble it stands in. */
+class Glyph : public QWidget
+{
+public:
+    explicit Glyph(QWidget* parent)
+        : QWidget(parent)
+    {
+        setFixedSize(Size::control, Size::control);
+        AirPaint::followTheme(this);
+    }
+    ~Glyph() override;
+
+    void setInks(Color plate_, Color ink_)
+    {
+        plate = plate_;
+        ink = ink_;
+        update();
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(air().color(plate));
+        painter.drawRoundedRect(QRectF(rect()), Radius::control, Radius::control);
+        const int edge = (Size::control - Size::icon) / 2;
+        painter.drawPixmap(QPoint(edge, edge), air().icon(QStringLiteral("file"), air().color(ink),
+                                                          Size::icon, devicePixelRatioF()));
+    }
+
+private:
+    Color plate = Color::BubbleOtherPlate;
+    Color ink = Color::BubbleOtherMeta;
+};
+
+Glyph::~Glyph() = default;
+
+/**
+ * KHANDAQ (01.12.2026, #102): the actions of an entry as words in a row, which goes on under itself
+ * where the bubble is narrower, as under a portrait photo.
+ */
+class Actions : public QWidget
+{
+public:
+    explicit Actions(QWidget* parent)
+        : QWidget(parent)
+    {
+        setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
+    }
+    ~Actions() override;
+
+    /** The buttons, children of it, in their order. */
+    void setButtons(const QVector<AirButton*>& shown)
+    {
+        buttons = shown;
+        place();
+        updateGeometry();
+    }
+
+    /** How wide they are in one row. */
+    int rowWidth() const
+    {
+        return lastRowWidth(QWIDGETSIZE_MAX);
+    }
+
+    /** How wide the widest of them is, the least room they take. */
+    int widest() const
+    {
+        int most = 0;
+        for (const AirButton* const button : buttons) {
+            most = qMax(most, button->sizeHint().width());
+        }
+        return most;
+    }
+
+    /** How wide the last of their rows is in a room that wide. */
+    int lastRowWidth(int room) const
+    {
+        const QVector<QRect> boxes = boxesIn(room);
+        return boxes.isEmpty() ? 0 : boxes.last().x() + boxes.last().width();
+    }
+
+    bool hasHeightForWidth() const override
+    {
+        return true;
+    }
+
+    int heightForWidth(int room) const override
+    {
+        const QVector<QRect> boxes = boxesIn(room);
+        return boxes.isEmpty() ? 0 : boxes.last().y() + boxes.last().height();
+    }
+
+    QSize sizeHint() const override
+    {
+        return QSize(rowWidth(), heightForWidth(QWIDGETSIZE_MAX));
+    }
+
+    QSize minimumSizeHint() const override
+    {
+        return QSize(widest(), heightForWidth(QWIDGETSIZE_MAX));
+    }
+
+protected:
+    void resizeEvent(QResizeEvent* event) override
+    {
+        QWidget::resizeEvent(event);
+        place();
+    }
+
+    void changeEvent(QEvent* event) override
+    {
+        QWidget::changeEvent(event);
+        if (event->type() == QEvent::LayoutDirectionChange) {
+            place();
+        }
+    }
+
+private:
+    /** Where the buttons stand in a room that wide, from its start edge. */
+    QVector<QRect> boxesIn(int room) const
+    {
+        QVector<QRect> boxes;
+        boxes.reserve(buttons.size());
+        int start = 0;
+        int top = 0;
+        int rowHeight = 0;
+        for (const AirButton* const button : buttons) {
+            const QSize hint = button->sizeHint();
+            if (start > 0 && hint.width() > room - start) {
+                start = 0;
+                top += rowHeight;
+                rowHeight = 0;
+            }
+            boxes.append(QRect(QPoint(start, top), hint));
+            start += hint.width() + Space::s16;
+            rowHeight = qMax(rowHeight, hint.height());
+        }
+        return boxes;
+    }
+
+    void place()
+    {
+        const QVector<QRect> boxes = boxesIn(width());
+        for (int i = 0; i < boxes.size(); ++i) {
+            buttons.at(i)->setGeometry(QStyle::visualRect(layoutDirection(), rect(), boxes.at(i)));
+        }
+    }
+
+    QVector<AirButton*> buttons;
+};
+
+Actions::~Actions() = default;
+
 /**
  * The box of a photo: the sunken ground until the picture has come, then the picture. KHANDAQ
- * (parity 28.11.2026): the first picture of a video, with the mark of one over it.
+ * (parity 28.11.2026): the first picture of a video, with the mark of one over it. KHANDAQ
+ * (01.12.2026, #102): in a bubble it is cut by the outline of that and stands on its plate.
  */
 class Preview : public QWidget
 {
@@ -447,6 +659,29 @@ public:
     void setPlayMark(bool shown)
     {
         playMark = shown;
+        update();
+    }
+
+    /** KHANDAQ (#102): the length of a video, at its top start corner; empty for none. */
+    void setLength(const QString& length_)
+    {
+        length = length_;
+        update();
+    }
+
+    /**
+     * KHANDAQ (#102): the outline of the bubble it stands in, in its own coordinates: it is cut by
+     * that, not by corners of its own, and the ground of it is that of a plate.
+     */
+    void setCut(const QRectF& box, const AirBubble::Corners& corners, Color ground_)
+    {
+        if (!cutPath.isEmpty() && cutBox == box && cutCorners == corners && ground == ground_) {
+            return;
+        }
+        cutBox = box;
+        cutCorners = corners;
+        cutPath = AirBubble::pathOf(box, corners);
+        ground = ground_;
         update();
     }
 
@@ -486,10 +721,12 @@ protected:
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
         painter.setRenderHint(QPainter::SmoothPixmapTransform);
-        QPainterPath box;
-        box.addRoundedRect(QRectF(rect()), Radius::card, Radius::card);
+        QPainterPath box = cutPath;
+        if (box.isEmpty()) {
+            box.addRoundedRect(QRectF(rect()), Radius::card, Radius::card);
+        }
         painter.setClipPath(box);
-        painter.fillRect(rect(), air().color(Color::Sunken));
+        painter.fillRect(rect(), air().color(ground));
         if (!picture.isNull()) {
             if (cell) {
                 painter.drawImage(QRectF(rect()), picture, coverOf(picture.size()));
@@ -499,10 +736,32 @@ protected:
             if (playMark && glyph.isNull()) {
                 paintPlayMark(painter);
             }
+            if (!cell && !length.isEmpty()) {
+                paintLength(painter);
+            }
         }
         if (cell) {
             paintCellState(painter);
         }
+    }
+
+    /** KHANDAQ (#102): the length of a video on the plate of the meta over a picture. */
+    void paintLength(QPainter& painter) const
+    {
+        const QFont caption = air().font(TextRole::Caption);
+        const QSizeF words(qCeil(QFontMetricsF(caption).horizontalAdvance(length)),
+                           air().lineHeight(TextRole::Caption));
+        QRectF plate(QPointF(Space::s6, Space::s6),
+                     words + QSizeF(2 * Space::s6, 2 * Space::s2));
+        if (layoutDirection() == Qt::RightToLeft) {
+            plate.moveRight(width() - Space::s6);
+        }
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(air().color(Color::MediaShade));
+        painter.drawRoundedRect(plate, plate.height() / 2, plate.height() / 2);
+        painter.setFont(caption);
+        painter.setPen(air().color(Color::FixedWhite));
+        painter.drawText(plate, Qt::AlignCenter | Qt::TextSingleLine, length);
     }
 
     /** KHANDAQ (30.11.2026): the part of a picture of pixels that fills the box of a cell. */
@@ -622,12 +881,20 @@ private:
     bool cell = false;
     double progress = -1;
     QPixmap glyph;
+    QString length;
+    /** The outline of the bubble; empty for a box with corners of its own. */
+    QPainterPath cutPath;
+    QRectF cutBox;
+    AirBubble::Corners cutCorners;
+    Color ground = Color::Sunken;
 };
 
 Preview::~Preview() = default;
 
 } // namespace FileEntryParts
 
+using FileEntryParts::Actions;
+using FileEntryParts::Glyph;
 using FileEntryParts::Name;
 using FileEntryParts::Preview;
 
@@ -676,32 +943,30 @@ FileTransferWidget::FileTransferWidget(QWidget* parent, CoreFile& _coreFile, Tox
     , style{style_}
     , messageBoxManager{messageBoxManager_}
 {
-    // The entry lies on the ground of the transcript.
+    // The entry lies on the ground of its bubble.
     setAttribute(Qt::WA_TranslucentBackground, true);
     setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
-
-    auto* const column = new QVBoxLayout(this);
-    column->setContentsMargins(0, 0, 0, 0);
-    column->setSpacing(Space::s6);
 
     preview = new Preview(this);
     preview->setObjectName(QStringLiteral("filePreview"));
     preview->onClick = [this] { open(); };
     preview->hide();
-    // At the start edge of the entry: the layout turns Leading into the right edge in Arabic.
-    column->addWidget(preview, 0, Qt::AlignLeading);
 
-    voice = new AirVoiceNote(this);
+    lines = new QWidget(this);
+    column = new QVBoxLayout(lines);
+    column->setContentsMargins(0, 0, 0, 0);
+    column->setSpacing(Space::s6);
+
+    voice = new AirVoiceNote(lines);
     voice->hide();
     connect(voice, &AirVoiceNote::listenRequested, this, [this] { acceptVoiceNote(true); });
 
     // The glyph, the name and the size on one line.
-    head = new QWidget(this);
+    head = new QWidget(lines);
     auto* const headLayout = new QHBoxLayout(head);
     headLayout->setContentsMargins(0, 0, 0, 0);
     headLayout->setSpacing(Space::s10);
-    icon = new QLabel(head);
-    icon->setFixedSize(Size::icon, Size::icon);
+    icon = new Glyph(head);
     name = new Name(head);
     size = new QLabel(head);
     size->setTextFormat(Qt::PlainText);
@@ -713,21 +978,17 @@ FileTransferWidget::FileTransferWidget(QWidget* parent, CoreFile& _coreFile, Tox
     // KHANDAQ (media seek, 30.11.2026): under the line of an audio file; a voice note has none.
     column->addWidget(voice);
 
-    bar = new AirProgressBar(this);
+    bar = new AirProgressBar(lines);
     bar->hide();
     column->addWidget(bar);
 
-    note = new QLabel(this);
+    note = new QLabel(lines);
     note->setTextFormat(Qt::PlainText);
     note->setWordWrap(true);
     note->hide();
     column->addWidget(note);
 
-    actionsRow = new QWidget(this);
-    actionsLayout = new QHBoxLayout(actionsRow);
-    actionsLayout->setContentsMargins(0, 0, 0, 0);
-    actionsLayout->setSpacing(Space::s16);
-    actionsLayout->addStretch(1);
+    actionsRow = new Actions(lines);
     actionsRow->hide();
     column->addWidget(actionsRow);
 
@@ -801,10 +1062,16 @@ Air::EntryStatus FileTransferWidget::status() const
     return Air::fileStatus(fileInfo, personOnline);
 }
 
+void FileTransferWidget::setCellOutline(const QRectF& box, const AirBubble::Corners& corners)
+{
+    preview->setCut(box, corners, inks.plate);
+}
+
 void FileTransferWidget::setCell(const QSize& size_)
 {
     cellSize = size_;
     preview->setCell(true);
+    preview->move(0, 0);
     preview->setFixedSize(cellSize);
     // A tap does what the file waits for, or opens the album on it once it is here.
     preview->onClick = [this] {
@@ -877,8 +1144,15 @@ int FileTransferWidget::heightForWidth(int width) const
     if (cellSize.isValid()) {
         return cellSize.height();
     }
-    const int height = layout()->heightForWidth(width);
-    return height >= 0 ? height : layout()->sizeHint().height();
+    const bool pictured = !preview->isHidden();
+    const int above = pictured ? previewBox(width).height() : 0;
+    if (!hasLines()) {
+        return above;
+    }
+    const int room = qMax(0, pictured ? width - 2 * Space::s12 : width);
+    const int height = column->heightForWidth(room);
+    return above + (pictured ? Space::s6 : 0)
+           + (height >= 0 ? height : column->sizeHint().height());
 }
 
 QSize FileTransferWidget::sizeHint() const
@@ -886,8 +1160,148 @@ QSize FileTransferWidget::sizeHint() const
     if (cellSize.isValid()) {
         return cellSize;
     }
-    const QSize hint = layout()->sizeHint();
-    return QSize(hint.width(), heightForWidth(qMax(hint.width(), width())));
+    const int needed = qRound(measureWithin(QWIDGETSIZE_MAX).width);
+    return QSize(needed, heightForWidth(qMax(needed, width())));
+}
+
+QSize FileTransferWidget::previewBox(int entryWidth) const
+{
+    if (pictureBox.width() <= entryWidth) {
+        return pictureBox;
+    }
+    return pictureBox.scaled(entryWidth, QWIDGETSIZE_MAX, Qt::KeepAspectRatio)
+        .expandedTo(QSize(1, 1));
+}
+
+bool FileTransferWidget::hasLines() const
+{
+    const QWidget* const parts[] = {head, voice, bar, note, actionsRow};
+    return std::any_of(std::begin(parts), std::end(parts),
+                       [](const QWidget* part) { return !part->isHidden(); });
+}
+
+int FileTransferWidget::noteWidth() const
+{
+    // And one for a line that is wider by a part of a pixel, which would break.
+    return QFontMetrics(note->font()).horizontalAdvance(note->text()) + 1;
+}
+
+int FileTransferWidget::linesWidth() const
+{
+    int needed = 0;
+    if (!head->isHidden()) {
+        needed = Size::control + Space::s10 + name->naturalWidth() + Space::s10
+                 + size->sizeHint().width();
+    }
+    if (!voice->isHidden()) {
+        needed = qMax(needed, voice->sizeHint().width());
+    }
+    if (!bar->isHidden()) {
+        needed = qMax(needed, movingWidth);
+    } else if (!note->isHidden()) {
+        needed = qMax(needed, noteWidth());
+    }
+    if (!actionsRow->isHidden()) {
+        needed = qMax(needed, actionsRow->rowWidth());
+    }
+    return needed;
+}
+
+int FileTransferWidget::lastLineWidth(int room) const
+{
+    if (!actionsRow->isHidden()) {
+        return qMin(room, actionsRow->lastRowWidth(room));
+    }
+    return note->isHidden() ? room : qMin(room, noteWidth());
+}
+
+ChatLineContent::Measure FileTransferWidget::measureWithin(int most) const
+{
+    ChatLineContent::Measure measure;
+    if (cellSize.isValid()) {
+        measure.width = qMin(most, cellSize.width());
+        measure.lastLine = measure.width;
+        return measure;
+    }
+    const bool pictured = !preview->isHidden();
+    const int sides = pictured ? 2 * Space::s12 : 0;
+    int needed = 0;
+    if (pictured) {
+        // As wide as the picture, whose words go on under themselves.
+        needed = qMax<int>(pictureBox.width(), Size::bubbleMin);
+        if (!actionsRow->isHidden()) {
+            needed = qMax(needed, actionsRow->widest() + sides);
+        }
+    } else {
+        needed = linesWidth();
+    }
+    const int width = qMin(most, needed);
+    measure.width = width;
+    measure.lastLine = lastLineWidth(qMax(0, width - sides));
+    return measure;
+}
+
+ChatLineContent::Picture FileTransferWidget::picture() const
+{
+    ChatLineContent::Picture shown;
+    if (!cellSize.isValid() && !preview->isHidden()) {
+        shown.height = previewBox(width()).height();
+        shown.alone = !hasLines();
+    }
+    return shown;
+}
+
+qreal FileTransferWidget::lastBaseline() const
+{
+    // The meta stands level with the foot of the entry.
+    return -1.0;
+}
+
+void FileTransferWidget::setBubbleOutline(const QRectF& box, const AirBubble::Corners& corners)
+{
+    if (outline.isEmpty() || outlineBox != box || outlineCorners != corners) {
+        outlineBox = box;
+        outlineCorners = corners;
+        outline = AirBubble::pathOf(box, corners);
+        update();
+    }
+    place();
+}
+
+void FileTransferWidget::setBubbleInks(const AirBubble::Inks& inks_)
+{
+    if (inks.fill == inks_.fill) {
+        return;
+    }
+    inks = inks_;
+    restyle();
+    place();
+}
+
+void FileTransferWidget::place()
+{
+    if (cellSize.isValid()) {
+        return;
+    }
+    int top = 0;
+    int side = 0;
+    if (!preview->isHidden()) {
+        // In the middle of a bubble wider than it.
+        const QSize box = previewBox(width());
+        preview->setFixedSize(box);
+        preview->move((width() - box.width()) / 2, 0);
+        const QRectF bubble = outline.isEmpty() ? QRectF(rect()) : outlineBox;
+        preview->setCut(bubble.translated(-preview->pos()), outlineCorners, inks.plate);
+        top = box.height() + Space::s6;
+        side = Space::s12;
+    }
+    lines->setGeometry(side, top, qMax(0, width() - 2 * side), qMax(0, height() - top));
+}
+
+void FileTransferWidget::resizeEvent(QResizeEvent* event)
+{
+    QWidget::resizeEvent(event);
+    place();
 }
 
 Air::FileFacts FileTransferWidget::facts() const
@@ -924,11 +1338,16 @@ QString FileTransferWidget::sizeText() const
 
 void FileTransferWidget::restyle()
 {
-    icon->setPixmap(air().icon(QStringLiteral("file"), air().color(Color::Ink2), Size::icon,
-                               devicePixelRatioF()));
+    icon->setInks(inks.plate, inks.meta);
+    name->setInk(inks.ink);
     size->setFont(air().font(TextRole::Caption));
-    AirPaint::textColor(size, air().color(Color::Ink3));
+    AirPaint::textColor(size, air().color(inks.meta));
     note->setFont(air().font(TextRole::Caption));
+    bar->setInks(inks.plate, inks.ink);
+    voice->setInks(inks.plate, inks.ink, inks.meta);
+    for (AirButton* const button : actionButtons) {
+        button->setInks(inks.ink, inks.meta);
+    }
     refresh();
 }
 
@@ -972,6 +1391,7 @@ void FileTransferWidget::refresh()
         bar->hide();
         note->hide();
         actionsRow->hide();
+        lines->hide();
         preview->setPlayMark(video);
         preview->setProgress(state.progress);
         const QString glyph = cellGlyphName(state);
@@ -1029,9 +1449,14 @@ void FileTransferWidget::refresh()
     const QString words = AirStrings::fileNoteText(state, personName, Translator::locale());
     note->setText(words);
     note->setVisible(!words.isEmpty());
-    AirPaint::textColor(note, air().color(state.isProblem() ? Color::Danger : Color::Ink3));
+    AirPaint::textColor(note, air().color(state.isProblem() ? inks.danger : inks.meta));
 
     setActions(state.actions);
+    lines->setVisible(hasLines());
+    if (preview->isHidden()) {
+        // The picture may have gone; one that came is placed with the line of the transcript.
+        place();
+    }
 
     // What a screen reader says for the entry: the name and the size, then the state.
     QString spoken = now.voiceNote ? voice->spokenText()
@@ -1052,22 +1477,23 @@ void FileTransferWidget::setActions(const QVector<Air::FileAction>& actions)
         return;
     }
     for (AirButton* const button : actionButtons) {
+        button->hide();
         button->deleteLater();
     }
     actionButtons.clear();
     shownActions = actions;
-    int at = 0;
     for (const Air::FileAction action : actions) {
         auto* const button = new AirButton(AirButton::Kind::Quiet, actionsRow);
         button->setText(AirStrings::fileActionText(action));
-        // The action the entry waits for in ink, the way out in ink-2.
-        button->setEmphasis(action == Air::FileAction::Accept || action == Air::FileAction::SendAgain
-                            || action == Air::FileAction::Resume);
+        // The first action in the ink of the bubble, the rest in its meta.
+        button->setInks(inks.ink, inks.meta);
+        button->setEmphasis(actionButtons.isEmpty());
         button->setObjectName(QStringLiteral("fileAction%1").arg(static_cast<int>(action)));
         connect(button, &AirButton::clicked, this, [this, action] { act(action); });
-        actionsLayout->insertWidget(at++, button, 0, Qt::AlignVCenter);
+        button->show();
         actionButtons.append(button);
     }
+    actionsRow->setButtons(actionButtons);
     actionsRow->setVisible(!actions.isEmpty());
 }
 
@@ -1262,6 +1688,13 @@ void FileTransferWidget::paintEvent(QPaintEvent* event)
     // shows the entry as it takes it, and a transcript built hidden counts the lines of a view
     // nobody sees.
     readFile();
+    if (!cellSize.isValid() && !preview->isHidden() && preview->width() < width()) {
+        // KHANDAQ (#102): a picture narrower than its bubble stands on the plate.
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setClipRect(0, 0, width(), preview->height());
+        painter.fillPath(outline, air().color(inks.plate));
+    }
     QWidget::paintEvent(event);
 }
 
@@ -1315,7 +1748,7 @@ void FileTransferWidget::onFileRead()
     diskPath = fileInfo.filePath;
     fileOnDisk = look.onDisk;
     voiceLengthMs = look.voiceLengthMs;
-    if (!previewPath.isEmpty() && !showPicture(look.picture)) {
+    if (!previewPath.isEmpty() && !showPicture(look.picture, look.videoLengthMs)) {
         // Not a picture after all, or not here: the entry goes back to its line.
         preview->hide();
     }
@@ -1335,22 +1768,24 @@ void FileTransferWidget::showKeptPicture(bool video)
     if (keptPicture(pictureKey(previewPath, qMax<qreal>(1.0, devicePixelRatioF())), &kept)) {
         // Read before: it shows at once, and the read of the file checks that the file is still
         // the one it was read from (boxPicture).
-        showPicture(kept.picture);
+        showPicture(kept.picture, kept.videoLengthMs);
     }
 }
 
-bool FileTransferWidget::showPicture(const QImage& picture)
+bool FileTransferWidget::showPicture(const QImage& image, qint64 videoLengthMs)
 {
-    if (picture.isNull()) {
+    if (image.isNull()) {
         return false;
     }
     const qreal ratio = qMax<qreal>(1.0, devicePixelRatioF());
-    QImage shown = picture;
+    QImage shown = image;
     shown.setDevicePixelRatio(ratio);
     // KHANDAQ (30.11.2026): a cell of an album keeps its square, and the picture fills it.
     if (!cellSize.isValid()) {
-        preview->setFixedSize(qRound(picture.width() / ratio), qRound(picture.height() / ratio));
+        pictureBox = QSize(qRound(image.width() / ratio), qRound(image.height() / ratio));
+        preview->setFixedSize(pictureBox);
     }
+    preview->setLength(videoLengthMs > 0 ? Air::clockText(videoLengthMs / 1000) : QString());
     preview->setPicture(shown);
     preview->show();
     return true;
@@ -1358,9 +1793,12 @@ bool FileTransferWidget::showPicture(const QImage& picture)
 
 void FileTransferWidget::tellHeight()
 {
-    // The constructor gets here through restyle(), so the call is spelled out: the class is final,
-    // and this is the function dynamic binding would pick at any other time as well.
-    if (FileTransferWidget::heightForWidth(width()) != height()) {
+    // The constructor gets here through restyle(), so the calls are spelled out: the class is
+    // final, and these are the functions dynamic binding would pick at any other time as well.
+    const int needed = qRound(FileTransferWidget::measureWithin(QWIDGETSIZE_MAX).width);
+    const bool widthMoved = needed != toldWidth;
+    toldWidth = needed;
+    if (widthMoved || FileTransferWidget::heightForWidth(width()) != height()) {
         updateGeometry();
         emit heightChanged();
     }

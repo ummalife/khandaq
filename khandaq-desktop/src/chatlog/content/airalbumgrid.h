@@ -19,6 +19,7 @@
 
 #pragma once
 
+#include "src/chatlog/airbubblebody.h"
 #include "src/core/toxfile.h"
 
 #include <QRect>
@@ -29,9 +30,12 @@
 class CoreFile;
 class FileTransferWidget;
 class IMessageBoxManager;
-class QLabel;
 class Settings;
 class Style;
+
+namespace AlbumParts {
+class Caption;
+} // namespace AlbumParts
 
 /**
  * KHANDAQ (30.11.2026): an album of photos and videos as one entry of the transcript
@@ -39,11 +43,13 @@ class Style;
  * mirrored in a language written from the right, and the caption under it. Each cell is the entry
  * of its file as a cell (FileTransferWidget::setCell), so it keeps every state a file has; an item
  * that has not come yet is an empty cell of the same size. A tap on a cell that is here opens the
- * viewer on the album at that item.
+ * viewer on the album at that item. KHANDAQ (01.12.2026, #102): the grid fills its bubble from edge
+ * to edge and is cut by the outline of that; the caption keeps 12 px off the sides.
  */
-class AirAlbumGrid final : public QWidget
+class AirAlbumGrid final : public QWidget, public AirBubbleBody
 {
     Q_OBJECT
+    Q_INTERFACES(AirBubbleBody)
 
 public:
     /** The width the grid is drawn at: the box of a single photo (FileTransferWidget). */
@@ -79,6 +85,13 @@ public:
     int heightForWidth(int width) const override;
     QSize sizeHint() const override;
 
+    /** KHANDAQ (01.12.2026, #102): as wide as the grid, whatever the caption says. */
+    ChatLineContent::Measure measureWithin(int most) const override;
+    ChatLineContent::Picture picture() const override;
+    void setBubbleOutline(const QRectF& box, const AirBubble::Corners& corners) override;
+    qreal lastBaseline() const override;
+    void setBubbleInks(const AirBubble::Inks& inks) override;
+
 signals:
     /** The grid grew or shrank: cells came or went, or the caption changed. */
     void heightChanged();
@@ -96,6 +109,12 @@ private:
     /** Opens the viewer on the album at the item of cell. */
     void open(int cell);
     QRect cellRect(int cell) const;
+    /** KHANDAQ (#102): the width the grid is drawn at in an entry that wide. */
+    static int drawnWidth(int entryWidth);
+    /** The cells at the width the entry has, at most gridWidth. */
+    void drawCells();
+    /** Gives every cell what it stands on and what cuts it. */
+    void cutCells();
 
     CoreFile& coreFile;
     Settings& settings;
@@ -106,9 +125,14 @@ private:
     QVector<FileTransferWidget*> entries;
     QVector<QRect> cells;
     int cellsHeight = 0;
-    QLabel* words = nullptr;
+    AlbumParts::Caption* words = nullptr;
     bool group = false;
     QString personName;
     bool personOnline = true;
     int lastHeight = -1;
+    /** KHANDAQ (#102): the inks of the bubble the album stands in, and its outline. */
+    AirBubble::Inks inks = AirBubble::inksOf(AirBubble::Fill::Other);
+    QRectF outlineBox;
+    AirBubble::Corners outlineCorners;
+    QPainterPath outline;
 };

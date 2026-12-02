@@ -353,10 +353,11 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
   the right in an English interface, an English one at the left in an Arabic one); a paragraph of figures
   without a letter runs left to right; one of emoji or signs runs as the interface does. The bubble itself
   stays on its author's side whatever its text.
-- **Read more** and **"Not sent. Retry"** are inside, under the text, at the start edge; the meta shares
-  their line when 8 is left between, else it takes the next one. In "Not sent. Retry" the word and the mark
-  carry the meaning, the colour only repeats it: the mark of a message not sent has a shape of its own, and
-  VoiceOver, TalkBack and the desktop's screen readers say it in words.
+- **Read more** and, on the clients whose log keeps refused messages, **"Not sent. Retry"** are inside, under
+  the text, at the start edge; the meta shares their line when 8 is left between, else it takes the next one.
+  In "Not sent. Retry" the word and the mark carry the meaning, the colour only repeats it: the mark of a
+  message not sent has a shape of its own, and VoiceOver, TalkBack and the desktop's screen readers say it in
+  words.
 - **A large emoji:** a text of one to three emoji (grapheme clusters, each an emoji) and nothing else, with
   no quote and no forwarded line, has no bubble: the emoji at `emoji-phone` (48) or `emoji-desk` (40), in
   proportion with the message size (on Android the sizes it has for each step), on its author's side, the

@@ -22,6 +22,7 @@
 #include "src/model/air/airplaybackspeed.h"
 #include "src/model/air/airtimestretch.h"
 #include "src/model/air/airvoicedecoder.h"
+#include "src/widget/air/airtokens.h"
 
 #include <QElapsedTimer>
 #include <QFutureWatcher>
@@ -49,6 +50,8 @@ public:
     /** 0 to 1. */
     void setProgress(double share);
     double progress() const;
+    /** KHANDAQ (#102): in a bubble: the track in its plate, the part done in its ink. */
+    void setInks(AirTokens::Color track, AirTokens::Color done);
 
     QSize sizeHint() const override;
 
@@ -57,6 +60,8 @@ protected:
 
 private:
     double share = 0;
+    AirTokens::Color trackColor = AirTokens::Color::Sunken;
+    AirTokens::Color doneColor = AirTokens::Color::Ink;
 };
 
 /**
@@ -84,6 +89,11 @@ public:
     bool isHeld() const;
     /** The knob across, in px: Air::VoiceSeek::heldKnobPx while it is held, else knobPx. */
     int knobDiameter() const;
+    /**
+     * KHANDAQ (01.12.2026, #102): in a bubble: the part played and the knob in its ink, the rest in
+     * its meta, all of it in meta while the note is not here.
+     */
+    void setInks(AirTokens::Color ink, AirTokens::Color meta);
     /** A screen reader hears this as its value, "0:12 of 0:40"; empty for an unknown length. */
     QString valueText() const;
     /**
@@ -128,6 +138,11 @@ private:
     qint64 lengthMs = -1;
     /** A drag is on: the wave follows the pointer, not the player, until it is let go. */
     bool held = false;
+    AirTokens::Color playedColor = AirTokens::Color::Ink;
+    AirTokens::Color restColor = AirTokens::Color::LineStrong;
+    /** While the note is not here: the part played, and the rest. */
+    AirTokens::Color playedDisabled = AirTokens::Color::Ink3;
+    AirTokens::Color restDisabled = AirTokens::Color::Line;
 };
 
 /**
@@ -301,6 +316,9 @@ public:
      */
     void setTitle(const QString& title);
 
+    /** KHANDAQ (01.12.2026, #102): the inks of the bubble the note stands in. */
+    void setInks(AirTokens::Color plate, AirTokens::Color ink, AirTokens::Color meta);
+
     /** What a screen reader says for it: "Voice message, 0:42". */
     QString spokenText() const;
     /**
@@ -348,6 +366,7 @@ private:
     qint64 headerLengthMs = -1;
     bool here = false;
     bool fetchable = false;
+    AirTokens::Color timeColor = AirTokens::Color::Ink3;
 };
 
 /**

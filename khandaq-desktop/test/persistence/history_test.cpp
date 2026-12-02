@@ -21,6 +21,8 @@
 #include "src/core/groupid.h"
 #include "src/core/toxfile.h"
 #include "src/core/toxpk.h"
+#include "src/model/air/airmedia.h"
+#include "src/model/systemmessage.h"
 #include "src/persistence/db/rawdatabase.h"
 #include "src/persistence/settings.h"
 #include "src/widget/tool/imessageboxmanager.h"
@@ -100,6 +102,7 @@ private slots:
     void aGroupFileWeSendIsStoredAsSent();
     void aFileThatEndsBeforeItsRowIsInKeepsItsEnd();
     void textsBetweenTwoPeopleKeepTheirMsgV3Ids();
+    void theRowOfACallKeepsWhoCalledAfterARestart();
     void aReadReceiptFindsOnlyOurOwnMessage();
     void theNewestMessageOfThePersonIsWhatWeSaw();
     void anAcceptedFileOfThePersonIsKeptAsInterrupted();
@@ -278,6 +281,51 @@ void TestHistory::textsBetweenTwoPeopleKeepTheirMsgV3Ids()
     QVERIFY(!history->hasText(maryam, maryam, ours));
     QVERIFY(!history->hasText(maryam, maryam, QByteArray()));
     QVERIFY(!history->hasText(ToxPk(QByteArray(ToxPk::size, 'o')), maryam, theirs));
+}
+
+/**
+ * @brief KHANDAQ (01.12.2026, #102): the rows of calls are read as they were written, who called an
+ * answered one among them; one of a build before 0.2.99 does not say, as before.
+ */
+void TestHistory::theRowOfACallKeepsWhoCalledAfterARestart()
+{
+    const QString name = QStringLiteral("Maryam");
+    const QString length = QStringLiteral("Call duration: 47s");
+    const QDateTime start = QDateTime::fromMSecsSinceEpoch(1700000000000);
+    QVector<SystemMessage> rows;
+    QVector<Air::Caller> callers;
+    const auto add = [&](SystemMessageType type, const SystemMessage::Args& args,
+                         Air::Caller caller) {
+        SystemMessage row;
+        row.messageType = type;
+        row.timestamp = start.addSecs(rows.size());
+        row.args = args;
+        rows.append(row);
+        callers.append(caller);
+        history->addNewSystemMessage(maryam, row);
+    };
+    const SystemMessage::Args older = {name, length, QString(), QString()};
+    add(SystemMessageType::callEnd, Air::answeredCallArgs(name, 47, length, Air::Caller::Us),
+        Air::Caller::Us);
+    add(SystemMessageType::unexpectedCallEnd,
+        Air::answeredCallArgs(name, 47, length, Air::Caller::Them), Air::Caller::Them);
+    add(SystemMessageType::callEnd, older, Air::Caller::Unknown);
+    add(SystemMessageType::outgoingCall, Air::unansweredCallArgs(name), Air::Caller::Us);
+    add(SystemMessageType::incomingCall, Air::unansweredCallArgs(name), Air::Caller::Them);
+    restart();
+
+    const auto messages = history->getMessagesForChat(maryam, 0, static_cast<size_t>(rows.size()));
+    QCOMPARE(messages.size(), rows.size());
+    for (int i = 0; i < rows.size(); ++i) {
+        QCOMPARE(messages[i].content.getType(), HistMessageContentType::system);
+        const SystemMessage& read = messages[i].content.asSystemMessage();
+        QCOMPARE(read.messageType, rows.at(i).messageType);
+        QCOMPARE(read.timestamp, rows.at(i).timestamp);
+        QVERIFY(read.args == rows.at(i).args);
+        Air::CallEntry entry;
+        QVERIFY(Air::callEntryOf(read, &entry));
+        QCOMPARE(entry.caller, callers.at(i));
+    }
 }
 
 /**

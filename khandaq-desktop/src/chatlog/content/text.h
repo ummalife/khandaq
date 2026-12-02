@@ -55,6 +55,7 @@ public:
     void deselectText();
 
     void setWidth(float width) final;
+    Measure measureWithin(qreal most) final;
     /** Room around the text inside its box; the transcript sets 0 so the text starts where the
      * author's name does. */
     void setDocumentMargin(qreal margin);
@@ -67,6 +68,17 @@ public:
      * runs; the words of a message have them so since the time column before them went.
      */
     void setOwnDirection(bool ownDirection);
+    /**
+     * KHANDAQ (01.12.2026, #102): whether a paragraph runs as the interface does: one of emoji or
+     * signs, without a letter of either direction and without a figure.
+     */
+    static bool runsAsInterface(const QString& paragraph);
+    /**
+     * KHANDAQ (01.12.2026, #102): the words are emoji and nothing else, set side px big (a message
+     * that stands without a bubble), or as big as the settings have emoji when that is more; 0 for
+     * words.
+     */
+    void setEmojiSide(int side);
 
     void selectionMouseMove(QPointF scenePos) final;
     void selectionStarted(QPointF scenePos) final;
@@ -76,6 +88,7 @@ public:
     void selectionFocusChanged(bool focusIn) final;
     bool isOverSelection(QPointF scenePos) const final;
     QString getSelectedText() const final;
+    bool menuTintHidesSelection() const final;
     void fontChanged(const QFont& font) final;
 
     QRectF boundingRect() const final;
@@ -83,6 +96,7 @@ public:
 
     void visibilityChanged(bool visible) final;
     void reloadTheme() final;
+    void setBubbleInks(const AirBubble::Inks& inks) final;
 
     qreal getAscent() const final;
     /**
@@ -115,6 +129,14 @@ protected:
     void freeResources();
 
     virtual QSizeF idealSize();
+    /** KHANDAQ (#102): the document, filled with the words and laid out as wide as at. */
+    void fillDocument(qreal at);
+    /** The words, their type or their colours changed: nothing laid out or measured holds. */
+    void wordsChanged();
+    /** The same when the interface turned or its emoji grew since the document was filled. */
+    void followInterface();
+    /** How big the emoji of the document are. */
+    int shownEmojiSide() const;
     int cursorFromPos(QPointF scenePos, bool fuzzy = true) const;
     int getSelectionEnd() const;
     int getSelectionStart() const;
@@ -129,6 +151,11 @@ protected:
 private:
     void selectText(QTextCursor& cursor, const std::pair<int, int>& point);
     QColor textColor() const;
+    /**
+     * KHANDAQ (#102): the colours of what stands out among the words of a bubble, as rules after
+     * those of the style of the log: the later of two alike holds.
+     */
+    QString bubbleRules() const;
 
     QString text;
     QString rawText;
@@ -136,6 +163,22 @@ private:
     bool keepInMemory = false;
     bool elide = false;
     bool dirty = false;
+    /** Whether size and the last line are those of the words as they lie in width. */
+    bool sized = false;
+    /** How wide the document is laid out; it may keep the layout of a measure (leftAligned). */
+    qreal documentWidth = -1.0;
+    /**
+     * Every paragraph starts at the left: in a width that holds its lines the document lies as it
+     * was measured, wherever its edge is.
+     */
+    bool leftAligned = false;
+    /** The last measure, what it was taken within (below 0: none), and whether a line wrapped. */
+    Measure measured;
+    qreal measuredWithin = -1.0;
+    bool measureWrapped = false;
+    /** What the document was filled with: the side of the emoji, the way the interface runs. */
+    int filledEmoji = 0;
+    Qt::LayoutDirection filledDirection = Qt::LeftToRight;
     bool selectionHasFocus = true;
     int selectionEnd = -1;
     int selectionAnchor = -1;
@@ -151,10 +194,14 @@ private:
     /** Off: each paragraph stands by its own direction, as QTextOption has it. */
     bool startAligned = false;
     bool ownDirection = false;
+    int emojiSide = 0;
     QFont defFont;
     TextType textType;
     QColor color;
     QColor customColor;
+    /** KHANDAQ (#102): the bubble the words stand in, and whether they stand in one. */
+    AirBubble::Inks inks = AirBubble::inksOf(AirBubble::Fill::Other);
+    bool inBubble = false;
     DocumentCache& documentCache;
     Settings& settings;
     QString defStyleSheet;

@@ -331,10 +331,16 @@ ChatForm::ChatForm(Profile& profile_, Friend* chatFriend, IChatLog& chatLog_,
     // us as this device does, found by the end of the key its head carries, and no longer by the
     // name the head carries.
     // A quote of ours says "You" (ChatWidget::quoteNameOf).
-    chatWidget->setReplyAuthorNames([this](const QString& tail) -> QString {
-        return tail == Air::keyTail(f->getPublicKey().toString()) ? f->getDisplayedName()
-                                                                  : QString();
-    });
+    // KHANDAQ (01.12.2026, #102): and in the tone they have here.
+    chatWidget->setReplyAuthorNames(
+        [this](const QString& tail) -> QString {
+            return tail == Air::keyTail(f->getPublicKey().toString()) ? f->getDisplayedName()
+                                                                      : QString();
+        },
+        [this](const QString& tail) -> int {
+            const QString key = f->getPublicKey().toString();
+            return tail == Air::keyTail(key) ? Air::toneIndex(key) : -1;
+        });
     connect(f, &Friend::displayedNameChanged, chatWidget, &ChatWidget::refreshNamedParts);
     connect(f, &Friend::displayedNameChanged, this, [this] {
         headWidget->setTile(f->getDisplayedName(), Air::toneIndex(f->getPublicKey().toString()),
@@ -1418,7 +1424,9 @@ void ChatForm::recordCall(bool answered, bool error)
         addSystemInfoMessage(QDateTime::currentDateTime(),
                              error ? SystemMessageType::unexpectedCallEnd : SystemMessageType::callEnd,
                              Air::answeredCallArgs(name, seconds,
-                                                   secondsToDHMS(static_cast<quint32>(seconds))));
+                                                   secondsToDHMS(static_cast<quint32>(seconds)),
+                                                   callIncoming ? Air::Caller::Them
+                                                                : Air::Caller::Us));
     } else {
         addSystemInfoMessage(QDateTime::currentDateTime(),
                              callIncoming ? SystemMessageType::incomingCall

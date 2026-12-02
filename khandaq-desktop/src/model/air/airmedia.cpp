@@ -38,6 +38,13 @@ namespace {
 /** The fourth argument of a call row nobody answered; rows of older builds leave it empty. */
 const char unansweredMark[] = "air:unanswered";
 
+/**
+ * KHANDAQ (01.12.2026, #102): the fourth argument of the row of an answered call, by who called;
+ * rows of builds before 0.2.99 leave it empty.
+ */
+const char calledByUsMark[] = "air:outgoing";
+const char calledByThemMark[] = "air:incoming";
+
 constexpr quint32 fourcc(char a, char b, char c, char d)
 {
     return (static_cast<quint32>(static_cast<uchar>(a)) << 24)
@@ -157,6 +164,15 @@ qint64 callSeconds(const SystemMessage::Args& args)
                                                : 1);
     }
     return total;
+}
+
+/** Who called, by the row of an answered call. */
+Caller callerOfAnswered(const SystemMessage::Args& args)
+{
+    if (args[3] == QLatin1String(calledByUsMark)) {
+        return Caller::Us;
+    }
+    return args[3] == QLatin1String(calledByThemMark) ? Caller::Them : Caller::Unknown;
 }
 
 /**
@@ -594,16 +610,20 @@ bool callEntryOf(const SystemMessage& message, CallEntry* entry)
     case SystemMessageType::callEnd:
         result.outcome = CallOutcome::Answered;
         result.seconds = callSeconds(message.args);
+        result.caller = callerOfAnswered(message.args);
         break;
     case SystemMessageType::unexpectedCallEnd:
         result.outcome = CallOutcome::CutOff;
         result.seconds = callSeconds(message.args);
+        result.caller = callerOfAnswered(message.args);
         break;
     case SystemMessageType::outgoingCall:
         result.outcome = unanswered ? CallOutcome::NoAnswer : CallOutcome::Outgoing;
+        result.caller = Caller::Us;
         break;
     case SystemMessageType::incomingCall:
         result.outcome = unanswered ? CallOutcome::Missed : CallOutcome::Incoming;
+        result.caller = Caller::Them;
         break;
     default:
         return false;
@@ -614,9 +634,21 @@ bool callEntryOf(const SystemMessage& message, CallEntry* entry)
     return true;
 }
 
-SystemMessage::Args answeredCallArgs(const QString& name, qint64 seconds, const QString& legacyText)
+SystemMessage::Args answeredCallArgs(const QString& name, qint64 seconds, const QString& legacyText,
+                                     Caller caller)
 {
-    return {name, legacyText, QString::number(qMax<qint64>(0, seconds)), QString()};
+    QString mark;
+    switch (caller) {
+    case Caller::Us:
+        mark = QLatin1String(calledByUsMark);
+        break;
+    case Caller::Them:
+        mark = QLatin1String(calledByThemMark);
+        break;
+    case Caller::Unknown:
+        break;
+    }
+    return {name, legacyText, QString::number(qMax<qint64>(0, seconds)), mark};
 }
 
 SystemMessage::Args unansweredCallArgs(const QString& name)

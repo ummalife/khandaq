@@ -18,6 +18,7 @@
 */
 
 #include "chatlinecontentproxy.h"
+#include "airbubblebody.h"
 #include "src/chatlog/content/filetransferwidget.h"
 #include <QDebug>
 #include <QLayout>
@@ -40,6 +41,9 @@ ChatLineContentProxy::ChatLineContentProxy(QWidget* widget, ChatLineContentProxy
 {
     proxy = new QGraphicsProxyWidget(this);
     proxy->setWidget(widget);
+    if (bubbleBody()) {
+        roomBelow = 0;
+    }
 }
 
 ChatLineContentProxy::ChatLineContentProxy(QWidget* widget, int minWidth, float widthInPercent)
@@ -55,7 +59,7 @@ ChatLineContentProxy::ChatLineContentProxy(FileTransferWidget* widget, int minWi
 QRectF ChatLineContentProxy::boundingRect() const
 {
     QRectF result = proxy->boundingRect();
-    result.setHeight(result.height() + 5);
+    result.setHeight(result.height() + roomBelow);
     return result;
 }
 
@@ -75,6 +79,44 @@ QString ChatLineContentProxy::getSpokenText() const
 {
     const QWidget* const widget = getWidget();
     return widget ? widget->accessibleName() : QString();
+}
+
+AirBubbleBody* ChatLineContentProxy::bubbleBody() const
+{
+    return qobject_cast<AirBubbleBody*>(proxy->widget());
+}
+
+ChatLineContent::Measure ChatLineContentProxy::measureWithin(qreal most)
+{
+    const AirBubbleBody* const body = bubbleBody();
+    return body ? body->measureWithin(static_cast<int>(most))
+                : ChatLineContent::measureWithin(most);
+}
+
+ChatLineContent::Picture ChatLineContentProxy::picture() const
+{
+    const AirBubbleBody* const body = bubbleBody();
+    return body ? body->picture() : ChatLineContent::picture();
+}
+
+void ChatLineContentProxy::setBubbleOutline(const QRectF& box, const AirBubble::Corners& corners)
+{
+    if (AirBubbleBody* const body = bubbleBody()) {
+        body->setBubbleOutline(box, corners);
+    }
+}
+
+qreal ChatLineContentProxy::lastBaseline() const
+{
+    const AirBubbleBody* const body = bubbleBody();
+    return body ? body->lastBaseline() : ChatLineContent::lastBaseline();
+}
+
+void ChatLineContentProxy::setBubbleInks(const AirBubble::Inks& inks)
+{
+    if (AirBubbleBody* const body = bubbleBody()) {
+        body->setBubbleInks(inks);
+    }
 }
 
 QWidget* ChatLineContentProxy::getWidget() const

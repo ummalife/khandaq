@@ -36,6 +36,7 @@
 #include <QPainterPath>
 #include <QStyle>
 
+#include <cmath>
 #include <tuple>
 
 using AirTokens::Color;
@@ -88,14 +89,14 @@ QPainterPath placeGlyph()
     return pin;
 }
 
-void paintGlyph(QPainter& painter, const QRectF& box)
+void paintGlyph(QPainter& painter, const QRectF& box, Color color)
 {
     painter.save();
     painter.translate(box.center().x() - glyphSize / 2.0, box.center().y() - glyphSize / 2.0);
     painter.scale(glyphSize / 24.0, glyphSize / 24.0);
     painter.setBrush(Qt::NoBrush);
-    painter.setPen(QPen(air().color(Color::Ink3), AirTokens::Stroke::icon, Qt::SolidLine,
-                        Qt::RoundCap, Qt::RoundJoin));
+    painter.setPen(QPen(air().color(color), AirTokens::Stroke::icon, Qt::SolidLine, Qt::RoundCap,
+                        Qt::RoundJoin));
     painter.drawPath(placeGlyph());
     painter.restore();
 }
@@ -186,6 +187,72 @@ void AirLocationCard::setWidth(float width_)
     width = width_;
 }
 
+ChatLineContent::Measure AirLocationCard::measureWithin(qreal most)
+{
+    Measure measure;
+    measure.width = qBound<qreal>(0, most, Air::LocationMap::width);
+    measure.lastLine = std::ceil(QFontMetricsF(air().font(TextRole::Caption))
+                                     .horizontalAdvance(Air::locationCoordinates(place)));
+    return measure;
+}
+
+ChatLineContent::Picture AirLocationCard::picture() const
+{
+    Picture shown;
+    shown.height = Air::LocationMap::height;
+    return shown;
+}
+
+void AirLocationCard::setBubbleOutline(const QRectF& box, const AirBubble::Corners& corners)
+{
+    const QRectF mapBox = mapRect();
+    if (!mapShape.isEmpty() && outlineBox == box && outlineCorners == corners) {
+        return;
+    }
+    outlineBox = box;
+    outlineCorners = corners;
+    QPainterPath whole;
+    whole.addRect(mapBox);
+    mapShape = AirBubble::pathOf(box, corners).intersected(whole);
+    update();
+}
+
+qreal AirLocationCard::lastBaseline() const
+{
+    // As AirLabel::baseline, which the time keeps to.
+    const QFontMetricsF metrics(air().font(TextRole::Caption));
+    const QRectF line = coordinatesRect();
+    return line.top() + (line.height() - metrics.ascent() - metrics.descent()) / 2.0
+           + metrics.ascent();
+}
+
+void AirLocationCard::setBubbleInks(const AirBubble::Inks& inks)
+{
+    if (!inBubble) {
+        prepareGeometryChange();
+    }
+    inBubble = true;
+    inkColor = inks.ink;
+    metaColor = inks.meta;
+    glyphColor = inks.meta;
+    groundColor = inks.plate;
+    update();
+}
+
+QRectF AirLocationCard::titleRect() const
+{
+    const qreal side = inBubble ? Space::s12 : 0;
+    const QRectF box = mapRect();
+    return QRectF(box.left() + side, box.bottom() + Space::s8, qMax(0.0, box.width() - 2 * side),
+                  titleLine());
+}
+
+QRectF AirLocationCard::coordinatesRect() const
+{
+    const QRectF title = titleRect();
+    return QRectF(title.left(), title.bottom(), title.width(), coordinatesLine());
+}
+
 QRectF AirLocationCard::boundingRect() const
 {
     // The same height with the map and without it: the entry does not move when the map comes.
@@ -199,15 +266,17 @@ void AirLocationCard::paint(QPainter* painter, const QStyleOptionGraphicsItem* o
     std::ignore = option;
     std::ignore = widget;
     const QRectF box = mapRect();
-    QPainterPath rounded;
-    rounded.addRoundedRect(box, Radius::card, Radius::card);
+    QPainterPath rounded = mapShape;
+    if (rounded.isEmpty()) {
+        rounded.addRoundedRect(box, Radius::card, Radius::card);
+    }
 
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing);
     painter->setRenderHint(QPainter::SmoothPixmapTransform);
-    painter->fillPath(rounded, air().color(Color::Sunken));
+    painter->fillPath(rounded, air().color(groundColor));
     if (map.isNull()) {
-        paintGlyph(*painter, box);
+        paintGlyph(*painter, box, glyphColor);
     } else {
         QBrush picture(map);
         picture.setTransform(QTransform::fromTranslate(
@@ -220,8 +289,8 @@ void AirLocationCard::paint(QPainter* painter, const QStyleOptionGraphicsItem* o
 
     const QFont titleFont = air().font(TextRole::Body);
     const QFont coordinatesFont = air().font(TextRole::Caption);
-    const QRectF title(0, box.bottom() + Space::s8, box.width(), titleLine());
-    const QRectF coordinates(0, title.bottom(), box.width(), coordinatesLine());
+    const QRectF title = titleRect();
+    const QRectF coordinates = coordinatesRect();
     const QString titleText = QFontMetricsF(titleFont).elidedText(
         AirStrings::text(AirStrings::Text::LocationTitle), Qt::ElideRight, title.width());
     const QString coordinatesText = QFontMetricsF(coordinatesFont).elidedText(
@@ -244,8 +313,8 @@ void AirLocationCard::paint(QPainter* painter, const QStyleOptionGraphicsItem* o
         }
         painter->drawText(rect, flags, words);
     };
-    line(title, titleFont, titleText, air().color(Color::Ink));
-    line(coordinates, coordinatesFont, coordinatesText, air().color(Color::Ink2));
+    line(title, titleFont, titleText, air().color(inkColor));
+    line(coordinates, coordinatesFont, coordinatesText, air().color(metaColor));
 }
 
 void AirLocationCard::select(bool on)

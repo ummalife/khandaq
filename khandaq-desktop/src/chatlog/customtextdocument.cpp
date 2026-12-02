@@ -24,6 +24,7 @@
 
 #include <QDebug>
 #include <QIcon>
+#include <QPixmap>
 #include <QUrl>
 
 CustomTextDocument::CustomTextDocument(SmileyPack& smileyPack_,
@@ -36,16 +37,30 @@ CustomTextDocument::CustomTextDocument(SmileyPack& smileyPack_,
     setUseDesignMetrics(false);
 }
 
+void CustomTextDocument::setEmojiSide(int side)
+{
+    emojiSide = side;
+}
+
 QVariant CustomTextDocument::loadResource(int type, const QUrl& name)
 {
     if (type == QTextDocument::ImageResource && name.scheme() == "key") {
-        QSize size = QSize(settings.getEmojiFontPointSize(),
-                           settings.getEmojiFontPointSize());
+        const int side = emojiSide > 0 ? emojiSide : settings.getEmojiFontPointSize();
+        QSize size = QSize(side, side);
         QString fileName = QUrl::fromPercentEncoding(name.toEncoded()).mid(4).toHtmlEscaped();
 
         std::shared_ptr<QIcon> icon = smileyPack.getAsIcon(fileName);
         emoticonIcons.append(icon);
-        return icon->pixmap(size);
+        QPixmap picture = icon->pixmap(size);
+        const qreal ratio = picture.devicePixelRatio();
+        const QSize full = size * ratio;
+        if (emojiSide > 0 && !picture.isNull() && picture.width() < full.width()
+            && picture.height() < full.height()) {
+            // A pack may hold pictures smaller than an emoji that stands alone.
+            picture = picture.scaled(full, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+            picture.setDevicePixelRatio(ratio);
+        }
+        return picture;
     }
 
     return QTextDocument::loadResource(type, name);

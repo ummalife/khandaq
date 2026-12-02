@@ -32,6 +32,7 @@
 #include <QTextLayout>
 
 #include <algorithm>
+#include <cmath>
 #include <tuple>
 
 using AirTokens::Color;
@@ -51,10 +52,10 @@ QString withoutMarks(QString words)
     return words;
 }
 
-/** The height of a line of the row: a label's. */
+/** The height of a line of the row: a caption's. */
 qreal lineHeight()
 {
-    return air().lineHeight(TextRole::Label);
+    return air().lineHeight(TextRole::Caption);
 }
 
 /** The least room a cut name keeps: a few letters and the ellipsis. */
@@ -134,8 +135,8 @@ QString AirSystemLine::shownText() const
 
 QFont AirSystemLine::wordsFont() const
 {
-    // The size of a label, 13.5 px, in the weight of service text.
-    QFont font = air().font(TextRole::Label);
+    // The caption, 12 px, in the weight of service text.
+    QFont font = air().font(TextRole::Caption);
     font.setWeight(QFont::Normal);
     return font;
 }
@@ -170,7 +171,7 @@ void AirSystemLine::layOutWords()
     layout.reset(new QTextLayout(shown.text(), wordsFont()));
     QTextOption option;
     option.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
-    // The words of the row are the interface's, in its direction, in the middle of the column.
+    // The words of the row are the interface's, in its direction, in the middle of the plate.
     option.setTextDirection(QGuiApplication::layoutDirection());
     option.setAlignment(Qt::AlignHCenter);
     layout->setTextOption(option);
@@ -198,21 +199,24 @@ void AirSystemLine::layOutWords()
     layout->setFormats(formats);
     // Each line in the height the type scale gives it, its words in the middle of it.
     qreal y = 0;
+    widest = 0;
     layout->beginLayout();
     for (QTextLine line = layout->createLine(); line.isValid(); line = layout->createLine()) {
-        line.setLineWidth(width);
+        line.setLineWidth(brokenIn);
         line.setPosition(QPointF(0, y + (lineHeight() - line.height()) / 2));
         y += lineHeight();
+        widest = std::max(widest, std::ceil(line.naturalTextWidth()));
     }
     layout->endLayout();
-    size = QSizeF(width, y);
+    height = y;
 }
 
 void AirSystemLine::layOut()
 {
-    if (width <= 0) {
+    if (brokenIn <= 0) {
         layout.reset();
-        size = QSizeF();
+        widest = 0;
+        height = 0;
         return;
     }
     // KHANDAQ (owner task 9): two lines at most. A row that takes more has its names cut, each at
@@ -220,13 +224,18 @@ void AirSystemLine::layOut()
     // narrow even for cut names keeps every line.
     shown = row;
     layOutWords();
-    qreal room = width;
+    qreal room = brokenIn;
     while (layout->lineCount() > maxLines && room > leastNameRoom) {
         room = std::max(leastNameRoom, room * 0.8);
         shown = cutNames(room);
         layOutWords();
     }
     rowNames = shown.names();
+}
+
+qreal AirSystemLine::shift() const
+{
+    return (width - brokenIn) / 2;
 }
 
 int AirSystemLine::positionAt(QPointF pos, bool onChar) const
@@ -236,8 +245,8 @@ int AirSystemLine::positionAt(QPointF pos, bool onChar) const
     }
     const int index = qBound(0, static_cast<int>(pos.y() / lineHeight()), layout->lineCount() - 1);
     const QTextLine line = layout->lineAt(index);
-    return line.xToCursor(pos.x(), onChar ? QTextLine::CursorOnCharacter
-                                          : QTextLine::CursorBetweenCharacters);
+    return line.xToCursor(pos.x() - shift(), onChar ? QTextLine::CursorOnCharacter
+                                                    : QTextLine::CursorBetweenCharacters);
 }
 
 int AirSystemLine::openingNameAt(QPointF pos) const
@@ -252,10 +261,11 @@ int AirSystemLine::openingNameAt(QPointF pos) const
     // Off the words of the line there is no name, whatever char lies nearest.
     const QTextLine line = layout->lineAt(lineIndex);
     const QRectF words = line.naturalTextRect();
-    if (pos.x() < words.left() || pos.x() > words.right()) {
+    const qreal x = pos.x() - shift();
+    if (x < words.left() || x > words.right()) {
         return -1;
     }
-    const int position = line.xToCursor(pos.x(), QTextLine::CursorOnCharacter);
+    const int position = line.xToCursor(x, QTextLine::CursorOnCharacter);
     for (int i = 0; i < rowNames.size(); ++i) {
         const Air::SystemRowName& name = rowNames.at(i);
         if (opening.at(i) && position >= name.start && position < name.start + name.length) {
@@ -287,7 +297,7 @@ QRectF AirSystemLine::nameRect(int index) const
             left = std::min(left, x);
             right = std::max(right, x);
         }
-        return QRectF(left, i * lineHeight(), right - left, lineHeight());
+        return QRectF(shift() + left, i * lineHeight(), right - left, lineHeight());
     }
     return QRectF();
 }
@@ -298,24 +308,41 @@ bool AirSystemLine::lastTextLine(QRectF* box, qreal* baseline) const
         return false;
     }
     const QTextLine line = layout->lineAt(layout->lineCount() - 1);
-    *box = line.naturalTextRect();
+    *box = line.naturalTextRect().translated(shift(), 0);
     *baseline = line.y() + line.ascent();
     return true;
 }
 
 void AirSystemLine::setWidth(float width_)
 {
-    if (qFuzzyCompare(width, static_cast<qreal>(width_)) && layout) {
+    const qreal wanted = width_;
+    if (layout && qFuzzyCompare(1.0 + width, 1.0 + wanted)) {
         return;
     }
     prepareGeometryChange();
-    width = width_;
-    layOut();
+    width = wanted;
+    if (!layout || width > brokenIn || width < widest) {
+        brokenIn = width;
+        layOut();
+    }
+}
+
+ChatLineContent::Measure AirSystemLine::measureWithin(qreal most)
+{
+    if (!layout || !qFuzzyCompare(1.0 + brokenIn, 1.0 + most)) {
+        prepareGeometryChange();
+        brokenIn = most;
+        layOut();
+    }
+    Measure measure;
+    measure.width = std::min(most, widest);
+    measure.lastLine = measure.width;
+    return measure;
 }
 
 QRectF AirSystemLine::boundingRect() const
 {
-    return QRectF(QPointF(0, 0), size);
+    return QRectF(0, 0, width, height);
 }
 
 void AirSystemLine::paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget)
@@ -330,11 +357,13 @@ void AirSystemLine::paint(QPainter* painter, const QStyleOptionGraphicsItem* opt
         QTextLayout::FormatRange selected;
         selected.start = selectionStart();
         selected.length = selectionStop() - selectionStart();
-        selected.format.setBackground(air().color(Color::Selected));
+        // KHANDAQ (#102): the plate is as light as a selected ground: what is chosen stands on the
+        // stronger line.
+        selected.format.setBackground(air().color(Color::LineStrong));
         selected.format.setForeground(air().color(selectionHasFocus ? Color::Ink : Color::Ink2));
         selections.append(selected);
     }
-    layout->draw(painter, QPointF(0, 0), selections);
+    layout->draw(painter, QPointF(shift(), 0), selections);
 }
 
 QString AirSystemLine::getText() const

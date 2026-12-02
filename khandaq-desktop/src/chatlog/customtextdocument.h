@@ -34,10 +34,17 @@ class CustomTextDocument : public QTextDocument
 public:
     CustomTextDocument(SmileyPack& smileyPack, Settings& settings, QObject* parent = nullptr);
 
+    /**
+     * KHANDAQ (01.12.2026, #102): the side of the emoji pictures of the document; 0 for the size
+     * the settings have, which emoji among words take.
+     */
+    void setEmojiSide(int side);
+
 protected:
     virtual QVariant loadResource(int type, const QUrl& name);
 
 private:
+    int emojiSide = 0;
     QList<std::shared_ptr<QIcon>> emoticonIcons;
     SmileyPack& smileyPack;
     Settings& settings;

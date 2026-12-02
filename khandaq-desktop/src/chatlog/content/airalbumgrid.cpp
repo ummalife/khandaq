@@ -20,6 +20,7 @@
 #include "airalbumgrid.h"
 
 #include "src/chatlog/content/filetransferwidget.h"
+#include "src/chatlog/content/text.h"
 #include "src/model/air/airalbum.h"
 #include "src/model/air/airpreferences.h"
 #include "src/persistence/settings.h"
@@ -29,19 +30,25 @@
 #include "src/widget/air/airwidgets.h"
 #include "src/widget/tool/imageviewerwidget.h"
 
+#include <QAbstractTextDocumentLayout>
 #include <QDir>
 #include <QEvent>
 #include <QFileDialog>
 #include <QFileInfo>
-#include <QLabel>
+#include <QGuiApplication>
 #include <QPainter>
-#include <QPainterPath>
 #include <QPointer>
 #include <QStandardPaths>
+#include <QTextBlock>
+#include <QTextCursor>
+#include <QTextDocument>
+#include <QTextLayout>
+#include <QtMath>
+
+#include <tuple>
 
 using AirTokens::Color;
 using AirTokens::TextRole;
-namespace Radius = AirTokens::Radius;
 namespace Space = AirTokens::Space;
 
 namespace {
@@ -57,6 +64,131 @@ bool sameFile(const ToxFile& a, const ToxFile& b)
 }
 } // namespace
 
+namespace AlbumParts {
+
+/**
+ * KHANDAQ (01.12.2026, #102): the caption of an album in the ink of its bubble, each paragraph from
+ * the side its own direction starts from, as in a text of the log.
+ */
+class Caption : public QWidget
+{
+public:
+    explicit Caption(QWidget* parent)
+        : QWidget(parent)
+        , document(new QTextDocument(this))
+    {
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+        document->setUndoRedoEnabled(false);
+        document->setDocumentMargin(0);
+    }
+    ~Caption() override;
+
+    void setWords(const QString& shown)
+    {
+        if (text == shown) {
+            return;
+        }
+        text = shown;
+        fill();
+    }
+
+    const QString& words() const
+    {
+        return text;
+    }
+
+    void setInk(Color ink_)
+    {
+        ink = ink_;
+        document->setDefaultFont(air().font(TextRole::Body));
+        update();
+    }
+
+    /** How tall the words are in a room that wide. */
+    int heightIn(int room) const
+    {
+        fit(room);
+        return qCeil(document->size().height());
+    }
+
+    /** Their last line in a room that wide. */
+    ChatLineContent::Measure measureIn(int room) const
+    {
+        fit(room);
+        ChatLineContent::Measure measure;
+        measure.width = qMin<qreal>(room, qCeil(document->idealWidth()));
+        const QTextBlock last = document->lastBlock();
+        const QTextLayout* const lines = last.layout();
+        if (lines && lines->lineCount() > 0) {
+            measure.lastLine = qCeil(lines->lineAt(lines->lineCount() - 1).naturalTextWidth());
+        }
+        measure.runsWithInterface = last.textDirection() == QGuiApplication::layoutDirection();
+        return measure;
+    }
+
+    /** The baseline of their last line, under the top of the words. */
+    qreal lastBaseline() const
+    {
+        // Laid out to its end, which the document does in steps.
+        std::ignore = heightIn(width());
+        const QTextLayout* const lines = document->lastBlock().layout();
+        if (!lines || lines->lineCount() == 0) {
+            return -1.0;
+        }
+        const QTextLine line = lines->lineAt(lines->lineCount() - 1);
+        return lines->position().y() + line.y() + line.ascent();
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        fit(width());
+        QPainter painter(this);
+        QAbstractTextDocumentLayout::PaintContext context;
+        context.palette.setColor(QPalette::Text, air().color(ink));
+        document->documentLayout()->draw(&painter, context);
+    }
+
+    void changeEvent(QEvent* event) override
+    {
+        QWidget::changeEvent(event);
+        if (event->type() == QEvent::LayoutDirectionChange) {
+            fill();
+        }
+    }
+
+private:
+    void fill()
+    {
+        document->setPlainText(text);
+        if (QGuiApplication::layoutDirection() == Qt::RightToLeft) {
+            for (QTextBlock block = document->begin(); block.isValid(); block = block.next()) {
+                if (Text::runsAsInterface(block.text())) {
+                    QTextBlockFormat format = block.blockFormat();
+                    format.setLayoutDirection(Qt::RightToLeft);
+                    QTextCursor(block).setBlockFormat(format);
+                }
+            }
+        }
+        update();
+    }
+
+    void fit(int room) const
+    {
+        if (qRound(document->textWidth()) != room) {
+            document->setTextWidth(room);
+        }
+    }
+
+    QTextDocument* const document;
+    QString text;
+    Color ink = Color::BubbleOtherInk;
+};
+
+Caption::~Caption() = default;
+
+} // namespace AlbumParts
+
 constexpr int AirAlbumGrid::gridWidth;
 
 AirAlbumGrid::AirAlbumGrid(CoreFile& coreFile_, Settings& settings_, Style& style_,
@@ -67,12 +199,10 @@ AirAlbumGrid::AirAlbumGrid(CoreFile& coreFile_, Settings& settings_, Style& styl
     , style{style_}
     , messageBoxManager{messageBoxManager_}
 {
-    // The grid lies on the ground of the transcript, as a file entry does.
+    // The grid lies on the ground of its bubble, as a file entry does.
     setAttribute(Qt::WA_TranslucentBackground, true);
     setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
-    words = new QLabel(this);
-    words->setTextFormat(Qt::PlainText);
-    words->setWordWrap(true);
+    words = new AlbumParts::Caption(this);
     words->hide();
     connect(&AirStyle::instance(), &AirStyle::changed, this, &AirAlbumGrid::restyle);
     restyle();
@@ -83,8 +213,6 @@ AirAlbumGrid::~AirAlbumGrid() = default;
 void AirAlbumGrid::setAlbum(const QVector<Cell>& albumCells, const QString& caption)
 {
     const int count = albumCells.size();
-    const bool mirrored = layoutDirection() == Qt::RightToLeft;
-    cells = Air::Album::drawnCells(count, gridWidth, mirrored, &cellsHeight);
     // Later, not now: the entry may be the one whose tap led here.
     for (int i = count; i < entries.size(); ++i) {
         if (FileTransferWidget* const gone = entries.at(i)) {
@@ -110,6 +238,7 @@ void AirAlbumGrid::setAlbum(const QVector<Cell>& albumCells, const QString& capt
         }
         entry = new FileTransferWidget(this, coreFile, cell.file, settings, style,
                                        messageBoxManager);
+        entry->setBubbleInks(inks);
         entry->setConversation(group, personName, personOnline);
         connect(entry, &FileTransferWidget::heldFileAccepted, this,
                 &AirAlbumGrid::heldFileAccepted);
@@ -119,8 +248,9 @@ void AirAlbumGrid::setAlbum(const QVector<Cell>& albumCells, const QString& capt
         });
         entry->show();
     }
-    words->setText(caption);
+    words->setWords(caption);
     words->setVisible(!caption.isEmpty());
+    drawCells();
     place();
 }
 
@@ -208,7 +338,7 @@ QStringList AirAlbumGrid::pathsHere() const
 
 QString AirAlbumGrid::caption() const
 {
-    return words->text();
+    return words->words();
 }
 
 bool AirAlbumGrid::hasHeightForWidth() const
@@ -218,11 +348,13 @@ bool AirAlbumGrid::hasHeightForWidth() const
 
 int AirAlbumGrid::heightForWidth(int width) const
 {
-    std::ignore = width;
+    const int drawn = drawnWidth(width);
+    int height = 0;
+    Air::Album::drawnCells(entries.size(), drawn, false, &height);
     if (words->isHidden()) {
-        return cellsHeight;
+        return height;
     }
-    return cellsHeight + Space::s6 + words->heightForWidth(gridWidth);
+    return height + Space::s6 + words->heightIn(qMax(0, drawn - 2 * Space::s12));
 }
 
 QSize AirAlbumGrid::sizeHint() const
@@ -230,25 +362,85 @@ QSize AirAlbumGrid::sizeHint() const
     return QSize(gridWidth, heightForWidth(gridWidth));
 }
 
+int AirAlbumGrid::drawnWidth(int entryWidth)
+{
+    return qBound(1, entryWidth, gridWidth);
+}
+
+ChatLineContent::Measure AirAlbumGrid::measureWithin(int most) const
+{
+    const int drawn = drawnWidth(most);
+    ChatLineContent::Measure measure;
+    if (!words->isHidden()) {
+        measure = words->measureIn(qMax(0, drawn - 2 * Space::s12));
+    }
+    measure.width = drawn;
+    return measure;
+}
+
+ChatLineContent::Picture AirAlbumGrid::picture() const
+{
+    ChatLineContent::Picture grid;
+    grid.height = cellsHeight;
+    grid.alone = words->isHidden();
+    return grid;
+}
+
+void AirAlbumGrid::setBubbleOutline(const QRectF& box, const AirBubble::Corners& corners)
+{
+    if (!outline.isEmpty() && outlineBox == box && outlineCorners == corners) {
+        return;
+    }
+    outlineBox = box;
+    outlineCorners = corners;
+    outline = AirBubble::pathOf(box, corners);
+    cutCells();
+}
+
+qreal AirAlbumGrid::lastBaseline() const
+{
+    const qreal baseline = words->isHidden() ? -1.0 : words->lastBaseline();
+    return baseline < 0 ? -1.0 : words->y() + baseline;
+}
+
+void AirAlbumGrid::setBubbleInks(const AirBubble::Inks& inks_)
+{
+    if (inks.fill == inks_.fill) {
+        return;
+    }
+    inks = inks_;
+    for (FileTransferWidget* const entry : entries) {
+        if (entry) {
+            entry->setBubbleInks(inks);
+        }
+    }
+    cutCells();
+    restyle();
+}
+
 void AirAlbumGrid::paintEvent(QPaintEvent* event)
 {
     std::ignore = event;
-    // An item that has not come yet is an empty cell of the same size, on the sunken ground.
+    if (!entries.contains(nullptr)) {
+        return;
+    }
+    // An item that has not come yet is an empty cell of the same size, on the plate of the bubble.
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
+    if (!outline.isEmpty()) {
+        painter.setClipPath(outline);
+    }
     for (int i = 0; i < entries.size(); ++i) {
-        if (entries.at(i)) {
-            continue;
+        if (!entries.at(i)) {
+            painter.fillRect(cellRect(i), air().color(inks.plate));
         }
-        QPainterPath box;
-        box.addRoundedRect(QRectF(cellRect(i)), Radius::card, Radius::card);
-        painter.fillPath(box, air().color(Color::Sunken));
     }
 }
 
 void AirAlbumGrid::resizeEvent(QResizeEvent* event)
 {
     QWidget::resizeEvent(event);
+    drawCells();
     place();
 }
 
@@ -256,17 +448,23 @@ void AirAlbumGrid::changeEvent(QEvent* event)
 {
     QWidget::changeEvent(event);
     if (event->type() == QEvent::LayoutDirectionChange && !cells.isEmpty()) {
-        // In Arabic the grid is mirrored: x becomes 600 - x - w.
-        cells = Air::Album::drawnCells(cells.size(), gridWidth,
-                                       layoutDirection() == Qt::RightToLeft, &cellsHeight);
+        drawCells();
         place();
     }
+}
+
+void AirAlbumGrid::drawCells()
+{
+    // In Arabic the grid is mirrored: x becomes 600 - x - w.
+    cells = Air::Album::drawnCells(entries.size(), drawnWidth(width()),
+                                   layoutDirection() == Qt::RightToLeft, &cellsHeight);
 }
 
 QRect AirAlbumGrid::cellRect(int cell) const
 {
     // At the start edge of the entry, as a single photo stands.
-    const int start = layoutDirection() == Qt::RightToLeft ? qMax(0, width() - gridWidth) : 0;
+    const int start =
+        layoutDirection() == Qt::RightToLeft ? qMax(0, width() - drawnWidth(width())) : 0;
     return cells.at(cell).translated(start, 0);
 }
 
@@ -279,9 +477,11 @@ void AirAlbumGrid::place()
             entry->move(rect.topLeft());
         }
     }
-    const int start = layoutDirection() == Qt::RightToLeft ? qMax(0, width() - gridWidth) : 0;
-    words->setGeometry(start, cellsHeight + Space::s6, gridWidth,
-                       words->heightForWidth(gridWidth));
+    cutCells();
+    const int drawn = drawnWidth(width());
+    const int start = layoutDirection() == Qt::RightToLeft ? qMax(0, width() - drawn) : 0;
+    const int room = qMax(0, drawn - 2 * Space::s12);
+    words->setGeometry(start + Space::s12, cellsHeight + Space::s6, room, words->heightIn(room));
     update();
     const int height = heightForWidth(gridWidth);
     if (height != lastHeight) {
@@ -291,10 +491,20 @@ void AirAlbumGrid::place()
     }
 }
 
+void AirAlbumGrid::cutCells()
+{
+    const QRectF box = outline.isEmpty() ? QRectF(rect()) : outlineBox;
+    for (int i = 0; i < entries.size(); ++i) {
+        if (FileTransferWidget* const entry = entries.at(i)) {
+            entry->setCellOutline(box.translated(-entry->pos()), outlineCorners);
+        }
+    }
+    update();
+}
+
 void AirAlbumGrid::restyle()
 {
-    words->setFont(air().font(TextRole::Body));
-    AirPaint::textColor(words, air().color(Color::Ink));
+    words->setInk(inks.ink);
     update();
 }
 

@@ -90,6 +90,8 @@ auto_test(chatlog chatlinestorage "" "")
 auto_test(chatlog chatselection "" "")
 # KHANDAQ (30.11.2026, inbox #72, K-01 rule f): the order a transcript shows its entries in.
 auto_test(chatlog displayorder "" "")
+# KHANDAQ (01.12.2026, #102): the bubbles of a conversation; the Plex faces and the themes.
+auto_test(chatlog airbubble "${${PROJECT_NAME}_RESOURCES}" "")
 # KHANDAQ (30.11.2026): the albums a transcript draws as one entry.
 auto_test(chatlog chatalbums "" "")
 auto_test(chatlog chatlinecontentproxy "" "")
@@ -275,6 +277,10 @@ auto_test(widget chatpreviewclick "${${PROJECT_NAME}_RESOURCES};test/model/fixtu
           "mock_library")
 # KHANDAQ (30.11.2026, inbox #72, K-01 rule f): a group shows a relayed row at its time.
 auto_test(widget chatdisplayorder "${${PROJECT_NAME}_RESOURCES}" "mock_library")
+# KHANDAQ (01.12.2026, inbox #102): a message stands in the selected tint while its menu is open.
+auto_test(widget chatmenutint "${${PROJECT_NAME}_RESOURCES}" "mock_library")
+# KHANDAQ (01.12.2026, inbox #102): a message that comes moves to its place.
+auto_test(widget chatarrival "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 
 auto_test(platform interfacescale "" "")
 # KHANDAQ (beta ideas 2026-11-20): the tox: links and profile files macOS asks the app to open.

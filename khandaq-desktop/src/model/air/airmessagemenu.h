@@ -189,6 +189,21 @@ QString forwardMark();
  */
 QString stripForwardHeaders(const QString& text);
 
+/** KHANDAQ (01.12.2026, #102): a forward as its text carries it (readForward). */
+struct ForwardedText
+{
+    /** What its first line says after the mark, "Forwarded from Amina"; empty for no forward. */
+    QString source;
+    /** Where the words forwarded start in the text; 0 for no forward. */
+    int bodyStart = 0;
+};
+
+/**
+ * KHANDAQ (01.12.2026, #102): the header of a forward at the start of a text: the lines that open
+ * with the mark (stripForwardHeaders), with words under them. One with nothing under it is words.
+ */
+ForwardedText readForward(const QString& text);
+
 /** One message a forward carries. */
 struct ForwardItem
 {

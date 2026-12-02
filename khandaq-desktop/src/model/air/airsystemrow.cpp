@@ -191,7 +191,8 @@ bool namesMember(SystemMessageType type)
         return true;
     case SystemMessageType::fileSendFailed:
     case SystemMessageType::cleared:
-    // A call keeps whether it was answered in memberKeyArg, and shows no name (Air::callEntryOf).
+    // A call keeps whether it was answered, or who called, in memberKeyArg, and shows no name
+    // (Air::callEntryOf).
     case SystemMessageType::unexpectedCallEnd:
     case SystemMessageType::outgoingCall:
     case SystemMessageType::incomingCall:

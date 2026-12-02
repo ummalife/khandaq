@@ -1,16 +1,10 @@
 package com.zoffcc.applications.trifa;
 
-import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.res.Resources;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -24,10 +18,8 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
-import org.robolectric.annotation.GraphicsMode;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -39,8 +31,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import static com.zoffcc.applications.trifa.BubbleRows.bubble;
-import static com.zoffcc.applications.trifa.BubbleRows.frames;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_FILE_CONTROL.TOX_FILE_CONTROL_CANCEL;
@@ -52,8 +42,8 @@ import static org.junit.Assert.assertTrue;
 /**
  * KHANDAQ (01.12.2026, inbox #109): a reply to a photo or a video quotes the caption the chat shows under it, and a tap
  * on a quote leads to the row that shows the quoted message: against the cases the clients share, read from the
- * repository (tools/replies/reply_vectors.json), never from a copy, then what a reply to a picture says of it and the
- * light.
+ * repository (tools/replies/reply_vectors.json), never from a copy, then what a reply to a picture says of it. The
+ * light is in ReplyCaptionLightTest.
  */
 @RunWith(GroupRelayedHistoryTest.Runner.class)
 @Config(sdk = 34, shadows = {NamesIncomingBypassTest.Tox.class})
@@ -63,13 +53,8 @@ public class ReplyCaptionTest
     private static final long T0 = 1_795_000_000_000L; // 2026-11-18, milliseconds
     private static final String A = key("A1");
     private static final String B = key("B2");
-    private static final String ME = key("C3");
-    private static final String SEA = "The sea this morning";
-    private static final int WIDTH = 400;
-    private static final int HEIGHT = 800;
-    private static final int ROW = 100;
-    /** The light of a message in frames of 16 ms. */
-    private static final int LIGHT = (int) (ReplyTargetJump.FLASH_MS / 16);
+    static final String ME = key("C3");
+    static final String SEA = "The sea this morning";
 
     private Context context;
     private String gid;
@@ -246,86 +231,6 @@ public class ReplyCaptionTest
         });
         assertEquals("hi", text.words());
         assertNull(ReplyTargetMatcher.groupRow(groupFile(4, A, 0, "photo.jpg"), () -> null).words());
-    }
-
-    // ---- the light ----
-
-    @Test
-    @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    public void the_tap_lights_the_bubble_that_shows_the_message()
-    {
-        // Forty texts with a photo and its caption among them, as one entry.
-        final List<Message> log = new ArrayList<>();
-        for (int i = 0; i < 40; i++)
-        {
-            log.add((i == 20) ? directFile(100 + i, "me", i * 60_000L, "photo.jpg")
-                              : directText(100 + i, "me", (i == 21) ? (20 * 60_000L + 300) : (i * 60_000L),
-                                           (i == 21) ? SEA : ("message " + i)));
-        }
-        final Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
-        final Context tokens = BubbleTokens.context(screen, 1f);
-        final MessagelistAdapter adapter = new MessagelistAdapter(context, log)
-        {
-            @Override
-            public int getItemViewType(final int position)
-            {
-                return ChatCaptionHelper.is_merged_caption(ReplyCaptionTest.this.context, log, position, album_index)
-                       ? 1 : 0;
-            }
-
-            @NonNull
-            @Override
-            public RecyclerView.ViewHolder onCreateViewHolder(@NonNull final ViewGroup parent, final int viewType)
-            {
-                // A folded row as ChatCaptionHelper.collapse_row leaves it: no height, gone.
-                final View row = BubbleRows.row(tokens, (viewType == 1) ? 0 : ROW);
-                row.setVisibility((viewType == 1) ? View.GONE : View.VISIBLE);
-                return new RecyclerView.ViewHolder(row)
-                {
-                };
-            }
-
-            @Override
-            public void onBindViewHolder(@NonNull final RecyclerView.ViewHolder holder, final int position)
-            {
-                bubble(holder.itemView).bindMessage(position + 1L);
-            }
-        };
-        assertEquals(1, adapter.getItemViewType(21));
-        final RecyclerView list = new RecyclerView(screen);
-        list.setLayoutManager(new LinearLayoutManager(screen));
-        list.setAdapter(adapter);
-        final FrameLayout root = new FrameLayout(screen);
-        root.addView(list, new FrameLayout.LayoutParams(WIDTH, HEIGHT));
-        screen.setContentView(root);
-        frames(5);
-
-        // By the caption's words, by the label, and by the head of the caption itself: the photo, in the middle, alone.
-        final long photoMs = 20 * 60_000L;
-        final MessageReplyHelper.ReplyMeta[] heads = {head(0, photoMs, "me", SEA), head(0, photoMs, "me", "Photo"),
-                                                      head(121, photoMs + 300, "me", SEA)};
-        for (final MessageReplyHelper.ReplyMeta head : heads)
-        {
-            list.scrollToPosition(0);
-            frames(2 * LIGHT);
-            ReplyTargetJump.show(list, adapter.findPositionForReply(head));
-            for (int i = 0; (i < 200) && (lit(list, 20) == 0f); i++)
-            {
-                frames(1);
-            }
-            frames(LIGHT / 2);
-            assertEquals(head.previewText, 1f, lit(list, 20), 0f);
-            assertEquals(head.previewText, 0f, lit(list, 19), 0f);
-            assertEquals(head.previewText, 0f, lit(list, 22), 0f);
-            final View row = list.findViewHolderForAdapterPosition(20).itemView;
-            assertEquals(head.previewText, HEIGHT / 2, (row.getTop() + row.getBottom()) / 2, 1);
-        }
-    }
-
-    private static float lit(final RecyclerView list, final int position)
-    {
-        final RecyclerView.ViewHolder row = list.findViewHolderForAdapterPosition(position);
-        return (row == null) ? 0f : bubble(row.itemView).ground().selected();
     }
 
     // ---- a chat on screen ----
@@ -560,7 +465,7 @@ public class ReplyCaptionTest
         return m;
     }
 
-    private static Message directText(final long id, final String author, final long ms, final String words)
+    static Message directText(final long id, final String author, final long ms, final String words)
     {
         final Message m = new Message();
         m.id = id;
@@ -574,7 +479,7 @@ public class ReplyCaptionTest
     }
 
     /** A file that is here and shows its picture. */
-    private static Message directFile(final long id, final String author, final long ms, final String name)
+    static Message directFile(final long id, final String author, final long ms, final String name)
     {
         final Message m = directText(id, author, ms, name);
         m.TRIFA_MESSAGE_TYPE = TRIFA_MSG_FILE.value;
@@ -585,7 +490,7 @@ public class ReplyCaptionTest
         return m;
     }
 
-    private static MessageReplyHelper.ReplyMeta head(final long id, final long ms, final String author,
+    static MessageReplyHelper.ReplyMeta head(final long id, final long ms, final String author,
                                                      final String words)
     {
         final MessageReplyHelper.ReplyMeta meta = new MessageReplyHelper.ReplyMeta();
@@ -623,7 +528,7 @@ public class ReplyCaptionTest
     }
 
     /** The app's strings in English (GroupRelayedHistoryTest) and the plurals they leave out. */
-    private static Context words(final Context base)
+    static Context words(final Context base)
     {
         final Resources strings = new GroupRelayedHistoryTest.AppStrings(base).getResources();
         final Resources resources = new Resources(strings.getAssets(), strings.getDisplayMetrics(),

@@ -61,7 +61,8 @@ ELLIPSIS = "…"
 ROOT = Path(__file__).resolve().parents[2]
 ANDROID_TESTS = "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/"
 TEST_FILES = {
-    "android": [ANDROID_TESTS + "ReplyCaptionTest.java", ANDROID_TESTS + "ReplyHeadsTest.java"],
+    "android": [ANDROID_TESTS + "ReplyCaptionTest.java", ANDROID_TESTS + "ReplyCaptionLightTest.java",
+                ANDROID_TESTS + "ReplyHeadsTest.java"],
     "desktop": ["khandaq-desktop/test/widget/chatreplycaption_test.cpp",
                 "khandaq-desktop/test/model/airreplyheads_test.cpp"],
     "ios": [],

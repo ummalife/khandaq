@@ -8793,6 +8793,7 @@
  "testFiles": {
   "android": [
    "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/ReplyCaptionTest.java",
+   "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/ReplyCaptionLightTest.java",
    "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/ReplyHeadsTest.java"
   ],
   "desktop": [

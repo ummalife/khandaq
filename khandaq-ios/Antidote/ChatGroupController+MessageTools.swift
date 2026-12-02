@@ -406,6 +406,8 @@ extension ChatGroupController: UISearchControllerDelegate {
 
 extension ChatGroupController: UISearchResultsUpdating {
     func updateSearchResults(for searchController: UISearchController) {
+        // KHANDAQ (02.12.2026, inbox #104): a search is the person at work in the group.
+        absenceMark.touched()
         // KHANDAQ (29.11.2026): an unchanged query reloads nothing, as in the chat with one person. A search the tap on
         // a quote closed reports its emptied bar once the log stands at the quoted message.
         let query = searchController.searchBar.text ?? ""

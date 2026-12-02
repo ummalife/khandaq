@@ -47,7 +47,7 @@ and `?`.
 | MSG-13 | Search in a conversation and in everything | yes | yes | yes | yes | yes | |
 | MSG-14 | Files, audio and voice notes of one conversation | yes | yes | part | part | part | Wave 1. The desktop lists only the latest files of a person, with no kinds and no dates, and nothing for a group: the list in folders, page by page, is written and tested, its window comes next. |
 | MSG-15 | Bubbles, mine and theirs on their own side | yes | yes | yes | yes | yes | 0.2.99 (#102); the contract is in the design (#494). |
-| MSG-16 | The unread line over what came while an open conversation was out of sight | yes | no | yes | yes | part | Wave 1 (#104): iOS is next, from the cases of `tools/absence`; until then it draws the line only when the conversation is opened. Linux: under Wayland a program is not told that its window was minimised. Only macOS tells of a window on another desktop or covered whole. |
+| MSG-16 | The unread line over what came while an open conversation was out of sight | yes | yes | yes | yes | part | Wave 1 (#104). iOS counts an app the system stopped in the background as cut off, as a phone that slept. Linux: under Wayland a program is not told that its window was minimised. Only macOS tells of a window on another desktop or covered whole. |
 | MSG-17 | A web address in the words ends where the sentence goes on | part | part | part | part | part | One rule and its vectors, [LINKS.md](LINKS.md) section 16. Android keeps to it in texts. Not done: a caption on Android, which the system links (`Linkify`, `android:autoLink="web"`). At the end of a caption the address takes a `.`, `,`, `!` or `)` with it; in the middle of one it loses a bracket it opened (`Halal_(food`) and a `=` at its end. The view of a caption is the system's, so keeping it to the rule is a change of its own. Copy Link copies the address of a caption by the rule, so there it can differ from what a tap opens. Next: iOS and the desktop, what they find today is in the vectors. |
 | MSG-18 | Whom a reply names: its head carries the key and the name the author gave, never a word for nobody or for us, and the line over the quote names them as this device does | yes | yes | yes | yes | yes | |
 | MSG-19 | Whom a forward names: the name its author gave, never an alias or a word for us; a member nobody confirmed as nobody; the group into Saved Messages only, where a kept forward stands as of whom it names, under the line that names them | yes | part | yes | yes | yes | iOS writes and reads the header by `tools/forwards` (#113), with whom a header names in words shown as it says over a message of an author nobody confirmed, and our word for us shown over an old forward of ours and never written; its rows of Saved Messages stand on the side of whom their line names, by `ForwardHeaders.rowSide` in the one place a conversation decides the side (MSG-15). Next on iOS: the preview of a long press, which shows every header as it came and every row of Saved Messages on our side, by the rule of the conversation. |
@@ -173,6 +173,18 @@ release. Nothing is listed as tested without a run.
   photo sent from the preview took the view to the end of the log. Not tried there: a locked phone. The desktop is
   seen on no screen yet. By hand first: Cmd+H, another Space and a window covered whole on macOS, minimise and the
   tray on Windows and Linux.
+- MSG-16 on iOS (#104): the cases of `tools/absence` and what the app does round them, in unit tests on a simulator:
+  the background, the return, the PIN lock and a stop of the app told by notifications and clocks of the test; a chat
+  and a group in a window under another screen and back, the line on the screen, kept at the top of the view while
+  what was missed comes, and a message of ours. Another screen over it is also a sheet at its full height on a phone
+  and the dossier of a person; a part is a sheet at a smaller height, a sheet on an iPad, a popover, an alert, an
+  action sheet and a menu: a chat and a group under a sheet of full height, a chat under its dossier, and a chat under
+  a sheet of half the height and an action sheet, in a window; what covers and what covers a part, one by one. Not
+  used by hand: no phone, no iPad, no real background, lock screen or stop of the app, no touch of a finger, no sheet
+  pulled from half the height to the full one (it stays a part). By hand first: a chat in front, the phone locked for
+  a minute while a contact writes, then unlocked; the same with another app in front; the profile opened over a chat
+  and back; the photo picker over it, which leaves the line; the share sheet and the notification centre over it,
+  which leave none.
 - MSG-18: written for Android and the desktop, seen on no screen yet. By hand first: from each client, a reply to a
   member, to us, to a member without a name and to a message whose author nobody confirmed, read on the others; a
   reply kept by 0.2.98 with "Unknown"; a contact with an alias; a member who calls themselves "You".

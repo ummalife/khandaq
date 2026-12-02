@@ -1862,7 +1862,8 @@ in 0.2.67 on the clients named in each rule.
     with unread messages (a). A person who reads further up, who searched or who jumped there, stays
     where they are (b, i). A log that shows what a search found, or the files alone, takes no line.
   - Catching up: a client that was cut off at the return (it is offline, the computer woke within
-    the last minute, or the phone slept at any time since the leaving) gets what it missed after it.
+    the last minute, or the phone slept at any time since the leaving; on iOS, the system suspended
+    the app) gets what it missed after it.
     What comes within 30 seconds of the return is of the absence too (n, o), and a view at the line
     rests there, until the person first touches the conversation: a touch of the screen, the wheel,
     a key that scrolls, the bar, a press in the log, typing, sending, a search, a quote or a date

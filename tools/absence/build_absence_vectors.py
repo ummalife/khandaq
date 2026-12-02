@@ -35,7 +35,7 @@ TEST_FILES = {
     "android": "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/"
                "AirUnreadMarkTest.java",
     "desktop": "khandaq-desktop/test/widget/chatdisplayorder_test.cpp",
-    "ios": None,
+    "ios": "khandaq-ios/AntidoteTests/AirAbsenceTests.swift",
 }
 
 
@@ -162,6 +162,9 @@ def glue(letter, says, android=(), desktop=(), ios=()):
 
 ANDROID_WIRING = "a_chat_tells_its_mark_that_it_is_left_back_and_worked_in"
 ANDROID_CATCH_UP = "vectors_n_o_and_p_what_was_missed_comes_under_the_mark"
+IOS_PERSON = "testAChatWithAPersonIsBackAtTheFirstThatCame"
+IOS_CATCH_UP = "testAChatWithAPersonKeepsTheLineInViewWhileItCatchesUp"
+IOS_GROUP = "testAGroupIsBackAtTheFirstThatCameAndWhatWeSendLeavesTheLine"
 
 
 def glues():
@@ -174,63 +177,75 @@ def glues():
                android=[ANDROID_WIRING],
                desktop=["absenceA_theWindowIsBackAtTheFirstThatCame", "leaving_theAppHiddenAndSeenAgain",
                         "leaving_coveredAndMinimizedIsOneAbsence", "leaving_onlyTheWindowTheChatIsInCounts",
-                        "leaving_aCoveredWindowIsShownWhereItHidesNothing"])
+                        "leaving_aCoveredWindowIsShownWhereItHidesNothing"],
+               ios=["testLeaving_theBackgroundOrAnotherScreenLeavesTheConversation",
+                    "testWhatCameIsWhatWasNotInTheLogAndAnAlbumIsOne", IOS_PERSON, IOS_GROUP])
     yield glue("return",
                "It is back when it is on the screen again; a window shown while it is minimised is not. The line is "
                "put once for an absence, and a view that goes to it opens there, as a conversation with unread "
                "messages does.",
                android=[ANDROID_WIRING, "vector_a_back_in_the_chat_its_log_goes_to_the_first_that_came"],
                desktop=["absenceA_theWindowIsBackAtTheFirstThatCame", "absenceA_whatFitsInTheViewStandsAtItsFoot",
-                        "aWindowShownMinimizedIsNotBackYet"])
+                        "aWindowShownMinimizedIsNotBackYet"],
+               ios=["testReturn_backInFrontWithNothingOverIt", IOS_PERSON, IOS_GROUP])
     yield glue("c",
                "A window that is inactive, or covered in part, is on the screen: no line, and the view stays. A phone "
                "has a conversation on the screen while it is in front, as for its notifications.",
                android=[ANDROID_WIRING],
-               desktop=["absenceC_aWindowOnlyInactiveDoesNotMove"])
+               desktop=["absenceC_aWindowOnlyInactiveDoesNotMove"],
+               ios=["testC_inactiveAloneStaysOnTheScreen"])
     yield glue("f",
                "The line of a second absence takes the place of the first one's; a view that stays does not move as "
                "the line goes from above it.",
                android=["vector_f_a_second_absence_moves_the_mark"],
                desktop=["absenceF_theSecondAbsenceTakesTheLine", "absenceF_theViewStaysAsTheLineGoesFromAboveIt",
-                        "absenceB_thePersonWhoReadsFurtherUpStaysThere"])
+                        "absenceB_thePersonWhoReadsFurtherUpStaysThere"],
+               ios=["testF_aSecondAbsenceTakesTheLine"])
     yield glue("g",
                "A message we send takes the view to the end of the log; the line stays where it is.",
                android=["vector_g_one_of_ours_leaves_the_mark_where_it_is"],
-               desktop=["absenceG_whatWeSendTakesTheViewToTheEnd"])
+               desktop=["absenceG_whatWeSendTakesTheViewToTheEnd"],
+               ios=[IOS_GROUP])
     yield glue("i",
                "A view that a search or a jump took off the end of the log stands further up and stays. A log that "
                "shows what a search found, or the files alone, takes no line.",
                android=["vector_i_left_with_a_search_in_it_the_chat_marks_nothing"],
-               desktop=["absenceI_aSearchOrAJumpKeepsTheView"])
+               desktop=["absenceI_aSearchOrAJumpKeepsTheView"],
+               ios=["testI_aSearchTakesNoLineAndAViewFurtherUpStays"])
     yield glue("j",
                "A conversation left for another one, also while its window is off the screen, is opened from the "
                "list: its unread count puts the line, and no absence does.",
                android=["vector_j_what_was_unread_as_the_chat_opened_comes_first"],
                desktop=["absenceJ_aChatOpenedFromTheListIsNoAbsence",
-                        "leaving_aChatHiddenInACoveredWindowIsNoAbsence"])
+                        "leaving_aChatHiddenInACoveredWindowIsNoAbsence"],
+               ios=["testJ_aConversationLeftForAnotherOneOpensByItsUnreadCount"])
     yield glue("k",
                "Back with nothing of others in between, also twice in a row: the line and the view stay where they "
                "were.",
                android=["vectors_d_h_and_k_with_nothing_from_others_the_mark_stays"],
                desktop=["absenceK_backTwiceWithNothingBetween", "absenceH_nothingCame",
-                        "absenceD_oursFromAnotherDeviceMakeNoLine"])
+                        "absenceD_oursFromAnotherDeviceMakeNoLine"],
+               ios=["testK_backTwiceWithNothingBetween"])
     yield glue("n",
                "While the absence goes on a view at the line rests there: what comes next takes the line no further "
                "than to the top of the view.",
                android=[ANDROID_CATCH_UP],
-               desktop=["absenceN_whatWasMissedTakesTheLineAsItComes", "absenceN_theLineOfTheReturnStaysInView"])
+               desktop=["absenceN_whatWasMissedTakesTheLineAsItComes", "absenceN_theLineOfTheReturnStaysInView"],
+               ios=["testN_whatWasMissedComesUnderTheLine", "testTheAppStoppedWhereItsBeatsStopped", IOS_CATCH_UP])
     yield glue("p",
                "The first touch of the person ends that: the wheel, a key that scrolls, the bar, a press in the log, "
                "typing, sending, a search, a quote or a date followed. From then on the line moves the view no more.",
                android=[ANDROID_CATCH_UP, ANDROID_WIRING,
                         "vector_p_a_touch_before_the_first_load_leaves_the_log_where_it_is",
                         "vector_p_a_touch_as_the_log_goes_to_the_mark_leaves_it_there"],
-               desktop=["absenceP_thePersonAtWorkSeesItAsItComes", "absenceP_theFirstTouchEndsTheRest"])
+               desktop=["absenceP_thePersonAtWorkSeesItAsItComes", "absenceP_theFirstTouchEndsTheRest"],
+               ios=["testP_theFirstTouchEndsIt", IOS_CATCH_UP])
     yield glue("r1",
                "A row of a group's history is dated as the client shows it: by its receipt on Android, by the time it "
                "was sent on iOS, and on the desktop a text by the time it was sent and a file by its receipt.",
                android=[ANDROID_WIRING],
-               desktop=["absenceL_aRowDatedBeforeItCarriesNoLine", "absenceM_onlyRowsDatedBeforeItMakeNoLine"])
+               desktop=["absenceL_aRowDatedBeforeItCarriesNoLine", "absenceM_onlyRowsDatedBeforeItMakeNoLine"],
+               ios=["testR1_aRowOfTheHistoryIsDatedWhenItWasSent"])
 
 
 def wrong_cases(all_cases):

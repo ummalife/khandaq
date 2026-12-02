@@ -412,7 +412,7 @@ enum ChatMessageTranslation {
             weak var host: UIViewController?
         }
         let box = HostBox()
-        let host = UIHostingController(rootView: ChatTranslationSheet(text: text, onClose: {
+        let host = ChatTranslationHost(rootView: ChatTranslationSheet(text: text, onClose: {
             box.host?.dismiss(animated: false, completion: nil)
         }))
         box.host = host
@@ -421,6 +421,11 @@ enum ChatMessageTranslation {
         controller.present(host, animated: false, completion: nil)
     }
 }
+
+/// KHANDAQ (02.12.2026, inbox #104): the clear screen the system's sheet stands on; that sheet is what covers the
+/// conversation, or a part of it (AirAbsenceMark.covers).
+@available(iOS 17.4, *)
+private final class ChatTranslationHost: UIHostingController<ChatTranslationSheet>, AirPartCover {}
 
 /// A clear screen that shows the system's translation sheet at once and goes when the sheet goes.
 @available(iOS 17.4, *)

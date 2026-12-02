@@ -54,6 +54,10 @@ class ChatGroupController: PortraitChatController {
     /// one person (AirUnreadBand); taken in viewDidLoad, before viewWillAppear marks the group read. Read where the
     /// transcript decides which entry closes a run (configureGroupEntry).
     fileprivate(set) var unreadBand = AirUnreadBand.none
+    /// KHANDAQ (02.12.2026, inbox #104): the band again once the group was off the screen and is back.
+    lazy var absenceMark = AirAbsenceMark(host: self)
+    /// KHANDAQ (02.12.2026, inbox #104): the group is on screen, from viewDidAppear to viewWillDisappear.
+    fileprivate var isConversationOnScreen = false
     var visibleMessages: Int
     fileprivate var showsSystemMessages: Bool
 
@@ -439,6 +443,7 @@ class ChatGroupController: PortraitChatController {
         chatInputView.onTextChanged = { [weak self] _ in
             self?.updateGroupComposeLimit()
             self?.updateMentionPicker()
+            self?.absenceMark.touched()
         }
         installMentionPicker()
 
@@ -446,6 +451,12 @@ class ChatGroupController: PortraitChatController {
         messagesToken = messages.addNotificationBlock { [weak self] change in
             self?.handleMessagesChange(change)
         }
+        // KHANDAQ (02.12.2026, inbox #104): made now, to hear the app go to the background; a touch anywhere in the
+        // group is the person at work in it.
+        let absenceMark = self.absenceMark
+        view.addGestureRecognizer(AirTouchWatch { [weak absenceMark] in
+            absenceMark?.touched()
+        })
 
         connectionStatusObserver = NotificationCenter.default.addObserver(
                 forName: .octGroupConnectionStatusChange,
@@ -527,6 +538,8 @@ class ChatGroupController: PortraitChatController {
         scrollToGlobalSearchTargetIfNeeded()
         scrollToFirstUnreadIfNeeded()
         refreshPinnedBanner()   // KHANDAQ (#G5): restore the pinned-message banner if any.
+        isConversationOnScreen = true
+        absenceMark.backIfShown()
     }
 
     /// KHANDAQ (ideas 1): on open, the log stands at the first unread message, the one under the band, as in
@@ -946,6 +959,9 @@ class ChatGroupController: PortraitChatController {
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        // KHANDAQ (02.12.2026, inbox #104): off the screen, while it still counts as in front.
+        absenceMark.left()
+        isConversationOnScreen = false
         // KHANDAQ: mark read on EXIT too — viewWillAppear alone misses messages that arrived while the
         // chat was open, leaving the unread badge stuck after the user has actually read everything.
         updateLastReadDate()
@@ -1325,6 +1341,9 @@ extension ChatGroupController: UITableViewDelegate {
         arrivals.moveLog(tableView, flipped: true) { [weak self] row in
             self?.messageEntry(atDisplayIndex: row).message.uniqueIdentifier
         }
+        // KHANDAQ (02.12.2026, inbox #104): what came while the group was off the screen, or comes while what was
+        // missed may, takes the line.
+        absenceMark.messagesChanged()
     }
 
     /// KHANDAQ (owner, 01.12.2026, bubbles): the newest message of `change` comes in, while the end of the log is in view.
@@ -1351,6 +1370,8 @@ extension ChatGroupController: UITableViewDelegate {
         lastAutoScrolledOutgoingId = id
         // KHANDAQ (29.11.2026, the way back from a quote): a message sent ends the way back.
         replyReturns.clear()
+        // KHANDAQ (02.12.2026, inbox #104): and what was missed: from here on what comes is seen as it comes.
+        absenceMark.touched()
         updateScrollDownButton()
         scrollToNewestMessage()
     }
@@ -1972,6 +1993,66 @@ extension ChatGroupController {
                         failureBlock: { error in
             handleErrorWithType(.sendFileToFriend, error: error as NSError?)
         })
+    }
+}
+
+// MARK: - The group left and back (KHANDAQ, 02.12.2026, inbox #104)
+
+extension ChatGroupController: AirAbsenceHost {
+    var absenceMessages: Results<OCTMessageAbstract> {
+        return messages
+    }
+
+    var absenceOnScreen: Bool {
+        return isConversationOnScreen
+    }
+
+    var absenceCovered: Bool {
+        return AirAbsenceMark.isCovered(self)
+    }
+
+    var absenceLogTakesLine: Bool {
+        return messageSearchQuery.isEmpty
+    }
+
+    var absenceAtEnd: Bool {
+        return tableView == nil || isNewestRowShown
+    }
+
+    func absenceEntry(of message: OCTMessageAbstract) -> OCTMessageAbstract {
+        if let album = albumLog.album(containing: message) {
+            return album.anchor
+        }
+        if message.isCaption {
+            let index = messages.indexOfObject(message)
+            if index >= 0, isMergedCaptionRow(storageIndex: index), let file = messages.object(at: index + 1) {
+                return file
+            }
+        }
+        return message
+    }
+
+    /// The band moves there, the rows round it drawn again; at the return the view goes to it as the group opens at
+    /// its band (scrollToFirstUnreadIfNeeded).
+    func absencePut(over entry: OCTMessageAbstract, moves: Bool, returning: Bool) {
+        guard let tableView = tableView, let id = entry.uniqueIdentifier else {
+            return
+        }
+        let index = messages.indexOfObject(entry)
+        if !unreadBand.marks(id) {
+            unreadBand = AirUnreadBand(placedOver: id, jumpIndex: nil)
+            tableView.reloadData()
+        }
+        guard moves, index >= 0 else {
+            return
+        }
+        if returning {
+            unreadBand = AirUnreadBand(placedOver: id, jumpIndex: index)
+            scrollToFirstUnreadIfNeeded()
+        }
+        else if let row = displayIndex(forStorageIndex: index) {
+            tableView.keepTopInView(row: row)
+        }
     }
 }
 

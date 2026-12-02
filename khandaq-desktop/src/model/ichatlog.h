@@ -25,6 +25,7 @@
 #include "src/core/toxpk.h"
 #include "src/friendlist.h"
 #include "src/grouplist.h"
+#include "src/model/air/airattachments.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airreplytarget.h"
 #include "src/model/chatlogitem.h"
@@ -268,6 +269,19 @@ public:
      * (itemUpdated for each shown); the ones that come later are shown
      */
     virtual void removeSystemMessages() {}
+
+    /**
+     * @brief KHANDAQ (parity MSG-14): the files of the conversation before place, count at most,
+     * the newest first as its transcript stands them (Air::standsBefore); nothing loads for it
+     */
+    virtual QVector<Air::Attachment> attachments(const Air::AttachmentPlace& place, int count,
+                                                 bool byTime) const
+    {
+        std::ignore = place;
+        std::ignore = count;
+        std::ignore = byTime;
+        return {};
+    }
 
     /** Which of the entries dated in its while entriesDated gives. */
     using EntryFilter = std::function<bool(const ChatLogItem& item)>;

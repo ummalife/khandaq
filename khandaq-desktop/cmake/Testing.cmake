@@ -160,6 +160,8 @@ auto_test(model airownsent "" "")
 auto_test(model airmedia "" "")
 auto_test(model airmention "" "")
 auto_test(model airmessagemarks "" "")
+# KHANDAQ (parity MSG-14): the files of a conversation in their folders, page by page.
+auto_test(model airattachments "" "")
 # KHANDAQ (wave 1, 30.11.2026): the menu of a message, its footer, pins and forwards.
 # KHANDAQ (parity MSG-06): the links Copy Link takes against tools/messages/message_links.json.
 auto_test(model airmessagelinks "" "")

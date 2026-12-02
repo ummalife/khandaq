@@ -400,6 +400,31 @@ int SessionChatLog::systemMessageCount() const
                       }));
 }
 
+QVector<Air::Attachment> SessionChatLog::attachments(const Air::AttachmentPlace& place, int count,
+                                                     bool byTime) const
+{
+    QVector<Air::Attachment> found;
+    for (const auto& item : items) {
+        if (item.second.getContentType() != ChatLogItem::ContentType::fileTransfer
+            || hiddenItems.count(item.first) != 0) {
+            continue;
+        }
+        const Air::Attachment one =
+            Air::attachmentOf(static_cast<qint64>(item.first.get()),
+                              timeMsOf(item.second.getTimestamp()),
+                              item.second.getSender().toString(),
+                              item.second.getContentAsFile().file);
+        if (Air::standsBefore(one, place, byTime)) {
+            found.append(one);
+        }
+    }
+    std::sort(found.begin(), found.end(),
+              [byTime](const Air::Attachment& a, const Air::Attachment& b) {
+                  return Air::standsBefore(b, Air::AttachmentPlace(a), byTime);
+              });
+    return found.mid(0, std::max(count, 0));
+}
+
 void SessionChatLog::removeSystemMessages()
 {
     std::vector<ChatLogIdx> system;

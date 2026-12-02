@@ -135,6 +135,9 @@ public:
     bool clearHistory() override;
     int systemMessageCount() const override;
     void removeSystemMessages() override;
+    /** Of the history, while it keeps the conversation: those not loaded too. */
+    QVector<Air::Attachment> attachments(const Air::AttachmentPlace& place, int count,
+                                         bool byTime) const override;
     SessionChatLog::EffectResult applyEffect(const ToxPk& sender, const Air::MessageEffect& effect,
                                              const ToxPk& selfKey);
     /**

@@ -339,6 +339,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airabsence.h
   src/model/air/airalbum.cpp
   src/model/air/airalbum.h
+  src/model/air/airattachments.cpp
+  src/model/air/airattachments.h
   src/model/air/airautoaway.h
   src/model/air/aircallstage.cpp
   src/model/air/aircallstage.h

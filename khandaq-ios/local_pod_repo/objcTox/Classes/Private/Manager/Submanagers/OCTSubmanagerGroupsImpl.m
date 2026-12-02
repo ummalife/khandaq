@@ -1601,7 +1601,12 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
                                }
 
                                if (success) {
+                                   // KHANDAQ (02.12.2026, MED-12): the person may cancel it after its last packet
+                                   // went and before this came to the main thread: it stays cancelled, not sent.
                                    [realm updateObject:message.messageFile withBlock:^(OCTMessageFile *file) {
+                                       if (file.fileType == OCTMessageFileTypeCanceled) {
+                                           return;
+                                       }
                                        file.fileType = OCTMessageFileTypeReady;
                                        file.groupTransferProgress = 1.0f;
                                        file.isDelivered = YES;
@@ -6963,6 +6968,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
 /// that missed chunks of it: our own row of the group's chat with that id, its file there, as long as it went and not
 /// changed since (OCTNgcGroupFileTransfer sentFileAtPath:servableWithSize:sentAt:); nil else. On the main thread: it
 /// reads the Realm.
+/// KHANDAQ (02.12.2026, inbox #106, MED-12): nil for a row marked Canceled. The transfer refuses a file the person
+/// cancelled only while the app runs (cancelSendForMsgIdHex:); after a restart this lookup gave it to whoever asked.
+/// The mark on the row is kept with the history of the group, so a cancelled file goes to nobody, ever.
 - (nullable NSString *)sentGroupFilePathForGroupNumber:(uint32_t)groupNumber msgIdHex:(NSString *)msgIdHex
 {
     OCTChat *chat = [self chatForGroupNumber:groupNumber];
@@ -6982,7 +6990,7 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     OCTMessageFile *file = row.messageFile;
     NSString *filePath = [file filePath];
 
-    if (filePath.length == 0
+    if (filePath.length == 0 || file.fileType == OCTMessageFileTypeCanceled
         || ! [OCTNgcGroupFileTransfer sentFileAtPath:filePath
                                     servableWithSize:(uint64_t)file.fileSize
                                               sentAt:row.dateInterval]) {
@@ -8777,7 +8785,12 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
                                OCTRealmManager *realm = [self.dataSource managerGetRealmManager];
 
                                if (success) {
+                                   // KHANDAQ (02.12.2026, MED-12): one cancelled after its last packet went stays
+                                   // cancelled (the send of a file of ours above).
                                    [realm updateObject:messageFile withBlock:^(OCTMessageFile *file) {
+                                       if (file.fileType == OCTMessageFileTypeCanceled) {
+                                           return;
+                                       }
                                        file.fileType = OCTMessageFileTypeReady;
                                        file.groupTransferProgress = 1.0f;
                                        file.isDelivered = YES;

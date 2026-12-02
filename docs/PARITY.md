@@ -87,6 +87,7 @@ and `?`.
 | CNT-06 | Pinned chats, favourites, requests, folders by kind | yes | yes | yes | yes | yes | |
 | CNT-07 | Select several chats | yes | yes | no | no | no | Wave 2. |
 | CNT-08 | Names: digits, hyphen, apostrophe | part | part | part | part | part | Written on all clients, in tests. |
+| CNT-09 | A name, a group's name or a quote put into our words stands between FSI and PDI, on the screen and to a screen reader, so that an Arabic one does not turn an English line, nor a Latin one an Arabic line (NAMES.md §6.2) | part | part | yes | yes | yes | Android: the list of moderators to ask, and what TalkBack says of an entry, a reply, a member, a mention, the band of a group and the header of a chat, in the next pull request. iOS: the plate over the field, the read-only bar, and what VoiceOver says of a reply, an entry, a system line and your own name, in a pull request of its own. Not swept yet on any client: the notifications of the phones and the call screens. |
 | PRF-01 | Export and import a profile file | yes | yes | yes | yes | yes | |
 | PRF-02 | Encrypted backup of the whole profile | yes | no | no | no | no | Wave 3, with one format for all. |
 | PRF-03 | Password of the profile | yes | yes | yes | yes | yes | |
@@ -229,3 +230,9 @@ release. Nothing is listed as tested without a run.
   file again after the desktop restarts, which gets nothing. Linux was not built for this change. Android needed no
   change. iOS was read in its code, not used by hand: it stops the file and refuses a request for it in the same
   run, and gives it after a restart; its fix is next, in a pull request of its own.
+- CNT-09 (UX-1): the desktop was checked by its unit tests, run offscreen on macOS (158 of 158 pass; test_core on a
+  second run, its bootstrap having timed out under the load of the machine), each place with an Arabic name in
+  English and in Russian and a Latin name in Arabic, and built strictly for Windows (no warning); it is seen on no
+  screen and heard by no screen reader yet. By hand first, on Windows with Narrator, in English and in
+  Arabic: a chat row and a request that name somebody in the other script, an entry and a reply in a group, the band
+  of who gets it now and a member's row in the dossier of the group. Linux was not built for this change.

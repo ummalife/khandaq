@@ -1200,8 +1200,9 @@ void AirPrivateThread::rebuildLines()
         words->setLayoutDirection(AirPaint::ownDirection(shown));
         words->setAlignment(QStyle::visualAlignment(layoutDirection(), Qt::AlignLeft | Qt::AlignTop));
         column->addWidget(words);
-        entry->setAccessibleName(
-            AirStrings::text(Text::GroupMemberStatus).arg(author->text(), time->text()));
+        // KHANDAQ (UX-1): who wrote it, isolated in the words a screen reader says.
+        entry->setAccessibleName(AirStrings::text(Text::GroupMemberStatus)
+                                     .arg(Names::isolate(author->text()), time->text()));
         entry->setAccessibleDescription(shown);
         linesList->addWidget(entry);
     }

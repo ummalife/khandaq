@@ -378,7 +378,7 @@ void TestAirLocation::aPlaceReadsByItsNameWhereItsWordsShow()
     QCOMPARE(AirStrings::transcriptWords(talk), talk);
     QCOMPARE(entryWords(talk), talk);
     QCOMPARE(AirStrings::reactionWords(QStringLiteral("👍"), MessageEffect::Anchor::Text, talk),
-             QStringLiteral("Reacted 👍 to “look khandaq-location:55.75580,37.61730”"));
+             QStringLiteral("Reacted 👍 to “\u2068look khandaq-location:55.75580,37.61730\u2069”"));
     QCOMPARE(AirStrings::shownWords(QStringLiteral("See you")), QStringLiteral("See you"));
     // A form this version cannot read says so wherever it is read.
     const QString poll = QStringLiteral("[KQ|poll|1|2|3]");

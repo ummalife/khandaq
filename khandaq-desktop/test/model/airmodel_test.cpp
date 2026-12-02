@@ -1728,7 +1728,7 @@ void TestAirModel::aScreenReaderHearsWhatARowShows()
     entry.mentioned = true;
     QCOMPARE(AirStrings::spokenRow(entry),
              QStringLiteral(
-                 "Марьям Хасанова, online, delivered, Напиши, когда освободишься, You were "
+                 "\u2068Марьям Хасанова\u2069, online, delivered, Напиши, когда освободишься, You were "
                  "mentioned, 1 in transit, unread: 2, 12:05"));
 
     // A draft has no mark in front of it.
@@ -1738,7 +1738,7 @@ void TestAirModel::aScreenReaderHearsWhatARowShows()
     entry.mentioned = false;
     entry.timeText.clear();
     QCOMPARE(AirStrings::spokenRow(entry),
-             QStringLiteral("Марьям Хасанова, online, Напиши, когда освободишься"));
+             QStringLiteral("\u2068Марьям Хасанова\u2069, online, Напиши, когда освободишься"));
 }
 
 /**
@@ -1835,7 +1835,8 @@ void TestAirModel::aScreenReaderHearsACardAMessageAndAnEntry()
                                                            QStringLiteral("Книжный клуб"),
                                                            QStringLiteral("Марьям Хасанова"), true,
                                                            QStringLiteral("11:52"), 1000)),
-             QStringLiteral("Group invitation, 11:52, Книжный клуб, Марьям Хасанова invites you."));
+             QStringLiteral("Group invitation, 11:52, \u2068Книжный клуб\u2069, \u2068Марьям "
+                            "Хасанова\u2069 invites you."));
     // KHANDAQ (26.11.2026): a member of a group who offers to become contacts: a card of a person,
     // under their name in the group, which says the group.
     const Request offer = Request::fromMember(key, QStringLiteral(" Maryam "),
@@ -1848,24 +1849,26 @@ void TestAirModel::aScreenReaderHearsACardAMessageAndAnEntry()
     QVERIFY(!Request::make(key, QString(), QStringLiteral("12:05"), 2000).fromGroup());
     QVERIFY(!(offer == Request::make(key, QString(), QStringLiteral("12:06"), 3000)));
     QCOMPARE(AirStrings::spokenRequest(offer),
-             QStringLiteral("Incoming request, 12:06, Maryam, From the group \u00abStudy circle\u00bb"));
+             QStringLiteral("Incoming request, 12:06, \u2068Maryam\u2069, From the group "
+                            "\u00ab\u2068Study circle\u2069\u00bb"));
 
     MessageHit hit;
     hit.title = QStringLiteral("Учебный кружок");
     hit.snippet = QStringLiteral("материалы к четвергу в закрепе");
     hit.timeText = QStringLiteral("вчера");
     QCOMPARE(AirStrings::spokenMessageHit(hit),
-             QStringLiteral("Учебный кружок, материалы к четвергу в закрепе, вчера"));
+             QStringLiteral("\u2068Учебный кружок\u2069, материалы к четвергу в закрепе, вчера"));
     QCOMPARE(AirStrings::spokenSection(SectionKind::Away, 3), QStringLiteral("Offline, 3"));
 
     // An entry of a transcript: who, when, the words, then what is shown beside them.
     QCOMPARE(AirStrings::spokenEntry(QStringLiteral("Ибрагим Алиев"), QStringLiteral("12:07"),
                                      QStringLiteral("@Амина, материалы в закрепе"),
                                      EntryStatus::None, true),
-             QStringLiteral("Ибрагим Алиев, 12:07, @Амина, материалы в закрепе, Mentions you"));
+             QStringLiteral(
+                 "\u2068Ибрагим Алиев\u2069, 12:07, @Амина, материалы в закрепе, Mentions you"));
     QCOMPARE(AirStrings::spokenEntry(QStringLiteral("You"), QStringLiteral("12:08"),
                                      QStringLiteral("Спасибо"), EntryStatus::Transit, false),
-             QStringLiteral("You, 12:08, Спасибо, in transit"));
+             QStringLiteral("\u2068You\u2069, 12:08, Спасибо, in transit"));
     // A note in Favorites has no author.
     QCOMPARE(AirStrings::spokenEntry(QString(), QStringLiteral("12:09"),
                                      QStringLiteral("Купить хлеб"), EntryStatus::None, false),
@@ -1878,7 +1881,8 @@ void TestAirModel::aScreenReaderHearsACardAMessageAndAnEntry()
                                                       QStringLiteral("Ибрагим Алиев")),
                                          QStringLiteral("Когда встреча?")),
                                      AirStrings::spokenNotes(true, QStringLiteral("👍 2"))),
-             QStringLiteral("Марьям Хасанова, 12:10, In reply to Ибрагим Алиев, Когда встреча?, "
+             QStringLiteral("\u2068Марьям Хасанова\u2069, 12:10, In reply to \u2068Ибрагим Алиев\u2069, "
+                            "Когда встреча?, "
                             "В пятницу, edited, 👍 2"));
     // Of ours it says so; one that names nobody says what stands in place of the name.
     QCOMPARE(AirStrings::spokenQuote(QuotedAuthor(QuotedAuthor::Kind::Us),

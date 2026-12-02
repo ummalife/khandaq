@@ -1942,8 +1942,9 @@ QString reactionWords(const QString& emoji, Air::MessageEffect::Anchor anchor,
         return text(Text::NotifyReactedMessage).arg(emoji);
     }
     const QString quoted = words.left(Air::characterEnds(words, quotedCharacters).last()).trimmed();
-    // Both at once: an emoji that reads "%2" does not take the place of the quote.
-    return text(Text::NotifyReactedText).arg(emoji, quoted);
+    // Both at once: an emoji that reads "%2" does not take the place of the quote. KHANDAQ (UX-1):
+    // the quote stands in our words between FSI and PDI, as a name does (docs/NAMES.md §6.2).
+    return text(Text::NotifyReactedText).arg(emoji, Names::isolate(quoted));
 }
 
 QString replyName(const QString& name)
@@ -1976,7 +1977,9 @@ QString replyTitle(const QString& name, bool ours)
         return text(Text::ReplyToSelf);
     }
     const QString trimmed = name.trimmed();
-    return trimmed.isEmpty() ? text(Text::ReplyToMessage) : text(Text::SpokenReply).arg(trimmed);
+    // KHANDAQ (UX-1): the name in our words, isolated (docs/NAMES.md §6.2).
+    return trimmed.isEmpty() ? text(Text::ReplyToMessage)
+                             : text(Text::SpokenReply).arg(Names::isolate(trimmed));
 }
 
 namespace {
@@ -1992,13 +1995,24 @@ QString spokenParts(const QStringList& parts)
     }
     return said.join(QStringLiteral(", "));
 }
+
+/**
+ * KHANDAQ (UX-1): a name said as one of the parts, isolated as a name in our words is
+ * (docs/NAMES.md §6.2); none for a name that is empty, so that spokenParts leaves it out.
+ */
+QString spokenName(const QString& name)
+{
+    const QString trimmed = name.trimmed();
+    return trimmed.isEmpty() ? QString() : Names::isolate(trimmed);
+}
 } // namespace
 
 QString spokenRow(const Air::Entry& entry)
 {
     // The mark is short for the line it shares with the name; spoken, it says the whole state.
     const bool relayed = entry.reach.kind == Air::Reach::Kind::Relay;
-    QStringList parts{entry.title, relayed ? text(Text::PresenceRelay) : reachText(entry.reach)};
+    QStringList parts{spokenName(entry.title),
+                      relayed ? text(Text::PresenceRelay) : reachText(entry.reach)};
     // The mark in front of the preview stands only before a message: a draft or a hint has none.
     if (entry.previewStyle == Air::PreviewStyle::Message) {
         parts.append(deliveryText(entry.lastDelivery));
@@ -2020,16 +2034,19 @@ QString spokenRow(const Air::Entry& entry)
 QString spokenRequest(const Air::Request& request)
 {
     if (request.isInvitation()) {
-        QString from = text(Text::InviteFrom).arg(request.inviterName);
+        const QString inviter = spokenName(request.inviterName);
+        QString from = text(Text::InviteFrom).arg(inviter);
         if (!request.inviterOnline) {
-            from += QLatin1Char(' ') + text(Text::InviteWait).arg(request.inviterName);
+            from += QLatin1Char(' ') + text(Text::InviteWait).arg(inviter);
         }
-        return spokenParts({text(Text::InviteTag), request.timeText, request.groupName, from});
+        return spokenParts(
+            {text(Text::InviteTag), request.timeText, spokenName(request.groupName), from});
     }
     // KHANDAQ (26.11.2026): a member of a group: their name there, and the group.
     if (request.fromGroup()) {
-        return spokenParts({text(Text::RequestTag), request.timeText, request.memberName,
-                            text(Text::GroupContactFrom).arg(request.groupName)});
+        return spokenParts({text(Text::RequestTag), request.timeText,
+                            spokenName(request.memberName),
+                            text(Text::GroupContactFrom).arg(spokenName(request.groupName))});
     }
     // The start of the key without the spaces of its groups, as iOS says it.
     QString key = Air::groupedKey(request.publicKey);
@@ -2040,7 +2057,7 @@ QString spokenRequest(const Air::Request& request)
 
 QString spokenMessageHit(const Air::MessageHit& hit)
 {
-    return spokenParts({hit.title, hit.snippet, hit.timeText});
+    return spokenParts({spokenName(hit.title), hit.snippet, hit.timeText});
 }
 
 QString spokenSection(Air::SectionKind kind, int count)
@@ -2052,8 +2069,9 @@ QString spokenEntry(const QString& author, const QString& time, const QString& w
                     Air::EntryStatus status, bool mentionsYou, const QString& quote,
                     const QString& notes)
 {
-    return spokenParts({author, time, quote, words, mentionsYou ? text(Text::MentionsYou) : QString(),
-                        notes, statusText(status)});
+    return spokenParts({spokenName(author), time, quote, words,
+                        mentionsYou ? text(Text::MentionsYou) : QString(), notes,
+                        statusText(status)});
 }
 
 QString spokenQuote(const Air::QuotedAuthor& author, const QString& preview)

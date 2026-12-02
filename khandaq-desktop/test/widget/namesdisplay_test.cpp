@@ -19,15 +19,18 @@
 
 #include "src/core/corefile.h"
 #include "src/model/air/airgroup.h"
+#include "src/model/air/airlocalstore.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/names/namerules.h"
 #include "src/platform/traynotify.h"
 #include "src/widget/air/airchatparts.h"
+#include "src/widget/air/airgroupdossier.h"
 #include "src/widget/air/airgroupviews.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/tool/croppinglabel.h"
 #include "src/widget/tool/messageboxmanager.h"
+#include "src/widget/translator.h"
 
 #include <QApplication>
 #include <QDesktopServices>
@@ -101,6 +104,7 @@ private slots:
     void anIncomingFileIsNamedAsItShows();
     void aNameInASentenceKeepsItsOrder();
     void aPercentInANameStaysInIt();
+    void aNameInOurWordsIsIsolatedInEveryLanguage();
 
 private:
     QTemporaryDir folder;
@@ -284,6 +288,122 @@ void TestNamesDisplay::aPercentInANameStaysInIt()
         return candidate == first;
     });
     QCOMPARE(QFileInfo(path).fileName(), QStringLiteral("a%1b (1).txt"));
+}
+
+/**
+ * UX-1 (task 13, the places of the audit): a name, or a quote, inside our words stands between FSI
+ * and PDI wherever the desktop puts it, in every language of the app (NAMES.md §6.2): the title of
+ * the bar of a reply, the words of a reaction, and what a screen reader says of an invitation, a
+ * request from a member of a group, a row of the list, a hit of the search, an entry, the strip of
+ * who gets a message now, a member and a private message of a group. An Arabic name in an English
+ * and a Russian interface, a Latin one in an Arabic interface.
+ */
+void TestNamesDisplay::aNameInOurWordsIsIsolatedInEveryLanguage()
+{
+    using AirStrings::Text;
+    struct Case
+    {
+        QString language;
+        QString name;
+        QString group;
+    };
+    const QString arabic = QStringLiteral("بلال رحمن");
+    const QString arabicGroup = QStringLiteral("حلقة دراسية");
+    const QString latin = QStringLiteral("Bilal Rahman");
+    const QString latinGroup = QStringLiteral("Study circle");
+    const QString key(64, QLatin1Char('A'));
+    for (const Case& one : {Case{QStringLiteral("en"), arabic, arabicGroup},
+                            Case{QStringLiteral("ru"), arabic, arabicGroup},
+                            Case{QStringLiteral("ar"), latin, latinGroup}}) {
+        Translator::translate(one.language);
+        const QString name = one.name;
+        const QString isolated = Names::isolate(name);
+        // The value is there, and wherever it is, it stands between the marks.
+        const auto kept = [](const QString& words, const QString& value) {
+            return words.count(value) > 0 && words.count(value) == words.count(Names::isolate(value));
+        };
+        const QByteArray where = one.language.toUtf8();
+        if (one.language != QLatin1String("en")) {
+            // The words are those of the language asked for.
+            QVERIFY2(AirStrings::text(Text::SpokenReply) != QStringLiteral("In reply to %1"),
+                     where.constData());
+        }
+
+        const QString title = AirStrings::replyTitle(name, false);
+        QCOMPARE(title, AirStrings::text(Text::SpokenReply).arg(isolated));
+        QVERIFY2(kept(AirStrings::spokenQuote(
+                          Air::QuotedAuthor(Air::QuotedAuthor::Kind::Person, name), QStringLiteral("Hi")),
+                      name),
+                 where.constData());
+        QCOMPARE(AirStrings::reactionWords(QStringLiteral("👍"), Air::MessageEffect::Anchor::Text, name),
+                 AirStrings::text(Text::NotifyReactedText).arg(QStringLiteral("👍"), isolated));
+
+        // An invitation names who invites, twice while they are away, and the group.
+        const QString invitation = AirStrings::spokenRequest(
+            Air::Request::invitation(QStringLiteral("ab12"), key, one.group, name, false,
+                                     QStringLiteral("11:52"), 1000));
+        QVERIFY2(kept(invitation, name) && invitation.count(isolated) == 2, qPrintable(invitation));
+        QVERIFY2(kept(invitation, one.group), qPrintable(invitation));
+        const QString offer = AirStrings::spokenRequest(
+            Air::Request::fromMember(key, name, one.group, QStringLiteral("12:06"), 3000));
+        QVERIFY2(kept(offer, name) && kept(offer, one.group), qPrintable(offer));
+        QVERIFY2(offer.contains(AirStrings::text(Text::GroupContactFrom).arg(Names::isolate(one.group))),
+                 qPrintable(offer));
+
+        Air::Entry row;
+        row.title = name;
+        row.preview = QStringLiteral("See you");
+        QVERIFY2(AirStrings::spokenRow(row).startsWith(isolated), qPrintable(AirStrings::spokenRow(row)));
+        Air::MessageHit hit;
+        hit.title = name;
+        hit.snippet = QStringLiteral("See you");
+        QVERIFY2(AirStrings::spokenMessageHit(hit).startsWith(isolated), where.constData());
+        QVERIFY2(AirStrings::spokenEntry(name, QStringLiteral("12:07"), QStringLiteral("See you"),
+                                         Air::EntryStatus::None, false)
+                     .startsWith(isolated + QStringLiteral(", ")),
+                 where.constData());
+
+        QWidget host;
+        auto* const band = new AirGetNowBand(&host);
+        QVector<Air::GroupMember> members;
+        for (const QString& who : {name, one.group}) {
+            Air::GroupMember member;
+            member.peerId = static_cast<quint32>(members.size() + 1);
+            member.name = who;
+            member.online = true;
+            member.publicKey = QString::number(members.size() + 1).repeated(64);
+            members.append(member);
+        }
+        band->setMembers(members);
+        // The names in a list of the app's language, not of the system's.
+        QCOMPARE(band->accessibleName(),
+                 AirStrings::text(Text::GroupGetNowSpoken)
+                     .arg(Translator::locale().createSeparatedList(
+                         {isolated, Names::isolate(one.group)})));
+
+        AirMemberRow member(members.first(), &host);
+        QVERIFY2(member.accessibleName().startsWith(isolated + QStringLiteral(", "))
+                     || member.accessibleName().startsWith(isolated + QStringLiteral("، ")),
+                 qPrintable(member.accessibleName()));
+        QVERIFY2(kept(member.accessibleName(), name), qPrintable(member.accessibleName()));
+
+        AirPrivateThread thread(&host);
+        thread.showMember(name, key);
+        Air::LocalStore::PrivateLine line;
+        line.peerKey = key;
+        line.text = QStringLiteral("See you");
+        line.date = 1764600000000;
+        thread.setLines({line});
+        QStringList said;
+        for (const QWidget* const widget : thread.findChildren<QWidget*>()) {
+            if (widget->accessibleDescription() == line.text) {
+                said.append(widget->accessibleName());
+            }
+        }
+        QCOMPARE(said.size(), 1);
+        QVERIFY2(kept(said.first(), name), qPrintable(said.first()));
+    }
+    Translator::translate(QStringLiteral("en"));
 }
 
 int main(int argc, char* argv[])

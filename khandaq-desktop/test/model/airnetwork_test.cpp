@@ -168,7 +168,7 @@ void TestAirNetwork::lineNamesTheStateWithoutACount()
     entry.reach.kind = Air::Reach::Kind::Relay;
     QCOMPARE(AirStrings::reachText(entry.reach), QStringLiteral("via a relay"));
     QVERIFY2(AirStrings::spokenRow(entry).startsWith(
-                 QStringLiteral("Марьям Хасанова, online, via a relay")),
+                 QStringLiteral("\u2068Марьям Хасанова\u2069, online, via a relay")),
              qPrintable(AirStrings::spokenRow(entry)));
 }
 

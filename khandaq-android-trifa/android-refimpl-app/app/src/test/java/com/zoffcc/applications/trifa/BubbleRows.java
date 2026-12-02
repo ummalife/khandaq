@@ -92,9 +92,14 @@ final class BubbleRows
                                            ReflectionHelpers.ClassParameter.from(float.class, on ? 1f : 0f));
     }
 
-    /** As many frames of the screen as asked, 16 ms each. */
+    /** As many frames of the screen as asked, 16 ms each, on the clock of {@link #framesOnTheClock}. */
     static void frames(final int count)
     {
+        if (!ShadowChoreographer.isPaused() || !FRAME.equals(ShadowChoreographer.getFrameDelay()))
+        {
+            // Robolectric's own choreographer moves the clock as far as an animation asks, and a test sees its end.
+            throw new IllegalStateException("frames() needs framesOnTheClock() before the screen is built");
+        }
         for (int i = 0; i < count; i++)
         {
             shadowOf(Looper.getMainLooper()).idleFor(FRAME);

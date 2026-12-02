@@ -8,7 +8,7 @@ implementation live in [`tools/names/`](../tools/names/):
 | File | What |
 |---|---|
 | `docs/NAMES.md` | this document |
-| `tools/names/name_vectors.json` | 301 vectors: 224 names (10 of them raw Tox bytes, 1 as UTF-16 units), 12 group/file display texts, 16 mention handles, 49 pairs of names told apart (§5.5) |
+| `tools/names/name_vectors.json` | 316 vectors: 224 names (10 of them raw Tox bytes, 1 as UTF-16 units), 12 group/file display texts, 16 mention handles, 64 pairs of names told apart (§5.5) |
 | `tools/names/name_vectors_check.py` | the reference implementation (Python 3.13, `unicodedata` + `re`, Unicode 15.1.0 tables embedded); `python3 -I tools/names/name_vectors_check.py` checks every vector, `--show TEXT` prints what each function returns |
 | `tools/names/name_char_classes.json` | 2 458 ranges: class (and script) of every code point, from `--emit-table`; every client embeds it (§2) |
 | `tools/names/build_name_vectors.py` | writes `name_vectors.json` from hand-written expectations; refuses to write while the reference disagrees |

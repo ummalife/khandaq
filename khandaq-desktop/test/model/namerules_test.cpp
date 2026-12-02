@@ -206,11 +206,11 @@ void TestNameRules::tableAndVectorsAreOneVersion()
     QCOMPARE(limits.value(QStringLiteral("max_code_points")).toInt(), Names::maxCodePoints);
     QCOMPARE(limits.value(QStringLiteral("max_utf8_bytes")).toInt(), Names::maxUtf8Bytes);
     QCOMPARE(limits.value(QStringLiteral("max_marks_per_letter")).toInt(), Names::maxMarksPerLetter);
-    // 224 names, 12 display texts, 16 handles, 49 pairs of names: none may go missing from a copy.
+    // 224 names, 12 display texts, 16 handles, 64 pairs of names: none may go missing from a copy.
     QCOMPARE(vectors.value(QStringLiteral("cases")).toArray().size(), 224);
     QCOMPARE(vectors.value(QStringLiteral("display_text_cases")).toArray().size(), 12);
     QCOMPARE(vectors.value(QStringLiteral("handle_cases")).toArray().size(), 16);
-    QCOMPARE(vectors.value(QStringLiteral("shared_name_cases")).toArray().size(), 49);
+    QCOMPARE(vectors.value(QStringLiteral("shared_name_cases")).toArray().size(), 64);
 }
 
 QJsonObject TestNameRules::paramsOf(const Names::Verdict& verdict)

@@ -64,6 +64,7 @@ and `?`.
 | MED-10 | Send a picture of the screen | n/a | n/a | yes | yes | yes | A phone has its own screenshots, sent as photos. |
 | MED-11 | A file of Khandaq Community that is here already says Show, an album of them Show all; nothing of it shows before that tap | yes | yes | yes | yes | yes | 0.2.99 (#106). Android holds no such file: it lets the bytes go and a tap fetches them, so Accept is true there. On iOS the cell of such an item in an album shows an eye where one still to come shows an arrow. |
 | MED-12 | Cancel a file of ours that goes into a group, or waits there for a member: nothing more of it goes, a member who asks for it later gets nothing, after a restart too, and nothing is sent to the group to say so | yes | yes | yes | yes | yes | 0.2.99 (#106) on the desktop, with Cancel sending in the menu of an album of ours. On iOS the cancel is the mark of the file's row in the group's history (Canceled), which a file that failed to go has too, so that one is not given after a restart either; the end of a send that comes after the cancel leaves the mark. |
+| MED-13 | Send a file again: the same entry, the same id | yes | yes | part | part | part | A group file of ours that did not go, cancelled or failed, goes again in its own entry with its id, so a member who has a part of it completes that one. The desktop has Send again on a file to a person; a group file of ours that did not go has none there yet. |
 | CALL-01 | Audio and video calls between two people | yes | yes | yes | yes | yes | |
 | CALL-02 | Wait for someone offline and call once they come | yes | yes | part | part | part | The desktop waits but does not wake their phone, see NOT-03. |
 | CALL-03 | Live audio and video in a group | yes | yes | no | no | no | Wave 3. Needs the group media packets in the desktop core. |
@@ -300,6 +301,15 @@ release. Nothing is listed as tested without a run.
   hand first, in a test group with an iPhone and an Android phone: a video called off halfway on the iPhone, which
   the Android phone gives up as one that stopped coming, and asks for again after the iPhone restarts, getting
   nothing.
+- MED-13: iOS was checked by unit tests on a simulator, each run twice, on objcTox as the app has it and a stand-in
+  for toxcore: a photo called off once its offer went and sent again keeps its one entry and its id, shows as going
+  at once and moves, is offered again as the same file, goes whole, and is given again to a member who asks for it,
+  while the send the cancel stopped goes no further; a cancel right after Send again stays a cancel; Send again in
+  the screen asks for that entry, not a new file. A member's client was read in its code, not run: iOS reopens the
+  entry it has under that id from that sender and completes it, Android adds no second entry for an id it has; the
+  desktop's was not read. Not used by hand on iOS. By hand first, in a test group with an iPhone and an Android
+  phone: a video called off halfway on the iPhone and sent again, which the Android phone completes in the one entry
+  it had; the same after the iPhone restarts. The desktop has no Send again on a group file yet.
 - CNT-09 (UX-1): the desktop was checked by its unit tests, run offscreen on macOS (158 of 158 pass; test_core on a
   second run, its bootstrap having timed out under the load of the machine), each place with an Arabic name in
   English and in Russian and a Latin name in Arabic, and built strictly for Windows (no warning); it is seen on no

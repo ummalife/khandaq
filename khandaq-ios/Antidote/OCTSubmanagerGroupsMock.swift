@@ -10,6 +10,8 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
     private(set) var sentFilePaths: [String] = []
     /// The reply each of those files went with, in the same order; nil for a file that answers nothing.
     private(set) var sentFileReplyHeaders: [String?] = []
+    /// The files of ours sent again (sendGroupFileAgain(forMessage:)), in their order.
+    private(set) var sentAgainMessages: [OCTMessageAbstract] = []
     /// The edits the group asked for, the message's id and its whole new text, in order.
     private(set) var editedMessages: [(messageId: String, text: String)] = []
     /// The private messages the group asked to send, in order: the key each one was for, and the number of the member
@@ -466,6 +468,10 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
 
     func cancelGroupFileTransfer(forMessage message: OCTMessageAbstract!) throws {
         // nop
+    }
+
+    func sendGroupFileAgain(forMessage message: OCTMessageAbstract!) throws {
+        sentAgainMessages.append(message)
     }
 
     func setGroupNotificationsSilent(_ silent: Bool, for chat: OCTChat!) {

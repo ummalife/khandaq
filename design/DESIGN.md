@@ -839,6 +839,10 @@ Transfers stay Tox file transfers, and a voice note keeps the `.file.m4a` name t
   say so: a member who has part of it gives it up as one that stopped coming. The entry says "Not
   sent". There is no Pause in a group. On the desktop the cells of an album have no buttons, so an
   album of ours that still goes stops from its menu, Cancel sending.
+- **Send again on a file of ours that did not go into a group**, cancelled or failed, sends that
+  same entry with the same id: it shows as going at once, a member who has a part of it completes
+  that one, and a member who asks for it later gets it. A new entry with a new id left that member
+  a part of the old file next to a whole new one.
 - **Sizes** count in thousands, as the Files app does, in the language chosen in the app: whole bytes
   and KB, MB with one decimal, GB with two; an amount that rounds up to 1000 takes the next unit.
 - **Photos and videos** show inline in a box that takes its size before the image loads, so the row

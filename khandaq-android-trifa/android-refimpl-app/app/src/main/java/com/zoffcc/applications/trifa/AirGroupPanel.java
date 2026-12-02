@@ -664,7 +664,8 @@ final class AirGroupPanel
         }
     }
 
-    private static int readOnlyText(final AirGroupModel.ComposeRight right)
+    /** The bar in place of the field, and the role line of a member in the dossier (GRP-05). */
+    static int readOnlyText(final AirGroupModel.ComposeRight right)
     {
         switch (right)
         {

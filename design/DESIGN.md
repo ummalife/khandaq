@@ -765,6 +765,10 @@ shows.
   QR and who can join; Notifications; History (files, service messages, clearing it from this
   device); the group settings (topic, password, member limit, who may write); Leave the group with its
   consequence.
+- **Your role** (GRP-05, 2 December 2026): a member of a group where only the moderators and the founder write, or
+  only the founder, reads there the words of the bar in place of the field ("Read only. Here only the moderators and
+  the founder write."), not that they write in the group. The founder, a moderator and an observer keep their
+  sentences whoever writes.
 - **Roles and removing:** the founder gives any role but founder; a moderator moves members between
   member and observer and removes them; members and observers change nothing. A member row opens:
   Write privately; Open the conversation or Add to contacts; Copy ID only for a member who is a

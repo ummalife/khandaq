@@ -1064,7 +1064,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             }
         }
 
-        final String spokenPresence = presenceText(s);
+        final String spokenPresence = presenceText(s, AirNetworkActivity.stateNow());
         // KHANDAQ (UX-1): the name isolated before our words of presence (docs/NAMES.md §6.2).
         setDescription(profileTap, spokenPresence.isEmpty() ? s.name
                                                             : NameRules.isolate(s.name) + ". " + spokenPresence);
@@ -1102,11 +1102,17 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             return;
         }
         final long now = System.currentTimeMillis();
-        final AirConversationModel.LinkState link = AirConversationModel.LinkState.of(s.reach);
-        final boolean live = s.reach.isLive();
+        // KHANDAQ (UX-1, 02.12.2026): with our own node off, no link and nobody online now is known (head-and-field,
+        // "Our own node is off or connecting"): the mark shows no link, the strip nobody online now, and the line
+        // the state of our node.
+        final AirModel.NetworkState own = AirNetworkActivity.stateNow();
+        final boolean nodeOnline = AirConversationModel.nodeOnline(own);
+        final AirConversationModel.LinkState link = nodeOnline ? AirConversationModel.LinkState.of(s.reach)
+                                                               : AirConversationModel.LinkState.NONE;
+        final boolean live = nodeOnline && s.reach.isLive();
         final AirConversationModel.DayStrip dayStrip = AirConversationModel.DayStrip.make(s.hours, now,
                                                                                           TimeZone.getDefault());
-        final String presenceWords = presenceText(s);
+        final String presenceWords = presenceText(s, own);
         linkMark.setState(link);
         setText(presence, presenceWords);
         if (shownStrip == null || !Arrays.equals(shownStrip, dayStrip.online) || shownStripHour != dayStrip.nowHour
@@ -1124,10 +1130,11 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         // said it twice.
         final AirConversationModel.PresenceLine.Kind presenceKind = AirConversationModel.PresenceLine.of(
                 s.reach, s.onlineSince, MessageListActivity.friend_is_typing, s.groupSeen).kind;
-        if (presenceKind != AirConversationModel.PresenceLine.Kind.DIRECT
-            && presenceKind != AirConversationModel.PresenceLine.Kind.DIRECT_SINCE
-            && presenceKind != AirConversationModel.PresenceLine.Kind.RELAY
-            && presenceKind != AirConversationModel.PresenceLine.Kind.RELAY_SINCE)
+        if (!nodeOnline
+            || (presenceKind != AirConversationModel.PresenceLine.Kind.DIRECT
+                && presenceKind != AirConversationModel.PresenceLine.Kind.DIRECT_SINCE
+                && presenceKind != AirConversationModel.PresenceLine.Kind.RELAY
+                && presenceKind != AirConversationModel.PresenceLine.Kind.RELAY_SINCE))
         {
             appendSentence(spoken, linkSpoken(link));
         }
@@ -1141,12 +1148,19 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         }
     }
 
-    /** "online since 9:40, direct link", "offline for 25 minutes", "typing"; empty for notes to yourself. */
-    private String presenceText(final Snapshot s)
+    /**
+     * "online since 9:40, direct link", "offline for 25 minutes", "typing"; empty for notes to yourself. While our own
+     * node is not online, the title of the Network screen in their place ("No network", "Connecting").
+     */
+    private String presenceText(final Snapshot s, final AirModel.NetworkState own)
     {
         if (saved || !s.exists)
         {
             return "";
+        }
+        if (!AirConversationModel.nodeOnline(own))
+        {
+            return activity.getString(AirNetworkActivity.titleOf(own));
         }
         final AirConversationModel.PresenceLine line = AirConversationModel.PresenceLine.of(
                 s.reach, s.onlineSince, MessageListActivity.friend_is_typing, s.groupSeen);

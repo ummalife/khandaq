@@ -378,6 +378,7 @@ private slots:
     void aContactWhoseRequestWeAcceptedIsNotWaitingForAReply();
     void onlyAWorkingLinkCountsAsLive();
     void networkStateFromTheToxLinkAndTheDevice();
+    void ourNodeIsOnlineOnlyDirectlyOrThroughARelay();
     void awayWordsChangeUnitAtTheSameSecondsAsOnIos();
     void toneIsTheSameOnEveryLaunchAndEveryClient();
     void tonesSpreadOverAllSix();
@@ -1611,6 +1612,22 @@ void TestAirModel::networkStateFromTheToxLinkAndTheDevice()
     QCOMPARE(networkState(toxConnectionNone, false, true), NetworkState::Offline);
     QCOMPARE(networkState(toxConnectionTcp, true, true), NetworkState::Relay);
     QCOMPARE(networkState(toxConnectionUdp, true, true), NetworkState::Direct);
+}
+
+void TestAirModel::ourNodeIsOnlineOnlyDirectlyOrThroughARelay()
+{
+    // KHANDAQ (UX-1, 02.12.2026, head-and-field, "Our own node is off or connecting"): offline,
+    // connecting or on a restricted network, the header says the state of our node in place of
+    // presence, in the words of the Network screen.
+    QVERIFY(nodeOnline(NetworkState::Direct));
+    QVERIFY(nodeOnline(NetworkState::Relay));
+    QVERIFY(!nodeOnline(NetworkState::Connecting));
+    QVERIFY(!nodeOnline(NetworkState::Restricted));
+    QVERIFY(!nodeOnline(NetworkState::Offline));
+    QCOMPARE(AirStrings::networkTitle(NetworkState::Offline), QStringLiteral("No network"));
+    QCOMPARE(AirStrings::networkTitle(NetworkState::Connecting), QStringLiteral("Connecting"));
+    QCOMPARE(AirStrings::networkTitle(NetworkState::Restricted),
+             QStringLiteral("No connection through this internet"));
 }
 
 void TestAirModel::awayWordsChangeUnitAtTheSameSecondsAsOnIos()

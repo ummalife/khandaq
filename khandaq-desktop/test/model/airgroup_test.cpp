@@ -519,10 +519,21 @@ void TestAirGroup::everyoneOnlineNobodyOnlineAloneAndNotConnected()
              QStringLiteral("No connection to the group: this computer has no network. You can "
                             "send once it is back"));
     QCOMPARE(Air::GroupHint::make(offline, Air::NetworkState::Relay).kind, Kind::Offline);
-    // A group still connected (members on the same local network) keeps its words: a message
-    // sent then reaches them.
-    QCOMPARE(Air::GroupHint::make(all, Air::NetworkState::Offline).kind, Kind::All);
-    QVERIFY(!Air::GroupHint::make(all, Air::NetworkState::Connecting).sendWaits());
+    // KHANDAQ (UX-1, 02.12.2026): our own node first. toxcore counts a group connected, and its
+    // members online, for a while after the network goes: the line said "All 6 get it now" and
+    // Send let a message go that reached nobody. While our node is online, the group's words.
+    QCOMPARE(Air::GroupHint::make(all, Air::NetworkState::Offline).kind, Kind::SelfOffline);
+    QCOMPARE(Air::GroupHint::make(all, Air::NetworkState::Connecting).kind, Kind::SelfConnecting);
+    QCOMPARE(Air::GroupHint::make(all, Air::NetworkState::Restricted).kind, Kind::SelfConnecting);
+    QCOMPARE(Air::GroupHint::make(all, Air::NetworkState::Offline).dot,
+             Air::ComposeHint::Dot::None);
+    QVERIFY(Air::GroupHint::make(all, Air::NetworkState::Offline).sendWaits());
+    QVERIFY(Air::GroupHint::make(all, Air::NetworkState::Connecting).sendWaits());
+    QCOMPARE(AirStrings::groupHintText(Air::GroupHint::make(all, Air::NetworkState::Offline), all),
+             QStringLiteral("No connection to the group: this computer has no network. You can "
+                            "send once it is back"));
+    QCOMPARE(Air::GroupHint::make(all, Air::NetworkState::Relay).kind, Kind::All);
+    QCOMPARE(Air::GroupHint::make(all, Air::NetworkState::Direct).kind, Kind::All);
     // Someone gets it now: Send goes.
     QVERIFY(!Air::GroupHint::make(all).sendWaits());
     QVERIFY(!Air::GroupHint::make(pair).sendWaits());

@@ -311,3 +311,23 @@ release. Nothing is listed as tested without a run.
   phone has no network: not changed here. The desktop says the same in a person's chat ("this computer"); a group
   there speaks for our node too, but says its Send waits, since the desktop keeps no group message for later. Not
   tried: a phone, TalkBack, a restricted network (it takes the words of connecting).
+- NET-01, the header while our own node is off or connecting (UX-1, 2 December; head-and-field, "Our own node is off
+  or connecting"): with no network, while connecting and on a restricted network, nothing of the others' presence is
+  known. The status line of a header says then the state of our node in the words of the Network screen ("No
+  network", "Connecting", "No connection through this internet") in place of presence, in a person's chat and in a
+  group: no count, no link mark, nobody online now on the day strip, no tile of "Get it now". toxcore counts a group
+  connected, and its members online, for a while after the network goes, so a group said "7 members, 6 online now"
+  with the tiles of six under the band "No network". On the desktop the line under the field of a group spoke for our
+  node only once toxcore counted the group disconnected, and said "All 6 get it now" before that, with Send letting a
+  message go that reached nobody; it speaks for our node first now, as a person's chat and the phones do, and Send
+  waits (so does a group reached only over the local network while our node is not online: its members cannot be told
+  from the ones of before). Used on Android, on an emulator with Android 16 (API 36), in a try build of the change: in
+  airplane mode a test group said "No network" within eight seconds, with no tiles, and so did the chat with Khandaq
+  Demo, with no link mark; with it off again after a minute and a half, both said "Connecting" at six seconds, then
+  the chat said that Khandaq Demo was online, with a direct link, at twelve, and the group counted three online, five
+  at 25 seconds and six at 45, each with its tiles. Nothing was sent. The desktop was checked by its unit tests, run
+  offscreen on macOS, and by a strict build for Windows; it learns that the network went from toxcore's own
+  connection (Android asks the system too), so its header turns when its band "No network" comes. Not changed: the
+  dossier of a group keeps its counts, and a group's row in the chat list its "6 online" (seen on Android while our
+  node was connecting). iOS is next, in a pull request of its own. Not tried: a phone, TalkBack, a restricted
+  network, the desktop by hand; Linux was not built for this change.

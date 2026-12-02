@@ -476,6 +476,18 @@ final class AirConversationModel
         }
     }
 
+    /**
+     * KHANDAQ (UX-1, 02.12.2026): whether our own node is online, directly or through a relay. While it is offline,
+     * connecting or behind a restricted network, nothing of the others' presence is known: the status line of a
+     * conversation's header says the state of our node in the words of the Network screen, in place of presence,
+     * with no count and no tile of who gets a message now (head-and-field, "Our own node is off or connecting").
+     * An unknown state counts as online, as {@link ComposeHint#ownNode} takes it.
+     */
+    static boolean nodeOnline(final AirModel.NetworkState state)
+    {
+        return state == null || state == AirModel.NetworkState.DIRECT || state == AirModel.NetworkState.RELAY;
+    }
+
     // ---- the line under the field ----
 
     /** The line under the message field: what happens to a message sent now. */

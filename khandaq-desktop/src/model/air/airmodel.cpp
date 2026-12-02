@@ -161,6 +161,11 @@ NetworkState networkState(int toxConnection, bool networkReachable, bool restric
     return restricted ? NetworkState::Restricted : NetworkState::Connecting;
 }
 
+bool nodeOnline(NetworkState state)
+{
+    return state == NetworkState::Direct || state == NetworkState::Relay;
+}
+
 // ---- reach --------------------------------------------------------------------------------------
 
 namespace {

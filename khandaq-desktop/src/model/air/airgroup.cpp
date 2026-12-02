@@ -296,13 +296,16 @@ GroupHint GroupHint::make(const GroupReach& reach, NetworkState self)
 {
     // No amber dot: nothing waits in transit, Send waits instead (sendWaits).
     GroupHint hint;
-    if (!reach.connected) {
-        // Without a connection to the group, the line says why when the reason is our own node.
-        // On a restricted network the app keeps connecting, more slowly (C5).
-        hint.kind = self == NetworkState::Connecting   ? Kind::SelfConnecting
-                    : self == NetworkState::Restricted ? Kind::SelfConnecting
-                    : self == NetworkState::Offline    ? Kind::SelfOffline
-                                                       : Kind::Offline;
+    if (!nodeOnline(self)) {
+        // KHANDAQ (UX-1, 02.12.2026): our own node first, as in a person's chat and on the phones
+        // (head-and-field, "Our own node is off or connecting"). toxcore counts a group connected,
+        // and its members online, for a while after the network goes: the line said "All 6 get it
+        // now" and Send let a message go that reached nobody. On a restricted network the app
+        // keeps connecting, more slowly (C5).
+        hint.kind = self == NetworkState::Offline ? Kind::SelfOffline : Kind::SelfConnecting;
+        hint.dot = ComposeHint::Dot::None;
+    } else if (!reach.connected) {
+        hint.kind = Kind::Offline;
         hint.dot = ComposeHint::Dot::None;
     } else if (!reach.open && reach.recipients() == 0 && !reach.anyOld) {
         // Never in an open group: this device may not have seen the others yet.

@@ -288,6 +288,27 @@ public class AirConversationModelTest
     }
 
     /**
+     * UX-1 (head-and-field, "Our own node is off or connecting"): our node is online directly or through a relay;
+     * offline, connecting or behind a restricted network, the header says its state in place of presence. An unknown
+     * state counts as online. The header and the line under the field turn together: the line speaks for our node
+     * exactly while the header does.
+     */
+    @Test
+    public void our_own_node_is_online_only_directly_or_through_a_relay()
+    {
+        assertTrue(AirConversationModel.nodeOnline(AirModel.NetworkState.DIRECT));
+        assertTrue(AirConversationModel.nodeOnline(AirModel.NetworkState.RELAY));
+        assertTrue(AirConversationModel.nodeOnline(null));
+        assertFalse(AirConversationModel.nodeOnline(AirModel.NetworkState.CONNECTING));
+        assertFalse(AirConversationModel.nodeOnline(AirModel.NetworkState.RESTRICTED));
+        assertFalse(AirConversationModel.nodeOnline(AirModel.NetworkState.OFFLINE));
+        for (final AirModel.NetworkState state : AirModel.NetworkState.values())
+        {
+            assertEquals(state.name(), AirConversationModel.nodeOnline(state), ComposeHint.ownNode(state) == null);
+        }
+    }
+
+    /**
      * Inbox #81: a contact met in a group as a member, with no link of their own yet, is seen in the first group of
      * the chat list we are connected to in which that member is online.
      */

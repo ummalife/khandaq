@@ -452,15 +452,23 @@ void ChatForm::refreshHead()
                              : online  ? Air::Reach::direct()
                                        : Air::Reach::awayLongAgo();
     const QDateTime since = airLocal ? airLocal->onlineSince(friendPk) : QDateTime();
+    // KHANDAQ (UX-1, 02.12.2026): while our own node is not online, nothing of the person's
+    // presence is known: the line says the state of our node in the words of the Network screen,
+    // with no link and nobody online now (head-and-field, "Our own node is off or connecting").
+    const Air::NetworkState self =
+        airSource ? airSource->networkState() : Air::NetworkState::Direct;
+    const bool nodeOnline = Air::nodeOnline(self);
     // KHANDAQ (inbox #81): not linked to us, but online in one of our groups.
-    const QString seenIn = groupSeen(reach);
-    headWidget->setPresence(Air::linkState(reach),
-                            AirStrings::presenceText(reach,
-                                                     since.isValid() ? clockText(since) : QString(),
-                                                     friendTyping, seenIn));
+    const QString seenIn = nodeOnline ? groupSeen(reach) : QString();
+    const Air::LinkState link = nodeOnline ? Air::linkState(reach) : Air::LinkState::None;
+    headWidget->setPresence(link, nodeOnline ? AirStrings::presenceText(
+                                                   reach,
+                                                   since.isValid() ? clockText(since) : QString(),
+                                                   friendTyping, seenIn)
+                                             : AirStrings::networkTitle(self));
     if (netcam) {
         // KHANDAQ (calls stage, 26.11): the head of the stage in full screen shows the link too.
-        netcam->setLink(Air::linkState(reach));
+        netcam->setLink(link);
     }
 
     const QDateTime now = QDateTime::currentDateTime();
@@ -469,13 +477,12 @@ void ChatForm::refreshHead()
     int bestFrom = 0;
     int bestTo = 0;
     const bool hasBest = Air::bestHours(hours, now, &bestFrom, &bestTo);
-    headWidget->setDayBand(strip, online, AirStrings::dayHintText(strip, hasBest, bestFrom, bestTo));
+    headWidget->setDayBand(strip, nodeOnline && online,
+                           AirStrings::dayHintText(strip, hasBest, bestFrom, bestTo));
 
     // The line under the field: what happens to a message sent now.
     const Air::ComposeHint hint =
-        Air::ComposeHint::make(false, true, reach,
-                               airSource ? airSource->networkState() : Air::NetworkState::Direct,
-                               !seenIn.isEmpty());
+        Air::ComposeHint::make(false, true, reach, self, !seenIn.isEmpty());
     composer->setHint(AirStrings::composeHintText(hint, Air::hintName(f->getDisplayedName())),
                       hint.dot);
 

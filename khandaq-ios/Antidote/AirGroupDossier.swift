@@ -39,6 +39,11 @@ final class AirGroupDossierController: AirScrollController {
     /// The rows of the members on their plate, kept from one update of the members to the next (inbox #52).
     private let memberList = UIStackView()
     private let memberPlate = UIView()
+    /// KHANDAQ (inbox #105): the members not seen for a long time, under a heading of their own, shown only with
+    /// somebody under it.
+    private let oldHeading = AirKit.heading(String(localized: "air_group_members_old"))
+    private let oldList = UIStackView()
+    private let oldPlate = UIView()
     /// The animation that moves the rows to their places after an update of the members.
     private var memberAnimator: UIViewPropertyAnimator?
     /// Who can join as the key section was last built for, and the watch on the stored privacy that
@@ -106,6 +111,19 @@ final class AirGroupDossierController: AirScrollController {
             $0.edges.equalToSuperview()
         }
         membersHolder.addArrangedSubview(memberPlate)
+        oldHeading.accessibilityIdentifier = "air.group.dossier.membersOld"
+        oldHeading.isHidden = true
+        oldList.axis = .vertical
+        oldPlate.backgroundColor = KQColor.surface
+        oldPlate.layer.cornerRadius = KQRadius.card
+        oldPlate.clipsToBounds = true
+        oldPlate.isHidden = true
+        oldPlate.addSubview(oldList)
+        oldList.snp.makeConstraints {
+            $0.edges.equalToSuperview()
+        }
+        membersHolder.addArrangedSubview(oldHeading)
+        membersHolder.addArrangedSubview(oldPlate)
         notifyRow.accessibilityIdentifier = "air.group.dossier.notify"
         notifyRow.menuProvider = { [weak self] in
             guard let self = self, !self.chat.isInvalidated else {
@@ -316,18 +334,17 @@ final class AirGroupDossierController: AirScrollController {
 
     private weak var countsLabel: UILabel?
 
+    /// KHANDAQ (inbox #105): the members and the numbers by the rule of every client, as the list was last read.
+    private var memberCounts: AirGroupMemberCounts?
+
     private var reach: AirGroupReach {
-        let connected = submanagerGroups.isGroupConnected(for: chat)
-        return AirGroupReach(peerCount: Int(submanagerGroups.peerCount(for: chat)),
-                             knownMembers: members.count,
-                             online: Int(submanagerGroups.onlineGroupPeerCount(for: chat)),
-                             connected: connected)
+        return (memberCounts ?? loadCounts()).reach
     }
 
     // MARK: Members
 
-    private func loadMembers() -> [AirGroupMember] {
-        return AirGroupMembers.load(chat: chat, submanagerGroups: submanagerGroups)
+    private func loadCounts() -> AirGroupMemberCounts {
+        return AirGroupMembers.counts(chat: chat, submanagerGroups: submanagerGroups)
     }
 
     private func reloadMembers(animated: Bool) {
@@ -342,11 +359,16 @@ final class AirGroupDossierController: AirScrollController {
         if onScreen {
             view.layoutIfNeeded()
         }
-        members = loadMembers()
+        let counted = loadCounts()
+        memberCounts = counted
+        members = counted.members
         memberPhotos.reload(chat: chat, submanagerGroups: submanagerGroups, submanagerObjects: submanagerObjects)
-        let shown = AirGroupRoster.filtered(members, query: query)
+        // KHANDAQ (inbox #105): the current members, then those not seen for a long time; the search covers both.
+        let shownCurrent = AirGroupRoster.filtered(counted.current, query: query)
+        let shownOld = AirGroupRoster.filtered(counted.old, query: query)
+        let shown = shownCurrent + shownOld
         let now = Date().timeIntervalSince1970
-        let reachNow = reach
+        let reachNow = counted.reach
         let place = onScreen ? memberListPlace(keeping: shown) : nil
 
         // FLIP: where each member's row stood on the screen, so after a change of role it moves to the place of its new
@@ -381,7 +403,7 @@ final class AirGroupDossierController: AirScrollController {
         if let label = roleLabel, label.text != roleLine {
             label.text = roleLine
         }
-        let heading = AirGroupDossierController.membersHeading(right)
+        let heading = AirGroupDossierController.membersHeading(right, seen: counted.seenHeadingCount)
         if let label = membersHeading, label.text != heading {
             label.text = heading
         }
@@ -396,9 +418,7 @@ final class AirGroupDossierController: AirScrollController {
             note = String(localized: "air_group_nobody_found")
         }
         else if right == .write {
-            note = reachNow.connected && reachNow.recipients > 0
-                ? String(localized: "air_group_who_gets_now_note_format", reachNow.online, reachNow.recipients)
-                : reachNow.hint.text
+            note = reachNow.noteText
         }
         else {
             note = nil
@@ -416,11 +436,11 @@ final class AirGroupDossierController: AirScrollController {
             UIView.transition(with: membersHolder,
                               duration: KQMotion.duration(KQMotion.state),
                               options: [.transitionCrossDissolve, .allowUserInteraction],
-                              animations: { self.updateMemberRows(shown, now: now) },
+                              animations: { self.updateMemberRows(current: shownCurrent, old: shownOld, now: now) },
                               completion: nil)
         }
         else {
-            updateMemberRows(shown, now: now)
+            updateMemberRows(current: shownCurrent, old: shownOld, now: now)
         }
         guard let place = place else {
             return
@@ -460,15 +480,16 @@ final class AirGroupDossierController: AirScrollController {
         memberAnimator = animator
     }
 
-    /// The rows for `shown`, in its order (inbox #52): the row a member has stays and shows their new state, a member
-    /// without one gets one, and the rows of the members not shown any more go.
-    private func updateMemberRows(_ shown: [AirGroupMember], now: TimeInterval) {
+    /// The rows for the members shown, in their order (inbox #52): the row a member has stays and shows their new state,
+    /// a member without one gets one, and the rows of the members not shown any more go. KHANDAQ (inbox #105): the
+    /// current members on one plate, those not seen for a long time on another under their heading.
+    private func updateMemberRows(current shownCurrent: [AirGroupMember], old shownOld: [AirGroupMember], now: TimeInterval) {
         var current: [String: AirGroupMemberRow] = [:]
         for row in memberRows where current[row.member.identity] == nil {
             current[row.member.identity] = row
         }
         var rows: [AirGroupMemberRow] = []
-        for member in shown {
+        for member in shownCurrent + shownOld {
             if let row = current.removeValue(forKey: member.identity),
                row.member.isSelf == member.isSelf,
                row.opens == opensActions(member) {
@@ -484,15 +505,30 @@ final class AirGroupDossierController: AirScrollController {
         for row in memberRows where !staying.contains(ObjectIdentifier(row)) {
             row.removeFromSuperview()
         }
-        for (index, row) in rows.enumerated() {
-            let arranged = memberList.arrangedSubviews
-            if index >= arranged.count || arranged[index] !== row {
-                memberList.insertArrangedSubview(row, at: index)
-            }
-        }
+        let currentRows = Array(rows.prefix(shownCurrent.count))
+        let oldRows = Array(rows.suffix(shownOld.count))
+        place(currentRows, in: memberList)
+        place(oldRows, in: oldList)
         memberRows = rows
-        if memberPlate.isHidden != rows.isEmpty {
-            memberPlate.isHidden = rows.isEmpty
+        if memberPlate.isHidden != currentRows.isEmpty {
+            memberPlate.isHidden = currentRows.isEmpty
+        }
+        if oldPlate.isHidden != oldRows.isEmpty {
+            oldPlate.isHidden = oldRows.isEmpty
+            oldHeading.isHidden = oldRows.isEmpty
+        }
+    }
+
+    /// `rows` in `list`, in their order; a row that stood in the other list moves.
+    private func place(_ rows: [AirGroupMemberRow], in list: UIStackView) {
+        for (index, row) in rows.enumerated() {
+            if row.superview !== list {
+                row.removeFromSuperview()
+            }
+            let arranged = list.arrangedSubviews
+            if index >= arranged.count || arranged[index] !== row {
+                list.insertArrangedSubview(row, at: index)
+            }
         }
     }
 
@@ -688,7 +724,12 @@ final class AirGroupDossierController: AirScrollController {
     }
 
     /// The heading of the members: who gets a message now while you write, the members while you read only.
-    static func membersHeading(_ right: AirGroupComposeRight) -> String {
+    /// KHANDAQ (inbox #105): a public group heads its list "Members this device has seen: N" (`seen`), you and those
+    /// not seen for a long time among them; an invite-only one keeps its heading.
+    static func membersHeading(_ right: AirGroupComposeRight, seen: Int? = nil) -> String {
+        if let seen = seen {
+            return String(localized: "air_group_members_seen_format", seen)
+        }
         return right == .write ? String(localized: "air_group_who_gets_now") : String(localized: "air_group_members")
     }
 
@@ -1208,10 +1249,44 @@ enum AirInviteCandidates {
 /// The members of a group as the group screens show them, read from the submanager: the peers it lists,
 /// with their roles and presence, and your own row whether or not toxcore lists you among them.
 enum AirGroupMembers {
+    /// The members of the group, the current ones first, then those not seen for a long time (counts).
     static func load(chat: OCTChat, submanagerGroups: OCTSubmanagerGroups) -> [AirGroupMember] {
-        guard !chat.isInvalidated else {
-            return []
-        }
+        return counts(chat: chat, submanagerGroups: submanagerGroups).members
+    }
+
+    /// KHANDAQ (inbox #105, docs/MEMBERS.md): the members by the rule of every client: you, the members toxcore lists
+    /// and those this device saw within 30 days, then the others it knows; and the numbers the header, the hint and the
+    /// note say. objcTox keeps out of both what toxcore lists of a member who is leaving, one we removed and a key we had
+    /// in the group before, and its count of the peers leaves them out too; a member who left is not kept.
+    static func counts(chat: OCTChat,
+                       submanagerGroups: OCTSubmanagerGroups,
+                       now: TimeInterval = Date().timeIntervalSince1970) -> AirGroupMemberCounts {
+        let connected = !chat.isInvalidated && submanagerGroups.isGroupConnected(for: chat)
+        var privacyError: NSError?
+        let privacy = chat.isInvalidated ? .public : submanagerGroups.groupPrivacyState(for: chat, error: &privacyError)
+        // Privacy not known yet is public: better no number than a wrong one.
+        let isPublic = privacyError != nil || privacy != .private
+        let listed = chat.isInvalidated ? [] : listedMembers(chat: chat, submanagerGroups: submanagerGroups)
+        let known = chat.isInvalidated ? [] : knownMembers(chat: chat, submanagerGroups: submanagerGroups)
+        // KHANDAQ (names, docs/NAMES.md §5.5): the same names apart among everyone the list shows: a key toxcore lists
+        // is shown by its listed row, and the name kept of it is not one more name.
+        let listedKeys = Set(listed.map { $0.publicKey }.filter { !$0.isEmpty })
+        let unlisted = known.filter { !listedKeys.contains($0.publicKey) }
+        let apart = sameNamesApart(listed + unlisted)
+        let shownListed = apart.prefix(listed.count)
+        // The kept rows of the listed keys give their date only.
+        let dated = known.filter { listedKeys.contains($0.publicKey) } + apart.suffix(unlisted.count)
+        return AirGroupMemberCounts.make(isPublic: isPublic,
+                                         connected: connected,
+                                         now: now,
+                                         you: shownListed.first { $0.isSelf },
+                                         live: shownListed.filter { !$0.isSelf },
+                                         known: dated,
+                                         peerCount: chat.isInvalidated ? 1 : Int(submanagerGroups.peerCount(for: chat)))
+    }
+
+    /// You and the members toxcore lists now, one row per key; you when toxcore does not list you yet too.
+    private static func listedMembers(chat: OCTChat, submanagerGroups: OCTSubmanagerGroups) -> [AirGroupMember] {
         let selfId = submanagerGroups.groupSelfPeerId(for: chat)
         let selfRole = submanagerGroups.selfRole(in: chat)
         let connected = submanagerGroups.isGroupConnected(for: chat)
@@ -1262,8 +1337,7 @@ enum AirGroupMembers {
                                        isSelf: true,
                                        cleanName: NameDisplay.clean(own)))
         }
-        list.append(contentsOf: unlisted(chat: chat, submanagerGroups: submanagerGroups, listed: list))
-        return AirGroupRoster.sorted(sameNamesApart(list))
+        return list
     }
 
     /// KHANDAQ (names, docs/NAMES.md §5.5): members two or more of whom have the same cleaned name, or names that look
@@ -1287,22 +1361,23 @@ enum AirGroupMembers {
         }
     }
 
-    /// KHANDAQ (inbox #50, 29.11.2026): the members this device knew in the group that toxcore does not list now,
-    /// offline. After a start toxcore lists only the members that have reconnected, and a group of 19 read 7 and grew
-    /// back slowly; now it has its 19 at once, and the ones online grow as they reconnect. A member that left is not
-    /// kept, and you are counted once: a key listed now is not added again.
-    private static func unlisted(chat: OCTChat, submanagerGroups: OCTSubmanagerGroups, listed: [AirGroupMember]) -> [AirGroupMember] {
+    /// KHANDAQ (inbox #50, 29.11.2026): the members this device knew in the group, by key, with when it last saw each
+    /// online, offline. After a start toxcore lists only the members that have reconnected, and a group of 19 read 7 and
+    /// grew back slowly; now it has its 19 at once, and the ones online grow as they reconnect. A member that left is
+    /// not kept. KHANDAQ (inbox #105): the ones toxcore lists as well, whose date is kept here; the rule takes each key
+    /// once, the listed row first (AirGroupMemberCounts).
+    private static func knownMembers(chat: OCTChat, submanagerGroups: OCTSubmanagerGroups) -> [AirGroupMember] {
         guard let known = submanagerGroups.knownMembers(for: chat), known.count > 0 else {
             return []
         }
-        var listedKeys = Set(listed.map { $0.publicKey }.filter { !$0.isEmpty })
+        var keys = Set<String>()
         var members: [AirGroupMember] = []
         for index in 0..<known.count {
             guard let member = known.object(at: index) as? OCTGroupMember, !member.isInvalidated else {
                 continue
             }
             let key = member.publicKeyHex.uppercased()
-            guard !key.isEmpty, listedKeys.insert(key).inserted else {
+            guard !key.isEmpty, keys.insert(key).inserted else {
                 continue
             }
             members.append(AirGroupMember(peerId: AirGroupMember.unlistedPeerId,

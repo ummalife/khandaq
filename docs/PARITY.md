@@ -78,7 +78,7 @@ and `?`.
 | GRP-08 | Notify only when someone mentions you | no | no | yes | yes | yes | Wave 2. |
 | GRP-09 | Hide the messages of a member | no | no | yes | yes | yes | Wave 2. |
 | GRP-10 | Accept an invitation to a group with a password | no | no | no | no | no | Wave 2. Every client answers an invitation without a password. |
-| GRP-11 | How many are in the group, the same words on every client (MEMBERS.md) | yes | part | yes | yes | yes | iOS: 0.2.99 (#105). Until then it counts what it remembers itself. |
+| GRP-11 | How many are in the group, the same words on every client (MEMBERS.md) | yes | yes | yes | yes | yes | Every client reads the 36 cases of tools/members. |
 | CNT-01 | Personal links and invitations | yes | yes | yes | yes | yes | iOS: first in TestFlight 143030. |
 | CNT-02 | Show a QR code of the link | yes | yes | yes | yes | yes | |
 | CNT-03 | Read a QR code: the camera, a picture | yes | yes | part | part | part | The desktop reads a picture file, the clipboard and the screen. Wave 3: the camera. |
@@ -238,8 +238,12 @@ release. Nothing is listed as tested without a run.
   count of those online in 14 s, "5 online now", and stayed in the list, seen "just now"; back after 16 s, it was 6
   again. Not tried there: a public group, a member who leaves with a word, a phone, a language other than English.
   The desktop counts by the same vectors in its unit tests and is seen on no screen yet: by hand first the same
-  departure and return in the header of a group and in its list of members. iOS is next, in a pull request of its
-  own.
+  departure and return in the header of a group and in its list of members. iOS counts by the same vectors in its
+  unit tests (GroupMemberVectorsTests), and its dossier and objcTox by AirGroupModelTests and GroupKnownMembersTests:
+  a public group says "2 online" and heads its list with the members this device has seen, a member not seen for 30
+  days stands apart at the end, and a live text 10 s or more after our removal or a leave notice brings the key back
+  (g3). It is seen on no screen yet: by hand first, on a phone, the same departure and return in the header of a
+  group and in its list of members, and a public group.
 - MED-05, the gesture of the microphone (UX-1, 2 December): Android recorded in a person's chat only while the
   microphone was held, and in a group only by a tap; its thresholds were pixels (220 to cancel, 180 to lock), and the
   cancel was a slide to the left in every language. Both chats take the gesture of iOS now: a tap records hands-free,

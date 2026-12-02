@@ -133,6 +133,7 @@
                                        peerName:(NSString *)peerName
                                       messageId:(OCTToxMessageId)messageId;
 - (void)rememberGroupMembers:(NSArray<NSDictionary *> *)members forChat:(OCTChat *)chat at:(NSTimeInterval)dateInterval;
+- (void)forgetGroupMemberWithPublicKeyHex:(NSString *)publicKeyHex forChat:(OCTChat *)chat;
 // System rows (30.11.2026): a local line of the group, with what it is made of (OCTMessageText.groupSystemPayload).
 - (nullable OCTMessageAbstract *)addGroupSystemMessageWithText:(nonnull NSString *)text
                                                        payload:(nullable NSString *)payload
@@ -507,6 +508,12 @@ partMessage:(NSString *)partMessage;
 - (void)handleGroupLeaveNoticeWithTox:(id)tox groupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId;
 // 29.11.2026 (inbox #50): and a join, which makes a member we removed a member again.
 - (void)tox:(id)tox groupPeerJoinWithGroupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId;
+// Inbox #105 (docs/MEMBERS.md g3): and a live text of a key that left or was removed, which brings it back 10 s after its
+// mark and not before.
+- (BOOL)endGroupMarksOnLiveTextForChatKey:(NSString *)chatKey
+                                   peerId:(uint32_t)peerId
+                             publicKeyHex:(NSString *)publicKeyHex
+                                       at:(NSTimeInterval)now;
 // Inbox #74: and a member's name, as toxcore reports it.
 - (void)tox:(id)tox groupPeerNameUpdate:(NSString *)name groupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId;
 // System rows (30.11.2026): and the group's privacy, a line that names nobody.

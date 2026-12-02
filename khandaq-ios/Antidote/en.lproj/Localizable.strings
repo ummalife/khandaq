@@ -1095,6 +1095,14 @@
 "air_group_header_none_format" = "%@, only you online now";
 "air_group_header_offline_format" = "%@, not connected to the group";
 "air_group_hint_offline" = "No connection to the group: messages wait on this device and go once it connects";
+// KHANDAQ (inbox #105, docs/MEMBERS.md): a public group says who is online and no total; the members not seen for
+// a long time stand apart.
+"air_group_header_open_none" = "only you online now";
+"air_group_header_open_offline" = "not connected to the group";
+"air_group_hint_open_format" = "%d get it now, the rest when they come online";
+"air_group_members_seen_format" = "Members this device has seen: %d";
+"air_group_members_old" = "Not seen for a long time";
+"air_group_who_gets_now_open_note_format" = "Online now: %d, not counting you. The others get messages when they come online.";
 "air_group_hint_alone" = "Only you are in the group so far: invite people from the group dossier";
 "air_group_hint_none" = "Nobody is online: members get it when they come online";
 "air_group_hint_all_format" = "All %d get it now: everyone is online";

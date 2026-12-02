@@ -1084,6 +1084,14 @@
 "air_group_header_none_format" = "%@，当前仅你在线";
 "air_group_header_offline_format" = "%@，未连接到群组";
 "air_group_hint_offline" = "未连接到群组：消息会留在本设备，连接后发出";
+// KHANDAQ (inbox #105, docs/MEMBERS.md): a public group says who is online and no total; the members not seen for
+// a long time stand apart.
+"air_group_header_open_none" = "当前仅你在线";
+"air_group_header_open_offline" = "未连接到群组";
+"air_group_hint_open_format" = "现在有 %d 人会收到，其他人上线后收到";
+"air_group_members_seen_format" = "此设备见过的成员：%d";
+"air_group_members_old" = "很久未上线";
+"air_group_who_gets_now_open_note_format" = "当前在线 %d 人（不含你），其他人上线后会收到消息。";
 "air_group_hint_alone" = "群组里目前只有你：可在群组资料中邀请他人";
 "air_group_hint_none" = "当前无人在线：成员上线后会收到";
 "air_group_hint_all_format" = "%d 人全部在线，会立即收到";

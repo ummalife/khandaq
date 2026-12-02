@@ -1097,6 +1097,14 @@
 "air_group_header_none_format" = "%@, сейчас в сети только вы";
 "air_group_header_offline_format" = "%@, нет связи с группой";
 "air_group_hint_offline" = "Нет связи с группой: сообщения подождут на этом устройстве и уйдут, когда связь появится";
+// KHANDAQ (inbox #105, docs/MEMBERS.md): a public group says who is online and no total; the members not seen for
+// a long time stand apart.
+"air_group_header_open_none" = "сейчас в сети только вы";
+"air_group_header_open_offline" = "нет связи с группой";
+"air_group_hint_open_format" = "Сразу получат %d, остальные, когда появятся в сети";
+"air_group_members_seen_format" = "Участники, которых видело это устройство: %d";
+"air_group_members_old" = "Давно не были в сети";
+"air_group_who_gets_now_open_note_format" = "В сети сейчас %d, не считая вас. Остальные получат сообщения, когда появятся.";
 "air_group_hint_alone" = "В группе пока только вы: пригласите людей из досье группы";
 "air_group_hint_none" = "Сейчас никого нет в сети: участники получат сообщение, когда появятся";
 "air_group_hint_all_format" = "Сразу получат все %d: все в сети";

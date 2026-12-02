@@ -210,3 +210,8 @@ release. Nothing is listed as tested without a run.
   The desktop counts by the same vectors in its unit tests and is seen on no screen yet: by hand first the same
   departure and return in the header of a group and in its list of members. iOS is next, in a pull request of its
   own.
+- MED-11 (#106): the desktop was checked by its unit tests, run offscreen on macOS (158 of 158 pass), and built
+  strictly for Windows (no warning); it is seen on no screen yet. By hand first, on Windows: a photo, a video and an
+  album from Khandaq Community, which say Show and show nothing of themselves before the click, then show at once; a
+  screen reader on such an entry; Show all in the menu of the album. Linux was not built for this change. Android
+  needs no change: it holds no such file. iOS is next, in a pull request of its own.

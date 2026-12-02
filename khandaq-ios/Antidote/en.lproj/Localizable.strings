@@ -458,6 +458,7 @@
 "media_album_copy_caption" = "Copy caption";
 "media_album_save_all" = "Save all";
 "media_album_download_all" = "Download all";
+"media_album_show_all" = "Show all";
 "media_send_remove" = "Remove";
 "media_send_reorder_hint" = "Drag to change the order";
 "media_send_summary_format" = "%1$@, %2$@";
@@ -1219,6 +1220,8 @@
 
 /* Redesign stage 3: files, photos and voice notes in the transcript (E8) */
 "air_file_accept" = "Accept";
+"air_file_show" = "Show";
+"air_file_waits_tap" = "The file waits for your tap";
 "air_file_decline" = "Decline";
 "air_file_pause" = "Pause";
 "air_file_resume" = "Resume";

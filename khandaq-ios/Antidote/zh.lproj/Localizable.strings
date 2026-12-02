@@ -569,6 +569,7 @@
 "media_album_copy_caption" = "复制说明";
 "media_album_save_all" = "全部保存";
 "media_album_download_all" = "全部下载";
+"media_album_show_all" = "全部显示";
 "media_send_remove" = "移除";
 "media_send_reorder_hint" = "拖动以调整顺序";
 "media_send_summary_format" = "%1$@，%2$@";
@@ -1208,6 +1209,8 @@
 
 /* Redesign stage 3: files, photos and voice notes in the transcript (E8) */
 "air_file_accept" = "接收";
+"air_file_show" = "显示";
+"air_file_waits_tap" = "文件等待你轻点";
 "air_file_decline" = "拒绝";
 "air_file_pause" = "暂停";
 "air_file_resume" = "继续";

@@ -569,6 +569,7 @@
 "media_album_copy_caption" = "نسخ التعليق";
 "media_album_save_all" = "حفظ الكل";
 "media_album_download_all" = "تنزيل الكل";
+"media_album_show_all" = "عرض الكل";
 "media_send_remove" = "إزالة";
 "media_send_reorder_hint" = "اسحب لتغيير الترتيب";
 "media_send_summary_format" = "%1$@، %2$@";
@@ -1208,6 +1209,8 @@
 
 /* Redesign stage 3: files, photos and voice notes in the transcript (E8) */
 "air_file_accept" = "قبول";
+"air_file_show" = "عرض";
+"air_file_waits_tap" = "الملف ينتظر لمستك";
 "air_file_decline" = "رفض";
 "air_file_pause" = "إيقاف مؤقت";
 "air_file_resume" = "متابعة";

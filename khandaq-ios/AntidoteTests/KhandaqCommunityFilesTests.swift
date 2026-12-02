@@ -68,7 +68,9 @@ class KhandaqCommunityFilesTests: XCTestCase {
         XCTAssertEqual(entries["from-history.jpg"], Entry(kind: .held, date: 1), "it counts in the room of the files that wait")
     }
 
-    func testAWaitingEntryShowsItsNameAndSizeWithAcceptAlone() {
+    /// KHANDAQ (02.12.2026, inbox #106): the file is here already, so the entry says Show, not Accept, which told of a
+    /// file still to come, and a screen reader hears that it waits for the tap.
+    func testAWaitingEntryShowsItsNameAndSizeWithShowAlone() {
         let model = ChatIncomingFileCellModel()
         model.fileName = "photo.jpg"
         model.fileSize = "1.2 MB"
@@ -97,17 +99,22 @@ class KhandaqCommunityFilesTests: XCTestCase {
         XCTAssertNil(model.cancelHandle)
         model.startLoadingHandle?()
         XCTAssertEqual(accepted, 1)
-        // The cell offers what it has a handle for: Accept alone.
+        XCTAssertTrue(model.showsOnTap, "the file here already says Accept")
+        // The cell offers what it has a handle for: Show alone.
         let text = AirFileEntryText.make(state: model.state, incoming: true, bytesTotal: 1_200_000, progress: 0,
-                                         available: [.accept], personName: nil, personOnline: true)
-        XCTAssertEqual(text.actions, [.accept])
+                                         available: [.show], personName: nil, personOnline: true)
+        XCTAssertEqual(text.actions, [.show])
         XCTAssertNil(text.progress)
+        XCTAssertNil(text.note, "the size stays on the line above, alone")
+        XCTAssertEqual(text.spokenNote, String(localized: "air_file_waits_tap"))
 
         let gone = ChatIncomingFileCellModel()
         gone.state = .done
+        gone.showsOnTap = true
         KhandaqCommunity.shapeEntry(gone, hold: .dropped) {}
         XCTAssertEqual(gone.state, .cancelled)
         XCTAssertNil(gone.startLoadingHandle)
+        XCTAssertFalse(gone.showsOnTap, "a file whose bytes are gone has nothing to show")
         let stopped = AirFileEntryText.make(state: gone.state, incoming: true, bytesTotal: 1, progress: 0,
                                             available: [], personName: nil, personOnline: true)
         XCTAssertEqual(stopped.note, String(localized: "air_file_failed_incoming"))

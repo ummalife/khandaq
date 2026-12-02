@@ -94,8 +94,9 @@ extension KhandaqCommunity {
         return ids
     }
 
-    /// The entry of a held file: its name and size with Accept alone, as an incoming file that waits; of
-    /// one whose bytes are gone, "The download stopped". No picture, no bar, no voice note to play.
+    /// The entry of a held file: its name and size with Show alone (#106: it is here already, Accept told of a
+    /// file still to come); of one whose bytes are gone, "The download stopped". No picture, no bar, no voice note to
+    /// play.
     static func shapeEntry(_ model: ChatGenericFileCellModel, hold: FileHold, accept: @escaping () -> Void) {
         guard hold != .none else {
             return
@@ -117,9 +118,11 @@ extension KhandaqCommunity {
             case .held:
                 model.state = .waitingConfirmation
                 model.startLoadingHandle = accept
+                model.showsOnTap = true
             case .dropped, .none:
                 model.state = .cancelled
                 model.startLoadingHandle = nil
+                model.showsOnTap = false
         }
     }
 

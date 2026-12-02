@@ -13,6 +13,8 @@ import UIKit
 /// its handle: a group has no pause, and a file another member sends to a group arrives by itself.
 enum AirFileAction: Equatable {
     case accept
+    /// KHANDAQ (02.12.2026, inbox #106): a file of Khandaq Community that is here already shows on the tap.
+    case show
     case decline
     case pause
     case resume
@@ -28,6 +30,9 @@ struct AirFileEntryText: Equatable {
     var note: String?
     /// The note says the transfer failed (red) rather than how it goes (grey).
     var noteIsProblem = false
+    /// What a screen reader hears after the name and the size, which nothing on the screen says: that a file of
+    /// Khandaq Community that is here already waits for the tap (#106). Nil for the rest.
+    var spokenNote: String?
     var actions: [AirFileAction] = []
 
     /// `progress` is the share moved so far, 0 to 1. `personName` is the other person of a conversation
@@ -44,8 +49,12 @@ struct AirFileEntryText: Equatable {
         switch state {
             case .waitingConfirmation:
                 if incoming {
-                    // The size is on the line above; "Accept" is the whole message.
-                    wanted = [.accept, .decline]
+                    // The size is on the line above; "Accept" is the whole message. A file of Khandaq Community that
+                    // is here already offers Show instead (#106).
+                    wanted = [.show, .accept, .decline]
+                    if available.contains(.show) {
+                        text.spokenNote = String(localized: "air_file_waits_tap")
+                    }
                 }
                 else {
                     if let name = personName, !name.isEmpty {
@@ -90,6 +99,8 @@ struct AirFileEntryText: Equatable {
         switch action {
             case .accept:
                 return String(localized: "air_file_accept")
+            case .show:
+                return String(localized: "air_file_show")
             case .decline:
                 return String(localized: "air_file_decline")
             case .pause:
@@ -295,6 +306,7 @@ final class AirFileRowView: UIView {
     private var noteIsProblem = false
     private var incoming = true
     private var fill = AirBubbleFill.other
+    private var spokenNote: String?
     private var sizeFontCategory = UIApplication.shared.preferredContentSizeCategory
 
     /// The narrowest row with a bar in it, where its bubble has the room.
@@ -348,6 +360,7 @@ final class AirFileRowView: UIView {
 
         noteLabel.text = text.note
         noteLabel.isHidden = (text.note ?? "").isEmpty
+        spokenNote = text.spokenNote
         noteIsProblem = text.noteIsProblem
         noteLabel.textColor = noteIsProblem ? KQColor.danger : fill.meta
 
@@ -388,6 +401,9 @@ final class AirFileRowView: UIView {
         }
         if !noteLabel.isHidden, let note = noteLabel.text, !note.isEmpty {
             parts.append(note)
+        }
+        if let spokenNote = spokenNote, !spokenNote.isEmpty {
+            parts.append(spokenNote)
         }
         return parts.joined(separator: ", ")
     }
@@ -521,6 +537,8 @@ final class AirFileRowView: UIView {
         switch action {
             case .accept:
                 return "accept"
+            case .show:
+                return "show"
             case .decline:
                 return "decline"
             case .pause:

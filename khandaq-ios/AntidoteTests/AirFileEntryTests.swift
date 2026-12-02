@@ -507,6 +507,40 @@ class ChatFileEntryActivationTests: CellSnapshotTest {
         }
     }
 
+    /// KHANDAQ (02.12.2026, inbox #106): a file of Khandaq Community that is here already says Show, which has its tap
+    /// and shows it; Accept, which told of a file still to come, is gone. A screen reader hears the name, the size and
+    /// that the file waits for the tap; the size stays on the screen.
+    func testShowOfAFileOfTheCommunityThatIsHereHasItsTapAndIsHeardWaiting() throws {
+        var shown = 0
+        let model = fileEntry(ChatIncomingFileCellModel(), state: .waitingConfirmation, name: "photo.jpg",
+                              bytes: 10_240, uti: "public.jpeg")
+        KhandaqCommunity.shapeEntry(model, hold: .held) {
+            shown += 1
+        }
+        let cell = ChatIncomingFileCell()
+        cell.setupWithTheme(theme, model: model)
+        layoutAsTheLogDoes(cell)
+
+        XCTAssertNil(ChatFileEntryActivationTests.control(identifiedBy: "air.file.accept", in: cell.fileRow),
+                     "a file here already offers Accept")
+        let show = try XCTUnwrap(ChatFileEntryActivationTests.control(identifiedBy: "air.file.show", in: cell.fileRow),
+                                 "the file offers no Show")
+        XCTAssertEqual(show.accessibilityLabel, String(localized: "air_file_show"))
+        let taps = (cell.fileRow.gestureRecognizers ?? []).compactMap { $0 as? UITapGestureRecognizer }
+        let rowTap = try XCTUnwrap(taps.first)
+        XCTAssertEqual(rowTap.delegate?.gestureRecognizer?(rowTap, shouldReceive: TouchOnView(show)), false,
+                       "the tap of the row takes the touch of Show")
+
+        let heard = [model.fileName, model.fileSize, String(localized: "air_file_waits_tap")].compactMap { $0 }
+        XCTAssertEqual(cell.fileRow.spokenText, heard.joined(separator: ", "))
+        let entry = try XCTUnwrap(cell.accessibilityElements?.first as? UIAccessibilityElement)
+        XCTAssertTrue((entry.accessibilityValue ?? "").hasSuffix(heard.joined(separator: ", ")),
+                      "the entry says: \(entry.accessibilityValue ?? "")")
+
+        show.sendActions(for: .touchUpInside)
+        XCTAssertEqual(shown, 1, "Show did not show the file")
+    }
+
     private static func control(identifiedBy identifier: String, in view: UIView) -> UIControl? {
         for subview in view.subviews {
             if let found = subview as? UIControl, found.accessibilityIdentifier == identifier {

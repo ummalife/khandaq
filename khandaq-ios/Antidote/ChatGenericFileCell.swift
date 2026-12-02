@@ -82,6 +82,8 @@ class ChatGenericFileCell: ChatMovableDateCell {
     private var transferBytesTotal: Int64 = 0
 
     var startLoadingHandle: (() -> Void)?
+    /// KHANDAQ (02.12.2026, inbox #106): `startLoadingHandle` shows a file that is here already (Show, not Accept).
+    var showsOnTap = false
     var cancelHandle: (() -> Void)?
     var retryHandle: (() -> Void)?
     var pauseOrResumeHandle: (() -> Void)?
@@ -142,6 +144,7 @@ class ChatGenericFileCell: ChatMovableDateCell {
         state = fileModel.state
         transferBytesTotal = fileModel.fileSizeBytes
         startLoadingHandle = fileModel.startLoadingHandle
+        showsOnTap = fileModel.showsOnTap
         cancelHandle = fileModel.cancelHandle
         retryHandle = fileModel.retryHandle
         pauseOrResumeHandle = fileModel.pauseOrResumeHandle
@@ -480,7 +483,7 @@ private extension ChatGenericFileCell {
     func availableActions() -> Set<AirFileAction> {
         var actions = Set<AirFileAction>()
         if startLoadingHandle != nil {
-            actions.insert(.accept)
+            actions.insert(showsOnTap ? .show : .accept)
         }
         if cancelHandle != nil {
             actions.formUnion([.decline, .cancel])
@@ -516,7 +519,7 @@ private extension ChatGenericFileCell {
 
     func perform(_ action: AirFileAction) {
         switch action {
-            case .accept:
+            case .accept, .show:
                 startLoadingHandle?()
             case .decline, .cancel:
                 cancelHandle?()

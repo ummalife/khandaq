@@ -29,6 +29,8 @@ enum ChatMessageMenuItem: Equatable {
     case copyCaption
     case saveAll
     case downloadAll
+    /// KHANDAQ (02.12.2026, inbox #106): every item of Khandaq Community that is here already and waits for the tap.
+    case showAll
 
     var title: String {
         switch self {
@@ -62,6 +64,8 @@ enum ChatMessageMenuItem: Equatable {
                 return String(localized: "media_album_save_all")
             case .downloadAll:
                 return String(localized: "media_album_download_all")
+            case .showAll:
+                return String(localized: "media_album_show_all")
         }
     }
 
@@ -98,6 +102,8 @@ enum ChatMessageMenuItem: Equatable {
                 return "square.and.arrow.down"
             case .downloadAll:
                 return "arrow.down.circle"
+            case .showAll:
+                return "eye"
         }
     }
 
@@ -133,6 +139,8 @@ struct ChatMessageMenuAlbum: Equatable {
     var canSave = false
     /// One of its items waits to be downloaded, or stopped downloading.
     var canDownload = false
+    /// KHANDAQ (02.12.2026, inbox #106): one of its items is of Khandaq Community, here already, and waits for the tap.
+    var canShowAll = false
 }
 
 enum ChatMessageMenu {
@@ -176,6 +184,9 @@ enum ChatMessageMenu {
         if let album = facts.album {
             if album.canSave {
                 items.append(.saveAll)
+            }
+            if album.canShowAll {
+                items.append(.showAll)
             }
             if album.canDownload {
                 items.append(.downloadAll)

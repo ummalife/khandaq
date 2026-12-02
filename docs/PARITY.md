@@ -204,10 +204,10 @@ release. Nothing is listed as tested without a run.
   has). The desktop is next.
 - GRP-05 on iOS, the line of your role (2 December): the same words, from the bar in place of the field
   (`AirGroupComposeRight.readOnlyText`), in unit tests on a simulator: the line in English, Russian, Arabic and Chinese
-  for each role and each of who writes, and the dossier of a group drawn with each. Not used by hand. The dossier says
-  the line as who writes was when it opened: unlike Android, it does not follow a change of who writes while it stays
-  open (nor do the heading and the note of the members). By hand first: a member's dossier in a test group as the
-  founder lets only themselves write, then the moderators, then everyone, opened again after each.
+  for each role and each of who writes, and the dossier of a group drawn with each; in an open dossier, who writes
+  changed as objcTox stores it, which the line and the heading of the members follow within three seconds. Not used
+  by hand. By hand first: a member's dossier open in a test group as the founder lets only themselves write, then the
+  moderators, then everyone.
 - GRP-11 (#105): Android was used on an emulator with Android 16 (API 36), in a release try build of 0.2.99 with
   this change (2 December), in a group open by invitation only, with six test peers run on the Mac: the header said
   "7 members, 6 online now"; a peer whose client stopped without a word to the group (g7 of MEMBERS.md) left the

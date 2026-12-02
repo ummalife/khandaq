@@ -250,6 +250,40 @@ class AirGroupModelTests: XCTestCase {
         }
     }
 
+    /// Who writes may change while the dossier is open: the founder switches it in the group settings or on another
+    /// device, and objcTox stores it from toxcore. The line of your role and the heading of the members follow the
+    /// store within three seconds, without the dossier being opened again, as on Android.
+    func testTheDossierFollowsWhoWritesAsTheProfileStoresIt() throws {
+        let world = try dossierWorld(privacy: .public, role: .user)
+        world.dossier.loadViewIfNeeded()
+        let role = { (self.view(in: world.dossier, "air.group.dossier.role") as? UILabel)?.text }
+        let heading = { (self.view(in: world.dossier, "air.group.dossier.membersHeading") as? UILabel)?.text }
+        let writes = "You are a member. You write in the group; the founder and the moderators manage it."
+        XCTAssertEqual(role(), writes)
+        XCTAssertEqual(heading(), "Who gets a message now")
+
+        let steps: [(OCTToxGroupVoiceState, String, String)] = [
+            (.founder, "Read only. Here only the founder writes.", "Members"),
+            (.moderator, "Read only. Here only the moderators and the founder write.", "Members"),
+            (.all, writes, "Who gets a message now"),
+        ]
+        let realm: RLMRealm = world.realmManager.realm
+        for (voice, line, title) in steps {
+            // As objcTox stores it from the voice state callback of toxcore.
+            realm.beginWriteTransaction()
+            world.chat.groupVoiceState = Int32(voice.rawValue)
+            try realm.commitWriteTransaction()
+
+            let followed = expectation(description: "the line of your role says who writes: \(voice.rawValue)")
+            pollUntil({ role() == line }) {
+                followed.fulfill()
+            }
+            wait(for: [followed], timeout: 3)
+            XCTAssertEqual(role(), line, "voice \(voice.rawValue)")
+            XCTAssertEqual(heading(), title, "voice \(voice.rawValue)")
+        }
+    }
+
     /// toxcore refuses an observer's private messages (gc_send_private_message returns -5 while your role
     /// is observer), whatever the voice state: an observer has no one to ask inside the group and cannot
     /// answer a moderator's private message. A member where only the moderators or the founder write

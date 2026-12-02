@@ -42,9 +42,13 @@ final class AirGroupDossierController: AirScrollController {
     /// The animation that moves the rows to their places after an update of the members.
     private var memberAnimator: UIViewPropertyAnimator?
     /// Who can join as the key section was last built for, and the watch on the stored privacy that
-    /// rebuilds it once that changes.
+    /// rebuilds it once that changes. KHANDAQ (02.12.2026, GRP-05): the same watch follows who writes.
     private var shownPrivacy: AirGroupPrivacy?
     private var privacyToken: RLMNotificationToken?
+    /// Who writes as the line of your role, the heading of the members and the note under it were last drawn for.
+    private var shownVoice: OCTToxGroupVoiceState?
+    private weak var roleLabel: UILabel?
+    private weak var membersHeading: UILabel?
     /// The actions on a member, from the member's row.
     private lazy var memberSheet: AirGroupMemberSheet = {
         let sheet = AirGroupMemberSheet(host: self,
@@ -207,12 +211,11 @@ final class AirGroupDossierController: AirScrollController {
         // Your role, a member's by who writes (GRP-05).
         let roleText = AirKit.body(AirGroupRoles.explanation(role, voiceState: voiceState))
         roleText.accessibilityIdentifier = "air.group.dossier.role"
+        roleLabel = roleText
         addSection(String(localized: "air_group_your_role"), views: [roleText])
 
         // The members.
-        let heading = composeRight == .write
-            ? String(localized: "air_group_who_gets_now")
-            : String(localized: "air_group_members")
+        let heading = AirGroupDossierController.membersHeading(composeRight)
         var memberViews: [UIView] = [membersNote]
         let field = AirSearchField(placeholder: String(localized: "air_group_search_members"))
         field.accessibilityIdentifier = "air.group.dossier.search"
@@ -223,7 +226,9 @@ final class AirGroupDossierController: AirScrollController {
         search = field
         memberViews.append(field)
         memberViews.append(membersHolder)
-        addSection(heading, views: memberViews)
+        let membersSection = addSection(heading, views: memberViews)
+        membersHeading = membersSection.arrangedSubviews.first as? UILabel
+        membersHeading?.accessibilityIdentifier = "air.group.dossier.membersHeading"
 
         // The key. It is shown, copied and put in a QR code only while anyone with it can join: a group
         // by invitation only cannot be joined by its key, so instead it says how members join, with
@@ -366,6 +371,20 @@ final class AirGroupDossierController: AirScrollController {
         if let counts = countsLabel, counts.text != header {
             counts.text = header
         }
+        // KHANDAQ (02.12.2026, GRP-05): who writes, and your role, as they are now: the line of your role and the
+        // heading of the members follow them in place, and the note under the heading below.
+        let voice = voiceState
+        let role = selfRole
+        let right = AirGroupComposeRight.make(selfRole: role, voiceState: voice)
+        shownVoice = voice
+        let roleLine = AirGroupRoles.explanation(role, voiceState: voice)
+        if let label = roleLabel, label.text != roleLine {
+            label.text = roleLine
+        }
+        let heading = AirGroupDossierController.membersHeading(right)
+        if let label = membersHeading, label.text != heading {
+            label.text = heading
+        }
         // KHANDAQ (inbox #55, 29.11.2026): every member counts, the ones offline too, and the field stays once offered;
         // it is shown or hidden only when that changes.
         offersSearch = AirGroupRoster.offersSearch(memberCount: members.count, offeredBefore: offersSearch)
@@ -376,7 +395,7 @@ final class AirGroupDossierController: AirScrollController {
         if shown.isEmpty {
             note = String(localized: "air_group_nobody_found")
         }
-        else if composeRight == .write {
+        else if right == .write {
             note = reachNow.connected && reachNow.recipients > 0
                 ? String(localized: "air_group_who_gets_now_note_format", reachNow.online, reachNow.recipients)
                 : reachNow.hint.text
@@ -626,7 +645,9 @@ final class AirGroupDossierController: AirScrollController {
 
     /// Watches who can join as the profile keeps it: objcTox writes it there when the founder changes it,
     /// here or in the group settings, and when the group's state arrives from its members (toxcore's
-    /// privacy callback). Only a managed chat can be watched.
+    /// privacy callback). Only a managed chat can be watched. KHANDAQ (02.12.2026, GRP-05): and who writes,
+    /// which objcTox stores the same ways (toxcore's voice state callback), so what says it follows while the
+    /// dossier is open, as the bar of the chat and the dossier on Android do.
     ///
     /// The answer waits for the next turn of the main loop: Realm may call this block inside objcTox's next
     /// write (the privacy callback stores the state, then the system line that says so), on the queue of
@@ -642,8 +663,9 @@ final class AirGroupDossierController: AirScrollController {
             }
             DispatchQueue.main.async {
                 self?.privacyMayHaveChanged()
+                self?.voiceMayHaveChanged()
             }
-        }, keyPaths: ["groupPrivacyState"])
+        }, keyPaths: ["groupPrivacyState", "groupVoiceState"])
     }
 
     /// Rebuilds the screen once who can join is not what the key section shows. A write of the same
@@ -653,6 +675,21 @@ final class AirGroupDossierController: AirScrollController {
             return
         }
         build()
+    }
+
+    /// Redraws what says who writes once that is not what the dossier shows: the line of your role, the heading of the
+    /// members and the note under it, in place, the list where you scrolled it. A write of the same value notifies
+    /// too, so nothing is redrawn then.
+    private func voiceMayHaveChanged() {
+        guard isViewLoaded, !chat.isInvalidated, let shown = shownVoice, shown != voiceState else {
+            return
+        }
+        reloadMembers(animated: false)
+    }
+
+    /// The heading of the members: who gets a message now while you write, the members while you read only.
+    static func membersHeading(_ right: AirGroupComposeRight) -> String {
+        return right == .write ? String(localized: "air_group_who_gets_now") : String(localized: "air_group_members")
     }
 
     @objc private func inviteTapped() {

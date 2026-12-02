@@ -402,7 +402,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         name.setText(s.group.title);
         counts.setText(AirGroupPanel.headerText(this, s.group.reach));
 
-        final int role = roleWords(s.selfRole);
+        final int role = roleWords(s.selfRole, s.group.right);
         roleSection.setVisibility(role == 0 ? View.GONE : View.VISIBLE);
         if (role != 0)
         {
@@ -1108,9 +1108,14 @@ public final class AirGroupDossierActivity extends AirScreenActivity
 
     // ---- small helpers ----
 
-    /** Your role in one or two sentences; 0 while toxcore does not say. */
+    /**
+     * Your role in one or two sentences; 0 while toxcore does not say. KHANDAQ (02.12.2026, GRP-05): a member of a
+     * group whose founder left the writing to the moderators or to themselves reads it, so the line says that in the
+     * words of the bar that stands in place of the field (AirGroupPanel.readOnlyText), not "You write in the group".
+     * The founder, a moderator and an observer keep their lines, as on iOS and the desktop.
+     */
     @StringRes
-    private static int roleWords(final int role)
+    static int roleWords(final int role, final AirGroupModel.ComposeRight right)
     {
         switch (role)
         {
@@ -1119,7 +1124,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
             case AirGroupModel.ROLE_MODERATOR:
                 return R.string.air_group_you_moderator;
             case AirGroupModel.ROLE_USER:
-                return R.string.air_group_you_user;
+                return right.asks() ? AirGroupPanel.readOnlyText(right) : R.string.air_group_you_user;
             case AirGroupModel.ROLE_OBSERVER:
                 return R.string.air_group_you_observer;
             default:

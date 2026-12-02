@@ -175,8 +175,19 @@ public class ChatCaptionHelper
         }
     }
 
+    /**
+     * KHANDAQ (01.12.2026): as above in a chat with {@code albums}. A photo that an album draws takes no caption of its
+     * own, the album draws the one of the album (MediaAlbumUi): a text right after an album without one was folded into
+     * its last photo and shown by nobody.
+     */
+    static boolean is_merged_caption(final Context c, final List<Message> items, final int pos,
+                                     final MediaAlbumUi.Index albums)
+    {
+        return is_merged_caption(c, items, pos) && !albums.draws(items.get(pos - 1).id);
+    }
+
     static void apply_caption_state(final Context c, final List<Message> items, final int pos,
-                                    final RecyclerView.ViewHolder holder)
+                                    final RecyclerView.ViewHolder holder, final MediaAlbumUi.Index albums)
     {
         try
         {
@@ -187,7 +198,7 @@ public class ChatCaptionHelper
             }
             else
             {
-                collapse_text_row(holder, is_merged_caption(c, items, pos));
+                collapse_text_row(holder, is_merged_caption(c, items, pos, albums));
             }
         }
         catch (Exception ignored)
@@ -196,6 +207,16 @@ public class ChatCaptionHelper
     }
 
     // ---------------------------------- NGC groups ----------------------------------
+
+    /**
+     * KHANDAQ (01.12.2026): whether the row names its author for certain. Ours does; a row whose author is not confirmed
+     * (KQ-03) is nobody's caption, and takes none.
+     */
+    static boolean author_confirmed(final GroupMessage m)
+    {
+        return (m.direction == 1)
+               || !GroupMessageListHolder_text_incoming_not_read.should_hide_claimed_author(false, m);
+    }
 
     static boolean is_group_caption_pair(final GroupMessage file_msg, final GroupMessage text_msg)
     {
@@ -226,6 +247,10 @@ public class ChatCaptionHelper
         // groups have many senders — a caption must come from the SAME peer as the file
         if ((file_msg.tox_group_peer_pubkey == null) || (text_msg.tox_group_peer_pubkey == null)
             || (!file_msg.tox_group_peer_pubkey.equalsIgnoreCase(text_msg.tox_group_peer_pubkey)))
+        {
+            return false;
+        }
+        if (!author_confirmed(file_msg) || !author_confirmed(text_msg))
         {
             return false;
         }
@@ -284,8 +309,15 @@ public class ChatCaptionHelper
         }
     }
 
+    /** KHANDAQ (01.12.2026): as above in a group with {@code albums}: not into a photo that an album draws. */
+    static boolean is_merged_group_caption(final Context c, final List<GroupMessage> items, final int pos,
+                                           final MediaAlbumUi.Index albums)
+    {
+        return is_merged_group_caption(c, items, pos) && !albums.draws(items.get(pos - 1).id);
+    }
+
     static void apply_group_caption_state(final Context c, final List<GroupMessage> items, final int pos,
-                                          final RecyclerView.ViewHolder holder)
+                                          final RecyclerView.ViewHolder holder, final MediaAlbumUi.Index albums)
     {
         try
         {
@@ -296,7 +328,7 @@ public class ChatCaptionHelper
             }
             else
             {
-                collapse_text_row(holder, is_merged_group_caption(c, items, pos));
+                collapse_text_row(holder, is_merged_group_caption(c, items, pos, albums));
             }
         }
         catch (Exception ignored)

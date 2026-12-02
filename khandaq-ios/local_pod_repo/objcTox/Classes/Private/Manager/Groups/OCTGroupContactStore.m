@@ -7,6 +7,7 @@
 #import "OCTTox.h"
 
 const NSTimeInterval kOCTGroupContactOfferLifetime = 30.0 * 24.0 * 3600.0;
+const NSUInteger kOCTGroupContactAnsweredOffersMax = 256;
 
 BOOL OCTGroupContactSendPacket(OCTTox *tox, OCTToxGroupNumber groupNumber, uint32_t peerId, OCTGroupContactPacketKind kind, NSString *nonceHex)
 {
@@ -33,6 +34,8 @@ static NSString *const kOCTGroupContactOutPrefix = @"kqgcout|";
 static NSString *const kOCTGroupContactInPrefix = @"kqgcin|";
 static NSString *const kOCTGroupContactLinkPrefix = @"kqgclink|";
 static NSString *const kOCTGroupContactNamePrefix = @"kqgcname|";
+// KHANDAQ (#48 packet copies): kqgcans|<group>|<member>|<nonce>, lower case, the time it was answered.
+static NSString *const kOCTGroupContactAnsweredPrefix = @"kqgcans|";
 
 static NSString *OCTGroupContactString(NSDictionary *fields, NSString *key)
 {
@@ -423,6 +426,75 @@ static NSObject *OCTGroupContactPendingOffersLock(void)
         return;
     }
     [self.realmManager removeNgcValueForKey:[OCTGroupContactStore contactKeyWithPrefix:kOCTGroupContactInPrefix contact:contactPublicKeyHex]];
+}
+
+#pragma mark - Offers we answered
+
++ (nullable NSString *)answeredKeyForMember:(NSString *)memberPublicKeyHex group:(NSString *)groupChatIdHex nonce:(NSString *)nonceHex
+{
+    if (memberPublicKeyHex.length != 64 || groupChatIdHex.length != 64 || nonceHex.length != 16) {
+        return nil;
+    }
+    return [NSString stringWithFormat:@"%@%@|%@|%@", kOCTGroupContactAnsweredPrefix, groupChatIdHex.lowercaseString,
+                                      memberPublicKeyHex.lowercaseString, nonceHex.lowercaseString];
+}
+
+/// The lock of the answered offers, whichever store writes them: the bound reads them all after each write.
+static NSObject *OCTGroupContactAnsweredOffersLock(void)
+{
+    static NSObject *lock;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        lock = [NSObject new];
+    });
+    return lock;
+}
+
+- (void)markOfferAnsweredFromMember:(NSString *)memberPublicKeyHex
+                            inGroup:(NSString *)groupChatIdHex
+                           nonceHex:(NSString *)nonceHex
+                                 at:(NSTimeInterval)now
+{
+    NSString *key = [OCTGroupContactStore answeredKeyForMember:memberPublicKeyHex group:groupChatIdHex nonce:nonceHex];
+    if (key == nil) {
+        return;
+    }
+    @synchronized(OCTGroupContactAnsweredOffersLock()) {
+        [self.realmManager setNgcValue:[NSString stringWithFormat:@"%.6f", now] forKey:key];
+        NSDictionary<NSString *, NSString *> *rows = [self.realmManager ngcValuesWithKeyPrefix:kOCTGroupContactAnsweredPrefix];
+        if (rows.count <= kOCTGroupContactAnsweredOffersMax) {
+            return;
+        }
+        // The oldest answers go first; the one just kept never does.
+        NSMutableArray<NSString *> *older = [[rows allKeys] mutableCopy];
+        [older removeObject:key];
+        [older sortUsingComparator:^NSComparisonResult(NSString *a, NSString *b) {
+            double at = [rows[a] doubleValue];
+            double bt = [rows[b] doubleValue];
+            return at < bt ? NSOrderedAscending : (at > bt ? NSOrderedDescending : [a compare:b]);
+        }];
+        NSUInteger extra = rows.count - kOCTGroupContactAnsweredOffersMax;
+        for (NSUInteger index = 0; index < extra && index < older.count; index++) {
+            [self.realmManager removeNgcValueForKey:older[index]];
+        }
+    }
+}
+
+- (BOOL)isOfferAnsweredFromMember:(NSString *)memberPublicKeyHex
+                          inGroup:(NSString *)groupChatIdHex
+                         nonceHex:(NSString *)nonceHex
+{
+    NSString *key = [OCTGroupContactStore answeredKeyForMember:memberPublicKeyHex group:groupChatIdHex nonce:nonceHex];
+    return key != nil && [self.realmManager ngcValueForKey:key].length > 0;
+}
+
+- (void)answerIncomingOfferFromContact:(NSString *)contactPublicKeyHex at:(NSTimeInterval)now
+{
+    OCTGroupContactIncomingOffer *offer = [self incomingOfferFromContact:contactPublicKeyHex];
+    if (offer != nil) {
+        [self markOfferAnsweredFromMember:offer.memberPublicKeyHex inGroup:offer.groupChatIdHex nonceHex:offer.nonceHex at:now];
+    }
+    [self removeIncomingOfferFromContact:contactPublicKeyHex];
 }
 
 #pragma mark - Members known as contacts

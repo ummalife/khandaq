@@ -35,7 +35,7 @@ final class OwnNameTests: XCTestCase {
         impl.setValue(bed.profile, forKey: "dataSource")
         let user = impl as AnyObject as! OCTSubmanagerUser
 
-        for refused in ["<b>Isa</b>", "Ad\u{202E}min", "Isa 007", "Иса  Иса"] {
+        for refused in ["<b>Isa</b>", "Ad\u{202E}min", "007", "Isa-007", "-Isa", "Иса  Иса"] {
             XCTAssertThrowsError(try user.setUserName(refused), "objcTox kept \(refused.debugDescription)") { error in
                 XCTAssertEqual((error as NSError).domain, kOCTManagerErrorDomain)
                 XCTAssertEqual((error as NSError).code, OCTOwnNameError.refused.rawValue)
@@ -43,6 +43,9 @@ final class OwnNameTests: XCTestCase {
         }
         XCTAssertNoThrow(try user.setUserName("  Амина "))
         XCTAssertEqual(bed.tox.userName(), "Амина")
+        // KHANDAQ (names, 01.12.2026): digits, and a hyphen or an apostrophe between two letters, in the ASCII form.
+        XCTAssertNoThrow(try user.setUserName("Umm\u{2010}Ali O\u{2019}Brien 92"))
+        XCTAssertEqual(bed.tox.userName(), "Umm-Ali O'Brien 92")
 
         XCTAssertThrowsError(try bed.groups.setGroupSelfPeerName("Isa\u{200B}", for: bed.chat))
         XCTAssertNoThrow(try bed.groups.setGroupSelfPeerName(" Иса ", for: bed.chat))
@@ -74,14 +77,14 @@ final class OwnNameTests: XCTestCase {
     // MARK: - The screens
 
     func testFirstLaunchGoesOnOnlyWithANameThatBreaksNoRuleAndNormalized() {
-        let page = AirFirstNameController(name: "Isa 007")
+        let page = AirFirstNameController(name: "Isa -007")
         var taken: [String] = []
         page.onNext = { name, _ in
             taken.append(name)
         }
         page.loadViewIfNeeded()
 
-        XCTAssertFalse(page.mainButton.isEnabled, "Next takes a name with digits")
+        XCTAssertFalse(page.mainButton.isEnabled, "Next takes a name with a hyphen before a digit")
         page.mainTapped()
         XCTAssertEqual(taken, [])
 
@@ -90,6 +93,10 @@ final class OwnNameTests: XCTestCase {
         XCTAssertTrue(page.mainButton.isEnabled)
         page.mainTapped()
         XCTAssertEqual(taken, ["Иса"])
+
+        page.nameField.text = "Isa 007"
+        page.nameField.onChange?()
+        XCTAssertTrue(page.mainButton.isEnabled, "Next refuses a name with digits")
     }
 
     func testTheAliasEditorGivesOnlyAValidChangedName() throws {
@@ -119,7 +126,7 @@ final class OwnNameTests: XCTestCase {
     func testYourNameInAGroupIsSavedOnlyWhenItBreaksNoRule() throws {
         let bed = try GroupTestBed(peerName: "AZ iOS")
         self.bed = bed
-        let editor = AirGroupFieldController(kind: .selfName, value: "Isa 007", chat: bed.chat, submanagerGroups: bed.groups)
+        let editor = AirGroupFieldController(kind: .selfName, value: "Isa 007!", chat: bed.chat, submanagerGroups: bed.groups)
         editor.loadViewIfNeeded()
         let save = try XCTUnwrap(view(in: editor.view, id: "air.group.field.save") as? UIControl)
         let input = try XCTUnwrap(view(in: editor.view, id: "air.group.field.input") as? UITextField)
@@ -127,7 +134,7 @@ final class OwnNameTests: XCTestCase {
 
         XCTAssertFalse(save.isEnabled, "Save is on for a name kept from before the rules")
         let note = try XCTUnwrap(view(in: editor.view, id: "air.field.note") as? UILabel)
-        XCTAssertEqual(note.text, OwnNameCheck.words(of: OwnNameCheck.verdict("Isa 007")))
+        XCTAssertEqual(note.text, OwnNameCheck.words(of: OwnNameCheck.verdict("Isa 007!")))
 
         line.text = "Иса"
         line.onChange?()
@@ -143,8 +150,13 @@ final class OwnNameTests: XCTestCase {
                        .group(chatId: "G2", raw: "Ad\u{202E}min"))
         XCTAssertNil(OwnNameLegacy.firstBroken(profileName: "Isa", groupNames: [(chatId: "G1", name: nil)]))
         XCTAssertNil(OwnNameLegacy.firstBroken(profileName: "", groupNames: []), "an empty name is not one to fix")
+        // KHANDAQ (names, 01.12.2026): a name only contract v1 refused, for its digits or its hyphen, is an ordinary
+        // name now: the band goes by itself.
+        for plain in ["Isa 007", "Иса2", "Jean-Luc", "O'Brien", "O\u{2019}Brien"] {
+            XCTAssertNil(OwnNameLegacy.firstBroken(profileName: plain, groupNames: [(chatId: "G1", name: plain)]), plain)
+        }
 
-        let old = "Isa 007"
+        let old = "Isa-007"
         var saved: [String] = []
         let editor = AirOwnNameFixController(title: "Your name", oldName: old, suggestion: OwnNameLegacy.suggestion(for: .profile(raw: old)))
         editor.save = { saved.append($0) }
@@ -152,6 +164,7 @@ final class OwnNameTests: XCTestCase {
 
         let input = try XCTUnwrap(view(in: editor.view, id: "air.own.name.input") as? UITextField)
         XCTAssertEqual(input.text, KhandaqNames.sanitizeIncomingName(old))
+        XCTAssertEqual(input.text, "Isa 007")
         let note = try XCTUnwrap(view(in: editor.view, id: "air.field.note") as? UILabel)
         XCTAssertEqual(note.text, OwnNameCheck.words(of: OwnNameCheck.verdict(old)), "the editor does not say what was wrong")
         XCTAssertEqual(saved, [], "the name changed before Save")
@@ -168,9 +181,9 @@ final class OwnNameTests: XCTestCase {
             KhandaqNames.sanitizeIncomingName("Isa_2026")).normalized)
         XCTAssertNil(OwnNameCheck.implicitName(fromProfile: "2026"))
         XCTAssertNil(OwnNameCheck.implicitName(fromProfile: ""))
-        XCTAssertEqual(GroupJoinHelper.peerName(userName: nil, profileName: "Isa_2026"), "Isa")
+        XCTAssertEqual(GroupJoinHelper.peerName(userName: nil, profileName: "Isa_2026"), "Isa 2026")
         XCTAssertEqual(GroupJoinHelper.peerName(userName: nil, profileName: "<<>>"), "Khandaq")
-        XCTAssertEqual(GroupJoinHelper.peerName(userName: "Isa 007", profileName: "Bilal"), "Isa 007",
+        XCTAssertEqual(GroupJoinHelper.peerName(userName: "Isa-007", profileName: "Bilal"), "Isa-007",
                        "a Tox name from before the rules is announced as it is (§3.5), never changed silently")
     }
 

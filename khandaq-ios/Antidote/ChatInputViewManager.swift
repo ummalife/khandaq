@@ -606,7 +606,7 @@ fileprivate extension ChatInputViewManager {
 
     /// `completion` runs on the main queue once the video went, failed or was cancelled (true). `replyHeader`: the
     /// reply the video answers (KHANDAQ 28.11.2026, fileReplyHeaderTaker).
-    func enqueueVideoSend(from sourceURL: URL, caption: String = "", replyHeader: String? = nil,
+    func enqueueVideoSend(from sourceURL: URL, caption: String = "", replyHeader: String? = nil, fileIdHex: String? = nil,
                           completion: ((_ cancelled: Bool) -> Void)? = nil) {
         guard !isVideoSendInProgress else {
             showVideoSendError(VideoSendError.busy, retryURL: sourceURL, replyHeader: replyHeader)
@@ -647,7 +647,7 @@ fileprivate extension ChatInputViewManager {
 
                 switch result {
                 case .success(let preparedURL):
-                    self.sendPreparedVideo(at: preparedURL, caption: caption, replyHeader: replyHeader)
+                    self.sendPreparedVideo(at: preparedURL, caption: caption, replyHeader: replyHeader, fileIdHex: fileIdHex)
                 case .failure(let error):
                     self.showVideoSendError(error, retryURL: sourceURL, replyHeader: replyHeader)
                 }
@@ -722,7 +722,7 @@ fileprivate extension ChatInputViewManager {
         sendNext(with: self)
     }
 
-    func sendPreparedVideo(at url: URL, caption: String = "", replyHeader: String? = nil) {
+    func sendPreparedVideo(at url: URL, caption: String = "", replyHeader: String? = nil, fileIdHex: String? = nil) {
         let path = url.path
         videoSendQueue.async { [weak self] in
             guard let self = self else {
@@ -739,7 +739,8 @@ fileprivate extension ChatInputViewManager {
                     return
                 }
                 // sendFile creates the file message synchronously, so the caption sent right after pairs.
-                self.submanagerFiles.sendFile(atPath: path, moveToUploads: true, replyHeader: replyHeader, to: self.chat) { error in
+                self.submanagerFiles.sendFile(atPath: path, moveToUploads: true, replyHeader: replyHeader, fileIdHex: fileIdHex,
+                                              to: self.chat) { error in
                     handleErrorWithType(.sendFileToFriend, error: error as NSError)
                 }
                 if !trimmed.isEmpty {
@@ -768,7 +769,8 @@ fileprivate extension ChatInputViewManager {
     /// KHANDAQ (large media): the JPEG is encoded off the main queue (a full-size photo takes a
     /// noticeable moment, and the preview hands over up to ten); the file message is created on the main
     /// queue after the ones before it. `completion` runs there after it, unless the chat is gone by then.
-    func sendImageData(_ image: UIImage, fileName: String?, replyHeader: String? = nil, completion: (() -> Void)? = nil) {
+    func sendImageData(_ image: UIImage, fileName: String?, replyHeader: String? = nil, fileIdHex: String? = nil,
+                       completion: (() -> Void)? = nil) {
         imageEncodeQueue.async {
             let data = autoreleasepool {
                 UIImageJPEGRepresentation(image, 0.9)
@@ -778,7 +780,9 @@ fileprivate extension ChatInputViewManager {
                     return
                 }
                 if let data = data {
-                    self.sendFileData(data, fileName: Self.normalizedImageFileName(fileName), replyHeader: replyHeader)
+                    // KHANDAQ (media albums): a name an album made distinct is kept as it is.
+                    let name = fileIdHex == nil ? Self.normalizedImageFileName(fileName) : (fileName ?? Self.normalizedImageFileName(nil))
+                    self.sendFileData(data, fileName: name, replyHeader: replyHeader, fileIdHex: fileIdHex)
                 }
                 else {
                     self.showMediaPickFailed()
@@ -788,7 +792,7 @@ fileprivate extension ChatInputViewManager {
         }
     }
 
-    func sendFileData(_ data: Data, fileName: String, replyHeader: String? = nil) {
+    func sendFileData(_ data: Data, fileName: String, replyHeader: String? = nil, fileIdHex: String? = nil) {
         if chat.isSavedMessages {
             guard let dir = Self.savedFilesDirectory() else { return }
             let dest = dir.appendingPathComponent("\(UUID().uuidString)_\(fileName)")
@@ -797,9 +801,80 @@ fileprivate extension ChatInputViewManager {
             return
         }
 
-        submanagerFiles.send(data, withFileName: fileName, replyHeader: replyHeader, to: chat) { (error: Error) in
+        submanagerFiles.send(data, withFileName: fileName, replyHeader: replyHeader, fileIdHex: fileIdHex, to: chat) { (error: Error) in
             handleErrorWithType(.sendFileToFriend, error: error as NSError)
         }
+    }
+
+    /// KHANDAQ (media albums, DESIGN-media-albums.md 2.5 and 5.6): the items one after another in the order of the
+    /// preview, each with its tag as its Tox file id and a name of its own, the reply on item 0; then the caption with its
+    /// tag as its msgV3 id. The wake of item 0 says what the album holds and carries the caption; the rest wake nobody.
+    /// A video called off stops the album; one that could not be prepared leaves its cell out.
+    func sendAlbum(_ items: [MediaSendPreviewItem], caption: String, plan: MediaAlbum.Plan, replyHeader: String?) {
+        OCTPushPreview.setAlbumCaption(caption.isEmpty ? nil : caption, forAlbumIdHex: plan.shape.album)
+        let names = MediaAlbum.distinctNames(items.map { item -> String in
+            switch item {
+                case .image(_, let fileName):
+                    return Self.normalizedImageFileName(fileName)
+                case .video(let url, let fileName):
+                    return fileName ?? url.lastPathComponent
+            }
+        })
+        var next = 0
+        var handed = 0
+        func sendNext(with manager: ChatInputViewManager?) {
+            guard let manager = manager, !manager.chat.isInvalidated else {
+                return
+            }
+            guard next < items.count else {
+                manager.sendAlbumCaption(caption, plan: plan, anyItemWent: handed > 0)
+                return
+            }
+            let index = next
+            next += 1
+            let reply = index == 0 ? replyHeader : nil
+            switch items[index] {
+                case .image(let image, _):
+                    manager.sendImageData(image, fileName: names[index], replyHeader: reply, fileIdHex: plan.itemIds[index]) {
+                        [weak manager] in
+                        handed += 1
+                        sendNext(with: manager)
+                    }
+                case .video(let url, _):
+                    manager.enqueueVideoSend(from: url, replyHeader: reply, fileIdHex: plan.itemIds[index]) { [weak manager] cancelled in
+                        guard !cancelled else {
+                            // The rest of the album stays here, as a cancelled sequence of videos does.
+                            if handed > 0 {
+                                manager?.sendAlbumCaption(caption, plan: plan, anyItemWent: true)
+                            }
+                            return
+                        }
+                        handed += 1
+                        sendNext(with: manager)
+                    }
+            }
+        }
+        sendNext(with: self)
+    }
+
+    /// The caption of an album, after its items: with its tag; as a plain text when no item went.
+    private func sendAlbumCaption(_ caption: String, plan: MediaAlbum.Plan, anyItemWent: Bool) {
+        guard !caption.isEmpty else {
+            return
+        }
+        guard anyItemWent, let captionId = plan.captionId else {
+            sendCaptionMessage(caption)
+            return
+        }
+        submanagerChats.sendAlbumCaption(to: chat, text: caption, messageIdHex: captionId, successBlock: { [weak self] message in
+            if let message = message {
+                self?.submanagerObjects.markMessage(asCaption: message)
+            }
+        }, failureBlock: { error in
+            if let error = error as NSError? {
+                handleErrorWithType(.sendMessageToFriend, error: error)
+            }
+        })
     }
 
     /// Copy `path` into the persistent saved dir and record a local file message. Returns true if stored.
@@ -938,7 +1013,9 @@ fileprivate extension ChatInputViewManager {
         // still-active keyboard overlapped the preview / caption editor when sending video with a caption.
         presentingViewController.view.endEditing(true)
         // KHANDAQ (tester 8265): "Add" on the preview picks more for the same send, up to what the Gallery takes.
-        let controller = MediaSendPreviewController(items: items, maxItemCount: Self.mediaPerSendLimit)
+        // KHANDAQ (media albums): two to ten go as one album to a person; Saved Messages keeps them as before.
+        let controller = MediaSendPreviewController(items: items, maxItemCount: Self.mediaPerSendLimit,
+                                                    offersAlbum: !chat.isSavedMessages)
         controller.delegate = self
         presentingViewController.present(controller, animated: true, completion: nil)
     }
@@ -1046,8 +1123,11 @@ fileprivate extension ChatInputViewManager {
 
         completion([])
     }
+}
 
-    func sendConfirmedPreviewItems(_ items: [MediaSendPreviewItem], caption: String) {
+// KHANDAQ (media albums): what Send of the preview sends, internal for MediaAlbumOldClientTests.
+extension ChatInputViewManager {
+    func sendConfirmedPreviewItems(_ items: [MediaSendPreviewItem], caption: String, asAlbum: Bool = false) {
         // KHANDAQ (sounds, 29.11.2026): one message_out for the whole send, as it goes: a photo is encoded and
         // a video prepared first, and the Retry of a video that failed to prepare stays quiet.
         if !items.isEmpty {
@@ -1057,6 +1137,14 @@ fileprivate extension ChatInputViewManager {
         // KHANDAQ (28.11.2026): with the reply bar open the first file of the send answers that message: the first
         // photo, the first video when there is none; the caption goes as a plain text (sendCaptionMessage).
         let replyHeader = items.isEmpty ? nil : fileReplyHeaderTaker?()
+
+        // KHANDAQ (media albums, DESIGN-media-albums.md 2.5): one album, in the order of the preview.
+        let videoCount = items.filter { if case .video = $0 { return true } else { return false } }.count
+        if asAlbum, !chat.isSavedMessages,
+           let plan = MediaAlbum.plan(count: items.count, videos: videoCount, hasCaption: !trimmedCaption.isEmpty) {
+            sendAlbum(items, caption: trimmedCaption, plan: plan, replyHeader: replyHeader)
+            return
+        }
 
         var images: [(image: UIImage, fileName: String?)] = []
         var videos: [(url: URL, fileName: String?)] = []
@@ -1094,7 +1182,9 @@ fileprivate extension ChatInputViewManager {
                           completion: index == last ? afterPhotos : nil)
         }
     }
+}
 
+fileprivate extension ChatInputViewManager {
     /// KHANDAQ (28.11.2026): the caption of media goes as a plain text: a reply chosen for the send went with its
     /// first file (fileReplyHeaderTaker), and the composer of the field, which puts a reply's header in, is not asked.
     func sendCaptionMessage(_ text: String) {
@@ -1184,8 +1274,9 @@ extension ChatInputViewManager: MediaSendPreviewControllerDelegate {
     func mediaSendPreviewController(_ controller: MediaSendPreviewController,
                                     didConfirm items: [MediaSendPreviewItem],
                                     caption: String) {
+        let asAlbum = controller.sendsAsAlbum
         controller.dismiss(animated: true) { [weak self] in
-            self?.sendConfirmedPreviewItems(items, caption: caption)
+            self?.sendConfirmedPreviewItems(items, caption: caption, asAlbum: asAlbum)
         }
     }
 }

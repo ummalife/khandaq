@@ -25,6 +25,10 @@ enum ChatMessageMenuItem: Equatable {
     case delete
     case report
     case select
+    // KHANDAQ (media albums, DESIGN-media-albums.md 1.4): the album's own items.
+    case copyCaption
+    case saveAll
+    case downloadAll
 
     var title: String {
         switch self {
@@ -52,6 +56,12 @@ enum ChatMessageMenuItem: Equatable {
                 return String(localized: "chat_report_action")
             case .select:
                 return String(localized: "chat_select_action")
+            case .copyCaption:
+                return String(localized: "media_album_copy_caption")
+            case .saveAll:
+                return String(localized: "media_album_save_all")
+            case .downloadAll:
+                return String(localized: "media_album_download_all")
         }
     }
 
@@ -82,6 +92,12 @@ enum ChatMessageMenuItem: Equatable {
                 return "exclamationmark.bubble"
             case .select:
                 return "checkmark.circle"
+            case .copyCaption:
+                return "doc.on.doc"
+            case .saveAll:
+                return "square.and.arrow.down"
+            case .downloadAll:
+                return "arrow.down.circle"
         }
     }
 
@@ -105,6 +121,18 @@ struct ChatMessageMenuFacts: Equatable {
     var canForward = true
     /// Someone else's message in a group.
     var canReport = false
+    /// KHANDAQ (media albums): the message is an album; nil for any other.
+    var album: ChatMessageMenuAlbum?
+}
+
+/// KHANDAQ (media albums, DESIGN-media-albums.md 1.4): what the menu of an album knows of it.
+struct ChatMessageMenuAlbum: Equatable {
+    /// Its caption's words; nil for none.
+    var caption: String?
+    /// One of its items is here to save.
+    var canSave = false
+    /// One of its items waits to be downloaded, or stopped downloading.
+    var canDownload = false
 }
 
 enum ChatMessageMenu {
@@ -117,22 +145,41 @@ enum ChatMessageMenu {
             items.append(.edit)
         }
         items.append(facts.isPinned ? .unpin : .pin)
-        switch facts.copied {
-            case .text:
-                items.append(.copyText)
+        if let album = facts.album {
+            // An album copies its caption, never one of its photos.
+            if album.caption != nil {
+                items.append(.copyCaption)
                 if facts.link != nil {
                     items.append(.copyLink)
                 }
-                if facts.canTranslate {
-                    items.append(.translate)
-                }
-            case .photo:
-                items.append(.copyPhoto)
-            case .nothing:
-                break
+            }
+        }
+        else {
+            switch facts.copied {
+                case .text:
+                    items.append(.copyText)
+                    if facts.link != nil {
+                        items.append(.copyLink)
+                    }
+                    if facts.canTranslate {
+                        items.append(.translate)
+                    }
+                case .photo:
+                    items.append(.copyPhoto)
+                case .nothing:
+                    break
+            }
         }
         if facts.canForward {
             items.append(.forward)
+        }
+        if let album = facts.album {
+            if album.canSave {
+                items.append(.saveAll)
+            }
+            if album.canDownload {
+                items.append(.downloadAll)
+            }
         }
         items.append(.delete)
         if facts.canReport {

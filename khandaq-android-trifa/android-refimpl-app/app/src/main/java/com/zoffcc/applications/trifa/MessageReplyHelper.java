@@ -279,6 +279,25 @@ final class MessageReplyHelper
         return pubkey.substring(pubkey.length() - 8).toUpperCase();
     }
 
+    /**
+     * KHANDAQ (power, task 10, P1): whether a text is a reply to a message written with the given key (our key in a
+     * group): its header names the author by the last 8 characters of the key. A legacy quote names nobody.
+     */
+    static boolean repliesTo(@Nullable final String rawText, @Nullable final String pubkey)
+    {
+        if (rawText == null || pubkey == null)
+        {
+            return false;
+        }
+        final ReplyMeta reply = parse(rawText).reply;
+        if (reply == null || reply.legacyQuote || reply.senderPubkeyTail == null)
+        {
+            return false;
+        }
+        final String tail = reply.senderPubkeyTail.trim();
+        return !tail.isEmpty() && tail.equalsIgnoreCase(pubkeyTail(pubkey.trim()));
+    }
+
     @Nullable
     private static ReplyMeta parseHeader(final String headerBody)
     {

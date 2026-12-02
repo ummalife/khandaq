@@ -745,6 +745,25 @@ enum AirGroupTranscript {
         return !groups.isGroupMessageAttributable(message, in: chat)
     }
 
+    /// KHANDAQ (01.12.2026, one rule of the three clients): who wrote an entry of a group, as a caption goes with its
+    /// file and an item with its album: ourselves, or the member by the key the entry kept, never by a number, which
+    /// toxcore gives to the next member who comes. Nil when nobody confirmed the author (`withheld`: withholdsAuthor),
+    /// or the history brought it without a key: the history is what any member may send, with a name and a time of their
+    /// choice. Live entries that kept no key go by the number they came from, with each other alone.
+    static func confirmedAuthor(of message: OCTMessageAbstract, withheld: (OCTMessageAbstract) -> Bool) -> String? {
+        if message.isOutgoing() {
+            return "self"
+        }
+        guard !withheld(message) else {
+            return nil
+        }
+        let key = authorKey(of: message).uppercased()
+        guard key.isEmpty else {
+            return key
+        }
+        return message.groupHistorySync ? nil : "peer:\(message.groupSenderPeerId)"
+    }
+
     /// The run an entry belongs to (runAuthor): yours, or its author's, by the key it kept; a private message is a
     /// run of its own. isText says whether the entry may share a run with the entries around it.
     static func runKey(of message: OCTMessageAbstract, in chat: OCTChat, groups: OCTSubmanagerGroups, isText: Bool) -> AirRunKey {

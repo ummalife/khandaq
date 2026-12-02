@@ -1949,6 +1949,26 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     return results.count > 0;
 }
 
+- (RLMResults *)groupPublicTextRowsInChat:(OCTChat *)chat
+                                messageId:(uint32_t)messageId
+                             authorKeyHex:(NSString *)authorKeyHex
+{
+    NSParameterAssert(chat);
+
+    // An id of 0 is no id (a text still on its way), and the dedup of #114 skips it too.
+    if (messageId == 0 || authorKeyHex.length != 64) {
+        return [self objectsWithClass:[OCTMessageAbstract class] predicate:[NSPredicate predicateWithValue:NO]];
+    }
+
+    // The id as the row keeps it (0.2.63), see -groupTextMessageExistsInChat:messageId:peerId:text:.
+    NSPredicate *predicate = [NSPredicate predicateWithFormat:
+                              @"chatUniqueIdentifier == %@ AND groupPrivateMessage == NO AND groupSystemMessage == NO AND messageText != nil"
+                              @" AND messageText.messageId == %d"
+                              @" AND (messageText.groupSenderPubkey ==[c] %@ OR groupPrivatePeerPubkey ==[c] %@)",
+                              chat.uniqueIdentifier, (OCTToxMessageId)messageId, authorKeyHex, authorKeyHex];
+    return [self objectsWithClass:[OCTMessageAbstract class] predicate:predicate];
+}
+
 - (BOOL)groupTextMessageExistsInChat:(OCTChat *)chat
                                 text:(NSString *)text
                     nearDateInterval:(NSTimeInterval)dateInterval

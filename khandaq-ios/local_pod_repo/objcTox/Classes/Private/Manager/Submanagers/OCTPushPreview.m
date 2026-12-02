@@ -216,7 +216,10 @@ static NSString *OCTPushPreviewJSONString(NSString *value)
 /// compare them).
 static NSData *OCTPushPreviewSerialize(NSDictionary<NSString *, id> *fields)
 {
-    NSArray<NSString *> *order = @[@"v", @"k", @"b", @"rk", @"e", @"n", @"g", @"gid", @"gp", @"ts", @"h"];
+    // KHANDAQ (media albums): `al`, `an`, `av` and `ac` after the fields of 0.2.69; a receiver that does not know them
+    // reads the rest as before.
+    NSArray<NSString *> *order = @[@"v", @"k", @"b", @"rk", @"e", @"n", @"g", @"gid", @"gp", @"ts", @"h",
+                                   @"al", @"an", @"av", @"ac"];
     NSMutableString *json = [NSMutableString stringWithString:@"{"];
     BOOL first = YES;
     for (NSString *name in order) {
@@ -771,6 +774,121 @@ static NSString * (^sOCTPushPreviewTextSanitizer)(NSString *) = nil;
 
 #pragma mark - Building a preview
 
+#pragma mark - Albums
+
+/// What the tag of an album says (DESIGN-media-albums.md 2.1): "KQA", version 1, an album id that is not all zero,
+/// count 2 to 10, videos at most count, and an index below count for a file (or 0xFF, the caption, for a text). NO for an
+/// ordinary id.
+static BOOL OCTPushPreviewReadAlbumTag(NSString *idHex,
+                                       BOOL asText,
+                                       NSString *__autoreleasing *albumIdHex,
+                                       NSUInteger *index,
+                                       NSUInteger *count,
+                                       NSUInteger *videos)
+{
+    NSData *data = OCTPushPreviewDataFromHex(idHex, 32);
+    if (data == nil) {
+        return NO;
+    }
+    const uint8_t *bytes = data.bytes;
+    if (bytes[0] != 0x4B || bytes[1] != 0x51 || bytes[2] != 0x41 || bytes[3] != 0x01) {
+        return NO;
+    }
+    BOOL zero = YES;
+    for (NSUInteger i = 4; i < 12; i++) {
+        if (bytes[i] != 0) {
+            zero = NO;
+        }
+    }
+    uint8_t tagIndex = bytes[12];
+    uint8_t tagCount = bytes[13];
+    uint8_t tagVideos = bytes[14];
+    if (zero || tagCount < 2 || tagCount > 10 || tagVideos > tagCount) {
+        return NO;
+    }
+    if (tagIndex == 0xFF ? ! asText : (asText || tagIndex >= tagCount)) {
+        return NO;
+    }
+    if (albumIdHex) {
+        *albumIdHex = OCTPushPreviewHex(bytes + 4, 8);
+    }
+    if (index) {
+        *index = tagIndex;
+    }
+    if (count) {
+        *count = tagCount;
+    }
+    if (videos) {
+        *videos = tagVideos;
+    }
+    return YES;
+}
+
+/// The captions of the albums being sent in this run, by album id.
+static NSMutableDictionary<NSString *, NSString *> *OCTPushPreviewAlbumCaptions(void)
+{
+    static NSMutableDictionary<NSString *, NSString *> *captions;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        captions = [NSMutableDictionary dictionary];
+    });
+    return captions;
+}
+
++ (BOOL)albumFileWakes:(NSString *)idHex
+{
+    NSUInteger index = 0;
+    if (! OCTPushPreviewReadAlbumTag(idHex, NO, NULL, &index, NULL, NULL)) {
+        return YES;
+    }
+    return index == 0;
+}
+
++ (void)addAlbumWakeFields:(NSMutableDictionary<NSString *, id> *)fields forFileIdHex:(NSString *)idHex
+{
+    NSString *albumIdHex = nil;
+    NSUInteger index = 0;
+    NSUInteger count = 0;
+    NSUInteger videos = 0;
+    if (fields == nil || ! OCTPushPreviewReadAlbumTag(idHex, NO, &albumIdHex, &index, &count, &videos) || index != 0) {
+        return;
+    }
+    fields[@"k"] = videos == count ? kOCTPushPreviewKindVideo : kOCTPushPreviewKindPhoto;
+    [fields removeObjectForKey:@"b"];
+    fields[@"al"] = albumIdHex;
+    fields[@"an"] = @(count);
+    fields[@"av"] = @(videos);
+    NSString *caption = nil;
+    NSMutableDictionary<NSString *, NSString *> *captions = OCTPushPreviewAlbumCaptions();
+    @synchronized (captions) {
+        caption = captions[albumIdHex];
+    }
+    NSString *shown = [self previewTextFromMessageText:caption];
+    if (shown.length > 0) {
+        fields[@"ac"] = shown;
+    }
+}
+
++ (void)setAlbumCaption:(NSString *)caption forAlbumIdHex:(NSString *)albumIdHex
+{
+    NSString *key = albumIdHex.lowercaseString;
+    if (OCTPushPreviewDataFromHex(key, 8) == nil) {
+        return;
+    }
+    NSMutableDictionary<NSString *, NSString *> *captions = OCTPushPreviewAlbumCaptions();
+    @synchronized (captions) {
+        if (caption.length == 0) {
+            [captions removeObjectForKey:key];
+            return;
+        }
+        // An album's item 0 wakes within moments of its Send; a run keeps the last few.
+        if (captions.count >= 32) {
+            [captions removeAllObjects];
+        }
+        captions[key] = [caption copy];
+    }
+}
+
 + (NSString *)kindForFileName:(NSString *)fileName
 {
     NSString *lower = fileName.lowercaseString ?: @"";
@@ -833,6 +951,8 @@ static NSString * (^sOCTPushPreviewTextSanitizer)(NSString *) = nil;
     limitText(@"b", bodyLimit);
     limitText(@"n", 48);
     limitText(@"g", 48);
+    // KHANDAQ (media albums): an album's caption is cut as the text is.
+    limitText(@"ac", 140);
 
     NSData *data = OCTPushPreviewSerialize(current);
 
@@ -840,6 +960,7 @@ static NSString * (^sOCTPushPreviewTextSanitizer)(NSString *) = nil;
     // way first, then the names, then the text goes, then the names go.
     if (data.length > kOCTPushPreviewMaxPlaintextBytes) {
         limitText(@"b", 60);
+        limitText(@"ac", 60);
         data = OCTPushPreviewSerialize(current);
     }
     if (data.length > kOCTPushPreviewMaxPlaintextBytes) {
@@ -849,6 +970,7 @@ static NSString * (^sOCTPushPreviewTextSanitizer)(NSString *) = nil;
     }
     if (data.length > kOCTPushPreviewMaxPlaintextBytes) {
         [current removeObjectForKey:@"b"];
+        [current removeObjectForKey:@"ac"];
         data = OCTPushPreviewSerialize(current);
     }
     if (data.length > kOCTPushPreviewMaxPlaintextBytes) {

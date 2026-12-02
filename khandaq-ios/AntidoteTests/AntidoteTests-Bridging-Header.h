@@ -856,6 +856,35 @@ typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
     NS_SWIFT_NAME(dropStalledTCPRelays(intoKeys:room:));
 @end
 
+// KHANDAQ (#48 packet copies): a copy of a group custom packet that toxcore hands over again, after a restart too:
+// the times of the reactions, the offers answered here, and the texts the history brings again
+// (GroupPacketCopiesTests). objcTox is unchanged by these declarations.
+@interface OCTSubmanagerGroupsImpl (PacketCopies)
+- (void)handleGroupContactPacket:(nonnull NSData *)data groupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId;
+- (uint32_t)nextGroupReactionTimeForMessageKey:(nonnull NSString *)messageKey now:(uint32_t)now
+    NS_SWIFT_NAME(nextGroupReactionTime(forMessageKey:now:));
++ (uint32_t)nextGroupReactionTimeAfter:(uint32_t)sentBefore now:(uint32_t)now NS_SWIFT_NAME(nextGroupReactionTime(after:now:));
+@end
+
+@interface OCTGroupContactStore (PacketCopies)
+- (void)markOfferAnsweredFromMember:(nonnull NSString *)memberPublicKeyHex
+                            inGroup:(nonnull NSString *)groupChatIdHex
+                           nonceHex:(nonnull NSString *)nonceHex
+                                 at:(NSTimeInterval)now
+    NS_SWIFT_NAME(markOfferAnswered(fromMember:inGroup:nonceHex:at:));
+- (BOOL)isOfferAnsweredFromMember:(nonnull NSString *)memberPublicKeyHex
+                          inGroup:(nonnull NSString *)groupChatIdHex
+                         nonceHex:(nonnull NSString *)nonceHex
+    NS_SWIFT_NAME(isOfferAnswered(fromMember:inGroup:nonceHex:));
+- (nullable NSObject *)incomingOfferFromContact:(nonnull NSString *)contactPublicKeyHex NS_SWIFT_NAME(incomingOffer(fromContact:));
+- (nullable OCTGroupContactLink *)linkForMember:(nonnull NSString *)memberPublicKeyHex inGroup:(nonnull NSString *)groupChatIdHex
+    NS_SWIFT_NAME(link(forMember:inGroup:));
+@end
+
+@interface OCTRealmManager (PacketCopies)
+- (nonnull NSDictionary<NSString *, NSString *> *)ngcValuesWithKeyPrefix:(nonnull NSString *)prefix;
+@end
+
 #undef LOG_INFO
 #undef LOG_DEBUG
 #import "DDLog.h"

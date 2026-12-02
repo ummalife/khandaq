@@ -110,7 +110,8 @@ extension ChatGroupController {
         return groupComposeRight.canWritePrivately && privateAnswerPeer(for: message) != nil
     }
 
-    func startReply(to message: OCTMessageAbstract) {
+    /// `quoting`: what the quote says instead of the message's words (an album's, ChatReplyController.startReply).
+    func startReply(to message: OCTMessageAbstract, quoting: String? = nil) {
         if message.groupPrivateMessage {
             openPrivateAnswer(to: message)
             return
@@ -121,7 +122,8 @@ extension ChatGroupController {
         }
         // KHANDAQ (inbox #65, 29.11): an entry the chat shows as of an author not confirmed is quoted as of nobody.
         replyController.startReply(to: message, submanagerObjects: submanagerObjects, own: ownReplyAuthor, theme: theme,
-                                   withholdsAuthor: !submanagerGroups.isGroupMessageAttributable(message, in: chat))
+                                   withholdsAuthor: !submanagerGroups.isGroupMessageAttributable(message, in: chat),
+                                   quoting: quoting)
         _ = chatInputView.becomeFirstResponder()
     }
 
@@ -271,7 +273,11 @@ extension ChatGroupController {
             return
         }
 
-        let toRemove = selectedRows.map { messageEntry(atDisplayIndex: $0.row).message }
+        // KHANDAQ (media albums, DESIGN-media-albums.md 5.3): an album picked goes whole.
+        let toRemove = selectedRows.flatMap { indexPath -> [OCTMessageAbstract] in
+            let message = messageEntry(atDisplayIndex: indexPath.row).message
+            return messageSearchQuery.isEmpty ? albumLog.rows(pickedWith: message) : [message]
+        }
         // KHANDAQ (#193): own group TEXT messages retract for everyone; the rest delete locally.
         // KHANDAQ (tester 21.11, 8256/8261): locally through the groups submanager, which keeps them deleted when the
         // history sync brings them again.
@@ -294,10 +300,14 @@ extension ChatGroupController {
 
         let parts = selectedRows.compactMap { indexPath -> String? in
             let message = messageEntry(atDisplayIndex: indexPath.row).message
+            // KHANDAQ (media albums): an album says its caption, else what it holds.
+            if messageSearchQuery.isEmpty, let album = albumLog.album(anchoredAt: message) {
+                return MediaAlbumActions.quote(of: album)
+            }
             return quoteText(for: message)
         }
 
-        UIPasteboard.general.string = parts.joined(separator: "\n")
+        menuPasteboard.string = parts.joined(separator: "\n")
         toggleTableViewEditing(false, animated: true)
     }
 
@@ -514,6 +524,11 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
             return
         }
         let message = messageEntry(atDisplayIndex: indexPath.row).message
+        // KHANDAQ (media albums, DESIGN-media-albums.md 5.1): a reply to an album names its item 0.
+        if cell is ChatAlbumCell, let album = albumLog.album(anchoredAt: message) {
+            startReply(to: album.replyTarget, quoting: MediaAlbumActions.quote(of: album))
+            return
+        }
         startReply(to: message)
     }
 
@@ -532,7 +547,9 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
         guard let indexPath = tableView.indexPath(for: cell) else {
             return
         }
-        let message = messageEntry(atDisplayIndex: indexPath.row).message
+        let shown = messageEntry(atDisplayIndex: indexPath.row).message
+        // KHANDAQ (media albums, DESIGN-media-albums.md 5.4): an album's reaction anchors on its item 0.
+        let message = (cell is ChatAlbumCell ? albumLog.album(anchoredAt: shown)?.replyTarget : nil) ?? shown
         presentGroupReactionPicker(for: message, sourceView: cell)
     }
 
@@ -581,7 +598,9 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
               let cell = tableView.cellForRow(at: indexPath) as? ChatMovableDateCell else {
             return
         }
-        let message = messageEntry(atDisplayIndex: indexPath.row).message
+        // KHANDAQ (media albums, DESIGN-media-albums.md 5.4): the menu of an album reacts on its item 0.
+        let shownMessage = messageEntry(atDisplayIndex: indexPath.row).message
+        let message = (cell is ChatAlbumCell ? albumLog.album(anchoredAt: shownMessage)?.replyTarget : nil) ?? shownMessage
         guard !message.groupSystemMessage else {
             return
         }
@@ -612,7 +631,8 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
                 return
             }
             let shown = self.messageEntry(atDisplayIndex: indexPath.row).message
-            self.presentGroupContextPopup(for: cell, message: shown, indexPath: indexPath, pressedLink: pressedLink)
+            let target = (cell is ChatAlbumCell ? self.albumLog.album(anchoredAt: shown)?.replyTarget : nil) ?? shown
+            self.presentGroupContextPopup(for: cell, message: target, indexPath: indexPath, pressedLink: pressedLink)
         }
     }
 
@@ -662,6 +682,13 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
         facts.canForward = KhandaqCommunity.fileHold(of: message, in: chat) == .none
         // KHANDAQ (0.2.57, SPEC-community item 5): a message or a file someone else sent can be reported.
         facts.canReport = !message.isOutgoing()
+        // KHANDAQ (media albums, DESIGN-media-albums.md 1.4): the menu of an album acts on all of it.
+        let albumCell = cell as? ChatAlbumCell
+        let album = albumCell != nil ? albumLog.album(containing: message) : nil
+        let tiles = albumCell?.gridView.tiles.filter { !$0.isHidden }.map { $0.model } ?? []
+        if let album = album {
+            MediaAlbumActions.fill(&facts, with: album, tiles: tiles, pressedLink: pressedLink)
+        }
         let link = facts.link
         return ChatMessageMenu.actions(for: ChatMessageMenu.items(for: facts)) { [weak self] item in
             guard let self = self else {
@@ -669,7 +696,7 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
             }
             switch item {
                 case .reply:
-                    self.startReply(to: message)
+                    self.startReply(to: message, quoting: album.map(MediaAlbumActions.quote(of:)))
                 case .edit:
                     self.presentGroupMessageEditor(for: message)
                 case .pin:
@@ -692,14 +719,29 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
                 case .forward:
                     guard !message.isInvalidated else { return }
                     let source: UIView = self.tableView.cellForRow(at: indexPath) ?? self.tableView
+                    if let album = album {
+                        MessageForwarder.presentForwardPicker(forAlbum: album, from: self, sourceView: source)
+                        return
+                    }
                     MessageForwarder.presentForwardPicker(for: message, from: self, sourceView: source)
                 case .delete:
                     let source: UIView = self.tableView.cellForRow(at: indexPath) ?? self.tableView
+                    if let album = album {
+                        self.confirmAlbumDelete(album, sourceView: source)
+                        return
+                    }
                     self.confirmDelete(of: message, sourceView: source)
                 case .report:
                     self.report(message)
                 case .select:
                     self.chatMovableDateCellMorePressed(cell)
+                case .copyCaption:
+                    self.menuPasteboard.string = album?.captionText
+                case .saveAll:
+                    let source: UIView = self.tableView.cellForRow(at: indexPath) ?? self.tableView
+                    MediaAlbumActions.presentSaveAll(tiles: tiles, from: self, sourceView: source)
+                case .downloadAll:
+                    MediaAlbumActions.downloadAll(tiles: tiles)
             }
         }
     }

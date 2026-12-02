@@ -1171,7 +1171,11 @@ def _send_fcm_v1(token: str, sender_pubkey: str = "") -> tuple[bool, str]:
             },
             "android": {
                 "priority": "HIGH",
-                "notification": {"channel_id": "khandaq_fcm_wake"},
+                # KHANDAQ (NOT-04): one tag for every plain wake. The FCM SDK draws this notification
+                # itself while the app is not running, and without a tag it gives each one a place of
+                # its own: Android 16 gathers an app's notifications into a group and mutes the one
+                # that joins. Under one tag a new wake takes the place of the one shown and sounds.
+                "notification": {"channel_id": "khandaq_fcm_wake", "tag": "khandaq_wake"},
             },
             "apns": {
                 # KHANDAQ (#163): a present apns.payload OVERRIDES message.notification for iOS, so

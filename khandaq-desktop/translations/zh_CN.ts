@@ -5888,24 +5888,24 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>名字太长。请删去 %1 个字符。</translation>
     </message>
     <message>
-        <source>HTML and code are not allowed in a name. Use letters only.</source>
+        <source>HTML and code are not allowed in a name. Use letters and digits only.</source>
         <comment>under the name field: it has &lt;, &gt;, an &amp;entity; or javascript:</comment>
-        <translation>名字中不能包含 HTML 或代码。请只使用字母。</translation>
+        <translation>名字中不能包含 HTML 和代码。请只使用文字和数字。</translation>
     </message>
     <message>
-        <source>Digits are not allowed in a name: “%1”. Use letters only.</source>
-        <comment>under the name field; %1 is the digit</comment>
-        <translation>名字中不能包含数字：“%1”。请只使用字母。</translation>
+        <source>This number sign is not allowed in a name: “%1”. Use regular letters and digits.</source>
+        <comment>under the name field; %1 is a superscript, a circled number, a Roman numeral or a fraction</comment>
+        <translation>名字中不能使用这种数字符号：“%1”。请使用普通的文字和数字。</translation>
     </message>
     <message>
-        <source>Punctuation is not allowed in a name: “%1”. Use letters and spaces only.</source>
+        <source>A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “%1”.</source>
         <comment>under the name field; %1 is the punctuation mark</comment>
-        <translation>名字中不能包含标点符号：“%1”。请只使用字母和空格。</translation>
+        <translation>连字符和撇号只能放在两个文字之间，不能使用其他标点符号：“%1”。</translation>
     </message>
     <message>
-        <source>Symbols are not allowed in a name: “%1”. Use letters only.</source>
+        <source>Symbols are not allowed in a name: “%1”. Use letters and digits only.</source>
         <comment>under the name field; %1 is the symbol</comment>
-        <translation>名字中不能包含符号：“%1”。请只使用字母。</translation>
+        <translation>名字中不能包含符号：“%1”。请只使用文字和数字。</translation>
     </message>
     <message>
         <source>Emoji are not allowed in a name. Remove them.</source>
@@ -5943,14 +5943,24 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>一个字母上的符号太多：最多保留 %1 个不同的符号。</translation>
     </message>
     <message>
-        <source>Use regular letters instead of styled ones: “%1”.</source>
-        <comment>under the name field; %1 is a styled letter such as a full-width or bold mathematical one</comment>
-        <translation>请使用普通字母，不要使用花式字母：“%1”。</translation>
+        <source>Use regular letters and digits instead of styled ones: “%1”.</source>
+        <comment>under the name field; %1 is a styled letter or digit such as a full-width or bold mathematical one</comment>
+        <translation>请使用普通的字母和数字，不要使用花式字符：“%1”。</translation>
     </message>
     <message>
         <source>The word “%1” mixes alphabets. Type each word in one alphabet.</source>
         <comment>under the name field; %1 is the word</comment>
         <translation>单词“%1”混用了不同的字母表。请每个单词只用一种字母表。</translation>
+    </message>
+    <message>
+        <source>A name needs at least one letter.</source>
+        <comment>under the name field: it has only digits</comment>
+        <translation>名字中至少要有一个字母或文字。</translation>
+    </message>
+    <message>
+        <source>The name mixes digits of different writing systems: “%1”. Type all digits the same way.</source>
+        <comment>under the name field; %1 is the first digit that is not like the others</comment>
+        <translation>名字中混用了不同文字的数字：“%1”。所有数字请使用同一种写法。</translation>
     </message>
     <message>
         <source>A username cannot contain spaces.</source>

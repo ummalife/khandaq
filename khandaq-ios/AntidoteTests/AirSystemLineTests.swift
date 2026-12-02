@@ -185,16 +185,16 @@ final class AirSystemLineTests: XCTestCase {
     // MARK: - The name is words
 
     /// A member named with a line break, markup, a right-to-left override and the markup of a Khandaq message (NAMES.md
-    /// §5, §6): the name is shown cleaned (sanitize_incoming_name: letters and single spaces), the line is one line, the
+    /// §5, §6): the name is shown cleaned (sanitize_incoming_name: words and single spaces), the line is one line, the
     /// override is gone, and the words after the name stand in their order, left to right.
     func testAHostileNameIsOneLineOfWordsAndTheWordsAfterItKeepTheirOrder() throws {
         let english = try lproj("en")
         let raw = "Amina\n<b>B</b>\u{202E}[KQ|1|AAAA|0|Admin]"
         let line = AirSystemLine.make(text: "", payload: payload("group_system_peer_joined", [(raw, amina)]), bundle: english)
         let name = try XCTUnwrap(line.names.first)
-        XCTAssertEqual(name.name, "Amina b B b KQ AAAA Admin")
+        XCTAssertEqual(name.name, "Amina b B b KQ 1 AAAA 0 Admin")
         XCTAssertEqual(name.key, amina)
-        XCTAssertEqual(line.text, "\u{2068}Amina b B b KQ AAAA Admin\u{2069} joined the group")
+        XCTAssertEqual(line.text, "\u{2068}Amina b B b KQ 1 AAAA 0 Admin\u{2069} joined the group")
         XCTAssertFalse(line.text.unicodeScalars.contains { CharacterSet.newlines.contains($0) || (0x202A...0x202E).contains($0.value) })
 
         let text = AirSystemLineLayout.attributed(line, styles: [.member(tone: 0)])
@@ -220,13 +220,13 @@ final class AirSystemLineTests: XCTestCase {
         let english = try lproj("en")
         let names: [(raw: String, shown: String)] = [
             ("<b>Amina</b>", "b Amina b"),
-            ("<script>alert(1)</script>", "script alert script"),
+            ("<script>alert(1)</script>", "script alert 1 script"),
             ("Amina\u{202E}txt.exe", "Aminatxt exe"),
             ("**Amina** [x](https://example.org)", "Amina x https example org"),
             ("Amina\u{2069} tail", "Amina tail"),
             ("\u{2067}Amina\u{200F}", "Amina"),
             ("&lt;Amina&gt;", "lt Amina gt"),
-            ("khandaq-location:41.0082,28.9784", "khandaq location"),
+            ("khandaq-location:41.0082,28.9784", "khandaq-location 41 0082 28 9784"),
             ("  Amina\r\n\tB\u{2028}C\u{0}  ", "Amina B C"),
         ]
         for (raw, shown) in names {
@@ -268,11 +268,11 @@ final class AirSystemLineTests: XCTestCase {
         let line = AirSystemLine.make(text: "", payload: kept, bundle: try lproj("en"))
         let name = try XCTUnwrap(line.names.first)
         XCTAssertEqual(name.name, KhandaqNames.sanitizeIncomingName(raw))
-        XCTAssertEqual(name.name, "img src x onerror alert Bilal Admin")
+        XCTAssertEqual(name.name, "img src x onerror alert 1 Bilal 2026 Admin")
         XCTAssertEqual(name.key, bilal)
-        XCTAssertEqual(line.text, "\u{2068}img src x onerror alert Bilal Admin\u{2069} joined the group")
+        XCTAssertEqual(line.text, "\u{2068}img src x onerror alert 1 Bilal 2026 Admin\u{2069} joined the group")
         XCTAssertEqual(line.text.unicodeScalars.filter { $0.value == 0x2068 }.count, 1, "the name was isolated twice")
-        XCTAssertEqual(line.spokenText, "img src x onerror alert Bilal Admin joined the group")
+        XCTAssertEqual(line.spokenText, "img src x onerror alert 1 Bilal 2026 Admin joined the group")
 
         for language in ["en", "ru", "ar", "zh"] {
             let label = KhandaqNames.fallbackLabel(publicKey: bilal, role: .member, language: language)
@@ -285,7 +285,7 @@ final class AirSystemLineTests: XCTestCase {
             }
         }
         XCTAssertEqual(AirSystemLine.shownName("Peer 7", key: ""), "", "a stand-in of no key is no name")
-        XCTAssertEqual(AirSystemLine.shownName("Bilal 7", key: ""), "Bilal")
+        XCTAssertEqual(AirSystemLine.shownName("Bilal 7", key: ""), "Bilal 7")
     }
 
     /// An older row keeps the name as it came in its words: it is drawn on one line, without direction controls or

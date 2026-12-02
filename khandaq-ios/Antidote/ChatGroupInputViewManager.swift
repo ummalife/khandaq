@@ -325,24 +325,33 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
     func mediaSendPreviewController(_ controller: MediaSendPreviewController,
                                     didConfirm items: [MediaSendPreviewItem],
                                     caption: String) {
+        let asAlbum = controller.sendsAsAlbum
         controller.dismiss(animated: true) { [weak self] in
-            self?.sendConfirmedPreviewItems(items, caption: caption)
+            self?.sendConfirmedPreviewItems(items, caption: caption, asAlbum: asAlbum)
         }
     }
 
     func presentMediaPreview(items: [MediaSendPreviewItem]) {
         presentingViewController.view.endEditing(true)
         // KHANDAQ (wave 1, 30.11.2026): the send preview of the group takes as many photos and videos as a chat with
-        // a person does, and "Add" picks more up to that.
-        let controller = MediaSendPreviewController(items: Array(items.prefix(ChatInputViewManager.mediaPerSendLimit)),
-                                                    maxItemCount: ChatInputViewManager.mediaPerSendLimit)
+        // a person does, and "Add" picks more up to that. KHANDAQ (media albums): it refuses the 11th with a word, and
+        // two to ten go as one album; its size counts the photos as the group encodes them.
+        let controller = MediaSendPreviewController(items: items,
+                                                    maxItemCount: ChatInputViewManager.mediaPerSendLimit,
+                                                    offersAlbum: true)
+        controller.imageByteCount = { image in
+            GroupImagePreparer.jpegDataForGroupUpload(from: image).map { Int64($0.count) }
+        }
         controller.delegate = self
         presentingViewController.present(controller, animated: true, completion: nil)
     }
 
     /// KHANDAQ (wave 1, 30.11.2026): the items go one after another in their order, with one message_out and the
     /// caption under the last file that went (GroupMediaBatch, as Android's OutgoingAttachmentQueue.stageGroupBatch).
-    func sendConfirmedPreviewItems(_ items: [MediaSendPreviewItem], caption: String) {
+    /// KHANDAQ (media albums, DESIGN-media-albums.md 2.5): `asAlbum`, two to ten go as one album: each file under its tag,
+    /// in the order of the preview, the caption after the offer of the last; the album wakes once, at item 0, and its
+    /// caption wakes nobody.
+    func sendConfirmedPreviewItems(_ items: [MediaSendPreviewItem], caption: String, asAlbum: Bool = false) {
         guard !items.isEmpty else {
             return
         }
@@ -350,8 +359,14 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
         let replyHeader = fileReplyHeaderTaker?()
         let groups: OCTSubmanagerGroups? = submanagerGroups
         let chat = self.chat
+        let trimmedCaption = caption.trimmingCharacters(in: .whitespacesAndNewlines)
+        let videoCount = items.filter { if case .video = $0 { return true } else { return false } }.count
+        let plan = asAlbum ? MediaAlbum.plan(count: items.count, videos: videoCount, hasCaption: !trimmedCaption.isEmpty) : nil
+        if let plan = plan {
+            OCTPushPreview.setAlbumCaption(trimmedCaption.isEmpty ? nil : trimmedCaption, forAlbumIdHex: plan.shape.album)
+        }
         let steps = GroupMediaBatch.Steps(stage: { [self] index, replyHeader, staged, settled in
-            stageBatchItem(items[index], replyHeader: replyHeader, staged: staged, settled: settled)
+            stageBatchItem(items[index], replyHeader: replyHeader, msgIdHex: plan?.itemIds[index], staged: staged, settled: settled)
         }, holdCaption: { [self] caption in
             holdCaptionRows(caption)
         }, releaseCaption: { identifiers in
@@ -359,8 +374,14 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
             guard let groups = groups, let chat = chat, !chat.isInvalidated else {
                 return
             }
-            groups.releaseHeldGroupMessages(withIdentifiers: identifiers, in: chat)
+            groups.releaseHeldGroupMessages(withIdentifiers: identifiers, in: chat, wakeAway: plan == nil)
         }, sendCaption: { [self] caption in
+            // The caption of an album wakes nobody, also when it goes at once.
+            if plan != nil, let groups = groups, let chat = chat, !chat.isInvalidated,
+               let identifiers = holdCaptionRows(caption), !identifiers.isEmpty {
+                groups.releaseHeldGroupMessages(withIdentifiers: identifiers, in: chat, wakeAway: false)
+                return
+            }
             sendCaptionMessage(caption)
         }, playSent: {
             AlertAudioPlayer.shared.playMessageSent()
@@ -371,13 +392,14 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
     /// One item of a GroupMediaBatch: a photo encoded for the group, a video prepared, then handed to the core.
     private func stageBatchItem(_ item: MediaSendPreviewItem,
                                 replyHeader: String?,
+                                msgIdHex: String?,
                                 staged: @escaping (GroupMediaBatch.Staged) -> Void,
                                 settled: @escaping () -> Void) {
         switch item {
         case .image(let image, _):
-            sendImageData(image, replyHeader: replyHeader, settled: settled, staged: staged)
+            sendImageData(image, replyHeader: replyHeader, msgIdHex: msgIdHex, settled: settled, staged: staged)
         case .video(let url, _):
-            enqueueVideoSend(from: url, replyHeader: replyHeader, settled: settled, staged: staged)
+            enqueueVideoSend(from: url, replyHeader: replyHeader, msgIdHex: msgIdHex, settled: settled, staged: staged)
         }
     }
 
@@ -448,12 +470,13 @@ private extension ChatGroupInputViewManager {
     }
 
     /// True once the core took the file (sendFileAtPath).
-    func sendFileData(_ data: Data, fileName: String, replyHeader: String? = nil, settled: (() -> Void)? = nil) -> Bool {
+    func sendFileData(_ data: Data, fileName: String, replyHeader: String? = nil, msgIdHex: String? = nil,
+                      settled: (() -> Void)? = nil) -> Bool {
         let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent(fileName)
 
         do {
             try data.write(to: tempURL)
-            return sendFileAtPath(tempURL.path, replyHeader: replyHeader, settled: settled)
+            return sendFileAtPath(tempURL.path, replyHeader: replyHeader, msgIdHex: msgIdHex, settled: settled)
         }
         catch {
             handleErrorWithType(.sendFileToFriend, error: error as NSError)
@@ -462,7 +485,7 @@ private extension ChatGroupInputViewManager {
     }
 
     /// `staged` and `settled`: as GroupMediaBatch.Steps.stage says.
-    func sendImageData(_ image: UIImage, replyHeader: String? = nil, settled: (() -> Void)? = nil,
+    func sendImageData(_ image: UIImage, replyHeader: String? = nil, msgIdHex: String? = nil, settled: (() -> Void)? = nil,
                        staged: ((GroupMediaBatch.Staged) -> Void)? = nil) {
         // KHANDAQ (large media): scaling and encoding a full-size photo takes a noticeable moment; it
         // runs off the main queue, and the file goes out from the main queue as before.
@@ -485,7 +508,7 @@ private extension ChatGroupInputViewManager {
                 // write path, and any name-keyed bookkeeping), which let a later photo appear in an earlier
                 // photo's message. Videos already use a unique name and never swapped — mirror that.
                 let taken = self.sendFileData(data, fileName: "photo_\(UUID().uuidString.prefix(8)).jpg",
-                                              replyHeader: replyHeader, settled: settled)
+                                              replyHeader: replyHeader, msgIdHex: msgIdHex, settled: settled)
                 // A file the core refused on the spot was refused for the group (we may not send, it is gone): the
                 // next one would be too.
                 staged?(taken ? .staged : .stopped)
@@ -550,7 +573,7 @@ private extension ChatGroupInputViewManager {
     /// `replyHeader`: the reply the video answers (KHANDAQ 28.11.2026, fileReplyHeaderTaker). `staged` and `settled`:
     /// as GroupMediaBatch.Steps.stage says; a video that could not be prepared, or waits for another one of the group,
     /// is skipped, and one the person called off stops the batch.
-    func enqueueVideoSend(from sourceURL: URL, replyHeader: String? = nil, settled: (() -> Void)? = nil,
+    func enqueueVideoSend(from sourceURL: URL, replyHeader: String? = nil, msgIdHex: String? = nil, settled: (() -> Void)? = nil,
                           staged: ((GroupMediaBatch.Staged) -> Void)? = nil) {
         guard !isVideoSendInProgress else {
             showVideoSendError(VideoSendError.busy, retryURL: sourceURL, replyHeader: replyHeader)
@@ -597,7 +620,7 @@ private extension ChatGroupInputViewManager {
 
                 switch result {
                 case .success(let preparedURL):
-                    let taken = self.sendFileAtPath(preparedURL.path, replyHeader: replyHeader, settled: settled)
+                    let taken = self.sendFileAtPath(preparedURL.path, replyHeader: replyHeader, msgIdHex: msgIdHex, settled: settled)
                     staged?(taken ? .staged : .stopped)
                 case .failure(let error):
                     self.showVideoSendError(error, retryURL: sourceURL, replyHeader: replyHeader)
@@ -635,7 +658,7 @@ private extension ChatGroupInputViewManager {
     /// inside the call). `settled` runs once, on the main queue: when the file's offer went, it waits for the group, or
     /// it failed.
     @discardableResult
-    func sendFileAtPath(_ filePath: String, replyHeader: String? = nil, settled: (() -> Void)? = nil) -> Bool {
+    func sendFileAtPath(_ filePath: String, replyHeader: String? = nil, msgIdHex: String? = nil, settled: (() -> Void)? = nil) -> Bool {
         var refused = false
         // KHANDAQ (inbox #77): a caption goes right after the file's offer, as from Android and the desktop: a member
         // takes a text of the file's author 0 to 5 s after the offer for its caption, and once the whole file had gone,
@@ -650,7 +673,8 @@ private extension ChatGroupInputViewManager {
             settledOnce = true
             settled?()
         }
-        submanagerGroups.sendFile(atPath: filePath, to: chat, moveToUploads: true, replyHeader: replyHeader, offeredBlock: { _ in
+        submanagerGroups.sendFile(atPath: filePath, to: chat, moveToUploads: true, replyHeader: replyHeader, msgIdHex: msgIdHex,
+                                  offeredBlock: { _ in
             settle()
         }, successBlock: { _ in
             // The file message now exists, so a caption sent now lands right after it and merges into its bubble.

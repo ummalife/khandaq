@@ -162,7 +162,7 @@ the frame, is done; screen decisions are added here as each screen lands in the 
 | Block (contract for every client) | A local block list of public keys: Block in the dossier, the list in Settings > Privacy > Blocked | in the iOS client; next Android, then desktop |
 | New contact and the command line (E11, E3) | The ID ruler with a real check, Send request above the keyboard, the start of an ID in the command line | in the iOS client; next Android, then desktop |
 | Requests and group invitations (E12) | Cards above the sections until answered; Decline is taken back from a toast, not asked about | in the iOS client; next Android, then desktop |
-| Groups (E13, E14, E15) | Members and who is online in the header, who gets a message now, a read-only bar for observers, the dossier with roles, New group as one sheet | in the iOS client; next Android, then desktop |
+| Groups (E13, E14, E15) | Who is online in the header, with how many are in an invite-only group (`docs/MEMBERS.md`), who gets a message now, a read-only bar for observers, the dossier with roles, New group as one sheet | in the iOS client; next Android, then desktop |
 | Files, voice and calls (E8, E9) | A file as an entry with its state in words, the voice player, files In transit, access asked before a call, the call screens with the controls in the thumb zone | in the iOS client; next Android, then desktop |
 | You (E17) | The QR card and Share ID first, name and status edited where they stand, the ID in its three parts, Log out that waits for the password, Delete set apart | in the iOS client; next Android, then desktop |
 | Settings (E18) | Sections by task, each a screen of its own; the theme as a segment that follows the system by default; the profile file in its own section; the background mode's cost in one phrase | in the iOS client; next Android, then desktop |
@@ -672,17 +672,23 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
 The protocol is NGC as it is: the client asks toxcore before acting, these rules only decide what it
 shows.
 
-- **The header** names the group and says under it how many are in it and how many are online now:
-  "9 members, 4 online now", or "only you online now", or "not connected to the group". The count
-  is toxcore's peer count, which includes you, or the members listed when that is larger; online
-  counts the others. With none of them online the header says "only you", not "nobody": your own
-  row in the member list says you are online (tester 26.11).
+- **The header** names the group and says under it who is here (inbox #105, 01.12.2026; the whole rule
+  and its reasons: `docs/MEMBERS.md`, the cases: `tools/members/member_vectors.json`). A group has no
+  server, so how many ever joined nobody knows and every device remembers its own: one public group
+  read 128, 194 and 225 on three devices. So an invite-only group says how many are in it and how many
+  are online: "9 members, 4 online now", "9 members, only you online now", "9 members, not connected to
+  the group"; its members are you, those toxcore lists and those this device saw within 30 days. A
+  public group, or one whose privacy is not known yet, says "52 online", "only you online now" or "not
+  connected to the group" and no total. Online counts the others. With none of them online the header
+  says "only you", not "nobody": your own row in the member list says you are online (tester 26.11).
 - **Get it now** is a strip of the members online besides you, under that line, while you may write.
   A member coming online fades in (appears, with reduced motion). The strip opens the dossier.
-- **The hint under the field** counts the others: "4 of 8 get it now, the rest when they come online"
-  (the plan's "of 9" counted you too), "All 4 get it now", "The other member is online and gets it
-  now", "Nobody is online", "Only you are in the group so far", or that messages wait on this device
-  while the group is not connected.
+- **The hint under the field** counts the others in an invite-only group: "4 of 8 get it now, the rest
+  when they come online" (the plan's "of 9" counted you too), "All 4 get it now", "The other member is
+  online and gets it now", "Nobody is online", "Only you are in the group so far", or that messages
+  wait on this device while the group is not connected. In a public group it has no "of": "52 get it
+  now, the rest when they come online", and never "Only you are in the group so far": this device may
+  not have seen anybody yet.
 - **The field counts down** the last tenth of 1372 bytes (TOX_GROUP_MAX_MESSAGE_LENGTH, a quoted reply
   included) and Send waits over the limit: toxcore refuses a longer group message instead of cutting
   it.
@@ -720,7 +726,9 @@ shows.
 - **The dossier** is a screen pushed from the title, not the folding panel of a person: the members
   with their search and the screens they open need the height. In order: name and counts; Your role
   in one or two sentences; the members by role, online first, then the most recently seen, each with
-  role and presence, with a search from 20 members; the group key in groups of four with Copy, Invite,
+  role and presence, with a search from 20 members (those this device has not seen for 30 days stand at
+  the end under "Not seen for a long time" and are in no total; in a public group the list is headed
+  "Members this device has seen: 153"); the group key in groups of four with Copy, Invite,
   QR and who can join; Notifications; History (files, service messages, clearing it from this
   device); the group settings (topic, password, member limit, who may write); Leave the group with its
   consequence.
@@ -1050,10 +1058,10 @@ particular to Android, is listed here.
   app's language with the verb on the button ("Leave QA roles?" with Leave the group; Delete). Since
   3b the conversation is drawn as the one with a person: the time at the end of each entry (a time
   column until 28.11.2026), the sender's name in the accent, no wallpaper; bubbles since
-  01.12.2026. The header says how many members there are and how many are
-  online now, and the line under the field says who gets the message now ("1 of 2 gets it now, the
-  rest when they come online"). The group dossier (`AirGroupDossierActivity`) is drawn as the dossier
-  of a person: the members with presence and roles (your own row without the old "(you)" suffix),
+  01.12.2026. The header says who is here and the line under the field who gets the message now ("1 of
+  2 gets it now, the rest when they come online"), by `docs/MEMBERS.md`. The group dossier
+  (`AirGroupDossierActivity`) is drawn as the dossier of a person: the members with presence and roles
+  (your own row without the old "(you)" suffix),
   the group key with Copy, Invite and its QR code, notifications, Clear history (this device only),
   the group settings and Leave the group, asked from below. Since stage 5 the group settings
   (`GroupInfoActivity`) are drawn as on iOS: your name in this group, the topic, who can join and who

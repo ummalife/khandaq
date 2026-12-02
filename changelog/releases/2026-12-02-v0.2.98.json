@@ -1,0 +1,68 @@
+{
+  "version": "0.2.98",
+  "date": "2026-12-02",
+  "title": "Names with digits, hyphens and apostrophes; a group restored after a restart that connects with a friend who has just joined it; a call and a message that sound on Android 16 when a Khandaq notification is already in the shade; less battery use on Android in the background; a message sent right after an album shown on Android; a click on a photo, a video or a cell of an album that opens it on the desktop; captions in groups shown under a photo only when their author is confirmed",
+  "summary": "Names can have digits, and a hyphen or an apostrophe between letters. Names that look alike are told apart by a key mark. A group Khandaq restores after a restart connects with a friend who has just joined it. On Android 16, a call and a message sound when a Khandaq notification is already in the shade. On Android, Khandaq uses less battery while it is in the background or the screen is off. On Android, a message sent right after an album is shown. On the desktop, a click on a photo, a video or a cell of an album opens it. In a group, a caption is shown under a photo only when its author is confirmed. Android gets 0.2.98 and the desktop 0.2.98; the iPhone is at TestFlight build 143029 (1.4.34).",
+  "commits": [],
+  "changes": [
+    {
+      "severity": "medium",
+      "title": "Names may have digits, and a hyphen or an apostrophe between letters",
+      "description": "A name may now have digits, as long as it has at least one letter, and a hyphen or an apostrophe between two letters: \"Anna-Maria\", \"O'Brien\", \"Ali92\". Names other people choose show them too; before, they were shown as spaces or left out, and your own name with them kept the band \"Fix\". Names that look alike are told apart by a key mark (#503).",
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "important",
+      "title": "Groups: a group restored after a restart connects with a friend who has just joined",
+      "description": "When Khandaq restarts, it restores your groups from its save. If you then invited a friend into a group where nobody else was online, the group stayed connecting for good and nothing went through between the two of you. Now the friend keeps the invitation that came before it had the group's state and answers it once it has, and the restored side sends its invitation once more. The two connect at once, or within about 15 seconds when the restored side runs an older Khandaq (#486).",
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "important",
+      "title": "Android 16: a call and a message sound when a Khandaq notification is already in the shade",
+      "description": "On Android 16, a call that came while a Khandaq notification was already in the shade made no sound and did not light the screen, and the first message of another chat made no sound: the system gathers the notifications of an app and mutes the one that joins. Now they sound, and the call opens over the lock screen as it does without one (#510).",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Android: less battery use in the background and with the screen off",
+      "description": "On Android, Khandaq does less work while it is in the background or the screen is off, and so it uses less battery. Messages and calls arrive as before (#497).",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Android: a message sent right after an album is shown",
+      "description": "On Android, a message sent right after an album is shown. Before, it could be missing from the conversation (#501).",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Desktop: a click on a photo, a video or a cell of an album opens it",
+      "description": "On Windows, macOS and Linux, a click on the picture of a photo, a video or a cell of an album in a conversation opens it. Before, it did nothing: only \"Open\" under a file and the menu of an album worked, and a cell that waited for Accept could not be accepted by itself (#502).",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Groups: a caption is shown under a photo only when its author is confirmed",
+      "description": "In a group, a caption is shown under a photo only when its author is confirmed (#499).",
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    }
+  ]
+}

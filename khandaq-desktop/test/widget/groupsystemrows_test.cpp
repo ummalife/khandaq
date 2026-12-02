@@ -566,7 +566,7 @@ void TestGroupSystemRows::aNameThatOverridesTheDirectionTurnsNothingAfterIt()
 void TestGroupSystemRows::markupInANameShowsCleaned()
 {
     const QString bold = QStringLiteral("b Bilal b");
-    const QString script = QStringLiteral("script alert script");
+    const QString script = QStringLiteral("script alert 1 script");
     emit group->userJoined(bilal, QStringLiteral("<b>Bilal</b>"));
     emit group->userLeft(amina, QStringLiteral("<script>alert(1)</script>"));
     const ChatLine::Ptr joined = rowSaying(bold + QStringLiteral(" has joined the group"));
@@ -587,14 +587,14 @@ void TestGroupSystemRows::markupInANameShowsCleaned()
     QCOMPARE(systemLineOf(joined)->getSelectedText(), bold + QStringLiteral(" has joined the group"));
     systemLineOf(joined)->selectionCleared();
 
-    // The name of the owner's audit, in "X is now known as Y": its %1, the marks of its tags and
+    // The name of the owner's audit, in "X is now known as Y": its %, the marks of its tags and
     // its override go, and the second name is not put into the first.
     emit group->peerNameChanged(amina, QStringLiteral("Eve%1<b>x</b>") + QChar(0x202E),
                                 QStringLiteral("Y"));
-    const ChatLine::Ptr renamed = rowSaying(QStringLiteral("Eve b x b is now known as Y"));
+    const ChatLine::Ptr renamed = rowSaying(QStringLiteral("Eve 1 b x b is now known as Y"));
     QVERIFY(renamed);
     QCOMPARE(systemLineOf(renamed)->names().size(), 2);
-    QCOMPARE(systemLineOf(renamed)->names().at(0).name, QStringLiteral("Eve b x b"));
+    QCOMPARE(systemLineOf(renamed)->names().at(0).name, QStringLiteral("Eve 1 b x b"));
     QCOMPARE(systemLineOf(renamed)->names().at(1).name, QStringLiteral("Y"));
 }
 

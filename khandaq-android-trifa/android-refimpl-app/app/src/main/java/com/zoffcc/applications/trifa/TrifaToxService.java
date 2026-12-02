@@ -104,7 +104,6 @@ import static com.zoffcc.applications.trifa.HelperGroup.is_valid_group_title_str
 import static com.zoffcc.applications.trifa.HelperGroup.prune_stale_tox_groups;
 import static com.zoffcc.applications.trifa.HelperGroup.remove_legacy_public_community_group;
 import static com.zoffcc.applications.trifa.HelperGroup.new_or_updated_group;
-import static com.zoffcc.applications.trifa.HelperGroup.needs_fast_group_iterate;
 import static com.zoffcc.applications.trifa.HelperGroup.update_group_in_db_name;
 import static com.zoffcc.applications.trifa.HelperGroup.update_group_in_db_privacy_state;
 import static com.zoffcc.applications.trifa.HelperGroup.update_group_in_db_topic;
@@ -185,14 +184,11 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.PREF_KEY_CUSTOM_BOOTSTR
 import static com.zoffcc.applications.trifa.TRIFAGlobals.PREF_KEY_CUSTOM_BOOTSTRAP_UDP_PORT;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TOX_BOOTSTRAP_AGAIN_AFTER_OFFLINE_MILLIS;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TOX_BOOTSTRAP_MIN_INTERVAL_SECS;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.TOX_MIN_NORMAL_ITERATE_DELTA_MS;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.bootstrapListsLock;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.bootstrapping;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.global_last_activity_for_battery_savings_ts;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.global_last_activity_incoming_ft_ts;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.global_last_activity_outgoung_ft_ts;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.global_last_bootstrap_ts;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.global_my_name;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.global_my_status_message;
@@ -1587,7 +1583,9 @@ public class TrifaToxService extends Service
                             }
                             else
                             {
-                                Thread.sleep(tox_iteration_interval_ms);
+                                // KHANDAQ (power, task 10, P1): a push, a call, a network change, the screen or the
+                                // app coming on cut it short (PowerSignals).
+                                PowerSignals.sleeper.sleep(tox_iteration_interval_ms);
                             }
                         }
 
@@ -1622,52 +1620,10 @@ public class TrifaToxService extends Service
                     tox_thread_tasks.drain();
                     ConnectionHealthMonitor.tick();
 
-                    if ((Callstate.state != 0) || (Callstate.audio_group_active) || (Callstate.audio_ngc_group_active))
-                    {
-                        if ((Callstate.audio_group_active) || (Callstate.audio_ngc_group_active))
-                        {
-                            tox_iteration_interval_ms = 5; // if we are in a group audio call iterate more often
-                        }
-                        else
-                        {
-                            tox_iteration_interval_ms = 10; // if we are in a video/audio call iterate more often
-                        }
-                    }
-                    else
-                    {
-                        if (needs_fast_group_iterate())
-                        {
-                            tox_iteration_interval_ms = 20;
-                        }
-                        else if (global_last_activity_outgoung_ft_ts > -1)
-                        {
-                            if ((global_last_activity_outgoung_ft_ts + 200) > System.currentTimeMillis())
-                            {
-                                // iterate faster if outgoing filetransfers are active
-                                tox_iteration_interval_ms = 5;
-                            }
-                            else
-                            {
-                                tox_iteration_interval_ms = Math.max(TOX_MIN_NORMAL_ITERATE_DELTA_MS, MainActivity.tox_iteration_interval());
-                            }
-                        }
-                        else if (global_last_activity_incoming_ft_ts > -1)
-                        {
-                            if ((global_last_activity_incoming_ft_ts + 200) > System.currentTimeMillis())
-                            {
-                                // iterate faster if incoming filetransfers are active
-                                tox_iteration_interval_ms = 5;
-                            }
-                            else
-                            {
-                                tox_iteration_interval_ms = Math.max(TOX_MIN_NORMAL_ITERATE_DELTA_MS, MainActivity.tox_iteration_interval());
-                            }
-                        }
-                        else
-                        {
-                            tox_iteration_interval_ms = Math.max(TOX_MIN_NORMAL_ITERATE_DELTA_MS, MainActivity.tox_iteration_interval());
-                        }
-                    }
+                    // KHANDAQ (power, task 10, P1): the cadence as it was (5 ms in group audio, 10 ms in a call, 20 ms
+                    // while a group connects, 5 ms right after file data, else toxcore's), and 250 ms in the
+                    // background or with the screen off while nothing needs more (IteratePacer).
+                    tox_iteration_interval_ms = PowerSignals.iterate_sleep_ms();
 
                     if (global_self_connection_status != TOX_CONNECTION_NONE.value)
                     {
@@ -1869,46 +1825,76 @@ public class TrifaToxService extends Service
 
     private void send_or_resend_pending_messages()
     {
+        // KHANDAQ (power, task 10, P3): the passes read the database only while one of them can act
+        // (OutboxPollGate). Their times move on either way, so each comes back at its usual distance.
+        final boolean poll = outbox_gate.shouldPoll(System.currentTimeMillis(), outbox_sequence());
+
         if ((last_resend_pending_messages4_ms + (5 * 1000)) < System.currentTimeMillis())
         {
             last_resend_pending_messages4_ms = System.currentTimeMillis();
-            resend_push_for_v3_messages();
+            if (poll)
+            {
+                resend_push_for_v3_messages();
+            }
         }
 
         if ((last_resend_pending_messages0_ms + (30 * 1000)) < System.currentTimeMillis())
         {
             last_resend_pending_messages0_ms = System.currentTimeMillis();
-            resend_old_messages(null);
+            if (poll)
+            {
+                resend_old_messages(null);
+            }
         }
 
         if ((last_resend_pending_messages1_ms + (30 * 1000)) < System.currentTimeMillis())
         {
             last_resend_pending_messages1_ms = System.currentTimeMillis();
-            resend_v3_messages(null);
+            if (poll)
+            {
+                resend_v3_messages(null);
+            }
         }
 
         if ((last_resend_pending_messages2_ms + (30 * 1000)) < System.currentTimeMillis())
         {
             last_resend_pending_messages2_ms = System.currentTimeMillis();
-            resend_v2_messages(false);
+            if (poll)
+            {
+                resend_v2_messages(false);
+            }
         }
 
         if ((last_resend_pending_messages3_ms + (120 * 1000)) < System.currentTimeMillis())
         {
             last_resend_pending_messages3_ms = System.currentTimeMillis();
-            resend_v2_messages(true);
+            if (poll)
+            {
+                resend_v2_messages(true);
+            }
         }
 
         if ((last_resend_unsent_text_messages_ms + (15 * 1000)) < System.currentTimeMillis())
         {
             last_resend_unsent_text_messages_ms = System.currentTimeMillis();
-            resend_unsent_text_messages();
+            if (poll)
+            {
+                resend_unsent_text_messages();
+            }
         }
 
         if ((last_delivery_watchdog_ms + MessageDeliveryWatchdog.WATCH_INTERVAL_MS) < System.currentTimeMillis())
         {
             last_delivery_watchdog_ms = System.currentTimeMillis();
-            MessageDeliveryWatchdog.tick();
+            if (poll)
+            {
+                MessageDeliveryWatchdog.tick();
+            }
+        }
+
+        if (poll && outbox_gate.shouldCheck(System.currentTimeMillis(), outbox_sequence()))
+        {
+            check_outbox();
         }
 
         // KHANDAQ (redesign, stage 2): the hours each contact is online, for the chat's day strip. Throttled
@@ -1921,13 +1907,15 @@ public class TrifaToxService extends Service
         if ((last_start_queued_fts_ms + (4 * 1000)) < System.currentTimeMillis())
         {
             last_start_queued_fts_ms = System.currentTimeMillis();
+            // KHANDAQ (power, task 10, P3): no SELECT while no outbox pass can act (OutboxPollGate).
+            final boolean poll = outbox_gate.shouldPoll(System.currentTimeMillis(), outbox_sequence());
             // HelperGeneric.logI(TAG, "start_queued_outgoing_FTs ============================================");
 
             try
             {
                 // KHANDAQ (0.2.56): a file whose copy for sending is still being written is no transfer yet, however
                 // long ago it was sent: its copy queues it once complete (OutgoingFilePreparation).
-                List<com.zoffcc.applications.sorm.Message> pending_ft = orma.selectFromMessage().
+                List<com.zoffcc.applications.sorm.Message> pending_ft = !poll ? null : orma.selectFromMessage().
                         directionEq(1).
                         TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_FILE.value).
                         ft_outgoing_startedEq(false).
@@ -1948,7 +1936,7 @@ public class TrifaToxService extends Service
                     }
                 }
 
-                List<com.zoffcc.applications.sorm.Message> m_v1 = orma.selectFromMessage().
+                List<com.zoffcc.applications.sorm.Message> m_v1 = !poll ? null : orma.selectFromMessage().
                         directionEq(1).
                         TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_FILE.value).
                         ft_outgoing_queuedEq(true).
@@ -2008,6 +1996,85 @@ public class TrifaToxService extends Service
                 HelperGeneric.logI(TAG, "resumeWaitingSends:EE:" + e.getMessage());
             }
         }
+    }
+
+    // KHANDAQ (power, task 10, P3): whether the outbox passes read the database (OutboxPollGate).
+    static final OutboxPollGate outbox_gate = new OutboxPollGate();
+
+    static long outbox_sequence()
+    {
+        return outbox_gate.sequence(com.zoffcc.applications.sorm.OrmaDatabase.message_writes.get());
+    }
+
+    /**
+     * KHANDAQ (power, task 10, P3): whether any outbox pass can act, read with the conditions of the passes
+     * (OutboxPollGate.judge). On the tox thread, after the passes; a failure keeps them on.
+     */
+    private static void check_outbox()
+    {
+        final long now = System.currentTimeMillis();
+        final long before = outbox_sequence();
+        try
+        {
+            final Map<String, Boolean> online = new java.util.HashMap<>();
+            final List<OutboxPollGate.TextRow> texts = new ArrayList<>();
+            for (final com.zoffcc.applications.sorm.Message m : orma.selectFromMessage().
+                    directionEq(1).
+                    TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value).
+                    readEq(false).
+                    toList())
+            {
+                texts.add(new OutboxPollGate.TextRow(outbox_friend_online(online, m.tox_friendpubkey), m.msg_version,
+                                                     m.sent_push, m.message_id, m.sent_timestamp,
+                                                     (m.msg_idv3_hash != null) && (m.msg_idv3_hash.length() > 3)));
+            }
+            final List<OutboxPollGate.FileRow> files = new ArrayList<>();
+            for (final com.zoffcc.applications.sorm.Message m : orma.selectFromMessage().
+                    directionEq(1).
+                    TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_FILE.value).
+                    ft_outgoing_startedEq(false).
+                    ft_outgoing_queuedEq(false).
+                    ft_outgoing_preparingEq(false).
+                    stateEq(TOX_FILE_CONTROL_PAUSE.value).
+                    toList())
+            {
+                files.add(new OutboxPollGate.FileRow(outbox_friend_online(online, m.tox_friendpubkey), false,
+                                                     m.sent_push, m.sent_timestamp));
+            }
+            for (final com.zoffcc.applications.sorm.Message m : orma.selectFromMessage().
+                    directionEq(1).
+                    TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_FILE.value).
+                    ft_outgoing_queuedEq(true).
+                    ft_outgoing_preparingEq(false).
+                    stateNotEq(TOX_FILE_CONTROL_CANCEL.value).
+                    toList())
+            {
+                files.add(new OutboxPollGate.FileRow(outbox_friend_online(online, m.tox_friendpubkey), true,
+                                                     m.sent_push, m.sent_timestamp));
+            }
+            final OutboxPollGate.Verdict verdict = OutboxPollGate.judge(now, PREF__use_push_service,
+                                                                        PUSH_WAKE_BACKOFF_MS, texts, files,
+                                                                        HelperGroup.outbox_group_work_pending());
+            outbox_gate.checked(now, before, outbox_sequence(), verdict);
+        }
+        catch (Exception e)
+        {
+            outbox_gate.checkFailed();
+            HelperGeneric.logI(TAG, "check_outbox:EE:" + e.getMessage());
+        }
+    }
+
+    /** As the passes ask: online directly, or (msgV2) through a relay. Once per friend and check. */
+    private static boolean outbox_friend_online(final Map<String, Boolean> online, final String friend_pubkey)
+    {
+        Boolean known = online.get(friend_pubkey);
+        if (known == null)
+        {
+            final long fn = tox_friend_by_public_key__wrapper(friend_pubkey);
+            known = (is_friend_online_real(fn) != 0) || (is_friend_online(fn) != 0);
+            online.put(friend_pubkey, known);
+        }
+        return known;
     }
 
     // KHANDAQ (RU 2026-11, docs/NETWORK.md rule 4): the offline interval with ±30 % jitter, drawn again each time.
@@ -2089,11 +2156,13 @@ public class TrifaToxService extends Service
     static void on_app_foreground()
     {
         resume_full_speed(RestrictedNetworkMode.Resume.FOREGROUND);
+        HelperGroup.reset_group_dht_nudge_backoff(); // KHANDAQ (power, task 10, P4)
     }
 
     /** KHANDAQ (RU 2026-11, C5): a push woke the app; restricted-network passes go at full speed again. */
     static void on_push_wake()
     {
+        PowerSignals.wake(IteratePacer.Wake.PUSH); // KHANDAQ (power, task 10, P1)
         resume_full_speed(RestrictedNetworkMode.Resume.PUSH_WAKE);
     }
 
@@ -2122,6 +2191,7 @@ public class TrifaToxService extends Service
     static void requestManualReconnect()
     {
         NetworkDiagnosticsLog.log("reconnect_manual", "requested");
+        PowerSignals.wake(IteratePacer.Wake.USER); // KHANDAQ (power, task 10, P1)
         ReconnectBackoffCoordinator.get().scheduleReconnect(ReconnectBackoffCoordinator.Reason.MANUAL, true);
     }
 
@@ -2154,6 +2224,8 @@ public class TrifaToxService extends Service
             RestrictedNetworkMode.MODE.resume(reason == ReconnectBackoffCoordinator.Reason.NETWORK_CHANGE
                                               ? RestrictedNetworkMode.Resume.NETWORK_CHANGE
                                               : RestrictedNetworkMode.Resume.MANUAL, now_ms);
+            // KHANDAQ (power, task 10, P4): and the DHT nudges of public groups start over at 20 s.
+            HelperGroup.reset_group_dht_nudge_backoff();
         }
         bootstrap_me(reason == ReconnectBackoffCoordinator.Reason.NETWORK_CHANGE || attempt == 0);
         wakeup_tox_thread();

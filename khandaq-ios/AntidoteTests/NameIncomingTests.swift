@@ -173,6 +173,59 @@ final class NameIncomingTests: XCTestCase {
         XCTAssertEqual(isaRow.cleanName, "Иса")
     }
 
+    /// §5.5: names that only look alike are two names still, each with the key beside it.
+    func testMembersWhoseNamesLookAlikeAreToldApartByKey() throws {
+        let oleg = memberKey(1)
+        let impostor = memberKey(2)
+        let members = try listMembers([
+            MembersTox.Peer(peerId: 1, key: oleg, name: "Олег", role: .user, online: true),
+            MembersTox.Peer(peerId: 2, key: impostor, name: "0лег", role: .user, online: true),
+            MembersTox.Peer(peerId: 3, key: memberKey(3), name: "2лег", role: .user, online: true),
+        ])
+        XCTAssertEqual(members.first { $0.publicKey == oleg }?.name, "Олег #" + KhandaqNames.keySuffix(oleg))
+        XCTAssertEqual(members.first { $0.publicKey == impostor }?.name, "0лег #" + KhandaqNames.keySuffix(impostor))
+        XCTAssertEqual(members.first { $0.publicKey == impostor }?.cleanName, "0лег")
+        XCTAssertEqual(members.first { $0.publicKey == memberKey(3) }?.name, "2лег")
+    }
+
+    /// §5.5 in the list of contacts: the row of a conversation, and of a contact without one.
+    func testContactsWhoseNamesLookAlikeAreToldApartByKeyInTheList() throws {
+        let filter = AirFilter.current
+        AirFilter.current = .all
+        defer {
+            AirFilter.current = filter
+        }
+        let realmManager = try makeRealmManager("names-list")
+        for (index, name) in ["Захра", "3ахра", "Bilal", "\u{200B}"].enumerated() {
+            try addContact(key: contactKey(index), friendNumber: OCTToxFriendNumber(index + 1), name: name, to: realmManager)
+        }
+        // The first one has a conversation, the others are rows of contacts.
+        let row = try XCTUnwrap(contactRow(contactKey(0), in: realmManager))
+        _ = realmManager.getOrCreateChat(with: unsafeBitCast(row, to: OCTFriend.self))
+        let realm: RLMRealm = realmManager.realm
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let groups = OCTSubmanagerGroupsMock()
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let friends = OCTSubmanagerFriendsMock()
+        let list = AirListDataSource(theme: ThemeAppearance.resolvedTheme(), tableView: UITableView(), submanagerChats: chats,
+                                     submanagerGroups: groups, submanagerObjects: objects, submanagerFriends: friends)
+        // The list holds its submanagers weakly: the test keeps them.
+        kept += [chats, groups, objects, friends, list]
+        let entries: [AirEntry] = list.snapshot.sections.flatMap { $0.items }.compactMap {
+            if case .entry(let entry) = $0 {
+                return entry
+            }
+            return nil
+        }
+        XCTAssertEqual(Set(entries.map { $0.title }), [
+            "Захра #" + KhandaqNames.keySuffix(contactKey(0)),
+            "3ахра #" + KhandaqNames.keySuffix(contactKey(1)),
+            "Bilal",
+            KhandaqNames.fallbackLabel(publicKey: contactKey(3), role: .contact, language: NameDisplay.language),
+        ])
+        XCTAssertEqual(entries.filter { $0.kind == .direct }.map { $0.title }, ["Захра #" + KhandaqNames.keySuffix(contactKey(0))])
+    }
+
     // MARK: - Helpers
 
     private struct WireCase {
@@ -253,11 +306,12 @@ final class NameIncomingTests: XCTestCase {
     }
 
     /// A contact as adding one stores them: no name yet.
-    private func addContact(key: String, friendNumber: OCTToxFriendNumber, to realmManager: OCTRealmManager) throws {
+    private func addContact(key: String, friendNumber: OCTToxFriendNumber, name: String = "",
+                            to realmManager: OCTRealmManager) throws {
         let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
         friend.publicKey = key
         friend.nickname = ""
-        friend.name = ""
+        friend.name = name
         friend.friendNumber = friendNumber
         realmManager.add(friend)
     }

@@ -169,17 +169,23 @@ final class ChatReplyController {
     }
 
     /// `withholdsAuthor`: the message is a relayed entry of a group whose author nobody confirmed (replyMeta).
+    /// KHANDAQ (media albums, DESIGN-media-albums.md 5.1): `quoting`, the words the quote says instead of those of
+    /// `message`: an album's caption, or "Album: 5 photos", over a reply to its item 0.
     func startReply(to message: OCTMessageAbstract,
                     submanagerObjects: OCTSubmanagerObjects,
                     own: OwnAuthor,
                     theme: Theme,
-                    withholdsAuthor: Bool = false) {
+                    withholdsAuthor: Bool = false,
+                    quoting: String? = nil) {
         let friend = { (uniqueIdentifier: String) in
             submanagerObjects.object(withUniqueIdentifier: uniqueIdentifier, for: .friend) as? OCTFriend
         }
-        guard let meta = ChatReplyController.replyMeta(for: message, own: own, friend: friend,
+        guard var meta = ChatReplyController.replyMeta(for: message, own: own, friend: friend,
                                                        withholdsAuthor: withholdsAuthor) else {
             return
+        }
+        if let quoting = quoting, !quoting.isEmpty {
+            meta.previewText = quoting
         }
 
         // KHANDAQ (28.11.2026): a reply chosen while a message is edited ends the edit, as in other messengers.
@@ -360,11 +366,10 @@ final class ChatReplyController {
         return true
     }
 
-    /// The contact's own name first, as before (the header travels to others: not the alias you gave them while they
-    /// have a name), then the alias; cleaned (docs/NAMES.md §5), else "Contact #A1B2C3".
+    /// The contact's own name, cleaned (docs/NAMES.md §5), else "Contact #A1B2C3": the header travels to others, and the
+    /// alias you gave them stays on this device (§1).
     private static func friendDisplayName(_ friend: OCTFriend) -> String {
-        let own = NameDisplay.contactCleanName(nickname: nil, name: friend.name, publicKey: friend.publicKey)
-        return own.isEmpty ? friend.displayName : own
+        return NameDisplay.contact(nickname: nil, name: friend.name, publicKey: friend.publicKey)
     }
 }
 

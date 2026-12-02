@@ -153,6 +153,23 @@ NS_ASSUME_NONNULL_END
                   failureBlock:(void (^)(NSError *error, NSInteger index))userFailureBlock;
 
 /**
+ * KHANDAQ (media albums, DESIGN-media-albums.md 2.3 and 5.6): the caption of an album to a person: one text whose msgV3
+ * id is `messageIdHex`, the album's caption tag (64 hex), which its row keeps for every resend. It wakes nobody: the
+ * wake of the album's item 0 says what the album holds and carries the caption. The text fits one message.
+ *
+ * @param chat Chat to send the caption to.
+ * @param text The caption.
+ * @param messageIdHex The caption tag of the album.
+ * @param successBlock Block called once the caption was sent, or stored to go once the friend is back.
+ * @param failureBlock Block called when the caption could not be sent.
+ */
+- (void)sendAlbumCaptionToChat:(OCTChat *)chat
+                          text:(NSString *)text
+                  messageIdHex:(NSString *)messageIdHex
+                  successBlock:(void (^)(OCTMessageAbstract *message))successBlock
+                  failureBlock:(void (^)(NSError *error))failureBlock;
+
+/**
  * Trigger PUSH Message to yourself
  */
 - (void)sendOwnPush;

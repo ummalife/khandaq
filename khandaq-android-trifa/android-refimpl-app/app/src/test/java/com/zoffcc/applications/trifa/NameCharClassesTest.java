@@ -70,8 +70,22 @@ public class NameCharClassesTest
         assertEquals(NameRules.COMPAT, NameRules.classify(0x1D400)); // math bold A
         assertEquals(NameRules.LETTER, NameRules.classify(0x0E33));  // Thai SARA AM stays a letter
         assertEquals(NameRules.MARK, NameRules.classify(0x0301));
+        // Decimal digits with the script of their system; a styled one is class C, any other number N.
         assertEquals(NameRules.DIGIT, NameRules.classify('7'));
+        assertEquals("Common", NameRules.scriptOf('7'));
+        assertEquals(NameRules.DIGIT, NameRules.classify(0x0667)); // Arabic-Indic seven
+        assertEquals("Arabic", NameRules.scriptOf(0x0667));
+        assertEquals(NameRules.DIGIT, NameRules.classify(0x09E6)); // Bengali zero
+        assertEquals("Bengali", NameRules.scriptOf(0x09E6));
+        assertEquals(NameRules.COMPAT, NameRules.classify(0xFF17)); // full-width seven
+        assertEquals(NameRules.NUMBER, NameRules.classify(0x00B2)); // superscript two
+        assertEquals(NameRules.NUMBER, NameRules.classify(0x2168)); // Roman numeral nine
+        assertEquals("", NameRules.scriptOf(0x2168));
+        // The connectors are punctuation as before: the rules, not the table, keep them between letters.
         assertEquals(NameRules.PUNCTUATION, NameRules.classify('-'));
+        assertEquals(NameRules.PUNCTUATION, NameRules.classify(0x2010));
+        assertEquals(NameRules.PUNCTUATION, NameRules.classify('\''));
+        assertEquals(NameRules.PUNCTUATION, NameRules.classify(0x2019));
         assertEquals(NameRules.SYMBOL, NameRules.classify('<'));
     }
 }

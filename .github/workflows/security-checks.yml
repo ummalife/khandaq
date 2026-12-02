@@ -242,6 +242,8 @@ jobs:
         run: bash design/check.sh
       - name: Desktop token header matches tokens.json
         run: python3 khandaq-desktop/tools/gen-design-tokens.py --check
+      - name: Member count vectors match their reference (docs/MEMBERS.md)
+        run: python3 -I tools/members/build_member_vectors.py --check
 
   android-unit-tests:
     # KHANDAQ (re-audit 2026-08-22, S-01). The 172 JVM tests existed and ran only on a TAG, inside
@@ -533,6 +535,22 @@ jobs:
           set -euo pipefail
           python3 scripts/check-gc-deferred-invite.py
           python3 scripts/check-gc-deferred-invite.py --self-test
+      # KHANDAQ (feature parity, 01.12.2026): the matrix of features must say for every platform what it has, and why
+      # or what comes next where something is missing.
+      - name: The feature matrix must be whole
+        run: |
+          set -euo pipefail
+          python3 scripts/check-parity.py
+          python3 scripts/check-parity.py --self-test
+      # KHANDAQ (GPL source, 01.12.2026): the archive of the desktop's source listed what to take by hand and forgot
+      # folders the build reads (audio, util, test, res.qrc, resources): it did not configure. It is the tree without
+      # named exclusions now; all that CMake, the build scripts and the tests read must be in it, no program may be,
+      # and each mutant made for the check must be caught.
+      - name: The source archive of the desktop must hold all that its build reads
+        run: |
+          set -euo pipefail
+          python3 scripts/check-release-source.py
+          python3 scripts/check-release-source.py --self-test
       # KHANDAQ (0.2.59): a desktop that joined a group by its key stayed out of it while a friend inside sent it
       # an invite every 30 s: the desktop copy of toxcore dropped the invite as "already added". Android and iOS
       # carried the fix; every copy of toxcore (and the Android build) must let a friend's invite finish a join

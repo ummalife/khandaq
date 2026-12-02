@@ -278,7 +278,7 @@ public class SoundWiringTest
         assertTrue(request.contains("final String channel_id = SoundChannels.channel(c, nm, "
                                     + "SoundChannels.Kind.REQUESTS, SoundSet.chosen, "
                                     + "SoundPolicy.Variant.of(KhandaqVibration.vibratesNow(c)));"));
-        assertTrue(request.contains("new NotificationCompat.Builder(c, channel_id);"));
+        assertTrue(request.contains("NotificationGroup.builder(c, nm, channel_id);"));
         assertFalse(request.contains("new NotificationCompat.Builder(c, CHANNEL_ID_REQUESTS)"));
         assertTrue(body(notifications, "static void play_message_sound_only(@Nullable final String chat_sound)")
                            .contains("final Uri sound_uri = app_sound_uri(context_s, chat_sound);"));

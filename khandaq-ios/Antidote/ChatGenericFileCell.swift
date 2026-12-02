@@ -29,8 +29,9 @@ class ChatGenericFileCell: ChatMovableDateCell {
     /// text reply. It stands in the body only while the file answers a message (placeReplyQuote).
     let replyQuoteView = ChatReplyQuoteView()
     /// The attachment, top to bottom: the quote of a reply, the preview or the voice note, the file row (under them,
-    /// only the transfer), the caption and the reactions. A hidden part takes no room.
-    private let body = UIStackView()
+    /// only the transfer), the caption and the reactions. A hidden part takes no room. KHANDAQ (media albums): a
+    /// subclass that draws its own attachment (ChatAlbumCell) puts it here, under the quote.
+    let body = UIStackView()
     private let previewHolder = UIView()
     private let videoBadge = UIView()
     private let videoBadgeLabel = UILabel()
@@ -44,6 +45,12 @@ class ChatGenericFileCell: ChatMovableDateCell {
     /// The way the file goes; ChatOutgoingFileCell says false.
     var isIncoming: Bool {
         return true
+    }
+
+    /// KHANDAQ (media albums): what VoiceOver says of an attachment a subclass draws itself in `body`
+    /// (ChatAlbumCell), which then hides the preview and the file row of one file; nil for the cell's own.
+    var ownAttachmentSpokenText: String? {
+        return nil
     }
 
     // KHANDAQ (#36): remembered after a full voice configure, so a refresh driven by the player (timer
@@ -161,13 +168,14 @@ class ChatGenericFileCell: ChatMovableDateCell {
         else {
             loadingView.resetPreviewSize()
         }
-        previewHolder.isHidden = previewSize == nil
+        let drawsOwnAttachment = ownAttachmentSpokenText != nil
+        previewHolder.isHidden = previewSize == nil || drawsOwnAttachment
 
         // The file row: the whole row for a file, the transfer alone under a preview or a voice note.
         let showsHead = previewSize == nil && !isVoice
         let text = entryText(progress: fileModel.transferProgress)
         let saysSomething = text.progress != nil || !(text.note ?? "").isEmpty || !text.actions.isEmpty
-        fileRow.isHidden = !showsHead && (state == .done || !saysSomething)
+        fileRow.isHidden = drawsOwnAttachment || (!showsHead && (state == .done || !saysSomething))
         fileRow.configure(name: fileModel.fileName ?? "",
                           size: fileModel.fileSize ?? "",
                           text: text,
@@ -225,7 +233,7 @@ class ChatGenericFileCell: ChatMovableDateCell {
     }
 
     /// KHANDAQ (owner, 28.11.2026): the time stands level with the bottom of the attachment, over the reactions.
-    private func alignEntryMeta() {
+    func alignEntryMeta() {
         entry.alignMeta(withBottomOf: body.arrangedSubviews.last { !$0.isHidden && $0 !== reactionsView })
     }
 
@@ -540,7 +548,10 @@ private extension ChatGenericFileCell {
         if let quote = MessageReplyHelper.spokenQuote(model.replyMeta) {
             value.append(quote)
         }
-        if model.isVoiceMessage {
+        if let own = ownAttachmentSpokenText {
+            value.append(own)
+        }
+        else if model.isVoiceMessage {
             value.append(String(localized: "air_voice_spoken"))
             value.append(voiceMessageView.spokenText)
         }

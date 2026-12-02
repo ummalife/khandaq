@@ -5952,24 +5952,24 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>Имя слишком длинное. Сократите его на %1 зн.</translation>
     </message>
     <message>
-        <source>HTML and code are not allowed in a name. Use letters only.</source>
+        <source>HTML and code are not allowed in a name. Use letters and digits only.</source>
         <comment>under the name field: it has &lt;, &gt;, an &amp;entity; or javascript:</comment>
-        <translation>HTML и код в имени запрещены. Оставьте только буквы.</translation>
+        <translation>HTML и код в имени запрещены. Оставьте только буквы и цифры.</translation>
     </message>
     <message>
-        <source>Digits are not allowed in a name: “%1”. Use letters only.</source>
-        <comment>under the name field; %1 is the digit</comment>
-        <translation>Цифры в имени запрещены: «%1». Оставьте только буквы.</translation>
+        <source>This number sign is not allowed in a name: “%1”. Use regular letters and digits.</source>
+        <comment>under the name field; %1 is a superscript, a circled number, a Roman numeral or a fraction</comment>
+        <translation>Этот числовой знак в имени запрещён: «%1». Используйте обычные буквы и цифры.</translation>
     </message>
     <message>
-        <source>Punctuation is not allowed in a name: “%1”. Use letters and spaces only.</source>
+        <source>A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “%1”.</source>
         <comment>under the name field; %1 is the punctuation mark</comment>
-        <translation>Знаки препинания в имени запрещены: «%1». Оставьте только буквы и пробелы.</translation>
+        <translation>Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «%1».</translation>
     </message>
     <message>
-        <source>Symbols are not allowed in a name: “%1”. Use letters only.</source>
+        <source>Symbols are not allowed in a name: “%1”. Use letters and digits only.</source>
         <comment>under the name field; %1 is the symbol</comment>
-        <translation>Символы в имени запрещены: «%1». Оставьте только буквы.</translation>
+        <translation>Символы в имени запрещены: «%1». Оставьте только буквы и цифры.</translation>
     </message>
     <message>
         <source>Emoji are not allowed in a name. Remove them.</source>
@@ -6007,14 +6007,24 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>Над одной буквой слишком много знаков: оставьте не больше %1 разных.</translation>
     </message>
     <message>
-        <source>Use regular letters instead of styled ones: “%1”.</source>
-        <comment>under the name field; %1 is a styled letter such as a full-width or bold mathematical one</comment>
-        <translation>Используйте обычные буквы вместо стилизованных: «%1».</translation>
+        <source>Use regular letters and digits instead of styled ones: “%1”.</source>
+        <comment>under the name field; %1 is a styled letter or digit such as a full-width or bold mathematical one</comment>
+        <translation>Используйте обычные буквы и цифры вместо стилизованных: «%1».</translation>
     </message>
     <message>
         <source>The word “%1” mixes alphabets. Type each word in one alphabet.</source>
         <comment>under the name field; %1 is the word</comment>
         <translation>В слове «%1» смешаны алфавиты. Наберите каждое слово одним алфавитом.</translation>
+    </message>
+    <message>
+        <source>A name needs at least one letter.</source>
+        <comment>under the name field: it has only digits</comment>
+        <translation>В имени должна быть хотя бы одна буква.</translation>
+    </message>
+    <message>
+        <source>The name mixes digits of different writing systems: “%1”. Type all digits the same way.</source>
+        <comment>under the name field; %1 is the first digit that is not like the others</comment>
+        <translation>В имени смешаны цифры разных письменностей: «%1». Наберите все цифры одинаково.</translation>
     </message>
     <message>
         <source>A username cannot contain spaces.</source>

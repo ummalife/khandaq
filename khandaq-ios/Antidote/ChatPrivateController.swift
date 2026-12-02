@@ -86,6 +86,9 @@ class ChatPrivateController: PortraitChatController {
 
     fileprivate let imageCache = NSCache<AnyObject, AnyObject>()
     fileprivate let mediaPixelSizeCache = NSCache<NSString, NSValue>()
+    /// KHANDAQ (media albums): the albums of the log (refreshAlbumLog), and the check of the moment one turns quiet.
+    fileprivate var albumLog = MediaAlbumLog.empty
+    fileprivate var albumQuietTimer: Timer?
     fileprivate var voicePlayerObserver: NSObjectProtocol?
 
     fileprivate let timeFormatter: DateFormatter
@@ -851,7 +854,8 @@ extension ChatPrivateController {
         // KHANDAQ (audit #3): $0.row is a DISPLAY index; when a message-search filter is active it
         // differs from the storage index, so map through the display→storage translation (as the group
         // controller does) — otherwise «Удалить у всех»/forward would target an unrelated message.
-        let toRemove = selectedRows.map { self.messageEntry(atDisplayIndex: $0.row).message }
+        // KHANDAQ (media albums, DESIGN-media-albums.md 5.3): an album picked goes whole.
+        let toRemove = picked(at: selectedRows).flatMap { $0.rows }
         let hasOwn = toRemove.contains { $0.isOutgoing() }
 
         // KHANDAQ (#205): scope choice for the multi-select delete (mirrors the single-message path).
@@ -879,10 +883,11 @@ extension ChatPrivateController {
         }
         // KHANDAQ (audit #3): display→storage translation (see delete path) so forward sends the
         // actually-selected messages even while a search filter is active.
-        let ordered = selectedRows.sorted { $0.row < $1.row }.map { self.messageEntry(atDisplayIndex: $0.row).message }
+        // KHANDAQ (media albums, DESIGN-media-albums.md 5.2): an album picked goes whole, as a new album.
+        let ordered = picked(at: selectedRows.sorted { $0.row < $1.row })
         let source: UIView = editMessagesToolbar ?? view
         toggleTableViewEditing(false, animated: true)
-        MessageForwarder.presentForwardPicker(forMessages: ordered, from: self, sourceView: source)
+        MessageForwarder.presentForwardPicker(forPicked: ordered, from: self, sourceView: source)
     }
 
     @objc func deleteAllMessagesButtonPressed(_ barButtonItem: UIBarButtonItem) {
@@ -959,6 +964,171 @@ extension ChatPrivateController {
     }
 }
 
+// MARK: - Media albums
+
+/// KHANDAQ (media albums, DESIGN-media-albums.md 1.2 and 4.2): the albums of the log, drawn as one entry each.
+extension ChatPrivateController {
+    /// A file entry filled once for the cells of a grid; prepareFileCell hands its live progress to the cell.
+    private static let albumScratchCell = ChatIncomingFileCell()
+
+    /// Reads the albums of the log again; true when what they are made of changed, so the rows they draw or hide
+    /// changed and the table is loaded again.
+    @discardableResult
+    fileprivate func refreshAlbumLog() -> Bool {
+        let fresh = MediaAlbumLog.build(messages: messages, isGroup: false, nowMs: MediaAlbumMotion.shared.now(),
+                                        withheld: { _ in false })
+        let changed = fresh.signature != albumLog.signature
+        albumLog = fresh
+        albumQuietTimer?.invalidate()
+        albumQuietTimer = nil
+        if let quietAtMs = fresh.quietAtMs {
+            // The empty cells of an album that turned quiet go (section 2.6).
+            let delay = max(0.5, TimeInterval(quietAtMs - MediaAlbumMotion.shared.now()) / 1000 + 0.1)
+            albumQuietTimer = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { [weak self] _ in
+                guard let self = self, self.refreshAlbumLog() else {
+                    return
+                }
+                self.tableView?.reloadData()
+            }
+        }
+        return changed
+    }
+
+    /// The rows of albums that came or changed in this change of the log moved now.
+    fileprivate func noteAlbumMotion(insertions: [Int], modifications: [Int]) {
+        for index in insertions + modifications where index >= 0 && index < messages.count {
+            let message = messages[index]
+            if let file = message.messageFile, MediaAlbum.readTag(file.fileIdHex, at: .file) != nil {
+                MediaAlbumMotion.shared.touch(message.uniqueIdentifier)
+            }
+        }
+    }
+
+    fileprivate func albumCellWithAlbum(_ album: MediaAlbumLog.Album) -> (ChatMovableDateCellModel, ChatMovableDateCell) {
+        let cell = tableView!.dequeueReusableCell(withIdentifier: ChatAlbumCell.staticReuseIdentifier) as! ChatAlbumCell
+        cell.replySwipeDelegate = self
+        return (albumModel(album), cell)
+    }
+
+    fileprivate func albumModel(_ album: MediaAlbumLog.Album) -> ChatAlbumCellModel {
+        let model = ChatAlbumCellModel()
+        let anchor = album.anchor
+        model.incoming = !anchor.isOutgoing()
+        model.tiles = album.cells.map { $0.map(albumTile(for:)) ?? .empty }
+        model.state = ChatAlbumCellModel.entryState(model.tiles.filter { !$0.isEmpty }.map { $0.state })
+        model.holds = MediaAlbum.title(count: album.grid.shape.count, videos: album.grid.shape.videos)
+        model.caption = album.captionText
+        model.reactionChips = MediaAlbum.mergedChips((album.itemsHere + (album.caption.map { [$0] } ?? [])).map { $0.reactionsJSON })
+        if let friend = friend, !friend.isInvalidated {
+            model.personName = AirTranscript.shortName(personName(friend))
+        }
+        model.personOnline = isFriendOnline
+        // An album sent as a reply carries the reply on item 0 (section 5.1).
+        let first = album.replyTarget
+        model.replyMeta = MessageReplyHelper.namedHere(
+            deletedReplyTargets.marked(MessageReplyHelper.parse(first.messageFile?.replyHeader).reply, of: first, in: messages),
+            by: replyAuthorNames,
+            ownTail: ownReplyTail,
+            quotesOurs: quotesOurMessage)
+        attachReplyQuoteHandler(to: model, of: first)
+        if !model.incoming {
+            model.delivered = album.itemsHere.allSatisfy { $0.messageFile?.isDelivered == true || $0.messageFile?.fileType == .ready }
+            model.seen = album.itemsHere.allSatisfy { hasFriendSeen($0) }
+            model.takesReadReceipts = !chat.isSavedMessages
+        }
+        model.openHandle = model.tiles.first { $0.state == .done }?.openHandle
+        return model
+    }
+
+    /// One cell of a grid: the item's file as its own entry would show it.
+    private func albumTile(for item: OCTMessageAbstract) -> MediaAlbumTileModel {
+        guard !item.isInvalidated, let file = item.messageFile else {
+            return .empty
+        }
+        let incoming = !item.isOutgoing()
+        let filled: ChatGenericFileCellModel = incoming ? ChatIncomingFileCellModel() : ChatOutgoingFileCellModel()
+        let scratch = ChatPrivateController.albumScratchCell
+        prepareFileCell(scratch, andModel: filled, withMessage: item)
+        let path = (item.isOutgoing() || file.fileType == .ready) ? file.filePath() : nil
+        var tile = MediaAlbumTileModel(file: filled,
+                                       messageId: item.uniqueIdentifier,
+                                       path: path.flatMap { FileManager.default.fileExists(atPath: $0) ? $0 : nil },
+                                       isVideo: ChatFileMediaLoader.isVideoFile(uti: inferredFileUTI(for: file), fileName: file.fileName),
+                                       incoming: incoming)
+        tile.progressObject = scratch.progressObject
+        scratch.progressObject = nil
+        return tile
+    }
+
+    /// Draws the entry of `album` again in place, as a file entry is (updateTableViewWithModifications).
+    fileprivate func redrawAlbumEntry(_ album: MediaAlbumLog.Album) {
+        let index = messages.indexOfObject(album.anchor)
+        guard let tableView = tableView, index >= 0, index < messages.count,
+              let row = displayIndex(forStorageIndex: index),
+              let cell = tableView.cellForRow(at: IndexPath(row: row, section: 0)) as? ChatAlbumCell else {
+            return
+        }
+        let model = albumModel(album)
+        model.dateString = timeFormatter.string(from: album.anchor.date())
+        markTranscriptEntry(model, message: album.anchor, row: row)
+        cell.setupWithTheme(theme, model: model)
+        UIView.performWithoutAnimation {
+            tableView.performBatchUpdates(nil)
+        }
+    }
+
+    /// KHANDAQ (media albums, DESIGN-media-albums.md 1.4 and 5): the items of an album's menu that act on all of it;
+    /// false for one the message's own handler takes (Reply, React, Pin, Select).
+    fileprivate func performAlbumMenuItem(_ item: ChatMessageMenuItem,
+                                          album: MediaAlbumLog.Album,
+                                          tiles: [MediaAlbumTileModel],
+                                          cell: ChatMovableDateCell) -> Bool {
+        switch item {
+            case .copyCaption:
+                self.menuPasteboard.string = album.captionText
+            case .saveAll:
+                MediaAlbumActions.presentSaveAll(tiles: tiles, from: self, sourceView: cell)
+            case .downloadAll:
+                MediaAlbumActions.downloadAll(tiles: tiles)
+            case .forward:
+                MessageForwarder.presentForwardPicker(forAlbum: album, from: self, sourceView: cell)
+            case .delete:
+                let rows = album.allRows
+                // One entry: it is asked about as one message.
+                showDeleteScopeConfirmation(messagesCount: 1,
+                                            canDeleteForEveryone: album.anchor.isOutgoing(),
+                                            barButtonItem: nil,
+                                            sourceView: cell,
+                                            deleteForMe: { [weak self] in
+                    self?.submanagerChats.removeMessages(rows.filter { !$0.isInvalidated })
+                }, deleteForEveryone: { [weak self] in
+                    // The delete packet of each item and of the caption (section 5.3).
+                    for row in rows where !row.isInvalidated {
+                        self?.submanagerChats.deleteMessage(forBoth: row)
+                    }
+                })
+            default:
+                return false
+        }
+        return true
+    }
+
+    /// What the entries picked at `rows` stand for: a message, or an album whole.
+    func picked(at rows: [IndexPath]) -> [MessageForwarder.Picked] {
+        return rows.map { indexPath in
+            album(atDisplayIndex: indexPath.row).map { .album($0) } ?? .message(messageEntry(atDisplayIndex: indexPath.row).message)
+        }
+    }
+
+    /// The album the cell at `indexPath` draws; nil for any other entry.
+    fileprivate func album(atDisplayIndex row: Int) -> MediaAlbumLog.Album? {
+        guard messageSearchQuery.isEmpty else {
+            return nil
+        }
+        return albumLog.album(anchoredAt: messageEntry(atDisplayIndex: row).message)
+    }
+}
+
 // KHANDAQ (#T2): conform to LocationSharingChat so the "+" menu can share once via the coordinator's
 // one-shot path (like groups). sendLocationMessage(_:) is implemented in the main class body above.
 extension ChatPrivateController: LocationSharingChat {
@@ -988,7 +1158,11 @@ extension ChatPrivateController: UITableViewDataSource {
         var model: ChatMovableDateCellModel  = ChatMovableDateCellModel()
         var cell: ChatMovableDateCell  = tableView.dequeueReusableCell(withIdentifier: ChatMovableDateCell.staticReuseIdentifier) as! ChatMovableDateCell
 
-        if message.isOutgoing() {
+        // KHANDAQ (media albums): an album is one entry, at the row of its earliest item.
+        if messageSearchQuery.isEmpty, let album = albumLog.album(anchoredAt: message) {
+            (model, cell) = albumCellWithAlbum(album)
+        }
+        else if message.isOutgoing() {
             if let messageText = message.messageText {
                 // KHANDAQ (redesign stage 2): a transcript entry (AirEntryTextCell), not a bubble.
                 let outgoingModel = AirEntryTextCellModel()
@@ -1297,6 +1471,10 @@ extension ChatPrivateController: UITableViewDelegate {
             return nil
         }
         let file = messages[storageIndex]
+        // KHANDAQ (media albums): the caption of an album is the album's (MediaAlbumLog), at its anchor.
+        if let album = albumLog.album(containing: file) {
+            return album.anchor.uniqueIdentifier == file.uniqueIdentifier ? album.caption : nil
+        }
         guard file.messageFile != nil, isFileDisplayedInline(file) else {
             return nil
         }
@@ -1320,6 +1498,11 @@ extension ChatPrivateController: UITableViewDelegate {
                 continue
             }
             let message = messages[index]
+            // KHANDAQ (media albums): a change of an album reloads when the album changed (refreshAlbumLog), and
+            // redraws its entry in place otherwise.
+            if albumLog.takes(message) {
+                continue
+            }
             if message.isCaption {
                 return true
             }
@@ -1342,6 +1525,10 @@ extension ChatPrivateController: UITableViewDelegate {
             return false
         }
         let message = messages[storageIndex]
+        // KHANDAQ (media albums): the rows an album draws in its entry have none of their own.
+        if albumLog.hides(message) {
+            return true
+        }
         guard message.messageText?.text?.isEmpty == false else {
             return false
         }
@@ -1350,6 +1537,10 @@ extension ChatPrivateController: UITableViewDelegate {
             return false
         }
         let file = messages[fileIndex]
+        // An album's item is captioned by the album's caption alone.
+        if albumLog.takes(file) {
+            return false
+        }
         // KHANDAQ (#122): merge the caption ONLY if its file is actually shown inline. If the photo
         // failed to download / renders as a generic file, show the caption as a normal message instead.
         return file.messageFile != nil && isCaption(message, forFile: file) && isFileDisplayedInline(file)
@@ -1465,8 +1656,12 @@ extension ChatPrivateController: UIScrollViewDelegate {
         guard let tableView = tableView else {
             return true
         }
-        return tableView.numberOfRows(inSection: 0) == 0
-            || (tableView.indexPathsForVisibleRows?.contains(IndexPath(row: 0, section: 0)) ?? true)
+        return tableView.showsNewestRow { isFoldedRow($0) }
+    }
+
+    /// KHANDAQ (media albums): the row stands for nothing of its own: an album's entry or a photo's draws it.
+    fileprivate func isFoldedRow(_ row: Int) -> Bool {
+        return messageSearchQuery.isEmpty && isMergedCaptionRow(storageIndex: messageEntry(atDisplayIndex: row).storageIndex)
     }
 
     /// KHANDAQ (29.11.2026, the way back from a quote): the person scrolled to the newest message: nothing to go back to.
@@ -1567,11 +1762,14 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
         guard let indexPath = tableView?.indexPath(for: cell) else {
             return
         }
-        let message = messageEntry(atDisplayIndex: indexPath.row).message
+        // KHANDAQ (media albums, DESIGN-media-albums.md 5.1): a reply to an album names its item 0 and quotes the album.
+        let album = cell is ChatAlbumCell ? album(atDisplayIndex: indexPath.row) : nil
+        let message = album?.replyTarget ?? messageEntry(atDisplayIndex: indexPath.row).message
         // KHANDAQ (0.2.56): your friend knows you by your profile name and your key.
         // The reply header travels with the name toxcore announces (docs/NAMES.md §3.5).
         let own = ChatReplyController.OwnAuthor(name: submanagerUser?.userName(), publicKey: submanagerUser?.publicKey) // names: raw
-        replyController.startReply(to: message, submanagerObjects: submanagerObjects, own: own, theme: theme)
+        replyController.startReply(to: message, submanagerObjects: submanagerObjects, own: own, theme: theme,
+                                   quoting: album.map(MediaAlbumActions.quote(of:)))
         // The reply header travels in the same message, so it counts against the length limit.
         updateComposeLimit()
         _ = chatInputView.becomeFirstResponder()
@@ -1716,7 +1914,9 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
         guard let indexPath = tableView?.indexPath(for: cell) else {
             return
         }
-        let message = messageEntry(atDisplayIndex: indexPath.row).message
+        // KHANDAQ (media albums, DESIGN-media-albums.md 5.4): an album's reaction anchors on its item 0.
+        let album = cell is ChatAlbumCell ? album(atDisplayIndex: indexPath.row) : nil
+        let message = album?.replyTarget ?? messageEntry(atDisplayIndex: indexPath.row).message
         presentReactionPicker(for: message, sourceView: cell)
     }
 
@@ -1846,6 +2046,7 @@ private extension ChatPrivateController {
         tableView.register(ChatOutgoingCallCell.self, forCellReuseIdentifier: ChatOutgoingCallCell.staticReuseIdentifier)
         tableView.register(ChatIncomingFileCell.self, forCellReuseIdentifier: ChatIncomingFileCell.staticReuseIdentifier)
         tableView.register(ChatOutgoingFileCell.self, forCellReuseIdentifier: ChatOutgoingFileCell.staticReuseIdentifier)
+        tableView.register(ChatAlbumCell.self, forCellReuseIdentifier: ChatAlbumCell.staticReuseIdentifier)
 
         tableViewTapGestureRecognizer = UITapGestureRecognizer(target: self, action: #selector(ChatPrivateController.tapOnTableView))
         // KHANDAQ: don't cancel touches in the table. This keyboard-dismiss tap defaults to
@@ -1911,7 +2112,9 @@ private extension ChatPrivateController {
     // one dimmed backdrop. Reuses the exact per-cell handlers the system menu used, minus "React"
     // (the bar handles it). Reactions and actions are gated by the cell exactly as before.
     fileprivate func presentContextPopup(for cell: ChatMovableDateCell, indexPath: IndexPath, pressedLink: String?) {
-        let message = messageEntry(atDisplayIndex: indexPath.row).message
+        // KHANDAQ (media albums, DESIGN-media-albums.md 5.4): the menu of an album reacts on its item 0.
+        let message = (cell is ChatAlbumCell ? album(atDisplayIndex: indexPath.row)?.replyTarget : nil)
+            ?? messageEntry(atDisplayIndex: indexPath.row).message
         let actions = contextActions(for: cell, indexPath: indexPath, pressedLink: pressedLink)
 
         let editable = cell as? ChatEditable
@@ -1958,9 +2161,18 @@ extension ChatPrivateController {
         facts.copied = copied
         facts.link = copied.link(pressed: pressedLink)
         facts.canTranslate = ChatMessageTranslation.isAvailable
+        // KHANDAQ (media albums, DESIGN-media-albums.md 1.4): the menu of an album acts on all of it.
+        let album = cell is ChatAlbumCell ? album(atDisplayIndex: indexPath.row) : nil
+        let tiles = (cell as? ChatAlbumCell)?.gridView.tiles.filter { !$0.isHidden }.map { $0.model } ?? []
+        if let album = album {
+            MediaAlbumActions.fill(&facts, with: album, tiles: tiles, pressedLink: pressedLink)
+        }
         let link = facts.link
         return ChatMessageMenu.actions(for: ChatMessageMenu.items(for: facts)) { [weak self] item in
             guard let self = self else {
+                return
+            }
+            if let album = album, self.performAlbumMenuItem(item, album: album, tiles: tiles, cell: cell) {
                 return
             }
             switch item {
@@ -1991,6 +2203,8 @@ extension ChatPrivateController {
                     break
                 case .select:
                     self.chatMovableDateCellMorePressed(cell)
+                case .copyCaption, .saveAll, .downloadAll:
+                    break
             }
         }
     }
@@ -2338,12 +2552,16 @@ private extension ChatPrivateController {
     }
 
     func addMessagesNotification() {
+        refreshAlbumLog()
         self.messagesToken = messages.addNotificationBlock { [weak self] change in
             guard let self = self, let tableView = self.tableView else {
                 return
             }
             switch change {
                 case .initial:
+                    if self.refreshAlbumLog() {
+                        tableView.reloadData()
+                    }
                     // KHANDAQ (QA 2026-11-13): the changes Realm delivers from here on start at this
                     // version; a table that loaded another one is brought to it (see tableReadMessageCount).
                     if let readCount = self.tableReadMessageCount, readCount != self.messages.count {
@@ -2351,6 +2569,9 @@ private extension ChatPrivateController {
                     }
                     self.reportSeenAfterThisChange()
                 case .update(_, let deletions, let insertions, let modifications):
+                    // KHANDAQ (media albums): an album whose rows came, went or changed is drawn again.
+                    self.noteAlbumMotion(insertions: insertions, modifications: modifications)
+                    let albumsChanged = self.refreshAlbumLog()
                     // KHANDAQ (inbox #10, 27.11): a removal among them may be quoted by a reply on screen.
                     self.deletedReplyTargets.reset()
                     // KHANDAQ (0.2.57): what came in while the person looks at the conversation is seen.
@@ -2389,7 +2610,7 @@ private extension ChatPrivateController {
                     // animated incremental update can't express — and sending photo+caption inserts two
                     // rows in quick succession. Fall back to a full reload whenever a caption is involved
                     // to avoid the "invalid number of rows" batch-update assertion.
-                    if self.changeInvolvesCaption(insertions: insertions, modifications: modifications) {
+                    if albumsChanged || self.changeInvolvesCaption(insertions: insertions, modifications: modifications) {
                         self.visibleMessages = max(0, self.visibleMessages + insertions.count - deletions.count)
                         tableView.reloadData()
                         self.updateTableHeaderView()
@@ -2519,6 +2740,7 @@ private extension ChatPrivateController {
         guard let tableView = tableView else {
             return
         }
+        var redrawnAlbums = Set<String>()
 
         for index in modifications {
             if index >= visibleMessages {
@@ -2530,6 +2752,14 @@ private extension ChatPrivateController {
             }
             let message = messages[index]
             let indexPath = IndexPath(row: row, section: 0)
+
+            // KHANDAQ (media albums): a row of an album redraws the album's entry.
+            if messageSearchQuery.isEmpty, let album = albumLog.album(containing: message) {
+                if let anchorId = album.anchor.uniqueIdentifier, redrawnAlbums.insert(anchorId).inserted {
+                    redrawAlbumEntry(album)
+                }
+                continue
+            }
 
             if message.messageFile == nil {
                 // KHANDAQ (overlap fix): atomic, un-animated — see the insert batch above
@@ -2774,13 +3004,7 @@ private extension ChatPrivateController {
             return
         }
 
-        guard let visible = tableView.indexPathsForVisibleRows else {
-            return
-        }
-
-        let first = IndexPath(row: 0, section: 0)
-
-        if !visible.contains(first) {
+        if !tableView.showsNewestRow({ isFoldedRow($0) }) {
             toggleNewMessageView(show: true)
         }
     }
@@ -3002,7 +3226,8 @@ private extension ChatPrivateController {
             guard let sself = self else {
                 return
             }
-            let qlDataSource = FilePreviewControllerDataSource(chat: sself.chat, submanagerObjects: sself.submanagerObjects)
+            let qlDataSource = FilePreviewControllerDataSource(chat: sself.chat, submanagerObjects: sself.submanagerObjects,
+                                                               albums: sself.albumLog)
             guard let index = qlDataSource.indexOfMessage(message) else {
                 return
             }
@@ -3069,6 +3294,10 @@ private extension ChatPrivateController {
     }
 
     func maybeLoadImageForCellAtPath(_ cell: UITableViewCell, indexPath: IndexPath) {
+        // KHANDAQ (media albums): the cells of an album's grid load their own pictures.
+        guard !(cell is ChatAlbumCell) else {
+            return
+        }
         let message = messageEntry(atDisplayIndex: indexPath.row).message
 
         guard let messageFile = message.messageFile else {
@@ -3814,6 +4043,7 @@ extension ChatPrivateController {
         model.dateSeparator = daySeparatorString(forDisplayIndex: row)
         // KHANDAQ (Figma): the "Unread messages" band on the first unread incoming message.
         model.unreadSeparator = unreadBand.marks(message.uniqueIdentifier)
+            || (model is ChatAlbumCellModel && albumLog.album(anchoredAt: message)?.allRows.contains { unreadBand.marks($0.uniqueIdentifier) } == true)
         // KHANDAQ (redesign stage 2): day and unread marks as transcript marks, the author over the
         // first entry of each run.
         model.transcriptMarks = true

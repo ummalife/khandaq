@@ -231,7 +231,7 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
         bindViewHolderForType(holder, m2);
 
         // KHANDAQ: Telegram-style captions — merge an adjacent TEXT into its media bubble.
-        ChatCaptionHelper.apply_group_caption_state(context, this.messagelistitems, position, holder);
+        ChatCaptionHelper.apply_group_caption_state(context, this.messagelistitems, position, holder, album_index);
         // KHANDAQ (redesign, stage 3b): a file, a photo or a voice note is an entry of the transcript.
         AirFileEntry.bindGroup(holder.itemView, m2, position);
         // KHANDAQ (owner task 4): the anchor of a media album draws it; its other rows collapse.
@@ -604,7 +604,8 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
                 }
                 if (caption)
                 {
-                    ChatCaptionHelper.apply_group_caption_state(context, this.messagelistitems, position, holder);
+                    ChatCaptionHelper.apply_group_caption_state(context, this.messagelistitems, position, holder,
+                                                                album_index);
                     // A file entry: its author over a run follows its neighbours (no-op for a text).
                     AirFileEntry.bindGroup(holder.itemView, m, position);
                 }

@@ -1208,16 +1208,16 @@ void TestAirGroupViews::dossierAsksForNoNameTheRulesRefuse()
     const QString oldError = Names::errorText(Names::validateOwnName(old));
     QVERIFY(showsText(dossier, oldError));
     dossier->offerSelfNameFix();
-    QCOMPARE(field->text(), QStringLiteral("Amina"));
+    QCOMPARE(field->text(), QStringLiteral("Amina2"));
     QVERIFY(field->edit()->hasFocus());
     QVERIFY(showsText(dossier, oldError));
     part<AirButton>(dossier, "groupLeave")->setFocus();
     QCOMPARE(asked.count(), 1);
-    QCOMPARE(field->text(), QStringLiteral("Amina"));
+    QCOMPARE(field->text(), QStringLiteral("Amina2"));
     field->edit()->setFocus();
     QTest::keyClick(field->edit(), Qt::Key_Return);
     QCOMPARE(asked.count(), 2);
-    QCOMPARE(asked.at(1).at(0).toString(), QStringLiteral("Amina"));
+    QCOMPARE(asked.at(1).at(0).toString(), QStringLiteral("Amina2"));
 }
 
 /**

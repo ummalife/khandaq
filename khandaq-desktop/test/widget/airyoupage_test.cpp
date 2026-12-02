@@ -477,7 +477,7 @@ void TestAirYouPage::aNameTheRulesRefuseIsNotSaved()
     QVERIFY(error);
     QVERIFY(!error->isVisible());
 
-    const QString wrong = QStringLiteral("Amina2");
+    const QString wrong = QStringLiteral("Amina-2");
     name->edit()->setFocus();
     name->edit()->selectAll();
     name->edit()->insertPlainText(wrong);
@@ -531,18 +531,18 @@ void TestAirYouPage::aNameFromBeforeTheRulesIsOfferedCleaned()
     QCOMPARE(info.nameSaves, 0);
 
     page.offerNameFix();
-    QCOMPARE(name->text(), QStringLiteral("Amina"));
+    QCOMPARE(name->text(), QStringLiteral("Amina 2"));
     QVERIFY(name->edit()->hasFocus());
     QCOMPARE(error->text(), oldError);
     // Leaving the offer saves nothing: only Enter does.
     named<AirTextField>(&page, "youStatus")->edit()->setFocus();
     QCOMPARE(info.nameSaves, 0);
     QCOMPARE(info.username, old);
-    QCOMPARE(name->text(), QStringLiteral("Amina"));
+    QCOMPARE(name->text(), QStringLiteral("Amina 2"));
     name->edit()->setFocus();
     QTest::keyClick(name->edit(), Qt::Key_Return);
     QCOMPARE(info.nameSaves, 1);
-    QCOMPARE(info.username, QStringLiteral("Amina"));
+    QCOMPARE(info.username, QStringLiteral("Amina 2"));
     QVERIFY(!error->isVisible());
 
     // A name with nothing left of it offers the empty field and the error of an empty name.
@@ -550,6 +550,20 @@ void TestAirYouPage::aNameFromBeforeTheRulesIsOfferedCleaned()
     page.offerNameFix();
     QCOMPARE(name->text(), QString());
     QCOMPARE(error->text(), Names::errorText(Names::validateOwnName(QString())));
+
+    // KHANDAQ (names, 01.12.2026): a name only contract v1 refused, for its digits or its hyphen, is
+    // an ordinary name now: no error under it, though the rules would write its apostrophe otherwise.
+    for (const QString& plain : {QStringLiteral("Amina 2"), QStringLiteral("Amina-Zahra"),
+                                 QStringLiteral("O") + QChar(0x2019) + QStringLiteral("Brien")}) {
+        FakeProfileInfo mended;
+        mended.username = plain;
+        AirYouPage mendedPage(mended);
+        mendedPage.resize(1100, 900);
+        mendedPage.show();
+        QCOMPARE(named<AirTextField>(&mendedPage, "youName")->text(), plain);
+        QVERIFY(!named<QLabel>(&mendedPage, "youNameError")->isVisible());
+        QCOMPARE(mended.nameSaves, 0);
+    }
 }
 
 void TestAirYouPage::escapeTakesTheEditBack()

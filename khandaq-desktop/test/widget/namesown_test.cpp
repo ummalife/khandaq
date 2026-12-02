@@ -52,11 +52,11 @@ void TestNamesOwn::theCheckWaitsForTheTypingToStop()
     QVector<Names::Verdict> shown;
     AirNameCheck check([&text] { return text; },
                        [&shown](const Names::Verdict& verdict) { shown.append(verdict); });
-    text = QStringLiteral("Amina2");
+    text = QStringLiteral("Amina-");
     check.typed();
     QVERIFY(shown.isEmpty());
     QTRY_COMPARE(shown.size(), 1);
-    QCOMPARE(shown.last().code, QStringLiteral("digit"));
+    QCOMPARE(shown.last().code, QStringLiteral("punctuation"));
     // A name that passes is said at once, and an error still waiting is not said after it.
     text = QStringLiteral("Amina<");
     check.typed();
@@ -173,11 +173,14 @@ void TestNamesOwn::anAliasTheRulesRefuseChangesNothing()
     QCOMPARE(aliased.count(), 1);
     for (const QString& alias :
          QStringList{QStringLiteral("<b>Boss</b>"), QStringLiteral("Mum") + QChar(0x202E),
-                     QStringLiteral("Contact #424242"), QStringLiteral("Brother 2")}) {
+                     QStringLiteral("Contact #424242"), QStringLiteral("Brother-2"),
+                     QStringLiteral("1234")}) {
         QVERIFY(!contact.setAlias(alias));
         QCOMPARE(contact.getDisplayedName(), QStringLiteral("Brother"));
     }
     QCOMPARE(aliased.count(), 1);
+    QVERIFY(contact.setAlias(QStringLiteral("Abu-Bakr 2")));
+    QCOMPARE(contact.getDisplayedName(), QStringLiteral("Abu-Bakr 2"));
     // Nothing takes the alias away.
     QVERIFY(contact.setAlias(QStringLiteral("  ")));
     QVERIFY(!contact.hasAlias());

@@ -94,7 +94,7 @@ final class KhandaqLinkVectorTests: XCTestCase {
 
     func testEveryBuildCase() throws {
         let cases = try section("build_cases")
-        XCTAssertEqual(cases.count, 12)
+        XCTAssertEqual(cases.count, 14)
         var named = 0
         for item in cases {
             let id = item["id"] as? String ?? ""
@@ -121,7 +121,7 @@ final class KhandaqLinkVectorTests: XCTestCase {
             XCTAssertEqual(KhandaqLink.parse(web).target?.canonical, web, id)
             XCTAssertEqual(KhandaqLink.parse(scheme).target?.canonical, web, id)
         }
-        XCTAssertEqual(named, 5, "the build cases that put a name in the link")
+        XCTAssertEqual(named, 7, "the build cases that put a name in the link")
     }
 
     func testEveryRouteCase() throws {

@@ -702,10 +702,28 @@ public class FriendListFragment extends Fragment
         Log.i(TAG, "onAttach(Activity)");
     }
 
+    /**
+     * KHANDAQ (power, task 10, P2): whether this list is resumed. Rows change only then: onResume reloads every row
+     * (add_all_friends_clear), so a change made meanwhile shows then, and in the background no thread is started and
+     * the main thread is not woken for a row nobody sees. Counted before that reload, as the chats and the contacts
+     * are two lists.
+     */
+    private static final java.util.concurrent.atomic.AtomicInteger resumed_lists =
+            new java.util.concurrent.atomic.AtomicInteger(0);
+
+    static boolean rows_resumed()
+    {
+        return resumed_lists.get() > 0;
+    }
+
     synchronized void modify_friend(final CombinedFriendsAndConferences c, int is_friend)
     {
         // KHANDAQ (redesign): the hidden lists still hear every change first; Air refreshes from them.
         AirRepository.requestRefresh();
+        if (!rows_resumed())
+        {
+            return;
+        }
         // Log.i(TAG, "modify_friend");
 
         if (is_friend == COMBINED_IS_FRIEND)
@@ -931,6 +949,7 @@ public class FriendListFragment extends Fragment
     public void onResume()
     {
         super.onResume();
+        resumed_lists.incrementAndGet(); // KHANDAQ (power, task 10, P2): before the reload below
 
         Log.i(TAG, "onResume");
 
@@ -1163,6 +1182,7 @@ public class FriendListFragment extends Fragment
     @Override
     public void onPause()
     {
+        resumed_lists.decrementAndGet(); // KHANDAQ (power, task 10, P2)
         stop_presence_refresh_timer();
         super.onPause();
     }

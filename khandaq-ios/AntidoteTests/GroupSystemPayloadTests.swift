@@ -102,7 +102,7 @@ final class GroupSystemPayloadTests: XCTestCase {
 
         let drawn = AirSystemLine.of(row)
         let template = Bundle.main.localizedString(forKey: "group_system_peer_joined", value: "%@", table: nil)
-        XCTAssertEqual(drawn.text, template.replacingOccurrences(of: "%@", with: "\u{2068}KQ AAAA Admin b B b x\u{2069}"))
+        XCTAssertEqual(drawn.text, template.replacingOccurrences(of: "%@", with: "\u{2068}KQ 1 AAAA 0 Admin b B b x\u{2069}"))
         XCTAssertEqual(drawn.names.map { $0.key }, [bilal])
         XCTAssertFalse(drawn.text.unicodeScalars.contains { CharacterSet.newlines.contains($0) || (0x202A...0x202E).contains($0.value) })
 

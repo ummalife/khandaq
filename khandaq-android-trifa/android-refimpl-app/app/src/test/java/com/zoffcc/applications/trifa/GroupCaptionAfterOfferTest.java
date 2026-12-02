@@ -153,6 +153,29 @@ public class GroupCaptionAfterOfferTest
         assertFalse(is_group_caption_pair(photo, minuteLater));
     }
 
+    @Test
+    public void a_row_whose_author_is_not_confirmed_is_nobodys_caption_and_takes_none()
+    {
+        final GroupMessage photo = row(TRIFA_MSG_FILE.value, 0, MEMBER, T0, T0, "photo.jpg");
+        final GroupMessage words = row(TRIFA_MSG_TYPE_TEXT.value, 0, MEMBER, T0 + 300, T0 + 300, "words");
+        assertTrue(is_group_caption_pair(photo, words));
+        words.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value;
+        assertFalse(is_group_caption_pair(photo, words));
+        photo.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value;
+        assertFalse(is_group_caption_pair(photo, words));
+        words.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NONE.value;
+        assertFalse(is_group_caption_pair(photo, words));
+        // Confirmed, the words are the photo's caption, as live ones are.
+        photo.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NONE.value;
+        words.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS.value;
+        assertTrue(is_group_caption_pair(photo, words));
+        // Ours are ours, whatever brought them.
+        final GroupMessage ourPhoto = ourPhoto(T0);
+        final GroupMessage ourWords = ourText(T0 + 300, "words");
+        ourWords.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value;
+        assertTrue(is_group_caption_pair(ourPhoto, ourWords));
+    }
+
     // ---------------------------------- wiring (the senders call toxcore) ----------------------------------
 
     @Test

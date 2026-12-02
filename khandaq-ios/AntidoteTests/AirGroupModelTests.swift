@@ -1681,8 +1681,7 @@ private extension AirGroupModelTests {
                                          submanagerFriends: OCTSubmanagerFriendsMock())
     }
 
-    /// The name of member `number`, in letters only, in the order of the numbers: "Member Ab" for 1, "Member An" for
-    /// 13. A name with digits shows cleaned (docs/NAMES.md §5), so "Member 01" and "Member 13" both showed "Member".
+    /// The name of member `number`, in letters only, in the order of the numbers: "Member Ab" for 1, "Member An" for 13.
     func memberName(_ number: Int) -> String {
         let letters = [UnicodeScalar(65 + number / 26), UnicodeScalar(97 + number % 26)].compactMap { $0 }
         return "Member " + String(String.UnicodeScalarView(letters))

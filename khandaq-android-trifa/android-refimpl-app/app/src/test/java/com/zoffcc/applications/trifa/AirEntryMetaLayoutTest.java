@@ -804,8 +804,10 @@ public class AirEntryMetaLayoutTest
         assertEquals(Math.max(body.getBottom(), metaBottom(e)) + AirEntryMetaLayout.UNDER_PICTURE_BOTTOM_DP,
                      e.frame.getHeight());
 
-        // A caption whose last line is full: the meta on the next line, at the caption's end edge.
+        // A caption whose last line is full: the meta on the next line, at the caption's end edge. Its height is the
+        // same, so the caption asks for no pass; the bind of a row sets the time with it (AirFileEntry), which asks.
         caption.setText(fullLine());
+        e.time.setText("12:34");
         layOut(e);
         assertTrue(e.frame.isMetaOnOwnLine());
         assertEquals(body.getBottom(), metaTop(e));

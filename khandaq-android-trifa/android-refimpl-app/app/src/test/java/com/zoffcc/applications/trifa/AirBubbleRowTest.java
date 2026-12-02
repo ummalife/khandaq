@@ -16,6 +16,7 @@ import org.robolectric.annotation.GraphicsMode;
 
 import androidx.test.core.app.ApplicationProvider;
 
+import static com.zoffcc.applications.trifa.BubbleRows.framesOnTheClock;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -74,6 +75,8 @@ public class AirBubbleRowTest
         app = ApplicationProvider.getApplicationContext();
         // The app's manifest says android:supportsRtl; without the flag a view never resolves right to left.
         app.getApplicationInfo().flags |= ApplicationInfo.FLAG_SUPPORTS_RTL;
+        // An arrival goes by the clock from the moment it was marked, and only a test moves the clock.
+        framesOnTheClock();
     }
 
     private static LinearLayout.LayoutParams wrap()

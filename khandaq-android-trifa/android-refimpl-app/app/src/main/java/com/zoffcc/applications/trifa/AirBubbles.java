@@ -92,7 +92,7 @@ final class AirBubbles
         {
             final Message file = adapter.getMessageAtPosition(at - 1);
             return file != null && file.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value
-                   && ChatCaptionHelper.is_merged_caption(context, Arrays.asList(file, m), 1);
+                   && ChatCaptionHelper.is_merged_caption(context, Arrays.asList(file, m), 1, adapter.album_index);
         }
 
         @Override
@@ -140,7 +140,8 @@ final class AirBubbles
         {
             final GroupMessage file = adapter.getMessageAtPosition(at - 1);
             return file != null && file.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value
-                   && ChatCaptionHelper.is_merged_group_caption(context, Arrays.asList(file, m), 1);
+                   && ChatCaptionHelper.is_merged_group_caption(context, Arrays.asList(file, m), 1,
+                                                                adapter.album_index);
         }
 
         @Override

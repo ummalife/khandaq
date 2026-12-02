@@ -102,6 +102,7 @@ public class AirBubbleRow extends LinearLayout
         bubble = bubbleIn(body);
         final View under = body == null ? null : body.findViewById(R.id.reactions_row);
         reactions = under instanceof AirReactionsLayout ? (AirReactionsLayout) under : null;
+        placeUnder();
     }
 
     @Nullable
@@ -150,16 +151,24 @@ public class AirBubbleRow extends LinearLayout
         if (this.side != side)
         {
             this.side = side;
-            if (body instanceof LinearLayout)
-            {
-                // The reactions under the bubble stand at its side.
-                ((LinearLayout) body).setGravity(gravityOf(side));
-            }
-            if (reactions != null)
-            {
-                reactions.setAtEnd(side == Side.END);
-            }
+            placeUnder();
             requestLayout();
+        }
+    }
+
+    /**
+     * The reactions under the bubble stand at its side. Parts found after the side was set, as in a row built in code
+     * before it is measured, are placed when they are found.
+     */
+    private void placeUnder()
+    {
+        if (body instanceof LinearLayout)
+        {
+            ((LinearLayout) body).setGravity(gravityOf(side));
+        }
+        if (reactions != null)
+        {
+            reactions.setAtEnd(side == Side.END);
         }
     }
 

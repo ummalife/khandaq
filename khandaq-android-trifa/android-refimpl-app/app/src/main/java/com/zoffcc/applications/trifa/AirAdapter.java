@@ -535,9 +535,9 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
                         // a colour of its own; a group has no seen and keeps its mark as it was.
                         tint = next.kind == AirModel.EntryKind.GROUP ? R.color.kq_ink : R.color.kq_ink_3;
                         break;
+                    // KHANDAQ (01.12.2026, #102): the seen mark of every conversation.
                     case SEEN:
                         icon = R.drawable.kq_ic_check_double;
-                        // KHANDAQ (01.12.2026, #102): the seen mark of every conversation.
                         tint = R.color.kq_mark_seen;
                         break;
                     case SENT:

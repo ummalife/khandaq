@@ -240,6 +240,18 @@ release. Nothing is listed as tested without a run.
   The desktop counts by the same vectors in its unit tests and is seen on no screen yet: by hand first the same
   departure and return in the header of a group and in its list of members. iOS is next, in a pull request of its
   own.
+- MED-05, the gesture of the microphone (UX-1, 2 December): Android recorded in a person's chat only while the
+  microphone was held, and in a group only by a tap; its thresholds were pixels (220 to cancel, 180 to lock), and the
+  cancel was a slide to the left in every language. Both chats take the gesture of iOS now: a tap records hands-free,
+  a hold lifted at 0.7 s or later sends and one lifted earlier is dropped with a hint, 90 dp toward the start edge
+  cancels (the right edge in a right-to-left interface), and 80 dp up locks. Used on an emulator with Android 16
+  (API 36) and gesture navigation, in a try build of the change: in a test group with six test peers and in a chat
+  with Khandaq Demo, a tap, a hold of 0.45 s, the slides to the start edge and up, and the pause of a
+  locked recording; in the group, a hold of 1.5 s that sent a voice note; in Arabic, the slide to the right from the
+  microphone, which stands at the left edge there, and the same slide on the locked bar. The first try build let the
+  slide that cancels start the system's Back, which closed the chat; the button is kept from the system's gestures
+  now. Not tried: a phone, TalkBack (its double tap is the click, a recording hands-free), navigation by three
+  buttons. iOS takes the same gesture in a pull request of its own; the desktop has no change here.
 - MED-11 (#106): the desktop was checked by its unit tests, run offscreen on macOS (158 of 158 pass), and built
   strictly for Windows (no warning); it is seen on no screen yet. By hand first, on Windows: a photo, a video and an
   album from Khandaq Community, which say Show and show nothing of themselves before the click, then show at once; a

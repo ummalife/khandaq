@@ -32,8 +32,6 @@ final class ChatVoiceRecordingUiHelper
         }
     }
 
-    private static final float SWIPE_CANCEL_MIN_PX = 120f;
-
     private final View inputBar;
     private final View recordingBar;
     private final TextView timerView;
@@ -41,8 +39,7 @@ final class ChatVoiceRecordingUiHelper
     /** KHANDAQ (Khandaq Testers 8249): pause and resume, while the recording runs hands-free. */
     private final ImageButton pauseButton;
     private RecordingActionListener actionListener;
-    /** A group records by a tap, hands-free from the start; a 1:1 chat once the recording is locked. */
-    private boolean pauseWhileRecording = false;
+    /** KHANDAQ (UX-1): the recording goes on hands-free, by a tap or the slide up: it can pause then. */
     private boolean locked = false;
     /**
      * KHANDAQ (redesign, stage 2): the one-to-one chat draws this bar with the design system. Its
@@ -99,7 +96,11 @@ final class ChatVoiceRecordingUiHelper
                     return true;
 
                 case MotionEvent.ACTION_MOVE:
-                    if (!swipeCancelTriggered && (event.getX() - swipeStartX) <= -SWIPE_CANCEL_MIN_PX)
+                    // KHANDAQ (UX-1): toward the start edge, mirrored in a right-to-left interface, and as far as
+                    // the slide of the microphone (AirVoiceHold), in dp: it was 120 pixels, always to the left.
+                    if (!swipeCancelTriggered && AirVoiceHold.cancels(event.getX() - swipeStartX,
+                                                                      v.getResources().getDisplayMetrics().density,
+                                                                      AirVoiceHold.rightToLeft(v)))
                     {
                         swipeCancelTriggered = true;
                         if (actionListener != null)
@@ -160,16 +161,6 @@ final class ChatVoiceRecordingUiHelper
     }
 
     /**
-     * KHANDAQ (Khandaq Testers 8249): a group records by a tap, so its recording can pause from the start; a 1:1
-     * chat holds the mic and can pause once the recording is locked.
-     */
-    void setPauseWhileRecording(final boolean always)
-    {
-        pauseWhileRecording = always;
-        updatePauseButton();
-    }
-
-    /**
      * KHANDAQ (Khandaq Testers 8249): a paused recording shows the mic, which goes on with it, and a still grey
      * dot; a running one the two bars and the red dot. TalkBack names what the button does.
      */
@@ -213,7 +204,8 @@ final class ChatVoiceRecordingUiHelper
     {
         if (pauseButton != null)
         {
-            pauseButton.setVisibility((pauseWhileRecording || locked) ? View.VISIBLE : View.GONE);
+            // KHANDAQ (UX-1): in a person's chat and in a group alike, once the recording is locked.
+            pauseButton.setVisibility(locked ? View.VISIBLE : View.GONE);
         }
     }
 

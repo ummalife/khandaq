@@ -206,19 +206,10 @@ public class MessageListActivity extends AppCompatActivity
     // KHANDAQ (Khandaq Testers 8249): the note being recorded, which the bar's pause button pauses and resumes.
     static final java.util.concurrent.atomic.AtomicReference<VoiceNoteRecorder> voice_note_recorder =
             new java.util.concurrent.atomic.AtomicReference<>(null);
-    // KHANDAQ (iOS hold-to-record): mic ACTION_DOWN starts, ACTION_UP sends, slide-left cancels,
-    // slide-UP locks (WhatsApp-style): recording continues hands-free, finish via the bar buttons.
-    private float voice_rec_down_x = 0f;
-    private float voice_rec_down_y = 0f;
-    private long voice_rec_down_ms = 0L;
-    private boolean voice_rec_cancelled = false;
-    private boolean voice_rec_locked = false;
-    // set when the finger is lifted before the (async) recording thread has even started → the
-    // thread self-aborts so a too-fast tap can't leave recording stuck running.
-    static boolean voice_rec_abort = false;
-    private static final float VOICE_REC_SLIDE_CANCEL_PX = 220f;
-    private static final float VOICE_REC_SLIDE_LOCK_PX = 180f;
-    private static final long VOICE_REC_MIN_MS = 700L;
+    // KHANDAQ (UX-1, 02.12.2026): the microphone records by the gesture of AirVoiceHold, the same in a group.
+    // Set when the recording ends before its (async) thread has even started: the thread then self-aborts, so
+    // a recording ended at once cannot be left running.
+    static volatile boolean voice_rec_abort = false;
     static int global_typing = 0;
     Thread typing_flag_thread = null;
     final static int TYPING_FLAG_DEACTIVATE_DELAY_IN_MILLIS = 1000; // 1 second
@@ -458,7 +449,6 @@ public class MessageListActivity extends AppCompatActivity
                     @Override
                     public void onSend()
                     {
-                        voice_rec_locked = false;
                         ml_is_rec_ok = true;
                         ml_is_recording = false;
                         set_recording_pop_visibilty_s(false);
@@ -467,7 +457,6 @@ public class MessageListActivity extends AppCompatActivity
                     @Override
                     public void onCancel()
                     {
-                        voice_rec_locked = false;
                         ml_is_rec_ok = false;
                         ml_is_recording = false;
                         set_recording_pop_visibilty_s(false);
@@ -823,6 +812,8 @@ public class MessageListActivity extends AppCompatActivity
 
                 // display_toast("LONG", false, 0);
                 ChatVoiceSessionHelper.onVoiceRecordingStarting();
+                // KHANDAQ (UX-1): an end before the thread begins is this recording's own, not one left over.
+                voice_rec_abort = false;
                 final Thread ml_rec_audio_thread = new Thread()
                 {
                     @Override
@@ -1046,79 +1037,53 @@ public class MessageListActivity extends AppCompatActivity
                     return;
                 }
 
-                // Tap starts recording too (tap = start, tap again = stop & send); long-press still works.
-                v.performLongClick();
+                // KHANDAQ (UX-1): a click that is no touch, the double tap of TalkBack or the Enter key, is a
+                // tap: the recording goes on hands-free and the button of the bar sends it.
+                if (v.performLongClick())
+                {
+                    lock_voice_recording();
+                }
             }
         });
 
-        // KHANDAQ (iOS hold-to-record): hold the mic to record, release to send, slide left to cancel.
-        ml_button_recaudio.setOnTouchListener(new View.OnTouchListener()
+        // KHANDAQ (UX-1, 02.12.2026): hold to record and lift to send, a tap to record hands-free, slide toward the
+        // start edge to cancel and up to lock, in dp and mirrored in a right-to-left interface, as in a group.
+        AirVoiceHold.attach(ml_button_recaudio, new AirVoiceHold.Recorder()
         {
             @Override
-            public boolean onTouch(final View v, final android.view.MotionEvent ev)
+            public boolean sendsWords()
             {
-                // text present → the mic is a SEND button; let the click listener send the text.
-                if (ChatInputBarHelper.isSendMode((ImageButton) v))
-                {
-                    return false;
-                }
-                switch (ev.getActionMasked())
-                {
-                    case android.view.MotionEvent.ACTION_DOWN:
-                        voice_rec_cancelled = false;
-                        voice_rec_locked = false;
-                        voice_rec_abort = false;
-                        voice_rec_down_x = ev.getRawX();
-                        voice_rec_down_y = ev.getRawY();
-                        voice_rec_down_ms = System.currentTimeMillis();
-                        if (!ml_is_recording && !ml_is_rec_ok)
-                        {
-                            v.performLongClick(); // starts the (async) recording thread
-                        }
-                        return true;
-                    case android.view.MotionEvent.ACTION_MOVE:
-                        if (ml_is_recording && !voice_rec_cancelled && !voice_rec_locked
-                                && (voice_rec_down_x - ev.getRawX()) > VOICE_REC_SLIDE_CANCEL_PX)
-                        {
-                            voice_rec_cancelled = true;
-                            display_toast(getString(R.string.voice_recording_cancel), false, 0);
-                        }
-                        // WhatsApp-style lock: slide up → recording keeps running after release.
-                        if (ml_is_recording && !voice_rec_cancelled && !voice_rec_locked
-                                && (voice_rec_down_y - ev.getRawY()) > VOICE_REC_SLIDE_LOCK_PX)
-                        {
-                            voice_rec_locked = true;
-                            if (voiceRecordingUiHelper != null)
-                            {
-                                voiceRecordingUiHelper.setLockedUi(true);
-                            }
-                            display_toast(getString(R.string.voice_recording_locked), false, 0);
-                        }
-                        return true;
-                    case android.view.MotionEvent.ACTION_UP:
-                    case android.view.MotionEvent.ACTION_CANCEL:
-                        if (voice_rec_locked && ml_is_recording && !voice_rec_cancelled)
-                        {
-                            // locked: keep recording hands-free; the bar's send/cancel finish it.
-                            return true;
-                        }
-                        if (ml_is_recording)
-                        {
-                            final boolean tooShort =
-                                    (System.currentTimeMillis() - voice_rec_down_ms) < VOICE_REC_MIN_MS;
-                            ml_is_rec_ok = !voice_rec_cancelled && !tooShort; // loop sends iff rec_ok
-                            ml_is_recording = false;                          // stops the rec loop
-                            set_recording_pop_visibilty_s(false);
-                        }
-                        else
-                        {
-                            // lifted before the async thread started → make it self-abort
-                            voice_rec_abort = true;
-                        }
-                        return true;
-                    default:
-                        return false;
-                }
+                return ChatInputBarHelper.isSendMode(ml_button_recaudio);
+            }
+
+            @Override
+            public boolean busy()
+            {
+                return ml_is_recording || ml_is_rec_ok;
+            }
+
+            @Override
+            public boolean start()
+            {
+                return ml_button_recaudio.performLongClick();
+            }
+
+            @Override
+            public void lock()
+            {
+                lock_voice_recording();
+            }
+
+            @Override
+            public void send()
+            {
+                end_voice_recording(true);
+            }
+
+            @Override
+            public void drop()
+            {
+                end_voice_recording(false);
             }
         });
 
@@ -1476,6 +1441,33 @@ public class MessageListActivity extends AppCompatActivity
         if (mla_handler_s != null)
         {
             mla_handler_s.post(myRunnable);
+        }
+    }
+
+    /** KHANDAQ (UX-1): the recording goes on hands-free: the bar shows its pause, and its button sends. */
+    static void lock_voice_recording()
+    {
+        if (voiceRecordingUiHelper != null)
+        {
+            voiceRecordingUiHelper.setLockedUi(true);
+        }
+    }
+
+    /**
+     * KHANDAQ (UX-1): ends the recording, sent or dropped; one whose thread has not begun yet does not begin, as
+     * nothing of it was recorded.
+     */
+    static void end_voice_recording(final boolean send)
+    {
+        if (ml_is_recording)
+        {
+            ml_is_rec_ok = send;
+            ml_is_recording = false;
+            set_recording_pop_visibilty_s(false);
+        }
+        else
+        {
+            voice_rec_abort = true;
         }
     }
 

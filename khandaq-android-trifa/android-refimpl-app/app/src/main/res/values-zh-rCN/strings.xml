@@ -832,6 +832,7 @@
     <string name="voice_recording_send">发送语音消息</string>
     <string name="voice_recording_pause">暂停录音</string>
     <string name="voice_recording_resume">继续录音</string>
+    <string name="voice_recording_too_short">录音太短。请按住更久，或点按开始录音，无需一直按住。</string>
     <string name="message_list_open_friend_profile">打开联系人资料</string>
     <string name="main_profile_open">打开我的资料</string>
     <string name="group_open_group_info">打开群组信息</string>

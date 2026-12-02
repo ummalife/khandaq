@@ -173,7 +173,7 @@
         <item quantity="other">أكثر من الحد بـ %1$d بايت: لن يُحفظ هكذا</item>
     </plurals>
     <string name="air_compose_send">إرسال</string>
-    <string name="air_compose_voice">رسالة صوتية: اضغط مطولًا للتسجيل</string>
+    <string name="air_compose_voice">رسالة صوتية: اضغط مطولًا للتسجيل، أو اضغط مرة واحدة للتسجيل دون إمساك الزر</string>
     <string name="air_compose_attach">إرفاق ملف</string>
     <plurals name="air_tray_head_format">
         <item quantity="zero">في الطريق: %1$d رسالة</item>

@@ -553,4 +553,5 @@ the next white space.
 
 Android does this (`WebAddress`). iOS (`NSDataDetector`) and the desktop do not yet: what they find where it differs is
 `now` in the vectors. It was not tested on a device: iOS is the `NSDataDetector` of macOS 26, the desktop a model of its
-code. A caption on Android is linked by the system (`Linkify`), which ends an address by rules of its own.
+code. A caption on Android is linked by the system (`Linkify`), which ends an address by rules of its own; Copy Link
+copies it up to where this section ends it.

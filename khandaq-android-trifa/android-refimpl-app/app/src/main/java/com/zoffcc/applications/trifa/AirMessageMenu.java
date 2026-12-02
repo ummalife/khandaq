@@ -28,6 +28,8 @@ final class AirMessageMenu
         COPY_TEXT,
         /** An album's: its caption (owner task 4). */
         COPY_CAPTION,
+        /** KHANDAQ (owner task 1, copy link): a link of the words, under Copy Text or Copy Caption. */
+        COPY_LINK,
         TRANSLATE,
         FORWARD,
         /** An album's: accept every item still offered. */
@@ -50,6 +52,8 @@ final class AirMessageMenu
         boolean hasText;
         /** It is a text, the kind of message a forward sends again. */
         boolean isText;
+        /** KHANDAQ (owner task 1, copy link): its words have a link (AirMessageLinks.linkToCopy). */
+        boolean hasLink;
         boolean canReply;
         /** One of our own texts (HelperMessageEdit): the tap says why when it cannot be edited any more. */
         boolean canEdit;
@@ -97,6 +101,11 @@ final class AirMessageMenu
         if (facts.hasText)
         {
             items.add(facts.album ? Item.COPY_CAPTION : Item.COPY_TEXT);
+            // KHANDAQ (owner task 1, copy link): right under it, as in Telegram, iOS and the desktop.
+            if (facts.hasLink)
+            {
+                items.add(Item.COPY_LINK);
+            }
             if (facts.canTranslate)
             {
                 items.add(Item.TRANSLATE);

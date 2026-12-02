@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 
+import static com.zoffcc.applications.trifa.AirMessageMenu.Item.COPY_CAPTION;
+import static com.zoffcc.applications.trifa.AirMessageMenu.Item.COPY_LINK;
 import static com.zoffcc.applications.trifa.AirMessageMenu.Item.COPY_TEXT;
 import static com.zoffcc.applications.trifa.AirMessageMenu.Item.DELETE;
 import static com.zoffcc.applications.trifa.AirMessageMenu.Item.EDIT;
@@ -113,6 +115,39 @@ public class AirMessageMenuTest
         facts.own = false;
         facts.canEdit = true;
         assertFalse(AirMessageMenu.items(facts).contains(EDIT));
+    }
+
+    /** KHANDAQ (owner task 1, copy link): Copy link right under Copy Text or Copy Caption, for words with a link. */
+    @Test
+    public void words_with_a_link_have_copy_link_right_under_copy_and_others_have_none()
+    {
+        final AirMessageMenu.Facts own = text(true, false);
+        own.hasLink = true;
+        assertEquals(Arrays.asList(REPLY, EDIT, PIN, COPY_TEXT, COPY_LINK, TRANSLATE, FORWARD, DELETE, SELECT),
+                     AirMessageMenu.items(own));
+
+        final AirMessageMenu.Facts group = text(false, true);
+        group.hasLink = true;
+        group.canReport = true;
+        assertEquals(Arrays.asList(REPLY, PIN, COPY_TEXT, COPY_LINK, TRANSLATE, FORWARD, DELETE, REPORT, SELECT),
+                     AirMessageMenu.items(group));
+
+        // Words without a link: no Copy link, in a chat with a person and in a group.
+        assertFalse(AirMessageMenu.items(text(true, false)).contains(COPY_LINK));
+        assertFalse(AirMessageMenu.items(text(false, true)).contains(COPY_LINK));
+
+        // The caption of a photo, and of an album, under its Copy.
+        final AirMessageMenu.Facts photo = new AirMessageMenu.Facts();
+        photo.canReply = true;
+        photo.hasText = true;
+        photo.hasLink = true;
+        assertEquals(Arrays.asList(REPLY, COPY_TEXT, COPY_LINK, DELETE, SELECT), AirMessageMenu.items(photo));
+        photo.album = true;
+        assertEquals(Arrays.asList(REPLY, COPY_CAPTION, COPY_LINK, DELETE, SELECT), AirMessageMenu.items(photo));
+
+        // Nothing to copy, no link to copy.
+        photo.hasText = false;
+        assertFalse(AirMessageMenu.items(photo).contains(COPY_LINK));
     }
 
     @Test

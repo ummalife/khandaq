@@ -1,9 +1,16 @@
 package com.zoffcc.applications.trifa;
 
 import org.junit.Test;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.NodeList;
 
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import javax.xml.parsers.DocumentBuilderFactory;
 
 import static com.zoffcc.applications.trifa.ChatPinsTest.assertInOrder;
 import static com.zoffcc.applications.trifa.ChatPinsTest.bare;
@@ -11,6 +18,7 @@ import static com.zoffcc.applications.trifa.ChatPinsTest.body;
 import static com.zoffcc.applications.trifa.ChatPinsTest.read;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -25,7 +33,8 @@ public class AirMessageMenuWiringTest
     private static final String RES = "src/main/res/";
     private static final String[] LOCALES = {"values", "values-ru", "values-ar", "values-zh-rCN"};
     private static final String[] NEW_STRINGS = {
-            "air_msg_menu_title", "air_msg_copy_text", "air_msg_translate", "air_msg_forward", "air_msg_select",
+            "air_msg_menu_title", "air_msg_copy_text", "air_msg_copy_link", "air_msg_translate", "air_msg_forward",
+            "air_msg_select",
             "air_msg_pinned_title", "air_msg_pinned_not_loaded", "air_msg_read_today", "air_msg_read_yesterday",
             "air_msg_read_on", "air_msg_delivered_today", "air_msg_delivered_yesterday", "air_msg_delivered_on",
             "air_forward_title", "air_forward_search", "air_forward_none", "air_forward_done"};
@@ -248,6 +257,143 @@ public class AirMessageMenuWiringTest
         assertTrue(ru.contains("<string name=\"air_msg_read_today\">сегодня в %1$s</string>"));
         assertTrue(ru.contains("<string name=\"air_msg_delivered_today\">доставлено в %1$s</string>"));
         assertTrue(ru.contains("<string name=\"air_msg_copy_text\">Копировать текст</string>"));
+        // KHANDAQ (owner task 1, copy link): the words of iOS (chat_copy_link_action), beside Copy Text in its style.
+        final String[] copyLink = {"Copy Link", "Копировать ссылку", "نسخ الرابط", "复制链接"};
+        for (int i = 0; i < LOCALES.length; i++)
+        {
+            assertTrue(LOCALES[i], read(RES + LOCALES[i] + "/strings_air.xml").contains(
+                    "<string name=\"air_msg_copy_link\">" + copyLink[i] + "</string>"));
+        }
+    }
+
+    /** KHANDAQ (owner task 1, copy link): Copy link of a message's menu, in a chat with a person and in a group. */
+    @Test
+    public void copy_link_is_wired_in_a_chat_with_a_person_and_in_a_group() throws Exception
+    {
+        final String source = read(JAVA + "AirMessagePopup.java");
+        // Both menus take the row held down and the words before they ask for the facts.
+        for (final String open : new String[]{"static boolean openDirect(", "static boolean openGroup("})
+        {
+            assertInOrder(bare(body(source, open)), "held.row=row;", "held.text=", "held.facts=facts(context,");
+        }
+        // The facts: the link held down in the row, else the first of the words; Copy link only with one. A group's
+        // service line has none, whatever a name in it looks like: the chat shows no link there (NAMES.md 6.1).
+        final String facts = bare(body(source, "private static AirMessageMenu.Facts facts("));
+        assertTrue(facts.contains("held.link=held.serviceLine?null:AirMessageLinks.linkToCopy(held.text,!isText,"
+                                  + "pressedLink(held.row));"));
+        assertInOrder(bare(body(source, "static boolean openGroup(")), "if(isText){",
+                      "held.text=GroupMessageLayoutHelper.plainTextForMessage(context,m);",
+                      "held.serviceLine=TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(m.tox_group_peer_pubkey);}",
+                      "held.facts=facts(context,");
+        assertTrue(facts.contains("facts.hasLink=held.link!=null;"));
+        assertTrue(bare(body(read(JAVA + "AirMessageMenu.java"), "static List<Item> items(")).contains(
+                "items.add(facts.album?Item.COPY_CAPTION:Item.COPY_TEXT);"
+                + "if(facts.hasLink){items.add(Item.COPY_LINK);}"));
+
+        // The row is the container of the text in both chats: a long press on the text is the container's, and the
+        // container's opens the menu with itself.
+        for (final String holder : new String[]{"MessageListHolder_text_incoming_not_read.java",
+                                                "MessageListHolder_text_outgoing_read.java",
+                                                "MessageListHolder_text_outgoing_not_read.java",
+                                                "GroupMessageListHolder_text_incoming_not_read.java",
+                                                "GroupMessageListHolder_text_outgoing_read.java"})
+        {
+            final String code = bare(read(JAVA + holder));
+            assertTrue(holder, code.contains("textView=(EmojiTextViewLinks)itemView.findViewById(R.id.m_text);"));
+            assertTrue(holder, code.contains("layout_message_container.setOnLongClickListener(onlongclick_listener);"));
+            assertTrue(holder, code.contains("layout_message_container.performLongClick();"));
+            assertTrue(holder, code.contains("onLongClick_message_helper(context,v,"));
+        }
+        assertTrue(bare(body(read(JAVA + "MessageListActivity.java"),
+                             "static long_click_message_return onLongClick_message_helper(")).contains(
+                "AirMessagePopup.openDirect(context,v,message_)"));
+        assertTrue(bare(body(read(JAVA + "GroupMessageListActivity.java"),
+                             "static GroupMessageListActivity.long_click_message_return onLongClick_message_helper("))
+                           .contains("AirMessagePopup.openGroup(context,v,message_)"));
+        final Element container = byId(RES + "layout/air_entry_text.xml", "@+id/layout_message_container");
+        assertNotNull(container);
+        assertTrue("the text is inside the container", holds(container, "@+id/m_text"));
+
+        // A caption: its view links web addresses, and with a link its long press is the entry's too.
+        for (final String file : new String[]{"message_list_ft_incoming", "message_list_ft_incoming_compact",
+                                              "message_list_ft_outgoing", "message_list_ft_outgoing_compact",
+                                              "message_group_list_ft_incoming",
+                                              "message_group_list_ft_incoming_compact"})
+        {
+            final String layout = RES + "layout/" + file + ".xml";
+            assertEquals(file, "web", byId(layout, "@+id/ft_caption_text").getAttribute("android:autoLink"));
+            assertTrue(file, holds(byId(layout, "@+id/layout_message_container"), "@+id/ft_caption_text"));
+        }
+        assertInOrder(bare(body(read(JAVA + "ChatCaptionHelper.java"), "static void show_caption(")),
+                      "tv.setText(caption);",
+                      "finalViewcontainer=itemView.findViewById(R.id.layout_message_container);",
+                      "if(container!=null&&tv.getMovementMethod()!=null){"
+                      + "tv.setOnLongClickListener(v->container.performLongClick());}");
+
+        // It copies the link, not the words, says so, and has its row: the words and the glyph.
+        final String popup = bare(source);
+        assertTrue(popup.contains("caseCOPY_LINK:copy(activity,held.link,R.string.link_copied);end.run();break;"));
+        assertTrue(popup.contains("caseCOPY_TEXT:caseCOPY_CAPTION:copy(activity,held.text,"
+                                  + "R.string.text_copied_to_clipboard);end.run();break;"));
+        assertTrue(popup.contains("MainActivity.clipboard.setPrimaryClip(ClipData.newPlainText(\"\",text));"
+                                  + "Toast.makeText(context,copied,Toast.LENGTH_SHORT).show();"));
+        assertTrue(popup.contains("caseCOPY_LINK:returnR.drawable.ic_msg_action_link;"));
+        assertTrue(popup.contains("caseCOPY_LINK:returnR.string.air_msg_copy_link;"));
+        final String glyph = read(RES + "drawable/ic_msg_action_link.xml");
+        assertTrue(glyph.contains("Generated from Material Symbols Outlined"));
+        assertTrue(glyph.contains("android:tint=\"?attr/colorControlNormal\""));
+
+        // The links are the bubble's: its rule, its patterns and the tox: one the holders give it.
+        final String links = bare(read(JAVA + "AirMessageLinks.java"));
+        assertTrue(links.contains("WebAddress.find(text)"));
+        assertTrue(links.contains("EmojiTextViewLinks.regexOf(AutoLinkMode.MODE_EMAIL,null)"));
+        assertTrue(links.contains("EmojiTextViewLinks.regexOf(AutoLinkMode.MODE_CUSTOM,TOXURL_PATTERN)"));
+        final String view = bare(read("src/main/java/com/luseen/autolinklibrary/EmojiTextViewLinks.java"));
+        assertTrue(view.contains("if(anAutoLinkMode==AutoLinkMode.MODE_URL)"));
+        assertTrue(view.contains("for(finalint[]address:WebAddress.find(text))"));
+        assertTrue(view.contains("Stringregex=Utils.getRegexByAutoLinkMode(anAutoLinkMode,customRegex);"));
+        assertTrue(view.contains("returnUtils.getRegexByAutoLinkMode(mode,customRegex);"));
+
+        // What the toast says, in the four languages of the menu (the menu's own words: the test above).
+        for (final String locale : LOCALES)
+        {
+            final Matcher copied = Pattern.compile("<string name=\"link_copied\">([^<]+)</string>").matcher(
+                    read(RES + locale + "/strings_links.xml"));
+            assertTrue(locale, copied.find());
+            assertFalse(locale, copied.group(1).trim().isEmpty());
+        }
+    }
+
+    /** The element of the layout at {@code path} whose android:id is {@code id}; null when none. */
+    private static Element byId(final String path, final String id) throws Exception
+    {
+        final DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        final Document xml = factory.newDocumentBuilder().parse(
+                new ByteArrayInputStream(read(path).getBytes(StandardCharsets.UTF_8)));
+        final NodeList all = xml.getElementsByTagName("*");
+        for (int i = 0; i < all.getLength(); i++)
+        {
+            final Element element = (Element) all.item(i);
+            if (id.equals(element.getAttribute("android:id")))
+            {
+                return element;
+            }
+        }
+        return null;
+    }
+
+    /** Whether an element inside {@code container} has {@code id}. */
+    private static boolean holds(final Element container, final String id)
+    {
+        final NodeList inside = container.getElementsByTagName("*");
+        for (int i = 0; i < inside.getLength(); i++)
+        {
+            if (id.equals(((Element) inside.item(i)).getAttribute("android:id")))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static int count(final String text, final String part)

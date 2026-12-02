@@ -57,7 +57,7 @@ private extension ChatFileCellReactionsLayoutTest {
         let cell = ChatOutgoingFileCell()
         cell.setupWithTheme(theme, model: model)
         cell.setButtonImage(image)
-        updateCellLayout(cell)
+        layoutAsTheLogDoes(cell)
         return cell
     }
 
@@ -73,7 +73,7 @@ private extension ChatFileCellReactionsLayoutTest {
         let cell = ChatIncomingFileCell()
         cell.setupWithTheme(theme, model: model)
         cell.setButtonImage(image)
-        updateCellLayout(cell)
+        layoutAsTheLogDoes(cell)
         return cell
     }
 
@@ -82,7 +82,7 @@ private extension ChatFileCellReactionsLayoutTest {
     }
 
     func assertChipsAreVisible(in cell: ChatGenericFileCell) {
-        let chips = cell.reactionsView!
+        let chips = cell.reactionsView
         XCTAssertFalse(chips.isHidden, "the chips line is hidden even though the message has reactions")
         XCTAssertGreaterThan(chips.frame.height, 0, "the chips line has no height")
         XCTAssertGreaterThan(chips.frame.width, 0, "the chips line has no width")
@@ -96,10 +96,10 @@ private extension ChatFileCellReactionsLayoutTest {
 
 
 /**
- The reactions under an entry as chips (0.2.61), as Android and the desktop draw them: each emoji on the
- raised plate with round ends and the count after it once more than one person chose it, ours on the
- selected plate. They were a line of grey label text, and the desktop drew a reaction from an iPhone as a
- small grey glyph; now the three draw the same chip.
+ The reactions under a bubble as chips (0.2.61), as Android and the desktop draw them: each emoji on a plate with round
+ ends and the count after it once more than one person chose it. They were a line of grey label text, and the desktop
+ drew a reaction from an iPhone as a small grey glyph; now the three draw the same chip. KHANDAQ (owner, 01.12.2026,
+ bubbles): the plate is the fill of their bubbles, ours the fill of our own, without a hairline.
  */
 class AirReactionChipsTests: XCTestCase {
     private let json = #"[{"e":"❤️","p":["a1","-OWN-"]},{"e":"✍️","p":["b2"]},{"e":"","p":["c3"]},{"e":"👍","p":[]}]"#
@@ -125,26 +125,51 @@ class AirReactionChipsTests: XCTestCase {
         let plates = view.shownPlates
         XCTAssertEqual(plates.count, 2)
         XCTAssertEqual(plates[0].frame.minX, 0)
-        XCTAssertGreaterThanOrEqual(plates[0].frame.height, AirReactionChipsView.chipHeight)
         XCTAssertEqual(plates[0].layer.cornerRadius, plates[0].frame.height / 2, "the chip has no round ends")
         XCTAssertEqual(plates[1].frame.minX, plates[0].frame.maxX + AirReactionChipsView.gap, accuracy: 0.5)
-        XCTAssertEqual(plates[0].backgroundColor, KQColor.selected, "our own reaction is not on the selected plate")
-        XCTAssertEqual(plates[1].backgroundColor, KQColor.raised)
-        XCTAssertEqual(plates[0].layer.borderWidth, KQStroke.hairline)
+        XCTAssertEqual(plates[0].backgroundColor, KQColor.bubbleOwn, "our own reaction is not on the fill of our bubbles")
+        XCTAssertEqual(plates[1].backgroundColor, KQColor.bubbleOther)
+        XCTAssertEqual(plates[0].layer.borderWidth, 0, "a chip with a hairline")
         XCTAssertEqual(view.accessibilityLabel, "❤️ 2  ✍️")
     }
 
-    func testChipsThatDoNotFitAreLeftOut() {
+    /// KHANDAQ (owner, 01.12.2026, bubbles): the chips that do not fit a line go to the next one, none is left out.
+    func testChipsThatDoNotFitTheLineGoToTheNextOne() throws {
         let many = ["😀", "😁", "😂", "😃", "😄", "😅", "😆", "😇"].map { AirReactionChip(emoji: $0, count: 3, own: false) }
         let view = AirReactionChipsView()
         view.bind(many)
-        view.frame = CGRect(x: 0, y: 0, width: 120, height: view.intrinsicContentSize.height)
+        let size = view.sizeThatFits(CGSize(width: 120, height: CGFloat.greatestFiniteMagnitude))
+        view.frame = CGRect(origin: .zero, size: size)
         view.layoutIfNeeded()
 
         let plates = view.shownPlates
-        XCTAssertFalse(plates.isEmpty)
-        XCTAssertLessThan(plates.count, many.count, "the chips run past the end of the line")
-        XCTAssertLessThanOrEqual(plates.last?.frame.maxX ?? 0, 120.5)
+        XCTAssertEqual(plates.count, many.count)
+        XCTAssertGreaterThan(size.height, view.intrinsicContentSize.height, "the chips take one line")
+        let first = try XCTUnwrap(plates.first)
+        let second = try XCTUnwrap(plates.first { $0.frame.minY > first.frame.minY })
+        XCTAssertEqual(second.frame.minX, 0)
+        XCTAssertEqual(second.frame.minY, first.frame.maxY + AirReactionChipsView.gap, accuracy: 0.5)
+        XCTAssertTrue(plates.allSatisfy { $0.frame.maxX <= 120.5 && $0.frame.maxY <= size.height + 0.5 })
+    }
+
+    /// Under a bubble of ours each line of chips stands at its end edge.
+    func testTheChipsUnderOurBubbleStandAtTheEnd() {
+        let view = AirReactionChipsView()
+        view.semanticContentAttribute = .forceLeftToRight
+        view.endAligned = true
+        view.bind(["😀", "😁", "😂", "😃", "😄"].map { AirReactionChip(emoji: $0, count: 1, own: false) })
+        let size = view.sizeThatFits(CGSize(width: 120, height: CGFloat.greatestFiniteMagnitude))
+        view.frame = CGRect(origin: .zero, size: size)
+        view.layoutIfNeeded()
+
+        let last = view.shownPlates.last?.frame ?? .zero
+        XCTAssertEqual(last.maxX, size.width, accuracy: 0.5)
+        XCTAssertGreaterThan(last.minX, 0, "the last line is as long as the widest")
+
+        view.semanticContentAttribute = .forceRightToLeft
+        view.setNeedsLayout()
+        view.layoutIfNeeded()
+        XCTAssertEqual(view.shownPlates.last?.frame.minX ?? -1, 0, accuracy: 0.5, "the end edge of an Arabic row is at the left")
     }
 
     func testTheTextOfAnEntryTakesItsChips() {

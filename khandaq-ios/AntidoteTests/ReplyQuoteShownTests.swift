@@ -144,7 +144,8 @@ final class ReplyQuoteShownTests: XCTestCase {
 
     /// KHANDAQ (names, docs/NAMES.md §9): the quote names its author as this device names the key its header carries,
     /// not by the name the one who answered wrote into it; a message of yours is still "You", and an author this device
-    /// does not know is the header's name, cleaned.
+    /// does not know is the header's name, cleaned. KHANDAQ (owner, 01.12.2026, bubbles): the name of a person known here
+    /// is in their tone, as over their messages, and "You" in the tone of ours.
     func testAQuoteNamesItsAuthorAsThisDeviceDoesAndYoursStaysYou() throws {
         let ownKey = String(repeating: "C0DE", count: 16)
         let friendKey = String(repeating: "1A5A", count: 16)
@@ -158,6 +159,9 @@ final class ReplyQuoteShownTests: XCTestCase {
         XCTAssertEqual(quotes["As I said"]?.name, "Amina", "the quotes say \(quotes)")
         XCTAssertEqual(quotes["On my way"]?.name, String(localized: "chat_reply_self_name"), "the quotes say \(quotes)")
         XCTAssertEqual(quotes["Who is that"]?.name, "Bilal i", "the quotes say \(quotes)")
+        XCTAssertEqual(quotes["As I said"]?.tone, AirTone.color(at: AirTone.index(for: friendKey)))
+        XCTAssertEqual(quotes["On my way"]?.tone, AirTone.you)
+        XCTAssertNotEqual(quotes["Who is that"]?.tone, AirTone.color(at: AirTone.index(for: friendKey)))
     }
 
     /// KHANDAQ (01.12.2026): in a chat with a person Copy Link of a reply stands under Copy Text and puts on the
@@ -551,10 +555,10 @@ final class ReplyQuoteShownTests: XCTestCase {
     }
 
     /// The name and the words the quote over each reply of the screen's feed shows, by the words of the reply.
-    private func shownQuotes(in screen: ChatPrivateController) throws -> [String: (name: String, words: String)] {
+    private func shownQuotes(in screen: ChatPrivateController) throws -> [String: (name: String, words: String, tone: UIColor?)] {
         let table = try XCTUnwrap(screen.view.descendants.compactMap { $0 as? UITableView }.first, "the chat has no feed")
         let source = try XCTUnwrap(table.dataSource)
-        var quotes: [String: (name: String, words: String)] = [:]
+        var quotes: [String: (name: String, words: String, tone: UIColor?)] = [:]
         for row in 0..<table.numberOfRows(inSection: 0) {
             let cell = source.tableView(table, cellForRowAt: IndexPath(row: row, section: 0))
             guard let quote = cell.descendants.compactMap({ $0 as? ChatReplyQuoteView }).first(where: { !$0.isHidden }) else {
@@ -562,7 +566,7 @@ final class ReplyQuoteShownTests: XCTestCase {
             }
             let body = MessageReplyHelper.plainBody(for: screen.messageEntry(atDisplayIndex: row).message) ?? ""
             let labels = quote.descendantLabels.map { $0.text ?? "" }
-            quotes[body] = (labels.first ?? "", labels.dropFirst().first ?? "")
+            quotes[body] = (labels.first ?? "", labels.dropFirst().first ?? "", quote.descendantLabels.first?.textColor)
         }
         return quotes
     }

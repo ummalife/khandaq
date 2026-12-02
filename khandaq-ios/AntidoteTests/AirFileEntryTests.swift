@@ -194,6 +194,28 @@ class AirFileEntryTests: XCTestCase {
         XCTAssertEqual(AirByteSize.text(999_400, locale: english), "999 KB")
     }
 
+    /// DESIGN, Sizes: MB with one decimal and GB with two, as the desktop writes them (airstrings.cpp), in the language of
+    /// the app. A file of 1,260,000 bytes is "1.3 MB", never "1.26 MB".
+    func testMegabytesHaveOneDecimalAndGigabytesTwo() {
+        XCTAssertEqual(AirByteSize.text(1_260_000, locale: english), "1.3 MB")
+        XCTAssertEqual(AirByteSize.text(1_000_000, locale: english), "1 MB")
+        XCTAssertEqual(AirByteSize.text(999_940_000, locale: english), "999.9 MB", "the last megabytes before a gigabyte")
+        XCTAssertEqual(AirByteSize.text(1_000_000_000, locale: english), "1 GB")
+        XCTAssertEqual(AirByteSize.text(1_260_000_000, locale: english), "1.26 GB")
+        XCTAssertEqual(AirByteSize.text(12_340_000_000, locale: english), "12.34 GB")
+
+        use("ru")
+        let russian = Locale(identifier: "ru_RU")
+        XCTAssertEqual(AirByteSize.text(1_260_000, locale: russian), "1,3 МБ")
+        XCTAssertEqual(AirByteSize.text(1_260_000_000, locale: russian), "1,26 ГБ")
+
+        use("ar")
+        // The locale the app takes for Arabic on an English iPhone: Western digits.
+        let arabic = AppLanguage.locale(forLanguage: "ar", system: english)
+        XCTAssertEqual(AirByteSize.text(1_260_000, locale: arabic), "1.3 م.ب")
+        XCTAssertEqual(AirByteSize.text(1_260_000_000, locale: arabic), "1.26 غ.ب")
+    }
+
     func testSizesSpeakTheAppLanguage() {
         use("ru")
         XCTAssertEqual(AirByteSize.text(12_600_000, locale: Locale(identifier: "ru_RU")), "12,6 МБ")
@@ -281,6 +303,74 @@ class ChatFileEntryActivationTests: CellSnapshotTest {
                       "a tap on the entry lands beside the photo: \(entry.accessibilityActivationPoint) outside \(previewOnScreen)")
         XCTAssertTrue(entry.accessibilityActivate(), "a double tap on the entry does nothing")
         XCTAssertEqual(opened, 1, "the photo did not open")
+    }
+
+    /// KHANDAQ (owner, 01.12.2026, bubbles): the row of a file hugs its name up to the width of the bubble, where the name
+    /// gives way in its middle; what stands lowest in it says where the time goes; a row laid out in the width it asked for
+    /// is as tall as it said.
+    func testTheRowOfAFileHugsItsNameAndSaysItsLowestLine() throws {
+        let row = AirFileRowView()
+        let names: [(String, AirFileEntryText)] = [
+            ("a.txt", AirFileEntryText()),
+            ("Minutes of the general meeting of the north gate residents.pdf", AirFileEntryText()),
+            ("route-plan.pdf", AirFileEntryText(progress: 0.4, note: "760 KB left", noteIsProblem: false, actions: [.pause, .cancel])),
+            ("route-plan.pdf", AirFileEntryText(progress: nil, note: "Not sent", noteIsProblem: true, actions: [.retry])),
+            ("a.txt", AirFileEntryText(progress: nil, note: "Waits for Yusuf to come online, and then to accept it from you", noteIsProblem: false, actions: [.cancel])),
+        ]
+        for rightToLeft in [false, true] {
+            for (name, text) in names {
+                row.semanticContentAttribute = rightToLeft ? .forceRightToLeft : .forceLeftToRight
+                row.configure(name: name, size: "1.26 MB", text: text, incoming: false, showsHead: true)
+                let asked = row.bodySize(width: 232, meta: .zero)
+                XCTAssertLessThanOrEqual(asked.size.width, 232, name)
+                XCTAssertLessThanOrEqual(asked.lastLine, asked.size.width, name)
+                XCTAssertEqual(row.bodySize(width: asked.size.width, meta: .zero).size.height, asked.size.height, accuracy: 0.5, name)
+                row.frame = CGRect(origin: .zero, size: asked.size)
+                row.layoutIfNeeded()
+                let shown = row.subviews.filter { !$0.isHidden }
+                XCTAssertTrue(shown.allSatisfy { $0.frame.minY >= -0.5 && $0.frame.maxY <= asked.size.height + 0.5 }, name)
+                // The touch of a quiet action begins 4 before its words.
+                XCTAssertTrue(shown.allSatisfy { $0.frame.minX >= -4.5 && $0.frame.maxX <= asked.size.width + 4.5 }, name)
+                let lowest = shown.filter { !($0 is UIControl) }.map { $0.frame.maxY }.max() ?? 0
+                if text.actions.isEmpty {
+                    XCTAssertEqual(lowest, asked.size.height, accuracy: 1, name)
+                }
+            }
+        }
+    }
+
+    /// The actions that do not fit the bubble beside each other go one under the other.
+    func testTheActionsOfANarrowTransferWrap() throws {
+        let row = AirFileRowView()
+        row.semanticContentAttribute = .forceLeftToRight
+        let text = AirFileEntryText(progress: 0.4, note: "760 KB left", noteIsProblem: false, actions: [.pause, .cancel])
+        row.configure(name: "", size: "", text: text, incoming: false, showsHead: false)
+        let wide = row.bodySize(width: 232, meta: .zero)
+        let narrow = row.bodySize(width: 60, meta: .zero)
+        XCTAssertGreaterThan(narrow.size.height, wide.size.height)
+        row.frame = CGRect(x: 0, y: 0, width: 60, height: narrow.size.height)
+        row.layoutIfNeeded()
+        let pause = try XCTUnwrap(ChatFileEntryActivationTests.control(identifiedBy: "air.file.pause", in: row))
+        let cancel = try XCTUnwrap(ChatFileEntryActivationTests.control(identifiedBy: "air.file.cancel", in: row))
+        XCTAssertGreaterThanOrEqual(cancel.frame.minY, pause.frame.maxY)
+        XCTAssertEqual(cancel.frame.minX, pause.frame.minX, accuracy: 0.5)
+    }
+
+    /// A voice note leaves its time the room beside it down to its narrowest wave, with the room of the speed kept; a
+    /// bubble with less has the time under the note. It is never wider than a photo.
+    func testAVoiceNoteLeavesItsTimeRoomBesideIt() {
+        let note = ChatVoiceMessageView()
+        note.update(isPlaying: false, progress: 0, currentTime: 0, duration: 14, enabled: true)
+        let meta = CGSize(width: 60, height: 18)
+        let roomy = note.bodySize(width: 288, meta: meta)
+        XCTAssertEqual(roomy.size.width, 220, accuracy: 0.5)
+        XCTAssertEqual(roomy.lastLine, roomy.size.width)
+        XCTAssertEqual(roomy.size.height, KQSize.control)
+        XCTAssertEqual(note.bodySize(width: 150, meta: meta).size.width, 150, "beside its time nothing of the wave would be left")
+        XCTAssertEqual(note.bodySize(width: 496, meta: meta).size.width, 240)
+        XCTAssertEqual(note.bodySize(width: 288, meta: .zero).size.width, 240)
+        note.showSpeed(1.5)
+        XCTAssertEqual(note.bodySize(width: 288, meta: meta), roomy, "a note that plays keeps its bubble")
     }
 
     /// A file without a preview opens with a tap on its row once it is here (0.2.61). The row had only the

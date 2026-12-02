@@ -40,10 +40,15 @@ struct ChatPreviewEntry {
     /// KHANDAQ (inbox #28, 28.11): the message the entry answers, quoted over its words as the conversation quotes it.
     let reply: MessageReplyHelper.ReplyMeta?
     let media: Media?
+    /// KHANDAQ (owner, 01.12.2026, bubbles): where its bubble stands in its run, and whether it is a private message of
+    /// the group, which has a fill of its own.
+    let runPlace: AirBubbleRunPlace
+    let isPrivate: Bool
 
     init(text: String, side: Side, author: String? = nil, authorColor: UIColor? = nil,
          tile: AirTileView.Style? = nil, showsTile: Bool = false, tilePhoto: UIImage? = nil,
-         reply: MessageReplyHelper.ReplyMeta? = nil, media: Media? = nil) {
+         reply: MessageReplyHelper.ReplyMeta? = nil, media: Media? = nil,
+         runPlace: AirBubbleRunPlace = .alone, isPrivate: Bool = false) {
         self.text = text
         self.side = side
         self.author = author
@@ -53,6 +58,16 @@ struct ChatPreviewEntry {
         self.tilePhoto = tilePhoto
         self.reply = reply
         self.media = media
+        self.runPlace = runPlace
+        self.isPrivate = isPrivate
+    }
+
+    var bubbleSide: AirBubbleSide {
+        return side == .outgoing ? .own : .other
+    }
+
+    var fill: AirBubbleFill {
+        return AirBubbleFill.of(side: bubbleSide, isPrivate: isPrivate, mentionsYou: false)
     }
 }
 
@@ -102,14 +117,15 @@ final class ChatPreviewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        view.backgroundColor = theme.colorForType(.NormalBackground)
+        // The ground of the log: the bubbles are told by it (KQColor.bubbleOther is the surface in the light theme).
+        view.backgroundColor = KQColor.bg
 
         let header = makeHeaderView()
         header.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(header)
 
         tableView.translatesAutoresizingMaskIntoConstraints = false
-        tableView.backgroundColor = theme.colorForType(.NormalBackground)
+        tableView.backgroundColor = KQColor.bg
         tableView.separatorStyle = .none
         tableView.allowsSelection = false
         tableView.dataSource = self
@@ -199,18 +215,23 @@ extension ChatPreviewController {
                         memberPhotos: [String: UIImage] = [:],
                         markReply: ReplyMarker = { reply, _ in reply }) -> [ChatPreviewEntry] {
         guard chat.isGroup else {
-            return messages.map { message in
+            let runs = messages.map {
+                AirRunKey(author: $0.isOutgoing() ? "" : "peer", date: $0.date(), standsAlone: false)
+            }
+            return messages.indices.map { index in
+                let message = messages[index]
                 let shown = content(of: message, markReply: markReply)
                 return ChatPreviewEntry(text: shown.text,
                                         side: message.isOutgoing() ? .outgoing : .incoming,
                                         reply: shown.reply,
-                                        media: shown.media)
+                                        media: shown.media,
+                                        runPlace: AirTranscript.place(of: runs[index],
+                                                                      after: index > 0 ? runs[index - 1] : nil,
+                                                                      before: index + 1 < runs.count ? runs[index + 1] : nil))
             }
         }
 
-        let runs = messages.map {
-            AirGroupTranscript.runKey(of: $0, in: chat, groups: groups, isText: $0.messageText != nil && !$0.groupSystemMessage)
-        }
+        let runs = messages.map { AirGroupTranscript.runKey(of: $0, in: chat, groups: groups) }
         return messages.indices.map { index -> ChatPreviewEntry in
             let message = messages[index]
             if message.groupSystemMessage {
@@ -222,22 +243,25 @@ extension ChatPreviewController {
             // confirmed" stays as it came, as any other's: whom it names in words it says, whoever's message it is
             // (tools/forwards); it named nobody (review of inbox #65).
             let shown = content(of: message, markReply: markReply)
-            if message.isOutgoing() {
-                return ChatPreviewEntry(text: shown.text, side: .outgoing, reply: shown.reply, media: shown.media)
-            }
-            let author = groupAuthor(of: message, in: chat, groups: groups)
             let previous = index > 0 ? runs[index - 1] : nil
             let next = index + 1 < runs.count ? runs[index + 1] : nil
-            let startsRun = AirTranscript.startsRun(runs[index], after: previous)
+            let place = runs[index].map { AirTranscript.place(of: $0, after: previous, before: next) } ?? .alone
+            if message.isOutgoing() {
+                return ChatPreviewEntry(text: shown.text, side: .outgoing, reply: shown.reply, media: shown.media,
+                                        runPlace: place, isPrivate: message.groupPrivateMessage)
+            }
+            let author = groupAuthor(of: message, in: chat, groups: groups)
             return ChatPreviewEntry(text: shown.text,
                                     side: .incoming,
-                                    author: startsRun ? author.name : nil,
-                                    authorColor: startsRun ? author.color : nil,
+                                    author: place.joinsAbove ? nil : author.name,
+                                    authorColor: place.joinsAbove ? nil : author.color,
                                     tile: author.tile,
-                                    showsTile: AirTranscript.endsRun(runs[index], before: next),
+                                    showsTile: !place.joinsBelow,
                                     tilePhoto: memberPhotos[AirGroupTranscript.authorKey(of: message).uppercased()],
                                     reply: shown.reply,
-                                    media: shown.media)
+                                    media: shown.media,
+                                    runPlace: place,
+                                    isPrivate: message.groupPrivateMessage)
         }
     }
 
@@ -248,7 +272,7 @@ extension ChatPreviewController {
                                     in chat: OCTChat,
                                     groups: OCTSubmanagerGroups) -> (name: String, color: UIColor, tile: AirTileView.Style) {
         guard groups.isGroupMessageAttributable(message, in: chat) else {
-            return (String(localized: "air_group_author_unconfirmed"), KQColor.ink2, .unconfirmed)
+            return (String(localized: "air_group_author_unconfirmed"), KQColor.bubbleOtherMeta, .unconfirmed)
         }
         let knownName = AirGroupTranscript.peerName(of: message, in: chat, groups: groups)
         let name = knownName ?? String(localized: "air_group_author_unknown")
@@ -350,37 +374,28 @@ extension ChatPreviewController: UITableViewDataSource {
     }
 }
 
-/// Minimal chat-bubble cell used only by the read-only preview.
+/// An entry of the preview as a bubble (AirBubble.swift), read only: the name, the forwarded line, the quote, the picture
+/// and the words, with the author's tile beside it; a large emoji without a bubble; a notice of the group on a service plate.
 private final class BubbleCell: UITableViewCell {
     static let reuseId = "ChatPreviewBubbleCell"
 
-    private struct Constants {
-        static let margin: CGFloat = 12.0
-        static let tileSide: CGFloat = 28.0
-        static let tileGap: CGFloat = 6.0
-        static let textInsets = UIEdgeInsets(top: 7.0, left: 10.0, bottom: 7.0, right: 10.0)
-        static let mediaGap: CGFloat = 4.0
-    }
-
     private let bubble = UIView()
+    private let fillView = AirBubbleFillView()
     private let authorLabel = UILabel()
+    private let forwardedLabel = UILabel()
     private let quoteView = ChatReplyQuoteView()
     private let mediaView = UIImageView()
+    /// The corners of the bubble over its picture: the preview is drawn on the ground of the log alone.
+    private let mediaCover = AirBubbleCoverView()
     private let mediaGlyph = UIImageView()
     private let durationBadge = UIView()
     private let durationLabel = UILabel()
     private let label = UILabel()
-    private let tileView = AirTileView(side: Constants.tileSide)
-    private var leadingToMargin: NSLayoutConstraint?
-    private var leadingToTile: NSLayoutConstraint?
-    private var trailingConstraint: NSLayoutConstraint?
-    private var centerConstraint: NSLayoutConstraint?
-    private var stackTop: NSLayoutConstraint?
-    private var stackBottom: NSLayoutConstraint?
-    private var stackLeading: NSLayoutConstraint?
-    private var stackTrailing: NSLayoutConstraint?
-    private var mediaWidth: NSLayoutConstraint?
-    private var mediaHeight: NSLayoutConstraint?
+    private let tileView = AirTileView(side: KQSize.tileCompact)
+    private let noticePlate = AirServicePlateView()
+    private var entry = ChatPreviewEntry(text: "", side: .notice)
+    private var isLargeEmoji = false
+    private var mediaBox = CGSize.zero
     /// The picture the cell shows, by its file or its place: one read late goes on only while the cell still shows it.
     private var shownMediaKey: String?
 
@@ -391,191 +406,159 @@ private final class BubbleCell: UITableViewCell {
         backgroundColor = .clear
         contentView.backgroundColor = .clear
 
-        tileView.translatesAutoresizingMaskIntoConstraints = false
-        contentView.addSubview(tileView)
-
-        bubble.translatesAutoresizingMaskIntoConstraints = false
-        bubble.layer.cornerRadius = 12.0
-        bubble.layer.masksToBounds = true
-        contentView.addSubview(bubble)
-
         authorLabel.font = KQFont.font(.label, weight: 600)
-        authorLabel.numberOfLines = 1
+        authorLabel.numberOfLines = 2
+        forwardedLabel.font = KQFont.font(.label)
+        forwardedLabel.numberOfLines = 2
         label.numberOfLines = 0
-
-        // The quote as the conversation draws it (a transcript quote), in the colours of the bubble it stands on.
-        quoteView.useTranscriptStyle()
         quoteView.isUserInteractionEnabled = false
+        noticePlate.label.font = KQFont.font(.caption)
 
-        configureMediaView()
+        mediaView.contentMode = .scaleAspectFill
+        mediaView.clipsToBounds = true
+        mediaGlyph.contentMode = .center
+        durationBadge.backgroundColor = KQColor.mediaShade
+        durationLabel.font = KQFont.tabular(KQFont.font(.caption))
+        durationLabel.textColor = KQColor.fixedWhite
+        durationBadge.addSubview(durationLabel)
 
-        let stack = UIStackView(arrangedSubviews: [authorLabel, quoteView, mediaView, label])
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        stack.axis = .vertical
-        stack.spacing = 2.0
-        stack.setCustomSpacing(Constants.mediaGap, after: quoteView)
-        stack.setCustomSpacing(Constants.mediaGap, after: mediaView)
-        bubble.addSubview(stack)
-
-        leadingToMargin = bubble.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: Constants.margin)
-        leadingToTile = bubble.leadingAnchor.constraint(equalTo: tileView.trailingAnchor, constant: Constants.tileGap)
-        trailingConstraint = bubble.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -Constants.margin)
-        centerConstraint = bubble.centerXAnchor.constraint(equalTo: contentView.centerXAnchor)
-
-        // The tile stands at the foot of the bubble, as at the last entry of a run in the conversation, and the row
-        // is never lower than the tile.
-        let tileTop = tileView.topAnchor.constraint(greaterThanOrEqualTo: contentView.topAnchor, constant: 4.0)
-
-        // The words keep their margin inside the bubble; a bare photo or video takes the whole of it.
-        let insets = Constants.textInsets
-        let stackTop = stack.topAnchor.constraint(equalTo: bubble.topAnchor, constant: insets.top)
-        let stackBottom = stack.bottomAnchor.constraint(equalTo: bubble.bottomAnchor, constant: -insets.bottom)
-        let stackLeading = stack.leadingAnchor.constraint(equalTo: bubble.leadingAnchor, constant: insets.left)
-        let stackTrailing = stack.trailingAnchor.constraint(equalTo: bubble.trailingAnchor, constant: -insets.right)
-        self.stackTop = stackTop
-        self.stackBottom = stackBottom
-        self.stackLeading = stackLeading
-        self.stackTrailing = stackTrailing
-
-        NSLayoutConstraint.activate([
-            tileView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: Constants.margin),
-            tileView.bottomAnchor.constraint(equalTo: bubble.bottomAnchor),
-            tileView.widthAnchor.constraint(equalToConstant: Constants.tileSide),
-            tileView.heightAnchor.constraint(equalToConstant: Constants.tileSide),
-            tileTop,
-
-            bubble.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 4.0),
-            bubble.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -4.0),
-            bubble.widthAnchor.constraint(lessThanOrEqualTo: contentView.widthAnchor, multiplier: 0.78),
-
-            stackTop,
-            stackBottom,
-            stackLeading,
-            stackTrailing,
-        ])
+        [fillView, mediaView, mediaCover, mediaGlyph, durationBadge, authorLabel, forwardedLabel, quoteView, label].forEach { bubble.addSubview($0) }
+        [tileView, bubble, noticePlate].forEach { contentView.addSubview($0) }
     }
 
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
 
-    /// The picture of a photo, a video or a place: rounded as in the conversation, with the glyph of a video or of a
-    /// place in its middle and the length of a video in its corner.
-    private func configureMediaView() {
-        mediaView.translatesAutoresizingMaskIntoConstraints = false
-        mediaView.contentMode = .scaleAspectFill
-        mediaView.clipsToBounds = true
-        mediaView.layer.cornerRadius = KQRadius.card
-        mediaView.backgroundColor = KQColor.sunken
-        mediaView.isHidden = true
-
-        mediaGlyph.translatesAutoresizingMaskIntoConstraints = false
-        mediaGlyph.contentMode = .center
-        mediaView.addSubview(mediaGlyph)
-
-        durationBadge.translatesAutoresizingMaskIntoConstraints = false
-        durationBadge.backgroundColor = KQColor.mediaShade
-        durationBadge.layer.cornerRadius = KQRadius.small
-        durationBadge.isHidden = true
-        mediaView.addSubview(durationBadge)
-
-        durationLabel.translatesAutoresizingMaskIntoConstraints = false
-        durationLabel.font = KQFont.tabular(KQFont.font(.caption))
-        durationLabel.textColor = KQColor.fixedWhite
-        durationBadge.addSubview(durationLabel)
-
-        // Off while the entry has no picture: a hidden view of the stack must not hold a size against it.
-        mediaWidth = mediaView.widthAnchor.constraint(equalToConstant: 0.0)
-        mediaHeight = mediaView.heightAnchor.constraint(equalToConstant: 0.0)
-
-        NSLayoutConstraint.activate([
-            mediaGlyph.centerXAnchor.constraint(equalTo: mediaView.centerXAnchor),
-            mediaGlyph.centerYAnchor.constraint(equalTo: mediaView.centerYAnchor),
-
-            durationBadge.leadingAnchor.constraint(equalTo: mediaView.leadingAnchor, constant: KQSpace.x8),
-            durationBadge.bottomAnchor.constraint(equalTo: mediaView.bottomAnchor, constant: -KQSpace.x8),
-
-            durationLabel.topAnchor.constraint(equalTo: durationBadge.topAnchor, constant: KQSpace.x2),
-            durationLabel.bottomAnchor.constraint(equalTo: durationBadge.bottomAnchor, constant: -KQSpace.x2),
-            durationLabel.leadingAnchor.constraint(equalTo: durationBadge.leadingAnchor, constant: KQSpace.x6),
-            durationLabel.trailingAnchor.constraint(equalTo: durationBadge.trailingAnchor, constant: -KQSpace.x6),
-        ])
-    }
-
     func configure(entry: ChatPreviewEntry, theme: Theme) {
-        label.text = entry.text
-        // A photo or a video has no words of its own.
-        label.isHidden = entry.text.isEmpty
+        self.entry = entry
+        let isNotice = entry.side == .notice
+        noticePlate.isHidden = !isNotice
+        bubble.isHidden = isNotice
+        noticePlate.show(isNotice ? entry.text : "", ink: KQColor.ink2)
+
+        // A photo or a video has no words of its own; the coordinates of a place are the caption of its map.
+        let isPlace: Bool
+        if case .location? = entry.media {
+            isPlace = true
+        }
+        else {
+            isPlace = false
+        }
+        let forwarded = MessageReplyHelper.forwardedParts(entry.text)
+        let emoji = entry.media == nil && entry.reply == nil && !entry.isPrivate && !isNotice ? AirLargeEmoji.emoji(of: entry.text) : nil
+        isLargeEmoji = emoji != nil
+        fillView.isHidden = isLargeEmoji
+        forwardedLabel.text = forwarded.line
+        forwardedLabel.textColor = entry.fill.meta
+        forwardedLabel.isHidden = isNotice || forwarded.line == nil
+        label.isHidden = isNotice || entry.text.isEmpty
+        let font = isLargeEmoji ? BubbleView.emojiFont() : isPlace ? KQFont.tabular(KQFont.font(.caption)) : KQFont.font(.body)
+        label.attributedText = BubbleView.aligned(emoji ?? forwarded.body,
+                                                  font: font,
+                                                  color: isPlace ? entry.fill.meta : entry.fill.ink,
+                                                  rightToLeftInterface: airRunsRightToLeft)
         authorLabel.text = entry.author
         authorLabel.textColor = entry.authorColor
         authorLabel.isHidden = entry.author == nil
 
         if let style = entry.tile {
             tileView.configure(style: style, photo: entry.tilePhoto)
-            tileView.isHidden = !entry.showsTile
         }
-        else {
-            tileView.isHidden = true
-        }
+        tileView.isHidden = entry.tile == nil || !entry.showsTile
 
-        // Every alignment constraint off first, so that none of them ever pulls against another.
-        leadingToMargin?.isActive = false
-        leadingToTile?.isActive = false
-        trailingConstraint?.isActive = false
-        centerConstraint?.isActive = false
-
-        switch entry.side {
-            case .outgoing:
-                bubble.backgroundColor = theme.colorForType(.LinkText)
-                label.textColor = theme.colorForType(.NormalBackground)
-                label.font = UIFont.systemFont(ofSize: 15.0)
-                label.textAlignment = .natural
-                trailingConstraint?.isActive = true
-            case .incoming:
-                bubble.backgroundColor = theme.colorForType(.SeparatorsAndBorders)
-                label.textColor = theme.colorForType(.NormalText)
-                label.font = UIFont.systemFont(ofSize: 15.0)
-                label.textAlignment = .natural
-                (entry.tile == nil ? leadingToMargin : leadingToTile)?.isActive = true
-            case .notice:
-                bubble.backgroundColor = .clear
-                label.textColor = KQColor.ink2
-                label.font = UIFont.systemFont(ofSize: 13.0)
-                label.textAlignment = .center
-                centerConstraint?.isActive = true
-        }
-
-        configureQuote(entry.reply, side: entry.side, theme: theme)
+        quoteView.show(on: entry.fill)
+        quoteView.bind(meta: isNotice ? nil : entry.reply, theme: theme)
         configureMedia(entry.media)
-
-        // A photo or a video stands bare, as in the conversation; a place keeps its words in the bubble under its map.
-        var bare = false
-        if let media = entry.media {
-            switch media {
-                case .photo, .video:
-                    bare = true
-                case .location:
-                    bare = false
-            }
-        }
-        if bare {
-            bubble.backgroundColor = .clear
-        }
-        let insets = bare ? .zero : Constants.textInsets
-        stackTop?.constant = insets.top
-        stackBottom?.constant = -insets.bottom
-        stackLeading?.constant = insets.left
-        stackTrailing?.constant = -insets.right
+        setNeedsLayout()
     }
 
-    /// The quote of the message the entry answers: the transcript's plate in the colours of the bubble, which is dark
-    /// for our own entries.
-    private func configureQuote(_ reply: MessageReplyHelper.ReplyMeta?, side: ChatPreviewEntry.Side, theme: Theme) {
-        let page = theme.colorForType(.NormalBackground)
-        quoteView.bubbleColors = side == .outgoing
-            ? (plate: page.withAlphaComponent(0.14), text: page.withAlphaComponent(0.8))
-            : (plate: page.withAlphaComponent(0.55), text: KQColor.ink2)
-        quoteView.bind(meta: side == .notice ? nil : reply, theme: theme)
+    // MARK: Layout
+
+    private func row(logWidth: CGFloat) -> AirBubbleRow {
+        return AirBubbleRow(logWidth: logWidth,
+                            side: entry.bubbleSide,
+                            hasTile: entry.tile != nil,
+                            rightToLeft: airRunsRightToLeft,
+                            tablet: false,
+                            category: UIApplication.shared.preferredContentSizeCategory)
+    }
+
+    private func layout(in row: AirBubbleRow) -> AirBubbleLayout {
+        var parts = AirBubbleParts()
+        if !mediaView.isHidden {
+            parts.picture = CGSize(width: min(mediaBox.width, row.widest), height: mediaBox.height)
+        }
+        let room = CGSize(width: AirBubbleLayout.inner(widest: row.widest, picture: parts.picture?.width),
+                          height: CGFloat.greatestFiniteMagnitude)
+        parts.name = authorLabel.isHidden ? nil : authorLabel.sizeThatFits(room)
+        if isLargeEmoji {
+            return AirBubbleLayout(emoji: label.sizeThatFits(room), name: parts.name, meta: nil,
+                                   atRight: row.side.standsAtRight(rightToLeft: row.rightToLeft), rightToLeft: row.rightToLeft)
+        }
+        parts.forwarded = forwardedLabel.isHidden ? nil : forwardedLabel.sizeThatFits(room)
+        parts.quote = quoteView.isHidden ? nil : quoteView.sizeThatFits(room)
+        parts.text = label.isHidden ? nil : label.sizeThatFits(room)
+        return AirBubbleLayout(parts: parts, widest: row.widest, rightToLeft: row.rightToLeft)
+    }
+
+    override func systemLayoutSizeFitting(_ targetSize: CGSize,
+                                          withHorizontalFittingPriority horizontalFittingPriority: UILayoutPriority,
+                                          verticalFittingPriority: UILayoutPriority) -> CGSize {
+        let insets = AirBubbleMetrics.rowInsets(entry.runPlace)
+        let height: CGFloat
+        if entry.side == .notice {
+            let widest = AirServicePlate.widest(logWidth: targetSize.width)
+            height = noticePlate.sizeThatFits(CGSize(width: widest, height: CGFloat.greatestFiniteMagnitude)).height
+        }
+        else {
+            height = layout(in: row(logWidth: targetSize.width)).size.height
+        }
+        return CGSize(width: targetSize.width, height: insets.top + height + insets.bottom)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let width = contentView.bounds.width
+        let insets = AirBubbleMetrics.rowInsets(entry.runPlace)
+        guard entry.side != .notice else {
+            let size = noticePlate.sizeThatFits(CGSize(width: AirServicePlate.widest(logWidth: width), height: CGFloat.greatestFiniteMagnitude))
+            noticePlate.frame = CGRect(x: ((width - size.width) / 2).rounded(.down), y: insets.top, width: size.width, height: size.height)
+            return
+        }
+        let row = self.row(logWidth: width)
+        let layout = self.layout(in: row)
+        bubble.frame = CGRect(x: row.x(width: layout.size.width), y: insets.top, width: layout.size.width, height: layout.size.height)
+        tileView.frame = CGRect(x: row.tileX, y: bubble.frame.maxY - KQSize.tileCompact, width: KQSize.tileCompact, height: KQSize.tileCompact)
+
+        let corners = AirBubbleCorners.of(side: entry.bubbleSide, place: entry.runPlace, rightToLeft: row.rightToLeft, height: layout.size.height)
+        fillView.frame = bubble.bounds
+        fillView.show(entry.fill.ground, corners: corners)
+        authorLabel.frame = layout.name ?? .zero
+        forwardedLabel.frame = layout.forwarded ?? .zero
+        quoteView.frame = layout.quote ?? .zero
+        label.frame = layout.text ?? .zero
+        mediaCover.isHidden = layout.picture == nil
+        guard let picture = layout.picture else {
+            return
+        }
+        mediaView.frame = picture
+        mediaCover.frame = bubble.bounds
+        mediaCover.show(KQColor.bg, corners: corners)
+        mediaGlyph.frame = picture
+        placeDuration(in: picture, rightToLeft: row.rightToLeft)
+    }
+
+    /// The length of a video on its plate, in the top start corner of its picture.
+    private func placeDuration(in picture: CGRect, rightToLeft: Bool) {
+        let words = durationLabel.intrinsicContentSize
+        let size = CGSize(width: ceil(words.width) + 2 * KQSpace.x6, height: ceil(words.height) + 2 * KQSpace.x2)
+        durationBadge.frame = CGRect(x: rightToLeft ? picture.maxX - KQSpace.x6 - size.width : picture.minX + KQSpace.x6,
+                                     y: picture.minY + KQSpace.x6,
+                                     width: size.width,
+                                     height: size.height)
+        durationBadge.layer.cornerRadius = min(KQRadius.round, size.height / 2)
+        durationLabel.frame = durationBadge.bounds.insetBy(dx: KQSpace.x6, dy: KQSpace.x2)
     }
 
     private func configureMedia(_ media: ChatPreviewEntry.Media?) {
@@ -587,8 +570,7 @@ private final class BubbleCell: UITableViewCell {
         guard let media = media else {
             shownMediaKey = nil
             mediaView.isHidden = true
-            mediaWidth?.isActive = false
-            mediaHeight?.isActive = false
+            mediaGlyph.isHidden = true
             return
         }
 
@@ -629,7 +611,7 @@ private final class BubbleCell: UITableViewCell {
                     // The glyph of the conversation's map that is still being made (showLocationMapPlaceholder).
                     mediaGlyph.image = UIImage(systemName: "location",
                                                withConfiguration: UIImage.SymbolConfiguration(pointSize: 20.0, weight: .regular))
-                    mediaGlyph.tintColor = KQColor.ink3
+                    mediaGlyph.tintColor = entry.fill.meta
                     ChatBaseTextCell.makeMapSnapshot(latitude: latitude, longitude: longitude) { [weak self] map in
                         guard let self = self, self.shownMediaKey == key else {
                             return
@@ -640,11 +622,10 @@ private final class BubbleCell: UITableViewCell {
                 }
         }
 
-        mediaWidth?.constant = box.width
-        mediaHeight?.constant = box.height
-        mediaWidth?.isActive = true
-        mediaHeight?.isActive = true
+        mediaBox = box
+        mediaView.backgroundColor = entry.fill.plate
         mediaView.isHidden = false
+        mediaGlyph.isHidden = false
     }
 
     /// Reads a photo at the size of its box off the main thread, as the conversation does (loadImageForCellAtIndexPath).
@@ -670,17 +651,18 @@ private final class BubbleCell: UITableViewCell {
         showVideoGlyph(onFrame: true)
         durationLabel.text = preview.durationText
         durationBadge.isHidden = (preview.durationText ?? "").isEmpty
+        setNeedsLayout()
     }
 
-    /// The play glyph of the conversation's video, white on its frame and grey on the plate that waits for it.
+    /// The play glyph of the conversation's video, white on its frame and in the meta of the plate that waits for it.
     private func showVideoGlyph(onFrame: Bool) {
         mediaGlyph.image = UIImage.templateNamed("chat-file-play-big")
-        mediaGlyph.tintColor = onFrame ? KQColor.fixedWhite : KQColor.ink3
+        mediaGlyph.tintColor = onFrame ? KQColor.fixedWhite : entry.fill.meta
     }
 
     override func prepareForReuse() {
         super.prepareForReuse()
-        label.text = nil
+        label.attributedText = nil
         authorLabel.text = nil
         shownMediaKey = nil
         mediaView.image = nil

@@ -8,6 +8,7 @@ import SnapKit
 fileprivate struct Constants {
     static let verticalOffset = 7.0
     static let horizontalOffset = 20.0
+    static let size = CGSize(width: 48.0, height: 36.0)
 
     static let animationStepDuration = 0.7
 }
@@ -15,7 +16,7 @@ fileprivate struct Constants {
 class ChatTypingHeaderView: UIView {
     fileprivate let theme: Theme
 
-    fileprivate var bubbleView: BubbleView!
+    fileprivate var bubbleView: UIView!
     fileprivate var label: UILabel!
 
     fileprivate var animationTimer: Timer?
@@ -58,8 +59,8 @@ class ChatTypingHeaderView: UIView {
 
 private extension ChatTypingHeaderView {
     func createViews() {
-        bubbleView = BubbleView()
-        bubbleView.text = "      "
+        bubbleView = UIView()
+        bubbleView.layer.cornerRadius = KQRadius.bubble
         bubbleView.backgroundColor = theme.colorForType(.ChatIncomingBubble)
         bubbleView.isUserInteractionEnabled = false
         addSubview(bubbleView)
@@ -75,6 +76,7 @@ private extension ChatTypingHeaderView {
             $0.top.equalTo(self).offset(Constants.verticalOffset)
             $0.bottom.equalTo(self).offset(-Constants.verticalOffset)
             $0.leading.equalTo(self).offset(Constants.horizontalOffset)
+            $0.size.equalTo(Constants.size)
         }
 
         label.snp.makeConstraints() {

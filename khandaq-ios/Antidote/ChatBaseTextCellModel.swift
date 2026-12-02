@@ -119,17 +119,11 @@ enum ChatReactionsFormat {
 
 class ChatBaseTextCellModel: ChatMovableDateCellModel {
     var message: String = ""
-    /// @handles parsed from wire-format mention blocks (group chat).
-    var mentionHandles: [String] = []
     var searchHighlight: String?
     var locationLatitude: Double?
     var locationLongitude: Double?
     var replyMeta: MessageReplyHelper.ReplyMeta?
     var onReplyQuoteTap: (() -> Void)?
-    /// KHANDAQ (Figma): group sender header ("Name · Role") prefix length inside `message`,
-    /// tinted with the per-peer color. 0 = no header line.
-    var senderHeaderLength: Int = 0
-    var senderColor: UIColor?
     /// KHANDAQ (#192, 0.2.61): the reactions under the text, as chips; none for none.
     var reactionChips: [AirReactionChip] = []
     /// The reactions in words ("❤️ 2  👍"), nil for none: what VoiceOver says of the chips.

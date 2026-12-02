@@ -5,10 +5,10 @@
 import Foundation
 @testable import Antidote
 
-/// KHANDAQ (owner, 30.11.2026, system rows): the system lines of a group's log among its entries, as the log stacks them
-/// at the width of a phone, in the light ("light") and in the dark ("dark"): 14 points, centred, a member's name in their
-/// tone a step bolder, two lines at most with a long name cut inside itself; lines in a row stand close, and as far from
-/// an entry as two entries do.
+/// KHANDAQ (owner, 30.11.2026, system rows): the system lines of a group's log among its bubbles, as the log stacks them
+/// at the width of a phone, in the light ("light") and in the dark ("dark"): centred words in the caption type on a service
+/// plate (owner, 01.12.2026, bubbles), a member's name in their tone a step bolder, two lines at most with a long name cut
+/// inside itself; lines in a row stand close, and as far from a bubble as two runs do.
 class AirSystemLineCellSnapshotTest: CellSnapshotTest {
     private enum Row {
         case entry(String, author: String?, key: String)
@@ -113,7 +113,7 @@ class AirSystemLineCellSnapshotTest: CellSnapshotTest {
             let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 900))
             window.overrideUserInterfaceStyle = dark ? .dark : .light
             let ground = UIView()
-            ground.backgroundColor = KQColor.surface
+            ground.backgroundColor = KQColor.bg
             window.addSubview(ground)
             window.isHidden = false
             defer {
@@ -145,7 +145,6 @@ class AirSystemLineCellSnapshotTest: CellSnapshotTest {
                 model.timeText = "9:41"
                 model.status = .none
                 model.isOutgoing = false
-                model.takesReadReceipts = false
                 if let author = author {
                     let tone = AirTone.index(for: key)
                     model.authorText = author

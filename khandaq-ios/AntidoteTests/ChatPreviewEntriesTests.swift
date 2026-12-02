@@ -36,6 +36,9 @@ final class ChatPreviewEntriesTests: XCTestCase {
         XCTAssertEqual(entries[1].tile, entries[0].tile, "an entry of a run keeps the column of its tile")
         XCTAssertEqual(entries[0].authorColor, AirTone.color(at: amina))
         XCTAssertNil(entries[2].tile, "your own entries have no tile")
+        XCTAssertEqual(entries.map { $0.runPlace }, [AirBubbleRunPlace(joinsAbove: false, joinsBelow: true),
+                                                     AirBubbleRunPlace(joinsAbove: true, joinsBelow: false), .alone, .alone, .alone])
+        XCTAssertEqual(entries.map { $0.fill }, [.other, .other, .own, .other, .other])
         XCTAssertEqual(entries[3].tile, .person(initials: AirInitials.from("Bilal"), tone: AirTone.index(for: "Bilal")))
     }
 
@@ -116,6 +119,37 @@ final class ChatPreviewEntriesTests: XCTestCase {
         XCTAssertEqual(entries.map { $0.side }, [.incoming, .outgoing])
         XCTAssertEqual(entries.map { $0.author }, [nil, nil])
         XCTAssertEqual(entries.map { $0.tile }, [nil, nil])
+        XCTAssertEqual(entries.map { $0.runPlace }, [.alone, .alone])
+        XCTAssertEqual(entries.map { $0.fill }, [.other, .own])
+    }
+
+    /// The messages of one side join in one run in a chat with one person too (bubbles, 01.12).
+    func testAPrivateChatsPreviewJoinsTheMessagesOfOneSide() throws {
+        let chat = try appClass("OCTChat", as: OCTChat.Type.self).init()
+        let messages = [try entry("One", at: 0), try entry("Two", at: 10), try entry("Three", at: 20),
+                        try entry("Later", at: 20 + AirTranscript.runGap)]
+
+        let entries = ChatPreviewController.entries(of: messages, in: chat, groups: OCTSubmanagerGroupsMock())
+
+        XCTAssertEqual(entries.map { $0.runPlace }, [AirBubbleRunPlace(joinsAbove: false, joinsBelow: true),
+                                                     AirBubbleRunPlace(joinsAbove: true, joinsBelow: true),
+                                                     AirBubbleRunPlace(joinsAbove: true, joinsBelow: false), .alone])
+    }
+
+    /// A private message in a group's feed keeps its own fill on either side and stands as a run of one.
+    func testAPrivateMessageOfAGroupStandsAloneOnItsOwnFill() throws {
+        let theirs = try entry("Between us", peerId: 3, name: "Amina", at: 10)
+        theirs.groupPrivateMessage = true
+        let ours = try entry("Noted", at: 30)
+        ours.groupPrivateMessage = true
+        let messages = [try entry("Hello", peerId: 3, name: "Amina", at: 0), theirs,
+                        try entry("Everyone here?", peerId: 3, name: "Amina", at: 20), ours, try entry("Yes", at: 40)]
+
+        let entries = ChatPreviewController.entries(of: messages, in: try group(), groups: OCTSubmanagerGroupsMock())
+
+        XCTAssertEqual(entries.map { $0.isPrivate }, [false, true, false, true, false])
+        XCTAssertEqual(entries.map { $0.fill }, [.other, .privateMessage, .other, .privateMessage, .own])
+        XCTAssertEqual(entries.map { $0.runPlace }, [.alone, .alone, .alone, .alone, .alone])
     }
 
     /// The header has the tile of the chat's row: the logo for Khandaq Community, not letters in a circle.

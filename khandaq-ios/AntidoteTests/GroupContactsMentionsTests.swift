@@ -444,11 +444,16 @@ class GroupContactsMentionsTests: XCTestCase {
         let mention = text.attributes(at: 1, effectiveRange: nil)
         XCTAssertEqual(mention[BubbleView.mentionKeyAttribute] as? String, key)
         XCTAssertEqual(mention[.font] as? UIFont, KQFont.font(.body, weight: 600))
-        XCTAssertEqual(mention[.foregroundColor] as? UIColor, KQColor.ink)
+        XCTAssertEqual(mention[.foregroundColor] as? UIColor, KQColor.bubbleOtherInk)
         let plain = text.attributes(at: 8, effectiveRange: nil)
         XCTAssertNil(plain[BubbleView.mentionKeyAttribute])
         XCTAssertEqual(plain[.font] as? UIFont, KQFont.font(.body))
         XCTAssertNil(opened)
+        XCTAssertEqual(cell.bubbleView.fill, .privateMessage)
+        // The ground is drawn as the row is laid out, in its corners.
+        cell.frame = CGRect(x: 0, y: 0, width: 320, height: 200)
+        cell.layoutIfNeeded()
+        XCTAssertEqual(cell.bubbleView.fillView.color, KQColor.privateSoft)
 
         // The same cell for an entry to the group: no note.
         let groupEntry = AirEntryTextCellModel()
@@ -456,6 +461,7 @@ class GroupContactsMentionsTests: XCTestCase {
         groupEntry.timeText = "9:42"
         cell.setupWithTheme(ThemeAppearance.resolvedTheme(), model: groupEntry)
         XCTAssertTrue(note.isHidden)
+        XCTAssertEqual(cell.bubbleView.fill, .other)
     }
 
     /// A private message reaches only the member it went to; asking a member for the group's history must never

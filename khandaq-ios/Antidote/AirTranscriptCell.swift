@@ -5,14 +5,13 @@
 import SnapKit
 import UIKit
 
-// A text message of the conversation with one person (and of "For yourself") as an entry of the
-// transcript in design/system/index.html: the author over the first entry of a run, the text, and at the
-// end of its last line the time and the status mark of our own messages (AirEntryMeta). No bubbles and no
-// wallpaper; the day heads its messages where their text starts (ChatMovableDateCell).
+// A text message of a conversation as a bubble (design/DESIGN.md, "Bubbles: the conversation on every client";
+// AirBubble.swift has its rules, BubbleView draws it, AirBubbleEntry puts it in its row), and what the bubbles of every
+// kind share: the meta, the author's name and the author's tile.
 
 enum AirEntryMetrics {
     /// The 38 point time column of the rows of the In transit tray (AirConversationViews), widened with the
-    /// person's text size so "12:22" stays whole. The log has none since 28.11.2026 (logStart, AirEntryMeta).
+    /// person's text size so "12:22" stays whole. The log has none since 28.11.2026 (AirEntryMeta).
     static func timeColumnWidth(_ category: UIContentSizeCategory = UIApplication.shared.preferredContentSizeCategory) -> CGFloat {
         let traits = UITraitCollection(preferredContentSizeCategory: category)
         let scaled = UIFontMetrics(forTextStyle: .caption1).scaledValue(for: KQSize.timeColumnPhone, compatibleWith: traits)
@@ -30,17 +29,6 @@ enum AirEntryMetrics {
     static func textStart(_ category: UIContentSizeCategory = UIApplication.shared.preferredContentSizeCategory) -> CGFloat {
         return stacksTime(category) ? KQSpace.x16 : KQSpace.x16 + timeColumnWidth(category) + KQSpace.x10
     }
-
-    /// KHANDAQ (owner, 28.11.2026): where an entry of the log and the day mark over it start, the margin. The owner
-    /// found the time column took far too much of the row on the left: the time went to the end of the entry, as
-    /// Telegram has it (AirEntryMeta).
-    static let logStart: CGFloat = KQSpace.x16
-
-    /// The room between the end of an entry's text, or the side of a file or a call, and its time.
-    static let metaGap: CGFloat = KQSpace.x8
-
-    /// Top and bottom room of an entry: 4 of its own and half of the 2 between entries, as .kq-log.
-    static let entryInset: CGFloat = KQSpace.x4 + KQSpace.x2 / 2
 
     /// KHANDAQ (tester 21.11, 8255): the room before the text and the name of an entry that has a column for its
     /// author's tile (AirAuthorTile): the tile and a gap after it. None at the accessibility text sizes, where the
@@ -65,28 +53,45 @@ enum AirEntryMetrics {
 }
 
 /// KHANDAQ (owner, 28.11.2026): the end of an entry, as Telegram ends a message: "edited" when it was, the time, and
-/// the mark of our own entries, in the caption type and the third ink with figures of one width. It stands at the
-/// trailing edge of the text's last line, or on a line of its own under the text (BubbleView.showTrailingMeta), and
-/// beside the bottom of a file or a call (AirEntryFrame).
-final class AirEntryMeta: UIStackView {
+/// the mark of our own entries, in the caption type with figures of one width and the inks of what it stands on
+/// (AirMarkGround). It stands at the end edge of the text's last line, or on a line of its own under the text
+/// (BubbleView.showTrailingMeta), and beside the lowest line of a file or a call. Under a large emoji and over a picture it
+/// is on a plate of its own.
+final class AirEntryMeta: UIView {
     let timeLabel = UILabel()
     let mark = AirStatusMarkView()
+    var ground = AirMarkGround.row {
+        didSet {
+            guard ground != oldValue else {
+                return
+            }
+            mark.ground = ground
+            timeLabel.textColor = AirStatusMarkView.metaInk(on: ground)
+            switch ground {
+                case .row, .bubble:
+                    backgroundColor = nil
+                case .service:
+                    backgroundColor = KQColor.servicePlate
+                case .picture:
+                    backgroundColor = KQColor.mediaShade
+            }
+            invalidateIntrinsicContentSize()
+            setNeedsLayout()
+        }
+    }
     private var fontCategory: UIContentSizeCategory?
+    /// The time's size and the whole, measured once for what it shows.
+    private var known: (words: CGSize, whole: CGSize)?
 
     init() {
         super.init(frame: .zero)
-        axis = .horizontal
-        alignment = .center
-        spacing = KQSpace.x4
         isAccessibilityElement = false
         isUserInteractionEnabled = false
-        timeLabel.textColor = KQColor.ink3
+        timeLabel.textColor = AirStatusMarkView.metaInk(on: ground)
         timeLabel.isAccessibilityElement = false
-        timeLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
-        timeLabel.setContentHuggingPriority(.required, for: .horizontal)
-        addArrangedSubview(timeLabel)
-        addArrangedSubview(mark)
         mark.isHidden = true
+        addSubview(timeLabel)
+        addSubview(mark)
     }
 
     required init(coder: NSCoder) {
@@ -96,20 +101,92 @@ final class AirEntryMeta: UIStackView {
     /// "edited 9:41", or "9:41". A tabular font has a fixed size: it is made again when the text size changed.
     func show(time: String, edited: Bool) {
         let category = UIApplication.shared.preferredContentSizeCategory
+        let text = edited ? String(localized: "message_edited_marker") + " " + time : time
+        guard category != fontCategory || text != timeLabel.text else {
+            return
+        }
         if category != fontCategory {
             fontCategory = category
             timeLabel.font = KQFont.tabular(KQFont.font(.caption))
         }
-        timeLabel.textColor = KQColor.ink3
-        timeLabel.text = edited ? String(localized: "message_edited_marker") + " " + time : time
+        timeLabel.text = text
+        invalidateIntrinsicContentSize()
+        setNeedsLayout()
+    }
+
+    /// From the sides and the top and the bottom of the plate to the words: none without one.
+    private var padding: CGSize {
+        switch ground {
+            case .row, .bubble:
+                return .zero
+            case .service:
+                return CGSize(width: AirServicePlate.paddingX, height: AirServicePlate.paddingY)
+            case .picture:
+                return AirEntryMeta.mediaPadding
+        }
+    }
+
+    /// From the sides and the top and the bottom of a plate over a picture to its words.
+    static let mediaPadding = CGSize(width: KQSpace.x6, height: KQSpace.x2)
+
+    private func measure() -> (words: CGSize, whole: CGSize) {
+        if let known = known {
+            return known
+        }
+        let text = timeLabel.intrinsicContentSize
+        let words = CGSize(width: ceil(text.width), height: ceil(text.height))
+        var whole = words
+        if !mark.isHidden {
+            whole.width += KQSpace.x4 + KQSize.mark
+            whole.height = max(whole.height, KQSize.mark)
+        }
+        whole.width += 2 * padding.width
+        whole.height += 2 * padding.height
+        let made = (words: words, whole: whole)
+        known = made
+        return made
+    }
+
+    override func invalidateIntrinsicContentSize() {
+        known = nil
+        super.invalidateIntrinsicContentSize()
+    }
+
+    override var intrinsicContentSize: CGSize {
+        return measure().whole
+    }
+
+    override func sizeThatFits(_ size: CGSize) -> CGSize {
+        return measure().whole
     }
 
     /// From the top of the meta to the baseline of its words, which stand on the baseline of the text's last line:
     /// the words are centred in the meta's height, which the mark can make taller than their line.
     var firstBaselineOffset: CGFloat {
         let font = timeLabel.font ?? KQFont.font(.caption)
-        let height = bounds.height > 0 ? bounds.height : systemLayoutSizeFitting(UILayoutFittingCompressedSize).height
-        return (height - font.lineHeight) / 2 + font.ascender
+        return (measure().whole.height - font.lineHeight) / 2 + font.ascender
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let words = measure().words
+        let rightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
+        let markWidth = mark.isHidden ? 0 : KQSize.mark
+        let wordsX = rightToLeft ? bounds.width - padding.width - words.width : padding.width
+        timeLabel.frame = CGRect(x: wordsX, y: (bounds.height - words.height) / 2, width: words.width, height: words.height)
+        mark.frame = CGRect(x: rightToLeft ? padding.width : bounds.width - padding.width - markWidth,
+                            y: (bounds.height - KQSize.mark) / 2,
+                            width: KQSize.mark,
+                            height: KQSize.mark)
+        // A plain fill with a radius and nothing to clip: drawn in one pass.
+        switch ground {
+            case .row, .bubble:
+                layer.cornerRadius = 0
+            case .service:
+                layer.cornerRadius = AirServicePlate.radius(height: bounds.height)
+            case .picture:
+                layer.cornerRadius = min(KQRadius.round, bounds.height / 2)
+        }
     }
 }
 
@@ -125,6 +202,8 @@ final class AirEntryMeta: UIStackView {
 final class AirAuthorLabel: UILabel {
     /// The margin to each side of the words.
     static let touchMargin: CGFloat = KQSpace.x8
+    /// The room above the name that takes its touch too: the padding of its bubble, the room of a file's row.
+    var touchAbove: CGFloat = AirBubbleMetrics.paddingY
 
     private let tap = UITapGestureRecognizer()
     private var onTap: ((UIView) -> Void)?
@@ -179,8 +258,8 @@ final class AirAuthorLabel: UILabel {
         if rect.width < KQSize.targetIos {
             rect = rect.insetBy(dx: -(KQSize.targetIos - rect.width) / 2, dy: 0)
         }
-        rect.origin.y -= AirEntryMetrics.entryInset
-        rect.size.height += AirEntryMetrics.entryInset
+        rect.origin.y -= touchAbove
+        rect.size.height += touchAbove
         return rect
     }
 
@@ -343,285 +422,129 @@ final class AirAuthorTileView: UIView {
     }
 }
 
-/// The frame a file or a call entry shares with a text (AirEntryTextCell): the author over the first entry of a
-/// run, the author's tile of another member's entry in a group, and the meta (AirEntryMeta) at the trailing edge,
-/// level with the bottom of the body the cell puts in, which never runs under it.
-final class AirEntryFrame {
-    let authorLabel = AirAuthorLabel()
-    /// KHANDAQ (owner, 28.11.2026): the time and the status mark of our own entries, beside the end of the body.
-    let meta = AirEntryMeta()
-    /// KHANDAQ (tester 21.11, 8255): the author's tile of another member's entry in a group (AirAuthorTile).
-    let authorTile = AirAuthorTileView()
-    private weak var body: UIView?
-    private var authorTileRoom: Constraint!
-    private var bodyTopToAuthor: Constraint!
-    private var bodyTopToContent: Constraint!
-    private var bodyLeading: Constraint!
-    private var authorLeading: Constraint!
-    private var metaBottom: Constraint?
-
-    /// The status mark of our own entries, in the meta.
-    var mark: AirStatusMarkView {
-        return meta.mark
-    }
-
-    /// The time, in the meta.
-    var timeLabel: UILabel {
-        return meta.timeLabel
-    }
-
-    init() {
-        authorLabel.font = KQFont.font(.label, weight: 600)
-        authorLabel.adjustsFontForContentSizeCategory = true
-        authorLabel.numberOfLines = 2
-        authorLabel.lineBreakMode = .byTruncatingTail
-    }
-
-    /// Puts the frame around `body`, which the cell has added to its movable content view.
-    func install(in cell: ChatMovableDateCell, body: UIView) {
-        self.body = body
-        let content: UIView = cell.movableContentView
-        content.addSubview(authorLabel)
-        content.addSubview(meta)
-        content.addSubview(authorTile)
-
-        authorLabel.snp.makeConstraints {
-            $0.top.equalTo(content).offset(AirEntryMetrics.entryInset)
-            authorLeading = $0.leading.equalTo(cell.contentView).offset(AirEntryMetrics.logStart).constraint
-            $0.trailing.equalTo(cell.contentView).offset(-KQSpace.x16)
-        }
-        body.snp.makeConstraints {
-            bodyTopToAuthor = $0.top.equalTo(authorLabel.snp.bottom).offset(KQSpace.x2).constraint
-            bodyTopToContent = $0.top.equalTo(content).offset(AirEntryMetrics.entryInset).constraint
-            $0.bottom.equalTo(content).offset(-AirEntryMetrics.entryInset)
-            bodyLeading = $0.leading.equalTo(cell.contentView).offset(AirEntryMetrics.logStart).constraint
-            $0.trailing.equalTo(meta.snp.leading).offset(-AirEntryMetrics.metaGap)
-        }
-        bodyTopToAuthor.deactivate()
-        meta.snp.makeConstraints {
-            $0.trailing.equalTo(cell.contentView).offset(-KQSpace.x16)
-        }
-        meta.setContentHuggingPriority(.required, for: .horizontal)
-        meta.setContentCompressionResistancePriority(.required, for: .horizontal)
-        alignMeta(withBottomOf: nil)
-        authorTile.snp.makeConstraints {
-            $0.leading.equalTo(cell.contentView).offset(AirEntryMetrics.logStart)
-            $0.bottom.equalTo(content).offset(-AirEntryMetrics.entryInset)
-            $0.size.equalTo(KQSize.tileCompact)
-            // An entry that shows the tile is at least as tall as the tile.
-            authorTileRoom = $0.top.greaterThanOrEqualTo(content).offset(AirEntryMetrics.entryInset).constraint
-        }
-        authorTileRoom.deactivate()
-    }
-
-    /// Puts the bottom of the meta level with the bottom of `part`, the last part of the body over the rows that
-    /// follow its content (the reactions), or with the bottom of the body when nil.
-    func alignMeta(withBottomOf part: UIView?) {
-        guard let anchor = part ?? body else {
-            return
-        }
-        metaBottom?.deactivate()
-        meta.snp.makeConstraints {
-            metaBottom = $0.bottom.equalTo(anchor).constraint
-        }
-    }
-
-    /// The author, its tile and the time of `model`; the cell sets the mark (mark).
-    func configure(_ model: ChatMovableDateCellModel) {
-        meta.show(time: model.timeText.isEmpty ? model.dateString : model.timeText, edited: false)
-
-        let tileColumn = AirEntryMetrics.authorTileColumn(model.authorTile)
-        bodyLeading.update(offset: AirEntryMetrics.logStart + tileColumn)
-        authorLeading.update(offset: AirEntryMetrics.logStart + tileColumn)
-        authorTile.show(tileColumn > 0 ? model.authorTile : nil)
-        if authorTile.isHidden {
-            authorTileRoom.deactivate()
-        }
-        else {
-            authorTileRoom.activate()
-        }
-        if let author = model.authorText, !author.isEmpty {
-            AirEntryMetrics.show(author: author, color: model.authorColor, in: authorLabel)
-            authorLabel.isHidden = false
-            authorLabel.opens(model.onAuthorTap, name: author)
-            bodyTopToContent.deactivate()
-            bodyTopToAuthor.activate()
-        }
-        else {
-            authorLabel.text = nil
-            authorLabel.isHidden = true
-            authorLabel.opens(nil, name: "")
-            bodyTopToAuthor.deactivate()
-            bodyTopToContent.activate()
-        }
-    }
-
-    /// Who wrote the entry and when, for the start of what VoiceOver says.
-    func spokenLabel(_ model: ChatMovableDateCellModel) -> String {
-        let time = model.timeText.isEmpty ? model.dateString : model.timeText
-        return [model.spokenAuthor, time].filter { !$0.isEmpty }.joined(separator: ", ")
-    }
-}
-
 final class AirEntryTextCellModel: ChatBaseTextCellModel {
     var isOutgoing = false
     // The time, the author and who wrote it for VoiceOver are ChatMovableDateCellModel's: every entry has them.
     var status: AirEntryStatus = .none
     /// What the mark showed the last time this entry was drawn, so a change cross-fades.
     var previousStatus: AirEntryStatus?
-    /// KHANDAQ (0.2.57): an entry of a 1:1 conversation with a friend (AirStatusMarkView.takesReadReceipts).
-    /// The group controllers and the Saved chat leave it false and keep the marks of 0.2.56.
-    var takesReadReceipts = false
-    /// KHANDAQ (26.11.2026, DESIGN-group-contacts-private-mentions.md): the members a group message names, drawn in
-    /// ink and bold, and what a tap on one of them opens (the member's key, and the view tapped).
+    /// KHANDAQ (26.11.2026, DESIGN-group-contacts-private-mentions.md): the members a group message names, drawn
+    /// bolder, and what a tap on one of them opens (the member's key, and the view tapped).
     var mentions: [GroupMentionHelper.MentionEntry] = []
     var onMentionTap: ((String, UIView) -> Void)?
     /// Who sees a private message of the group feed, over its text behind a lock; nil for any other entry.
     var privateNote: String?
+    /// KHANDAQ (owner, 01.12.2026, bubbles): another member's message that names you has a fill of its own.
+    var mentionsYou = false
+
+    override var kindSide: AirBubbleSide {
+        return isOutgoing ? .own : .other
+    }
+
+    var fill: AirBubbleFill {
+        return AirBubbleFill.of(side: side, isPrivate: privateNote != nil, mentionsYou: mentionsYou)
+    }
+
+    /// What the entry shows of its text: the line of a forwarded message apart, and whether the rest is a large emoji,
+    /// which stands without a bubble. A reply, a forwarded message and a private one keep their bubble, which carries the
+    /// quote, the line and the note.
+    var shownParts: (forwarded: String?, text: String, largeEmoji: Bool) {
+        guard !hasLocation else {
+            return (nil, "", false)
+        }
+        let parts = MessageReplyHelper.forwardedParts(message)
+        if parts.line == nil, privateNote == nil, replyMeta == nil, let emoji = AirLargeEmoji.emoji(of: message) {
+            return (nil, emoji, true)
+        }
+        return (parts.line, parts.body, false)
+    }
 }
 
 final class AirEntryTextCell: ChatBaseTextCell {
-    private let authorLabel = AirAuthorLabel()
-    /// KHANDAQ (owner, 28.11.2026): "edited", the time and the status mark of our own entries, at the end of the
-    /// text's last line (BubbleView.showTrailingMeta).
-    let meta = AirEntryMeta()
-    /// KHANDAQ (tester 21.11, 8255): the author's tile of another member's entry in a group (AirAuthorTile).
-    let authorTile = AirAuthorTileView()
-    private var authorTileRoom: Constraint!
-    private var bubbleTopToAuthor: Constraint!
-    private var bubbleTopToContent: Constraint!
-    private var bubbleLeading: Constraint!
-    private var authorLeading: Constraint!
+    /// The bubble with its meta, at the end of the text's last line (BubbleView.showTrailingMeta), its reactions and its
+    /// author's tile.
+    private lazy var row = AirBubbleEntry(bubble: bubbleView)
+    private var entry = AirEntryTextCellModel()
     private var pendingStatus: AirEntryStatus?
     private var spokenLabel = ""
     private var spokenValue = ""
     /// KHANDAQ (0.2.58): the entry for VoiceOver while the author is a button of its own.
     private lazy var entryElement = UIAccessibilityElement(accessibilityContainer: self)
 
+    var meta: AirEntryMeta {
+        return row.meta
+    }
+
     /// The status mark of our own entries, in the meta.
     var mark: AirStatusMarkView {
-        return meta.mark
+        return row.mark
+    }
+
+    var authorTile: AirAuthorTileView {
+        return row.authorTile
+    }
+
+    /// The author in the first bubble of a run, the member's button.
+    private var authorLabel: AirAuthorLabel {
+        return bubbleView.authorLabel
     }
 
     override func createViews() {
         revealsTime = false
         super.createViews()
 
-        bubbleView.useTranscriptStyle()
-        bubbleView.font = KQFont.font(.body)
-
-        authorLabel.font = KQFont.font(.label, weight: 600)
-        authorLabel.adjustsFontForContentSizeCategory = true
-        // Two lines: in a group the name comes with the role, which large text would otherwise cut.
-        authorLabel.numberOfLines = 2
-        authorLabel.lineBreakMode = .byTruncatingTail
-        contentView.addSubview(authorLabel)
-
-        contentView.addSubview(authorTile)
+        row.install(in: self)
     }
 
-    override func installConstraints() {
-        super.installConstraints()
-
-        // KHANDAQ (owner, 28.11.2026): no time column: the name and the text start at the margin, after the column of
-        // the author's tile in a group, and run to the margin at the far end, where the meta ends the text.
-        authorLabel.snp.makeConstraints {
-            $0.top.equalTo(movableContentView).offset(AirEntryMetrics.entryInset)
-            authorLeading = $0.leading.equalTo(contentView).offset(AirEntryMetrics.logStart).constraint
-            $0.trailing.equalTo(contentView).offset(-KQSpace.x16)
-        }
-
-        bubbleView.snp.makeConstraints {
-            // KHANDAQ (0.2.60): the name of the author stands apart from the text under it, as over a file or a call:
-            // users read the two as one block.
-            bubbleTopToAuthor = $0.top.equalTo(authorLabel.snp.bottom).offset(KQSpace.x2).constraint
-            bubbleTopToContent = $0.top.equalTo(movableContentView).offset(AirEntryMetrics.entryInset).constraint
-            $0.bottom.equalTo(movableContentView).offset(-AirEntryMetrics.entryInset)
-            bubbleLeading = $0.leading.equalTo(contentView).offset(AirEntryMetrics.logStart).constraint
-            $0.trailing.equalTo(contentView).offset(-KQSpace.x16)
-        }
-        bubbleTopToAuthor.deactivate()
-
-        authorTile.snp.makeConstraints {
-            $0.leading.equalTo(contentView).offset(AirEntryMetrics.logStart)
-            $0.bottom.equalTo(movableContentView).offset(-AirEntryMetrics.entryInset)
-            $0.size.equalTo(KQSize.tileCompact)
-            // An entry that shows the tile is at least as tall as the tile: a one-line text grows to it.
-            authorTileRoom = $0.top.greaterThanOrEqualTo(movableContentView).offset(AirEntryMetrics.entryInset).constraint
-        }
-        authorTileRoom.deactivate()
-    }
-
-    override func setupWithTheme(_ theme: Theme, model: BaseCellModel) {
-        super.setupWithTheme(theme, model: model)
-
+    override func showMessage(_ model: ChatBaseTextCellModel, theme: Theme) {
         guard let entry = model as? AirEntryTextCellModel else {
             assert(false, "Wrong model \(model) passed to cell \(self)")
             return
         }
+        self.entry = entry
 
-        // After the base setup: it assigns the theme's text colour and the system font.
-        bubbleView.font = KQFont.font(.body)
-        bubbleView.textColor = KQColor.ink
-        bubbleView.tintColor = KQColor.ink
-        bubbleNormalBackground = nil
-        bubbleView.backgroundColor = .clear
-        // KHANDAQ (owner, 28.11.2026): "edited" goes into the meta, before the time, as Telegram has it.
-        bubbleView.bindEdited(false)
+        row.show(entry, fill: entry.fill)
         bubbleView.bindPrivateNote(entry.privateNote)
-        // KHANDAQ (26.11.2026): the mentions after the font and the colour of the whole text, which would undo them.
-        let mentionRanges = entry.hasLocation ? [] : GroupMentionHelper.mentionRanges(in: entry.message, mentions: entry.mentions)
-        bubbleView.styleMentions(mentionRanges, color: KQColor.ink, font: KQFont.font(.body, weight: 600))
-        if let open = entry.onMentionTap, !mentionRanges.isEmpty {
-            bubbleView.onMentionTap = { [weak self] key in
-                guard let self = self else {
-                    return
-                }
-                open(key, self.bubbleView)
-            }
-        }
-        else {
+
+        let parts = entry.shownParts
+        bubbleView.showForwarded(parts.forwarded)
+        if let latitude = entry.locationLatitude, let longitude = entry.locationLongitude {
+            bubbleView.showLocationCoordinates(LocationMessage.coordinatesText(latitude: latitude, longitude: longitude))
             bubbleView.onMentionTap = nil
         }
-
-        // KHANDAQ (tester 21.11, 8255): the text and the name of another member's entry in a group stand after the
-        // column of the author's tile, which the last entry of a run shows.
-        let tileColumn = AirEntryMetrics.authorTileColumn(entry.authorTile)
-        bubbleLeading.update(offset: AirEntryMetrics.logStart + tileColumn)
-        authorLeading.update(offset: AirEntryMetrics.logStart + tileColumn)
-        authorTile.show(tileColumn > 0 ? entry.authorTile : nil)
-        if authorTile.isHidden {
-            authorTileRoom.deactivate()
-        }
         else {
-            authorTileRoom.activate()
-        }
-        if let author = entry.authorText, !author.isEmpty {
-            AirEntryMetrics.show(author: author, color: entry.authorColor, in: authorLabel)
-            authorLabel.isHidden = false
-            authorLabel.opens(entry.onAuthorTap, name: author)
-            bubbleTopToContent.deactivate()
-            bubbleTopToAuthor.activate()
-        }
-        else {
-            authorLabel.text = nil
-            authorLabel.isHidden = true
-            authorLabel.opens(nil, name: "")
-            bubbleTopToAuthor.deactivate()
-            bubbleTopToContent.activate()
+            let mentions = GroupMentionHelper.mentionRanges(in: parts.text, mentions: entry.mentions)
+            bubbleView.showText(parts.text, mentions: mentions, searched: entry.searchHighlight, largeEmoji: parts.largeEmoji)
+            if let open = entry.onMentionTap, !mentions.isEmpty {
+                bubbleView.onMentionTap = { [weak self] key in
+                    guard let self = self else {
+                        return
+                    }
+                    open(key, self.bubbleView)
+                }
+            }
+            else {
+                bubbleView.onMentionTap = nil
+            }
         }
 
         let shown = entry.previousStatus ?? entry.status
-        mark.takesReadReceipts = entry.takesReadReceipts
         mark.set(shown, animated: false)
         mark.isHidden = !entry.isOutgoing || entry.status == .none
         pendingStatus = shown != entry.status ? entry.status : nil
         if window != nil {
             applyPendingStatus()
         }
-        // Last: the meta keeps its room after the text as it stands now, with every style above.
-        meta.show(time: entry.timeText, edited: entry.edited && !entry.hasLocation)
-        bubbleView.showTrailingMeta(meta, gap: AirEntryMetrics.metaGap)
+        row.showMeta(time: entry.timeText, edited: entry.edited && !entry.hasLocation)
+        setNeedsLayout()
+    }
+
+    override func setupWithTheme(_ theme: Theme, model: BaseCellModel) {
+        super.setupWithTheme(theme, model: model)
+
+        guard let entry = model as? AirEntryTextCellModel else {
+            return
+        }
 
         spokenLabel = [entry.spokenAuthor, entry.timeText].filter { !$0.isEmpty }.joined(separator: ", ")
         var value = [String]()
@@ -657,9 +580,6 @@ final class AirEntryTextCell: ChatBaseTextCell {
 
     override func prepareForReuse() {
         super.prepareForReuse()
-        contentView.layer.removeAllAnimations()
-        contentView.alpha = 1
-        contentView.transform = .identity
         pendingStatus = nil
     }
 
@@ -678,31 +598,30 @@ final class AirEntryTextCell: ChatBaseTextCell {
         mark.set(status, animated: true)
     }
 
-    /// A message that has just arrived, or just left the tray, rises 8 points into place and fades in.
-    /// With Reduce Motion it only fades, in at most 120 ms. The flipped table flips each cell back, so
-    /// the cell's own coordinates run as on screen. The animation starts on the next turn of the run
-    /// loop: the log inserts its rows inside performWithoutAnimation, which would swallow it.
-    func animateArrival(delay: TimeInterval) {
-        let reduce = UIAccessibilityIsReduceMotionEnabled()
-        contentView.alpha = 0
-        contentView.transform = reduce ? .identity : CGAffineTransform(translationX: 0, y: KQSpace.x8)
-        DispatchQueue.main.async { [weak self] in
-            guard let self = self else {
-                return
-            }
-            UIView.animate(withDuration: KQMotion.duration(KQMotion.state),
-                           delay: reduce ? 0 : delay,
-                           options: [.curveEaseOut, .allowUserInteraction, .beginFromCurrentState],
-                           animations: {
-                               self.contentView.alpha = 1
-                               self.contentView.transform = .identity
-                           },
-                           completion: nil)
-        }
+    // MARK: Layout
+
+    override func move(to place: AirBubbleRunPlace) -> Bool {
+        return row.move(to: place)
+    }
+
+    override func systemLayoutSizeFitting(_ targetSize: CGSize,
+                                          withHorizontalFittingPriority horizontalFittingPriority: UILayoutPriority,
+                                          verticalFittingPriority: UILayoutPriority) -> CGSize {
+        return CGSize(width: targetSize.width, height: row.height(rowWidth: targetSize.width))
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        row.place()
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        setNeedsLayout()
     }
 
     override func menuTargetRect() -> CGRect {
-        return bubbleView.frame.union(authorLabel.isHidden ? bubbleView.frame : authorLabel.frame)
+        return bubbleView.frame
     }
 }
 

@@ -297,6 +297,8 @@ final class AirTileView: UIView {
 
         let showsPhoto = photoView.image != nil
         photoView.isHidden = !showsPhoto
+        // Cut to the corners only while it shows a photo: a tile without one, in every row of a log, clips nothing.
+        photoView.clipsToBounds = showsPhoto
         initialsLabel.text = showsPhoto ? nil : initials
         initialsLabel.textColor = textColor
         iconView.image = icon.flatMap { AirIcon.image($0) }
@@ -974,12 +976,21 @@ final class AirIconButton: UIControl {
 }
 
 /// KHANDAQ (0.2.56, owner request): kq-play, the round button of a voice note, as in Telegram and as
-/// AirPlayButton on the desktop: an ink disc with a play triangle, or two bars while the note plays. Its
+/// AirPlayButton on the desktop: a disc with a play triangle, or two bars while the note plays. Its
 /// words (Listen, Pause) are not drawn: they are its accessibility label. The disc is 36 points in a 44
 /// point target and stands at the leading edge of it, level with the words of the entry above; the target
 /// reaches past the disc toward the wave. Media controls keep their direction in a right-to-left layout,
 /// so the glyph is never mirrored.
 final class AirPlayButton: UIControl {
+    /// The bubble the button stands in (owner, 01.12.2026, bubbles): an ink mark on its plate.
+    var fill = AirBubbleFill.other {
+        didSet {
+            if fill != oldValue {
+                setNeedsDisplay()
+            }
+        }
+    }
+
     /// Two bars while the note plays, the triangle otherwise.
     var isPlaying = false {
         didSet {
@@ -1011,7 +1022,7 @@ final class AirPlayButton: UIControl {
         }
     }
 
-    /// Disabled (a note that is not on this device): a sunken disc with a grey mark, and VoiceOver says so.
+    /// Disabled (a note that is not on this device): a grey mark, and VoiceOver says so.
     override var isEnabled: Bool {
         didSet {
             accessibilityTraits = isEnabled ? UIAccessibilityTraitButton : UIAccessibilityTraitButton | UIAccessibilityTraitNotEnabled
@@ -1034,10 +1045,10 @@ final class AirPlayButton: UIControl {
 
     override func draw(_ rect: CGRect) {
         let disc = AirPlayGlyph.disc(in: bounds, isRightToLeft: effectiveUserInterfaceLayoutDirection == .rightToLeft)
-        AirPlayGlyph.discColor(enabled: isEnabled, pressed: isHighlighted).setFill()
+        AirPlayGlyph.discColor(on: fill, pressed: isEnabled && isHighlighted).setFill()
         UIBezierPath(ovalIn: disc).fill()
 
-        let mark = AirPlayGlyph.markColor(enabled: isEnabled)
+        let mark = AirPlayGlyph.markColor(on: fill, enabled: isEnabled)
         mark.setFill()
         if isPlaying {
             for bar in AirPlayGlyph.pauseBars(in: disc) {
@@ -1100,17 +1111,14 @@ enum AirPlayGlyph {
                 CGRect(x: disc.midX + gap / 2, y: top, width: width, height: height)]
     }
 
-    /// The disc: ink, the pressed ink under the finger, sunken for a note that cannot play.
-    static func discColor(enabled: Bool, pressed: Bool) -> UIColor {
-        guard enabled else {
-            return KQColor.sunken
-        }
-        return pressed ? KQColor.inkPressed : KQColor.ink
+    /// The disc: the plate of the bubble, its selected ground under the finger.
+    static func discColor(on fill: AirBubbleFill, pressed: Bool) -> UIColor {
+        return pressed ? fill.selectedGround : fill.plate
     }
 
-    /// The triangle or the bars: on-ink, or the third ink on the sunken disc.
-    static func markColor(enabled: Bool) -> UIColor {
-        return enabled ? KQColor.onInk : KQColor.ink3
+    /// The triangle or the bars: the ink of the bubble, its meta for a note that cannot play.
+    static func markColor(on fill: AirBubbleFill, enabled: Bool) -> UIColor {
+        return enabled ? fill.ink : fill.meta
     }
 }
 

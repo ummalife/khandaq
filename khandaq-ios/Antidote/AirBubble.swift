@@ -1,0 +1,621 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import UIKit
+
+// KHANDAQ (owner, 01.12.2026, #102): the bubbles of a conversation (design/DESIGN.md, "Bubbles: the conversation on
+// every client") as plain values: whose a bubble is and what fills it, its place in a run and the corners that follow
+// from it, the column it stands in, how wide it may be, and where its parts stand. Nothing here holds a view or asks
+// the screen: the rules are tested on their own (AirBubbleTests), the cells draw what they say.
+
+// MARK: - Whose it is
+
+/// Whose a message is: ours stand at the end edge of the log, theirs at the start edge.
+enum AirBubbleSide: Equatable {
+    case own
+    case other
+
+    /// Whether a bubble of this side stands at the right edge of the screen.
+    func standsAtRight(rightToLeft: Bool) -> Bool {
+        return (self == .own) != rightToLeft
+    }
+}
+
+/// What fills a bubble.
+enum AirBubbleFill: Equatable {
+    case own
+    case other
+    /// A message of another member of a group that mentions you.
+    case mention
+    /// A private message in the feed of a group, of either side.
+    case privateMessage
+
+    /// A private message has a fill of its own whatever it names: it is yours anyway. A mention of you marks a message
+    /// of another member only.
+    static func of(side: AirBubbleSide, isPrivate: Bool, mentionsYou: Bool) -> AirBubbleFill {
+        if isPrivate {
+            return .privateMessage
+        }
+        switch side {
+            case .own:
+                return .own
+            case .other:
+                return mentionsYou ? .mention : .other
+        }
+    }
+
+    var ground: UIColor {
+        switch self {
+            case .own:
+                return KQColor.bubbleOwn
+            case .other:
+                return KQColor.bubbleOther
+            case .mention:
+                return KQColor.selected
+            case .privateMessage:
+                return KQColor.privateSoft
+        }
+    }
+
+    /// The ground while the bubble's menu is open, while it is chosen, and as it lights up.
+    var selectedGround: UIColor {
+        return self == .own ? KQColor.bubbleOwnSelected : KQColor.bubbleOtherSelected
+    }
+
+    var ink: UIColor {
+        return self == .own ? KQColor.bubbleOwnInk : KQColor.bubbleOtherInk
+    }
+
+    var meta: UIColor {
+        return self == .own ? KQColor.bubbleOwnMeta : KQColor.bubbleOtherMeta
+    }
+
+    var link: UIColor {
+        return self == .own ? KQColor.bubbleOwnLink : KQColor.bubbleOtherLink
+    }
+
+    /// What is cut into the bubble: the quote, the file and call glyphs, Play.
+    var plate: UIColor {
+        switch self {
+            case .own:
+                return KQColor.bubbleOwnPlate
+            case .other:
+                return KQColor.bubbleOtherPlate
+            case .mention, .privateMessage:
+                return KQColor.bubbleOther
+        }
+    }
+}
+
+// MARK: - Runs and shape
+
+/// Where a bubble stands in its run: whether a bubble of the same run stands right above it and right below it.
+struct AirBubbleRunPlace: Equatable {
+    var joinsAbove: Bool
+    var joinsBelow: Bool
+
+    /// A run of one.
+    static let alone = AirBubbleRunPlace(joinsAbove: false, joinsBelow: false)
+}
+
+/// The four corners of a bubble on the screen.
+struct AirBubbleCorners: Hashable {
+    var topLeft: CGFloat
+    var topRight: CGFloat
+    var bottomLeft: CGFloat
+    var bottomRight: CGFloat
+
+    init(topLeft: CGFloat, topRight: CGFloat, bottomLeft: CGFloat, bottomRight: CGFloat) {
+        self.topLeft = topLeft
+        self.topRight = topRight
+        self.bottomLeft = bottomLeft
+        self.bottomRight = bottomRight
+    }
+
+    init(all radius: CGFloat) {
+        self.init(topLeft: radius, topRight: radius, bottomLeft: radius, bottomRight: radius)
+    }
+
+    /// The corners of a bubble: round at `KQRadius.bubble`, at most half its height; the two on its author's side that
+    /// face a neighbour of the run take `KQRadius.bubbleInner`, so a run reads as one shape that opens and closes round.
+    static func of(side: AirBubbleSide, place: AirBubbleRunPlace, rightToLeft: Bool, height: CGFloat) -> AirBubbleCorners {
+        let round = min(KQRadius.bubble, max(0, height) / 2)
+        let inner = min(KQRadius.bubbleInner, round)
+        let top = place.joinsAbove ? inner : round
+        let bottom = place.joinsBelow ? inner : round
+        if side.standsAtRight(rightToLeft: rightToLeft) {
+            return AirBubbleCorners(topLeft: round, topRight: top, bottomLeft: round, bottomRight: bottom)
+        }
+        return AirBubbleCorners(topLeft: top, topRight: round, bottomLeft: bottom, bottomRight: round)
+    }
+
+    /// The largest of the four: how far the ends of a stretched bubble reach in.
+    var largest: CGFloat {
+        return max(max(topLeft, topRight), max(bottomLeft, bottomRight))
+    }
+
+    /// The shape in `rect`.
+    func path(in rect: CGRect) -> UIBezierPath {
+        let path = UIBezierPath()
+        path.move(to: CGPoint(x: rect.minX + topLeft, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX - topRight, y: rect.minY))
+        path.addArc(withCenter: CGPoint(x: rect.maxX - topRight, y: rect.minY + topRight), radius: topRight,
+                    startAngle: -.pi / 2, endAngle: 0, clockwise: true)
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - bottomRight))
+        path.addArc(withCenter: CGPoint(x: rect.maxX - bottomRight, y: rect.maxY - bottomRight), radius: bottomRight,
+                    startAngle: 0, endAngle: .pi / 2, clockwise: true)
+        path.addLine(to: CGPoint(x: rect.minX + bottomLeft, y: rect.maxY))
+        path.addArc(withCenter: CGPoint(x: rect.minX + bottomLeft, y: rect.maxY - bottomLeft), radius: bottomLeft,
+                    startAngle: .pi / 2, endAngle: .pi, clockwise: true)
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.minY + topLeft))
+        path.addArc(withCenter: CGPoint(x: rect.minX + topLeft, y: rect.minY + topLeft), radius: topLeft,
+                    startAngle: .pi, endAngle: 1.5 * .pi, clockwise: true)
+        path.close()
+        return path
+    }
+}
+
+// MARK: - Room
+
+/// The paddings and the gaps of the bubbles.
+enum AirBubbleMetrics {
+    /// From the sides of a bubble to what it holds.
+    static let paddingX: CGFloat = KQSpace.x12
+    /// From the top and the bottom of a bubble to what it holds.
+    static let paddingY: CGFloat = KQSpace.x8
+    /// Between two bubbles of one run.
+    static let gapInRun: CGFloat = KQSpace.x2
+    /// Between two runs, and around a day, the unread mark and a service line.
+    static let gapBetweenRuns: CGFloat = KQSpace.x8
+    /// From a bubble to its reactions.
+    static let reactionsGap: CGFloat = KQSpace.x4
+    /// Under the name.
+    static let nameGap: CGFloat = KQSpace.x2
+    /// Under a quote, a note and a forwarded line.
+    static let partGap: CGFloat = KQSpace.x4
+    /// Between the end of a text, or the side of a file or a call, and the meta.
+    static let metaGap: CGFloat = KQSpace.x8
+    /// From a large emoji to the plate of its meta, and from a file or a call to the meta on a line of its own.
+    static let emojiMetaGap: CGFloat = KQSpace.x2
+    static let metaLineGap: CGFloat = KQSpace.x2
+    /// From the bottom and the end edge of a picture to the plate of its meta, and from its top and start edge to the
+    /// length of a video.
+    static let mediaInset: CGFloat = KQSpace.x6
+    /// Between two service lines one after another.
+    static let gapBetweenLines: CGFloat = KQSpace.x2
+    /// The share of the column a bubble takes at most.
+    static let widestShare: CGFloat = 0.8
+
+    /// From a bubble to the edge of its column.
+    static func margin(tablet: Bool) -> CGFloat {
+        return tablet ? KQSpace.x16 : KQSpace.x8
+    }
+
+    /// The room a row keeps above and below its bubble: half of the gap to the next one.
+    static func rowInsets(_ place: AirBubbleRunPlace) -> (top: CGFloat, bottom: CGFloat) {
+        return (top: (place.joinsAbove ? gapInRun : gapBetweenRuns) / 2,
+                bottom: (place.joinsBelow ? gapInRun : gapBetweenRuns) / 2)
+    }
+
+    /// `KQSize.bubbleMeasure` in proportion with the message size.
+    static func measure(_ category: UIContentSizeCategory) -> CGFloat {
+        let traits = UITraitCollection(preferredContentSizeCategory: category)
+        return UIFontMetrics(forTextStyle: .body).scaledValue(for: KQSize.bubbleMeasure, compatibleWith: traits)
+    }
+
+    /// The widest bubble of a column `column` wide: 0.8 of it, at most the measure; the whole column between its
+    /// margins at the accessibility text sizes.
+    static func widestBubble(column: CGFloat, margin: CGFloat, category: UIContentSizeCategory) -> CGFloat {
+        let between = max(0, column - 2 * margin)
+        if category.isAccessibilityCategory {
+            return between
+        }
+        return min(between, min((column * widestShare).rounded(.down), measure(category).rounded(.down)))
+    }
+
+    /// The column of a log `width` wide: at most `KQSize.textMeasure`, centred.
+    static func column(logWidth width: CGFloat) -> (x: CGFloat, width: CGFloat) {
+        let column = min(max(0, width), KQSize.textMeasure)
+        return (x: ((width - column) / 2).rounded(.down), width: column)
+    }
+}
+
+/// Where the bubble of one row stands across the log.
+struct AirBubbleRow: Equatable {
+    let side: AirBubbleSide
+    let rightToLeft: Bool
+    /// The column on the screen.
+    let columnX: CGFloat
+    let columnWidth: CGFloat
+    let margin: CGFloat
+    /// The tile of the author and the gap after it, in a group; 0 without one.
+    let tileColumn: CGFloat
+    /// The widest bubble the row takes.
+    let widest: CGFloat
+
+    init(logWidth: CGFloat, side: AirBubbleSide, hasTile: Bool, rightToLeft: Bool, tablet: Bool, category: UIContentSizeCategory) {
+        let column = AirBubbleMetrics.column(logWidth: logWidth)
+        self.side = side
+        self.rightToLeft = rightToLeft
+        columnX = column.x
+        columnWidth = column.width
+        margin = AirBubbleMetrics.margin(tablet: tablet)
+        // At the accessibility text sizes the bubble takes the whole column, and the name in it says whose it is.
+        tileColumn = hasTile && side == .other && !category.isAccessibilityCategory ? KQSize.tileCompact + KQSpace.x8 : 0
+        let widestBubble = AirBubbleMetrics.widestBubble(column: column.width, margin: margin, category: category)
+        widest = min(widestBubble, max(0, column.width - 2 * margin - tileColumn))
+    }
+
+    /// The left edge of something `width` wide that stands on the row's side, after the tile's column.
+    func x(width: CGFloat) -> CGFloat {
+        if side.standsAtRight(rightToLeft: rightToLeft) {
+            return columnX + columnWidth - margin - (rightToLeft ? tileColumn : 0) - width
+        }
+        return columnX + margin + (rightToLeft ? 0 : tileColumn)
+    }
+
+    /// The left edge of the author's tile.
+    var tileX: CGFloat {
+        return rightToLeft ? columnX + columnWidth - margin - KQSize.tileCompact : columnX + margin
+    }
+}
+
+// MARK: - Inside a bubble
+
+/// What a file, a voice note or a call takes of its bubble.
+struct AirBubbleBodySize: Equatable {
+    var size: CGSize
+    /// How wide its lowest line is: the meta stands beside it.
+    var lastLine: CGFloat
+}
+
+/// The size of each part of a bubble, nil for a part it does not have. The text's holds the meta: the room for it ends
+/// the text (BubbleView.showTrailingMeta).
+struct AirBubbleParts: Equatable {
+    var name: CGSize?
+    var note: CGSize?
+    var forwarded: CGSize?
+    var quote: CGSize?
+    /// A map, a photo, a video or an album, edge to edge.
+    var picture: CGSize?
+    /// A file, a voice note or a call; under a picture its transfer.
+    var body: AirBubbleBodySize?
+    var text: CGSize?
+    /// The meta where no text holds it: beside a body, or over a picture with nothing under it.
+    var meta: CGSize?
+}
+
+/// Where the parts of a bubble stand in it, and its size.
+struct AirBubbleLayout: Equatable {
+    var size = CGSize.zero
+    var name: CGRect?
+    var note: CGRect?
+    var forwarded: CGRect?
+    var quote: CGRect?
+    var picture: CGRect?
+    /// The strip of a picture narrower than its bubble, from edge to edge.
+    var pictureGround: CGRect?
+    var body: CGRect?
+    var text: CGRect?
+    /// The meta that does not end a text: the plate under a large emoji or over a picture, the words beside a body.
+    var meta: CGRect?
+
+    /// How wide the parts inside a bubble at most `widest` wide may be, over a picture `picture` wide.
+    static func inner(widest: CGFloat, picture: CGFloat?) -> CGFloat {
+        let bubble = picture.map { min(max($0, KQSize.bubbleMin), widest) } ?? widest
+        return max(0, bubble - 2 * AirBubbleMetrics.paddingX)
+    }
+
+    /// The parts from the top: the name, the note, the forwarded line, the quote, the picture, the body, the text with its
+    /// meta. The bubble is as wide as they need; the quote and the text take its whole width between the paddings, so a
+    /// paragraph at the far side and the meta stand at its edge.
+    init(parts: AirBubbleParts, widest: CGFloat, rightToLeft: Bool) {
+        let paddingX = AirBubbleMetrics.paddingX
+        let paddingY = AirBubbleMetrics.paddingY
+        let mediaInset = AirBubbleMetrics.mediaInset
+        // The meta without a text to end: over a picture alone, beside the lowest line of a body, or on its own line.
+        let free = parts.text == nil ? parts.meta : nil
+        let overPicture = free != nil && parts.picture != nil && parts.body == nil
+        var words = [parts.name, parts.note, parts.forwarded, parts.quote, parts.body?.size, parts.text].compactMap { $0?.width }.max() ?? 0
+        let width: CGFloat
+        if let picture = parts.picture {
+            let plate = overPicture ? (free?.width ?? 0) + 2 * mediaInset : 0
+            width = min(max(max(picture.width, KQSize.bubbleMin), plate), widest)
+        }
+        else {
+            if let meta = free {
+                let beside = (parts.body?.lastLine).map { $0 + AirBubbleMetrics.metaGap + ceil(meta.width) }
+                words = max(words, beside.map { $0 <= widest - 2 * paddingX ? $0 : ceil(meta.width) } ?? ceil(meta.width))
+            }
+            width = min(ceil(words) + 2 * paddingX, widest)
+        }
+        let inner = max(0, width - 2 * paddingX)
+
+        func frame(_ size: CGSize, fills: Bool, y: CGFloat) -> CGRect {
+            let partWidth = fills ? inner : min(ceil(size.width), inner)
+            return CGRect(x: rightToLeft ? width - paddingX - partWidth : paddingX, y: y, width: partWidth, height: ceil(size.height))
+        }
+
+        var y = paddingY
+        var gap: CGFloat = 0
+        if let size = parts.name {
+            let rect = frame(size, fills: false, y: y)
+            name = rect
+            y = rect.maxY
+            gap = AirBubbleMetrics.nameGap
+        }
+        if let size = parts.note {
+            let rect = frame(size, fills: false, y: y + gap)
+            note = rect
+            y = rect.maxY
+            gap = AirBubbleMetrics.partGap
+        }
+        if let size = parts.forwarded {
+            let rect = frame(size, fills: false, y: y + gap)
+            forwarded = rect
+            y = rect.maxY
+            gap = AirBubbleMetrics.partGap
+        }
+        if let size = parts.quote {
+            let rect = frame(size, fills: true, y: y + gap)
+            quote = rect
+            y = rect.maxY
+            gap = AirBubbleMetrics.partGap
+        }
+        if let size = parts.picture {
+            // At the very top of the bubble unless something stands above it, which keeps its padding.
+            let above = y > paddingY
+            let pictureWidth = min(size.width, width)
+            let rect = CGRect(x: ((width - pictureWidth) / 2).rounded(.down), y: above ? y + AirBubbleMetrics.partGap : 0,
+                              width: pictureWidth, height: ceil(size.height))
+            picture = rect
+            if pictureWidth < width {
+                pictureGround = CGRect(x: 0, y: rect.minY, width: width, height: rect.height)
+            }
+            y = rect.maxY
+            gap = paddingY
+        }
+        if let size = parts.body?.size {
+            let rect = frame(size, fills: false, y: y + gap)
+            body = rect
+            y = rect.maxY
+            gap = AirBubbleMetrics.partGap
+        }
+        if let size = parts.text {
+            let rect = frame(size, fills: true, y: y + gap)
+            text = rect
+            y = rect.maxY
+        }
+        if let size = free {
+            let metaWidth = ceil(size.width)
+            if overPicture, let picture = picture {
+                // Over the picture where it has room for the plate, else over the strip the picture stands on.
+                let room = metaWidth + 2 * mediaInset <= picture.width ? picture : CGRect(x: 0, y: picture.minY, width: width, height: picture.height)
+                let x = rightToLeft ? room.minX + mediaInset : room.maxX - mediaInset - metaWidth
+                meta = CGRect(x: max(0, x), y: room.maxY - mediaInset - size.height, width: metaWidth, height: size.height)
+            }
+            else {
+                let x = rightToLeft ? paddingX : max(paddingX, width - paddingX - metaWidth)
+                if let body = body, let lastLine = parts.body?.lastLine, lastLine + AirBubbleMetrics.metaGap + metaWidth <= inner {
+                    // Level with the bottom of the body; a body shorter than the meta is the one that moves.
+                    let lower = max(0, size.height - body.height)
+                    self.body = body.offsetBy(dx: 0, dy: lower)
+                    meta = CGRect(x: x, y: body.maxY + lower - size.height, width: metaWidth, height: size.height)
+                    y = body.maxY + lower
+                }
+                else {
+                    let top = y == paddingY ? y : y + (body == nil ? gap : AirBubbleMetrics.metaLineGap)
+                    meta = CGRect(x: x, y: top, width: metaWidth, height: size.height)
+                    y = top + size.height
+                }
+            }
+        }
+        let endsWithPicture = picture != nil && body == nil && text == nil && (free == nil || overPicture)
+        self.size = CGSize(width: width, height: endsWithPicture ? y : y + paddingY)
+    }
+
+    /// A large emoji on no bubble: the name over it in a group, the plate of its meta under it, ending where the emoji
+    /// ends. It stands at its author's side of the room they take (`atRight`).
+    init(emoji: CGSize, name nameSize: CGSize?, meta metaSize: CGSize?, atRight: Bool, rightToLeft: Bool) {
+        let width = ceil(max(emoji.width, max(nameSize?.width ?? 0, metaSize?.width ?? 0)))
+        func x(_ part: CGFloat) -> CGFloat {
+            return atRight ? width - part : 0
+        }
+        var y: CGFloat = 0
+        if let size = nameSize {
+            let rect = CGRect(x: x(ceil(size.width)), y: 0, width: ceil(size.width), height: ceil(size.height))
+            name = rect
+            y = rect.maxY + AirBubbleMetrics.nameGap
+        }
+        let emojiRect = CGRect(x: x(ceil(emoji.width)), y: y, width: ceil(emoji.width), height: ceil(emoji.height))
+        text = emojiRect
+        y = emojiRect.maxY
+        if let size = metaSize {
+            // At the emoji's end edge, kept inside where the plate is the wider of the two.
+            let end = rightToLeft ? emojiRect.minX : emojiRect.maxX - size.width
+            let rect = CGRect(x: min(max(0, end), width - size.width), y: y + AirBubbleMetrics.emojiMetaGap,
+                              width: size.width, height: size.height)
+            meta = rect
+            y = rect.maxY
+        }
+        size = CGSize(width: width, height: y)
+    }
+
+    init() {}
+}
+
+/// The measure of a text as the text system lays it out.
+struct AirBubbleTextSize: Equatable {
+    /// The longest line, without the space it ends with.
+    var width: CGFloat
+    var height: CGFloat
+    var lines: Int
+
+    static let zero = AirBubbleTextSize(width: 0, height: 0, lines: 0)
+}
+
+/// Measures a text by the text system that draws it (TextKit 1, as BubbleTextView): the width of its longest line at
+/// the widest a bubble allows, so the bubble can hug it, and its height, which stays the same at that width.
+final class AirBubbleTextMeter {
+    private let storage = NSTextStorage()
+    private let layoutManager = NSLayoutManager()
+    private let container = NSTextContainer(size: .zero)
+
+    /// One for the main thread; made once, as a layout manager costs more than a layout.
+    static let shared = AirBubbleTextMeter()
+
+    init() {
+        container.lineFragmentPadding = 0
+        layoutManager.addTextContainer(container)
+        storage.addLayoutManager(layoutManager)
+    }
+
+    func measure(_ text: NSAttributedString, width: CGFloat) -> AirBubbleTextSize {
+        guard text.length > 0, width > 0 else {
+            return .zero
+        }
+        container.size = CGSize(width: width, height: CGFloat.greatestFiniteMagnitude)
+        storage.setAttributedString(text)
+        layoutManager.ensureLayout(for: container)
+        let string = text.string as NSString
+        let glyphs = layoutManager.glyphRange(for: container)
+        var longest: CGFloat = 0
+        var bottom: CGFloat = 0
+        var lines = 0
+        layoutManager.enumerateLineFragments(forGlyphRange: glyphs) { rect, used, _, range, _ in
+            lines += 1
+            bottom = max(bottom, rect.maxY)
+            longest = max(longest, self.width(ofLine: range, used: used, string: string))
+        }
+        if layoutManager.extraLineFragmentTextContainer === container {
+            lines += 1
+            bottom = max(bottom, layoutManager.extraLineFragmentRect.maxY)
+        }
+        // Emptied, so the text of the last message measured is not kept.
+        storage.setAttributedString(NSAttributedString())
+        return AirBubbleTextSize(width: min(ceil(longest), ceil(width)), height: ceil(bottom), lines: lines)
+    }
+
+    /// The width of the words of a line: the space a line is broken at is not part of it.
+    private func width(ofLine glyphs: NSRange, used: CGRect, string: NSString) -> CGFloat {
+        let characters = layoutManager.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
+        var end = NSMaxRange(characters)
+        while end > characters.location, AirBubbleTextMeter.isSpace(string.character(at: end - 1)) {
+            end -= 1
+        }
+        guard end < NSMaxRange(characters) else {
+            return used.width
+        }
+        guard end > characters.location else {
+            return 0
+        }
+        let words = layoutManager.glyphRange(forCharacterRange: NSRange(location: characters.location, length: end - characters.location),
+                                             actualCharacterRange: nil)
+        return min(used.width, layoutManager.boundingRect(forGlyphRange: words, in: container).width)
+    }
+
+    private static func isSpace(_ character: unichar) -> Bool {
+        switch character {
+            case 0x20, 0x09, 0x0A, 0x0D, 0x85, 0x200B, 0x2028, 0x2029:
+                return true
+            default:
+                return false
+        }
+    }
+}
+
+// MARK: - Under a bubble
+
+/// The chips of the reactions, in lines at most `width` wide.
+enum AirReactionFlow {
+    /// The frames of chips of `sizes` from the start edge, or with each line at the end edge (`endAligned`), and the
+    /// size they take. A chip wider than the line takes a line of its own and is cut to it.
+    static func layout(_ sizes: [CGSize], width: CGFloat, gap: CGFloat, endAligned: Bool, rightToLeft: Bool) -> (frames: [CGRect], size: CGSize) {
+        guard !sizes.isEmpty, width > 0 else {
+            return ([], .zero)
+        }
+        var lines: [[(index: Int, width: CGFloat)]] = [[]]
+        var used: CGFloat = 0
+        for (index, size) in sizes.enumerated() {
+            let chip = min(size.width, width)
+            let needed = lines[lines.count - 1].isEmpty ? chip : used + gap + chip
+            if needed > width + 0.01, !lines[lines.count - 1].isEmpty {
+                lines.append([])
+                used = chip
+            }
+            else {
+                used = needed
+            }
+            lines[lines.count - 1].append((index, chip))
+        }
+        let widths = lines.map { line in line.reduce(0) { $0 + $1.width } + gap * CGFloat(line.count - 1) }
+        let total = widths.max() ?? 0
+        let height = sizes.map { $0.height }.max() ?? 0
+        var frames = [CGRect](repeating: .zero, count: sizes.count)
+        for (number, line) in lines.enumerated() {
+            var x = endAligned ? total - widths[number] : 0
+            let y = CGFloat(number) * (height + gap)
+            for chip in line {
+                let left = rightToLeft ? total - x - chip.width : x
+                frames[chip.index] = CGRect(x: left, y: y, width: chip.width, height: height)
+                x += chip.width + gap
+            }
+        }
+        return (frames, CGSize(width: total, height: CGFloat(lines.count) * height + CGFloat(lines.count - 1) * gap))
+    }
+}
+
+// MARK: - Large emoji
+
+/// A text of one to three emoji and nothing else, which stands without a bubble.
+enum AirLargeEmoji {
+    static let most = 3
+    /// No three emoji are longer than this, in UTF-16: a longer text is not looked into.
+    private static let longest = 96
+
+    /// The emoji of `text` when it is one to three of them and nothing else, with the spaces around them dropped; nil for
+    /// any other text.
+    static func emoji(of text: String) -> String? {
+        guard text.utf16.count <= longest else {
+            return nil
+        }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed.count <= most, trimmed.allSatisfy(isEmoji) else {
+            return nil
+        }
+        return trimmed
+    }
+
+    /// Whether `message` stands as a large emoji: its text as it was sent, which a reply, a forwarded message and a place
+    /// begin with more than emoji.
+    static func stands(in message: OCTMessageAbstract) -> Bool {
+        guard let text = message.messageText?.text else {
+            return false
+        }
+        return emoji(of: text) != nil
+    }
+
+    /// Whether `character` is drawn as an emoji: one that is by itself, or one asked to be by a variation selector, a
+    /// skin tone, a keycap or a joiner. Figures, signs and letters that only may become one are not, nor half a flag.
+    static func isEmoji(_ character: Character) -> Bool {
+        let scalars = Array(character.unicodeScalars)
+        guard let first = scalars.first else {
+            return false
+        }
+        // A sign kept as text.
+        if scalars.contains(where: { $0.value == 0xFE0E }) {
+            return false
+        }
+        if (0x1F1E6...0x1F1FF).contains(first.value) {
+            return scalars.count == 2 && (0x1F1E6...0x1F1FF).contains(scalars[1].value)
+        }
+        if first.properties.isEmojiPresentation {
+            return true
+        }
+        guard first.properties.isEmoji, scalars.count > 1 else {
+            return false
+        }
+        return scalars.dropFirst().contains { $0.value == 0xFE0F || $0.value == 0x20E3 || $0.value == 0x200D || $0.properties.isEmojiModifier }
+    }
+}

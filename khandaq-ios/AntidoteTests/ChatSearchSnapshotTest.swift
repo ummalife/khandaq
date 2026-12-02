@@ -171,7 +171,7 @@ final class ChatSearchSnapshotTest: SnapshotBaseTest {
                                 style: .plain)
         // Flipped, the newest match at the bottom, as the log of the conversation.
         table.transform = CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: 0)
-        table.backgroundColor = .clear
+        table.backgroundColor = KQColor.bg
         table.separatorStyle = .none
         table.contentInsetAdjustmentBehavior = .never
         table.rowHeight = UITableViewAutomaticDimension
@@ -189,7 +189,7 @@ final class ChatSearchSnapshotTest: SnapshotBaseTest {
         if let current = steps.current {
             let cell = try XCTUnwrap(table.cellForRow(at: IndexPath(row: current, section: 0)), "the current match is not on the screen")
             UIView.performWithoutAnimation {
-                ReplyTargetGlow.show(on: cell, color: ChatReplyQuoteView.accent(in: theme))
+                AirBubbleLight.glow(on: cell)
             }
         }
 
@@ -258,23 +258,16 @@ private final class ChatSearchLog: NSObject, UITableViewDataSource {
         model.timeText = "9:41"
         model.isOutgoing = entry.isOutgoing
         model.status = entry.isOutgoing ? .delivered : .none
-        model.takesReadReceipts = !isGroup
         let older = indexPath.row + 1 < entries.count ? entries[indexPath.row + 1] : nil
+        let newer = indexPath.row > 0 ? entries[indexPath.row - 1] : nil
         let startsRun = older.map { $0.isOutgoing != entry.isOutgoing || $0.author != entry.author } ?? true
-        if startsRun {
-            if entry.isOutgoing {
-                model.authorText = String(localized: "air_you")
-                model.authorColor = AirTone.you
+        let endsRun = newer.map { $0.isOutgoing != entry.isOutgoing || $0.author != entry.author } ?? true
+        model.runPlace = AirBubbleRunPlace(joinsAbove: !startsRun, joinsBelow: !endsRun)
+        if isGroup, !entry.isOutgoing, let author = entry.author {
+            if startsRun {
+                model.authorText = author
+                model.authorColor = AirTone.color(at: AirTone.index(for: author))
             }
-            else {
-                let name = entry.author ?? "Amina"
-                model.authorText = name
-                model.authorColor = AirTone.color(at: isGroup ? AirTone.index(for: name) : 2)
-            }
-        }
-        if isGroup, let author = entry.author {
-            let newer = indexPath.row > 0 ? entries[indexPath.row - 1] : nil
-            let endsRun = newer.map { $0.isOutgoing != entry.isOutgoing || $0.author != entry.author } ?? true
             model.authorTile = AirAuthorTile(style: .person(initials: AirInitials.from(author), tone: AirTone.index(for: author)),
                                              shows: endsRun, onTap: nil)
         }

@@ -118,32 +118,34 @@ enum AirTypingGate {
     }
 }
 
-/// What the transcript needs to know about a neighbouring entry to decide where a run starts.
+/// What the log needs to know about a neighbouring entry to decide where a run starts. A service line, which ends a run,
+/// has none.
 struct AirRunKey: Equatable {
     /// The author: an empty string for ourselves, the friend's id otherwise.
     let author: String
     let date: Date
-    /// Text entries share runs; a call or a file stands on its own row and breaks the run after it.
-    let isText: Bool
+    /// KHANDAQ (owner, 01.12.2026, bubbles): an entry that stands as a run of one: a private message in the feed of a
+    /// group, one whose author nobody confirmed, a large emoji. Every other entry, a file and a call too, shares runs.
+    let standsAlone: Bool
 }
 
 enum AirTranscript {
-    /// Two messages of one author further apart than this start a new run, so the name shows again.
+    /// Two messages of one author this far apart, or further, are of two runs.
     static let runGap: TimeInterval = 300
 
-    /// An entry opens a new run (and shows its author) unless the entry before it in reading order is a
-    /// text by the same author on the same day, written less than five minutes earlier.
+    /// An entry opens a new run unless the entry right before it in reading order is by the same author on the same day,
+    /// written less than five minutes earlier. `previous` is nil at the start of the log and after a service line.
     static func startsRun(_ entry: AirRunKey, after previous: AirRunKey?, calendar: Calendar = Calendar.current) -> Bool {
         guard let previous = previous else {
             return true
         }
-        if !previous.isText || previous.author != entry.author {
+        if entry.standsAlone || previous.standsAlone || previous.author != entry.author {
             return true
         }
         if !calendar.isDate(previous.date, inSameDayAs: entry.date) {
             return true
         }
-        return entry.date.timeIntervalSince(previous.date) > runGap
+        return entry.date.timeIntervalSince(previous.date) >= runGap
     }
 
     /// KHANDAQ (tester 21.11, 8255): an entry closes its run, and shows the tile of its author, unless the entry
@@ -155,6 +157,16 @@ enum AirTranscript {
             return true
         }
         return nextUnderBand || startsRun(next, after: entry, calendar: calendar)
+    }
+
+    /// KHANDAQ (owner, 01.12.2026, bubbles): where the bubble of an entry stands in its run, for its corners, its gaps, the
+    /// name (the first bubble of a run) and the tile (the last). `marked` when a day or the unread mark stands over the
+    /// entry, `nextMarked` when one stands over the next.
+    static func place(of entry: AirRunKey, after previous: AirRunKey?, before next: AirRunKey?,
+                      marked: Bool = false, nextMarked: Bool = false,
+                      calendar: Calendar = Calendar.current) -> AirBubbleRunPlace {
+        return AirBubbleRunPlace(joinsAbove: !marked && !startsRun(entry, after: previous, calendar: calendar),
+                                 joinsBelow: !endsRun(entry, before: next, nextUnderBand: nextMarked, calendar: calendar))
     }
 
     /// The first word of a name: the author label and most hints say "Amina", not "Amina Safina". The line under

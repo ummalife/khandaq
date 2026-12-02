@@ -48,6 +48,8 @@ final class ChatVoiceMessageView: UIView {
     /// KHANDAQ (task 7): the finger on the knob, the drag of every scale of the app (MediaScrub).
     private var scrub = MediaScrub()
     private let scrubGate = VoiceScrubGate()
+    /// The bubble the note stands in (owner, 01.12.2026, bubbles).
+    private var fill = AirBubbleFill.other
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -185,8 +187,12 @@ final class ChatVoiceMessageView: UIView {
             fontCategory = category
             durationLabel.font = KQFont.tabular(KQFont.font(.caption))
         }
-        durationLabel.textColor = KQColor.ink3
         waveformView.setNeedsDisplay()
+    }
+
+    /// The disc is 36 points and the target 44: a thumb over the bubble's padding is on it.
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        return bounds.insetBy(dx: 0, dy: min(0, (bounds.height - KQSize.targetIos) / 2)).contains(point)
     }
 
     @objc private func playButtonTapped() {
@@ -217,7 +223,6 @@ final class ChatVoiceMessageView: UIView {
         addSubview(waveformView)
 
         durationLabel.font = KQFont.tabular(KQFont.font(.caption))
-        durationLabel.textColor = KQColor.ink3
         durationLabel.isAccessibilityElement = false
         durationLabel.setContentHuggingPriority(.required, for: .horizontal)
         durationLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
@@ -231,6 +236,14 @@ final class ChatVoiceMessageView: UIView {
         trailingStack.addArrangedSubview(speedButton)
         addSubview(trailingStack)
         speedButton.isHidden = true
+        applyFill()
+    }
+
+    private func applyFill() {
+        playButton.fill = fill
+        waveformView.fill = fill
+        speedButton.fill = fill
+        durationLabel.textColor = fill.meta
     }
 
     @objc private func waveformScrubbed(_ recognizer: UIGestureRecognizer) {
@@ -312,9 +325,7 @@ final class ChatVoiceMessageView: UIView {
 
     private func installConstraints() {
         playButton.snp.makeConstraints {
-            $0.leading.top.equalToSuperview()
-            // Gives way while a stack hides the note, instead of fighting its zero height.
-            $0.bottom.equalToSuperview().priority(999)
+            $0.leading.centerY.equalToSuperview()
         }
         waveformView.snp.makeConstraints {
             // The target reaches past the disc; the wave keeps its distance from the disc itself.
@@ -327,6 +338,50 @@ final class ChatVoiceMessageView: UIView {
             $0.trailing.equalToSuperview()
             $0.centerY.equalTo(playButton)
         }
+    }
+}
+
+// KHANDAQ (owner, 01.12.2026, bubbles): the note in its bubble.
+extension ChatVoiceMessageView: AirBubbleBody {
+    /// A note is as wide as a photo at most, so a wave is no longer than the thumb goes.
+    private static let widest: CGFloat = 240
+    /// The wave of the narrowest note, with its speed beside its length, and the room of the speed.
+    private static let narrowestWave: CGFloat = 64
+    private static let speedRoom: CGFloat = KQSize.targetIos
+
+    /// The note takes the room beside its meta down to its narrowest, with the room of the speed kept whether it shows or
+    /// not, as a note that plays keeps its bubble; with less it stands over the meta.
+    func bodySize(width: CGFloat, meta: CGSize) -> AirBubbleBodySize {
+        let length = durationLabel.sizeThatFits(CGSize(width: width, height: CGFloat.greatestFiniteMagnitude))
+        let beforeWave = KQSize.control + KQSpace.x10
+        let narrowest = beforeWave + ChatVoiceMessageView.narrowestWave + KQSpace.x10
+            + ceil(length.width) + trailingStack.spacing + ChatVoiceMessageView.speedRoom
+        let beside = width - AirBubbleMetrics.metaGap - ceil(meta.width)
+        let room = meta.width > 0 && beside >= narrowest ? beside : width
+        let taken = min(room, ChatVoiceMessageView.widest)
+        let height = max(KQSize.control, max(ceil(length.height), ceil(speedButton.intrinsicContentSize.height)))
+        return AirBubbleBodySize(size: CGSize(width: taken, height: height), lastLine: taken)
+    }
+
+    func show(on fill: AirBubbleFill) {
+        guard fill != self.fill else {
+            return
+        }
+        self.fill = fill
+        applyFill()
+    }
+}
+
+/// KHANDAQ (owner, 01.12.2026, bubbles): the bars of the wave of a voice note: as many as its width takes at their
+/// thinnest, so the wave of a narrow bubble has its whole note.
+enum ChatVoiceWave {
+    static let gap: CGFloat = KQSpace.x2
+
+    static func bars(in width: CGFloat, most: Int) -> Int {
+        guard width > 0 else {
+            return 0
+        }
+        return min(most, max(1, Int(((width + gap) / (KQStroke.strong + gap)).rounded(.down))))
     }
 }
 
@@ -411,7 +466,6 @@ private final class VoiceSpeedButton: UIControl {
         accessibilityTraits = UIAccessibilityTraitButton
         accessibilityLabel = String(localized: "air_voice_speed")
         accessibilityIdentifier = "air.voice.speed"
-        layer.borderWidth = KQStroke.hairline
 
         label.font = KQFont.tabular(KQFont.font(.caption))
         label.isUserInteractionEnabled = false
@@ -457,10 +511,16 @@ private final class VoiceSpeedButton: UIControl {
         apply()
     }
 
+    /// The bubble the speed stands in: words on its plate.
+    var fill = AirBubbleFill.other {
+        didSet {
+            apply()
+        }
+    }
+
     private func apply() {
-        backgroundColor = KQColor.raised
-        layer.borderColor = airCGColor(KQColor.lineStrong)
-        label.textColor = KQColor.ink2
+        backgroundColor = fill.plate
+        label.textColor = fill.ink
     }
 }
 
@@ -479,6 +539,14 @@ private final class VoiceWaveformView: UIView {
             setNeedsDisplay()
             // KHANDAQ (owner, 29.11.2026): a note that is not here is not scrubbed, so it has no knob to take.
             knob.isHidden = !isEnabled
+            knob.backgroundColor = playedColor
+        }
+    }
+
+    /// The bubble the wave stands in: the part played in its ink, the rest in its meta.
+    var fill = AirBubbleFill.other {
+        didSet {
+            setNeedsDisplay()
             knob.backgroundColor = playedColor
         }
     }
@@ -570,17 +638,17 @@ private final class VoiceWaveformView: UIView {
 
     override func draw(_ rect: CGRect) {
         let heights = Self.heights
-        let count = heights.count
-        guard count > 0, bounds.width > 0, bounds.height > 0 else {
+        let count = ChatVoiceWave.bars(in: bounds.width, most: heights.count)
+        guard count > 0, bounds.height > 0 else {
             return
         }
-        let spacing = KQSpace.x2
+        let spacing = ChatVoiceWave.gap
         let barWidth = max(KQStroke.strong, (bounds.width - spacing * CGFloat(count - 1)) / CGFloat(count))
         let step = barWidth + spacing
         let playedCount = Int((Float(count) * max(0, min(1, progress))).rounded())
         let rightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
         let played = playedColor
-        let rest = isEnabled ? KQColor.lineStrong : KQColor.line
+        let rest = fill.meta
         for i in 0..<count {
             let h = max(KQSpace.x2, heights[i] * bounds.height)
             let slot = rightToLeft ? count - 1 - i : i
@@ -596,9 +664,9 @@ private final class VoiceWaveformView: UIView {
         setNeedsDisplay()
     }
 
-    /// The ink of the part played and of the knob; grey while the note is not here.
+    /// The ink of the part played and of the knob; the meta while the note is not here.
     private var playedColor: UIColor {
-        return isEnabled ? KQColor.ink : KQColor.ink3
+        return isEnabled ? fill.ink : fill.meta
     }
 
     /// The knob at its size, on the edge of the part played and halfway up the wave.

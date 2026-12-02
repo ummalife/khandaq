@@ -176,7 +176,7 @@ final class AirRowCell: UITableViewCell {
                 deliveryIcon.isHidden = false
             case .seen?:
                 deliveryIcon.image = AirIcon.image("check-double")
-                deliveryIcon.tintColor = KQColor.seen
+                deliveryIcon.tintColor = KQColor.markSeen
                 deliveryIcon.isHidden = false
             case nil:
                 deliveryIcon.image = nil

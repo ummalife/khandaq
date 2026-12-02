@@ -5,6 +5,10 @@
 import Foundation
 
 class ChatOutgoingCallCellModel: ChatMovableDateCellModel {
+    override var kindSide: AirBubbleSide {
+        return .own
+    }
+
     var callDuration: TimeInterval = 0
     var answered: Bool = true
 }

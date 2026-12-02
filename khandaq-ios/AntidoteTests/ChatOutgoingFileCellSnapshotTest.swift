@@ -6,8 +6,8 @@ import Foundation
 import MobileCoreServices
 @testable import Antidote
 
-/// Our own file or photo as an entry of the transcript (redesign stage 3, E8): what it waits for, the bar
-/// while it moves, and the status mark at the far end.
+/// Our own file or photo as a bubble (owner, 01.12.2026, bubbles): what it waits for, the bar while it moves, and the time
+/// with the status mark.
 class ChatOutgoingFileCellSnapshotTest: CellSnapshotTest {
     func testWaitingState() {
         verify(.waitingConfirmation)
@@ -35,14 +35,12 @@ class ChatOutgoingFileCellSnapshotTest: CellSnapshotTest {
     func testDone() {
         let model = fileEntry(ChatOutgoingFileCellModel(), state: .done)
         model.delivered = true
-        model.takesReadReceipts = true
         verifyFileCell(ChatOutgoingFileCell(), model: model)
     }
 
-    /// KHANDAQ (0.2.57): a group keeps the marks of 0.2.56 (SPEC: groups are unchanged). The file of
-    /// testDone as the group controller makes it matches, pixel for pixel, the image testDone had in 0.2.56.
-    func testDoneInAGroup() {
-        let model = fileEntry(ChatOutgoingFileCellModel(), state: .done)
+    /// A name that takes the whole bubble leaves the time its place beside the size, under it.
+    func testALongNameLeavesTheTimeBesideTheSize() {
+        let model = fileEntry(ChatOutgoingFileCellModel(), state: .done, name: "Minutes of the general meeting of the north gate residents, 2026.pdf")
         model.delivered = true
         verifyFileCell(ChatOutgoingFileCell(), model: model)
     }
@@ -67,13 +65,48 @@ class ChatOutgoingFileCellSnapshotTest: CellSnapshotTest {
         verifyImage(.done)
     }
 
+    /// A caption of the other direction stands at the far side and its time under it; a picture of ours in a run has the
+    /// inner corners of its side.
+    func testAPhotoWithACaptionInsideARun() {
+        let model = fileEntry(ChatOutgoingFileCellModel(), state: .done, name: "icon.png", bytes: 3_140, uti: kUTTypePNG as String)
+        model.delivered = true
+        model.seen = true
+        model.previewSize = image.size
+        model.caption = "مرحبا"
+        model.runPlace = AirBubbleRunPlace(joinsAbove: true, joinsBelow: true)
+        verifyFileCell(ChatOutgoingFileCell(), model: model, preview: image)
+    }
+
+    /// The length of a video is in its top start corner, the time in its bottom end corner, both on the same plate.
+    func testAVideoHasItsLengthAndItsTimeOverIt() {
+        for rightToLeft in [false, true] {
+            let model = fileEntry(ChatOutgoingFileCellModel(), state: .done, name: "gate.mp4", bytes: 3_140_000, uti: "public.mpeg-4")
+            model.delivered = true
+            model.seen = true
+            model.previewSize = CGSize(width: 1080, height: 1920)
+            let cell = ChatOutgoingFileCell()
+            cell.setupWithTheme(theme, model: model)
+            cell.setButtonImage(image)
+            cell.setVideoPlayOverlay()
+            cell.setVideoDurationLabel("0:14")
+            verifyOnTheLog(cell, style: .light, identifier: rightToLeft ? "rtl" : "ltr", rightToLeft: rightToLeft)
+        }
+    }
+
+    /// A photo far taller than wide is narrower than the narrowest bubble: it stands in the middle of it, on the plate.
+    func testANarrowPhotoStandsInTheMiddleOfItsBubble() {
+        let model = fileEntry(ChatOutgoingFileCellModel(), state: .done, name: "icon.png", bytes: 3_140, uti: kUTTypePNG as String)
+        model.delivered = true
+        model.previewSize = CGSize(width: 100, height: 1000)
+        verifyFileCell(ChatOutgoingFileCell(), model: model, preview: image)
+    }
+
     /// KHANDAQ (28.11.2026, groups-2811 SPEC item 2): our photo sent as a reply has the quote of the message it answers
     /// over it, as a text reply has.
     func testAPhotoSentAsAReplyQuotesItsMessage() {
         let model = fileEntry(ChatOutgoingFileCellModel(), state: .done, name: "icon.png", bytes: 3_140, uti: kUTTypePNG as String)
         model.personName = "Yusuf"
         model.delivered = true
-        model.takesReadReceipts = true
         model.previewSize = image.size
         var meta = MessageReplyHelper.ReplyMeta()
         meta.senderName = "Amina"
@@ -112,8 +145,6 @@ private extension ChatOutgoingFileCellSnapshotTest {
     func verifyImage(_ state: ChatGenericFileCellModel.State, progress: Float? = nil) {
         let model = fileEntry(ChatOutgoingFileCellModel(), state: state, name: "icon.png", bytes: 3_140, uti: kUTTypePNG as String)
         model.personName = "Yusuf"
-        // Our photo to one person, whose read receipts mute sent and delivered (0.2.57).
-        model.takesReadReceipts = true
         model.previewSize = image.size
         verifyFileCell(ChatOutgoingFileCell(), model: model, progress: progress, preview: image)
     }
@@ -123,7 +154,6 @@ private extension ChatOutgoingFileCellSnapshotTest {
         let model = voiceEntry(ChatOutgoingFileCellModel())
         model.personName = "Yusuf"
         model.delivered = true
-        model.takesReadReceipts = true
         return model
     }
 }

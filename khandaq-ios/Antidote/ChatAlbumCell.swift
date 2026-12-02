@@ -261,8 +261,8 @@ final class MediaAlbumTileView: UIControl {
 }
 
 /// KHANDAQ (media albums, DESIGN-media-albums.md 4.1): the grid of an album, 240 pt wide as a single photo is: the
-/// cells of MediaAlbum.drawnCells, mirrored when the layout runs from the right; the outer corners take the radius of a
-/// photo.
+/// cells of MediaAlbum.drawnCells, mirrored when the layout runs from the right. KHANDAQ (owner, 01.12.2026, bubbles): it
+/// fills its bubble as a photo does, and the corners of the bubble cut it (BubbleView.showPicture).
 final class MediaAlbumGridView: UIView {
     /// The width of a single photo (LoadingImageView.Constants.PreviewMaxWidth).
     static let width = Int(LoadingImageView.Constants.PreviewMaxWidth)
@@ -271,7 +271,7 @@ final class MediaAlbumGridView: UIView {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        layer.cornerRadius = KQRadius.card
+        // A bubble narrower than the grid shows its start; the cells never stand out of it.
         clipsToBounds = true
     }
 
@@ -331,6 +331,10 @@ final class MediaAlbumGridView: UIView {
 /// The model of an album's entry: the entry of its anchor, as a file entry is filled, with the cells of its grid.
 final class ChatAlbumCellModel: ChatOutgoingFileCellModel {
     var incoming = true
+
+    override var kindSide: AirBubbleSide {
+        return incoming ? .other : .own
+    }
     var tiles: [MediaAlbumTileModel] = []
     /// What the album holds, from its tag ("Album: 5 photos"): what VoiceOver says of the grid.
     var holds = ""
@@ -347,10 +351,9 @@ final class ChatAlbumCellModel: ChatOutgoingFileCellModel {
 
 /// KHANDAQ (media albums, DESIGN-media-albums.md 1.2 and 4.2): an album as one entry: the author as for a photo, the
 /// grid, the caption under it, the time and the marks after the caption, the reactions of all its rows under it.
+/// KHANDAQ (owner, 01.12.2026, bubbles): the grid is the picture of the bubble, where a photo's preview stands.
 final class ChatAlbumCell: ChatGenericFileCell {
     let gridView = MediaAlbumGridView()
-    /// Holds the grid at the start edge of the body, as a photo's preview is held.
-    private let gridHolder = UIView()
     private var incoming = true
     private var holds = ""
 
@@ -362,6 +365,10 @@ final class ChatAlbumCell: ChatGenericFileCell {
         return holds
     }
 
+    override var picture: (view: UIView, size: CGSize)? {
+        return (gridView, gridView.intrinsicContentSize)
+    }
+
     override func setupWithTheme(_ theme: Theme, model: BaseCellModel) {
         if let album = model as? ChatAlbumCellModel {
             incoming = album.incoming
@@ -369,25 +376,6 @@ final class ChatAlbumCell: ChatGenericFileCell {
             gridView.configure(album.tiles)
         }
         super.setupWithTheme(theme, model: model)
-        alignEntryMeta()
-    }
-
-    override func createViews() {
-        super.createViews()
-        gridHolder.addSubview(gridView)
-        body.insertArrangedSubview(gridHolder, at: 0)
-    }
-
-    override func installConstraints() {
-        super.installConstraints()
-        gridView.setContentHuggingPriority(.required, for: .vertical)
-        gridView.setContentCompressionResistancePriority(.required, for: .vertical)
-        gridView.snp.makeConstraints {
-            $0.top.leading.equalToSuperview()
-            $0.trailing.lessThanOrEqualToSuperview()
-            $0.bottom.equalToSuperview().priority(999)
-            $0.width.equalTo(MediaAlbumGridView.width)
-        }
     }
 
     override func setEditing(_ editing: Bool, animated: Bool) {

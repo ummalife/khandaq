@@ -5,8 +5,8 @@
 import Foundation
 @testable import Antidote
 
-/// A call from the other person as an entry of the transcript (redesign stage 3, E9): the time column, the phone
-/// glyph and "Call, 2:17" in tabular figures, or the call nobody answered.
+/// A call from the other person as a bubble (owner, 01.12.2026, bubbles): the phone glyph on its plate, "Call, 2:17" in tabular
+/// figures or the call nobody answered, and the time.
 class ChatIncomingCallCellSnapshotTest: CellSnapshotTest {
     override func setUp() {
         super.setUp()
@@ -18,11 +18,11 @@ class ChatIncomingCallCellSnapshotTest: CellSnapshotTest {
         model.callDuration = 137
         model.answered = true
 
-        let cell = ChatIncomingCallCell()
-        cell.setupWithTheme(theme, model: model)
-
-        layoutAsTheLogDoes(cell)
-        verifyView(cell)
+        verifyRow {
+            let cell = ChatIncomingCallCell()
+            cell.setupWithTheme(theme, model: model)
+            return cell
+        }
     }
 
     func testNonAnsweredCall() {
@@ -31,10 +31,10 @@ class ChatIncomingCallCellSnapshotTest: CellSnapshotTest {
         model.callDuration = 137
         model.answered = false
 
-        let cell = ChatIncomingCallCell()
-        cell.setupWithTheme(theme, model: model)
-
-        layoutAsTheLogDoes(cell)
-        verifyView(cell)
+        verifyRow {
+            let cell = ChatIncomingCallCell()
+            cell.setupWithTheme(theme, model: model)
+            return cell
+        }
     }
 }

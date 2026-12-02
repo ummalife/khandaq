@@ -43,7 +43,6 @@ extension ChatGroupController {
         model.dateString = dateText
         model.timeText = dateText
         model.dateSeparator = daySeparatorString(forDisplayIndex: indexPath.row)
-        model.transcriptMarks = true
         // The band on any row of the album marks the album.
         model.unreadSeparator = album.allRows.contains { unreadBand.marks($0.uniqueIdentifier) }
         configureGroupEntry(model, message: album.anchor, row: indexPath.row)

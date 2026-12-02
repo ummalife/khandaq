@@ -281,9 +281,9 @@ extension ChatGroupController {
 
     // MARK: Transcript
 
-    /// The author over the first entry of a run, in the tone of that member, and who wrote it for
-    /// VoiceOver on every entry; beside the entries of another member, the column of their tile, which the
-    /// last entry of a run shows.
+    /// Where the entry stands in its run; the author in the first bubble of another member's run, in the tone of that
+    /// member, and who wrote it for VoiceOver on every entry; beside the entries of another member, the column of their
+    /// tile, which the last entry of a run shows.
     func configureGroupEntry(_ entry: ChatMovableDateCellModel, message: OCTMessageAbstract, row: Int) {
         let label: String
         // The name over another member's entry that it names, which opens that member (openAuthor).
@@ -294,15 +294,15 @@ extension ChatGroupController {
         var photo: UIImage?
         var unconfirmed = false
         if message.isOutgoing() {
+            // KHANDAQ (owner, 01.12.2026, bubbles): the side says it is yours; only VoiceOver names you.
             label = String(localized: "air_you")
-            entry.authorColor = AirTone.you
             entry.spokenAuthor = label
         }
         else if !submanagerGroups.isGroupMessageAttributable(message, in: chat) {
             // KHANDAQ (re-review 2026-08-22, KQ-03): a relayed row naming an author whose signing key has
             // gone stale is kept but not attributed: the name is replaced rather than annotated.
             label = String(localized: "air_group_author_unconfirmed")
-            entry.authorColor = KQColor.ink2
+            entry.authorColor = KQColor.bubbleOtherMeta
             entry.spokenAuthor = label
             tile = .unconfirmed
             unconfirmed = true
@@ -341,20 +341,17 @@ extension ChatGroupController {
             }
         }
 
-        let current = groupRunKey(forDisplayIndex: row)
-        let previous = row + 1 < displayableRowCount() ? groupRunKey(forDisplayIndex: row + 1) : nil
-        let startsRun = entry.unreadSeparator || AirTranscript.startsRun(current, after: previous)
-        entry.authorText = startsRun ? label : nil
-        if startsRun, let name = opensAuthor {
+        let place = runPlace(forDisplayIndex: row)
+        entry.runPlace = place
+        let namesAuthor = !place.joinsAbove && !message.isOutgoing()
+        entry.authorText = namesAuthor ? label : nil
+        if namesAuthor, let name = opensAuthor {
             entry.onAuthorTap = { [weak self] source in
                 self?.openAuthor(of: message, name: name, from: source)
             }
         }
 
         if let style = tile {
-            // The entry after this one in reading order is the row above it in the flipped log.
-            let next = row > 0 ? groupRunKey(forDisplayIndex: row - 1) : nil
-            let nextUnderBand = row > 0 && unreadBand.marks(messageEntry(atDisplayIndex: row - 1).message.uniqueIdentifier)
             let onTap: ((UIView) -> Void)?
             if unconfirmed {
                 // The tile of an author nobody confirmed opens nobody: the message may not be theirs.
@@ -373,7 +370,7 @@ extension ChatGroupController {
             }
             entry.authorTile = AirAuthorTile(style: style,
                                              photo: photo,
-                                             shows: AirTranscript.endsRun(current, before: next, nextUnderBand: nextUnderBand),
+                                             shows: !place.joinsBelow,
                                              onTap: onTap)
         }
     }
@@ -507,13 +504,41 @@ extension ChatGroupController {
         return AirGroupTranscript.toneKey(of: message, name: name)
     }
 
-    private func groupRunKey(forDisplayIndex row: Int) -> AirRunKey {
-        let entry = messageEntry(atDisplayIndex: row)
-        let message = entry.message
-        // A caption drawn inside its photo is not a text entry of its own.
-        let merged = messageSearchQuery.isEmpty && isMergedCaptionRow(storageIndex: entry.storageIndex)
-        let isText = message.messageText != nil && !message.groupSystemMessage && !merged
-        return AirGroupTranscript.runKey(of: message, in: chat, groups: submanagerGroups, isText: isText)
+    /// Where the bubble of the row at `row` stands in its run. The row after it in reading order is the one above it in
+    /// the list.
+    private func runPlace(forDisplayIndex row: Int) -> AirBubbleRunPlace {
+        guard let key = groupRunKey(forDisplayIndex: row) else {
+            return .alone
+        }
+        let older = shownRow(from: row, by: 1)
+        let newer = shownRow(from: row, by: -1)
+        return AirTranscript.place(of: key,
+                                   after: older.flatMap { groupRunKey(forDisplayIndex: $0) },
+                                   before: newer.flatMap { groupRunKey(forDisplayIndex: $0) },
+                                   marked: hasMark(atDisplayIndex: row),
+                                   nextMarked: newer.map { hasMark(atDisplayIndex: $0) } ?? false)
+    }
+
+    /// The nearest row in the direction of `step` that is drawn: a caption inside its photo has no row of its own.
+    private func shownRow(from row: Int, by step: Int) -> Int? {
+        let count = displayableRowCount()
+        var next = row + step
+        while next >= 0 && next < count {
+            guard messageSearchQuery.isEmpty, isMergedCaptionRow(storageIndex: messageEntry(atDisplayIndex: next).storageIndex) else {
+                return next
+            }
+            next += step
+        }
+        return nil
+    }
+
+    /// Whether a day or the unread mark stands over the row at `row`.
+    private func hasMark(atDisplayIndex row: Int) -> Bool {
+        return unreadBand.marks(messageEntry(atDisplayIndex: row).message.uniqueIdentifier) || daySeparatorString(forDisplayIndex: row) != nil
+    }
+
+    private func groupRunKey(forDisplayIndex row: Int) -> AirRunKey? {
+        return AirGroupTranscript.runKey(of: messageEntry(atDisplayIndex: row).message, in: chat, groups: submanagerGroups)
     }
 }
 

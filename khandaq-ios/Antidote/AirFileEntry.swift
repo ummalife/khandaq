@@ -2,7 +2,6 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-import SnapKit
 import UIKit
 
 // Files, photos and voice notes as entries of the transcript (E8). An attachment weighs no more than a
@@ -209,11 +208,17 @@ enum AirPickedFile {
     }
 }
 
-/// The bar of a transfer in design/system's terms (.kq-bar): a round track on the sunken ground and the
+/// The bar of a transfer in design/system's terms (.kq-bar): a round track on the plate of its bubble and the
 /// part done in ink. A new value slides there smoothly; with Reduce Motion it jumps.
 final class AirProgressBar: UIView {
     private let fill = UIView()
     private(set) var progress: Float = 0
+    /// The bubble the bar stands in.
+    var ground = AirBubbleFill.other {
+        didSet {
+            applyColors()
+        }
+    }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -222,9 +227,6 @@ final class AirProgressBar: UIView {
         layer.cornerRadius = KQSize.bar / 2
         fill.layer.cornerRadius = KQSize.bar / 2
         addSubview(fill)
-        snp.makeConstraints {
-            $0.height.equalTo(KQSize.bar)
-        }
         applyColors()
     }
 
@@ -269,99 +271,59 @@ final class AirProgressBar: UIView {
     }
 
     private func applyColors() {
-        backgroundColor = KQColor.sunken
-        fill.backgroundColor = KQColor.ink
+        backgroundColor = ground.plate
+        fill.backgroundColor = ground.ink
     }
 }
 
-/// A file without a preview, or the transfer of a photo under its preview: the file glyph, the name
-/// and the size on one line; under them the bar, the note and the actions while the file is not here.
+/// A file without a preview, or the transfer of a photo under its preview: the file glyph on the plate of the bubble,
+/// the name over the size beside it; under them the bar, the note and the actions while the file is not here. It is
+/// placed by frames, as the rest of the bubble is (AirBubbleBody).
 final class AirFileRowView: UIView {
     /// One of the actions was tapped.
     var onAction: ((AirFileAction) -> Void)?
 
-    private let head = UIView()
+    private let iconPlate = UIView()
     private let iconView = UIImageView()
     private let nameLabel = UILabel()
     private let sizeLabel = UILabel()
     private let bar = AirProgressBar()
     private let noteLabel = UILabel()
-    private let actionsStack = UIStackView()
-    private let column = UIStackView()
     private var actions: [AirFileAction] = []
     private var actionButtons: [AirQuietButton] = []
+    private var showsHead = true
+    private var noteIsProblem = false
+    private var incoming = true
+    private var fill = AirBubbleFill.other
     private var sizeFontCategory = UIApplication.shared.preferredContentSizeCategory
+
+    /// The narrowest row with a bar in it, where its bubble has the room.
+    private static let barWidth: CGFloat = 200
 
     override init(frame: CGRect) {
         super.init(frame: frame)
 
+        iconPlate.layer.cornerRadius = KQRadius.control
+        iconPlate.isUserInteractionEnabled = false
         iconView.image = AirIcon.image("file")
         iconView.contentMode = .scaleAspectFit
         iconView.isAccessibilityElement = false
 
         nameLabel.font = KQFont.font(.label, weight: 600)
         nameLabel.adjustsFontForContentSizeCategory = true
-        nameLabel.textColor = KQColor.ink
         nameLabel.lineBreakMode = .byTruncatingMiddle
         nameLabel.numberOfLines = 1
         nameLabel.isAccessibilityElement = false
-        nameLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
         sizeLabel.font = KQFont.tabular(KQFont.font(.caption))
-        sizeLabel.textColor = KQColor.ink3
         sizeLabel.isAccessibilityElement = false
-        sizeLabel.setContentHuggingPriority(.required, for: .horizontal)
-        sizeLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
-
-        head.addSubview(iconView)
-        head.addSubview(nameLabel)
-        head.addSubview(sizeLabel)
-        iconView.snp.makeConstraints {
-            $0.leading.equalToSuperview()
-            $0.centerY.equalTo(nameLabel)
-            $0.size.equalTo(KQSize.icon)
-        }
-        nameLabel.snp.makeConstraints {
-            $0.top.bottom.equalToSuperview()
-            $0.leading.equalTo(iconView.snp.trailing).offset(KQSpace.x10)
-            $0.height.greaterThanOrEqualTo(KQSize.icon)
-        }
-        sizeLabel.snp.makeConstraints {
-            $0.leading.greaterThanOrEqualTo(nameLabel.snp.trailing).offset(KQSpace.x10)
-            $0.trailing.equalToSuperview()
-            $0.firstBaseline.equalTo(nameLabel)
-        }
 
         noteLabel.font = KQFont.font(.caption)
         noteLabel.adjustsFontForContentSizeCategory = true
         noteLabel.numberOfLines = 0
         noteLabel.isAccessibilityElement = false
 
-        actionsStack.axis = .horizontal
-        actionsStack.alignment = .center
-        actionsStack.spacing = KQSpace.x16
-
-        let actionsRow = UIView()
-        actionsRow.addSubview(actionsStack)
-        actionsStack.snp.makeConstraints {
-            $0.top.bottom.leading.equalToSuperview()
-            $0.trailing.lessThanOrEqualToSuperview()
-        }
-
-        column.axis = .vertical
-        column.alignment = .fill
-        column.spacing = KQSpace.x6
-        column.addArrangedSubview(head)
-        column.addArrangedSubview(bar)
-        column.addArrangedSubview(noteLabel)
-        column.addArrangedSubview(actionsRow)
-        addSubview(column)
-        column.snp.makeConstraints {
-            $0.top.leading.trailing.equalToSuperview()
-            // Gives way while a stack hides the row, instead of fighting its zero height.
-            $0.bottom.equalToSuperview().priority(999)
-        }
-
+        [iconPlate, iconView, nameLabel, sizeLabel, bar, noteLabel].forEach { addSubview($0) }
         applyColors()
     }
 
@@ -378,28 +340,38 @@ final class AirFileRowView: UIView {
         }
         nameLabel.text = name
         sizeLabel.text = size
-        head.isHidden = !showsHead
+        self.showsHead = showsHead
+        [iconPlate, iconView, nameLabel, sizeLabel].forEach { $0.isHidden = !showsHead }
 
         bar.isHidden = text.progress == nil
         bar.setProgress(text.progress ?? 0, animated: false)
 
         noteLabel.text = text.note
         noteLabel.isHidden = (text.note ?? "").isEmpty
-        noteLabel.textColor = text.noteIsProblem ? KQColor.danger : KQColor.ink3
+        noteIsProblem = text.noteIsProblem
+        noteLabel.textColor = noteIsProblem ? KQColor.danger : fill.meta
 
-        if text.actions != actions || actionButtons.isEmpty != text.actions.isEmpty {
-            setActions(text.actions, incoming: incoming)
+        if text.actions != actions || incoming != self.incoming {
+            self.incoming = incoming
+            setActions(text.actions)
         }
-        actionsStack.superview?.isHidden = text.actions.isEmpty
+        setNeedsLayout()
     }
 
-    /// A new share has moved: the bar slides and the note says what is left.
+    /// A new share has moved: the bar slides and the note says what is left. The bar and a note show from the first share
+    /// on (AirFileEntryText.make), so the row keeps its height.
     func updateProgress(_ progress: Float, note: String?) {
-        bar.isHidden = false
         bar.setProgress(progress, animated: true)
+        if bar.isHidden {
+            bar.isHidden = false
+            setNeedsLayout()
+        }
         if let note = note {
             noteLabel.text = note
-            noteLabel.isHidden = false
+            if noteLabel.isHidden {
+                noteLabel.isHidden = false
+                setNeedsLayout()
+            }
         }
     }
 
@@ -411,7 +383,7 @@ final class AirFileRowView: UIView {
     /// What the row says to VoiceOver: the name, the size, how much is left or what it waits for.
     var spokenText: String {
         var parts: [String] = []
-        if !head.isHidden {
+        if showsHead {
             parts.append(contentsOf: [nameLabel.text, sizeLabel.text].compactMap { $0 }.filter { !$0.isEmpty })
         }
         if !noteLabel.isHidden, let note = noteLabel.text, !note.isEmpty {
@@ -420,24 +392,20 @@ final class AirFileRowView: UIView {
         return parts.joined(separator: ", ")
     }
 
-    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
-        super.traitCollectionDidChange(previousTraitCollection)
-        applyColors()
-    }
-
-    private func setActions(_ wanted: [AirFileAction], incoming: Bool) {
+    private func setActions(_ wanted: [AirFileAction]) {
         actionButtons.forEach { $0.removeFromSuperview() }
         actions = wanted
-        actionButtons = wanted.map { action in
-            // The action the entry waits for (Accept, Retry) in ink, the way out in grey.
-            let primary = action == .accept || action == .retry || action == .resume
+        actionButtons = wanted.enumerated().map { index, action in
+            // The first action in ink, the rest in the meta of the bubble.
             let button = AirQuietButton(title: AirFileEntryText.title(for: action, incoming: incoming),
-                                        color: primary ? KQColor.ink : KQColor.ink2)
+                                        color: index == 0 ? fill.ink : fill.meta)
             button.accessibilityIdentifier = "air.file.\(AirFileRowView.identifier(for: action))"
             button.addTarget(self, action: #selector(actionTapped(_:)), for: .touchUpInside)
+            // The button holds a height of its own; here it is placed by its frame.
+            button.translatesAutoresizingMaskIntoConstraints = true
+            addSubview(button)
             return button
         }
-        actionButtons.forEach { actionsStack.addArrangedSubview($0) }
     }
 
     @objc private func actionTapped(_ sender: AirQuietButton) {
@@ -448,9 +416,105 @@ final class AirFileRowView: UIView {
     }
 
     private func applyColors() {
-        iconView.tintColor = KQColor.ink2
-        nameLabel.textColor = KQColor.ink
-        sizeLabel.textColor = KQColor.ink3
+        iconPlate.backgroundColor = fill.plate
+        iconView.tintColor = fill.ink
+        nameLabel.textColor = fill.ink
+        sizeLabel.textColor = fill.meta
+        noteLabel.textColor = noteIsProblem ? KQColor.danger : fill.meta
+        bar.ground = fill
+    }
+
+    /// The touch of an action reaches past its words (AirQuietButton): the last line's below the row, over the padding.
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        let grow = actionButtons.isEmpty ? 0 : (KQSize.targetIos - KQSize.controlSmall) / 2
+        return bounds.contains(point) || bounds.insetBy(dx: 0, dy: -grow).contains(point)
+            && actionButtons.contains { $0.point(inside: convert(point, to: $0), with: event) }
+    }
+
+    // MARK: Layout
+
+    /// Where everything stands in a row at most `width` wide, the room it takes, and how wide its lowest line is.
+    private func layout(width: CGFloat) -> (parts: [(view: UIView, frame: CGRect)], size: AirBubbleBodySize) {
+        let unbounded = CGFloat.greatestFiniteMagnitude
+        var parts = [(view: UIView, frame: CGRect)]()
+        var taken: CGFloat = 0
+        var lastLine: CGFloat = 0
+        var y: CGFloat = 0
+        func add(_ view: UIView, _ frame: CGRect) {
+            parts.append((view, frame))
+        }
+
+        if showsHead {
+            let start = KQSize.control + KQSpace.x10
+            let column = max(0, width - start)
+            let name = nameLabel.sizeThatFits(CGSize(width: unbounded, height: unbounded))
+            let size = sizeLabel.sizeThatFits(CGSize(width: unbounded, height: unbounded))
+            let nameWidth = min(ceil(name.width), column)
+            let sizeWidth = min(ceil(size.width), column)
+            let words = ceil(name.height) + ceil(size.height)
+            let height = max(KQSize.control, words)
+            add(iconPlate, CGRect(x: 0, y: ((height - KQSize.control) / 2).rounded(.down), width: KQSize.control, height: KQSize.control))
+            add(iconView, CGRect(x: (KQSize.control - KQSize.icon) / 2, y: ((height - KQSize.icon) / 2).rounded(.down),
+                                 width: KQSize.icon, height: KQSize.icon))
+            let top = ((height - words) / 2).rounded(.down)
+            add(nameLabel, CGRect(x: start, y: top, width: nameWidth, height: ceil(name.height)))
+            add(sizeLabel, CGRect(x: start, y: top + ceil(name.height), width: sizeWidth, height: ceil(size.height)))
+            taken = start + max(nameWidth, sizeWidth)
+            lastLine = start + sizeWidth
+            y = height
+        }
+        if !bar.isHidden {
+            taken = max(taken, min(width, AirFileRowView.barWidth))
+        }
+        if !noteLabel.isHidden {
+            taken = max(taken, min(width, ceil(noteLabel.sizeThatFits(CGSize(width: width, height: unbounded)).width)))
+        }
+        let sizes = actionButtons.map { $0.sizeThatFits(CGSize(width: width + 2 * KQSpace.x4, height: unbounded)) }
+        // The words of the first action stand at the edge of the row, its touch before it.
+        let flow = AirReactionFlow.layout(sizes, width: width + 2 * KQSpace.x4, gap: KQSpace.x16, endAligned: false, rightToLeft: false)
+        if !sizes.isEmpty {
+            taken = max(taken, min(width, flow.size.width - 2 * KQSpace.x4))
+        }
+
+        let gap = KQSpace.x6
+        if !bar.isHidden {
+            y += y > 0 ? gap : 0
+            add(bar, CGRect(x: 0, y: y, width: taken, height: KQSize.bar))
+            y += KQSize.bar
+            lastLine = taken
+        }
+        if !noteLabel.isHidden {
+            y += y > 0 ? gap : 0
+            let size = noteLabel.sizeThatFits(CGSize(width: taken, height: unbounded))
+            add(noteLabel, CGRect(x: 0, y: y, width: min(taken, ceil(size.width)), height: ceil(size.height)))
+            y += ceil(size.height)
+            lastLine = min(taken, ceil(size.width))
+        }
+        if !sizes.isEmpty {
+            y += y > 0 ? gap : 0
+            var lowest: CGFloat = 0
+            for (button, frame) in zip(actionButtons, flow.frames) {
+                add(button, frame.offsetBy(dx: -KQSpace.x4, dy: y))
+                if frame.maxY >= flow.size.height - 0.5 {
+                    lowest = max(lowest, frame.maxX - 2 * KQSpace.x4)
+                }
+            }
+            y += flow.size.height
+            lastLine = lowest
+        }
+        let whole = AirBubbleBodySize(size: CGSize(width: taken, height: y), lastLine: lastLine)
+        guard airRunsRightToLeft else {
+            return (parts, whole)
+        }
+        let room = bounds.width
+        return (parts.map { ($0.view, CGRect(x: room - $0.frame.maxX, y: $0.frame.minY, width: $0.frame.width, height: $0.frame.height)) }, whole)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        for part in layout(width: bounds.width).parts {
+            part.view.frame = part.frame
+        }
     }
 
     static func identifier(for action: AirFileAction) -> String {
@@ -468,5 +532,84 @@ final class AirFileRowView: UIView {
             case .retry:
                 return "retry"
         }
+    }
+}
+
+extension AirFileRowView: AirBubbleBody {
+    func bodySize(width: CGFloat, meta: CGSize) -> AirBubbleBodySize {
+        return layout(width: width).size
+    }
+
+    func show(on fill: AirBubbleFill) {
+        guard fill != self.fill else {
+            return
+        }
+        self.fill = fill
+        applyColors()
+        if !actions.isEmpty {
+            setActions(actions)
+            setNeedsLayout()
+        }
+    }
+}
+
+/// What a file entry holds between the paddings of its bubble, one under the other: the player of a voice note or of an
+/// audio file, and the row of a file or of a transfer.
+final class AirFileBodyView: UIView, AirBubbleBody {
+    let player: ChatVoiceMessageView
+    let row: AirFileRowView
+
+    init(player: ChatVoiceMessageView, row: AirFileRowView) {
+        self.player = player
+        self.row = row
+        super.init(frame: .zero)
+        addSubview(player)
+        addSubview(row)
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    /// Whether there is anything to show.
+    var isEmpty: Bool {
+        return player.isHidden && row.isHidden
+    }
+
+    private var bodies: [(UIView & AirBubbleBody)] {
+        return ([player, row] as [(UIView & AirBubbleBody)]).filter { !$0.isHidden }
+    }
+
+    func bodySize(width: CGFloat, meta: CGSize) -> AirBubbleBodySize {
+        var whole = AirBubbleBodySize(size: .zero, lastLine: 0)
+        let shown = bodies
+        for (index, body) in shown.enumerated() {
+            // The meta stands beside the lowest one only.
+            let size = body.bodySize(width: width, meta: index == shown.count - 1 ? meta : .zero)
+            whole.size.width = max(whole.size.width, size.size.width)
+            whole.size.height += size.size.height + (index > 0 ? KQSpace.x6 : 0)
+            whole.lastLine = size.lastLine
+        }
+        return whole
+    }
+
+    func show(on fill: AirBubbleFill) {
+        player.show(on: fill)
+        row.show(on: fill)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        var y: CGFloat = 0
+        for body in bodies {
+            let size = body.bodySize(width: bounds.width, meta: .zero).size
+            body.frame = CGRect(x: 0, y: y, width: bounds.width, height: size.height)
+            y += size.height + KQSpace.x6
+        }
+    }
+
+    /// The touches of the player and of the actions reach past their views.
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        return bounds.contains(point) || bodies.contains { $0.point(inside: convert(point, to: $0), with: event) }
     }
 }

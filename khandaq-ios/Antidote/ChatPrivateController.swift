@@ -111,8 +111,7 @@ class ChatPrivateController: PortraitChatController {
     fileprivate var newMessagesView: UIView!
     // KHANDAQ design (Figma): Telegram-style floating day chip ("Today", "Yesterday" or the date) that
     // surfaces while scrolling and reflects the date of the topmost visible message, then fades out.
-    fileprivate var floatingDateView: UIView!
-    fileprivate var floatingDateLabel: UILabel!
+    fileprivate var floatingDateView: AirServicePlateView!
     fileprivate var floatingDateHideTimer: Timer?
     // KHANDAQ (#178): while the subtitle shows an offline state ("connecting…"/"last seen…"), no
     // Realm update fires if the friend stays offline — refresh it periodically so the
@@ -167,8 +166,8 @@ class ChatPrivateController: PortraitChatController {
     fileprivate var tableReadMessageCount: Int?
     /// What each of our messages showed the last time it was drawn, so a change of state cross-fades.
     fileprivate var statusMemory: [String: AirEntryStatus] = [:]
-    /// Messages that rise into the log when their row appears, with the delay of each.
-    fileprivate var arrivingIds: [String: TimeInterval] = [:]
+    /// The messages that rise into the log as their rows appear.
+    fileprivate let arrivals = AirArrivals()
     fileprivate var wasFriendOnline: Bool?
     /// KHANDAQ (0.2.57): the person's seen watermark the marks were last drawn with.
     fileprivate var shownSeenWatermark: TimeInterval?
@@ -300,7 +299,6 @@ class ChatPrivateController: PortraitChatController {
     }
 
     override func loadView() {
-        // KHANDAQ (redesign stage 2): the transcript sits on the plain surface: no wallpaper, no bubbles.
         loadViewWithBackgroundColor(KQColor.surface)
 
         createTableView()
@@ -680,14 +678,9 @@ class ChatPrivateController: PortraitChatController {
             DispatchQueue.main.async {
                 tableView.scrollToRow(at: indexPath, at: .middle, animated: true)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                    guard let cell = tableView.cellForRow(at: indexPath) else {
-                        return
+                    if let cell = tableView.cellForRow(at: indexPath) {
+                        AirBubbleLight.glow(on: cell)
                     }
-                    UIView.animate(withDuration: 0.25, animations: {
-                        cell.backgroundColor = UIColor.systemYellow.withAlphaComponent(0.25)
-                    }, completion: { _ in
-                        UIView.animate(withDuration: 0.4) { cell.backgroundColor = .clear }
-                    })
                 }
             }
             return
@@ -1067,7 +1060,6 @@ extension ChatPrivateController {
         if !model.incoming {
             model.delivered = album.itemsHere.allSatisfy { $0.messageFile?.isDelivered == true || $0.messageFile?.fileType == .ready }
             model.seen = album.itemsHere.allSatisfy { hasFriendSeen($0) }
-            model.takesReadReceipts = !chat.isSavedMessages
         }
         model.openHandle = model.tiles.first { $0.state == .done }?.openHandle
         return model
@@ -1224,8 +1216,6 @@ extension ChatPrivateController: UITableViewDataSource {
                 }
 
                 outgoingModel.isOutgoing = true
-                // KHANDAQ (0.2.57): muted sent and delivered, teal once seen; the Saved chat keeps its marks.
-                outgoingModel.takesReadReceipts = !chat.isSavedMessages
                 outgoingModel.status = AirEntryStatus.ofOutgoingText(isSaved: chat.isSavedMessages,
                                                                      isDelivered: messageText.isDelivered,
                                                                      messageId: messageText.messageId,
@@ -1616,11 +1606,7 @@ extension ChatPrivateController: UITableViewDelegate {
         }
 
         // KHANDAQ (redesign stage 2): a message that just arrived or just left the tray rises into place.
-        if !arrivingIds.isEmpty, let entryCell = cell as? AirEntryTextCell,
-           let id = messageEntry(atDisplayIndex: indexPath.row).message.uniqueIdentifier,
-           let delay = arrivingIds.removeValue(forKey: id) {
-            entryCell.animateArrival(delay: delay)
-        }
+        arrivals.show(cell, in: tableView, flipped: true, id: messageEntry(atDisplayIndex: indexPath.row).message.uniqueIdentifier)
 
         maybeLoadImageForCellAtPath(cell, indexPath: indexPath)
     }
@@ -1917,6 +1903,12 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
             let indexPath = IndexPath(row: row, section: 0)
             DispatchQueue.main.async {
                 tableView.scrollToRow(at: indexPath, at: .middle, animated: true)
+                // KHANDAQ (owner, 01.12.2026, bubbles): the pinned message lights up, as the message of a tapped quote does.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    if let cell = tableView.cellForRow(at: indexPath) {
+                        AirBubbleLight.glow(on: cell)
+                    }
+                }
             }
             break
         }
@@ -2061,8 +2053,9 @@ private extension ChatPrivateController {
         tableView.scrollsToTop = false
         tableView.allowsSelection = false
         tableView.estimatedRowHeight = 44.0
-        // Transparent over the surface of the screen.
-        tableView.backgroundColor = .clear
+        // KHANDAQ (owner, 01.12.2026, bubbles): the log stands on the ground the bubbles are told by, with no wallpaper; the
+        // bars around it keep the surface of the screen.
+        tableView.backgroundColor = KQColor.bg
         tableView.allowsMultipleSelectionDuringEditing = true
         tableView.separatorStyle = .none
         // KHANDAQ (#37): Telegram-style — drag the message list toward the keyboard to dismiss it
@@ -2072,8 +2065,6 @@ private extension ChatPrivateController {
         view.addSubview(tableView)
 
         tableView.register(ChatMovableDateCell.self, forCellReuseIdentifier: ChatMovableDateCell.staticReuseIdentifier)
-        tableView.register(ChatIncomingTextCell.self, forCellReuseIdentifier: ChatIncomingTextCell.staticReuseIdentifier)
-        tableView.register(ChatOutgoingTextCell.self, forCellReuseIdentifier: ChatOutgoingTextCell.staticReuseIdentifier)
         tableView.register(AirEntryTextCell.self, forCellReuseIdentifier: AirEntryTextCell.staticReuseIdentifier)
         tableView.register(ChatIncomingCallCell.self, forCellReuseIdentifier: ChatIncomingCallCell.staticReuseIdentifier)
         tableView.register(ChatOutgoingCallCell.self, forCellReuseIdentifier: ChatOutgoingCallCell.staticReuseIdentifier)
@@ -2303,21 +2294,10 @@ private extension ChatPrivateController {
     }
 
     func createFloatingDateView() {
-        floatingDateView = UIView()
-        // KHANDAQ (redesign stage 2): a sunken chip in the tokens of the system, in both themes.
-        floatingDateView.backgroundColor = KQColor.sunken
-        floatingDateView.layer.cornerRadius = KQRadius.control
-        floatingDateView.layer.masksToBounds = true
+        // KHANDAQ (owner, 01.12.2026, bubbles): the plate of a day in the log.
+        floatingDateView = AirServicePlateView()
         floatingDateView.alpha = 0.0
-        floatingDateView.isUserInteractionEnabled = false
         view.addSubview(floatingDateView)
-
-        floatingDateLabel = UILabel()
-        floatingDateLabel.textColor = KQColor.ink2
-        floatingDateLabel.backgroundColor = .clear
-        floatingDateLabel.textAlignment = .center
-        floatingDateLabel.font = KQFont.font(.caption, weight: 500)
-        floatingDateView.addSubview(floatingDateLabel)
     }
 
     /// Sets the floating chip to the date of the topmost on-screen message (the table is y-flipped,
@@ -2347,12 +2327,12 @@ private extension ChatPrivateController {
         let date = (message.tssent != 0)
             ? Date(timeIntervalSince1970: TimeInterval(message.tssent))
             : message.date()
-        floatingDateLabel.text = AirDayMark.text(for: date, locale: AppLanguage.locale)
+        floatingDateView.show(AirDayMark.text(for: date, locale: AppLanguage.locale), ink: KQColor.ink2)
     }
 
     /// Fades the chip in, then schedules a fade-out so it only shows during/just after scrolling.
     func showFloatingDateMomentarily() {
-        guard floatingDateView != nil, let text = floatingDateLabel.text, !text.isEmpty else {
+        guard floatingDateView != nil, let text = floatingDateView.label.text, !text.isEmpty else {
             return
         }
 
@@ -2529,14 +2509,6 @@ private extension ChatPrivateController {
         floatingDateView.snp.makeConstraints {
             $0.top.equalTo(topStack.snp.bottom).offset(KQSpace.x8)
             $0.centerX.equalTo(view)
-            $0.height.greaterThanOrEqualTo(KQSize.controlSmall)
-        }
-
-        floatingDateLabel.snp.makeConstraints {
-            $0.top.equalTo(floatingDateView).offset(KQSpace.x4)
-            $0.bottom.equalTo(floatingDateView).offset(-KQSpace.x4)
-            $0.leading.equalTo(floatingDateView).offset(KQSpace.x12)
-            $0.trailing.equalTo(floatingDateView).offset(-KQSpace.x12)
         }
 
         chatInputView.snp.makeConstraints {
@@ -2613,11 +2585,18 @@ private extension ChatPrivateController {
                     // tray takes what waits for the person, a new message rises into the log.
                     self.displayGeneration += 1
                     let hadTray = !self.trayIds.isEmpty
+                    let endWasInSight = self.isNewestRowShown
                     self.refreshTray(animated: true)
                     self.refreshComposeState(animated: true)
-                    if insertions.contains(0), let newest = self.messages.object(at: 0),
-                       let id = newest.uniqueIdentifier, newest.messageText != nil {
-                        self.scheduleArrival(id: id, delay: 0)
+                    // KHANDAQ (owner, 01.12.2026, bubbles): whatever it is, and only while the end of the log is in view.
+                    if insertions.contains(0), endWasInSight, self.view.window != nil, let newest = self.messages.object(at: 0),
+                       let id = newest.uniqueIdentifier {
+                        self.arrivals.add(id: id, fromField: newest.isOutgoing())
+                    }
+                    defer {
+                        self.arrivals.moveLog(tableView, flipped: true) { [weak self] row in
+                            self?.messageEntry(atDisplayIndex: row).message.uniqueIdentifier
+                        }
                     }
                     // The tray is emptying into the log right now; the log is reloaded once it folded,
                     // so the rising rows are not replaced halfway.
@@ -2654,6 +2633,7 @@ private extension ChatPrivateController {
                     }
                     if deletions.isEmpty && insertions.isEmpty {
                         self.updateTableViewWithModifications(modifications + self.repliesQuotingNear(modifications))
+                        self.refreshRunPlaces()
                     }
                     // KHANDAQ (#179): deleted rows leave their neighbours stale — bubble grouping,
                     // corner rounding and the shared timestamp are computed from adjacent messages,
@@ -2720,6 +2700,7 @@ private extension ChatPrivateController {
                             if !redrawn.isEmpty {
                                 self.updateTableViewWithModifications(redrawn)
                             }
+                            self.refreshRunPlaces()
                         }
                         else {
                             self.visibleMessages = newVisible
@@ -3205,7 +3186,6 @@ private extension ChatPrivateController {
             outgoingModel.delivered = (message.messageFile?.isDelivered ?? false)
                 || (message.messageFile?.fileType == .ready)
             outgoingModel.seen = hasFriendSeen(message)
-            outgoingModel.takesReadReceipts = !chat.isSavedMessages
         }
         if isVoice {
             model.fileName = VoiceMessageHelper.displayFileName(for: NameDisplay.fileName(message.messageFile?.fileName))
@@ -3512,7 +3492,7 @@ private extension ChatPrivateController {
     }
 
     func toggleTableViewEditing(_ editing: Bool, animated: Bool) {
-        tableView?.setEditing(editing, animated: animated)
+        tableView?.airSetEditing(editing, animated: animated)
 
         tableViewTapGestureRecognizer.isEnabled = !editing
         editMessagesToolbar.isHidden = !editing
@@ -4124,60 +4104,107 @@ extension ChatPrivateController {
         // KHANDAQ (Figma): the "Unread messages" band on the first unread incoming message.
         model.unreadSeparator = unreadBand.marks(message.uniqueIdentifier)
             || (model is ChatAlbumCellModel && albumLog.album(anchoredAt: message)?.allRows.contains { unreadBand.marks($0.uniqueIdentifier) } == true)
-        // KHANDAQ (redesign stage 2): day and unread marks as transcript marks, the author over the
-        // first entry of each run.
-        model.transcriptMarks = true
         // Texts, files and calls alike (redesign stage 3, E8 and E9).
         configureTranscriptEntry(model, message: message, row: row)
+        model.decidedSide = rowSide(of: message)
+        model.runPlace = runPlace(forDisplayIndex: row)
     }
 
-    /// The time column, the author over the first entry of a run, and who wrote it for VoiceOver.
+    /// KHANDAQ (owner, 01.12.2026, bubbles): whose the row of `message` is: the side its bubble stands on, the fill it
+    /// takes and the run it joins. The one place a conversation with one person, and Saved Messages, decide it for a
+    /// text, a file, a call and an album alike. KHANDAQ (02.12.2026, inbox #113): by ForwardHeaders.rowSide, which
+    /// shownForward draws the line by: every row of Saved Messages is yours, but a text kept there under a line that
+    /// names somebody else is of whom it names, at the start edge in their fill. Elsewhere the rule is whoever sent it.
+    fileprivate func rowSide(of message: OCTMessageAbstract) -> AirBubbleSide {
+        guard chat.isSavedMessages else {
+            return message.isOutgoing() ? .own : .other
+        }
+        // Only a text carries the line of a forward; the rest of Saved Messages is yours.
+        guard let text = message.messageText?.text else {
+            return .own
+        }
+        let row = ForwardHeaders.rowSide(text: MessageReplyHelper.parse(text).bodyText,
+                                         inSavedMessages: true,
+                                         outgoing: message.isOutgoing())
+        return row.side == .own ? .own : .other
+    }
+
+    /// The time, and who wrote the entry for VoiceOver. KHANDAQ (owner, 01.12.2026, bubbles): with one person no name is
+    /// drawn, the side says whose a bubble is.
     fileprivate func configureTranscriptEntry(_ entry: ChatMovableDateCellModel, message: OCTMessageAbstract, row: Int) {
         entry.timeText = entry.dateString
-        guard !chat.isSavedMessages else {
-            // Notes to yourself: no author and no marks.
-            entry.authorText = nil
+        entry.authorText = nil
+        if chat.isSavedMessages {
+            // Notes to yourself: no author.
             entry.spokenAuthor = ""
-            return
         }
-
-        let outgoing = message.isOutgoing()
-        let fullName: String
-        if outgoing {
-            fullName = String(localized: "air_you")
-            entry.authorColor = AirTone.you
+        else if message.isOutgoing() {
+            entry.spokenAuthor = String(localized: "air_you")
         }
         else if let friend = friend, !friend.isInvalidated {
-            fullName = personName(friend)
-            entry.authorColor = AirTone.color(at: AirTone.index(for: friend.publicKey))
+            entry.spokenAuthor = personName(friend)
         }
         else {
-            fullName = String(localized: "contact_deleted")
-            entry.authorColor = KQColor.ink2
+            entry.spokenAuthor = String(localized: "contact_deleted")
         }
-        entry.spokenAuthor = fullName
+    }
 
-        let previous = row + 1 < displayableRowCount() ? runKey(forDisplayIndex: row + 1) : nil
-        let startsRun = entry.unreadSeparator || AirTranscript.startsRun(runKey(forDisplayIndex: row), after: previous)
-        entry.authorText = startsRun ? (outgoing ? fullName : AirTranscript.shortName(fullName)) : nil
+    /// Where the bubble of the row at `row` stands in its run. The row after it in reading order is the one above it in
+    /// the list.
+    fileprivate func runPlace(forDisplayIndex row: Int) -> AirBubbleRunPlace {
+        let older = shownRow(from: row, by: 1)
+        let newer = shownRow(from: row, by: -1)
+        return AirTranscript.place(of: runKey(forDisplayIndex: row),
+                                   after: older.map { runKey(forDisplayIndex: $0) },
+                                   before: newer.map { runKey(forDisplayIndex: $0) },
+                                   marked: hasMark(atDisplayIndex: row),
+                                   nextMarked: newer.map { hasMark(atDisplayIndex: $0) } ?? false)
+    }
+
+    /// The nearest row in the direction of `step` that is drawn: a caption inside its photo has no row of its own.
+    fileprivate func shownRow(from row: Int, by step: Int) -> Int? {
+        let count = displayableRowCount()
+        var next = row + step
+        while next >= 0 && next < count {
+            guard messageSearchQuery.isEmpty, isMergedCaptionRow(storageIndex: messageEntry(atDisplayIndex: next).storageIndex) else {
+                return next
+            }
+            next += step
+        }
+        return nil
+    }
+
+    /// Whether a day or the unread mark stands over the row at `row`.
+    fileprivate func hasMark(atDisplayIndex row: Int) -> Bool {
+        return unreadBand.marks(messageEntry(atDisplayIndex: row).message.uniqueIdentifier) || daySeparatorString(forDisplayIndex: row) != nil
     }
 
     fileprivate func runKey(forDisplayIndex row: Int) -> AirRunKey {
-        let entry = messageEntry(atDisplayIndex: row)
-        let message = entry.message
+        let message = messageEntry(atDisplayIndex: row).message
         let outgoing = message.isOutgoing()
         let date = (!outgoing && message.tssent != 0) ? Date(timeIntervalSince1970: TimeInterval(message.tssent)) : message.date()
-        // A caption drawn inside its photo is not a text entry of its own.
-        let merged = messageSearchQuery.isEmpty && isMergedCaptionRow(storageIndex: entry.storageIndex)
-        return AirRunKey(author: outgoing ? "" : "peer", date: date, isText: message.messageText != nil && !merged)
+        let author = rowSide(of: message) == .own ? "" : "peer"
+        return AirRunKey(author: author, date: date, standsAlone: AirLargeEmoji.stands(in: message))
     }
 
-    /// The row of `id` rises into the log when it next appears; forgotten after a moment, so a row
-    /// scrolled to later does not rise.
-    fileprivate func scheduleArrival(id: String, delay: TimeInterval) {
-        arrivingIds[id] = delay
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1 + delay) { [weak self] in
-            self?.arrivingIds.removeValue(forKey: id)
+    /// KHANDAQ (owner, 01.12.2026, bubbles): a message that came, went or changed takes the bubbles beside it into its run
+    /// or out of it: the corners and the gaps of the rows in view, in the same frame and without motion.
+    fileprivate func refreshRunPlaces() {
+        guard let tableView = tableView else {
+            return
+        }
+        var moved = false
+        for case let cell as ChatMovableDateCell in tableView.visibleCells {
+            guard let row = tableView.indexPath(for: cell)?.row, row < displayableRowCount() else {
+                continue
+            }
+            moved = cell.move(to: runPlace(forDisplayIndex: row)) || moved
+        }
+        guard moved else {
+            return
+        }
+        UIView.performWithoutAnimation {
+            tableView.performBatchUpdates(nil)
         }
     }
 
@@ -4250,7 +4277,7 @@ extension ChatPrivateController {
         if changed {
             // A message that left the tray without the person coming online (a late receipt) rises too.
             for id in trayIds where !ids.contains(id) {
-                scheduleArrival(id: id, delay: 0)
+                arrivals.add(id: id, fromField: false)
             }
             trayIds = ids
             displayGeneration += 1
@@ -4291,7 +4318,7 @@ extension ChatPrivateController {
         for (index, id) in leaving.enumerated() {
             // The clock they had in the tray turns into the mark of the log.
             statusMemory[id] = .transit
-            scheduleArrival(id: id, delay: step * Double(index))
+            arrivals.add(id: id, fromField: false, delay: step * Double(index))
         }
         tableView?.reloadData()
 
@@ -4896,7 +4923,7 @@ extension ChatPrivateController: ChatSearchStepperHost {
             return
         }
         // Only the match the steps stand at glows.
-        tableView.visibleCells.forEach { ReplyTargetGlow.remove(from: $0) }
+        tableView.visibleCells.forEach { AirBubbleLight.endGlow(on: $0) }
         _ = replyController.bringUp(message, at: storageIndex, of: messages, tableView: tableView, theme: theme,
                                     displayRow: { [weak self] storageIndex in
                                         self?.displayIndex(forStorageIndex: storageIndex)

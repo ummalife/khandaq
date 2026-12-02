@@ -61,6 +61,8 @@ class GroupPeerPrivateController: PortraitChatController {
     /// estimate alone the tall rows of the largest text sizes leave the jump to the end short of it.
     fileprivate var rowHeights: [String: CGFloat] = [:]
     fileprivate var rowHeightsWidth: CGFloat = 0
+    /// The messages that rise into the thread as their rows appear.
+    fileprivate let arrivals = AirArrivals()
 
     fileprivate let messages: Results<OCTMessageAbstract>
     fileprivate var messagesToken: RLMNotificationToken?
@@ -225,10 +227,12 @@ class GroupPeerPrivateController: PortraitChatController {
             self?.sizeIntro()
         })
 
-        messagesToken = messages.addNotificationBlock { [weak self] _ in
+        messagesToken = messages.addNotificationBlock { [weak self] change in
             self?.markPrivateThreadRead()
+            self?.noteArrival(change)
             self?.tableView?.reloadData()
             self?.scrollToBottom(animated: false)
+            self?.moveLogForArrival()
         }
 
         installTitleItem()
@@ -308,6 +312,25 @@ class GroupPeerPrivateController: PortraitChatController {
         submanagerGroups.setPrivateLastReadDateInterval(Date().timeIntervalSince1970,
                                                         peerId: peerId,
                                                         for: chat)
+    }
+
+    /// KHANDAQ (owner, 01.12.2026, bubbles): the newest message of `change` comes in, while the end of the thread is in view.
+    func noteArrival(_ change: ResultsChange<OCTMessageAbstract>) {
+        guard case .update(_, _, let insertions, _) = change, endWasInSight, view.window != nil,
+              insertions.contains(messages.count - 1), let newest = messages.object(at: messages.count - 1),
+              let id = newest.uniqueIdentifier else {
+            return
+        }
+        arrivals.add(id: id, fromField: newest.isOutgoing())
+    }
+
+    func moveLogForArrival() {
+        guard let tableView = tableView else {
+            return
+        }
+        arrivals.moveLog(tableView, flipped: false) { [weak self] row in
+            self?.messages.object(at: row)?.uniqueIdentifier
+        }
     }
 
     func scrollToBottom(animated: Bool) {
@@ -486,17 +509,15 @@ extension GroupPeerPrivateController: UITableViewDataSource {
         // toxcore took it, nothing confirms it: one check. A private message that could not leave is
         // never stored, so there is no waiting mark.
         model.status = outgoing ? .sent : .none
-        model.transcriptMarks = true
         model.dateSeparator = daySeparator(forRow: indexPath.row)
-
-        let name = member?.name ?? (title ?? "")
-        let fullName = outgoing ? String(localized: "air_you") : name
-        model.authorColor = outgoing ? AirTone.you : AirTone.color(at: AirTone.index(for: member?.toneKey ?? name))
-        model.spokenAuthor = fullName
-        let previous = indexPath.row > 0 ? runKey(forRow: indexPath.row - 1) : nil
-        if AirTranscript.startsRun(runKey(forRow: indexPath.row), after: previous) || model.dateSeparator != nil {
-            model.authorText = outgoing ? fullName : AirTranscript.shortName(fullName)
-        }
+        // KHANDAQ (owner, 01.12.2026, bubbles): with one person the side says whose a bubble is; only VoiceOver names them.
+        model.spokenAuthor = outgoing ? String(localized: "air_you") : (member?.name ?? (title ?? ""))
+        let next = indexPath.row + 1 < messages.count ? indexPath.row + 1 : nil
+        model.runPlace = AirTranscript.place(of: runKey(forRow: indexPath.row),
+                                             after: indexPath.row > 0 ? runKey(forRow: indexPath.row - 1) : nil,
+                                             before: next.map { runKey(forRow: $0) },
+                                             marked: model.dateSeparator != nil,
+                                             nextMarked: next.map { daySeparator(forRow: $0) != nil } ?? false)
 
         let cell = tableView.dequeueReusableCell(withIdentifier: AirEntryTextCell.staticReuseIdentifier, for: indexPath) as! AirEntryTextCell
         cell.setupWithTheme(theme, model: model)
@@ -505,13 +526,14 @@ extension GroupPeerPrivateController: UITableViewDataSource {
 }
 
 extension GroupPeerPrivateController: UITableViewDelegate {
-    // A row's look depends on the message and the one before it, so a message added at the end leaves
-    // the heights of the rows already seen as they were.
+    // A row's look depends on the message and the two beside it: a message added at the end changes the last row by a few
+    // points at most, and these are estimates.
     func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {
         guard indexPath.row < messages.count else {
             return
         }
         rowHeights[messages[indexPath.row].uniqueIdentifier] = cell.bounds.height
+        arrivals.show(cell, in: tableView, flipped: false, id: messages[indexPath.row].uniqueIdentifier)
     }
 
     func tableView(_ tableView: UITableView, estimatedHeightForRowAt indexPath: IndexPath) -> CGFloat {
@@ -554,7 +576,7 @@ private extension GroupPeerPrivateController {
 
     func runKey(forRow row: Int) -> AirRunKey {
         let message = messages[row]
-        return AirRunKey(author: message.isOutgoing() ? "" : "peer", date: message.date(), isText: true)
+        return AirRunKey(author: message.isOutgoing() ? "" : "peer", date: message.date(), standsAlone: AirLargeEmoji.stands(in: message))
     }
 }
 

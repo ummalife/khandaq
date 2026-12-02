@@ -5,51 +5,50 @@
 import UIKit
 import SnapKit
 
+/// The quote of a reply in its entry: a plate of the bubble with the name of the quoted person in their tone and their
+/// words in the bubble's ink, without a bar at its edge (owner, 10.11: no coloured stripes). In the bubble of a text it is
+/// placed by frames (sizeThatFits), in the body of a file it lays itself out.
 final class ChatReplyQuoteView: UIControl {
+    /// The room around its words.
+    static let padding = CGSize(width: KQSpace.x8, height: KQSpace.x4)
+    static let gap: CGFloat = KQSpace.x2
+
     var onTap: (() -> Void)?
 
-    private let accentBar = UIView()
     private let nameLabel = UILabel()
     private let previewLabel = UILabel()
+    /// The tone of the quoted person; nil when nobody is known.
+    private var tone: UIColor?
+    private var fill = AirBubbleFill.other
 
     override init(frame: CGRect) {
         super.init(frame: frame)
 
-        layer.cornerRadius = 6
-        clipsToBounds = true
+        // A plain fill with a radius and nothing to clip: drawn in one pass.
+        layer.cornerRadius = KQRadius.small
 
-        accentBar.layer.cornerRadius = 1.5
-        accentBar.clipsToBounds = true
-
-        nameLabel.font = UIFont.systemFont(ofSize: 13, weight: .semibold)
+        nameLabel.font = KQFont.font(.label, weight: 600)
+        nameLabel.adjustsFontForContentSizeCategory = true
         nameLabel.numberOfLines = 1
-
-        previewLabel.font = UIFont.systemFont(ofSize: 13)
+        previewLabel.font = KQFont.font(.caption)
+        previewLabel.adjustsFontForContentSizeCategory = true
         previewLabel.numberOfLines = 2
-
-        addSubview(accentBar)
         addSubview(nameLabel)
         addSubview(previewLabel)
 
-        accentBar.snp.makeConstraints {
-            $0.leading.top.bottom.equalToSuperview()
-            $0.width.equalTo(3)
-        }
-
         nameLabel.snp.makeConstraints {
-            $0.leading.equalTo(accentBar.snp.trailing).offset(8)
-            $0.trailing.equalToSuperview().offset(-6)
-            $0.top.equalToSuperview().offset(4)
+            $0.leading.trailing.equalToSuperview().inset(ChatReplyQuoteView.padding.width)
+            $0.top.equalToSuperview().offset(ChatReplyQuoteView.padding.height)
         }
-
         previewLabel.snp.makeConstraints {
             $0.leading.trailing.equalTo(nameLabel)
-            $0.top.equalTo(nameLabel.snp.bottom).offset(2)
-            $0.bottom.equalToSuperview().offset(-4)
+            $0.top.equalTo(nameLabel.snp.bottom).offset(ChatReplyQuoteView.gap)
+            $0.bottom.equalToSuperview().offset(-ChatReplyQuoteView.padding.height)
         }
 
         addTarget(self, action: #selector(tapped), for: .touchUpInside)
         isHidden = true
+        applyColors()
     }
 
     required init?(coder: NSCoder) {
@@ -63,13 +62,6 @@ final class ChatReplyQuoteView: UIControl {
             return
         }
 
-        backgroundColor = theme.colorForType(.ChatIncomingBubble).withAlphaComponent(0.35)
-        accentBar.backgroundColor = ChatReplyQuoteView.accent(in: theme)
-        nameLabel.textColor = theme.colorForType(.LinkText)
-        if isTranscript {
-            applyTranscriptColors()
-        }
-
         // KHANDAQ (wave 1, 30.11.2026, inbox #89): a quote of a message of yours names you "You"
         // (MessageReplyHelper.namingYou), not by the name its header carries.
         let ownName = meta.localSenderName.flatMap { $0.isEmpty ? nil : $0 }
@@ -77,63 +69,50 @@ final class ChatReplyQuoteView: UIControl {
             ? String(localized: "chat_reply_unknown_sender")
             : meta.senderName)
         nameLabel.text = name
-        if !isTranscript {
-            previewLabel.textColor = theme.colorForType(.ChatListCellMessage)
-        }
+        tone = ChatReplyQuoteView.tone(of: meta)
         // KHANDAQ (inbox #10, 27.11): the quote of a message deleted here says so, not what the message said.
         previewLabel.text = meta.targetDeleted
             ? String(localized: "chat_reply_deleted")
             : MessageReplyHelper.quoteForDisplay(meta.previewText, maxLen: 160)
+        applyColors()
         isHidden = false
+    }
+
+    /// KHANDAQ (owner, 01.12.2026, bubbles): the name of the quoted person is in their tone, as over their messages; you
+    /// in the tone of "You". nil when this device knows nobody of that key: then it is in the meta of the bubble.
+    static func tone(of meta: MessageReplyHelper.ReplyMeta) -> UIColor? {
+        if let own = meta.localSenderName, !own.isEmpty {
+            return AirTone.you
+        }
+        guard let key = meta.knownAuthorKey, !key.isEmpty else {
+            return nil
+        }
+        return AirTone.color(at: AirTone.index(for: key))
+    }
+
+    /// The colours of the bubble the quote stands in.
+    func show(on fill: AirBubbleFill) {
+        self.fill = fill
+        applyColors()
+    }
+
+    private func applyColors() {
+        backgroundColor = fill.plate
+        nameLabel.textColor = tone ?? fill.meta
+        previewLabel.textColor = fill.ink
+    }
+
+    /// The plate for a bubble whose parts may be as wide as `size`.
+    override func sizeThatFits(_ size: CGSize) -> CGSize {
+        let inner = CGSize(width: max(0, size.width - 2 * ChatReplyQuoteView.padding.width), height: CGFloat.greatestFiniteMagnitude)
+        let name = nameLabel.sizeThatFits(inner)
+        let words = previewLabel.sizeThatFits(inner)
+        let width = min(ceil(max(name.width, words.width)), inner.width) + 2 * ChatReplyQuoteView.padding.width
+        return CGSize(width: width,
+                      height: ceil(name.height) + ChatReplyQuoteView.gap + ceil(words.height) + 2 * ChatReplyQuoteView.padding.height)
     }
 
     @objc private func tapped() {
         onTap?()
-    }
-
-    /// KHANDAQ (28.11.2026, the tap on a quote): the accent of a quote: its bar, and the glow of the message a tap on
-    /// it brings to the middle of the log (ReplyTargetGlow).
-    static func accent(in theme: Theme) -> UIColor {
-        return theme.colorForType(.LinkText)
-    }
-
-    /// KHANDAQ (redesign stage 2): the quote inside a transcript entry: a sunken plate with the name and
-    /// the quoted words in grey, without the coloured bar on its edge.
-    private(set) var isTranscript = false
-
-    /// KHANDAQ (inbox #28, 28.11): the plate and the words of a transcript quote that stands on a bubble (the preview of
-    /// a chat) in that bubble's colours; nil keeps the transcript's own. On our own dark bubble the sunken plate
-    /// stood out as a white card.
-    var bubbleColors: (plate: UIColor, text: UIColor)? {
-        didSet {
-            if isTranscript {
-                applyTranscriptColors()
-            }
-        }
-    }
-
-    func useTranscriptStyle() {
-        guard !isTranscript else {
-            return
-        }
-        isTranscript = true
-        layer.cornerRadius = KQRadius.small
-        accentBar.isHidden = true
-        nameLabel.font = KQFont.font(.caption, weight: 600)
-        nameLabel.adjustsFontForContentSizeCategory = true
-        previewLabel.font = KQFont.font(.caption)
-        previewLabel.adjustsFontForContentSizeCategory = true
-        nameLabel.snp.remakeConstraints {
-            $0.leading.equalToSuperview().offset(KQSpace.x8)
-            $0.trailing.equalToSuperview().offset(-KQSpace.x8)
-            $0.top.equalToSuperview().offset(KQSpace.x4)
-        }
-        applyTranscriptColors()
-    }
-
-    private func applyTranscriptColors() {
-        backgroundColor = bubbleColors?.plate ?? KQColor.sunken
-        nameLabel.textColor = bubbleColors?.text ?? KQColor.ink2
-        previewLabel.textColor = bubbleColors?.text ?? KQColor.ink2
     }
 }

@@ -46,11 +46,11 @@ and `?`.
 | MSG-12 | Drafts, the tray of messages in transit | yes | yes | yes | yes | yes | |
 | MSG-13 | Search in a conversation and in everything | yes | yes | yes | yes | yes | |
 | MSG-14 | Files, audio and voice notes of one conversation | yes | yes | part | part | part | Wave 1. The desktop lists only the latest files of a person, with no kinds and no dates, and nothing for a group: the list in folders, page by page, is written and tested, its window comes next. |
-| MSG-15 | Bubbles, mine and theirs on their own side | yes | no | yes | yes | yes | 0.2.99 (#102): iOS is next, in a pull request of its own in this wave; the contract is in the design (#494). |
+| MSG-15 | Bubbles, mine and theirs on their own side | yes | yes | yes | yes | yes | 0.2.99 (#102); the contract is in the design (#494). |
 | MSG-16 | The unread line over what came while an open conversation was out of sight | yes | no | yes | yes | part | Wave 1 (#104): iOS is next, from the cases of `tools/absence`; until then it draws the line only when the conversation is opened. Linux: under Wayland a program is not told that its window was minimised. Only macOS tells of a window on another desktop or covered whole. |
 | MSG-17 | A web address in the words ends where the sentence goes on | part | part | part | part | part | One rule and its vectors, [LINKS.md](LINKS.md) section 16. Android keeps to it in texts. Not done: a caption on Android, which the system links (`Linkify`, `android:autoLink="web"`). At the end of a caption the address takes a `.`, `,`, `!` or `)` with it; in the middle of one it loses a bracket it opened (`Halal_(food`) and a `=` at its end. The view of a caption is the system's, so keeping it to the rule is a change of its own. Copy Link copies the address of a caption by the rule, so there it can differ from what a tap opens. Next: iOS and the desktop, what they find today is in the vectors. |
 | MSG-18 | Whom a reply names: its head carries the key and the name the author gave, never a word for nobody or for us, and the line over the quote names them as this device does | yes | yes | yes | yes | yes | |
-| MSG-19 | Whom a forward names: the name its author gave, never an alias or a word for us; a member nobody confirmed as nobody; the group into Saved Messages only, where a kept forward stands as of whom it names, under the line that names them | yes | part | yes | yes | yes | iOS writes and reads the header by `tools/forwards` (#113), with whom a header names in words shown as it says over a message of an author nobody confirmed, and our word for us shown over an old forward of ours and never written; its rows of Saved Messages stand at their side with the bubbles of the redesign (MSG-15), whose one place for the side takes `ForwardHeaders.rowSide`. |
+| MSG-19 | Whom a forward names: the name its author gave, never an alias or a word for us; a member nobody confirmed as nobody; the group into Saved Messages only, where a kept forward stands as of whom it names, under the line that names them | yes | part | yes | yes | yes | iOS writes and reads the header by `tools/forwards` (#113), with whom a header names in words shown as it says over a message of an author nobody confirmed, and our word for us shown over an old forward of ours and never written; its rows of Saved Messages stand on the side of whom their line names, by `ForwardHeaders.rowSide` in the one place a conversation decides the side (MSG-15). Next on iOS: the preview of a long press, which shows every header as it came and every row of Saved Messages on our side, by the rule of the conversation. |
 | MSG-20 | A photo and the caption under it as one message: the caption is of a confirmed author, a reply quotes it, a tap on the quote lights both | yes | part | yes | yes | yes | iOS shows the caption under its photo; the rest is next, from the cases of `tools/replies` (#109). |
 | MED-01 | Albums of up to ten photos and videos | yes | yes | yes | yes | yes | |
 | MED-02 | Crop, rotate, draw and write on a photo before sending | yes | yes | no | no | no | Wave 2. |
@@ -142,6 +142,12 @@ release. Nothing is listed as tested without a run.
   a group; an album, a reply and a file in a bubble; the bubble under an open menu in the selected fill, above the
   dimmed chat, and white again once the menu closed; a tap on a quote lights the bubble quoted. Not tried: a phone,
   a language written from right to left, a large font.
+- MSG-15 on iOS (#102): unit tests and snapshots on a simulator (iPhone 17 Pro, iOS 26.5), light, dark and right to
+  left: ours at the end edge in our fill and theirs at the start edge, a run of one side, a row as tall as it is laid
+  out at widths of 320, 375 and 430 points and in Select, an album, a file, a voice message, a call and a quote in a
+  bubble; in Saved Messages a row kept under a line that names somebody else at the start edge, ours and a note at the
+  end edge (a unit test of the screen). Not used by hand. Not tried: an iPad, VoiceOver, the phone turned, a large
+  font.
 - MSG-15 on the desktop: drawn offscreen on macOS, in a build of the bubbles with master: ours at the end edge and
   theirs at the start edge, light and dark; the bubble under an open menu in the selected fill and the others as
   they were; a lit quote, left to right and right to left, where the time under words that run against the
@@ -158,11 +164,11 @@ release. Nothing is listed as tested without a run.
   member, to us, to a member without a name and to a message whose author nobody confirmed, read on the others; a
   reply kept by 0.2.98 with "Unknown"; a contact with an alias; a member who calls themselves "You".
 - MSG-18 on iOS (#115): the heads of `tools/replies` on rows as objcTox keeps them, in unit tests on a simulator; no
-  screen and no second device yet. The quote over a reply has one colour on iOS: the tone of the person it names is
-  not drawn. A quote says its author anew on the screens of a person and of a group in unit tests (a group draws its
-  table again on any change of its messages, as before); a reply that did not go comes back to the field by the same
-  rule, in a unit test of the screen, not through its sheet. By hand first: the cases above, from iOS to Android and
-  the desktop and back.
+  screen and no second device yet. The name over a quote is in the tone of the person it names, "You" in ours
+  (MSG-15), in a unit test of the screen. A quote says its author anew on the screens of a person and of a group in
+  unit tests (a group draws its table again on any change of its messages, as before); a reply that did not go comes
+  back to the field by the same rule, in a unit test of the screen, not through its sheet. By hand first: the cases
+  above, from iOS to Android and the desktop and back.
 - MSG-19: written for Android and the desktop. The desktop transcript was drawn offscreen on macOS, light and dark:
   Saved Messages with forwards of two people and one of ours, and a group with a forward of a member nobody
   confirmed (`forwardScreenshots`). No window on a screen, no Windows or Linux build and no phone yet. By hand
@@ -170,11 +176,13 @@ release. Nothing is listed as tested without a run.
   our own message, to a person and to Saved Messages, read on the others; a forward kept by 0.2.98 with "You" or
   "Unknown".
 - MSG-19 on iOS (#113): the reads and writes of `tools/forwards` and what a forward hands the core and keeps in Saved
-  Messages, in unit tests on a simulator; no screen yet. A row of Saved Messages with a header shows its line, but
-  stands on our side until the bubbles come. The preview of a long press shows the header of every entry as it came,
-  that of an author nobody confirmed too: it does not draw the line by the rule of the conversation. By hand first: a
-  forward of a contact, a member, a member nobody confirmed and of ours, to a person, a group and Saved Messages, read
-  on Android and the desktop; a header with spaces of another kind round the name; an old forward of ours with "You".
+  Messages, in unit tests on a simulator; no screen yet. A row of Saved Messages with a header shows its line and
+  stands on the side of whom it names, in a unit test of the screen on a simulator (MSG-15): not seen by hand, nor on
+  an iPad, with VoiceOver or with the phone turned. The preview of a long press shows the header of every entry as it
+  came, that of an author nobody confirmed too: it does not draw the line by the rule of the conversation. By hand
+  first: a forward of a contact, a member, a member nobody confirmed and of ours, to a person, a group and Saved
+  Messages, read on Android and the desktop; a header with spaces of another kind round the name; an old forward of
+  ours with "You".
 - MSG-20: written for Android and the desktop, seen on no screen yet. By hand first: a reply to a photo with a caption
   from each client, read on the others; the tap on that quote, and on one made before; an album; a photo not here yet.
 - CNT-08 on Android (#115): a member without a name, or with a name of digits only such as "12345", is named by the

@@ -100,8 +100,8 @@ final class GroupSystemLineScreenTests: XCTestCase {
         XCTAssertNil(screen.presentedViewController)
     }
 
-    /// The lines in a row stand 4 points apart; the first is as far from the entry above it, and the last from the end of
-    /// the log, as an entry's room.
+    /// The lines in a row stand 2 points apart; the first is as far from the bubble above it, and the last from the end of
+    /// the log, as half the gap between two runs.
     func testLinesInARowStandCloseAndAsFarFromAnEntryAsAnEntry() throws {
         let screen = try openGroup()
         // Top to bottom on the screen: Amina's entry, then the four lines.
@@ -115,7 +115,9 @@ final class GroupSystemLineScreenTests: XCTestCase {
         XCTAssertEqual(rooms.map { $0.0 }, [entry, line, line, line], "the room above each line")
         XCTAssertEqual(rooms.map { $0.1 }, [line, line, line, entry], "the room below each line")
         for (cell, room) in zip(lines, rooms) {
-            XCTAssertEqual(cell.contentView.bounds.height, room.0 + cell.lineView.height(forWidth: cell.lineView.bounds.width) + room.1, accuracy: 1)
+            let plate = cell.lineView.plateSize(widest: AirServicePlate.widest(logWidth: cell.contentView.bounds.width))
+            XCTAssertEqual(cell.contentView.bounds.height, room.0 + plate.height + room.1, accuracy: 1)
+            XCTAssertEqual(cell.lineView.bounds.size, plate)
         }
     }
 

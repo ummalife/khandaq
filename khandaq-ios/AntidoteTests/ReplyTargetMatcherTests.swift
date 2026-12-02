@@ -11,7 +11,7 @@ import XCTest
  up as a friend, so a member's reply named none either; a message two devices dated more than 5 s apart was never
  found. ReplyTargetMatcher is Android's (#288): the cases of its ReplyTargetMatcherTest give the same answers here, and
  the rows iOS makes of its own messages carry the authors, the times and the words those rules need. The tap brings the
- message it finds to the middle of the log, where it glows in the accent of the quote's bar instead of a yellow flash.
+ message it finds to the middle of the log, where it lights up instead of a yellow flash.
  */
 class ReplyTargetMatcherTests: XCTestCase {
     private let me = "A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1AAAA0001"
@@ -383,7 +383,7 @@ class ReplyTargetMatcherTests: XCTestCase {
     // MARK: - The tap
 
     /// The tap on the quote of the person's reply to our own message: our message comes to the middle of the log and
-    /// glows in the accent of the quote's bar; a quote of a message the chat does not hold says so instead.
+    /// lights up; a quote of a message the chat does not hold says so instead.
     func testInAChatWithOnePersonTheTapBringsOurMessageToTheMiddleAndItGlows() throws {
         let realmManager = try profile()
         let (chat, friend) = try chatWithThePerson(realmManager)
@@ -428,9 +428,8 @@ class ReplyTargetMatcherTests: XCTestCase {
         let rect = table.rectForRow(at: target)
         XCTAssertEqual(rect.midY - table.contentOffset.y, table.bounds.height / 2, accuracy: rect.height, "not in the middle")
         let cell = try XCTUnwrap(table.cellForRow(at: target))
-        let glow = try XCTUnwrap(glows(on: cell).first, "the message does not glow")
-        XCTAssertEqual(glow.backgroundColor, ChatReplyQuoteView.accent(in: theme))
-        XCTAssertEqual(table.visibleCells.filter { !glows(on: $0).isEmpty }.count, 1, "another message glows")
+        XCTAssertTrue(AirBubbleLight.glows(on: cell), "the message does not light up")
+        XCTAssertEqual(table.visibleCells.filter { AirBubbleLight.glows(on: $0) }.count, 1, "another message lights up")
 
         // A quote of a message from a month before, which this phone never got.
         tap(meta(908, tail(me), t - 30 * 86_400_000, "the hall is booked"))
@@ -480,7 +479,7 @@ class ReplyTargetMatcherTests: XCTestCase {
         })
         settle(for: 0.3)
         XCTAssertEqual(closed, 1, "the search was not closed")
-        XCTAssertEqual(searched.visibleCells.filter { !glows(on: $0).isEmpty }.compactMap { searched.indexPath(for: $0)?.row }, [target],
+        XCTAssertEqual(searched.visibleCells.filter { AirBubbleLight.glows(on: $0) }.compactMap { searched.indexPath(for: $0)?.row }, [target],
                        "the message is not brought up once the search closed")
 
         let tray = try logOnScreen(rows: messages.count)
@@ -489,45 +488,53 @@ class ReplyTargetMatcherTests: XCTestCase {
         settle(for: 0.3)
         XCTAssertEqual(closed, 2)
         XCTAssertEqual(tray.contentOffset, offset, "the log moved for a message it leaves out")
-        XCTAssertTrue(tray.visibleCells.allSatisfy { glows(on: $0).isEmpty }, "a message glows")
+        XCTAssertFalse(tray.visibleCells.contains { AirBubbleLight.glows(on: $0) }, "a message lights up")
         XCTAssertEqual(missing, 0, "the hint says the chat does not hold a message it holds")
     }
 
-    /// The glow is the accent of the quote's bar over the whole row, faint enough to read through, and takes no touch.
-    /// It fades in and out over 1.2 s; when motion is reduced or animations are off it stands still for that while, as
-    /// a flash showed nothing then. A second tap puts a new glow in its place, and a row that is reused loses it.
-    func testTheGlowIsTheAccentOfTheQuoteForAMomentAndStandsStillWithoutAnimations() throws {
+    /// KHANDAQ (owner, 01.12.2026, bubbles): the light is the selected fill in the bubble's shape, over 1.2 s, in and out; it
+    /// was the accent over the whole row. When motion is reduced or animations are off it stands still for that while. A
+    /// second tap starts it again, the end of the first does not end it, and a row that is reused loses it.
+    func testTheLightIsTheSelectedFillForAMomentAndStandsStillWithoutAnimations() throws {
         UIView.setAnimationsEnabled(true)
         let table = try logOnScreen(rows: 3)
-        let row = try XCTUnwrap(table.cellForRow(at: IndexPath(row: 1, section: 0)))
-        let accent = ChatReplyQuoteView.accent(in: ThemeAppearance.resolvedTheme())
+        let row = try XCTUnwrap(table.cellForRow(at: IndexPath(row: 1, section: 0)) as? AirEntryTextCell)
+        let bubble = try XCTUnwrap(row.bubble)
 
-        let glow = ReplyTargetGlow.show(on: row, color: accent)
-        XCTAssertTrue(glow.superview === row)
-        XCTAssertEqual(glow.frame, row.bounds)
-        XCTAssertEqual(glow.backgroundColor, accent)
-        XCTAssertFalse(glow.isUserInteractionEnabled)
-        XCTAssertFalse(glow.isAccessibilityElement)
-        XCTAssertFalse(glow.layer.animationKeys()?.isEmpty ?? true, "the glow does not fade")
-        XCTAssertEqual(ReplyTargetGlow.duration, 1.2)
+        AirBubbleLight.glow(on: row)
+        let light = try XCTUnwrap(bubble.light.view)
+        XCTAssertTrue(light.superview === bubble, "the light is over the row")
+        XCTAssertEqual(light.frame, bubble.bounds)
+        XCTAssertEqual(light.color, KQColor.bubbleOtherSelected)
+        XCTAssertEqual(light.corners, bubble.corners)
+        XCTAssertFalse(light.isUserInteractionEnabled)
+        XCTAssertFalse(light.isAccessibilityElement)
+        XCTAssertFalse(light.layer.animationKeys()?.isEmpty ?? true, "the light does not fade")
+        XCTAssertEqual(AirBubbleLight.duration, 1.2)
 
-        ReplyTargetGlow.show(on: row, color: accent)
-        XCTAssertEqual(glows(on: row).count, 1, "two glows on one row")
-        ReplyTargetGlow.remove(from: row)
-        XCTAssertTrue(glows(on: row).isEmpty)
+        AirBubbleLight.glow(on: row)
+        XCTAssertTrue(bubble.light.view === light, "two lights on one bubble")
+        AirBubbleLight.endGlow(on: row)
+        XCTAssertFalse(AirBubbleLight.glows(on: row))
+        XCTAssertTrue(light.isHidden)
 
         UIView.setAnimationsEnabled(false)
-        let still = ReplyTargetGlow.show(on: row, color: accent)
-        XCTAssertTrue(still.superview === row)
-        XCTAssertEqual(still.alpha, ReplyTargetGlow.peakAlpha, accuracy: 0.001)
-        XCTAssertTrue(still.layer.animationKeys()?.isEmpty ?? true, "the glow moves though animations are off")
-        settle(for: ReplyTargetGlow.duration + 0.3)
-        XCTAssertNil(still.superview, "the glow stays")
+        AirBubbleLight.glow(on: row)
+        XCTAssertEqual(light.alpha, 1)
+        XCTAssertFalse(light.isHidden)
+        XCTAssertTrue(light.layer.animationKeys()?.isEmpty ?? true, "the light moves though animations are off")
+        settle(for: 0.6)
+        AirBubbleLight.glow(on: row)
+        settle(for: AirBubbleLight.duration - 0.3)
+        XCTAssertTrue(AirBubbleLight.glows(on: row), "the end of the first light ended the second")
+        settle(for: 0.6)
+        XCTAssertFalse(AirBubbleLight.glows(on: row), "the light stays")
+        XCTAssertTrue(light.isHidden)
 
-        let cell = ChatIncomingTextCell()
-        ReplyTargetGlow.show(on: cell, color: accent)
-        cell.prepareForReuse()
-        XCTAssertTrue(glows(on: cell).isEmpty, "a reused row keeps the glow of another message")
+        AirBubbleLight.glow(on: row)
+        row.prepareForReuse()
+        XCTAssertFalse(AirBubbleLight.glows(on: row), "a reused row keeps the light of another message")
+        XCTAssertTrue(light.isHidden)
     }
 
     // MARK: - The hint
@@ -610,7 +617,7 @@ class ReplyTargetMatcherTests: XCTestCase {
                                      ensureLoaded: { _ in })
         }
         let glowing = { () -> [Int] in
-            table.visibleCells.filter { !self.glows(on: $0).isEmpty }.compactMap { table.indexPath(for: $0)?.row }
+            table.visibleCells.filter { AirBubbleLight.glows(on: $0) }.compactMap { table.indexPath(for: $0)?.row }
         }
         UIView.setAnimationsEnabled(false)
 
@@ -778,7 +785,7 @@ private extension ReplyTargetMatcherTests {
         try realm.commitWriteTransaction()
     }
 
-    /// A log of `rows` plain rows on a phone's screen, in a window of the app's scene, at its newest end.
+    /// A log of `rows` rows on a phone's screen, in a window of the app's scene, at its newest end.
     func logOnScreen(rows: Int) throws -> UITableView {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
                                   "the app has no scene")
@@ -795,10 +802,6 @@ private extension ReplyTargetMatcherTests {
         kept.append(rowsSource)
         self.window = window
         return table
-    }
-
-    func glows(on row: UIView) -> [ReplyTargetGlow] {
-        return row.subviews.compactMap { $0 as? ReplyTargetGlow }
     }
 
     /// Lets the main loop run for `seconds`; only a loop that does not come back fails it (GroupScreenTesting).
@@ -837,8 +840,12 @@ private final class PlainRows: NSObject, UITableViewDataSource {
     }
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        let cell = tableView.dequeueReusableCell(withIdentifier: "row") ?? UITableViewCell(style: .default, reuseIdentifier: "row")
-        cell.textLabel?.text = "row \(indexPath.row)"
+        let cell = tableView.dequeueReusableCell(withIdentifier: "row") as? AirEntryTextCell
+            ?? AirEntryTextCell(style: .default, reuseIdentifier: "row")
+        let model = AirEntryTextCellModel()
+        model.message = "row \(indexPath.row)"
+        model.timeText = "9:41"
+        cell.setupWithTheme(ThemeAppearance.resolvedTheme(), model: model)
         return cell
     }
 }

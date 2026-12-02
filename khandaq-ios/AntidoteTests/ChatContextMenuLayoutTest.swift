@@ -7,7 +7,7 @@ import XCTest
 
 /**
  KHANDAQ (inbox #56, 29.11.2026): where the long-press menu of a message puts its parts (ChatContextMenuLayout) on the
- screen of an iPhone 17 Pro: the reaction bar, the message on its plate, the card of the actions, one under another
+ screen of an iPhone 17 Pro: the reaction bar, the message, the card of the actions, one under another
  between the navigation bar and the field. A long message was squeezed between the bar and the card, and the rest of
  it ran on under the field (tester, iOS 1.4.34).
  */
@@ -36,9 +36,8 @@ class ChatContextMenuLayoutTest: XCTestCase {
 
         XCTAssertEqual(layout.contentFrame, message)
         XCTAssertFalse(layout.isClipped)
-        XCTAssertEqual(layout.plateFrame, message.insetBy(dx: -Layout.platePadding, dy: -Layout.platePadding))
-        XCTAssertEqual(try XCTUnwrap(layout.barFrame).maxY + Layout.spacing, layout.plateFrame.minY)
-        XCTAssertEqual(layout.cardFrame.minY, layout.plateFrame.maxY + Layout.spacing)
+        XCTAssertEqual(try XCTUnwrap(layout.barFrame).maxY + Layout.spacing, message.minY)
+        XCTAssertEqual(layout.cardFrame.minY, message.maxY + Layout.spacing)
         XCTAssertEqual(layout.cardFrame.size, ChatContextMenuLayoutTest.cardSize)
         XCTAssertEqual(problems(of: layout, over: message), [])
     }
@@ -61,27 +60,25 @@ class ChatContextMenuLayoutTest: XCTestCase {
         let layout = menu(over: message)
 
         XCTAssertEqual(try XCTUnwrap(layout.barFrame).minY, top)
-        XCTAssertEqual(layout.contentFrame.minY, top + barRoom + Layout.platePadding)
+        XCTAssertEqual(layout.contentFrame.minY, top + barRoom)
         XCTAssertEqual(layout.contentFrame.size, message.size)
         XCTAssertEqual(problems(of: layout, over: message), [])
     }
 
     /// The case of the tester: a message far taller than the screen, its beginning out of sight over the log. Its
-    /// beginning stands at the top of the plate at the width of the message, the rest is cut and fades out, and the
-    /// whole card stays over the field.
-    func testAVeryLongMessageShowsItsBeginningAtTheTopOfThePlate() throws {
+    /// beginning stands under the bar at the width of the message, the rest is cut and fades out, and the whole card
+    /// stays over the field.
+    func testAVeryLongMessageShowsItsBeginningUnderTheBar() throws {
         let message = CGRect(x: 16, y: -708, width: 370, height: 1456)
         let layout = menu(over: message)
 
         XCTAssertEqual(try XCTUnwrap(layout.barFrame).minY, top)
-        XCTAssertEqual(layout.plateFrame.minY, top + barRoom)
-        XCTAssertEqual(layout.contentFrame.minY, layout.plateFrame.minY + Layout.platePadding)
+        XCTAssertEqual(layout.contentFrame.minY, top + barRoom)
         XCTAssertEqual(layout.contentFrame.minX, message.minX)
         XCTAssertEqual(layout.contentFrame.width, message.width)
-        // Every point between the bar and the card that is not the padding of the plate or the spacing under it.
+        // Every point between the bar and the card that is not the spacing under it.
         XCTAssertEqual(layout.contentFrame.height,
-                       bottom - ChatContextMenuLayoutTest.cardSize.height - Layout.spacing - Layout.platePadding
-                           - layout.contentFrame.minY)
+                       bottom - ChatContextMenuLayoutTest.cardSize.height - Layout.spacing - layout.contentFrame.minY)
         XCTAssertTrue(layout.isClipped)
         XCTAssertEqual(layout.cardFrame.maxY, bottom)
         XCTAssertEqual(layout.cardFrame.size, ChatContextMenuLayoutTest.cardSize)
@@ -121,14 +118,13 @@ class ChatContextMenuLayoutTest: XCTestCase {
         XCTAssertEqual(problems(of: shortLayout, over: short, bottomLimit: limit), [])
     }
 
-    /// A room without space for two lines of the message (the keyboard of a phone on its side) leaves the plate out,
+    /// A room without space for two lines of the message (the keyboard of a phone on its side) leaves the message out,
     /// and the card takes the room under the bar.
     func testInARoomWithoutSpaceForTwoLinesTheCardTakesIt() throws {
         let limit: CGFloat = 300
         let message = CGRect(x: 16, y: 200, width: 370, height: 400)
         let layout = menu(over: message, bottomLimit: limit)
 
-        XCTAssertEqual(layout.plateFrame.height, 0)
         XCTAssertEqual(layout.contentFrame.height, 0)
         XCTAssertEqual(try XCTUnwrap(layout.barFrame).minY, top)
         XCTAssertEqual(layout.cardFrame.minY, top + barRoom)
@@ -136,13 +132,13 @@ class ChatContextMenuLayoutTest: XCTestCase {
         XCTAssertEqual(problems(of: layout, over: message, bottomLimit: limit), [])
     }
 
-    /// A private message of a group has no bar: the plate stands at the top of the room.
-    func testWithoutTheBarThePlateStandsAtTheTopOfTheRoom() {
+    /// A private message of a group has no bar: the message stands at the top of the room.
+    func testWithoutTheBarTheMessageStandsAtTheTopOfTheRoom() {
         let message = CGRect(x: 16, y: -708, width: 370, height: 1456)
         let layout = menu(over: message, bar: false)
 
         XCTAssertNil(layout.barFrame)
-        XCTAssertEqual(layout.plateFrame.minY, top)
+        XCTAssertEqual(layout.contentFrame.minY, top)
         XCTAssertTrue(layout.isClipped)
         XCTAssertEqual(layout.cardFrame.maxY, bottom)
         XCTAssertEqual(problems(of: layout, over: message, bar: false), [])
@@ -163,21 +159,15 @@ class ChatContextMenuLayoutTest: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(atTheEnd.barFrame).maxX, right)
     }
 
-    /// The plate is the message with its padding, cut only by the edges of the screen; the message on it keeps its
-    /// own width, never narrower.
-    func testThePlateIsTheMessageWithItsPadding() {
-        let message = CGRect(x: 16, y: 300, width: 370, height: 30)
-        XCTAssertEqual(menu(over: message).plateFrame, CGRect(x: 8, y: 292, width: 386, height: 46))
-
-        let wholeRow = CGRect(x: 0, y: 300, width: 402, height: 30)
-        let layout = menu(over: wholeRow)
-        XCTAssertEqual(layout.plateFrame.minX, 0)
-        XCTAssertEqual(layout.plateFrame.maxX, 402)
-        XCTAssertEqual(layout.contentFrame.width, 402)
+    /// KHANDAQ (owner, 01.12.2026, bubbles): the message is lifted at its own place and width, with no plate around it.
+    func testTheMessageIsLiftedAtItsOwnWidth() {
+        for message in [CGRect(x: 8, y: 300, width: 120, height: 36), CGRect(x: 214, y: 300, width: 180, height: 36), CGRect(x: 0, y: 300, width: 402, height: 36)] {
+            XCTAssertEqual(menu(over: message).contentFrame, message)
+        }
     }
 
     /// Wherever a message of any height stands, over the screen or past either end of it, with the keyboard down or up,
-    /// with the bar or without it: every part of the menu stands in the room, one under another, and the plate shows
+    /// with the bar or without it: every part of the menu stands in the room, one under another, and the menu shows
     /// the beginning of the message at its own width, two lines of it at the least.
     func testEveryMessageAnywhereGetsAMenuInTheRoom() {
         var found: [String] = []
@@ -225,9 +215,9 @@ class ChatContextMenuLayoutTest: XCTestCase {
         else if bar {
             problems.append("no bar")
         }
-        let plate = layout.plateFrame
-        if plate.height > 0 {
-            parts.append(("plate", plate))
+        let content = layout.contentFrame
+        if content.height > 0 {
+            parts.append(("message", content))
         }
         parts.append(("card", layout.cardFrame))
         for (name, frame) in parts {
@@ -241,7 +231,6 @@ class ChatContextMenuLayoutTest: XCTestCase {
         for (upper, lower) in zip(parts, parts.dropFirst()) where upper.1.maxY + Layout.spacing > lower.1.minY + tolerance {
             problems.append("\(upper.0) over \(lower.0)")
         }
-        let content = layout.contentFrame
         if content.minX != message.minX || content.width != message.width {
             problems.append("the message is not at its own width")
         }
@@ -250,18 +239,6 @@ class ChatContextMenuLayoutTest: XCTestCase {
         }
         if layout.isClipped != (content.height < message.height) {
             problems.append("the fade does not follow the cut")
-        }
-        if plate.height > 0 {
-            if abs(content.minY - (plate.minY + Layout.platePadding)) > tolerance
-                || abs(content.maxY - (plate.maxY - Layout.platePadding)) > tolerance {
-                problems.append("the message does not fill its plate")
-            }
-            if plate.minX > content.minX + tolerance || plate.maxX < content.maxX - tolerance {
-                problems.append("the plate is narrower than the message")
-            }
-        }
-        else if content.height > 0 {
-            problems.append("a message shown without its plate")
         }
         return problems
     }

@@ -106,43 +106,12 @@ class ChatMovableDateCell: BaseCell {
     fileprivate var movableContentViewLeftConstraint: Constraint!
     fileprivate var dateLabel: UILabel!
 
-    // KHANDAQ (#99): Telegram-style day separator pinned at the cell's coordinate-top (= visual top,
-    // since the table's y-flip is cancelled by the per-cell y-flip — content is upright). Added to
-    // contentView (NOT movableContentView) so it stays put during the swipe-to-reveal-time pan. When
-    // the model carries no dateSeparator, the pill is hidden and movableContentView fills the cell as
-    // before (top offset 0) — zero layout impact on the vast majority of rows.
-    static let daySeparatorReservedHeight: CGFloat = 34.0
-    // KHANDAQ (Figma): reserved band height for the "Непрочитанные сообщения" divider.
-    static let unreadSeparatorReservedHeight: CGFloat = 32.0
+    /// The marks over the entry, in the content view and not in movableContentView, which stands under them: they stay
+    /// where they are while the row slides aside. Made on first use: few rows have one.
     fileprivate var movableContentViewTopConstraint: Constraint!
-    fileprivate var daySeparatorContainer: UIView!
-    fileprivate var daySeparatorLabel: UILabel!
-    fileprivate var unreadSeparatorContainer: UIView!
-    fileprivate var unreadSeparatorLabel: UILabel!
-    fileprivate var unreadSeparatorTopConstraint: Constraint!
-    // KHANDAQ (redesign stage 2): the transcript marks, created on first use.
-    fileprivate var transcriptDayLabel: UILabel?
-    fileprivate var transcriptUnreadLabel: UILabel?
-    fileprivate var transcriptUnreadTopConstraint: Constraint?
-    fileprivate var transcriptLeadingConstraints: [Constraint] = []
-
-    /// Room above the entry for the transcript day mark: 10 above the words, 4 below, as .kq-day.
-    static func transcriptDayReservedHeight() -> CGFloat {
-        return 14.0 + ceil(KQFont.lineHeight(.caption))
-    }
-
-    /// Room above the entry for the transcript unread mark.
-    static func transcriptUnreadReservedHeight() -> CGFloat {
-        return 12.0 + ceil(KQFont.lineHeight(.caption))
-    }
-
-    /// The room a row needs above its content for the marks it carries.
-    static func reservedMarksHeight(day: Bool, unread: Bool, transcript: Bool) -> CGFloat {
-        if transcript {
-            return (day ? transcriptDayReservedHeight() : 0) + (unread ? transcriptUnreadReservedHeight() : 0)
-        }
-        return (day ? daySeparatorReservedHeight : 0) + (unread ? unreadSeparatorReservedHeight : 0)
-    }
+    fileprivate var dayPlate: AirServicePlateView?
+    fileprivate var unreadPlate: AirServicePlateView?
+    private var knownMarks: (logWidth: CGFloat, category: UIContentSizeCategory, marks: AirServiceMarks)?
 
     fileprivate var isShowingMenu: Bool = false
     fileprivate static var setupOnceToken: Int = 0
@@ -173,42 +142,7 @@ class ChatMovableDateCell: BaseCell {
         dateLabel.textColor = theme.colorForType(.ChatListCellMessage)
         dateLabel.isHidden = !revealsTime
 
-        if movableModel.transcriptMarks {
-            setupTranscriptMarks(movableModel)
-            return
-        }
-        transcriptDayLabel?.isHidden = true
-        transcriptUnreadLabel?.isHidden = true
-
-        // KHANDAQ (#99): show/hide the day separator and reserve top space only when present. The
-        // reserved offset is reset on every reuse, so a recycled separator cell lays out cleanly.
-        // KHANDAQ (Figma): the "Непрочитанные сообщения" band stacks BELOW the day pill when both
-        // land on the same row; offsets are additive and reset on reuse.
-        let dayVisible: Bool
-        if let separator = movableModel.dateSeparator, !separator.isEmpty {
-            daySeparatorLabel.text = separator
-            daySeparatorContainer.isHidden = false
-            daySeparatorContainer.backgroundColor = theme.colorForType(.ChatIncomingBubble)
-            daySeparatorLabel.textColor = theme.colorForType(.ChatListCellMessage)
-            dayVisible = true
-        } else {
-            daySeparatorContainer.isHidden = true
-            dayVisible = false
-        }
-
-        let unreadVisible = movableModel.unreadSeparator
-        if unreadVisible {
-            unreadSeparatorLabel.text = String(localized: "unread_messages_separator")
-            unreadSeparatorContainer.isHidden = false
-            unreadSeparatorContainer.backgroundColor = theme.colorForType(.ChatIncomingBubble).withAlphaComponent(0.92)
-            unreadSeparatorLabel.textColor = theme.colorForType(.ChatListCellMessage)
-        } else {
-            unreadSeparatorContainer.isHidden = true
-        }
-
-        let dayOffset = dayVisible ? ChatMovableDateCell.daySeparatorReservedHeight : 0.0
-        unreadSeparatorTopConstraint.update(offset: dayOffset + 3.0)
-        movableContentViewTopConstraint.update(offset: dayOffset + (unreadVisible ? ChatMovableDateCell.unreadSeparatorReservedHeight : 0.0))
+        showMarks(movableModel)
     }
 
     override func createViews() {
@@ -222,47 +156,6 @@ class ChatMovableDateCell: BaseCell {
         dateLabel.font = UIFont.khandaqFontWithSize(11.0, weight: .medium)
         movableContentView.addSubview(dateLabel)
 
-        // KHANDAQ (#99): day separator pill (hidden unless the model sets dateSeparator).
-        daySeparatorContainer = UIView()
-        daySeparatorContainer.layer.cornerRadius = 13.0
-        daySeparatorContainer.layer.masksToBounds = true
-        daySeparatorContainer.isUserInteractionEnabled = false
-        daySeparatorContainer.isHidden = true
-        contentView.addSubview(daySeparatorContainer)
-
-        daySeparatorLabel = UILabel()
-        daySeparatorLabel.font = UIFont.systemFont(ofSize: 12.0, weight: .semibold)
-        daySeparatorLabel.textAlignment = .center
-        daySeparatorContainer.addSubview(daySeparatorLabel)
-
-        // KHANDAQ (Figma): full-width "Непрочитанные сообщения" band (hidden unless the model sets it).
-        unreadSeparatorContainer = UIView()
-        unreadSeparatorContainer.isUserInteractionEnabled = false
-        unreadSeparatorContainer.isHidden = true
-        contentView.addSubview(unreadSeparatorContainer)
-
-        unreadSeparatorLabel = UILabel()
-        unreadSeparatorLabel.font = UIFont.systemFont(ofSize: 12.0, weight: .semibold)
-        unreadSeparatorLabel.textAlignment = .center
-        unreadSeparatorContainer.addSubview(unreadSeparatorLabel)
-
-        // KHANDAQ (redesign stage 2): the transcript marks, hidden until a model asks for them.
-        let dayLabel = UILabel()
-        dayLabel.font = KQFont.font(.caption, weight: 500)
-        dayLabel.adjustsFontForContentSizeCategory = true
-        dayLabel.isHidden = true
-        dayLabel.isAccessibilityElement = false
-        contentView.addSubview(dayLabel)
-        transcriptDayLabel = dayLabel
-
-        let unreadLabel = UILabel()
-        unreadLabel.font = KQFont.font(.caption, weight: 600)
-        unreadLabel.adjustsFontForContentSizeCategory = true
-        unreadLabel.isHidden = true
-        unreadLabel.isAccessibilityElement = false
-        contentView.addSubview(unreadLabel)
-        transcriptUnreadLabel = unreadLabel
-
         // KHANDAQ (0.2.56): swipe toward the start edge to answer, as in Telegram. It replaces the swipe to
         // the right that answered from the other edge, so no drag answers twice.
         replySwipe = ChatReplySwipe(cell: self)
@@ -275,8 +168,7 @@ class ChatMovableDateCell: BaseCell {
         super.installConstraints()
 
         movableContentView.snp.makeConstraints {
-            // KHANDAQ (#99): split the old `size.equalTo(contentView)` into width + bottom so the TOP can
-            // be pushed down by the day-separator's reserved height (0 by default → identical layout).
+            // Under the marks of the row, which push it down by their room.
             movableContentViewTopConstraint = $0.top.equalTo(contentView).constraint
             if revealsTime && UserDefaultsManager().DateonmessageMode == true {
                 movableContentViewLeftConstraint = $0.leading.equalTo(contentView).constraint.update(offset: -39)
@@ -292,85 +184,121 @@ class ChatMovableDateCell: BaseCell {
             $0.leading.equalTo(movableContentView.snp.trailing)
         }
 
-        // Pill centred at the coordinate-top (visual top) of the cell, within the reserved band.
-        daySeparatorContainer.snp.makeConstraints {
-            $0.top.equalTo(contentView).offset(4.0)
-            $0.centerX.equalTo(contentView)
-            $0.height.equalTo(26.0)
-        }
-        daySeparatorLabel.snp.makeConstraints {
-            $0.top.bottom.equalTo(daySeparatorContainer)
-            $0.leading.equalTo(daySeparatorContainer).offset(12.0)
-            $0.trailing.equalTo(daySeparatorContainer).offset(-12.0)
-        }
+    }
 
-        // Full-width band sits under the day pill's reserved area (offset updated in setup).
-        unreadSeparatorContainer.snp.makeConstraints {
-            unreadSeparatorTopConstraint = $0.top.equalTo(contentView).offset(3.0).constraint
-            $0.leading.trailing.equalTo(contentView)
-            $0.height.equalTo(26.0)
-        }
-        unreadSeparatorLabel.snp.makeConstraints {
-            $0.edges.equalTo(unreadSeparatorContainer)
-        }
+    // MARK: Marks
 
-        if let dayLabel = transcriptDayLabel, let unreadLabel = transcriptUnreadLabel {
-            dayLabel.snp.makeConstraints {
-                $0.top.equalTo(contentView).offset(10.0)
-                transcriptLeadingConstraints.append($0.leading.equalTo(contentView).constraint)
-                $0.trailing.lessThanOrEqualTo(contentView).offset(-KQSpace.x16)
+    /// The day ("Today", "Yesterday", "12 March") over the first message of it, and the unread mark: centred words on a
+    /// plate (AirServicePlateView).
+    private func showMarks(_ model: ChatMovableDateCellModel) {
+        ChatMovableDateCell.show(model.dateSeparator, ink: KQColor.ink2, on: &dayPlate, in: contentView)
+        ChatMovableDateCell.show(model.unreadSeparator ? String(localized: "unread_messages_separator") : nil,
+                                 ink: KQColor.ink, on: &unreadPlate, in: contentView)
+        knownMarks = nil
+        if contentView.bounds.width > 0 {
+            makeRoomForMarks(logWidth: contentView.bounds.width)
+        }
+        setNeedsLayout()
+    }
+
+    private static func show(_ text: String?, ink: UIColor, on plate: inout AirServicePlateView?, in content: UIView) {
+        guard let text = text, !text.isEmpty else {
+            plate?.isHidden = true
+            return
+        }
+        let shown = plate ?? AirServicePlateView()
+        if plate == nil {
+            content.addSubview(shown)
+            plate = shown
+        }
+        shown.isHidden = false
+        shown.show(text, ink: ink)
+    }
+
+    /// Where the marks of the row stand in a log `logWidth` wide; worked out once for what they say.
+    private func marks(logWidth: CGFloat) -> AirServiceMarks {
+        let category = UIApplication.shared.preferredContentSizeCategory
+        if let known = knownMarks, known.logWidth == logWidth, known.category == category {
+            return known.marks
+        }
+        let widest = AirServicePlate.widest(logWidth: logWidth)
+        func size(_ plate: AirServicePlateView?) -> CGSize? {
+            guard let plate = plate, !plate.isHidden else {
+                return nil
             }
-            unreadLabel.snp.makeConstraints {
-                transcriptUnreadTopConstraint = $0.top.equalTo(contentView).offset(8.0).constraint
-                transcriptLeadingConstraints.append($0.leading.equalTo(contentView).constraint)
-                $0.trailing.lessThanOrEqualTo(contentView).offset(-KQSpace.x16)
-            }
+            return plate.sizeThatFits(CGSize(width: widest, height: CGFloat.greatestFiniteMagnitude))
+        }
+        let made = AirServiceMarks(day: size(dayPlate), unread: size(unreadPlate), logWidth: logWidth)
+        knownMarks = (logWidth, category, made)
+        return made
+    }
+
+    /// The room the marks of the row take over its entry in a log `logWidth` wide.
+    func marksHeight(logWidth: CGFloat) -> CGFloat {
+        return marks(logWidth: logWidth).height
+    }
+
+    private func placeMarks() {
+        let width = contentView.bounds.width
+        guard width > 0 else {
+            return
+        }
+        makeRoomForMarks(logWidth: width)
+        let placed = marks(logWidth: width)
+        if let day = placed.day {
+            dayPlate?.frame = day
+        }
+        if let unread = placed.unread {
+            unreadPlate?.frame = unread
         }
     }
 
-    /// The day ("Today", "Yesterday", "12 March") heads its messages at the margin, where they start, in grey
-    /// words without a plate or rules; the unread mark sits the same way, in ink.
-    fileprivate func setupTranscriptMarks(_ model: ChatMovableDateCellModel) {
-        daySeparatorContainer.isHidden = true
-        unreadSeparatorContainer.isHidden = true
+    private func makeRoomForMarks(logWidth: CGFloat) {
+        movableContentViewTopConstraint.update(offset: marksHeight(logWidth: logWidth))
+    }
 
-        // KHANDAQ (owner, 28.11.2026): at the margin, where an entry starts now that it has no time column.
-        transcriptLeadingConstraints.forEach { $0.update(offset: AirEntryMetrics.logStart) }
+    /// The width of the log in a row `width` wide: what the table's editing and the safe area leave the content view.
+    /// UIKit gives the content view its width as it lays the cell out, so the cell is laid out in `width` first: a content
+    /// view still as wide as another width left it (a new cell, a cell of another row, Select begun or ended, the device
+    /// turned) gave the row the height of that width, taller or shorter than what it showed.
+    func logWidth(forRow width: CGFloat) -> CGFloat {
+        guard width > 0 else {
+            return 0
+        }
+        if bounds.width != width {
+            bounds.size.width = width
+        }
+        layoutIfNeeded()
+        return contentView.bounds.width
+    }
 
-        let dayVisible: Bool
-        if let separator = model.dateSeparator, !separator.isEmpty {
-            transcriptDayLabel?.text = separator
-            transcriptDayLabel?.textColor = KQColor.ink3
-            transcriptDayLabel?.isHidden = false
-            dayVisible = true
-        }
-        else {
-            transcriptDayLabel?.isHidden = true
-            dayVisible = false
-        }
+    override func systemLayoutSizeFitting(_ targetSize: CGSize,
+                                          withHorizontalFittingPriority horizontalFittingPriority: UILayoutPriority,
+                                          verticalFittingPriority: UILayoutPriority) -> CGSize {
+        // The marks wrap where the row is narrow.
+        makeRoomForMarks(logWidth: logWidth(forRow: targetSize.width))
+        return super.systemLayoutSizeFitting(targetSize,
+                                             withHorizontalFittingPriority: horizontalFittingPriority,
+                                             verticalFittingPriority: verticalFittingPriority)
+    }
 
-        if model.unreadSeparator {
-            transcriptUnreadLabel?.text = String(localized: "unread_messages_separator")
-            transcriptUnreadLabel?.textColor = KQColor.ink
-            transcriptUnreadLabel?.isHidden = false
-        }
-        else {
-            transcriptUnreadLabel?.isHidden = true
-        }
+    /// KHANDAQ (owner, 01.12.2026, bubbles): the bubble of the row; nil for a row without one.
+    var bubble: BubbleView? {
+        return nil
+    }
 
-        let dayHeight = dayVisible ? ChatMovableDateCell.transcriptDayReservedHeight() : 0.0
-        transcriptUnreadTopConstraint?.update(offset: dayHeight + 8.0)
-        movableContentViewTopConstraint.update(offset: ChatMovableDateCell.reservedMarksHeight(day: dayVisible,
-                                                                                            unread: model.unreadSeparator,
-                                                                                            transcript: true))
+    /// KHANDAQ (owner, 01.12.2026, bubbles): the bubble goes to `place` in its run; false when it stands there already, or
+    /// the row has no bubble.
+    func move(to place: AirBubbleRunPlace) -> Bool {
+        return false
     }
 
     /// What the marks above the entry say, for VoiceOver.
     var transcriptMarksSpoken: String? {
-        let parts = [transcriptDayLabel, transcriptUnreadLabel]
+        let parts = [dayPlate, unreadPlate]
             .compactMap { $0 }
             .filter { !$0.isHidden }
-            .compactMap { $0.text }
+            .compactMap { $0.label.text }
         return parts.isEmpty ? nil : parts.joined(separator: ", ")
     }
 
@@ -381,25 +309,38 @@ class ChatMovableDateCell: BaseCell {
         }
 
         super.setSelected(selected, animated: animated)
+        // A chosen bubble is lit; the row has no ground (owner, 01.12.2026, bubbles).
+        bubble?.light.showChosen(selected, animated: animated)
+    }
+
+    override func setEditing(_ editing: Bool, animated: Bool) {
+        let changed = editing != isEditing
+        super.setEditing(editing, animated: animated)
+        // No message is chosen as Select opens, and none after it.
+        if changed {
+            bubble?.light.showChosen(false, animated: animated)
+        }
     }
 
     override func prepareForReuse() {
         super.prepareForReuse()
         // A swipe under way belongs to the message the row showed, not to the one it shows next.
         replySwipe.reset()
-        // So does the glow of a quote's tap (28.11.2026).
-        ReplyTargetGlow.remove(from: self)
+        // So does its light: of a quote's tap (28.11.2026), of a choice, of an open menu.
+        bubble?.light.reset()
     }
 
     /// The day and unread marks above the message, which stay where they are while the swipe to reply
     /// moves the row.
     fileprivate var replySwipeStillViews: [UIView] {
-        let marks: [UIView?] = [daySeparatorContainer, unreadSeparatorContainer, transcriptDayLabel, transcriptUnreadLabel]
+        let marks: [UIView?] = [dayPlate, unreadPlate]
         return marks.compactMap { $0 }
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
+
+        placeMarks()
 
         // KHANDAQ (#iOS multi-select): the day-separator reserved band pushes the bubble
         // (movableContentView) DOWN inside the cell, but UIKit centers the multi-select checkmark on the
@@ -451,10 +392,12 @@ extension ChatMovableDateCell: ChatEditable {
 
     @objc func willShowMenu() {
         isShowingMenu = true
+        bubble?.light.showMenu(true, animated: true)
     }
 
     @objc func willHideMenu() {
         isShowingMenu = false
+        bubble?.light.showMenu(false, animated: true)
     }
 }
 
@@ -519,7 +462,7 @@ extension ChatMovableDateCell {
 /// KHANDAQ (0.2.56, owner decision 3): swipe a message toward the start edge to answer it, as in Telegram
 /// and as ReplySwipeCallback does on Android: left, or right in a right-to-left layout; the other way does
 /// nothing. The row follows the finger up to ChatReplySwipeGeometry.maxOffset while a reply badge in the
-/// colours of the day pill grows in the strip it leaves; past the reply point the finger feels one light
+/// colours of the day plate grows in the strip it leaves; past the reply point the finger feels one light
 /// tick and a release answers. The row springs back either way; the day and unread marks above the message
 /// stay where they are.
 ///
@@ -531,8 +474,8 @@ extension ChatMovableDateCell {
 /// can be answered does (ChatPrivateController.gestureRecognizerShouldBegin), so the two never meet.
 ///
 /// The row is moved by a transform on each view of its content rather than on the content view, whose
-/// frame the cell sets on every layout and whose transform the arrival of an entry animates
-/// (AirEntryTextCell): Auto Layout keeps a transform it did not set, so the row stays with the finger
+/// frame the cell sets on every layout and whose place the arrival of an entry animates
+/// (AirArrivals): Auto Layout keeps a transform it did not set, so the row stays with the finger
 /// through a layout pass.
 fileprivate final class ChatReplySwipe: NSObject, UIGestureRecognizerDelegate {
     private weak var cell: ChatMovableDateCell?
@@ -559,9 +502,8 @@ fileprivate final class ChatReplySwipe: NSObject, UIGestureRecognizerDelegate {
         let iconSize = ChatReplySwipeGeometry.iconSize
         badge.bounds = CGRect(x: 0, y: 0, width: diameter, height: diameter)
         badge.layer.cornerRadius = diameter / 2
-        // The colours of the day pill: the theme's chat-incoming-bubble and chat-list-cell-message are
-        // these tokens, which follow the light and the dark theme by themselves.
-        badge.backgroundColor = KQColor.sunken
+        // The colours of the day plate, which follow the light and the dark theme by themselves.
+        badge.backgroundColor = KQColor.servicePlate
         badge.isUserInteractionEnabled = false
         badge.isAccessibilityElement = false
         badge.alpha = 0
@@ -1065,5 +1007,25 @@ enum MessageForwarder {
                                             fileUTI: file.fileUTI,
                                             to: chat)
         return true
+    }
+}
+
+extension UITableView {
+    /// Select begins or ends in a conversation. Its check mark takes width from every row, or gives it back, and the table
+    /// keeps the heights it measured in the width before: the rows are measured again in the width they get now, or a long
+    /// text or a voice note would run past its row, or leave a gap under it.
+    func airSetEditing(_ editing: Bool, animated: Bool) {
+        let changed = editing != isEditing
+        setEditing(editing, animated: animated)
+        guard changed else {
+            return
+        }
+        let measure = { self.performBatchUpdates(nil) }
+        if animated {
+            measure()
+        }
+        else {
+            UIView.performWithoutAnimation(measure)
+        }
     }
 }

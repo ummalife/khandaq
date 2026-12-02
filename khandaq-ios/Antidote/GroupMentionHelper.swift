@@ -333,37 +333,6 @@ enum GroupMentionHelper {
         return text.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
     }
 
-    static func attributedMessage(_ message: String,
-                                  mentionHandles: [String],
-                                  textColor: UIColor,
-                                  mentionColor: UIColor,
-                                  font: UIFont) -> NSAttributedString {
-        let baseAttributes: [NSAttributedString.Key: Any] = [
-            .foregroundColor: textColor,
-            .font: font,
-        ]
-        let result = NSMutableAttributedString(string: message, attributes: baseAttributes)
-
-        guard !mentionHandles.isEmpty else {
-            return result
-        }
-
-        let boldFont = UIFont.boldSystemFont(ofSize: font.pointSize)
-        for handle in mentionHandles where !handle.isEmpty {
-            let token = "@" + handle
-            var searchFrom = message.startIndex
-            while searchFrom < message.endIndex,
-                  let range = message.range(of: token, range: searchFrom..<message.endIndex) {
-                let nsRange = NSRange(range, in: message)
-                result.addAttribute(.foregroundColor, value: mentionColor, range: nsRange)
-                result.addAttribute(.font, value: boldFont, range: nsRange)
-                searchFrom = range.upperBound
-            }
-        }
-
-        return result
-    }
-
     /// KHANDAQ (names, docs/NAMES.md §4): the mentions `mentions` of a received message that this client can stand
     /// by: those whose handle is the one it makes itself for the member with that key (`handles`, in any case of its
     /// letters, as a token is matched when it is typed). Any other is left out, and its "@…" stays plain text: the

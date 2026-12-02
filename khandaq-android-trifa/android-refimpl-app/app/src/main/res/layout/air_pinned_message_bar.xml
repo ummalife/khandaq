@@ -2,6 +2,8 @@
 <!--
     KHANDAQ (wave 1, 30.11.2026): "Pinned Message" over the log of a conversation or a group, with the start of the
     message (AirPinnedMessageBar). A tap goes to the message; the cross unpins it. Gone while the chat has none.
+    KHANDAQ (UX-1, 02.12.2026): no stripe at its side, as iOS draws it (design/DESIGN.md: no coloured stripes on the
+    start edge); the words begin at the padding of the plate.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/air_pinned_bar"
@@ -17,18 +19,9 @@
     android:paddingBottom="@dimen/kq_stroke_hairline"
     android:visibility="gone">
 
-    <View
-        android:layout_width="@dimen/kq_stroke_focus"
-        android:layout_height="match_parent"
-        android:layout_marginTop="@dimen/kq_space_8"
-        android:layout_marginBottom="@dimen/kq_space_8"
-        android:background="@color/khandaq_teal"
-        android:importantForAccessibility="no" />
-
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/kq_space_8"
         android:layout_weight="1"
         android:importantForAccessibility="noHideDescendants"
         android:orientation="vertical"

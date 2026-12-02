@@ -203,6 +203,9 @@ public class AirMessageMenuWiringTest
         final String plate = read(RES + "layout/air_pinned_message_bar.xml");
         assertTrue(plate.contains("@string/air_msg_pinned_title"));
         assertTrue(plate.contains("android:contentDescription=\"@string/air_chat_unpin\""));
+        // KHANDAQ (UX-1): no stripe at its side, and the words begin at the padding of the plate.
+        assertFalse(plate.contains("<View"));
+        assertFalse(plate.contains("android:layout_marginStart"));
 
         final String direct = bare(read(JAVA + "MessageListFragment.java"));
         assertTrue(direct.contains("adapter.registerAdapterDataObserver(AirPinnedMessageBar.watcher(pinned_refresh));"));

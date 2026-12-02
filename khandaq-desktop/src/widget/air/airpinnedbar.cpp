@@ -123,10 +123,9 @@ void AirPinnedBar::paintEvent(QPaintEvent*)
     painter.fillRect(rect(), air().color(hovered ? Color::Sunken : Color::Surface));
     painter.fillRect(QRect(0, height() - 1, width(), 1), air().color(Color::Line));
 
-    // The bar of a quote at the start, then the pin, as the phones draw the pinned message.
-    const QRect accent = fromStart(this, QRect(Space::s16, Space::s8, 2, height() - 2 * Space::s8));
-    painter.fillRect(accent, air().color(Color::Ink));
-    const int iconStart = Space::s16 + 2 + Space::s10;
+    // KHANDAQ (UX-1, 02.12.2026): the pin at the padding of the start edge, with no stripe before
+    // it, as iOS draws the pinned message (design/DESIGN.md: no coloured stripes on the start edge).
+    const int iconStart = Space::s16;
     const QRect icon = fromStart(this, QRect(iconStart, (height() - Size::iconSmall) / 2,
                                              Size::iconSmall, Size::iconSmall));
     painter.drawPixmap(icon.topLeft(), air().icon(QStringLiteral("pin"), air().color(Color::Ink2),

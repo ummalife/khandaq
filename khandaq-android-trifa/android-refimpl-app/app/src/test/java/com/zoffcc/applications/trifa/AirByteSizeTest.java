@@ -32,6 +32,8 @@ public class AirByteSizeTest
     public void megabytes_take_one_decimal_and_gigabytes_two()
     {
         assertAmount(12_600_000, MB, "12.6");
+        // 1.26 MB is "1.3 MB" on every client; the system Formatter wrote "1.26 MB".
+        assertAmount(1_260_000, MB, "1.3");
         assertAmount(12_649_999, MB, "12.6");
         assertAmount(12_650_000, MB, "12.7");
         assertAmount(8_000_000, MB, "8");

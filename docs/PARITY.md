@@ -155,6 +155,12 @@ release. Nothing is listed as tested without a run.
   interface takes the next line, as the design says. The whole app compiles for Windows with warnings as errors.
   Not tried: a window on a screen and a real pointer on macOS, Windows or Linux, a large font; Linux was not built
   for this change.
+- MSG-15, a private message of emoji alone in the feed of a group (2 December): Android gave a private message its
+  bubble only when it held words; one to three emoji alone stood large, without the bubble, the lock and the note.
+  Used on an emulator with Android 16, in a build of the fix signed as a release, in a group with test identities of
+  a stage: a private message of one emoji and one of three emoji from two members, and one of ours, stand in the
+  private fill with the lock and the note, ours at the end edge; the same emoji to the whole group stand large
+  without a bubble. The desktop and iOS already drew them so. Not tried: a phone, right to left, a large font.
 - MSG-16: Android was used on an emulator with Android 16, in a release try build of 0.2.99 (2 December): in a chat
   with the network off a text waited, the photo picker covered the chat, the network came back and the answer came
   under the picker; back from the picker "Unread messages" stood over the answer with the view at the line, and a

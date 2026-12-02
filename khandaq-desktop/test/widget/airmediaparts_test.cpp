@@ -69,6 +69,9 @@ public:
     {
         // KHANDAQ (media speed, 30.11.2026): what one channel would have sounded, to be checked.
         if (data && samples > 0 && channels == 1) {
+            if (heardFromMs < 0 && !heardOf.isEmpty()) {
+                heardFromMs = AirVoicePlayer::instance().positionMs(heardOf);
+            }
             heard.insert(heard.end(), data, data + samples);
         }
     }
@@ -87,10 +90,29 @@ public:
     static int alive;
     /** The sound handed to any of them, one channel, in its order. */
     static std::vector<int16_t> heard;
+
+    /**
+     * KHANDAQ (media speed, 02.12.2026): forgets what was heard and waits for the next sound of
+     * the note at path, to tell where it starts from.
+     */
+    static void listenTo(const QString& path)
+    {
+        heard.clear();
+        heardOf = path;
+        heardFromMs = -1;
+    }
+    static QString heardOf;
+    /**
+     * Where the note stood as the first sound after listenTo was handed: the place that sound
+     * plays from, read the moment it is handed and not later by the clock; -1 before.
+     */
+    static qint64 heardFromMs;
 };
 
 int SilentSink::alive = 0;
 std::vector<int16_t> SilentSink::heard;
+QString SilentSink::heardOf;
+qint64 SilentSink::heardFromMs = -1;
 
 class SilentAudio : public IAudioControl
 {
@@ -290,6 +312,12 @@ std::vector<int16_t> chirpOf(int seconds)
     }
     return samples;
 }
+
+/**
+ * KHANDAQ (media speed, 02.12.2026): how late a test reads what a press did, on purpose: a busy
+ * machine reads that late, and what is checked may not depend on it.
+ */
+constexpr int lateMs = 300;
 
 /** The pitch of the chirp at ms of it. */
 double chirpHertzAt(qint64 ms)
@@ -890,9 +918,10 @@ void TestAirMediaParts::theSpeedGoesOnFromWhereTheNoteIsAndTheNoteMovesAtIt()
     const QList<int> percents{125, 150, 200, 100};
     int was = 100;
     for (int press = 0; press < expected.size(); ++press) {
+        // Started before the first reading and read after the last: it spans all the note moved.
         QElapsedTimer during;
-        const qint64 before = player.positionMs(path);
         during.start();
+        const qint64 before = player.positionMs(path);
         QTest::mouseClick(speed, Qt::LeftButton);
         const qint64 after = player.positionMs(path);
         // While the press is handled the note plays on, at most at the faster of the two speeds:
@@ -918,11 +947,17 @@ void TestAirMediaParts::theSpeedGoesOnFromWhereTheNoteIsAndTheNoteMovesAtIt()
     // an octave up.
     QTest::mouseClick(speed, Qt::LeftButton);
     QTest::mouseClick(speed, Qt::LeftButton);
-    SilentSink::heard.clear();
+    const qint64 pressedAt = player.positionMs(path);
+    SilentSink::listenTo(path);
     QTest::mouseClick(speed, Qt::LeftButton);
     QCOMPARE(player.speed(), 200);
-    QElapsedTimer clock;
-    const qint64 from = player.positionMs(path);
+    // KHANDAQ (media speed, 02.12.2026): the sound handed from the press on is counted from where
+    // the note stood as it was handed, not from where the clock has taken it by the time this is
+    // read. Read late on purpose, as a busy machine would: nothing below may depend on when.
+    QTest::qSleep(lateMs);
+    const qint64 from = SilentSink::heardFromMs;
+    QVERIFY2(from >= pressedAt,
+             qPrintable(QStringLiteral("%1, pressed at %2").arg(from).arg(pressedAt)));
     QVERIFY(SilentSink::heard.size() >= 2 * 48000);
     for (const qint64 outMs : {qint64{250}, qint64{750}, qint64{1250}, qint64{1700}}) {
         const size_t at = static_cast<size_t>((outMs - 50) * 48);
@@ -934,12 +969,20 @@ void TestAirMediaParts::theSpeedGoesOnFromWhereTheNoteIsAndTheNoteMovesAtIt()
                                 .arg(sounded)
                                 .arg(chirp)));
     }
-    clock.start();
+    // How far it moves between two readings, against a clock started before the first and read
+    // after the last (at most) and one started after the first and read before the last (at
+    // least): however late either reading is, the note moved between the two.
+    QElapsedTimer outer;
+    outer.start();
+    const qint64 start = player.positionMs(path);
+    QElapsedTimer inner;
+    inner.start();
     QTest::qWait(300);
-    const qint64 moved = player.positionMs(path) - from;
-    const qint64 elapsed = clock.elapsed();
-    QVERIFY2(moved >= elapsed * 2 - 120 && moved <= elapsed * 2 + 20,
-             qPrintable(QStringLiteral("%1 ms in %2 ms").arg(moved).arg(elapsed)));
+    const qint64 least = inner.elapsed();
+    const qint64 moved = player.positionMs(path) - start;
+    const qint64 most = outer.elapsed();
+    QVERIFY2(moved >= least * 2 - 120 && moved <= most * 2 + 20,
+             qPrintable(QStringLiteral("%1 ms in %2 to %3 ms").arg(moved).arg(least).arg(most)));
 
     // Paused, a change of speed leaves it paused where it is, and it plays on at it.
     QTest::mouseClick(listen, Qt::LeftButton);
@@ -952,9 +995,15 @@ void TestAirMediaParts::theSpeedGoesOnFromWhereTheNoteIsAndTheNoteMovesAtIt()
     // The speed is the app's: a note that starts next starts at it.
     player.setSpeed(125);
     QCOMPARE(speed->text(), QStringLiteral("1.25x"));
+    SilentSink::listenTo(path);
     QTest::mouseClick(listen, Qt::LeftButton);
     QVERIFY(player.isPlaying(path));
-    QVERIFY(player.positionMs(path) >= paused && player.positionMs(path) < paused + 100);
+    // It plays on from where it was paused: its first sound is handed from there. Read late on
+    // purpose, as above.
+    QTest::qSleep(lateMs);
+    const qint64 resumed = SilentSink::heardFromMs;
+    QVERIFY2(resumed >= paused && resumed < paused + 100,
+             qPrintable(QStringLiteral("%1, paused at %2").arg(resumed).arg(paused)));
     // A value that is no speed is the normal one.
     player.setSpeed(175);
     QCOMPARE(player.speed(), 100);

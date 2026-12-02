@@ -46,7 +46,7 @@ and `?`.
 | MSG-12 | Drafts, the tray of messages in transit | yes | yes | yes | yes | yes | |
 | MSG-13 | Search in a conversation and in everything | yes | yes | yes | yes | yes | |
 | MSG-14 | Files, audio and voice notes of one conversation | yes | yes | part | part | part | Wave 1. The desktop lists only the latest files of a person, with no kinds and no dates, and nothing for a group. |
-| MSG-15 | Bubbles, mine and theirs on their own side | no | no | no | no | no | 0.2.99, all clients (#494). |
+| MSG-15 | Bubbles, mine and theirs on their own side | yes | no | no | no | no | 0.2.99 (#102): iOS and the desktop are next, each in a pull request of its own in this wave; the contract is in the design (#494). |
 | MSG-16 | The unread line over what came while an open conversation was out of sight | ? | no | no | no | no | Wave 1 (#104). iOS and the desktop draw the line only when the conversation is opened. Android is being read. |
 | MSG-17 | A web address in the words ends where the sentence goes on | part | part | part | part | part | One rule and its vectors, [LINKS.md](LINKS.md) section 16. Android keeps to it in texts. Not done: a caption on Android, which the system links (`Linkify`, `android:autoLink="web"`). At the end of a caption the address takes a `.`, `,`, `!` or `)` with it; in the middle of one it loses a bracket it opened (`Halal_(food`) and a `=` at its end. The view of a caption is the system's, so keeping it to the rule is a change of its own. Copy Link copies the address of a caption by the rule, so there it can differ from what a tap opens. Next: iOS and the desktop, what they find today is in the vectors. |
 | MED-01 | Albums of up to ten photos and videos | yes | yes | yes | yes | yes | |
@@ -129,6 +129,11 @@ release. Nothing is listed as tested without a run.
 - The matrix was made on 1 December 2026 by reading the code and the texts of the three clients at `007466de`. It was
   not made by running them, so a `yes` can still hide a defect on one platform.
 - Linux: the client is built and its tests run in a container. No run on a Linux desktop is recorded here yet.
+- MSG-15 on Android: used on an emulator with Android 16, in a build of the bubbles with the rest of 0.2.99 (2
+  December): ours at the end edge in our fill and theirs at the start edge, with the name and the tile of a member in
+  a group; an album, a reply and a file in a bubble; the bubble under an open menu in the selected fill, above the
+  dimmed chat, and white again once the menu closed; a tap on a quote lights the bubble quoted. Not tried: a phone,
+  a language written from right to left, a large font.
 - MED-01 and MED-03 (#107): a click on a photo, a video or a cell of an album was used with a pointer on Linux (X in a
   container, light and dark, left to right and right to left). macOS and Windows: tests and builds, no pointer yet.
 - Albums on iOS (MED-01): unit tests, the shared vectors and snapshots on a simulator. Not used by hand: two phones, a

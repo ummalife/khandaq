@@ -15,6 +15,8 @@
  * KHANDAQ (0.2.56, QA 15.11): the reply goes to the message the swipe started on, held by its key
  * (see Sessions) wherever the list moves it meanwhile, and to nothing once it is gone. One touch
  * swipes one message. Lists get the swipe through attach().
+ * KHANDAQ (01.12.2026, #102): the message of the row moves, as on iOS; the plates of the conversation
+ * itself stay where they are (movedPart).
  */
 
 package com.zoffcc.applications.trifa;
@@ -100,11 +102,12 @@ public class ReplySwipeCallback extends ItemTouchHelper.SimpleCallback
         this.maxDx = density * 72f;
         this.triggerDx = density * 56f;
         this.badgeRadius = density * 16f;
-        final int badgeColor = ContextCompat.getColor(context, R.color.tg_date_separator_bg);
+        // KHANDAQ (01.12.2026, #102): the plate and the ink of the days, as before.
+        final int badgeColor = ContextCompat.getColor(context, R.color.kq_service_plate);
         this.badgePaint.setColor(badgeColor);
         this.badgeAlpha = Color.alpha(badgeColor);
         this.replyIcon = new IconicsDrawable(context).icon(GoogleMaterial.Icon.gmd_reply).color(
-                ContextCompat.getColor(context, R.color.tg_date_separator_text)).sizeDp(20);
+                ContextCompat.getColor(context, R.color.kq_ink_2)).sizeDp(20);
         final int half = Math.round(density * 10f);
         this.replyIcon.setBounds(-half, -half, half, half);
     }
@@ -235,8 +238,18 @@ public class ReplySwipeCallback extends ItemTouchHelper.SimpleCallback
             }
             // Drawn before the row (ItemTouchHelper draws from the list's decoration pass), so it shows
             // only in the strip the row has left at its end edge.
-            drawReplyBadge(c, viewHolder.itemView, clamped, rtl);
-            super.onChildDraw(c, recyclerView, viewHolder, clamped, dY, actionState, isCurrentlyActive);
+            final View part = movedPart(viewHolder.itemView);
+            drawReplyBadge(c, viewHolder.itemView, part, clamped, rtl);
+            if (part == viewHolder.itemView)
+            {
+                super.onChildDraw(c, recyclerView, viewHolder, clamped, dY, actionState, isCurrentlyActive);
+            }
+            else
+            {
+                // Up and down it moves with its row alone.
+                getDefaultUIUtil().onDraw(c, recyclerView, part, isPlate(part) ? 0f : clamped, 0f, actionState,
+                                          isCurrentlyActive);
+            }
         }
         else
         {
@@ -267,7 +280,23 @@ public class ReplySwipeCallback extends ItemTouchHelper.SimpleCallback
         return Math.min(1f, Math.abs(offset) / triggerDx);
     }
 
-    private void drawReplyBadge(final Canvas c, final View row, final float offset, final boolean rtl)
+    /**
+     * KHANDAQ (01.12.2026, #102): the part of a row a swipe moves: the message with its tile and its reactions, without
+     * the plate of the day over it. A row without a message of the conversation moves whole.
+     */
+    private static View movedPart(final View row)
+    {
+        final AirBubbleRow message = AirBubbleRow.of(row);
+        return message == null ? row : message;
+    }
+
+    /** A service line, which is answered as a message is and stays where it is. */
+    private static boolean isPlate(final View part)
+    {
+        return part instanceof AirBubbleRow && ((AirBubbleRow) part).side() == AirBubbleRow.Side.CENTER;
+    }
+
+    private void drawReplyBadge(final Canvas c, final View row, final View part, final float offset, final boolean rtl)
     {
         final float progress = replyBadgeProgress(offset, triggerDx);
         if (progress <= 0f)
@@ -276,7 +305,8 @@ public class ReplySwipeCallback extends ItemTouchHelper.SimpleCallback
         }
         // centred in the strip the row has left uncovered: offset is negative left to right, positive right to left
         final float cx = (rtl ? row.getLeft() : row.getRight()) + offset / 2f;
-        final float cy = row.getTop() + row.getTranslationY() + row.getHeight() / 2f;
+        final float top = row.getTop() + row.getTranslationY() + (part == row ? 0 : part.getTop());
+        final float cy = top + part.getHeight() / 2f;
         badgePaint.setAlpha(Math.round(badgeAlpha * progress));
         replyIcon.setAlpha(Math.round(255 * progress));
         final int save = c.save();
@@ -292,6 +322,11 @@ public class ReplySwipeCallback extends ItemTouchHelper.SimpleCallback
     public void clearView(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder)
     {
         super.clearView(recyclerView, viewHolder);
+        final View part = movedPart(viewHolder.itemView);
+        if (part != viewHolder.itemView)
+        {
+            getDefaultUIUtil().clearView(part);
+        }
         // The swiped message, when its row came to rest after the finger had it past the reply point. The row may
         // show another message by now (a rebuilt list hands its rows around), so the message is looked up by its
         // key; gone from the list meanwhile (remote delete-for-both) → silently no-op.

@@ -115,15 +115,15 @@ public class AirReactionBarTest
         // Select starts the bar (start_selection); with no window for the menu the bar starts at once.
         final String directChat = read(JAVA + "MessageListActivity.java");
         final String direct = method(directChat, "static long_click_message_return onLongClick_message_helper(");
-        assertTrue(direct.indexOf("add_to_selection(v, message_);") > 0);
-        assertTrue(direct.indexOf("start_selection(context);") > direct.indexOf("add_to_selection(v, message_);"));
+        assertTrue(direct.indexOf("add_to_selection(message_);") > 0);
+        assertTrue(direct.indexOf("start_selection(context);") > direct.indexOf("add_to_selection(message_);"));
         assertTrue(method(directChat, "static void add_to_selection(").contains("selected_messages.add(message_.id);"));
         assertTrue(method(directChat, "static void start_selection(").contains("amode.invalidate();"));
         final String groupChat = read(JAVA + "GroupMessageListActivity.java");
         final String group = method(groupChat,
                                     "static GroupMessageListActivity.long_click_message_return onLongClick_message_helper(");
-        assertTrue(group.indexOf("add_to_selection(v, message_);") > 0);
-        assertTrue(group.indexOf("start_selection(context);") > group.indexOf("add_to_selection(v, message_);"));
+        assertTrue(group.indexOf("add_to_selection(message_);") > 0);
+        assertTrue(group.indexOf("start_selection(context);") > group.indexOf("add_to_selection(message_);"));
         assertTrue(method(groupChat, "static void add_to_selection(").contains("selected_group_messages.add(message_.id);"));
         assertTrue(method(groupChat, "static void start_selection(").contains("amode.invalidate();"));
         // The bar finds the log of either chat by one id, in the layout it can stand over: a RelativeLayout, which

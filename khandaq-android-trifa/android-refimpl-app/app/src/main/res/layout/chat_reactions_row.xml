@@ -1,13 +1,9 @@
-<?xml version="1.0" encoding="utf-8"?><!-- KHANDAQ (#192): reaction chips row under a message bubble -->
-<!-- root MUST be match_parent: a wrap_content child inside the wrap_content bubble container
-     flips LinearLayout's allFillParent flag and the bubble collapses to alternativeMaxWidth
-     (= this row's width), crushing the text (LinearLayout.measureVertical semantics) -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (#192): the reactions under a message. KHANDAQ (01.12.2026, #102): chips 4 below its bubble and 4 apart, at
+     its side, wrapping within the widest bubble, so the row takes the width its chips need, not the bubble's. -->
+<com.zoffcc.applications.trifa.AirReactionsLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/reactions_row"
-    android:layout_width="match_parent"
+    android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:orientation="horizontal"
-    android:gravity="start"
-    android:layout_marginTop="2dp"
-    android:layout_marginBottom="1dp"
+    android:layout_marginTop="@dimen/kq_space_4"
     android:visibility="gone" />

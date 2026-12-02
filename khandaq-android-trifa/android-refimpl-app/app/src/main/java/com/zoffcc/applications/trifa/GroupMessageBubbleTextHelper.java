@@ -22,7 +22,7 @@ final class GroupMessageBubbleTextHelper
                      final Context context,
                      @Nullable final String searchHighlight)
     {
-        GroupMentionHelper.bindMessageText(textView, parsed, groupIdentifier, context, searchHighlight,
+        GroupMentionHelper.bindMessageText(textView, parsed, groupIdentifier, searchHighlight,
                 createAutoLinkListener(context, groupIdentifier));
     }
 

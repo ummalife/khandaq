@@ -1,25 +1,32 @@
 package com.zoffcc.applications.trifa;
 
 import android.content.Context;
-import android.content.ContextWrapper;
+import android.content.res.ColorStateList;
 import android.content.res.Resources;
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.LayerDrawable;
 import android.os.SystemClock;
+import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.format.DateFormat;
 import android.text.style.ClickableSpan;
 import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.AlphaAnimation;
 import android.view.animation.AnimationUtils;
 import android.view.animation.Interpolator;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.annotation.ColorInt;
+import androidx.annotation.ColorRes;
+import androidx.annotation.DimenRes;
 import androidx.annotation.Nullable;
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.graphics.drawable.DrawableCompat;
@@ -33,7 +40,6 @@ import org.khandaq.messenger.R;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
@@ -43,31 +49,29 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TimeZone;
 
+import static com.zoffcc.applications.trifa.GroupMessageListFragment.group_search_messages_text;
 import static com.zoffcc.applications.trifa.MainActivity.PREF_GLOBAL_FONT_SIZE_DEFAULT;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__global_font_size;
+import static com.zoffcc.applications.trifa.MessageListFragment.search_messages_text;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.MESSAGE_TEXT_SIZE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY;
 
 /**
- * KHANDAQ (redesign, stage 2): a text message of the conversation with one person as an entry of the
- * transcript in design/system/index.html (02-plan.md, screen 5), as AirEntryTextCell on iOS. The row
- * holders keep their data binding (links, location, reactions, selection, swipe to reply) and hand the
- * look to this class: the author over the first entry of a run in their tone, no bubble, the day where the
- * text starts. KHANDAQ (owner, 28.11.2026): no time column and no mark column any more: the time, our own mark
- * and the edited word are the entry's meta at its trailing edge, on the last line of the text when it has room
- * (AirEntryMetaLayout), as Telegram has them.
+ * KHANDAQ (01.12.2026, #102): a text message of a conversation as a bubble (design/DESIGN.md, "Bubbles: the
+ * conversation on every client"), with a person, in a group and in Saved Messages. The row holders keep their data
+ * binding (links, location, reactions, selection, swipe to reply) and hand the look to this class: the side and the
+ * fill, the inks of its words, the author over the first bubble of a run in a group, and the meta: the edited word, the
+ * time and our own mark, on the last line of the text when it has room (AirEntryMetaLayout). Where a bubble stands in
+ * its run (its corners, the gap above it, whose name and tile it shows) is {@link AirBubbles}'.
  *
- * <p>While the person is away, our texts without a receipt are not entries: they wait in the "in
+ * <p>While the person is away, our texts without a receipt do not stand in the log: they wait in the "in
  * transit" tray of {@link AirChatPanel} and join the log when the person comes online, rising into it.
  * While the person is online the same texts stand in the log as leaving or sent, never in transit.
  */
 final class AirTranscript
 {
     private static final String TAG = "trifa.AirTranscript";
-
-    /** The plate of an entry chosen for the message actions. */
-    static final int SELECTED_BG = R.drawable.air_bg_entry_selected;
 
     /** The faint clock of a message leaving right now. */
     private static final float SENDING_ALPHA = 0.45f;
@@ -132,24 +136,6 @@ final class AirTranscript
         return kept;
     }
 
-    /**
-     * The plate a chosen row of the conversation with one person takes; the rows of groups and
-     * conferences, which share the selection helpers, keep theirs.
-     */
-    static int selectionPlate(final View row)
-    {
-        Context context = row == null ? null : row.getContext();
-        while (context instanceof ContextWrapper)
-        {
-            if (context instanceof MessageListActivity)
-            {
-                return SELECTED_BG;
-            }
-            context = ((ContextWrapper) context).getBaseContext();
-        }
-        return R.drawable.bg_message_selection;
-    }
-
     // ---- day marks ----
 
     private static final Object DAY_LOCK = new Object();
@@ -200,33 +186,19 @@ final class AirTranscript
         return format;
     }
 
-    static void styleDayMark(final TextView label)
-    {
-        if (label == null)
-        {
-            return;
-        }
-        label.setBackground(null);
-        label.setTextColor(AirUi.color(label.getContext(), R.color.kq_ink_3));
-    }
-
-    /** The day that floats over the top edge while the list scrolls. */
-    static void styleFloatingDay(final TextView label)
-    {
-        if (label == null)
-        {
-            return;
-        }
-        label.setBackgroundResource(R.drawable.air_bg_day_float);
-        label.setTextColor(AirUi.color(label.getContext(), R.color.kq_ink_2));
-    }
-
     // ---- an entry ----
 
     /** The views of an entry, looked up once per holder. */
     private static final class Views
     {
         final ViewGroup container;
+        /** KHANDAQ (01.12.2026, #102): the row and its bubble, the container and the group again. */
+        @Nullable
+        final AirBubbleRow row;
+        @Nullable
+        final AirBubbleLayout bubble;
+        /** Whose colours the meta takes: the bubble's, or those of the plate under a large emoji. */
+        AirBubbleFill metaFill = AirBubbleFill.OTHER;
         final ViewGroup group;
         final TextView time;
         final TextView author;
@@ -242,13 +214,18 @@ final class AirTranscript
         final AirEntryMetaLayout frame;
         /** Group entries only: the private-message line over the text. */
         final TextView note;
+        /** KHANDAQ (01.12.2026, #102): where a forwarded message came from ({@link AirForward}). */
+        @Nullable
+        final TextView forward;
         /** What TalkBack says of the quote over a reply ({@link #spokenQuote}), kept for {@link #refreshState}. */
         String spokenQuote = "";
 
         Views(final View itemView)
         {
             container = itemView.findViewById(R.id.layout_message_container);
+            row = container instanceof AirBubbleRow ? (AirBubbleRow) container : null;
             group = itemView.findViewById(R.id.text_block_group);
+            bubble = group instanceof AirBubbleLayout ? (AirBubbleLayout) group : null;
             time = itemView.findViewById(R.id.date_time);
             author = itemView.findViewById(R.id.air_entry_author);
             meta = itemView.findViewById(R.id.air_entry_meta);
@@ -264,6 +241,7 @@ final class AirTranscript
             text = itemView.findViewById(R.id.m_text);
             frame = itemView.findViewById(R.id.air_entry_frame);
             note = itemView.findViewById(R.id.air_entry_note);
+            forward = itemView.findViewById(R.id.air_entry_forward);
         }
     }
 
@@ -303,8 +281,9 @@ final class AirTranscript
     }
 
     /**
-     * The body face of an entry's words, without the bubble's padding, spacing and link colours that
-     * EmojiTextViewLinks starts with. Links stay ink, underlined. Also the caption of a file entry.
+     * The body face of a message's words, without the padding, the spacing and the link colours that
+     * EmojiTextViewLinks starts with. Links are ink, underlined, until a bubble gives them its own inks
+     * ({@link #inkWords}). Also the caption of a file, and the reader of a long text.
      */
     static void bodyFace(final EmojiTextViewLinks text)
     {
@@ -333,21 +312,152 @@ final class AirTranscript
      */
     static void bodySize(final EmojiTextViewLinks text, @Nullable final CharSequence emojiProbe)
     {
-        final Resources res = text.getResources();
-        final float factor = textFactor();
-        text.setTextSize(TypedValue.COMPLEX_UNIT_PX, res.getDimension(R.dimen.kq_text_body) * factor);
-        // setLineHeight keeps a spacing equal to the line it asks for, so the bubble's multiplier goes first.
-        text.setLineSpacing(0f, 1f);
-        TextViewCompat.setLineHeight(text, Math.round(res.getDimension(R.dimen.kq_line_body) * factor));
+        textSize(text, R.dimen.kq_text_body, R.dimen.kq_line_body);
         ChatBubbleUiHelper.configure_message_emoji_size(text, emojiProbe, PREF__global_font_size, false);
     }
 
+    private static void textSize(final TextView text, @DimenRes final int size, @DimenRes final int line)
+    {
+        final Resources res = text.getResources();
+        final float factor = textFactor();
+        text.setTextSize(TypedValue.COMPLEX_UNIT_PX, res.getDimension(size) * factor);
+        // setLineHeight keeps a spacing equal to the line it asks for, so the bubble's multiplier goes first.
+        text.setLineSpacing(0f, 1f);
+        TextViewCompat.setLineHeight(text, Math.round(res.getDimension(line) * factor));
+    }
+
+    // ---- whose it is ----
+
+    /** Ours stand at the end edge: what we wrote, the calls that are known to be ours, all of Saved Messages. */
+    static boolean ours(final Message m)
+    {
+        if (HelperMessageEdit.isLocalCallLogRow(m))
+        {
+            return HelperCall.weCalled(m);
+        }
+        return m.direction == 1 || FavoritesChatHelper.isFavoritesChat(m.tox_friendpubkey);
+    }
+
+    static boolean ours(final GroupMessage m)
+    {
+        return m.direction == 1;
+    }
+
+    /** The colours of a message of the conversation with one person. */
+    static AirBubbleFill fillOf(final Message m)
+    {
+        return AirBubbleFill.of(ours(m), false, false);
+    }
+
+    /** The colours of a message of a group: a private one and one that mentions you have their own. */
+    static AirBubbleFill fillOf(final GroupMessage m, final boolean mentionsYou)
+    {
+        return AirBubbleFill.of(ours(m), m.private_message != 0, mentionsYou);
+    }
+
+    /** A text that is nothing but one to three emoji ({@link AirLargeEmoji}), with no quote: it has no bubble. */
+    private static boolean isLargeEmoji(final String text)
+    {
+        return text != null && text.length() <= AirLargeEmoji.LONGEST
+               && ChatBubbleUiHelper.is_sticker_style_emoji_message(text);
+    }
+
+    private static boolean isLargeEmoji(final MessageReplyHelper.ParsedMessage parsed)
+    {
+        return parsed != null && parsed.reply == null && isLargeEmoji(parsed.bodyText);
+    }
+
+    private static boolean isLargeEmoji(final GroupMentionHelper.ParsedGroupText parsed)
+    {
+        return parsed != null && parsed.reply == null && isLargeEmoji(parsed.bodyText);
+    }
+
+    // ---- the words, before they are set ----
+
     /**
-     * After the holder has set the text, its links and the location: the look of the entry. The text
-     * keeps the size the user picked in the app's settings, relative to the design's body size.
+     * Before the holder sets the words of a message: the sizes and the inks they keep from then on. The emoji pictures
+     * of a text keep the size, and its links the colour, they were set with, so both are the view's by then.
      */
-    static void bindText(final View itemView, final int position, final Message m,
-                         final MessageReplyHelper.ParsedMessage parsed, final boolean locationBound)
+    static void beforeText(final EmojiTextViewLinks text, final Message m,
+                           final MessageReplyHelper.ParsedMessage parsed)
+    {
+        bodySize(text, isLargeEmoji(parsed) ? parsed.bodyText : null);
+        inkWords(text, fillOf(m));
+    }
+
+    /** The same of a group; a service line is in the caption type, in its own ink. */
+    static void beforeGroupText(final EmojiTextViewLinks text, final GroupMessage m,
+                                final GroupMentionHelper.ParsedGroupText parsed, final boolean line,
+                                final boolean mentionsYou)
+    {
+        bodySize(text, !line && isLargeEmoji(parsed) ? parsed.bodyText : null);
+        if (line)
+        {
+            textSize(text, R.dimen.kq_text_caption, R.dimen.kq_line_caption);
+        }
+        inkWords(text, line ? AirBubbleFill.SERVICE : fillOf(m, mentionsYou));
+    }
+
+    /** The inks of a bubble on the words in it: its ink, its link, and a mention, which is of its ink. */
+    static void inkWords(final EmojiTextViewLinks text, final AirBubbleFill fill)
+    {
+        final Context context = text.getContext();
+        final int ink = AirUi.color(context, fill.ink);
+        final int link = AirUi.color(context, fill.link);
+        text.setTextColor(ink);
+        text.setLinkTextColor(link);
+        text.setMentionModeColor(ink);
+        text.setHashtagModeColor(link);
+        text.setUrlModeColor(link);
+        text.setPhoneModeColor(link);
+        text.setEmailModeColor(link);
+        text.setCustomModeColor(link);
+        text.setSelectedStateColor(AirUi.color(context, fill.meta));
+    }
+
+    // ---- the look of a bubble ----
+
+    /** The side of the bubble of the message {@code id}, its shape and its colours, and where its meta stands. */
+    private static void look(final Views views, final long id, final AirBubbleRow.Side side,
+                             final AirBubbleLayout.Kind kind, final AirBubbleFill fill)
+    {
+        final Context context = views.text.getContext();
+        final boolean emoji = kind == AirBubbleLayout.Kind.EMOJI;
+        if (views.row != null)
+        {
+            views.row.setSide(side);
+        }
+        if (views.bubble != null)
+        {
+            views.bubble.bindMessage(id);
+            views.bubble.setLook(kind, fill);
+        }
+        if (views.frame != null)
+        {
+            // The meta of a large emoji is a service plate under it.
+            views.frame.setPlace(emoji ? AirEntryMetaLayout.Place.UNDER : AirEntryMetaLayout.Place.BY_BODY,
+                                 side == AirBubbleRow.Side.END);
+            views.frame.setPlateColor(emoji ? AirUi.color(context, AirBubbleFill.SERVICE.fill) : Color.TRANSPARENT);
+        }
+        views.metaFill = emoji ? AirBubbleFill.SERVICE : fill;
+        final int meta = AirUi.color(context, views.metaFill.meta);
+        views.time.setTextColor(meta);
+        if (views.edited != null)
+        {
+            views.edited.setTextColor(meta);
+        }
+        if (views.more != null)
+        {
+            views.more.setTextColor(AirUi.color(context, fill.meta));
+        }
+    }
+
+    /**
+     * After the holder has set the text ({@link #beforeText} before it), its links and the location: the look of the
+     * bubble. The text keeps the size the user picked in the app's settings, relative to the design's body size.
+     */
+    static void bindText(final View itemView, final Message m, final MessageReplyHelper.ParsedMessage parsed,
+                         final boolean locationBound)
     {
         if (itemView == null || m == null)
         {
@@ -361,17 +471,21 @@ final class AirTranscript
         final Context context = itemView.getContext();
         final Resources res = context.getResources();
         final boolean outgoing = m.direction == 1;
+        final boolean ours = ours(m);
         final boolean callNote = HelperMessageEdit.isLocalCallLogRow(m);
-        final boolean cut = !locationBound && parsed != null && AirLongText.isCut(parsed.bodyText);
+        final AirForward forward = parsed == null ? null : AirForward.of(parsed.bodyText);
+        final boolean cut = !locationBound && parsed != null
+                            && AirLongText.isCut(forward == null ? parsed.bodyText : forward.words);
+        final AirBubbleFill fill = fillOf(m);
 
-        // A text cut for the entry is never an emoji sticker: it is not probed, which reads all of it.
-        bodySize(views.text, (parsed != null && parsed.reply == null && !locationBound && !cut) ? parsed.bodyText
-                                                                                               : null);
-        views.text.setTextColor(AirUi.color(context, callNote ? R.color.kq_ink_2 : R.color.kq_ink));
-        // KHANDAQ (redesign, E9): a call is an entry with the phone glyph before its words.
-        TextViewCompat.setCompoundDrawablesRelative(views.text, callNote ? callGlyph(context) : null, null,
+        look(views, m.id, ours ? AirBubbleRow.Side.END : AirBubbleRow.Side.START,
+             !callNote && !locationBound && isLargeEmoji(parsed) ? AirBubbleLayout.Kind.EMOJI
+                                                                : AirBubbleLayout.Kind.BUBBLE, fill);
+        // KHANDAQ (redesign, E9): a call is an entry with the phone glyph before its words, on a plate as a file's is.
+        TextViewCompat.setCompoundDrawablesRelative(views.text, callNote ? callGlyph(context, fill) : null, null,
                                                     null, null);
-        views.text.setCompoundDrawablePadding(callNote ? res.getDimensionPixelSize(R.dimen.kq_space_8) : 0);
+        views.text.setCompoundDrawablePadding(callNote ? res.getDimensionPixelSize(R.dimen.kq_space_10) : 0);
+        views.text.setGravity(Gravity.START | (callNote ? Gravity.CENTER_VERTICAL : Gravity.TOP));
         if (views.frame != null)
         {
             // A call row is not a text: its meta stands beside it, level with its bottom, as beside a file.
@@ -379,12 +493,13 @@ final class AirTranscript
         }
 
         bindTime(views, timeText(context, m, outgoing));
+        bindForward(views, forward, fill, search_messages_text);
 
         if (views.group != null)
         {
             ChatBubbleUiHelper.bind_reply_quote(views.group, parsed == null ? null : parsed.reply,
                                                 meta -> HelperReply.scrollToReplyTargetInDirectChat(meta));
-            styleQuote(views.group);
+            styleQuote(views.group, parsed == null ? null : parsed.reply, fill);
         }
         views.spokenQuote = spokenQuote(context, parsed == null ? null : parsed.reply);
 
@@ -395,8 +510,48 @@ final class AirTranscript
         }
         bindMore(views, cut, AirLongTextActivity.KIND_DIRECT, m.id);
 
-        bindState(views, m, position);
-        applyArrival(views.container, m.id);
+        bindState(views, m);
+    }
+
+    /**
+     * KHANDAQ (01.12.2026, #102): where a forwarded message came from, a line of its own over its quote and its words,
+     * in the meta colour of its bubble, with the chat's search marked in it as in them. No line in any other message.
+     */
+    private static void bindForward(final Views views, @Nullable final AirForward forward, final AirBubbleFill fill,
+                                    @Nullable final String search)
+    {
+        if (views.forward == null)
+        {
+            return;
+        }
+        views.forward.setVisibility(forward == null ? View.GONE : View.VISIBLE);
+        if (forward == null)
+        {
+            return;
+        }
+        final Context context = views.forward.getContext();
+        final StringBuilder said = new StringBuilder();
+        for (final String name : forward.names)
+        {
+            if (said.length() > 0)
+            {
+                said.append('\n');
+            }
+            said.append(name.isEmpty() ? context.getString(R.string.chat_forwarded_noname)
+                                       : context.getString(R.string.chat_forwarded_from_format, name));
+        }
+        final SpannableString line = new SpannableString(said);
+        AirSystemLine.markQuery(line, search);
+        views.forward.setText(line);
+        views.forward.setTextColor(AirUi.color(context, fill.meta));
+    }
+
+    /** The words of an entry as TalkBack says them: those of a forwarded one after where they came from. */
+    private static CharSequence spokenWords(final Views views)
+    {
+        final CharSequence words = views.text.getText();
+        return views.forward == null || views.forward.getVisibility() != View.VISIBLE
+               ? words : views.forward.getText() + ", " + words;
     }
 
     /**
@@ -421,8 +576,7 @@ final class AirTranscript
     }
 
     /**
-     * The time of the entry's meta. KHANDAQ (owner, 28.11.2026): it is no column any more, so it takes its own width,
-     * and the day mark stays where the layout puts it, at the 16 margin where the entry starts.
+     * The time of the entry's meta. KHANDAQ (owner, 28.11.2026): it is no column any more, so it takes its own width.
      */
     private static void bindTime(final Views views, final CharSequence time)
     {
@@ -430,80 +584,59 @@ final class AirTranscript
         views.time.setVisibility(View.VISIBLE);
     }
 
-    /** The phone glyph of a call entry, in the second ink and the size of the design's icons. */
-    private static Drawable callGlyph(final Context context)
+    /** The phone glyph of a call entry, in the ink and the size of the design's icons, on a plate of its bubble. */
+    @Nullable
+    private static Drawable callGlyph(final Context context, final AirBubbleFill fill)
     {
         final Drawable icon = AppCompatResources.getDrawable(context, R.drawable.kq_ic_phone);
-        if (icon == null)
+        final Drawable ground = AppCompatResources.getDrawable(context, R.drawable.air_bg_bubble_plate);
+        if (icon == null || ground == null)
         {
             return null;
         }
         final Drawable glyph = DrawableCompat.wrap(icon.mutate());
-        DrawableCompat.setTint(glyph, AirUi.color(context, R.color.kq_ink_2));
-        final int size = context.getResources().getDimensionPixelSize(R.dimen.kq_size_icon);
-        glyph.setBounds(0, 0, size, size);
-        return glyph;
+        DrawableCompat.setTint(glyph, AirUi.color(context, fill.ink));
+        final Drawable plate = DrawableCompat.wrap(ground.mutate());
+        DrawableCompat.setTint(plate, AirUi.color(context, fill.plate));
+        final Resources res = context.getResources();
+        final int size = res.getDimensionPixelSize(R.dimen.kq_size_control);
+        final int inset = (size - res.getDimensionPixelSize(R.dimen.kq_size_icon)) / 2;
+        final LayerDrawable both = new LayerDrawable(new Drawable[]{plate, glyph});
+        both.setLayerInset(1, inset, inset, inset, inset);
+        both.setBounds(0, 0, size, size);
+        return both;
     }
 
     /**
-     * The parts of an entry that follow its neighbours and the person: the author over a run, the mark,
-     * "Retry" and the sentence TalkBack reads. For a payload update, without touching the text.
+     * The parts of a bubble that follow the person: the mark, "Retry" and the sentence TalkBack reads. For a payload
+     * update, without touching the text.
      */
-    static void refreshState(final View itemView, final Message m, final int position)
+    static void refreshState(final View itemView, final Message m)
     {
         if (itemView == null || m == null)
         {
             return;
         }
-        bindState(views(itemView), m, position);
+        bindState(views(itemView), m);
     }
 
-    private static void bindState(final Views views, final Message m, final int position)
+    private static void bindState(final Views views, final Message m)
     {
         final Context context = views.text.getContext();
         final boolean outgoing = m.direction == 1;
         final boolean saved = FavoritesChatHelper.isFavoritesChat(m.tox_friendpubkey);
         final boolean callNote = HelperMessageEdit.isLocalCallLogRow(m);
 
-        // The author over the first entry of a run: "You" for ours, the first name in their tone otherwise.
+        // The side and the tint say whose it is, so no name is drawn with one person; TalkBack says it first.
         String fullAuthor = "";
-        String shownAuthor = null;
-        int authorColor = AirUi.color(context, R.color.kq_ink_2);
         if (!saved && !callNote)
         {
-            if (outgoing)
-            {
-                fullAuthor = context.getString(R.string.air_you);
-                authorColor = AirUi.youColor(context); // KHANDAQ (0.2.60): tone-5, not ink-2
-            }
-            else
-            {
-                final String name = personName;
-                fullAuthor = TextUtils.isEmpty(name) ? "" : name;
-                authorColor = AirUi.toneColor(context, AirModel.Tone.index(m.tox_friendpubkey));
-            }
-            if (!fullAuthor.isEmpty() && startsRun(context, m, position))
-            {
-                shownAuthor = outgoing ? fullAuthor : AirConversationModel.shortName(fullAuthor);
-            }
-        }
-        if (views.author != null)
-        {
-            if (shownAuthor != null)
-            {
-                views.author.setText(shownAuthor);
-                views.author.setTextColor(authorColor);
-                views.author.setVisibility(View.VISIBLE);
-            }
-            else
-            {
-                views.author.setText(null);
-                views.author.setVisibility(View.GONE);
-            }
+            final String name = personName;
+            fullAuthor = outgoing ? context.getString(R.string.air_you) : (TextUtils.isEmpty(name) ? "" : name);
         }
 
         final AirConversationModel.EntryStatus status = statusOf(m);
-        showMark(views.mark, status, m.id, true);
+        showMark(views.mark, status, m.id, views.metaFill);
 
         final boolean failed = status == AirConversationModel.EntryStatus.FAILED;
         if (views.retry != null)
@@ -521,7 +654,7 @@ final class AirTranscript
         if (views.container != null)
         {
             views.container.setContentDescription(spoken(context, fullAuthor, views.time.getText(), views.spokenQuote,
-                                                         views.text.getText(), m.edited, status));
+                                                         spokenWords(views), m.edited, status));
         }
         // The container speaks for the entry; the text is reached on its own only for its links.
         final CharSequence shown = views.text.getText();
@@ -533,7 +666,7 @@ final class AirTranscript
 
     /**
      * Our mark: a clock while it waits or leaves, one check sent, two delivered, red when it was refused.
-     * KHANDAQ (0.2.57): two teal checks once the person's seen watermark covers one sent or delivered.
+     * KHANDAQ (0.2.57): two checks in the seen colour once the person's seen watermark covers one sent or delivered.
      */
     static AirConversationModel.EntryStatus statusOf(final Message m)
     {
@@ -572,19 +705,45 @@ final class AirTranscript
         }
     }
 
-    /** Puts the mark of {@code status} on {@code mark}, as a group draws it; tint and opacity as on iOS. */
+    /** Puts the mark of {@code status} on {@code mark} outside a bubble, as a group draws it; tint and opacity as on iOS. */
     static void setMarkIcon(final ImageView mark, final AirConversationModel.EntryStatus status)
     {
         setMarkIcon(mark, status, false);
     }
 
     /**
-     * Puts the mark of {@code status} on {@code mark}. KHANDAQ (0.2.57): in a conversation with one person
-     * ({@code direct}) sent and delivered take the muted ink of the time beside them, so that seen, in brand
-     * teal, stands out; a group, which has no seen, keeps its marks as they were.
+     * Puts the mark of {@code status} on {@code mark} outside a bubble: in the tray, in the line of a message's menu.
+     * KHANDAQ (0.2.57): in a conversation with one person ({@code direct}) sent and delivered take the muted ink of the
+     * time beside them, so that seen stands out; a group, which has no seen, keeps its marks as they were.
      */
     static void setMarkIcon(final ImageView mark, final AirConversationModel.EntryStatus status,
                             final boolean direct)
+    {
+        final boolean leaving = status == AirConversationModel.EntryStatus.SENDING;
+        setMarkIcon(mark, status, direct || leaving ? R.color.kq_ink_3 : R.color.kq_ink, R.color.kq_mark_seen,
+                    R.color.kq_transit, R.color.kq_danger);
+    }
+
+    /**
+     * KHANDAQ (01.12.2026, #102): the mark of {@code status} in a bubble of {@code fill}, or on the plate under a large
+     * emoji: the checks and the faint clock in the meta colour, the rest in the colours that mean what they say.
+     */
+    static void setMarkIcon(final ImageView mark, final AirConversationModel.EntryStatus status,
+                            final AirBubbleFill fill)
+    {
+        setMarkIcon(mark, status, fill.meta, R.color.kq_mark_seen, R.color.kq_transit, R.color.kq_danger);
+    }
+
+    /** The mark of {@code status} over a picture, on its plate. */
+    static void setMarkIconOverPicture(final ImageView mark, final AirConversationModel.EntryStatus status)
+    {
+        setMarkIcon(mark, status, R.color.kq_fixed_white, R.color.kq_media_seen, R.color.kq_media_transit,
+                    R.color.kq_media_danger);
+    }
+
+    private static void setMarkIcon(final ImageView mark, final AirConversationModel.EntryStatus status,
+                                    @ColorRes final int checks, @ColorRes final int seen,
+                                    @ColorRes final int transit, @ColorRes final int danger)
     {
         final Context context = mark.getContext();
         final int icon;
@@ -593,27 +752,27 @@ final class AirTranscript
         {
             case TRANSIT:
                 icon = R.drawable.kq_ic_clock;
-                tint = R.color.kq_transit;
+                tint = transit;
                 break;
             case SENDING:
                 icon = R.drawable.kq_ic_clock;
-                tint = R.color.kq_ink_3;
+                tint = checks;
                 break;
             case SENT:
                 icon = R.drawable.kq_ic_check;
-                tint = direct ? R.color.kq_ink_3 : R.color.kq_ink;
+                tint = checks;
                 break;
             case DELIVERED:
                 icon = R.drawable.kq_ic_check_double;
-                tint = direct ? R.color.kq_ink_3 : R.color.kq_ink;
+                tint = checks;
                 break;
             case SEEN:
                 icon = R.drawable.kq_ic_check_double;
-                tint = R.color.khandaq_teal;
+                tint = seen;
                 break;
             case FAILED:
                 icon = R.drawable.kq_ic_alert;
-                tint = R.color.kq_danger;
+                tint = danger;
                 break;
             case NONE:
             default:
@@ -621,7 +780,7 @@ final class AirTranscript
                 return;
         }
         mark.setImageResource(icon);
-        mark.setImageTintList(android.content.res.ColorStateList.valueOf(AirUi.color(context, tint)));
+        mark.setImageTintList(ColorStateList.valueOf(AirUi.color(context, tint)));
     }
 
     static float markAlpha(final AirConversationModel.EntryStatus status)
@@ -643,7 +802,7 @@ final class AirTranscript
     }
 
     private static void showMark(final ImageView mark, final AirConversationModel.EntryStatus status,
-                                 final long messageId, final boolean direct)
+                                 final long messageId, final AirBubbleFill fill)
     {
         final Object before = mark.getTag(R.id.air_entry_status);
         mark.setTag(R.id.air_entry_status, new MarkState(messageId, status));
@@ -664,13 +823,13 @@ final class AirTranscript
                                && ((MarkState) before).status != AirConversationModel.EntryStatus.NONE;
         if (!change || AirUi.reducedMotion() || !mark.isAttachedToWindow())
         {
-            setMarkIcon(mark, status, direct);
+            setMarkIcon(mark, status, fill);
             mark.setAlpha(alpha);
             return;
         }
         final long half = Math.max(1L, AirUi.duration(mark.getContext(), R.integer.kq_dur_state) / 2L);
         mark.animate().alpha(0f).setDuration(half).withEndAction(() -> {
-            setMarkIcon(mark, status, direct);
+            setMarkIcon(mark, status, fill);
             mark.animate().alpha(alpha).setDuration(half).start();
         }).start();
     }
@@ -744,14 +903,14 @@ final class AirTranscript
     }
 
     /**
-     * After the holder has set the text, its mentions, links, location and quote: the look of a group
-     * entry, the same row as in a conversation with one person. Authors are named in full over a run, in
-     * their tone, with the founder's or a moderator's role; a message that mentions you has the selected
-     * ground; a service message is a line in the second ink without an author.
+     * After the holder has set the text ({@link #beforeGroupText} before it), its mentions, links, location and quote:
+     * the look of a group message, the same bubble as in a conversation with one person. Authors are named in full over
+     * the first bubble of a run, in their tone, with the founder's or a moderator's role; a message that mentions you
+     * and a private one have fills of their own; a service message is a plate in the middle without an author.
      */
-    static void bindGroupText(final View itemView, final int position, final GroupMessage m,
+    static void bindGroupText(final View itemView, final GroupMessage m,
                               final GroupMentionHelper.ParsedGroupText parsed, final boolean locationBound,
-                              final boolean selected, final GroupEntry entry)
+                              final GroupEntry entry)
     {
         if (itemView == null || m == null || entry == null)
         {
@@ -763,23 +922,25 @@ final class AirTranscript
             return;
         }
         final Context context = itemView.getContext();
-        final Resources res = context.getResources();
         final boolean outgoing = m.direction == 1;
-        final boolean cut = !locationBound && parsed != null && AirLongText.isCut(parsed.bodyText);
 
-        final float factor = textFactor();
-        // KHANDAQ (owner, 30.11.2026): a service line in the label type, a step under the body (serviceLine).
+        // KHANDAQ (owner, 30.11.2026): a service line is a quiet line in the middle (serviceLine).
         final boolean line = entry.system;
-        views.text.setTextSize(TypedValue.COMPLEX_UNIT_PX,
-                               res.getDimension(line ? R.dimen.kq_text_label : R.dimen.kq_text_body) * factor);
-        views.text.setLineSpacing(0f, 1f);
-        TextViewCompat.setLineHeight(views.text, Math.round(
-                res.getDimension(line ? R.dimen.kq_line_label : R.dimen.kq_line_body) * factor));
-        ChatBubbleUiHelper.configure_message_emoji_size(views.text,
-                                                        (parsed != null && parsed.reply == null && !locationBound
-                                                         && !cut) ? parsed.bodyText : null,
-                                                        PREF__global_font_size, false);
-        views.text.setTextColor(AirUi.color(context, entry.system ? R.color.kq_ink_2 : R.color.kq_ink));
+        final AirBubbleFill fill = line ? AirBubbleFill.SERVICE : fillOf(m, entry.mentionsYou);
+        // Its words are never read as a message, so never as a forwarded one either.
+        final AirForward forward = line || parsed == null ? null : AirForward.of(parsed.bodyText);
+        final boolean cut = !locationBound && parsed != null
+                            && AirLongText.isCut(forward == null ? parsed.bodyText : forward.words);
+        if (line)
+        {
+            look(views, m.id, AirBubbleRow.Side.CENTER, AirBubbleLayout.Kind.LINE, AirBubbleFill.SERVICE);
+        }
+        else
+        {
+            look(views, m.id, ours(m) ? AirBubbleRow.Side.END : AirBubbleRow.Side.START,
+                 !locationBound && isLargeEmoji(parsed) ? AirBubbleLayout.Kind.EMOJI : AirBubbleLayout.Kind.BUBBLE,
+                 fill);
+        }
         TextViewCompat.setCompoundDrawablesRelative(views.text, null, null, null, null);
         views.text.setCompoundDrawablePadding(0);
         if (views.frame != null)
@@ -788,9 +949,10 @@ final class AirTranscript
         }
 
         bindTime(views, AirUi.localDigits(context, HelperGeneric.format_group_message_time(m, outgoing)));
+        bindForward(views, forward, fill, group_search_messages_text);
         if (views.group != null)
         {
-            styleQuote(views.group);
+            styleQuote(views.group, parsed == null ? null : parsed.reply, fill);
         }
         if (views.edited != null)
         {
@@ -809,20 +971,19 @@ final class AirTranscript
             views.retry.setClickable(false);
         }
         views.spokenQuote = spokenQuote(context, parsed == null ? null : parsed.reply);
-        serviceLine(views, m, position, line);
-        bindGroupState(views, m, position, selected, entry);
+        serviceLine(views, line);
+        bindGroupState(views, m, entry);
     }
 
     /** At most this many lines of a service line; a longer one ends in an ellipsis. */
     static final int SERVICE_LINE_MAX_LINES = 2;
 
     /**
-     * KHANDAQ (owner, 30.11.2026): a service line of a group is a quiet line in the middle of the conversation: the
-     * label type in the second ink, at most two lines, no meta (TalkBack still says its time with the line). Beside
-     * another service line of its day it stands 2 from it, so that a few in a row read as one block; beside any other
-     * row it keeps an entry's own space. A row used again for any other entry gets the entry's look back.
+     * KHANDAQ (owner, 30.11.2026): a service line of a group is a quiet line in the middle of the conversation: since
+     * the bubbles (01.12.2026, #102) the caption type in the second ink on the service plate, at most two lines, no
+     * meta (TalkBack still says its time with the line). A row used again for any other message gets its look back.
      */
-    private static void serviceLine(final Views views, final GroupMessage m, final int position, final boolean line)
+    private static void serviceLine(final Views views, final boolean line)
     {
         views.text.setTextAlignment(line ? View.TEXT_ALIGNMENT_CENTER : View.TEXT_ALIGNMENT_TEXT_START);
         views.text.setMaxLines(line ? SERVICE_LINE_MAX_LINES : Integer.MAX_VALUE);
@@ -835,61 +996,6 @@ final class AirTranscript
                 views.edited.setVisibility(View.GONE);
             }
         }
-        if (views.container == null)
-        {
-            return;
-        }
-        final Resources res = views.container.getResources();
-        final int tight = res.getDimensionPixelSize(R.dimen.kq_space_2);
-        final int inset = res.getDimensionPixelSize(R.dimen.air_entry_inset);
-        final GroupMessageListFragment fragment = MainActivity.group_message_list_fragment;
-        final GroupMessagelistAdapter adapter = fragment == null ? null : fragment.adapter;
-        views.container.setPaddingRelative(views.container.getPaddingStart(),
-                                           serviceLineSpace(line, line && serviceLineBeside(adapter, m, position, -1),
-                                                            tight, inset), views.container.getPaddingEnd(),
-                                           serviceLineSpace(line, line && serviceLineBeside(adapter, m, position, 1),
-                                                            tight, inset));
-    }
-
-    /** The space over or under an entry: {@code tight} between two service lines, else the entry's own. */
-    static int serviceLineSpace(final boolean line, final boolean besideLine, final int tight, final int inset)
-    {
-        return line && besideLine ? tight : inset;
-    }
-
-    /**
-     * Whether the row the list shows before ({@code step} -1) or after (+1) the service line at {@code position} is
-     * a service line of the same day: no day mark between them. Rows the list hides are passed over, as the runs do.
-     */
-    private static boolean serviceLineBeside(@Nullable final GroupMessagelistAdapter adapter, final GroupMessage m,
-                                             final int position, final int step)
-    {
-        if (adapter == null || position < 0)
-        {
-            return false;
-        }
-        final GroupMessage current = adapter.get_item(position);
-        if (current == null || current.id != m.id)
-        {
-            return false;
-        }
-        final int count = adapter.getItemCount();
-        for (int i = position + step, looked = 0; i >= 0 && i < count && looked < GROUP_RUN_LOOKBACK;
-             i += step, looked++)
-        {
-            final GroupMessage near = adapter.get_item(i);
-            if (near == null)
-            {
-                return false;
-            }
-            if (!GroupMessageLayoutHelper.isRenderableMessage(null, near))
-            {
-                continue;
-            }
-            return TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(near.tox_group_peer_pubkey)
-                   && !adapter.shouldShowDateHeader(step < 0 ? position : i);
-        }
-        return false;
     }
 
     /**
@@ -1004,14 +1110,15 @@ final class AirTranscript
     }
 
     /**
-     * Draws {@code model} in the tile of a group entry ({@code null} for an entry without one: ours, a service line)
-     * and puts it in its slot ({@link #placeAuthorTile}). A tap on the tile opens the member, as the name does
+     * Draws {@code model} in the tile of a group entry ({@code null} for an entry without one: ours, a service line);
+     * its place in the run puts it in its slot ({@link #placeAuthorTile}). A tap on the tile opens the member, as the
+     * name does
      * ({@link #bindAuthorTap}), and a long press on it is the entry's (the message's actions). The plain tile, and
      * one without a tap, take no touch: it goes to the entry. TalkBack passes the tile by: the entry says who wrote
      * it, and the name over the first entry of the run is the member's button.
      */
-    static void bindAuthorTile(@Nullable final AirTileView tile, @Nullable final View body, @Nullable final View row,
-                               @Nullable final GroupMessage m, final int position, @Nullable final AuthorTile model)
+    static void bindAuthorTile(@Nullable final AirTileView tile, @Nullable final View row,
+                               @Nullable final GroupMessage m, @Nullable final AuthorTile model)
     {
         if (tile == null || m == null)
         {
@@ -1033,7 +1140,6 @@ final class AirTranscript
         // Null listeners leave the flags as they were: a recycled tile that opened a member must not stay a button.
         tile.setClickable(open != null);
         tile.setLongClickable(open != null && row != null);
-        placeAuthorTile(tile, body, m, position);
     }
 
     /**
@@ -1059,14 +1165,60 @@ final class AirTranscript
                                                                                            model.memberKey));
     }
 
+    /** The tile beside a group entry, a text's or a file's; null for a row without one. */
+    @Nullable
+    static AirTileView tileOf(final View itemView)
+    {
+        final AirTileView tile = itemView.findViewById(R.id.air_entry_tile);
+        return tile != null ? tile : itemView.<AirTileView>findViewById(R.id.air_file_tile);
+    }
+
+    /** The author's name over a group entry, a text's or a file's; null for a row without one. */
+    @Nullable
+    static TextView authorOf(final View itemView)
+    {
+        final TextView author = itemView.findViewById(R.id.air_entry_author);
+        return author != null ? author : itemView.<TextView>findViewById(R.id.air_file_author);
+    }
+
+    /** The author's name over the first bubble of a run ({@code starts}); gone over the others and where there is none. */
+    static void showAuthor(@Nullable final TextView author, final boolean starts)
+    {
+        if (author != null)
+        {
+            author.setVisibility(starts && !TextUtils.isEmpty(author.getText()) ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    /** The name over a message of another member; null for ours and for a service line, which draw none. */
+    static void nameAuthor(@Nullable final TextView author, @Nullable final String name, final int color)
+    {
+        if (author == null)
+        {
+            return;
+        }
+        author.setText(name);
+        author.setTextColor(color);
+        // Two lines at most, whole at the accessibility sizes.
+        author.setMaxLines(author.getResources().getConfiguration().fontScale >= TILE_COLUMN_FONT_SCALE
+                           ? Integer.MAX_VALUE : AUTHOR_MAX_LINES);
+        if (TextUtils.isEmpty(name))
+        {
+            author.setVisibility(View.GONE);
+        }
+    }
+
+    /** At most this many lines of an author's name below the accessibility sizes. */
+    static final int AUTHOR_MAX_LINES = 2;
+
     /**
-     * Puts the tile of a group entry in its slot by the entry's place in its run, again whenever a neighbour comes or
-     * goes and moves the end of the run. The empty column keeps its width and takes no height: only an entry that
-     * shows the tile is at least as tall as the tile. A tile the holder worked out for another message (a recycled
-     * row it has not bound again) stands for nobody here, so the entry has none.
+     * Puts the tile of a group entry in its slot by the entry's place in its run ({@code endsRun}: its last bubble),
+     * again whenever a neighbour comes or goes and moves the end of the run. A tile the holder worked out for another
+     * message (a recycled row it has not bound again) stands for nobody here, so the entry has none. AirBubbleRow
+     * keeps the column and stands the tile level with the bottom of the bubble.
      */
-    static void placeAuthorTile(@Nullable final AirTileView tile, @Nullable final View body,
-                                @Nullable final GroupMessage m, final int position)
+    static void placeAuthorTile(@Nullable final AirTileView tile, @Nullable final GroupMessage m,
+                                final boolean endsRun)
     {
         if (tile == null || m == null)
         {
@@ -1075,21 +1227,8 @@ final class AirTranscript
         final Object tag = tile.getTag(R.id.air_entry_tile_model);
         final AuthorTile model = (tag instanceof AuthorTile && ((AuthorTile) tag).messageId == m.id) ? (AuthorTile) tag
                                                                                                        : null;
-        final Context context = tile.getContext();
-        final Resources res = context.getResources();
-        final TileSlot slot = tileSlot(model != null, model != null && endsGroupRun(context, m, position),
-                                       res.getConfiguration().fontScale);
+        final TileSlot slot = tileSlot(model != null, endsRun, tile.getResources().getConfiguration().fontScale);
         tile.setVisibility(slot == TileSlot.SHOWN ? View.VISIBLE : slot == TileSlot.EMPTY ? View.INVISIBLE : View.GONE);
-        final ViewGroup.LayoutParams params = tile.getLayoutParams();
-        final int height = slot == TileSlot.SHOWN ? res.getDimensionPixelSize(R.dimen.kq_size_tile_compact) : 0;
-        if (params != null && params.height != height)
-        {
-            params.height = height;
-            tile.setLayoutParams(params);
-        }
-        // KHANDAQ (owner, 28.11.2026): the column starts at the 16 margin, no time before it; without it the content
-        // starts there itself.
-        setMarginStart(body, slot == TileSlot.NONE ? 0 : res.getDimensionPixelSize(R.dimen.kq_space_8));
     }
 
     /** The width the column of the tile takes from the content of an entry: the tile and the gap after it, or none. */
@@ -1103,21 +1242,13 @@ final class AirTranscript
         return res.getDimensionPixelSize(R.dimen.kq_size_tile_compact) + res.getDimensionPixelSize(R.dimen.kq_space_8);
     }
 
-    private static void bindGroupState(final Views views, final GroupMessage m, final int position,
-                                       final boolean selected, final GroupEntry entry)
+    private static void bindGroupState(final Views views, final GroupMessage m, final GroupEntry entry)
     {
         final Context context = views.text.getContext();
-
-        final String shownAuthor = (!entry.system && !TextUtils.isEmpty(entry.author)
-                                    && startsGroupRun(context, m, position)) ? entry.author : null;
-        if (views.author != null)
-        {
-            views.author.setText(shownAuthor);
-            views.author.setTextColor(entry.authorColor);
-            views.author.setVisibility(shownAuthor != null ? View.VISIBLE : View.GONE);
-        }
+        // "You" is drawn nowhere: the side and the tint say it. AirBubbles shows the name over the first of a run.
+        nameAuthor(views.author, !entry.system && !ours(m) ? entry.author : null, entry.authorColor);
         // KHANDAQ (26.11.2026): a private message stands out from the messages to the group: its note says who
-        // sees it, in the private colour behind a lock, and the entry stands on the private ground.
+        // sees it, in the private colour behind a lock, and the bubble has the private fill.
         final boolean privateEntry = !TextUtils.isEmpty(entry.privateNote);
         if (views.note != null)
         {
@@ -1127,26 +1258,12 @@ final class AirTranscript
         }
         // KHANDAQ (owner, 28.11.2026): relayed history without a signature no longer says "sender not verified"
         // under its text, nor to TalkBack: it reads as every other entry of the member (KQ-03 keeps its own name).
-        showMark(views.mark, outgoingStatus(m, entry), m.id, false);
+        showMark(views.mark, outgoingStatus(m, entry), m.id, views.metaFill);
 
         if (views.container != null)
         {
-            // Chosen for the message actions, or naming you: the selected ground, as on iOS. A private message has
-            // its own ground, which a mention in it does not change: it is yours anyway.
-            if (selected || (entry.mentionsYou && m.direction != 1 && !privateEntry))
-            {
-                views.container.setBackgroundResource(selectionPlate(views.container));
-            }
-            else if (privateEntry)
-            {
-                views.container.setBackgroundResource(R.drawable.air_bg_entry_private);
-            }
-            else
-            {
-                views.container.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-            }
             final StringBuilder spokenText = new StringBuilder(
-                    spoken(context, entry.author, views.time.getText(), views.spokenQuote, views.text.getText(),
+                    spoken(context, entry.author, views.time.getText(), views.spokenQuote, spokenWords(views),
                            m.edited, outgoingStatus(m, entry)));
             if (!TextUtils.isEmpty(entry.privateNote))
             {
@@ -1223,174 +1340,55 @@ final class AirTranscript
         }
     }
 
-    /**
-     * An entry opens a run unless the entry before it is a text by the same member on the same day,
-     * under five minutes earlier. Rows the list hides (connection noise) do not break a run, and a text the
-     * photo before it shows as its caption is that file's, as in a conversation with one person (startsRun).
-     */
-    private static boolean startsGroupRun(final Context context, final GroupMessage m, final int position)
-    {
-        final GroupMessageListFragment fragment = MainActivity.group_message_list_fragment;
-        if (position <= 0 || fragment == null || fragment.adapter == null)
-        {
-            return true;
-        }
-        final GroupMessagelistAdapter adapter = fragment.adapter;
-        final GroupMessage current = adapter.get_item(position);
-        if (current == null || current.id != m.id)
-        {
-            // Bound off the list (a stale position): name the author rather than hide it wrongly.
-            return true;
-        }
-        for (int i = position - 1, looked = 0; i >= 0 && looked < GROUP_RUN_LOOKBACK; i--, looked++)
-        {
-            final GroupMessage previous = adapter.get_item(i);
-            if (previous == null)
-            {
-                return true;
-            }
-            if (!GroupMessageLayoutHelper.isRenderableMessage(null, previous))
-            {
-                continue;
-            }
-            return AirConversationModel.startsRun(groupRunKey(m, false),
-                                                  groupRunKey(previous, isMergedCaption(context, adapter, i)),
-                                                  TimeZone.getDefault());
-        }
-        return true;
-    }
+    // ---- runs of one author ----
 
-    /**
-     * KHANDAQ (tester 21.11, 8255): an entry closes its run, and shows its author's tile, unless the entry after it
-     * goes on with the run (AirConversationModel.endsRun, the rule of {@link #startsGroupRun} seen from the other
-     * side). Rows the list hides are passed over, as there.
-     */
-    private static boolean endsGroupRun(final Context context, final GroupMessage m, final int position)
+    /** Who wrote a group message, when, and whether it takes part in runs (AirBubbleRun). */
+    static AirConversationModel.RunKey groupRunKey(final GroupMessage m)
     {
-        final GroupMessageListFragment fragment = MainActivity.group_message_list_fragment;
-        if (position < 0 || fragment == null || fragment.adapter == null)
+        final long ms = GroupMessageLayoutHelper.effectiveSortTimestampMs(m);
+        if (TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(m.tox_group_peer_pubkey))
         {
-            return true;
+            return AirConversationModel.RunKey.line(ms);
         }
-        final GroupMessagelistAdapter adapter = fragment.adapter;
-        final GroupMessage current = adapter.get_item(position);
-        if (current == null || current.id != m.id)
-        {
-            // Bound off the list (a stale position): show the tile rather than hide it wrongly.
-            return true;
-        }
-        final AirConversationModel.RunKey entry = groupRunKey(m, isMergedCaption(context, adapter, position));
-        final int count = adapter.getItemCount();
-        for (int i = position + 1, looked = 0; i < count && looked < GROUP_RUN_LOOKBACK; i++, looked++)
-        {
-            final GroupMessage next = adapter.get_item(i);
-            if (next == null)
-            {
-                return true;
-            }
-            if (!GroupMessageLayoutHelper.isRenderableMessage(null, next))
-            {
-                continue;
-            }
-            return AirConversationModel.endsRun(entry, groupRunKey(next, false), TimeZone.getDefault());
-        }
-        return true;
-    }
-
-    /**
-     * A text that the row of the photo or the video before it shows as its caption (ChatCaptionHelper): it belongs
-     * to that file's entry, and its own row is folded away.
-     */
-    private static boolean isMergedCaption(final Context context, final GroupMessagelistAdapter adapter,
-                                           final int position)
-    {
-        if (context == null || position < 1)
-        {
-            return false;
-        }
-        final GroupMessage file = adapter.get_item(position - 1);
-        final GroupMessage text = adapter.get_item(position);
-        return file != null && text != null
-               && ChatCaptionHelper.is_merged_group_caption(context, Arrays.asList(file, text), 1,
-                                                            adapter.album_index);
-    }
-
-    /** Hidden rows skipped while looking for the entry before or after; past this many the author, or the tile, shows. */
-    private static final int GROUP_RUN_LOOKBACK = 20;
-
-    /**
-     * Who wrote a group entry, when, and whether a run goes on from it. {@code caption}: a text the photo before it
-     * shows as its caption, which stands in that file's entry, and a file breaks the run after it.
-     */
-    static AirConversationModel.RunKey groupRunKey(final GroupMessage m, final boolean caption)
-    {
-        final boolean system = TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(m.tox_group_peer_pubkey);
-        final boolean isText = m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_TYPE_TEXT.value && !system && !caption;
-        final String author = m.direction == 1 ? ""
+        final String author = ours(m) ? ""
                               : (m.tox_group_peer_pubkey == null ? "" : m.tox_group_peer_pubkey.toUpperCase(Locale.ROOT));
         // A private message stands apart from the group's run: its line says to whom it went. KHANDAQ (inbox #65,
         // 29.11.2026): so does an entry the group could not attribute (KQ-03), as on iOS (AirGroupTranscript.runAuthor):
         // it keeps the header "Author not confirmed", and the run of the member it claims does not take it in.
-        final String key = m.private_message != 0 ? "private:" + author
-                           : GroupMessageListHolder_text_incoming_not_read.should_hide_claimed_author(false, m)
-                             ? "unattributed:" + author : author;
-        return new AirConversationModel.RunKey(m.direction == 1 && m.private_message == 0 ? "" : key,
-                                               GroupMessageLayoutHelper.effectiveSortTimestampMs(m), isText);
-    }
-
-    // ---- runs of one author ----
-
-    private static boolean startsRun(final Context context, final Message m, final int position)
-    {
-        final MessageListFragment fragment = MainActivity.message_list_fragment;
-        if (position <= 0 || fragment == null || fragment.data_values == null)
+        if (m.private_message != 0)
         {
-            return true;
+            return new AirConversationModel.RunKey("private:" + author, ms, false);
         }
-        final List<Message> items = fragment.data_values;
-        if (position >= items.size() || items.get(position) == null || items.get(position).id != m.id)
+        if (GroupMessageListHolder_text_incoming_not_read.should_hide_claimed_author(false, m))
         {
-            // Bound off the list (a stale position): name the author rather than hide it wrongly.
-            return true;
+            return new AirConversationModel.RunKey("unattributed:" + author, ms, false);
         }
-        final Message previous = items.get(position - 1);
-        if (previous == null)
-        {
-            return true;
-        }
-        final boolean previousIsText = previous.TRIFA_MESSAGE_TYPE == TRIFA_MSG_TYPE_TEXT.value
-                                       && !HelperMessageEdit.isLocalCallLogRow(previous)
-                                       && !TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(previous.tox_friendpubkey)
-                                       && (fragment.adapter == null
-                                           || !ChatCaptionHelper.is_merged_caption(context, items, position - 1,
-                                                                                   fragment.adapter.album_index));
-        return AirConversationModel.startsRun(runKey(m, true), runKey(previous, previousIsText), TimeZone.getDefault());
+        return new AirConversationModel.RunKey(author, ms, !(isText(m.TRIFA_MESSAGE_TYPE) && isLargeEmoji(m.text)));
     }
 
-    /** Whether a file entry opens a run, by the rule of a text (AirFileEntry draws its author with it). */
-    static boolean startsDirectRun(final Context context, final Message m, final int position)
-    {
-        return startsRun(context, m, position);
-    }
-
-    /** Whether a file entry of a group opens a run, by the rule of a text. */
-    static boolean startsGroupRunFor(final Context context, final GroupMessage m, final int position)
-    {
-        return startsGroupRun(context, m, position);
-    }
-
-    private static AirConversationModel.RunKey runKey(final Message m, final boolean isText)
+    /** Who wrote a message of the conversation with one person, when, and whether it takes part in runs. */
+    static AirConversationModel.RunKey directRunKey(final Message m)
     {
         final boolean outgoing = m.direction == 1;
-        long ms = outgoing ? (m.sent_timestamp > 0 ? m.sent_timestamp : m.rcvd_timestamp)
-                           : (m.rcvd_timestamp > 0 ? m.rcvd_timestamp : m.sent_timestamp);
-        return new AirConversationModel.RunKey(outgoing ? "" : "peer", ms, isText);
+        final long ms = outgoing ? (m.sent_timestamp > 0 ? m.sent_timestamp : m.rcvd_timestamp)
+                                 : (m.rcvd_timestamp > 0 ? m.rcvd_timestamp : m.sent_timestamp);
+        if (TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(m.tox_friendpubkey))
+        {
+            return AirConversationModel.RunKey.line(ms);
+        }
+        return new AirConversationModel.RunKey(ours(m) ? "" : "peer", ms,
+                                               !(isText(m.TRIFA_MESSAGE_TYPE) && isLargeEmoji(m.text)));
+    }
+
+    private static boolean isText(final int type)
+    {
+        return type == TRIFA_MSG_TYPE_TEXT.value;
     }
 
     // ---- sizes ----
 
     /** The text size the user picked in the app's settings, relative to the default one. */
-    private static float textFactor()
+    static float textFactor()
     {
         try
         {
@@ -1456,25 +1454,14 @@ final class AirTranscript
         return width;
     }
 
-    /** The margin on the side the text starts from, so that it follows a right-to-left layout. */
-    private static void setMarginStart(@Nullable final View view, final int start)
-    {
-        if (view == null || !(view.getLayoutParams() instanceof ViewGroup.MarginLayoutParams))
-        {
-            return;
-        }
-        final ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) view.getLayoutParams();
-        if (params.getMarginStart() != start)
-        {
-            params.setMarginStart(start);
-            view.setLayoutParams(params);
-        }
-    }
-
     // ---- the quote and the reactions ----
 
-    /** The quoted message over a reply: a sunken plate in the second ink, no stripe at the side. */
-    static void styleQuote(final View group)
+    /**
+     * The quoted message over a reply ({@link ChatBubbleUiHelper#bind_reply_quote} has put its words): a plate of the
+     * bubble, the name in the tone of the quoted person, the words in the bubble's ink, no stripe at the side.
+     */
+    static void styleQuote(final View group, @Nullable final MessageReplyHelper.ReplyMeta reply,
+                           final AirBubbleFill fill)
     {
         final View block = group.findViewById(R.id.chat_reply_quote_block);
         if (block == null || block.getVisibility() != View.VISIBLE)
@@ -1489,79 +1476,94 @@ final class AirTranscript
             bar.setVisibility(View.GONE);
         }
         block.setBackgroundResource(R.drawable.air_bg_quote);
+        block.setBackgroundTintList(ColorStateList.valueOf(AirUi.color(context, fill.plate)));
         final int h = res.getDimensionPixelSize(R.dimen.kq_space_8);
         final int v = res.getDimensionPixelSize(R.dimen.kq_space_4);
         block.setPaddingRelative(h, v, h, v);
-        if (block.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)
-        {
-            final ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) block.getLayoutParams();
-            params.bottomMargin = res.getDimensionPixelSize(R.dimen.kq_space_4);
-            block.setLayoutParams(params);
-        }
-        final int ink2 = AirUi.color(context, R.color.kq_ink_2);
         final TextView name = group.findViewById(R.id.chat_reply_quote_name);
         if (name != null)
         {
-            TextViewCompat.setTextAppearance(name, R.style.TextAppearance_KQ_Air_CaptionStrong);
+            TextViewCompat.setTextAppearance(name, R.style.TextAppearance_KQ_Air_LabelStrong);
             // The layout asks for bold, which AppCompat keeps across a text appearance: the semibold face
             // is already the weight, so the synthetic bold on top of it goes.
             final Typeface face = name.getTypeface();
             name.setTypeface(face == null ? null : Typeface.create(face, Typeface.NORMAL), Typeface.NORMAL);
-            TextViewCompat.setLineHeight(name, res.getDimensionPixelSize(R.dimen.kq_line_caption));
-            name.setTextColor(ink2);
+            TextViewCompat.setLineHeight(name, res.getDimensionPixelSize(R.dimen.kq_line_label));
+            name.setTextColor(quotedColor(context, reply, fill));
         }
         final TextView quoted = group.findViewById(R.id.chat_reply_quote_text);
         if (quoted != null)
         {
             TextViewCompat.setTextAppearance(quoted, R.style.TextAppearance_KQ_Caption);
             TextViewCompat.setLineHeight(quoted, res.getDimensionPixelSize(R.dimen.kq_line_caption));
-            quoted.setTextColor(ink2);
+            quoted.setTextColor(AirUi.color(context, fill.ink));
         }
     }
 
-    /** A reaction under an entry: a raised chip with a line, ink, the count in tabular figures. */
+    /** The colour of the name over a quote: the tone of the person it is of, ours, or the meta colour for nobody known. */
+    @ColorInt
+    static int quotedColor(final Context context, @Nullable final MessageReplyHelper.ReplyMeta reply,
+                           final AirBubbleFill fill)
+    {
+        if (reply != null && reply.authorIsSelf)
+        {
+            return AirUi.youColor(context);
+        }
+        return reply != null && !TextUtils.isEmpty(reply.authorKey)
+               ? AirUi.toneColor(context, AirModel.Tone.index(reply.authorKey)) : AirUi.color(context, fill.meta);
+    }
+
+    /** A reaction under a bubble: a pill on the colour of their bubbles, one that holds ours on that of ours. */
     static void styleReactionChip(final TextView chip, final boolean own)
     {
         final Context context = chip.getContext();
         final Resources res = context.getResources();
         TextViewCompat.setTextAppearance(chip, R.style.TextAppearance_KQ_Caption);
+        chip.setIncludeFontPadding(false);
         TextViewCompat.setLineHeight(chip, res.getDimensionPixelSize(R.dimen.kq_line_caption));
         chip.setFontFeatureSettings("tnum");
-        chip.setTextColor(AirUi.color(context, R.color.kq_ink));
+        chip.setMaxLines(1);
+        chip.setTextColor(AirUi.color(context, (own ? AirBubbleFill.OWN : AirBubbleFill.OTHER).ink));
         chip.setBackgroundResource(own ? R.drawable.air_bg_reaction_own : R.drawable.air_bg_reaction);
         final int h = res.getDimensionPixelSize(R.dimen.kq_space_8);
-        final int v = Math.round(3 * res.getDisplayMetrics().density);
+        final int v = res.getDimensionPixelSize(R.dimen.kq_space_4);
         chip.setPaddingRelative(h, v, h, v);
-        chip.setMinHeight(res.getDimensionPixelSize(R.dimen.kq_size_control_small));
-        chip.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        if (chip.getLayoutParams() instanceof LinearLayout.LayoutParams)
-        {
-            ((LinearLayout.LayoutParams) chip.getLayoutParams()).gravity = android.view.Gravity.CENTER_VERTICAL;
-        }
     }
 
     // ---- arrival ----
 
     private static final Object ARRIVAL_LOCK = new Object();
-    /** Message id to the uptime its rise starts at. */
+    /** A message ({@link AirArrival#key}) to the uptime it begins to come in at. */
     private static final Map<Long, Long> ARRIVALS = new HashMap<>();
-    private static long lastArrivalStart = 0L;
+    private static long lastUnloaded = 0L;
     /** An arrival nobody draws within this long (scrolled away, another chat) is forgotten. */
     private static final long ARRIVAL_KEEP_MS = 3000L;
     private static Interpolator easeOut = null;
 
-    /**
-     * The entry of {@code id} rises into the log when it is next drawn: a message that just came in, or
-     * one of ours that just went out or left the tray. Several at once (the tray emptying) rise one by
-     * one, {@code kq_dur_stagger} apart. Nothing moves under reduced motion.
-     */
-    static void markArrival(final Context context, final long id)
+    /** The message of {@code key} ({@link AirArrival#key}) comes in when it is next drawn. */
+    static void markArrival(final long key)
     {
-        if (id <= 0L || context == null || AirUi.reducedMotion())
+        markArrival(key, 0L);
+    }
+
+    /**
+     * The text of {@code key}, which left the tray, comes in when it is next drawn. Several at once (the tray emptying)
+     * come in one by one, {@code kq_dur_stagger} apart; together with reduced motion.
+     */
+    static void markUnloaded(final Context context, final long key)
+    {
+        if (context != null)
+        {
+            markArrival(key, AirUi.reducedMotion() ? 0L : context.getResources().getInteger(R.integer.kq_dur_stagger));
+        }
+    }
+
+    private static void markArrival(final long key, final long apart)
+    {
+        if (key == AirArrival.NONE)
         {
             return;
         }
-        final long stagger = context.getResources().getInteger(R.integer.kq_dur_stagger);
         final long now = SystemClock.uptimeMillis();
         synchronized (ARRIVAL_LOCK)
         {
@@ -1573,66 +1575,86 @@ final class AirTranscript
                     it.remove();
                 }
             }
-            if (ARRIVALS.containsKey(id))
+            if (ARRIVALS.containsKey(key))
             {
                 return;
             }
-            final long start = Math.max(now, lastArrivalStart + stagger);
-            ARRIVALS.put(id, start);
-            lastArrivalStart = start;
+            final long start = apart > 0L ? Math.max(now, lastUnloaded + apart) : now;
+            ARRIVALS.put(key, start);
+            if (apart > 0L)
+            {
+                lastUnloaded = start;
+            }
+        }
+    }
+
+    @Nullable
+    private static Long arrivalOf(final long key)
+    {
+        synchronized (ARRIVAL_LOCK)
+        {
+            return key == AirArrival.NONE || ARRIVALS.isEmpty() ? null : ARRIVALS.get(key);
         }
     }
 
     /**
-     * Rises the entry of {@code id} 8dp into place with a fade, or puts it in place. Bound again while it
-     * rises (the list rebinds every row on an insert), it carries on from where it is.
+     * The view of the message of {@code key} rises 8dp into place and fades in, or stands in its place. Bound again on
+     * the way (the list binds its rows again on an insert), it carries on from where it is. With reduced motion it only
+     * fades, in an animation of the view's own, which the system plays when it plays no other.
      */
-    static void applyArrival(final View row, final long id)
+    static void applyArrival(@Nullable final View view, final long key)
     {
-        if (row == null)
+        if (view == null)
         {
             return;
         }
-        final Long start;
-        synchronized (ARRIVAL_LOCK)
-        {
-            start = ARRIVALS.get(id);
-        }
-        final Object previous = row.getTag(R.id.air_entry_arrival);
-        final long now = SystemClock.uptimeMillis();
-        final Context context = row.getContext();
-        final long duration = context.getResources().getInteger(R.integer.kq_dur_state);
-        if (start == null || AirUi.reducedMotion() || now - start >= duration)
+        final Object previous = view.getTag(R.id.air_entry_arrival);
+        final Long start = arrivalOf(key);
+        final Context context = view.getContext();
+        final boolean reduced = AirUi.reducedMotion();
+        final long duration = start == null ? 0L : AirUi.duration(context, R.integer.kq_dur_state);
+        final long elapsed = start == null ? 0L : SystemClock.uptimeMillis() - start;
+        if (start == null || elapsed >= duration)
         {
             if (previous != null)
             {
-                row.animate().cancel();
-                row.setTag(R.id.air_entry_arrival, null);
+                view.animate().cancel();
+                view.clearAnimation();
+                view.setTag(R.id.air_entry_arrival, null);
             }
-            row.setAlpha(1f);
-            row.setTranslationY(0f);
+            view.setAlpha(1f);
+            view.setTranslationY(0f);
             return;
         }
-        if (previous instanceof Long && (Long) previous == id && row.getAlpha() < 1f)
+        if (previous instanceof Long && (Long) previous == key && (view.getAlpha() < 1f || view.getAnimation() != null))
         {
-            // Already rising on this row: leave the running animation alone.
+            // Already coming in on this view: leave the running animation alone.
             return;
         }
         if (easeOut == null)
         {
             easeOut = AnimationUtils.loadInterpolator(context, R.interpolator.kq_ease_out);
         }
-        row.animate().cancel();
-        row.setTag(R.id.air_entry_arrival, id);
-        final float rise = context.getResources().getDimension(R.dimen.air_reveal_rise);
-        final long elapsed = now - start;
+        view.animate().cancel();
+        view.clearAnimation();
+        view.setTag(R.id.air_entry_arrival, key);
         final float done = elapsed <= 0L ? 0f : easeOut.getInterpolation(elapsed / (float) duration);
-        row.setAlpha(done);
-        row.setTranslationY(rise * (1f - done));
-        row.animate().alpha(1f).translationY(0f).setInterpolator(easeOut)
-           .setStartDelay(elapsed < 0L ? -elapsed : 0L)
-           .setDuration(elapsed < 0L ? duration : duration - elapsed)
-           .withEndAction(() -> row.setTag(R.id.air_entry_arrival, null))
-           .start();
+        if (reduced)
+        {
+            view.setAlpha(1f);
+            view.setTranslationY(0f);
+            final AlphaAnimation fade = new AlphaAnimation(done, 1f);
+            fade.setInterpolator(easeOut);
+            fade.setDuration(Math.min(duration, duration - elapsed));
+            view.startAnimation(fade);
+            return;
+        }
+        view.setAlpha(done);
+        view.setTranslationY(context.getResources().getDimension(R.dimen.air_reveal_rise) * (1f - done));
+        view.animate().alpha(1f).translationY(0f).setInterpolator(easeOut)
+            .setStartDelay(elapsed < 0L ? -elapsed : 0L)
+            .setDuration(elapsed < 0L ? duration : duration - elapsed)
+            .withEndAction(() -> view.setTag(R.id.air_entry_arrival, null))
+            .start();
     }
 }

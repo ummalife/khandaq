@@ -9,13 +9,10 @@ import android.text.style.ForegroundColorSpan;
 import android.text.style.StyleSpan;
 
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 
 import com.luseen.autolinklibrary.AutoLinkMode;
 import com.luseen.autolinklibrary.AutoLinkOnClickListener;
 import com.luseen.autolinklibrary.EmojiTextViewLinks;
-
-import org.khandaq.messenger.R;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -485,7 +482,6 @@ final class GroupMentionHelper
     static void bindMessageText(final EmojiTextViewLinks textView,
                                 final ParsedGroupText parsed,
                                 final String groupIdentifier,
-                                final Context context,
                                 @Nullable final String searchHighlight,
                                 final AutoLinkOnClickListener linkListener)
     {
@@ -495,12 +491,14 @@ final class GroupMentionHelper
         }
 
         // KHANDAQ (inbox #26, 27.11): the entry lays out at most the start of a long text (AirLongText); the
-        // mentions are found in what it shows.
-        final String body = AirLongText.shown(parsed.bodyText == null ? "" : parsed.bodyText, searchHighlight);
+        // mentions are found in what it shows. The header of a forwarded message is a line of its own (AirForward).
+        final String body = AirLongText.shown(parsed.bodyText == null ? "" : AirForward.words(parsed.bodyText),
+                                              searchHighlight);
         textView.setCustomRegex(TOXURL_PATTERN);
         // KHANDAQ (redesign, stage 5): a mention in ink, bold, as iOS draws it (link-text is ink there); the old
-        // dark green vanished on the dark theme, on the selected ground of a message that mentions you.
-        textView.setMentionModeColor(ContextCompat.getColor(context, R.color.kq_ink));
+        // dark green vanished on the dark theme, on the selected ground of a message that mentions you. The ink is the
+        // one of its bubble (#102), which the words have by now (AirTranscript.beforeGroupText).
+        textView.setMentionModeColor(textView.getCurrentTextColor());
         textView.addAutoLinkMode(AutoLinkMode.MODE_URL, AutoLinkMode.MODE_EMAIL, AutoLinkMode.MODE_HASHTAG,
                 AutoLinkMode.MODE_MENTION, AutoLinkMode.MODE_CUSTOM);
 
@@ -513,7 +511,7 @@ final class GroupMentionHelper
             textView.setAutoLinkText(body);
         }
 
-        applyMentionSpans(textView, body, parsed.mentions, groupIdentifier, context);
+        applyMentionSpans(textView, body, parsed.mentions, groupIdentifier);
         textView.setAutoLinkOnClickListener(linkListener);
         textView.setOnClickListener(null);
         textView.setClickable(true);
@@ -554,8 +552,7 @@ final class GroupMentionHelper
     private static void applyMentionSpans(final EmojiTextViewLinks textView,
                                           final String body,
                                           final List<MentionEntry> mentions,
-                                          final String groupIdentifier,
-                                          final Context context)
+                                          final String groupIdentifier)
     {
         if (body == null || body.isEmpty())
         {
@@ -587,7 +584,7 @@ final class GroupMentionHelper
         }
 
         final Spannable spannable = (Spannable) current;
-        final int mentionColor = ContextCompat.getColor(context, R.color.kq_ink);
+        final int mentionColor = textView.getCurrentTextColor();
 
         for (int i = 0; i < effectiveMentions.size(); i++)
         {

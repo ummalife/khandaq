@@ -204,7 +204,9 @@ public class AirLongTextTest
             final String source = read(JAVA + holder + ".java");
             assertFalse(holder, source.contains("setAutoLinkText(parsedMessage.bodyText)"));
             assertFalse(holder, source.contains("setAutoLinkTextHighlight(parsedMessage.bodyText"));
-            assertTrue(holder, source.contains("setAutoLinkText(AirLongText.shown(parsedMessage.bodyText, null))"));
+            // KHANDAQ (01.12.2026, #102): the words of a forwarded message, without its header line.
+            assertTrue(holder, source.contains(
+                    "setAutoLinkText(AirLongText.shown(AirForward.words(parsedMessage.bodyText), null))"));
         }
         assertTrue(read(JAVA + "GroupMentionHelper.java").contains("final String body = AirLongText.shown("));
     }

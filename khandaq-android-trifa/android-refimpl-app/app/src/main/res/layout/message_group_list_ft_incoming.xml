@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    KHANDAQ (redesign, stage 3b): a file, a photo, a video or a voice note as an entry of the transcript
-    (design/DESIGN.md, "Files, voice and calls on the phone"), framed like air_entry_text: the author
-    over the first entry of a run, the content, and its meta, the time and the mark of our own. No
-    bubble, no avatar and no wallpaper. AirFileEntry draws it after the row holder; every id the
-    holders and the transfer helpers look up is kept, the old chrome stays hidden.
-    The compact layout is the same entry: an entry is already compact.
-    KHANDAQ (owner, 28.11.2026): no time column and no mark column. The meta stands at the trailing
-    edge, level with the bottom of the file, the player or the photo, which never run under it; under a
-    photo with a caption it goes on the caption's last line, as after a text (AirEntryMetaLayout).
+    KHANDAQ (01.12.2026, #102): a file, a photo, a video or a voice note as a bubble (design/DESIGN.md, "Bubbles: the
+    conversation on every client"), framed like air_entry_text: the author over the first bubble of a run in a group,
+    the quote, the content, and its meta, the time and the mark of our own. A picture fills the bubble from edge to
+    edge, and its meta lies over it when nothing stands under it; else the meta stands at the end edge, level with the
+    bottom of the file or the player, or on the caption's last line, as after a text (AirEntryMetaLayout). AirFileEntry
+    draws it after the row holder; every id the holders and the transfer helpers look up is kept, the old chrome stays
+    hidden. The compact layout is the same row: a bubble is already compact.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -16,15 +14,16 @@
     android:layout_height="wrap_content"
     android:orientation="vertical">
 
+    <!-- The day over the first message of it: 8 over its plate, and 8 under it are the message's own. -->
     <LinearLayout
         android:id="@+id/message_text_date"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
         android:orientation="horizontal"
-        android:paddingStart="@dimen/air_entry_text_start"
-        android:paddingTop="@dimen/kq_space_12"
-        android:paddingEnd="@dimen/kq_space_16"
-        android:paddingBottom="@dimen/kq_space_4"
+        android:paddingStart="@dimen/air_bubble_margin"
+        android:paddingTop="@dimen/kq_space_8"
+        android:paddingEnd="@dimen/air_bubble_margin"
         android:visibility="gone">
 
         <TextView
@@ -32,50 +31,35 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:accessibilityHeading="true"
-            android:textAlignment="viewStart"
+            android:background="@drawable/air_bg_service_plate"
+            android:gravity="center"
+            android:paddingStart="@dimen/kq_space_10"
+            android:paddingTop="@dimen/kq_space_4"
+            android:paddingEnd="@dimen/kq_space_10"
+            android:paddingBottom="@dimen/kq_space_4"
             android:textAppearance="@style/TextAppearance.KQ.Air.CaptionMedium"
-            android:textColor="@color/kq_ink_3" />
+            android:textColor="@color/kq_ink_2" />
     </LinearLayout>
 
-    <LinearLayout
+    <com.zoffcc.applications.trifa.AirBubbleRow
         android:id="@+id/layout_message_container"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:paddingStart="@dimen/kq_space_16"
-        android:paddingTop="@dimen/air_entry_inset"
-        android:paddingEnd="@dimen/kq_space_16"
-        android:paddingBottom="@dimen/air_entry_inset">
+        android:layout_height="wrap_content">
 
         <!-- KHANDAQ (tester 21.11, 8255): the tile of the member who sent the file, level with the bottom of the
-             last entry of their run, as beside a text (air_entry_text, AirTranscript.bindAuthorTile). -->
+             last bubble of their run, as beside a text (air_entry_text, AirTranscript.bindAuthorTile). -->
         <com.zoffcc.applications.trifa.AirTileView
             android:id="@+id/air_file_tile"
             android:layout_width="@dimen/kq_size_tile_compact"
             android:layout_height="@dimen/kq_size_tile_compact"
-            android:layout_gravity="bottom"
             android:importantForAccessibility="no"
             android:visibility="gone" />
 
         <LinearLayout
             android:id="@+id/air_file_body"
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
             android:orientation="vertical">
-
-            <!-- KHANDAQ (0.2.60): a little air under the author, so the name does not run into the text. -->
-            <TextView
-                android:id="@+id/air_file_author"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/kq_space_2"
-                android:ellipsize="end"
-                android:importantForAccessibility="no"
-                android:maxLines="1"
-                android:textAlignment="viewStart"
-                android:textAppearance="@style/TextAppearance.KQ.Air.LabelStrong"
-                android:visibility="gone" />
 
             <LinearLayout
                 android:id="@+id/layout_peer_name_container"
@@ -95,7 +79,7 @@
 
             <LinearLayout
                 android:id="@+id/air_file_row"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
 
@@ -113,12 +97,21 @@
                     android:importantForAccessibility="no"
                     android:visibility="gone" />
 
-                <LinearLayout
+                <com.zoffcc.applications.trifa.AirBubbleLayout
                     android:id="@+id/m_container"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content">
+
+                    <TextView
+                        android:id="@+id/air_file_author"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:importantForAccessibility="no"
+                        android:maxLines="2"
+                        android:textAlignment="viewStart"
+                        android:textAppearance="@style/TextAppearance.KQ.Air.LabelStrong"
+                        android:visibility="gone" />
 
                     <!-- KHANDAQ (owner, 28.11): the reply the file was sent with, over it as over a text reply
                          (AirFileEntry). -->
@@ -149,7 +142,7 @@
 
                     <com.zoffcc.applications.trifa.AirEntryMetaLayout
                         android:id="@+id/air_file_frame"
-                        android:layout_width="match_parent"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content">
 
                         <LinearLayout
@@ -167,10 +160,10 @@
                                 app:enableVisualizer="true"
                                 app:playPauseBackgroundColor="@android:color/transparent"
                                 app:playPauseCornerRadius="0"
-                                app:playProgressbarColor="@color/kq_ink_3"
-                                app:progressTimeColor="@color/kq_ink_3"
-                                app:seekBarProgressColor="@color/kq_ink"
-                                app:seekBarThumbColor="@color/kq_ink"
+                                app:playProgressbarColor="@color/kq_bubble_other_meta"
+                                app:progressTimeColor="@color/kq_bubble_other_meta"
+                                app:seekBarProgressColor="@color/kq_bubble_other_ink"
+                                app:seekBarThumbColor="@color/kq_bubble_other_ink"
                                 app:shareBackgroundColor="@android:color/transparent"
                                 app:shareCornerRadius="0"
                                 app:showShareButton="false"
@@ -178,15 +171,15 @@
                                 app:timingBackgroundColor="@android:color/transparent"
                                 app:viewBackground="@android:color/transparent"
                                 app:viewCornerRadius="0"
-                                app:visualizationNotPlayedColor="@color/kq_line_strong"
-                                app:visualizationPlayedColor="@color/kq_ink" />
+                                app:visualizationNotPlayedColor="@color/kq_bubble_other_meta"
+                                app:visualizationPlayedColor="@color/kq_bubble_other_ink" />
 
                             <ImageButton
                                 android:id="@+id/ft_preview_image"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:adjustViewBounds="false"
-                                android:background="@drawable/air_file_photo_ground"
+                                android:background="@color/kq_bubble_other_plate"
                                 android:contentDescription="@null"
                                 android:minHeight="1dp"
                                 android:padding="0dp"
@@ -204,8 +197,8 @@
                                 android:autoLink="web"
                                 android:textAlignment="textStart"
                                 android:textAppearance="@style/TextAppearance.KQ.Body"
-                                android:textColor="@color/kq_ink"
-                                android:textColorLink="@color/kq_ink"
+                                android:textColor="@color/kq_bubble_other_ink"
+                                android:textColorLink="@color/kq_bubble_other_link"
                                 android:visibility="gone" />
                         </LinearLayout>
 
@@ -217,7 +210,7 @@
                             android:importantForAccessibility="no"
                             android:maxLines="1"
                             android:textAppearance="@style/TextAppearance.KQ.Caption"
-                            android:textColor="@color/kq_ink_3" />
+                            android:textColor="@color/kq_bubble_other_meta" />
 
                         <ImageView
                             android:id="@+id/m_icon"
@@ -227,6 +220,23 @@
                             android:importantForAccessibility="no"
                             android:padding="1dp"
                             android:scaleType="fitCenter"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@id/air_media_length"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/air_bg_media_plate"
+                            android:fontFeatureSettings="tnum"
+                            android:importantForAccessibility="no"
+                            android:maxLines="1"
+                            android:paddingStart="@dimen/kq_space_6"
+                            android:paddingTop="@dimen/kq_space_2"
+                            android:paddingEnd="@dimen/kq_space_6"
+                            android:paddingBottom="@dimen/kq_space_2"
+                            android:textAppearance="@style/TextAppearance.KQ.Caption"
+                            android:textColor="@color/kq_fixed_white"
+                            android:textDirection="ltr"
                             android:visibility="gone" />
                     </com.zoffcc.applications.trifa.AirEntryMetaLayout>
 
@@ -290,10 +300,10 @@
                             android:importantForAccessibility="no"
                             android:visibility="gone" />
                     </LinearLayout>
-
-                    <include layout="@layout/chat_reactions_row" />
-                </LinearLayout>
+                </com.zoffcc.applications.trifa.AirBubbleLayout>
             </LinearLayout>
+
+            <include layout="@layout/chat_reactions_row" />
         </LinearLayout>
-    </LinearLayout>
+    </com.zoffcc.applications.trifa.AirBubbleRow>
 </LinearLayout>

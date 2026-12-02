@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    KHANDAQ (redesign, stage 3b): a file in the transcript, as AirFileRowView on iOS (design/DESIGN.md,
-    "Files, voice and calls on the phone"): the file glyph, the name and the size on one line; under
-    them the 6dp bar while it moves, one line of state in words and the actions in words. Under a photo
-    or a voice note the first line is gone: the preview already says what the file is.
+    KHANDAQ (redesign, stage 3b; #102, 01.12.2026): a file in its bubble, as AirFileRowView on iOS (design/DESIGN.md,
+    "Files, voice and calls on the phone", "Bubbles: the conversation on every client"): the file glyph on its plate,
+    the name and the size on one line; under them the 6dp bar while it moves, one line of state in words and the
+    actions in words. Under a photo or a voice note the first line is gone: the preview already says what the file is.
+    The colours are those of the bubble, which AirFileEntry puts on.
     The ids the transfer helpers look up are kept (ft_file_attachment_row, ft_file_icon, ft_file_name,
     ft_file_size, ft_file_progress, ft_file_progress_detail, ft_file_error, and the old ft_file_cancel
     and ft_file_retry buttons, which stay hidden); AirFileEntry draws the row and wires its actions.
@@ -20,17 +21,19 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:minHeight="@dimen/kq_size_icon"
+        android:minHeight="@dimen/kq_size_control"
         android:orientation="horizontal">
 
         <ImageView
             android:id="@+id/ft_file_icon"
-            android:layout_width="@dimen/kq_size_icon"
-            android:layout_height="@dimen/kq_size_icon"
+            android:layout_width="@dimen/kq_size_control"
+            android:layout_height="@dimen/kq_size_control"
+            android:background="@drawable/air_bg_bubble_plate"
             android:importantForAccessibility="no"
+            android:padding="@dimen/kq_space_8"
             android:scaleType="fitCenter"
             android:src="@drawable/kq_ic_file"
-            android:tint="@color/kq_ink_2" />
+            android:tint="@color/kq_bubble_other_ink" />
 
         <TextView
             android:id="@+id/ft_file_name"
@@ -43,7 +46,7 @@
             android:singleLine="true"
             android:textAlignment="viewStart"
             android:textAppearance="@style/TextAppearance.KQ.Air.LabelStrong"
-            android:textColor="@color/kq_ink" />
+            android:textColor="@color/kq_bubble_other_ink" />
 
         <TextView
             android:id="@+id/ft_file_size"
@@ -54,7 +57,7 @@
             android:importantForAccessibility="no"
             android:maxLines="1"
             android:textAppearance="@style/TextAppearance.KQ.Caption"
-            android:textColor="@color/kq_ink_3" />
+            android:textColor="@color/kq_bubble_other_meta" />
     </LinearLayout>
 
     <ProgressBar
@@ -78,7 +81,7 @@
         android:importantForAccessibility="no"
         android:textAlignment="viewStart"
         android:textAppearance="@style/TextAppearance.KQ.Caption"
-        android:textColor="@color/kq_ink_3"
+        android:textColor="@color/kq_bubble_other_meta"
         android:visibility="gone" />
 
     <TextView
@@ -94,7 +97,7 @@
 
     <LinearLayout
         android:id="@+id/air_file_actions"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
@@ -103,14 +106,12 @@
         <TextView
             android:id="@+id/air_file_accept"
             style="@style/Widget.KQ.Air.FileAction"
-            android:text="@string/air_file_accept"
-            android:textColor="@color/kq_ink" />
+            android:text="@string/air_file_accept" />
 
         <TextView
             android:id="@+id/air_file_retry"
             style="@style/Widget.KQ.Air.FileAction"
-            android:text="@string/air_file_retry_incoming"
-            android:textColor="@color/kq_ink" />
+            android:text="@string/air_file_retry_incoming" />
 
         <TextView
             android:id="@+id/air_file_decline"
@@ -125,8 +126,7 @@
         <TextView
             android:id="@+id/air_file_save"
             style="@style/Widget.KQ.Air.FileAction"
-            android:text="@string/air_file_save"
-            android:textColor="@color/kq_ink" />
+            android:text="@string/air_file_save" />
 
         <TextView
             android:id="@+id/air_file_share"

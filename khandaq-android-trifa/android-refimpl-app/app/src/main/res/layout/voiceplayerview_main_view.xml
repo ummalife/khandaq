@@ -74,11 +74,11 @@
             android:importantForAccessibility="no"
             android:maxLines="1"
             android:textAppearance="@style/TextAppearance.KQ.Caption"
-            android:textColor="@color/kq_ink_3" />
+            android:textColor="@color/kq_bubble_other_meta" />
 
         <!-- Testers' ideas (0.2.67): the speed of voice notes, 1x, 1.25x, 1.5x or 2x, on the note that plays or waits
-             paused midway; a tap goes to the next one for every note (VoicePlaybackSpeed). A raised pill with a
-             line, drawn 28dp high in the 48dp target, growing with the text size. -->
+             paused midway; a tap goes to the next one for every note (VoicePlaybackSpeed). A pill on the plate of
+             the bubble (#102), drawn 28dp high in the 48dp target, growing with the text size. -->
         <TextView
             android:id="@+id/txtSpeed"
             android:layout_width="wrap_content"
@@ -97,7 +97,7 @@
             android:paddingEnd="@dimen/kq_space_10"
             android:paddingBottom="@dimen/kq_space_12"
             android:textAppearance="@style/TextAppearance.KQ.Air.CaptionStrong"
-            android:textColor="@color/kq_ink_2"
+            android:textColor="@color/kq_bubble_other_ink"
             android:visibility="gone" />
 
         <ImageView

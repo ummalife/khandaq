@@ -43,11 +43,9 @@ import android.widget.TextView;
 
 import com.amulyakhare.textdrawable.TextDrawable;
 import com.bumptech.glide.Priority;
-import com.bumptech.glide.load.MultiTransformation;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.bumptech.glide.load.resource.bitmap.CenterCrop;
 import com.bumptech.glide.load.resource.bitmap.FitCenter;
-import com.bumptech.glide.load.resource.bitmap.RoundedCorners;
 import com.bumptech.glide.request.RequestOptions;
 import com.luseen.autolinklibrary.AutoLinkMode;
 import com.luseen.autolinklibrary.EmojiTextViewLinks;
@@ -125,7 +123,6 @@ public class GroupMessageListHolder_file_incoming_state_cancel extends RecyclerV
     TextView file_author;
     /** KHANDAQ (tester 21.11, 8255): the member's tile beside the entry and the column of the file after it. */
     AirTileView file_tile;
-    View file_body;
     boolean is_selected = false;
     boolean is_system_message = false;
     ImageView img_corner;
@@ -153,7 +150,6 @@ public class GroupMessageListHolder_file_incoming_state_cancel extends RecyclerV
         img_corner = (ImageView) itemView.findViewById(R.id.img_corner);
         file_author = (TextView) itemView.findViewById(R.id.air_file_author);
         file_tile = itemView.findViewById(R.id.air_file_tile);
-        file_body = itemView.findViewById(R.id.air_file_body);
 
         ft_preview_container = (ViewGroup) itemView.findViewById(R.id.ft_preview_container);
         ft_preview_image = (ImageButton) itemView.findViewById(R.id.ft_preview_image);
@@ -276,15 +272,6 @@ public class GroupMessageListHolder_file_incoming_state_cancel extends RecyclerV
         else
         {
             is_selected = selected_group_messages.contains(m.id);
-        }
-
-        if (is_selected)
-        {
-            layout_message_container.setBackgroundResource(R.drawable.bg_message_selection);
-        }
-        else
-        {
-            layout_message_container.setBackgroundColor(Color.TRANSPARENT);
         }
 
         layout_message_container.setOnClickListener(onclick_listener);
@@ -528,13 +515,13 @@ public class GroupMessageListHolder_file_incoming_state_cancel extends RecyclerV
                 } : null;
         AirTranscript.bindAuthorTap(file_author, layout_message_container, open_author);
 
-        // KHANDAQ (tester 21.11, 8255): the member's tile beside the last entry of their run, as beside a text, in the
-        // tone the author takes over this entry (AirFileEntry.bindGroup); AirFileEntry.bindGroup puts the tile again
-        // as neighbours change. KHANDAQ (owner, 28.11.2026): one the history brought has the member's tile too.
+        // KHANDAQ (tester 21.11, 8255): the member's tile beside the last bubble of their run, as beside a text, in the
+        // tone the author takes over this one (AirFileEntry.bindGroup); AirBubbles puts it in its place, again as
+        // neighbours change. KHANDAQ (owner, 28.11.2026): one the history brought has the member's tile too.
         final boolean author_named = (tile_name != null) && !tile_name.trim().isEmpty() && !"-1".equals(tile_name);
         final String tone_key = ((m.tox_group_peer_pubkey == null) || m.tox_group_peer_pubkey.isEmpty())
                                 ? tile_name : m.tox_group_peer_pubkey;
-        AirTranscript.bindAuthorTile(file_tile, file_body, layout_message_container, m, this.getAdapterPosition(),
+        AirTranscript.bindAuthorTile(file_tile, layout_message_container, m,
                                      is_system_message ? null : new AirTranscript.AuthorTile(
                                              m.id, GroupMessageListHolder_text_incoming_not_read
                                                      .should_show_plain_author_tile(m, author_named),
@@ -675,15 +662,14 @@ public class GroupMessageListHolder_file_incoming_state_cancel extends RecyclerV
             ft_preview_image.setOnTouchListener(groupMediaOpenTouchListener(context, message_, null, layout_message_container));
 
             final String mediaPath = HelperFiletransfer.resolveGroupMessageMediaPath(message_);
-            // KHANDAQ (Figma): rounded photo bubble that HUGS the image at a sane size (override +
-            // FitCenter) instead of filling the row full-width.
+            // KHANDAQ (Figma): the photo at a sane size (override + FitCenter) instead of the full width of the
+            // row; its bubble cuts it (#102).
             ChatBubbleUiHelper.apply_media_thumb_wrap(ft_preview_container);
             ChatBubbleUiHelper.apply_media_thumb_wrap(ft_preview_image);
             final RequestOptions glide_options = new RequestOptions().
                     override(ChatBubbleUiHelper.media_thumb_max_w_px(context),
                             ChatBubbleUiHelper.media_thumb_max_h_px(context)).
-                    transform(new MultiTransformation<>(new FitCenter(),
-                            new RoundedCorners(ChatBubbleUiHelper.media_corner_radius_px(context))));
+                    transform(new FitCenter());
 
             // KHANDAQ (#67): always (re)issue the load so a recycled/cleared preview is repopulated
             // (served from Glide memory cache on repeat = no flicker); only the spinner reset is gated.
@@ -848,8 +834,8 @@ public class GroupMessageListHolder_file_incoming_state_cancel extends RecyclerV
 
         final GroupMessageLayoutHelper.RowLayout rowLayout =
                 GroupMessageLayoutHelper.layoutFor(m, my_position, context);
+        // KHANDAQ (01.12.2026, #102): no margin of its own; the gap over a bubble is its run's (AirBubbles).
         GroupMessageLayoutHelper.applyRowVisibility(itemView, layout_message_container, rowLayout);
-        GroupMessageLayoutHelper.applyTopMargin(itemView, rowLayout);
         if (!is_system_message)
         {
             if (!rowLayout.showPeerName)

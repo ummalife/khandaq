@@ -37,8 +37,6 @@ import com.zoffcc.applications.sorm.GroupMessage;
 import java.util.List;
 
 import androidx.fragment.app.Fragment;
-import androidx.recyclerview.widget.DefaultItemAnimator;
-import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import static com.zoffcc.applications.trifa.HelperGeneric.do_fade_anim_on_fab;
@@ -72,6 +70,8 @@ public class GroupMessageListFragment extends Fragment
     FloatingActionButton unread_messages_notice_button = null;
     // KHANDAQ (testers' ideas, 0.2.67): "Unread messages" over the first message that came while the group was closed.
     AirUnreadMark unread_mark = null;
+    // KHANDAQ (01.12.2026, #102): what arrives while the group is open with its end in view comes in as the design says.
+    AirArrival arrival = null;
     // KHANDAQ (inbox #46, under a search): a quote whose message the search left out waits here for the whole log.
     final ReplyTargetSearch reply_target_search = new ReplyTargetSearch();
     // KHANDAQ (owner, 29.11): the replies taps on quotes left, for the down button (back_to_reply); the group's own.
@@ -163,16 +163,21 @@ public class GroupMessageListFragment extends Fragment
         scrollDateHeader = (TextView) view.findViewById(R.id.scroll_date_header);
         scrollDateHeader.setText("");
         scrollDateHeader.setVisibility(View.INVISIBLE);
-        AirTranscript.styleFloatingDay(scrollDateHeader);
+        ChatDateSeparatorHelper.applyTheme(scrollDateHeader);
         conversationDateHeader = new ConversationDateHeader(view.getContext(), scrollDateHeader);
 
-        final LinearLayoutManager linearLayoutManager = new LinearLayoutManager(getActivity());
+        final AirArrival.LogLayout linearLayoutManager = new AirArrival.LogLayout(getActivity());
         linearLayoutManager.setStackFromEnd(true); // pin to bottom element
         listingsView.setLayoutManager(linearLayoutManager);
-        final DefaultItemAnimator itemAnimator = new DefaultItemAnimator();
+        final AirArrival.LogAnimator itemAnimator = new AirArrival.LogAnimator();
         // No cross-fade on item updates — progress refreshes otherwise make file/video tiles blink.
         itemAnimator.setSupportsChangeAnimations(false);
         listingsView.setItemAnimator(itemAnimator);
+        // KHANDAQ (01.12.2026, #102): how what arrives comes in, as in a conversation with one person.
+        arrival = new AirArrival(listingsView, linearLayoutManager, itemAnimator, position -> {
+            final GroupMessagelistAdapter shown = adapter;
+            return (shown == null) ? AirArrival.NONE : AirArrival.key(shown.getMessageAtPosition(position));
+        });
         listingsView.setHasFixedSize(false);
         listingsView.addItemDecoration(unread_mark);
 
@@ -578,7 +583,15 @@ public class GroupMessageListFragment extends Fragment
                     {
                         forget_way_back();
                     }
+                    final int rows_before = adapter.getItemCount();
                     adapter.add_item(m);
+                    if ((arrival != null) && (adapter.getItemCount() > rows_before))
+                    {
+                        // KHANDAQ (01.12.2026, #102): only what comes while the group is open and its end in view moves,
+                        // and what a member had kept from before (was_synced) never does.
+                        arrival.joined(AirArrival.key(m), AirTranscript.ours(m),
+                                       is_at_bottom && isResumed() && !m.was_synced);
+                    }
                     if (is_at_bottom)
                     {
                         listingsView.scrollToPosition(adapter.getItemCount() - 1);

@@ -810,13 +810,28 @@ public class ConferenceMessageListActivity extends AppCompatActivity
         }
     }
 
+    /**
+     * KHANDAQ (01.12.2026, #102): a chosen message has the selected fill of its bubble, and its row no ground.
+     * {@code message} is the layout_message_container of its row.
+     */
+    static void show_chosen(final View message, final boolean chosen)
+    {
+        final View theirs = message.findViewById(R.id.m_container);
+        final View bubble = (theirs != null) ? theirs : message.findViewById(R.id.text_block_group);
+        if (bubble != null)
+        {
+            // A state its ground shows (conference_bubble_other, conference_bubble_own) and a screen reader does not say.
+            bubble.setActivated(chosen);
+        }
+    }
+
     static boolean onClick_message_helper(final View v, boolean is_selected, final ConferenceMessage message_)
     {
         try
         {
             if (is_selected)
             {
-                v.setBackgroundColor(Color.TRANSPARENT);
+                show_chosen(v, false);
                 is_selected = false;
                 selected_conference_messages.remove(message_.id);
                 if (selected_conference_messages.size() == 1)
@@ -845,7 +860,7 @@ public class ConferenceMessageListActivity extends AppCompatActivity
             {
                 if (!selected_conference_messages.isEmpty())
                 {
-                    v.setBackgroundResource(R.drawable.bg_message_selection); // KHANDAQ (#4): translucent teal selection (was opaque gray)
+                    show_chosen(v, true);
                     is_selected = true;
                     selected_conference_messages.add(message_.id);
 
@@ -897,7 +912,7 @@ public class ConferenceMessageListActivity extends AppCompatActivity
                         amode = MainActivity.conference_message_list_activity.startSupportActionMode(
                                 new ToolbarActionMode(context));
                         amode_info_menu_item = amode.getMenu().findItem(R.id.action_info);
-                        v.setBackgroundResource(R.drawable.bg_message_selection); // KHANDAQ (#4): translucent teal selection (was opaque gray)
+                        show_chosen(v, true);
                         ret.is_selected = true;
                         selected_conference_messages.add(message_.id);
 

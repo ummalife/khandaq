@@ -24,7 +24,6 @@ import org.khandaq.messenger.R;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
@@ -63,7 +62,6 @@ import static com.zoffcc.applications.trifa.MainActivity.PREF__global_font_size;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__toxirc_muted_peers;
 import static com.zoffcc.applications.trifa.MainActivity.VFS_ENCRYPT;
 import static com.zoffcc.applications.trifa.MainActivity.selected_conference_messages;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.CONFERENCE_CHAT_BG_CORNER_RADIUS_IN_PX;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.MESSAGES_TIMEDELTA_NO_TIMESTAMP_MS;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.MESSAGE_EMOJI_ONLY_EMOJI_SIZE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.MESSAGE_EMOJI_SIZE;
@@ -231,14 +229,7 @@ public class ConferenceMessageListHolder_text_incoming_not_read extends Recycler
             is_selected = selected_conference_messages.contains(m.id);
         }
 
-        if (is_selected)
-        {
-            layout_message_container.setBackgroundResource(R.drawable.bg_message_selection);
-        }
-        else
-        {
-            layout_message_container.setBackgroundColor(Color.TRANSPARENT);
-        }
+        ConferenceMessageListActivity.show_chosen(layout_message_container, is_selected);
 
         layout_message_container.setOnClickListener(onclick_listener);
         layout_message_container.setOnLongClickListener(onlongclick_listener);
@@ -342,6 +333,10 @@ public class ConferenceMessageListHolder_text_incoming_not_read extends Recycler
         int peer_color_bg = context.getResources().getColor(R.color.material_drawer_background);
         int alpha_value = 160;
         // int peer_color_bg_with_alpha = (peer_color_bg & 0x00FFFFFF) | (alpha_value << 24);
+        // KHANDAQ (01.12.2026, #102): the old screen takes the fills of the bubbles and their radius, nothing else; its
+        // inks follow the fill as they followed the peer's colour, which the face keeps.
+        final int bubble_fill = AirUi.color(context, is_system_message ? R.color.kq_service_plate
+                                                                       : R.color.kq_bubble_other);
 
         final int linkcolor = lightenColor(Color.BLUE, 0.3f);
         textView.setMentionModeColor(linkcolor);
@@ -362,7 +357,7 @@ public class ConferenceMessageListHolder_text_incoming_not_read extends Recycler
             // peer_color_bg_with_alpha = (peer_color_bg & 0x00FFFFFF) | (alpha_value << 24);
             textView.setTextColor(Color.BLACK);
 
-            if (isColorDarkBrightness(peer_color_bg))
+            if (isColorDarkBrightness(bubble_fill))
             {
                 textView.setTextColor(darkenColor(Color.WHITE, 0.1f));
                 //
@@ -467,15 +462,8 @@ public class ConferenceMessageListHolder_text_incoming_not_read extends Recycler
             fl_temp = null;
         }
 
-        // we need to do the rounded corner background manually here, to change the color ---------------
-        GradientDrawable shape = new GradientDrawable();
-        shape.setShape(GradientDrawable.RECTANGLE);
-        shape.setCornerRadii(
-                new float[]{CONFERENCE_CHAT_BG_CORNER_RADIUS_IN_PX, CONFERENCE_CHAT_BG_CORNER_RADIUS_IN_PX, CONFERENCE_CHAT_BG_CORNER_RADIUS_IN_PX, CONFERENCE_CHAT_BG_CORNER_RADIUS_IN_PX, CONFERENCE_CHAT_BG_CORNER_RADIUS_IN_PX, CONFERENCE_CHAT_BG_CORNER_RADIUS_IN_PX, CONFERENCE_CHAT_BG_CORNER_RADIUS_IN_PX, CONFERENCE_CHAT_BG_CORNER_RADIUS_IN_PX});
-        shape.setColor(peer_color_bg);
-        // shape.setStroke(3, borderColor);
-        textView_container.setBackground(shape);
-        // we need to do the rounded corner background manually here, to change the color ---------------
+        textView_container.setBackgroundResource(is_system_message ? R.drawable.conference_service_line
+                                                                   : R.drawable.conference_bubble_other);
 
         final Drawable smiley_face = new IconicsDrawable(context).
                 icon(GoogleMaterial.Icon.gmd_sentiment_satisfied).

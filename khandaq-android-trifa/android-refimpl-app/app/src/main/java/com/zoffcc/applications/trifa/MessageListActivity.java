@@ -4419,7 +4419,7 @@ public class MessageListActivity extends AppCompatActivity
         {
             if (is_selected)
             {
-                v.setBackgroundColor(Color.TRANSPARENT);
+                AirBubbles.setChosen(v, false);
                 is_selected = false;
                 selected_messages.remove(message_.id);
                 selected_messages_text_only.remove(message_.id);
@@ -4464,7 +4464,8 @@ public class MessageListActivity extends AppCompatActivity
             {
                 if (!selected_messages.isEmpty())
                 {
-                    v.setBackgroundResource(AirTranscript.selectionPlate(v)); // KHANDAQ (#4, redesign stage 2): the plate of the screen the row is on
+                    // KHANDAQ (01.12.2026, #102): its bubble takes the selected fill, its row the check mark.
+                    AirBubbles.setChosen(v, true);
                     is_selected = true;
                     selected_messages.add(message_.id);
                     if (message_.TRIFA_MESSAGE_TYPE == TRIFA_MSG_TYPE_TEXT.value)
@@ -4549,7 +4550,7 @@ public class MessageListActivity extends AppCompatActivity
                 {
                     try
                     {
-                        add_to_selection(v, message_);
+                        add_to_selection(message_);
                         ret.is_selected = true;
                         // KHANDAQ (wave 1, 30.11.2026): the message held down opens its menu beside it, as in
                         // Telegram (AirMessagePopup); its Select starts the selection bar. Without a window for the
@@ -4577,10 +4578,9 @@ public class MessageListActivity extends AppCompatActivity
         return ret;
     }
 
-    /** The message joins the selection, and its row shows it. */
-    static void add_to_selection(final View v, final Message message_)
+    /** The message joins the selection; its row shows it once the bar of the selection is up ({@link #start_selection}). */
+    static void add_to_selection(final Message message_)
     {
-        v.setBackgroundResource(AirTranscript.selectionPlate(v)); // KHANDAQ (#4, redesign stage 2): the plate of the screen the row is on
         selected_messages.add(message_.id);
         if (message_.TRIFA_MESSAGE_TYPE == TRIFA_MSG_TYPE_TEXT.value)
         {
@@ -4631,6 +4631,11 @@ public class MessageListActivity extends AppCompatActivity
             // evaluated on an empty selection and the "Reply" icon stayed hidden until the
             // overflow re-prepared the menu. Re-prepare now that the selection is set.
             amode.invalidate();
+            if (MainActivity.message_list_fragment != null && MainActivity.message_list_fragment.adapter != null)
+            {
+                // KHANDAQ (01.12.2026, #102): the chosen message is drawn so while the bar is up.
+                MainActivity.message_list_fragment.adapter.redraw_selection_only();
+            }
         }
     }
 

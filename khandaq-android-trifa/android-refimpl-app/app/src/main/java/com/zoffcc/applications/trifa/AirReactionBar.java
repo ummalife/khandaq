@@ -193,7 +193,7 @@ final class AirReactionBar
             cell.setIncludeFontPadding(false);
             final boolean ours = emoji.equals(own);
             cell.setSelected(ours);
-            cell.setBackgroundResource(ours ? R.drawable.air_bg_reaction_own : R.drawable.air_bg_icon_button);
+            cell.setBackgroundResource(ours ? R.drawable.air_bg_reaction_bar_own : R.drawable.air_bg_icon_button);
             cell.setClickable(true);
             cell.setFocusable(true);
             AirUi.markAsToggle(cell);

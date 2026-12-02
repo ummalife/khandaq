@@ -618,7 +618,7 @@ public class HelperMessageSeenTest
             assertFalse(name, source.contains("seenIf("));
         }
         final String transcript = read(JAVA + "AirTranscript.java");
-        assertTrue(transcript.contains("showMark(views.mark, outgoingStatus(m, entry), m.id, false);"));
+        assertTrue(transcript.contains("showMark(views.mark, outgoingStatus(m, entry), m.id, views.metaFill);"));
         assertFalse(method(transcript, "static AirConversationModel.EntryStatus groupStatus(").contains("seenIf"));
         final String files = read(JAVA + "AirFileEntry.java");
         assertFalse(method(files, "private static AirConversationModel.EntryStatus groupStatus(").contains("SEEN"));
@@ -647,35 +647,79 @@ public class HelperMessageSeenTest
     }
 
     @Test
-    public void seen_is_brand_teal_and_delivered_takes_the_muted_ink_of_the_time() throws Exception
+    public void seen_takes_its_own_mark_colour_in_all_three_places_and_the_checks_take_the_meta_colour() throws Exception
     {
-        final String transcript = read(JAVA + "AirTranscript.java");
-        final String marks = method(transcript, "    static void setMarkIcon(final ImageView mark, final "
-                                                + "AirConversationModel.EntryStatus status,\n");
-        assertTrue(bare(marks).contains(bare("case SEEN: icon = R.drawable.kq_ic_check_double; "
-                                             + "tint = R.color.khandaq_teal;")));
-        assertTrue(bare(marks).contains(bare("case DELIVERED: icon = R.drawable.kq_ic_check_double; "
-                                             + "tint = direct ? R.color.kq_ink_3 : R.color.kq_ink;")));
-        assertTrue(bare(marks).contains(bare("case SENT: icon = R.drawable.kq_ic_check; "
-                                             + "tint = direct ? R.color.kq_ink_3 : R.color.kq_ink;")));
-        assertTrue(transcript.contains("showMark(views.mark, status, m.id, true);"));
-        assertTrue(read(JAVA + "AirFileEntry.java").contains("AirTranscript.setMarkIcon(v.mark, e.status, e.direct);"));
-        // The time beside the mark is in the muted ink, in the conversation and in the list.
-        assertEquals("@color/kq_ink_3", colorOf(read(RES + "layout/air_entry_text.xml"), "@+id/date_time"));
-        assertEquals("@color/kq_ink_3", colorOf(read(RES + "layout/message_list_ft_outgoing.xml"), "@+id/date_time"));
-        assertEquals("@color/kq_ink_3",
-                     colorOf(read(RES + "layout/message_list_ft_outgoing_compact.xml"), "@+id/date_time"));
+        // In a bubble: the checks and the faint clock in the meta colour of its fill, the rest in the colours that mean
+        // what they say (design/DESIGN.md, "Bubbles: the conversation on every client").
+        final String transcript = bare(read(JAVA + "AirTranscript.java"));
+        assertTrue(transcript.contains(bare(
+                "static void setMarkIcon(final ImageView mark, final AirConversationModel.EntryStatus status,"
+                + " final AirBubbleFill fill) { setMarkIcon(mark, status, fill.meta, R.color.kq_mark_seen,"
+                + " R.color.kq_transit, R.color.kq_danger); }")));
+        // Over a picture: on the plate of the media.
+        assertTrue(transcript.contains(bare("setMarkIcon(mark, status, R.color.kq_fixed_white, R.color.kq_media_seen,"
+                                            + " R.color.kq_media_transit, R.color.kq_media_danger);")));
+        // In the tray and in the line of a message's menu: as they were, seen in its colour.
+        assertTrue(transcript.contains(bare("setMarkIcon(mark, status, direct || leaving ? R.color.kq_ink_3"
+                                            + " : R.color.kq_ink, R.color.kq_mark_seen, R.color.kq_transit,"
+                                            + " R.color.kq_danger);")));
+        final String marks = bare(method(read(JAVA + "AirTranscript.java"),
+                                         "    private static void setMarkIcon(final ImageView mark, final "
+                                         + "AirConversationModel.EntryStatus status,\n"));
+        assertTrue(marks.contains(bare("case TRANSIT: icon = R.drawable.kq_ic_clock; tint = transit;")));
+        assertTrue(marks.contains(bare("case SENDING: icon = R.drawable.kq_ic_clock; tint = checks;")));
+        assertTrue(marks.contains(bare("case SENT: icon = R.drawable.kq_ic_check; tint = checks;")));
+        assertTrue(marks.contains(bare("case DELIVERED: icon = R.drawable.kq_ic_check_double; tint = checks;")));
+        assertTrue(marks.contains(bare("case SEEN: icon = R.drawable.kq_ic_check_double; tint = seen;")));
+        assertTrue(marks.contains(bare("case FAILED: icon = R.drawable.kq_ic_alert; tint = danger;")));
+        assertTrue(transcript.contains(bare("showMark(views.mark, status, m.id, views.metaFill);")));
+        // A file's mark as a text's, over a picture in the colours of its plate.
+        final String file = bare(read(JAVA + "AirFileEntry.java"));
+        assertTrue(file.contains(bare("AirTranscript.setMarkIcon(v.mark, status, fill);")));
+        assertTrue(file.contains(bare("AirTranscript.setMarkIconOverPicture(v.mark, status);")));
+        // The clock of what is leaving stays faint.
+        assertEquals(0.45f, AirTranscript.markAlpha(AirConversationModel.EntryStatus.SENDING), 0f);
+        assertEquals(1f, AirTranscript.markAlpha(AirConversationModel.EntryStatus.TRANSIT), 0f);
+        // The time beside the mark is in the meta colour too; the list of chats keeps its muted ink.
+        for (final String layout : new String[]{"air_entry_text.xml", "message_list_ft_outgoing.xml",
+                                                "message_list_ft_outgoing_compact.xml"})
+        {
+            assertEquals(layout, "@color/kq_bubble_other_meta", colorOf(read(RES + "layout/" + layout),
+                                                                        "@+id/date_time"));
+        }
         assertEquals("@color/kq_ink_3", colorOf(read(RES + "layout/air_row.xml"), "@+id/air_row_time"));
 
+        // In the list of chats: its seen mark alone changes.
         final String adapter = read(JAVA + "AirAdapter.java");
         assertTrue(bare(adapter).contains(bare("case SEEN: icon = R.drawable.kq_ic_check_double; "
-                                               + "tint = R.color.khandaq_teal;")));
+                                               + "tint = R.color.kq_mark_seen;")));
         assertTrue(bare(adapter).contains(bare(
                 "tint = next.kind == AirModel.EntryKind.GROUP ? R.color.kq_ink : R.color.kq_ink_3;")));
 
-        // The hex all three clients match: #029B7D light, #10B98F dark.
+        // In the old rows, and what the old rows tint their icon with.
+        assertEquals("@color/kq_mark_seen", BubbleTokens.values("values/tg_chat_bubbles.xml").get("msg_status_read"));
+        assertTrue(read(RES + "drawable/msg_status_check_two_read.xml").contains("@color/msg_status_read"));
+        // The hex all three clients match: #017D65 light, #10B98F dark; the brand teal stays the brand's.
+        assertTrue(read(RES + "values/kq_colors.xml").contains("<color name=\"kq_mark_seen\">#017D65</color>"));
+        assertTrue(read(RES + "values-night/kq_colors.xml").contains("<color name=\"kq_mark_seen\">#10B98F</color>"));
         assertTrue(read(RES + "values/colors.xml").contains("<color name=\"khandaq_teal\">#029B7D</color>"));
         assertTrue(read(RES + "values-night/colors.xml").contains("<color name=\"khandaq_teal\">#10B98F</color>"));
+    }
+
+    @Test
+    public void no_mark_takes_the_literal_teal() throws Exception
+    {
+        for (final String name : new String[]{"AirTranscript.java", "AirFileEntry.java", "AirAdapter.java",
+                                              "AirBubbleFill.java", "AirMessagePopup.java", "AirMessageMenu.java",
+                                              "AirChatPanel.java", "MessageStatusHelper.java"})
+        {
+            assertFalse(name, AntispamOnRequestTest.code(read(JAVA + name)).contains("khandaq_teal"));
+        }
+        for (final String name : new String[]{"drawable/msg_status_check_two_read.xml", "layout/air_row.xml",
+                                              "layout/air_entry_text.xml", "layout/message_list_ft_outgoing.xml"})
+        {
+            assertFalse(name, read(RES + name).contains("khandaq_teal"));
+        }
     }
 
     @Test

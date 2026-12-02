@@ -41,7 +41,6 @@ import java.util.List;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.DefaultItemAnimator;
-import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import static com.zoffcc.applications.trifa.HelperFriend.tox_friend_get_public_key__wrapper;
@@ -117,6 +116,8 @@ public class MessageListFragment extends Fragment
     FloatingActionButton unread_messages_notice_button = null;
     // KHANDAQ (testers' ideas, 0.2.67): "Unread messages" over the first message that came while the chat was closed.
     AirUnreadMark unread_mark = null;
+    // KHANDAQ (01.12.2026, #102): what arrives while the chat is open with its end in view comes in as the design says.
+    AirArrival arrival = null;
     // KHANDAQ (inbox #46, under a search): a quote whose message the search left out waits here for the whole log.
     final ReplyTargetSearch reply_target_search = new ReplyTargetSearch();
     // KHANDAQ (owner, 29.11): the replies taps on quotes left, for the down button (back_to_reply); the chat's own.
@@ -353,10 +354,10 @@ public class MessageListFragment extends Fragment
         scrollDateHeader = (TextView) view.findViewById(R.id.scroll_date_header);
         scrollDateHeader.setText("");
         scrollDateHeader.setVisibility(View.INVISIBLE);
-        AirTranscript.styleFloatingDay(scrollDateHeader);
+        ChatDateSeparatorHelper.applyTheme(scrollDateHeader);
         conversationDateHeader = new ConversationDateHeader(view.getContext(), scrollDateHeader);
 
-        final LinearLayoutManager linearLayoutManager = new LinearLayoutManager(getActivity());
+        final AirArrival.LogLayout linearLayoutManager = new AirArrival.LogLayout(getActivity());
         linearLayoutManager.setStackFromEnd(true); // pin to bottom element
         listingsView.setLayoutManager(linearLayoutManager);
         // KHANDAQ (redesign, stage 2): a changed row is redrawn in place, not cross-faded with a copy of
@@ -364,6 +365,11 @@ public class MessageListFragment extends Fragment
         final DefaultItemAnimator item_animator = new DefaultItemAnimator();
         item_animator.setSupportsChangeAnimations(false);
         listingsView.setItemAnimator(item_animator);
+        // KHANDAQ (01.12.2026, #102): how what arrives comes in. The whole log is told of a row that joins it.
+        arrival = new AirArrival(listingsView, linearLayoutManager, null, position -> {
+            final MessagelistAdapter shown = adapter;
+            return (shown == null) ? AirArrival.NONE : AirArrival.key(shown.getMessageAtPosition(position));
+        });
         listingsView.setHasFixedSize(false);
         listingsView.addItemDecoration(unread_mark);
 
@@ -1078,7 +1084,10 @@ public class MessageListFragment extends Fragment
                     }
                     else if (!adapter.update_item(m) && (m.direction == 1) && is_of_open_chat(m))
                     {
-                        AirTranscript.markArrival(getContext(), m.id);
+                        if (is_at_bottom && isResumed())
+                        {
+                            AirTranscript.markUnloaded(getContext(), AirArrival.key(m));
+                        }
                         update_all_messages_async(false, true);
                     }
                 }
@@ -1119,11 +1128,14 @@ public class MessageListFragment extends Fragment
                         AirRepository.requestRefresh();
                         return;
                     }
-                    if (is_real_new_message && is_of_open_chat(m))
-                    {
-                        AirTranscript.markArrival(getContext(), m.id);
-                    }
+                    final int rows_before = adapter.getItemCount();
                     adapter.add_item(m);
+                    if ((arrival != null) && (adapter.getItemCount() > rows_before))
+                    {
+                        // KHANDAQ (01.12.2026, #102): only what comes while the chat is open and its end in view moves.
+                        arrival.joined(AirArrival.key(m), AirTranscript.ours(m),
+                                       is_real_new_message && is_at_bottom && isResumed() && is_of_open_chat(m));
+                    }
 
                     if (stay_at_top)
                     {

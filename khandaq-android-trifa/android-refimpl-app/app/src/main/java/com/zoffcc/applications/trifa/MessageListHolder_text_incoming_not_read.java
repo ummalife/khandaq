@@ -22,7 +22,6 @@ package com.zoffcc.applications.trifa;
 import org.khandaq.messenger.R;
 
 import android.content.Context;
-import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.util.Log;
 import android.util.TypedValue;
@@ -209,15 +208,6 @@ public class MessageListHolder_text_incoming_not_read extends RecyclerView.ViewH
             is_selected = selected_messages.contains(m.id);
         }
 
-        if (is_selected)
-        {
-            layout_message_container.setBackgroundResource(AirTranscript.selectionPlate(layout_message_container));
-        }
-        else
-        {
-            layout_message_container.setBackgroundColor(Color.TRANSPARENT);
-        }
-
         // --------- message date header (show only if different from previous message) ---------
         final int my_position = this.getAdapterPosition();
         if (MainActivity.message_list_fragment != null && MainActivity.message_list_fragment.adapter != null)
@@ -259,18 +249,19 @@ public class MessageListHolder_text_incoming_not_read extends RecyclerView.ViewH
         final MessageReplyHelper.ParsedMessage parsedMessage = MessageReplyHelper.parse(m.text);
         // KHANDAQ (inbox #10, 27.11): the quote of a message deleted here says so.
         HelperReply.markDeletedTarget(parsedMessage.reply, m);
+        AirTranscript.beforeText(textView, m, parsedMessage);
         final boolean locationBound = HelperLocationMessage.bind(itemView, textView, parsedMessage.bodyText, true);
         if (!locationBound)
         {
             // KHANDAQ (inbox #26, 27.11): the entry lays out at most the start of a long text (AirLongText).
             if ((search_messages_text == null) || (search_messages_text.length() == 0))
             {
-                textView.setAutoLinkText(AirLongText.shown(parsedMessage.bodyText, null));
+                textView.setAutoLinkText(AirLongText.shown(AirForward.words(parsedMessage.bodyText), null));
             }
             else
             {
-                textView.setAutoLinkTextHighlight(AirLongText.shown(parsedMessage.bodyText, search_messages_text),
-                                                  search_messages_text);
+                textView.setAutoLinkTextHighlight(AirLongText.shown(AirForward.words(parsedMessage.bodyText),
+                                                                    search_messages_text), search_messages_text);
             }
         }
 
@@ -306,11 +297,10 @@ public class MessageListHolder_text_incoming_not_read extends RecyclerView.ViewH
             }
         });
 
-        // KHANDAQ (redesign, stage 2): an entry of the transcript takes its look from AirTranscript: no
-        // bubble, the time column, the author over a run and our mark; nothing below applies to it.
+        // KHANDAQ (01.12.2026, #102): a bubble takes its look from AirTranscript; nothing below applies to it.
         if (AirTranscript.isEntry(itemView))
         {
-            AirTranscript.bindText(itemView, my_position, m, parsedMessage, locationBound);
+            AirTranscript.bindText(itemView, m, parsedMessage, locationBound);
             return;
         }
 

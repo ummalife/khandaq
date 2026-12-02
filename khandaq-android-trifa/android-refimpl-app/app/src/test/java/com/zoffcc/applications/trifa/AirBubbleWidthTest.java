@@ -1,0 +1,88 @@
+package com.zoffcc.applications.trifa;
+
+import org.junit.Test;
+
+import static org.junit.Assert.assertEquals;
+
+/**
+ * KHANDAQ (01.12.2026, #102): the column of the conversation and the widest bubble in it (design/DESIGN.md, "Bubbles:
+ * the conversation on every client", Sides and width), at 1dp to 1px.
+ */
+public class AirBubbleWidthTest
+{
+    private static final int TEXT_MEASURE = 760;
+    private static final int MEASURE = 520;
+    private static final int PHONE_MARGIN = 8;
+    private static final int TABLET_MARGIN = 16;
+    private static final int TILE = 28 + 8;
+
+    private static int widest(final int log, final int margin, final int beside, final float fontScale)
+    {
+        return AirBubbleWidth.widest(AirBubbleWidth.column(log, TEXT_MEASURE), margin, beside, MEASURE, fontScale);
+    }
+
+    @Test
+    public void the_column_is_the_log_up_to_the_text_measure()
+    {
+        assertEquals(360, AirBubbleWidth.column(360, TEXT_MEASURE));
+        assertEquals(760, AirBubbleWidth.column(760, TEXT_MEASURE));
+        assertEquals(760, AirBubbleWidth.column(1280, TEXT_MEASURE));
+        assertEquals(0, AirBubbleWidth.column(-1, TEXT_MEASURE));
+    }
+
+    @Test
+    public void a_bubble_takes_at_most_four_fifths_of_the_column_rounded_down()
+    {
+        assertEquals(288, widest(360, PHONE_MARGIN, 0, 1f));
+        assertEquals(328, widest(411, PHONE_MARGIN, 0, 1f));
+        assertEquals(329, widest(412, PHONE_MARGIN, 0, 1f));
+        assertEquals(480, widest(600, TABLET_MARGIN, 0, 1f));
+    }
+
+    @Test
+    public void and_at_most_the_measure_of_a_bubble()
+    {
+        assertEquals(MEASURE, widest(650, TABLET_MARGIN, 0, 1f));
+        assertEquals(MEASURE, widest(760, TABLET_MARGIN, 0, 1f));
+        assertEquals(MEASURE, widest(1280, TABLET_MARGIN, 0, 1f));
+    }
+
+    @Test
+    public void the_tile_is_not_counted_and_only_keeps_its_room()
+    {
+        assertEquals(288, widest(360, PHONE_MARGIN, TILE, 1f));
+        // Where the column is too narrow for both the bubble gives way.
+        assertEquals(240 - 2 * PHONE_MARGIN - TILE, widest(240, PHONE_MARGIN, TILE, 1f));
+        assertEquals(192, widest(240, PHONE_MARGIN, 0, 1f));
+    }
+
+    @Test
+    public void at_the_accessibility_text_sizes_it_is_the_whole_column_between_its_margins()
+    {
+        assertEquals(288, widest(360, PHONE_MARGIN, 0, 1.29f));
+        assertEquals(344, widest(360, PHONE_MARGIN, 0, 1.3f));
+        assertEquals(344, widest(360, PHONE_MARGIN, 0, 2f));
+        assertEquals(760 - 2 * TABLET_MARGIN, widest(1280, TABLET_MARGIN, 0, 1.3f));
+        assertEquals(1.3f, AirBubbleWidth.WHOLE_COLUMN_FONT_SCALE, 0f);
+    }
+
+    @Test
+    public void the_measure_grows_and_shrinks_with_the_size_of_a_message()
+    {
+        assertEquals(520, AirBubbleWidth.inProportion(MEASURE, 16f, AirBubbleWidth.DEFAULT_MESSAGE_SIZE_DP));
+        assertEquals(650, AirBubbleWidth.inProportion(MEASURE, 20f, AirBubbleWidth.DEFAULT_MESSAGE_SIZE_DP));
+        assertEquals(455, AirBubbleWidth.inProportion(MEASURE, 14f, AirBubbleWidth.DEFAULT_MESSAGE_SIZE_DP));
+        // In proportion to the body size of the tokens.
+        assertEquals(16, AirBubbleWidth.DEFAULT_MESSAGE_SIZE_DP);
+        assertEquals(MEASURE, AirBubbleWidth.inProportion(MEASURE, 16f, 0f));
+        // In a wide column a larger message has a wider bubble, still within four fifths of the column.
+        assertEquals(608, AirBubbleWidth.widest(760, TABLET_MARGIN, 0, 650, 1f));
+    }
+
+    @Test
+    public void no_room_at_all_is_no_width()
+    {
+        assertEquals(0, widest(0, PHONE_MARGIN, TILE, 1f));
+        assertEquals(0, widest(10, PHONE_MARGIN, TILE, 1.3f));
+    }
+}

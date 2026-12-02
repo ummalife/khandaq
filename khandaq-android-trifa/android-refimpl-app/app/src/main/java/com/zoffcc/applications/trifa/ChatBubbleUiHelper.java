@@ -4,7 +4,6 @@ import org.khandaq.messenger.R;
 
 import android.content.Context;
 import android.graphics.Color;
-import android.graphics.Outline;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.text.Spannable;
@@ -13,7 +12,6 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewOutlineProvider;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -36,7 +34,6 @@ import com.zoffcc.applications.sorm.Message;
 
 import de.hdodenhof.circleimageview.CircleImageView;
 
-import java.text.BreakIterator;
 
 import static com.zoffcc.applications.trifa.HelperGeneric.dp2px;
 import static com.zoffcc.applications.trifa.HelperGeneric.hash_to_bucket;
@@ -52,8 +49,6 @@ import static com.zoffcc.applications.trifa.TrifaToxService.orma;
 
 final class ChatBubbleUiHelper
 {
-    /** Telegram-style sticker messages: 1–3 emoji only, no bubble background. */
-    private static final int STICKER_EMOJI_MAX_COUNT = 3;
     /**
      * KHANDAQ (#F5): a genuine friend avatar is loadable whenever we have a saved VFS path+file.
      * This USED to also reject FRIEND_AVATAR_FILENAME to hide auto-generated identicons — but
@@ -69,14 +64,6 @@ final class ChatBubbleUiHelper
 
     private ChatBubbleUiHelper()
     {
-    }
-
-    static void apply_chat_screen_background(final View view)
-    {
-        if (view != null)
-        {
-            view.setBackgroundColor(ContextCompat.getColor(view.getContext(), R.color.tg_chat_screen_bg));
-        }
     }
 
     static GradientDrawable create_incoming_bubble_drawable(final Context context)
@@ -231,6 +218,7 @@ final class ChatBubbleUiHelper
         }
     }
 
+    /** The picture of a file, square: its bubble cuts it (#102). */
     static void style_media_preview(final View preview)
     {
         if (preview == null)
@@ -245,42 +233,11 @@ final class ChatBubbleUiHelper
             ((ImageView) preview).setScaleType(ImageView.ScaleType.CENTER_CROP);
             ((ImageView) preview).setAdjustViewBounds(true);
         }
-
-        final Context context = preview.getContext();
-        final int radius = media_corner_radius_px(context);
-        View clipTarget = preview;
-        if (preview.getParent() instanceof ViewGroup)
-        {
-            final ViewGroup parent = (ViewGroup) preview.getParent();
-            if (parent.findViewById(R.id.ft_media_info_bar) != null)
-            {
-                clipTarget = parent;
-            }
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP)
-        {
-            final View target = clipTarget;
-            target.setClipToOutline(true);
-            target.setOutlineProvider(new ViewOutlineProvider()
-            {
-                @Override
-                public void getOutline(final View view, final Outline outline)
-                {
-                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius);
-                }
-            });
-        }
-    }
-
-    static int media_corner_radius_px(final Context context)
-    {
-        return (int) context.getResources().getDimension(R.dimen.tg_bubble_radius);
     }
 
     // KHANDAQ (Figma): photo/video bubbles hug the media at a sane size instead of filling the row
     // full-width with letterbox. Glide loads with .override(these) + FitCenter so the bitmap is the
-    // final fitted size (≤ max), and the preview view wraps to it.
+    // final fitted size (≤ max). The bubble cuts its corners (#102, AirBubbleLayout).
     // KHANDAQ: bumped up — photos looked too small (capped ~62% of screen width). Bigger, closer
     // to Telegram (~70-75% width) while still leaving the bubble margins.
     static final int MEDIA_THUMB_MAX_W_DP = 300;
@@ -404,6 +361,7 @@ final class ChatBubbleUiHelper
         textView.setLinkTextColor(linkColor);
     }
 
+    /** One to three emoji and nothing else (AirLargeEmoji), each one the app's set draws: a large emoji (#102). */
     static boolean is_sticker_style_emoji_message(@Nullable final CharSequence rawText)
     {
         if (rawText == null)
@@ -411,32 +369,7 @@ final class ChatBubbleUiHelper
             return false;
         }
         final String normalized = normalize_chat_input_text(rawText.toString());
-        if (normalized.isEmpty() || !EmojiUtils.isOnlyEmojis(normalized))
-        {
-            return false;
-        }
-        final int emojiCount = count_grapheme_clusters(normalized);
-        return emojiCount >= 1 && emojiCount <= STICKER_EMOJI_MAX_COUNT;
-    }
-
-    private static int count_grapheme_clusters(final String text)
-    {
-        if (text == null || text.isEmpty())
-        {
-            return 0;
-        }
-        final BreakIterator iterator = BreakIterator.getCharacterInstance();
-        iterator.setText(text);
-        int count = 0;
-        int start = iterator.first();
-        for (int end = iterator.next(); end != BreakIterator.DONE; start = end, end = iterator.next())
-        {
-            if (end > start)
-            {
-                count++;
-            }
-        }
-        return count;
+        return AirLargeEmoji.is(normalized) && EmojiUtils.isOnlyEmojis(normalized);
     }
 
     static void configure_message_emoji_size(final EmojiTextViewLinks textView, final CharSequence displayText,

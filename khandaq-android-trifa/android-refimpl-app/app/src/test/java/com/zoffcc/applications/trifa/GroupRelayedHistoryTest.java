@@ -538,12 +538,13 @@ public class GroupRelayedHistoryTest
         // the header "Author not confirmed"; the text of the author without a key goes on with that author's run.
         final long relayedAt = GroupMessageLayoutHelper.effectiveSortTimestampMs(relayed);
         final long legacyAt = GroupMessageLayoutHelper.effectiveSortTimestampMs(legacy);
-        assertTrue(AirConversationModel.startsRun(AirTranscript.groupRunKey(relayed, false),
-                                                  AirTranscript.groupRunKey(live(AUTHOR_KEY, "Amina", relayedAt - 60_000L),
-                                                                            false), noonAt(relayedAt)));
-        assertFalse(AirConversationModel.startsRun(AirTranscript.groupRunKey(legacy, false),
-                                                   AirTranscript.groupRunKey(live(LEGACY_KEY, "Bilal", legacyAt - 60_000L),
-                                                                             false), noonAt(legacyAt)));
+        assertTrue(AirConversationModel.startsRun(AirTranscript.groupRunKey(relayed), AirTranscript.groupRunKey(
+                live(AUTHOR_KEY, "Amina", relayedAt - 60_000L)), noonAt(relayedAt)));
+        assertFalse(AirConversationModel.startsRun(AirTranscript.groupRunKey(legacy), AirTranscript.groupRunKey(
+                live(LEGACY_KEY, "Bilal", legacyAt - 60_000L)), noonAt(legacyAt)));
+        // KHANDAQ (01.12.2026, #102): it is a run of one, so nothing of the author's goes on from it either.
+        assertTrue(AirConversationModel.startsRun(AirTranscript.groupRunKey(
+                live(AUTHOR_KEY, "Amina", relayedAt + 60_000L)), AirTranscript.groupRunKey(relayed), noonAt(relayedAt)));
     }
 
     // ---- K-01, inbox #72: the delivery receipt (GroupTextReceipts) ----

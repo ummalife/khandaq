@@ -1650,7 +1650,7 @@ button {
   display: flow-root;
   max-width: min(80%, var(--kq-size-bubble-measure));
   margin-top: var(--kq-space-8);
-  padding: var(--kq-space-6) var(--kq-space-12);
+  padding: var(--kq-space-8) var(--kq-space-12);
   border-radius: var(--kq-radius-bubble);
   background: var(--kq-bubble-other);
   color: var(--kq-bubble-other-ink);
@@ -1742,7 +1742,7 @@ button {
 }
 
 .kq-log .kq-entry .kq-btn {
-  height: var(--kq-size-control-small);
+  height: var(--kq-size-control);
   padding: 0;
   color: var(--kq-danger);
 }

@@ -1,6 +1,7 @@
 package com.zoffcc.applications.trifa;
 
 import org.junit.Test;
+import org.khandaq.messenger.R;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
@@ -10,16 +11,19 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.TimeZone;
 
 import javax.xml.parsers.DocumentBuilderFactory;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
- * KHANDAQ (owner, 30.11.2026): the look of a service line of a group: a line in the middle in the label type and the
- * second ink, at most two lines, without the meta, 2 from a service line beside it and an entry's own 5 from any other
- * row; the names on it in the members' tones, readable (WCAG AA) on every ground of the conversation in both themes.
+ * KHANDAQ (owner, 30.11.2026): the look of a service line of a group: since the bubbles (01.12.2026, #102) words in the
+ * middle in the caption type and the second ink on the service plate, at most two lines, without the meta, 2 from a
+ * service line beside it and 8 from any other row; the names on it in the members' tones, readable (WCAG AA) on the
+ * plate and on every ground of the conversation in both themes.
  * The views are Android's, so the wiring is read from the sources (comments left out), as the other audit tests do.
  */
 public class GroupServiceLineLookTest
@@ -32,15 +36,18 @@ public class GroupServiceLineLookTest
     {
         final String transcript = code("AirTranscript.java");
         final String group = bare(body(transcript, "static void bindGroupText("));
-        // The label type, a step under the body, at the size the user picked; the second ink, as before.
+        // The caption type at the size the user picked, set before its words are; the second ink of its plate.
         assertTrue(group.contains(bare("final boolean line = entry.system;")));
-        assertTrue(group.contains(bare("res.getDimension(line ? R.dimen.kq_text_label : R.dimen.kq_text_body) * factor")));
-        assertTrue(group.contains(bare("res.getDimension(line ? R.dimen.kq_line_label : R.dimen.kq_line_body) * factor")));
-        assertTrue(group.contains(bare("views.text.setTextColor(AirUi.color(context, entry.system ? R.color.kq_ink_2"
-                                       + " : R.color.kq_ink));")));
+        assertTrue(group.contains(bare("if (line) { look(views, m.id, AirBubbleRow.Side.CENTER, AirBubbleLayout.Kind.LINE,"
+                                       + " AirBubbleFill.SERVICE); }")));
+        final String before = bare(body(transcript, "static void beforeGroupText("));
+        assertTrue(before.contains(bare("if (line) { textSize(text, R.dimen.kq_text_caption, R.dimen.kq_line_caption); }")));
+        assertTrue(before.contains(bare("inkWords(text, line ? AirBubbleFill.SERVICE : fillOf(m, mentionsYou));")));
+        assertEquals(R.color.kq_ink_2, AirBubbleFill.SERVICE.ink);
+        assertEquals(R.color.kq_service_plate, AirBubbleFill.SERVICE.fill);
         // Its look after its time is set and before TalkBack's sentence is made, which still says the time.
-        assertTrue(group.indexOf("bindTime(") < group.indexOf(bare("serviceLine(views, m, position, line);")));
-        assertTrue(group.indexOf(bare("serviceLine(views, m, position, line);")) < group.indexOf("bindGroupState("));
+        assertTrue(group.indexOf("bindTime(") < group.indexOf(bare("serviceLine(views, line);")));
+        assertTrue(group.indexOf(bare("serviceLine(views, line);")) < group.indexOf("bindGroupState("));
         assertTrue(bare(body(transcript, "private static void bindGroupState(")).contains(
                 bare("spoken(context, entry.author, views.time.getText(),")));
 
@@ -59,35 +66,30 @@ public class GroupServiceLineLookTest
     @Test
     public void service_lines_in_a_row_stand_close_and_apart_from_other_entries()
     {
-        assertEquals(2, AirTranscript.serviceLineSpace(true, true, 2, 5));
-        assertEquals(5, AirTranscript.serviceLineSpace(true, false, 2, 5));
-        assertEquals(5, AirTranscript.serviceLineSpace(false, true, 2, 5));
-        assertEquals(5, AirTranscript.serviceLineSpace(false, false, 2, 5));
+        final TimeZone zone = TimeZone.getTimeZone("UTC");
+        final long noon = 1764590400000L;
+        final AirConversationModel.RunKey line = AirConversationModel.RunKey.line(noon);
+        final AirConversationModel.RunKey nextLine = AirConversationModel.RunKey.line(noon + 60_000L);
+        final AirConversationModel.RunKey entry = new AirConversationModel.RunKey("A", noon + 120_000L, true);
+        final AirBubbleRun.Sizes sizes = new AirBubbleRun.Sizes(16, 6, 2, 8);
+        // Two lines beside each other, each on its own plate.
+        assertEquals(2, AirBubbleRun.of(line, false, nextLine, false, null, false, zone, sizes).gapAbove);
+        // A line after a message, a message after a line, and a line whose unread mark or day stands between.
+        assertEquals(8, AirBubbleRun.of(entry, false, nextLine, false, null, false, zone, sizes).gapAbove);
+        assertEquals(8, AirBubbleRun.of(nextLine, false, entry, false, null, false, zone, sizes).gapAbove);
+        assertEquals(8, AirBubbleRun.of(line, true, nextLine, false, null, false, zone, sizes).gapAbove);
+        assertEquals(8, AirBubbleRun.of(line, false, AirConversationModel.RunKey.line(noon + 86_400_000L), false, null,
+                                        false, zone, sizes).gapAbove);
 
-        final String transcript = code("AirTranscript.java");
-        final String line = bare(body(transcript, "private static void serviceLine("));
-        assertTrue(line.contains(bare("final int tight = res.getDimensionPixelSize(R.dimen.kq_space_2);")));
-        assertTrue(line.contains(bare("final int inset = res.getDimensionPixelSize(R.dimen.air_entry_inset);")));
-        assertTrue(line.contains(bare("views.container.setPaddingRelative(views.container.getPaddingStart(),"
-                                      + " serviceLineSpace(line, line && serviceLineBeside(adapter, m, position, -1),"
-                                      + " tight, inset), views.container.getPaddingEnd(),"
-                                      + " serviceLineSpace(line, line && serviceLineBeside(adapter, m, position, 1),"
-                                      + " tight, inset));")));
-        // The neighbour the list shows, past the rows it hides; a day mark between them parts them.
-        final String beside = bare(body(transcript, "private static boolean serviceLineBeside("));
-        assertTrue(beside.contains(bare("if (!GroupMessageLayoutHelper.isRenderableMessage(null, near)) { continue; }")));
-        assertTrue(beside.contains(bare("return TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(near.tox_group_peer_pubkey)"
-                                        + " && !adapter.shouldShowDateHeader(step < 0 ? position : i);")));
-
-        // 4 to 6 over and under a line, 2 to 4 between two lines, 13 or 14 for its words.
-        assertEquals("5dp", dimen("values/air_dimens.xml", "air_entry_inset"));
+        // The neighbour the list shows, past the rows it hides.
+        final String rows = bare(code("AirBubbles.java"));
+        assertTrue(rows.contains(bare("GroupMessageLayoutHelper.isRenderableMessage(")));
         assertEquals("2dp", dimen("values/kq_dimens.xml", "kq_space_2"));
-        assertEquals("14sp", dimen("values/kq_dimens.xml", "kq_text_label"));
-        assertEquals("18sp", dimen("values/kq_dimens.xml", "kq_line_label"));
-        // The entry's own space, as the layout has it, for every other entry.
-        final String layout = read(RES + "layout/air_entry_text.xml");
-        assertTrue(layout.contains("android:paddingTop=\"@dimen/air_entry_inset\""));
-        assertTrue(layout.contains("android:paddingBottom=\"@dimen/air_entry_inset\""));
+        assertEquals("8dp", dimen("values/kq_dimens.xml", "kq_space_8"));
+        assertEquals("12.5sp", dimen("values/kq_dimens.xml", "kq_text_caption"));
+        assertEquals("16sp", dimen("values/kq_dimens.xml", "kq_line_caption"));
+        // No padding of its own holds a row apart any more.
+        assertFalse(read(RES + "layout/air_entry_text.xml").contains("air_entry_inset"));
     }
 
     @Test
@@ -96,7 +98,7 @@ public class GroupServiceLineLookTest
         for (final String folder : new String[]{"values", "values-night"})
         {
             final Map<String, String> colors = colors(folder);
-            for (final String ground : new String[]{"kq_bg", "kq_surface", "kq_selected"})
+            for (final String ground : new String[]{"kq_service_plate", "kq_bg", "kq_surface", "kq_selected"})
             {
                 final String back = colors.get(ground);
                 assertRatio(folder + " kq_ink_2 on " + ground, colors.get("kq_ink_2"), back);

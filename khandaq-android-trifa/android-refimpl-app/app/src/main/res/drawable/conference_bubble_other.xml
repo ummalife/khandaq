@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (01.12.2026, #102): the old conference screen takes the fills of the bubbles and their radius, nothing else:
+     theirs, and chosen (activated). -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_activated="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/kq_bubble_other_selected" />
+            <corners android:radius="@dimen/kq_radius_bubble" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/kq_bubble_other" />
+            <corners android:radius="@dimen/kq_radius_bubble" />
+        </shape>
+    </item>
+</selector>

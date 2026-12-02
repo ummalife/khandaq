@@ -53,6 +53,8 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
     private Context context;
     /** KHANDAQ (owner task 4): the media albums of these rows (MediaAlbumUi). */
     final MediaAlbumUi.Index album_index;
+    /** KHANDAQ (01.12.2026, inbox #102): the rows of the message whose menu is up (AirMessagePopup). */
+    final AirMenuHighlightUi.Rows menu_highlight;
     /**
      * KHANDAQ (search highlight, 29.11): the group's search query the rows on show were drawn with. Each row marks its
      * match of the query as it binds (GroupMessageListFragment.group_search_messages_text); null while no query is on.
@@ -98,6 +100,7 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
         this.messagelistitems = items;
         this.context = context;
         this.album_index = new MediaAlbumUi.Index(this, items, true);
+        this.menu_highlight = new AirMenuHighlightUi.Rows(this, items);
     }
 
     @Override
@@ -232,10 +235,14 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
 
         // KHANDAQ: Telegram-style captions — merge an adjacent TEXT into its media bubble.
         ChatCaptionHelper.apply_group_caption_state(context, this.messagelistitems, position, holder, album_index);
-        // KHANDAQ (redesign, stage 3b): a file, a photo or a voice note is an entry of the transcript.
-        AirFileEntry.bindGroup(holder.itemView, m2, position);
+        // KHANDAQ (redesign, stage 3b): a file, a photo or a voice note is a message as any other.
+        AirFileEntry.bindGroup(holder.itemView, m2);
         // KHANDAQ (owner task 4): the anchor of a media album draws it; its other rows collapse.
         MediaAlbumUi.afterBind(context, album_index, position, holder);
+        // KHANDAQ (01.12.2026, #102): its place in its run, its author and their tile with it, and whether it is chosen.
+        AirBubbles.boundGroup(this, holder.itemView, m2, position);
+        // KHANDAQ (01.12.2026, inbox #102): last, once the row says which message its bubble is.
+        menu_highlight.bound(holder, position);
     }
 
     private void bindViewHolderForType(final RecyclerView.ViewHolder holder, final GroupMessage message)
@@ -523,6 +530,8 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
             // insert alone does not redraw: the caption was invisible until the chat was scrolled.
             notify_caption_state(insertPos - 1);
             notify_caption_state(insertPos + 1);
+            // KHANDAQ (01.12.2026, #102): and its run.
+            AirBubbles.neighboursChanged(this, context, insertPos - 1, insertPos + 1);
             // HelperGeneric.logI(TAG, "add_item:002:" + this.messagelistitems.size());
         }
         catch (Exception e)
@@ -541,7 +550,6 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
         // (QA 02.10) payloads each touch one self-contained part of the row, so any mix of them is
         // applied piece by piece; only an unknown payload, or none, takes the full bind.
         boolean progress = false;
-        boolean selection = false;
         boolean caption = false;
         boolean memberPhoto = false;
         boolean partial = !payloads.isEmpty();
@@ -551,10 +559,6 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
             {
                 progress = true;
             }
-            else if (p == MessagelistAdapter.PAYLOAD_SELECTION)
-            {
-                selection = true;
-            }
             else if (p == MessagelistAdapter.PAYLOAD_CAPTION)
             {
                 caption = true;
@@ -563,18 +567,17 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
             {
                 memberPhoto = true;
             }
-            else if (p != MediaAlbumUi.PAYLOAD_ALBUM)
+            else if (p != MessagelistAdapter.PAYLOAD_SELECTION && p != MediaAlbumUi.PAYLOAD_ALBUM)
             {
                 partial = false;
                 break;
             }
         }
 
-        if ((selection || caption) && AirTranscript.isEntry(holder.itemView))
+        if (caption && AirTranscript.isEntry(holder.itemView))
         {
-            // An entry's ground also says whether it mentions you: the full bind draws both. KHANDAQ (tester 21.11,
-            // 8255): a neighbour that came or went (the caption payload) moves where a run starts and ends, so a text
-            // entry takes the full bind for its author and its tile too; a file entry puts both in bindGroup below.
+            // KHANDAQ (tester 21.11, 8255): a neighbour that came or went (the caption payload) moves where a run starts
+            // and ends, and a day, so a text takes the full bind; a file takes what AirBubbles puts on it below.
             partial = false;
         }
         if (partial)
@@ -586,28 +589,12 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
                 {
                     ChatTransferProgressHelper.applyGroup(context, holder.itemView, m, m.direction == 1);
                 }
-                if (selection)
-                {
-                    final View container = holder.itemView.findViewById(R.id.layout_message_container);
-                    if (container != null)
-                    {
-                        // The group's selection, not the conversation's with one person.
-                        if (MainActivity.selected_group_messages.contains(m.id))
-                        {
-                            container.setBackgroundResource(R.drawable.bg_message_selection);
-                        }
-                        else
-                        {
-                            container.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-                        }
-                    }
-                }
                 if (caption)
                 {
                     ChatCaptionHelper.apply_group_caption_state(context, this.messagelistitems, position, holder,
                                                                 album_index);
-                    // A file entry: its author over a run follows its neighbours (no-op for a text).
-                    AirFileEntry.bindGroup(holder.itemView, m, position);
+                    // A file: its caption follows its neighbours (no-op for a text).
+                    AirFileEntry.bindGroup(holder.itemView, m);
                 }
                 if (memberPhoto)
                 {
@@ -616,6 +603,10 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
                     AirTranscript.bindAuthorPhoto(holder.itemView.findViewById(R.id.air_file_tile), m);
                 }
                 MediaAlbumUi.afterBind(context, album_index, position, holder);
+                // Its place in its run, its author and their tile with it, and whether it is chosen (the selection
+                // payload asks for nothing else).
+                AirBubbles.boundGroup(this, holder.itemView, m, position);
+                menu_highlight.bound(holder, position);
                 return;
             }
             catch (Exception ignored)
@@ -717,6 +708,8 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
                     {
                         notify_caption_state(pos - 1);
                         notify_caption_state(pos + 1);
+                        // KHANDAQ (01.12.2026, #102): and where its run starts and ends.
+                        AirBubbles.neighboursChanged(this, context, pos - 1, pos + 1);
                     }
                     break;
                 }
@@ -793,6 +786,8 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
                     this.notifyItemRemoved(pos);
                     notify_caption_state(pos - 1);
                     notify_caption_state(pos);
+                    // KHANDAQ (01.12.2026, #102): and the runs around it.
+                    AirBubbles.neighboursChanged(this, context, pos - 1, pos);
                     return;
                 }
             }
@@ -820,6 +815,8 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
                     // the rows now meeting at pos may pair up (or lose their pair) as media + caption
                     notify_caption_state(pos - 1);
                     notify_caption_state(pos);
+                    // KHANDAQ (01.12.2026, #102): and be one run.
+                    AirBubbles.neighboursChanged(this, context, pos - 1, pos);
                     // KHANDAQ (inbox #10, 27.11): and a reply may quote the row that went.
                     notify_reply_rows();
                     break;

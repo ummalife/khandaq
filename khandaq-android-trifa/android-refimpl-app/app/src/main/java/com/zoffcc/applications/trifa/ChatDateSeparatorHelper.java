@@ -2,15 +2,13 @@ package com.zoffcc.applications.trifa;
 
 import org.khandaq.messenger.R;
 
-import android.content.Context;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
-import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
-/** Theme-aware inline and floating chat date separators (Telegram-style). */
+/** The days of a conversation: over the first message of one, and the one that floats over the log as it scrolls. */
 final class ChatDateSeparatorHelper
 {
     interface DateHeaderSource
@@ -24,15 +22,15 @@ final class ChatDateSeparatorHelper
     {
     }
 
+    /** KHANDAQ (01.12.2026, #102): the plate of the words of the conversation itself, in the second ink. */
     static void applyTheme(final TextView label)
     {
         if (label == null)
         {
             return;
         }
-        final Context context = label.getContext();
-        label.setTextColor(ContextCompat.getColor(context, R.color.tg_date_separator_text));
-        label.setBackground(ContextCompat.getDrawable(context, R.drawable.rounded_date_bg));
+        label.setTextColor(AirUi.color(label.getContext(), R.color.kq_ink_2));
+        label.setBackgroundResource(R.drawable.air_bg_service_plate);
     }
 
     static void bindInlineDateHeader(final View itemView, final int position, final DateHeaderSource source)
@@ -58,16 +56,7 @@ final class ChatDateSeparatorHelper
         if (source.shouldShowDateHeader(position))
         {
             dateLabel.setText(source.getDateHeaderText(position));
-            // KHANDAQ (redesign, stage 2): an entry of the transcript heads its day with a quiet mark
-            // where the text starts, not a pill.
-            if (AirTranscript.isEntry(itemView))
-            {
-                AirTranscript.styleDayMark(dateLabel);
-            }
-            else
-            {
-                applyTheme(dateLabel);
-            }
+            applyTheme(dateLabel);
             dateRow.setVisibility(View.VISIBLE);
         }
     }

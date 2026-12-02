@@ -225,8 +225,8 @@ final class AirSystemLine
         return false;
     }
 
-    /** The chat's search in the line, as EmojiTextViewLinks marks it in the other entries. */
-    private static void markQuery(final SpannableString text, @Nullable final String query)
+    /** The chat's search in the line, as EmojiTextViewLinks marks it in the other entries; in a forwarded line too. */
+    static void markQuery(final SpannableString text, @Nullable final String query)
     {
         if (query == null || query.isEmpty())
         {

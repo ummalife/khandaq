@@ -22,7 +22,6 @@ package com.zoffcc.applications.trifa;
 import org.khandaq.messenger.R;
 
 import android.content.Context;
-import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.util.Log;
@@ -88,11 +87,10 @@ public class GroupMessageListHolder_text_incoming_not_read extends RecyclerView.
     ViewGroup layout_peer_name_container;
     TextView peer_name_text;
     ViewGroup layout_message_container;
-    /** The author over an entry of the transcript; null in the old bubble layout. */
+    /** The author over the first bubble of a run; null in the old bubble layout. */
     TextView entry_author;
-    /** KHANDAQ (tester 21.11, 8255): the member's tile beside the entry and the column of the text after it. */
+    /** KHANDAQ (tester 21.11, 8255): the member's tile beside the bubble. */
     AirTileView entry_tile;
-    View entry_body;
     boolean is_selected = false;
     boolean is_system_message = false;
     ImageView img_corner;
@@ -119,7 +117,6 @@ public class GroupMessageListHolder_text_incoming_not_read extends RecyclerView.
         img_corner = (ImageView) itemView.findViewById(R.id.img_corner);
         entry_author = (TextView) itemView.findViewById(R.id.air_entry_author);
         entry_tile = itemView.findViewById(R.id.air_entry_tile);
-        entry_body = itemView.findViewById(R.id.air_entry_body);
 
         // KHANDAQ (redesign, stage 3b): the group conversation's text rows are entries of the transcript.
         if (AirTranscript.isEntry(itemView))
@@ -227,8 +224,8 @@ public class GroupMessageListHolder_text_incoming_not_read extends RecyclerView.
             return;
         }
 
-        // KHANDAQ (redesign, stage 3b): as in a conversation with one person, no bubble; the member's tile stands
-        // beside the last entry of their run (tester 21.11, 8255), not the old avatar.
+        // KHANDAQ (01.12.2026, #102): as in a conversation with one person, a bubble; the member's tile stands
+        // beside the last one of their run (tester 21.11, 8255), not the old avatar.
         if (AirTranscript.isEntry(itemView))
         {
             bindEntry(m);
@@ -303,15 +300,6 @@ public class GroupMessageListHolder_text_incoming_not_read extends RecyclerView.
         else
         {
             is_selected = selected_group_messages.contains(m.id);
-        }
-
-        if (is_selected)
-        {
-            layout_message_container.setBackgroundResource(R.drawable.bg_message_selection);
-        }
-        else
-        {
-            layout_message_container.setBackgroundColor(Color.TRANSPARENT);
         }
 
         layout_message_container.setOnClickListener(onclick_listener);
@@ -520,7 +508,7 @@ public class GroupMessageListHolder_text_incoming_not_read extends RecyclerView.
     }
 
     /**
-     * KHANDAQ (redesign, stage 3b): this row as an entry of the transcript (AirTranscript.bindGroupText).
+     * KHANDAQ (redesign, stage 3b): this row as a bubble of the conversation (AirTranscript.bindGroupText).
      * The text keeps its mentions, links, location and quote. The author is named in full, in the tone of
      * their key, with the founder's or a moderator's role; relayed history naming an author whose signing
      * key went stale reads "Author not confirmed" instead of the name (KQ-03). KHANDAQ (owner, 28.11.2026):
@@ -582,7 +570,7 @@ public class GroupMessageListHolder_text_incoming_not_read extends RecyclerView.
             if (should_hide_claimed_author(false, m))
             {
                 entry.author = context.getString(R.string.air_group_author_unconfirmed);
-                entry.authorColor = AirUi.color(context, R.color.kq_ink_2);
+                entry.authorColor = AirUi.color(context, R.color.kq_bubble_other_meta);
             }
             else
             {
@@ -615,6 +603,7 @@ public class GroupMessageListHolder_text_incoming_not_read extends RecyclerView.
         // KHANDAQ (inbox #10, 27.11): the quote of a message deleted here says so.
         HelperReply.markDeletedTarget(parsedGroup.reply, m);
         entry.mentionsYou = !is_system_message && mentionsSelf(parsedGroup, m);
+        AirTranscript.beforeGroupText(textView, m, parsedGroup, is_system_message, entry.mentionsYou);
         final boolean locationBound =
                 systemLine == null && HelperLocationMessage.bind(itemView, textView, parsedGroup.bodyText, true);
         if (systemLine != null)
@@ -648,11 +637,11 @@ public class GroupMessageListHolder_text_incoming_not_read extends RecyclerView.
             ChatBubbleUiHelper.bind_reply_quote(quoteHolder, parsedGroup.reply,
                                                 meta -> HelperReply.scrollToReplyTargetInGroupChat(meta));
         }
-        AirTranscript.bindGroupText(itemView, position, m, parsedGroup, locationBound, is_selected, entry);
+        AirTranscript.bindGroupText(itemView, m, parsedGroup, locationBound, entry);
 
         // The listener the bubble path sets stays on its views, which an entry never shows.
         AirTranscript.bindAuthorTap(entry_author, layout_message_container, openAuthor);
-        AirTranscript.bindAuthorTile(entry_tile, entry_body, layout_message_container, m, position, tile);
+        AirTranscript.bindAuthorTile(entry_tile, layout_message_container, m, tile);
     }
 
     /**

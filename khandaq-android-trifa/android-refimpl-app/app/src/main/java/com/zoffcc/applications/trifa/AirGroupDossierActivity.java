@@ -768,7 +768,8 @@ public final class AirGroupDossierActivity extends AirScreenActivity
                                                                                     1f);
         textsParams.setMarginStart(res.getDimensionPixelSize(R.dimen.kq_space_12));
         row.addView(texts, textsParams);
-        row.setContentDescription(title + ", " + status);
+        // KHANDAQ (UX-1): anyone's name isolated in the words said of them, as your own is (docs/NAMES.md §6.2).
+        row.setContentDescription((member.self ? title : NameRules.isolate(member.name)) + ", " + status);
         row.setFocusable(true);
         if (opens)
         {

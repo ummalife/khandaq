@@ -639,7 +639,8 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
                 styled.setSpan(new ForegroundColorSpan(ink), range[0], range[1], Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
             snippet.setText(styled);
-            itemView.setContentDescription(next.title + ", " + next.snippet
+            // KHANDAQ (UX-1): the chat's name isolated before the words found (docs/NAMES.md §6.2).
+            itemView.setContentDescription(AirTranscript.spokenName(next.title) + ", " + next.snippet
                                            + (next.timeText.isEmpty() ? "" : ", " + next.timeText));
         }
     }

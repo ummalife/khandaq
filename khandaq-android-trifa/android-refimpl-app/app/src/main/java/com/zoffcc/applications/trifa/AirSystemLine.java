@@ -98,7 +98,8 @@ final class AirSystemLine
             @Override
             public String buttonLabel(final String name)
             {
-                return context.getString(R.string.group_sys_open_member_menu, name);
+                // KHANDAQ (UX-1): the name isolated in our words (docs/NAMES.md §6.2).
+                return context.getString(R.string.group_sys_open_member_menu, NameRules.isolate(name));
             }
         };
     }

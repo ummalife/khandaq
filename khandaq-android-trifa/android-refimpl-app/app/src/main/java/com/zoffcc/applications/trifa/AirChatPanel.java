@@ -1065,7 +1065,9 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         }
 
         final String spokenPresence = presenceText(s);
-        setDescription(profileTap, spokenPresence.isEmpty() ? s.name : s.name + ". " + spokenPresence);
+        // KHANDAQ (UX-1): the name isolated before our words of presence (docs/NAMES.md §6.2).
+        setDescription(profileTap, spokenPresence.isEmpty() ? s.name
+                                                            : NameRules.isolate(s.name) + ". " + spokenPresence);
         final boolean opens = hasDossier();
         if (headerOpens == null || headerOpens != opens)
         {

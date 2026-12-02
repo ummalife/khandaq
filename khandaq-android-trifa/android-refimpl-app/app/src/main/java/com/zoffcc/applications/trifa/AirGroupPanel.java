@@ -477,20 +477,15 @@ final class AirGroupPanel
         showTiles(s.groupId, reachable);
         final boolean showsReach = writes && !reachable.isEmpty();
         reachRow.setVisibility(showsReach ? View.VISIBLE : View.GONE);
-        final StringBuilder spoken = new StringBuilder(s.title);
+        // KHANDAQ (UX-1): the group's name stands isolated before our words (docs/NAMES.md §6.2).
+        final StringBuilder spoken = new StringBuilder(NameRules.isolate(s.title));
         appendSentence(spoken, header);
         if (showsReach)
         {
-            final List<String> names = new ArrayList<>();
-            for (final AirGroupModel.Member member : reachable)
-            {
-                names.add(member.name);
-            }
-            appendSentence(spoken, activity.getString(R.string.air_group_get_now_spoken_format,
-                                                      TextUtils.join(", ", names)));
+            appendSentence(spoken, getNowSpoken(activity, reachable));
         }
         setDescription(band, spoken.toString());
-        final StringBuilder title = new StringBuilder(s.title);
+        final StringBuilder title = new StringBuilder(NameRules.isolate(s.title));
         appendSentence(title, header);
         setDescription(infoTap, title.toString());
 
@@ -831,8 +826,7 @@ final class AirGroupPanel
         final CharSequence[] items = new CharSequence[moderators.size()];
         for (int i = 0; i < moderators.size(); i++)
         {
-            final AirGroupModel.Member member = moderators.get(i);
-            items[i] = member.name + ", " + statusLine(activity, member, now);
+            items[i] = askLine(activity, moderators.get(i), now);
         }
         new AlertDialog.Builder(activity).setTitle(activity.getString(
                 s.right.asksFounder() ? R.string.air_group_ask_founder : R.string.air_group_ask_moderator))
@@ -840,6 +834,26 @@ final class AirGroupPanel
                     final AirGroupModel.Member member = moderators.get(which);
                     GroupMemberActions.showPrivateMessageDialog(activity, s.groupId, member.publicKey, member.name);
                 }).setNegativeButton(R.string.cancel, null).show();
+    }
+
+    /**
+     * KHANDAQ (UX-1): a moderator in the list of whom to ask, the name isolated before the words of its status, so
+     * that an Arabic name does not turn an English line, nor a Latin one an Arabic line (docs/NAMES.md §6.2).
+     */
+    static String askLine(final Context context, final AirGroupModel.Member member, final long nowMs)
+    {
+        return NameRules.isolate(member.name) + ", " + statusLine(context, member, nowMs);
+    }
+
+    /** KHANDAQ (UX-1): whom a message reaches now, as TalkBack says it, each name isolated (docs/NAMES.md §6.2). */
+    static String getNowSpoken(final Context context, final List<AirGroupModel.Member> reachable)
+    {
+        final List<String> names = new ArrayList<>();
+        for (final AirGroupModel.Member member : reachable)
+        {
+            names.add(NameRules.isolate(member.name));
+        }
+        return context.getString(R.string.air_group_get_now_spoken_format, TextUtils.join(", ", names));
     }
 
     /** The second line of a member: the role, then "online" or how long ago this device saw them. */
@@ -925,7 +939,7 @@ final class AirGroupPanel
     /** Marks that already end a sentence, in the four languages of the app. */
     private static final String SENTENCE_ENDS = ".!?\u3002\uff01\uff1f\u061f";
 
-    private static void appendSentence(final StringBuilder sentence, final String part)
+    static void appendSentence(final StringBuilder sentence, final String part)
     {
         if (part == null || part.trim().isEmpty())
         {
@@ -933,9 +947,14 @@ final class AirGroupPanel
         }
         if (sentence.length() > 0)
         {
-            // A group name may end a sentence of its own ("... answers."): no second stop.
-            final char last = sentence.charAt(sentence.length() - 1);
-            sentence.append(SENTENCE_ENDS.indexOf(last) >= 0 ? " " : ". ");
+            // A group name may end a sentence of its own ("... answers."): no second stop. KHANDAQ (UX-1): the
+            // name stands isolated, so the mark that ends it is the one before its PDI.
+            int end = sentence.length() - 1;
+            while (end > 0 && sentence.charAt(end) == NameRules.PDI)
+            {
+                end--;
+            }
+            sentence.append(SENTENCE_ENDS.indexOf(sentence.charAt(end)) >= 0 ? " " : ". ");
         }
         sentence.append(part);
     }

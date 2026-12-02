@@ -45,6 +45,7 @@
 #include <QScrollBar>
 #include <QSignalSpy>
 #include <QTextEdit>
+#include <QTranslator>
 #include <QVBoxLayout>
 #include <QtTest/QtTest>
 
@@ -312,12 +313,38 @@ struct Window
     }
 };
 
+/**
+ * KHANDAQ (parity GRP-05): the parts of the page that a layout or wrapped words make shorter than
+ * they ask for at their width, by name, with what each has and asks: empty when all stand whole.
+ */
+QStringList cutShort(const QWidget* page)
+{
+    QStringList cut;
+    for (QWidget* const one : page->findChildren<QWidget*>()) {
+        if (!one->isVisibleTo(page) || (!one->layout() && !qobject_cast<QLabel*>(one))) {
+            continue;
+        }
+        const int asks = one->hasHeightForWidth() ? one->heightForWidth(one->width())
+                                                  : one->sizeHint().height();
+        if (one->height() < asks) {
+            const auto* const label = qobject_cast<QLabel*>(one);
+            cut.append(QStringLiteral("%1 \"%2\" %3 < %4 at %5")
+                           .arg(one->objectName(), label ? label->text().left(24) : QString())
+                           .arg(one->height())
+                           .arg(asks)
+                           .arg(one->width()));
+        }
+    }
+    return cut;
+}
+
 } // namespace
 
 class TestAirGroupViews : public QObject
 {
     Q_OBJECT
 private slots:
+    void initTestCase();
     void newGroupStartsOpenToAnyoneWithTheKeyAndWaitsForAName();
     void newGroupCreatesWithTheChoiceAndOfflineContactsToo();
     void joiningTakesAWholeKeyAndKnowsTheGroupsInTheList();
@@ -340,6 +367,8 @@ private slots:
     void aPasswordIsSavedOnlyWhenItFits();
     void aMemberLimitIsANumberFrom1To65535();
     void theSettingsWaitWhileTheGroupIsDisconnected();
+    void theSettingsAMemberReadsStandWhole();
+    void aMemberIsToldWhoWritesInTheGroup();
     void theHistoryIsClearedAndItsServiceMessagesRemovedOnceAsked();
     void memberMenuIsTheSameFromTheRowAndFromTheirName();
     void aGroupByInvitationOnlySharesNoKeyAndItsFounderOpensIt();
@@ -355,6 +384,11 @@ private slots:
     void theMembersNotSeenForLongStandUnderTheirHeading();
     void aMemberKnownFromBeforeIsOfferedWhatAKeyAllowsAndKeepsTheFocus();
 };
+
+void TestAirGroupViews::initTestCase()
+{
+    Q_INIT_RESOURCE(translations);
+}
 
 /**
  * Every opening starts with Open to anyone with the group key chosen (0.2.56), and Create says why
@@ -1145,7 +1179,7 @@ void TestAirGroupViews::dossierSaysTheRoleAndListsTheMembers()
     QVERIFY(dossier->isOpen());
 
     QCOMPARE(part<QLabel>(dossier, "groupRole")->text(),
-             AirStrings::groupRoleExplanation(Air::GroupRole::Founder));
+             AirStrings::groupRoleExplanation(Air::GroupRole::Founder, Air::GroupVoice::All));
     QCOMPARE(part<QLabel>(dossier, "groupKey")->text(), Air::keyLines(groupKey));
     QCOMPARE(part<QLabel>(dossier, "groupPrivacy")->text(),
              AirStrings::groupPrivacyText(Air::GroupPrivacy::Open));
@@ -1183,7 +1217,7 @@ void TestAirGroupViews::dossierSaysTheRoleAndListsTheMembers()
     info.selfRole = Air::GroupRole::Observer;
     dossier->setInfo(info);
     QCOMPARE(part<QLabel>(dossier, "groupRole")->text(),
-             AirStrings::groupRoleExplanation(Air::GroupRole::Observer));
+             AirStrings::groupRoleExplanation(Air::GroupRole::Observer, Air::GroupVoice::All));
     QVERIFY(showsText(dossier, AirStrings::text(Text::GroupMembers)));
     QVERIFY(!showsText(dossier, AirStrings::text(Text::GroupWhoGetsNow)));
     info.reach = Air::GroupReach::make(4, 4, 2, true, Air::GroupPrivacy::Open);
@@ -1695,6 +1729,91 @@ void TestAirGroupViews::theSettingsWaitWhileTheGroupIsDisconnected()
     dossier->setInfo(info);
     QVERIFY(part<QWidget>(dossier, "groupVoiceFounder")->isEnabled());
     QVERIFY(!part<QWidget>(dossier, "groupSetupNote")->isVisibleTo(dossier));
+}
+
+/**
+ * KHANDAQ (parity GRP-05): what a member reads of the settings stands whole: every part of the
+ * dossier is as tall as it asks at its width, in Russian and in Arabic, in one column and in two,
+ * and when its words grow larger. The words of who joins have no gap of their own under them.
+ */
+void TestAirGroupViews::theSettingsAMemberReadsStandWhole()
+{
+    for (const QString& language : {QStringLiteral("ru"), QStringLiteral("ar")}) {
+        Translator::translate(language);
+        for (const int width : {560, 1100}) {
+            for (const bool larger : {false, true}) {
+                const QString where = QStringLiteral("%1, %2 px%3: ")
+                                          .arg(language)
+                                          .arg(width)
+                                          .arg(larger ? QStringLiteral(", larger") : QString());
+                QWidget host;
+                host.resize(width, 900);
+                auto* const dossier = new AirGroupDossier(&host);
+                host.show();
+                QVERIFY(QTest::qWaitForWindowExposed(&host));
+                AirGroupInfo info = foundedGroup();
+                info.selfRole = Air::GroupRole::Member;
+                info.voice = Air::GroupVoice::Moderators;
+                dossier->setInfo(info);
+                dossier->open();
+                const QWidget* const page = dossier->findChild<QScrollArea*>()->widget();
+                if (larger) {
+                    for (QLabel* const label : page->findChildren<QLabel*>()) {
+                        QFont font = label->font();
+                        font.setPointSizeF(font.pointSizeF() * 1.5);
+                        label->setFont(font);
+                    }
+                }
+                // The layouts and the panel placed again, as the event loop has them.
+                QTest::qWait(100);
+                const QStringList cut = cutShort(page);
+                QVERIFY2(cut.isEmpty(), qPrintable(where + cut.join(QStringLiteral("; "))));
+                const QLabel* const privacy = part<QLabel>(dossier, "groupPrivacy");
+                const QLabel* const note = part<QLabel>(dossier, "groupPrivacyNote");
+                QVERIFY2(privacy->height() == privacy->heightForWidth(privacy->width()),
+                         qPrintable(where + QString::number(privacy->height())));
+                QVERIFY2(note->y() - privacy->geometry().bottom() - 1 == AirTokens::Space::s6,
+                         qPrintable(where + QString::number(note->y() - privacy->geometry().bottom())));
+            }
+        }
+    }
+    Translator::translate(QStringLiteral("en"));
+}
+
+/**
+ * KHANDAQ (parity GRP-05): the role of a member says they write only where the group lets them,
+ * and agrees with who can write in the settings under it.
+ */
+void TestAirGroupViews::aMemberIsToldWhoWritesInTheGroup()
+{
+    QWidget host;
+    host.resize(1100, 900);
+    auto* const dossier = new AirGroupDossier(&host);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    AirGroupInfo info = foundedGroup();
+    info.selfRole = Air::GroupRole::Member;
+    info.voice = Air::GroupVoice::All;
+    dossier->setInfo(info);
+    dossier->open();
+    auto* const role = part<QLabel>(dossier, "groupRole");
+    auto* const voice = part<QLabel>(dossier, "groupVoice");
+    QCOMPARE(role->text(), AirStrings::text(Text::GroupYouMember));
+    QCOMPARE(voice->text(), AirStrings::text(Text::GroupVoiceAll));
+
+    info.voice = Air::GroupVoice::Moderators;
+    dossier->setInfo(info);
+    QCOMPARE(role->text(), AirStrings::text(Text::GroupReadOnlyModerators));
+    QCOMPARE(voice->text(), AirStrings::text(Text::GroupVoiceModerators));
+    info.voice = Air::GroupVoice::Founder;
+    dossier->setInfo(info);
+    QCOMPARE(role->text(), AirStrings::text(Text::GroupReadOnlyFounder));
+    QCOMPARE(voice->text(), AirStrings::text(Text::GroupVoiceFounder));
+
+    // The founder opens it to everyone again.
+    info.voice = Air::GroupVoice::All;
+    dossier->setInfo(info);
+    QCOMPARE(role->text(), AirStrings::text(Text::GroupYouMember));
 }
 
 /**

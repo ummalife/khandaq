@@ -220,15 +220,23 @@ AirGroupDossier::AirGroupDossier(QWidget* parent)
     privacyText = makeLabel(TextRole::Body, Color::Ink, pageWidget);
     privacyText->setObjectName(QStringLiteral("groupPrivacy"));
     body->addWidget(privacyText);
-    // The founder's switch stands in place of the words: on while the group is open.
-    auto* const privacyRow = new QHBoxLayout();
-    privacySwitchLabel = makeLabel(TextRole::Body, Color::Ink, pageWidget);
-    privacySwitch = new AirSwitch(pageWidget);
+    // The founder's switch stands in place of the words: on while the group is open. KHANDAQ
+    // (parity GRP-05): a widget of its own, hidden whole for everyone else. Hidden one by one in a
+    // bare layout, its parts left that layout empty but stretching sideways with no width to give;
+    // Qt 5 then took the section as no wider than its longest word, the column asked its height at
+    // that width, and squeezed the key and the settings under it to make room.
+    privacyRow = new QWidget(pageWidget);
+    auto* const privacyRowLayout = new QHBoxLayout(privacyRow);
+    privacyRowLayout->setContentsMargins(0, 0, 0, 0);
+    privacyRowLayout->setSpacing(Space::s6);
+    privacySwitchLabel = makeLabel(TextRole::Body, Color::Ink, privacyRow);
+    privacySwitch = new AirSwitch(privacyRow);
     privacySwitch->setObjectName(QStringLiteral("groupPrivacySwitch"));
-    privacyRow->addWidget(privacySwitchLabel, 1);
-    privacyRow->addWidget(privacySwitch);
-    body->addLayout(privacyRow);
+    privacyRowLayout->addWidget(privacySwitchLabel, 1);
+    privacyRowLayout->addWidget(privacySwitch);
+    body->addWidget(privacyRow);
     privacyNote = makeLabel(TextRole::Caption, Color::Ink2, pageWidget);
+    privacyNote->setObjectName(QStringLiteral("groupPrivacyNote"));
     body->addWidget(privacyNote);
 
     // KHANDAQ (parity GRP-05): what else the founder changes, and the members see.
@@ -436,7 +444,7 @@ void AirGroupDossier::setInfo(const AirGroupInfo& info_)
     if (!selfNameField->edit()->hasFocus()) {
         revertSelfName();
     }
-    roleText->setText(AirStrings::groupRoleExplanation(info.selfRole));
+    roleText->setText(AirStrings::groupRoleExplanation(info.selfRole, info.voice));
     // A group by invitation only is joined by invitation, not with its key: the key is neither
     // shown nor copied nor shared as a QR code; Invite stays.
     const bool open = info.privacy == Air::GroupPrivacy::Open;
@@ -453,8 +461,7 @@ void AirGroupDossier::setInfo(const AirGroupInfo& info_)
     const bool founder = info.selfRole == Air::GroupRole::Founder;
     privacyText->setText(AirStrings::groupPrivacyText(info.privacy));
     privacyText->setVisible(!founder);
-    privacySwitchLabel->setVisible(founder);
-    privacySwitch->setVisible(founder);
+    privacyRow->setVisible(founder);
     privacySwitch->setChecked(open);
     privacyNote->setText(AirStrings::groupPrivacyNote(info.privacy));
     info.setup.founder = founder;

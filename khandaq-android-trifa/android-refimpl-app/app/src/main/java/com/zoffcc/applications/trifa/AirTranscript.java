@@ -423,6 +423,15 @@ final class AirTranscript
         return parsed != null && parsed.reply == null && isLargeEmoji(parsed.bodyText);
     }
 
+    /**
+     * A message of a group as a large emoji, without its bubble. Never a private one: it keeps its bubble, its lock
+     * and its note whatever it holds, even one emoji (DESIGN.md, Bubbles), as on the desktop and on iOS.
+     */
+    static boolean isLargeEmoji(final GroupMessage m, final GroupMentionHelper.ParsedGroupText parsed)
+    {
+        return m != null && m.private_message == 0 && isLargeEmoji(parsed);
+    }
+
     // ---- the words, before they are set ----
 
     /**
@@ -441,7 +450,7 @@ final class AirTranscript
                                 final GroupMentionHelper.ParsedGroupText parsed, final boolean line,
                                 final boolean mentionsYou)
     {
-        bodySize(text, !line && isLargeEmoji(parsed) ? parsed.bodyText : null);
+        bodySize(text, !line && isLargeEmoji(m, parsed) ? parsed.bodyText : null);
         if (line)
         {
             textSize(text, R.dimen.kq_text_caption, R.dimen.kq_line_caption);
@@ -1029,7 +1038,7 @@ final class AirTranscript
         else
         {
             look(views, m.id, ours(m) ? AirBubbleRow.Side.END : AirBubbleRow.Side.START,
-                 !locationBound && isLargeEmoji(parsed) ? AirBubbleLayout.Kind.EMOJI : AirBubbleLayout.Kind.BUBBLE,
+                 !locationBound && isLargeEmoji(m, parsed) ? AirBubbleLayout.Kind.EMOJI : AirBubbleLayout.Kind.BUBBLE,
                  fill);
         }
         TextViewCompat.setCompoundDrawablesRelative(views.text, null, null, null, null);

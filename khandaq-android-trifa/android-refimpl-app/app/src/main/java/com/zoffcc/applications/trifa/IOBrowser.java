@@ -350,23 +350,9 @@ public class IOBrowser extends ListActivity
                 else
                 {
                     icon.setImageResource(R.drawable.iobrowser_text);
-                    long fsize = f.length();
-
-                    if (fsize > 1024)
-                    {
-                        if (fsize > (1024 * 1024))
-                        {
-                            filesize.setText("" + (f.length() / (1024 * 1024)) + " MB");
-                        }
-                        else
-                        {
-                            filesize.setText("" + (f.length() / 1024) + " KB");
-                        }
-                    }
-                    else
-                    {
-                        filesize.setText("" + f.length() + " B");
-                    }
+                    // KHANDAQ (02.12.2026): a size as the chat writes it (design/DESIGN.md, "Sizes"): in thousands, MB
+                    // with one decimal, in the language chosen in the app. It said "1 MB" for 1.26 MB here.
+                    filesize.setText(AirByteSize.text(IOBrowser.this, f.length()));
                 }
             }
             catch (Exception e)

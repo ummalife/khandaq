@@ -2398,6 +2398,34 @@ bool LocalStore::forgetPrivateEntries(const QString& groupKey)
     return dropPrefix(privateEntries, privateEntryOrder, entryKeyPrefix(group));
 }
 
+bool LocalStore::forgetGroupHistory(const QString& groupKey)
+{
+    const QString group = normalizedKey(groupKey);
+    if (!isPublicKey(group)) {
+        return false;
+    }
+    const int linesBefore = privateMessages.size();
+    privateMessages.erase(std::remove_if(privateMessages.begin(), privateMessages.end(),
+                                         [&group](const PrivateLine& line) {
+                                             return line.groupKey == group;
+                                         }),
+                          privateMessages.end());
+    bool changed = privateMessages.size() != linesBefore;
+    const QString conversation = entryKeyPrefix(group);
+    changed = dropPrefix(entries, entryOrder, conversation) || changed;
+    changed = dropPrefix(wires, wireOrder, conversation) || changed;
+    changed = dropPrefix(privateEntries, privateEntryOrder, conversation) || changed;
+    changed = dropPrefix(fileReplies, fileReplyOrder, conversation) || changed;
+    changed = dropPrefix(confirmed, confirmedOrder, conversation) || changed;
+    const QString key = hashedKey(group);
+    changed = groupEdits.remove(key) > 0 || changed;
+    changed = pins.remove(hashedKey(QStringLiteral("c:") + group)) > 0 || changed;
+    for (const QString& entryKey : relayedOrder.take(key)) {
+        changed = relayedKeys.remove(entryKey) || changed;
+    }
+    return changed;
+}
+
 QString LocalStore::fileReply(const QString& entryKey) const
 {
     return fileReplies.value(entryKey);

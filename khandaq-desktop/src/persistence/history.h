@@ -252,6 +252,33 @@ public:
 
     void eraseHistory();
     void removeChatHistory(const ChatId& chatId);
+    /**
+     * KHANDAQ (parity GRP-06): erases the messages, the files and the system messages of one chat,
+     * which goes on: what its members deleted stays known (addDeletion), so that no copy of it
+     * comes back. The place they had in the database is written over (secure_delete). A file under
+     * way goes on and ends with no row here; the files on the disk stay.
+     * @return False when the database refused: then all of it is there still
+     */
+    bool clearChatMessages(const ChatId& chatId);
+    /** KHANDAQ (parity GRP-06): a text or a file as a copy of it would come (anchorsSince). */
+    struct KeptAnchor
+    {
+        ToxPk author;
+        QDateTime time;
+        /** Of a file, its id; empty for a text. */
+        QByteArray fileId;
+        /** Of a text, what msgv3_id keeps: the mark of an author nothing proved, in a group. */
+        QByteArray stamp;
+    };
+    /** KHANDAQ (parity GRP-06): those of the chat dated from sinceMs on, ours and the others'. */
+    QVector<KeptAnchor> anchorsSince(const ChatId& chatId, qint64 sinceMs);
+    /** KHANDAQ (parity GRP-06): the system messages of the chat that eraseSystemMessages left. */
+    int countSystemMessages(const ChatId& chatId);
+    /**
+     * KHANDAQ (parity GRP-06): the system messages of the chat go: what they say is erased now,
+     * and their rows, which the conversation counts its entries by, at the next start.
+     */
+    void eraseSystemMessages(const ChatId& chatId);
     /** msgV3Id: KHANDAQ (0.2.57) the id of a text between two people (Message::wireId), or empty. */
     void addNewMessage(const ChatId& chatId, const QString& message, const ToxPk& sender,
                        const QDateTime& time, bool isDelivered, ExtensionSet extensions,
@@ -519,6 +546,9 @@ private:
     generateNewFileTransferQueries(const ChatId& chatId, const ToxPk& sender, const QDateTime& time,
                                    const QString& dispName, const FileDbInsertionData& insertionData);
     bool historyAccessBlocked();
+    static QVector<RawDatabase::Query> generateRemoveMessages(const ChatId& chatId);
+    static QVector<RawDatabase::Query> generateRemoveUnusedAuthors();
+    void dropErasedSystemMessages();
     static RawDatabase::Query generateFileFinished(RowId fileId, bool success,
                                                    const QString& filePath, const QByteArray& fileHash);
     /**
@@ -545,6 +575,8 @@ private:
     QHash<QByteArray, FileInfo> fileInfos;
     /** Files their senders deleted while this run knew them: an end of the transfer writes no path. */
     QSet<QByteArray> erasedFiles;
+    /** KHANDAQ (parity GRP-06): files whose rows went (clearChatMessages): no end is written. */
+    QSet<QByteArray> clearedFiles;
     /** The deletions kept (addDeletion), by the uuid of their chat; read on first use. */
     QHash<QByteArray, QSet<QByteArray>> deletions;
     /** The deleted messages kept for their replies (addDeletedTarget), by the uuid of a chat. */

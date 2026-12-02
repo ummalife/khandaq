@@ -115,6 +115,8 @@ private slots:
     void everyAuthorTakesTheNameTheyHaveNow();
     void ourOwnTextTakesAnEditMarkedEdited();
     void aMessageDeletedHereIsGoneAndItsPinWithIt();
+    void everyEntryGoesButTheFilesUnderWay();
+    void theSystemMessagesAreCountedAndGo();
 
 private:
     MockCoreIdHandler idHandler;
@@ -1023,6 +1025,57 @@ void TestSessionChatLog::aMessageDeletedHereIsGoneAndItsPinWithIt()
     QVERIFY(!chatLog->deleteEntry(ChatLogIdx(0)));
     QVERIFY(!chatLog->deleteEntry(ChatLogIdx(7)));
     QCOMPARE(told.count(), 3);
+}
+
+/** @brief KHANDAQ (parity GRP-06): as a cleared history leaves the conversation and its indexes. */
+void TestSessionChatLog::everyEntryGoesButTheFilesUnderWay()
+{
+    const ToxPk maryam = keyOf(0x11);
+    /* ChatLogIdx(0) */ chatLog->onMessageReceived(maryam, createMessage("words"));
+    ToxFile moving(0, 0, QStringLiteral("photo.jpg"), QString(), 1000, ToxFile::RECEIVING);
+    moving.resumeFileId = QByteArray(32, '\x07');
+    /* ChatLogIdx(1) */ chatLog->onFileUpdated(maryam, moving);
+    ToxFile done(1, 0, QStringLiteral("notes.pdf"), QString(), 1000, ToxFile::RECEIVING);
+    done.resumeFileId = QByteArray(32, '\x08');
+    /* ChatLogIdx(2) */ chatLog->onFileUpdated(maryam, done);
+    done.status = ToxFile::FINISHED;
+    chatLog->onFileUpdated(maryam, done);
+
+    chatLog->hideAll();
+    QCOMPARE(chatLog->getNextIdx(), ChatLogIdx(3));
+    QVERIFY(!chatLog->isShown(ChatLogIdx(0)));
+    QVERIFY(chatLog->isShown(ChatLogIdx(1)));
+    QVERIFY(!chatLog->isShown(ChatLogIdx(2)));
+    moving.status = ToxFile::FINISHED;
+    chatLog->onFileUpdated(maryam, moving);
+    QCOMPARE(chatLog->at(ChatLogIdx(1)).getContentAsFile().file.status, ToxFile::FINISHED);
+    /* ChatLogIdx(3) */ chatLog->onMessageReceived(maryam, createMessage("later words"));
+    QVERIFY(chatLog->isShown(ChatLogIdx(3)));
+    QVERIFY(!chatLog->searchForward(SearchPos{ChatLogIdx(0), 0}, QStringLiteral("notes"),
+                                    ParameterSearch())
+                 .found);
+}
+
+/** @brief KHANDAQ (parity GRP-06): "Remove service messages" of a group. */
+void TestSessionChatLog::theSystemMessagesAreCountedAndGo()
+{
+    SystemMessage joined;
+    joined.messageType = SystemMessageType::userJoinedGroup;
+    joined.timestamp = QDateTime::currentDateTime();
+    QCOMPARE(chatLog->systemMessageCount(), 0);
+    /* ChatLogIdx(0) */ chatLog->addSystemMessage(joined);
+    /* ChatLogIdx(1) */ chatLog->onMessageReceived(keyOf(0x11), createMessage("words"));
+    /* ChatLogIdx(2) */ chatLog->addSystemMessage(joined);
+    QCOMPARE(chatLog->systemMessageCount(), 2);
+    QSignalSpy updates(chatLog.get(), &IChatLog::itemUpdated);
+    chatLog->removeSystemMessages();
+    QCOMPARE(updates.count(), 2);
+    QCOMPARE(chatLog->systemMessageCount(), 0);
+    QVERIFY(!chatLog->isShown(ChatLogIdx(0)));
+    QVERIFY(chatLog->isShown(ChatLogIdx(1)));
+    QVERIFY(!chatLog->isShown(ChatLogIdx(2)));
+    /* ChatLogIdx(3) */ chatLog->addSystemMessage(joined);
+    QCOMPARE(chatLog->systemMessageCount(), 1);
 }
 
 QTEST_GUILESS_MAIN(TestSessionChatLog)

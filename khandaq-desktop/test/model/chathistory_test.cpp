@@ -420,6 +420,10 @@ private slots:
     void aRelayedTextStandsAtItsTimeAfterARestart();
     void aReactionThatComesAgainChangesNothingAfterARestartToo();
     void aRelayedCopyOfAnEditedTextChangesNothingAfterARestart();
+    void aClearedConversationIsEmptyAndGoesOn();
+    void whatAMemberCouldRelayStaysCleared();
+    void aFileUnderWayStaysWhenTheConversationIsCleared();
+    void theSystemMessagesGoAndTheLaterOnesStay();
 
 private:
     /** The conversation of the group as a start of the app makes it, on the same database. */
@@ -2085,6 +2089,212 @@ void TestChatHistory::aRelayedCopyOfAnEditedTextChangesNothingAfterARestart()
     dispatcher->onSyncedMessageReceived(maryam, QStringLiteral("Salam"), 83, relayedAt.addSecs(1));
     QCOMPARE(told.size(), size_t{1});
     QCOMPARE(chatHistory->getNextIdx().get(), count + 1);
+}
+
+/**
+ * KHANDAQ (parity GRP-06): nothing of a cleared conversation is shown, found or kept, with entries
+ * the conversation had not loaded too; what comes after it is, here and after a restart.
+ */
+void TestChatHistory::aClearedConversationIsEmptyAndGoesOn()
+{
+    const QDateTime start = QDateTime::currentDateTime().addDays(-3);
+    for (int i = 0; i < 150; ++i) {
+        history->addNewMessage(family, QStringLiteral("Before %1").arg(i), maryam,
+                               start.addSecs(i * 60), true, ExtensionSet(),
+                               QStringLiteral("Maryam"));
+    }
+    open();
+    dispatcher->onMessageReceived(maryam, false, QStringLiteral("Just now"), 41);
+    QCOMPARE(chatHistory->getFirstIdx(), ChatLogIdx(0));
+    QCOMPARE(chatHistory->getNextIdx(), ChatLogIdx(151));
+    QVERIFY(chatHistory->firstHeldIdx() > ChatLogIdx(0));
+
+    QSignalSpy cleared(chatHistory.get(), &IChatLog::cleared);
+    QVERIFY(chatHistory->clearHistory());
+    QCOMPARE(cleared.count(), 1);
+    QCOMPARE(chatHistory->getFirstIdx(), ChatLogIdx(151));
+    QCOMPARE(chatHistory->getNextIdx(), ChatLogIdx(151));
+    for (ChatLogIdx idx = chatHistory->firstHeldIdx(); idx < ChatLogIdx(151); ++idx) {
+        // A line the view still has asks for its entry, which says that it is gone.
+        QVERIFY(!chatHistory->isShown(idx));
+        std::ignore = chatHistory->at(idx);
+    }
+    QCOMPARE(history->getNumMessagesForChat(family), size_t{0});
+    QVERIFY(chatHistory->getDateIdxs(start.date(), 10).empty());
+    int dated = 0;
+    chatHistory->entriesDated(0, QDateTime::currentMSecsSinceEpoch() + 1000,
+                              [](const ChatLogItem&) { return true; },
+                              [&dated](const IChatLog::DatedPlace&, const ChatLogItem&) {
+                                  ++dated;
+                              });
+    QCOMPARE(dated, 0);
+    const SearchResult none = chatHistory->searchBackward(SearchPos{chatHistory->getNextIdx(), 0},
+                                                          QStringLiteral("Before"),
+                                                          ParameterSearch());
+    QVERIFY(!none.found);
+
+    // It goes on, under the indexes after those that went.
+    dispatcher->onMessageReceived(maryam, false, QStringLiteral("After"), 42);
+    dispatcher->sendMessage(false, QStringLiteral("Ours after"));
+    QCOMPARE(chatHistory->getNextIdx(), ChatLogIdx(153));
+    QCOMPARE(chatHistory->at(ChatLogIdx(151)).getContentAsMessage().message.content,
+             QStringLiteral("After"));
+    QVERIFY(chatHistory->isShown(ChatLogIdx(151)));
+    history->sync();
+    QCOMPARE(history->getNumMessagesForChat(family), size_t{2});
+    const auto dates = chatHistory->getDateIdxs(QDate::currentDate(), 10);
+    QCOMPARE(dates.size(), size_t{1});
+    QCOMPARE(dates.front().idx, ChatLogIdx(151));
+    chatHistory->entriesDated(0, QDateTime::currentMSecsSinceEpoch() + 1000,
+                              [](const ChatLogItem&) { return true; },
+                              [&dated](const IChatLog::DatedPlace& place, const ChatLogItem&) {
+                                  ++dated;
+                                  QVERIFY(place.row < 0);
+                              });
+    QCOMPARE(dated, 2);
+    // Twice.
+    QVERIFY(chatHistory->clearHistory());
+    QCOMPARE(chatHistory->getFirstIdx(), ChatLogIdx(153));
+    dispatcher->onMessageReceived(maryam, false, QStringLiteral("And again"), 43);
+
+    open();
+    QCOMPARE(chatHistory->getFirstIdx(), ChatLogIdx(0));
+    QCOMPARE(chatHistory->getNextIdx(), ChatLogIdx(1));
+    QCOMPARE(chatHistory->at(ChatLogIdx(0)).getContentAsMessage().message.content,
+             QStringLiteral("And again"));
+
+    // The history of a conversation with a person is not cleared this way.
+    Friend person(0, maryam);
+    WaitingDispatcher waiting;
+    ChatHistory personHistory(person, history.get(), idHandler, *settings, waiting, friendList,
+                              groupList, &entryStore);
+    history->addNewMessage(person.getPersistentId(), QStringLiteral("Between us"), maryam,
+                           QDateTime::currentDateTime(), true, ExtensionSet(),
+                           QStringLiteral("Maryam"));
+    history->sync();
+    QSignalSpy personCleared(&personHistory, &IChatLog::cleared);
+    QVERIFY(!personHistory.clearHistory());
+    QCOMPARE(personCleared.count(), 0);
+    QCOMPARE(history->getNumMessagesForChat(person.getPersistentId()), size_t{1});
+    history->sync();
+}
+
+/**
+ * KHANDAQ (parity GRP-06): the members relay the last hours of a group to whoever asks: a text or a
+ * file cleared here, theirs or ours, comes back neither in this run nor after a restart. One that
+ * was no part of the history is news.
+ */
+void TestChatHistory::whatAMemberCouldRelayStaysCleared()
+{
+    groupSender.selfKeyInGroup = oldSelf;
+    const QDateTime written = QDateTime::currentDateTime().addSecs(-60);
+    dispatcher->onMessageReceived(maryam, false, QStringLiteral("Live"), 51);
+    dispatcher->onSyncedMessageReceived(yusuf, QStringLiteral("Relayed"), 52, written);
+    dispatcher->sendMessage(false, QStringLiteral("Ours"));
+    const ChatLogIdx sent{chatHistory->getNextIdx().get() - 1};
+    const uint32_t ours = wireNumber(chatHistory->at(sent).getContentAsMessage().message.wireId);
+    QVERIFY(ours != 0);
+    chatHistory->onFileUpdated(maryam, offeredFile(5, fileId, QStringLiteral("photo.jpg"),
+                                                   ToxFile::RECEIVING));
+    history->sync();
+    // One of days ago, which nobody relays any more, is not kept as deleted.
+    history->addNewMessage(family, QStringLiteral("Old"), maryam,
+                           QDateTime::currentDateTime().addDays(-2), true, ExtensionSet(),
+                           QStringLiteral("Maryam"));
+    entryStore.setWireId(Air::textEntryKey(family.toString(), maryam.toString(),
+                                           QDateTime::currentDateTime().addDays(-2)
+                                               .toMSecsSinceEpoch()),
+                         Air::groupWireId(53));
+
+    QVERIFY(chatHistory->clearHistory());
+    QVERIFY(chatHistory->isDeleted(maryam, Anchor::Text, Air::groupWireId(51)));
+    QVERIFY(chatHistory->isDeleted(yusuf, Anchor::Text, Air::groupWireId(52)));
+    QVERIFY(chatHistory->isDeleted(maryam, Anchor::File, fileId));
+    QVERIFY(!chatHistory->isDeleted(maryam, Anchor::Text, Air::groupWireId(53)));
+    // As AirLocal forgets them with the history.
+    entryStore.forgetWireIds();
+    groupSender.selfKeyInGroup = newSelf;
+    for (int run = 0; run < 2; ++run) {
+        const ChatLogIdx before = chatHistory->getNextIdx();
+        told.clear();
+        dispatcher->onMessageReceived(maryam, false, QStringLiteral("Live"), 51);
+        dispatcher->onSyncedMessageReceived(maryam, QStringLiteral("Live"), 51, written);
+        dispatcher->onSyncedMessageReceived(yusuf, QStringLiteral("Relayed"), 52, written);
+        dispatcher->onSyncedOwnTextReceived(oldSelf, QStringLiteral("Ours"),
+                                            QByteArrayLiteral("Ours"), ours, written);
+        QCOMPARE(chatHistory->getNextIdx(), before);
+        QVERIFY(told.empty());
+        open();
+    }
+    dispatcher->onSyncedMessageReceived(yusuf, QStringLiteral("News"), 54, written);
+    QCOMPARE(told.size(), size_t{1});
+}
+
+/** KHANDAQ (parity GRP-06): a file under way goes on where it stands; a restart has none of it. */
+void TestChatHistory::aFileUnderWayStaysWhenTheConversationIsCleared()
+{
+    dispatcher->onMessageReceived(maryam, false, QStringLiteral("Words"), 61);
+    ToxFile moving = offeredFile(7, fileId, QStringLiteral("photo.jpg"), ToxFile::RECEIVING);
+    chatHistory->onFileUpdated(maryam, moving);
+    moving.status = ToxFile::TRANSMITTING;
+    chatHistory->onFileUpdated(maryam, moving);
+    const ChatLogIdx fileIdx{chatHistory->getNextIdx().get() - 1};
+    history->sync();
+
+    QVERIFY(chatHistory->clearHistory());
+    QVERIFY(chatHistory->isShown(fileIdx));
+    QVERIFY(!chatHistory->isShown(fileIdx - 1));
+    QVERIFY(chatHistory->getFirstIdx() > fileIdx);
+    moving.status = ToxFile::FINISHED;
+    chatHistory->onFileUpdated(maryam, moving);
+    QCOMPARE(chatHistory->at(fileIdx).getContentAsFile().file.status, ToxFile::FINISHED);
+    history->sync();
+    QCOMPARE(history->getNumMessagesForChat(family), size_t{0});
+    open();
+    QCOMPARE(chatHistory->getNextIdx(), ChatLogIdx(0));
+}
+
+/** KHANDAQ (parity GRP-06): also those the conversation has not loaded. */
+void TestChatHistory::theSystemMessagesGoAndTheLaterOnesStay()
+{
+    SystemMessage joined;
+    joined.messageType = SystemMessageType::userJoinedGroup;
+    joined.timestamp = QDateTime::currentDateTime().addDays(-1);
+    joined.args = {{QStringLiteral("Maryam"), QString(), QString(), QString()}};
+    history->addNewSystemMessage(family, joined);
+    for (int i = 0; i < 120; ++i) {
+        history->addNewMessage(family, QStringLiteral("Text %1").arg(i), maryam,
+                               joined.timestamp.addSecs(i), true, ExtensionSet(),
+                               QStringLiteral("Maryam"));
+    }
+    open();
+    chatHistory->addSystemMessage(joined);
+    const ChatLogIdx shown{chatHistory->getNextIdx().get() - 1};
+    QCOMPARE(chatHistory->systemMessageCount(), 2);
+    QSignalSpy updates(chatHistory.get(), &IChatLog::itemUpdated);
+    chatHistory->removeSystemMessages();
+    QCOMPARE(chatHistory->systemMessageCount(), 0);
+    QCOMPARE(updates.count(), 1);
+    QVERIFY(!chatHistory->isShown(shown));
+    QVERIFY(chatHistory->isShown(shown - 1));
+    // Loaded now, the first one is not shown either, and the indexes are as they were.
+    std::ignore = chatHistory->at(ChatLogIdx(0));
+    QVERIFY(!chatHistory->isShown(ChatLogIdx(0)));
+    QCOMPARE(chatHistory->at(ChatLogIdx(1)).getContentAsMessage().message.content,
+             QStringLiteral("Text 0"));
+    chatHistory->addSystemMessage(joined);
+    QCOMPARE(chatHistory->systemMessageCount(), 1);
+
+    history->sync();
+    chatHistory.reset();
+    history.reset();
+    history = std::make_shared<History>(database, *settings, messageBoxes);
+    open();
+    QCOMPARE(chatHistory->getNextIdx(), ChatLogIdx(121));
+    QCOMPARE(chatHistory->systemMessageCount(), 1);
+    QVERIFY(chatHistory->at(ChatLogIdx(120)).getContentType()
+            == ChatLogItem::ContentType::systemMessage);
+    QVERIFY(chatHistory->isShown(ChatLogIdx(120)));
 }
 
 int main(int argc, char* argv[])

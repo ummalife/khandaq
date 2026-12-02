@@ -123,6 +123,7 @@ private slots:
     void translateIsOfferedOnlyWhereTheDeviceTranslates();
     void aGroupReportsSomeoneElsesMessageBeforeSelect();
     void aPinnedMessageOffersUnpin();
+    void wordsWithALinkOfferCopyLinkUnderCopyText();
     void aPhotoWithoutWordsIsCopiedAsAPhoto();
     void aFileOnItsWayIsNeitherForwardedNorDeleted();
     void onlyOursWithTheirIdsGoForEveryone();
@@ -253,6 +254,23 @@ void TestAirMessageMenu::aPinnedMessageOffersUnpin()
     QVERIFY(actions.contains(Action::Unpin));
     QVERIFY(!actions.contains(Action::Pin));
     QCOMPARE(actions.indexOf(Action::Unpin), 2);
+}
+
+/** KHANDAQ (parity MSG-06): as iOS testWordsWithALinkHaveCopyLinkUnderCopyText. */
+void TestAirMessageMenu::wordsWithALinkOfferCopyLinkUnderCopyText()
+{
+    MessageFacts facts = ownText();
+    facts.canTranslate = true;
+    facts.link = QStringLiteral("https://t.me/+2Mq8Om-abc");
+    const QVector<Action> expected{Action::Reply,    Action::Edit,    Action::Pin,
+                                   Action::CopyText, Action::CopyLink, Action::Translate,
+                                   Action::Forward,  Action::Delete,  Action::Select};
+    QCOMPARE(messageActions(facts), expected);
+    QVERIFY(!messageActions(ownText()).contains(Action::CopyLink));
+    // A photo has no words to take one from.
+    facts.kind = MessageKind::Photo;
+    facts.hasWords = false;
+    QVERIFY(!messageActions(facts).contains(Action::CopyLink));
 }
 
 void TestAirMessageMenu::aPhotoWithoutWordsIsCopiedAsAPhoto()

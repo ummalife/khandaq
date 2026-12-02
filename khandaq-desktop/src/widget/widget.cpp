@@ -43,7 +43,6 @@
 #include <QString>
 #include <QSvgRenderer>
 #include <QTime>
-#include <QTimer>
 #include <QVBoxLayout>
 #include <QWindow>
 #ifdef Q_OS_MAC
@@ -98,10 +97,12 @@
 #include "src/model/names/namerules.h"
 #include "src/model/group.h"
 #include "src/model/owngroupledger.h"
+#include "src/model/air/airautoaway.h"
 #include "src/model/air/aircommunity.h"
 #include "src/model/air/airfilesteps.h"
 #include "src/model/air/airgroupcontact.h"
 #include "src/model/air/airgroupfilerepair.h"
+#include "src/model/air/airgroupsettings.h"
 #include "src/model/air/airhistorysync.h"
 #include "src/model/air/airlocation.h"
 #include "src/model/air/airmedia.h"
@@ -411,9 +412,6 @@ void Widget::init()
     }
 #endif
 
-    timer = new QTimer();
-    timer->start(1000);
-
     icon_size = 15;
 
     actionShow = new QAction(this);
@@ -608,9 +606,16 @@ void Widget::init()
     connect(ui->mainSplitter, &QSplitter::splitterMoved, this, &Widget::onSplitterMoved);
     connect(addFriendForm, &AddFriendForm::friendRequested, this, &Widget::friendRequested);
     connect(groupInviteForm, &GroupInviteForm::groupCreate, this, [this]() { openNewGroup(); });
-    connect(timer, &QTimer::timeout, this, &Widget::onUserAwayCheck);
-    connect(timer, &QTimer::timeout, this, &Widget::onEventIconTick);
-    connect(timer, &QTimer::timeout, this, &Widget::onTryCreateTrayIcon);
+    // KHANDAQ (power, 01.12.2026): each for itself and only as often as it needs. One timer did the
+    // three every second, for as long as the app ran.
+    awayTimer.setSingleShot(true);
+    connect(&awayTimer, &QTimer::timeout, this, &Widget::onUserAwayCheck);
+    connect(&settings, &Settings::autoAwayTimeChanged, this, &Widget::onUserAwayCheck);
+    awayTimer.start(1000);
+    trayMarkTimer.setInterval(1000);
+    connect(&trayMarkTimer, &QTimer::timeout, this, &Widget::onEventIconTick);
+    connect(&trayTimer, &QTimer::timeout, this, &Widget::onTryCreateTrayIcon);
+    trayTimer.start(1000);
     connect(ui->searchContactText, &QLineEdit::textChanged, this, &Widget::searchChats);
     connect(filterGroup, &QActionGroup::triggered, this, &Widget::searchChats);
     connect(filterDisplayGroup, &QActionGroup::triggered, this, &Widget::changeDisplayMode);
@@ -887,20 +892,7 @@ void Widget::updateIcons()
     if (!hasThemeIconBug && QIcon::hasThemeIcon("khandaq-" + assetSuffix)) {
         ico = QIcon::fromTheme("khandaq-" + assetSuffix);
     } else {
-        QString color = settings.getLightTrayIcon() ? QStringLiteral("light") : QStringLiteral("dark");
-        QString path = ":/img/taskbar/" + color + "/taskbar_" + assetSuffix + ".svg";
-        QSvgRenderer renderer(path);
-
-        ico = QIcon();
-        const QList<int> trayIconSizes = {16, 20, 24, 32, 48, 64};
-        for (const int size : trayIconSizes) {
-            QImage image(size, size, QImage::Format_ARGB32_Premultiplied);
-            image.fill(Qt::transparent);
-            QPainter painter(&image);
-            renderer.render(&painter);
-            painter.end();
-            ico.addPixmap(QPixmap::fromImage(image));
-        }
+        ico = trayIcons.icon(assetSuffix, settings.getLightTrayIcon());
     }
 
     if (icon) {
@@ -960,7 +952,9 @@ Widget::~Widget()
     delete addFriendForm;
     delete groupInviteForm;
     delete filesForm;
-    delete timer;
+    awayTimer.stop();
+    trayMarkTimer.stop();
+    trayTimer.stop();
     delete contentLayout;
     // Out of the content column by now, like the forms above.
     delete noChatView.data();
@@ -1153,6 +1147,7 @@ void Widget::onCoreChanged(Core& core_)
     connect(core, &Core::groupJoined, this, &Widget::onGroupJoined);
     connect(core, &Core::groupInviteAcceptFailed, this, &Widget::onGroupInviteAcceptFailed);
     connect(core, &Core::groupRejoinFailed, this, &Widget::onGroupRejoinFailed);
+    connect(core, &Core::groupJoinRefused, this, &Widget::onGroupJoinRefused);
     connect(core, &Core::groupPrivateMessageReceived, this, &Widget::onGroupPrivateMessageReceived);
     connect(core, &Core::groupContactPacketReceived, this, &Widget::onGroupContactPacket);
     connect(core, &Core::friendTypingChanged, this, &Widget::onFriendTypingChanged);
@@ -2969,6 +2964,9 @@ bool Widget::newMessageAlert(QWidget* currentWindow, bool isActive, Air::Sounds:
                 QApplication::alert(currentWindow);
             }
             eventFlag = true;
+            if (!trayMarkTimer.isActive()) {
+                trayMarkTimer.start();
+            }
         }
     }
 
@@ -3566,6 +3564,66 @@ void Widget::onGroupRejoinFailed(const QByteArray& chatId, uint32_t groupNumber)
     // goes, with nothing to leave (fake), and the texts that wait stay pending. The next start
     // joins the group by its ID again, and they go then.
     discardGroup(g, true);
+}
+
+void Widget::onGroupJoinRefused(const QByteArray& chatId, int reason)
+{
+    // KHANDAQ (parity GRP-05): Khandaq Community is joined by itself, so the person is not told
+    // that it did not let them in, as on iOS; the core asks it again in its time.
+    if (chatId.size() != GroupId::size || Air::Community::isCommunity(chatId)) {
+        return;
+    }
+    const GroupId groupId(chatId);
+    const Group* const g = groupList->findGroup(groupId);
+    if (!g) {
+        // Left since.
+        return;
+    }
+    using AirStrings::Text;
+    const auto refusal = static_cast<Air::GroupRefusal>(reason);
+    const bool takesPassword = refusal == Air::GroupRefusal::InvalidPassword
+                               && core->groupTakesPassword(chatId);
+    const Text why = refusal == Air::GroupRefusal::InvalidPassword ? Text::GroupBadPassword
+                     : refusal == Air::GroupRefusal::PeerLimit     ? Text::GroupIsFull
+                                                                   : Text::InviteJoinFailed;
+    const QString title = AirStrings::text(Text::ErrorJoinGroupTitle);
+    const QString message =
+        Names::isolate(g->getDisplayedName()) + QLatin1Char('\n') + AirStrings::text(why);
+    if (!takesPassword) {
+        AirDialog::notice(this, title, message);
+        return;
+    }
+    AirDialog::confirm(this, title, message, AirStrings::text(Text::GroupEnterPassword),
+                       AirDialog::Verb::Ink, [this, groupId] { askGroupPassword(groupId); });
+}
+
+void Widget::clearGroupHistory(const GroupId& groupId)
+{
+    const auto chatLog = groupChatLogs.value(groupId);
+    if (!chatLog) {
+        return;
+    }
+    // The texts that wait for the group go with their rows, and unsaid: a mark of one that fails
+    // refers to its row (discardGroup).
+    if (const auto dispatcher = groupMessageDispatchers.value(groupId)) {
+        dispatcher->dropWaiting(false);
+    }
+    // What a member could relay is kept deleted by the ids the local store has: it forgets them
+    // after. Nor while the rows may be there: a private message without its mark is shown as one of
+    // the group (29.11.2026, P0).
+    if (!chatLog->clearHistory()) {
+        AirDialog::notice(this, AirStrings::text(AirStrings::Text::ErrorClearHistoryTitle),
+                          AirStrings::text(AirStrings::Text::TryAgain));
+        return;
+    }
+    if (airLocal) {
+        airLocal->forgetGroupHistory(groupId.toString());
+    }
+}
+
+void Widget::askGroupPassword(const GroupId& groupId)
+{
+    openJoinGroup(groupId.toString());
 }
 
 void Widget::onGroupJoinFailed(const QString& reason)
@@ -5145,6 +5203,8 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId)
             });
     // The form goes with the group, so leaving waits until the dossier's click is over.
     connect(form, &GroupChatForm::leaveRequested, this, &Widget::leaveGroup, Qt::QueuedConnection);
+    connect(form, &GroupChatForm::passwordAsked, this, &Widget::askGroupPassword);
+    connect(form, &GroupChatForm::clearHistoryRequested, this, &Widget::clearGroupHistory);
     // KHANDAQ (inbox #13, 27.11): the list's menu offers Rename as the dossier does.
     const QPointer<GroupChatForm> renamesForm(form);
     widget->setRenameOffered([renamesForm] { return renamesForm && renamesForm->offersRename(); });
@@ -5252,6 +5312,7 @@ void Widget::resetIcon()
 {
     eventIcon = false;
     eventFlag = false;
+    trayMarkTimer.stop();
     updateIcons();
 }
 
@@ -5278,6 +5339,10 @@ bool Widget::event(QEvent* e)
 
         if (eventFlag) {
             resetIcon();
+        }
+        // KHANDAQ (power, 01.12.2026): here again: the status does not wait for the next look.
+        if (autoAwayActive) {
+            onUserAwayCheck();
         }
         // Back at the window, the person has seen what the notifications counted.
         if (notificationGenerator) {
@@ -5308,7 +5373,8 @@ void Widget::onUserAwayCheck()
     uint32_t autoAwayTime = settings.getAutoAwayTime() * 60 * 1000;
     bool online = static_cast<Status::Status>(ui->statusButton->property("status").toInt())
                   == Status::Status::Online;
-    bool away = autoAwayTime && Platform::getIdleTime() >= autoAwayTime;
+    const uint32_t idleTime = autoAwayTime ? Platform::getIdleTime() : 0;
+    bool away = autoAwayTime && idleTime >= autoAwayTime;
 
     if (online && away) {
         qDebug() << "auto away activated at" << QTime::currentTime().toString();
@@ -5319,6 +5385,7 @@ void Widget::onUserAwayCheck()
         emit statusSet(Status::Status::Online);
         autoAwayActive = false;
     }
+    awayTimer.start(Air::AutoAway::nextLookMs(autoAwayTime, idleTime, autoAwayActive));
 #endif
 }
 
@@ -5374,7 +5441,7 @@ void Widget::onTryCreateTrayIcon()
             show();
         }
     } else {
-        disconnect(timer, &QTimer::timeout, this, &Widget::onTryCreateTrayIcon);
+        trayTimer.stop();
         if (!icon) {
             qWarning() << "No system tray detected!";
             if (!heldByStart) {
@@ -5390,6 +5457,9 @@ void Widget::setStatusOnline()
         return;
     }
 
+    // KHANDAQ (power, 01.12.2026): a status the person chose stays, though the computer was left a
+    // moment ago (onUserAwayCheck); so in the two below.
+    autoAwayActive = false;
     core->setStatus(Status::Status::Online);
 }
 
@@ -5399,6 +5469,7 @@ void Widget::setStatusAway()
         return;
     }
 
+    autoAwayActive = false;
     core->setStatus(Status::Status::Away);
 }
 
@@ -5408,6 +5479,7 @@ void Widget::setStatusBusy()
         return;
     }
 
+    autoAwayActive = false;
     core->setStatus(Status::Status::Busy);
 }
 
@@ -5929,7 +6001,7 @@ void Widget::setupAir()
 
     airSource = new AirSource(*core, profile, settings, *friendList, *groupList, this);
     // KHANDAQ (0.2.57): over the list and the conversation, which it pushes down.
-    topLayout->addWidget(new AirNetworkBand(*airSource, top));
+    topLayout->addWidget(new AirNetworkBand(*airSource, *this, top));
 #if UPDATE_CHECK_ENABLED
     // KHANDAQ (0.2.66): and under it, the band of a new version.
     updateBand = new AirUpdateBand(*updateCheck, *updateInstaller, top);
@@ -6022,6 +6094,8 @@ void Widget::setupAir()
     connect(newContact, &AirNewContact::openRequestsRequested, this,
             [this] { airController->setFilter(Air::Filter::Requests); });
     connect(newContact, &AirNewContact::importRequested, this, &Widget::openImportContacts);
+    // KHANDAQ (parity CNT-03): a code that is not for the form that read it.
+    connect(newContact, &AirNewContact::groupCodeFound, this, &Widget::showLink);
     connect(newContact, &AirNewContact::openChanged, this, [this](bool open) {
         // Folded away, the panel hands the keyboard back to the command line it came from.
         if (!open) {
@@ -6037,9 +6111,19 @@ void Widget::setupAir()
     groupLookup.hasGroup = [this](const QString& key) {
         return groupList->findGroup(GroupId(QByteArray::fromHex(key.toLatin1()))) != nullptr;
     };
+    groupLookup.asksPassword = [this](const QString& key) {
+        return core->groupTakesPassword(QByteArray::fromHex(key.toLatin1()));
+    };
     newGroup = new AirNewGroup(std::move(groupLookup), ui->statusPanel, ui->centralwidget);
     connect(newGroup, &AirNewGroup::createRequested, this, &Widget::createAirGroup);
     connect(newGroup, &AirNewGroup::joinRequested, this, &Widget::joinAirGroup);
+    connect(newGroup, &AirNewGroup::personCodeFound, this, [this](const Air::QrOutcome& outcome) {
+        if (outcome.kind == Air::QrOutcome::Kind::Link) {
+            showLink(outcome.link);
+        } else {
+            openNewContact(outcome.value);
+        }
+    });
     connect(newGroup, &AirNewGroup::openGroupRequested, this, [this](const QString& key) {
         newGroup->close();
         openAirEntry(AirSource::groupEntryId(GroupId(QByteArray::fromHex(key.toLatin1()))));
@@ -6324,9 +6408,9 @@ void Widget::inviteToGroup(const Group& group, const Friend& frnd)
     GroupChatForm::tellInvites(airList, this, tally);
 }
 
-void Widget::joinAirGroup(const QString& groupKey)
+void Widget::joinAirGroup(const QString& groupKey, const QString& password)
 {
-    const uint32_t groupNumber = core->joinGroupByChatIdHex(groupKey);
+    const uint32_t groupNumber = core->joinGroupByChatIdHex(groupKey, password);
     if (groupNumber == std::numeric_limits<uint32_t>::max()) {
         newGroup->joinFailed();
         return;

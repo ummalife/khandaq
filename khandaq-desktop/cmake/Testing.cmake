@@ -43,12 +43,17 @@ auto_test(core coregroupleave "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(core coregroupfile "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(core coregroupjoin "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(core coregroupselfname "${${PROJECT_NAME}_RESOURCES}" "mock_library")
+# KHANDAQ (parity GRP-05): the settings the founder changes, on toxcore.
+auto_test(core coregroupsettings "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(core coregrouptext "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(core coregrouptitle "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (names, 30.11.2026): raw name bytes through the Tox callbacks into the models.
 auto_test(core namesbypass "${${PROJECT_NAME}_RESOURCES};test/model/fixtures/namevectors.qrc" "mock_library")
 # KHANDAQ (28.11.2026): a running core and the network the system tells of.
 auto_test(core corenetwork "${${PROJECT_NAME}_RESOURCES}" "mock_library")
+# KHANDAQ (power, 01.12.2026): toxav iterates only while there is a call.
+auto_test(core avloop "" "")
+auto_test(core coreavcalls "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(core callvideosetup "" "")
 # KHANDAQ (calls audio, 30.11.2026): how a call takes the frames of its microphone.
 auto_test(core toxcallaudio "" "")
@@ -129,7 +134,15 @@ auto_test(model airgroupfilequeue "" "")
 auto_test(model airgroupfilerepair "" "")
 auto_test(model airgroupleave "" "")
 auto_test(model airgroupselfname "" "")
+# KHANDAQ (parity GRP-05): the settings of a group against the vectors of docs/GROUP-SETTINGS.md.
+auto_test(model airgroupsettings "" "")
+target_compile_definitions(test_airgroupsettings PRIVATE
+  KHANDAQ_GROUP_SETTINGS_VECTORS="${CMAKE_SOURCE_DIR}/../tools/groups/group_settings_vectors.json")
 auto_test(model airhistorysync "" "")
+# KHANDAQ (parity CNT-03): the codes of a picture against tools/links/qr_vectors.json.
+auto_test(model airqr "" "")
+target_compile_definitions(test_airqr PRIVATE
+  KHANDAQ_QR_VECTORS="${CMAKE_SOURCE_DIR}/../tools/links/qr_vectors.json")
 # KHANDAQ (29.11.2026, inbox #70): which contacts are already in a group (packet 162).
 auto_test(model airinvitemembers "" "")
 auto_test(model airlocation "" "")
@@ -143,6 +156,10 @@ auto_test(model airmedia "" "")
 auto_test(model airmention "" "")
 auto_test(model airmessagemarks "" "")
 # KHANDAQ (wave 1, 30.11.2026): the menu of a message, its footer, pins and forwards.
+# KHANDAQ (parity MSG-06): the links Copy Link takes against tools/messages/message_links.json.
+auto_test(model airmessagelinks "" "")
+target_compile_definitions(test_airmessagelinks PRIVATE
+  KHANDAQ_MESSAGE_LINKS="${CMAKE_SOURCE_DIR}/../tools/messages/message_links.json")
 auto_test(model airmessagemenu "" "")
 auto_test(model airpreferences "" "")
 auto_test(model airreply "" "")
@@ -184,6 +201,18 @@ if(Python3_Interpreter_FOUND AND EXISTS "${CMAKE_SOURCE_DIR}/../media_album_vect
   add_test(NAME test_media_album_vectors
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/../media_album_vectors.py --check)
 endif()
+# KHANDAQ (parity GRP-05): the vectors of a group's settings hold for their reference.
+if(Python3_Interpreter_FOUND)
+  add_test(NAME test_group_settings_vectors
+    COMMAND ${Python3_EXECUTABLE} -I
+            ${CMAKE_SOURCE_DIR}/../tools/groups/group_settings_vectors_check.py)
+  # KHANDAQ (parity CNT-03, MSG-06): those of the codes of a picture and of Copy Link.
+  add_test(NAME test_qr_vectors
+    COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_SOURCE_DIR}/../tools/links/qr_vectors_check.py)
+  add_test(NAME test_message_links_vectors
+    COMMAND ${Python3_EXECUTABLE} -I
+            ${CMAKE_SOURCE_DIR}/../tools/messages/message_links_check.py)
+endif()
 # KHANDAQ (links, task 11): the link contract against the vectors every client reads, where the
 # repository keeps them (docs/LINKS.md §14.1); the router and the pending link.
 set(KHANDAQ_LINK_VECTORS "${CMAKE_SOURCE_DIR}/../tools/links/link_vectors.json")
@@ -199,6 +228,8 @@ auto_test(model sessionchatlog "" "")
 # KHANDAQ (inbox #74): with the resources, for the offline Core of OwnGroupLedger's tests.
 auto_test(model chathistory "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(model notes "" "")
+# KHANDAQ (power, 01.12.2026): when the app looks whether nobody is at the computer.
+auto_test(model airautoaway "" "")
 auto_test(model exiftransform "" "")
 auto_test(model notificationgenerator "" "mock_library")
 auto_test(widget filesform "" "")
@@ -229,6 +260,11 @@ auto_test(widget chatquotepreview "res/air.qrc" "") # the x icon
 auto_test(widget removechatdialog "" "mock_library")
 auto_test(widget chattextedit "" "")
 auto_test(widget notesform "${${PROJECT_NAME}_RESOURCES}" "mock_library") # the edit in the field
+# KHANDAQ (power, 01.12.2026): a selection past an edge scrolls, and its timer runs only then.
+auto_test(widget chatselectionscroll "${${PROJECT_NAME}_RESOURCES}" "mock_library")
+# KHANDAQ (power, 01.12.2026): what a window shows is looked up at its pace only while it shows.
+auto_test(widget windowticker "" "")
+auto_test(widget trayicons "${${PROJECT_NAME}_RESOURCES}" "")
 # KHANDAQ (30.11.2026, owner task 9): a name in a system row of a group opens the member's menu; the
 # Plex faces, and a core that never goes online.
 auto_test(widget groupsystemrows "${${PROJECT_NAME}_RESOURCES}" "mock_library")

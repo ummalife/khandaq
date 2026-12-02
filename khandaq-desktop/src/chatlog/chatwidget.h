@@ -713,6 +713,8 @@ private:
     QTimer* workerTimer = nullptr;
     QTimer* multiClickTimer = nullptr;
     AutoScrollDirection selectionScrollDir = AutoScrollDirection::NoDirection;
+    /** Where a selection past an edge scrolls; the timer of it runs only meanwhile. */
+    void setSelectionScroll(AutoScrollDirection direction);
     int clickCount = 0;
     QPoint lastClickPos;
     Qt::MouseButton lastClickButton;

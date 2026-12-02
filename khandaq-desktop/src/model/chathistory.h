@@ -21,6 +21,7 @@
 
 #include "ichatlog.h"
 #include "sessionchatlog.h"
+#include "src/model/air/airhistorysync.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/brokenmessagereason.h"
 #include "src/persistence/history.h"
@@ -123,6 +124,17 @@ public:
      * (SessionChatLog::removeEntry) and keeps it so, as applyEffect keeps a deletion by its author.
      */
     bool deleteEntry(ChatLogIdx idx) override;
+    /**
+     * KHANDAQ (parity GRP-06): the history of the conversation goes from this device: its entries
+     * here (cleared), and its rows in the history (History::clearChatMessages), after a restart
+     * too. In a group the members relay its last hours to whoever asks: what they could bring back,
+     * of theirs and of ours, stays deleted (keepCleared). The texts that wait to be sent go as
+     * well; the dispatcher has to let go of them first (GroupMessageDispatcher::dropWaiting).
+     * Between two people it does nothing: the queue of what waits for them lives in these rows.
+     */
+    bool clearHistory() override;
+    int systemMessageCount() const override;
+    void removeSystemMessages() override;
     SessionChatLog::EffectResult applyEffect(const ToxPk& sender, const Air::MessageEffect& effect,
                                              const ToxPk& selfKey);
     /**
@@ -298,6 +310,13 @@ private:
      * too, and the entry store drops its marks and its id.
      */
     void keepDeletion(const SessionChatLog::EffectResult& result, bool isFile);
+    /**
+     * KHANDAQ (parity GRP-06): how long ago a text or a file of a group may be that a member could
+     * relay after its history is cleared: those taken then (Air::syncedTextKnownMs), and some room.
+     */
+    static constexpr qint64 clearedKeepMs = Air::syncedTextKnownMs + 5 * 60 * 1000;
+    /** KHANDAQ (parity GRP-06): each of them is kept deleted (History::addDeletion). */
+    void keepCleared(const QVector<History::KeptAnchor>& anchors);
     /** KHANDAQ (0.2.57): the msgV3 id the history keeps for a message: one between two people. */
     QByteArray msgV3IdOf(const Message& message) const;
     /**
@@ -396,6 +415,13 @@ private:
      * not hold (entriesDated), read once, as they only grow fewer; -1 until it is.
      */
     mutable qint64 unheldNewestMs = -1;
+    /**
+     * KHANDAQ (parity GRP-06): the index of the first entry since the history was cleared, 0
+     * before: the one the first row of the chat has from then on. All are held: none is loaded.
+     */
+    ChatLogIdx historyBase{0};
+    /** KHANDAQ (parity GRP-06): systemMessageCount, read once; -1 until it is. */
+    mutable int systemCount = -1;
     Air::EntryMarksStore* entryStore = nullptr;
     /** A conversation between two people, not a group. */
     bool friendChat = false;

@@ -538,6 +538,12 @@ public:
     /** The history of the group was removed: the marks of its private entries go with it. */
     bool forgetPrivateEntries(const QString& groupKey);
     /**
+     * KHANDAQ (parity GRP-06): the history of the group was cleared here, and the group stays: the
+     * private messages with its members go, the marks, ids and replies of its entries, its pin and
+     * the edits that wait. Its mute and its members stay known.
+     */
+    bool forgetGroupHistory(const QString& groupKey);
+    /**
      * KHANDAQ (28.11.2026): the head of the reply a file was sent as (Air::FileReply), by
      * fileEntryKey. The fileReplyLimit kept last are kept; a contact removed or a group left takes
      * its own along (forget), an erased history all of them (forgetEntries).

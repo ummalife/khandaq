@@ -211,7 +211,8 @@ SearchResult ChatHistory::searchBackward(SearchPos startIdx, const QString& phra
 {
     auto res = sessionChatLog.searchBackward(startIdx, phrase, parameter);
 
-    if (res.found || !canUseHistory()) {
+    // KHANDAQ (parity GRP-06): since a clear every entry is held.
+    if (res.found || !canUseHistory() || historyBase > ChatLogIdx(0)) {
         return res;
     }
 
@@ -243,9 +244,9 @@ SearchResult ChatHistory::searchBackward(SearchPos startIdx, const QString& phra
 ChatLogIdx ChatHistory::getFirstIdx() const
 {
     if (canUseHistory()) {
-        return ChatLogIdx(0);
+        return historyBase;
     } else {
-        return sessionChatLog.getFirstIdx();
+        return std::max(historyBase, sessionChatLog.getFirstIdx());
     }
 }
 
@@ -266,7 +267,7 @@ std::vector<IChatLog::DateChatLogIdxPair> ChatHistory::getDateIdxs(const QDate& 
                        [&](const History::DateIdx& historyDateIdx) {
                            DateChatLogIdxPair pair;
                            pair.date = historyDateIdx.date;
-                           pair.idx.get() = historyDateIdx.numMessagesIn;
+                           pair.idx.get() = historyBase.get() + historyDateIdx.numMessagesIn;
                            return pair;
                        });
 
@@ -281,6 +282,9 @@ void ChatHistory::addSystemMessage(const SystemMessage& message)
 {
     if (canUseHistory()) {
         history->addNewSystemMessage(chat.getPersistentId(), message);
+    }
+    if (systemCount >= 0) {
+        ++systemCount;
     }
 
     sessionChatLog.addSystemMessage(message);
@@ -550,6 +554,12 @@ void ChatHistory::onOwnTextSynced(const ToxPk& author, const Message& message,
                                   const QByteArray& words, uint32_t messageId)
 {
     if (friendChat) {
+        return;
+    }
+    // KHANDAQ (parity GRP-06): one of a history cleared here (keepCleared) stays cleared.
+    if (isDeleted(coreIdHandler.getSelfPublicKey(), Air::MessageEffect::Anchor::Text,
+                  message.wireId)) {
+        qDebug() << "A text of ours relayed in a group was cleared here; dropped";
         return;
     }
     const QByteArray chatId = chat.getPersistentId().getByteArray();
@@ -987,6 +997,75 @@ bool ChatHistory::deleteEntry(ChatLogIdx idx)
     return true;
 }
 
+bool ChatHistory::clearHistory()
+{
+    if (friendChat) {
+        return false;
+    }
+    QVector<History::KeptAnchor> anchors;
+    if (canUseHistory()) {
+        anchors = history->anchorsSince(chat.getPersistentId(),
+                                        QDateTime::currentMSecsSinceEpoch() - clearedKeepMs);
+    }
+    // Also while nothing is kept any more: what was kept before goes.
+    if (history && !history->clearChatMessages(chat.getPersistentId())) {
+        return false;
+    }
+    keepCleared(anchors);
+    // The rows these named went; the callbacks of the ones queued before ran by now.
+    dispatchedMessageRowIdMap.clear();
+    unnamedAuthors.clear();
+    systemCount = 0;
+    sessionChatLog.hideAll();
+    historyBase = sessionChatLog.getNextIdx();
+    unheldNewestMs = 0;
+    emit cleared();
+    return true;
+}
+
+void ChatHistory::keepCleared(const QVector<History::KeptAnchor>& anchors)
+{
+    const ChatId& chatId = chat.getPersistentId();
+    for (const History::KeptAnchor& kept : anchors) {
+        if (!kept.fileId.isEmpty()) {
+            history->addDeletion(chatId, kept.author, Air::MessageEffect::Anchor::File,
+                                 kept.fileId);
+            continue;
+        }
+        // The id the group gave the text: the entry store keeps it, or the mark of its author.
+        QByteArray wireId =
+            entryStore ? entryStore->wireId(Air::textEntryKey(chatKey(), kept.author.toString(),
+                                                              kept.time.toMSecsSinceEpoch()))
+                       : QByteArray();
+        if (wireId.isEmpty()) {
+            Air::readUnconfirmedAuthorStamp(kept.stamp, &wireId);
+        }
+        if (wireId.count('\0') != wireId.size()) {
+            history->addDeletion(chatId, kept.author, Air::MessageEffect::Anchor::Text, wireId);
+        }
+    }
+}
+
+int ChatHistory::systemMessageCount() const
+{
+    if (!canUseHistory()) {
+        return sessionChatLog.systemMessageCount();
+    }
+    if (systemCount < 0) {
+        systemCount = history->countSystemMessages(chat.getPersistentId());
+    }
+    return systemCount;
+}
+
+void ChatHistory::removeSystemMessages()
+{
+    if (history) {
+        history->eraseSystemMessages(chat.getPersistentId());
+    }
+    systemCount = 0;
+    sessionChatLog.removeSystemMessages();
+}
+
 QVector<Air::DeletedTarget> ChatHistory::deletedTargets() const
 {
     QVector<Air::DeletedTarget> targets;
@@ -1009,12 +1088,12 @@ void ChatHistory::entriesDated(qint64 fromMs, qint64 toMs, const EntryFilter& ke
         IChatLog::entriesDated(fromMs, toMs, keep, take);
         return;
     }
-    const ChatLogIdx held = sessionChatLog.getFirstIdx();
+    const ChatLogIdx held = std::max(historyBase, sessionChatLog.getFirstIdx());
     const ChatId& chatId = chat.getPersistentId();
-    if (held > ChatLogIdx(0) && unheldNewestMs < 0) {
+    if (held > historyBase && unheldNewestMs < 0) {
         unheldNewestMs = history->getNewestTimeAmongFirst(chatId, held.get());
     }
-    if (held > ChatLogIdx(0) && fromMs <= unheldNewestMs) {
+    if (held > historyBase && fromMs <= unheldNewestMs) {
         const QList<History::DatedEntry> unheld =
             history->getEntriesForChatDated(chatId, QDateTime::fromMSecsSinceEpoch(fromMs),
                                             QDateTime::fromMSecsSinceEpoch(toMs), held.get());
@@ -1044,15 +1123,15 @@ ChatLogIdx ChatHistory::idxOf(const DatedPlace& place) const
     if (place.row < 0 || !canUseHistory()) {
         return place.idx;
     }
-    return ChatLogIdx(history->getIndexInChat(chat.getPersistentId(), RowId{place.row}));
+    return historyBase + history->getIndexInChat(chat.getPersistentId(), RowId{place.row});
 }
 
 qint64 ChatHistory::newestTimeIn(ChatLogIdx first, ChatLogIdx end) const
 {
-    const ChatLogIdx held = sessionChatLog.getFirstIdx();
+    const ChatLogIdx held = std::max(historyBase, sessionChatLog.getFirstIdx());
     // The history counts its rows from the first of the chat: a start past it is held already
     // (the transcript asks from the first entry, or from a clear, which came after what it held).
-    if (!canUseHistory() || first != ChatLogIdx(0) || held <= first || end <= first) {
+    if (!canUseHistory() || first != historyBase || held <= first || end <= first) {
         return IChatLog::newestTimeIn(first, end);
     }
     const ChatLogIdx unheldEnd = std::min(end, held);
@@ -1456,7 +1535,8 @@ void ChatHistory::ensureIdxInSessionChatLog(ChatLogIdx idx) const
  */
 void ChatHistory::loadHistoryIntoSessionChatLog(ChatLogIdx start) const
 {
-    if (!needsLoadFromHistory(start, sessionChatLog)) {
+    // KHANDAQ (parity GRP-06): since a clear the history has no row of an entry that is not held.
+    if (historyBase > ChatLogIdx(0) || !needsLoadFromHistory(start, sessionChatLog)) {
         return;
     }
 
@@ -1598,6 +1678,10 @@ void ChatHistory::loadHistoryIntoSessionChatLog(ChatLogIdx start) const
         case HistMessageContentType::system: {
             const auto& systemMessage = message.content.asSystemMessage();
             sessionChatLog.insertSystemMessageAtIdx(currentIdx, systemMessage);
+            // KHANDAQ (parity GRP-06): erased by the person (History::eraseSystemMessages).
+            if (static_cast<int>(systemMessage.messageType) < 0) {
+                sessionChatLog.markHidden(currentIdx);
+            }
             break;
         }
         }

@@ -561,6 +561,7 @@
     <!-- KHANDAQ (wave 1, 30.11.2026): the menu of a message, its footer, the pinned message, Forward. -->
     <string name="air_msg_menu_title">Message actions</string>
     <string name="air_msg_copy_text">Copy Text</string>
+    <string name="air_msg_copy_link">Copy Link</string>
     <string name="air_msg_translate">Translate</string>
     <string name="air_msg_forward">Forward</string>
     <string name="air_msg_select">Select</string>

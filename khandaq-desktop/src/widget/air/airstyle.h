@@ -31,10 +31,10 @@
 
 #include <functional>
 
-class QTimer;
 class QWidget;
 class Settings;
 class Style;
+class WindowTicker;
 
 /**
  * The redesign's look at run time: the token colours of the current theme, the Plex type scale, the
@@ -122,6 +122,6 @@ private:
     Settings* settings = nullptr;
     Style* style = nullptr;
     QPointer<QWidget> window;
-    QTimer* pollTimer = nullptr;
+    WindowTicker* poll = nullptr;
     mutable QHash<QString, QPixmap> iconCache;
 };

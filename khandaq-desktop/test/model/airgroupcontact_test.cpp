@@ -116,6 +116,7 @@ private slots:
     void theContactBehindAMemberIsLookedUpOnceAndStaysAfterARemoval();
     void privateEntriesAreMarkedOnThisDevice();
     void privateEntriesStayWhileTheirHistoryMay();
+    void aClearedGroupForgetsItsEntriesAndKeepsItsMembers();
     void everyClientBuildsAndReadsTheSameBytes();
 };
 
@@ -671,6 +672,64 @@ void TestAirGroupContact::everyClientBuildsAndReadsTheSameBytes()
     QVERIFY(readContactRequestMarker(request, &readNonce, &readWords));
     QCOMPARE(readNonce, nonce);
     QCOMPARE(readWords, words);
+}
+
+/**
+ * KHANDAQ (parity GRP-06): the history of a group cleared here takes along what is kept of its
+ * entries and the private messages with its members; its members and the other chats
+ * stay.
+ */
+void TestAirGroupContact::aClearedGroupForgetsItsEntriesAndKeepsItsMembers()
+{
+    LocalStore store;
+    const qint64 at = 1700000000123;
+    const QString text = textEntryKey(groupKey, memberKey, at);
+    const QString elsewhere = textEntryKey(otherGroupKey, memberKey, at);
+    PrivateEntry mark;
+    mark.peerKey = memberKey;
+    EntryMarks marks;
+    marks.edited = true;
+    LocalStore::PrivateLine line;
+    line.groupKey = groupKey;
+    line.peerKey = memberKey;
+    line.text = QStringLiteral("Between us");
+    line.date = at;
+    QVERIFY(store.addPrivateLine(line));
+    line.groupKey = otherGroupKey;
+    QVERIFY(store.addPrivateLine(line));
+    for (const QString& entry : {text, elsewhere}) {
+        QVERIFY(store.setEntryMarks(entry, marks));
+        QVERIFY(store.setWireId(entry, QByteArray("\x01\x02\x03\x04", 4)));
+        QVERIFY(store.markPrivateEntry(entry, mark));
+        QVERIFY(store.markRelayed(entry));
+        QVERIFY(store.setConfirmers(entry, {LocalStore::hashedKey(memberKey)}));
+    }
+    const QString pinned = QStringLiteral("c:") + groupKey;
+    QVERIFY(store.pinMessage(pinned, PinnedMessage(at, memberKey)));
+    KnownMember member;
+    member.key = memberKey;
+    member.name = QStringLiteral("Maryam");
+    QVERIFY(store.rememberMembers(groupKey, {member}, QStringList(), at));
+
+    QVERIFY(!store.forgetGroupHistory(QStringLiteral("not a key")));
+    QVERIFY(store.forgetGroupHistory(groupKey.toLower()));
+    QVERIFY(!store.forgetGroupHistory(groupKey));
+    const LocalStore later = reloaded(store);
+    QVERIFY(later.privateLines(groupKey, memberKey).isEmpty());
+    QVERIFY(!later.entryMarks(text).edited);
+    QVERIFY(later.wireId(text).isEmpty());
+    QVERIFY(later.privateEntry(text).isNull());
+    QVERIFY(!later.isRelayed(text));
+    QVERIFY(later.confirmers(text).isEmpty());
+    QVERIFY(!later.pinnedMessage(pinned).isPinned());
+    QCOMPARE(later.knownMemberName(groupKey, memberKey), QStringLiteral("Maryam"));
+
+    QCOMPARE(later.privateLines(otherGroupKey, memberKey).size(), 1);
+    QVERIFY(later.entryMarks(elsewhere).edited);
+    QVERIFY(!later.wireId(elsewhere).isEmpty());
+    QVERIFY(!later.privateEntry(elsewhere).isNull());
+    QVERIFY(later.isRelayed(elsewhere));
+    QCOMPARE(later.confirmers(elsewhere).size(), 1);
 }
 
 QTEST_GUILESS_MAIN(TestAirGroupContact)

@@ -1,0 +1,595 @@
+{
+ "contract_version": 1,
+ "constants": {
+  "password_limit_bytes": 32,
+  "peer_limit_max": 65535,
+  "peer_limit_max_chars": 6,
+  "retry_seconds": [
+   20,
+   60,
+   180,
+   600
+  ],
+  "refusal_reasons": [
+   "unknown",
+   "peer_limit",
+   "invalid_password"
+  ]
+ },
+ "peer_limit_cases": [
+  {
+   "id": "limit-plain",
+   "text": "100",
+   "expect": 100
+  },
+  {
+   "id": "limit-least",
+   "text": "1",
+   "expect": 1
+  },
+  {
+   "id": "limit-most",
+   "text": "65535",
+   "expect": 65535
+  },
+  {
+   "id": "limit-spaces",
+   "text": " 65535 ",
+   "expect": 65535
+  },
+  {
+   "id": "limit-tab-newline",
+   "text": "\t12\r\n",
+   "expect": 12
+  },
+  {
+   "id": "limit-nbsp",
+   "text": "\u00a07\u00a0",
+   "expect": 7
+  },
+  {
+   "id": "limit-ideographic-space",
+   "text": "\u300040\u3000",
+   "expect": 40
+  },
+  {
+   "id": "limit-leading-zeros",
+   "text": "000100",
+   "expect": 100
+  },
+  {
+   "id": "limit-six-chars-max",
+   "text": "065535",
+   "expect": 65535
+  },
+  {
+   "id": "limit-seven-chars",
+   "text": "0000100",
+   "expect": 0
+  },
+  {
+   "id": "limit-arabic-indic",
+   "text": "\u0661\u0662\u0663",
+   "expect": 123
+  },
+  {
+   "id": "limit-persian",
+   "text": "\u06f5\u06f0",
+   "expect": 50
+  },
+  {
+   "id": "limit-devanagari",
+   "text": "\u0967\u0966\u0966",
+   "expect": 100
+  },
+  {
+   "id": "limit-fullwidth",
+   "text": "\uff14\uff12",
+   "expect": 42
+  },
+  {
+   "id": "limit-mixed-scripts",
+   "text": "1\u0662\uff13",
+   "expect": 123
+  },
+  {
+   "id": "limit-math-digits",
+   "text": "\ud835\udfd1\ud835\udfce",
+   "expect": 30
+  },
+  {
+   "id": "limit-six-math-digits",
+   "text": "\ud835\udfce\ud835\udfce\ud835\udfce\ud835\udfce\ud835\udfce\ud835\udfcf",
+   "expect": 1
+  },
+  {
+   "id": "limit-empty",
+   "text": "",
+   "expect": 0
+  },
+  {
+   "id": "limit-only-spaces",
+   "text": "   ",
+   "expect": 0
+  },
+  {
+   "id": "limit-zero",
+   "text": "0",
+   "expect": 0
+  },
+  {
+   "id": "limit-zeros",
+   "text": "000",
+   "expect": 0
+  },
+  {
+   "id": "limit-over",
+   "text": "65536",
+   "expect": 0
+  },
+  {
+   "id": "limit-six-nines",
+   "text": "999999",
+   "expect": 0
+  },
+  {
+   "id": "limit-very-long",
+   "text": "99999999999999999999",
+   "expect": 0
+  },
+  {
+   "id": "limit-negative",
+   "text": "-5",
+   "expect": 0
+  },
+  {
+   "id": "limit-plus",
+   "text": "+5",
+   "expect": 0
+  },
+  {
+   "id": "limit-letter",
+   "text": "12a",
+   "expect": 0
+  },
+  {
+   "id": "limit-hex",
+   "text": "0x10",
+   "expect": 0
+  },
+  {
+   "id": "limit-fraction",
+   "text": "1.5",
+   "expect": 0
+  },
+  {
+   "id": "limit-comma",
+   "text": "65,535",
+   "expect": 0
+  },
+  {
+   "id": "limit-space-inside",
+   "text": "65 535",
+   "expect": 0
+  },
+  {
+   "id": "limit-nbsp-inside",
+   "text": "65\u00a0535",
+   "expect": 0
+  },
+  {
+   "id": "limit-arabic-separator",
+   "text": "65\u066c535",
+   "expect": 0
+  },
+  {
+   "id": "limit-superscript",
+   "text": "1\u00b2",
+   "expect": 0
+  },
+  {
+   "id": "limit-circled",
+   "text": "\u2460",
+   "expect": 0
+  },
+  {
+   "id": "limit-roman",
+   "text": "\u2164",
+   "expect": 0
+  },
+  {
+   "id": "limit-fraction-char",
+   "text": "\u00bd",
+   "expect": 0
+  },
+  {
+   "id": "limit-cjk-numeral",
+   "text": "\u4e94",
+   "expect": 0
+  },
+  {
+   "id": "limit-ltr-mark",
+   "text": "\u200e5",
+   "expect": 0
+  },
+  {
+   "id": "limit-combining",
+   "text": "5\u0301",
+   "expect": 0
+  },
+  {
+   "id": "limit-exponent",
+   "text": "1e3",
+   "expect": 0
+  }
+ ],
+ "full_cases": [
+  {
+   "id": "full-at-limit",
+   "peers": 20,
+   "limit": 20,
+   "expect": true
+  },
+  {
+   "id": "full-over",
+   "peers": 21,
+   "limit": 20,
+   "expect": true
+  },
+  {
+   "id": "full-one-left",
+   "peers": 19,
+   "limit": 20,
+   "expect": false
+  },
+  {
+   "id": "full-alone-of-one",
+   "peers": 1,
+   "limit": 1,
+   "expect": true
+  },
+  {
+   "id": "full-unknown-limit",
+   "peers": 100,
+   "limit": 0,
+   "expect": false
+  },
+  {
+   "id": "full-nobody",
+   "peers": 0,
+   "limit": 1,
+   "expect": false
+  },
+  {
+   "id": "full-most",
+   "peers": 65535,
+   "limit": 65535,
+   "expect": true
+  }
+ ],
+ "password_cases": [
+  {
+   "id": "password-plain",
+   "typed": "secret",
+   "expect": {
+    "clean": "secret",
+    "bytes": 6,
+    "fits": true
+   }
+  },
+  {
+   "id": "password-empty",
+   "typed": "",
+   "expect": {
+    "clean": "",
+    "bytes": 0,
+    "fits": true
+   }
+  },
+  {
+   "id": "password-only-spaces",
+   "typed": " \t\n ",
+   "expect": {
+    "clean": "",
+    "bytes": 0,
+    "fits": true
+   }
+  },
+  {
+   "id": "password-spaces-around",
+   "typed": "  two words ",
+   "expect": {
+    "clean": "two words",
+    "bytes": 9,
+    "fits": true
+   }
+  },
+  {
+   "id": "password-nbsp-around",
+   "typed": "\u00a0key\u00a0",
+   "expect": {
+    "clean": "key",
+    "bytes": 3,
+    "fits": true
+   }
+  },
+  {
+   "id": "password-spaces-inside",
+   "typed": "a  b",
+   "expect": {
+    "clean": "a  b",
+    "bytes": 4,
+    "fits": true
+   }
+  },
+  {
+   "id": "password-32-ascii",
+   "typed": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "expect": {
+    "clean": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "bytes": 32,
+    "fits": true
+   }
+  },
+  {
+   "id": "password-33-ascii",
+   "typed": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "expect": {
+    "clean": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "bytes": 33,
+    "fits": false
+   }
+  },
+  {
+   "id": "password-32-after-trim",
+   "typed": " xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ",
+   "expect": {
+    "clean": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "bytes": 32,
+    "fits": true
+   }
+  },
+  {
+   "id": "password-16-cyrillic",
+   "typed": "\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f",
+   "expect": {
+    "clean": "\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f",
+    "bytes": 32,
+    "fits": true
+   }
+  },
+  {
+   "id": "password-17-cyrillic",
+   "typed": "\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f",
+   "expect": {
+    "clean": "\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f",
+    "bytes": 34,
+    "fits": false
+   }
+  },
+  {
+   "id": "password-arabic",
+   "typed": "\u0633\u0631",
+   "expect": {
+    "clean": "\u0633\u0631",
+    "bytes": 4,
+    "fits": true
+   }
+  },
+  {
+   "id": "password-8-emoji",
+   "typed": "\ud83d\udd11\ud83d\udd11\ud83d\udd11\ud83d\udd11\ud83d\udd11\ud83d\udd11\ud83d\udd11\ud83d\udd11",
+   "expect": {
+    "clean": "\ud83d\udd11\ud83d\udd11\ud83d\udd11\ud83d\udd11\ud83d\udd11\ud83d\udd11\ud83d\udd11\ud83d\udd11",
+    "bytes": 32,
+    "fits": true
+   }
+  },
+  {
+   "id": "password-9-emoji",
+   "typed": "\ud83d\udd11\ud83d\udd11\ud83d\udd11\ud83d\udd11\ud83d\udd11\ud83d\udd11\ud83d\udd11\ud83d\udd11\ud83d\udd11",
+   "expect": {
+    "clean": "\ud83d\udd11\ud83d\udd11\ud83d\udd11\ud83d\udd11\ud83d\udd11\ud83d\udd11\ud83d\udd11\ud83d\udd11\ud83d\udd11",
+    "bytes": 36,
+    "fits": false
+   }
+  },
+  {
+   "id": "password-case-kept",
+   "typed": "PaSs",
+   "expect": {
+    "clean": "PaSs",
+    "bytes": 4,
+    "fits": true
+   }
+  },
+  {
+   "id": "password-composed",
+   "typed": "\u00e9",
+   "expect": {
+    "clean": "\u00e9",
+    "bytes": 2,
+    "fits": true
+   }
+  },
+  {
+   "id": "password-decomposed",
+   "typed": "e\u0301",
+   "expect": {
+    "clean": "e\u0301",
+    "bytes": 3,
+    "fits": true
+   }
+  }
+ ],
+ "refusal_cases": [
+  {
+   "id": "refused-password-newcomer",
+   "reasons": [
+    "invalid_password"
+   ],
+   "member": false,
+   "expect": {
+    "told": [
+     true
+    ],
+    "wait_seconds": [
+     null
+    ]
+   }
+  },
+  {
+   "id": "refused-password-newcomer-again",
+   "reasons": [
+    "invalid_password",
+    "invalid_password"
+   ],
+   "member": false,
+   "expect": {
+    "told": [
+     true,
+     false
+    ],
+    "wait_seconds": [
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "id": "refused-password-member",
+   "reasons": [
+    "invalid_password",
+    "invalid_password",
+    "invalid_password",
+    "invalid_password",
+    "invalid_password"
+   ],
+   "member": true,
+   "expect": {
+    "told": [
+     true,
+     false,
+     false,
+     false,
+     false
+    ],
+    "wait_seconds": [
+     20,
+     60,
+     180,
+     600,
+     600
+    ]
+   }
+  },
+  {
+   "id": "refused-full-newcomer",
+   "reasons": [
+    "peer_limit",
+    "peer_limit",
+    "peer_limit",
+    "peer_limit",
+    "peer_limit"
+   ],
+   "member": false,
+   "expect": {
+    "told": [
+     true,
+     false,
+     false,
+     false,
+     false
+    ],
+    "wait_seconds": [
+     20,
+     60,
+     180,
+     600,
+     600
+    ]
+   }
+  },
+  {
+   "id": "refused-full-member",
+   "reasons": [
+    "peer_limit",
+    "peer_limit"
+   ],
+   "member": true,
+   "expect": {
+    "told": [
+     true,
+     false
+    ],
+    "wait_seconds": [
+     20,
+     60
+    ]
+   }
+  },
+  {
+   "id": "refused-unknown",
+   "reasons": [
+    "unknown",
+    "unknown",
+    "unknown"
+   ],
+   "member": false,
+   "expect": {
+    "told": [
+     true,
+     false,
+     false
+    ],
+    "wait_seconds": [
+     20,
+     60,
+     180
+    ]
+   }
+  },
+  {
+   "id": "refused-full-then-password",
+   "reasons": [
+    "peer_limit",
+    "peer_limit",
+    "invalid_password"
+   ],
+   "member": false,
+   "expect": {
+    "told": [
+     true,
+     false,
+     true
+    ],
+    "wait_seconds": [
+     20,
+     60,
+     null
+    ]
+   }
+  },
+  {
+   "id": "refused-password-then-full",
+   "reasons": [
+    "invalid_password",
+    "peer_limit",
+    "peer_limit"
+   ],
+   "member": true,
+   "expect": {
+    "told": [
+     true,
+     true,
+     false
+    ],
+    "wait_seconds": [
+     20,
+     20,
+     60
+    ]
+   }
+  }
+ ]
+}

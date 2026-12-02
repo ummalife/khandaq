@@ -41,6 +41,7 @@
 #include "src/model/air/airgroupfilerepair.h"
 #include "src/model/air/airgroupleave.h"
 #include "src/model/air/airgroupselfname.h"
+#include "src/model/air/airgroupsettings.h"
 #include "src/model/air/airhistorysync.h"
 #include "src/model/air/airinvitemembers.h"
 #include "src/model/air/airownsent.h"
@@ -197,6 +198,13 @@ public:
      * so rename the group (Air::canRenameGroup). Unknown leaves a rename to toxcore, as on Android.
      */
     Tox_Group_Topic_Lock getGroupTopicLock(int groupId) const;
+    /**
+     * KHANDAQ (parity GRP-05): the password the group is joined with, which every member knows;
+     * empty for none. Never written to a log.
+     */
+    QString getGroupPassword(int groupId) const;
+    /** KHANDAQ (parity GRP-05): how many peers the group takes; 0 while unknown. */
+    int getGroupPeerLimit(int groupId) const;
     /** The longest group message toxcore takes, in bytes: it refuses a longer one. */
     static uint32_t getMaxGroupMessageSize();
     ToxPk getFriendPublicKey(uint32_t friendNumber) const;
@@ -205,8 +213,20 @@ public:
     bool isFriendOnline(uint32_t friendId) const;
     bool hasFriendWithPublicKey(const ToxPk& publicKey) const;
     uint32_t joinGroupchat(const GroupInvite& inviteInfo);
-    uint32_t joinGroupByChatId(const QByteArray& chatId);
-    uint32_t joinGroupByChatIdHex(const QString& hexId);
+    /**
+     * KHANDAQ (parity GRP-05): password is what the group is joined with, empty for none. toxcore
+     * takes one only as it begins the join: a group that waits for its first sync, or that refused
+     * us for its password (groupTakesPassword), is left without a notice for another password, and
+     * joined with it once toxcore let go of it. A group we are connected to ignores it.
+     */
+    uint32_t joinGroupByChatId(const QByteArray& chatId, const QString& password = QString());
+    uint32_t joinGroupByChatIdHex(const QString& hexId, const QString& password = QString());
+    /**
+     * KHANDAQ (parity GRP-05): whether the group refused us for its password and can be joined by
+     * its ID with another: it was joined by its ID and never synced, or it is public. A private
+     * group is joined by an invitation only: leaving it for another password would lose it.
+     */
+    bool groupTakesPassword(const QByteArray& chatId) const;
     void quitGroupChat(int groupId) const;
     /**
      * QA live F11: the groups whose leave the profile kept (getPendingGroupLeaves), left now and
@@ -222,9 +242,14 @@ public:
      * now; those it loaded synced meanwhile and are forgotten. Called after leaveStoredGroups,
      * before start(), so that the groups load with them.
      */
-    void rejoinStoredGroups(const QString& stored);
+    void rejoinStoredGroups(const QString& stored, const QString& passwords = QString());
     /** 0.2.56: what the profile keeps of the groups joined by their ID that did not sync yet. */
     QString getUnsyncedGroupJoins() const;
+    /**
+     * KHANDAQ (parity GRP-05): what the profile keeps of the passwords those groups were joined
+     * with (Air::GroupPasswords::store).
+     */
+    QString getUnsyncedGroupPasswords() const;
     /**
      * KHANDAQ (beta feedback 2026-11-22): the groups with a name of our own that the profile kept
      * (getGroupSelfNames). Called before rejoinStoredGroups and start(), so that the groups are
@@ -367,6 +392,15 @@ public slots:
      * callback for this change of our own: the caller shows it.
      */
     bool setGroupPrivacyState(int groupId, Tox_Group_Privacy_State privacyState);
+    /**
+     * KHANDAQ (parity GRP-05): the founder sets the password (empty takes it off), the member
+     * limit, who may write and who may rename the group; false when toxcore did not take it. As
+     * for the privacy state, toxcore calls nothing back for these changes of our own.
+     */
+    bool setGroupPassword(int groupId, const QString& password);
+    bool setGroupPeerLimit(int groupId, int limit);
+    bool setGroupVoiceState(int groupId, Tox_Group_Voice_State voiceState);
+    bool setGroupTopicLock(int groupId, Tox_Group_Topic_Lock topicLock);
     /**
      * A message only the member with that key in the group gets; false when toxcore refused it,
      * nobody in the group has the key now, or the message is longer than
@@ -556,6 +590,11 @@ signals:
     /** 0.2.56: what the profile keeps of our unsynced joins changed (getUnsyncedGroupJoins). */
     void unsyncedGroupJoinsChanged(const QString& stored);
     /**
+     * KHANDAQ (parity GRP-05): what the profile keeps of the passwords of those joins changed
+     * (getUnsyncedGroupPasswords).
+     */
+    void unsyncedGroupPasswordsChanged(const QString& stored);
+    /**
      * KHANDAQ (beta feedback 2026-11-22): what the profile keeps of the groups with a name of our
      * own changed (getGroupSelfNames).
      */
@@ -696,8 +735,14 @@ signals:
      */
     void groupRejoinFailed(const QByteArray& chatId, uint32_t groupNumber);
     /**
+     * KHANDAQ (parity GRP-05): the members of the group do not let us in, for a reason of
+     * Air::GroupRefusal: said once for each reason until we are in or ask for it again.
+     */
+    void groupJoinRefused(const QByteArray& chatId, int reason);
+    /**
      * A role in the group changed, someone was removed, or the voice or privacy state changed;
-     * KHANDAQ (inbox #13, 27.11): or the topic lock, which says who may rename the group.
+     * KHANDAQ (inbox #13, 27.11): or the topic lock, which says who may rename the group;
+     * KHANDAQ (parity GRP-05): or the password, or the member limit.
      */
     void groupModerationChanged(int groupnumber);
     /**
@@ -819,6 +864,9 @@ private:
                                     Tox_Group_Privacy_State privacyState, void* vCore);
     static void onGroupTopicLock(Tox* tox, uint32_t groupId, Tox_Group_Topic_Lock topicLock,
                                  void* vCore);
+    static void onGroupPeerLimit(Tox* tox, uint32_t groupId, uint32_t peerLimit, void* vCore);
+    static void onGroupPassword(Tox* tox, uint32_t groupId, const uint8_t* password, size_t length,
+                                void* vCore);
     static void onGroupPrivateMessage(Tox* tox, uint32_t groupId, uint32_t peerId,
                                       Tox_Message_Type type, const uint8_t* message, size_t length,
                                       void* vCore);
@@ -959,6 +1007,23 @@ private:
     void reconnectGroupIfDisconnected(uint32_t groupNum) const;
     void kickstartGroupConnection(uint32_t groupNum) const;
     void maintainGroups();
+    /**
+     * KHANDAQ (parity GRP-05): the groups that refused us, asked again when their time comes
+     * (Air::GroupJoinRefusals); the ones that never synced too, which toxcore does not list.
+     */
+    void retryRefusedGroups();
+    /**
+     * Whether the group can be joined by its ID again with another password:
+     * groupTakesPassword.
+     */
+    bool canRejoinByChatId(uint32_t groupNumber, const QByteArray& chatId) const;
+    /** The join of a group toxcore has, again with another password: its number, or UINT32_MAX. */
+    uint32_t rejoinWithPassword(uint32_t groupNumber, const QByteArray& chatId,
+                                const QByteArray& password);
+    /** The password a join by ID goes with, kept until the group synced; empty for none. */
+    void keepGroupPassword(const QByteArray& chatId, const QByteArray& password);
+    /** How a setting of the founder's went: saves the profile once toxcore holds it. */
+    bool groupSettingSet(int groupId, const char* setting, int error, bool held);
     void requestGroupInviteFromFriends(const QByteArray& chatId);
     void forgetUnsyncedGroupJoin(const QByteArray& chatId);
     std::vector<uint32_t> heldGroupNumbers() const;
@@ -1046,6 +1111,11 @@ private:
     // a group only once it has its shared state (gc_group_is_valid), so the profile keeps them
     // until then. Under coreLoopLock.
     QList<QByteArray> unsyncedGroupJoins;
+    // KHANDAQ (parity GRP-05): the passwords those were joined with, until they sync or are left.
+    // Under coreLoopLock. Never logged.
+    QHash<QByteArray, QByteArray> unsyncedGroupPasswords;
+    // KHANDAQ (parity GRP-05): the groups whose members do not let us in. Under coreLoopLock.
+    Air::GroupJoinRefusals groupJoinRefusals;
     // KHANDAQ (beta feedback 2026-11-22): the groups with a name of our own, which the profile
     // keeps (groupSelfNamesChanged). Under coreLoopLock.
     Air::GroupSelfNames groupSelfNames;

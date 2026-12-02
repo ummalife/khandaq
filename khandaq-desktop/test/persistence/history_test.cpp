@@ -129,6 +129,9 @@ private slots:
     void aGroupKeepsItsNewestKeysAfterARestart();
     void aFillLeavesWhatTheLedgerHasAndEndsWithTheKey();
     void ourTextsWithTheseWordsComeNewestFirst();
+    void clearingAChatLeavesNothingOfItAndTheOthersAsTheyAre();
+    void aFileThatEndsAfterItsChatWasClearedEndsNoOtherFile();
+    void erasedSystemMessagesGoAtTheNextStart();
 
 private:
     /** The one file of the chat, as a later start reads it. */
@@ -141,6 +144,7 @@ private:
     SilentMessageBoxes messageBoxes;
     std::unique_ptr<Settings> settings;
     std::unique_ptr<QTemporaryFile> file;
+    std::shared_ptr<RawDatabase> database;
     std::shared_ptr<History> history;
 };
 
@@ -157,14 +161,15 @@ void TestHistory::init()
     file.reset(new QTemporaryFile());
     QVERIFY(file->open());
     file->close();
-    auto db = std::make_shared<RawDatabase>(file->fileName(), QString(), QByteArray());
-    history = std::make_shared<History>(db, *settings, messageBoxes);
+    database = std::make_shared<RawDatabase>(file->fileName(), QString(), QByteArray());
+    history = std::make_shared<History>(database, *settings, messageBoxes);
     QVERIFY(history->isValid());
 }
 
 void TestHistory::cleanup()
 {
     history.reset();
+    database.reset();
     file.reset();
 }
 
@@ -193,8 +198,8 @@ void TestHistory::restart()
 {
     history->sync();
     history.reset();
-    auto db = std::make_shared<RawDatabase>(file->fileName(), QString(), QByteArray());
-    history = std::make_shared<History>(db, *settings, messageBoxes);
+    database = std::make_shared<RawDatabase>(file->fileName(), QString(), QByteArray());
+    history = std::make_shared<History>(database, *settings, messageBoxes);
     QVERIFY(history->isValid());
 }
 
@@ -1217,6 +1222,151 @@ void TestHistory::ourTextsWithTheseWordsComeNewestFirst()
     QVERIFY(history->groupTextTimes(family, self, words, 0).isEmpty());
     QVERIFY(history->groupTextTimes(family, self, QString(), 10).isEmpty());
     QVERIFY(history->groupTextTimes(family, self, QStringLiteral("Other"), 10).isEmpty());
+}
+
+/**
+ * @brief KHANDAQ (parity GRP-06): a cleared chat has no row left, nor its words in the file of the
+ * database; the chat itself and its deletions stay, and so do the other chats.
+ */
+void TestHistory::clearingAChatLeavesNothingOfItAndTheOthersAsTheyAre()
+{
+    using Anchor = Air::MessageEffect::Anchor;
+    const GroupId other{QByteArray(GroupId::size, 'o')};
+    const QByteArray secret("WordsThatMustNotStayInTheFile");
+    const QByteArray textId("\x00\x00\x01\x02", 4);
+    const QDateTime now = QDateTime::currentDateTime();
+    for (int i = 0; i < 40; ++i) {
+        history->addNewMessage(family, QString::fromUtf8(secret) + QString::number(i), maryam,
+                               now.addSecs(i), i % 2 == 0, ExtensionSet(),
+                               QStringLiteral("Maryam"));
+    }
+    history->addNewFileMessage(family, fileId, QStringLiteral("WordsThatMustNotStayInTheFile.jpg"),
+                               filePath, 1234, maryam, now, QStringLiteral("Maryam"),
+                               ToxFile::RECEIVING);
+    SystemMessage joined;
+    joined.messageType = SystemMessageType::userJoinedGroup;
+    joined.timestamp = now;
+    joined.args = {{QString::fromUtf8(secret), QString(), QString(), QString()}};
+    history->addNewSystemMessage(family, joined);
+    history->addDeletion(family, maryam, Anchor::Text, textId);
+    history->addNewMessage(other, QStringLiteral("Stays"), maryam, now, true, ExtensionSet(),
+                           QStringLiteral("Maryam"));
+    letRowsIn();
+    QCOMPARE(history->getNumMessagesForChat(family), size_t{42});
+    QCOMPARE(history->anchorsSince(family, 0).size(), 41);
+    QCOMPARE(history->anchorsSince(family, now.addSecs(20).toMSecsSinceEpoch()).size(), 20);
+    const auto secureDelete = [this] {
+        int value = -1;
+        database->execNow(RawDatabase::Query(QStringLiteral("PRAGMA secure_delete;"),
+                                             [&value](const QVector<QVariant>& row) {
+                                                 value = row[0].toInt();
+                                             }));
+        return value;
+    };
+    const int before = secureDelete();
+    QVERIFY(before >= 0);
+
+    QVERIFY(history->clearChatMessages(family));
+    // Overwritten for the clearing alone: what is deleted later is deleted as before.
+    QCOMPARE(secureDelete(), before);
+    QCOMPARE(history->getNumMessagesForChat(family), size_t{0});
+    QVERIFY(history->getUndeliveredMessagesForChat(family).isEmpty());
+    QVERIFY(history->isDeleted(family, maryam, Anchor::Text, textId));
+    QCOMPARE(history->getNumMessagesForChat(other), size_t{1});
+    const auto kept = history->getMessagesForChat(other, 0, 1);
+    QCOMPARE(kept.first().content.asMessage(), QStringLiteral("Stays"));
+    QCOMPARE(kept.first().dispName, QStringLiteral("Maryam"));
+
+    restart();
+    QCOMPARE(history->getNumMessagesForChat(family), size_t{0});
+    QVERIFY(history->isDeleted(family, maryam, Anchor::Text, textId));
+    history->sync();
+    QFile raw(file->fileName());
+    QVERIFY(raw.open(QIODevice::ReadOnly));
+    const QByteArray bytes = raw.readAll();
+    QVERIFY(bytes.contains("Stays"));
+    QVERIFY(!bytes.contains(secret));
+
+    // It goes on.
+    history->addNewMessage(family, QStringLiteral("Again"), maryam, now, true, ExtensionSet(),
+                           QStringLiteral("Maryam"));
+    QCOMPARE(history->getNumMessagesForChat(family), size_t{1});
+}
+
+/**
+ * @brief KHANDAQ (parity GRP-06): the rows cleared give their numbers back, and a file under way
+ * then ends with no row: it does not end the file that took the number of its row.
+ */
+void TestHistory::aFileThatEndsAfterItsChatWasClearedEndsNoOtherFile()
+{
+    const QByteArray secondId{"fedcba9876543210fedcba9876543210"};
+    history->addNewFileMessage(family, fileId, QStringLiteral("photo.jpg"), filePath, 1234, maryam,
+                               QDateTime::currentDateTime(), QStringLiteral("Maryam"),
+                               ToxFile::RECEIVING);
+    letRowsIn();
+    QVERIFY(history->clearChatMessages(family));
+    history->addNewFileMessage(family, secondId, QStringLiteral("other.jpg"),
+                               QStringLiteral("/files/other.jpg"), 99, maryam,
+                               QDateTime::currentDateTime(), QStringLiteral("Maryam"),
+                               ToxFile::RECEIVING);
+    letRowsIn();
+    history->setFileFinished(fileId, true, filePath, QByteArray("hash"));
+    history->sync();
+    QCOMPARE(storedFile().fileName, QStringLiteral("other.jpg"));
+    QCOMPARE(storedFile().filePath, QStringLiteral("/files/other.jpg"));
+    QVERIFY(storedFile().status != ToxFile::FINISHED);
+    history->setFileFinished(secondId, true, QStringLiteral("/files/other.jpg"),
+                             QByteArray("hash"));
+    QTRY_COMPARE(storedFile().status, ToxFile::FINISHED);
+
+    // Offered again, the first one has a row of its own, which its end ends.
+    QVERIFY(history->clearChatMessages(family));
+    history->addNewFileMessage(family, fileId, QStringLiteral("photo.jpg"), filePath, 1234, maryam,
+                               QDateTime::currentDateTime(), QStringLiteral("Maryam"),
+                               ToxFile::RECEIVING);
+    letRowsIn();
+    QVERIFY(storedFile().status != ToxFile::FINISHED);
+    history->setFileFinished(fileId, true, filePath, QByteArray("hash"));
+    QTRY_COMPARE(storedFile().status, ToxFile::FINISHED);
+}
+
+/**
+ * @brief KHANDAQ (parity GRP-06): the conversation counts its entries by the rows of the history,
+ * so the rows of the system messages erased stay until the next start, with nothing in them.
+ */
+void TestHistory::erasedSystemMessagesGoAtTheNextStart()
+{
+    const GroupId other{QByteArray(GroupId::size, 'o')};
+    const QDateTime now = QDateTime::currentDateTime();
+    SystemMessage left;
+    left.messageType = SystemMessageType::userLeftGroup;
+    left.timestamp = now;
+    left.args = {{QStringLiteral("Maryam"), QString(), QString(), QString()}};
+    history->addNewSystemMessage(family, left);
+    history->addNewMessage(family, QStringLiteral("Between"), maryam, now, true, ExtensionSet(),
+                           QStringLiteral("Maryam"));
+    history->addNewSystemMessage(family, left);
+    history->addNewSystemMessage(other, left);
+    QCOMPARE(history->countSystemMessages(family), 2);
+
+    history->eraseSystemMessages(family);
+    QCOMPARE(history->countSystemMessages(family), 0);
+    QCOMPARE(history->countSystemMessages(other), 1);
+    QCOMPARE(history->getNumMessagesForChat(family), size_t{3});
+    const auto erased = history->getMessagesForChat(family, 0, 1);
+    QVERIFY(static_cast<int>(erased.first().content.asSystemMessage().messageType) < 0);
+    QVERIFY(erased.first().content.asSystemMessage().args[0].isEmpty());
+    // One that comes later stays.
+    history->addNewSystemMessage(family, left);
+    QCOMPARE(history->countSystemMessages(family), 1);
+
+    restart();
+    QCOMPARE(history->getNumMessagesForChat(family), size_t{2});
+    QCOMPARE(history->countSystemMessages(family), 1);
+    QCOMPARE(history->countSystemMessages(other), 1);
+    const auto rows = history->getMessagesForChat(family, 0, 2);
+    QCOMPARE(rows.first().content.asMessage(), QStringLiteral("Between"));
+    QCOMPARE(rows.last().content.asSystemMessage().args[0], QStringLiteral("Maryam"));
 }
 
 int main(int argc, char* argv[])

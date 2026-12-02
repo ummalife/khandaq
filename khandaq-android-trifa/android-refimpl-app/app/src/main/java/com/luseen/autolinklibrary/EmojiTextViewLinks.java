@@ -20,17 +20,22 @@
 package com.luseen.autolinklibrary;
 
 
+import com.zoffcc.applications.trifa.WebAddress;
+
 import org.khandaq.messenger.R;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.text.Selection;
 import android.text.Spannable;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.style.BackgroundColorSpan;
 import android.util.AttributeSet;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.TextView;
 
@@ -41,6 +46,7 @@ import java.util.regex.Pattern;
 
 import androidx.annotation.ColorInt;
 import androidx.annotation.FloatRange;
+import androidx.annotation.Nullable;
 import androidx.core.content.res.ResourcesCompat;
 import androidx.core.graphics.ColorUtils;
 
@@ -64,6 +70,11 @@ public class EmojiTextViewLinks extends com.vanniktech.emoji.EmojiTextView
     // swallows long-press (message selection) on long, text-filled bubbles. Track whether the
     // last text actually had tappable links so we install the movement method only when needed.
     private boolean lastTextHadLinks = false;
+
+    // KHANDAQ (owner task 1, copy link): a long press, on a link too, opens the menu of the message. The movement
+    // method clicks the link under the finger when it lifts whatever came before, so after a long press the lift
+    // reaches it as a cancel: the link does not open over the menu.
+    private boolean longPressed = false;
 
     private int mentionModeColor = DEFAULT_COLOR;
     private int hashtagModeColor = DEFAULT_COLOR;
@@ -191,6 +202,72 @@ public class EmojiTextViewLinks extends com.vanniktech.emoji.EmojiTextView
         return spannableString;
     }
 
+    // TextView.onTouchEvent still clicks: only the lift after a long press reaches it as a cancel.
+    @SuppressLint("ClickableViewAccessibility")
+    @Override
+    public boolean onTouchEvent(MotionEvent event)
+    {
+        final int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN)
+        {
+            longPressed = false;
+        }
+        else if (action == MotionEvent.ACTION_UP && longPressed)
+        {
+            final MotionEvent cancel = MotionEvent.obtain(event);
+            cancel.setAction(MotionEvent.ACTION_CANCEL);
+            try
+            {
+                return super.onTouchEvent(cancel);
+            }
+            finally
+            {
+                cancel.recycle();
+            }
+        }
+        return super.onTouchEvent(event);
+    }
+
+    @Override
+    public boolean performLongClick()
+    {
+        final boolean handled = super.performLongClick();
+        longPressed |= handled;
+        return handled;
+    }
+
+    /**
+     * KHANDAQ (owner task 1, copy link): the pattern this view finds the words of {@code mode} with (the library's,
+     * {@code customRegex} for MODE_CUSTOM), so Copy link of a message's menu finds its links as the bubble shows them.
+     * A web address is found by WebAddress, not by a pattern.
+     */
+    public static String regexOf(final AutoLinkMode mode, @Nullable final String customRegex)
+    {
+        return Utils.getRegexByAutoLinkMode(mode, customRegex);
+    }
+
+    /**
+     * KHANDAQ (owner task 1, copy link): the words of the link the finger is on while this text is held down, as
+     * this view matched them; null off a link. LinkTouchMovementMethod selects the link it presses from the touch
+     * down until the finger lifts or leaves it, so a long press on a link still finds it when the menu opens.
+     */
+    @Nullable
+    public String pressedLinkText()
+    {
+        final CharSequence shown = getText();
+        if (!isPressed() || !(shown instanceof Spanned))
+        {
+            return null;
+        }
+        final int start = Selection.getSelectionStart(shown);
+        final int end = Selection.getSelectionEnd(shown);
+        if (start < 0 || end <= start || end > shown.length())
+        {
+            return null;
+        }
+        return shown.subSequence(start, end).toString();
+    }
+
     public void setAutoLinkTextHighlight(String text, String highlight_text)
     {
         SpannableString spannableString = makeSpannableString(text);
@@ -243,6 +320,17 @@ public class EmojiTextViewLinks extends com.vanniktech.emoji.EmojiTextView
 
         for (AutoLinkMode anAutoLinkMode : autoLinkModes)
         {
+            if (anAutoLinkMode == AutoLinkMode.MODE_URL)
+            {
+                // KHANDAQ (links in the words, 0.2.99): the address alone, without the space or the sign before it,
+                // which opened with it, and with all of it up to the signs of the sentence (WebAddress).
+                for (final int[] address : WebAddress.find(text))
+                {
+                    autoLinkItems.add(new AutoLinkItem(address[0], address[1],
+                                                       text.substring(address[0], address[1]), anAutoLinkMode));
+                }
+                continue;
+            }
             String regex = Utils.getRegexByAutoLinkMode(anAutoLinkMode, customRegex);
             Pattern pattern = Pattern.compile(regex);
             Matcher matcher = pattern.matcher(text);

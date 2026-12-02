@@ -284,7 +284,6 @@ ChatForm::ChatForm(Profile& profile_, Friend* chatFriend, IChatLog& chatLog_,
     connect(&headLater, &QTimer::timeout, this, &ChatForm::refreshHead);
     headTicker.setInterval(HEAD_TICK_MS);
     connect(&headTicker, &QTimer::timeout, this, &ChatForm::refreshHead);
-    headTicker.start();
     // KHANDAQ (28.11.2026, review): an edit toxcore did not take while they are online goes again
     // a while later (sendPendingEdits).
     editRetry.setSingleShot(true);
@@ -1701,10 +1700,14 @@ void ChatForm::showEvent(QShowEvent* event)
     GenericChatForm::showEvent(event);
     // KHANDAQ (inbox #81): the groups were not followed while the conversation was hidden.
     headLater.start();
+    headTicker.start();
 }
 
 void ChatForm::hideEvent(QHideEvent* event)
 {
+    // KHANDAQ (power, 01.12.2026): the ages in the head change with the clock only for whoever sees
+    // them; every chat's ticked twice a minute. What changes by itself still comes (headLater).
+    headTicker.stop();
     GenericChatForm::hideEvent(event);
 }
 

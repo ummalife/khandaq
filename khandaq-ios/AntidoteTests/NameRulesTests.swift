@@ -230,8 +230,8 @@ final class NameRulesTests: XCTestCase {
             }
             XCTAssertEqual(KhandaqNames.sharedNameKey(item.names[0]) == KhandaqNames.sharedNameKey(item.names[1]), item.same, item.id)
         }
-        // 301 vectors less the lone surrogate.
-        XCTAssertEqual(checked, 300)
+        // 316 vectors less the lone surrogate.
+        XCTAssertEqual(checked, 315)
         XCTAssertEqual(checked, vectors.cases.count + vectors.displayTextCases.count + vectors.handleCases.count
                                 + vectors.sharedNameCases.count - 1)
     }

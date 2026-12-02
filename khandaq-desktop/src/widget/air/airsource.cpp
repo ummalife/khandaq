@@ -191,6 +191,7 @@ void AirSource::watchGroup(Group& group, std::shared_ptr<IChatLog> chatLog)
     connect(&group, &QObject::destroyed, this, [this, id] { forget(id); });
     if (entry.log) {
         connect(entry.log.get(), &IChatLog::itemUpdated, this, &AirSource::changed);
+        connect(entry.log.get(), &IChatLog::cleared, this, &AirSource::changed);
     }
     watched.insert(id, entry);
     restoreUnread(id);

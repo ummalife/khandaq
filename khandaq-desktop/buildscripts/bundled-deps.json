@@ -249,6 +249,24 @@
       ]
     },
     {
+      "name": "quirc",
+      "version": "f2e4271ae43a15d9263704e07bc86cba5697d74d",
+      "purpose": "reading QR codes from pictures the person picks (untrusted input)",
+      "pin_file": "khandaq-desktop/third_party/quirc/SOURCE",
+      "pin_var": "QUIRC_COMMIT",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "pin_governs": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "note": "Compiled from the copy in the tree, unchanged: the configure compares it with SHA256SUMS."
+    },
+    {
       "name": "snore",
       "version": "0.7.0",
       "purpose": "desktop notifications",

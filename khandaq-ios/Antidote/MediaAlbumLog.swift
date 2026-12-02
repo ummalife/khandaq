@@ -48,7 +48,7 @@ final class MediaAlbumLog {
         }
     }
 
-    static let empty = MediaAlbumLog(albums: [], hidden: [], quietAtMs: nil)
+    static let empty = MediaAlbumLog(albums: [], hidden: [], quietAtMs: nil, textQueries: 0)
 
     /// By the unique identifier of the anchor.
     private let byAnchor: [String: Album]
@@ -59,9 +59,11 @@ final class MediaAlbumLog {
     let quietAtMs: Int64?
     /// What the albums are made of, to tell a change of them from a change of what their rows show.
     let signature: String
+    /// How many queries of the texts that may be group captions build made: each reads the whole log.
+    let textQueries: Int
 
     /// `hidden`: the rows drawn by an album's entry, or hidden as a second copy of an item (MediaAlbum.Assembly.hidden).
-    private init(albums: [Album], hidden: Set<String>, quietAtMs: Int64?) {
+    private init(albums: [Album], hidden: Set<String>, quietAtMs: Int64?, textQueries: Int) {
         var byAnchor: [String: Album] = [:]
         var anchorOfRow: [String: String] = [:]
         var signature = ""
@@ -84,6 +86,7 @@ final class MediaAlbumLog {
         self.anchorOfRow = anchorOfRow
         self.hiddenRows = hidden
         self.quietAtMs = quietAtMs
+        self.textQueries = textQueries
         self.signature = signature + "|" + hidden.sorted().joined(separator: ",")
     }
 
@@ -140,50 +143,65 @@ final class MediaAlbumLog {
         return MediaAlbum.tagPrefixHex
     }
 
+    /// The caption windows one query of the texts reads (build): a query reads the whole log, whatever it asks for.
+    static let windowsPerQuery = 100
+
     /// The albums among `messages`, a chat's log sorted as the log is (newest first). `isGroup` reads the group's ids
     /// and its caption rule; `nowMs` is the moment the empty cells are drawn for; `withheld` says of a row of a group
-    /// whether nobody confirmed its author (AirGroupTranscript.withholdsAuthor).
+    /// whether nobody confirmed its author (AirGroupTranscript.withholdsAuthor). `noting` hears each tagged row, with
+    /// its unique identifier, as it is read and before the rows are put together, so that what moved is known in the
+    /// same reading. `windowsPerQuery`: the tests read one window at a time, as build did before.
     static func build(messages: Results<OCTMessageAbstract>,
                       isGroup: Bool,
                       nowMs: Int64,
                       motion: MediaAlbumMotion = .shared,
-                      withheld: (OCTMessageAbstract) -> Bool) -> MediaAlbumLog {
+                      windowsPerQuery: Int = MediaAlbumLog.windowsPerQuery,
+                      withheld: (OCTMessageAbstract) -> Bool,
+                      noting: ((OCTMessageAbstract, String) -> Void)? = nil) -> MediaAlbumLog {
         let prefix = tagPrefix
         let tagged: Results<OCTMessageAbstract>
         if isGroup {
+            // In any case: an id of a group may come in small letters from another client or an older version.
             tagged = messages.objects(with: NSPredicate(format: "messageFile.groupMsgIdHashHex BEGINSWITH[c] %@", prefix))
         }
         else {
             tagged = messages.objects(with: NSPredicate(format: "messageFile.fileIdHex BEGINSWITH[c] %@ OR messageText.msgv3HashHex BEGINSWITH[c] %@",
                                                         prefix, prefix))
         }
-        guard tagged.count > 0 else {
+        // Each query is read in one traversal (Results.allObjects): its count and then its rows by index read it twice.
+        let taggedRows = tagged.allObjects()
+        guard !taggedRows.isEmpty else {
             return .empty
         }
 
         // Oldest first, as the log reads them.
         var picked: [OCTMessageAbstract] = []
         var seen = Set<String>()
-        for index in stride(from: tagged.count - 1, through: 0, by: -1) {
-            guard let message = tagged.object(at: index), !message.isInvalidated, let id = message.uniqueIdentifier else {
+        for message in taggedRows.reversed() {
+            guard !message.isInvalidated, let id = message.uniqueIdentifier else {
                 continue
             }
             if seen.insert(id).inserted {
                 picked.append(message)
             }
+            noting?(message, id)
         }
 
+        var textQueries = 0
         if isGroup {
-            // A group caption has no tag: the texts that come within 5 s after an album's file are what may be one.
+            // A group caption has no tag: the texts that come within 5 s after an album's file are what may be one, read
+            // in one query for up to windowsPerQuery windows.
             var windows: [(from: TimeInterval, to: TimeInterval)] = []
             for message in picked where message.messageFile != nil {
                 windows.append((message.dateInterval, message.dateInterval + TimeInterval(MediaAlbum.captionWindowMs) / 1000))
             }
-            for window in mergedWindows(windows) {
-                let texts = messages.objects(with: NSPredicate(format: "messageText != nil AND dateInterval >= %@ AND dateInterval <= %@",
-                                                               NSNumber(value: window.from), NSNumber(value: window.to)))
-                for index in stride(from: texts.count - 1, through: 0, by: -1) {
-                    guard let message = texts.object(at: index), !message.isInvalidated, let id = message.uniqueIdentifier else {
+            let merged = mergedWindows(windows)
+            for start in stride(from: 0, to: merged.count, by: max(1, windowsPerQuery)) {
+                let part = merged[start..<min(start + max(1, windowsPerQuery), merged.count)]
+                let texts = messages.objects(with: textsPredicate(windows: Array(part)))
+                textQueries += 1
+                for message in texts.allObjects().reversed() {
+                    guard !message.isInvalidated, let id = message.uniqueIdentifier else {
                         continue
                     }
                     if seen.insert(id).inserted {
@@ -219,7 +237,18 @@ final class MediaAlbumLog {
         let hidden = Set(assembly.hidden.compactMap { n in
             ordered.indices.contains(n) ? ordered[n].uniqueIdentifier : nil
         })
-        return MediaAlbumLog(albums: albums, hidden: hidden, quietAtMs: assembly.quietAtMs)
+        return MediaAlbumLog(albums: albums, hidden: hidden, quietAtMs: assembly.quietAtMs, textQueries: textQueries)
+    }
+
+    /// The texts within any of `windows`, its ends included.
+    private static func textsPredicate(windows: [(from: TimeInterval, to: TimeInterval)]) -> NSPredicate {
+        let within = windows.map { window in
+            NSPredicate(format: "dateInterval >= %@ AND dateInterval <= %@", NSNumber(value: window.from), NSNumber(value: window.to))
+        }
+        return NSCompoundPredicate(andPredicateWithSubpredicates: [
+            NSPredicate(format: "messageText != nil"),
+            NSCompoundPredicate(orPredicateWithSubpredicates: within),
+        ])
     }
 
     /// How `message` reads as a row of the assembly.

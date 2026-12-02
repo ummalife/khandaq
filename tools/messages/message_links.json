@@ -1,0 +1,298 @@
+{
+ "contract_version": 1,
+ "_comment": "KHANDAQ (parity MSG-06): what Copy Link of a message copies; the rule and the needs are in message_links_check.py. pressed and copy are addresses as the words write them.",
+ "cases": [
+  {
+   "id": "alone",
+   "text": "https://t.me/+2Mq8Om-abc",
+   "links": [
+    "https://t.me/+2Mq8Om-abc"
+   ],
+   "copy": "https://t.me/+2Mq8Om-abc"
+  },
+  {
+   "id": "before-a-comma",
+   "text": "My profile: https://khandaq.org/u#1A5A1A5A, add me.",
+   "links": [
+    "https://khandaq.org/u#1A5A1A5A"
+   ],
+   "copy": "https://khandaq.org/u#1A5A1A5A"
+  },
+  {
+   "id": "before-a-full-stop",
+   "text": "Read http://example.org/a?b=1.",
+   "links": [
+    "http://example.org/a?b=1"
+   ],
+   "copy": "http://example.org/a?b=1"
+  },
+  {
+   "id": "in-brackets",
+   "text": "Salam, see (https://t.me/+AbCdEf) or ask",
+   "links": [
+    "https://t.me/+AbCdEf"
+   ],
+   "copy": "https://t.me/+AbCdEf"
+  },
+  {
+   "id": "www",
+   "text": "Look at www.example.com/news/1, please",
+   "links": [
+    "www.example.com/news/1"
+   ],
+   "copy": "www.example.com/news/1"
+  },
+  {
+   "id": "case-is-kept",
+   "text": "at http://Example.COM/Path",
+   "links": [
+    "http://Example.COM/Path"
+   ],
+   "copy": "http://Example.COM/Path"
+  },
+  {
+   "id": "encoding-is-kept",
+   "text": "look: https://example.com/a%20b?q=1#top",
+   "links": [
+    "https://example.com/a%20b?q=1#top"
+   ],
+   "copy": "https://example.com/a%20b?q=1#top"
+  },
+  {
+   "id": "ampersand",
+   "text": "https://example.com/?a=1&b=2&lt=3",
+   "links": [
+    "https://example.com/?a=1&b=2&lt=3"
+   ],
+   "copy": "https://example.com/?a=1&b=2&lt=3"
+  },
+  {
+   "id": "user-in-the-address",
+   "text": "go https://user@example.com/x now",
+   "links": [
+    "https://user@example.com/x"
+   ],
+   "copy": "https://user@example.com/x"
+  },
+  {
+   "id": "on-two-lines",
+   "text": "https://a.example/1\nhttps://b.example/2",
+   "links": [
+    "https://a.example/1",
+    "https://b.example/2"
+   ],
+   "copy": "https://a.example/1"
+  },
+  {
+   "id": "the-same-twice",
+   "text": "https://example.com/a and https://example.com/a",
+   "links": [
+    "https://example.com/a",
+    "https://example.com/a"
+   ],
+   "copy": "https://example.com/a"
+  },
+  {
+   "id": "after-arabic-words",
+   "text": "\u0627\u0644\u0633\u0644\u0627\u0645 \u0639\u0644\u064a\u0643\u0645 https://example.com/ar",
+   "links": [
+    "https://example.com/ar"
+   ],
+   "copy": "https://example.com/ar"
+  },
+  {
+   "id": "two-none-pressed",
+   "text": "Old site https://example.com/old, new one https://khandaq.org/u#1A5A1A5A",
+   "links": [
+    "https://example.com/old",
+    "https://khandaq.org/u#1A5A1A5A"
+   ],
+   "copy": "https://example.com/old"
+  },
+  {
+   "id": "two-second-pressed",
+   "text": "Old site https://example.com/old, new one https://khandaq.org/u#1A5A1A5A",
+   "links": [
+    "https://example.com/old",
+    "https://khandaq.org/u#1A5A1A5A"
+   ],
+   "pressed": "https://khandaq.org/u#1A5A1A5A",
+   "copy": "https://khandaq.org/u#1A5A1A5A"
+  },
+  {
+   "id": "two-first-pressed",
+   "text": "Old site https://example.com/old, new one https://khandaq.org/u#1A5A1A5A",
+   "links": [
+    "https://example.com/old",
+    "https://khandaq.org/u#1A5A1A5A"
+   ],
+   "pressed": "https://example.com/old",
+   "copy": "https://example.com/old"
+  },
+  {
+   "id": "pressed-elsewhere",
+   "text": "Old site https://example.com/old, new one https://khandaq.org/u#1A5A1A5A",
+   "links": [
+    "https://example.com/old",
+    "https://khandaq.org/u#1A5A1A5A"
+   ],
+   "pressed": "https://example.net/elsewhere",
+   "copy": "https://example.com/old"
+  },
+  {
+   "id": "two-kinds-second-pressed",
+   "text": "first https://khandaq.org/u#56A1 then www.example.com/news/1 end",
+   "links": [
+    "https://khandaq.org/u#56A1",
+    "www.example.com/news/1"
+   ],
+   "pressed": "www.example.com/news/1",
+   "copy": "www.example.com/news/1"
+  },
+  {
+   "id": "words",
+   "text": "Salam! See you at six near the gate.",
+   "links": [],
+   "copy": null
+  },
+  {
+   "id": "a-telephone",
+   "text": "Call me at +90 555 000 00 00",
+   "links": [],
+   "copy": null
+  },
+  {
+   "id": "a-hashtag-and-a-mention",
+   "text": "Salam #links @isa",
+   "links": [],
+   "copy": null
+  },
+  {
+   "id": "pressed-without-links",
+   "text": "Salam, brother",
+   "links": [],
+   "pressed": "https://example.com/old",
+   "copy": null
+  },
+  {
+   "id": "empty",
+   "text": "",
+   "links": [],
+   "copy": null
+  },
+  {
+   "id": "white-space",
+   "text": "   ",
+   "links": [],
+   "copy": null
+  },
+  {
+   "id": "letters",
+   "text": "https://ru.wikipedia.org/wiki/\u041c\u043e\u0441\u043a\u0432\u0430",
+   "links": [
+    "https://ru.wikipedia.org/wiki/\u041c\u043e\u0441\u043a\u0432\u0430"
+   ],
+   "needs": [
+    "unicode"
+   ],
+   "copy": "https://ru.wikipedia.org/wiki/\u041c\u043e\u0441\u043a\u0432\u0430"
+  },
+  {
+   "id": "email",
+   "text": "Write to amina@example.com",
+   "links": [
+    "amina@example.com"
+   ],
+   "needs": [
+    "email"
+   ],
+   "copy": "amina@example.com"
+  },
+  {
+   "id": "bare-domain",
+   "text": "The shop is at example.com now",
+   "links": [
+    "example.com"
+   ],
+   "needs": [
+    "bare-domain"
+   ],
+   "copy": "example.com"
+  },
+  {
+   "id": "tox-id",
+   "text": "add tox:56A1ADE4B65B86BCD51CC73E2CD4E542179F47959FE3E0E21B4B0ACDADE51855D34D34D37CB5 and https://example.org/x",
+   "links": [
+    "tox:56A1ADE4B65B86BCD51CC73E2CD4E542179F47959FE3E0E21B4B0ACDADE51855D34D34D37CB5",
+    "https://example.org/x"
+   ],
+   "needs": [
+    "tox-id"
+   ],
+   "copy": "tox:56A1ADE4B65B86BCD51CC73E2CD4E542179F47959FE3E0E21B4B0ACDADE51855D34D34D37CB5"
+  },
+  {
+   "id": "tox-alone",
+   "text": "tox: is a scheme",
+   "links": [],
+   "copy": null
+  },
+  {
+   "id": "markdown",
+   "text": "Read [the plan](https://example.com/plan) first, then https://example.org/map",
+   "links": [
+    "https://example.com/plan",
+    "https://example.org/map"
+   ],
+   "needs": [
+    "markdown"
+   ],
+   "copy": "https://example.com/plan"
+  },
+  {
+   "id": "markdown-after-a-link",
+   "text": "See https://example.org/map and [the plan](https://example.com/plan)",
+   "links": [
+    "https://example.org/map",
+    "https://example.com/plan"
+   ],
+   "needs": [
+    "markdown"
+   ],
+   "copy": "https://example.org/map"
+  },
+  {
+   "id": "markdown-pressed",
+   "text": "Read [the plan](https://example.com/plan) first, then https://example.org/map",
+   "links": [
+    "https://example.com/plan",
+    "https://example.org/map"
+   ],
+   "needs": [
+    "markdown"
+   ],
+   "pressed": "https://example.org/map",
+   "copy": "https://example.org/map"
+  },
+  {
+   "id": "markdown-of-words",
+   "text": "[not a link](words)",
+   "links": [],
+   "needs": [
+    "markdown"
+   ],
+   "copy": null
+  },
+  {
+   "id": "markdown-with-a-link-in-its-label",
+   "text": "Read [the map at https://example.org/map first](https://example.com/plan)",
+   "links": [
+    "https://example.com/plan"
+   ],
+   "needs": [
+    "markdown"
+   ],
+   "copy": "https://example.com/plan"
+  }
+ ]
+}

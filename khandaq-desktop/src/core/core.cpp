@@ -145,6 +145,56 @@ QByteArray groupChatId(const Tox* tox, uint32_t groupNumber)
 }
 
 /**
+ * 0.2.56: whether the group has its shared state, whose name is never empty: a group joined by its
+ * ID, or by an invitation, has none until a member gave it.
+ */
+bool groupSynced(const Tox* tox, uint32_t groupNumber)
+{
+    Tox_Err_Group_State_Queries error;
+    const size_t size = tox_group_get_name_size(tox, groupNumber, &error);
+    return error == TOX_ERR_GROUP_STATE_QUERIES_OK && size > 0;
+}
+
+/**
+ * KHANDAQ (parity GRP-05): the password toxcore has for the group: of its shared state, or what it
+ * was joined with. Never logged.
+ */
+QByteArray groupPassword(const Tox* tox, uint32_t groupNumber)
+{
+    Tox_Err_Group_State_Queries error;
+    const size_t size = tox_group_get_password_size(tox, groupNumber, &error);
+    if (error != TOX_ERR_GROUP_STATE_QUERIES_OK || size == 0
+        || size > TOX_GROUP_MAX_PASSWORD_SIZE) {
+        return {};
+    }
+    QByteArray password(static_cast<int>(size), '\0');
+    if (!tox_group_get_password(tox, groupNumber, reinterpret_cast<uint8_t*>(password.data()),
+                                &error)) {
+        return {};
+    }
+    return password;
+}
+
+/** The bytes as toxcore takes a password: no pointer for none. */
+const uint8_t* passwordData(const QByteArray& password)
+{
+    return password.isEmpty() ? nullptr : reinterpret_cast<const uint8_t*>(password.constData());
+}
+
+Air::GroupRefusal groupRefusal(Tox_Group_Join_Fail failType)
+{
+    switch (failType) {
+    case TOX_GROUP_JOIN_FAIL_PEER_LIMIT:
+        return Air::GroupRefusal::PeerLimit;
+    case TOX_GROUP_JOIN_FAIL_INVALID_PASSWORD:
+        return Air::GroupRefusal::InvalidPassword;
+    case TOX_GROUP_JOIN_FAIL_UNKNOWN:
+        break;
+    }
+    return Air::GroupRefusal::Unknown;
+}
+
+/**
  * KHANDAQ (beta feedback 2026-11-22): whether toxcore holds the name of ours it was given in a
  * group. It does at FAIL_SEND too, and tells the name to the members as they connect.
  */
@@ -248,6 +298,8 @@ void Core::registerCallbacks(Tox* tox)
     tox_callback_group_voice_state(tox, onGroupVoiceState);
     tox_callback_group_privacy_state(tox, onGroupPrivacyState);
     tox_callback_group_topic_lock(tox, onGroupTopicLock);
+    tox_callback_group_peer_limit(tox, onGroupPeerLimit);
+    tox_callback_group_password(tox, onGroupPassword);
     tox_callback_group_private_message(tox, onGroupPrivateMessage);
     tox_callback_group_join_fail(tox, onGroupJoinFail);
     tox_callback_group_custom_packet(tox, onGroupCustomPacket);
@@ -1346,6 +1398,8 @@ void Core::onGroupSelfJoin(Tox* tox, uint32_t groupId, void* vCore)
     if (tox_group_get_name_size(tox, groupId, &nameError) > 0) {
         core->forgetUnsyncedGroupJoin(groupChatId(tox, groupId));
     }
+    // KHANDAQ (parity GRP-05): they let us in.
+    core->groupJoinRefusals.forget(groupChatId(tox, groupId));
     // Do NOT kickstart here: we just successfully joined; a reconnect would
     // tear the fresh connection down again and loop join/rejoin forever.
     emit core->groupPeerlistChanged(groupId);
@@ -1419,6 +1473,30 @@ void Core::onGroupTopicLock(Tox* tox, uint32_t groupId, Tox_Group_Topic_Lock top
     emit core->groupModerationChanged(static_cast<int>(groupId));
 }
 
+void Core::onGroupPeerLimit(Tox* tox, uint32_t groupId, uint32_t peerLimit, void* vCore)
+{
+    std::ignore = tox;
+    std::ignore = peerLimit;
+    auto* const core = static_cast<Core*>(vCore);
+    if (core->ignoresGroup(groupId)) {
+        return;
+    }
+    emit core->groupModerationChanged(static_cast<int>(groupId));
+}
+
+void Core::onGroupPassword(Tox* tox, uint32_t groupId, const uint8_t* password, size_t length,
+                           void* vCore)
+{
+    std::ignore = tox;
+    std::ignore = password;
+    std::ignore = length;
+    auto* const core = static_cast<Core*>(vCore);
+    if (core->ignoresGroup(groupId)) {
+        return;
+    }
+    emit core->groupModerationChanged(static_cast<int>(groupId));
+}
+
 void Core::onGroupPrivateMessage(Tox* tox, uint32_t groupId, uint32_t peerId, Tox_Message_Type type,
                                  const uint8_t* message, size_t length, void* vCore)
 {
@@ -1439,13 +1517,26 @@ void Core::onGroupPrivateMessage(Tox* tox, uint32_t groupId, uint32_t peerId, To
 
 void Core::onGroupJoinFail(Tox* tox, uint32_t groupId, Tox_Group_Join_Fail failType, void* vCore)
 {
-    std::ignore = tox;
     const auto core = static_cast<Core*>(vCore);
     if (core->ignoresGroup(groupId)) {
         return;
     }
     qWarning() << QString("Group %1 join failed: %2").arg(groupId).arg(static_cast<int>(failType));
-    core->kickstartGroupConnection(groupId);
+    const QByteArray chatId = groupChatId(tox, groupId);
+    if (chatId.isEmpty()) {
+        return;
+    }
+    // KHANDAQ (parity GRP-05): before, the group was reconnected at once, refused again, and so on
+    // for as long as the app ran. Now it is asked again when its time comes (retryRefusedGroups),
+    // and an invitation asked of our friends, which would be taken by itself only to be refused
+    // too, is not waited for.
+    const Air::GroupRefusal reason = groupRefusal(failType);
+    if (reason != Air::GroupRefusal::Unknown) {
+        forgetFriendAssistedJoin(chatId);
+    }
+    if (core->groupJoinRefusals.note(chatId, reason, groupSynced(tox, groupId), monotonicMs())) {
+        emit core->groupJoinRefused(chatId, static_cast<int>(reason));
+    }
 }
 
 void Core::onGroupCustomPacket(Tox* tox, uint32_t groupId, uint32_t peerId, const uint8_t* data,
@@ -2065,6 +2156,7 @@ void Core::leaveGroupAfterNotice(int groupId)
     forgetFriendAssistedJoin(groupChatId(tox.get(), groupNumber));
     // 0.2.56: nor does the next start join it again.
     forgetUnsyncedGroupJoin(groupChatId(tox.get(), groupNumber));
+    groupJoinRefusals.forget(groupChatId(tox.get(), groupNumber));
     // KHANDAQ (beta feedback 2026-11-22): nor does a later join take the name it had of its own.
     if (groupSelfNames.forget(groupChatId(tox.get(), groupNumber))) {
         emit groupSelfNamesChanged(groupSelfNames.store());
@@ -2203,10 +2295,12 @@ void Core::leaveStoredGroups(const QString& stored)
     }
 }
 
-void Core::rejoinStoredGroups(const QString& stored)
+void Core::rejoinStoredGroups(const QString& stored, const QString& passwords)
 {
     QMutexLocker ml{&coreLoopLock};
 
+    const QHash<QByteArray, QByteArray> storedPasswords =
+        Air::GroupPasswords::parseStore(passwords);
     for (const QByteArray& chatId : Air::PendingGroupLeaves::parseStore(stored)) {
         const uint8_t* const id = reinterpret_cast<const uint8_t*>(chatId.constData());
         Tox_Err_Group_State_Queries stateError;
@@ -2218,9 +2312,12 @@ void Core::rejoinStoredGroups(const QString& stored)
         }
         // KHANDAQ (beta feedback 2026-11-22): with the name we have there.
         const ToxString cSelfName(groupSelfNameFor(chatId));
+        // KHANDAQ (parity GRP-05): and with the password it was joined with.
+        const QByteArray password = storedPasswords.value(chatId);
         Tox_Err_Group_Join error;
-        const uint32_t groupNumber = tox_group_join(tox.get(), id, cSelfName.data(),
-                                                    cSelfName.size(), nullptr, 0, &error);
+        const uint32_t groupNumber =
+            tox_group_join(tox.get(), id, cSelfName.data(), cSelfName.size(),
+                           passwordData(password), static_cast<size_t>(password.size()), &error);
         qDebug() << "Group joined by its ID again at start:" << groupNumber
                  << "error:" << static_cast<int>(error);
         if (error != TOX_ERR_GROUP_JOIN_OK || groupNumber == std::numeric_limits<uint32_t>::max()) {
@@ -2229,12 +2326,19 @@ void Core::rejoinStoredGroups(const QString& stored)
         // KHANDAQ (inbox #74): the key this join gave us.
         noteGroupSelfKey(groupNumber);
         unsyncedGroupJoins.append(chatId);
+        if (!password.isEmpty()) {
+            unsyncedGroupPasswords.insert(chatId, password);
+        }
         // Friends come online later: their invite is asked for then as well.
         requestGroupInviteFromFriends(chatId);
     }
     const QString kept = getUnsyncedGroupJoins();
     if (kept != stored) {
         emit unsyncedGroupJoinsChanged(kept);
+    }
+    const QString keptPasswords = getUnsyncedGroupPasswords();
+    if (keptPasswords != passwords) {
+        emit unsyncedGroupPasswordsChanged(keptPasswords);
     }
 }
 
@@ -2246,15 +2350,36 @@ QString Core::getUnsyncedGroupJoins() const
     return Air::PendingGroupLeaves::store(unsyncedGroupJoins);
 }
 
+QString Core::getUnsyncedGroupPasswords() const
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    return Air::GroupPasswords::store(unsyncedGroupPasswords);
+}
+
 /**
  * @brief 0.2.56: a group joined by its ID that synced, or that we leave: the profile keeps its
- * chat id no more. Called with coreLoopLock held.
+ * chat id no more, nor the password it was joined with. Called with coreLoopLock held.
  */
 void Core::forgetUnsyncedGroupJoin(const QByteArray& chatId)
 {
     if (!chatId.isEmpty() && unsyncedGroupJoins.removeAll(chatId) > 0) {
         emit unsyncedGroupJoinsChanged(getUnsyncedGroupJoins());
     }
+    keepGroupPassword(chatId, QByteArray());
+}
+
+void Core::keepGroupPassword(const QByteArray& chatId, const QByteArray& password)
+{
+    if (unsyncedGroupPasswords.value(chatId) == password) {
+        return;
+    }
+    if (password.isEmpty()) {
+        unsyncedGroupPasswords.remove(chatId);
+    } else {
+        unsyncedGroupPasswords.insert(chatId, password);
+    }
+    emit unsyncedGroupPasswordsChanged(getUnsyncedGroupPasswords());
 }
 
 void Core::restoreGroupSelfNames(const QString& stored)
@@ -3035,6 +3160,23 @@ Tox_Group_Topic_Lock Core::getGroupTopicLock(int groupId) const
     return error == TOX_ERR_GROUP_STATE_QUERIES_OK ? lock : TOX_GROUP_TOPIC_LOCK_DISABLED;
 }
 
+QString Core::getGroupPassword(int groupId) const
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    return QString::fromUtf8(groupPassword(tox.get(), static_cast<uint32_t>(groupId)));
+}
+
+int Core::getGroupPeerLimit(int groupId) const
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    Tox_Err_Group_State_Queries error;
+    const uint16_t limit =
+        tox_group_get_peer_limit(tox.get(), static_cast<uint32_t>(groupId), &error);
+    return error == TOX_ERR_GROUP_STATE_QUERIES_OK ? limit : 0;
+}
+
 uint32_t Core::getMaxGroupMessageSize()
 {
     return TOX_GROUP_MAX_MESSAGE_LENGTH;
@@ -3092,6 +3234,73 @@ bool Core::setGroupPrivacyState(int groupId, Tox_Group_Privacy_State privacyStat
     }
     emit saveRequest();
     return true;
+}
+
+/**
+ * toxcore holds a setting at FAIL_SEND too, and the members ask for it as they hear of its version:
+ * so what toxcore holds after the call says how it went, not its answer alone.
+ */
+bool Core::groupSettingSet(int groupId, const char* setting, int error, bool held)
+{
+    if (!held) {
+        qWarning() << "Group" << groupId << "could not set the" << setting << "- error:" << error;
+        return false;
+    }
+    if (error != 0) {
+        qDebug() << "Group" << groupId << "has the" << setting << "set, after error:" << error;
+    }
+    emit saveRequest();
+    return true;
+}
+
+bool Core::setGroupPassword(int groupId, const QString& typed)
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    const uint32_t groupNumber = static_cast<uint32_t>(groupId);
+    const QByteArray password = Air::groupPasswordBytes(typed);
+    Tox_Err_Group_Founder_Set_Password error;
+    tox_group_founder_set_password(tox.get(), groupNumber, passwordData(password),
+                                   static_cast<size_t>(password.size()), &error);
+    return groupSettingSet(groupId, "password", static_cast<int>(error),
+                           groupPassword(tox.get(), groupNumber) == password);
+}
+
+bool Core::setGroupPeerLimit(int groupId, int limit)
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    // toxcore takes 0, and then lets nobody in.
+    if (limit < 1 || limit > Air::groupPeerLimitMax) {
+        qWarning() << "Group" << groupId << "takes no member limit of" << limit;
+        return false;
+    }
+    Tox_Err_Group_Founder_Set_Peer_Limit error;
+    tox_group_founder_set_peer_limit(tox.get(), static_cast<uint32_t>(groupId),
+                                     static_cast<uint16_t>(limit), &error);
+    return groupSettingSet(groupId, "member limit", static_cast<int>(error),
+                           getGroupPeerLimit(groupId) == limit);
+}
+
+bool Core::setGroupVoiceState(int groupId, Tox_Group_Voice_State voiceState)
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    Tox_Err_Group_Founder_Set_Voice_State error;
+    tox_group_founder_set_voice_state(tox.get(), static_cast<uint32_t>(groupId), voiceState,
+                                      &error);
+    return groupSettingSet(groupId, "voice state", static_cast<int>(error),
+                           getGroupVoiceState(groupId) == voiceState);
+}
+
+bool Core::setGroupTopicLock(int groupId, Tox_Group_Topic_Lock topicLock)
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    Tox_Err_Group_Founder_Set_Topic_Lock error;
+    tox_group_founder_set_topic_lock(tox.get(), static_cast<uint32_t>(groupId), topicLock, &error);
+    return groupSettingSet(groupId, "topic lock", static_cast<int>(error),
+                           getGroupTopicLock(groupId) == topicLock);
 }
 
 bool Core::setGroupSelfName(int groupId, const QString& typed)
@@ -3257,11 +3466,17 @@ uint32_t Core::joinGroupchat(const GroupInvite& inviteInfo)
     // KHANDAQ (beta feedback 2026-11-22): a group joined again by an invitation takes the name we
     // had there of our own.
     const ToxString cSelfName(groupSelfNameFor(invite.left(TOX_GROUP_CHAT_ID_SIZE)));
+    // KHANDAQ (parity GRP-05): and the password of its join by its ID that waits for the first
+    // sync, which this invitation answers.
+    const QByteArray password = unsyncedGroupPasswords.value(invite.left(TOX_GROUP_CHAT_ID_SIZE));
+    groupJoinRefusals.forget(invite.left(TOX_GROUP_CHAT_ID_SIZE));
 
     qDebug() << QString("Accepting NGC group invite from friend %1").arg(friendId);
     Tox_Err_Group_Invite_Accept error;
-    const uint32_t groupNum = tox_group_invite_accept(tox.get(), friendId, inviteData, inviteLength,
-                                                      cSelfName.data(), cSelfName.size(), nullptr, 0, &error);
+    const uint32_t groupNum =
+        tox_group_invite_accept(tox.get(), friendId, inviteData, inviteLength, cSelfName.data(),
+                                cSelfName.size(), passwordData(password),
+                                static_cast<size_t>(password.size()), &error);
     if (!PARSE_ERR(error) || groupNum == std::numeric_limits<uint32_t>::max()) {
         // 0.2.56: toxcore keeps the group it began when it could not tell the inviter, who is away
         // (gc_accept_invite): none of the group ever learns of it, and a join by its ID would take
@@ -3329,7 +3544,7 @@ void Core::acceptDeferredGroupInvite(const GroupInvite& inviteInfo, uint32_t joi
     emit groupInviteAcceptFailed(chatId);
 }
 
-uint32_t Core::joinGroupByChatId(const QByteArray& chatId)
+uint32_t Core::joinGroupByChatId(const QByteArray& chatId, const QString& typedPassword)
 {
     QMutexLocker ml{&coreLoopLock};
 
@@ -3337,10 +3552,17 @@ uint32_t Core::joinGroupByChatId(const QByteArray& chatId)
         qWarning() << "joinGroupByChatId: invalid chat id size" << chatId.size();
         return std::numeric_limits<uint32_t>::max();
     }
+    // KHANDAQ (parity GRP-05): the password the group is joined with.
+    const QByteArray password = Air::groupPasswordBytes(typedPassword);
+    if (password.size() > Air::groupPasswordLimitBytes) {
+        qWarning() << "joinGroupByChatId: a password too long";
+        return std::numeric_limits<uint32_t>::max();
+    }
 
     // QA live F11: a group we are leaving is joined again once toxcore let go of it.
-    const uint32_t leavingNum =
-        replaceLeavingGroup(chatId, [this, chatId] { joinGroupByChatId(chatId); });
+    const uint32_t leavingNum = replaceLeavingGroup(chatId, [this, chatId, typedPassword] {
+        joinGroupByChatId(chatId, typedPassword);
+    });
     if (leavingNum != std::numeric_limits<uint32_t>::max()) {
         return leavingNum;
     }
@@ -3356,6 +3578,12 @@ uint32_t Core::joinGroupByChatId(const QByteArray& chatId)
         Tox_Err_Group_Peer_Query peerError;
         const uint32_t peerCount = tox_group_peer_count(tox.get(), existingNum, &peerError);
         if (!PARSE_ERR(connError) || conn != 1 || !PARSE_ERR(peerError) || peerCount <= 1) {
+            const uint32_t replacedNum = rejoinWithPassword(existingNum, chatId, password);
+            if (replacedNum != std::numeric_limits<uint32_t>::max()) {
+                return replacedNum;
+            }
+            // Asked for again by the person: a refusal from before is said again.
+            groupJoinRefusals.forget(chatId);
             kickstartGroupConnection(existingNum);
             requestGroupInviteFromFriends(chatId);
         }
@@ -3370,12 +3598,15 @@ uint32_t Core::joinGroupByChatId(const QByteArray& chatId)
     const ToxString cSelfName(groupSelfNameFor(chatId));
 
     Tox_Err_Group_Join error;
-    const uint32_t groupNum = tox_group_join(tox.get(), reinterpret_cast<const uint8_t*>(chatId.constData()),
-                                             cSelfName.data(), cSelfName.size(), nullptr, 0, &error);
+    const uint32_t groupNum =
+        tox_group_join(tox.get(), reinterpret_cast<const uint8_t*>(chatId.constData()),
+                       cSelfName.data(), cSelfName.size(), passwordData(password),
+                       static_cast<size_t>(password.size()), &error);
     if (!PARSE_ERR(error) || groupNum == std::numeric_limits<uint32_t>::max()) {
         return std::numeric_limits<uint32_t>::max();
     }
 
+    groupJoinRefusals.forget(chatId);
     // KHANDAQ (inbox #74): the key this join gave us.
     noteGroupSelfKey(groupNum);
     // Fresh tox_group_join already starts the DHT announce lookup; in parallel
@@ -3387,19 +3618,84 @@ uint32_t Core::joinGroupByChatId(const QByteArray& chatId)
         unsyncedGroupJoins.append(chatId);
         emit unsyncedGroupJoinsChanged(getUnsyncedGroupJoins());
     }
+    keepGroupPassword(chatId, password);
     emit saveRequest();
     emit groupJoined(groupNum, getGroupPersistentId(groupNum));
     return groupNum;
 }
 
-uint32_t Core::joinGroupByChatIdHex(const QString& hexId)
+/**
+ * @brief KHANDAQ (parity GRP-05): the join of a group toxcore has already, with another password.
+ *
+ * toxcore takes a password only as a join begins: the instance it has is left without a notice, as
+ * for an invitation into a group that never synced (joinGroupchat), and the group joined by its ID
+ * again once toxcore let go of it. A group we are a member of is joined as a new member then: its
+ * members refused the one it was, and the founder alone could take that back. Called with
+ * coreLoopLock held.
+ * @return The number of the instance then; UINT32_MAX when there is nothing to join it again with,
+ * and the caller reconnects it as it is.
+ */
+uint32_t Core::rejoinWithPassword(uint32_t groupNumber, const QByteArray& chatId,
+                                  const QByteArray& password)
+{
+    if (password.isEmpty() || password == groupPassword(tox.get(), groupNumber)) {
+        return std::numeric_limits<uint32_t>::max();
+    }
+    // One we are in is joined again only after a refusal for its password: it may only be offline.
+    if ((groupSynced(tox.get(), groupNumber) && !groupJoinRefusals.asksPassword(chatId))
+        || !canRejoinByChatId(groupNumber, chatId)) {
+        return std::numeric_limits<uint32_t>::max();
+    }
+    Tox_Err_Group_Leave error;
+    if (!tox_group_leave(tox.get(), groupNumber, nullptr, 0, &error)) {
+        qWarning() << "Group" << groupNumber << "could not be left for another password:" << error;
+        return std::numeric_limits<uint32_t>::max();
+    }
+    qDebug() << "Group" << groupNumber << "is joined again with another password";
+    exitingGroups.insert(static_cast<int>(groupNumber), QByteArray());
+    const QString typed = QString::fromUtf8(password);
+    joinsAfterGroupLeaves.push_back([this, chatId, typed, groupNumber] {
+        if (joinGroupByChatId(chatId, typed) == std::numeric_limits<uint32_t>::max()) {
+            qWarning() << "A group left for another password could not be joined again";
+            emit groupRejoinFailed(chatId, groupNumber);
+        }
+    });
+    return groupNumber;
+}
+
+bool Core::canRejoinByChatId(uint32_t groupNumber, const QByteArray& chatId) const
+{
+    if (!groupSynced(tox.get(), groupNumber)) {
+        return unsyncedGroupJoins.contains(chatId);
+    }
+    Tox_Err_Group_State_Queries error;
+    const auto privacy = tox_group_get_privacy_state(tox.get(), groupNumber, &error);
+    return error == TOX_ERR_GROUP_STATE_QUERIES_OK && privacy == TOX_GROUP_PRIVACY_STATE_PUBLIC;
+}
+
+bool Core::groupTakesPassword(const QByteArray& chatId) const
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    if (chatId.size() != TOX_GROUP_CHAT_ID_SIZE || !groupJoinRefusals.asksPassword(chatId)) {
+        return false;
+    }
+    Tox_Err_Group_State_Queries error;
+    const uint32_t groupNumber = tox_group_by_chat_id(
+        tox.get(), reinterpret_cast<const uint8_t*>(chatId.constData()), &error);
+    return error == TOX_ERR_GROUP_STATE_QUERIES_OK
+           && groupNumber != std::numeric_limits<uint32_t>::max() && !ignoresGroup(groupNumber)
+           && canRejoinByChatId(groupNumber, chatId);
+}
+
+uint32_t Core::joinGroupByChatIdHex(const QString& hexId, const QString& password)
 {
     const QByteArray chatId = parseGroupChatIdHex(hexId);
     if (chatId.isEmpty()) {
         qWarning() << "joinGroupByChatIdHex: invalid hex group id";
         return std::numeric_limits<uint32_t>::max();
     }
-    return joinGroupByChatId(chatId);
+    return joinGroupByChatId(chatId, password);
 }
 
 void Core::reconnectGroupIfDisconnected(uint32_t groupNum) const
@@ -3410,6 +3706,10 @@ void Core::reconnectGroupIfDisconnected(uint32_t groupNum) const
     Tox_Err_Group_Is_Connected connError;
     const int32_t conn = tox_group_is_connected(tox.get(), groupNum, &connError);
     if (!PARSE_ERR(connError) || conn != -1) {
+        return;
+    }
+    // KHANDAQ (parity GRP-05): one whose members do not let us in is asked again in its time.
+    if (groupJoinRefusals.holds(groupChatId(tox.get(), groupNum))) {
         return;
     }
 
@@ -3767,8 +4067,25 @@ bool shouldRunGroupMaintenance(uint32_t groupNum, std::unordered_map<uint32_t, i
 }
 } // namespace
 
+void Core::retryRefusedGroups()
+{
+    for (const QByteArray& chatId : groupJoinRefusals.takeDue(monotonicMs())) {
+        Tox_Err_Group_State_Queries error;
+        const uint32_t groupNumber = tox_group_by_chat_id(
+            tox.get(), reinterpret_cast<const uint8_t*>(chatId.constData()), &error);
+        if (error != TOX_ERR_GROUP_STATE_QUERIES_OK
+            || groupNumber == std::numeric_limits<uint32_t>::max()) {
+            groupJoinRefusals.forget(chatId);
+        } else if (!ignoresGroup(groupNumber)) {
+            qDebug() << "Group" << groupNumber << "that refused us is asked again";
+            kickstartGroupConnection(groupNumber);
+        }
+    }
+}
+
 void Core::maintainGroups()
 {
+    retryRefusedGroups();
     const uint32_t groupCount = tox_group_get_number_groups(tox.get());
     if (groupCount == 0) {
         return;
@@ -3806,7 +4123,9 @@ void Core::maintainGroups()
         if (conn == -1) {
             // Genuinely disconnected: retry quickly.
             groupStagnantSinceMs.erase(groupNum);
-            if (shouldRunGroupMaintenance(groupNum, groupLastKickstartMs, GROUP_KICKSTART_MIN_INTERVAL_MS)) {
+            if (shouldRunGroupMaintenance(groupNum, groupLastKickstartMs,
+                                          GROUP_KICKSTART_MIN_INTERVAL_MS)
+                && !groupJoinRefusals.holds(groupChatId(tox.get(), groupNum))) {
                 kickstartGroupConnection(groupNum);
             }
         } else if (peerCount <= 1) {

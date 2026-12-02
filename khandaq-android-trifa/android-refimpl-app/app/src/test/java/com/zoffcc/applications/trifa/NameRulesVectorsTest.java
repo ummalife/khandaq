@@ -162,7 +162,7 @@ public class NameRulesVectorsTest
                    NameRules.sharedNameKey(one).equals(NameRules.sharedNameKey(other)));
         }
 
-        assertEquals(301, total);
+        assertEquals(316, total);
         assertTrue(failures.size() + " of " + total + " vectors fail:\n" + String.join("\n", failures),
                    failures.isEmpty());
         System.out.println("NameRulesVectorsTest: " + total + " vectors, 0 failures");

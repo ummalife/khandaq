@@ -21,6 +21,7 @@
 
 #include "src/model/air/airgroup.h"
 #include "src/model/air/airlocalstore.h"
+#include "src/widget/air/airgroupsetup.h"
 #include "src/widget/air/airpanels.h"
 
 #include <QHash>
@@ -63,6 +64,10 @@ struct AirGroupInfo
      * says whether you may rename the group (Air::canRenameGroup).
      */
     bool topicLocked = true;
+    /** KHANDAQ (parity GRP-05): what the founder changes; the role and voice come from here. */
+    AirGroupSetupInfo setup;
+    /** KHANDAQ (parity GRP-06): how many system messages the conversation has here. */
+    int systemMessages = 0;
     /** Everyone in the group, you included, in the order of the roster. */
     QVector<Air::GroupMember> members;
     /** The keys of the members whose messages come without a notification. */
@@ -93,6 +98,8 @@ struct AirGroupInfo
  * the group with its consequence. A member's row opens what may be done to them, each asked once.
  * A group by invitation only shows no key, only that members join by invitation, and Invite; the
  * founder alone has the switch that opens it to anyone with the key (asked once) or closes it.
+ * KHANDAQ (parity GRP-05): under it, who can write, who renames the group, its password and its
+ * member limit (AirGroupSetup).
  */
 class AirGroupDossier : public AirFoldPanel
 {
@@ -143,6 +150,16 @@ signals:
     void inviteRequested(const QVector<Air::InviteCandidate>& chosen);
     /** The founder chose who can join; the switch shows the change once setInfo brings it. */
     void privacyChangeRequested(Air::GroupPrivacy privacy);
+    /** KHANDAQ (parity GRP-05): the changes of AirGroupSetup, shown once setInfo brings them. */
+    void voiceChangeRequested(Air::GroupVoice voice);
+    void topicLockChangeRequested(bool locked);
+    void passwordChangeRequested(const QString& password);
+    void peerLimitChangeRequested(int limit);
+    /** KHANDAQ (parity GRP-05): "Enter password" on a group that refused ours. */
+    void passwordAsked();
+    /** KHANDAQ (parity GRP-06): each asked once; clearing folds the dossier. */
+    void clearHistoryRequested();
+    void removeSystemMessagesRequested();
     /**
      * KHANDAQ (beta feedback 2026-11-22): a new name of ours in this group was typed, trimmed and
      * never empty; the field shows the one setInfo brings next. KHANDAQ (names, 30.11.2026): a name
@@ -231,6 +248,7 @@ private:
     QLabel* privacySwitchLabel = nullptr;
     AirSwitch* privacySwitch = nullptr;
     QLabel* privacyNote = nullptr;
+    AirGroupSetup* setup = nullptr;
     AirButton* copyButton = nullptr;
     AirButton* inviteButton = nullptr;
     AirButton* qrButton = nullptr;
@@ -242,6 +260,10 @@ private:
     AirButton* cancelInvites = nullptr;
     QLabel* inviteWhy = nullptr;
 
+    QLabel* historyTitle = nullptr;
+    AirButton* systemButton = nullptr;
+    AirButton* clearButton = nullptr;
+    QLabel* historyNote = nullptr;
     QLabel* notifyTitle = nullptr;
     QLabel* muteLabel = nullptr;
     AirSwitch* muteSwitch = nullptr;

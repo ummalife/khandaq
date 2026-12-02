@@ -1,0 +1,4 @@
+# Upstream's bytes: an end of line git changed would not be what SHA256SUMS says.
+LICENSE -text
+SHA256SUMS text eol=lf
+lib/** -text

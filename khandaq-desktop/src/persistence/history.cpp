@@ -71,6 +71,12 @@ int anchorValue(Air::MessageEffect::Anchor anchor)
  */
 constexpr int deletedTargetAnchor = 2;
 
+/**
+ * KHANDAQ (parity GRP-06): the system_message_type of a system message erased by the person
+ * (History::eraseSystemMessages), which SystemMessageType has no value for.
+ */
+constexpr int erasedSystemMessage = -1;
+
 /** A deletion of a chat as History holds it: the author's key, what it points at and its id. */
 QByteArray deletionKey(const QByteArray& author, int anchor, const QByteArray& anchorId)
 {
@@ -255,6 +261,8 @@ History::History(std::shared_ptr<RawDatabase> db_, Settings& settings_, IMessage
         return;
     }
 
+    dropErasedSystemMessages();
+
     outbox.reset(new Outbox(db));
     savedNotes.reset(new SavedNotes(db));
 
@@ -336,15 +344,10 @@ void History::eraseHistory()
 }
 
 /**
- * @brief Erases the chat history of one chat.
- * @param chatId Chat ID to erase.
+ * @brief The rows of the messages, the files and the system messages of one chat, for an erase.
  */
-void History::removeChatHistory(const ChatId& chatId)
+QVector<RawDatabase::Query> History::generateRemoveMessages(const ChatId& chatId)
 {
-    if (!isValid()) {
-        return;
-    }
-
     QVector<RawDatabase::Query> queries;
     QVector<QByteArray> boundParams;
     QString queryString = QStringLiteral(
@@ -405,17 +408,15 @@ void History::removeChatHistory(const ChatId& chatId)
     queries += {queryString, boundParams};
     boundParams.clear();
 
-    queries +=
-        RawDatabase::Query(QStringLiteral("DELETE FROM deleted_messages WHERE chat_uuid = ?;"),
-                           {chatId.getByteArray()});
-    deletions.remove(chatId.getByteArray());
-    deletedTargetMarks.remove(chatId.getByteArray());
+    return queries;
+}
 
-    queryString = QStringLiteral(
-        "DELETE FROM chats WHERE id=");
-    addChatIdSubQuery(queryString, boundParams, chatId);
-    queries += {queryString, boundParams};
-    boundParams.clear();
+/**
+ * @brief The authors and their names that no message or file is left of.
+ */
+QVector<RawDatabase::Query> History::generateRemoveUnusedAuthors()
+{
+    QVector<RawDatabase::Query> queries;
 
     queries += RawDatabase::Query{QStringLiteral(
         "DELETE FROM aliases WHERE id NOT IN ( "
@@ -427,6 +428,35 @@ void History::removeChatHistory(const ChatId& chatId)
         "DELETE FROM authors WHERE id NOT IN ( "
         "   SELECT DISTINCT owner FROM aliases)")};
 
+    return queries;
+}
+
+/**
+ * @brief Erases the chat history of one chat.
+ * @param chatId Chat ID to erase.
+ */
+void History::removeChatHistory(const ChatId& chatId)
+{
+    if (!isValid()) {
+        return;
+    }
+
+    QVector<RawDatabase::Query> queries = generateRemoveMessages(chatId);
+
+    queries +=
+        RawDatabase::Query(QStringLiteral("DELETE FROM deleted_messages WHERE chat_uuid = ?;"),
+                           {chatId.getByteArray()});
+    deletions.remove(chatId.getByteArray());
+    deletedTargetMarks.remove(chatId.getByteArray());
+
+    QVector<QByteArray> boundParams;
+    QString queryString = QStringLiteral(
+        "DELETE FROM chats WHERE id=");
+    addChatIdSubQuery(queryString, boundParams, chatId);
+    queries += {queryString, boundParams};
+
+    queries += generateRemoveUnusedAuthors();
+
     if (!db->execNow(queries)) {
         qWarning() << "Failed to remove friend's history";
     } else {
@@ -434,8 +464,144 @@ void History::removeChatHistory(const ChatId& chatId)
     }
 }
 
+bool History::clearChatMessages(const ChatId& chatId)
+{
+    if (!isValid()) {
+        return false;
+    }
+
+    // A file under way ends with no row: an end that came for the one it had would be written into
+    // a row of a later message, which takes the numbers that are free again.
+    QVector<QByteArray> boundParams;
+    QString queryString =
+        QStringLiteral("SELECT file_transfers.file_restart_id FROM file_transfers "
+                       "JOIN history ON history.id = file_transfers.id "
+                       "WHERE history.chat_id = ");
+    addChatIdSubQuery(queryString, boundParams, chatId);
+    queryString += QStringLiteral(";");
+    QVector<QByteArray> fileIds;
+    db->execNow({queryString, boundParams, [&fileIds](const QVector<QVariant>& row) {
+                     fileIds.append(row[0].toByteArray());
+                 }});
+
+    int secureDelete = 0;
+    db->execNow(RawDatabase::Query(QStringLiteral("PRAGMA secure_delete;"),
+                                   [&secureDelete](const QVector<QVariant>& row) {
+                                       secureDelete = row[0].toInt();
+                                   }));
+    db->execNow(QStringLiteral("PRAGMA secure_delete = ON;"));
+    const bool cleared =
+        db->execNow(generateRemoveMessages(chatId) + generateRemoveUnusedAuthors());
+    db->execNow(QStringLiteral("PRAGMA secure_delete = %1;")
+                    .arg(secureDelete == 2 ? QStringLiteral("FAST")
+                                           : QString::number(secureDelete)));
+    if (!cleared) {
+        qWarning() << "Failed to clear the history of a chat";
+        return false;
+    }
+    for (const QByteArray& fileId : fileIds) {
+        fileInfos.remove(fileId);
+        clearedFiles.insert(fileId);
+    }
+    return true;
+}
+
+QVector<History::KeptAnchor> History::anchorsSince(const ChatId& chatId, qint64 sinceMs)
+{
+    QVector<KeptAnchor> anchors;
+    if (historyAccessBlocked()) {
+        return anchors;
+    }
+    QVector<QByteArray> boundParams;
+    QString queryString =
+        QStringLiteral("SELECT authors.public_key, history.timestamp, "
+                       "file_transfers.file_restart_id, text_messages.msgv3_id FROM history "
+                       "LEFT JOIN text_messages ON text_messages.id = history.id "
+                       "LEFT JOIN file_transfers ON file_transfers.id = history.id "
+                       "JOIN aliases ON aliases.id = "
+                       "COALESCE(text_messages.sender_alias, file_transfers.sender_alias) "
+                       "JOIN authors ON authors.id = aliases.owner "
+                       "WHERE history.timestamp >= %1 AND history.chat_id = ")
+            .arg(sinceMs > 0 ? sinceMs : qint64{0});
+    addChatIdSubQuery(queryString, boundParams, chatId);
+    queryString += QStringLiteral(" ORDER BY history.id;");
+    db->execNow({queryString, boundParams, [&anchors](const QVector<QVariant>& row) {
+                     KeptAnchor anchor;
+                     anchor.author = ToxPk(row[0].toByteArray());
+                     anchor.time = QDateTime::fromMSecsSinceEpoch(row[1].toLongLong());
+                     anchor.fileId = row[2].toByteArray();
+                     anchor.stamp = row[3].toByteArray();
+                     anchors.append(anchor);
+                 }});
+    return anchors;
+}
+
+int History::countSystemMessages(const ChatId& chatId)
+{
+    if (historyAccessBlocked()) {
+        return 0;
+    }
+    QVector<QByteArray> boundParams;
+    QString queryString = QStringLiteral("SELECT COUNT(*) FROM system_messages "
+                                         "JOIN history ON history.id = system_messages.id "
+                                         "WHERE system_messages.system_message_type != %1 "
+                                         "AND history.chat_id = ")
+                              .arg(erasedSystemMessage);
+    addChatIdSubQuery(queryString, boundParams, chatId);
+    queryString += QStringLiteral(";");
+    int count = 0;
+    db->execNow({queryString, boundParams,
+                 [&count](const QVector<QVariant>& row) { count = row[0].toInt(); }});
+    return count;
+}
+
+void History::eraseSystemMessages(const ChatId& chatId)
+{
+    if (!isValid()) {
+        return;
+    }
+    QVector<QByteArray> boundParams;
+    QString queryString = QStringLiteral("UPDATE system_messages SET system_message_type = %1, "
+                                         "arg1 = NULL, arg2 = NULL, arg3 = NULL, arg4 = NULL "
+                                         "WHERE id IN (SELECT id FROM history "
+                                         "WHERE message_type = 'S' AND chat_id = ")
+                              .arg(erasedSystemMessage);
+    addChatIdSubQuery(queryString, boundParams, chatId);
+    queryString += QStringLiteral(");");
+    db->execNow(RawDatabase::Query(queryString, boundParams));
+}
+
+/**
+ * @brief KHANDAQ (parity GRP-06): the rows eraseSystemMessages left, before any conversation counts
+ * its entries by them.
+ */
+void History::dropErasedSystemMessages()
+{
+    bool any = false;
+    db->execNow(RawDatabase::Query(
+        QStringLiteral("SELECT 1 FROM system_messages WHERE system_message_type = %1 LIMIT 1;")
+            .arg(erasedSystemMessage),
+        [&any](const QVector<QVariant>&) { any = true; }));
+    if (!any) {
+        return;
+    }
+    QVector<RawDatabase::Query> queries;
+    queries += RawDatabase::Query(
+        QStringLiteral("DELETE FROM system_messages WHERE system_message_type = %1;")
+            .arg(erasedSystemMessage));
+    queries += RawDatabase::Query(
+        QStringLiteral("DELETE FROM history WHERE message_type = 'S' "
+                       "AND id NOT IN (SELECT id FROM system_messages);"));
+    if (!db->execNow(queries)) {
+        qWarning() << "Failed to drop the system messages erased before";
+    }
+}
+
 void History::onFileInserted(RowId dbId, QByteArray fileId)
 {
+    if (clearedFiles.contains(fileId)) {
+        return;
+    }
     auto& fileInfo = fileInfos[fileId];
     if (fileInfo.finished) {
         const QString filePath = erasedFiles.contains(fileId) ? QString() : fileInfo.filePath;
@@ -559,6 +725,7 @@ void History::addNewFileMessage(const ChatId& chatId, const QByteArray& fileId,
     insertionData.size = size;
     insertionData.direction = direction;
     insertionData.stamp = stamp;
+    clearedFiles.remove(fileId);
 
     auto queries = generateNewFileTransferQueries(chatId, sender, time, dispName, insertionData);
 
@@ -605,6 +772,10 @@ void History::setFileFinished(const QByteArray& fileId, bool success, const QStr
         return;
     }
 
+    // KHANDAQ (parity GRP-06): its row went with the history.
+    if (clearedFiles.contains(fileId)) {
+        return;
+    }
     auto& fileInfo = fileInfos[fileId];
     // A file its sender deleted keeps its place erased (eraseFileEntry).
     const QString shownPath = erasedFiles.contains(fileId) ? QString() : filePath;

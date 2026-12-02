@@ -1625,6 +1625,14 @@
       "version": "5.12.12"
     },
     {
+      "description": "reading QR codes from pictures the person picks (untrusted input)",
+      "group": "generic",
+      "name": "quirc",
+      "purl": "pkg:generic/quirc@f2e4271ae43a15d9263704e07bc86cba5697d74d",
+      "type": "library",
+      "version": "f2e4271ae43a15d9263704e07bc86cba5697d74d"
+    },
+    {
       "description": "desktop notifications",
       "group": "generic",
       "name": "snore",

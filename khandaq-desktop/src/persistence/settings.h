@@ -516,6 +516,12 @@ public:
     QString getUnsyncedGroupJoins() const;
     void setUnsyncedGroupJoins(const QString& stored);
     /**
+     * KHANDAQ (parity GRP-05): the passwords of those joins (Air::GroupPasswords), in a key of
+     * their own: a build from before the passwords still reads the joins.
+     */
+    QString getUnsyncedGroupPasswords() const;
+    void setUnsyncedGroupPasswords(const QString& stored);
+    /**
      * KHANDAQ (beta feedback 2026-11-22): the groups with a name of our own (Core), which a rename
      * of the profile leaves as they are and a join gives back to them (Air::GroupSelfNames).
      */
@@ -845,6 +851,7 @@ private:
     QByteArray airLocalStore;
     QString pendingGroupLeaves;
     QString unsyncedGroupJoins;
+    QString unsyncedGroupPasswords;
     QString groupSelfNames;
 
     static CompatibleRecursiveMutex bigLock;

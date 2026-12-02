@@ -43,6 +43,8 @@ auto_test(core coregroupleave "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(core coregroupfile "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(core coregroupjoin "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(core coregroupselfname "${${PROJECT_NAME}_RESOURCES}" "mock_library")
+# KHANDAQ (parity GRP-05): the settings the founder changes, on toxcore.
+auto_test(core coregroupsettings "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(core coregrouptext "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(core coregrouptitle "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (names, 30.11.2026): raw name bytes through the Tox callbacks into the models.
@@ -130,7 +132,15 @@ auto_test(model airgroupfilequeue "" "")
 auto_test(model airgroupfilerepair "" "")
 auto_test(model airgroupleave "" "")
 auto_test(model airgroupselfname "" "")
+# KHANDAQ (parity GRP-05): the settings of a group against the vectors of docs/GROUP-SETTINGS.md.
+auto_test(model airgroupsettings "" "")
+target_compile_definitions(test_airgroupsettings PRIVATE
+  KHANDAQ_GROUP_SETTINGS_VECTORS="${CMAKE_SOURCE_DIR}/../tools/groups/group_settings_vectors.json")
 auto_test(model airhistorysync "" "")
+# KHANDAQ (parity CNT-03): the codes of a picture against tools/links/qr_vectors.json.
+auto_test(model airqr "" "")
+target_compile_definitions(test_airqr PRIVATE
+  KHANDAQ_QR_VECTORS="${CMAKE_SOURCE_DIR}/../tools/links/qr_vectors.json")
 # KHANDAQ (29.11.2026, inbox #70): which contacts are already in a group (packet 162).
 auto_test(model airinvitemembers "" "")
 auto_test(model airlocation "" "")
@@ -144,6 +154,10 @@ auto_test(model airmedia "" "")
 auto_test(model airmention "" "")
 auto_test(model airmessagemarks "" "")
 # KHANDAQ (wave 1, 30.11.2026): the menu of a message, its footer, pins and forwards.
+# KHANDAQ (parity MSG-06): the links Copy Link takes against tools/messages/message_links.json.
+auto_test(model airmessagelinks "" "")
+target_compile_definitions(test_airmessagelinks PRIVATE
+  KHANDAQ_MESSAGE_LINKS="${CMAKE_SOURCE_DIR}/../tools/messages/message_links.json")
 auto_test(model airmessagemenu "" "")
 auto_test(model airpreferences "" "")
 auto_test(model airreply "" "")
@@ -184,6 +198,18 @@ endif()
 if(Python3_Interpreter_FOUND AND EXISTS "${CMAKE_SOURCE_DIR}/../media_album_vectors.py")
   add_test(NAME test_media_album_vectors
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/../media_album_vectors.py --check)
+endif()
+# KHANDAQ (parity GRP-05): the vectors of a group's settings hold for their reference.
+if(Python3_Interpreter_FOUND)
+  add_test(NAME test_group_settings_vectors
+    COMMAND ${Python3_EXECUTABLE} -I
+            ${CMAKE_SOURCE_DIR}/../tools/groups/group_settings_vectors_check.py)
+  # KHANDAQ (parity CNT-03, MSG-06): those of the codes of a picture and of Copy Link.
+  add_test(NAME test_qr_vectors
+    COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_SOURCE_DIR}/../tools/links/qr_vectors_check.py)
+  add_test(NAME test_message_links_vectors
+    COMMAND ${Python3_EXECUTABLE} -I
+            ${CMAKE_SOURCE_DIR}/../tools/messages/message_links_check.py)
 endif()
 # KHANDAQ (links, task 11): the link contract against the vectors every client reads, where the
 # repository keeps them (docs/LINKS.md §14.1); the router and the pending link.

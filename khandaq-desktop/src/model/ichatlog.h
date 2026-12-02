@@ -247,6 +247,28 @@ public:
         return false;
     }
 
+    /**
+     * @brief KHANDAQ (parity GRP-06): every entry of the conversation goes from this device, but
+     * the files under way (cleared)
+     * @return False, and nothing changes, when it could not, or in a log that clears nothing
+     */
+    virtual bool clearHistory()
+    {
+        return false;
+    }
+    /**
+     * @brief KHANDAQ (parity GRP-06): the system messages of the conversation, shown or not loaded
+     */
+    virtual int systemMessageCount() const
+    {
+        return 0;
+    }
+    /**
+     * @brief KHANDAQ (parity GRP-06): the system messages of the conversation go from this device
+     * (itemUpdated for each shown); the ones that come later are shown
+     */
+    virtual void removeSystemMessages() {}
+
     /** Which of the entries dated in its while entriesDated gives. */
     using EntryFilter = std::function<bool(const ChatLogItem& item)>;
     /**
@@ -328,6 +350,11 @@ protected:
     }
 
 signals:
+    /**
+     * KHANDAQ (parity GRP-06): every entry of the conversation went (ChatHistory::clearHistory),
+     * but the files under way: what shows it begins again.
+     */
+    void cleared();
     void itemUpdated(ChatLogIdx idx);
     /** KHANDAQ (28.11.2026, inbox #10): deletedTargets took a message deleted now. */
     void targetDeleted();

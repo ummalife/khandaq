@@ -27,6 +27,7 @@
 #include "mock/mockcoresettings.h"
 #include "src/core/khandaqlimits.h"
 #include "src/core/corefile.h"
+#include "src/model/air/airgroupsettings.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/groupinvite.h"
 
@@ -79,6 +80,8 @@ private slots:
     void a_member_confirms_our_text_under_its_key_in_the_group();
     void a_private_message_of_1371_bytes_reaches_the_member_whole();
     void an_invite_from_a_friend_online_replaces_a_group_joined_by_its_id();
+    void a_wrong_group_password_is_refused_once_and_the_right_one_lets_us_in();
+    void a_full_group_is_not_asked_again_at_once();
     void a_file_goes_on_from_where_it_stopped_once_the_friend_is_back();
     void an_offer_of_a_file_partly_here_goes_on_from_what_is_here();
     void an_offer_of_a_file_all_here_ends_quietly();
@@ -1123,6 +1126,180 @@ void TestCore::an_invite_from_a_friend_online_replaces_a_group_joined_by_its_id(
     QCOMPARE(numberOnAlice(), joins().at(2));
 
     alice->removeGroup(static_cast<int>(numberOnAlice()));
+}
+
+namespace {
+/** KHANDAQ (parity GRP-05): the refusals a node tells of, and the groups it joins. */
+class GroupJoinLog : public QObject
+{
+public:
+    GroupJoinLog(Core& core, const QByteArray& chatId)
+    {
+        connect(&core, &Core::groupJoinRefused, this,
+                [this, chatId](const QByteArray& refusedId, int reason) {
+                    const QMutexLocker locker{&lock};
+                    if (refusedId == chatId) {
+                        reasons.append(static_cast<Air::GroupRefusal>(reason));
+                    }
+                },
+                Qt::DirectConnection);
+        connect(&core, &Core::groupJoined, this,
+                [this, chatId](int, const GroupId& groupId) {
+                    const QMutexLocker locker{&lock};
+                    if (groupId.getByteArray() == chatId) {
+                        ++joinedTimes;
+                    }
+                },
+                Qt::DirectConnection);
+    }
+
+    QVector<Air::GroupRefusal> refusals()
+    {
+        const QMutexLocker locker{&lock};
+        return reasons;
+    }
+    int joins()
+    {
+        const QMutexLocker locker{&lock};
+        return joinedTimes;
+    }
+
+private:
+    QMutex lock;
+    QVector<Air::GroupRefusal> reasons;
+    int joinedTimes = 0;
+};
+
+/** The number of the instance a running node holds of the group, or UINT32_MAX. */
+uint32_t groupNumberOn(Core& core, const QByteArray& chatId)
+{
+    const QMutexLocker locker{&core.getCoreLoopLock()};
+    Tox_Err_Group_State_Queries error;
+    const uint32_t number = tox_group_by_chat_id(
+        core.getTox(), reinterpret_cast<const uint8_t*>(chatId.constData()), &error);
+    return error == TOX_ERR_GROUP_STATE_QUERIES_OK ? number : std::numeric_limits<uint32_t>::max();
+}
+
+/** tox_group_is_connected of the group on a node: -1 while nothing connects it. */
+int groupConnectionOn(Core& core, const QByteArray& chatId)
+{
+    return core.getGroupConnection(static_cast<int>(groupNumberOn(core, chatId)));
+}
+} // namespace
+
+/**
+ * KHANDAQ (parity GRP-05): Bob joins a group of Alice's by its ID, with a wrong password. Before,
+ * his node asked again at every refusal, for as long as it ran. Now it says it once and waits for
+ * the person; the right password lets him in, and is kept no more then.
+ */
+void TestCore::a_wrong_group_password_is_refused_once_and_the_right_one_lets_us_in()
+{
+    const QVector<uint32_t> aliceFriends = alice->getFriendList();
+    QCOMPARE(aliceFriends.size(), 1);
+    const int group = alice->createGroup(QStringLiteral("Locked"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(group >= 0);
+    QVERIFY(alice->setGroupPassword(group, QStringLiteral("right")));
+    const QByteArray chatId =
+        alice->getGroupPersistentId(static_cast<uint32_t>(group)).getByteArray();
+    GroupJoinLog log(*bob, chatId);
+
+    // Two nodes find no group by the DHT: Bob's asks Alice's for an invitation (packet 184), which
+    // it takes by itself, with the password the join went with.
+    QVERIFY(bob->joinGroupByChatId(chatId, QStringLiteral("wrong"))
+            != std::numeric_limits<uint32_t>::max());
+    QTRY_COMPARE_WITH_TIMEOUT(log.refusals().size(), 1, bootstrap_timeout);
+    QVERIFY(log.refusals().first() == Air::GroupRefusal::InvalidPassword);
+    QVERIFY(bob->groupTakesPassword(chatId));
+
+    // Not asked again: the group stays as the refusal left it.
+    for (int i = 0; i < 10; ++i) {
+        QTest::qWait(connected_message_wait / 10);
+        QCOMPARE(groupConnectionOn(*bob, chatId), -1);
+    }
+    QCOMPARE(log.refusals().size(), 1);
+
+    // Asked again all the same, it is refused as before, and that is not said again.
+    {
+        const uint32_t number = groupNumberOn(*bob, chatId);
+        const QMutexLocker locker{&bob->getCoreLoopLock()};
+        Tox_Err_Group_Reconnect error;
+        QVERIFY(tox_group_reconnect(bob->getTox(), number, &error));
+        QVERIFY(groupConnectionOn(*bob, chatId) != -1);
+    }
+    QTRY_COMPARE_WITH_TIMEOUT(groupConnectionOn(*bob, chatId), -1, bootstrap_timeout);
+    QCOMPARE(log.refusals().size(), 1);
+
+    // The right one: Bob joins again once toxcore let go of the refused instance, and an invitation
+    // of Alice's, asked for again by the join, is taken with it.
+    const int joinsBefore = log.joins();
+    QVERIFY(bob->joinGroupByChatId(chatId, QStringLiteral("right"))
+            != std::numeric_limits<uint32_t>::max());
+    QTRY_VERIFY_WITH_TIMEOUT(log.joins() > joinsBefore, connected_message_wait);
+    QVERIFY(!bob->getUnsyncedGroupPasswords().isEmpty());
+    QVERIFY(alice->groupInviteFriend(aliceFriends.first(), group));
+    QTRY_COMPARE_WITH_TIMEOUT(groupConnectionOn(*bob, chatId), 1, bootstrap_timeout);
+    QTRY_VERIFY_WITH_TIMEOUT(alice->getGroupNumberPeers(group) == 2, bootstrap_timeout);
+    QCOMPARE(log.refusals().size(), 1);
+    QVERIFY(!bob->groupTakesPassword(chatId));
+    QTRY_COMPARE_WITH_TIMEOUT(bob->getUnsyncedGroupPasswords(), QString(), connected_message_wait);
+    QCOMPARE(bob->getUnsyncedGroupJoins(), QString());
+    const int bobGroup = static_cast<int>(groupNumberOn(*bob, chatId));
+    QCOMPARE(bob->getGroupPassword(bobGroup), QStringLiteral("right"));
+
+    // What the founder changes reaches the member, who is told that something did.
+    QSignalSpy changes(bob.get(), &Core::groupModerationChanged);
+    QVERIFY(alice->setGroupPassword(group, QString()));
+    QTRY_COMPARE_WITH_TIMEOUT(bob->getGroupPassword(bobGroup), QString(), connected_message_wait);
+    QTRY_VERIFY_WITH_TIMEOUT(changes.count() >= 1, connected_message_wait);
+    changes.clear();
+    QVERIFY(alice->setGroupPeerLimit(group, 7));
+    QTRY_COMPARE_WITH_TIMEOUT(bob->getGroupPeerLimit(bobGroup), 7, connected_message_wait);
+    QTRY_VERIFY_WITH_TIMEOUT(changes.count() >= 1, connected_message_wait);
+
+    bob->removeGroup(bobGroup);
+    alice->removeGroup(group);
+}
+
+void TestCore::a_full_group_is_not_asked_again_at_once()
+{
+    const QVector<uint32_t> aliceFriends = alice->getFriendList();
+    QCOMPARE(aliceFriends.size(), 1);
+    const int group = alice->createGroup(QStringLiteral("Full"), TOX_GROUP_PRIVACY_STATE_PRIVATE);
+    QVERIFY(group >= 0);
+    // Alice alone fills it.
+    QVERIFY(alice->setGroupPeerLimit(group, 1));
+    const QByteArray chatId =
+        alice->getGroupPersistentId(static_cast<uint32_t>(group)).getByteArray();
+    GroupJoinLog log(*bob, chatId);
+
+    QMutex inviteLock;
+    QList<GroupInvite> invites;
+    QObject context;
+    connect(bob.get(), &Core::groupInviteReceived, &context,
+            [&](const GroupInvite& invite) {
+                const QMutexLocker locker{&inviteLock};
+                invites.append(invite);
+            },
+            Qt::DirectConnection);
+    const auto received = [&] {
+        const QMutexLocker locker{&inviteLock};
+        return invites;
+    };
+    QVERIFY(alice->groupInviteFriend(aliceFriends.first(), group));
+    QTRY_COMPARE_WITH_TIMEOUT(received().size(), 1, bootstrap_timeout);
+    QVERIFY(bob->joinGroupchat(received().first()) != std::numeric_limits<uint32_t>::max());
+    QTRY_COMPARE_WITH_TIMEOUT(log.refusals().size(), 1, bootstrap_timeout);
+    QVERIFY(log.refusals().first() == Air::GroupRefusal::PeerLimit);
+    // A full group asks no password.
+    QVERIFY(!bob->groupTakesPassword(chatId));
+    for (int i = 0; i < 10; ++i) {
+        QTest::qWait(connected_message_wait / 10);
+        QCOMPARE(groupConnectionOn(*bob, chatId), -1);
+    }
+    QCOMPARE(log.refusals().size(), 1);
+
+    bob->removeGroup(static_cast<int>(groupNumberOn(*bob, chatId)));
+    alice->removeGroup(group);
 }
 
 /**

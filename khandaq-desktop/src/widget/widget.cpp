@@ -102,6 +102,7 @@
 #include "src/model/air/airfilesteps.h"
 #include "src/model/air/airgroupcontact.h"
 #include "src/model/air/airgroupfilerepair.h"
+#include "src/model/air/airgroupsettings.h"
 #include "src/model/air/airhistorysync.h"
 #include "src/model/air/airlocation.h"
 #include "src/model/air/airmedia.h"
@@ -1146,6 +1147,7 @@ void Widget::onCoreChanged(Core& core_)
     connect(core, &Core::groupJoined, this, &Widget::onGroupJoined);
     connect(core, &Core::groupInviteAcceptFailed, this, &Widget::onGroupInviteAcceptFailed);
     connect(core, &Core::groupRejoinFailed, this, &Widget::onGroupRejoinFailed);
+    connect(core, &Core::groupJoinRefused, this, &Widget::onGroupJoinRefused);
     connect(core, &Core::groupPrivateMessageReceived, this, &Widget::onGroupPrivateMessageReceived);
     connect(core, &Core::groupContactPacketReceived, this, &Widget::onGroupContactPacket);
     connect(core, &Core::friendTypingChanged, this, &Widget::onFriendTypingChanged);
@@ -3564,6 +3566,66 @@ void Widget::onGroupRejoinFailed(const QByteArray& chatId, uint32_t groupNumber)
     discardGroup(g, true);
 }
 
+void Widget::onGroupJoinRefused(const QByteArray& chatId, int reason)
+{
+    // KHANDAQ (parity GRP-05): Khandaq Community is joined by itself, so the person is not told
+    // that it did not let them in, as on iOS; the core asks it again in its time.
+    if (chatId.size() != GroupId::size || Air::Community::isCommunity(chatId)) {
+        return;
+    }
+    const GroupId groupId(chatId);
+    const Group* const g = groupList->findGroup(groupId);
+    if (!g) {
+        // Left since.
+        return;
+    }
+    using AirStrings::Text;
+    const auto refusal = static_cast<Air::GroupRefusal>(reason);
+    const bool takesPassword = refusal == Air::GroupRefusal::InvalidPassword
+                               && core->groupTakesPassword(chatId);
+    const Text why = refusal == Air::GroupRefusal::InvalidPassword ? Text::GroupBadPassword
+                     : refusal == Air::GroupRefusal::PeerLimit     ? Text::GroupIsFull
+                                                                   : Text::InviteJoinFailed;
+    const QString title = AirStrings::text(Text::ErrorJoinGroupTitle);
+    const QString message =
+        Names::isolate(g->getDisplayedName()) + QLatin1Char('\n') + AirStrings::text(why);
+    if (!takesPassword) {
+        AirDialog::notice(this, title, message);
+        return;
+    }
+    AirDialog::confirm(this, title, message, AirStrings::text(Text::GroupEnterPassword),
+                       AirDialog::Verb::Ink, [this, groupId] { askGroupPassword(groupId); });
+}
+
+void Widget::clearGroupHistory(const GroupId& groupId)
+{
+    const auto chatLog = groupChatLogs.value(groupId);
+    if (!chatLog) {
+        return;
+    }
+    // The texts that wait for the group go with their rows, and unsaid: a mark of one that fails
+    // refers to its row (discardGroup).
+    if (const auto dispatcher = groupMessageDispatchers.value(groupId)) {
+        dispatcher->dropWaiting(false);
+    }
+    // What a member could relay is kept deleted by the ids the local store has: it forgets them
+    // after. Nor while the rows may be there: a private message without its mark is shown as one of
+    // the group (29.11.2026, P0).
+    if (!chatLog->clearHistory()) {
+        AirDialog::notice(this, AirStrings::text(AirStrings::Text::ErrorClearHistoryTitle),
+                          AirStrings::text(AirStrings::Text::TryAgain));
+        return;
+    }
+    if (airLocal) {
+        airLocal->forgetGroupHistory(groupId.toString());
+    }
+}
+
+void Widget::askGroupPassword(const GroupId& groupId)
+{
+    openJoinGroup(groupId.toString());
+}
+
 void Widget::onGroupJoinFailed(const QString& reason)
 {
     // The operation is the title; toxcore's reason, when it gives one, is what to do.
@@ -5141,6 +5203,8 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId)
             });
     // The form goes with the group, so leaving waits until the dossier's click is over.
     connect(form, &GroupChatForm::leaveRequested, this, &Widget::leaveGroup, Qt::QueuedConnection);
+    connect(form, &GroupChatForm::passwordAsked, this, &Widget::askGroupPassword);
+    connect(form, &GroupChatForm::clearHistoryRequested, this, &Widget::clearGroupHistory);
     // KHANDAQ (inbox #13, 27.11): the list's menu offers Rename as the dossier does.
     const QPointer<GroupChatForm> renamesForm(form);
     widget->setRenameOffered([renamesForm] { return renamesForm && renamesForm->offersRename(); });
@@ -6030,6 +6094,8 @@ void Widget::setupAir()
     connect(newContact, &AirNewContact::openRequestsRequested, this,
             [this] { airController->setFilter(Air::Filter::Requests); });
     connect(newContact, &AirNewContact::importRequested, this, &Widget::openImportContacts);
+    // KHANDAQ (parity CNT-03): a code that is not for the form that read it.
+    connect(newContact, &AirNewContact::groupCodeFound, this, &Widget::showLink);
     connect(newContact, &AirNewContact::openChanged, this, [this](bool open) {
         // Folded away, the panel hands the keyboard back to the command line it came from.
         if (!open) {
@@ -6045,9 +6111,19 @@ void Widget::setupAir()
     groupLookup.hasGroup = [this](const QString& key) {
         return groupList->findGroup(GroupId(QByteArray::fromHex(key.toLatin1()))) != nullptr;
     };
+    groupLookup.asksPassword = [this](const QString& key) {
+        return core->groupTakesPassword(QByteArray::fromHex(key.toLatin1()));
+    };
     newGroup = new AirNewGroup(std::move(groupLookup), ui->statusPanel, ui->centralwidget);
     connect(newGroup, &AirNewGroup::createRequested, this, &Widget::createAirGroup);
     connect(newGroup, &AirNewGroup::joinRequested, this, &Widget::joinAirGroup);
+    connect(newGroup, &AirNewGroup::personCodeFound, this, [this](const Air::QrOutcome& outcome) {
+        if (outcome.kind == Air::QrOutcome::Kind::Link) {
+            showLink(outcome.link);
+        } else {
+            openNewContact(outcome.value);
+        }
+    });
     connect(newGroup, &AirNewGroup::openGroupRequested, this, [this](const QString& key) {
         newGroup->close();
         openAirEntry(AirSource::groupEntryId(GroupId(QByteArray::fromHex(key.toLatin1()))));
@@ -6332,9 +6408,9 @@ void Widget::inviteToGroup(const Group& group, const Friend& frnd)
     GroupChatForm::tellInvites(airList, this, tally);
 }
 
-void Widget::joinAirGroup(const QString& groupKey)
+void Widget::joinAirGroup(const QString& groupKey, const QString& password)
 {
-    const uint32_t groupNumber = core->joinGroupByChatIdHex(groupKey);
+    const uint32_t groupNumber = core->joinGroupByChatIdHex(groupKey, password);
     if (groupNumber == std::numeric_limits<uint32_t>::max()) {
         newGroup->joinFailed();
         return;

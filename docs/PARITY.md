@@ -37,7 +37,7 @@ and `?`.
 | MSG-03 | Edit a sent message | yes | yes | yes | yes | yes | |
 | MSG-04 | Delete for me, delete for everyone | yes | yes | yes | yes | yes | |
 | MSG-05 | Forward, Saved Messages | yes | yes | yes | yes | yes | |
-| MSG-06 | Copy text, photo, link | part | yes | part | part | part | Android: Copy Link is there, Copy Photo (iOS) is not. Wave 1: the desktop copies a link only under the pointer, the phones also the first link of a message pressed elsewhere. |
+| MSG-06 | Copy text, photo, link | part | yes | part | part | part | Android: Copy Link is there, Copy Photo (iOS) is not. The desktop copies the link under the pointer, the one a press opens, or the first of a message pressed elsewhere; its bubble draws no Markdown, so a link in a label is its own. Not used by hand on the desktop yet: see Practical testing. |
 | MSG-07 | Reactions | yes | yes | yes | yes | yes | |
 | MSG-08 | Pin a message | yes | yes | yes | yes | yes | |
 | MSG-09 | Select several messages | yes | yes | yes | yes | yes | |
@@ -67,8 +67,8 @@ and `?`.
 | GRP-02 | Roles, remove a member, mute a member | yes | yes | yes | yes | yes | |
 | GRP-03 | Private messages to a member | yes | yes | yes | yes | yes | |
 | GRP-04 | Name of the group, own name in it | yes | yes | yes | yes | yes | |
-| GRP-05 | Password, member limit, who may write, topic lock | part | yes | part | part | part | Wave 1. The desktop changes only who can join, and cannot join a group with a password. Android and the desktop ask again without end after a wrong password: wave 1. |
-| GRP-06 | Clear the history of a group, remove service messages | yes | yes | no | no | no | Wave 1. |
+| GRP-05 | Password, member limit, who may write, topic lock | part | yes | part | part | part | [GROUP-SETTINGS.md](GROUP-SETTINGS.md). Wave 1: Android asks again without end after a wrong password. Not used by hand on the desktop yet: see Practical testing. |
+| GRP-06 | Clear the history of a group, remove service messages | yes | yes | part | part | part | On the desktop the files of a cleared history stay on the disk. Not used by hand on the desktop yet: see Practical testing. |
 | GRP-07 | History while you were away | yes | yes | yes | yes | yes | |
 | GRP-08 | Notify only when someone mentions you | no | no | yes | yes | yes | Wave 2. |
 | GRP-09 | Hide the messages of a member | no | no | yes | yes | yes | Wave 2. |
@@ -76,7 +76,7 @@ and `?`.
 | GRP-11 | How many are in the group, the same words on every client (MEMBERS.md) | part | part | part | part | part | 0.2.99 (#105), all clients. Until then each one counts what it remembers itself. |
 | CNT-01 | Personal links and invitations | yes | yes | yes | yes | yes | iOS: first in TestFlight 143030. |
 | CNT-02 | Show a QR code of the link | yes | yes | yes | yes | yes | |
-| CNT-03 | Read a QR code: the camera, a picture | yes | yes | no | no | no | Wave 1 for a picture and the screen, wave 3 for the camera. |
+| CNT-03 | Read a QR code: the camera, a picture | yes | yes | part | part | part | The desktop reads a picture file, the clipboard and the screen. Wave 3: the camera. Not used by hand on the desktop yet: see Practical testing. |
 | CNT-04 | Key check, block, rename | yes | yes | yes | yes | yes | |
 | CNT-05 | Change antispam, reset the link | yes | yes | yes | yes | yes | |
 | CNT-06 | Pinned chats, favourites, requests, folders by kind | yes | yes | yes | yes | yes | |
@@ -119,6 +119,10 @@ release. Nothing is listed as tested without a run.
 | 0.2.98 | macOS | The zip of the tag, unpacked: started as a separate hidden copy at the login screen for 15 seconds, nothing loaded from outside the bundle and the system. The zip the site serves unpacks to the same app (`diff -r`, `codesign --verify --deep --strict`). | Nothing used by hand: no conversation, no click on a photo (MED-03), no name, no group. Tests only (137 of 137 on the Mac). |
 | 0.2.98 | Windows | None. The installer and the zip of the tag were checked without being started: the version, the release key, the calls into toxcore. | Not started: the Windows machine at hand runs a Khandaq in use, and a second copy is not started beside it. A click on a photo (MED-01, MED-03): tests and a strict build only. |
 | 0.2.98 | Linux | A click on a photo, a video and a cell of an album with a pointer (MED-01, MED-03), with the code of #502 that the tag holds, in X in a container: light and dark, left to right and right to left. The .deb of the tag installed in a container and run offscreen for 25 seconds. | No Linux desktop: containers only. |
+| 0.2.99 | desktop: GRP-05 | None. | Built and tested on macOS only (ctest); Windows and Linux were not built for it. Not used by hand on any of the three: the founder's settings of a group (a password, a member limit, who may write, a topic lock) and a join with the right and a wrong password. |
+| 0.2.99 | desktop: GRP-06 | None. | Built and tested on macOS only (ctest); Windows and Linux were not built for it. Not used by hand on any of the three: clearing the history of a group and removing its service messages, and the files that stay on the disk after. |
+| 0.2.99 | desktop: CNT-03 | None. | Built and tested on macOS only (ctest); Windows and Linux were not built for it. Not used by hand on any of the three: a QR code read from a picture file, the clipboard and the screen (Screen Recording on macOS, scaling and a second monitor on Windows, X11 and Wayland on Linux). |
+| 0.2.99 | desktop: MSG-06 | None. | Built and tested on macOS only (ctest); Windows and Linux were not built for it. Not used by hand on any of the three: Copy Link on the link under the pointer and on a message pressed elsewhere, and what the clipboard holds after. |
 
 ## Not tested
 

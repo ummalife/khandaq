@@ -17,11 +17,14 @@
     along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include "src/model/air/airfilesteps.h"
 #include "src/model/names/namerules.h"
 #include "src/widget/air/airband.h"
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/airnewcontact.h"
+#include "src/widget/air/airnewgroup.h"
 #include "src/widget/air/airoverlay.h"
+#include "src/widget/air/airqrbutton.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airtokens.h"
 #include "src/widget/air/airwidgets.h"
@@ -31,11 +34,18 @@
 #include <QHash>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMimeData>
+#include <QSemaphore>
 #include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QTextEdit>
+#include <QThreadPool>
+#include <QUrl>
 #include <QtTest/QtTest>
 
+#include <atomic>
 #include <memory>
+#include <utility>
 
 using AirStrings::Text;
 
@@ -64,7 +74,8 @@ struct Window
     QStringList ownGroupKeys;
     int memberLookups = 0;
 
-    Window()
+    /** KHANDAQ (parity CNT-03): qrDecode reads the pictures; a build without one has no button. */
+    explicit Window(Air::QrDecode qrDecode = Air::QrDecode())
     {
         host.resize(1000, 700);
         column = new QWidget(&host);
@@ -80,7 +91,7 @@ struct Window
             return members.value(key);
         };
         lookup.isOwnGroupKey = [this](const QString& key) { return ownGroupKeys.contains(key); };
-        panel.reset(new AirNewContact(lookup, column, &host));
+        panel.reset(new AirNewContact(lookup, column, &host, std::move(qrDecode)));
     }
 
     template <typename T>
@@ -131,6 +142,16 @@ private slots:
     void theCommandLineHandsTheStartOfAnIdOn();
     void eachOpeningStartsAfresh();
     void theEmptyColumnShowsTheWholeSentence();
+    void withoutADecoderNothingReadsCodes();
+    void aCodeOfAPersonGoesIntoTheField();
+    void aCodeOfAGroupIsNotForTheForm();
+    void aPictureWithoutAnIdSaysSo();
+    void thePictureLetGoOfChangesNothing();
+    void aPictureThatTakesTooLongDoesNotRead();
+    void theClipboardHoldsAPictureOrTheFileOfOne();
+    void joiningAGroupTakesTheCodeOfAGroup();
+    void theClipboardIsReadOnlyWhenAsked();
+    void aFoldedGroupFormTakesNoLateCode();
 };
 
 /**
@@ -674,6 +695,346 @@ void TestAirNewContact::theEmptyColumnShowsTheWholeSentence()
                                 .arg(sentence->heightForWidth(sentence->width()))));
         QVERIFY(qAbs(sentence->geometry().center().x() - view.width() / 2) <= 1);
     }
+}
+
+namespace {
+const QString groupKey = QString(64, QLatin1Char('C'));
+
+QImage somePicture()
+{
+    QImage image(64, 64, QImage::Format_RGB32);
+    image.fill(Qt::white);
+    return image;
+}
+
+/** A decoder that finds a code with these words in every picture, and counts the pictures. */
+Air::QrDecode finds(const QString& words, std::atomic<int>* asked = nullptr)
+{
+    return [words, asked](const QImage&) {
+        if (asked) {
+            ++*asked;
+        }
+        return words.isNull() ? QVector<QByteArray>() : QVector<QByteArray>{words.toUtf8()};
+    };
+}
+} // namespace
+
+void TestAirNewContact::withoutADecoderNothingReadsCodes()
+{
+    Window window;
+    window.panel->open();
+    QVERIFY(!window.shows("newContactQr"));
+    QVERIFY(window.shows("newContactPaste"));
+    window.panel->open(goodAddress);
+    QVERIFY(!window.shows("newContactQr"));
+}
+
+/** KHANDAQ (parity CNT-03): as if pasted, and nothing is sent. */
+void TestAirNewContact::aCodeOfAPersonGoesIntoTheField()
+{
+    std::atomic<int> asked{0};
+    const QString link = Links::buildLink(QStringLiteral("u"), goodAddress, QStringLiteral("Omar"));
+    QVERIFY(!link.isEmpty());
+    for (const QString& words : {link, goodAddress}) {
+        Window window(finds(words, &asked));
+        QSignalSpy sent(window.panel.get(), &AirNewContact::sendRequested);
+        asked = 0;
+        window.panel->open();
+        QVERIFY(window.shows("newContactQr"));
+        QTest::qWait(20);
+        // No picture is read until one is chosen.
+        QCOMPARE(int(asked), 0);
+        auto* const button = window.part<AirQrButton>("newContactQr");
+        button->readPicture(somePicture());
+        QVERIFY(button->isReading());
+        QCOMPARE(window.part<QLabel>("newContactQrNote")->text(),
+                 AirStrings::text(Text::QrReading));
+        QVERIFY(window.shows("newContactQrNote"));
+        QTRY_COMPARE(window.part<AirTextField>("newContactId")->text(),
+                     Air::groupedHex(goodAddress));
+        QCOMPARE(window.verdict(), AirStrings::text(Text::NcVerdictOk));
+        QVERIFY(!window.shows("newContactQrNote"));
+        QVERIFY(!window.shows("newContactQr"));
+        QVERIFY(!button->isReading());
+        QCOMPARE(sent.count(), 0);
+    }
+    // A bare key is told whose it is, as one typed.
+    Window window(finds(groupKey));
+    window.contacts << groupKey;
+    window.panel->open();
+    window.part<AirQrButton>("newContactQr")->readPicture(somePicture());
+    QTRY_VERIFY(window.verdict().contains(QStringLiteral("Omar Haddad")));
+}
+
+void TestAirNewContact::aCodeOfAGroupIsNotForTheForm()
+{
+    const QString link = Links::buildLink(QStringLiteral("g"), groupKey, QStringLiteral("Family"));
+    QVERIFY(!link.isEmpty());
+    Window window(finds(link));
+    QStringList groups;
+    QObject::connect(window.panel.get(), &AirNewContact::groupCodeFound, window.panel.get(),
+                     [&groups](const Links::Link& found) { groups.append(found.groupKey); });
+    window.panel->open();
+    window.part<AirQrButton>("newContactQr")->readPicture(somePicture());
+    QTRY_COMPARE(groups, QStringList{groupKey});
+    QVERIFY(window.part<AirTextField>("newContactId")->text().isEmpty());
+    QVERIFY(!window.shows("newContactQrNote"));
+}
+
+void TestAirNewContact::aPictureWithoutAnIdSaysSo()
+{
+    QTemporaryDir folder;
+    QVERIFY(folder.isValid());
+    const struct
+    {
+        QString words;
+        Text said;
+    } cases[] = {
+        {QString(), Text::QrNone},
+        {QStringLiteral("https://shop.example/"), Text::QrNoId},
+        {QStringLiteral("https://khandaq.org/u#1.ABC"), Text::LinkDamaged},
+    };
+    for (const auto& one : cases) {
+        Window window(finds(one.words));
+        window.panel->open();
+        window.part<AirQrButton>("newContactQr")->readPicture(somePicture());
+        QTRY_COMPARE(window.part<QLabel>("newContactQrNote")->text(), AirStrings::text(one.said));
+        QVERIFY(window.shows("newContactQrNote"));
+        QVERIFY(window.part<AirTextField>("newContactId")->text().isEmpty());
+        // Until the field changes.
+        QTest::keyClicks(window.part<AirTextField>("newContactId")->edit(), QStringLiteral("5"));
+        QVERIFY(!window.shows("newContactQrNote"));
+    }
+    Window window(finds(goodAddress));
+    window.panel->open();
+    window.part<AirQrButton>("newContactQr")->readFile(folder.filePath(QStringLiteral("none.png")));
+    QTRY_COMPARE(window.part<QLabel>("newContactQrNote")->text(),
+                 AirStrings::text(Text::QrUnreadable));
+}
+
+/** A panel folded, an ID typed or another picture: what was being read is told to nobody. */
+void TestAirNewContact::thePictureLetGoOfChangesNothing()
+{
+    const auto begun = std::make_shared<QSemaphore>();
+    const auto released = std::make_shared<QSemaphore>();
+    const auto ended = std::make_shared<QSemaphore>();
+    const Air::QrDecode slow = [begun, released, ended](const QImage&) {
+        begun->release();
+        released->acquire();
+        ended->release();
+        return QVector<QByteArray>{goodAddress.toLatin1()};
+    };
+    Window window(slow);
+    auto* const field = window.part<AirTextField>("newContactId");
+    auto* const button = window.part<AirQrButton>("newContactQr");
+    QSignalSpy done(button, &AirQrButton::done);
+
+    window.panel->open();
+    button->readPicture(somePicture());
+    QVERIFY(begun->tryAcquire(1, 5000));
+    window.panel->close();
+    QVERIFY(!button->isReading());
+    released->release();
+    QVERIFY(ended->tryAcquire(1, 5000));
+    QTest::qWait(50);
+    QCOMPARE(done.count(), 0);
+    window.panel->open();
+    QVERIFY(field->text().isEmpty());
+    QVERIFY(!window.shows("newContactQrNote"));
+
+    button->readPicture(somePicture());
+    QVERIFY(begun->tryAcquire(1, 5000));
+    QTest::keyClicks(field->edit(), QStringLiteral("56"));
+    released->release();
+    QVERIFY(ended->tryAcquire(1, 5000));
+    QTest::qWait(50);
+    QCOMPARE(done.count(), 0);
+    QCOMPARE(field->text(), QStringLiteral("56"));
+
+    // Two pictures: the second alone is told of.
+    window.panel->open(QString());
+    field->setText(QString());
+    button->readPicture(somePicture());
+    QVERIFY(begun->tryAcquire(1, 5000));
+    button->readPicture(somePicture());
+    released->release(2);
+    QVERIFY(ended->tryAcquire(2, 5000));
+    QVERIFY(begun->tryAcquire(1, 5000));
+    QTRY_COMPARE(done.count(), 1);
+    QTest::qWait(50);
+    QCOMPARE(done.count(), 1);
+
+    // The window goes while a picture is read.
+    auto* const gone = new AirQrButton(nullptr, slow);
+    gone->readPicture(somePicture());
+    QVERIFY(begun->tryAcquire(1, 5000));
+    delete gone;
+    released->release();
+    QVERIFY(ended->tryAcquire(1, 5000));
+}
+
+/** One made to be slow holds no form; what it gives in the end is told to nobody. */
+void TestAirNewContact::aPictureThatTakesTooLongDoesNotRead()
+{
+    const auto released = std::make_shared<QSemaphore>();
+    AirQrButton button(
+        nullptr,
+        [released](const QImage&) {
+            released->acquire();
+            return QVector<QByteArray>{goodAddress.toLatin1()};
+        },
+        200);
+    QVector<Air::QrOutcome::Kind> kinds;
+    QObject::connect(&button, &AirQrButton::done, &button, [&kinds](const Air::QrOutcome& outcome) {
+        kinds.append(outcome.kind);
+    });
+    button.readPicture(somePicture());
+    QTRY_COMPARE(kinds.size(), 1);
+    QVERIFY(kinds.first() == Air::QrOutcome::Kind::Unreadable);
+    QVERIFY(!button.isReading());
+    released->release();
+    QVERIFY(Air::fileReads().waitForDone(5000));
+    QTest::qWait(60);
+    QCOMPARE(kinds.size(), 1);
+
+    // The time of one picture is not that of the next: the first is told of, and its limit passes.
+    AirQrButton quick(nullptr, finds(goodAddress), 200);
+    QSignalSpy done(&quick, &AirQrButton::done);
+    quick.readPicture(somePicture());
+    QTRY_COMPARE(done.count(), 1);
+    QTest::qWait(300);
+    QCOMPARE(done.count(), 1);
+}
+
+void TestAirNewContact::theClipboardHoldsAPictureOrTheFileOfOne()
+{
+    QTemporaryDir folder;
+    QVERIFY(folder.isValid());
+    const QString path = folder.filePath(QStringLiteral("code.png"));
+    QVERIFY(somePicture().save(path));
+    std::atomic<int> asked{0};
+    AirQrButton button(nullptr, finds(goodAddress, &asked));
+    QVector<Air::QrOutcome::Kind> kinds;
+    QObject::connect(&button, &AirQrButton::done, &button, [&kinds](const Air::QrOutcome& outcome) {
+        kinds.append(outcome.kind);
+    });
+
+    QMimeData image;
+    image.setImageData(somePicture());
+    button.readData(&image);
+    QTRY_COMPARE(kinds.size(), 1);
+    QVERIFY(kinds.last() == Air::QrOutcome::Kind::Id);
+
+    // As a file manager copies a file: with its icon as the picture.
+    QMimeData file;
+    file.setUrls({QUrl::fromLocalFile(path)});
+    file.setImageData(QImage());
+    button.readData(&file);
+    QTRY_COMPARE(kinds.size(), 2);
+    QVERIFY(kinds.last() == Air::QrOutcome::Kind::Id);
+
+    // Words are for Paste; an address on the network is not fetched.
+    asked = 0;
+    QMimeData words;
+    words.setText(goodAddress);
+    button.readData(&words);
+    QMimeData remote;
+    remote.setUrls({QUrl(QStringLiteral("https://example.org/code.png"))});
+    button.readData(&remote);
+    QMimeData none;
+    button.readData(&none);
+    button.readData(nullptr);
+    QCOMPARE(kinds.size(), 6);
+    for (int i = 2; i < kinds.size(); ++i) {
+        QVERIFY(kinds.at(i) == Air::QrOutcome::Kind::NoPicture);
+    }
+    QCOMPARE(int(asked), 0);
+}
+
+void TestAirNewContact::joiningAGroupTakesTheCodeOfAGroup()
+{
+    QWidget host;
+    host.resize(1000, 700);
+    auto* const column = new QWidget(&host);
+    column->setGeometry(0, 60, 352, 640);
+    const QString link = Links::buildLink(QStringLiteral("g"), groupKey, QStringLiteral("Family"));
+    const auto field = [](const AirNewGroup& panel) {
+        return panel.findChild<AirTextField*>(QStringLiteral("joinGroupKey"));
+    };
+    for (const QString& words : {link, groupKey.toLower()}) {
+        AirNewGroup panel(AirNewGroup::Lookup(), column, &host, finds(words));
+        QSignalSpy joins(&panel, &AirNewGroup::joinRequested);
+        panel.openJoin();
+        panel.findChild<AirQrButton*>(QStringLiteral("joinGroupQr"))->readPicture(somePicture());
+        QTRY_COMPARE(Air::cleanHex(field(panel)->text(), 64), groupKey);
+        QVERIFY(panel.findChild<AirButton*>(QStringLiteral("joinGroupJoin"))->isEnabled());
+        QCOMPARE(joins.count(), 0);
+    }
+    // A person is not for this form.
+    for (const QString& words :
+         {Links::buildLink(QStringLiteral("u"), goodAddress, QString()), goodAddress}) {
+        AirNewGroup panel(AirNewGroup::Lookup(), column, &host, finds(words));
+        int people = 0;
+        QObject::connect(&panel, &AirNewGroup::personCodeFound, &panel,
+                         [&people](const Air::QrOutcome& outcome) {
+                             people += outcome.value == goodAddress
+                                               || outcome.link.toxId == goodAddress
+                                           ? 1
+                                           : 0;
+                         });
+        panel.openJoin();
+        panel.findChild<AirQrButton*>(QStringLiteral("joinGroupQr"))->readPicture(somePicture());
+        QTRY_COMPARE(people, 1);
+        QVERIFY(field(panel)->text().isEmpty());
+    }
+}
+
+/** A picture in the clipboard is read only when the person asks for it. */
+void TestAirNewContact::theClipboardIsReadOnlyWhenAsked()
+{
+    // The clipboard of the offscreen platform (main): the one of this process alone.
+    auto* const data = new QMimeData;
+    data->setImageData(somePicture());
+    QApplication::clipboard()->setMimeData(data);
+    std::atomic<int> asked{0};
+    {
+        Window window(finds(goodAddress, &asked));
+        window.panel->open();
+        QVERIFY(Air::fileReads().waitForDone(5000));
+        QCoreApplication::processEvents();
+        QCOMPARE(asked.load(), 0);
+        QVERIFY(!window.part<AirQrButton>("newContactQr")->isReading());
+        QVERIFY(window.part<AirTextField>("newContactId")->text().isEmpty());
+    }
+    QApplication::clipboard()->clear();
+}
+
+/** The form of a group folded while a picture is read: what the picture gives is told to nobody. */
+void TestAirNewContact::aFoldedGroupFormTakesNoLateCode()
+{
+    QWidget host;
+    host.resize(1000, 700);
+    auto* const column = new QWidget(&host);
+    column->setGeometry(0, 60, 352, 640);
+    const auto begun = std::make_shared<QSemaphore>();
+    const auto released = std::make_shared<QSemaphore>();
+    const Air::QrDecode slow = [begun, released](const QImage&) {
+        begun->release();
+        released->acquire();
+        return QVector<QByteArray>{groupKey.toLatin1()};
+    };
+    AirNewGroup panel(AirNewGroup::Lookup(), column, &host, slow);
+    auto* const button = panel.findChild<AirQrButton*>(QStringLiteral("joinGroupQr"));
+    panel.openJoin();
+    button->readPicture(somePicture());
+    QVERIFY(begun->tryAcquire(1, 5000));
+    panel.close();
+    QVERIFY(!button->isReading());
+    released->release();
+    QVERIFY(Air::fileReads().waitForDone(5000));
+    QTest::qWait(50);
+    panel.openJoin();
+    QVERIFY(panel.findChild<AirTextField*>(QStringLiteral("joinGroupKey"))->text().isEmpty());
 }
 
 int main(int argc, char* argv[])

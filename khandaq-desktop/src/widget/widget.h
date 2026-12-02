@@ -280,6 +280,15 @@ public slots:
                                 const QString& memberKey, bool alreadyInNotice);
     void onGroupInviteAcceptFailed(const QByteArray& chatId);
     void onGroupRejoinFailed(const QByteArray& chatId, uint32_t groupNumber);
+    /**
+     * KHANDAQ (parity GRP-05): the members of the group did not let us in (Air::GroupRefusal): said
+     * once for each reason, and a wrong password is asked for again.
+     */
+    void onGroupJoinRefused(const QByteArray& chatId, int reason);
+    /** KHANDAQ (parity GRP-06): the history of the group goes from this device; the group stays. */
+    void clearGroupHistory(const GroupId& groupId);
+    /** KHANDAQ (parity GRP-05): joining by key opens with the key of the group, on its password. */
+    void askGroupPassword(const GroupId& groupId);
     void onGroupJoinFailed(const QString& reason);
     void onGroupJoinSucceeded();
     void onGroupJoinByIdPrompt();
@@ -684,7 +693,7 @@ private:
     void openJoinGroup(const QString& text = QString());
     void createAirGroup(const QString& name, Air::GroupPrivacy privacy,
                         const QVector<Air::InviteCandidate>& invited);
-    void joinAirGroup(const QString& groupKey);
+    void joinAirGroup(const QString& groupKey, const QString& password);
     /**
      * Invites a contact to a group from the menu of the contact or a drop on the group's row: now,
      * or once they are online (GroupChatForm::sendInvites), the toast saying which. One in the

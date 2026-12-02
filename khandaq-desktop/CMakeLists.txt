@@ -352,6 +352,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airgroupleave.h
   src/model/air/airgroupselfname.cpp
   src/model/air/airgroupselfname.h
+  src/model/air/airgroupsettings.cpp
+  src/model/air/airgroupsettings.h
   src/model/air/airhistorysync.cpp
   src/model/air/airhistorysync.h
   src/model/air/airinvitemembers.cpp
@@ -364,6 +366,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airlongtext.h
   src/model/air/airmessagemarks.cpp
   src/model/air/airmessagemarks.h
+  src/model/air/airmessagelinks.cpp
+  src/model/air/airmessagelinks.h
   src/model/air/airmessagemenu.cpp
   src/model/air/airmessagemenu.h
   src/model/air/airmedia.cpp
@@ -380,6 +384,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airplaybackspeed.h
   src/model/air/airpreferences.cpp
   src/model/air/airpreferences.h
+  src/model/air/airqr.cpp
+  src/model/air/airqr.h
   src/model/air/airreplytarget.cpp
   src/model/air/airreplytarget.h
   src/model/air/airseenreceipts.cpp
@@ -565,6 +571,8 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/air/airdossier.h
   src/widget/air/airgroupdossier.cpp
   src/widget/air/airgroupdossier.h
+  src/widget/air/airgroupsetup.cpp
+  src/widget/air/airgroupsetup.h
   src/widget/air/airgroupviews.cpp
   src/widget/air/airgroupviews.h
   src/widget/air/airaccessible.cpp
@@ -595,6 +603,8 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/air/airownname.h
   src/widget/air/airpanels.cpp
   src/widget/air/airpanels.h
+  src/widget/air/airqrbutton.cpp
+  src/widget/air/airqrbutton.h
   src/widget/air/airpinnedbar.cpp
   src/widget/air/airpinnedbar.h
   src/widget/air/airsettings.cpp
@@ -937,6 +947,7 @@ add_subdirectory(util)
 add_subdirectory(audio)
 add_subdirectory(translations)
 add_subdirectory(cmake/warnings)
+add_subdirectory(third_party/quirc)
 
 add_library(${PROJECT_NAME}_static
   STATIC
@@ -951,6 +962,7 @@ target_link_libraries(${PROJECT_NAME}_static qtox::warnings)
 target_link_libraries(${PROJECT_NAME}_static util_library)
 target_link_libraries(${PROJECT_NAME}_static audio_library)
 target_link_libraries(${PROJECT_NAME}_static translations_library)
+target_link_libraries(${PROJECT_NAME}_static quirc)
 
 if(APPLE)
   find_library(KHANDAQ_SECURITY_FRAMEWORK Security REQUIRED)

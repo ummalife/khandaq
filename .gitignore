@@ -125,6 +125,9 @@ docs/**
 !docs/PUSH-COMPATIBILITY.md
 # KHANDAQ (feature parity, 01.12.2026): the rule and the matrix of features are part of every pull request.
 !docs/PARITY.md
+# KHANDAQ (parity GRP-05, 2026-12-01): the contract of the group settings every client implements, with
+# tools/groups/ (vectors and the reference); it travels with the code, like the link contract.
+!docs/GROUP-SETTINGS.md
 # KHANDAQ (0.2.64): the push preview format is the contract iOS, Android and the relay all implement,
 # with the test vectors each of them checks; it has to travel with the code.
 !docs/PUSH_PREVIEWS.md

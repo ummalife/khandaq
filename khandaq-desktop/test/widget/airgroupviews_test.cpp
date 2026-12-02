@@ -29,6 +29,7 @@
 #include "src/widget/air/airnewcontact.h"
 #include "src/widget/air/airnewgroup.h"
 #include "src/widget/air/airoverlay.h"
+#include "src/widget/air/airstartparts.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airwidgets.h"
 
@@ -36,6 +37,7 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMenu>
 #include <QRegularExpression>
 #include <QScrollArea>
@@ -201,6 +203,25 @@ struct CrowdedDossier
     }
 };
 
+/** KHANDAQ (parity GRP-05): a group of two of ours, with a password and a limit of 100. */
+AirGroupInfo foundedGroup()
+{
+    AirGroupInfo info;
+    info.name = QStringLiteral("Study circle");
+    info.groupKey = groupKey;
+    info.selfRole = Air::GroupRole::Founder;
+    info.privacy = Air::GroupPrivacy::Open;
+    info.members =
+        Air::sortedRoster({member(1, QStringLiteral("Amina"), Air::GroupRole::Founder, true, true),
+                           member(2, QStringLiteral("Mariam"), Air::GroupRole::Member, true)});
+    info.reach = Air::GroupReach::make(2, 2, 1, true);
+    info.setup.connected = true;
+    info.setup.password = QStringLiteral("sesame");
+    info.setup.peerLimit = 100;
+    info.setup.peers = 2;
+    return info;
+}
+
 template <typename T>
 T* part(const QObject* parent, const char* name)
 {
@@ -259,6 +280,8 @@ struct Window
     std::unique_ptr<AirNewGroup> panel;
     QVector<Air::InviteCandidate> contacts;
     QStringList groups;
+    /** KHANDAQ (parity GRP-05): the groups of the list that refused our password. */
+    QStringList refused;
 
     Window()
     {
@@ -271,6 +294,7 @@ struct Window
         AirNewGroup::Lookup lookup;
         lookup.candidates = [this] { return contacts; };
         lookup.hasGroup = [this](const QString& key) { return groups.contains(key); };
+        lookup.asksPassword = [this](const QString& key) { return refused.contains(key); };
         panel.reset(new AirNewGroup(lookup, column, &host));
         host.show();
     }
@@ -296,6 +320,8 @@ private slots:
     void newGroupStartsOpenToAnyoneWithTheKeyAndWaitsForAName();
     void newGroupCreatesWithTheChoiceAndOfflineContactsToo();
     void joiningTakesAWholeKeyAndKnowsTheGroupsInTheList();
+    void joiningTakesAPasswordOfAtMost32Bytes();
+    void aGroupThatRefusedOurPasswordIsJoinedAgainWithAnother();
     void inviteListKeepsTheChoiceByKey();
     void inviteListShowsWhoIsInTheGroupAlready();
     void readOnlyBarTakesThePlaceOfTheField();
@@ -308,6 +334,12 @@ private slots:
     void dossierSetsYourNameInTheGroup();
     void dossierAsksForNoNameTheRulesRefuse();
     void dossierOffersRenameWhereTheRoleMayButNotForTheCommunity();
+    void theFounderChangesTheSettingsAndTheMembersReadThem();
+    void theSettingsShowWhatTheGroupHoldsUntilItTakesAChange();
+    void aPasswordIsSavedOnlyWhenItFits();
+    void aMemberLimitIsANumberFrom1To65535();
+    void theSettingsWaitWhileTheGroupIsDisconnected();
+    void theHistoryIsClearedAndItsServiceMessagesRemovedOnceAsked();
     void memberMenuIsTheSameFromTheRowAndFromTheirName();
     void aGroupByInvitationOnlySharesNoKeyAndItsFounderOpensIt();
     void privateThreadTellsAnObserverWhyItCannotAnswer();
@@ -500,6 +532,83 @@ void TestAirGroupViews::joiningTakesAWholeKeyAndKnowsTheGroupsInTheList()
     part<AirButton>(window.panel.get(), "joinGroupOpen")->click();
     QCOMPARE(opens, QStringList{groupKey});
     QVERIFY(!window.panel->isOpen());
+}
+
+/** KHANDAQ (parity GRP-05): a group is joined with its password, which no later opening keeps. */
+void TestAirGroupViews::joiningTakesAPasswordOfAtMost32Bytes()
+{
+    Window window;
+    window.panel->openJoin(groupKey);
+    auto* const password = part<AirSecretField>(window.panel.get(), "joinGroupPassword");
+    auto* const note = part<QLabel>(window.panel.get(), "joinGroupPasswordNote");
+    auto* const join = part<AirButton>(window.panel.get(), "joinGroupJoin");
+    QVERIFY(window.shows("joinGroupPassword"));
+    QCOMPARE(note->text(), AirStrings::text(Text::JoinPasswordNote));
+    QCOMPARE(password->edit()->echoMode(), QLineEdit::Password);
+    QStringList joins;
+    QObject::connect(window.panel.get(), &AirNewGroup::joinRequested, window.panel.get(),
+                     [&joins](const QString& key, const QString& typed) {
+                         joins << key << typed;
+                     });
+    // None is none.
+    join->click();
+    QCOMPARE(joins, (QStringList{groupKey, QString()}));
+    joins.clear();
+
+    QTest::keyClicks(password->edit(), QString(33, QLatin1Char('a')));
+    QVERIFY(!join->isEnabled());
+    QCOMPARE(note->text(), AirStrings::text(Text::GroupPasswordTooLong));
+    // 17 letters of two bytes each are 34 bytes: too long, though they are fewer than 32.
+    password->clear();
+    password->edit()->insert(QString(17, QChar(0x0439)));
+    QVERIFY(!join->isEnabled());
+    QCOMPARE(note->text(), AirStrings::text(Text::GroupPasswordTooLong));
+    QTest::keyClick(password->edit(), Qt::Key_Return);
+    QVERIFY(joins.isEmpty());
+
+    // The ends are cleaned, and Enter joins.
+    password->clear();
+    QTest::keyClicks(password->edit(), QStringLiteral("  open sesame "));
+    QVERIFY(join->isEnabled());
+    QCOMPARE(note->text(), AirStrings::text(Text::JoinPasswordNote));
+    QTest::keyClick(password->edit(), Qt::Key_Return);
+    QCOMPARE(joins, (QStringList{groupKey, QStringLiteral("open sesame")}));
+
+    // The next opening has none of it.
+    window.panel->close();
+    window.panel->openJoin(groupKey);
+    QCOMPARE(password->text(), QString());
+}
+
+/** KHANDAQ (parity GRP-05): the only group in the list joining by key takes. */
+void TestAirGroupViews::aGroupThatRefusedOurPasswordIsJoinedAgainWithAnother()
+{
+    Window window;
+    window.groups.append(groupKey);
+    window.panel->openJoin(groupKey);
+    auto* const password = part<AirSecretField>(window.panel.get(), "joinGroupPassword");
+    auto* const join = part<AirButton>(window.panel.get(), "joinGroupJoin");
+    QVERIFY(!join->isEnabled());
+    QVERIFY(!window.shows("joinGroupPassword"));
+    window.panel->close();
+
+    window.refused.append(groupKey);
+    window.panel->openJoin(groupKey);
+    QVERIFY(window.shows("joinGroupPassword"));
+    QVERIFY(window.shows("joinGroupOpen"));
+    QVERIFY(showsText(window.panel.get(), AirStrings::text(Text::JoinAsksPassword)));
+    QVERIFY(!showsText(window.panel.get(), AirStrings::text(Text::JoinAlready)));
+    // No password is no other password.
+    QVERIFY(!join->isEnabled());
+    QStringList joins;
+    QObject::connect(window.panel.get(), &AirNewGroup::joinRequested, window.panel.get(),
+                     [&joins](const QString& key, const QString& typed) {
+                         joins << key << typed;
+                     });
+    QTest::keyClicks(password->edit(), QStringLiteral("sesame"));
+    QVERIFY(join->isEnabled());
+    join->click();
+    QCOMPARE(joins, (QStringList{groupKey, QStringLiteral("sesame")}));
 }
 
 /** A friend number is a slot of one session: the choice goes by key, and only while online. */
@@ -1280,6 +1389,360 @@ void TestAirGroupViews::dossierOffersRenameWhereTheRoleMayButNotForTheCommunity(
     info.name = QStringLiteral("Book club");
     info.groupKey = groupKey;
     QVERIFY(offers(Air::GroupRole::Founder, true));
+}
+
+/** KHANDAQ (parity GRP-05): the founder alone has the controls, and nobody else the password. */
+void TestAirGroupViews::theFounderChangesTheSettingsAndTheMembersReadThem()
+{
+    QWidget host;
+    host.resize(1100, 900);
+    auto* const dossier = new AirGroupDossier(&host);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    AirGroupInfo info = foundedGroup();
+    dossier->setInfo(info);
+    dossier->open();
+
+    const char* const controls[] = {"groupVoiceAll",      "groupVoiceModerators",
+                                    "groupVoiceFounder",  "groupTopicLock",
+                                    "groupPasswordField", "groupPasswordSave",
+                                    "groupPasswordRemove", "groupLimitField",
+                                    "groupLimitSave"};
+    const char* const words[] = {"groupVoice", "groupPassword", "groupLimit"};
+    for (const char* const control : controls) {
+        QVERIFY2(part<QWidget>(dossier, control)->isVisibleTo(dossier), control);
+    }
+    for (const char* const word : words) {
+        QVERIFY2(!part<QWidget>(dossier, word)->isVisibleTo(dossier), word);
+    }
+    QVERIFY(part<QAbstractButton>(dossier, "groupVoiceAll")->isChecked());
+    QVERIFY(part<AirSwitch>(dossier, "groupTopicLock")->isChecked());
+    QVERIFY(showsText(dossier, AirStrings::text(Text::GroupNameLock)));
+    auto* const password = part<AirSecretField>(dossier, "groupPasswordField");
+    QCOMPARE(password->text(), QStringLiteral("sesame"));
+    QCOMPARE(password->edit()->echoMode(), QLineEdit::Password);
+    QCOMPARE(part<AirTextField>(dossier, "groupLimitField")->text(), QStringLiteral("100"));
+    QVERIFY(!part<QWidget>(dossier, "groupSetupNote")->isVisibleTo(dossier));
+    QVERIFY(!part<QWidget>(dossier, "groupLimitNote")->isVisibleTo(dossier));
+
+    for (const Air::GroupRole role :
+         {Air::GroupRole::Moderator, Air::GroupRole::Member, Air::GroupRole::Observer}) {
+        info.selfRole = role;
+        dossier->setInfo(info);
+        for (const char* const control : controls) {
+            QVERIFY2(!part<QWidget>(dossier, control)->isVisibleTo(dossier), control);
+        }
+        QCOMPARE(part<QLabel>(dossier, "groupVoice")->text(),
+                 AirStrings::text(Text::GroupVoiceAll));
+        QCOMPARE(part<QLabel>(dossier, "groupPassword")->text(),
+                 AirStrings::text(Text::GroupPasswordSet));
+        QCOMPARE(part<QLabel>(dossier, "groupLimit")->text(), QStringLiteral("100"));
+        QCOMPARE(part<QLabel>(dossier, "groupSetupNote")->text(),
+                 AirStrings::text(Text::GroupSettingsFounder));
+        QVERIFY(part<QWidget>(dossier, "groupSetupNote")->isVisibleTo(dossier));
+        // Not even in a field nobody sees.
+        QCOMPARE(password->text(), QString());
+    }
+    info.voice = Air::GroupVoice::Moderators;
+    info.setup.password.clear();
+    dossier->setInfo(info);
+    QCOMPARE(part<QLabel>(dossier, "groupVoice")->text(),
+             AirStrings::text(Text::GroupVoiceModerators));
+    QCOMPARE(part<QLabel>(dossier, "groupPassword")->text(),
+             AirStrings::text(Text::GroupPasswordNone));
+
+    // A group whose members refused our password asks for another, and the dossier folds for it.
+    QVERIFY(!part<QWidget>(dossier, "groupPasswordEnter")->isVisibleTo(dossier));
+    info.setup.asksPassword = true;
+    dossier->setInfo(info);
+    QCOMPARE(part<QLabel>(dossier, "groupPassword")->text(),
+             AirStrings::text(Text::GroupBadPassword));
+    QSignalSpy asks(dossier, &AirGroupDossier::passwordAsked);
+    part<AirButton>(dossier, "groupPasswordEnter")->click();
+    QCOMPARE(asks.count(), 1);
+    QVERIFY(!dossier->isOpen());
+
+    // Khandaq Community keeps its name: the lock is of its topic.
+    info.groupKey = QString::fromLatin1(Air::Community::chatIdHex);
+    info.selfRole = Air::GroupRole::Founder;
+    dossier->setInfo(info);
+    dossier->open();
+    QVERIFY(showsText(dossier, AirStrings::text(Text::GroupTopicLock)));
+    QVERIFY(!showsText(dossier, AirStrings::text(Text::GroupNameLock)));
+}
+
+/** KHANDAQ (parity GRP-05): a choice goes back until setInfo brings it. */
+void TestAirGroupViews::theSettingsShowWhatTheGroupHoldsUntilItTakesAChange()
+{
+    QWidget host;
+    host.resize(1100, 900);
+    auto* const dossier = new AirGroupDossier(&host);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    AirGroupInfo info = foundedGroup();
+    dossier->setInfo(info);
+    dossier->open();
+
+    QVector<Air::GroupVoice> voices;
+    QObject::connect(dossier, &AirGroupDossier::voiceChangeRequested, dossier,
+                     [&voices](Air::GroupVoice voice) { voices.append(voice); });
+    auto* const all = part<QAbstractButton>(dossier, "groupVoiceAll");
+    auto* const moderators = part<QAbstractButton>(dossier, "groupVoiceModerators");
+    auto* const founder = part<QAbstractButton>(dossier, "groupVoiceFounder");
+    // What it is already is no change.
+    all->click();
+    QVERIFY(voices.isEmpty());
+    moderators->click();
+    QCOMPARE(voices, QVector<Air::GroupVoice>{Air::GroupVoice::Moderators});
+    QVERIFY(all->isChecked());
+    QVERIFY(!moderators->isChecked());
+    founder->click();
+    QCOMPARE(voices.last(), Air::GroupVoice::Founder);
+    QVERIFY(all->isChecked());
+    info.voice = Air::GroupVoice::Founder;
+    dossier->setInfo(info);
+    QVERIFY(founder->isChecked());
+    QVERIFY(!all->isChecked());
+
+    QVector<bool> locks;
+    QObject::connect(dossier, &AirGroupDossier::topicLockChangeRequested, dossier,
+                     [&locks](bool locked) { locks.append(locked); });
+    auto* const lock = part<AirSwitch>(dossier, "groupTopicLock");
+    lock->click();
+    QCOMPARE(locks, QVector<bool>{false});
+    QVERIFY(lock->isChecked());
+    info.topicLocked = false;
+    dossier->setInfo(info);
+    QVERIFY(!lock->isChecked());
+    lock->click();
+    QCOMPARE(locks.last(), true);
+    QVERIFY(!lock->isChecked());
+}
+
+/** KHANDAQ (parity GRP-05): 32 bytes, its ends cleaned; what is typed stays until it is saved. */
+void TestAirGroupViews::aPasswordIsSavedOnlyWhenItFits()
+{
+    QWidget host;
+    host.resize(1100, 900);
+    auto* const dossier = new AirGroupDossier(&host);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    AirGroupInfo info = foundedGroup();
+    info.setup.password.clear();
+    dossier->setInfo(info);
+    dossier->open();
+
+    QStringList saved;
+    QObject::connect(dossier, &AirGroupDossier::passwordChangeRequested, dossier,
+                     [&saved](const QString& password) { saved.append(password); });
+    auto* const field = part<AirSecretField>(dossier, "groupPasswordField");
+    auto* const note = part<QLabel>(dossier, "groupPasswordNote");
+    auto* const save = part<AirButton>(dossier, "groupPasswordSave");
+    auto* const remove = part<AirButton>(dossier, "groupPasswordRemove");
+    QVERIFY(!save->isEnabled());
+    QVERIFY(!remove->isVisibleTo(dossier));
+
+    QTest::keyClicks(field->edit(), QString(33, QLatin1Char('a')));
+    QVERIFY(!save->isEnabled());
+    QCOMPARE(note->text(), AirStrings::text(Text::GroupPasswordTooLong));
+    QTest::keyClick(field->edit(), Qt::Key_Return);
+    QVERIFY(saved.isEmpty());
+    QTest::keyClick(field->edit(), Qt::Key_Backspace);
+    QCOMPARE(note->text(), AirStrings::text(Text::GroupPasswordNote));
+    QVERIFY(save->isEnabled());
+    // Something else of the group changed: what is typed stays.
+    dossier->setInfo(info);
+    QCOMPARE(field->text(), QString(32, QLatin1Char('a')));
+    QTest::keyClick(field->edit(), Qt::Key_Return);
+    QCOMPARE(saved, QStringList{QString(32, QLatin1Char('a'))});
+
+    // Not saved, it goes with the dossier.
+    dossier->close();
+    QCOMPARE(field->text(), QString());
+    dossier->open();
+    QTest::keyClicks(field->edit(), QStringLiteral(" sesame  "));
+    save->click();
+    QCOMPARE(saved.last(), QStringLiteral("sesame"));
+    info.setup.password = QStringLiteral("sesame");
+    dossier->setInfo(info);
+    QCOMPARE(field->text(), QStringLiteral("sesame"));
+    QVERIFY(!save->isEnabled());
+    QVERIFY(remove->isVisibleTo(dossier));
+
+    // Remove asks for none, and so does saving an empty field.
+    remove->click();
+    QCOMPARE(saved.last(), QString());
+    QCOMPARE(saved.size(), 3);
+    field->edit()->selectAll();
+    QTest::keyClick(field->edit(), Qt::Key_Backspace);
+    QVERIFY(save->isEnabled());
+    save->click();
+    QCOMPARE(saved.size(), 4);
+    QCOMPARE(saved.last(), QString());
+}
+
+/** KHANDAQ (parity GRP-05): no other is saved, and a full group says that it is full. */
+void TestAirGroupViews::aMemberLimitIsANumberFrom1To65535()
+{
+    QWidget host;
+    host.resize(1100, 900);
+    auto* const dossier = new AirGroupDossier(&host);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    AirGroupInfo info = foundedGroup();
+    dossier->setInfo(info);
+    dossier->open();
+
+    QVector<int> saved;
+    QObject::connect(dossier, &AirGroupDossier::peerLimitChangeRequested, dossier,
+                     [&saved](int limit) { saved.append(limit); });
+    auto* const field = part<AirTextField>(dossier, "groupLimitField");
+    auto* const note = part<QLabel>(dossier, "groupLimitNote");
+    auto* const save = part<AirButton>(dossier, "groupLimitSave");
+    QVERIFY(!save->isEnabled());
+    const auto type = [field](const QString& text) {
+        field->edit()->selectAll();
+        QTest::keyClick(field->edit(), Qt::Key_Backspace);
+        QTest::keyClicks(field->edit(), text);
+    };
+    for (const QString& wrong : {QStringLiteral("0"), QStringLiteral("65536"),
+                                 QStringLiteral("-5"), QStringLiteral("12a")}) {
+        type(wrong);
+        QVERIFY2(!save->isEnabled(), qPrintable(wrong));
+        QVERIFY2(note->isVisibleTo(dossier), qPrintable(wrong));
+        QCOMPARE(note->text(), AirStrings::text(Text::GroupLimitRange));
+        QTest::keyClick(field->edit(), Qt::Key_Return);
+        QVERIFY2(saved.isEmpty(), qPrintable(wrong));
+    }
+    // An emptied field is said to be none once it is asked to be saved.
+    type(QString());
+    QVERIFY(!note->isVisibleTo(dossier));
+    QTest::keyClick(field->edit(), Qt::Key_Return);
+    QVERIFY(note->isVisibleTo(dossier));
+    QVERIFY(saved.isEmpty());
+
+    type(QStringLiteral("65535"));
+    QVERIFY(!note->isVisibleTo(dossier));
+    QVERIFY(save->isEnabled());
+    save->click();
+    QCOMPARE(saved, QVector<int>{65535});
+    type(QStringLiteral("1"));
+    QTest::keyClick(field->edit(), Qt::Key_Return);
+    QCOMPARE(saved.last(), 1);
+    info.setup.peerLimit = 1;
+    dossier->setInfo(info);
+    QVERIFY(!save->isEnabled());
+    QCOMPARE(field->text(), QStringLiteral("1"));
+
+    // toxcore lets nobody in once as many are in as the limit says, or more.
+    QCOMPARE(info.setup.peers, 2);
+    QVERIFY(note->isVisibleTo(dossier));
+    QCOMPARE(note->text(), AirStrings::text(Text::GroupLimitFull));
+    info.setup.peerLimit = 3;
+    dossier->setInfo(info);
+    QVERIFY(!note->isVisibleTo(dossier));
+    info.setup.peerLimit = 2;
+    info.selfRole = Air::GroupRole::Member;
+    dossier->setInfo(info);
+    QVERIFY(note->isVisibleTo(dossier));
+    // Not known yet: no number stands for it.
+    info.setup.peerLimit = 0;
+    dossier->setInfo(info);
+    QVERIFY(!part<QWidget>(dossier, "groupLimit")->isVisibleTo(dossier));
+    QVERIFY(!note->isVisibleTo(dossier));
+}
+
+/** KHANDAQ (parity GRP-05): toxcore takes no change then, and the settings say why. */
+void TestAirGroupViews::theSettingsWaitWhileTheGroupIsDisconnected()
+{
+    QWidget host;
+    host.resize(1100, 900);
+    auto* const dossier = new AirGroupDossier(&host);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    AirGroupInfo info = foundedGroup();
+    info.setup.connected = false;
+    dossier->setInfo(info);
+    dossier->open();
+    for (const char* const control :
+         {"groupVoiceAll", "groupVoiceModerators", "groupVoiceFounder", "groupTopicLock",
+          "groupPasswordField", "groupPasswordSave", "groupPasswordRemove", "groupLimitField",
+          "groupLimitSave"}) {
+        QVERIFY2(!part<QWidget>(dossier, control)->isEnabled(), control);
+    }
+    QCOMPARE(part<QLabel>(dossier, "groupSetupNote")->text(),
+             AirStrings::text(Text::GroupSettingsOffline));
+    QVERIFY(part<QWidget>(dossier, "groupSetupNote")->isVisibleTo(dossier));
+
+    info.setup.connected = true;
+    dossier->setInfo(info);
+    QVERIFY(part<QWidget>(dossier, "groupVoiceFounder")->isEnabled());
+    QVERIFY(!part<QWidget>(dossier, "groupSetupNote")->isVisibleTo(dossier));
+}
+
+/**
+ * KHANDAQ (parity GRP-06): a member of any role clears the history of the group on this device, and
+ * removes its service messages, each asked once; with none of those there is no such button.
+ */
+void TestAirGroupViews::theHistoryIsClearedAndItsServiceMessagesRemovedOnceAsked()
+{
+    QWidget host;
+    host.resize(1100, 900);
+    auto* const dossier = new AirGroupDossier(&host);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    const auto openDialog = [&host]() -> AirDialog* {
+        for (AirDialog* const dialog : host.findChildren<AirDialog*>()) {
+            if (dialog->isVisible()) {
+                return dialog;
+            }
+        }
+        return nullptr;
+    };
+    AirGroupInfo info = foundedGroup();
+    info.selfRole = Air::GroupRole::Observer;
+    dossier->setInfo(info);
+    dossier->open();
+    auto* const system = part<AirButton>(dossier, "groupRemoveSystem");
+    QVERIFY(!system->isVisibleTo(dossier));
+    info.systemMessages = 12;
+    dossier->setInfo(info);
+    QVERIFY(system->isVisibleTo(dossier));
+    QCOMPARE(system->text(), AirStrings::text(Text::GroupRemoveSystem).arg(12));
+
+    QSignalSpy removals(dossier, &AirGroupDossier::removeSystemMessagesRequested);
+    QSignalSpy clears(dossier, &AirGroupDossier::clearHistoryRequested);
+    system->click();
+    AirDialog* dialog = openDialog();
+    QVERIFY(dialog);
+    QVERIFY(showsText(dialog, AirStrings::text(Text::GroupRemoveSystemMessage)));
+    part<AirButton>(dialog, "dialogCancel")->click();
+    QCOMPARE(removals.count(), 0);
+    system->click();
+    dialog = openDialog();
+    QVERIFY(dialog);
+    part<AirButton>(dialog, "dialogConfirm")->click();
+    QCOMPARE(removals.count(), 1);
+    QVERIFY(dossier->isOpen());
+    info.systemMessages = 0;
+    dossier->setInfo(info);
+    QVERIFY(!system->isVisibleTo(dossier));
+
+    auto* const clear = part<AirButton>(dossier, "groupClearHistory");
+    clear->click();
+    dialog = openDialog();
+    QVERIFY(dialog);
+    QVERIFY(showsText(dialog, AirStrings::text(Text::GroupClearHistoryMessage)));
+    part<AirButton>(dialog, "dialogCancel")->click();
+    QCOMPARE(clears.count(), 0);
+    QVERIFY(dossier->isOpen());
+    clear->click();
+    dialog = openDialog();
+    QVERIFY(dialog);
+    part<AirButton>(dialog, "dialogConfirm")->click();
+    QCOMPARE(clears.count(), 1);
+    QCOMPARE(removals.count(), 1);
+    QVERIFY(!dossier->isOpen());
 }
 
 /**

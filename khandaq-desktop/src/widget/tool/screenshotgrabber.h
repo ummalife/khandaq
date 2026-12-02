@@ -37,7 +37,14 @@ class ScreenshotGrabber : public QObject
 {
     Q_OBJECT
 public:
-    ScreenshotGrabber();
+    /** KHANDAQ (parity CNT-03): what the selection is for, which the words over the screen say. */
+    enum class Purpose
+    {
+        Send,
+        QrCode,
+    };
+
+    explicit ScreenshotGrabber(Purpose purpose = Purpose::Send);
     ~ScreenshotGrabber() override;
 
     bool eventFilter(QObject* object, QEvent* event) override;
@@ -75,6 +82,7 @@ private:
     void beginRectChooser(QGraphicsSceneMouseEvent* event);
 
 private:
+    const Purpose purpose;
     QPixmap screenGrab;
     QGraphicsScene* scene;
     QGraphicsView* window;

@@ -674,8 +674,8 @@ bool ChatMessage::updateBubble(bool ours)
 void ChatMessage::updateLargeEmoji()
 {
     const Air::MessageText read = Air::readMessageText(rawText);
-    const bool quoted = read.reply && !read.replyPreview.isEmpty();
-    setLargeEmoji(messageType == NORMAL && !privatePart() && !quoted
+    const bool withQuote = read.reply && !read.replyPreview.isEmpty();
+    setLargeEmoji(messageType == NORMAL && !privatePart() && !withQuote
                   && AirBubble::largeEmojiCount(AirStrings::transcriptWords(rawText)) > 0);
 }
 

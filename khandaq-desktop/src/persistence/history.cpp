@@ -1223,6 +1223,8 @@ QList<History::DatedEntry> History::getEntriesForChatDated(const ChatId& chatId,
         entry.direction = static_cast<ToxFile::FileDirection>(row[6].toLongLong());
         entry.sender = ToxPk{row[7].toByteArray()};
         entry.dispName = QString::fromUtf8(row[8].toByteArray().replace('\0', ""));
+        entry.fileId = row[9].toByteArray();
+        entry.msgV3Id = row[10].toByteArray();
         entries += entry;
     };
 
@@ -1231,7 +1233,7 @@ QList<History::DatedEntry> History::getEntriesForChatDated(const ChatId& chatId,
     QString queryString = QStringLiteral(
         "SELECT history.id, history.message_type, history.timestamp, text_messages.message, "
         "    file_name, file_path, file_transfers.direction, authors.public_key, "
-        "    aliases.display_name "
+        "    aliases.display_name, file_restart_id, text_messages.msgv3_id "
         "FROM history "
         "LEFT JOIN text_messages ON history.id = text_messages.id "
         "LEFT JOIN file_transfers ON history.id = file_transfers.id "

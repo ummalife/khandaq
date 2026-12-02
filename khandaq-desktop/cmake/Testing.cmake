@@ -163,6 +163,11 @@ target_compile_definitions(test_airmessagelinks PRIVATE
 auto_test(model airmessagemenu "" "")
 auto_test(model airpreferences "" "")
 auto_test(model airreply "" "")
+# KHANDAQ (02.12.2026, inbox #115): whom the head of a reply names, against the cases every client
+# reads, where the repository keeps them (docs/NAMES.md §9).
+set(KHANDAQ_REPLY_VECTORS "${CMAKE_SOURCE_DIR}/../tools/replies/reply_vectors.json")
+auto_test(model airreplyheads "" "")
+target_compile_definitions(test_airreplyheads PRIVATE KHANDAQ_REPLY_VECTORS="${KHANDAQ_REPLY_VECTORS}")
 # KHANDAQ (28.11.2026): the message the quote of a reply names, as on the phones.
 auto_test(model airreplytarget "" "")
 auto_test(model airseenreceipts "" "")
@@ -277,7 +282,6 @@ auto_test(widget chatpreviewclick "${${PROJECT_NAME}_RESOURCES};test/model/fixtu
           "mock_library")
 # KHANDAQ (01.12.2026, inbox #109): a reply to a photo with a caption, against the cases every client reads, where the
 # repository keeps them (design/DESIGN.md).
-set(KHANDAQ_REPLY_VECTORS "${CMAKE_SOURCE_DIR}/../tools/replies/reply_vectors.json")
 auto_test(widget chatreplycaption "${${PROJECT_NAME}_RESOURCES};test/model/fixtures/videos.qrc"
           "mock_library")
 target_compile_definitions(test_chatreplycaption PRIVATE KHANDAQ_REPLY_VECTORS="${KHANDAQ_REPLY_VECTORS}")

@@ -278,15 +278,21 @@ public:
      */
     struct DatedPlace
     {
-        explicit DatedPlace(ChatLogIdx idx_, int64_t row_ = -1)
+        explicit DatedPlace(ChatLogIdx idx_, int64_t row_ = -1, bool forOne_ = false)
             : idx{idx_}
             , row{row_}
+            , forOne{forOne_}
         {
         }
         /** The entry's index; for a row not held, that of the first entry held, after it. */
         ChatLogIdx idx;
         /** The entry's row in the history when the log does not hold it; -1 when it does. */
         int64_t row;
+        /**
+         * KHANDAQ (02.12.2026, inbox #115): the log does not hold it, and it is for one member
+         * of the group; of one it holds, privateEntry says so.
+         */
+        bool forOne;
     };
     /** What entriesDated gives an entry to, with where it stands. */
     using EntryTaker = std::function<void(const DatedPlace& place, const ChatLogItem& item)>;

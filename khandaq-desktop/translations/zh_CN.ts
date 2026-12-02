@@ -4568,6 +4568,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>回复自己</translation>
     </message>
     <message>
+        <source>Reply to a message</source>
+        <comment>the title above the message field when the message answers one whose author is not named, and what a screen reader says before such a quote; as chat_reply_header_message on the phones</comment>
+        <translation>回复消息</translation>
+    </message>
+    <message>
         <source>You</source>
         <comment>in the quote of a reply, in place of the name, when you wrote the quoted message; as chat_reply_self_name on the phones</comment>
         <translation>你</translation>

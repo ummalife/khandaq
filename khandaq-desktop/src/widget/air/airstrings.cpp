@@ -1074,6 +1074,7 @@ const Source sources[] = {
     {Text::AuthorUnconfirmed, QT_TRANSLATE_NOOP3("Air", "Author not confirmed", "over a message of a group that a member relayed from its history, in place of the name of the author it names, which nothing proved; as air_group_author_unconfirmed on the phones")},
     {Text::SpokenReply, QT_TRANSLATE_NOOP3("Air", "In reply to %1", "what a screen reader says before the quote of a reply: the name of who wrote the quoted message; as chat_reply_header on the phones")},
     {Text::ReplyToSelf, QT_TRANSLATE_NOOP3("Air", "In reply to yourself", "the title above the message field when the message answers one of your own; as chat_reply_header_self on the phones")},
+    {Text::ReplyToMessage, QT_TRANSLATE_NOOP3("Air", "Reply to a message", "the title above the message field when the message answers one whose author is not named, and what a screen reader says before such a quote; as chat_reply_header_message on the phones")},
     {Text::ReplySelfName, QT_TRANSLATE_NOOP3("Air", "You", "in the quote of a reply, in place of the name, when you wrote the quoted message; as chat_reply_self_name on the phones")},
     {Text::MessageReport, QT_TRANSLATE_NOOP3("Air", "Report", "menu action on a message someone else wrote in a group: opens a mail to support about it, with the message")},
     {Text::MessageReply, QT_TRANSLATE_NOOP3("Air", "Reply", "menu action on a message or a file: the next message answers it, with its quote above the message field; as chat_reply_action on the phones")},
@@ -1951,6 +1952,33 @@ QString replyName(const QString& name)
     return trimmed.isEmpty() ? text(Text::ReplyUnknownSender) : trimmed;
 }
 
+QString quotedName(const Air::QuotedAuthor& author)
+{
+    using Kind = Air::QuotedAuthor::Kind;
+    switch (author.kind) {
+    case Kind::Unconfirmed:
+        return text(Text::AuthorUnconfirmed);
+    case Kind::Us:
+        return text(Text::ReplySelfName);
+    case Kind::Header:
+    case Kind::Person:
+        return replyName(author.name);
+    case Kind::Unknown:
+        break;
+    }
+    return text(Text::ReplyUnknownSender);
+}
+
+QString replyTitle(const QString& name, bool ours)
+{
+    // "In reply to" + "You" puts "You" in the wrong case in Russian (0.2.59).
+    if (ours) {
+        return text(Text::ReplyToSelf);
+    }
+    const QString trimmed = name.trimmed();
+    return trimmed.isEmpty() ? text(Text::ReplyToMessage) : text(Text::SpokenReply).arg(trimmed);
+}
+
 namespace {
 /** The parts a screen reader says, the empty ones left out, joined with commas as on iOS. */
 QString spokenParts(const QStringList& parts)
@@ -2028,14 +2056,17 @@ QString spokenEntry(const QString& author, const QString& time, const QString& w
                         notes, statusText(status)});
 }
 
-QString spokenQuote(const QString& name, const QString& preview)
+QString spokenQuote(const Air::QuotedAuthor& author, const QString& preview)
 {
     // KHANDAQ (names, 01.12.2026): a quote of ours is said as the bar above the field says it, "In
-    // reply to yourself" ("In reply to" + "You" puts "You" in the wrong case in Russian, 0.2.59).
-    const QString head = name == text(Text::ReplySelfName)
-                             ? text(Text::ReplyToSelf)
-                             : text(Text::SpokenReply).arg(replyName(name));
-    return spokenParts({head, preview});
+    // reply to yourself". KHANDAQ (02.12.2026, inbox #115): so is one that names nobody, with the
+    // words that stand in place of the name.
+    using Kind = Air::QuotedAuthor::Kind;
+    const bool named = author.kind == Kind::Header || author.kind == Kind::Person;
+    const QString name = named ? author.name.trimmed() : QString();
+    const bool ours = author.kind == Kind::Us;
+    return spokenParts({replyTitle(name, ours),
+                        ours || !name.isEmpty() ? QString() : quotedName(author), preview});
 }
 
 QString spokenNotes(bool edited, const QString& reactions)

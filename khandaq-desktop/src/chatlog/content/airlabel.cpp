@@ -920,8 +920,9 @@ qreal AirPrivateNote::getAscent() const
     return QFontMetricsF(air().font(AirTokens::TextRole::Caption)).ascent();
 }
 
-AirQuote::AirQuote(const QString& name_, const QString& preview_)
-    : name{name_}
+AirQuote::AirQuote(const Air::QuotedAuthor& author_, const QString& preview_)
+    : author{author_}
+    , name{AirStrings::quotedName(author_)}
     , preview{preview_}
     , nameLine{AirTokens::TextRole::Label, QFont::DemiBold, 1, QTextOption::WordWrap}
     , lines{AirTokens::TextRole::Caption, -1, quoteLines,
@@ -930,8 +931,14 @@ AirQuote::AirQuote(const QString& name_, const QString& preview_)
     updateHover();
 }
 
-bool AirQuote::setQuote(const QString& name_, const QString& preview_)
+bool AirQuote::setQuote(const Air::QuotedAuthor& author_, const QString& preview_)
 {
+    // The words of the name change with the language too.
+    const QString name_ = AirStrings::quotedName(author_);
+    if (author != author_) {
+        author = author_;
+        update();
+    }
     if (name == name_ && preview == preview_) {
         return false;
     }
@@ -978,18 +985,14 @@ bool AirQuote::leads() const
     return !preview.isEmpty() && named && !deleted;
 }
 
-void AirQuote::setTone(int tone_)
-{
-    if (tone == tone_) {
-        return;
-    }
-    tone = tone_;
-    update();
-}
-
 int AirQuote::getTone() const
 {
-    return tone;
+    return author.tone;
+}
+
+const Air::QuotedAuthor& AirQuote::quotedAuthor() const
+{
+    return author;
 }
 
 QString AirQuote::shownWords() const
@@ -1030,7 +1033,7 @@ void AirQuote::fit(qreal most)
     if (preview.isEmpty() || room < 1) {
         return;
     }
-    nameLine.fit(AirStrings::replyName(name), room);
+    nameLine.fit(name, room);
     lines.fit(shownWords(), room);
     if (!lines.lines().isEmpty()) {
         plateWidth = std::min(most, std::max(nameLine.width(), lines.width())
@@ -1101,7 +1104,7 @@ void AirQuote::paint(QPainter* painter, const QStyleOptionGraphicsItem* option, 
 
 QString AirQuote::getSpokenText() const
 {
-    return preview.isEmpty() ? QString() : AirStrings::spokenQuote(name, shownWords());
+    return preview.isEmpty() ? QString() : AirStrings::spokenQuote(author, shownWords());
 }
 
 qreal AirQuote::getAscent() const
@@ -1117,7 +1120,7 @@ void AirQuote::setBubbleInks(const AirBubble::Inks& inks)
 
 QColor AirQuote::nameColor() const
 {
-    return tone >= 0 ? air().tone(tone) : air().color(colors.meta);
+    return author.tone >= 0 ? air().tone(author.tone) : air().color(colors.meta);
 }
 
 AirEntryNotes::AirEntryNotes(const Air::EntryMarks& marks, const SmileyPack* smileys_)

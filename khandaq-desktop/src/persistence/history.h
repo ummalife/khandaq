@@ -239,6 +239,10 @@ public:
         QString fileName;
         QString filePath;
         ToxFile::FileDirection direction = ToxFile::RECEIVING;
+        /** KHANDAQ (02.12.2026, inbox #115): the id of a file; it may name its album. */
+        QByteArray fileId;
+        /** The msgV3 id of a text, or what a text of a group keeps there (HistMessage). */
+        QByteArray msgV3Id;
     };
 
 public:

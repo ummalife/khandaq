@@ -1490,8 +1490,8 @@ void TestAirEntryLayout::theQuoteTakesTheColoursOfItsBubbleAndTheToneOfItsAuthor
         for (const bool own : {true, false}) {
             ChatMessage::AirLook look =
                 own ? ours(Air::EntryStatus::Sent) : member(QStringLiteral("Bilal"), 4);
-            look.quoteName = QStringLiteral("Amina");
-            look.quoteTone = 2;
+            look.quoted = Air::QuotedAuthor(Air::QuotedAuthor::Kind::Person,
+                                            QStringLiteral("Amina"), 2);
             const ChatMessage::Ptr entry = message(look, answer);
             layOut(*entry, width);
             auto* const quote = partOf<AirQuote>(*entry);
@@ -1513,10 +1513,14 @@ void TestAirEntryLayout::theQuoteTakesTheColoursOfItsBubbleAndTheToneOfItsAuthor
             QVERIFY(distanceTo(shot, nameLine, air.tone(2)) < 90);
             QVERIFY(distanceTo(shot, wordsLine, air.color(inks.ink)) < 90);
 
-            // Us, and somebody nobody here has.
-            entry->setQuoteTone(Air::youTone);
+            // Us, somebody nobody here has, and an author nobody confirmed.
+            entry->setQuoted(Air::QuotedAuthor(Air::QuotedAuthor::Kind::Us, QString(),
+                                               Air::youTone));
             QCOMPARE(quote->nameColor(), air.tone(Air::youTone));
-            entry->setQuoteTone(-1);
+            entry->setQuoted(Air::QuotedAuthor(Air::QuotedAuthor::Kind::Header,
+                                               QStringLiteral("Amina")));
+            QCOMPARE(quote->nameColor(), air.color(inks.meta));
+            entry->setQuoted(Air::QuotedAuthor(Air::QuotedAuthor::Kind::Unconfirmed));
             QCOMPARE(quote->nameColor(), air.color(inks.meta));
 
             const ChatMessage::Ptr second =
@@ -2095,7 +2099,9 @@ void TestAirEntryLayout::aFileSentAsAReplyHasItsQuoteAboveTheCard()
     ToxFile file(1, 0, QStringLiteral("voice_1A2B3C4D.file.m4a"), QString(), 2048, ToxFile::RECEIVING);
     file.status = ToxFile::FINISHED;
     file.replyHeader = Air::replyHead(meta);
-    const ChatMessage::AirLook bilal = member(QStringLiteral("Bilal"), 4);
+    ChatMessage::AirLook bilal = member(QStringLiteral("Bilal"), 4);
+    bilal.quoted =
+        Air::QuotedAuthor(Air::QuotedAuthor::Kind::Header, QStringLiteral("Amina"));
     const ChatMessage::Ptr entry = ChatMessage::createFileTransferMessage(
         bilal, *core->getCoreFile(), file, fiveOClock, Air::EntryMarks{}, *documents, *smileys,
         *settings, style, messages);
@@ -2111,7 +2117,7 @@ void TestAirEntryLayout::aFileSentAsAReplyHasItsQuoteAboveTheCard()
     QVERIFY(parts.body.right() <= parts.time.left() - Space::s8
             || parts.time.top() >= parts.body.bottom());
     QVERIFY2(entry->spokenText().contains(
-                 AirStrings::spokenQuote(QStringLiteral("Amina"), QStringLiteral("See you at five"))),
+                 AirStrings::spokenQuote(bilal.quoted, QStringLiteral("See you at five"))),
              qPrintable(entry->spokenText()));
 
     ToxFile plain = file;
@@ -2523,12 +2529,15 @@ void TestAirEntryLayout::quotesAndMentionsNameMembersAsThisDeviceDoes()
     SessionChatLog log(*core, friends, groups);
     const QDateTime noon(QDate(2026, 11, 28), QTime(12, 0));
     int minute = 0;
-    const auto said = [&](const QString& content) {
+    const auto saidBy = [&](const ToxPk& author, const QString& content, const QDateTime& time) {
         Message message;
         message.content = content;
         message.isAction = false;
-        message.timestamp = noon.addSecs(60 * minute++);
-        log.onMessageReceived(bilal, message);
+        message.timestamp = time;
+        log.onMessageReceived(author, message);
+    };
+    const auto said = [&](const QString& content) {
+        saidBy(bilal, content, noon.addSecs(60 * minute++));
     };
     // Bilal answers Amina under a name of his own making, then somebody nobody here knows.
     Air::ReplyMeta head;
@@ -2543,15 +2552,18 @@ void TestAirEntryLayout::quotesAndMentionsNameMembersAsThisDeviceDoes()
     stranger.words = QStringLiteral("Who is there");
     said(Air::replyHead(stranger) + QStringLiteral("Me"));
     // KHANDAQ (names, 01.12.2026): he answers us, under a name of his choosing, by the key the
-    // group knows us by and by the key of our profile.
+    // group knows us by and by the key of our profile. KHANDAQ (02.12.2026, inbox #115): what we
+    // said is here.
     Air::ReplyMeta toUs = head;
     toUs.authorKey = us.toString();
     toUs.authorName = QStringLiteral("Bilal");
     toUs.words = QStringLiteral("Our plan");
+    saidBy(us, toUs.words, noon.addSecs(-600));
     said(Air::replyHead(toUs) + QStringLiteral("Agreed"));
     Air::ReplyMeta toProfile = toUs;
     toProfile.authorKey = core->getSelfPublicKey().toString();
     toProfile.words = QStringLiteral("Our list");
+    saidBy(core->getSelfPublicKey(), toProfile.words, noon.addSecs(-600));
     said(Air::replyHead(toProfile) + QStringLiteral("Listed"));
     // He mentions us by our handle, and Amina by a handle that is not hers.
     const QString ours = QStringLiteral("@Isa look");
@@ -2562,7 +2574,7 @@ void TestAirEntryLayout::quotesAndMentionsNameMembersAsThisDeviceDoes()
     ChatWidget transcript(log, *core, *documents, *smileys, *settings, style, messages, nullptr,
                           ChatWidget::Kind::Group);
     transcript.setGroupSelfKey(us);
-    transcript.resize(560, 700);
+    transcript.resize(560, 900);
     transcript.show();
     QVERIFY(QTest::qWaitForWindowExposed(&transcript));
     QGraphicsScene* const stage = transcript.QGraphicsView::scene();
@@ -2617,10 +2629,13 @@ void TestAirEntryLayout::quotesAndMentionsNameMembersAsThisDeviceDoes()
     QVERIFY(links(ours).isEmpty());
     QVERIFY(links(notHers).isEmpty());
 
-    const auto nameOf = [&amina](const QString& tail) {
-        return tail == Air::keyTail(amina.toString()) ? QStringLiteral("Amina") : QString();
-    };
-    transcript.setReplyAuthorNames(nameOf);
+    transcript.setReplyAuthors([&amina](const QString& keyEnd) {
+        const QString key = amina.toString();
+        return Air::isEndOfKey(keyEnd, key)
+                   ? Air::QuotedAuthor(Air::QuotedAuthor::Kind::Person, QStringLiteral("Amina"),
+                                       Air::toneIndex(key))
+                   : Air::QuotedAuthor();
+    });
     // In the order quotes() sorts them.
     QTRY_COMPARE_WITH_TIMEOUT(quotes(),
                               QStringList({cleanedHead + QStringLiteral("Who is there"),
@@ -2641,9 +2656,6 @@ void TestAirEntryLayout::quotesAndMentionsNameMembersAsThisDeviceDoes()
         }
         return -2;
     };
-    transcript.setReplyAuthorNames(nameOf, [&amina](const QString& tail) {
-        return tail == Air::keyTail(amina.toString()) ? Air::toneIndex(amina.toString()) : -1;
-    });
     QTRY_COMPARE_WITH_TIMEOUT(toneOver(QStringLiteral("In reply to Amina, See you at five")),
                               Air::toneIndex(amina.toString()), 5000);
     QCOMPARE(toneOver(oursHead + QStringLiteral("Our plan")), Air::youTone);
@@ -2747,8 +2759,10 @@ void TestAirEntryLayout::anAlbumQuoteNamesWhomItAnswersAsThisDeviceDoes()
                               QStringList({QStringLiteral("In reply to Admin b, See you at five")}),
                               5000);
 
-    transcript.setReplyAuthorNames([&amina](const QString& tail) {
-        return tail == Air::keyTail(amina.toString()) ? QStringLiteral("Amina") : QString();
+    transcript.setReplyAuthors([&amina](const QString& keyEnd) {
+        return Air::isEndOfKey(keyEnd, amina.toString())
+                   ? Air::QuotedAuthor(Air::QuotedAuthor::Kind::Person, QStringLiteral("Amina"))
+                   : Air::QuotedAuthor();
     });
     QTRY_COMPARE_WITH_TIMEOUT(quotes(),
                               QStringList({QStringLiteral("In reply to Amina, See you at five")}),

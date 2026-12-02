@@ -38,6 +38,7 @@
 #include "chatline.h"
 #include "chatmessage.h"
 #include "displayorder.h"
+#include "src/model/air/airreplyheads.h"
 #include "src/model/ichatlog.h"
 
 class AirAlbumGrid;
@@ -152,12 +153,11 @@ public:
     void setMemberPhotos(const QHash<QString, QPixmap>& photos);
     /**
      * KHANDAQ (names, 30.11.2026, NAMES.md §9, audit X-3): who the quote of a reply names, from the
-     * end of the key its head carries (Air::keyTail, upper case): the name this device gives them,
-     * empty for nobody here. KHANDAQ (01.12.2026, #102): and the tone they have here
-     * (Air::toneIndex), -1 for nobody.
+     * end of the key its head carries (Air::keyTail, upper case), or KHANDAQ (02.12.2026, inbox
+     * #115) from a whole key: the Person this device knows them as, Unknown for nobody here.
+     * KHANDAQ (01.12.2026, #102): and in the tone they have here (Air::toneIndex).
      */
-    void setReplyAuthorNames(std::function<QString(const QString& keyTail)> nameOf,
-                             std::function<int(const QString& keyTail)> toneOf = nullptr);
+    void setReplyAuthors(std::function<Air::QuotedAuthor(const QString& keyEnd)> authorOf);
     /** Draws the entries shown again: the names in their quotes and mentions changed. */
     void refreshNamedParts();
     const uint repNameAfter = 5 * 60;
@@ -518,12 +518,25 @@ private:
      * away. Returns whether it came or went.
      */
     bool showTile(ChatLine& line, const ChatLogItem& item, bool shown) const;
-    /** KHANDAQ (names, 30.11.2026): AirLook::quoteName of an entry whose head is head. */
-    QString quoteNameOf(const Air::ReplyMeta& head) const;
-    /** KHANDAQ (#102): AirLook::quoteTone of an entry whose head is head. */
-    int quoteToneOf(const Air::ReplyMeta& head) const;
+    /** The entry whose head the quote over the entry at idx shows: of an album, its first item. */
+    ChatLogIdx quotingIdx(ChatLogIdx idx) const;
+    /**
+     * KHANDAQ (names, 30.11.2026): AirLook::quoted of the reply at idx, whose head is head. KHANDAQ
+     * (02.12.2026, inbox #115): as it was found the last time for the same head, when the messages
+     * round its time were read for it.
+     */
+    Air::QuotedAuthor quotedAuthorAt(ChatLogIdx idx, const Air::ReplyMeta& head) const;
+    /**
+     * KHANDAQ (02.12.2026, inbox #115): the messages dated within Air::replySameTimeMs of timeMs,
+     * the reply at reply aside, as Air::quotedAuthor weighs them.
+     */
+    QVector<Air::ReplyNear> nearbyOf(ChatLogIdx reply, qint64 timeMs) const;
+    /** Who has the key keyEnd, or one that ends so (setReplyAuthors). */
+    Air::QuotedAuthor replyAuthorOf(const QString& keyEnd) const;
     /** Whether a key of ours ends so (Air::keyTail). */
     bool isOurKeyTail(const QString& tail) const;
+    /** Whether an entry with this key is ours, or claims to be. */
+    bool isOurKey(const ToxPk& key) const;
     /**
      * The mark of our own entry. KHANDAQ (30.11.2026): privateEntry: a private message to a member
      * of the group (Air::PrivateEntry), which keeps one check whoever confirms what.
@@ -671,8 +684,11 @@ private:
      * again whenever the entry changes or comes back into the window.
      */
     bool quoteDeletedAt(ChatLogIdx idx, const Air::ReplyMeta& head) const;
-    /** Forgets what quoteDeletedAt found for the quotes the entry at idx may answer. */
-    void forgetQuotesNear(ChatLogIdx idx);
+    /**
+     * Forgets what was found for the quotes the entry at idx may answer, and gives those of them
+     * that are drawn and may name somebody else now.
+     */
+    std::vector<ChatLogIdx> forgetQuotesNear(ChatLogIdx idx);
     /**
      * KHANDAQ (beta ideas 2026-11-20): the line of the entry under "Unread messages", while it is
      * drawn.
@@ -756,9 +772,8 @@ private:
     QStringList mentionNames;
     /** KHANDAQ (#102): setMemberPhotos. */
     QHash<QString, QPixmap> memberPhotos;
-    /** KHANDAQ (names, 30.11.2026): setReplyAuthorNames. */
-    std::function<QString(const QString& keyTail)> replyAuthorNames;
-    std::function<int(const QString& keyTail)> replyAuthorTones;
+    /** KHANDAQ (names, 30.11.2026): setReplyAuthors. */
+    std::function<Air::QuotedAuthor(const QString& keyEnd)> replyAuthors;
     /** The end of the log as the transcript heard of it: an entry told of past it is new. */
     ChatLogIdx seenEnd{0};
     /**
@@ -805,16 +820,20 @@ private:
     /** From a click on a quote until the way back is done or forgotten. */
     bool trailOpen = false;
     QAbstractButton* trailButton = nullptr;
-    /** KHANDAQ (29.11.2026, review): what quoteDeletedAt found, by the index of the reply. */
-    struct QuoteDeleted
+    /**
+     * KHANDAQ (29.11.2026, review): what quoteDeletedAt found for the head of a reply, KHANDAQ
+     * (02.12.2026, inbox #115) and quotedAuthorAt; by the index of the reply.
+     */
+    struct QuoteFound
     {
-        qint64 timeMs;
-        QString authorKey;
-        QString words;
-        qint64 localId;
-        bool deleted;
+        Air::ReplyMeta head;
+        bool deletedKnown = false;
+        bool deleted = false;
+        bool authorKnown = false;
+        Air::QuotedAuthor author;
     };
-    mutable std::unordered_map<size_t, QuoteDeleted> quotesDeleted;
+    mutable std::unordered_map<size_t, QuoteFound> quotesFound;
+    QuoteFound& quoteFoundAt(ChatLogIdx idx, const Air::ReplyMeta& head) const;
     /** KHANDAQ (parity 28.11.2026): the entry whose Read more a left press landed on. */
     std::weak_ptr<ChatLine> pressedMore;
     /** KHANDAQ (30.11.2026, owner task 9): the system row and its name a left press landed on. */

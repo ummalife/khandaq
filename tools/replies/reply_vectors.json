@@ -8739,7 +8739,9 @@
     "android": [
      "every_case_of_the_heads"
     ],
-    "desktop": [],
+    "desktop": [
+     "everyCaseOfTheHeads"
+    ],
     "ios": []
    }
   },
@@ -8750,7 +8752,9 @@
     "android": [
      "every_draft_of_the_heads"
     ],
-    "desktop": [],
+    "desktop": [
+     "whomADraftNamesWhenItGoesOut"
+    ],
     "ios": []
    }
   },
@@ -8762,7 +8766,12 @@
      "every_head_travels_as_it_is_written",
      "the_words_and_the_labels_of_the_heads"
     ],
-    "desktop": [],
+    "desktop": [
+     "theHeadOfNobodyOnTheWire",
+     "theWordsOfAnOlderVersionAreNobodysName",
+     "theWordsForUsAreNobodysName",
+     "theLabelsOfFilesAndAlbums"
+    ],
     "ios": []
    }
   },
@@ -8774,7 +8783,9 @@
      "a_quote_keeps_its_head_and_says_the_same_when_it_is_asked_again",
      "a_quote_is_drawn_again_when_the_message_it_quotes_comes_or_changes"
     ],
-    "desktop": [],
+    "desktop": [
+     "aQuoteSaysItsAuthorAnewWhenItsMessageComesOrChanges"
+    ],
     "ios": []
    }
   }
@@ -8785,7 +8796,8 @@
    "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/ReplyHeadsTest.java"
   ],
   "desktop": [
-   "khandaq-desktop/test/widget/chatreplycaption_test.cpp"
+   "khandaq-desktop/test/widget/chatreplycaption_test.cpp",
+   "khandaq-desktop/test/model/airreplyheads_test.cpp"
   ],
   "ios": []
  }

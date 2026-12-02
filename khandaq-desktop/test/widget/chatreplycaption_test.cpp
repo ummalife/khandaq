@@ -21,11 +21,14 @@
 // caption, and a click on that quote brings the picture and its caption to the middle together and
 // lights both: the cases the clients share, read where the repository keeps them
 // (tools/replies/reply_vectors.json), on a transcript that draws them, then what those do not say.
+// KHANDAQ (02.12.2026, inbox #115): and whom the head of a reply names, as a reply begun names them
+// and as the line over its quote shows them ("heads" there).
 
 #include "src/chatlog/airbubbleitem.h"
 #include "src/chatlog/chatline.h"
 #include "src/chatlog/chatlinecontent.h"
 #include "src/chatlog/chatwidget.h"
+#include "src/chatlog/content/airlabel.h"
 #include "src/chatlog/documentcache.h"
 #include "src/core/core.h"
 #include "src/core/groupid.h"
@@ -36,10 +39,12 @@
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmessagemenu.h"
 #include "src/model/air/airmodel.h"
+#include "src/model/air/airreplyheads.h"
 #include "src/model/air/airreplytarget.h"
 #include "src/model/air/airvideoframe.h"
 #include "src/model/friend.h"
 #include "src/model/group.h"
+#include "src/model/names/namerules.h"
 #include "src/model/notes.h"
 #include "src/model/sessionchatlog.h"
 #include "src/persistence/paths.h"
@@ -75,10 +80,12 @@
 #include <QtTest/QtTest>
 
 #include <algorithm>
+#include <functional>
 #include <iterator>
 #include <map>
 #include <memory>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 #ifndef KHANDAQ_REPLY_VECTORS
@@ -128,6 +135,82 @@ protected:
     void onAttachClicked() override {}
 };
 
+/**
+ * KHANDAQ (02.12.2026, inbox #115): a chat that names whom a reply answers as the chat of a person
+ * and that of a group do (ChatForm::replyAuthorOf, GroupChatForm::replyAuthorOf): us by the key it
+ * knows us by and the name we gave ourselves, anybody else by the name they gave themselves.
+ */
+class NamingForm : public ReplyingForm
+{
+public:
+    using ReplyingForm::ReplyingForm;
+
+    /** The key of our profile, and the one the chat knows us by. */
+    ToxPk selfKey;
+    ToxPk ourKey;
+    /** Our name, as we gave it. */
+    QString ourName;
+    /** The names the others gave themselves, by their keys. */
+    std::map<QString, QString> names;
+
+protected:
+    ReplyAuthor replyAuthorOf(const ChatLogItem& item) const override
+    {
+        ReplyAuthor author;
+        if (item.getSender() == selfKey) {
+            author.self = true;
+            author.key = ourKey;
+            author.name = ourName;
+            return author;
+        }
+        author.key = item.getSender();
+        const auto found = names.find(author.key.toString());
+        author.name = Names::cleanIncomingName(found == names.end() ? QString() : found->second);
+        return author;
+    }
+};
+
+/** Who the quote of a reply names, by the end of a key (ChatWidget::setReplyAuthors). */
+using ReplyAuthors = std::function<Air::QuotedAuthor(const QString& keyEnd)>;
+
+/** Whom a quote names, as a comparison that fails says it. */
+QString describe(const Air::QuotedAuthor& author)
+{
+    QString kind;
+    switch (author.kind) {
+    case Air::QuotedAuthor::Kind::Unknown:
+        kind = QStringLiteral("nobody known");
+        break;
+    case Air::QuotedAuthor::Kind::Unconfirmed:
+        kind = QStringLiteral("an author nobody confirmed");
+        break;
+    case Air::QuotedAuthor::Kind::Header:
+        kind = QStringLiteral("the name that came");
+        break;
+    case Air::QuotedAuthor::Kind::Person:
+        kind = QStringLiteral("somebody known");
+        break;
+    case Air::QuotedAuthor::Kind::Us:
+        kind = QStringLiteral("us");
+        break;
+    }
+    return QStringLiteral("%1 \"%2\" in tone %3").arg(kind, author.name).arg(author.tone);
+}
+
+/** The quote over line; null for none. */
+AirQuote* quoteIn(const ChatLine& line)
+{
+    for (int column = 0;; ++column) {
+        ChatLineContent* const part = line.getContent(column);
+        if (!part) {
+            return nullptr;
+        }
+        if (auto* const quote = qobject_cast<AirQuote*>(part)) {
+            return quote;
+        }
+    }
+}
+
 QJsonObject vectors()
 {
     QFile file(QStringLiteral(KHANDAQ_REPLY_VECTORS));
@@ -147,6 +230,12 @@ QString textIn(const QJsonObject& object, const QString& name)
     return object.value(name).toString();
 }
 
+/** The name a case of the heads knows somebody by: the one they gave themselves. */
+QString nameIn(const QJsonObject& known, const QString& author)
+{
+    return textIn(known.value(author).toObject(), QStringLiteral("name"));
+}
+
 /** A log that knows which of its texts are for one member of the group. */
 class CaseLog : public SessionChatLog
 {
@@ -160,6 +249,41 @@ public:
     }
 
     std::map<ChatLogIdx, Air::PrivateEntry> privates;
+};
+
+/**
+ * KHANDAQ (02.12.2026, inbox #115): a log that holds the newest entries and reads the older ones by
+ * their time from a history, stored, as ChatHistory does: those stand before the ones it holds.
+ */
+class HistoryLog : public CaseLog
+{
+public:
+    HistoryLog(const CaseLog& stored_, ChatLogIdx next, const ICoreIdHandler& idHandler,
+               FriendList& friends, GroupList& groups)
+        : CaseLog(next, idHandler, friends, groups)
+        , stored{stored_}
+    {
+    }
+
+    void entriesDated(qint64 fromMs, qint64 toMs, const EntryFilter& keep,
+                      const EntryTaker& take) const override
+    {
+        for (ChatLogIdx row = stored.getFirstIdx(); row < stored.getNextIdx(); ++row) {
+            const ChatLogItem& item = stored.at(row);
+            const qint64 timeMs = timeMsOf(item.getTimestamp());
+            if (item.getContentType() == ChatLogItem::ContentType::systemMessage
+                || timeMs < fromMs || timeMs > toMs || !keep(item)) {
+                continue;
+            }
+            take(DatedPlace(getFirstIdx(), static_cast<int64_t>(row.get()),
+                            !stored.privateEntry(row).isNull()),
+                 item);
+        }
+        CaseLog::entriesDated(fromMs, toMs, keep, take);
+    }
+
+private:
+    const CaseLog& stored;
 };
 
 const QString seaWords = QStringLiteral("The sea this morning");
@@ -188,6 +312,9 @@ private slots:
     void theWholeBubbleIsLit();
     void aReplyOrAForwardUnderAPhotoIsNotItsCaption();
     void anUnconfirmedTextKeepsItsHeadUnderAnUnconfirmedPhoto();
+    void everyCaseOfTheHeads_data();
+    void everyCaseOfTheHeads();
+    void aQuoteSaysItsAuthorAnewWhenItsMessageComesOrChanges();
 
 private:
     using Kind = ChatWidget::Kind;
@@ -196,21 +323,40 @@ private:
     void makeLog(int count);
     void putText(int place, const ToxPk& author, qint64 timeMs, const QString& words,
                  const QByteArray& wireId = QByteArray());
+    /** A text of author into a log, under the name sender they came by. */
+    void putText(CaseLog& into, int place, const ToxPk& author, const QString& sender,
+                 qint64 timeMs, const QString& words, const QByteArray& wireId);
     /** A file that came, or went, whole; with an empty path one that is not here. */
     void putFile(int place, const ToxPk& author, qint64 timeMs, const QString& name,
                  const QString& path, const QByteArray& fileId = QByteArray());
+    void putFile(CaseLog& into, int place, const ToxPk& author, const QString& sender,
+                 qint64 timeMs, const QString& name, const QString& path,
+                 const QByteArray& fileId);
     void putPhoto(int place, const ToxPk& author, qint64 timeMs);
     /** The entry of a row of a case, at its place in the log. */
     void putRow(int place, const QJsonObject& row, bool group);
+    /**
+     * The same into a log, under the name sender; the words of a text after head, the head of a
+     * reply.
+     */
+    void putRow(CaseLog& into, int place, const QJsonObject& row, bool group,
+                const QString& sender, const QString& head = QString());
     /** The author a case names. */
     ToxPk authorOf(const QString& author) const;
+    /**
+     * KHANDAQ (02.12.2026, inbox #115): the key the author a case names has in its chat; a group
+     * knows us by a key of its own.
+     */
+    ToxPk keyIn(const QString& author, bool group) const;
     /** Writes a photo of one colour; its path. */
     QString photo(const QString& fileName);
     /** Writes a video; its path. */
     QString video(const QString& fileName);
 
-    /** The transcript of log. */
-    void open(Kind kind);
+    /** The transcript of log, which names the authors of quotes as authors does. */
+    void open(Kind kind, ReplyAuthors authors = ReplyAuthors());
+    /** Takes the transcript, its logs and the person of a case away. */
+    void close();
     /** Waits until the view lays its lines out no more: it does so on a timer. */
     void settle();
     /** The lines drawn, by the places of their entries in the log. */
@@ -228,6 +374,26 @@ private:
     QVector<int> bubbleOf(int place) const;
     /** How far the middle of what these entries are drawn in stands from that of the view. */
     qreal offCentre(const QVector<int>& places) const;
+    /** Whom the quote over the entry at place names (describe); what stands there when none. */
+    QString quoteOver(int place) const;
+
+    /**
+     * KHANDAQ (02.12.2026, inbox #115): a reply begun to each message of a case of the heads: the
+     * key and the name its head carries, and what stands over the field.
+     */
+    void writeHeads(const QJsonObject& one);
+    /**
+     * What the quote of each of reads shows, in a chat that holds the messages of the case, or
+     * that reads them from its history (shown false). A read answered by a row of the case is read
+     * alone, under that row; the others each under a reply of its own.
+     */
+    void readHeads(const QJsonObject& one, const QVector<QJsonObject>& reads, bool shown);
+    /** Who the quote names in the chat of the person of a case, as ChatForm says. */
+    ReplyAuthors contactOf(const QJsonObject& known);
+    /** The same in a group, as GroupChatForm says. */
+    ReplyAuthors membersOf(const QJsonObject& known) const;
+    /** Whom the line over the quote of read names (describe). */
+    QString overQuote(const QJsonObject& read, bool group) const;
 
     const QString home;
     QuietMessages messages;
@@ -241,11 +407,18 @@ private:
     FriendList friendList;
     GroupList groupList;
     QTemporaryDir files;
+    /** The person of a case of the heads (contactOf). */
+    std::unique_ptr<Friend> contact;
+    /** The history log reads what it does not hold from (HistoryLog). */
+    std::unique_ptr<CaseLog> stored;
     std::unique_ptr<CaseLog> log;
     std::unique_ptr<QWidget> host;
     ChatWidget* view = nullptr;
     const ToxPk maryam = keyOf(0x22);
     const ToxPk yusuf = keyOf(0x33);
+    /** A member without a name, and somebody nobody here knows. */
+    const ToxPk nameless = keyOf(0x44);
+    const ToxPk stranger = keyOf(0x55);
     /** The key a group knows us by. */
     const ToxPk groupSelf = keyOf(0x77);
     /** When the entries start: yesterday at noon, so that none of them meets a day mark. */
@@ -256,6 +429,13 @@ void TestChatReplyCaption::initTestCase()
 {
     QVERIFY2(!vectors().value(QStringLiteral("cases")).toArray().isEmpty(),
              "tools/replies/reply_vectors.json was not read: " KHANDAQ_REPLY_VECTORS);
+    QVERIFY2(!vectors()
+                  .value(QStringLiteral("heads"))
+                  .toObject()
+                  .value(QStringLiteral("cases"))
+                  .toArray()
+                  .isEmpty(),
+             "tools/replies/reply_vectors.json has no heads: " KHANDAQ_REPLY_VECTORS);
     // A Settings reads and writes the settings file of the Khandaq of this computer: it is made
     // only when that file lies in the home of the test.
     const QString folder = QDir::cleanPath(Paths().getSettingsDirPath());
@@ -294,9 +474,16 @@ void TestChatReplyCaption::init()
 
 void TestChatReplyCaption::cleanup()
 {
+    close();
+}
+
+void TestChatReplyCaption::close()
+{
     view = nullptr;
     host.reset();
     log.reset();
+    stored.reset();
+    contact.reset();
 }
 
 void TestChatReplyCaption::makeLog(int count)
@@ -307,13 +494,19 @@ void TestChatReplyCaption::makeLog(int count)
 void TestChatReplyCaption::putText(int place, const ToxPk& author, qint64 timeMs,
                                    const QString& words, const QByteArray& wireId)
 {
+    putText(*log, place, author, QStringLiteral("Maryam"), timeMs, words, wireId);
+}
+
+void TestChatReplyCaption::putText(CaseLog& into, int place, const ToxPk& author,
+                                   const QString& sender, qint64 timeMs, const QString& words,
+                                   const QByteArray& wireId)
+{
     Message message;
     message.isAction = false;
     message.content = words;
     message.timestamp = QDateTime::fromMSecsSinceEpoch(timeMs);
     message.wireId = wireId;
-    log->insertCompleteMessageAtIdx(ChatLogIdx(static_cast<size_t>(place)), author,
-                                    QStringLiteral("Maryam"),
+    into.insertCompleteMessageAtIdx(ChatLogIdx(static_cast<size_t>(place)), author, sender,
                                     ChatLogMessage{MessageState::complete, message,
                                                    Air::EntryMarks(), QStringList()});
 }
@@ -322,13 +515,20 @@ void TestChatReplyCaption::putFile(int place, const ToxPk& author, qint64 timeMs
                                    const QString& name, const QString& path,
                                    const QByteArray& fileId)
 {
+    putFile(*log, place, author, QStringLiteral("Maryam"), timeMs, name, path, fileId);
+}
+
+void TestChatReplyCaption::putFile(CaseLog& into, int place, const ToxPk& author,
+                                   const QString& sender, qint64 timeMs, const QString& name,
+                                   const QString& path, const QByteArray& fileId)
+{
     const qint64 size = path.isEmpty() ? 64000 : QFileInfo(path).size();
     ToxFile file(static_cast<uint32_t>(100 + place), 0, name, path, static_cast<uint64_t>(size),
                  author == core->getSelfPublicKey() ? ToxFile::SENDING : ToxFile::RECEIVING);
     file.status = path.isEmpty() ? ToxFile::INITIALIZING : ToxFile::FINISHED;
     file.resumeFileId =
         fileId.isEmpty() ? QByteArray(32, static_cast<char>(0x10 + place)) : fileId;
-    log->insertFileAtIdx(ChatLogIdx(static_cast<size_t>(place)), author, QStringLiteral("Maryam"),
+    into.insertFileAtIdx(ChatLogIdx(static_cast<size_t>(place)), author, sender,
                          ChatLogFile{QDateTime::fromMSecsSinceEpoch(timeMs), file,
                                      Air::EntryMarks()});
 }
@@ -341,9 +541,17 @@ void TestChatReplyCaption::putPhoto(int place, const ToxPk& author, qint64 timeM
 
 void TestChatReplyCaption::putRow(int place, const QJsonObject& row, bool group)
 {
+    putRow(*log, place, row, group, QStringLiteral("Maryam"));
+}
+
+void TestChatReplyCaption::putRow(CaseLog& into, int place, const QJsonObject& row, bool group,
+                                  const QString& sender, const QString& head)
+{
     const ToxPk author = authorOf(textIn(row, QStringLiteral("author")));
     const qint64 timeMs = start + numberIn(row, QStringLiteral("ms"));
     const QString kind = textIn(row, QStringLiteral("kind"));
+    // KHANDAQ (02.12.2026, inbox #115): a file of the heads has a name of its own.
+    const QString named = textIn(row, QStringLiteral("name"));
     QByteArray id;
     if (row.contains(QStringLiteral("album"))) {
         const QJsonObject album = row.value(QStringLiteral("album")).toObject();
@@ -360,33 +568,48 @@ void TestChatReplyCaption::putRow(int place, const QJsonObject& row, bool group)
         if (id.isEmpty()) {
             id = QByteArray(group ? 4 : 32, static_cast<char>(1 + place));
         }
-        putText(place, author, timeMs, textIn(row, QStringLiteral("words")), id);
+        putText(into, place, author, sender, timeMs, head + textIn(row, QStringLiteral("words")),
+                id);
     } else if (kind == QStringLiteral("video")) {
-        const QString name = QStringLiteral("video %1.mp4").arg(place);
-        putFile(place, author, timeMs, name, video(name), id);
+        const QString name = named.isEmpty() ? QStringLiteral("video %1.mp4").arg(place) : named;
+        putFile(into, place, author, sender, timeMs, name, video(name), id);
     } else if (kind == QStringLiteral("file")) {
-        const QString name = QStringLiteral("report.pdf");
-        putFile(place, author, timeMs, name, photo(QStringLiteral("report of %1").arg(place)), id);
+        const QString name = named.isEmpty() ? QStringLiteral("report.pdf") : named;
+        putFile(into, place, author, sender, timeMs, name,
+                photo(QStringLiteral("report of %1").arg(place)), id);
     } else {
-        const QString name = QStringLiteral("photo %1.png").arg(place);
-        putFile(place, author, timeMs, name, photo(name), id);
+        const QString name = named.isEmpty() ? QStringLiteral("photo %1.png").arg(place) : named;
+        putFile(into, place, author, sender, timeMs, name, photo(name), id);
     }
     if (!row.value(QStringLiteral("confirmed")).toBool()) {
-        log->markAuthorUnconfirmed(ChatLogIdx(static_cast<size_t>(place)));
+        into.markAuthorUnconfirmed(ChatLogIdx(static_cast<size_t>(place)));
     }
     if (row.value(QStringLiteral("private")).toBool()) {
         Air::PrivateEntry entry;
         entry.ours = textIn(row, QStringLiteral("author")) == QStringLiteral("me");
         entry.peerKey = (entry.ours ? maryam : author).toString();
         entry.peerName = QStringLiteral("Maryam");
-        log->privates[ChatLogIdx(static_cast<size_t>(place))] = entry;
+        into.privates[ChatLogIdx(static_cast<size_t>(place))] = entry;
     }
 }
 
 ToxPk TestChatReplyCaption::authorOf(const QString& author) const
 {
-    return author == QStringLiteral("me") ? core->getSelfPublicKey()
-                                          : author == QStringLiteral("A") ? maryam : yusuf;
+    if (author == QStringLiteral("me")) {
+        return core->getSelfPublicKey();
+    }
+    if (author == QStringLiteral("A")) {
+        return maryam;
+    }
+    if (author == QStringLiteral("C")) {
+        return nameless;
+    }
+    return author == QStringLiteral("X") ? stranger : yusuf;
+}
+
+ToxPk TestChatReplyCaption::keyIn(const QString& author, bool group) const
+{
+    return author == QStringLiteral("me") && group ? groupSelf : authorOf(author);
 }
 
 QString TestChatReplyCaption::photo(const QString& fileName)
@@ -404,7 +627,7 @@ QString TestChatReplyCaption::video(const QString& fileName)
     return QFile::exists(path) || QFile::copy(made, path) ? path : QString();
 }
 
-void TestChatReplyCaption::open(Kind kind)
+void TestChatReplyCaption::open(Kind kind, ReplyAuthors authors)
 {
     host.reset(new QWidget());
     auto* const layout = new QVBoxLayout(host.get());
@@ -413,6 +636,9 @@ void TestChatReplyCaption::open(Kind kind)
                           host.get(), kind);
     if (kind == Kind::Group) {
         view->setGroupSelfKey(groupSelf);
+    }
+    if (authors) {
+        view->setReplyAuthors(std::move(authors));
     }
     layout->addWidget(view);
     host->resize(560, 760);
@@ -525,6 +751,17 @@ qreal TestChatReplyCaption::offCentre(const QVector<int>& places) const
         bounds = bounds.united(drawn.at(place)->sceneBoundingRect());
     }
     return qAbs(view->mapFromScene(bounds.center()).y() - view->viewport()->height() / 2.0);
+}
+
+QString TestChatReplyCaption::quoteOver(int place) const
+{
+    const std::map<int, ChatLine::Ptr> drawn = lines();
+    const auto line = drawn.find(place);
+    if (line == drawn.end()) {
+        return QStringLiteral("no line");
+    }
+    const AirQuote* const quote = quoteIn(*line->second);
+    return quote ? describe(quote->quotedAuthor()) : QStringLiteral("no quote");
 }
 
 void TestChatReplyCaption::everyCaseOfTheVectors_data()
@@ -816,6 +1053,365 @@ void TestChatReplyCaption::anUnconfirmedTextKeepsItsHeadUnderAnUnconfirmedPhoto(
     QVERIFY(drawn.at(0)->isAuthorShown());
     QVERIFY(drawn.at(1)->isAuthorShown());
     QCOMPARE(shownBy(1), 1);
+}
+
+void TestChatReplyCaption::everyCaseOfTheHeads_data()
+{
+    QTest::addColumn<QJsonObject>("one");
+    QTest::addColumn<bool>("shown");
+    const QJsonArray all = vectors()
+                               .value(QStringLiteral("heads"))
+                               .toObject()
+                               .value(QStringLiteral("cases"))
+                               .toArray();
+    for (int at = 0; at < all.size(); ++at) {
+        const QJsonObject one = all.at(at).toObject();
+        // Two cases say the same: their places tell them apart.
+        const QString says =
+            QString::number(at + 1) + QStringLiteral(". ") + textIn(one, QStringLiteral("says"));
+        QTest::newRow(qPrintable(says)) << one << true;
+        if (!one.value(QStringLiteral("reads")).toArray().isEmpty()) {
+            QTest::newRow(qPrintable(says + QStringLiteral(" Read from the history.")))
+                << one << false;
+        }
+    }
+}
+
+/**
+ * KHANDAQ (02.12.2026, inbox #115): every case of the heads. A reply begun to each message of the
+ * case, and what the quote of each head shows: those under replies of their own together, each one
+ * a row of the case answers alone; in a chat that holds the messages of the case, and in one that
+ * reads them from its history.
+ */
+void TestChatReplyCaption::everyCaseOfTheHeads()
+{
+    QFETCH(QJsonObject, one);
+    QFETCH(bool, shown);
+    if (shown) {
+        writeHeads(one);
+        if (QTest::currentTestFailed()) {
+            return;
+        }
+    }
+    QVector<QJsonObject> together;
+    for (const QJsonValue& value : one.value(QStringLiteral("reads")).toArray()) {
+        const QJsonObject read = value.toObject();
+        if (read.value(QStringLiteral("reply")).isNull()) {
+            together.append(read);
+            continue;
+        }
+        close();
+        readHeads(one, {read}, shown);
+        if (QTest::currentTestFailed()) {
+            return;
+        }
+    }
+    if (!together.isEmpty()) {
+        close();
+        readHeads(one, together, shown);
+    }
+}
+
+void TestChatReplyCaption::writeHeads(const QJsonObject& one)
+{
+    const bool group = one.value(QStringLiteral("group")).toBool();
+    const QJsonObject known = one.value(QStringLiteral("known")).toObject();
+    const QJsonArray rows = one.value(QStringLiteral("log")).toArray();
+    std::map<int, int> placeOf;
+    makeLog(rows.size());
+    for (int place = 0; place < rows.size(); ++place) {
+        const QJsonObject row = rows.at(place).toObject();
+        placeOf[static_cast<int>(numberIn(row, QStringLiteral("row")))] = place;
+        putRow(*log, place, row, group, nameIn(known, textIn(row, QStringLiteral("author"))));
+    }
+
+    MockGroupQuery groupQuery;
+    MockCoreIdHandler idHandler;
+    FriendList members;
+    Group chatGroup(0, GroupId(QByteArray(GroupId::size, 'g')), QStringLiteral("Family"), false,
+                    QStringLiteral("me"), groupQuery, idHandler, members);
+    const Chat* const chat =
+        group ? static_cast<const Chat*>(&chatGroup) : friendList.findFriend(maryam);
+    QVERIFY(chat);
+    NotesDispatcher dispatcher(nullptr);
+    NamingForm form(*core, chat, *log, dispatcher, *documents, *smileys, *settings, style,
+                    messages, friendList, groupList);
+    form.selfKey = core->getSelfPublicKey();
+    form.ourKey = keyIn(QStringLiteral("me"), group);
+    form.ourName = nameIn(known, QStringLiteral("me"));
+    for (auto who = known.begin(); who != known.end(); ++who) {
+        if (who.key() != QStringLiteral("me")) {
+            form.names[authorOf(who.key()).toString()] = nameIn(known, who.key());
+        }
+    }
+    form.resize(640, 1600);
+    form.setVisible(true);
+    auto* const bar = form.findChild<ChatQuotePreview*>();
+    view = form.findChild<ChatWidget*>();
+    QVERIFY(bar);
+    QVERIFY(view);
+    QTRY_VERIFY_WITH_TIMEOUT(picturesShown(), 15000);
+
+    for (const QJsonValue& value : one.value(QStringLiteral("writes")).toArray()) {
+        const QJsonObject write = value.toObject();
+        const int row = static_cast<int>(numberIn(write, QStringLiteral("row")));
+        QVERIFY(form.replyTo(ChatLogIdx(static_cast<size_t>(placeOf.at(row)))));
+        const Air::ReplyMeta& meta = bar->reply();
+        const QJsonValue author = write.value(QStringLiteral("author"));
+        QCOMPARE(meta.authorKey,
+                 author.isNull() ? QString() : keyIn(author.toString(), group).toString());
+        QCOMPARE(meta.authorName, textIn(write, QStringLiteral("name")));
+        const QString over = bar->repliesToSelf()               ? QStringLiteral("you")
+                             : bar->replyAuthorName().isEmpty() ? QStringLiteral("message")
+                                                                : QStringLiteral("name");
+        QCOMPARE(over, textIn(write, QStringLiteral("over")));
+        bar->clearQuote();
+    }
+    view = nullptr;
+}
+
+void TestChatReplyCaption::readHeads(const QJsonObject& one, const QVector<QJsonObject>& reads,
+                                     bool shown)
+{
+    const bool group = one.value(QStringLiteral("group")).toBool();
+    const QJsonObject known = one.value(QStringLiteral("known")).toObject();
+    const QJsonArray rows = one.value(QStringLiteral("log")).toArray();
+    // The row of the case that is the reply of the read; 0 for replies of their own.
+    const int answered =
+        reads.size() == 1 ? reads.first().value(QStringLiteral("reply")).toInt() : 0;
+    const int replies = answered == 0 ? reads.size() : 0;
+    if (shown) {
+        makeLog(rows.size() + replies);
+    } else {
+        // The log holds the replies alone, the newest entries, and reads the rest from its history.
+        const int held = answered != 0 ? 1 : replies;
+        stored.reset(new CaseLog(ChatLogIdx(static_cast<size_t>(rows.size() + replies - held)),
+                                 *core, friendList, groupList));
+        log.reset(new HistoryLog(*stored, ChatLogIdx(static_cast<size_t>(held)), *core,
+                                 friendList, groupList));
+    }
+    // Where each row of the case stands: its log, and its place there.
+    std::map<int, std::pair<CaseLog*, int>> where;
+    int inHistory = 0;
+    for (int at = 0; at < rows.size(); ++at) {
+        const QJsonObject row = rows.at(at).toObject();
+        const int number = static_cast<int>(numberIn(row, QStringLiteral("row")));
+        CaseLog& into = shown || number == answered ? *log : *stored;
+        const int place = shown ? at : number == answered ? 0 : inHistory++;
+        where[number] = std::make_pair(&into, place);
+        if (number != answered) {
+            putRow(into, place, row, group, nameIn(known, textIn(row, QStringLiteral("author"))));
+        }
+    }
+    // The head of a read as it travels; its id is that of the row this device gave it.
+    const auto headOf = [&](const QJsonObject& read) {
+        Air::ReplyMeta head;
+        const int id = static_cast<int>(numberIn(read, QStringLiteral("id")));
+        if (id != 0) {
+            const std::pair<CaseLog*, int>& row = where.at(id);
+            head.localId = ChatWidget::replyLocalId(
+                row.first->at(ChatLogIdx(static_cast<size_t>(row.second))));
+        }
+        const QJsonValue author = read.value(QStringLiteral("author"));
+        if (!author.isNull()) {
+            head.authorKey = keyIn(author.toString(), group).toString();
+        }
+        head.authorName = textIn(read, QStringLiteral("name"));
+        head.timeMs = start + numberIn(read, QStringLiteral("ms"));
+        head.words = textIn(read, QStringLiteral("words"));
+        return head;
+    };
+
+    std::vector<int> replyPlaces;
+    if (answered != 0) {
+        for (const QJsonValue& value : rows) {
+            const QJsonObject row = value.toObject();
+            if (numberIn(row, QStringLiteral("row")) == answered) {
+                const int place = where.at(answered).second;
+                putRow(*log, place, row, group,
+                       nameIn(known, textIn(row, QStringLiteral("author"))),
+                       Air::replyHead(headOf(reads.first())));
+                replyPlaces.push_back(place);
+            }
+        }
+    } else {
+        // Each far from the while of every head. Ours when its head names a message by its id: an
+        // id is of a row on the device that wrote the reply.
+        const int first = shown ? rows.size() : 0;
+        for (int at = 0; at < reads.size(); ++at) {
+            const QJsonObject& read = reads.at(at);
+            const bool ours = numberIn(read, QStringLiteral("id")) != 0;
+            const int place = first + at;
+            putText(*log, place, ours ? core->getSelfPublicKey() : maryam,
+                    nameIn(known, ours ? QStringLiteral("me") : QStringLiteral("A")),
+                    start + (10 + at) * minute,
+                    Air::replyHead(headOf(read)) + QStringLiteral("Thank you"),
+                    QByteArray(group ? 4 : 32, static_cast<char>(0x40 + place)));
+            replyPlaces.push_back(place);
+        }
+    }
+
+    open(group ? Kind::Group : Kind::Person, group ? membersOf(known) : contactOf(known));
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    for (size_t at = 0; at < replyPlaces.size(); ++at) {
+        const QJsonObject& read = reads.at(static_cast<int>(at));
+        // With the head, so that a failure says which.
+        const QString asked =
+            QString::fromUtf8(QJsonDocument(read).toJson(QJsonDocument::Compact))
+            + QStringLiteral(": ");
+        QTRY_COMPARE(asked + quoteOver(replyPlaces[at]), asked + overQuote(read, group));
+    }
+}
+
+ReplyAuthors TestChatReplyCaption::contactOf(const QJsonObject& known)
+{
+    // As the list of contacts keeps them: the alias this device gave, as it was, and their name.
+    const QJsonObject person = known.value(QStringLiteral("A")).toObject();
+    contact.reset(new Friend(0, maryam, textIn(person, QStringLiteral("alias")),
+                             textIn(person, QStringLiteral("name"))));
+    const Friend* const f = contact.get();
+    return [f](const QString& keyEnd) {
+        const QString key = f->getPublicKey().toString();
+        if (!Air::isEndOfKey(keyEnd, key)) {
+            return Air::QuotedAuthor();
+        }
+        const QString name =
+            Air::quotedName(f->getDisplayedName(),
+                            f->hasAlias() ? f->getNameWithoutSuffix() : QString(), key,
+                            Names::fallbackLabel(key, Names::Role::Contact));
+        return Air::QuotedAuthor(Air::QuotedAuthor::Kind::Person, name, Air::toneIndex(key));
+    };
+}
+
+ReplyAuthors TestChatReplyCaption::membersOf(const QJsonObject& known) const
+{
+    // By the name each gave themselves, as FriendList::decideNickname shows a member who is no
+    // contact.
+    std::vector<std::pair<QString, QString>> members;
+    for (auto who = known.begin(); who != known.end(); ++who) {
+        if (who.key() == QStringLiteral("me")) {
+            continue;
+        }
+        const QString key = authorOf(who.key()).toString();
+        members.emplace_back(
+            key, Names::shownName(nameIn(known, who.key()), key, Names::Role::Member));
+    }
+    return [members](const QString& keyEnd) {
+        for (const auto& member : members) {
+            if (Air::isEndOfKey(keyEnd, member.first)) {
+                return Air::QuotedAuthor(
+                    Air::QuotedAuthor::Kind::Person,
+                    Air::quotedName(member.second, QString(), member.first,
+                                    Names::fallbackLabel(member.first, Names::Role::Member)),
+                    Air::toneIndex(member.first));
+            }
+        }
+        return Air::QuotedAuthor();
+    };
+}
+
+QString TestChatReplyCaption::overQuote(const QJsonObject& read, bool group) const
+{
+    using Named = Air::QuotedAuthor::Kind;
+    const QString shows = textIn(read, QStringLiteral("shows"));
+    if (shows == QStringLiteral("you")) {
+        return describe(Air::QuotedAuthor(Named::Us, QString(), Air::youTone));
+    }
+    if (shows == QStringLiteral("unconfirmed")) {
+        return describe(Air::QuotedAuthor(Named::Unconfirmed));
+    }
+    if (shows == QStringLiteral("unknown")) {
+        return describe(Air::QuotedAuthor(Named::Unknown));
+    }
+    if (shows == QStringLiteral("header")) {
+        return describe(Air::QuotedAuthor(Named::Header, textIn(read, QStringLiteral("said"))));
+    }
+    const QString key = authorOf(textIn(read, QStringLiteral("of"))).toString();
+    const QString name =
+        shows == QStringLiteral("label")
+            ? Names::fallbackLabel(key, group ? Names::Role::Member : Names::Role::Contact)
+            : textIn(read, QStringLiteral("said"));
+    return describe(Air::QuotedAuthor(Named::Person, name, Air::toneIndex(key)));
+}
+
+/**
+ * KHANDAQ (02.12.2026, inbox #115): a quote whose head names nobody says whose its message is once
+ * that message comes and its author is confirmed, and no more once its words are others; asked
+ * again, it says the same. A quote of a message of another while stays as it was, and every head
+ * stays as it came.
+ */
+void TestChatReplyCaption::aQuoteSaysItsAuthorAnewWhenItsMessageComesOrChanges()
+{
+    using Named = Air::QuotedAuthor::Kind;
+    const QString lesson = QStringLiteral("Is the lesson at nine?");
+    // The replies stand before the message, so that the transcript shows the entries in the
+    // order of the log.
+    const qint64 asked = start + 10 * minute;
+    Air::ReplyMeta toNobody;
+    toNobody.timeMs = asked;
+    toNobody.words = lesson;
+    Air::ReplyMeta toBilal;
+    toBilal.authorKey = yusuf.toString();
+    toBilal.authorName = QStringLiteral("Bilal");
+    toBilal.timeMs = start;
+    toBilal.words = QStringLiteral("Good morning");
+    const QString atTen = Air::replyHead(toNobody) + QStringLiteral("At ten");
+    const QString toYou = Air::replyHead(toBilal) + QStringLiteral("Good morning to you");
+    makeLog(3);
+    putText(*log, 0, yusuf, QStringLiteral("Bilal"), start, QStringLiteral("Good morning"),
+            QByteArray(4, '\x01'));
+    putText(*log, 1, yusuf, QStringLiteral("Bilal"), start + minute, atTen, QByteArray(4, '\x02'));
+    putText(*log, 2, maryam, QStringLiteral("Amina"), start + 2 * minute, toYou,
+            QByteArray(4, '\x03'));
+    QJsonObject known;
+    known.insert(QStringLiteral("A"),
+                 QJsonObject{{QStringLiteral("name"), QStringLiteral("Amina")}});
+    known.insert(QStringLiteral("B"),
+                 QJsonObject{{QStringLiteral("name"), QStringLiteral("Bilal")}});
+    open(Kind::Group, membersOf(known));
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    const QString unconfirmed = describe(Air::QuotedAuthor(Named::Unconfirmed));
+    const QString bilal = describe(Air::QuotedAuthor(Named::Person, QStringLiteral("Bilal"),
+                                                     Air::toneIndex(yusuf.toString())));
+    const QString amina = describe(Air::QuotedAuthor(Named::Person, QStringLiteral("Amina"),
+                                                     Air::toneIndex(maryam.toString())));
+    QTRY_COMPARE(quoteOver(1), unconfirmed);
+    QTRY_COMPARE(quoteOver(2), bilal);
+
+    // It comes late, from a member who relays it: nothing proved who wrote it.
+    Message late;
+    late.isAction = false;
+    late.content = lesson;
+    late.timestamp = QDateTime::fromMSecsSinceEpoch(asked);
+    late.wireId = QByteArray(4, '\x04');
+    log->onRelayedMessageReceived(maryam, QStringLiteral("Amina"), late, true);
+    settle();
+    QTRY_COMPARE(quoteOver(1), unconfirmed);
+
+    // Its author's own copy confirms it.
+    QCOMPARE(log->confirmAuthor(maryam, late.wireId, lesson), 1);
+    QTRY_COMPARE(quoteOver(1), amina);
+    view->refreshNamedParts();
+    settle();
+    QTRY_COMPARE(quoteOver(1), amina);
+
+    // Its author changes its words.
+    Air::MessageEffect edit;
+    edit.kind = Air::MessageEffect::Kind::Edit;
+    edit.anchor = Air::MessageEffect::Anchor::Text;
+    edit.anchorId = late.wireId;
+    edit.time = static_cast<quint32>(asked / 1000 + 60);
+    edit.text = QStringLiteral("Is the lesson at ten?");
+    QVERIFY(log->applyEffect(maryam, edit, groupSelf, true).change
+            == SessionChatLog::EffectResult::Change::Edited);
+    QTRY_COMPARE(quoteOver(1), unconfirmed);
+    QCOMPARE(quoteOver(2), bilal);
+    QCOMPARE(log->at(ChatLogIdx(size_t{1})).getContentAsMessage().message.content, atTen);
+    QCOMPARE(log->at(ChatLogIdx(size_t{2})).getContentAsMessage().message.content, toYou);
 }
 
 int main(int argc, char* argv[])

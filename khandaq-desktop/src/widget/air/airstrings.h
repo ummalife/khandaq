@@ -26,6 +26,7 @@
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/air/airnetwork.h"
+#include "src/model/air/airreplyheads.h"
 #include "src/model/air/airstart.h"
 #include "src/persistence/profilefile.h"
 
@@ -1039,6 +1040,8 @@ enum class Text
     AuthorUnconfirmed,
     SpokenReply,
     ReplyToSelf,
+    // KHANDAQ (02.12.2026, inbox #115): an answer to a message whose author is not named.
+    ReplyToMessage,
     // KHANDAQ (names, 01.12.2026): the quote of a message of ours names us so, as on the phones.
     ReplySelfName,
     MessageReport,
@@ -1302,6 +1305,14 @@ QString reactionWords(const QString& emoji, Air::MessageEffect::Anchor anchor,
                       const QString& subject);
 /** Who wrote the message a reply quotes, as the quote names them: Unknown when it names nobody. */
 QString replyName(const QString& name);
+/** KHANDAQ (02.12.2026, inbox #115): the words of the line over a quote that names author. */
+QString quotedName(const Air::QuotedAuthor& author);
+/**
+ * KHANDAQ (02.12.2026, inbox #115): whom a message answers, as the bar over the field and a screen
+ * reader say it: "In reply to Yusuf", "In reply to yourself", or "Reply to a message" when it names
+ * nobody.
+ */
+QString replyTitle(const QString& name, bool ours);
 
 // ---- what a screen reader says (stage 3, item 9) ----
 
@@ -1329,8 +1340,11 @@ QString spokenSection(Air::SectionKind kind, int count);
 QString spokenEntry(const QString& author, const QString& time, const QString& words,
                     Air::EntryStatus status, bool mentionsYou, const QString& quote = QString(),
                     const QString& notes = QString());
-/** "In reply to Марьям Хасанова, the quoted words": the quote of a reply; Unknown for no name. */
-QString spokenQuote(const QString& name, const QString& preview);
+/**
+ * "In reply to Maryam Hasanova, the quoted words": the quote of a reply, "Reply to a message,
+ * Unknown, the quoted words" when it names nobody.
+ */
+QString spokenQuote(const Air::QuotedAuthor& author, const QString& preview);
 /** "edited, ❤️ 2": what the notes under an entry say. */
 QString spokenNotes(bool edited, const QString& reactions);
 /** "9:00 to 11:00": a run of the day strip. */

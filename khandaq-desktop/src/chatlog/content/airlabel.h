@@ -23,6 +23,7 @@
 
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airmessagemarks.h"
+#include "src/model/air/airreplyheads.h"
 #include "src/widget/air/airtokens.h"
 
 #include <QColor>
@@ -367,10 +368,10 @@ class AirQuote : public ChatLineContent
 {
     Q_OBJECT
 public:
-    AirQuote(const QString& name, const QString& preview);
+    AirQuote(const Air::QuotedAuthor& author, const QString& preview);
 
     /** Returns whether the room it takes changed. */
-    bool setQuote(const QString& name, const QString& preview);
+    bool setQuote(const Air::QuotedAuthor& author, const QString& preview);
     /** The message it quotes was deleted here. Returns whether the room it takes changed. */
     bool setDeleted(bool deleted);
     bool isDeleted() const;
@@ -385,8 +386,9 @@ public:
      */
     bool leads() const;
     /** KHANDAQ (#102): the tone of whom it quotes; -1 when nobody here has them. */
-    void setTone(int tone);
     int getTone() const;
+    /** KHANDAQ (02.12.2026, inbox #115): whom it names (Air::quotedAuthor). */
+    const Air::QuotedAuthor& quotedAuthor() const;
 
     void setWidth(float width) override;
     Measure measureWithin(qreal most) override;
@@ -410,11 +412,12 @@ private:
     /** A hand over the plate while it leads somewhere. */
     void updateHover();
 
+    /** KHANDAQ (02.12.2026, inbox #115): whom it names, and the words of that on its first line. */
+    Air::QuotedAuthor author;
     QString name;
     QString preview;
     bool deleted = false;
     bool named = false;
-    int tone = -1;
     qreal width = 0;
     /** The name and the quoted words as they are drawn, and the width of the plate around them. */
     AirLines nameLine;

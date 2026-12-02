@@ -25,6 +25,7 @@
 #include "src/widget/air/airtokens.h"
 #include "src/widget/air/airwidgets.h"
 #include "src/widget/tool/chattextedit.h"
+#include "src/widget/translator.h"
 
 #include <QApplication>
 #include <QDir>
@@ -88,6 +89,7 @@ private slots:
     void closeStandsAtTheEndEdge();
     void showsAReplyOnOneLineUnderWhomItAnswers();
     void aReplyToYourOwnSaysYourselfAndSendsYourName();
+    void aReplyThatNamesNobodySaysNoName();
     void aReplyAndAQuoteTakeEachOthersPlace();
     void anEditSaysEditingAndIsNoQuote();
     void anEditOfAPlaceShowsItByItsName();
@@ -273,6 +275,21 @@ void TestChatQuotePreview::aReplyToYourOwnSaysYourselfAndSendsYourName()
     QCOMPARE(Air::readMessageText(head + QStringLiteral("ok")).replyName, QStringLiteral("Amina"));
 }
 
+/** KHANDAQ (02.12.2026, inbox #115): a head that names nobody has no name to say. */
+void TestChatQuotePreview::aReplyThatNamesNobodySaysNoName()
+{
+    Column column(480);
+    for (const QString& nobody : {QString(), QStringLiteral(" ")}) {
+        column.preview->setReply(replyTo(nobody, QStringLiteral("at five")), nobody);
+        QCOMPARE(column.preview->accessibleName(), QStringLiteral("Reply to a message"));
+        QCOMPARE(column.preview->accessibleDescription(), QStringLiteral("at five"));
+    }
+    Translator::translate(QStringLiteral("ru"));
+    const QString russian = column.preview->accessibleName();
+    Translator::translate(QStringLiteral("en"));
+    QCOMPARE(russian, QStringLiteral("Ответ на сообщение"));
+}
+
 /** One waits at a time: a reply takes the place of a quote, and a quote of a reply. */
 void TestChatQuotePreview::aReplyAndAQuoteTakeEachOthersPlace()
 {
@@ -438,9 +455,10 @@ void TestChatQuotePreview::aQuoteOfAVoiceNoteByItsFileSaysVoiceMessage()
     QCOMPARE(column.preview->quoteText(), name);
 
     // The quote over the entry of a reply says it too.
-    AirQuote quote(QStringLiteral("Isa"), name);
+    const Air::QuotedAuthor isa(Air::QuotedAuthor::Kind::Header, QStringLiteral("Isa"));
+    AirQuote quote(isa, name);
     quote.setWidth(400);
-    QCOMPARE(quote.getSpokenText(), AirStrings::spokenQuote(QStringLiteral("Isa"), voice));
+    QCOMPARE(quote.getSpokenText(), AirStrings::spokenQuote(isa, voice));
 
     // Editing words of one's own that happen to be such a name shows them as they are.
     column.preview->setEdit(name);

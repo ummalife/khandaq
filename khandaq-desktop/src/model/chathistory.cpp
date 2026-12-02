@@ -90,22 +90,31 @@ QString storedText(const Message& message)
 /**
  * KHANDAQ (29.11.2026, owner item 2): an entry of the history as the conversation would load it
  * (loadHistoryIntoSessionChatLog), for ChatHistory::entriesDated: its author, its time and its
- * words or file.
+ * words or file. KHANDAQ (02.12.2026, inbox #115): and whether nobody confirmed its author, and
+ * the id that puts it in an album.
  */
-ChatLogItem datedItem(const History::DatedEntry& dated, Names::Role role)
+ChatLogItem datedItem(const History::DatedEntry& dated, bool friendChat)
 {
     // KHANDAQ (names, 30.11.2026): an author with no name, as the conversation shows them.
-    const QString name = Names::keptName(dated.dispName, dated.sender.toString(), role);
+    const QString name =
+        Names::keptName(dated.dispName, dated.sender.toString(),
+                        friendChat ? Names::Role::Contact : Names::Role::Member);
     if (dated.file) {
-        const ToxFile file(0, 0, dated.fileName, dated.filePath, 0, dated.direction);
+        ToxFile file(0, 0, dated.fileName, dated.filePath, 0, dated.direction);
+        file.resumeFileId = dated.fileId;
         return ChatLogItem(dated.sender, name,
                            ChatLogFile{dated.timestamp, file, Air::EntryMarks()});
     }
     QString content = dated.text;
     const bool isAction = handleActionPrefix(content);
-    const Message message{isAction, content, dated.timestamp, {}, {}, {}};
-    return ChatLogItem(dated.sender, name,
-                       ChatLogMessage{MessageState::complete, message, Air::EntryMarks(), {}});
+    const Message message{isAction, content, dated.timestamp, {}, {},
+                          friendChat ? dated.msgV3Id : QByteArray()};
+    ChatLogItem item(dated.sender, name,
+                     ChatLogMessage{MessageState::complete, message, Air::EntryMarks(), {}});
+    QByteArray wireId;
+    item.setAuthorUnconfirmed(!friendChat
+                              && Air::readUnconfirmedAuthorStamp(dated.msgV3Id, &wireId));
+    return item;
 }
 } // namespace
 
@@ -667,8 +676,13 @@ Air::PrivateEntry ChatHistory::privateEntry(ChatLogIdx idx) const
     if (friendChat || !entryStore || idx < getFirstIdx() || idx >= getNextIdx()) {
         return Air::PrivateEntry();
     }
-    const ChatLogItem& item = at(idx);
-    if (item.getContentType() != ChatLogItem::ContentType::message) {
+    return privateEntryOf(at(idx));
+}
+
+Air::PrivateEntry ChatHistory::privateEntryOf(const ChatLogItem& item) const
+{
+    if (friendChat || !entryStore
+        || item.getContentType() != ChatLogItem::ContentType::message) {
         return Air::PrivateEntry();
     }
     return entryStore->privateEntry(Air::textEntryKey(chatKey(), item.getSender().toString(),
@@ -1105,12 +1119,11 @@ void ChatHistory::entriesDated(qint64 fromMs, qint64 toMs, const EntryFilter& ke
             if (erased || !rowShown(dated.id)) {
                 continue;
             }
-            const ChatLogItem item =
-                datedItem(dated, friendChat ? Names::Role::Contact : Names::Role::Member);
+            const ChatLogItem item = datedItem(dated, friendChat);
             if (keep(item)) {
                 // KHANDAQ (29.11.2026, review): by its row: its index costs a count of the
                 // history, which idxOf makes for the one a search settles on.
-                take(DatedPlace(held, dated.id.get()), item);
+                take(DatedPlace(held, dated.id.get(), !privateEntryOf(item).isNull()), item);
             }
         }
     }

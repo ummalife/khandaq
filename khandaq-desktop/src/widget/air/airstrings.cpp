@@ -2149,15 +2149,19 @@ QString groupRoleText(Air::GroupRole role)
     return text(Text::GroupRoleMember);
 }
 
-QString groupRoleExplanation(Air::GroupRole role)
+QString groupRoleExplanation(Air::GroupRole role, Air::GroupVoice voice)
 {
     switch (role) {
     case Air::GroupRole::Founder:
         return text(Text::GroupYouFounder);
     case Air::GroupRole::Moderator:
         return text(Text::GroupYouModerator);
-    case Air::GroupRole::Member:
-        return text(Text::GroupYouMember);
+    case Air::GroupRole::Member: {
+        // "You write in the group" only where it is so (design/DESIGN.md, "Your role").
+        const Air::ComposeRight right = Air::composeRight(role, voice);
+        return right == Air::ComposeRight::Write ? text(Text::GroupYouMember)
+                                                 : groupReadOnlyText(right);
+    }
     case Air::GroupRole::Observer:
         return text(Text::GroupYouObserver);
     }

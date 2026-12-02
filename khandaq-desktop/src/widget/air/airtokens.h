@@ -383,6 +383,7 @@ constexpr const char* iconNames[] = {
     "edit",
     "eye",
     "file",
+    "link",
     "lock",
     "mic",
     "panel",

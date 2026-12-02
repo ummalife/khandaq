@@ -70,6 +70,7 @@
 #include <QPainter>
 #include <QPixmap>
 #include <QPushButton>
+#include <QScreen>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTranslator>
@@ -286,6 +287,7 @@ private slots:
     void aSendSaysOnceThatItWent();
     void aReplyToAnEntryWhoseAuthorNothingProvedNamesNobody();
     void theHeadAndTheLineNameTheGroupAPersonNotLinkedIsOnlineIn();
+    void aShorterNameLeavesNoChevronBehindIt();
     void screenshotsOfAPersonOnlineInAGroup();
     void screenshotsOfAMemberWearingTheirContactsPhoto();
 
@@ -836,6 +838,45 @@ void TestNotesForm::theHeadAndTheLineNameTheGroupAPersonNotLinkedIsOnlineIn()
         }
     }
     QVERIFY(elided);
+}
+
+/**
+ * KHANDAQ (parity GRP-05, 02.12.2026): the chevron of the dossier stands right after the name and
+ * out of its label. A group's name shorter than before, as when the group of a key we joined tells
+ * its name, moves it; the screen keeps no chevron where it was. What the window shows is what it
+ * draws afresh.
+ */
+void TestNotesForm::aShorterNameLeavesNoChevronBehindIt()
+{
+    Column column(*core, *documents, *smileys, *settings, style, messages, friendList, groupList,
+                  640);
+    QVERIFY(QTest::qWaitForWindowExposed(&column.window));
+    ChatFormHeader* const head = column.head;
+    QVERIFY(head);
+    const QWidget* const title = head->findChild<QWidget*>(QStringLiteral("chatTitle"));
+    QVERIFY(title);
+    head->setDossierEnabled(true);
+    head->setName(QStringLiteral("Group 8F2A41C07D3B9E61"));
+    QTest::qWait(200);
+    head->setName(QStringLiteral("QA group"));
+    QTest::qWait(200);
+
+    const QRect place(title->mapTo(&column.window, QPoint(0, 0)), title->size());
+    const QImage shown = column.window.screen()
+                             ->grabWindow(column.window.winId())
+                             .toImage()
+                             .convertToFormat(QImage::Format_RGB32);
+    const QImage drawn = column.window.grab().toImage().convertToFormat(QImage::Format_RGB32);
+    QCOMPARE(shown.size(), drawn.size());
+    const qreal ratio = drawn.devicePixelRatio();
+    const QRect pixels(place.topLeft() * ratio, place.size() * ratio);
+    int differ = 0;
+    for (int y = pixels.top(); y <= pixels.bottom(); ++y) {
+        for (int x = pixels.left(); x <= pixels.right(); ++x) {
+            differ += shown.pixel(x, y) != drawn.pixel(x, y);
+        }
+    }
+    QCOMPARE(differ, 0);
 }
 
 /**

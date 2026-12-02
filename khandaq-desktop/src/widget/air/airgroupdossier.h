@@ -249,6 +249,8 @@ private:
     QLabel* keyHidden = nullptr;
     QLabel* privacyTitle = nullptr;
     QLabel* privacyText = nullptr;
+    /** The founder's switch with its words: shown or hidden whole. */
+    QWidget* privacyRow = nullptr;
     QLabel* privacySwitchLabel = nullptr;
     AirSwitch* privacySwitch = nullptr;
     QLabel* privacyNote = nullptr;

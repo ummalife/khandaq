@@ -71,6 +71,7 @@ private slots:
     void aTextGoesOnlyOnceTheGroupConfirmedSomeoneElse();
     void aMemberIsReachableDirectlyOrThroughARelayOfTheGroups();
     void observersAndTheVoiceStateDecideWhoWrites();
+    void yourRoleSaysYouWriteOnlyWhereYouMay();
     void onlyWhoMaySetTheTopicRenamesTheGroup();
     void founderAndModeratorsChangeRolesWithinTheirRights();
     void everyChangeIsAskedInOneSentenceAndToldOnceDone();
@@ -838,6 +839,50 @@ void TestAirGroup::observersAndTheVoiceStateDecideWhoWrites()
 }
 
 /**
+ * KHANDAQ (parity GRP-05): the words of your role agree with who may write (design/DESIGN.md,
+ * "Your role"). A member writes where every member may; elsewhere the role says who does, in the
+ * words of the bar that stands in place of the field. The founder, a moderator and an observer keep
+ * their words whoever writes.
+ */
+void TestAirGroup::yourRoleSaysYouWriteOnlyWhereYouMay()
+{
+    using Air::ComposeRight;
+    using Air::GroupRole;
+    using Air::GroupVoice;
+    const QString writes =
+        QStringLiteral("You are a member. You write in the group; the founder and the moderators "
+                       "manage it.");
+    QCOMPARE(AirStrings::groupRoleExplanation(GroupRole::Member, GroupVoice::All), writes);
+    QCOMPARE(AirStrings::groupRoleExplanation(GroupRole::Member, GroupVoice::Moderators),
+             QStringLiteral("Read only. Here only the moderators and the founder write."));
+    QCOMPARE(AirStrings::groupRoleExplanation(GroupRole::Member, GroupVoice::Founder),
+             QStringLiteral("Read only. Here only the founder writes."));
+    for (const GroupRole role :
+         {GroupRole::Founder, GroupRole::Moderator, GroupRole::Member, GroupRole::Observer}) {
+        for (const GroupVoice voice :
+             {GroupVoice::All, GroupVoice::Moderators, GroupVoice::Founder}) {
+            const QString said = AirStrings::groupRoleExplanation(role, voice);
+            // Whoever is told they write may write, and a member who may not is told why.
+            QVERIFY(!said.contains(QStringLiteral("You write"))
+                    || Air::composeRight(role, voice) == ComposeRight::Write);
+            if (role == GroupRole::Member && Air::composeRight(role, voice) != ComposeRight::Write) {
+                QCOMPARE(said, AirStrings::groupReadOnlyText(Air::composeRight(role, voice)));
+            }
+            if (role != GroupRole::Member) {
+                QCOMPARE(said, AirStrings::groupRoleExplanation(role, GroupVoice::All));
+            }
+        }
+    }
+
+    use(QStringLiteral("ru"));
+    QCOMPARE(AirStrings::groupRoleExplanation(GroupRole::Member, GroupVoice::Moderators),
+             QStringLiteral("Только чтение. Здесь пишут только модераторы и основатель."));
+    use(QStringLiteral("ar"));
+    QCOMPARE(AirStrings::groupRoleExplanation(GroupRole::Member, GroupVoice::Moderators),
+             QStringLiteral("قراءة فقط. يكتب هنا المشرفون والمؤسس فقط."));
+}
+
+/**
  * KHANDAQ (inbox #13, 27.11): a rename sets the topic, which toxcore lets an observer never set,
  * and only the founder and the moderators while the topic lock is on, as it is in a new group.
  * Where toxcore refuses it all the same, the error says the name was not changed.
@@ -935,7 +980,7 @@ void TestAirGroup::everyChangeIsAskedInOneSentenceAndToldOnceDone()
                  + QStringLiteral(": сделать наблюдателем?"));
     QCOMPARE(AirStrings::memberActionDone(MemberAction::MakeMember, QStringLiteral("Омар")),
              Names::isolate(QStringLiteral("Омар")) + QStringLiteral(" теперь участник"));
-    QCOMPARE(AirStrings::groupRoleExplanation(Air::GroupRole::Observer),
+    QCOMPARE(AirStrings::groupRoleExplanation(Air::GroupRole::Observer, Air::GroupVoice::All),
              QStringLiteral(
                  "Вы наблюдатель: читаете группу, но писать не можете. Право писать может "
                  "дать модератор."));

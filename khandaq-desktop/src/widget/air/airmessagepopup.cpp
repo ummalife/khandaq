@@ -268,6 +268,11 @@ QSize AirMessageMenuRow::sizeHint() const
                  Size::chip);
 }
 
+QString AirMessageMenuRow::iconOfSet() const
+{
+    return iconName;
+}
+
 void AirMessageMenuRow::paintEvent(QPaintEvent*)
 {
     QPainter painter(this);

@@ -149,10 +149,25 @@ public:
     }
 
     /** Where the chevron sits: right after the name, centred on its line. */
-    QWidget* nameWidget = nullptr;
+    void setNameWidget(QWidget* name)
+    {
+        nameWidget = name;
+        name->installEventFilter(this);
+    }
 
 protected:
     void paintEvent(QPaintEvent* event) override;
+
+    bool eventFilter(QObject* watched, QEvent* event) override
+    {
+        // KHANDAQ (parity GRP-05, 02.12.2026): the chevron stands out of the name's label, so a
+        // name that moves or changes its width repaints the title, and the old chevron goes.
+        if (watched == nameWidget && chevron
+            && (event->type() == QEvent::Move || event->type() == QEvent::Resize)) {
+            update();
+        }
+        return QAbstractButton::eventFilter(watched, event);
+    }
 
     void enterEvent(QEvent* event) override
     {
@@ -167,6 +182,7 @@ protected:
     }
 
 private:
+    QWidget* nameWidget = nullptr;
     bool chevron = false;
     qreal angle = 0;
     QPointer<QVariantAnimation> motion;
@@ -242,7 +258,7 @@ ChatFormHeader::ChatFormHeader(Settings& settings_, Style& style_, QWidget* pare
         title->layout()->setSpacing(Space::s2);
         title->setChevronVisible(dossierEnabled);
     });
-    title->nameWidget = nameLabel;
+    title->setNameWidget(nameLabel);
     // The label grows up to its name and no further, so the chevron follows the name; the
     // stretch after it takes the rest of the line.
     nameLine->addWidget(nameLabel, 1);

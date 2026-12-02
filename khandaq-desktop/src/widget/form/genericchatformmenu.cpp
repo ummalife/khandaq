@@ -406,7 +406,8 @@ void GenericChatForm::showMessageMenu(ChatLogIdx idx, const QPoint& globalPos, c
                             false, false, [this, idx] { copyEntryText(idx); }});
             break;
         case Air::MessageAction::CopyLink:
-            actions.append({QStringLiteral("copy"), 0, AirStrings::text(AirText::MessageCopyLink),
+            // KHANDAQ (parity MSG-06): the icon of a link, as on Android (ic_msg_action_link).
+            actions.append({QStringLiteral("link"), 0, AirStrings::text(AirText::MessageCopyLink),
                             false, false, [this, copiedLink] {
                                 QGuiApplication::clipboard()->setText(copiedLink);
                                 AirToast::post(this, AirStrings::text(AirText::YouLinkCopied));
@@ -445,7 +446,7 @@ void GenericChatForm::showMessageMenu(ChatLogIdx idx, const QPoint& globalPos, c
         apart = false;
     }
     if (!link.isEmpty() && !Air::pressedLink(wordLinks, link)) {
-        actions.append({QStringLiteral("copy"), 0, copyLinkAction->text(), false, apart,
+        actions.append({QStringLiteral("link"), 0, copyLinkAction->text(), false, apart,
                         [this] { copyLink(); }});
     }
     popup->setActions(actions);

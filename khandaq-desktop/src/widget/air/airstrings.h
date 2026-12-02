@@ -1376,8 +1376,12 @@ QString groupRoleText(Air::GroupRole role);
  * the name isolated in it.
  */
 QString groupAuthorText(const QString& name, const QString& role);
-/** Your role in the dossier: what it may do, in one or two sentences. */
-QString groupRoleExplanation(Air::GroupRole role);
+/**
+ * Your role in the dossier: what it may do, in one or two sentences. KHANDAQ (parity GRP-05): a
+ * member of a group where they may not write reads the words of the bar in place of the field
+ * (groupReadOnlyText), as design/DESIGN.md says under "Your role"; the other roles keep theirs.
+ */
+QString groupRoleExplanation(Air::GroupRole role, Air::GroupVoice voice);
 /**
  * "9 members, 4 online now", "only you online now" or "not connected to the group". KHANDAQ (inbox
  * #105): of an open group without the members, "52 online".

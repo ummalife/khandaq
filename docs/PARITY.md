@@ -49,6 +49,9 @@ and `?`.
 | MSG-15 | Bubbles, mine and theirs on their own side | yes | no | yes | yes | yes | 0.2.99 (#102): iOS is next, in a pull request of its own in this wave; the contract is in the design (#494). |
 | MSG-16 | The unread line over what came while an open conversation was out of sight | ? | no | no | no | no | Wave 1 (#104). iOS and the desktop draw the line only when the conversation is opened. Android is being read. |
 | MSG-17 | A web address in the words ends where the sentence goes on | part | part | part | part | part | One rule and its vectors, [LINKS.md](LINKS.md) section 16. Android keeps to it in texts. Not done: a caption on Android, which the system links (`Linkify`, `android:autoLink="web"`). At the end of a caption the address takes a `.`, `,`, `!` or `)` with it; in the middle of one it loses a bracket it opened (`Halal_(food`) and a `=` at its end. The view of a caption is the system's, so keeping it to the rule is a change of its own. Copy Link copies the address of a caption by the rule, so there it can differ from what a tap opens. Next: iOS and the desktop, what they find today is in the vectors. |
+| MSG-18 | Whom a reply names: its head carries the key and the name the author gave, never a word for nobody or for us, and the line over the quote names them as this device does | yes | no | yes | yes | yes | iOS is next, from the heads of `tools/replies` (#115). |
+| MSG-19 | Whom a forward names: the name its author gave, never an alias or a word for us; a member nobody confirmed as nobody; the group into Saved Messages only, where a kept forward stands as of whom it names, under the line that names them | yes | no | yes | yes | yes | iOS is next, from the cases of `tools/forwards` (#113). |
+| MSG-20 | A photo and the caption under it as one message: the caption is of a confirmed author, a reply quotes it, a tap on the quote lights both | yes | part | yes | yes | yes | iOS shows the caption under its photo; the rest is next, from the cases of `tools/replies` (#109). |
 | MED-01 | Albums of up to ten photos and videos | yes | yes | yes | yes | yes | |
 | MED-02 | Crop, rotate, draw and write on a photo before sending | yes | yes | no | no | no | Wave 2. |
 | MED-03 | Photo viewer | yes | yes | yes | yes | yes | |
@@ -141,6 +144,21 @@ release. Nothing is listed as tested without a run.
   interface takes the next line, as the design says. The whole app compiles for Windows with warnings as errors.
   Not tried: a window on a screen and a real pointer on macOS, Windows or Linux, a large font; Linux was not built
   for this change.
+- MSG-18: written for Android and the desktop, seen on no screen yet. By hand first: from each client, a reply to a
+  member, to us, to a member without a name and to a message whose author nobody confirmed, read on the others; a
+  reply kept by 0.2.98 with "Unknown"; a contact with an alias; a member who calls themselves "You".
+- MSG-19: written for Android and the desktop. The desktop transcript was drawn offscreen on macOS, light and dark:
+  Saved Messages with forwards of two people and one of ours, and a group with a forward of a member nobody
+  confirmed (`forwardScreenshots`). No window on a screen, no Windows or Linux build and no phone yet. By hand
+  first: from each client, a forward of a contact with an alias, of a member, of a member nobody confirmed and of
+  our own message, to a person and to Saved Messages, read on the others; a forward kept by 0.2.98 with "You" or
+  "Unknown".
+- MSG-20: written for Android and the desktop, seen on no screen yet. By hand first: a reply to a photo with a caption
+  from each client, read on the others; the tap on that quote, and on one made before; an album; a photo not here yet.
+- CNT-08 on Android (#115): a member without a name, or with a name of digits only such as "12345", is named by the
+  label of their key ("Member #A1B2C3") over their messages, as the list of chats and the notification name them; it
+  said "A member" there. A unit test, no screen yet. By hand first: a message of such a member in the chat, in the
+  list and in the notification, and a private message of ours to them.
 - MED-01 and MED-03 (#107): a click on a photo, a video or a cell of an album was used with a pointer on Linux (X in a
   container, light and dark, left to right and right to left). macOS and Windows: tests and builds, no pointer yet.
 - Albums on iOS (MED-01): unit tests, the shared vectors and snapshots on a simulator. Not used by hand: two phones, a

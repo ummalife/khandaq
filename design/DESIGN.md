@@ -423,9 +423,9 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
   Saved Messages it is ours; a header that names somebody in words is shown as it says, whoever's message it
   is, one whose author nobody confirmed too (K-01): that row still says "Author not confirmed", and a forward
   of it names nobody. "You" over a forward is shown and never written. Android alone kept rows in Saved
-  Messages whose header is the title of a group or a name that is no contact's own ("↪ Lessons", "↪ Mother"):
-  to people such a line goes as "↪ Forwarded", and the words under it never become ours; no other client has
-  such rows.
+  Messages whose header is the title of a group or a name that is no contact's own (the `mark` of the cases and
+  "Lessons" or "Mother"): to people such a line goes as the `mark` and "Forwarded", and the words under it never
+  become ours; no other client has such rows.
 - **Reactions** are chips under the bubble, 4 below, starting at its start edge for theirs and ending at its
   end edge for ours, 4 apart, wrapping within the widest bubble. A chip is a pill (`round`, padding 4 and 8,
   caption, tabular count) on `bubble-other`; one that holds our own reaction is on `bubble-own`.

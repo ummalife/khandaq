@@ -3603,6 +3603,20 @@ final class GroupAlbumLogReadTests: XCTestCase, GroupScreenTesting {
         XCTAssertEqual(screen.albumLog.album(anchoredAt: first)?.itemsHere.count, 3)
     }
 
+    /// Another client, or an older version, may have written the ids of an album's files in small letters.
+    func testAnAlbumWhoseIdsAreInSmallLettersIsOneAlbum() throws {
+        let (chat, realmManager) = try group()
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 3, videos: 0, hasCaption: true))
+        let items = try plan.itemIds.enumerated().map { index, id in
+            try storePicture(of: amina, at: lastRead + 100 + TimeInterval(index), in: chat, realmManager, id: id.lowercased())
+        }
+        _ = try storeWords("Trip", of: amina, at: lastRead + 103, in: chat, realmManager)
+        let log = MediaAlbumLog.build(messages: feed(of: chat, realmManager), isGroup: true, nowMs: 0, withheld: { _ in false })
+        let album = try XCTUnwrap(log.album(anchoredAt: items[0]))
+        XCTAssertEqual(album.itemsHere.count, 3)
+        XCTAssertEqual(album.captionText, "Trip")
+    }
+
     // MARK: - Helpers
 
     private struct StoredAlbum {

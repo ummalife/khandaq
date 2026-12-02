@@ -161,8 +161,8 @@ final class MediaAlbumLog {
         let prefix = tagPrefix
         let tagged: Results<OCTMessageAbstract>
         if isGroup {
-            // The ids of a group are written in capitals, whoever made them (OCTTox binToHexString).
-            tagged = messages.objects(with: NSPredicate(format: "messageFile.groupMsgIdHashHex BEGINSWITH %@", prefix))
+            // In any case: an id of a group may come in small letters from another client or an older version.
+            tagged = messages.objects(with: NSPredicate(format: "messageFile.groupMsgIdHashHex BEGINSWITH[c] %@", prefix))
         }
         else {
             tagged = messages.objects(with: NSPredicate(format: "messageFile.fileIdHex BEGINSWITH[c] %@ OR messageText.msgv3HashHex BEGINSWITH[c] %@",

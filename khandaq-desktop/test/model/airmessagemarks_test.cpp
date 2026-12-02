@@ -139,6 +139,7 @@ private slots:
     void fileRepliesWaitTwoMinutesSixtyFourAtMost();
     void aFileReplyHeadEndsExactlyWithItsFooter();
     void theReplyOfAFileStaysAfterARestart();
+    void aCancelledSendStaysAsLongAsTheHistory();
     void anEditThatWaitsForTheContactStaysAfterARestart();
     void anEditThatWaitsForTheGroupStaysAfterARestart();
     void anEditGoesAgainAboutHalfAMinuteLater();
@@ -1093,6 +1094,61 @@ void TestAirMessageMarks::theReplyOfAFileStaysAfterARestart()
     QCOMPARE(store.fileReply(elsewhere), head);
     QVERIFY(store.forgetEntries());
     QVERIFY(store.fileReply(elsewhere).isEmpty());
+}
+
+/**
+ * KHANDAQ (inbox #106, PARITY MED-12): a file of ours cancelled while it went into a group is marked
+ * under its entry key, across a restart too, so that a member who asks for it later gets nothing.
+ * The mark stays as long as the history of the group: leaving the group keeps it, since its members
+ * ask for what they miss once it is joined again; clearing that history takes it, erasing all
+ * history takes all. A group keeps the newest cancelledSendLimit.
+ */
+void TestAirMessageMarks::aCancelledSendStaysAsLongAsTheHistory()
+{
+    const QString group =
+        QStringLiteral("56A1ADE4B1C2D3E4F5061728394A5B6C7D8E9FA0B1C2D3E4F5061728394A5B6C");
+    const QString other =
+        QStringLiteral("0000ADE4B1C2D3E4F5061728394A5B6C7D8E9FA0B1C2D3E4F5061728394A5B6C");
+    const QString key = fileEntryKey(group, anchorHash);
+    const QString elsewhere = fileEntryKey(other, anchorHash);
+    LocalStore store;
+    QVERIFY(!store.isSendCancelled(key));
+    QVERIFY(store.markSendCancelled(key));
+    QVERIFY(!store.markSendCancelled(key));
+    QVERIFY(store.markSendCancelled(elsewhere));
+    QVERIFY(!store.markSendCancelled(QStringLiteral("not an entry")));
+    QVERIFY(store.isSendCancelled(key));
+    QVERIFY(!store.isSendCancelled(fileEntryKey(group, authorKey)));
+
+    LocalStore reloaded;
+    reloaded.load(store.save(), QDateTime::currentDateTimeUtc());
+    QVERIFY(reloaded.isSendCancelled(key));
+    QVERIFY(reloaded.isSendCancelled(elsewhere));
+    QVERIFY(!reloaded.isSendCancelled(fileEntryKey(group, authorKey)));
+
+    store.forgetGroup(group);
+    QVERIFY(store.isSendCancelled(key));
+    QVERIFY(store.forgetGroupHistory(group));
+    QVERIFY(!store.isSendCancelled(key));
+    QVERIFY(store.isSendCancelled(elsewhere));
+    QVERIFY(store.forgetEntries());
+    QVERIFY(!store.isSendCancelled(elsewhere));
+
+    LocalStore many;
+    QVERIFY(many.markSendCancelled(elsewhere));
+    QStringList keys;
+    for (int i = 0; i <= LocalStore::cancelledSendLimit; ++i) {
+        QByteArray fileId(32, '\x5a');
+        fileId[0] = static_cast<char>(i & 0xff);
+        fileId[1] = static_cast<char>((i >> 8) & 0xff);
+        keys.append(fileEntryKey(group, fileId));
+        QVERIFY(many.markSendCancelled(keys.last()));
+    }
+    QVERIFY(!many.isSendCancelled(keys.first()));
+    QVERIFY(many.isSendCancelled(keys.at(1)));
+    QVERIFY(many.isSendCancelled(keys.last()));
+    // Another group keeps its own.
+    QVERIFY(many.isSendCancelled(elsewhere));
 }
 
 /**

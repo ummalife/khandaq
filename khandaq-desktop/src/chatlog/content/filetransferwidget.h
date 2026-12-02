@@ -170,6 +170,11 @@ signals:
      * (Air::FileFacts::held): the main window writes it and the entry gets its path.
      */
     void heldFileAccepted(const ToxFile& file);
+    /**
+     * KHANDAQ (inbox #106, PARITY MED-12): Cancel on a file of ours that goes into a group or
+     * waits there for a member: the main window stops it (Core::cancelGroupFileSend).
+     */
+    void groupFileSendCancelled(const ToxFile& file);
     /** KHANDAQ (30.11.2026): a cell of an album whose file is here was tapped (setCell). */
     void cellOpened();
 

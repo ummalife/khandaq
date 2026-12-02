@@ -376,13 +376,19 @@ FileEntryState fileEntryState(const FileFacts& facts)
         }
         if (controls) {
             state.actions = {FileAction::Pause, FileAction::Cancel};
+        } else if (!facts.incoming) {
+            // KHANDAQ (inbox #106, PARITY MED-12): ours into a group stops on Cancel, as on the
+            // phones; nobody pauses a group file.
+            state.actions = {FileAction::Cancel};
         }
         break;
     }
     case ToxFile::PAUSED:
-        // Nobody pauses a group file: ours waits for a member to send it to.
+        // Nobody pauses a group file: ours waits for a member to send it to, and stops on Cancel
+        // (inbox #106).
         if (facts.group && !facts.incoming) {
             state.note = FileNote::WaitsMembers;
+            state.actions = {FileAction::Cancel};
             break;
         }
         // Only the side that paused can go on.

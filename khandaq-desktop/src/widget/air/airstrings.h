@@ -1128,6 +1128,7 @@ enum class Text
     AlbumViewerCount,
     AlbumDownloadAll,
     AlbumShowAll,
+    AlbumCancelSending,
     AlbumSaveAll,
     AlbumCopyCaption,
     AlbumRemoveItem,

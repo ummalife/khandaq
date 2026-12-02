@@ -142,6 +142,7 @@ private slots:
     void aBeginOfAFileShownBeforeIsDroppedWithWhatCameOfIt();
     void aFileWhoseSenderStaysAwayIsGivenUpUntilItComesAgain();
     void aRequestForAFileThatIsNotOursIsDropped();
+    void aFileOfOursThatIsCancelledGoesToNobody();
     void aFileSentAsAReplyKeepsItsReply();
 
 private:
@@ -751,6 +752,70 @@ void TestCoreGroupFile::aRequestForAFileThatIsNotOursIsDropped()
     // Nothing of our file changed: it waits for the loop as it did.
     QCOMPARE(failed.count(), 0);
     QCOMPARE(started.count(), 1);
+}
+
+/**
+ * KHANDAQ (inbox #106, PARITY MED-12): a file of ours the person cancels while it goes, a chunked
+ * one and one of one packet that waits for a member alike, stops, once. The window is told nothing
+ * of it: it made the entry say so. A member who asks for it afterwards, whole or in part, gets
+ * nothing, and the history is not asked for it either, as it is for a file of ours the core no
+ * longer holds (sentGroupFileWanted). Nothing is sent to the group: the phones do the same.
+ */
+void TestCoreGroupFile::aFileOfOursThatIsCancelledGoesToNobody()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const int group = core->createGroup(QStringLiteral("Files"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(group >= 0);
+    Tox_Err_Group_Self_Query selfError;
+    const uint32_t peer =
+        tox_group_self_get_peer_id(core->getTox(), static_cast<uint32_t>(group), &selfError) + 1;
+    const QString video = writeFile(QStringLiteral("wrong video.mp4"), 3 * payload + 5);
+    const QString note = writeFile(QStringLiteral("wrong note.txt"), 100);
+    QSignalSpy started(core.get(), &Core::groupFileSendStarted);
+    QSignalSpy sent(core.get(), &Core::groupFileSent);
+    QSignalSpy failed(core.get(), &Core::groupFileSendFailed);
+    QSignalSpy waiting(core.get(), &Core::groupFileSendWaiting);
+    QSignalSpy wanted(core.get(), &Core::sentGroupFileWanted);
+    QByteArray chunked;
+    QByteArray single;
+    QVERIFY(core->sendGroupFileFromPath(group, QStringLiteral("wrong video.mp4"), video, QString(),
+                                        &chunked));
+    QVERIFY(core->sendGroupFile(group, QStringLiteral("wrong note.txt"), note, fileBytes(100),
+                                QString(), &single));
+    QCOMPARE(started.count(), 2);
+
+    QVERIFY(core->cancelGroupFileSend(chunked));
+    QVERIFY(core->cancelGroupFileSend(single));
+    // Once, and only a file that goes.
+    QVERIFY(!core->cancelGroupFileSend(chunked));
+    QVERIFY(!core->cancelGroupFileSend(QByteArray(32, 'z')));
+    QVERIFY(!core->cancelGroupFileSend(QByteArray()));
+    QCOMPARE(sent.count(), 0);
+    QCOMPARE(failed.count(), 0);
+
+    // Asked for again, whole and in part, privately and to the group: nothing comes of it.
+    const auto request = [](const QByteArray& fileId) {
+        QByteArray bitmap = ngcPacket('\x14', fileId, 45);
+        qToBigEndian(quint32{4}, bitmap.data() + 40);
+        bitmap[44] = '\x0f';
+        return bitmap;
+    };
+    for (const QByteArray& fileId : {chunked, single}) {
+        for (const bool isPrivate : {true, false}) {
+            hand(*core, group, peer, request(fileId), isPrivate);
+        }
+    }
+    QCOMPARE(wanted.count(), 0);
+    // While a file of ours that the core does not hold is asked of the history, as before.
+    const QByteArray elsewhere(32, 'q');
+    hand(*core, group, peer, request(elsewhere), true);
+    QCOMPARE(wanted.count(), 1);
+    QCOMPARE(wanted.at(0).at(0).toInt(), group);
+    QCOMPARE(wanted.at(0).at(2).toByteArray(), elsewhere);
+    QCOMPARE(sent.count(), 0);
+    QCOMPARE(failed.count(), 0);
+    QCOMPARE(waiting.count(), 0);
 }
 
 /**

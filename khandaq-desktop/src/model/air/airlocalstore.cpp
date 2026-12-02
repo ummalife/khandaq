@@ -97,6 +97,8 @@ const QString leftField = QStringLiteral("left");
 const QString soundRestoredField = QStringLiteral("soundRestored");
 // KHANDAQ (0.2.57, review): relayed files, optional too: the hash of each group, then its entries.
 const QString relayedField = QStringLiteral("relayed");
+// KHANDAQ (inbox #106): the files of ours cancelled while they went into a group, as relayed.
+const QString cancelledSendsField = QStringLiteral("cancelledSends");
 // KHANDAQ (26.11.2026): a member of a group to contacts and the private messages in the feed of a
 // group (DESIGN-group-contacts-private-mentions.md). Optional: a store without them reads as
 // before, and an older desktop skips them (and the offers of members among its requests).
@@ -347,6 +349,7 @@ constexpr int LocalStore::entryLimit;
 constexpr int LocalStore::wireLimit;
 constexpr int LocalStore::confirmedLimit;
 constexpr int LocalStore::relayedLimit;
+constexpr int LocalStore::cancelledSendLimit;
 constexpr qint64 LocalStore::outgoingInviteKeepMs;
 constexpr int LocalStore::outgoingInviteLimit;
 constexpr int LocalStore::contactOfferLimit;
@@ -472,6 +475,8 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
     wireOrder.clear();
     relayedKeys.clear();
     relayedOrder.clear();
+    cancelledSendKeys.clear();
+    cancelledSendOrder.clear();
     offers.clear();
     memberContacts.clear();
     contactGroupKeys.clear();
@@ -658,6 +663,12 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
     for (auto it = relayed.constBegin(); it != relayed.constEnd(); ++it) {
         for (const QJsonValue entry : it.value().toArray()) {
             markRelayed(it.key() + QLatin1Char('/') + entry.toString());
+        }
+    }
+    const QJsonObject cancelledSends = root.value(cancelledSendsField).toObject();
+    for (auto it = cancelledSends.constBegin(); it != cancelledSends.constEnd(); ++it) {
+        for (const QJsonValue entry : it.value().toArray()) {
+            markSendCancelled(it.key() + QLatin1Char('/') + entry.toString());
         }
     }
     for (const QJsonValue value : root.value(contactOffersField).toArray()) {
@@ -940,6 +951,17 @@ QByteArray LocalStore::save() const
             relayed.insert(it.key(), entryList);
         }
         root.insert(relayedField, relayed);
+    }
+    if (!cancelledSendOrder.isEmpty()) {
+        QJsonObject cancelledSends;
+        for (auto it = cancelledSendOrder.constBegin(); it != cancelledSendOrder.constEnd(); ++it) {
+            QJsonArray entryList;
+            for (const QString& entryKey : it.value()) {
+                entryList.append(entryKey.mid(it.key().size() + 1));
+            }
+            cancelledSends.insert(it.key(), entryList);
+        }
+        root.insert(cancelledSendsField, cancelledSends);
     }
     if (!offers.isEmpty()) {
         QJsonArray offerList;
@@ -2386,6 +2408,25 @@ bool LocalStore::markRelayed(const QString& entryKey)
     return true;
 }
 
+bool LocalStore::isSendCancelled(const QString& entryKey) const
+{
+    return cancelledSendKeys.contains(entryKey);
+}
+
+bool LocalStore::markSendCancelled(const QString& entryKey)
+{
+    if (!isEntryKey(entryKey) || cancelledSendKeys.contains(entryKey)) {
+        return false;
+    }
+    QStringList& order = cancelledSendOrder[conversationOf(entryKey)];
+    order.append(entryKey);
+    cancelledSendKeys.insert(entryKey);
+    while (order.size() > cancelledSendLimit) {
+        cancelledSendKeys.remove(order.takeFirst());
+    }
+    return true;
+}
+
 PrivateEntry LocalStore::privateEntry(const QString& entryKey) const
 {
     return privateEntries.value(entryKey);
@@ -2442,6 +2483,9 @@ bool LocalStore::forgetGroupHistory(const QString& groupKey)
     changed = pins.remove(hashedKey(QStringLiteral("c:") + group)) > 0 || changed;
     for (const QString& entryKey : relayedOrder.take(key)) {
         changed = relayedKeys.remove(entryKey) || changed;
+    }
+    for (const QString& entryKey : cancelledSendOrder.take(key)) {
+        changed = cancelledSendKeys.remove(entryKey) || changed;
     }
     return changed;
 }
@@ -2507,6 +2551,7 @@ bool LocalStore::setConfirmers(const QString& entryKey, const QStringList& membe
 bool LocalStore::forgetEntries()
 {
     const bool changed = !entryOrder.isEmpty() || !wireOrder.isEmpty() || !relayedKeys.isEmpty()
+                         || !cancelledSendKeys.isEmpty()
                          || !privateEntryOrder.isEmpty() || !fileReplyOrder.isEmpty()
                          || !confirmedOrder.isEmpty();
     entries.clear();
@@ -2515,6 +2560,8 @@ bool LocalStore::forgetEntries()
     wireOrder.clear();
     relayedKeys.clear();
     relayedOrder.clear();
+    cancelledSendKeys.clear();
+    cancelledSendOrder.clear();
     privateEntries.clear();
     privateEntryOrder.clear();
     fileReplies.clear();

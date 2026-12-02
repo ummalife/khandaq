@@ -832,6 +832,12 @@ Transfers stay Tox file transfers, and a voice note keeps the `.file.m4a` name t
   photo or a video shows at once. An album of such files offers Show all in its menu. A file that
   still has to come keeps Accept: Android holds none of them, it lets their bytes go and a tap
   fetches them, so there it is Accept.
+- **Cancel on a file of ours that goes into a group**, or waits there for a member, stops it at
+  once (#106, 0.2.99): nothing more of it goes, the chunks a member asks for again included, and a
+  member who asks for it later, after a restart too, gets nothing. Nothing is sent to the group to
+  say so: a member who has part of it gives it up as one that stopped coming. The entry says "Not
+  sent". There is no Pause in a group. On the desktop the cells of an album have no buttons, so an
+  album of ours that still goes stops from its menu, Cancel sending.
 - **Sizes** count in thousands, as the Files app does, in the language chosen in the app: whole bytes
   and KB, MB with one decimal, GB with two; an amount that rounds up to 1000 takes the next unit.
 - **Photos and videos** show inline in a box that takes its size before the image loads, so the row

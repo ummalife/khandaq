@@ -5088,6 +5088,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>عرض الكل</translation>
     </message>
     <message>
+        <source>Cancel sending</source>
+        <comment>menu of an album of ours: stop every item that still goes or waits to go</comment>
+        <translation>إلغاء الإرسال</translation>
+    </message>
+    <message>
         <source>Save all</source>
         <comment>menu of an album: copy every item that is here into a folder</comment>
         <translation>حفظ الكل</translation>

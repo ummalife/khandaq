@@ -63,6 +63,7 @@ and `?`.
 | MED-09 | Read a PDF | yes | yes | n/a | n/a | n/a | A computer opens it in the program its owner chose for PDF. |
 | MED-10 | Send a picture of the screen | n/a | n/a | yes | yes | yes | A phone has its own screenshots, sent as photos. |
 | MED-11 | A file of Khandaq Community that is here already says Show, an album of them Show all; nothing of it shows before that tap | yes | no | yes | yes | yes | 0.2.99 (#106). Android holds no such file: it lets the bytes go and a tap fetches them, so Accept is true there. iOS is next, in a pull request of its own. |
+| MED-12 | Cancel a file of ours that goes into a group, or waits there for a member: nothing more of it goes, a member who asks for it later gets nothing, after a restart too, and nothing is sent to the group to say so | yes | part | yes | yes | yes | 0.2.99 (#106) on the desktop, with Cancel sending in the menu of an album of ours. iOS stops the file and refuses a request for it in the same run, but not after a restart: the cancel is kept in memory only, and the lookup of a file of ours by its id checks its path, size and time, not that it was cancelled. Next on iOS, in a pull request of its own: a cancelled file is not found there, with a test in objcTox. |
 | CALL-01 | Audio and video calls between two people | yes | yes | yes | yes | yes | |
 | CALL-02 | Wait for someone offline and call once they come | yes | yes | part | part | part | The desktop waits but does not wake their phone, see NOT-03. |
 | CALL-03 | Live audio and video in a group | yes | yes | no | no | no | Wave 3. Needs the group media packets in the desktop core. |
@@ -221,3 +222,10 @@ release. Nothing is listed as tested without a run.
   album from Khandaq Community, which say Show and show nothing of themselves before the click, then show at once; a
   screen reader on such an entry; Show all in the menu of the album. Linux was not built for this change. Android
   needs no change: it holds no such file. iOS is next, in a pull request of its own.
+- MED-12 (#106): the desktop was checked by its unit tests, run offscreen on macOS (158 of 158 pass), and built
+  strictly for Windows (no warning); it is seen on no screen yet. By hand first, on Windows, in a test group with a
+  phone: a video cancelled while it goes, which the phone gives up as one that stopped coming; a file cancelled while
+  it waits for a member; an album of ours stopped with Cancel sending in its menu; the phone asking for the cancelled
+  file again after the desktop restarts, which gets nothing. Linux was not built for this change. Android needed no
+  change. iOS was read in its code, not used by hand: it stops the file and refuses a request for it in the same
+  run, and gives it after a restart; its fix is next, in a pull request of its own.

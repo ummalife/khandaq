@@ -3323,6 +3323,8 @@ void ChatWidget::renderFile(const ChatMessage::AirLook& look, ToxFile file, QDat
             resizedLater->start();
         });
         connect(entry, &FileTransferWidget::heldFileAccepted, this, &ChatWidget::heldFileAccepted);
+        connect(entry, &FileTransferWidget::groupFileSendCancelled, this,
+                &ChatWidget::groupFileSendCancelled);
     } else {
         FileTransferWidget* const entry = fileEntryOf(*chatMessage);
         assert(entry);
@@ -4754,6 +4756,8 @@ bool ChatWidget::renderAlbum(ChatLogIdx idx, const ChatMessage::AirLook& look,
             });
             connect(entry, &FileTransferWidget::heldFileAccepted, this,
                     &ChatWidget::heldFileAccepted);
+            connect(entry, &FileTransferWidget::groupFileSendCancelled, this,
+                    &ChatWidget::groupFileSendCancelled);
             chatMessage->replaceContent(1, new ChatLineContentProxy(entry, 0, 1.0f));
         }
         return false;
@@ -4811,6 +4815,8 @@ bool ChatWidget::renderAlbum(ChatLogIdx idx, const ChatMessage::AirLook& look,
     if (!drawn) {
         drawn = new AirAlbumGrid(*coreFile, settings, style, messageBoxManager);
         connect(drawn, &AirAlbumGrid::heldFileAccepted, this, &ChatWidget::heldFileAccepted);
+        connect(drawn, &AirAlbumGrid::groupFileSendCancelled, this,
+                &ChatWidget::groupFileSendCancelled);
     }
     drawn->setConversation(!personChat, personName, personOnline);
     drawn->setAlbum(cells, caption);

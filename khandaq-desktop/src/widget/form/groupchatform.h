@@ -126,6 +126,8 @@ signals:
     void passwordAsked(const GroupId& groupId);
     /** KHANDAQ (0.2.57): Accept on a file of the group held for a tap: the main window writes it. */
     void heldFileAccepted(const GroupId& groupId, const ToxFile& file);
+    /** KHANDAQ (inbox #106): Cancel on a file of ours that goes into the group: the window stops it. */
+    void groupFileSendCancelled(const GroupId& groupId, const ToxFile& file);
     /**
      * KHANDAQ (26.11.2026): "Add to contacts" on a member who is not a contact: the main window
      * offers them our ID over the group.

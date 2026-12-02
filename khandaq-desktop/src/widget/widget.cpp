@@ -4675,7 +4675,11 @@ void Widget::onSentGroupFileWanted(int groupnumber, const QByteArray& chatId,
                                    const QByteArray& fileId)
 {
     History* const history = profile.getHistory();
-    if (history != nullptr && chatId.size() == GroupId::size) {
+    // KHANDAQ (inbox #106): one the person cancelled is given to nobody, in a later launch too.
+    const bool cancelled =
+        chatId.size() == GroupId::size && airLocal
+        && airLocal->isSendCancelled(Air::fileEntryKey(GroupId(chatId).toString(), fileId));
+    if (history != nullptr && chatId.size() == GroupId::size && !cancelled) {
         const History::SentFile sent = history->sentFile(GroupId(chatId), fileId);
         const QFileInfo file(sent.filePath);
         if (!sent.filePath.isEmpty()
@@ -4697,6 +4701,30 @@ void Widget::onSentGroupFileWanted(int groupnumber, const QByteArray& chatId,
         }
     }
     core->sentGroupFileUnknown(fileId);
+}
+
+void Widget::cancelGroupFileSend(const GroupId& groupId, const ToxFile& entry)
+{
+    const QByteArray fileId = entry.resumeFileId;
+    const auto sending = groupFileSends.find(fileId);
+    if (fileId.isEmpty() || sending == groupFileSends.end() || sending->groupId != groupId) {
+        return;
+    }
+    // The core first: what it says of a file that went whole or failed meanwhile comes after.
+    if (!core->cancelGroupFileSend(fileId)) {
+        return;
+    }
+    if (airLocal) {
+        airLocal->markSendCancelled(Air::fileEntryKey(groupId.toString(), fileId));
+    }
+    ToxFile file = sending->file;
+    groupFileSends.erase(sending);
+    // The history keeps it as not sent; the entry says so.
+    file.status = ToxFile::CANCELED;
+    updateGroupFileInChatLog(groupId, core->getSelfPublicKey(), file);
+    if (const auto dispatcher = groupMessageDispatchers.value(groupId)) {
+        dispatcher->fileEnded(fileId);
+    }
 }
 
 void Widget::onGroupFileSendStarted(int groupnumber, const QString& fileName,
@@ -5214,6 +5242,7 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId)
                 // KHANDAQ (0.2.91): in its turn, as what comes of the files of groups (groupFiles).
                 groupFiles->then([=]() { saveHeldGroupFile(heldIn, entry); });
             });
+    connect(form, &GroupChatForm::groupFileSendCancelled, this, &Widget::cancelGroupFileSend);
     // KHANDAQ (26.11.2026): a member to contacts, and our private messages in the feed.
     connect(form, &GroupChatForm::contactOfferRequested, this,
             [this, form](const GroupId& offerGroup, const ToxPk& member) {

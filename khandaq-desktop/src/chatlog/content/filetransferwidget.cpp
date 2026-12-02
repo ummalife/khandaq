@@ -1535,6 +1535,14 @@ void FileTransferWidget::act(Air::FileAction action)
         coreFile.pauseResumeFile(fileInfo.friendId, fileInfo.fileNum);
         return;
     case Air::FileAction::Cancel:
+        if (group) {
+            // KHANDAQ (inbox #106): a group file is no transfer of CoreFile (its friendId is the
+            // number of the group): the main window stops ours (Core::cancelGroupFileSend).
+            if (!incoming) {
+                emit groupFileSendCancelled(fileInfo);
+            }
+            return;
+        }
         if (incoming) {
             coreFile.cancelFileRecv(fileInfo.friendId, fileInfo.fileNum);
         } else {

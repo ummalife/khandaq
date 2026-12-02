@@ -4943,6 +4943,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>全部显示</translation>
     </message>
     <message>
+        <source>Cancel sending</source>
+        <comment>menu of an album of ours: stop every item that still goes or waits to go</comment>
+        <translation>取消发送</translation>
+    </message>
+    <message>
         <source>Save all</source>
         <comment>menu of an album: copy every item that is here into a folder</comment>
         <translation>全部保存</translation>

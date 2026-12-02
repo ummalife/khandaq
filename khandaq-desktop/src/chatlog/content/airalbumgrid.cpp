@@ -242,6 +242,8 @@ void AirAlbumGrid::setAlbum(const QVector<Cell>& albumCells, const QString& capt
         entry->setConversation(group, personName, personOnline);
         connect(entry, &FileTransferWidget::heldFileAccepted, this,
                 &AirAlbumGrid::heldFileAccepted);
+        connect(entry, &FileTransferWidget::groupFileSendCancelled, this,
+                &AirAlbumGrid::groupFileSendCancelled);
         FileTransferWidget* const opened = entry;
         connect(entry, &FileTransferWidget::cellOpened, this, [this, opened] {
             open(static_cast<int>(entries.indexOf(opened)));
@@ -299,6 +301,37 @@ bool AirAlbumGrid::showAll()
     for (const QPointer<FileTransferWidget>& held : waiting) {
         if (FileTransferWidget* const entry = held.data()) {
             entry->perform(Air::FileAction::Show);
+            any = true;
+        }
+    }
+    return any;
+}
+
+bool AirAlbumGrid::offersCancel() const
+{
+    for (const FileTransferWidget* const entry : entries) {
+        if (entry && entry->file().direction == ToxFile::SENDING
+            && entry->offeredActions().contains(Air::FileAction::Cancel)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool AirAlbumGrid::cancelAll()
+{
+    // Each one stopped may redraw the grid: what is stopped is read first.
+    QVector<QPointer<FileTransferWidget>> going;
+    for (FileTransferWidget* const entry : entries) {
+        if (entry && entry->file().direction == ToxFile::SENDING
+            && entry->offeredActions().contains(Air::FileAction::Cancel)) {
+            going.append(entry);
+        }
+    }
+    bool any = false;
+    for (const QPointer<FileTransferWidget>& sent : going) {
+        if (FileTransferWidget* const entry = sent.data()) {
+            entry->perform(Air::FileAction::Cancel);
             any = true;
         }
     }

@@ -1691,13 +1691,15 @@ void TestAirModel::everyAirStringExistsInEveryLanguageWithTheSameArguments()
             QVERIFY2(!translated.contains(QStringLiteral("%n")), qPrintable(where));
             // Chinese writes the units of size the Latin way, as the phones do; Russian joins
             // two parts of a line with the same comma as English (KHANDAQ, 30.11.2026: what an
-            // album holds and its size too).
+            // album holds and its size too; 02.12.2026, #102: the name over a member's message and
+            // their role).
             const bool sameByConvention =
                 (language == QStringLiteral("zh_CN")
                  && (text == AirStrings::Text::SizeKilobytes || text == AirStrings::Text::SizeMegabytes
                      || text == AirStrings::Text::SizeGigabytes))
                 || (language == QStringLiteral("ru")
                     && (text == AirStrings::Text::GroupMemberStatus
+                        || text == AirStrings::Text::GroupAuthorRole
                         || text == AirStrings::Text::FileNameAndSize
                         || text == AirStrings::Text::AlbumPhotosVideos
                         || text == AirStrings::Text::AlbumAndSize));

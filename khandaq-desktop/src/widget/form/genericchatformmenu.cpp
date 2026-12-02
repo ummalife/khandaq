@@ -767,7 +767,16 @@ void GenericChatForm::showAlbumMenu(ChatLogIdx idx, const QPoint& globalPos)
                                     msgEdit->setFocus();
                                 }
                             }});
-            if (grid && grid->offersAccept()) {
+            // KHANDAQ (inbox #106): an album of Khandaq Community is here already: Show all.
+            if (grid && grid->offersShow()) {
+                const QPointer<AirAlbumGrid> shown(grid);
+                actions.append({QStringLiteral("eye"), 0, AirStrings::text(AirText::AlbumShowAll),
+                                false, false, [shown] {
+                                    if (AirAlbumGrid* const target = shown.data()) {
+                                        target->showAll();
+                                    }
+                                }});
+            } else if (grid && grid->offersAccept()) {
                 const QPointer<AirAlbumGrid> shown(grid);
                 actions.append({QStringLiteral("chevron-down"), 0,
                                 AirStrings::text(AirText::AlbumDownloadAll), false, false,

@@ -276,6 +276,35 @@ bool AirAlbumGrid::offersAccept() const
     return false;
 }
 
+bool AirAlbumGrid::offersShow() const
+{
+    for (const FileTransferWidget* const entry : entries) {
+        if (entry && entry->offeredActions().contains(Air::FileAction::Show)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool AirAlbumGrid::showAll()
+{
+    // Each one shown may redraw the grid: what is shown is read first.
+    QVector<QPointer<FileTransferWidget>> waiting;
+    for (FileTransferWidget* const entry : entries) {
+        if (entry && entry->offeredActions().contains(Air::FileAction::Show)) {
+            waiting.append(entry);
+        }
+    }
+    bool any = false;
+    for (const QPointer<FileTransferWidget>& held : waiting) {
+        if (FileTransferWidget* const entry = held.data()) {
+            entry->perform(Air::FileAction::Show);
+            any = true;
+        }
+    }
+    return any;
+}
+
 bool AirAlbumGrid::acceptAll()
 {
     bool any = false;

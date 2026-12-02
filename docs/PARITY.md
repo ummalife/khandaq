@@ -62,6 +62,7 @@ and `?`.
 | MED-08 | Send a location | yes | yes | no | no | no | Wave 2. All clients show a location that came. |
 | MED-09 | Read a PDF | yes | yes | n/a | n/a | n/a | A computer opens it in the program its owner chose for PDF. |
 | MED-10 | Send a picture of the screen | n/a | n/a | yes | yes | yes | A phone has its own screenshots, sent as photos. |
+| MED-11 | A file of Khandaq Community that is here already says Show, an album of them Show all; nothing of it shows before that tap | yes | no | yes | yes | yes | 0.2.99 (#106). Android holds no such file: it lets the bytes go and a tap fetches them, so Accept is true there. iOS is next, in a pull request of its own. |
 | CALL-01 | Audio and video calls between two people | yes | yes | yes | yes | yes | |
 | CALL-02 | Wait for someone offline and call once they come | yes | yes | part | part | part | The desktop waits but does not wake their phone, see NOT-03. |
 | CALL-03 | Live audio and video in a group | yes | yes | no | no | no | Wave 3. Needs the group media packets in the desktop core. |
@@ -209,3 +210,8 @@ release. Nothing is listed as tested without a run.
   The desktop counts by the same vectors in its unit tests and is seen on no screen yet: by hand first the same
   departure and return in the header of a group and in its list of members. iOS is next, in a pull request of its
   own.
+- MED-11 (#106): the desktop was checked by its unit tests, run offscreen on macOS (158 of 158 pass), and built
+  strictly for Windows (no warning); it is seen on no screen yet. By hand first, on Windows: a photo, a video and an
+  album from Khandaq Community, which say Show and show nothing of themselves before the click, then show at once; a
+  screen reader on such an entry; Show all in the menu of the album. Linux was not built for this change. Android
+  needs no change: it holds no such file. iOS is next, in a pull request of its own.

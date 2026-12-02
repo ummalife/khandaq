@@ -2619,6 +2619,11 @@
         <translation>إظهار في المجلد</translation>
     </message>
     <message>
+        <source>Show</source>
+        <comment>file entry: a file of Khandaq Community that is on this computer already and waits for a click: shows it</comment>
+        <translation>عرض</translation>
+    </message>
+    <message>
         <source>%1 left</source>
         <comment>file entry while it moves: %1 is a size such as 1.2 MB</comment>
         <translation>المتبقي %1</translation>
@@ -2662,6 +2667,11 @@
         <source>Waiting for the connection</source>
         <comment>file entry, either way: the other person went offline in the middle of the transfer; it goes on by itself from where it stopped once they are back</comment>
         <translation>بانتظار الاتصال</translation>
+    </message>
+    <message>
+        <source>The file waits for your click</source>
+        <comment>file entry, for a screen reader: a file of Khandaq Community that is on this computer already; nothing of it shows before the click on Show</comment>
+        <translation>الملف ينتظر نقرتك</translation>
     </message>
     <message>
         <source>%1, %2</source>
@@ -5071,6 +5081,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <source>Download all</source>
         <comment>menu of an album: accept every item still offered</comment>
         <translation>تنزيل الكل</translation>
+    </message>
+    <message>
+        <source>Show all</source>
+        <comment>menu of an album of Khandaq Community: show every item that is on this computer already and waits for a click</comment>
+        <translation>عرض الكل</translation>
     </message>
     <message>
         <source>Save all</source>

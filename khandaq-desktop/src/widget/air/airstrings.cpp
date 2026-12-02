@@ -586,6 +586,10 @@ const Source sources[] = {
     {Text::FileSendAgain, QT_TRANSLATE_NOOP3("Air", "Send again", "file entry: send a file of ours that was not sent")},
     {Text::FileOpen, QT_TRANSLATE_NOOP3("Air", "Open", "file entry: open the file that is here")},
     {Text::FileShowInFolder, QT_TRANSLATE_NOOP3("Air", "Show in folder", "file entry: open the folder that holds the file")},
+    {Text::FileShow,
+     QT_TRANSLATE_NOOP3("Air", "Show",
+                        "file entry: a file of Khandaq Community that is on this computer already "
+                        "and waits for a click: shows it")},
     {Text::FileLeft, QT_TRANSLATE_NOOP3("Air", "%1 left", "file entry while it moves: %1 is a size such as 1.2 MB")},
     {Text::FilePaused, QT_TRANSLATE_NOOP3("Air", "Paused", "file entry: we paused the transfer")},
     {Text::FilePausedThere, QT_TRANSLATE_NOOP3("Air", "Paused on the other side", "file entry: the other person paused the transfer, only they can go on")},
@@ -599,6 +603,10 @@ const Source sources[] = {
                         "file entry, either way: the other person went offline in the middle of "
                         "the transfer; it goes on by itself from where it stopped once they are "
                         "back")},
+    {Text::FileWaitsTap,
+     QT_TRANSLATE_NOOP3("Air", "The file waits for your click",
+                        "file entry, for a screen reader: a file of Khandaq Community that is on "
+                        "this computer already; nothing of it shows before the click on Show")},
     {Text::FileNameAndSize, QT_TRANSLATE_NOOP3("Air", "%1, %2", "what a screen reader says for a file: %1 the name, %2 the size or the length")},
     {Text::FileSaveTitle, QT_TRANSLATE_NOOP3("Air", "Save the file", "title of the dialog that chooses where a received file goes")},
     {Text::GroupFileLimit, QT_TRANSLATE_NOOP3("Air", "A group takes files up to %1", "group: tooltip of the paperclip and the reason of a refusal; %1 is a size such as 200 MB")},
@@ -1198,6 +1206,10 @@ const Source sources[] = {
                         "the album has")},
     {Text::AlbumDownloadAll,
      QT_TRANSLATE_NOOP3("Air", "Download all", "menu of an album: accept every item still offered")},
+    {Text::AlbumShowAll,
+     QT_TRANSLATE_NOOP3("Air", "Show all",
+                        "menu of an album of Khandaq Community: show every item that is on this "
+                        "computer already and waits for a click")},
     {Text::AlbumSaveAll,
      QT_TRANSLATE_NOOP3("Air", "Save all",
                         "menu of an album: copy every item that is here into a folder")},
@@ -2341,6 +2353,8 @@ QString fileActionText(Air::FileAction action)
         return text(Text::FileOpen);
     case Air::FileAction::ShowInFolder:
         return text(Text::FileShowInFolder);
+    case Air::FileAction::Show:
+        return text(Text::FileShow);
     }
     return QString();
 }

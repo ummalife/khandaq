@@ -901,10 +901,16 @@ using FileEntryParts::Preview;
 namespace {
 /**
  * KHANDAQ (30.11.2026): the glyph a cell of an album shows for the state of its file: what a tap
- * does (Accept or Resume, Send again), a stop, or a wait; none while it moves or once it is here.
+ * does (Accept or Resume, Send again, Show), a stop, or a wait; none while it moves or once it is
+ * here.
  */
 QString cellGlyphName(const Air::FileEntryState& state)
 {
+    // KHANDAQ (inbox #106): a file of Khandaq Community that is here already has nothing to come:
+    // the tap shows it.
+    if (state.actions.contains(Air::FileAction::Show)) {
+        return QStringLiteral("eye");
+    }
     if (state.actions.contains(Air::FileAction::Accept)
         || state.actions.contains(Air::FileAction::Resume)) {
         return QStringLiteral("chevron-down");
@@ -930,6 +936,21 @@ QString cellGlyphName(const Air::FileEntryState& state)
         break;
     }
     return QString();
+}
+
+/**
+ * KHANDAQ (inbox #106): what a screen reader hears of the state after the name and the size: the
+ * words under the name, and for a file of Khandaq Community that is here and waits that it waits
+ * for a tap, which the eye cannot miss (Show) and nothing else says.
+ */
+QString spokenState(const Air::FileEntryState& state, const QString& words)
+{
+    if (state.actions.contains(Air::FileAction::Show)) {
+        const QString waits = AirStrings::text(AirStrings::Text::FileWaitsTap);
+        return words.isEmpty() ? waits
+                               : AirStrings::text(AirStrings::Text::FileNameAndSize).arg(words, waits);
+    }
+    return words;
 }
 } // namespace
 
@@ -1076,8 +1097,8 @@ void FileTransferWidget::setCell(const QSize& size_)
     // A tap does what the file waits for, or opens the album on it once it is here.
     preview->onClick = [this] {
         const QVector<Air::FileAction> actions = offeredActions();
-        for (const Air::FileAction wanted :
-             {Air::FileAction::Accept, Air::FileAction::SendAgain, Air::FileAction::Resume}) {
+        for (const Air::FileAction wanted : {Air::FileAction::Show, Air::FileAction::Accept,
+                                             Air::FileAction::SendAgain, Air::FileAction::Resume}) {
             if (actions.contains(wanted)) {
                 act(wanted);
                 return;
@@ -1401,8 +1422,9 @@ void FileTransferWidget::refresh()
         preview->show();
         const QString named =
             AirStrings::text(Text::FileNameAndSize).arg(shownFileName(fileInfo), sizeText());
+        const QString heard = spokenState(state, words);
         const QString spoken =
-            words.isEmpty() ? named : AirStrings::text(Text::FileNameAndSize).arg(named, words);
+            heard.isEmpty() ? named : AirStrings::text(Text::FileNameAndSize).arg(named, heard);
         // KHANDAQ (names, 01.12.2026): as text: a file name may look like markup (NAMES.md §6.1).
         preview->setToolTip(Qt::convertFromPlainText(spoken, Qt::WhiteSpaceNormal));
         setAccessibleName(spoken);
@@ -1462,8 +1484,9 @@ void FileTransferWidget::refresh()
     QString spoken = now.voiceNote ? voice->spokenText()
                                    : AirStrings::text(Text::FileNameAndSize)
                                          .arg(shownFileName(fileInfo), sizeText());
-    if (!words.isEmpty()) {
-        spoken = AirStrings::text(Text::FileNameAndSize).arg(spoken, words);
+    const QString heard = spokenState(state, words);
+    if (!heard.isEmpty()) {
+        spoken = AirStrings::text(Text::FileNameAndSize).arg(spoken, heard);
     }
     setAccessibleName(spoken);
 
@@ -1526,6 +1549,10 @@ void FileTransferWidget::act(Air::FileAction action)
         return;
     case Air::FileAction::ShowInFolder:
         showInFolder();
+        return;
+    case Air::FileAction::Show:
+        // KHANDAQ (inbox #106): it is here, held in memory (accept writes it, the group's way).
+        accept();
         return;
     }
 }

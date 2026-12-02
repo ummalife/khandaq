@@ -355,8 +355,9 @@ FileEntryState fileEntryState(const FileFacts& facts)
                                     ? QVector<FileAction>{FileAction::Decline}
                                     : QVector<FileAction>{FileAction::Accept, FileAction::Decline};
             } else if (facts.held && !facts.voiceNote) {
-                // Here already, in memory: there is nothing to decline from the sender.
-                state.actions = {FileAction::Accept};
+                // Here already, in memory: there is nothing to decline from the sender, and
+                // nothing to accept either (inbox #106): the tap shows it.
+                state.actions = {FileAction::Show};
             }
         } else {
             state.note = facts.group ? FileNote::None : FileNote::WaitsAccept;

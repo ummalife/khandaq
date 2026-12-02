@@ -825,6 +825,13 @@ Transfers stay Tox file transfers, and a voice note keeps the `.file.m4a` name t
   online" while he is offline. While it moves, a 6 pt bar and "1.2 MB left", with Pause and Resume; a
   stopped transfer says which way it went ("The download stopped" with Download again, "Not sent"
   with Send again); a finished one of ours takes the delivered mark.
+- **A file of Khandaq Community that is here already** (it comes whole, and the client holds it
+  until asked) says Show, not Accept, which told of a file still to come (#106, 0.2.99). Nothing of
+  it is decoded or shown before that tap, in the log or in a notification; a screen reader hears
+  "The file waits for your tap" after the name and the size, and the size stays. After the tap a
+  photo or a video shows at once. An album of such files offers Show all in its menu. A file that
+  still has to come keeps Accept: Android holds none of them, it lets their bytes go and a tap
+  fetches them, so there it is Accept.
 - **Sizes** count in thousands, as the Files app does, in the language chosen in the app: whole bytes
   and KB, MB with one decimal, GB with two; an amount that rounds up to 1000 takes the next unit.
 - **Photos and videos** show inline in a box that takes its size before the image loads, so the row

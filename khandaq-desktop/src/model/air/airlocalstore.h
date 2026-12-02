@@ -528,6 +528,17 @@ public:
     /** Keeps the mark of a relayed entry; false for a text that is no entry key, or a key kept. */
     bool markRelayed(const QString& entryKey);
     /**
+     * KHANDAQ (inbox #106, PARITY MED-12): the files of ours the person cancelled while they went
+     * into a group, by fileEntryKey: a member who asks for one later, in a later launch too, gets
+     * nothing of it (Widget::onSentGroupFileWanted). The cancelledSendLimit marked last in each
+     * group are kept, as long as its history: they go with it (forgetGroupHistory, forgetEntries),
+     * not with the group left, since its members ask for what they miss once it is joined again.
+     */
+    static constexpr int cancelledSendLimit = 1024;
+    bool isSendCancelled(const QString& entryKey) const;
+    /** Keeps the mark of a send cancelled; false for a text that is no entry key, or a key kept. */
+    bool markSendCancelled(const QString& entryKey);
+    /**
      * The private messages of groups that their feeds show (Air::PrivateEntry), by textEntryKey.
      * KHANDAQ (29.11.2026, P0): a mark stays as long as the history may keep its entry, which
      * without it is shown as a message of the group, and whose Reply and Quote then went to every
@@ -762,6 +773,9 @@ private:
     /** The relayed entry keys, and by the hash of their group those keys, oldest first. */
     QSet<QString> relayedKeys;
     QHash<QString, QStringList> relayedOrder;
+    /** KHANDAQ (inbox #106): the sends cancelled by entry key, and by group those keys, oldest first. */
+    QSet<QString> cancelledSendKeys;
+    QHash<QString, QStringList> cancelledSendOrder;
     QVector<ContactOffer> offers;
     QVector<MemberContact> memberContacts;
     QVector<ContactGroupKey> contactGroupKeys;

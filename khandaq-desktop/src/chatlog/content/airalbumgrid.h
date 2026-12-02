@@ -84,6 +84,13 @@ public:
     bool showAll();
     /** Whether an item is here already and waits for a tap (Show all). */
     bool offersShow() const;
+    /**
+     * KHANDAQ (inbox #106, PARITY MED-12): stops every item of ours that still goes or waits to
+     * go (Cancel sending): a cell has no buttons of its own. False when none does.
+     */
+    bool cancelAll();
+    /** Whether an item of ours still goes or waits to go (Cancel sending). */
+    bool offersCancel() const;
     /** The paths of the items that are here, in index order (Save all, the viewer). */
     QStringList pathsHere() const;
     QString caption() const;
@@ -104,6 +111,8 @@ signals:
     void heightChanged();
     /** As FileTransferWidget::heldFileAccepted, from a cell. */
     void heldFileAccepted(const ToxFile& file);
+    /** As FileTransferWidget::groupFileSendCancelled, from a cell. */
+    void groupFileSendCancelled(const ToxFile& file);
 
 protected:
     void paintEvent(QPaintEvent* event) override;

@@ -503,6 +503,16 @@ public slots:
     /** KHANDAQ (0.2.60): the history keeps no file of ours with that id that can go again. */
     void sentGroupFileUnknown(const QByteArray& fileId);
     /**
+     * KHANDAQ (inbox #106, PARITY MED-12): the person cancelled a file of ours that goes into a
+     * group, or waits there for a member: no packet of it goes after this, its BEGIN, a chunk or
+     * a chunk a member asks for again, and a request for it waits for nothing in this session
+     * (a later one asks the history, which knows the cancel: Widget::onSentGroupFileWanted). The
+     * phones stop the same way; no client tells the group: a member who has part of it gives it
+     * up as one that stopped coming. False, and nothing changed, when the file is not going: it
+     * went whole, failed or is not ours, and groupFileSent or groupFileSendFailed tells so.
+     */
+    bool cancelGroupFileSend(const QByteArray& fileId);
+    /**
      * KHANDAQ (01.12.2026): the group with that number showed the file whose BEGIN came again
      * (groupFileArrivalStarted) before, in an earlier run too: what came of it goes with its
      * scratch file, no chunk of it is asked for, and what comes of it again in this run is
@@ -1199,6 +1209,9 @@ private:
     // 0.2.60: the requests for files we do not hold, while the history says whether they are ours
     // (sentGroupFileWanted). Under coreLoopLock.
     Air::SentFileLookups sentGroupFileLookups;
+    // KHANDAQ (inbox #106): the files of ours the person cancelled in this session
+    // (cancelGroupFileSend), whose requests nobody answers. Under coreLoopLock.
+    QSet<QByteArray> cancelledGroupFileSends;
     // KHANDAQ (0.2.63): the texts of groups seen in this session, live or relayed from a history,
     // what the relayed ones of each group took of their budget, and when the history of a group was
     // last asked of each member. Under coreLoopLock.

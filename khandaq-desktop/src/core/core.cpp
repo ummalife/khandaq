@@ -5492,6 +5492,10 @@ void Core::answerGroupFileRequest(uint32_t groupId, uint32_t peerId, const uint8
         return;
     }
     const QByteArray fileId(reinterpret_cast<const char*>(data + 8), 32);
+    // KHANDAQ (inbox #106): a file the person cancelled is given to nobody.
+    if (cancelledGroupFileSends.contains(fileId)) {
+        return;
+    }
     auto found = outgoingGroupFiles.constFind(fileId);
     const bool going = found != outgoingGroupFiles.constEnd();
     if (!going) {
@@ -5868,6 +5872,30 @@ bool Core::groupFileResendRelayed(int index) const
     const uint32_t peer =
         tox_group_peer_by_public_key(tox.get(), group, resend.member.getData(), &error);
     return error == TOX_ERR_GROUP_PEER_QUERY_OK && groupPeerRelayed(group, peer);
+}
+
+/**
+ * @brief KHANDAQ (inbox #106): the person cancelled the file (core.h). Called from the window's
+ * thread, as sendGroupFileFromPath is.
+ */
+bool Core::cancelGroupFileSend(const QByteArray& fileId)
+{
+    QMutexLocker ml{&coreLoopLock};
+    if (fileId.isEmpty() || !outgoingGroupFiles.contains(fileId)) {
+        return false;
+    }
+    qDebug() << "A file sent into a group was cancelled; nothing more of it goes";
+    groupFileQueue.remove(fileId);
+    outgoingGroupFiles.remove(fileId);
+    // The chunks members asked for again stop too, and so does what they may still ask for.
+    for (int index = groupFileResends.size() - 1; index >= 0; --index) {
+        if (groupFileResends.at(index).fileId == fileId) {
+            groupFileResends.removeAt(index);
+        }
+    }
+    groupFileResendBudget.forget(fileId);
+    cancelledGroupFileSends.insert(fileId);
+    return true;
 }
 
 /**

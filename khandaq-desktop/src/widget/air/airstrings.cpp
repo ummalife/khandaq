@@ -1210,6 +1210,9 @@ const Source sources[] = {
      QT_TRANSLATE_NOOP3("Air", "Show all",
                         "menu of an album of Khandaq Community: show every item that is on this "
                         "computer already and waits for a click")},
+    {Text::AlbumCancelSending,
+     QT_TRANSLATE_NOOP3("Air", "Cancel sending",
+                        "menu of an album of ours: stop every item that still goes or waits to go")},
     {Text::AlbumSaveAll,
      QT_TRANSLATE_NOOP3("Air", "Save all",
                         "menu of an album: copy every item that is here into a folder")},

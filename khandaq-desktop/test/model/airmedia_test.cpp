@@ -122,6 +122,7 @@ private slots:
     void aGroupFileHasNothingToAnswer();
     void aHeldGroupFileOffersShowAlone();
     void ourGroupFileWaitsForSomeoneToSendItTo();
+    void ourGroupFileThatGoesStopsOnCancel();
     void theMarkOfOurFileFollowsTheTransfer();
     void aFileWhoseFriendWentOfflineWaitsAndNeverFails();
     void anOfferWhoseSenderWentOfflineIsNoNewOffer();
@@ -493,7 +494,11 @@ void TestAirMedia::aGroupFileHasNothingToAnswer()
             Air::FileFacts groupFile = facts(status, incoming);
             groupFile.group = true;
             groupFile.pausedHere = true;
-            QVERIFY(Air::fileEntryState(groupFile).actions.isEmpty());
+            // KHANDAQ (inbox #106): nothing but Cancel, and that only on ours once it goes.
+            const QVector<FileAction> expected = !incoming && status != ToxFile::INITIALIZING
+                                                     ? QVector<FileAction>{FileAction::Cancel}
+                                                     : QVector<FileAction>{};
+            QCOMPARE(Air::fileEntryState(groupFile).actions, expected);
         }
     }
     Air::FileFacts ours = facts(ToxFile::INITIALIZING, false);
@@ -531,11 +536,40 @@ void TestAirMedia::ourGroupFileWaitsForSomeoneToSendItTo()
     Air::FileFacts ours = facts(ToxFile::PAUSED, false);
     ours.group = true;
     QCOMPARE(Air::fileEntryState(ours).note, FileNote::WaitsMembers);
-    QVERIFY(Air::fileEntryState(ours).actions.isEmpty());
+    // KHANDAQ (inbox #106): and the person can still take it back.
+    QCOMPARE(Air::fileEntryState(ours).actions, QVector<FileAction>{FileAction::Cancel});
     QVERIFY(!Air::fileEntryState(ours).isProblem());
     // A paused file of a person is still the one its side paused.
     ours.group = false;
     QCOMPARE(Air::fileEntryState(ours).note, FileNote::PausedThere);
+}
+
+/**
+ * KHANDAQ (inbox #106, PARITY MED-12): a file of ours that goes into a group shows its bar and stops
+ * on Cancel, as on the phones, and then says it was not sent. There is no Send again in a group.
+ */
+void TestAirMedia::ourGroupFileThatGoesStopsOnCancel()
+{
+    Air::FileFacts ours = facts(ToxFile::TRANSMITTING, false);
+    ours.group = true;
+    ours.progress = 0.25;
+    Air::FileEntryState state = Air::fileEntryState(ours);
+    QCOMPARE(state.actions, QVector<FileAction>{FileAction::Cancel});
+    QCOMPARE(state.progress, 0.25);
+    QCOMPARE(state.note, FileNote::Left);
+    QCOMPARE(state.bytesLeft, qint64{750});
+    QVERIFY(!state.isProblem());
+
+    // Cancelled, it is not sent, and nothing is offered: the entry of a group file never says it
+    // can go again (FileTransferWidget::facts).
+    ours.status = ToxFile::CANCELED;
+    state = Air::fileEntryState(ours);
+    QCOMPARE(state.note, FileNote::NotSent);
+    QVERIFY(state.actions.isEmpty());
+    // What a member sends us has no Cancel: there is nothing of ours to stop.
+    Air::FileFacts theirs = facts(ToxFile::TRANSMITTING, true);
+    theirs.group = true;
+    QVERIFY(Air::fileEntryState(theirs).actions.isEmpty());
 }
 
 void TestAirMedia::theMarkOfOurFileFollowsTheTransfer()

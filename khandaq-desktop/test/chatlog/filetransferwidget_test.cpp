@@ -239,6 +239,8 @@ private slots:
     void aVoiceNoteThatWaitsOffersListenAndNoAccept();
     void aHeldFileOfCommunitySaysShowAndWaitsForATap();
     void anAlbumOfCommunityThatIsHereShowsAll();
+    void ourFileThatGoesIntoAGroupStopsOnCancel();
+    void anAlbumOfOursThatGoesStopsFromItsMenu();
     void anAlbumDrawsEachItemAsACellOfItsGrid();
     void anAudioFileThatIsHerePlaysUnderItsLine();
     void anAlbumCellNamesItsFileAsText();
@@ -568,6 +570,104 @@ void TestFileTransferWidget::anAlbumOfCommunityThatIsHereShowsAll()
     QVERIFY(grid->showAll());
     shown.sort();
     QCOMPARE(shown, (QStringList{QStringLiteral("dunes 0.jpg"), QStringLiteral("dunes 1.jpg")}));
+}
+
+/**
+ * @brief KHANDAQ (inbox #106, PARITY MED-12): a file of ours that goes into a group, or waits there
+ * for a member, offers Cancel alone, as on the phones, and no Pause: the click tells the window
+ * which file (groupFileSendCancelled), which stops it in the core. Then it says it was not sent.
+ */
+void TestFileTransferWidget::ourFileThatGoesIntoAGroupStopsOnCancel()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    ToxFile file(6, 0, QStringLiteral("wrong video.mp4"), dir.filePath(QStringLiteral("wrong.mp4")),
+                 52000, ToxFile::SENDING);
+    file.resumeFileId = QByteArray(32, '\x61');
+    file.status = ToxFile::TRANSMITTING;
+    const ChatMessage::Ptr line = entryOf(file);
+    FileTransferWidget* const card = cardOf(*line);
+    if (!card) {
+        QFAIL("The file has no entry");
+    }
+    card->setConversation(true, QStringLiteral("Khandaq Community"), true);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+
+    QVector<QByteArray> cancelled;
+    connect(card, &FileTransferWidget::groupFileSendCancelled, this,
+            [&cancelled](const ToxFile& going) { cancelled.append(going.resumeFileId); });
+    for (const ToxFile::FileStatus status : {ToxFile::TRANSMITTING, ToxFile::PAUSED}) {
+        file.status = status;
+        card->onFileTransferUpdate(file);
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        QCOMPARE(card->offeredActions(), QVector<Air::FileAction>{Air::FileAction::Cancel});
+        QVERIFY(!actionOf(*card, Air::FileAction::Pause));
+        auto* const cancel =
+            qobject_cast<QAbstractButton*>(actionOf(*card, Air::FileAction::Cancel));
+        QVERIFY(cancel);
+        cancel->click();
+    }
+    QCOMPARE(cancelled, (QVector<QByteArray>{file.resumeFileId, file.resumeFileId}));
+
+    // The window said it is cancelled: not sent, and nothing more to do with it here.
+    file.status = ToxFile::CANCELED;
+    card->onFileTransferUpdate(file);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QVERIFY(card->offeredActions().isEmpty());
+    QVERIFY(!actionOf(*card, Air::FileAction::Cancel));
+    // A file of a member has nothing of ours to stop.
+    ToxFile theirs(7, 0, QStringLiteral("their video.mp4"), QString(), 52000, ToxFile::RECEIVING);
+    theirs.status = ToxFile::TRANSMITTING;
+    const ChatMessage::Ptr theirLine = entryOf(theirs);
+    FileTransferWidget* const theirCard = cardOf(*theirLine);
+    QVERIFY(theirCard);
+    theirCard->setConversation(true, QStringLiteral("Khandaq Community"), true);
+    QVERIFY(theirCard->offeredActions().isEmpty());
+}
+
+/**
+ * @brief KHANDAQ (inbox #106): the cells of an album have no buttons, so an album of ours whose
+ * items still go stops from its menu, Cancel sending: each item that goes, none that went.
+ */
+void TestFileTransferWidget::anAlbumOfOursThatGoesStopsFromItsMenu()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    Air::Album::Tag shape;
+    shape.albumId = QByteArray(Air::Album::albumIdBytes, '\x44');
+    shape.count = 3;
+    QVector<AirAlbumGrid::Cell> cells(3);
+    for (const int index : {0, 1, 2}) {
+        Air::Album::Tag tag = shape;
+        tag.index = index;
+        ToxFile file(static_cast<uint32_t>(40 + index), 0, QStringLiteral("trip %1.jpg").arg(index),
+                     dir.filePath(QStringLiteral("trip %1.jpg").arg(index)), 64000,
+                     ToxFile::SENDING);
+        file.resumeFileId = Air::Album::makeTag(tag);
+        file.status = index == 2 ? ToxFile::FINISHED : ToxFile::TRANSMITTING;
+        cells[index].here = true;
+        cells[index].file = file;
+    }
+    auto* const grid = new AirAlbumGrid(*core->getCoreFile(), *settings, style, messages);
+    grid->setConversation(true, QStringLiteral("Khandaq Community"), true);
+    grid->setAlbum(cells, QString());
+    const ChatMessage::Ptr line =
+        ChatMessage::createAlbumMessage(amina(), grid, fiveOClock, Air::EntryMarks{},
+                                        QString(), *documents, *smileys, *settings, style);
+    for (int column = 0; column < line->getColumnCount(); ++column) {
+        line->getContent(column)->visibilityChanged(true);
+    }
+    line->layout(560, QPointF(0, 0));
+    QCoreApplication::processEvents();
+
+    QVERIFY(grid->offersCancel());
+    QVERIFY(!grid->offersShow());
+    QStringList cancelled;
+    connect(grid, &AirAlbumGrid::groupFileSendCancelled, this,
+            [&cancelled](const ToxFile& going) { cancelled.append(going.fileName); });
+    QVERIFY(grid->cancelAll());
+    cancelled.sort();
+    QCOMPARE(cancelled, (QStringList{QStringLiteral("trip 0.jpg"), QStringLiteral("trip 1.jpg")}));
 }
 
 /**

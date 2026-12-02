@@ -292,6 +292,9 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
     connect(composer, &AirComposer::readOnlyActionRequested, this, &GroupChatForm::askToWrite);
     connect(chatWidget, &ChatWidget::heldFileAccepted, this,
             [this](const ToxFile& file) { emit heldFileAccepted(group->getPersistentId(), file); });
+    connect(chatWidget, &ChatWidget::groupFileSendCancelled, this, [this](const ToxFile& file) {
+        emit groupFileSendCancelled(group->getPersistentId(), file);
+    });
     connect(chatWidget, &ChatWidget::authorClicked, this, &GroupChatForm::showAuthorMenu);
     // KHANDAQ (30.11.2026, owner task 9): and so does a name in a system row, by the key it keeps.
     connect(chatWidget, &ChatWidget::memberNameClicked, this, &GroupChatForm::showMemberMenu);

@@ -572,6 +572,18 @@ void AirLocal::markRelayed(const QString& key)
     }
 }
 
+bool AirLocal::isSendCancelled(const QString& key) const
+{
+    return store.isSendCancelled(key);
+}
+
+void AirLocal::markSendCancelled(const QString& key)
+{
+    if (store.markSendCancelled(key)) {
+        saveLater.start();
+    }
+}
+
 Air::PrivateEntry AirLocal::privateEntry(const QString& key) const
 {
     return store.privateEntry(key);

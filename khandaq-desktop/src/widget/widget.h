@@ -718,6 +718,14 @@ private:
     void sendOutgoingInvites();
     /** KHANDAQ (0.2.57): Accept on a held file of Khandaq Community: written where the group's go. */
     void saveHeldGroupFile(const GroupId& groupId, const ToxFile& entry);
+    /**
+     * KHANDAQ (inbox #106, PARITY MED-12): Cancel on a file of ours that goes into the group or
+     * waits there: stopped (Core::cancelGroupFileSend), marked so that no member gets it later
+     * (AirLocal::markSendCancelled), and its entry says it was not sent. A caption that waited for
+     * it goes as words of their own, as for a file that failed. Nothing changes for a file that
+     * went whole or failed meanwhile: its entry is told so.
+     */
+    void cancelGroupFileSend(const GroupId& groupId, const ToxFile& entry);
     /** Their entries say the download stopped: the files went to make room, or were too big. */
     void stopHeldGroupFiles(const QVector<Air::Community::HeldFiles::File>& files);
     /** The contacts New group offers to invite. */

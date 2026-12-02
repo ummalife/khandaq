@@ -249,6 +249,12 @@ public:
     bool isRelayed(const QString& key) const override;
     void markRelayed(const QString& key) override;
     /**
+     * KHANDAQ (inbox #106): a file of ours the person cancelled while it went into a group, under
+     * its fileEntryKey: nothing of it goes to a member who asks later (Air::LocalStore).
+     */
+    bool isSendCancelled(const QString& key) const;
+    void markSendCancelled(const QString& key);
+    /**
      * KHANDAQ (26.11.2026): a private message of a group that its feed shows, under its
      * textEntryKey; written at once, as the entry it marks is.
      */

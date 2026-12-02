@@ -786,6 +786,18 @@ void GenericChatForm::showAlbumMenu(ChatLogIdx idx, const QPoint& globalPos)
                                     }
                                 }});
             }
+            // KHANDAQ (inbox #106): an album of ours that still goes stops from here, as a file
+            // of ours does from its Cancel: its cells have no buttons.
+            if (grid && grid->offersCancel()) {
+                const QPointer<AirAlbumGrid> going(grid);
+                actions.append({QStringLiteral("x"), 0,
+                                AirStrings::text(AirText::AlbumCancelSending), false, false,
+                                [going] {
+                                    if (AirAlbumGrid* const target = going.data()) {
+                                        target->cancelAll();
+                                    }
+                                }});
+            }
             if (!here.isEmpty()) {
                 actions.append({QStringLiteral("file"), 0, AirStrings::text(AirText::AlbumSaveAll),
                                 false, false, [this, here] { saveAlbum(here); }});

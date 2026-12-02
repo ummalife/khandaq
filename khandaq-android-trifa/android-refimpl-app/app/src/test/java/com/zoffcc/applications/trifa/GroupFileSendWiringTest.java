@@ -472,8 +472,8 @@ public class GroupFileSendWiringTest
         final String video = body(code("ChatMediaHelper.java"),
                                   "static void bindVideoPreview(final Context context, final String vfsPath,");
         assertTrue(video.contains("video_thumb_cache.get(cacheKey)"));
-        // a video on its own keeps the key of its file; an album's cell has its own picture (no badge, square)
-        assertTrue(video.contains("final String cacheKey = cell ? (\"cell:\" + vfsPath) : vfsPath;"));
+        // a video on its own and an album's cell show one picture of their file: its length is a view over it (#102)
+        assertTrue(video.contains("final String cacheKey = vfsPath;"));
         assertFalse(video.contains("skipMemoryCache(true)"));
     }
 

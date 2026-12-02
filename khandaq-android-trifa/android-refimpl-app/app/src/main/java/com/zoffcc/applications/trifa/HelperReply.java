@@ -94,7 +94,7 @@ final class HelperReply
 
     /**
      * The reply in the row m says so when the message it quotes was deleted here, and names the quoted author as this
-     * device knows them (nameQuotedAuthor). To be called before it is shown.
+     * device knows them, and says who they are (nameQuotedAuthor). To be called before it is shown.
      */
     static void markDeletedTarget(@Nullable final MessageReplyHelper.ReplyMeta reply, @Nullable final Message m)
     {
@@ -137,10 +137,14 @@ final class HelperReply
         {
             if (tailOf(MessageReplyHelper.ownPublicKey(), reply.senderPubkeyTail))
             {
+                reply.authorIsSelf = true;
                 local = NameRules.sanitizeIncomingName(TRIFAGlobals.global_my_name);
             }
             else if (tailOf(m.tox_friendpubkey, reply.senderPubkeyTail))
             {
+                // Everything in Saved Messages is ours.
+                reply.authorIsSelf = FavoritesChatHelper.isFavoritesChat(m.tox_friendpubkey);
+                reply.authorKey = m.tox_friendpubkey;
                 local = HelperFriend.display_name_from_friendlist(
                         HelperFriend.lookup_friendlist_by_pubkey(m.tox_friendpubkey), m.tox_friendpubkey);
             }
@@ -171,11 +175,13 @@ final class HelperReply
             final long groupNumber = HelperGroup.tox_group_by_groupid__wrapper(gid);
             if (tailOf(HelperGroup.resolve_group_self_pubkey(groupNumber), reply.senderPubkeyTail))
             {
+                reply.authorIsSelf = true;
                 local = NameRules.sanitizeIncomingName(HelperGroup.resolve_group_self_raw_name(groupNumber));
             }
             else
             {
                 final String key = memberKeyByTail(gid, reply.senderPubkeyTail);
+                reply.authorKey = key;
                 local = (key == null) ? null : HelperGroup.group_entry_author_name(gid, key, null);
             }
         }

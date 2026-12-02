@@ -66,11 +66,13 @@ public class AirLinkQuestionTest
     }
 
     @Test
-    public void a_group_mention_is_drawn_in_ink() throws IOException
+    public void a_group_mention_is_drawn_in_the_ink_of_its_bubble() throws IOException
     {
         final String mentions = source("GroupMentionHelper.java");
         assertFalse("the old dark green vanishes on the dark theme", mentions.contains("R.color.khandaq_primary"));
-        assertEquals(2, mentions.split("R\\.color\\.kq_ink\\)", -1).length - 1);
+        // KHANDAQ (01.12.2026, #102): a bubble has its own ink, which its words have by now (AirBubbleLinksTest).
+        assertFalse(mentions.contains("R.color."));
+        assertEquals(2, mentions.split("textView\\.getCurrentTextColor\\(\\)", -1).length - 1);
     }
 
     private static String source(final String name) throws IOException

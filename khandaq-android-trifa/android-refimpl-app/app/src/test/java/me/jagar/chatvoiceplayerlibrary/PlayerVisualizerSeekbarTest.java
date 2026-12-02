@@ -392,15 +392,22 @@ public class PlayerVisualizerSeekbarTest
         for (final String values : new String[]{"values", "values-night"})
         {
             final Document colours = xml(RES + values + "/kq_colors.xml");
-            final int ink = Color.parseColor(colour(colours, "kq_ink"));
-            final int line = Color.parseColor(colour(colours, "kq_line_strong"));
-            final int chat = Color.parseColor(colour(colours, "kq_surface"));
-            bar.setColors(ink, line);
-            assertEquals(values, ink, draw().knobColour());
-            // a part of the interface that must be seen: 3:1 at least (WCAG 1.4.11)
-            assertTrue(values + " " + contrast(ink, chat), contrast(ink, chat) >= 3.0);
+            for (final String bubble : new String[]{"kq_bubble_own", "kq_bubble_other"})
+            {
+                final int ink = Color.parseColor(colour(colours, bubble + "_ink"));
+                final int rest = Color.parseColor(colour(colours, bubble + "_meta"));
+                bar.setColors(ink, rest);
+                assertEquals(values, ink, draw().knobColour());
+                // parts of the interface that must be seen: 3:1 at least (WCAG 1.4.11), also while it is selected
+                for (final String fill : new String[]{bubble, bubble + "_selected"})
+                {
+                    final int ground = Color.parseColor(colour(colours, fill));
+                    assertTrue(values + " " + fill + " " + contrast(ink, ground), contrast(ink, ground) >= 3.0);
+                    assertTrue(values + " " + fill + " " + contrast(rest, ground), contrast(rest, ground) >= 3.0);
+                }
+            }
         }
-        // both bubbles play their notes in that ink
+        // both bubbles play their notes in their ink (AirFileEntry.inkPlayer gives ours its own)
         for (final String layout : new String[]{"message_list_ft_incoming", "message_list_ft_outgoing",
                                                 "message_list_ft_incoming_compact", "message_list_ft_outgoing_compact",
                                                 "message_group_list_ft_incoming",
@@ -408,7 +415,9 @@ public class PlayerVisualizerSeekbarTest
         {
             final Element player = player(xml(RES + "layout/" + layout + ".xml"));
             assertNotNull(layout, player);
-            assertEquals(layout, "@color/kq_ink", player.getAttribute("app:visualizationPlayedColor"));
+            assertEquals(layout, "@color/kq_bubble_other_ink", player.getAttribute("app:visualizationPlayedColor"));
+            assertEquals(layout, "@color/kq_bubble_other_meta",
+                         player.getAttribute("app:visualizationNotPlayedColor"));
             assertEquals(layout, "true", player.getAttribute("app:enableVisualizer"));
         }
     }

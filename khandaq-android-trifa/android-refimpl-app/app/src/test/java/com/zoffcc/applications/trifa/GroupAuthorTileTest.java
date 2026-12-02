@@ -32,11 +32,11 @@ import static org.junit.Assert.assertTrue;
  * KHANDAQ (tester 21.11, 8255): the sender's tile beside the messages of a group, as Telegram has it and as iOS has
  * it since a260002f: at the bottom of a run of one member's messages, with the name kept over the first, a tap on it
  * opening the member as the name does, and the plain tile, which opens nobody, beside a message nobody confirmed.
- * KHANDAQ (owner, 28.11.2026): history brought without a signature has the member's own tile, and the column of
- * the tile starts at the 16 margin, with no time column before it.
- * Our own messages and the conversation with one person keep their rows. The rules are pure and tested here; views
- * cannot be built in a JVM test here, so the layouts and the wiring are read from the resources and the sources
- * (comments left out), as GroupAuthorTapTest does.
+ * KHANDAQ (owner, 28.11.2026): history brought without a signature has the member's own tile. KHANDAQ (01.12.2026,
+ * #102): files and pictures take part in runs, the column of the tile starts at the margin of the bubbles and the tile
+ * stands level with the bottom of the last bubble of its run (AirBubbleRowTest). Our own messages and the conversation
+ * with one person have none. The rules are pure and tested here; the layouts and the wiring are read from the resources
+ * and the sources (comments left out), as GroupAuthorTapTest does.
  */
 public class GroupAuthorTileTest
 {
@@ -86,18 +86,18 @@ public class GroupAuthorTileTest
         final long start = utc(2026, 11, 11, 12, 0);
         final RunKey first = new RunKey("PEER", start, true);
         final RunKey soon = new RunKey("PEER", start + 4 * 60_000L, true);
-        final RunKey late = new RunKey("PEER", start + 6 * 60_000L, true);
+        final RunKey late = new RunKey("PEER", start + 5 * 60_000L, true);
         final RunKey other = new RunKey("OTHER", start + 60_000L, true);
         final RunKey ours = new RunKey("", start + 60_000L, true);
-        final RunKey file = new RunKey("PEER", start + 60_000L, false);
+        final RunKey alone = new RunKey("PEER", start + 60_000L, false);
 
         assertTrue("the newest entry of the log", AirConversationModel.endsRun(first, null, UTC));
         assertFalse("the run goes on", AirConversationModel.endsRun(first, soon, UTC));
         assertTrue("five minutes and more", AirConversationModel.endsRun(first, late, UTC));
         assertTrue("another member", AirConversationModel.endsRun(first, other, UTC));
         assertTrue("your own message", AirConversationModel.endsRun(first, ours, UTC));
-        assertTrue("a file stands on its own", AirConversationModel.endsRun(file, soon, UTC));
-        assertFalse("a file goes on from a text", AirConversationModel.endsRun(first, file, UTC));
+        assertTrue("a run of one", AirConversationModel.endsRun(alone, soon, UTC));
+        assertTrue("the run before a run of one", AirConversationModel.endsRun(first, alone, UTC));
 
         final RunKey beforeMidnight = new RunKey("PEER", utc(2026, 11, 10, 23, 58), true);
         final RunKey afterMidnight = new RunKey("PEER", utc(2026, 11, 11, 0, 1), true);
@@ -128,48 +128,70 @@ public class GroupAuthorTileTest
     }
 
     @Test
-    public void a_caption_under_a_photo_is_part_of_the_photo_and_no_text_a_run_goes_on_from()
+    public void a_file_takes_part_in_runs_as_a_text_does()
     {
-        // ChatCaptionHelper shows a text sent with a photo under the photo and folds its own row away. A file breaks
-        // the run after it, so the next text of the same member starts a run of its own, with its name, as after a
-        // photo without a caption: before, the folded caption counted as a text, and that text had neither.
+        // KHANDAQ (01.12.2026, #102): until the bubbles a file ended a run, and the next text of the member was named
+        // again. A caption under a photo is part of the photo: its row is folded away, so AirBubbles passes it over
+        // (AirBubblesTest).
         final long start = utc(2026, 11, 21, 12, 0);
         final GroupMessage photo = incoming(start);
         photo.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value;
-        final GroupMessage caption = incoming(start + 1_000L);
         final GroupMessage next = incoming(start + 60_000L);
-
-        assertFalse(AirTranscript.groupRunKey(photo, false).isText);
-        assertFalse(AirTranscript.groupRunKey(caption, true).isText);
-        assertTrue(AirTranscript.groupRunKey(caption, false).isText);
-        final RunKey after = AirTranscript.groupRunKey(next, false);
-        assertTrue(AirConversationModel.startsRun(after, AirTranscript.groupRunKey(photo, false), UTC));
-        assertTrue(AirConversationModel.startsRun(after, AirTranscript.groupRunKey(caption, true), UTC));
-        // The photo closes its run, so its tile shows beside it and the caption under it.
-        assertTrue(AirConversationModel.endsRun(AirTranscript.groupRunKey(photo, false),
-                                                AirTranscript.groupRunKey(caption, false), UTC));
-
-        // The rules look the caption up beside the row they look at, both ways.
-        final String transcript = code("AirTranscript.java");
-        assertTrue(bare(body(transcript, "private static boolean startsGroupRun(")).contains(
-                bare("groupRunKey(previous, isMergedCaption(context, adapter, i))")));
-        assertTrue(bare(body(transcript, "private static boolean endsGroupRun(")).contains(
-                bare("groupRunKey(m, isMergedCaption(context, adapter, position))")));
-        assertTrue(bare(body(transcript, "private static boolean isMergedCaption(")).contains(
-                bare("ChatCaptionHelper.is_merged_group_caption(context, Arrays.asList(file, text), 1, "
-                     + "adapter.album_index)")));
+        assertTrue(AirTranscript.groupRunKey(photo).joins);
+        assertFalse(AirConversationModel.startsRun(AirTranscript.groupRunKey(next), AirTranscript.groupRunKey(photo), UTC));
+        assertFalse(AirConversationModel.startsRun(AirTranscript.groupRunKey(photo), AirTranscript.groupRunKey(
+                incoming(start - 60_000L)), UTC));
     }
 
     @Test
-    public void the_end_of_a_run_passes_over_the_rows_the_list_hides_as_its_start_does()
+    public void a_private_message_and_one_of_no_confirmed_author_are_runs_of_one_and_a_service_line_is_no_bubble()
     {
-        final String ends = bare(body(code("AirTranscript.java"), "private static boolean endsGroupRun("));
-        assertTrue(ends.contains(bare("if (!GroupMessageLayoutHelper.isRenderableMessage(null, next)) { continue; }")));
-        assertTrue(ends.contains(bare("return AirConversationModel.endsRun(entry, groupRunKey(next, false),"
-                                      + " TimeZone.getDefault());")));
-        // Bound off the list, or with no list, the tile shows rather than hides wrongly, as the name does.
-        assertTrue(ends.contains(bare("if (current == null || current.id != m.id) { return true; }")));
-        assertTrue(ends.contains("i<count&&looked<GROUP_RUN_LOOKBACK"));
+        final long start = utc(2026, 11, 21, 12, 0);
+        final GroupMessage before = incoming(start - 60_000L);
+        final GroupMessage after = incoming(start + 60_000L);
+        final GroupMessage privateOne = incoming(start);
+        privateOne.private_message = 1;
+        final GroupMessage unconfirmed = relayed(
+                TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value);
+        unconfirmed.sent_timestamp = start;
+        final GroupMessage line = incoming(start);
+        line.tox_group_peer_pubkey = TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY;
+        for (final GroupMessage alone : new GroupMessage[]{privateOne, unconfirmed, line})
+        {
+            final RunKey key = AirTranscript.groupRunKey(alone);
+            assertFalse(key.joins);
+            assertTrue(AirConversationModel.startsRun(key, AirTranscript.groupRunKey(before), UTC));
+            assertTrue(AirConversationModel.startsRun(AirTranscript.groupRunKey(after), key, UTC));
+        }
+        assertTrue(AirTranscript.groupRunKey(line).line);
+        assertFalse(AirTranscript.groupRunKey(privateOne).line);
+        // Ours too, when it is private.
+        final GroupMessage ours = incoming(start);
+        ours.direction = 1;
+        assertEquals("", AirTranscript.groupRunKey(ours).author);
+        assertTrue(AirTranscript.groupRunKey(ours).joins);
+        ours.private_message = 1;
+        assertFalse(AirTranscript.groupRunKey(ours).joins);
+    }
+
+    @Test
+    public void the_run_passes_over_the_rows_the_list_hides()
+    {
+        final String rows = bare(body(code("AirBubbles.java"), "private static final class GroupRows"));
+        assertTrue(rows.contains(bare("return m != null && GroupMessageLayoutHelper.isRenderableMessage(null, m)"
+                                      + " && !adapter.album_index.hides(m.id) && !isCaption(at, m);")));
+        assertTrue(rows.contains(bare("ChatCaptionHelper.is_merged_group_caption(context, Arrays.asList(file, m), 1,"
+                                      + " adapter.album_index)")));
+        // Bound off the list, or with no list, the name and the tile show rather than hide wrongly.
+        final String group = bare(body(code("AirBubbles.java"), "static AirBubbleRun.Answer group("));
+        assertTrue(group.contains(bare("if (here == null || here.id != m.id)"
+                                       + " { return AirBubbleRun.of(null, false, entry, false, null, ours,"
+                                       + " TimeZone.getDefault(), sizes(context)); }")));
+        // The answer of the run shows the name over its first bubble and the tile beside its last one.
+        final String bound = bare(body(code("AirBubbles.java"), "static void boundGroup("));
+        assertTrue(bound.contains(bare("AirTranscript.showAuthor(AirTranscript.authorOf(itemView), !answer.joinsAbove);")));
+        assertTrue(bound.contains(bare("AirTranscript.placeAuthorTile(AirTranscript.tileOf(itemView), m,"
+                                       + " !answer.joinsBelow);")));
     }
 
     // ---- the slot of an entry ----
@@ -194,28 +216,22 @@ public class GroupAuthorTileTest
         assertEquals(AirTranscript.TileSlot.NONE, AirTranscript.tileSlot(true, true, 1.3f));
         assertEquals(AirTranscript.TileSlot.NONE, AirTranscript.tileSlot(true, false, 2.0f));
         final String place = bare(body(code("AirTranscript.java"), "static void placeAuthorTile("));
-        assertTrue(place.contains("res.getConfiguration().fontScale"));
+        assertTrue(place.contains("getResources().getConfiguration().fontScale"));
     }
 
     @Test
-    public void the_tile_stands_level_with_the_bottom_of_the_entry_and_the_empty_column_takes_no_height()
+    public void the_tile_is_put_in_its_slot_and_one_of_another_message_stands_for_nobody()
     {
         final String place = bare(body(code("AirTranscript.java"), "static void placeAuthorTile("));
         assertTrue(place.contains(bare("tile.setVisibility(slot == TileSlot.SHOWN ? View.VISIBLE"
                                        + " : slot == TileSlot.EMPTY ? View.INVISIBLE : View.GONE);")));
-        // Only an entry that shows the tile is at least as tall as it: a one-line text grows to it, the others not.
-        assertTrue(place.contains(bare("final int height = slot == TileSlot.SHOWN"
-                                       + " ? res.getDimensionPixelSize(R.dimen.kq_size_tile_compact) : 0;")));
-        // The text and the name stand 8 after the tile, or at the 16 margin themselves without the column: there is no
-        // time column before them any more (owner, 28.11.2026).
-        assertTrue(place.contains(bare("setMarginStart(body, slot == TileSlot.NONE ? 0"
-                                       + " : res.getDimensionPixelSize(R.dimen.kq_space_8));")));
         // A tile worked out for another message (a recycled row not bound again) stands for nobody here.
         assertTrue(place.contains(bare("final AuthorTile model = (tag instanceof AuthorTile && ((AuthorTile) tag).messageId"
                                        + " == m.id) ? (AuthorTile) tag : null;")));
-        // The margin follows a right-to-left layout.
-        assertTrue(bare(body(code("AirTranscript.java"), "private static void setMarginStart(")).contains(
-                "params.setMarginStart(start);"));
+        // The row keeps the column and takes its height from the bubble alone: the tile never makes it taller.
+        final String measure = bare(body(code("AirBubbleRow.java"), "protected void onMeasure("));
+        assertTrue(measure.contains(bare("height += body.getMeasuredHeight();")));
+        assertFalse(measure.contains("tile.getMeasuredHeight()"));
     }
 
     // ---- the plain tile ----
@@ -288,8 +304,7 @@ public class GroupAuthorTileTest
         // KHANDAQ (owner, 28.11.2026): the entry no longer asks whether relayed history was signed.
         assertFalse(entry.contains("should_mark_unverified_sender"));
         assertFalse(entry.contains("NgcSignedHistory.isAuthorVerified"));
-        assertTrue(entry.contains(bare("AirTranscript.bindAuthorTile(entry_tile, entry_body, layout_message_container,"
-                                       + " m, position, tile);")));
+        assertTrue(entry.contains(bare("AirTranscript.bindAuthorTile(entry_tile, layout_message_container, m, tile);")));
         // After the entry is drawn, as the name's tap.
         assertTrue(entry.indexOf("AirTranscript.bindGroupText(") < entry.indexOf("AirTranscript.bindAuthorTile("));
         // A service line has none.
@@ -301,8 +316,8 @@ public class GroupAuthorTileTest
         // The file entry does the same with the name's listener of its own.
         final String file = bare(body(code("GroupMessageListHolder_file_incoming_state_cancel.java"),
                                       "public void bindMessageList("));
-        assertTrue(file.contains(bare("AirTranscript.bindAuthorTile(file_tile, file_body, layout_message_container, m,"
-                                      + " this.getAdapterPosition(), is_system_message ? null : new"
+        assertTrue(file.contains(bare("AirTranscript.bindAuthorTile(file_tile, layout_message_container, m,"
+                                      + " is_system_message ? null : new"
                                       + " AirTranscript.AuthorTile( m.id, GroupMessageListHolder_text_incoming_not_read"
                                       + " .should_show_plain_author_tile(m, author_named), tile_name,"
                                       + " AirModel.Tone.index(tone_key), open_author, author_pubkey));")));
@@ -327,35 +342,39 @@ public class GroupAuthorTileTest
     }
 
     @Test
-    public void the_column_takes_from_the_text_what_the_photo_box_leaves_for_it()
+    public void the_column_stands_before_the_bubble_and_takes_nothing_from_it_where_there_is_room()
     {
-        // The column is the tile and 8 after it, from the 16 margin: 28 + 8 (owner, 28.11.2026: no time column).
+        // The column is the tile and 8 after it, from the margin: 28 + 8 (owner, 28.11.2026: no time column).
         assertEquals(28.0, dp("@dimen/kq_size_tile_compact"), 0.0);
         assertEquals(8.0, dp("@dimen/kq_space_8"), 0.0);
         final String room = bare(body(code("AirTranscript.java"), "static int authorTileRoom("));
         assertTrue(room.contains(bare("return res.getDimensionPixelSize(R.dimen.kq_size_tile_compact)"
                                       + " + res.getDimensionPixelSize(R.dimen.kq_space_8);")));
-        // A photo or a video is sized for the screen less what stands beside it: now the column too, or the box of
-        // a wide photo ran past the end of the narrower column; and the meta beside it, unless a caption takes it.
-        final String box = bare(body(code("AirFileEntry.java"), "private static void box("));
-        assertTrue(box.contains(bare("final int column = AirTranscript.authorTileRoom(v.tile) + (visible(v.caption)"
-                                     + " ? 0 : metaRoom(v, e));")));
+        // KHANDAQ (01.12.2026, #102): the tile is not counted in the widest bubble, which has what is left at most
+        // (AirBubbleWidthTest); a picture is taken down to the bubble it has (AirEntryMetaLayoutTest).
+        assertTrue(bare(body(code("AirBubbleRow.java"), "protected void onMeasure(")).contains(
+                bare("widest = widestIn(res, column, margin, checkRoom() + AirTranscript.authorTileRoom(tile));")));
+        assertFalse(code("AirFileEntry.java").contains("metaRoom("));
     }
 
     @Test
     public void a_neighbour_that_comes_or_goes_puts_the_tile_again()
     {
-        // An insert, a removal or a change of a row redraws its neighbours with the caption payload: a text entry
-        // takes the full bind for it now, a file entry puts its tile in AirFileEntry.bindGroup.
-        final String payloads = bare(body(code("GroupMessagelistAdapter.java"),
-                                          "public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder,"));
-        assertTrue(payloads.contains(bare("if ((selection || caption) && AirTranscript.isEntry(holder.itemView))"
+        // An insert, a removal or a change of a row redraws its neighbours with the caption payload: a text takes the
+        // full bind for it, a file its caption. Every bind ends with its place in the run, which puts the tile.
+        final String adapter = code("GroupMessagelistAdapter.java");
+        final String payloads = bare(body(adapter, "public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder,"));
+        assertTrue(payloads.contains(bare("if (caption && AirTranscript.isEntry(holder.itemView))"
                                           + " { partial = false; }")));
-        assertTrue(payloads.contains(bare("AirFileEntry.bindGroup(holder.itemView, m, position);")));
-        final String group = bare(body(code("AirFileEntry.java"), "static void bindGroup("));
-        assertTrue(group.contains(bare("AirTranscript.placeAuthorTile(views.tile, views.body, m, position);")));
-        // Before the frame and the state, which size the box of a photo beside the column.
-        assertTrue(group.indexOf("AirTranscript.placeAuthorTile(") < group.indexOf("frame("));
+        assertTrue(payloads.contains(bare("AirFileEntry.bindGroup(holder.itemView, m);")));
+        assertTrue(payloads.contains(bare("AirBubbles.boundGroup(this, holder.itemView, m, position);")));
+        assertTrue(payloads.indexOf("AirFileEntry.bindGroup(") < payloads.indexOf("AirBubbles.boundGroup("));
+        final String bind = bare(body(adapter, "public void onBindViewHolder(RecyclerView.ViewHolder holder, int position)"));
+        assertTrue(bind.contains(bare("AirBubbles.boundGroup(this, holder.itemView, m2, position);")));
+        assertTrue(bind.indexOf("AirFileEntry.bindGroup(") < bind.indexOf("AirBubbles.boundGroup("));
+        // Past a row the list hides, the nearest one that shows is told too.
+        assertTrue(bare(adapter).contains(bare("AirBubbles.neighboursChanged(this, context, pos - 1, pos);")));
+        assertTrue(bare(adapter).contains(bare("AirBubbles.neighboursChanged(this, context, insertPos - 1, insertPos + 1);")));
     }
 
     @Test
@@ -379,10 +398,10 @@ public class GroupAuthorTileTest
     // ---- the layouts ----
 
     /**
-     * The tile stands first in the row, at the 16 margin, before the content, 28 square, level with the bottom of
-     * the row, gone until a group entry puts it, out of TalkBack's way; start and end only, so right to left mirrors
-     * it. KHANDAQ (owner, 28.11.2026): no time column before it and no margin of its own; the content has none by
-     * default either (8 after the tile, AirTranscript.placeAuthorTile).
+     * The tile stands first in the row, before the bubble and its reactions, 28 square, gone until a group entry puts
+     * it, out of TalkBack's way; start and end only, so right to left mirrors it. KHANDAQ (01.12.2026, #102): the row
+     * places the two itself (AirBubbleRow): the tile level with the bottom of the bubble, the content as wide as its
+     * bubble needs.
      */
     private static void checkRow(final String layout, final String tileId, final String bodyId)
     {
@@ -392,7 +411,6 @@ public class GroupAuthorTileTest
         assertEquals("@dimen/kq_size_tile_compact", tile.getAttribute("android:layout_width"));
         assertEquals("@dimen/kq_size_tile_compact", tile.getAttribute("android:layout_height"));
         assertEquals("", tile.getAttribute("android:layout_marginStart"));
-        assertEquals("bottom", tile.getAttribute("android:layout_gravity"));
         assertEquals("gone", tile.getAttribute("android:visibility"));
         assertEquals("no", tile.getAttribute("android:importantForAccessibility"));
         assertNoLeftOrRight(layout, tile);
@@ -403,12 +421,13 @@ public class GroupAuthorTileTest
         assertEquals(bodyId, body.getAttribute("android:id"));
         assertEquals("", body.getAttribute("android:layout_marginStart"));
         assertEquals("", body.getAttribute("android:layout_marginEnd"));
-        assertEquals("1", body.getAttribute("android:layout_weight"));
+        assertEquals("wrap_content", body.getAttribute("android:layout_width"));
+        assertEquals("", body.getAttribute("android:layout_weight"));
         assertEquals("the mark column is gone", null, nextElement(body));
         assertNoLeftOrRight(layout, body);
         final Element container = (Element) tile.getParentNode();
         assertEquals("@+id/layout_message_container", container.getAttribute("android:id"));
-        assertEquals("horizontal", container.getAttribute("android:orientation"));
+        assertEquals("com.zoffcc.applications.trifa.AirBubbleRow", container.getTagName());
     }
 
     private static void assertNoLeftOrRight(final String layout, final Element element)

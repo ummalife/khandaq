@@ -190,6 +190,12 @@ public final class HelperLocationMessage
         return bubbleContainer;
     }
 
+    /** Whether {@code child} of a message is its map, which fills the bubble from edge to edge (#102). */
+    static boolean isMap(final View child)
+    {
+        return child instanceof ImageView && TAG_MAP.equals(child.getTag());
+    }
+
     private static ImageView findMapView(ViewGroup host)
     {
         if (host == null)
@@ -200,7 +206,7 @@ public final class HelperLocationMessage
         for (int i = 0; i < host.getChildCount(); i++)
         {
             final View child = host.getChildAt(i);
-            if (child instanceof ImageView && TAG_MAP.equals(child.getTag()))
+            if (isMap(child))
             {
                 return (ImageView) child;
             }
@@ -247,7 +253,9 @@ public final class HelperLocationMessage
             outgoingBubble.setOrientation(LinearLayout.VERTICAL);
             mapParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, mapHeight);
             ((LinearLayout.LayoutParams) mapParams).bottomMargin = (int) dp2px(4);
-            outgoingBubble.addView(mapView, 0, mapParams);
+            // KHANDAQ (01.12.2026, #102): the name, the forwarded line and the quote of a message stand over its picture.
+            final View quote = outgoingBubble.findViewById(org.khandaq.messenger.R.id.chat_reply_quote_block);
+            outgoingBubble.addView(mapView, outgoingBubble.indexOfChild(quote) + 1, mapParams);
         }
         else
         {

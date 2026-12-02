@@ -26,7 +26,6 @@ import android.app.ProgressDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
@@ -42,10 +41,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.bumptech.glide.Priority;
-import com.bumptech.glide.load.MultiTransformation;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.bumptech.glide.load.resource.bitmap.FitCenter;
-import com.bumptech.glide.load.resource.bitmap.RoundedCorners;
 import com.bumptech.glide.request.RequestOptions;
 import com.luseen.autolinklibrary.AutoLinkMode;
 import com.luseen.autolinklibrary.EmojiTextViewLinks;
@@ -173,15 +170,6 @@ public class MessageListHolder_file_incoming_state_cancel extends RecyclerView.V
         else
         {
             is_selected = selected_messages.contains(m.id);
-        }
-
-        if (is_selected)
-        {
-            layout_message_container.setBackgroundResource(AirTranscript.selectionPlate(layout_message_container));
-        }
-        else
-        {
-            layout_message_container.setBackgroundColor(Color.TRANSPARENT);
         }
 
         // ft_preview_container.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.FILL_PARENT, 150));
@@ -349,16 +337,14 @@ public class MessageListHolder_file_incoming_state_cancel extends RecyclerView.V
                     {
                         // Log.i(TAG, "glide:img:001");
 
-                        // KHANDAQ (Figma): rounded photo bubble that HUGS the image at a sane size —
-                        // .override(max W/H) + FitCenter makes the bitmap the final fitted size, and the
-                        // preview view wraps to it (no full-width letterbox). RoundedCorners 16dp.
+                        // KHANDAQ (Figma): the photo at a sane size: .override(max W/H) + FitCenter makes the
+                        // bitmap the final fitted size (no full-width letterbox). The bubble cuts its corners (#102).
                         ChatBubbleUiHelper.apply_media_thumb_wrap(ft_preview_container);
                         ChatBubbleUiHelper.apply_media_thumb_wrap(ft_preview_image);
                         final RequestOptions glide_options = new RequestOptions().
                                 override(ChatBubbleUiHelper.media_thumb_max_w_px(context),
                                         ChatBubbleUiHelper.media_thumb_max_h_px(context)).
-                                transform(new MultiTransformation<>(new FitCenter(),
-                                        new RoundedCorners(ChatBubbleUiHelper.media_corner_radius_px(context))));
+                                transform(new FitCenter());
 
                         // KHANDAQ (#172): no Glide placeholder here. New content already shows the
                         // spinner (set above with the tag guard); same content keeps its current

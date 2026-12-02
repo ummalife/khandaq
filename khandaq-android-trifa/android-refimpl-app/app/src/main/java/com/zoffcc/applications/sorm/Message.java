@@ -106,6 +106,8 @@ public class Message
     @Column(indexed = true, helpers = Column.Helpers.ALL)
     public int sent_push;
 
+    // KHANDAQ (01.12.2026, #102): the entry of a call, which is no file's row, keeps who called here
+    // (HelperCall.CALLED_BY_US, HelperCall.CALLED_BY_THEM).
     @Column(indexed = true, helpers = Column.Helpers.ALL)
     public int filetransfer_kind;
 

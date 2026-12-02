@@ -24,7 +24,6 @@ import org.khandaq.messenger.R;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.util.Log;
@@ -38,9 +37,7 @@ import android.widget.TextView;
 
 import com.bumptech.glide.Priority;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
-import com.bumptech.glide.load.MultiTransformation;
 import com.bumptech.glide.load.resource.bitmap.FitCenter;
-import com.bumptech.glide.load.resource.bitmap.RoundedCorners;
 import com.bumptech.glide.request.RequestOptions;
 import com.luseen.autolinklibrary.AutoLinkMode;
 import com.luseen.autolinklibrary.EmojiTextViewLinks;
@@ -152,15 +149,6 @@ public class MessageListHolder_file_outgoing_state_cancel extends RecyclerView.V
         else
         {
             is_selected = selected_messages.contains(m.id);
-        }
-
-        if (is_selected)
-        {
-            layout_message_container.setBackgroundResource(AirTranscript.selectionPlate(layout_message_container));
-        }
-        else
-        {
-            layout_message_container.setBackgroundColor(Color.TRANSPARENT);
         }
 
         // --------- message date header (show only if different from previous message) ---------
@@ -309,14 +297,13 @@ public class MessageListHolder_file_outgoing_state_cancel extends RecyclerView.V
                 {
                     try
                     {
-                        // KHANDAQ (Figma): rounded photo bubble that HUGS the image (override + FitCenter).
+                        // KHANDAQ (Figma): the photo at a sane size (override + FitCenter); its bubble cuts it (#102).
                         ChatBubbleUiHelper.apply_media_thumb_wrap(ft_preview_container);
                         ChatBubbleUiHelper.apply_media_thumb_wrap(ft_preview_image);
                         final RequestOptions glide_options = new RequestOptions().
                                 override(ChatBubbleUiHelper.media_thumb_max_w_px(context),
                                         ChatBubbleUiHelper.media_thumb_max_h_px(context)).
-                                transform(new MultiTransformation<>(new FitCenter(),
-                                        new RoundedCorners(ChatBubbleUiHelper.media_corner_radius_px(context))));
+                                transform(new FitCenter());
 
                         GlideApp.
                                 with(context).
@@ -325,7 +312,6 @@ public class MessageListHolder_file_outgoing_state_cancel extends RecyclerView.V
                                 diskCacheStrategy(DiskCacheStrategy.NONE).
                                 skipMemoryCache(true).
                                 priority(Priority.LOW).
-                                placeholder(R.drawable.air_file_photo_ground).
                                 into(ft_preview_image);
                     }
                     catch (Exception e)
@@ -338,14 +324,13 @@ public class MessageListHolder_file_outgoing_state_cancel extends RecyclerView.V
                     java.io.File f2 = new java.io.File(message.filename_fullpath);
                     try
                     {
-                        // KHANDAQ (Figma): rounded photo bubble that HUGS the image (override + FitCenter).
+                        // KHANDAQ (Figma): the photo at a sane size (override + FitCenter); its bubble cuts it (#102).
                         ChatBubbleUiHelper.apply_media_thumb_wrap(ft_preview_container);
                         ChatBubbleUiHelper.apply_media_thumb_wrap(ft_preview_image);
                         final RequestOptions glide_options = new RequestOptions().
                                 override(ChatBubbleUiHelper.media_thumb_max_w_px(context),
                                         ChatBubbleUiHelper.media_thumb_max_h_px(context)).
-                                transform(new MultiTransformation<>(new FitCenter(),
-                                        new RoundedCorners(ChatBubbleUiHelper.media_corner_radius_px(context))));
+                                transform(new FitCenter());
 
                         GlideApp.
                                 with(context).
@@ -354,7 +339,6 @@ public class MessageListHolder_file_outgoing_state_cancel extends RecyclerView.V
                                 diskCacheStrategy(DiskCacheStrategy.NONE).
                                 skipMemoryCache(true).
                                 priority(Priority.LOW).
-                                placeholder(R.drawable.air_file_photo_ground).
                                 into(ft_preview_image);
                     }
                     catch (Exception e)

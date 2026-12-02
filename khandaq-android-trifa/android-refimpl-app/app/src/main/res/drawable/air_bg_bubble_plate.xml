@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (01.12.2026, #102): the plate a glyph stands on in a bubble, the file's and the call's; it takes the plate
+     of its bubble as a tint. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <corners android:radius="@dimen/kq_radius_control" />
+    <solid android:color="@color/kq_bubble_other_plate" />
+</shape>

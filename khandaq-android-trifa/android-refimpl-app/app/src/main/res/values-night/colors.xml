@@ -42,7 +42,6 @@
     <color name="textblock_link_color_for_orange">@color/khandaq_teal</color>
     <color name="textblock_link_color_for_red">@android:color/holo_blue_bright</color>
 
-    <color name="date_bg_color">@color/tg_date_separator_bg</color>
     <color name="fast_scroller_color">@color/khandaq_primary</color>
     <color name="message_text_date_string_color">@color/tg_date_separator_text</color>
     <color name="scroll_date_header_color">@color/tg_date_separator_text</color>

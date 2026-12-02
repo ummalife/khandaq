@@ -17,6 +17,7 @@ import android.provider.Settings;
 import com.zoffcc.applications.sorm.Message;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
@@ -32,6 +33,13 @@ public final class HelperCall
     public static final int REQUEST_CALL_PERMISSIONS = 4401;
     // Marks the local call-log lines ("Missed call", ...) that logCallEvent writes as our own text rows.
     static final int LOCAL_CALL_LOG_RESEND_COUNT = 99;
+    /**
+     * KHANDAQ (01.12.2026, #102): who called, which such a line keeps since 0.2.99 in filetransfer_kind. Only the rows
+     * of files set that column, and nothing selects, sorts or decides by it; a file has none of these values in it
+     * (ToxVars.TOX_FILE_KIND). The lines of older builds have 0 there: not known.
+     */
+    static final int CALLED_BY_US = 101;
+    static final int CALLED_BY_THEM = 102;
 
     private HelperCall()
     {
@@ -233,7 +241,7 @@ public final class HelperCall
             return;
         }
         logCallEntry(pubkey, callEntryText(context_s, incoming, Callstate.call_start_timestamp,
-                                           System.currentTimeMillis()));
+                                           System.currentTimeMillis()), incoming);
     }
 
     static String callEntryText(final Context context, final boolean incoming, final long answeredAtMs,
@@ -278,6 +286,22 @@ public final class HelperCall
 
     private static final Object CALL_WORDS_LOCK = new Object();
     private static String[][] callWords = null;
+    /**
+     * KHANDAQ (01.12.2026, #102): what the builds before 0.2.46 wrote as a call to us began, a voice and a video one,
+     * in English, Russian, Arabic and Chinese. No build writes these words any more and the histories keep them for
+     * good, so they are no strings of the app: nobody may translate them anew.
+     */
+    private static final List<String> OLD_INCOMING = Arrays.asList(
+            "Incoming voice call",
+            "Incoming video call",
+            "\u0412\u0445\u043E\u0434\u044F\u0449\u0438\u0439"
+            + " \u0433\u043E\u043B\u043E\u0441\u043E\u0432\u043E\u0439 \u0437\u0432\u043E\u043D\u043E\u043A",
+            "\u0412\u0445\u043E\u0434\u044F\u0449\u0438\u0439"
+            + " \u0432\u0438\u0434\u0435\u043E\u0437\u0432\u043E\u043D\u043E\u043A",
+            "\u0645\u0643\u0627\u0644\u0645\u0629 \u0635\u0648\u062A\u064A\u0629 \u0648\u0627\u0631\u062F\u0629",
+            "\u0645\u0643\u0627\u0644\u0645\u0629 \u0641\u064A\u062F\u064A\u0648 \u0648\u0627\u0631\u062F\u0629",
+            "\u547C\u5165\u8BED\u97F3\u901A\u8BDD",
+            "\u547C\u5165\u89C6\u9891\u901A\u8BDD");
 
     /**
      * KHANDAQ (redesign, E9): the history keeps an entry in the words of the language the app had when
@@ -309,6 +333,27 @@ public final class HelperCall
             return context.getString(R.string.air_call_no_answer);
         }
         return context.getString(R.string.air_call_entry_format, AirUi.localDigits(context, call.length));
+    }
+
+    /**
+     * KHANDAQ (01.12.2026, #102): a call entry stands on the side of who called (design/DESIGN.md, "Bubbles: the
+     * conversation on every client"). An entry of an older build does not keep it, so its words tell: a call that came
+     * in ({@link #OLD_INCOMING}) and one nobody answered here were theirs, one nobody answered there was ours, and one
+     * that was answered is not known to be ours. Words that are none of these (a call of ours as the builds before
+     * 0.2.46 wrote it, one that did not begin) leave it ours, as its row is.
+     */
+    static boolean weCalled(final Message m)
+    {
+        if ((m.filetransfer_kind == CALLED_BY_US) || (m.filetransfer_kind == CALLED_BY_THEM))
+        {
+            return m.filetransfer_kind == CALLED_BY_US;
+        }
+        if (OLD_INCOMING.contains(m.text))
+        {
+            return false;
+        }
+        final StoredCall call = context_s == null ? null : readStoredCall(m.text, callWords(context_s));
+        return (call == null) || (call.kind == StoredCall.NO_ANSWER);
     }
 
     /**
@@ -403,16 +448,17 @@ public final class HelperCall
         }
     }
 
+    /** The entry of a call of ours that did not begin. */
     public static void logCallEvent(final String friend_pubkey, final int string_id)
     {
         if (context_s == null)
         {
             return;
         }
-        logCallEntry(friend_pubkey, context_s.getString(string_id));
+        logCallEntry(friend_pubkey, context_s.getString(string_id), false);
     }
 
-    private static void logCallEntry(final String friend_pubkey, final String text)
+    private static void logCallEntry(final String friend_pubkey, final String text, final boolean incoming)
     {
         if ((friend_pubkey == null) || friend_pubkey.equals("-1") || (context_s == null))
         {
@@ -421,24 +467,31 @@ public final class HelperCall
 
         try
         {
-            final Message m = new Message();
-            m.tox_friendpubkey = friend_pubkey;
-            m.direction = 1;
-            m.TOX_MESSAGE_TYPE = 0;
-            m.TRIFA_MESSAGE_TYPE = TRIFA_MSG_TYPE_TEXT.value;
-            m.message_id = -1;
-            m.resend_count = LOCAL_CALL_LOG_RESEND_COUNT;
-            m.sent_timestamp = System.currentTimeMillis();
-            m.sent_timestamp_ms = m.sent_timestamp;
-            m.text = text;
-            m.read = true;
-            m.is_new = false;
-            m.sent_push = 0;
-            insert_into_message_db(m, true);
+            insert_into_message_db(callEntry(friend_pubkey, text, incoming, System.currentTimeMillis()), true);
         }
         catch (Exception e)
         {
             android.util.Log.w("trifa.HelperCall", "logCallEvent:EE:" + e.getMessage());
         }
+    }
+
+    /** The row of an entry: ours whoever called, read and not new, as ever, and with it who called. */
+    static Message callEntry(final String friend_pubkey, final String text, final boolean incoming, final long nowMs)
+    {
+        final Message m = new Message();
+        m.tox_friendpubkey = friend_pubkey;
+        m.direction = 1;
+        m.TOX_MESSAGE_TYPE = 0;
+        m.TRIFA_MESSAGE_TYPE = TRIFA_MSG_TYPE_TEXT.value;
+        m.message_id = -1;
+        m.resend_count = LOCAL_CALL_LOG_RESEND_COUNT;
+        m.sent_timestamp = nowMs;
+        m.sent_timestamp_ms = m.sent_timestamp;
+        m.text = text;
+        m.read = true;
+        m.is_new = false;
+        m.sent_push = 0;
+        m.filetransfer_kind = incoming ? CALLED_BY_THEM : CALLED_BY_US;
+        return m;
     }
 }

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The quoted message above a reply in the transcript: a sunken plate, no stripe at the side. -->
+<!-- KHANDAQ (01.12.2026, #102): the quoted message over a reply: a plate of its bubble, which gives it its colour
+     (AirTranscript.styleQuote). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/kq_sunken" />
+    <solid android:color="@color/kq_bubble_other_plate" />
     <corners android:radius="@dimen/kq_radius_small" />
 </shape>

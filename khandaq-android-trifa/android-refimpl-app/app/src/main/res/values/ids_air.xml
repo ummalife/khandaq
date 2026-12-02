@@ -14,6 +14,10 @@
     <item name="air_entry_tile_model" type="id" />
     <!-- Owner 30.11.2026: the buttons TalkBack has over the members' names of a group's service line. -->
     <item name="air_system_line_buttons" type="id" />
+    <!-- Issue #102: the length of a video, over its picture. -->
+    <item name="air_media_length" type="id" />
+    <!-- Issue #102: the plate under a voice note's Play and under its speed, which takes its bubble's colour. -->
+    <item name="air_voice_disc" type="id" />
     <!-- The accessibility actions (edit, cancel) a tray row carries, kept to replace them on a rebind. -->
     <item name="air_tray_actions" type="id" />
     <!-- The fields of New contact, so their text survives a recreate and their headings can label them. -->

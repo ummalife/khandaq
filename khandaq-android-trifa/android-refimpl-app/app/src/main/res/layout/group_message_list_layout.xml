@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    KHANDAQ (redesign, stage 3b): the transcript of a group, as the conversation with one person
-    (message_list_layout): the surface of the screen with no wallpaper under it; the day floats over the
-    top edge while the list scrolls. Every id and onClick handler of the old layout except the wallpaper
-    is kept.
+    KHANDAQ (redesign, stage 3b; #102, 01.12.2026): the log of a group, as the conversation with one person
+    (message_list_layout): its bubbles on the ground of the app, with no wallpaper under them; the day floats over the
+    top edge while the list scrolls. Every id and onClick handler of the old layout except the wallpaper is kept.
     KHANDAQ (Khandaq Testers 8251): the list dragged down takes the keyboard down with it
     (ChatKeyboardPullLayout, a RelativeLayout as before).
 -->
@@ -11,7 +10,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/kq_surface">
+    android:background="@color/kq_bg">
 
     <!-- KHANDAQ (wave 1, 30.11.2026): the pinned message, over the log (AirPinnedMessageBar). -->
     <include
@@ -53,12 +52,12 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal|top"
             android:layout_marginTop="@dimen/kq_space_6"
-            android:background="@drawable/air_bg_day_float"
+            android:background="@drawable/air_bg_service_plate"
             android:gravity="center"
-            android:paddingStart="@dimen/kq_space_8"
-            android:paddingTop="@dimen/kq_space_2"
-            android:paddingEnd="@dimen/kq_space_8"
-            android:paddingBottom="@dimen/kq_space_2"
+            android:paddingStart="@dimen/kq_space_10"
+            android:paddingTop="@dimen/kq_space_4"
+            android:paddingEnd="@dimen/kq_space_10"
+            android:paddingBottom="@dimen/kq_space_4"
             android:text=""
             android:textAppearance="@style/TextAppearance.KQ.Air.CaptionMedium"
             android:textColor="@color/kq_ink_2"

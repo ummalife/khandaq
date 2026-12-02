@@ -26,8 +26,9 @@ import static com.zoffcc.applications.trifa.TrifaToxService.orma;
 /**
  * KHANDAQ (testers' ideas, 0.2.67): a chat opened with unread messages opens at the first of them, under
  * "Unread messages", and no longer at its end. iOS draws the same mark (ChatMovableDateCell, the transcript's
- * unread mark): the words in ink where the text starts, over that entry. The entry stands in the middle of the
- * log when it fits, as iOS scrolls to it, and the jump button takes the person on to the latest as before.
+ * unread mark). The words stand in ink on a plate in the middle of the log, as a day does (01.12.2026, #102), over that
+ * message. The message stands in the middle of the log when it fits, as iOS scrolls to it, and the jump button takes
+ * the person on to the latest as before.
  * The mark stays where it is until the chat is left: messages that come in while it is open do not move it,
  * and a screen made again (a new theme or text size) keeps it.
  *
@@ -58,8 +59,8 @@ final class AirUnreadMark extends RecyclerView.ItemDecoration
     private long anchorId = NONE;
 
     private TextView label = null;
-    private int labelWidth = -1;
-    private int labelStart = -1;
+    /** The widest the plate may be, as it was last laid out for. */
+    private int labelWidest = -1;
     private int labelDirection = -1;
 
     AirUnreadMark(final Rows rows)
@@ -164,6 +165,8 @@ final class AirUnreadMark extends RecyclerView.ItemDecoration
             return false;
         }
         list.invalidateItemDecorations();
+        // KHANDAQ (01.12.2026, #102): the run before it ends at the mark.
+        AirBubbles.marked(list.getAdapter(), list.getContext(), position);
         openAt(list, position, after);
         return true;
     }
@@ -300,10 +303,11 @@ final class AirUnreadMark extends RecyclerView.ItemDecoration
         {
             return;
         }
-        final TextView mark = label(parent, view);
+        final TextView mark = label(parent);
         if (mark != null)
         {
-            outRect.top = mark.getMeasuredHeight();
+            // The space over the plate; the one under it is the row's own.
+            outRect.top = parent.getResources().getDimensionPixelSize(R.dimen.kq_space_8) + mark.getMeasuredHeight();
         }
     }
 
@@ -322,7 +326,7 @@ final class AirUnreadMark extends RecyclerView.ItemDecoration
             {
                 continue;
             }
-            final TextView mark = label(parent, row);
+            final TextView mark = label(parent);
             if (mark == null)
             {
                 continue;
@@ -330,8 +334,9 @@ final class AirUnreadMark extends RecyclerView.ItemDecoration
             final RecyclerView.LayoutParams params = (RecyclerView.LayoutParams) row.getLayoutParams();
             // Above the row, moving with it up and down; a swipe to reply moves the row alone, as on iOS.
             final float top = row.getTop() - params.topMargin - mark.getMeasuredHeight() + row.getTranslationY();
+            final int width = parent.getWidth() - parent.getPaddingLeft() - parent.getPaddingRight();
             final int saved = canvas.save();
-            canvas.translate(parent.getPaddingLeft(), top);
+            canvas.translate(parent.getPaddingLeft() + (width - mark.getWidth()) / 2, top);
             if (row.getAlpha() < 1f)
             {
                 canvas.saveLayerAlpha(0f, 0f, mark.getWidth(), mark.getHeight(), Math.round(row.getAlpha() * 255f));
@@ -341,8 +346,8 @@ final class AirUnreadMark extends RecyclerView.ItemDecoration
         }
     }
 
-    /** The words, laid out for the width of the log and the text column of the row they head. */
-    private TextView label(final RecyclerView parent, final View row)
+    /** The words on their plate, at most as wide as the widest bubble of the log. */
+    private TextView label(final RecyclerView parent)
     {
         if (label == null)
         {
@@ -358,32 +363,17 @@ final class AirUnreadMark extends RecyclerView.ItemDecoration
         {
             return null;
         }
-        final int start = textStart(row);
+        final int widest = AirBubbleRow.widestIn(parent.getResources(), width);
         final int direction = parent.getLayoutDirection();
-        if ((width != labelWidth) || (start != labelStart) || (direction != labelDirection))
+        if ((widest != labelWidest) || (direction != labelDirection))
         {
             label.setLayoutDirection(direction);
-            label.setPaddingRelative(start, label.getPaddingTop(),
-                                     parent.getResources().getDimensionPixelSize(R.dimen.kq_space_16),
-                                     label.getPaddingBottom());
-            label.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+            label.measure(View.MeasureSpec.makeMeasureSpec(widest, View.MeasureSpec.AT_MOST),
                           View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
             label.layout(0, 0, label.getMeasuredWidth(), label.getMeasuredHeight());
-            labelWidth = width;
-            labelStart = start;
+            labelWidest = widest;
             labelDirection = direction;
         }
         return label;
-    }
-
-    /** Where the text of the row starts, as its day mark stands (AirTranscript widens it with the text size). */
-    private static int textStart(final View row)
-    {
-        final View day = row.findViewById(R.id.message_text_date);
-        if (day != null)
-        {
-            return day.getPaddingStart();
-        }
-        return row.getResources().getDimensionPixelSize(R.dimen.air_entry_text_start);
     }
 }

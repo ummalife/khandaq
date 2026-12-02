@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (01.12.2026, #102): a line of the old conference itself: the plate of one, and chosen (activated). -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_activated="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/kq_bubble_other_selected" />
+            <corners android:radius="@dimen/kq_radius_bubble" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/kq_service_plate" />
+            <corners android:radius="@dimen/kq_radius_bubble" />
+        </shape>
+    </item>
+</selector>

@@ -2,7 +2,14 @@ package com.zoffcc.applications.trifa;
 
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.Typeface;
 import android.text.Layout;
+import android.text.Spannable;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.StyleSpan;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
@@ -21,18 +28,22 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 
+import java.util.Collections;
+
 import androidx.test.core.app.ApplicationProvider;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 /**
- * KHANDAQ (owner, 28.11.2026): the meta of an entry (the edited word, the time, our mark) at the trailing edge, on
- * the last line of the text when that line leaves room for it and the 8 before it, else on a line of its own under
- * the text. The text is laid out for real here (native graphics), and the rule reads the laid-out last line, so these
- * are the cases of the shared spec: a short line, two lines ending short, a last line that is full, a right-to-left
- * paragraph in a left-to-right screen and the mirror cases, the edited word in the meta, a body that is not a text.
+ * KHANDAQ (owner, 28.11.2026; #102, 01.12.2026): the meta of a bubble (the edited word, the time, our mark) at its end
+ * edge, on the last line of the text when that line leaves room for it and the 8 before it within the widest bubble (a
+ * narrower bubble grows for it), else on a line of its own under the text. The text is laid out for real here (native
+ * graphics), and the rule reads the laid-out last line, so these are the cases of the shared spec: a short line, two
+ * lines ending short, a last line that is full, a right-to-left paragraph in a left-to-right screen and the mirror
+ * cases, the edited word in the meta, Read more and Retry, a body that is not a text, a picture, a large emoji.
  * Then the direction of a paragraph without a letter in the transcript's own text view (AirTextDirection): figures run
  * left to right in every screen, emoji and signs as the screen does.
  * The views are the framework's at 1dp to 1px; the app's own resources are not loaded in the unit tests.
@@ -143,9 +154,102 @@ public class AirEntryMetaLayoutTest
 
     private static void layOut(final Entry e)
     {
-        e.frame.measure(View.MeasureSpec.makeMeasureSpec(WIDTH, View.MeasureSpec.EXACTLY),
+        layOut(e, WIDTH);
+    }
+
+    private static void layOut(final Entry e, final int width)
+    {
+        e.frame.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
                         View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
-        e.frame.layout(0, 0, WIDTH, e.frame.getMeasuredHeight());
+        e.frame.layout(0, 0, width, e.frame.getMeasuredHeight());
+    }
+
+    /** As a bubble does: measured in the widest it may be, then laid out in the width its content takes. */
+    private static void layOutInBubble(final Entry e, final int widest)
+    {
+        e.frame.measure(View.MeasureSpec.makeMeasureSpec(widest, View.MeasureSpec.AT_MOST),
+                        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        layOut(e, e.frame.getMeasuredWidth());
+    }
+
+    /** As a text with a mention or an emoji picture in it: what changes in it changes inside the layout it has. */
+    private Entry spannableEntry(final CharSequence words)
+    {
+        return spannableEntry(words, words.length());
+    }
+
+    /** The same, bold from {@code boldFrom} before it is measured for the first time. */
+    private Entry spannableEntry(final CharSequence words, final int boldFrom)
+    {
+        final TextView text = text("");
+        text.setText(new SpannableString(words), TextView.BufferType.SPANNABLE);
+        if (boldFrom < words.length())
+        {
+            bold(text, boldFrom);
+        }
+        final Entry e = entry(text, false, false, true);
+        // As m_text: it asks for a layout when a span comes on it.
+        text.getLayoutParams().width = ViewGroup.LayoutParams.WRAP_CONTENT;
+        return e;
+    }
+
+    private static void bold(final TextView text, final int from)
+    {
+        ((Spannable) text.getText()).setSpan(new StyleSpan(Typeface.BOLD), from, text.length(),
+                                             Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    }
+
+    /** A letter that is wider when it is bold, whether the widths of letters are whole pixels or not. */
+    private static String letters(final int count)
+    {
+        return String.join("", Collections.nCopies(count, "e"));
+    }
+
+    /** The same bubble: as wide and as high, its last line as long, its mark in the same place. */
+    private static void assertSameBubble(final Entry expected, final Entry actual)
+    {
+        final Layout wanted = ((TextView) expected.body).getLayout();
+        final Layout layout = ((TextView) actual.body).getLayout();
+        assertEquals(wanted.getLineCount(), layout.getLineCount());
+        final int last = wanted.getLineCount() - 1;
+        assertEquals(wanted.getLineMax(last), layout.getLineMax(last), 0.01f);
+        assertEquals(expected.frame.getWidth(), actual.frame.getWidth());
+        assertEquals(expected.frame.getHeight(), actual.frame.getHeight());
+        assertEquals(expected.frame.isMetaOnLastLine(), actual.frame.isMetaOnLastLine());
+        assertEquals(expected.mark.getLeft(), actual.mark.getLeft());
+        assertEquals(expected.mark.getTop(), actual.mark.getTop());
+        assertEquals(timeBaseline(expected), timeBaseline(actual));
+    }
+
+    /** A body that is not a text: a block {@code width} wide and {@code height} high. */
+    private LinearLayout block(final int width, final int height)
+    {
+        final LinearLayout block = new LinearLayout(context);
+        block.setOrientation(LinearLayout.VERTICAL);
+        block.addView(new View(context), new LinearLayout.LayoutParams(width, height));
+        return block;
+    }
+
+    /** Read more or Retry, as the row under the text holds it. */
+    private LinearLayout actions(final Entry e, final String words)
+    {
+        final LinearLayout row = new LinearLayout(context);
+        row.setId(R.id.air_entry_meta);
+        row.addView(words(words, CAPTION_PX), wrap());
+        e.frame.addView(row, wrap());
+        return row;
+    }
+
+    private static int metaTop(final Entry e)
+    {
+        final boolean marked = e.mark.getVisibility() != View.GONE;
+        return marked ? Math.min(e.time.getTop(), e.mark.getTop()) : e.time.getTop();
+    }
+
+    private static int metaBottom(final Entry e)
+    {
+        final boolean marked = e.mark.getVisibility() != View.GONE;
+        return marked ? Math.max(e.time.getBottom(), e.mark.getBottom()) : e.time.getBottom();
     }
 
     private static int lastBaseline(final TextView text)
@@ -178,12 +282,17 @@ public class AirEntryMetaLayoutTest
     /** A line of "x" as wide as the body leaves when the meta must not fit beside it. */
     private String fullLine()
     {
+        return fullLine('x');
+    }
+
+    private String fullLine(final char letter)
+    {
         final TextView probe = text("");
-        final StringBuilder line = new StringBuilder("x");
-        // The longest run of x that still makes one line WIDTH wide: no room left for the meta beside it.
-        while (probe.getPaint().measureText(line + "x") <= WIDTH - 2)
+        final StringBuilder line = new StringBuilder().append(letter);
+        // The longest run of it that still makes one line WIDTH wide: no room left for the meta beside it.
+        while (probe.getPaint().measureText(line.toString() + letter) <= WIDTH - 2)
         {
-            line.append('x');
+            line.append(letter);
         }
         return line.toString();
     }
@@ -205,8 +314,236 @@ public class AirEntryMetaLayoutTest
         assertEquals(e.time.getTop() + (e.time.getHeight() - MARK_PX) / 2, e.mark.getTop());
         // No line of its own: the entry is no taller than its text (and the meta in it).
         assertTrue(e.frame.getHeight() <= Math.max(text.getHeight(), e.mark.getBottom()));
-        // The text keeps the whole width: no column for the meta.
-        assertEquals(WIDTH, text.getWidth());
+        // The text stands at its side, as wide as its words are.
+        assertEquals(0, text.getLeft());
+        assertTrue(text.getRight() + GAP_TO_TEXT <= e.time.getLeft());
+    }
+
+    @Test
+    public void a_bubble_is_as_wide_as_its_line_and_the_meta_after_it_and_its_text_is_laid_out_once()
+    {
+        final TextView text = text("Salam");
+        final Entry e = entry(text, false, false, true);
+        layOutInBubble(e, WIDTH);
+        final Layout once = text.getLayout();
+        assertTrue(e.frame.isMetaOnLastLine());
+        // The line, 8, the meta: not a pixel more.
+        assertEquals((int) Math.ceil(once.getLineMax(0)) + GAP_TO_TEXT + metaWidth(e), e.frame.getWidth());
+        assertEquals(e.frame.getWidth(), e.mark.getRight());
+        // The second measure, in the width the bubble takes, reads the lines of the first.
+        layOut(e, e.frame.getWidth());
+        assertSame(once, text.getLayout());
+        assertTrue(e.frame.isMetaOnLastLine());
+    }
+
+    @Test
+    public void a_bubble_narrower_than_the_widest_grows_for_the_meta_of_its_last_line()
+    {
+        // The last line is the widest of the bubble, and there is room for the meta beside it.
+        final TextView text = text("Salam\nto everyone in here");
+        final Entry e = entry(text, false, false, true);
+        layOutInBubble(e, WIDTH);
+        assertEquals(2, text.getLayout().getLineCount());
+        assertTrue(e.frame.isMetaOnLastLine());
+        assertEquals((int) Math.ceil(text.getLayout().getLineMax(1)) + GAP_TO_TEXT + metaWidth(e), e.frame.getWidth());
+        assertEquals(lastBaseline(text), timeBaseline(e));
+
+        // A last line shorter than the one above it takes the meta without growing, when the room is already there.
+        final TextView shorter = text("A line that is the widest\nshort");
+        final Entry room = entry(shorter, false, false, true);
+        layOutInBubble(room, WIDTH);
+        assertTrue(room.frame.isMetaOnLastLine());
+        assertEquals((int) Math.ceil(shorter.getLayout().getLineMax(0)), room.frame.getWidth());
+        assertEquals(room.frame.getWidth(), room.mark.getRight());
+    }
+
+    @Test
+    public void a_bubble_that_may_not_grow_takes_a_line_for_its_meta_and_is_as_wide_as_the_text()
+    {
+        final TextView text = text("Salam");
+        final Entry e = entry(text, false, false, true);
+        final int line = (int) Math.ceil(text.getLayout().getLineMax(0));
+        final int needed = line + GAP_TO_TEXT + metaWidth(e);
+        layOutInBubble(e, needed);
+        assertTrue(e.frame.isMetaOnLastLine());
+        assertEquals(needed, e.frame.getWidth());
+        // One pixel less in the widest bubble: the next line, at the same end edge.
+        layOutInBubble(e, needed - 1);
+        assertFalse(e.frame.isMetaOnLastLine());
+        assertTrue(e.frame.isMetaOnOwnLine());
+        assertEquals(Math.max(line, metaWidth(e)), e.frame.getWidth());
+        assertEquals(e.frame.getWidth(), e.mark.getRight());
+        assertEquals(text.getBottom(), metaTop(e));
+    }
+
+    @Test
+    public void a_long_text_is_broken_in_the_widest_bubble_and_what_its_lines_leave_is_cut_off()
+    {
+        final TextView text = text("The words of a message that takes more than the one line it would have in a screen "
+                                   + "as wide as this one is");
+        final Entry e = entry(text, false, false, true);
+        layOutInBubble(e, WIDTH);
+        final Layout layout = text.getLayout();
+        assertTrue(layout.getLineCount() > 1);
+        int widest = 0;
+        for (int i = 0; i < layout.getLineCount(); i++)
+        {
+            widest = Math.max(widest, (int) Math.ceil(layout.getLineMax(i)));
+        }
+        final int last = (int) Math.ceil(layout.getLineMax(layout.getLineCount() - 1));
+        final int withMeta = last + GAP_TO_TEXT + metaWidth(e);
+        assertEquals(withMeta <= WIDTH ? Math.max(widest, withMeta) : widest, e.frame.getWidth());
+        assertTrue(e.frame.getWidth() <= WIDTH);
+        // Nothing is laid out again for the width the bubble takes.
+        layOut(e, e.frame.getWidth());
+        assertSame(layout, text.getLayout());
+    }
+
+    /** Under the map of a place the words get the width of the bubble at once, and the rows live through a turn. */
+    @Test
+    public void a_text_whose_bubble_gets_narrower_is_broken_in_the_width_it_has_now()
+    {
+        final TextView text = text("The words of a message that takes more than the one line it would have in a screen "
+                                   + "as wide as this one is");
+        final Entry e = entry(text, false, false, true);
+        final int before = text.getLayout().getLineCount();
+        layOut(e, WIDTH / 2);
+        final Layout layout = text.getLayout();
+        assertTrue(layout.getLineCount() > before);
+        for (int i = 0; i < layout.getLineCount(); i++)
+        {
+            assertTrue(layout.getLineMax(i) <= WIDTH / 2f);
+        }
+        assertTrue(text.getRight() <= WIDTH / 2);
+        assertEquals(WIDTH / 2, e.mark.getRight());
+
+        // A line that has room in the narrower bubble too is not laid out again.
+        final TextView line = text("Salam");
+        final Entry one = entry(line, false, false, true);
+        final Layout once = line.getLayout();
+        layOut(one, WIDTH / 2);
+        assertSame(once, line.getLayout());
+        assertEquals(WIDTH / 2, one.mark.getRight());
+    }
+
+    /** It asks for a layout until it is laid out, and the second measure of its bubble is not the answer to it. */
+    @Test
+    public void a_new_text_is_laid_out_once_for_both_measures_of_its_bubble()
+    {
+        final Entry e = spannableEntry("Salam");
+        final TextView text = (TextView) e.body;
+        text.setText(new SpannableString(String.join(" ", Collections.nCopies(23, letters(4)))),
+                     TextView.BufferType.SPANNABLE);
+        final int any = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
+        e.frame.measure(View.MeasureSpec.makeMeasureSpec(WIDTH, View.MeasureSpec.AT_MOST), any);
+        final Layout broken = text.getLayout();
+        assertTrue(broken.getLineCount() > 1);
+        assertTrue(e.frame.getMeasuredWidth() < WIDTH);
+        e.frame.measure(View.MeasureSpec.makeMeasureSpec(e.frame.getMeasuredWidth(), View.MeasureSpec.EXACTLY), any);
+        assertTrue(text.isLayoutRequested());
+        assertSame(broken, text.getLayout());
+    }
+
+    /** A mention turns bold after the measure: the lines of the text change inside the layout it keeps. */
+    @Test
+    public void lines_that_change_inside_the_layout_of_a_text_are_read_again()
+    {
+        // The last line, which the bubble grows for, stays narrower than the one above it.
+        final String words = letters(30) + "\n" + letters(24);
+        final Entry e = spannableEntry(words);
+        final TextView text = (TextView) e.body;
+        layOutInBubble(e, WIDTH);
+        final Layout layout = text.getLayout();
+        final int plain = e.frame.getWidth();
+        bold(text, 31);
+        assertTrue(text.isLayoutRequested());
+        layOutInBubble(e, WIDTH);
+        assertSame("the layout it had", layout, text.getLayout());
+
+        final Entry anew = spannableEntry(words, 31);
+        layOutInBubble(anew, WIDTH);
+        assertTrue("a wider last line", anew.frame.getWidth() > plain);
+        assertSameBubble(anew, e);
+        assertEquals((int) Math.ceil(layout.getLineMax(1)) + GAP_TO_TEXT + metaWidth(e), e.frame.getWidth());
+        assertEquals(e.frame.getWidth(), e.mark.getRight());
+    }
+
+    /** The same in a bubble that gives the text its width at once, under the map of a place. */
+    @Test
+    public void a_line_that_becomes_two_inside_the_layout_of_a_text_is_measured_again()
+    {
+        final String words = fullLine('e');
+        final Entry e = spannableEntry(words);
+        final TextView text = (TextView) e.body;
+        assertEquals(1, text.getLayout().getLineCount());
+        assertFalse(e.frame.isMetaOnLastLine());
+        bold(text, 0);
+        assertTrue(text.isLayoutRequested());
+        layOut(e);
+
+        final Entry anew = spannableEntry(words, 0);
+        layOut(anew);
+        assertEquals(2, ((TextView) anew.body).getLayout().getLineCount());
+        assertTrue(anew.frame.isMetaOnLastLine());
+        assertSameBubble(anew, e);
+    }
+
+    @Test
+    public void paragraphs_of_both_directions_each_stand_at_their_own_side_of_the_bubble()
+    {
+        // Arabic, then Latin: one starts at the right of the bubble, the other at its left.
+        final TextView text = text("\u0627\u0644\u0633\u0644\u0627\u0645 \u0639\u0644\u064A\u0643\u0645"
+                                   + " \u0648\u0631\u062D\u0645\u0629\nSalam");
+        final Entry e = entry(text, false, false, true);
+        layOutInBubble(e, WIDTH);
+        final Layout layout = text.getLayout();
+        assertEquals(Layout.DIR_RIGHT_TO_LEFT, layout.getParagraphDirection(0));
+        assertEquals(Layout.DIR_LEFT_TO_RIGHT, layout.getParagraphDirection(1));
+        // The text is laid out in the width the bubble takes, so the sides are the bubble's.
+        assertEquals(e.frame.getWidth(), layout.getWidth());
+        assertEquals(e.frame.getWidth(), Math.round(layout.getLineRight(0)));
+        assertEquals(0, Math.round(layout.getLineLeft(1)));
+    }
+
+    @Test
+    public void read_more_and_retry_stand_under_the_text_and_the_meta_shares_their_line()
+    {
+        final TextView text = text("Salam");
+        final Entry e = entry(text, false, false, true);
+        final LinearLayout row = actions(e, "Read more");
+        layOut(e);
+        assertTrue(e.frame.isMetaBesideActions());
+        assertFalse(e.frame.isMetaOnLastLine());
+        assertFalse(e.frame.isMetaOnOwnLine());
+        // At the start edge right under the text; the meta at the end edge, on the baseline of the words.
+        assertEquals(0, row.getLeft());
+        assertEquals(text.getBottom(), row.getTop());
+        assertEquals(WIDTH, e.mark.getRight());
+        assertEquals(row.getTop() + row.getChildAt(0).getTop() + row.getChildAt(0).getBaseline(), timeBaseline(e));
+        // In a bubble of its own width: the row, 8 and the meta.
+        layOutInBubble(e, WIDTH);
+        assertEquals(row.getWidth() + GAP_TO_TEXT + metaWidth(e), e.frame.getWidth());
+
+        // No 8 left beside the row: the meta goes to the line under it.
+        layOutInBubble(e, row.getWidth() + GAP_TO_TEXT + metaWidth(e) - 1);
+        assertFalse(e.frame.isMetaBesideActions());
+        assertTrue(e.frame.isMetaOnOwnLine());
+        assertEquals(row.getBottom(), metaTop(e));
+        assertEquals(e.frame.getWidth(), e.mark.getRight());
+
+        // Mirrored: the row at the right, the meta at the left edge.
+        final TextView arabic = text("\u0627\u0644\u0633\u0644\u0627\u0645");
+        final Entry rtl = entry(arabic, true, false, true);
+        final LinearLayout other = actions(rtl, "\u0627\u0642\u0631\u0623");
+        layOut(rtl);
+        assertTrue(rtl.frame.isMetaBesideActions());
+        assertEquals(WIDTH, other.getRight());
+        assertEquals(0, rtl.mark.getLeft());
+
+        // A row that is gone takes no room, and the meta is back on the line of the text.
+        row.setVisibility(View.GONE);
+        layOut(e);
+        assertTrue(e.frame.isMetaOnLastLine());
     }
 
     @Test
@@ -230,12 +567,10 @@ public class AirEntryMetaLayoutTest
         assertEquals(1, text.getLayout().getLineCount());
         assertFalse(e.frame.isMetaOnLastLine());
         assertTrue(e.frame.isMetaOnOwnLine());
-        final int metaTop = Math.min(e.time.getTop(), e.mark.getTop());
-        final int metaBottom = Math.max(e.time.getBottom(), e.mark.getBottom());
         // Right under the text, at the trailing edge, the line as tall as the meta.
-        assertEquals(text.getBottom(), metaTop);
+        assertEquals(text.getBottom(), metaTop(e));
         assertEquals(WIDTH, e.mark.getRight());
-        assertEquals(text.getHeight() + (metaBottom - metaTop), e.frame.getHeight());
+        assertEquals(text.getHeight() + (metaBottom(e) - metaTop(e)), e.frame.getHeight());
     }
 
     @Test
@@ -258,9 +593,11 @@ public class AirEntryMetaLayoutTest
     @Test
     public void the_gap_before_the_meta_is_8()
     {
+        // The caption of a picture is as wide as the picture, so its line is read in the whole of its box.
         final TextView text = text("Salam");
-        final Entry e = entry(text, false, false, true);
-        assertTrue(e.frame.isMetaOnLastLine());
+        final int whole = View.MeasureSpec.makeMeasureSpec(WIDTH, View.MeasureSpec.EXACTLY);
+        final int any = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
+        text.measure(whole, any);
         // A meta that leaves exactly the gap on the line fits; one pixel wider does not.
         final float lineRight = text.getLayout().getLineRight(0);
         final int exact = (int) Math.floor(WIDTH - lineRight - GAP_TO_TEXT);
@@ -268,8 +605,9 @@ public class AirEntryMetaLayoutTest
         assertFalse(AirEntryMetaLayout.fitsOnLastLine(text.getLayout(), 0, WIDTH, false, exact + 1, GAP_TO_TEXT));
         // The same in a right-to-left screen, on the left of a right-to-left line.
         final TextView arabic = text("السلام");
-        entry(arabic, true, false, true);
+        arabic.measure(whole, any);
         final float lineLeft = arabic.getLayout().getLineLeft(0);
+        assertTrue(lineLeft > GAP_TO_TEXT);
         final int mirrored = (int) Math.floor(lineLeft - GAP_TO_TEXT);
         assertTrue(AirEntryMetaLayout.fitsOnLastLine(arabic.getLayout(), 0, WIDTH, true, mirrored, GAP_TO_TEXT));
         assertFalse(AirEntryMetaLayout.fitsOnLastLine(arabic.getLayout(), 0, WIDTH, true, mirrored + 1, GAP_TO_TEXT));
@@ -284,12 +622,16 @@ public class AirEntryMetaLayoutTest
         final Entry e = entry(text, false, false, true);
         final Layout layout = text.getLayout();
         assertEquals(Layout.DIR_RIGHT_TO_LEFT, layout.getParagraphDirection(0));
-        // It is aligned by its own direction, to the right edge, so the right side of its line has no room.
-        assertEquals(WIDTH, Math.round(layout.getLineRight(0)));
+        // It stands at the side of its own direction, the right edge, so the right side of its line has no room.
+        assertEquals(WIDTH, text.getRight());
         assertFalse(e.frame.isMetaOnLastLine());
         assertTrue(e.frame.isMetaOnOwnLine());
         assertEquals(WIDTH, e.mark.getRight());
-        assertEquals(text.getBottom(), Math.min(e.time.getTop(), e.mark.getTop()));
+        assertEquals(text.getBottom(), metaTop(e));
+        // However wide the bubble may be: it is as wide as the words, the meta under them.
+        layOutInBubble(e, WIDTH);
+        assertTrue(e.frame.isMetaOnOwnLine());
+        assertEquals(Math.max((int) Math.ceil(text.getLayout().getLineMax(0)), metaWidth(e)), e.frame.getWidth());
     }
 
     @Test
@@ -303,8 +645,15 @@ public class AirEntryMetaLayoutTest
         assertEquals(e.mark.getRight() + GAP_IN_META, e.time.getLeft());
         assertEquals(e.time.getRight() + GAP_IN_META, e.edited.getLeft());
         assertEquals(lastBaseline(text), timeBaseline(e));
-        // And the text ends to the right of the meta, 8 or more after it.
-        assertTrue(text.getLayout().getLineLeft(0) >= e.edited.getRight() + GAP_TO_TEXT);
+        // And the text, at the right edge, ends to the right of the meta, 8 or more after it.
+        assertEquals(WIDTH, text.getRight());
+        assertTrue(text.getLeft() + text.getLayout().getLineLeft(0) >= e.edited.getRight() + GAP_TO_TEXT);
+        // The same in a bubble of its own width.
+        layOutInBubble(e, WIDTH);
+        assertTrue(e.frame.isMetaOnLastLine());
+        assertEquals(0, e.mark.getLeft());
+        assertEquals(e.frame.getWidth(), text.getRight());
+        assertEquals((int) Math.ceil(text.getLayout().getLineMax(0)) + GAP_TO_TEXT + metaWidth(e), e.frame.getWidth());
     }
 
     @Test
@@ -314,10 +663,11 @@ public class AirEntryMetaLayoutTest
         final Entry e = entry(text, true, false, true);
         final Layout layout = text.getLayout();
         assertEquals(Layout.DIR_LEFT_TO_RIGHT, layout.getParagraphDirection(0));
+        assertEquals(0, text.getLeft());
         assertEquals(0, Math.round(layout.getLineLeft(0)));
         assertFalse(e.frame.isMetaOnLastLine());
         assertEquals(0, e.mark.getLeft());
-        assertEquals(text.getBottom(), Math.min(e.time.getTop(), e.mark.getTop()));
+        assertEquals(text.getBottom(), metaTop(e));
     }
 
     @Test
@@ -347,8 +697,7 @@ public class AirEntryMetaLayoutTest
     @Test
     public void a_body_that_is_not_a_text_is_narrowed_by_the_meta_which_stands_level_with_its_bottom()
     {
-        final View file = new View(context);
-        file.setMinimumHeight(48);
+        final View file = block(100, 48);
         final Entry e = entry(file, false, false, true);
         final int meta = metaWidth(e);
         assertFalse(e.frame.isMetaOnLastLine());
@@ -361,12 +710,44 @@ public class AirEntryMetaLayoutTest
         assertEquals(48, e.frame.getHeight());
 
         // Mirrored in a right-to-left screen: the body from the right, the meta at the left edge.
-        final View other = new View(context);
-        other.setMinimumHeight(48);
+        final View other = block(100, 48);
         final Entry rtl = entry(other, true, false, true);
         assertEquals(WIDTH, other.getRight());
         assertEquals(0, rtl.mark.getLeft());
         assertTrue(other.getLeft() >= rtl.time.getRight() + GAP_TO_TEXT);
+    }
+
+    @Test
+    public void a_bubble_of_a_file_is_as_wide_as_it_and_the_meta_and_a_wide_one_has_the_meta_under_it()
+    {
+        final View file = block(100, 48);
+        final Entry e = entry(file, false, false, true);
+        layOutInBubble(e, WIDTH);
+        assertEquals(100 + GAP_TO_TEXT + metaWidth(e), e.frame.getWidth());
+        assertEquals(100, file.getWidth());
+
+        // It leaves less than the gap beside it: a line of its own, and the body has the whole width.
+        final View wide = block(WIDTH - metaWidth(e) - GAP_TO_TEXT + 1, 48);
+        final Entry under = entry(wide, false, false, true);
+        layOutInBubble(under, WIDTH);
+        assertTrue(under.frame.isMetaOnOwnLine());
+        assertEquals(wide.getBottom(), metaTop(under));
+        assertEquals(under.frame.getWidth(), under.mark.getRight());
+        assertEquals(48 + metaBottom(under) - metaTop(under), under.frame.getHeight());
+    }
+
+    @Test
+    public void a_voice_note_takes_the_widest_bubble_and_leaves_the_meta_its_room()
+    {
+        final View player = new View(context);
+        player.setMinimumHeight(48);
+        final Entry e = entry(player, false, false, true);
+        e.frame.setElastic(true);
+        layOutInBubble(e, WIDTH);
+        assertEquals(WIDTH, e.frame.getWidth());
+        assertEquals(WIDTH - GAP_TO_TEXT - metaWidth(e), player.getWidth());
+        assertFalse(e.frame.isMetaOnOwnLine());
+        assertEquals(player.getBottom(), metaBottom(e));
     }
 
     @Test
@@ -385,36 +766,162 @@ public class AirEntryMetaLayoutTest
         e.frame.setTextBody(true);
         layOut(e);
         assertTrue(e.frame.isMetaOnLastLine());
-        assertEquals(WIDTH, call.getWidth());
+        assertEquals(lastBaseline(call), timeBaseline(e));
     }
 
-    @Test
-    public void a_photo_with_a_caption_has_the_meta_on_the_caption_and_keeps_the_whole_width()
+    /** A picture {@code width} by {@code height} and a caption under it, as the body of a photo holds them. */
+    private LinearLayout photo(final View picture, final int width, final int height, final TextView caption)
     {
         final LinearLayout body = new LinearLayout(context);
         body.setOrientation(LinearLayout.VERTICAL);
-        final View photo = new View(context);
-        body.addView(photo, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 120));
-        final TextView caption = text("A caption");
-        body.addView(caption, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                                                             ViewGroup.LayoutParams.WRAP_CONTENT));
-        final Entry e = entry(body, false, false, true);
-        // Without the caption known to the frame, the body is narrowed as a file is.
-        assertEquals(WIDTH - metaWidth(e) - GAP_TO_TEXT, body.getWidth());
+        body.addView(picture, new LinearLayout.LayoutParams(width, height));
+        if (caption != null)
+        {
+            body.addView(caption, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                                 ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        return body;
+    }
 
+    @Test
+    public void a_photo_with_a_caption_has_the_meta_on_the_caption_by_the_rule_of_the_text()
+    {
+        final View picture = new View(context);
+        final TextView caption = text("A caption");
+        final LinearLayout body = photo(picture, WIDTH, 120, caption);
+        final Entry e = entry(body, false, false, true);
+        e.frame.setPicture(picture, WIDTH, 120);
         e.frame.setTailText(caption);
         layOut(e);
+        // The picture is as wide as the bubble, the caption as the picture.
         assertEquals(WIDTH, body.getWidth());
+        assertEquals(WIDTH, picture.getWidth());
+        assertEquals(WIDTH, caption.getWidth());
         assertTrue(e.frame.isMetaOnLastLine());
         assertEquals(body.getTop() + caption.getTop() + caption.getTotalPaddingTop()
                      + caption.getLayout().getLineBaseline(0), timeBaseline(e));
+        // 8 under the caption: the picture's bubble has no padding of its own.
+        assertEquals(Math.max(body.getBottom(), metaBottom(e)) + AirEntryMetaLayout.UNDER_PICTURE_BOTTOM_DP,
+                     e.frame.getHeight());
 
-        // A caption that is gone leaves the photo a body that is not a text.
+        // A caption whose last line is full: the meta on the next line, at the caption's end edge. Its height is the
+        // same, so the caption asks for no pass; the bind of a row sets the time with it (AirFileEntry), which asks.
+        caption.setText(fullLine());
+        e.time.setText("12:34");
+        layOut(e);
+        assertTrue(e.frame.isMetaOnOwnLine());
+        assertEquals(body.getBottom(), metaTop(e));
+        assertEquals(WIDTH, e.mark.getRight());
+
+        // A caption that is gone leaves a picture alone.
         caption.setVisibility(View.GONE);
+        e.frame.setPlace(AirEntryMetaLayout.Place.OVER, false);
         layOut(e);
         assertFalse(e.frame.isMetaOnLastLine());
-        assertEquals(WIDTH - metaWidth(e) - GAP_TO_TEXT, body.getWidth());
-        assertEquals(photo.getBottom() + body.getTop(), Math.max(e.time.getBottom(), e.mark.getBottom()));
+        assertFalse(e.frame.isMetaOnOwnLine());
+        assertEquals(body.getBottom(), e.frame.getHeight());
+    }
+
+    @Test
+    public void over_a_picture_with_nothing_under_it_the_meta_stands_on_a_plate_6_from_its_end_corner()
+    {
+        for (final boolean rtl : new boolean[]{false, true})
+        {
+            final View picture = new View(context);
+            final Entry e = entry(photo(picture, 200, 150, null), rtl, false, true);
+            e.frame.setPicture(picture, 200, 150);
+            e.frame.setPlace(AirEntryMetaLayout.Place.OVER, false);
+            e.frame.setPlateColor(0x8C000000);
+            layOut(e, 200);
+            assertTrue(e.frame.isMetaOver());
+            assertEquals(150, e.frame.getHeight());
+            final RectF plate = e.frame.plate();
+            assertEquals(150 - 6, Math.round(plate.bottom));
+            assertEquals(rtl ? 6 : 200 - 6, Math.round(rtl ? plate.left : plate.right));
+            // Padding 6 at the sides, 2 over and under the meta.
+            assertEquals(metaWidth(e) + 2 * 6, Math.round(plate.width()));
+            assertEquals(metaBottom(e) - metaTop(e) + 2 * 2, Math.round(plate.height()));
+            assertEquals(rtl ? 12 : 200 - 12, rtl ? e.mark.getLeft() : e.mark.getRight());
+            assertEquals(150 - 6 - 2, metaBottom(e));
+        }
+    }
+
+    @Test
+    public void the_length_of_a_video_stands_in_the_top_start_corner_of_its_picture()
+    {
+        for (final boolean rtl : new boolean[]{false, true})
+        {
+            final View picture = new View(context);
+            final Entry e = entry(photo(picture, 200, 150, null), rtl, false, true);
+            final TextView length = words("0:04", CAPTION_PX);
+            length.setId(R.id.air_media_length);
+            e.frame.addView(length, wrap());
+            e.frame.setPicture(picture, 200, 150);
+            e.frame.setPlace(AirEntryMetaLayout.Place.OVER, false);
+            layOut(e, 200);
+            assertEquals(6, length.getTop());
+            assertEquals(rtl ? 200 - 6 : 6, rtl ? length.getRight() : length.getLeft());
+        }
+    }
+
+    @Test
+    public void a_picture_wider_than_the_bubble_is_taken_down_in_proportion()
+    {
+        final View picture = new View(context);
+        final Entry e = entry(photo(picture, 300, 150, null), false, false, true);
+        e.frame.setPicture(picture, 300, 150);
+        e.frame.setPlace(AirEntryMetaLayout.Place.OVER, false);
+        assertEquals(200, e.frame.pictureWidth(200));
+        assertEquals(300, e.frame.pictureWidth(WIDTH));
+        layOut(e, 200);
+        assertEquals(200, picture.getWidth());
+        assertEquals(100, picture.getHeight());
+        // And back, in a wider log.
+        layOut(e, 300);
+        assertEquals(300, picture.getWidth());
+        assertEquals(150, picture.getHeight());
+    }
+
+    @Test
+    public void the_meta_of_a_large_emoji_stands_on_a_plate_2_under_it_at_its_end_edge()
+    {
+        for (final boolean ours : new boolean[]{false, true})
+        {
+            for (final boolean rtl : new boolean[]{false, true})
+            {
+                final View emoji = block(150, 60);
+                final Entry e = entry(emoji, rtl, false, true);
+                e.frame.setPlace(AirEntryMetaLayout.Place.UNDER, ours);
+                e.frame.setPlateColor(0xFFE6E2D8);
+                layOutInBubble(e, WIDTH);
+                final String at = ours + " " + rtl;
+                final RectF plate = e.frame.plate();
+                assertEquals(at, 150, e.frame.getWidth());
+                assertEquals(at, 60 + 2, Math.round(plate.top));
+                assertEquals(at, e.frame.getHeight(), Math.round(plate.bottom));
+                assertEquals(at, metaWidth(e) + 2 * 10, Math.round(plate.width()));
+                assertEquals(at, metaBottom(e) - metaTop(e) + 2 * 4, Math.round(plate.height()));
+                assertEquals(at, rtl ? 0 : 150, Math.round(rtl ? plate.left : plate.right));
+            }
+        }
+    }
+
+    @Test
+    public void an_emoji_narrower_than_the_plate_stands_at_its_own_side_of_it()
+    {
+        final View emoji = block(20, 20);
+        final Entry e = entry(emoji, false, false, true);
+        e.frame.setPlace(AirEntryMetaLayout.Place.UNDER, true);
+        layOutInBubble(e, WIDTH);
+        // Ours at the end edge, which is the plate's too.
+        assertEquals(metaWidth(e) + 2 * 10, e.frame.getWidth());
+        assertEquals(e.frame.getWidth(), emoji.getRight());
+        e.frame.setPlace(AirEntryMetaLayout.Place.UNDER, false);
+        layOutInBubble(e, WIDTH);
+        assertEquals(0, emoji.getLeft());
+        final Rect box = new Rect();
+        e.frame.bodyBox(box);
+        assertEquals(new Rect(0, 0, 20, 20), box);
     }
 
     @Test
@@ -440,11 +947,12 @@ public class AirEntryMetaLayoutTest
             final Layout layout = text.getLayout();
             assertEquals(figures, Layout.DIR_LEFT_TO_RIGHT, layout.getParagraphDirection(0));
             // It starts at the left, as English does: the trailing side of this screen has no room for the meta.
+            assertEquals(figures, 0, text.getLeft());
             assertEquals(figures, 0, Math.round(layout.getLineLeft(0)));
             assertFalse(figures, e.frame.isMetaOnLastLine());
             assertTrue(figures, e.frame.isMetaOnOwnLine());
             assertEquals(figures, 0, e.mark.getLeft());
-            assertEquals(figures, text.getBottom(), Math.min(e.time.getTop(), e.mark.getTop()));
+            assertEquals(figures, text.getBottom(), metaTop(e));
         }
         // The groups keep their order: the latitude before the longitude, a phone number from its country code on.
         final TextView coordinates = entryText(place);

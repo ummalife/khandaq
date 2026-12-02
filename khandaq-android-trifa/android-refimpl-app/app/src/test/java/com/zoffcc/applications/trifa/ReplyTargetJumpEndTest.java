@@ -2,16 +2,12 @@ package com.zoffcc.applications.trifa;
 
 import android.app.Activity;
 import android.content.Context;
-import android.content.ContextWrapper;
-import android.content.res.Resources;
-import android.graphics.Color;
 import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -71,7 +67,7 @@ public class ReplyTargetJumpEndTest
         layout = new LinearLayoutManager(screen);
         layout.setStackFromEnd(true);
         list.setLayoutManager(layout);
-        list.setAdapter(new Rows(grey(screen), rows, folded));
+        list.setAdapter(new Rows(screen, rows, folded));
         final FrameLayout root = new FrameLayout(screen);
         root.addView(list, new FrameLayout.LayoutParams(WIDTH, HEIGHT));
         screen.setContentView(root);
@@ -217,28 +213,6 @@ public class ReplyTargetJumpEndTest
         {
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16));
         }
-    }
-
-    /** The glow on the message that comes is in a colour of the app's, which the unit tests do not have: grey. */
-    private static Context grey(final Context base)
-    {
-        final Resources real = base.getResources();
-        final Resources resources = new Resources(real.getAssets(), real.getDisplayMetrics(), real.getConfiguration())
-        {
-            @Override
-            public int getColor(final int id, @Nullable final Theme theme)
-            {
-                return ((id >>> 24) == 0x7f) ? Color.GRAY : super.getColor(id, theme);
-            }
-        };
-        return new ContextWrapper(base)
-        {
-            @Override
-            public Resources getResources()
-            {
-                return resources;
-            }
-        };
     }
 
     private static final class Rows extends RecyclerView.Adapter<RecyclerView.ViewHolder>

@@ -24,7 +24,6 @@ import org.khandaq.messenger.R;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
-import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.util.TypedValue;
@@ -113,7 +112,7 @@ public class GroupMessageListHolder_text_outgoing_read extends RecyclerView.View
             return;
         }
 
-        // KHANDAQ (redesign, stage 3b): as in a conversation with one person, no bubble and our mark.
+        // KHANDAQ (01.12.2026, #102): as in a conversation with one person, a bubble with our mark.
         if (AirTranscript.isEntry(itemView))
         {
             bindEntry(m);
@@ -187,15 +186,6 @@ public class GroupMessageListHolder_text_outgoing_read extends RecyclerView.View
             is_selected = selected_group_messages.contains(m.id);
         }
 
-        if (is_selected)
-        {
-            layout_message_container.setBackgroundResource(R.drawable.bg_message_selection);
-        }
-        else
-        {
-            layout_message_container.setBackgroundColor(Color.TRANSPARENT);
-        }
-
         layout_message_container.setOnClickListener(onclick_listener);
         layout_message_container.setOnLongClickListener(onlongclick_listener);
 
@@ -252,9 +242,9 @@ public class GroupMessageListHolder_text_outgoing_read extends RecyclerView.View
     }
 
     /**
-     * KHANDAQ (redesign, stage 3b): this row as an entry of the transcript (AirTranscript.bindGroupText):
-     * "You" over a run, the line naming the member a private message went to, and our mark: the transit
-     * mark while the group is not connected, a clock while it leaves, one check sent, two confirmed.
+     * KHANDAQ (redesign, stage 3b): this row as a bubble of the conversation (AirTranscript.bindGroupText): the
+     * line naming the member a private message went to, and our mark: the transit mark while the group is not
+     * connected, a clock while it leaves, one check sent, two confirmed. "You" is spoken, and drawn nowhere.
      */
     private void bindEntry(final GroupMessage m)
     {
@@ -284,6 +274,7 @@ public class GroupMessageListHolder_text_outgoing_read extends RecyclerView.View
         final GroupMentionHelper.ParsedGroupText parsedGroup = GroupMentionHelper.parse(m.text);
         // KHANDAQ (inbox #10, 27.11): the quote of a message deleted here says so.
         HelperReply.markDeletedTarget(parsedGroup.reply, m);
+        AirTranscript.beforeGroupText(textView, m, parsedGroup, false, false);
         final boolean locationBound = HelperLocationMessage.bind(itemView, textView, parsedGroup.bodyText, true);
         if (!locationBound)
         {
@@ -298,14 +289,13 @@ public class GroupMessageListHolder_text_outgoing_read extends RecyclerView.View
 
         final AirTranscript.GroupEntry entry = new AirTranscript.GroupEntry();
         entry.author = context.getString(R.string.air_you);
-        entry.authorColor = AirUi.youColor(context); // KHANDAQ (0.2.60): tone-5, as everywhere
         if (m.private_message == 1)
         {
             entry.privateNote = context.getString(R.string.air_group_private_note_to_format, NameRules.isolate(privateRecipientName(m)));
         }
         final boolean leaving = MessageStatusHelper.resolveGroupOutgoing(m) == MessageStatusHelper.OutgoingStatus.SENDING;
         entry.status = AirTranscript.groupStatus(m, !leaving || groupTakesMessageNow(m.group_identifier));
-        AirTranscript.bindGroupText(itemView, position, m, parsedGroup, locationBound, is_selected, entry);
+        AirTranscript.bindGroupText(itemView, m, parsedGroup, locationBound, entry);
     }
 
     /** The member a private message of ours went to, by the name the group knows, else "A member". */

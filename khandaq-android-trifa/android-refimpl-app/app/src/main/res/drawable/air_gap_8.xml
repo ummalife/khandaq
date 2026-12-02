@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (01.12.2026, #102): the 8 between two words of a row; nothing is drawn. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <size
+        android:width="@dimen/kq_space_8"
+        android:height="@dimen/kq_space_8" />
+</shape>

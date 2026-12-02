@@ -108,22 +108,31 @@ public class AirConversationModelTest
     // ---- runs ----
 
     @Test
-    public void a_run_breaks_on_author_kind_day_and_a_gap_over_five_minutes()
+    public void a_run_breaks_on_author_day_a_gap_of_five_minutes_and_what_takes_no_part_in_runs()
     {
         final long noon = utc(2026, 11, 11, 12, 0);
         final RunKey first = new RunKey("A", noon, true);
 
         assertTrue(AirConversationModel.startsRun(first, null, UTC));
-        assertTrue(AirConversationModel.startsRun(new RunKey("A", noon + 1000L, true),
-                                                  new RunKey("A", noon, false), UTC));
         assertTrue(AirConversationModel.startsRun(new RunKey("", noon + 1000L, true), first, UTC));
         assertTrue(AirConversationModel.startsRun(new RunKey("B", noon + 1000L, true), first, UTC));
 
-        assertFalse(AirConversationModel.startsRun(new RunKey("A", noon + 299_000L, true), first, UTC));
-        assertFalse(AirConversationModel.startsRun(new RunKey("A", noon + 300_000L, true), first, UTC));
-        assertTrue(AirConversationModel.startsRun(new RunKey("A", noon + 301_000L, true), first, UTC));
-        // A file right after a text still joins the run; only the entry after the file starts a new one.
-        assertFalse(AirConversationModel.startsRun(new RunKey("A", noon + 1000L, false), first, UTC));
+        // KHANDAQ (01.12.2026, #102): less than five minutes after the one before it; five minutes start a run.
+        assertFalse(AirConversationModel.startsRun(new RunKey("A", noon + 299_999L, true), first, UTC));
+        assertTrue(AirConversationModel.startsRun(new RunKey("A", noon + 300_000L, true), first, UTC));
+        // Counted from the last message the entry before shows: the last photo of an album, the caption of a photo.
+        assertFalse(AirConversationModel.startsRun(new RunKey("A", noon + 300_000L, true), first.until(noon + 1L), UTC));
+        assertEquals(noon, first.until(noon - 1000L).lastMs);
+
+        // What stands as a run of one (a private message in a group, no confirmed author, a large emoji) neither goes on
+        // with the run before it nor is gone on from. Every other kind takes part: the key knows no kinds.
+        final RunKey alone = new RunKey("A", noon, false);
+        assertTrue(AirConversationModel.startsRun(new RunKey("A", noon + 1000L, true), alone, UTC));
+        assertTrue(AirConversationModel.startsRun(new RunKey("A", noon + 1000L, false), first, UTC));
+        assertTrue(AirConversationModel.endsRun(first, new RunKey("A", noon + 1000L, false), UTC));
+        // So does a service line of a group.
+        assertTrue(AirConversationModel.startsRun(RunKey.line(noon + 1000L), first, UTC));
+        assertTrue(AirConversationModel.startsRun(new RunKey("", noon + 2000L, true), RunKey.line(noon + 1000L), UTC));
 
         final RunKey lateEvening = new RunKey("A", utc(2026, 11, 10, 23, 59), true);
         assertTrue(AirConversationModel.startsRun(new RunKey("A", utc(2026, 11, 11, 0, 1), true), lateEvening, UTC));

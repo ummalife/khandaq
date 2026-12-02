@@ -386,7 +386,8 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
   the wave in ink, the rest in meta, the length in meta, the speed on the plate. **A call:** the phone glyph
   on the plate and the words in ink. Each keeps its words and its states. Their meta stands at the end edge
   level with the bottom of the body, on a line of its own when the body leaves less than 8; a body never runs
-  under it. A call stands on the side of who called.
+  under it. A call stands on the side of who called. An answered call of an older history, which does not say
+  who called, stands at the start edge.
 
 #### Replies, forwards, reactions
 
@@ -415,18 +416,21 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
 - **While its menu is open** (a long press, a right click) the bubble has the fill `bubble-own-selected` or
   `bubble-other-selected`, a mention and a private message of either side the second; it takes it in the `tap`
   time and gives it back as the menu closes. Its ink, its plates and its shape stay. A bubble that is all
-  picture takes `scrim` over the picture; a large emoji takes the selected fill of its side under it, with
-  radius `bubble`. Reactions, tile and the rest of the row stay as they are.
+  picture is cut out of the menu's scrim on the phones and is not dimmed itself; on the desktop, whose menu
+  dims nothing, it takes `scrim` over the picture (corrected on 01.12.2026). A large emoji takes the selected
+  fill of its side under it, with radius `bubble`. Reactions, tile and the rest of the row stay as they are.
 - **On iOS** the menu is the app's own (`ChatReactionPopup`), because the system one has no room for the row of
   reactions: the lifted copy is the bubble in its own shape with the selected fill, with no plate under it,
   and the dim and the motion stay. If a screen shows the system menu, its preview (`UITargetedPreview`) is
   cut to the same path.
-- **In Select** a chosen bubble has the selected fill and its check mark at the start edge of the row; the row
-  has no ground. A tap anywhere in the row chooses it. Outside Select the press and the right click act on the
-  bubble, a swipe to reply on the whole row; plates of days and service lines do not move with it.
+- **In Select** a chosen bubble has the selected fill (one that is all picture takes `scrim` over the picture)
+  and its check mark at the start edge of the row; the row has no ground. A tap anywhere in the row chooses
+  it. Outside Select the press and the right click act on the bubble, a swipe to reply on the whole row;
+  plates of days and service lines do not move with it.
 - **The light** of a tapped quote, a pinned message and a message found is the selected fill in the bubble's
-  shape (a picture and a large emoji as in the menu), over the 1.2 s it has today, in and out; with reduced
-  motion it stands still for that time. No translucent layer over the row.
+  shape (a bubble that is all picture takes `scrim` over the picture, a large emoji its fill as in the menu),
+  over the 1.2 s it has today, in and out; with reduced motion it stands still for that time. No translucent
+  layer over the row.
 
 #### Motion
 
@@ -443,7 +447,8 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
 
 Shared, done with this contract: the tokens and their generated files, the component on the design system
 page (`kq-log`, `kq-entry`, `kq-quote`, `kq-service`, `kq-react`). No client draws differently until its own
-change.
+change. Corrected on 01.12.2026: that page padded a bubble 6 and 12 and made Retry 28 high. The error was the
+page's: it has the phone's 8 and 12 and 36 (`control`) now; the desktop keeps the 6 of the text above.
 
 | | iOS (`khandaq-ios/Antidote`) | Android (`com.zoffcc.applications.trifa`) | Desktop (`khandaq-desktop/src`) |
 | --- | --- | --- | --- |
@@ -454,8 +459,8 @@ change.
 | Pictures, albums, places | `ChatGenericFileCell.swift`, `ChatIncomingFileCell.swift`, `ChatOutgoingFileCell.swift`, `LoadingImageView.swift` with `ProgressCircleView.swift`, the map tile in `BubbleView.swift` (`setLocationMapImage`), the album grid from `feat/ios-media-albums` (`MediaAlbumGridView` in `ChatAlbumCell.swift`) | `MessageListHolder_file_*`, `GroupMessageListHolder_file_*`, `MediaAlbum`, `MediaAlbumUi`, `ChatMediaHelper`, `ChatFileBubbleHelper`, `ChatTransferProgressHelper`, `ChatCaptionHelper`, `chat_media_play_overlay.xml`, `chat_media_transfer_overlay.xml`; places: `HelperLocationMessage` | `chatlog/content/filetransferwidget.cpp`, `airalbumgrid.cpp`, `airlocationcard.cpp` |
 | Files, voice, calls | `AirFileEntry.swift` (`AirFileRowView`, `AirProgressBar`), `ChatVoiceMessageView.swift` (the wave, the speed), `ChatIncomingCallCell.swift`, `ChatOutgoingCallCell.swift` | `AirFileEntry`, the call and voice binds of the same holders | `filetransferwidget.cpp`, `AirVoiceNote`, `AirVoiceWave` and `AirProgressBar` in `widget/air/airmediaparts` (the bar of a recording in the field keeps its look), `AirCallLine` in `airlabel` |
 | Quote, forward, reactions | `ChatReplyQuoteView.swift`, `MessageReplyHelper.swift`, `AirReactionChipsView` in `BubbleView.swift` | `AirTranscript` (`styleQuote`, `styleReactionChip`), `chat_message_reply_quote.xml`, `chat_reactions_row.xml`, `air_bg_quote`, `air_bg_reaction`, `air_bg_reaction_own` | `AirQuote` in `airlabel`, the reactions of `AirEntryNotes` |
-| Days, unread, service | `ChatMovableDateCell.swift` (`setupTranscriptMarks` and the reserved heights, for the day and for the unread mark `AirUnreadBand` picks), `AirSystemLineCell.swift`, the floating day of `ChatPrivateController` (`createFloatingDateView`; a group has none) | `AirSystemLine`, `AirTranscript.serviceLine`, `ChatDateSeparatorHelper` (the day in the log and the floating one; `air_bg_day_float`, `rounded_date_bg`, `tg_date_separator_*`, which `ReplySwipeCallback` takes for its badge too), `AirUnreadMark`, `air_unread_mark.xml` | `AirDay`, `AirUnread`, `AirSystem` in `chatline.cpp`, `airsystemline.cpp` |
-| Menu, choice, light | `ChatReactionPopup` in `BubbleView.swift`; the choice: `multipleSelectionBackgroundView` and the check mark in `ChatMovableDateCell.swift`, `ChatGroupController+MessageTools.swift`; the light: `ReplyTargetGlow` in `ChatReplyController.swift` (a quote and the way back, `ReplyReturnStack`), new after a tap on `AirPinnedStripView`, which scrolls without it | `AirMessageMenu`, `AirMessagePopup`; the choice: `AirTranscript.selectionPlate` (`SELECTED_BG`, `air_bg_entry_selected`), and `bg_message_selection` in `GroupMessageListActivity`, `GroupMessagelistAdapter`, `GroupMessageListHolder_text_*`, `GroupMessageListHolder_file_*` and the old `ConferenceMessageList*`; the light: `ReplyTargetJump` (`FLASH_MS`, `FLASH_ALPHA`: its translucent layer over the row goes), called by `MessageListFragment`, `GroupMessageListFragment` (the way back of `ReplyReturn` too) and `AirPinnedMessageBar` | `widget/air/airmessagepopup`; the choice: `AirSelectionGutter` in `widget/air/airpinnedbar`, `chatwidget.cpp`; the light in `chatwidget.cpp` and `chatline.cpp` |
+| Days, unread, service | `ChatMovableDateCell.swift` (`setupTranscriptMarks` and the reserved heights, for the day and for the unread mark `AirUnreadBand` picks), `AirSystemLineCell.swift`, the floating day of `ChatPrivateController` (`createFloatingDateView`; a group has none) | `AirSystemLine`, `AirTranscript.serviceLine`, `ChatDateSeparatorHelper` (the day in the log and the floating one; `air_bg_service_plate`, whose colour `kq_service_plate` `ReplySwipeCallback` takes for its badge too, `rounded_date_bg`, `tg_date_separator_*`), `AirUnreadMark`, `air_unread_mark.xml` | `AirDay`, `AirUnread`, `AirSystem` in `chatline.cpp`, `airsystemline.cpp` |
+| Menu, choice, light | `ChatReactionPopup` in `BubbleView.swift`; the choice: `multipleSelectionBackgroundView` and the check mark in `ChatMovableDateCell.swift`, `ChatGroupController+MessageTools.swift`; the light: `ReplyTargetGlow` in `ChatReplyController.swift` (a quote and the way back, `ReplyReturnStack`), new after a tap on `AirPinnedStripView`, which scrolls without it | `AirMessageMenu`, `AirMessagePopup`, and the bubble under an open menu marked by `AirMenuHighlightUi` (`AirBubbleLayout.setMenuOpen`); the choice: the selected fill of the bubble (`AirBubbleLayout.setChosen`, `AirBubbleDrawable`), which `AirBubbles` sets for `MessageListActivity` and `GroupMessageListActivity`; the light: `ReplyTargetJump` (`FLASH_MS`) lights the bubble (`AirBubbleLayout.light`), called by `MessageListFragment`, `GroupMessageListFragment` (the way back of `ReplyReturn` too) and `AirPinnedMessageBar` | `widget/air/airmessagepopup`; the choice: `AirSelectionGutter` in `widget/air/airpinnedbar`, `chatwidget.cpp`; the light in `chatwidget.cpp` and `chatline.cpp` |
 | Private message, mention | `BubbleView.swift` (`bindPrivateNote`), `ChatGroupController.swift` (the grounds of `contentView`) | `AirTranscript` (`air_bg_entry_private`), `GroupMentionHelper` | `AirPrivateNote` in `airlabel`, the ground in `chatline.cpp`, the mention in `themes/default/chatArea/innerStyle.css` and `themes/dark/chatArea/innerStyle.css` |
 | Motion | `AirEntryTextCell.animateArrival` in `ChatPrivateController`; new in a group and for the other cells | `AirTranscript` (`applyArrival`) | new here, in `chatwidget.cpp` |
 | Stays | the tray and its rows (`AirTrayView`), the refused messages above it, the header, the band, the field and its hint, the plate of a reply over the field (`ChatReplyPreviewView`); typing is a word of the presence line, the old `ChatTypingHeaderView` stays hidden | the tray (`AirChatPanel`), a refused message in the log, the header, the band, the field; typing is a word of the presence line; the old conference screen takes the fills and the radius only | the tray (`airtray.cpp`), the header, the field and its hint; the typing line (`createTypingNotification`, an 18 icon) and "Reformatting text" (`createBusyNotification`) stay as they are, without a bubble |

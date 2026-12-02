@@ -14,11 +14,9 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.widget.ImageView;
 
-import androidx.annotation.Nullable;
 
 import com.bumptech.glide.Priority;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
-import com.bumptech.glide.load.resource.bitmap.RoundedCorners;
 import com.bumptech.glide.request.RequestOptions;
 import com.mikepenz.google_material_typeface_library.GoogleMaterial;
 import com.mikepenz.iconics.IconicsDrawable;
@@ -624,7 +622,7 @@ public final class ChatMediaHelper
         bindVideoPreview(context, message.filename_fullpath, message.id, exportPath, previewImage);
     }
 
-    // KHANDAQ (#172): composed video thumbnails (frame + play overlay + duration badge) cached per
+    // KHANDAQ (#172): composed video thumbnails (frame + play overlay) cached per
     // file, so a rebind reuses the ready bitmap instead of re-extracting the frame through a spinner.
     private static final android.util.LruCache<String, Bitmap> video_thumb_cache =
             new android.util.LruCache<>(24);
@@ -635,41 +633,34 @@ public final class ChatMediaHelper
         void onLength(long durationMs);
     }
 
-    // KHANDAQ (owner task 4, QA 01.12): the lengths found for the pictures above, for a cell bound again.
+    // KHANDAQ (owner task 4, QA 01.12): the lengths found for the pictures above, for a picture bound again.
     private static final android.util.LruCache<String, Long> video_length_cache = new android.util.LruCache<>(48);
 
     /**
-     * A video's picture: its frame, a play button and its length (#172, #173). With {@code onLength}, for a cell of an
-     * album (MediaAlbumUi.CellView): the picture is the frame and
-     * its play button only, square-cornered, and the length goes to {@code onLength} to show over the cell. Cropped
-     * to its share of the grid, a badge drawn on the frame lost its start or the whole of itself, and the rounded
-     * corners showed inside the grid.
+     * A video's picture: its frame and a play button (#172, #173), square-cornered: its bubble cuts it (#102). Its
+     * length goes to {@code onLength}, to show over the picture: over a cell of an album (MediaAlbumUi.CellView), over
+     * the start of the top of a video on its own (AirFileEntry). Cropped to its share of the grid, a badge drawn on the
+     * frame lost its start or the whole of itself.
      */
     static void bindVideoPreview(final Context context, final String vfsPath, final long messageId,
                                  final String exportPath, final ImageView previewImage,
-                                 @Nullable final VideoLengthShown onLength)
+                                 final VideoLengthShown onLength)
     {
-        final boolean cell = (onLength != null);
-        final String cacheKey = cell ? ("cell:" + vfsPath) : vfsPath;
-        final String previewSig = (cell ? "cell:" : "vid:") + messageId + ":" + vfsPath;
-        final RequestOptions glideOptions = cell ? new RequestOptions().centerCrop() : new RequestOptions().
-                centerCrop().
-                optionalTransform(new RoundedCorners(ChatBubbleUiHelper.media_corner_radius_px(context)));
+        final String cacheKey = vfsPath;
+        final String previewSig = "vid:" + messageId + ":" + vfsPath;
+        final RequestOptions glideOptions = new RequestOptions().centerCrop();
 
         // Cached composed thumb → bind synchronously, no spinner, no flicker (#172).
-        // KHANDAQ (beta 2026-11-20): through Glide's memory, which hands the rounded picture back in the same frame.
+        // KHANDAQ (beta 2026-11-20): through Glide's memory, which hands the picture back in the same frame.
         // skipMemoryCache(true) made every bind decode it again on another thread: the rows clear the preview first
         // (hideMediaPreview), so it stood blank for a few frames each time a row was drawn whole, and a video being
         // sent to a group blinked with its progress (Khandaq Testers, Android, 8240). The model is the cached bitmap
-        // itself, so the memory holds one rounded copy of it at the size of the box.
+        // itself, so the memory holds one copy of it at the size of the box.
         final Bitmap cached = video_thumb_cache.get(cacheKey);
         if (cached != null)
         {
-            if (cell)
-            {
-                final Long length = video_length_cache.get(vfsPath);
-                onLength.onLength((length != null) ? length : -1);
-            }
+            final Long length = video_length_cache.get(vfsPath);
+            onLength.onLength((length != null) ? length : -1);
             previewImage.setTag(R.id.ft_preview_image, previewSig);
             GlideApp.with(context).load(cached).
                     diskCacheStrategy(DiskCacheStrategy.NONE).
@@ -682,6 +673,8 @@ public final class ChatMediaHelper
         {
             previewImage.setImageResource(R.drawable.round_loading_animation);
             previewImage.setTag(R.id.ft_preview_image, previewSig);
+            // Not the length of the video this view showed before.
+            onLength.onLength(-1);
         }
 
         final android.graphics.drawable.Drawable playOverlay = new IconicsDrawable(context).
@@ -724,13 +717,11 @@ public final class ChatMediaHelper
                 }
 
                 // KHANDAQ (#173): make a video look like a video — Telegram-style centered play
-                // button + duration badge composed onto the thumbnail itself.
+                // button composed onto the thumbnail itself; its length is shown over it (#102).
                 Bitmap composed = null;
-                // A cell shows the length itself; its picture draws none.
-                final long drawnMs = cell ? -1 : durationMs;
                 if (frame != null)
                 {
-                    composed = composeVideoThumb(frame, drawnMs);
+                    composed = composeVideoThumb(frame);
                     video_thumb_cache.put(cacheKey, composed);
                     video_length_cache.put(vfsPath, durationMs);
                 }
@@ -739,7 +730,7 @@ public final class ChatMediaHelper
                     // KHANDAQ (QA 02.10): no decodable frame (a codec this device cannot decode, a
                     // damaged file) — still draw a video tile, not the bare white glyph that was
                     // invisible on the light wallpaper. Not cached: the next bind tries the file again.
-                    composed = composeVideoThumb(videoPlaceholderFrame(), drawnMs);
+                    composed = composeVideoThumb(videoPlaceholderFrame());
                 }
 
                 final Bitmap frameFinal = composed;
@@ -754,10 +745,7 @@ public final class ChatMediaHelper
                         {
                             return;
                         }
-                        if (cell)
-                        {
-                            onLength.onLength(lengthFinal);
-                        }
+                        onLength.onLength(lengthFinal);
 
                         if (frameFinal != null)
                         {
@@ -786,11 +774,12 @@ public final class ChatMediaHelper
         }.start();
     }
 
-    /** As above, for a video on its own: its picture draws its length and has rounded corners. */
+    /** As above, for a video on its own: its length stands over the start of the top of its picture. */
     static void bindVideoPreview(final Context context, final String vfsPath, final long messageId,
                                  final String exportPath, final ImageView previewImage)
     {
-        bindVideoPreview(context, vfsPath, messageId, exportPath, previewImage, null);
+        bindVideoPreview(context, vfsPath, messageId, exportPath, previewImage,
+                         durationMs -> AirFileEntry.showLength(previewImage, durationMs));
     }
 
     static long extractVideoDurationMs(final String localPath)
@@ -823,8 +812,8 @@ public final class ChatMediaHelper
         }
     }
 
-    /** Telegram-style video thumb: frame + centered play circle + top-left duration badge (#173). */
-    static Bitmap composeVideoThumb(final Bitmap frame, final long durationMs)
+    /** Telegram-style video thumb: frame + centered play circle (#173). */
+    static Bitmap composeVideoThumb(final Bitmap frame)
     {
         try
         {
@@ -855,31 +844,6 @@ public final class ChatMediaHelper
             triangle.close();
             canvas.drawPath(triangle, trianglePaint);
 
-            // duration badge, top-left
-            if (durationMs > 0)
-            {
-                final String label = MediaAlbum.videoLength(durationMs);
-
-                final android.graphics.Paint textPaint = new android.graphics.Paint(
-                        android.graphics.Paint.ANTI_ALIAS_FLAG);
-                textPaint.setColor(android.graphics.Color.WHITE);
-                textPaint.setTextSize(Math.max(base * 0.075f, 22f));
-                textPaint.setFakeBoldText(true);
-
-                final float pad = base * 0.035f;
-                final float textW = textPaint.measureText(label);
-                final float textH = textPaint.getTextSize();
-                final float margin = base * 0.04f;
-
-                final android.graphics.Paint badgePaint = new android.graphics.Paint(
-                        android.graphics.Paint.ANTI_ALIAS_FLAG);
-                badgePaint.setColor(android.graphics.Color.parseColor("#66000000"));
-                final android.graphics.RectF badge = new android.graphics.RectF(
-                        margin, margin, margin + textW + pad * 2.0f, margin + textH + pad * 1.6f);
-                canvas.drawRoundRect(badge, badge.height() / 2.0f, badge.height() / 2.0f, badgePaint);
-                canvas.drawText(label, badge.left + pad, badge.bottom - pad * 0.8f - textPaint.descent() / 2.0f, textPaint);
-            }
-
             return out;
         }
         catch (Exception e)
@@ -898,9 +862,7 @@ public final class ChatMediaHelper
 
         previewImage.setImageResource(R.drawable.round_loading_animation);
 
-        final RequestOptions glideOptions = new RequestOptions().
-                centerCrop().
-                optionalTransform(new RoundedCorners(ChatBubbleUiHelper.media_corner_radius_px(context)));
+        final RequestOptions glideOptions = new RequestOptions().centerCrop();
 
         try
         {

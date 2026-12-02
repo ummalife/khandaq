@@ -1074,6 +1074,8 @@
     <string name="chat_location_title">Location</string>
     <string name="location_open_in_maps">Open in Maps</string>
     <string name="forward_source_you">You</string>
+    <string name="chat_forwarded_from_format">Forwarded from %1$s</string>
+    <string name="chat_forwarded_noname">Forwarded</string>
     <string name="attach_send_selected">Send (%1$d)</string>
     <string name="attach_no_camera">No camera available</string>
     <string name="group_private_msg_label">Private message:</string>

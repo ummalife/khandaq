@@ -180,6 +180,17 @@ public class NamesPacketsTest
         // Neither of the two: the header's name, cleaned.
         assertEquals("Isa", quoted(m, STRANGER, "I" + RLO + "sa"));
         assertEquals("", quoted(m, STRANGER, "\u200b"));
+
+        // KHANDAQ (01.12.2026, #102): whose it is, for the tone of the name.
+        assertEquals(BILAL, quote(m, BILAL).authorKey);
+        assertFalse(quote(m, BILAL).authorIsSelf);
+        assertTrue(quote(m, OWN).authorIsSelf);
+        assertNull(quote(m, STRANGER).authorKey);
+        assertFalse(quote(m, STRANGER).authorIsSelf);
+        // Saved Messages are ours.
+        final Message saved = new Message();
+        saved.tox_friendpubkey = FavoritesChatHelper.CHAT_ID;
+        assertTrue(quote(saved, FavoritesChatHelper.CHAT_ID).authorIsSelf);
     }
 
     @Test
@@ -195,6 +206,15 @@ public class NamesPacketsTest
         assertEquals(ISA_NAME, quoted(m, ISA, MOM));
         assertEquals("Omar", quoted(m, OMAR, MOM));
         assertEquals("Khandaq", quoted(m, STRANGER, "Kh" + RLO + "andaq"));
+
+        // KHANDAQ (01.12.2026, #102): the member whose tone the name has; nobody's for one unknown here.
+        final MessageReplyHelper.ReplyMeta omar = meta(OMAR, MOM);
+        HelperReply.nameQuotedAuthor(omar, m);
+        assertTrue(OMAR.equalsIgnoreCase(omar.authorKey));
+        assertFalse(omar.authorIsSelf);
+        final MessageReplyHelper.ReplyMeta stranger = meta(STRANGER, MOM);
+        HelperReply.nameQuotedAuthor(stranger, m);
+        assertNull(stranger.authorKey);
     }
 
     @Test
@@ -341,6 +361,13 @@ public class NamesPacketsTest
         final MessageReplyHelper.ReplyMeta meta = meta(author, headerName);
         HelperReply.nameQuotedAuthor(meta, m);
         return meta.senderName;
+    }
+
+    private static MessageReplyHelper.ReplyMeta quote(final Message m, final String author)
+    {
+        final MessageReplyHelper.ReplyMeta meta = meta(author, MOM);
+        HelperReply.nameQuotedAuthor(meta, m);
+        return meta;
     }
 
     private static String quoted(final GroupMessage m, final String author, final String headerName)

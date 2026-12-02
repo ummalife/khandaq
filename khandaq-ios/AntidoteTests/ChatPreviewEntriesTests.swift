@@ -74,10 +74,10 @@ final class ChatPreviewEntriesTests: XCTestCase {
         XCTAssertEqual(entries[0].tile, .unconfirmed)
     }
 
-    /// KHANDAQ (29.11.2026, review of inbox #65): a forward from the history of an author nobody confirmed names nobody in
-    /// its header either, as in the conversation (ChatGroupController). The header of any other entry stays as it came,
-    /// as the preview showed it before.
-    func testAForwardOfAnAuthorNobodyConfirmedNamesNobodyInItsHeader() throws {
+    /// KHANDAQ (02.12.2026, inbox #113): the header of a forward from the history of an author nobody confirmed stays as
+    /// it came, as that of any other entry: whom it names in words it says, whoever's message it is (tools/forwards). It
+    /// named nobody (review of inbox #65).
+    func testTheHeaderOfAForwardOfAnAuthorNobodyConfirmedStaysAsItCame() throws {
         let header = MessageReplyHelper.forwardMark + "Forwarded from Bilal"
         let relayed = try entry(header + "\nThe meeting moved", peerId: 0, name: "Amina", at: 0)
         relayed.groupHistorySync = true
@@ -87,10 +87,7 @@ final class ChatPreviewEntriesTests: XCTestCase {
 
         let entries = ChatPreviewController.entries(of: [relayed, theirs, ours, legacy], in: try group(), groups: UnattributingGroups())
 
-        // KHANDAQ (02.12.2026, inbox #113): nobody is "Forwarded" alone, as every client shows it (tools/forwards).
-        XCTAssertEqual(entries[0].text,
-                       MessageReplyHelper.forwardMark + String(localized: "chat_forwarded_noname") + "\nThe meeting moved")
-        XCTAssertFalse(entries[0].text.contains("Bilal"), "the preview names whom an author nobody confirmed forwarded")
+        XCTAssertEqual(entries[0].text, header + "\nThe meeting moved", "the preview changed an entry nobody confirmed")
         XCTAssertEqual(entries[1].text, header + "\nSee you there", "the preview changed an entry from the feed")
         XCTAssertEqual(entries[2].text, header + "\nNoted", "the preview changed an entry of yours")
         XCTAssertEqual(entries[3].text, MessageReplyHelper.forwardMark + "Forwarded from (null)\nOld")

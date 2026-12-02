@@ -81,11 +81,15 @@ enum ForwardHeaders {
     /// Whom the words of a header line after its mark name.
     static func nameIn(_ label: String) -> Named {
         var said = String(String.UnicodeScalarView(label.unicodeScalars.filter { $0 != KhandaqNames.fsi && $0 != KhandaqNames.pdi }))
-        for words in fromWords where (said + " ").hasPrefix(words) {
-            said = said.count > words.count
-                ? String(said.dropFirst(words.count)).trimmingCharacters(in: .whitespacesAndNewlines)
-                : ""
-            break
+        let scalars = Array(said.unicodeScalars)
+        for words in fromWords {
+            let from = Array(words.unicodeScalars)
+            if (scalars + [" "]).starts(with: from) {
+                // KHANDAQ (02.12.2026, inbox #113): trimmed as the line is, of what lies at or under U+0020 alone; spaces
+                // of another kind go as the name is cleaned.
+                said = scalars.count > from.count ? trimmedAsJava(scalars[from.count...]) : ""
+                break
+            }
         }
         if isNobody(said) {
             return Named(name: "", group: nil)
@@ -97,8 +101,9 @@ enum ForwardHeaders {
         var person = isNobody(rawPerson) ? ""
             : isLabel(rawPerson) ? KhandaqNames.sanitizeDisplayText(rawPerson) : KhandaqNames.sanitizeIncomingName(rawPerson)
         let group = dot.map { KhandaqNames.sanitizeDisplayText(String(said[$0.upperBound...])) } ?? ""
-        // A word for nobody names nobody, before the group too ("Unknown · Lessons").
-        if ReplyHeads.isUnknownWord(person) {
+        // A word for nobody names nobody, before the group too ("Unknown · Lessons"), and so does one that spaces of
+        // another kind, or controls, kept from being one before the name was cleaned.
+        if isNobody(person) || ReplyHeads.isUnknownWord(person) {
             person = ""
         }
         return Named(name: person, group: group.isEmpty ? nil : group)
@@ -139,10 +144,10 @@ enum ForwardHeaders {
     enum Line: Equatable {
         /// What the header said: a name, "" for nobody, and the group when it has one.
         case said(name: String, group: String?)
-        /// The author of the message, by the name they gave themselves (ownName), else by the label of their key: an
-        /// older client wrote its word for whoever uses it over a message of its own.
+        /// The author of the message, by the name they gave themselves (ownName) when they are confirmed, else by the
+        /// label of their key: an older client wrote its word for whoever uses it over a message of its own.
         case author
-        /// Ours, so forwarded by an older version of ours.
+        /// Ours, so forwarded by an older version of ours: our word for us, which is shown and never written.
         case you
     }
 
@@ -191,7 +196,9 @@ enum ForwardHeaders {
 
     /// The text a chat shows for a stored `text`: its line over the words, in the words of this device, and the words.
     /// `authorName` is the name the author of the message gave themselves, `authorLabel` the label of their key;
-    /// `withholdsAuthor`: nobody confirmed the author (AirGroupTranscript.withholdsAuthor), and the line names nobody.
+    /// `withholdsAuthor`: nobody confirmed the author (AirGroupTranscript.withholdsAuthor), and a line that names the
+    /// author of the message names them by the label of their key. A line that names somebody in words says what it says,
+    /// whoever's message it is: nothing confirms it (tools/forwards, "confirmed" in the reads).
     static func shown(_ text: String,
                       inSavedMessages: Bool,
                       outgoing: Bool,
@@ -205,10 +212,10 @@ enum ForwardHeaders {
         let said: String
         switch line {
             case .said(let name, let group):
-                said = lineText(name: withholdsAuthor ? "" : name, group: group)
+                said = lineText(name: name, group: group)
             case .author:
                 let own = ownName(authorName)
-                said = lineText(name: withholdsAuthor ? "" : (own.isEmpty ? authorLabel : own), group: nil)
+                said = lineText(name: withholdsAuthor || own.isEmpty ? authorLabel : own, group: nil)
             case .you:
                 said = lineText(name: String(localized: "chat_reply_self_name"), group: nil)
         }

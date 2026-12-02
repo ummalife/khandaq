@@ -218,11 +218,10 @@ extension ChatPreviewController {
                 // as a message: a member named like a quote or a place stays words (NAMES.md §6.3).
                 return ChatPreviewEntry(text: AirSystemLine.of(message).text, side: .notice)
             }
-            // KHANDAQ (29.11.2026, review of inbox #65): the forward header of an entry the conversation shows as
-            // "Author not confirmed" names nobody either.
-            let shown = content(of: message,
-                                withholdsAuthor: AirGroupTranscript.withholdsAuthor(of: message, in: chat, groups: groups),
-                                markReply: markReply)
+            // KHANDAQ (02.12.2026, inbox #113): the forward header of an entry the conversation shows as "Author not
+            // confirmed" stays as it came, as any other's: whom it names in words it says, whoever's message it is
+            // (tools/forwards); it named nobody (review of inbox #65).
+            let shown = content(of: message, markReply: markReply)
             if message.isOutgoing() {
                 return ChatPreviewEntry(text: shown.text, side: .outgoing, reply: shown.reply, media: shown.media)
             }
@@ -263,11 +262,9 @@ extension ChatPreviewController {
     }
 
     /// What the entry of a message says and shows: its words without the reply and mention markup of the wire, the
-    /// quote of the message it answers, and the photo, the video or the place it shows in place of words. An entry of
-    /// an author nobody confirmed (`withholdsAuthor`, AirGroupTranscript.withholdsAuthor) has "Unknown" in place of the
-    /// name in its forward header, as in the conversation (ChatGroupController); any other entry's words stay as they came.
+    /// quote of the message it answers, and the photo, the video or the place it shows in place of words. The words
+    /// stay as they came, a forward header with them.
     static func content(of message: OCTMessageAbstract,
-                        withholdsAuthor: Bool = false,
                         markReply: ReplyMarker = { reply, _ in reply })
         -> (text: String, reply: MessageReplyHelper.ReplyMeta?, media: ChatPreviewEntry.Media?) {
         if let messageText = message.messageText {
@@ -279,9 +276,6 @@ extension ChatPreviewController {
                 return (String(format: "%.5f, %.5f", place.latitude, place.longitude),
                         reply,
                         .location(latitude: place.latitude, longitude: place.longitude))
-            }
-            if withholdsAuthor {
-                return (MessageReplyHelper.normalizeForwardedHeader(body, withholdsName: true), reply, nil)
             }
             return (body, reply, nil)
         }

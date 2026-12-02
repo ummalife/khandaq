@@ -504,15 +504,14 @@ enum MessageReplyHelper {
     /// KHANDAQ (#iOS forward): one forwarded line over the words of a forwarded text, at display time. KHANDAQ
     /// (02.12.2026, inbox #113): read by the rule of every client (ForwardHeaders): at most three header lines, in any of
     /// the languages and as Android writes them, the outer one names whom it said; a header no words follow is words.
-    /// For a chat that does not know the author of the text; a conversation names them (ForwardHeaders.shown).
-    /// KHANDAQ (inbox #65, review): `withholdsName`: the text is of an author nobody confirmed
-    /// (AirGroupTranscript.withholdsAuthor), and so is the name it gives: the line names nobody.
-    static func normalizeForwardedHeader(_ text: String, withholdsName: @autoclosure () -> Bool = false) -> String {
+    /// For a chat that does not know the author of the text; a conversation names them (ForwardHeaders.shown). A line
+    /// that names somebody in words says what it says, whoever's text it is (tools/forwards): it no longer names nobody
+    /// over a text of an author nobody confirmed (inbox #65).
+    static func normalizeForwardedHeader(_ text: String) -> String {
         guard ForwardHeaders.parse(text) != nil else {
             return text
         }
-        return ForwardHeaders.shown(text, inSavedMessages: false, outgoing: false, authorName: nil, authorLabel: "",
-                                    withholdsAuthor: withholdsName())
+        return ForwardHeaders.shown(text, inSavedMessages: false, outgoing: false, authorName: nil, authorLabel: "")
     }
 
     private static func parseHeader(_ headerBody: String) -> ReplyMeta? {

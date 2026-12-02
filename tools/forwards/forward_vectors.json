@@ -1688,6 +1688,17 @@
      "testSavedMessagesKeepWhoseARowIs"
     ]
    }
+  },
+  {
+   "letter": "ours",
+   "says": "Our word for us over a forward is shown over a message of ours an older version wrote, not in Saved Messages, and never written: no forward of a row with such a header says a word for us.",
+   "tests": {
+    "android": [],
+    "desktop": [],
+    "ios": [
+     "testOurWordForUsIsShownOverOursAndNeverWritten"
+    ]
+   }
   }
  ],
  "testFiles": {

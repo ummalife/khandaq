@@ -50,7 +50,7 @@ and `?`.
 | MSG-16 | The unread line over what came while an open conversation was out of sight | ? | no | no | no | no | Wave 1 (#104). iOS and the desktop draw the line only when the conversation is opened. Android is being read. |
 | MSG-17 | A web address in the words ends where the sentence goes on | part | part | part | part | part | One rule and its vectors, [LINKS.md](LINKS.md) section 16. Android keeps to it in texts. Not done: a caption on Android, which the system links (`Linkify`, `android:autoLink="web"`). At the end of a caption the address takes a `.`, `,`, `!` or `)` with it; in the middle of one it loses a bracket it opened (`Halal_(food`) and a `=` at its end. The view of a caption is the system's, so keeping it to the rule is a change of its own. Copy Link copies the address of a caption by the rule, so there it can differ from what a tap opens. Next: iOS and the desktop, what they find today is in the vectors. |
 | MSG-18 | Whom a reply names: its head carries the key and the name the author gave, never a word for nobody or for us, and the line over the quote names them as this device does | yes | yes | yes | yes | yes | |
-| MSG-19 | Whom a forward names: the name its author gave, never an alias or a word for us; a member nobody confirmed as nobody; the group into Saved Messages only, where a kept forward stands as of whom it names, under the line that names them | yes | part | yes | yes | yes | iOS writes and reads the header by `tools/forwards` (#113); its rows of Saved Messages stand at their side with the bubbles of the redesign (MSG-15), whose one place for the side takes `ForwardHeaders.rowSide`. |
+| MSG-19 | Whom a forward names: the name its author gave, never an alias or a word for us; a member nobody confirmed as nobody; the group into Saved Messages only, where a kept forward stands as of whom it names, under the line that names them | yes | part | yes | yes | yes | iOS writes and reads the header by `tools/forwards` (#113), with whom a header names in words shown as it says over a message of an author nobody confirmed, and our word for us shown over an old forward of ours and never written; its rows of Saved Messages stand at their side with the bubbles of the redesign (MSG-15), whose one place for the side takes `ForwardHeaders.rowSide`. |
 | MSG-20 | A photo and the caption under it as one message: the caption is of a confirmed author, a reply quotes it, a tap on the quote lights both | yes | part | yes | yes | yes | iOS shows the caption under its photo; the rest is next, from the cases of `tools/replies` (#109). |
 | MED-01 | Albums of up to ten photos and videos | yes | yes | yes | yes | yes | |
 | MED-02 | Crop, rotate, draw and write on a photo before sending | yes | yes | no | no | no | Wave 2. |
@@ -162,8 +162,10 @@ release. Nothing is listed as tested without a run.
   "Unknown".
 - MSG-19 on iOS (#113): the reads and writes of `tools/forwards` and what a forward hands the core and keeps in Saved
   Messages, in unit tests on a simulator; no screen yet. A row of Saved Messages with a header shows its line, but
-  stands on our side until the bubbles come. By hand first: a forward of a contact, a member, a member nobody confirmed
-  and of ours, to a person, a group and Saved Messages, read on Android and the desktop.
+  stands on our side until the bubbles come. The preview of a long press shows the header of every entry as it came,
+  that of an author nobody confirmed too: it does not draw the line by the rule of the conversation. By hand first: a
+  forward of a contact, a member, a member nobody confirmed and of ours, to a person, a group and Saved Messages, read
+  on Android and the desktop; a header with spaces of another kind round the name; an old forward of ours with "You".
 - MSG-20: written for Android and the desktop, seen on no screen yet. By hand first: a reply to a photo with a caption
   from each client, read on the others; the tap on that quote, and on one made before; an album; a photo not here yet.
 - CNT-08 on Android (#115): a member without a name, or with a name of digits only such as "12345", is named by the

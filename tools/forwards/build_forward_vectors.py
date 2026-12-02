@@ -466,18 +466,23 @@ def glues():
         replies.glue("lines", "The mark, the dot, the limits and the words of every language are those of the "
                      "reference, and the line a client writes in its own words is read back as it was meant.",
                      ios=["testTheWordsOfTheForwards", "testTheHeaderLinesThisClientWrites"]),
-        replies.glue("reads", "Every read: the side, the line over the words and the words, and the text the chat shows "
-                     "with the author named by the name they gave themselves or the label of their key.",
+        replies.glue("reads", "Every read: the side, the line over the words and the words, and the text the chat "
+                     "shows with the author named by the name they gave themselves or the label of their key.",
                      ios=["testEveryReadOfTheForwards"]),
         replies.glue("writes", "Every write, from the row as the client keeps it, read back with the client's own "
                      "reader.",
                      ios=["testEveryWriteOfTheForwards"]),
-        replies.glue("saved", "The side of a row and the line over it are decided in one place, which the bubbles take.",
+        replies.glue("saved", "The side of a row and the line over it are decided in one place, which the bubbles "
+                     "take.",
                      ios=["testTheSideOfARowOfSavedMessages"]),
         replies.glue("core", "A forward hands the core the header and the words as one text; Saved Messages keep the "
                      "header of a row of somebody else, with the group of a member's, and none over a row of ours; "
                      "nothing to forward goes nowhere.",
                      ios=["testAForwardHandsTheCoreTheHeaderAndTheWords", "testSavedMessagesKeepWhoseARowIs"]),
+        replies.glue("ours", "Our word for us over a forward is shown over a message of ours an older version wrote, "
+                     "not in Saved Messages, and never written: no forward of a row with such a header says a word "
+                     "for us.",
+                     ios=["testOurWordForUsIsShownOverOursAndNeverWritten"]),
     ]
 
 

@@ -68,13 +68,21 @@ final class ForwardVectorsTests: XCTestCase {
                 wrong.append("\(words.debugDescription) with the group names \(String(describing: grouped))")
             }
         }
+        // The words after "Forwarded from" are trimmed of what lies at or under U+0020 alone, as the line is: a space of
+        // another kind before the dot leaves nobody with the group, as the reference reads it (tools/forwards).
+        for space in ["\u{00A0}", "\u{3000}"] {
+            let read = ForwardHeaders.parse(ForwardHeaders.mark + from[0] + space + ForwardHeaders.dot + "Lessons\nSalam")?.names.first
+            if read != ForwardHeaders.Named(name: "", group: "Lessons") {
+                wrong.append("\(from[0].debugDescription), \(space.debugDescription) and the dot name \(String(describing: read))")
+            }
+        }
         XCTAssertTrue(wrong.isEmpty, wrong.joined(separator: "\n"))
     }
 
     /// Every read: the side of the row, the line over its words, and the words, in Saved Messages, with a person and in
     /// a group (ForwardHeaders.rowSide); and the text the conversation shows, the author named by the name they gave
-    /// themselves or the label of their key (ForwardHeaders.shown, as ChatPrivateController and ChatGroupController
-    /// call it).
+    /// themselves when they are confirmed or the label of their key (ForwardHeaders.shown, as ChatPrivateController and
+    /// ChatGroupController call it).
     func testEveryReadOfTheForwards() throws {
         let vectors = try Self.vectors()
         let keys = try XCTUnwrap(vectors["keys"] as? [String: String])
@@ -137,7 +145,8 @@ final class ForwardVectorsTests: XCTestCase {
                 : NameDisplay.contactCleanName(nickname: nil, name: ownName, publicKey: key)
             let label = KhandaqNames.fallbackLabel(publicKey: key, role: group ? .member : .contact, language: NameDisplay.language)
             let shown = ForwardHeaders.shown(text, inSavedMessages: chat == "saved", outgoing: author == "me",
-                                             authorName: author == "me" ? nil : authorName, authorLabel: label)
+                                             authorName: author == "me" ? nil : authorName, authorLabel: label,
+                                             withholdsAuthor: !(read["confirmed"] as? Bool ?? true))
             if shown != wantShown {
                 wrong.append("\(Self.json(read)): shows \(shown.debugDescription), not \(wantShown.debugDescription)"
                              + " (\(shownName ?? "no line"))")
@@ -238,6 +247,60 @@ final class ForwardVectorsTests: XCTestCase {
             XCTAssertEqual(ForwardHeaders.parse(named + "\nSalam")?.names, [ForwardHeaders.Named(name: "Amina", group: "Lessons")],
                            language)
         }
+    }
+
+    /// KHANDAQ (02.12.2026, inbox #113, "you" of tools/forwards): our word for us over a forward ("Forwarded from You")
+    /// is shown over a message of ours that an older version wrote with its word for us, in a conversation, and not in
+    /// Saved Messages; it is never written: no forward of a row with such a header, ours or somebody else's, to people or
+    /// into Saved Messages, says a word for us, in any language of this device.
+    func testOurWordForUsIsShownOverOursAndNeverWritten() throws {
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.uniqueIdentifier = Self.friendId
+        friend.publicKey = String(repeating: "A1", count: 32)
+        friend.name = "Amina"
+        let rows: [(from: String, author: String, confirmed: Bool)] = [
+            ("person", "me", true), ("group", "me", true), ("saved", "me", true),
+            ("person", "A", true), ("group", "A", true), ("group", "A", false),
+        ]
+        var wrong: [String] = []
+        for language in ["en", "ru", "ar", "zh"] {
+            AppLanguage.set(language)
+            let you = String(localized: "chat_reply_self_name")
+            for word in ReplyHeads.selfWords {
+                let text = ForwardHeaders.mark + word + "\nSalam"
+                let shown = ForwardHeaders.shown(text, inSavedMessages: false, outgoing: true, authorName: nil, authorLabel: "")
+                if shown != Self.shownLine(name: you, group: nil) + "\nSalam" {
+                    wrong.append("\(language): ours \(text.debugDescription) shows \(shown.debugDescription)")
+                }
+                let kept = ForwardHeaders.shown(text, inSavedMessages: true, outgoing: true, authorName: nil, authorLabel: "")
+                if kept != "Salam" {
+                    wrong.append("\(language): Saved Messages show \(kept.debugDescription) for \(text.debugDescription)")
+                }
+                for row in rows {
+                    let message = try self.message(text, author: row.author, key: friend.publicKey, name: word,
+                                                   confirmed: row.confirmed, inGroup: row.from == "group")
+                    let source = MessageForwarder.forwardSource(of: message,
+                                                                ownName: "Yusuf",
+                                                                inSavedMessages: row.from == "saved",
+                                                                isGroup: row.from == "group",
+                                                                groupTitle: row.from == "group" ? "Lessons" : nil,
+                                                                withholdsAuthor: !row.confirmed,
+                                                                friend: { $0 == ForwardVectorsTests.friendId ? friend : nil })
+                    for toSaved in [false, true] {
+                        guard let goes = MessageForwarder.forwardedText(message, source: source, toSaved: toSaved),
+                              let header = goes.header else {
+                            continue
+                        }
+                        let named = ForwardHeaders.parse(header + "\n" + goes.words)?.names.first?.name ?? ""
+                        if header.contains(you) || ReplyHeads.isSelfWord(named) {
+                            wrong.append("\(language): a forward of \(row) with \(text.debugDescription)"
+                                         + " \(toSaved ? "into Saved Messages" : "to people") wrote \(header.debugDescription)")
+                        }
+                    }
+                }
+            }
+        }
+        XCTAssertTrue(wrong.isEmpty, "\(wrong.count) differences:\n" + wrong.joined(separator: "\n"))
     }
 
     // MARK: - What goes to the core and what is kept

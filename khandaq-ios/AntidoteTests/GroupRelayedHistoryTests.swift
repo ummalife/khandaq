@@ -373,8 +373,9 @@ final class GroupRelayedHistoryTests: XCTestCase {
 
     /// A forward of a text nobody proved names nobody, as the conversation does (inbox #65, review): the header of a
     /// forward travels to the chat it goes to, and it named the author the row claims while the conversation showed
-    /// "Author not confirmed". The forward header such a text shows names nobody either. KHANDAQ (02.12.2026, inbox
-    /// #113): nobody is "Forwarded" alone, as every client writes and shows it (tools/forwards), not "Unknown".
+    /// "Author not confirmed". KHANDAQ (02.12.2026, inbox #113): nobody is "Forwarded" alone, as every client writes it
+    /// (tools/forwards), not "Unknown"; the forward header such a text came with says whom it names in words, as every
+    /// client shows it whoever's text it is: nothing confirms it.
     func testAForwardOfATextNobodyProvedNamesNobody() throws {
         let bed = try makeBed()
         try learnSigningKey(of: authorKey, in: bed)
@@ -384,9 +385,8 @@ final class GroupRelayedHistoryTests: XCTestCase {
 
         let row = try XCTUnwrap(rows(in: bed).first, "the relayed text was not stored")
         XCTAssertEqual(try forwardName(of: row, in: bed), "", "a forward named the author nobody confirmed")
-        XCTAssertEqual(shownText(of: row, in: bed),
-                       MessageReplyHelper.forwardMark + String(localized: "chat_forwarded_noname") + "\nSalam",
-                       "the forward header of a text nobody confirmed names whom the text claims")
+        XCTAssertEqual(shownText(of: row, in: bed), forwardHeader(naming: "Someone") + "\nSalam",
+                       "the forward header of a text nobody confirmed does not say whom it names")
     }
 
     /// As before: a forward of a relayed text of an author who does not sign names them, and the forward header the
@@ -1081,8 +1081,9 @@ final class GroupRelayedHistoryTests: XCTestCase {
 
     /// The words of `row` as the conversation shows them (ChatGroupController, the entry of a text).
     private func shownText(of row: OCTMessageAbstract, in bed: GroupTestBed) -> String {
-        return MessageReplyHelper.normalizeForwardedHeader(
-            text(of: row), withholdsName: AirGroupTranscript.withholdsAuthor(of: row, in: bed.chat, groups: bed.groups))
+        return ForwardHeaders.shown(text(of: row), inSavedMessages: false, outgoing: row.isOutgoing(),
+                                    authorName: AirGroupTranscript.authorName(of: row), authorLabel: "",
+                                    withholdsAuthor: AirGroupTranscript.withholdsAuthor(of: row, in: bed.chat, groups: bed.groups))
     }
 
     /// The header of a forward as the chat writes it, naming `name`.

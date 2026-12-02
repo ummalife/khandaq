@@ -1197,10 +1197,10 @@ extension ChatGroupController: UITableViewDataSource {
             model.message = String(format: "%.5f, %.5f", location.latitude, location.longitude)
         }
         else {
-            // KHANDAQ (#iOS forward): one forwarded line at display. KHANDAQ (inbox #65, review): the header of an entry
-            // shown as "Author not confirmed" names nobody either. KHANDAQ (02.12.2026, inbox #113): by the rule of every
-            // client; a member by the name they gave themselves, or the label of their key, where an older client wrote
-            // its word for them over a message of their own.
+            // KHANDAQ (#iOS forward): one forwarded line at display. KHANDAQ (02.12.2026, inbox #113): by the rule of
+            // every client; a member by the name they gave themselves, or the label of their key when nobody confirmed
+            // them or they gave none, where an older client wrote its word for them over a message of their own; whom a
+            // header names in words, as it says, whoever's message it is (it named nobody, review of inbox #65).
             let authorKey = AirGroupTranscript.authorKey(of: message).uppercased()
             model.message = ForwardHeaders.shown(
                 body,

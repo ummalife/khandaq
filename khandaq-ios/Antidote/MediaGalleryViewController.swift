@@ -125,9 +125,12 @@ final class MediaGalleryViewController: UIViewController {
                                              at: .centeredHorizontally, animated: false)
             self.updateOverlayForCurrentItem()
             self.syncThumbStrip()
-            // The page shown is laid out now: its video starts.
+            // The page shown is laid out now: its video starts, unless the gallery is not on the screen yet: the pages
+            // are laid out anew as it comes there, which took the player out, and viewDidAppear started it once more.
             self.collectionView.layoutIfNeeded()
-            self.syncInlinePlayer()
+            if self.view.window != nil {
+                self.syncInlinePlayer()
+            }
         }
     }
 

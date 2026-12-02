@@ -2914,7 +2914,8 @@ final class GroupAlbumScreenTests: XCTestCase, GroupScreenTesting {
         let (chat, realmManager) = try group()
         let plan = try XCTUnwrap(MediaAlbum.plan(count: 4, videos: 0, hasCaption: false))
         try inOneWrite(realmManager) {
-            for line in 0..<60 {
+            // Fewer than the log shows at once: a jump over the load of earlier messages is put back by UIKit.
+            for line in 0..<40 {
                 try store("Line \(line)", at: lastRead - 600 + TimeInterval(line), in: chat, realmManager, peer: 7)
             }
         }

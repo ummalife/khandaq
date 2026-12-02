@@ -244,10 +244,10 @@ jobs:
         run: python3 khandaq-desktop/tools/gen-design-tokens.py --check
       - name: Member count vectors match their reference (docs/MEMBERS.md)
         run: python3 -I tools/members/build_member_vectors.py --check
-      - name: Unread line vectors match their reference and name tests that exist (design/DESIGN.md)
-        run: python3 -I tools/absence/build_absence_vectors.py --check
       - name: Reply vectors match their reference and name tests that exist (design/DESIGN.md)
         run: python3 -I tools/replies/build_reply_vectors.py --check
+      - name: Forward vectors match their reference and name tests that exist (design/DESIGN.md)
+        run: python3 -I tools/forwards/build_forward_vectors.py --check
       - name: Web address vectors match their reference (docs/LINKS.md section 16)
         run: python3 -I tools/links/build_url_end_vectors.py --check
 

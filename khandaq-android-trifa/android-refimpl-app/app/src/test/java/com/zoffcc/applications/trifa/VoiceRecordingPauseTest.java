@@ -18,11 +18,12 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 /**
- * KHANDAQ (Khandaq Testers 8249): a voice note recorded hands-free can pause and go on into the same note: a
- * 1:1 chat once the recording is locked, a group from the start. The piasy AudioRecorder cannot pause, so both
- * chats record with VoiceNoteRecorder, in the format notes always had. Views and MediaRecorder cannot run in a
- * JVM test here and nothing may be recorded, so this reads the resources and the sources, as the other audit
- * tests do; VoiceRecordingClockTest covers the time.
+ * KHANDAQ (Khandaq Testers 8249): a voice note recorded hands-free can pause and go on into the same note, in a
+ * 1:1 chat and in a group once the recording is locked, by a tap or the slide up (UX-1, AirVoiceHold, one gesture
+ * in both since 02.12.2026; a group showed it from the start, as it recorded by a tap only). The piasy
+ * AudioRecorder cannot pause, so both chats record with VoiceNoteRecorder, in the format notes always had. Views
+ * and MediaRecorder cannot run in a JVM test here and nothing may be recorded, so this reads the resources and the
+ * sources, as the other audit tests do; VoiceRecordingClockTest covers the time.
  */
 public class VoiceRecordingPauseTest
 {
@@ -70,15 +71,16 @@ public class VoiceRecordingPauseTest
         assertTrue(helper.contains("findViewById(R.id.voice_recording_pause)"));
         assertTrue(helper.contains("paused ? R.drawable.kq_ic_mic : R.drawable.air_voice_ic_pause"));
         assertTrue(helper.contains("paused ? R.string.voice_recording_resume : R.string.voice_recording_pause"));
-        assertTrue(helper.contains("(pauseWhileRecording || locked) ? View.VISIBLE : View.GONE"));
+        assertTrue(helper.contains("pauseButton.setVisibility(locked ? View.VISIBLE : View.GONE);"));
+        assertFalse(helper.contains("pauseWhileRecording"));
         assertTrue(helper.contains("setPausedUi(actionListener.onTogglePause());"));
-        // A 1:1 chat shows it once the slide up locks the recording; a group from the start.
-        final String direct = read(JAVA + "MessageListActivity.java");
-        final int lock = direct.indexOf("voice_rec_locked = true;");
-        assertTrue(lock > 0);
-        assertTrue(direct.indexOf("voiceRecordingUiHelper.setLockedUi(true);", lock) > lock);
-        assertTrue(read(JAVA + "GroupMessageListActivity.java")
-                           .contains("voiceRecordingUiHelper.setPauseWhileRecording(true);"));
+        // Both chats show it once the recording is locked, by a tap or the slide up (AirVoiceHoldTest).
+        for (final String activity : new String[]{"MessageListActivity.java", "GroupMessageListActivity.java"})
+        {
+            final String source = read(JAVA + activity);
+            assertTrue(activity, source.contains("voiceRecordingUiHelper.setLockedUi(true);"));
+            assertFalse(activity, source.contains("setPauseWhileRecording"));
+        }
     }
 
     @Test

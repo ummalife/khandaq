@@ -149,7 +149,7 @@
         <item quantity="other">%1$d bytes over the limit: too long to save</item>
     </plurals>
     <string name="air_compose_send">Send</string>
-    <string name="air_compose_voice">Voice message: hold to record</string>
+    <string name="air_compose_voice">Voice message: hold to record, or tap to record hands-free</string>
     <string name="air_compose_attach">Attach a file</string>
     <plurals name="air_tray_head_format">
         <item quantity="one">In transit: %1$d message</item>

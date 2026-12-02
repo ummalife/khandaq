@@ -300,6 +300,9 @@ public class GroupMessageListActivity extends AppCompatActivity
     static ChatVoiceRecordingUiHelper voiceRecordingUiHelper = null;
     static boolean ml_is_recording = false;
     static boolean ml_is_rec_ok = false;
+    // KHANDAQ (UX-1, 02.12.2026): set when the recording ends before its (async) thread has even started: the thread
+    // then self-aborts, so a recording ended at once cannot be left running.
+    static volatile boolean voice_rec_abort = false;
     // KHANDAQ (Khandaq Testers 8249): the note being recorded, which the bar's pause button pauses and resumes.
     static final java.util.concurrent.atomic.AtomicReference<VoiceNoteRecorder> voice_note_recorder =
             new java.util.concurrent.atomic.AtomicReference<>(null);
@@ -678,11 +681,6 @@ public class GroupMessageListActivity extends AppCompatActivity
                         return (recorder != null) && ml_is_recording && recorder.togglePause();
                     }
                 });
-        if (voiceRecordingUiHelper != null)
-        {
-            // KHANDAQ (Khandaq Testers 8249): a group records by a tap, hands-free, so it can pause from the start.
-            voiceRecordingUiHelper.setPauseWhileRecording(true);
-        }
 
         ml_is_recording = false;
         ml_is_rec_ok = false;
@@ -1345,7 +1343,55 @@ public class GroupMessageListActivity extends AppCompatActivity
                     return;
                 }
 
-                start_group_voice_message_recording(v);
+                // KHANDAQ (UX-1): a click that is no touch, the double tap of TalkBack or the Enter key, is a
+                // tap: the recording goes on hands-free and the button of the bar sends it.
+                if (start_group_voice_message_recording(v))
+                {
+                    lock_group_voice_recording();
+                }
+            }
+        });
+
+        // KHANDAQ (UX-1, 02.12.2026): the gesture of a person's chat: hold to record and lift to send, a tap to record
+        // hands-free as before, slide toward the start edge to cancel and up to lock, in dp and mirrored in a
+        // right-to-left interface. A group recorded by a tap only.
+        AirVoiceHold.attach(ml_button_recaudio, new AirVoiceHold.Recorder()
+        {
+            @Override
+            public boolean sendsWords()
+            {
+                return ChatInputBarHelper.isSendMode(ml_button_recaudio);
+            }
+
+            @Override
+            public boolean busy()
+            {
+                return ml_is_recording || ml_is_rec_ok;
+            }
+
+            @Override
+            public boolean start()
+            {
+                // Through the long click, as in a person's chat: the same haptic as the finger goes down.
+                return ml_button_recaudio.performLongClick();
+            }
+
+            @Override
+            public void lock()
+            {
+                lock_group_voice_recording();
+            }
+
+            @Override
+            public void send()
+            {
+                end_group_voice_recording(true);
+            }
+
+            @Override
+            public void drop()
+            {
+                end_group_voice_recording(false);
             }
         });
 
@@ -1928,6 +1974,35 @@ public class GroupMessageListActivity extends AppCompatActivity
         }
     }
 
+    /** KHANDAQ (UX-1): the recording goes on hands-free: the bar shows its pause, and its button sends. */
+    static void lock_group_voice_recording()
+    {
+        if (voiceRecordingUiHelper != null)
+        {
+            voiceRecordingUiHelper.setLockedUi(true);
+        }
+    }
+
+    /**
+     * KHANDAQ (UX-1): ends the recording, sent or dropped; one whose thread has not begun yet does not begin, as
+     * nothing of it was recorded.
+     */
+    static void end_group_voice_recording(final boolean send)
+    {
+        if (!ml_is_recording)
+        {
+            voice_rec_abort = true;
+        }
+        else if (send)
+        {
+            signal_group_voice_recording_send();
+        }
+        else
+        {
+            signal_group_voice_recording_cancel();
+        }
+    }
+
     static void signal_group_voice_recording_send()
     {
         ml_is_rec_ok = true;
@@ -2085,6 +2160,8 @@ public class GroupMessageListActivity extends AppCompatActivity
         }
 
         ChatVoiceSessionHelper.onVoiceRecordingStarting();
+        // KHANDAQ (UX-1): an end before the thread begins is this recording's own, not one left over.
+        voice_rec_abort = false;
 
         final Thread ml_rec_audio_thread = new Thread()
         {
@@ -2187,7 +2264,7 @@ public class GroupMessageListActivity extends AppCompatActivity
                     }
                     voice_note_recorder.set(mAudioRecorder);
 
-                    while (ml_is_recording)
+                    while (ml_is_recording && !voice_rec_abort)
                     {
                         try
                         {
@@ -2206,6 +2283,12 @@ public class GroupMessageListActivity extends AppCompatActivity
 
                         // A paused note's clock holds still, and so does the timer.
                         set_recording_pop_text_s(seconds_time_format_or_empty(mAudioRecorder.elapsedSeconds()));
+                    }
+                    // KHANDAQ (UX-1): ended before the thread began, it is dropped: no send.
+                    if (voice_rec_abort)
+                    {
+                        ml_is_recording = false;
+                        ml_is_rec_ok = false;
                     }
 
                     stop_group_voice_recording_ui();

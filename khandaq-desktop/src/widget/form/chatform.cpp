@@ -104,8 +104,9 @@ constexpr size_t DOSSIER_FILE_WINDOW = 300;
 
 QString clockText(const QDateTime& time)
 {
-    // Hours and minutes in the Latin digits of the Plex type, whatever the language.
-    return QLocale::c().toString(time.toLocalTime().time(), QStringLiteral("H:mm"));
+    // Hours and minutes in the digits of the app's language (DESIGN.md, Digits).
+    return AirStrings::appDigits(
+        QLocale::c().toString(time.toLocalTime().time(), QStringLiteral("H:mm")));
 }
 } // namespace
 
@@ -632,9 +633,9 @@ AirDossierInfo ChatForm::dossierInfo() const
     info.muted = airLocal && airLocal->isMuted(friendPk);
     const QDateTime verified = airLocal ? airLocal->verifiedAt(friendPk) : QDateTime();
     if (verified.isValid()) {
-        info.verifiedDate = AirStrings::latinDigits(info.locale.toString(verified.toLocalTime().date(),
-                                                                         QLocale::LongFormat),
-                                                    info.locale);
+        const QString date =
+            info.locale.toString(verified.toLocalTime().date(), QLocale::LongFormat);
+        info.verifiedDate = AirStrings::localDigits(date, info.locale);
     }
 
     // The files of the latest part of the conversation, newest first.

@@ -62,10 +62,14 @@ ChatMessage::ChatMessage(DocumentCache& documentCache_, Settings& settings_,
 ChatMessage::~ChatMessage() = default;
 
 namespace {
-/** The time of an entry: hours and minutes, no seconds, in the Latin digits of the type. */
+/**
+ * The time of an entry: hours and minutes, no seconds, in the digits of the app's language
+ * (DESIGN.md, Bubbles: Meta).
+ */
 QString entryTime(const QDateTime& date)
 {
-    return date.isValid() ? QLocale::c().toString(date.toLocalTime().time(), QStringLiteral("H:mm"))
+    return date.isValid() ? AirStrings::appDigits(QLocale::c().toString(date.toLocalTime().time(),
+                                                                         QStringLiteral("H:mm")))
                           : QString();
 }
 

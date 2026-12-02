@@ -333,11 +333,12 @@ void TestAirConversation::dayMarksSayTodayAndYesterdayThenTheDate()
     QCOMPARE(AirStrings::dayMarkText(QDate(2026, 11, 2), today, QLocale(QStringLiteral("ru"))),
              QStringLiteral("2 ноября"));
 
-    // Arabic dates keep the Latin digits of the rest of the interface.
+    // Arabic dates in the Arabic-Indic digits of the language (DESIGN.md, Digits).
     use(QStringLiteral("ar"));
     const QString arabic =
         AirStrings::dayMarkText(QDate(2026, 11, 2), today, QLocale(QStringLiteral("ar")));
-    QVERIFY2(arabic.contains(QLatin1Char('2')), qPrintable(arabic));
+    QVERIFY2(arabic.contains(QStringLiteral("٢")) && !arabic.contains(QLatin1Char('2')),
+             qPrintable(arabic));
 }
 
 void TestAirConversation::linkFollowsTheReach()
@@ -1479,9 +1480,9 @@ void TestAirConversation::sizesSpeakTheInterfaceLanguage()
              QStringLiteral("1,2 МБ/с"));
 
     use(QStringLiteral("ar"));
-    // Latin digits with their own decimal point, as everywhere else in the app.
+    // The digits and the decimal mark of the language, as Android writes a size.
     const QString arabic = AirStrings::byteSizeText(12600000, QLocale(QStringLiteral("ar")));
-    QVERIFY2(arabic.contains(QStringLiteral("12.6")), qPrintable(arabic));
+    QVERIFY2(arabic.contains(QStringLiteral("١٢٫٦")), qPrintable(arabic));
     QVERIFY2(!arabic.contains(QStringLiteral("MB")), qPrintable(arabic));
 
     use(QStringLiteral("zh_CN"));

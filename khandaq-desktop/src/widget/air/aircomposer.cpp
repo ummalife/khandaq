@@ -287,7 +287,7 @@ bool AirComposer::isRecording() const
 void AirComposer::setRecordingTime(qint64 ms, double share)
 {
     recordedMs = std::max<qint64>(0, ms);
-    recordingTime->setText(Air::clockText(recordedMs / 1000));
+    recordingTime->setText(AirStrings::durationText(recordedMs / 1000));
     recordingBar->setProgress(std::min(1.0, std::max(0.0, share)));
     recording->setAccessibleName(recordingTitle->text() + QStringLiteral(", ")
                                  + recordingTime->text());

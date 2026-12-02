@@ -1319,10 +1319,10 @@ void AirListView::paintHeader(QPainter& painter, const Line& line, const QRect& 
     const QRect area(row.left() + Space::s16, row.top() + Space::s12, row.width() - 2 * Space::s16,
                      height);
     const QFont countFont = weighted(TextRole::Caption, QFont::Medium);
-    const QString count = QString::number(line.row.count);
-    const int countWidth =
-        std::max(QFontMetrics(countFont).horizontalAdvance(count),
-                 QFontMetrics(countFont).horizontalAdvance(QString::number(line.previousCount)));
+    const QString count = AirStrings::appNumber(line.row.count);
+    const QString previous = AirStrings::appNumber(line.previousCount);
+    const int countWidth = std::max(QFontMetrics(countFont).horizontalAdvance(count),
+                                    QFontMetrics(countFont).horizontalAdvance(previous));
 
     painter.setPen(air().color(Color::Ink3));
     painter.setFont(air().font(TextRole::Label));
@@ -1337,7 +1337,7 @@ void AirListView::paintHeader(QPainter& painter, const Line& line, const QRect& 
     const QRect counter = visual(QRect(area.right() - countWidth + 1, area.top(), countWidth, height));
     AirPaint::rollingText(painter, counter,
                           QStyle::visualAlignment(layoutDirection(), Qt::AlignRight | Qt::AlignVCenter),
-                          QString::number(line.previousCount), count, line.roll.at(time));
+                          previous, count, line.roll.at(time));
 }
 
 void AirListView::paintTile(QPainter& painter, const QRect& tile, const QString& title, int tone,
@@ -1463,7 +1463,8 @@ int AirListView::paintFlags(QPainter& painter, const Air::Entry& entry, const QR
         painter.drawText(rect, Qt::AlignCenter, QStringLiteral("@"));
     }
     if (entry.transitCount > 0) {
-        const QString text = AirStrings::text(Text::TransitFlag).arg(entry.transitCount);
+        const QString text =
+            AirStrings::text(Text::TransitFlag).arg(AirStrings::appNumber(entry.transitCount));
         const int width =
             Space::s6 + Size::iconSmall + Space::s4 + metrics.horizontalAdvance(text) + Space::s8;
         if (end - width >= area.left()) {

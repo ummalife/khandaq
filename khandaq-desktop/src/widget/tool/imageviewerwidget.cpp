@@ -136,8 +136,8 @@ void ImageViewerWidget::showItem(int index)
     }
     if (counter) {
         counter->setText(AirStrings::text(AirStrings::Text::AlbumViewerCount)
-                             .arg(index + 1)
-                             .arg(items.size()));
+                             .arg(AirStrings::appNumber(index + 1),
+                                  AirStrings::appNumber(items.size())));
         counter->setVisible(items.size() > 1);
     }
     imageLabel->clear();

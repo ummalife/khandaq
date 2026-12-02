@@ -316,9 +316,12 @@ void AirGetNowBand::fit()
     const int room = width() - x;
     const int count = members.size();
     const QFontMetrics metrics(more->font());
-    const auto moreWidth = [&metrics](int hidden) {
-        return hidden > 0 ? Space::s4 + metrics.horizontalAdvance(QStringLiteral("+%1").arg(hidden))
-                          : 0;
+    // "+3", in the digits of the app's language.
+    const auto moreText = [](int hidden) {
+        return QStringLiteral("+%1").arg(AirStrings::appNumber(hidden));
+    };
+    const auto moreWidth = [&metrics, &moreText](int hidden) {
+        return hidden > 0 ? Space::s4 + metrics.horizontalAdvance(moreText(hidden)) : 0;
     };
     int shown = count;
     while (shown > 0
@@ -336,7 +339,7 @@ void AirGetNowBand::fit()
     const int hidden = count - shown;
     more->setVisible(hidden > 0);
     if (hidden > 0) {
-        more->setText(QStringLiteral("+%1").arg(hidden));
+        more->setText(moreText(hidden));
         const int start = shown > 0 ? x : labelWidth + Space::s8;
         place(more, start, metrics.horizontalAdvance(more->text()) + 1, more->sizeHint().height());
     }

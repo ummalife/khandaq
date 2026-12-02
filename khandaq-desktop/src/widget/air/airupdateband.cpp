@@ -297,7 +297,8 @@ void AirUpdateBand::retranslate()
     case Stage::Idle:
         break;
     case Stage::Downloading:
-        words = AirStrings::text(Text::UpdateDownloading).arg(installer.percent());
+        words = AirStrings::text(Text::UpdateDownloading)
+                    .arg(AirStrings::appNumber(installer.percent()));
         break;
     case Stage::Preparing:
         words = AirStrings::text(Text::UpdatePreparing);

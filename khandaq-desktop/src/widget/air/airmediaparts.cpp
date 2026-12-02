@@ -103,11 +103,11 @@ constexpr qint64 keptBehindMs = 6000;
 /** KHANDAQ (media seek, 30.11.2026): what a note whose length is not known yet says instead. */
 const char unknownLength[] = "--:--";
 
-/** "0:42 / 3:15": where a note is of its length, in Latin digits as its times are. */
+/** "0:42 / 3:15": where a note is of its length, in the digits of the app's language. */
 QString positionOfLength(qint64 positionMs, qint64 lengthMs)
 {
-    return QStringLiteral("%1 / %2").arg(Air::clockText(positionMs / 1000),
-                                         Air::clockText(lengthMs / 1000));
+    return QStringLiteral("%1 / %2").arg(AirStrings::durationText(positionMs / 1000),
+                                         AirStrings::durationText(lengthMs / 1000));
 }
 
 /** KHANDAQ (media speed, 30.11.2026): "1.25x", as the speed button says it. */
@@ -326,7 +326,7 @@ QString AirVoiceWave::valueText() const
     }
     const qint64 at = Air::VoiceSeek::positionAt(share, lengthMs);
     return AirStrings::text(Text::VoicePositionOfLength)
-        .arg(Air::clockText(at / 1000), Air::clockText(lengthMs / 1000));
+        .arg(AirStrings::durationText(at / 1000), AirStrings::durationText(lengthMs / 1000));
 }
 
 bool AirVoiceWave::moveTo(qint64 positionMs)
@@ -1171,9 +1171,10 @@ void AirVoiceNote::refresh()
     if (wave->isHeld() && length > 0) {
         words = positionOfLength(Air::VoiceSeek::positionAt(wave->played(), length), length);
     } else if (playing || (here && position > 0)) {
-        words = length > 0 ? positionOfLength(position, length) : Air::clockText(position / 1000);
+        words = length > 0 ? positionOfLength(position, length)
+                           : AirStrings::durationText(position / 1000);
     } else if (length > 0) {
-        words = Air::clockText(length / 1000);
+        words = AirStrings::durationText(length / 1000);
     } else if (!here && !sizeText.isEmpty()) {
         words = sizeText;
     } else {

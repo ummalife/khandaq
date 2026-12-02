@@ -1141,7 +1141,7 @@ bool AirEntryNotes::setNotes(const Air::EntryMarks& marks)
     for (const Air::Reaction& reaction : reactions) {
         const int people = reaction.actors.size();
         shown.append({reaction.emoji, pictureOf(reaction.emoji),
-                      people > 1 ? QString::number(people) : QString(),
+                      people > 1 ? AirStrings::appNumber(people) : QString(),
                       reaction.actors.contains(Air::ownReactionActor()), 0.0, 0.0, 0.0});
     }
     measureChips();

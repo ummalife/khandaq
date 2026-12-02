@@ -82,16 +82,21 @@ void alignToStart(QWidget* page, Qt::LayoutDirection direction)
     }
 }
 
-/** Hours and minutes in the Latin digits of the Plex type, with the day when it is not today. */
+/**
+ * Hours and minutes with the day when it is not today, in the words and the digits of the app's
+ * language.
+ */
 QString lineTime(qint64 date)
 {
     const QDateTime time = QDateTime::fromMSecsSinceEpoch(date).toLocalTime();
-    const QString clock = QLocale::c().toString(time.time(), QStringLiteral("H:mm"));
+    const QLocale locale = Translator::locale();
+    const QString clock =
+        AirStrings::localDigits(QLocale::c().toString(time.time(), QStringLiteral("H:mm")), locale);
     const QDate today = QDate::currentDate();
     if (time.date() == today) {
         return clock;
     }
-    return AirStrings::dayMarkText(time.date(), today, QLocale()) + QLatin1Char(' ') + clock;
+    return AirStrings::dayMarkText(time.date(), today, locale) + QLatin1Char(' ') + clock;
 }
 
 /** Who a member is from one list of the members to the next: their key, or their peer number. */
@@ -469,7 +474,8 @@ void AirGroupDossier::setInfo(const AirGroupInfo& info_)
     info.setup.topicLocked = info.topicLocked;
     info.setup.community = Air::Community::isCommunity(chatId);
     setup->setInfo(info.setup);
-    systemButton->setText(AirStrings::text(Text::GroupRemoveSystem).arg(info.systemMessages));
+    systemButton->setText(
+        AirStrings::text(Text::GroupRemoveSystem).arg(AirStrings::appNumber(info.systemMessages)));
     systemButton->setVisible(info.systemMessages > 0);
     const QSignalBlocker blocker(muteSwitch);
     muteSwitch->setChecked(info.muted);

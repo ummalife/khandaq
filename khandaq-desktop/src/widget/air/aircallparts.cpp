@@ -598,7 +598,7 @@ void AirCallHeader::changeEvent(QEvent* event)
 void AirCallHeader::retranslate()
 {
     linkWords = AirStrings::callLinkText(link);
-    const QStringList said{name, Air::clockText(seconds), linkWords};
+    const QStringList said{name, AirStrings::durationText(seconds), linkWords};
     setAccessibleName(said.join(QStringLiteral(", ")));
     placeMark();
     update();
@@ -623,7 +623,7 @@ void AirCallHeader::paintEvent(QPaintEvent*)
     painter.setFont(air().font(TextRole::Body));
     const QRect timeRect(side, nameRect.y() + nameRect.height() + nameGap, lineWidth,
                          air().lineHeight(TextRole::Body));
-    timeText.paint(painter, timeRect, flags, Air::clockText(seconds), white);
+    timeText.paint(painter, timeRect, flags, AirStrings::durationText(seconds), white);
 
     const QRect chip = chipRect();
     painter.setPen(Qt::NoPen);

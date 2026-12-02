@@ -20,8 +20,10 @@
 #include "airstrings.h"
 
 #include "src/model/names/namerules.h"
+#include "src/model/air/airmedia.h"
 #include "src/model/air/airmessagemenu.h"
 #include "src/model/air/airsounds.h"
+#include "src/widget/translator.h"
 
 #include <QCoreApplication>
 #include <QDateTime>
@@ -1243,6 +1245,45 @@ const Source& find(Text id)
     }
     return sources[0];
 }
+
+/** The digit `value` (0 to 9) of the language that writes its zero as `zero`. */
+QChar digitOf(QChar zero, int value)
+{
+    const bool decimalZero =
+        zero.category() == QChar::Number_DecimalDigit && zero.digitValue() == 0;
+    return QChar(static_cast<ushort>((decimalZero ? zero.unicode() : '0') + value));
+}
+
+/**
+ * localDigits for a text still to be filled with arg(): the digits of "%1" and "%L1" are the
+ * places of what comes later, not numbers of the text, and stay as they are.
+ */
+QString templateDigits(QString text, const QLocale& locale)
+{
+    const QChar zero = locale.zeroDigit();
+    for (int index = 0; index < text.size(); ++index) {
+        const QChar character = text.at(index);
+        if (character == QLatin1Char('%')) {
+            int next = index + 1;
+            if (next < text.size() && text.at(next) == QLatin1Char('L')) {
+                ++next;
+            }
+            while (next < text.size() && text.at(next) >= QLatin1Char('0')
+                   && text.at(next) <= QLatin1Char('9')) {
+                ++next;
+            }
+            index = next - 1;
+            continue;
+        }
+        if (character.category() == QChar::Number_DecimalDigit) {
+            const QChar wanted = digitOf(zero, character.digitValue());
+            if (wanted != character) {
+                text[index] = wanted;
+            }
+        }
+    }
+    return text;
+}
 } // namespace
 
 QString text(Text id)
@@ -1254,7 +1295,10 @@ QString text(Text id)
 QString text(Text id, int count)
 {
     const Message& message = find(id).message;
-    return QCoreApplication::translate(context, message.source, message.comment, count);
+    // Qt writes %n in 0 to 9; the count is read in the digits of the words around it.
+    return templateDigits(
+        QCoreApplication::translate(context, message.source, message.comment, count),
+        Translator::locale());
 }
 
 bool isNumerus(Text id)
@@ -1276,19 +1320,34 @@ QVector<Text> all()
     return ids;
 }
 
-QString latinDigits(QString text, const QLocale& locale)
+QString localDigits(QString text, const QLocale& locale)
 {
-    const ushort zero = locale.zeroDigit().unicode();
-    if (zero == '0') {
-        return text;
-    }
-    for (QChar& character : text) {
-        const ushort code = character.unicode();
-        if (code >= zero && code <= zero + 9) {
-            character = QChar(static_cast<ushort>('0' + (code - zero)));
+    const QChar zero = locale.zeroDigit();
+    for (int index = 0; index < text.size(); ++index) {
+        const QChar character = text.at(index);
+        if (character.category() == QChar::Number_DecimalDigit) {
+            const QChar wanted = digitOf(zero, character.digitValue());
+            if (wanted != character) {
+                text[index] = wanted;
+            }
         }
     }
     return text;
+}
+
+QString appDigits(const QString& text)
+{
+    return localDigits(text, Translator::locale());
+}
+
+QString appNumber(qint64 value)
+{
+    return appDigits(QString::number(value));
+}
+
+QString durationText(qint64 seconds)
+{
+    return appDigits(Air::clockText(seconds));
 }
 
 QString byteSizeText(qint64 bytes, const QLocale& locale)
@@ -1322,12 +1381,9 @@ QString byteSizeText(qint64 bytes, const QLocale& locale)
         amount = rounded(value / units[index].bytes, units[index].digits);
     }
 
-    // A language written with digits of its own keeps the Latin digits with their own marks, as
-    // the phones do ("12.6"), rather than mixing Latin digits with its separators.
-    const QLocale numbers = locale.zeroDigit() == QLatin1Char('0')
-                                ? locale
-                                : QLocale(QLocale::English, QLocale::UnitedStates);
-    const QString number = numbers.toString(amount, 'f', QLocale::FloatingPointShortest);
+    // In the digits and the decimal mark of the language, as Android writes it: "12,6" in Russian,
+    // "١٢٫٦" in Arabic.
+    const QString number = locale.toString(amount, 'f', QLocale::FloatingPointShortest);
     return text(units[index].format).arg(number);
 }
 
@@ -1349,7 +1405,7 @@ QString reachText(const Air::Reach& reach)
     case Kind::Connecting:
         return text(Text::ReachConnecting);
     case Kind::Group:
-        return reach.online > 0 ? text(Text::ReachGroupOnline).arg(reach.online)
+        return reach.online > 0 ? text(Text::ReachGroupOnline).arg(appNumber(reach.online))
                                 : text(Text::ReachGroupNone);
     case Kind::Local:
         return QString{};
@@ -1362,11 +1418,11 @@ QString reachText(const Air::Reach& reach)
     case Air::AwayWords::Unit::JustNow:
         return text(Text::ReachJustNow);
     case Air::AwayWords::Unit::Minutes:
-        return text(Text::ReachMinutes).arg(words.amount);
+        return text(Text::ReachMinutes).arg(appNumber(words.amount));
     case Air::AwayWords::Unit::Hours:
-        return text(Text::ReachHours).arg(words.amount);
+        return text(Text::ReachHours).arg(appNumber(words.amount));
     case Air::AwayWords::Unit::Days:
-        return text(Text::ReachDays).arg(words.amount);
+        return text(Text::ReachDays).arg(appNumber(words.amount));
     case Air::AwayWords::Unit::LongAgo:
         break;
     }
@@ -1599,7 +1655,7 @@ QString dayMarkText(const QDate& date, const QDate& today, const QLocale& locale
         format = withYear ? QStringLiteral("d MMMM yyyy") : QStringLiteral("d MMMM");
         break;
     }
-    return latinDigits(locale.toString(date, format), locale);
+    return localDigits(locale.toString(date, format), locale);
 }
 
 QString messageFooterText(const Air::MessageFooter& footer, const QDateTime& now,
@@ -1619,7 +1675,7 @@ QString messageFooterText(const Air::MessageFooter& footer, const QDateTime& now
         return text(read ? Text::FooterRead : Text::FooterDelivered);
     }
     const QDateTime at = QDateTime::fromMSecsSinceEpoch(footer.atMs);
-    const QString time = latinDigits(locale.toString(at.time(), timeFormat), locale);
+    const QString time = localDigits(locale.toString(at.time(), timeFormat), locale);
     switch (Air::dayMarkKind(at.date(), now.date())) {
     case Air::DayMarkKind::Today:
         return text(read ? Text::FooterReadToday : Text::FooterDeliveredToday).arg(time);
@@ -1643,7 +1699,7 @@ QString messageFooterText(const Air::MessageFooter& footer, const QDateTime& now
         format = withYear ? QStringLiteral("d MMM yyyy") : QStringLiteral("d MMM");
         break;
     }
-    const QString day = latinDigits(locale.toString(at.date(), format), locale);
+    const QString day = localDigits(locale.toString(at.date(), format), locale);
     return text(read ? Text::FooterReadOn : Text::FooterDeliveredOn).arg(day, time);
 }
 
@@ -2022,10 +2078,10 @@ QString spokenRow(const Air::Entry& entry)
         parts.append(text(Text::Mentioned));
     }
     if (entry.transitCount > 0) {
-        parts.append(text(Text::TransitFlag).arg(entry.transitCount));
+        parts.append(text(Text::TransitFlag).arg(appNumber(entry.transitCount)));
     }
     if (entry.unreadCount > 0) {
-        parts.append(text(Text::UnreadCount).arg(entry.unreadCount));
+        parts.append(text(Text::UnreadCount).arg(appNumber(entry.unreadCount)));
     }
     parts.append(entry.timeText);
     return spokenParts(parts);
@@ -2062,7 +2118,7 @@ QString spokenMessageHit(const Air::MessageHit& hit)
 
 QString spokenSection(Air::SectionKind kind, int count)
 {
-    return spokenParts({sectionTitle(kind), QString::number(count)});
+    return spokenParts({sectionTitle(kind), appNumber(count)});
 }
 
 QString spokenEntry(const QString& author, const QString& time, const QString& words,
@@ -2094,7 +2150,8 @@ QString spokenNotes(bool edited, const QString& reactions)
 
 QString dayRangeText(int from, int to)
 {
-    return text(Text::DayRange).arg(from).arg(to);
+    // The ":00" of the words too, or one Arabic hour reads "١٨:00" (DESIGN.md, Digits).
+    return appDigits(text(Text::DayRange).arg(from).arg(to));
 }
 
 namespace {
@@ -2123,9 +2180,10 @@ QString dayHintText(const Air::DayStrip& strip, bool hasBest, int bestFrom, int 
 {
     switch (Air::dayHint(hasBest, strip)) {
     case Air::DayHint::Best:
-        return text(Text::DayBest).arg(bestFrom).arg(bestTo);
+        return appDigits(text(Text::DayBest).arg(bestFrom).arg(bestTo));
     case Air::DayHint::Ranges:
-        return text(Text::DayRanges).arg(rangeTexts(strip).join(QStringLiteral(", ")));
+        // The words hold a "24" in some languages ("in the past 24 hours").
+        return appDigits(text(Text::DayRanges).arg(rangeTexts(strip).join(QStringLiteral(", "))));
     case Air::DayHint::Empty:
         break;
     }
@@ -2174,7 +2232,7 @@ QString groupHeaderText(const Air::GroupReach& reach)
         if (!reach.connected) {
             return text(Text::GroupHeaderOpenOffline);
         }
-        return reach.online > 0 ? text(Text::ReachGroupOnline).arg(reach.online)
+        return reach.online > 0 ? text(Text::ReachGroupOnline).arg(appNumber(reach.online))
                                 : text(Text::GroupHeaderOpenNone);
     }
     const QString members = text(Text::GroupMembersCount, reach.total);
@@ -2184,7 +2242,7 @@ QString groupHeaderText(const Air::GroupReach& reach)
     if (reach.online == 0) {
         return text(Text::GroupHeaderNone).arg(members);
     }
-    return text(Text::GroupHeader).arg(members).arg(reach.online);
+    return text(Text::GroupHeader).arg(members, appNumber(reach.online));
 }
 
 QString groupHintText(const Air::GroupHint& hint, const Air::GroupReach& reach)
@@ -2205,7 +2263,7 @@ QString groupHintText(const Air::GroupHint& hint, const Air::GroupReach& reach)
     case Air::GroupHint::Kind::All:
         return text(Text::GroupHintAll, reach.online);
     case Air::GroupHint::Kind::Some:
-        return text(Text::GroupHintSome, reach.online).arg(reach.recipients());
+        return text(Text::GroupHintSome, reach.online).arg(appNumber(reach.recipients()));
     case Air::GroupHint::Kind::Open:
         return text(Text::GroupHintOpen, reach.online);
     }
@@ -2215,7 +2273,7 @@ QString groupHintText(const Air::GroupHint& hint, const Air::GroupReach& reach)
 QString groupMembersTitle(const Air::GroupReach& reach, int rows, bool writes)
 {
     if (reach.open) {
-        return text(Text::GroupMembersSeen).arg(rows);
+        return text(Text::GroupMembersSeen).arg(appNumber(rows));
     }
     return text(writes ? Text::GroupWhoGetsNow : Text::GroupMembers);
 }
@@ -2225,8 +2283,9 @@ QString groupMembersNote(const Air::GroupReach& reach)
     if (!reach.connected || reach.recipients() == 0 || (reach.open && reach.online == 0)) {
         return groupHintText(Air::GroupHint::make(reach), reach);
     }
-    return reach.open ? text(Text::GroupWhoGetsNowOpenNote).arg(reach.online)
-                      : text(Text::GroupWhoGetsNowNote).arg(reach.online).arg(reach.recipients());
+    return reach.open ? text(Text::GroupWhoGetsNowOpenNote).arg(appNumber(reach.online))
+                      : text(Text::GroupWhoGetsNowNote)
+                            .arg(appNumber(reach.online), appNumber(reach.recipients()));
 }
 
 QString groupReadOnlyText(Air::ComposeRight right)
@@ -2418,9 +2477,9 @@ QString callEntryText(const Air::CallEntry& entry)
 {
     switch (entry.outcome) {
     case Air::CallOutcome::Answered:
-        return text(Text::CallEntry).arg(Air::clockText(entry.seconds));
+        return text(Text::CallEntry).arg(durationText(entry.seconds));
     case Air::CallOutcome::CutOff:
-        return text(Text::CallEntryCutOff).arg(Air::clockText(entry.seconds));
+        return text(Text::CallEntryCutOff).arg(durationText(entry.seconds));
     case Air::CallOutcome::Missed:
         return text(Text::CallMissed);
     case Air::CallOutcome::NoAnswer:

@@ -88,6 +88,7 @@ and `?`.
 | CNT-07 | Select several chats | yes | yes | no | no | no | Wave 2. |
 | CNT-08 | Names: digits, hyphen, apostrophe | part | part | part | part | part | Written on all clients, in tests. |
 | CNT-09 | A name, a group's name or a quote put into our words stands between FSI and PDI, on the screen and to a screen reader, so that an Arabic one does not turn an English line, nor a Latin one an Arabic line (NAMES.md §6.2) | yes | part | yes | yes | yes | iOS: the plate over the field, the read-only bar, and what VoiceOver says of a reply, an entry, a system line and your own name, in a pull request of its own, with the four places Android found by hand: a file, an album, a row of the list and a hit of the search. Not swept yet on any client: the notifications of the phones and the call screens. |
+| CNT-10 | Our words write their times, dates, lengths, counts and sizes in the digits of the app's language, Arabic-Indic in Arabic and 0 to 9 in the others, never what people wrote, a name, a link, a key, an ID or a code (DESIGN.md: Bubbles, Digits) | yes | part | yes | yes | yes | iOS: the places of the desktop listed in the note below, in a pull request of its own. |
 | PRF-01 | Export and import a profile file | yes | yes | yes | yes | yes | |
 | PRF-02 | Encrypted backup of the whole profile | yes | no | no | no | no | Wave 3, with one format for all. |
 | PRF-03 | Password of the profile | yes | yes | yes | yes | yes | |
@@ -252,3 +253,15 @@ release. Nothing is listed as tested without a run.
   dossier holds each name between the marks. Not reached by hand: the list of mentions, the dialog of moderators to
   ask and the button of a name in a system line; nothing was heard with TalkBack itself, and the interface was not
   used in Arabic.
+- CNT-10 (UX-1): the desktop was checked by its unit tests, run offscreen on macOS (159 of 159 pass; airdigits_test
+  reads each kind of number in Arabic, and in English again after it), and built strictly for Windows (no warning);
+  it is seen on no screen yet. Its places: the times of entries, of the tray, of the list and of "online since", the
+  marks of a day and the footers, the date a key was checked; the hours of the day strip, its "24" and its hints; the
+  lengths of a voice message, a video, a recording and a call; the counts of the list, of a group, of reactions, of an
+  album and its viewer, of service messages, of the steps of the start and of "5 min ago"; sizes and speeds, with the
+  decimal mark of the language; the numbers of Settings. 0 to 9 stay in what people wrote, names, links, keys and IDs,
+  the ruler drawn under an ID, versions, coordinates, the fields that take a number, what is copied or exported, and
+  logs. By hand first, on Windows in Arabic: the list, a chat with a voice message and a call, the day strip of a
+  dossier, the header and the dossier of a group, and Settings. Linux was not built for this change. Android already
+  wrote these digits (AirConversationModel.localDigits, AirByteSize): its code was read, not used by hand for this
+  row. iOS is next, in a pull request of its own.

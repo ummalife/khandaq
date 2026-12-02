@@ -25,7 +25,7 @@
 #include <QVariantMap>
 
 /**
- * The name contract of docs/NAMES.md (v1), ported from the reference
+ * The name contract of docs/NAMES.md (v2), ported from the reference
  * tools/names/name_vectors_check.py. Every function here gives what the reference gives for every
  * vector of tools/names/name_vectors.json (test/model/namerules_test.cpp).
  *
@@ -54,7 +54,10 @@ enum class CharClass : char
     WhiteSpace = 'W',
     Invisible = 'I',
     Unsupported = 'U',
+    /** A decimal digit of any writing system, not a styled one. */
     Digit = 'D',
+    /** Any other number: superscripts, circled numbers, Roman numerals, fractions. */
+    Number = 'N',
     Punctuation = 'P',
     Symbol = 'S',
     Emoji = 'E',
@@ -64,7 +67,7 @@ enum class CharClass : char
 };
 
 CharClass classify(uint codePoint);
-/** The Unicode Script of a letter, mark or styled letter; empty for any other class. */
+/** The Unicode Script of a letter, mark, digit or styled one of them; empty for any other class. */
 QString scriptOf(uint codePoint);
 /** The table loaded: false only when the resource is missing or broken (then nothing is a letter). */
 bool tableLoaded();
@@ -155,13 +158,21 @@ QString keptName(const QString& kept, const QString& publicKeyHex, Role role);
 /** name without the suffix of this key, if it ends with it. */
 QString withoutKeySuffix(const QString& name, const QString& publicKeyHex);
 /**
+ * NAMES.md §5.5: what two shown names are compared by: case folded, and what looks like a digit as
+ * that digit ("0leg" and "Oleg" have one key). Only compared; never shown, kept or sent.
+ */
+QString sharedNameKey(const QString& name);
+/**
  * NAMES.md §5.5: the names of one list (the members of a group, the contacts) as they are shown
  * together. names[i] is the shown name of the person with keys[i]; each of two or more with the
- * same name (letter case aside) gets keySuffix of their key. Nobody is told apart by name.
+ * same sharedNameKey gets keySuffix of their key. Nobody is told apart by name.
  */
 QStringList withSharedNamesMarked(const QStringList& names, const QStringList& keys);
 
-/** NAMES.md §4: the @handle of a cleaned name, or "u" and the first 8 hex digits of the key. */
+/**
+ * NAMES.md §4: the @handle of a cleaned name (a space, a hyphen and an apostrophe as "_"), or "u"
+ * and the first 8 hex digits of the key.
+ */
 QString mentionHandle(const QString& cleanName, const QString& publicKeyHex);
 /** NAMES.md §4: a handle from a received mention block, NFC; a null string when it is refused. */
 QString incomingHandle(const QString& handle);

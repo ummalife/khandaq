@@ -77,9 +77,10 @@ enum AirLargeContent {
 }
 
 enum AirInitials {
-    /// The first letters of the first two words, or one letter for a single word.
+    /// The first letters of the first two words, or one letter for a single word. The end of a key after a name
+    /// ("Isa #A1B2C3", docs/NAMES.md §5.2, §5.5) is no word.
     static func from(_ title: String) -> String {
-        let words = title.components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }
+        let words = NameDisplay.withoutKeySuffix(title).components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }
         let letters = words.prefix(2).compactMap { $0.first }.map { String($0).uppercased() }
         // A zero-width non-joiner keeps two Arabic letters in their separate forms instead of joining them.
         return letters.joined(separator: "\u{200C}")

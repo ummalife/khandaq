@@ -1,41 +1,49 @@
 #!/usr/bin/env bash
-# Create GPL source release archive for khandaq-desktop
-# Usage: ./scripts/package-release-source.sh [VERSION]
+# The source of the desktop client as one archive, what GPL-3.0 asks for beside the programs.
+#
+# It is the tree of one commit without the folders named in EXCLUDE: never the working copy, and never a list of what
+# to take. Such a list forgot what the build reads (audio, util, test, res.qrc, resources), and the archive did not
+# configure. scripts/check-release-source.py checks the archive, in CI too.
+#
+# Usage: ./scripts/package-release-source.sh [VERSION] [COMMIT]     (the VERSION file of the commit, and HEAD)
+#        KHANDAQ_SOURCE_OUT: the folder to write to instead of dist/releases
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-VERSION="${1:-0.1.0-alpha}"
-OUT_DIR="$ROOT/dist/releases"
-ARCHIVE="khandaq-desktop-${VERSION}-source.tar.gz"
+COMMIT="$(git -C "$ROOT" rev-parse --verify "${2:-HEAD}^{commit}")"
+VERSION="${1:-$(git -C "$ROOT" show "$COMMIT:VERSION")}"
+if [[ ! "$VERSION" =~ ^[0-9A-Za-z][0-9A-Za-z._-]*$ ]]; then
+  echo "bad version: $VERSION" >&2
+  exit 1
+fi
+OUT_DIR="${KHANDAQ_SOURCE_OUT:-$ROOT/dist/releases}"
+NAME="khandaq-desktop-${VERSION}-source"
+ARCHIVE="$NAME.tar.gz"
+
+EXCLUDE=(
+  # The other clients, the site and the servers.
+  khandaq-android
+  khandaq-android-trifa
+  khandaq-ios
+  web
+  infra
+  # Programs that are in the tree by history and that no build reads.
+  khandaq-desktop/local-deps
+  khandaq-desktop/buildscripts/toxext/test/deferred_packets
+  khandaq-desktop/buildscripts/toxext/test/mismatched_extension_ids
+  khandaq-desktop/buildscripts/toxext/test/multiple_big_packets
+  khandaq-desktop/buildscripts/toxext/test/peer_no_extension
+  khandaq-desktop/buildscripts/toxext/test/peer_no_toxext
+  khandaq-desktop/buildscripts/toxext/test/peer_sometimes_no_extension
+  khandaq-desktop/buildscripts/toxext/test/simple_extension_test
+)
 
 mkdir -p "$OUT_DIR"
+# gzip -n: neither a name nor a time in the header, so the same commit gives the same archive.
+git -C "$ROOT" archive --format=tar --prefix="$NAME/" "$COMMIT" -- . "${EXCLUDE[@]/#/:(exclude)}" \
+  | gzip -n -9 > "$OUT_DIR/$ARCHIVE.part"
+mv "$OUT_DIR/$ARCHIVE.part" "$OUT_DIR/$ARCHIVE"
 
-tar -czf "$OUT_DIR/$ARCHIVE" \
-  --exclude='.git' \
-  --exclude='khandaq-desktop/build' \
-  --exclude='khandaq-desktop/.cache' \
-  -C "$ROOT" \
-  NOTICE \
-  THIRD_PARTY_LICENSES.md \
-  khandaq-desktop/LICENSE \
-  khandaq-desktop/LICENSES \
-  khandaq-desktop/CMakeLists.txt \
-  khandaq-desktop/src \
-  khandaq-desktop/res \
-  khandaq-desktop/translations \
-  khandaq-desktop/themes \
-  khandaq-desktop/windows \
-  khandaq-desktop/osx \
-  khandaq-desktop/cmake \
-  khandaq-desktop/buildscripts \
-  khandaq-desktop/smileys \
-  khandaq-desktop/tools \
-  khandaq-desktop/INSTALL.md \
-  khandaq-desktop/README.md \
-  khandaq-desktop/CHANGELOG.md \
-  khandaq-desktop/CONTRIBUTING.md \
-  config/khandaq_bootstrap_nodes.json
-
-shasum -a 256 "$OUT_DIR/$ARCHIVE" | tee "$OUT_DIR/${ARCHIVE}.sha256"
+(cd "$OUT_DIR" && shasum -a 256 "$ARCHIVE" | tee "$ARCHIVE.sha256")
 ls -la "$OUT_DIR/$ARCHIVE"
-echo "Source package OK: $OUT_DIR/$ARCHIVE"
+echo "Source package of $COMMIT: $OUT_DIR/$ARCHIVE"

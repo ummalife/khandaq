@@ -18,6 +18,22 @@ class PortraitChatController: KeyboardNotificationController {
 }
 
 extension UITableView {
+    /// KHANDAQ (media albums): whether the newest row of a chat's log shows. The rows drawn by the entry under them (an
+    /// album's other items and its caption, a photo's caption; `isFolded`) have no height and lie on the end of the log,
+    /// where UIKit may count them as out of sight, so the newest row that shows is the first one that stands for itself.
+    /// A log without rows shows its end.
+    func showsNewestRow(_ isFolded: (Int) -> Bool) -> Bool {
+        let rows = numberOfSections > 0 ? numberOfRows(inSection: 0) : 0
+        guard rows > 0, let visible = indexPathsForVisibleRows else {
+            return true
+        }
+        var newest = 0
+        while newest < rows - 1, isFolded(newest) {
+            newest += 1
+        }
+        return visible.contains { $0.row <= newest }
+    }
+
     /// KHANDAQ (#57): the newest message of a chat, row 0 at the top of the flipped log, brought to the bottom of the
     /// screen without stopping on the way. It was one animated scroll the whole way, over rows that a reload of the log
     /// (a group reloads it at each change of its messages) leaves at their estimated height: each one laid out on the

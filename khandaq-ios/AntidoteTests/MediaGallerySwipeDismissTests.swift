@@ -393,6 +393,25 @@ final class MediaGallerySwipeDismissTests: XCTestCase {
         XCTAssertNil(player.currentItem)
     }
 
+    /// The player started before that went as the pages were laid out on the screen, and a second one came for it.
+    func testTheVideoOfAGalleryThatIsNotOnTheScreenYetWaits() throws {
+        let clip = try video(named: "clip")
+        let root = UIViewController()
+        _ = try hostOnScreen(root)
+        let gallery = MediaGalleryViewController(items: [galleryItem(clip, isVideo: true)], startIndex: 0)
+        gallery.loadViewIfNeeded()
+        gallery.view.frame = root.view.bounds
+        runMainLoop(for: 0.5) { false }
+        XCTAssertNotNil(currentPage(of: gallery), "the first page is not laid out")
+        XCTAssertTrue(gallery.childViewControllers.isEmpty, "the video plays before its gallery is on the screen")
+
+        root.present(gallery, animated: false, completion: nil)
+        let inline = try XCTUnwrap(waitForPlayer(in: gallery), "the video does not play")
+        runMainLoop(for: 0.5) { false }
+        XCTAssertEqual(gallery.childViewControllers, [inline], "the video was started anew")
+        XCTAssertGreaterThan(try XCTUnwrap(inline.player).rate, 0)
+    }
+
     /// The VoiceOver position of a video (MediaPositionView, #456) lies along the bottom of its player.
     func testTheVoiceOverPositionOfAVideoGoesWithItsPageAndItsEscapeClosesTheGallery() throws {
         let clip = try video(named: "clip")

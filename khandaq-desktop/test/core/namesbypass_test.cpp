@@ -258,6 +258,14 @@ void TestNamesBypass::twoMembersOfOneNameAreBothListed()
     group.updateUsername(second, QStringLiteral("Yusuf"));
     QCOMPARE(group.resolveToxPk(first), QStringLiteral("Isa"));
     QCOMPARE(group.resolveToxPk(second), QStringLiteral("Yusuf"));
+    // A name that only looks like the other is marked too; its letters stay what they are.
+    group.updateUsername(first, QStringLiteral("Oleg"));
+    group.updateUsername(second, QStringLiteral("0leg"));
+    QCOMPARE(group.resolveToxPk(first), QStringLiteral("Oleg #111111"));
+    QCOMPARE(group.resolveToxPk(second), QStringLiteral("0leg #222222"));
+    group.updateUsername(second, QStringLiteral("2leg"));
+    QCOMPARE(group.resolveToxPk(first), QStringLiteral("Oleg"));
+    QCOMPARE(group.resolveToxPk(second), QStringLiteral("2leg"));
 
     // As toxcore lists the members (Group::regeneratePeerList): two of the very same name are two.
     MockGroupQuery listing;

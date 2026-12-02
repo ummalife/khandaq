@@ -167,6 +167,20 @@ didReceiveInviteFromFriendNumber:(OCTToxFriendNumber)friendNumber
           failureBlock:(void (^)(NSError *error))failureBlock;
 
 /**
+ * KHANDAQ (media albums, DESIGN-media-albums.md 2.5): as
+ * sendFileAtPath:toChat:moveToUploads:replyHeader:offeredBlock:successBlock:failureBlock:, with the 32-byte id the file
+ * goes with: `msgIdHex`, 64 hex, the item's album tag. nil, or one of another length, makes a random id, as before.
+ */
+- (void)sendFileAtPath:(NSString *)filePath
+                toChat:(OCTChat *)chat
+          moveToUploads:(BOOL)moveToUploads
+           replyHeader:(nullable NSString *)replyHeader
+              msgIdHex:(nullable NSString *)msgIdHex
+          offeredBlock:(nullable void (^)(OCTMessageAbstract *message))offeredBlock
+          successBlock:(void (^)(OCTMessageAbstract *message))successBlock
+          failureBlock:(void (^)(NSError *error))failureBlock;
+
+/**
  * KHANDAQ (wave 1, 30.11.2026): the caption of several photos or videos sent at once, as Android writes it
  * (MediaSendPreviewHelper.writeWaitingGroupCaption, GroupCaptionHold). Its rows are written now, waiting for the
  * group, the first one flagged as the caption, so that it stands under its file in the sender's feed at once. They are
@@ -183,6 +197,15 @@ didReceiveInviteFromFriendNumber:(OCTToxFriendNumber)friendNumber
  * Identifiers that are not held are left as they are. Main queue.
  */
 - (void)releaseHeldGroupMessagesWithIdentifiers:(NSArray<NSString *> *)identifiers inChat:(OCTChat *)chat;
+
+/**
+ * KHANDAQ (media albums, DESIGN-media-albums.md 5.6): as -releaseHeldGroupMessagesWithIdentifiers:inChat:, and
+ * `wakeAway` says whether the away contacts wake for the rows let go. The caption of an album wakes nobody: the wake of
+ * its item 0 carried it. Main queue.
+ */
+- (void)releaseHeldGroupMessagesWithIdentifiers:(NSArray<NSString *> *)identifiers
+                                         inChat:(OCTChat *)chat
+                                       wakeAway:(BOOL)wakeAway;
 
 - (void)removeAllMessagesInChat:(OCTChat *)chat removeChat:(BOOL)removeChat leaveGroup:(BOOL)leaveGroup;
 

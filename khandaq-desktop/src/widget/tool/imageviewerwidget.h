@@ -7,6 +7,7 @@
 #pragma once
 
 #include <QDialog>
+#include <QElapsedTimer>
 #include <QPixmap>
 #include <QStringList>
 
@@ -43,6 +44,12 @@ private:
     void page(int step);
     bool isVideo() const;
 
+    /**
+     * KHANDAQ (01.12.2026, inbox #107): since it opened. A click on a picture of a conversation
+     * opens it, and the second click of a double one comes to it, which is nothing to close or to
+     * page for.
+     */
+    QElapsedTimer opened;
     QLabel* imageLabel;
     QPixmap original;
     double scale;

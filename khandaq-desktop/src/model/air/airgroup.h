@@ -136,8 +136,9 @@ QVector<GroupMember> withKnownMembers(QVector<GroupMember> listed,
 constexpr int groupSearchFrom = 20;
 
 /**
- * KHANDAQ (names, 30.11.2026, audit D-3): each member who shows the same name as another (letter
- * case aside) shows the end of their key too, "Isa #A1B2C3" (NAMES.md §5.5). Names are cleaned.
+ * KHANDAQ (names, 30.11.2026, audit D-3): each member whose name is another's, or looks like it
+ * (Names::sharedNameKey), shows the end of their key too, "Isa #A1B2C3" (NAMES.md §5.5). Names are
+ * cleaned.
  */
 QVector<GroupMember> withSharedNamesMarked(QVector<GroupMember> members);
 

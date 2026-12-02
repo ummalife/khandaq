@@ -297,9 +297,9 @@ public final class PushPreviewReceiver
 
         // KHANDAQ (sounds v2, 30.11): the chat's own sound, as the app last copied it (docs/SOUNDS.md, rule 10).
         final String chatSound = PushPreviewStore.chatSound(context, chatKey);
-        final NotificationCompat.Builder b = new NotificationCompat.Builder(
-                context, HelperMsgNotification.message_channel_id(context, nm, sound, vibrate, chatKey, shown.title,
-                                                                  chatSound));
+        final NotificationCompat.Builder b = NotificationGroup.builder(
+                context, nm, HelperMsgNotification.message_channel_id(context, nm, sound, vibrate, chatKey, shown.title,
+                                                                      chatSound));
         b.setContentIntent(HelperMsgNotification.open_chat_pending_intent(context, chatKey));
         b.setSmallIcon(R.drawable.circle_orange);
         b.setPriority(NotificationCompat.PRIORITY_HIGH);
@@ -329,7 +329,7 @@ public final class PushPreviewReceiver
         HelperMsgNotification.put_push_preview_marks(b, marks);
 
         final Notification notification = b.build();
-        HelperMsgNotification.post_msg_notification(nm, chatKey, notification);
+        HelperMsgNotification.post_msg_notification(context, nm, chatKey, notification);
     }
 
     /** The words of push previews and reaction notifications, from the app's resources. */

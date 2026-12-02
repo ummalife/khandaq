@@ -68,6 +68,11 @@ public class GroupMentionsTest
         assertEquals("Jean_Luc_Picard", GroupMentionHelper.mentionHandleFromName("Jean-Luc Picard"));
         assertEquals("Ali", GroupMentionHelper.mentionHandleFromName("Ali (Moscow)"));
         assertEquals("Ali", GroupMentionHelper.mentionHandleFromName(" -Ali- "));
+        // KHANDAQ (names, 01.12.2026, docs/NAMES.md §4): digits stay, a hyphen and an apostrophe are one "_" each.
+        assertEquals("Ali92", GroupMentionHelper.mentionHandleFromName("Ali92"));
+        assertEquals("Ali_92", GroupMentionHelper.mentionHandleFromName("Ali 92"));
+        assertEquals("O_Brien", GroupMentionHelper.mentionHandleFromName("O\u2019Brien"));
+        assertEquals("Jean_Luc_d_Arc", GroupMentionHelper.mentionHandleFromName("Jean-Luc d'Arc"));
         assertEquals("", GroupMentionHelper.mentionHandleFromName("..."));
         assertEquals("", GroupMentionHelper.mentionHandleFromName(null));
     }
@@ -92,7 +97,8 @@ public class GroupMentionsTest
         assertNull(token("@ alone"));
         assertNull(token("no mention here"));
         // Every handle a name makes is read back whole by the token.
-        for (final String name : new String[]{"Иса Дагестани", "مُحَمَّد", "मोहन", "李小龙", "José María"})
+        for (final String name : new String[]{"Иса Дагестани", "مُحَمَّد", "मोहन", "李小龙", "José María", "Ali 92",
+                                              "Jean-Luc d'Arc", "علي ٣"})
         {
             final String handle = GroupMentionHelper.mentionHandleFromName(name);
             assertEquals(handle, token(GroupMentionHelper.insertMentionToken(handle)));

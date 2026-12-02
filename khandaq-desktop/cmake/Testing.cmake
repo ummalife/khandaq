@@ -234,6 +234,9 @@ auto_test(widget groupsystemrows "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(widget chatquotejump "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (voice knob, 29.11.2026): the knob of a voice note in the transcript drags, not selects.
 auto_test(widget chatvoiceknob "${${PROJECT_NAME}_RESOURCES}" "mock_library")
+# KHANDAQ (01.12.2026, inbox #107): a click on the picture of a photo, a video or a cell of an album.
+auto_test(widget chatpreviewclick "${${PROJECT_NAME}_RESOURCES};test/model/fixtures/videos.qrc"
+          "mock_library")
 # KHANDAQ (30.11.2026, inbox #72, K-01 rule f): a group shows a relayed row at its time.
 auto_test(widget chatdisplayorder "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 

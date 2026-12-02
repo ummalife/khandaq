@@ -180,7 +180,8 @@ public class GroupAuthorTileTest
         final String rows = bare(body(code("AirBubbles.java"), "private static final class GroupRows"));
         assertTrue(rows.contains(bare("return m != null && GroupMessageLayoutHelper.isRenderableMessage(null, m)"
                                       + " && !adapter.album_index.hides(m.id) && !isCaption(at, m);")));
-        assertTrue(rows.contains(bare("ChatCaptionHelper.is_merged_group_caption(context, Arrays.asList(file, m), 1)")));
+        assertTrue(rows.contains(bare("ChatCaptionHelper.is_merged_group_caption(context, Arrays.asList(file, m), 1,"
+                                      + " adapter.album_index)")));
         // Bound off the list, or with no list, the name and the tile show rather than hide wrongly.
         final String group = bare(body(code("AirBubbles.java"), "static AirBubbleRun.Answer group("));
         assertTrue(group.contains(bare("if (here == null || here.id != m.id)"

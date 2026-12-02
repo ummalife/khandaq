@@ -196,6 +196,10 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 // lower case (seconds since 1970). Only a packet toxcore took counts: one it refused is not retried, and the next
 // invitation asks again. Tox queue.
 @property (nonatomic, strong, readonly) NSMutableDictionary<NSString *, NSNumber *> *groupInviteMemberSentAt;
+// KHANDAQ (#48 packet copies): the time our newest reaction on each message of a group went with, by "<chat>:<anchor>",
+// and those keys, the message reacted on last at the end (-nextGroupReactionTimeForMessageKey:now:).
+@property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *groupReactionsSentAt;
+@property (nonatomic, strong) NSMutableArray<NSString *> *groupReactionsSentOrder;
 #if TARGET_OS_IPHONE
 // KHANDAQ (QA live, F11): held while a leave is pending, so that the app is not suspended before it is done.
 @property (nonatomic, assign) UIBackgroundTaskIdentifier pendingGroupLeaveBackgroundTask;
@@ -1417,6 +1421,25 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
           successBlock:(void (^)(OCTMessageAbstract *message))successBlock
           failureBlock:(void (^)(NSError *error))failureBlock
 {
+    [self sendFileAtPath:filePath
+                  toChat:chat
+           moveToUploads:moveToUploads
+             replyHeader:replyHeader
+                msgIdHex:nil
+            offeredBlock:offeredBlock
+            successBlock:successBlock
+            failureBlock:failureBlock];
+}
+
+- (void)sendFileAtPath:(NSString *)filePath
+                toChat:(OCTChat *)chat
+          moveToUploads:(BOOL)moveToUploads
+           replyHeader:(nullable NSString *)replyHeader
+              msgIdHex:(nullable NSString *)givenMsgIdHex
+          offeredBlock:(nullable void (^)(OCTMessageAbstract *message))offeredBlock
+          successBlock:(void (^)(OCTMessageAbstract *message))successBlock
+          failureBlock:(void (^)(NSError *error))failureBlock
+{
     NSParameterAssert(filePath);
     NSParameterAssert(chat);
     NSAssert(chat.isGroup, @"Chat must be a group chat.");
@@ -1476,7 +1499,10 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
         return;
     }
 
-    NSString *msgIdHex = [OCTNgcGroupFileTransfer generateMsgIdHex];
+    // KHANDAQ (media albums): an item of an album goes with its tag as its id; any other file with a random one.
+    NSString *msgIdHex = [OCTPushPreview groupFileEventKeyWithMsgIdHex:givenMsgIdHex] != nil
+        ? givenMsgIdHex.uppercaseString
+        : [OCTNgcGroupFileTransfer generateMsgIdHex];
     NSString *fileUTI = [self fileUTIFromFileName:fileName];
     OCTToxGroupNumber groupNumber = (OCTToxGroupNumber)chat.groupNumber;
 
@@ -1680,6 +1706,13 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 
 - (void)releaseHeldGroupMessagesWithIdentifiers:(NSArray<NSString *> *)identifiers inChat:(OCTChat *)chat
 {
+    [self releaseHeldGroupMessagesWithIdentifiers:identifiers inChat:chat wakeAway:YES];
+}
+
+- (void)releaseHeldGroupMessagesWithIdentifiers:(NSArray<NSString *> *)identifiers
+                                         inChat:(OCTChat *)chat
+                                       wakeAway:(BOOL)wakeAway
+{
     NSParameterAssert(identifiers);
     NSParameterAssert(chat);
 
@@ -1698,6 +1731,10 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     }
 
     [self flushPendingGroupMessagesForChat:chat];
+
+    if (! wakeAway) {
+        return;
+    }
 
     // As a text sent now: woken for as it goes, or as it begins to wait (-sendMessageToChat:...).
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
@@ -3329,9 +3366,27 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     OCTGroupContactStore *store = [self groupContactStore];
     NSString *contactKey = packet.publicKeyHex;
 
+    // KHANDAQ (#48 packet copies): toxcore may hand an offer over again later, also after a restart. One answered here
+    // (declined, accepted, or answered at once below) or the one that waits as a request asks nothing again: no request,
+    // and the one that waits keeps its card as it is. A contact hears the accept again, which changes nothing here: the
+    // link and the address the first one kept stay as they are, and the member is still known as a contact.
+    OCTGroupContactIncomingOffer *waiting = [store incomingOfferFromContact:contactKey];
+    BOOL waits = waiting != nil && [waiting.groupChatIdHex caseInsensitiveCompare:chatIdHex] == NSOrderedSame
+        && [waiting.memberPublicKeyHex caseInsensitiveCompare:memberKey] == NSOrderedSame
+        && [waiting.nonceHex caseInsensitiveCompare:packet.nonceHex] == NSOrderedSame;
+    if (waits || [store isOfferAnsweredFromMember:memberKey inGroup:chatIdHex nonceHex:packet.nonceHex]) {
+        if ([realmManager friendWithPublicKey:contactKey] == nil) {
+            return NO;
+        }
+        OCTGroupContactSendPacket([self.dataSource managerGetTox], groupNumber, peerId, OCTGroupContactPacketKindAccept, packet.nonceHex);
+        return YES;
+    }
+
     // Their key is a contact of ours already: the accept goes at once and nothing is asked.
     if ([realmManager friendWithPublicKey:contactKey] != nil) {
         OCTGroupContactSendPacket([self.dataSource managerGetTox], groupNumber, peerId, OCTGroupContactPacketKindAccept, packet.nonceHex);
+        // KHANDAQ (#48 packet copies): answered: a copy of it only hears the accept again.
+        [store markOfferAnsweredFromMember:memberKey inGroup:chatIdHex nonceHex:packet.nonceHex at:now];
         [store saveLink:[[OCTGroupContactLink alloc] initWithContactPublicKeyHex:contactKey contactAddressHex:packet.addressHex]
               forMember:memberKey
                 inGroup:chatIdHex];
@@ -4201,6 +4256,18 @@ partMessage:(NSString *)partMessage
 // (duplicated here because the 1:1 helpers are file-static in OCTSubmanagerChatsImpl.m).
 static NSString *const kKQGroupOwnReactionMarker = @"-OWN-";
 
+// KHANDAQ (#48 packet copies): the time of each member's newest group reaction (0x43 carries it in [73..76]), in
+// seconds, by the member's key, kept with the reactions in an entry of no emoji and no actors, last:
+// {"e":"","p":[],"t":{"<KEY>":<seconds>}}. The chips skip an entry without actors (ChatReactionsFormat.chips), and
+// kqGroupReactionsActorEmoji finds nobody in it. One who took their reaction back keeps the time, so that a copy of an
+// older packet, which toxcore may hand over again later, changes nothing. Android keeps it so (HelperMessageReaction).
+static NSString *const kKQGroupReactionTimesKey = @"t";
+// As many as the members a message keeps the reactions of: 12 emoji of 128 members each.
+static const NSUInteger kKQGroupReactionTimesMax = 12 * 128;
+// KHANDAQ (#48 packet copies): how many messages our own reaction times are kept for; only a time not older than now
+// still counts (-nextGroupReactionTimeForMessageKey:now:).
+static const NSUInteger kKQGroupReactionsSentLimit = 64;
+
 static NSString *kqGroupReactionsApplyActor(NSString *reactionsJSON, NSString *actor, NSString *emoji, BOOL add)
 {
     NSArray *arr = nil;
@@ -4213,7 +4280,13 @@ static NSString *kqGroupReactionsApplyActor(NSString *reactionsJSON, NSString *a
     }
     NSMutableArray *out = [NSMutableArray new];
     NSMutableDictionary *target = nil;
+    // KHANDAQ (#48 packet copies): the entry of the times stays as it is, last; it is no emoji of the 12.
+    NSDictionary *times = nil;
     for (NSDictionary *entry in arr) {
+        if ([entry isKindOfClass:[NSDictionary class]] && [entry[kKQGroupReactionTimesKey] isKindOfClass:[NSDictionary class]]) {
+            times = entry;
+            continue;
+        }
         if (! [entry isKindOfClass:[NSDictionary class]] || ! [entry[@"p"] isKindOfClass:[NSArray class]]) {
             continue;
         }
@@ -4245,6 +4318,9 @@ static NSString *kqGroupReactionsApplyActor(NSString *reactionsJSON, NSString *a
         }
     }
 serialize:
+    if (times != nil) {
+        [out addObject:times];
+    }
     if (out.count == 0) {
         return nil;
     }
@@ -4270,6 +4346,97 @@ static NSString *kqGroupReactionsActorEmoji(NSString *reactionsJSON, NSString *a
     return nil;
 }
 
+// KHANDAQ (#48 packet copies): a kept time as seconds of a packet; 0 for none or one no packet carries.
+static uint32_t kqGroupReactionsTimeValue(id value)
+{
+    if (! [value isKindOfClass:[NSNumber class]]) {
+        return 0;
+    }
+    long long seconds = [value longLongValue];
+    return (seconds > 0 && seconds <= (long long)UINT32_MAX) ? (uint32_t)seconds : 0;
+}
+
+/// KHANDAQ (#48 packet copies): the time of the actor's newest group reaction kept with the reactions; 0 for none.
+static uint32_t kqGroupReactionsActorTime(NSString *reactionsJSON, NSString *actor)
+{
+    if (reactionsJSON.length == 0 || actor.length == 0) {
+        return 0;
+    }
+    NSArray *arr = [NSJSONSerialization JSONObjectWithData:[reactionsJSON dataUsingEncoding:NSUTF8StringEncoding]
+                                                   options:0 error:nil];
+    if (! [arr isKindOfClass:[NSArray class]]) {
+        return 0;
+    }
+    for (NSDictionary *entry in arr) {
+        if ([entry isKindOfClass:[NSDictionary class]] && [entry[kKQGroupReactionTimesKey] isKindOfClass:[NSDictionary class]]) {
+            return kqGroupReactionsTimeValue(entry[kKQGroupReactionTimesKey][actor]);
+        }
+    }
+    return 0;
+}
+
+/// KHANDAQ (#48 packet copies): the reactions with `time` as the actor's newest. Past kKQGroupReactionTimesMax the
+/// oldest time of another actor who shows no reaction now goes first, else the oldest of another actor.
+static NSString *kqGroupReactionsWithActorTime(NSString *reactionsJSON, NSString *actor, uint32_t time)
+{
+    NSArray *arr = nil;
+    if (reactionsJSON.length > 0) {
+        arr = [NSJSONSerialization JSONObjectWithData:[reactionsJSON dataUsingEncoding:NSUTF8StringEncoding]
+                                              options:0 error:nil];
+    }
+    if (! [arr isKindOfClass:[NSArray class]]) {
+        arr = @[];
+    }
+    NSMutableArray *out = [NSMutableArray new];
+    NSMutableSet<NSString *> *shown = [NSMutableSet new];
+    NSMutableDictionary<NSString *, id> *times = [NSMutableDictionary new];
+    for (NSDictionary *entry in arr) {
+        if (! [entry isKindOfClass:[NSDictionary class]]) {
+            continue;
+        }
+        if ([entry[kKQGroupReactionTimesKey] isKindOfClass:[NSDictionary class]]) {
+            [times addEntriesFromDictionary:entry[kKQGroupReactionTimesKey]];
+            continue;
+        }
+        if ([entry[@"p"] isKindOfClass:[NSArray class]]) {
+            [shown addObjectsFromArray:entry[@"p"]];
+        }
+        [out addObject:entry];
+    }
+    times[actor] = @(time);
+    while (times.count > kKQGroupReactionTimesMax) {
+        NSString *oldest = nil;
+        NSString *oldestShown = nil;
+        for (NSString *key in times) {
+            if ([key isEqual:actor]) {
+                continue;
+            }
+            uint32_t kept = kqGroupReactionsTimeValue(times[key]);
+            if ([shown containsObject:key]) {
+                if (oldestShown == nil || kept < kqGroupReactionsTimeValue(times[oldestShown])) {
+                    oldestShown = key;
+                }
+            }
+            else if (oldest == nil || kept < kqGroupReactionsTimeValue(times[oldest])) {
+                oldest = key;
+            }
+        }
+        [times removeObjectForKey:(oldest ?: oldestShown)];
+    }
+    [out addObject:@{ @"e" : @"", @"p" : @[], kKQGroupReactionTimesKey : times }];
+    NSData *d = [NSJSONSerialization dataWithJSONObject:out options:0 error:nil];
+    return d ? [[NSString alloc] initWithData:d encoding:NSUTF8StringEncoding] : reactionsJSON;
+}
+
+/// KHANDAQ (#48 packet copies): the time our next reaction on a message of a group goes with, in seconds: now, or a
+/// second after the one our reaction before it on that message went with (`sentBefore`) when that is not older than
+/// now. The members keep the newest reaction of each member by it, and two of ours in one second would be one to them.
+/// A time past the last second a packet carries is none: now goes then.
+static uint32_t kqNextGroupReactionTime(uint32_t sentBefore, uint32_t now)
+{
+    return (sentBefore >= now && sentBefore < UINT32_MAX) ? sentBefore + 1 : now;
+}
+
 // KHANDAQ (inbox #73): the key a member's text kept of its author when it came, the author a reaction to it names on
 // the wire: a text of the group's history keeps the key it claims on its text, a live text the key toxcore gave at
 // delivery on the row (freezeGroupTextSenderPubkeyOnMessage), as AirGroupTranscript.authorKey(of:) reads them. Our
@@ -4286,6 +4453,31 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         return nil;
     }
     return key;
+}
+
+/// KHANDAQ (#48 packet copies): whether the group keeps a public text of this author under this message id that a
+/// record of the history adds nothing to: one that came live, one proved theirs (-isGroupMessageAttributable:inChat:,
+/// as the chat names it), or one they edited. The dedup by words misses it once an edit changed the words kept, and its
+/// old words came back beside the edit as a second row. A relayed row nobody proved and nobody edited does not count:
+/// K-01 keeps the words relayed under one id apart until the author proves some.
+- (BOOL)isGroupTextHeldInChat:(OCTChat *)chat messageId:(uint32_t)messageId authorKeyHex:(NSString *)authorKeyHex
+{
+    if (chat == nil || messageId == 0 || authorKeyHex.length != 64) {
+        return NO;
+    }
+    RLMResults *rows = [[self.dataSource managerGetRealmManager] groupPublicTextRowsInChat:chat
+                                                                                 messageId:messageId
+                                                                              authorKeyHex:authorKeyHex];
+    for (OCTMessageAbstract *row in rows) {
+        NSString *rowKey = kqGroupTextRowAuthorKey(row);
+        if (rowKey == nil || [rowKey caseInsensitiveCompare:authorKeyHex] != NSOrderedSame) {
+            continue;
+        }
+        if (! row.groupHistorySync || row.edited || [self isGroupMessageAttributable:row inChat:chat]) {
+            return YES;
+        }
+    }
+    return NO;
 }
 
 // Resolve a peer's frozen display name from a pubkey hex (reactor targets the author BY pubkey;
@@ -4442,12 +4634,35 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
     if (reactorHex.length == 0) {
         return YES;
     }
+    NSString *oldJson = found.reactionsJSON;
+    NSString *current = kqGroupReactionsActorEmoji(oldJson, reactorHex);
+    // KHANDAQ (#48 packet copies): the packet carries the state and the time it was sent, and toxcore may hand it over
+    // again later, after newer ones of the member and after a restart. The newest of each member wins: one sent before
+    // the newest kept changes nothing, nor does a copy of the newest, its second and its state. Another state in that
+    // second goes as it came, the time kept as it is: a build before 01.12.2026 sends two quick taps in one second,
+    // which a build since never does (-nextGroupReactionTimeForMessageKey:now:). A time of 0 is none, as before.
+    const uint32_t sentAt = ((uint32_t)b[73] << 24) | ((uint32_t)b[74] << 16) | ((uint32_t)b[75] << 8) | (uint32_t)b[76];
+    const uint32_t keptAt = sentAt != 0 ? kqGroupReactionsActorTime(oldJson, reactorHex) : 0;
+    if (sentAt != 0 && sentAt < keptAt) {
+        return YES;
+    }
+    const BOOL sameSecond = sentAt != 0 && sentAt == keptAt;
+    if (sameSecond && (add ? [emoji isEqualToString:current] : current == nil)) {
+        return YES;
+    }
     // KHANDAQ (0.2.64): the same reaction coming again (history sync, a resend) is not news.
-    BOOL isNewReaction = add && ! [emoji isEqualToString:kqGroupReactionsActorEmoji(found.reactionsJSON, reactorHex)];
-    NSString *newJson = kqGroupReactionsApplyActor(found.reactionsJSON, reactorHex, emoji, add);
-    [realmManager updateObject:found withBlock:^(OCTMessageAbstract *msg) {
-        msg.reactionsJSON = newJson;
-    }];
+    NSString *newJson = kqGroupReactionsApplyActor(oldJson, reactorHex, emoji, add);
+    // KHANDAQ (#48 packet copies): news only when it shows: a 13th emoji the row refuses tells nobody.
+    BOOL isNewReaction = add && ! [emoji isEqualToString:current]
+        && [emoji isEqualToString:kqGroupReactionsActorEmoji(newJson, reactorHex)];
+    if (sentAt != 0 && ! sameSecond) {
+        newJson = kqGroupReactionsWithActorTime(newJson, reactorHex, sentAt);
+    }
+    if (newJson != oldJson && ! [newJson isEqualToString:oldJson]) {
+        [realmManager updateObject:found withBlock:^(OCTMessageAbstract *msg) {
+            msg.reactionsJSON = newJson;
+        }];
+    }
 
     NSString *ownGroupKeyHex = [tox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil];
     BOOL reactorIsUs = ownGroupKeyHex.length > 0 && [ownGroupKeyHex caseInsensitiveCompare:reactorHex] == NSOrderedSame;
@@ -4509,7 +4724,8 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         NSData *pkt = [self kqGroupReactionPacketForMsgIdHash:hashHex
                                                     authorHex:fileAuthorHex
                                                         emoji:(own ?: @"*")
-                                                          add:(own != nil)];
+                                                          add:(own != nil)
+                                                         time:[self nextGroupReactionTimeInChat:chat anchorHex:hashHex]];
         if (pkt) {
             [tox groupSendCustomPacket:pkt groupNumber:groupNumber lossless:YES error:nil];
         }
@@ -4555,7 +4771,9 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
     NSData *pkt = [self kqGroupReactionPacketForMessageId:messageId
                                                authorHex:authorHex
                                                    emoji:(own ?: @"*")
-                                                     add:(own != nil)];
+                                                     add:(own != nil)
+                                                    time:[self nextGroupReactionTimeInChat:chat
+                                                                                 anchorHex:[NSString stringWithFormat:@"%08X", (uint32_t)messageId]]];
     if (pkt) {
         [tox groupSendCustomPacket:pkt groupNumber:groupNumber lossless:YES error:nil];
     }
@@ -4565,6 +4783,40 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
                                stringByPaddingToLength:64 withString:@"0" startingAtIndex:0];
         [self wakeAuthorOfGroupMessage:message authorHex:authorHex anchorHex:anchorHex emoji:emoji inChat:chat];
     }
+}
+
+/// KHANDAQ (#48 packet copies): the time of a reaction of ours, kqNextGroupReactionTime for the message `messageKey`
+/// ("<chat>:<anchor>"), kept for the kKQGroupReactionsSentLimit messages reacted on last. Each of ours on a message goes
+/// after the one before it, two quick taps in one second too: the members keep the newest of each member by its time.
+- (uint32_t)nextGroupReactionTimeForMessageKey:(NSString *)messageKey now:(uint32_t)now
+{
+    @synchronized(self) {
+        if (self.groupReactionsSentAt == nil) {
+            self.groupReactionsSentAt = [NSMutableDictionary dictionary];
+            self.groupReactionsSentOrder = [NSMutableArray array];
+        }
+        uint32_t time = kqNextGroupReactionTime([self.groupReactionsSentAt[messageKey] unsignedIntValue], now);
+        self.groupReactionsSentAt[messageKey] = @(time);
+        [self.groupReactionsSentOrder removeObject:messageKey];
+        [self.groupReactionsSentOrder addObject:messageKey];
+        while (self.groupReactionsSentOrder.count > kKQGroupReactionsSentLimit) {
+            [self.groupReactionsSentAt removeObjectForKey:self.groupReactionsSentOrder.firstObject];
+            [self.groupReactionsSentOrder removeObjectAtIndex:0];
+        }
+        return time;
+    }
+}
+
+- (uint32_t)nextGroupReactionTimeInChat:(OCTChat *)chat anchorHex:(NSString *)anchorHex
+{
+    return [self nextGroupReactionTimeForMessageKey:[NSString stringWithFormat:@"%@:%@", chat.uniqueIdentifier, anchorHex.uppercaseString]
+                                                now:(uint32_t)[[NSDate date] timeIntervalSince1970]];
+}
+
+/// KHANDAQ (#48 packet copies): kqNextGroupReactionTime, for the tests.
++ (uint32_t)nextGroupReactionTimeAfter:(uint32_t)sentBefore now:(uint32_t)now
+{
+    return kqNextGroupReactionTime(sentBefore, now);
 }
 
 /// KHANDAQ (0.2.64): a reaction to a member's message wakes that member once, when the member is one of our
@@ -4733,11 +4985,21 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
     }
     [self.groupFileWakesSent addObject:eventKey];
 
-    NSString *kind = [OCTPushPreview kindForFileName:fileName];
-    NSString *body = [kind isEqualToString:kOCTPushPreviewKindFile] && fileName.length > 0 ? fileName : nil;
+    // KHANDAQ (media albums, DESIGN-media-albums.md 5.6): one wake for an album, at its item 0, which says what the
+    // whole album holds; its other items wake nobody.
+    if (! [OCTPushPreview albumFileWakes:msgIdHex]) {
+        return;
+    }
+    NSMutableDictionary<NSString *, id> *album = [NSMutableDictionary dictionary];
+    [OCTPushPreview addAlbumWakeFields:album forFileIdHex:msgIdHex];
+
+    NSString *kind = album[@"k"] ?: [OCTPushPreview kindForFileName:fileName];
+    NSString *body = album.count == 0 && [kind isEqualToString:kOCTPushPreviewKindFile] && fileName.length > 0 ? fileName : nil;
+    [album removeObjectForKey:@"k"];
     [self wakeAwayContactsInGroupNumber:groupNumber
                                    kind:kind
                                    body:body
+                            extraFields:album
                           eventKeyBlock:^NSString *(NSString *ownKey) {
         return eventKey;
     }];
@@ -4755,6 +5017,17 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
 - (void)wakeAwayContactsInGroupNumber:(OCTToxGroupNumber)groupNumber
                                  kind:(NSString *)kind
                                  body:(nullable NSString *)body
+                        eventKeyBlock:(nullable NSString *_Nullable (^)(NSString *ownKey))eventKeyBlock
+{
+    [self wakeAwayContactsInGroupNumber:groupNumber kind:kind body:body extraFields:nil eventKeyBlock:eventKeyBlock];
+}
+
+/// KHANDAQ (media albums): as -wakeAwayContactsInGroupNumber:kind:body:eventKeyBlock:, with `extraFields` in the preview
+/// too (an album's `al`, `an`, `av` and `ac`). Main queue.
+- (void)wakeAwayContactsInGroupNumber:(OCTToxGroupNumber)groupNumber
+                                 kind:(NSString *)kind
+                                 body:(nullable NSString *)body
+                          extraFields:(nullable NSDictionary<NSString *, id> *)extraFields
                         eventKeyBlock:(nullable NSString *_Nullable (^)(NSString *ownKey))eventKeyBlock
 {
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
@@ -4809,13 +5082,16 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         return;
     }
 
-    NSDictionary<NSString *, id> *fields =
-        [OCTPushPreview groupWakeFieldsWithFields:[(OCTSubmanagerChatsImpl *)[self.dataSource managerGetChats] pushPreviewFieldsWithKind:kind]
-                                             body:body
-                                        groupName:chat.groupName
-                                        chatIdHex:chatIdHex
-                                         eventKey:eventKey
-                                 senderPeerKeyHex:ownKey];
+    NSMutableDictionary<NSString *, id> *own = [(OCTSubmanagerChatsImpl *)[self.dataSource managerGetChats] pushPreviewFieldsWithKind:kind];
+    if (extraFields.count > 0) {
+        [own addEntriesFromDictionary:extraFields];
+    }
+    NSDictionary<NSString *, id> *fields = [OCTPushPreview groupWakeFieldsWithFields:own
+                                                                                body:body
+                                                                           groupName:chat.groupName
+                                                                           chatIdHex:chatIdHex
+                                                                            eventKey:eventKey
+                                                                    senderPeerKeyHex:ownKey];
     if (fields == nil) {
         return;
     }
@@ -4935,10 +5211,12 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
     return ownKey.length == 64 ? ownKey : nil;
 }
 
+// KHANDAQ (#48 packet copies): `time` is the second it goes with (-nextGroupReactionTimeForMessageKey:now:).
 - (NSData *)kqGroupReactionPacketForMessageId:(int32_t)messageId
                                     authorHex:(NSString *)authorHex
                                         emoji:(NSString *)emoji
                                           add:(BOOL)add
+                                         time:(uint32_t)time
 {
     NSData *em = [emoji dataUsingEncoding:NSUTF8StringEncoding];
     if (authorHex.length != 64 || em.length < 1 || em.length > 16) {
@@ -4963,7 +5241,7 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         uint8_t byte = (uint8_t)v;
         [pkt appendBytes:&byte length:1];
     }
-    uint32_t ts = (uint32_t)[[NSDate date] timeIntervalSince1970];
+    uint32_t ts = time;
     const uint8_t tsbe[4] = {
         (uint8_t)((ts >> 24) & 0xFF), (uint8_t)((ts >> 16) & 0xFF),
         (uint8_t)((ts >> 8) & 0xFF), (uint8_t)(ts & 0xFF)
@@ -4987,6 +5265,20 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
                                     authorHex:(NSString *)authorHex
                                         emoji:(NSString *)emoji
                                           add:(BOOL)add
+{
+    return [self kqGroupReactionPacketForMsgIdHash:msgIdHashHex
+                                         authorHex:authorHex
+                                             emoji:emoji
+                                               add:add
+                                              time:(uint32_t)[[NSDate date] timeIntervalSince1970]];
+}
+
+// KHANDAQ (#48 packet copies): `time` is the second it goes with (-nextGroupReactionTimeForMessageKey:now:).
+- (NSData *)kqGroupReactionPacketForMsgIdHash:(NSString *)msgIdHashHex
+                                    authorHex:(NSString *)authorHex
+                                        emoji:(NSString *)emoji
+                                          add:(BOOL)add
+                                         time:(uint32_t)time
 {
     NSData *em = [emoji dataUsingEncoding:NSUTF8StringEncoding];
     if (msgIdHashHex.length != 64 || em.length < 1 || em.length > 16) {
@@ -5016,7 +5308,7 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
     }
     // author pubkey slot [41..72]: the file's author, or zero when it is not known
     [pkt appendBytes:author length:32];
-    uint32_t ts = (uint32_t)[[NSDate date] timeIntervalSince1970];
+    uint32_t ts = time;
     const uint8_t tsbe[4] = {
         (uint8_t)((ts >> 24) & 0xFF), (uint8_t)((ts >> 16) & 0xFF),
         (uint8_t)((ts >> 8) & 0xFF), (uint8_t)(ts & 0xFF)
@@ -7299,6 +7591,14 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                   dateInterval:dateInterval
                                  windowSeconds:120.0]) {
                 OCTLogInfo(@"NGC history copy of a message deleted here skipped msgid=%u", messageId);
+                return YES;
+            }
+
+            // KHANDAQ (#48 packet copies): toxcore may hand a record over again later. One of a text kept here under its
+            // author and id, live, proved or edited since, is no second row, whatever its words: old words never come
+            // back beside an edit, and once the author is proved the other words under that id are dropped.
+            if ([self isGroupTextHeldInChat:chat messageId:messageId authorKeyHex:senderPubkeyHex]) {
+                OCTLogInfo(@"NGC history copy of a text kept under its author and id skipped msgid=%u", messageId);
                 return YES;
             }
 

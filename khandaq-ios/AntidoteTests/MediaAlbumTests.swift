@@ -1,0 +1,1015 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import UserNotifications
+import XCTest
+@testable import Antidote
+
+/// objcTox and Realm are linked into this test bundle as well as into the app, and the two copies do not mix
+/// (OwnCaptionOrderTests): every objcTox object of these tests is made from the class of its name.
+private func appClass<T>(_ name: String, as type: T.Type) throws -> T {
+    let cls: AnyClass = try XCTUnwrap(NSClassFromString(name), "no class \(name)")
+    return unsafeBitCast(cls, to: type)
+}
+
+private func defaultTheme() throws -> Theme {
+    let path = try XCTUnwrap(Bundle.main.path(forResource: "default-theme", ofType: "yaml"))
+    return try Theme(yamlString: String(contentsOfFile: path, encoding: .utf8))
+}
+
+private func hexData(_ hex: String) -> Data {
+    var data = Data()
+    var index = hex.startIndex
+    while index < hex.endIndex {
+        let next = hex.index(index, offsetBy: 2)
+        data.append(UInt8(hex[index..<next], radix: 16) ?? 0)
+        index = next
+    }
+    return data
+}
+
+private func photo(_ color: UIColor = .systemTeal) -> UIImage {
+    let format = UIGraphicsImageRendererFormat.default()
+    format.scale = 1
+    return UIGraphicsImageRenderer(size: CGSize(width: 40, height: 30), format: format).image { context in
+        color.setFill()
+        context.fill(CGRect(x: 0, y: 0, width: 40, height: 30))
+    }
+}
+
+/// A row of a chat with a person as objcTox keeps it, not stored: a file with `fileId`, or a text with `textId`; the
+/// friend's unless `outgoing`.
+private func storedRow(fileId: String? = nil, textId: String? = nil, text: String? = nil, at time: TimeInterval,
+                       outgoing: Bool = false) throws -> OCTMessageAbstract {
+    let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+    message.dateInterval = time
+    message.sortTimestamp = time
+    message.senderUniqueIdentifier = outgoing ? nil : "friend"
+    if let fileId = fileId {
+        let file = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file.fileIdHex = fileId
+        file.fileName = "photo.jpg"
+        message.messageFile = file
+    }
+    else {
+        let messageText = try appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        messageText.text = text
+        messageText.msgv3HashHex = textId
+        message.messageText = messageText
+    }
+    return message
+}
+
+// MARK: - Tags, plans and the caption
+
+/// KHANDAQ (media albums, DESIGN-media-albums.md 2.1 and 2.5): what a send of an album puts on the wire.
+final class MediaAlbumPlanTests: XCTestCase {
+    func testAPlanTagsEachItemByItsPlaceAndTheCaptionByFF() throws {
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 3, videos: 1, hasCaption: true))
+        XCTAssertEqual(plan.itemIds.count, 3)
+        for (index, id) in plan.itemIds.enumerated() {
+            XCTAssertEqual(id.count, 64, "an item's id is not a Tox id of 32 bytes")
+            let tag = try XCTUnwrap(MediaAlbum.readTag(id, at: .file))
+            XCTAssertEqual(tag.index, index)
+            XCTAssertEqual(tag.album, plan.shape.album)
+            XCTAssertEqual(tag.count, 3)
+            XCTAssertEqual(tag.videos, 1)
+            XCTAssertTrue(tag.hasCaption)
+            XCTAssertNil(MediaAlbum.readTag(id, at: .text), "an item's id read as a caption")
+        }
+        XCTAssertEqual(Set(plan.itemIds).count, 3, "two items of one album share an id")
+        let caption = try XCTUnwrap(MediaAlbum.readTag(plan.captionId, at: .text))
+        XCTAssertTrue(caption.isCaption)
+        XCTAssertEqual(caption.album, plan.shape.album)
+        XCTAssertNil(MediaAlbum.readTag(plan.captionId, at: .file), "the caption's id read as an item")
+    }
+
+    func testAnAlbumWithoutCaptionHasNoCaptionId() throws {
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 2, videos: 0, hasCaption: false))
+        XCTAssertNil(plan.captionId)
+        XCTAssertEqual(MediaAlbum.readTag(plan.itemIds[0], at: .file)?.hasCaption, false)
+    }
+
+    func testAnAlbumHoldsTwoToTenItems() {
+        XCTAssertNil(MediaAlbum.plan(count: 1, videos: 0, hasCaption: false))
+        XCTAssertNil(MediaAlbum.plan(count: 11, videos: 0, hasCaption: false))
+        XCTAssertNotNil(MediaAlbum.plan(count: 10, videos: 10, hasCaption: true))
+        XCTAssertNil(MediaAlbum.plan(count: 3, videos: 4, hasCaption: false))
+    }
+
+    func testTwoAlbumsHaveTwoIds() throws {
+        let first = try XCTUnwrap(MediaAlbum.plan(count: 2, videos: 0, hasCaption: false))
+        let second = try XCTUnwrap(MediaAlbum.plan(count: 2, videos: 0, hasCaption: false))
+        XCTAssertNotEqual(first.shape.album, second.shape.album)
+    }
+
+    func testTheCaptionOfAnAlbumFitsOneMessage() {
+        XCTAssertTrue(MediaAlbum.captionFits(String(repeating: "a", count: 1334)))
+        XCTAssertFalse(MediaAlbum.captionFits(String(repeating: "a", count: 1335)))
+        // Two bytes a letter: the limit is of bytes.
+        XCTAssertTrue(MediaAlbum.captionFits(String(repeating: "я", count: 667)))
+        XCTAssertFalse(MediaAlbum.captionFits(String(repeating: "я", count: 668)))
+    }
+}
+
+// MARK: - Old clients
+
+/// KHANDAQ (media albums, DESIGN-media-albums.md 6): an album is nothing but files and a text with ids chosen by the
+/// sender, so a client that does not read the tags shows each item as a file and the caption as a text; and this client
+/// shows a tag of a version it does not know as such.
+final class MediaAlbumOldClientTests: XCTestCase {
+    private var kept: [AnyObject] = []
+    /// Let go before `kept`: an input manager says "not typing" through its submanagers as it goes.
+    private var screens: [AnyObject] = []
+    private var directories: [URL] = []
+    private var window: UIWindow?
+
+    override func tearDown() {
+        window?.isHidden = true
+        window = nil
+        screens.removeAll()
+        kept.removeAll()
+        for directory in directories {
+            try? FileManager.default.removeItem(at: directory)
+        }
+        directories.removeAll()
+        super.tearDown()
+    }
+
+    func testAnAlbumToAPersonGoesAsSeparateFilesAndAPlainText() throws {
+        let (screen, files, chats) = try personScreen()
+        screen.sendConfirmedPreviewItems([.image(photo(.systemTeal), fileName: "IMG_1.jpg"),
+                                          .image(photo(.systemPink), fileName: "IMG_1.jpg"),
+                                          .image(photo(.systemOrange), fileName: "IMG_2.jpg")],
+                                         caption: "  Trip to Alanya  ", asAlbum: true)
+        wait(until: "the three photos went") { files.sentFileIds.count == 3 && chats.sentAlbumCaptions.count == 1 }
+
+        // Three files, each an ordinary Tox file with an id of 32 bytes and a name of its own.
+        let ids = files.sentFileIds.compactMap { $0.fileIdHex }
+        XCTAssertEqual(ids.count, 3)
+        XCTAssertTrue(ids.allSatisfy { $0.count == 64 && hexData($0).count == 32 })
+        XCTAssertEqual(Set(files.sentFileIds.map { $0.file.lowercased() }).count, 3, "two files of the album share a name")
+        let tags = ids.compactMap { MediaAlbum.readTag($0, at: .file) }
+        XCTAssertEqual(tags.map { $0.index }, [0, 1, 2], "the items did not go in the order of the preview")
+        XCTAssertEqual(Set(tags.map { $0.album }).count, 1)
+        // The caption: its words alone, as any text, with the album's tag as its msgV3 id.
+        let caption = try XCTUnwrap(chats.sentAlbumCaptions.first)
+        XCTAssertEqual(caption.text, "Trip to Alanya")
+        let captionTag = try XCTUnwrap(MediaAlbum.readTag(caption.messageIdHex, at: .text))
+        XCTAssertEqual(captionTag.album, tags.first?.album)
+    }
+
+    func testWithGroupOffTheItemsGoAsBefore() throws {
+        let (screen, files, chats) = try personScreen()
+        screen.sendConfirmedPreviewItems([.image(photo(), fileName: "a.jpg"), .image(photo(), fileName: "b.jpg")],
+                                         caption: "Hi", asAlbum: false)
+        wait(until: "the two photos went") { files.sentFileIds.count == 2 }
+        XCTAssertEqual(files.sentFileIds.map { $0.fileIdHex }, [nil, nil], "a photo sent on its own carries a tag")
+        XCTAssertEqual(chats.sentAlbumCaptions.count, 0)
+    }
+
+    func testAnAlbumToAGroupGoesWithTheTagsAsTheIdsOfItsFiles() throws {
+        let (screen, groups) = try groupScreen()
+        screen.sendConfirmedPreviewItems([.image(photo(.systemTeal), fileName: nil),
+                                          .image(photo(.systemPink), fileName: nil),
+                                          .image(photo(.systemOrange), fileName: nil)],
+                                         caption: "", asAlbum: true)
+        wait(until: "the three photos went") { groups.sentFileMsgIds.count == 3 }
+        let tags = groups.sentFileMsgIds.compactMap { MediaAlbum.readTag($0, at: .file) }
+        XCTAssertEqual(tags.map { $0.index }, [0, 1, 2])
+        XCTAssertEqual(tags.map { $0.hasCaption }, [false, false, false])
+    }
+
+    func testTheRowsOfATagOfAnotherVersionStandOnTheirOwn() throws {
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 2, videos: 0, hasCaption: false))
+        // Version 2, which this client does not know: "KQA" 02.
+        let later = plan.itemIds.map { "4B514102" + $0.dropFirst(8) }
+        XCTAssertNil(MediaAlbum.readTag(later[0], at: .file))
+        let rows = later.enumerated().map { index, id in
+            MediaAlbum.Row(n: index, isFile: true, author: "them", id: id, timeMs: 1_000 + Int64(index), plain: false, movedMs: nil)
+        }
+        let assembly = MediaAlbum.assemble(personChat: true, nowMs: 10_000, rows: rows)
+        XCTAssertEqual(assembly.grids, [])
+        XCTAssertEqual(assembly.hidden, [])
+    }
+
+    // MARK: - Helpers
+
+    private func profileWithChat() throws -> (OCTChat, RLMRealm) {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("album-send-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let realmManagerClass = try appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                                encryptionKey: nil))
+        let chat = try appClass("OCTChat", as: OCTChat.Type.self).init()
+        realmManager.add(chat)
+        kept.append(realmManager)
+        return (chat, realmManager.realm)
+    }
+
+    private func presenter() -> UIViewController {
+        let presenter = UIViewController()
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = presenter
+        window.isHidden = false
+        self.window = window
+        return presenter
+    }
+
+    private func personScreen() throws -> (ChatInputViewManager, OCTSubmanagerFilesMock, OCTSubmanagerChatsMock) {
+        let (chat, realm) = try profileWithChat()
+        let theme = try defaultTheme()
+        let input = ChatInputView(theme: theme)
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let files = OCTSubmanagerFilesMock()
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let presenter = self.presenter()
+        let screen = ChatInputViewManager(inputView: input,
+                                          theme: theme,
+                                          chat: chat,
+                                          submanagerChats: chats,
+                                          submanagerFiles: files,
+                                          submanagerObjects: objects,
+                                          presentingViewController: presenter)
+        kept += [input, chats, files, objects, presenter]
+        screens.append(screen)
+        return (screen, files, chats)
+    }
+
+    private func groupScreen() throws -> (ChatGroupInputViewManager, OCTSubmanagerGroupsMock) {
+        let (chat, realm) = try profileWithChat()
+        let input = ChatInputView(theme: try defaultTheme())
+        let groups = OCTSubmanagerGroupsMock()
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let presenter = self.presenter()
+        let screen = ChatGroupInputViewManager(inputView: input,
+                                               chat: chat,
+                                               submanagerGroups: groups,
+                                               submanagerObjects: objects,
+                                               presentingViewController: presenter)
+        kept += [input, groups, objects, presenter]
+        screens.append(screen)
+        return (screen, groups)
+    }
+
+    /// Lets the main loop run until `condition` holds; the photos are encoded off the main queue.
+    private func wait(until what: String, timeout: TimeInterval = 15, _ condition: @escaping () -> Bool) {
+        let done = expectation(description: what)
+        func check() {
+            if condition() {
+                done.fulfill()
+            }
+            else {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05, execute: check)
+            }
+        }
+        check()
+        wait(for: [done], timeout: timeout)
+    }
+}
+
+// MARK: - One notification
+
+/// KHANDAQ (media albums, DESIGN-media-albums.md 5.6): an album alerts once, for the first of its rows to come, and
+/// says what it holds; the push of its item 0 stands for all of it.
+final class MediaAlbumNotificationTests: XCTestCase {
+    private let chat = "chat-1"
+    private let t0: Int64 = 1_764_500_000_000
+
+    func testAnAlbumAlertsOnceForItsFirstItem() throws {
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 3, videos: 1, hasCaption: true))
+        let gate = MediaAlbumAlertGate()
+        let first = gate.file(chat: chat, author: "them", id: plan.itemIds[0], nowMs: t0)
+        XCTAssertTrue(first.alerts)
+        XCTAssertEqual(first.album?.count, 3)
+        XCTAssertEqual(first.album?.videos, 1)
+        XCTAssertFalse(gate.file(chat: chat, author: "them", id: plan.itemIds[1], nowMs: t0 + 400).alerts)
+        XCTAssertFalse(gate.file(chat: chat, author: "them", id: plan.itemIds[2], nowMs: t0 + 900).alerts)
+        let caption = gate.personText(chat: chat, author: "them", wireId: plan.captionId, words: "Trip", nowMs: t0 + 1_000)
+        XCTAssertFalse(caption.alerts)
+        XCTAssertEqual(caption.caption, "Trip")
+    }
+
+    func testItemsInAnyOrderAlertOnce() throws {
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 3, videos: 0, hasCaption: false))
+        let gate = MediaAlbumAlertGate()
+        XCTAssertTrue(gate.file(chat: chat, author: "them", id: plan.itemIds[2], nowMs: t0).alerts)
+        XCTAssertFalse(gate.file(chat: chat, author: "them", id: plan.itemIds[0], nowMs: t0 + 10).alerts)
+        XCTAssertFalse(gate.file(chat: chat, author: "them", id: plan.itemIds[1], nowMs: t0 + 20).alerts)
+    }
+
+    func testACaptionThatComesFirstAlertsAndItsItemsDoNot() throws {
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 2, videos: 0, hasCaption: true))
+        let gate = MediaAlbumAlertGate()
+        let caption = gate.personText(chat: chat, author: "them", wireId: plan.captionId, words: "Trip", nowMs: t0)
+        XCTAssertTrue(caption.alerts)
+        XCTAssertEqual(caption.album?.album, plan.shape.album)
+        let item = gate.file(chat: chat, author: "them", id: plan.itemIds[0], nowMs: t0 + 10)
+        XCTAssertFalse(item.alerts)
+        XCTAssertEqual(item.caption, "Trip")
+    }
+
+    func testAnotherAuthorAnotherChatOrAnotherShapeIsAnotherAlert() throws {
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 3, videos: 0, hasCaption: false))
+        let gate = MediaAlbumAlertGate()
+        XCTAssertTrue(gate.file(chat: chat, author: "AA", id: plan.itemIds[0], nowMs: t0).alerts)
+        XCTAssertTrue(gate.file(chat: chat, author: "BB", id: plan.itemIds[1], nowMs: t0).alerts, "another author's copy")
+        XCTAssertTrue(gate.file(chat: "chat-2", author: "AA", id: plan.itemIds[1], nowMs: t0).alerts, "another chat")
+        // An item of the same album id that says another count is shown, and alerts, on its own.
+        var other = plan.shape
+        other.index = 1
+        other.count = 4
+        let stray = try XCTUnwrap(MediaAlbum.makeTag(other))
+        XCTAssertTrue(gate.file(chat: chat, author: "AA", id: stray, nowMs: t0 + 5).alerts)
+        // Ordinary rows alert as always.
+        XCTAssertTrue(gate.file(chat: chat, author: "AA", id: String(repeating: "AB", count: 32), nowMs: t0).alerts)
+        XCTAssertNil(gate.file(chat: chat, author: "AA", id: nil, nowMs: t0).album)
+        XCTAssertTrue(gate.personText(chat: chat, author: "AA", wireId: nil, words: "Hi", nowMs: t0).alerts)
+    }
+
+    func testTheGroupCaptionWithinFiveSecondsOfTheLastItemAlertsNobody() throws {
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 2, videos: 0, hasCaption: true))
+        let gate = MediaAlbumAlertGate()
+        XCTAssertTrue(gate.file(chat: chat, author: "AA", id: plan.itemIds[0], nowMs: t0).alerts)
+        XCTAssertFalse(gate.file(chat: chat, author: "AA", id: plan.itemIds[1], nowMs: t0 + 1_000).alerts)
+        XCTAssertTrue(gate.groupText(chat: chat, author: "BB", plain: true, words: "Nice", nowMs: t0 + 2_000).alerts,
+                      "another member's text taken for the caption")
+        XCTAssertTrue(gate.groupText(chat: chat, author: "AA", plain: false, words: "here", nowMs: t0 + 2_000).alerts,
+                      "a place or a private text taken for the caption")
+        let caption = gate.groupText(chat: chat, author: "AA", plain: true, words: "Trip", nowMs: t0 + 6_000)
+        XCTAssertFalse(caption.alerts)
+        XCTAssertEqual(caption.caption, "Trip")
+        XCTAssertTrue(gate.groupText(chat: chat, author: "AA", plain: true, words: "And more", nowMs: t0 + 6_500).alerts,
+                      "a second text taken for the caption")
+    }
+
+    func testAGroupTextLaterThanFiveSecondsIsNoCaption() throws {
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 2, videos: 0, hasCaption: true))
+        let gate = MediaAlbumAlertGate()
+        _ = gate.file(chat: chat, author: "AA", id: plan.itemIds[0], nowMs: t0)
+        _ = gate.file(chat: chat, author: "AA", id: plan.itemIds[1], nowMs: t0 + 1_000)
+        XCTAssertTrue(gate.groupText(chat: chat, author: "AA", plain: true, words: "Late", nowMs: t0 + 6_001).alerts)
+    }
+
+    func testAnAlbumQuietForHalfAnHourIsForgotten() throws {
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 2, videos: 0, hasCaption: false))
+        let gate = MediaAlbumAlertGate()
+        XCTAssertTrue(gate.file(chat: chat, author: "AA", id: plan.itemIds[0], nowMs: t0).alerts)
+        XCTAssertTrue(gate.file(chat: chat, author: "AA", id: plan.itemIds[1], nowMs: t0 + MediaAlbumAlertGate.forgetMs + 1).alerts)
+    }
+
+    func testTheNewRowsOfAChangeAreThoseOverEverythingStoredBefore() {
+        XCTAssertEqual(NotificationCoordinator.newRows(insertions: [2, 0, 1, 5]), [0, 1, 2])
+        XCTAssertEqual(NotificationCoordinator.newRows(insertions: [1, 2]), [])
+        XCTAssertEqual(NotificationCoordinator.newRows(insertions: []), [])
+    }
+
+    func testOnlyItem0OfAnAlbumWakes() throws {
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 3, videos: 0, hasCaption: false))
+        XCTAssertTrue(OCTPushPreview.albumFileWakes(plan.itemIds[0]))
+        XCTAssertFalse(OCTPushPreview.albumFileWakes(plan.itemIds[1]))
+        XCTAssertFalse(OCTPushPreview.albumFileWakes(plan.itemIds[2]))
+        XCTAssertTrue(OCTPushPreview.albumFileWakes(String(repeating: "AB", count: 32)), "an ordinary file stopped waking")
+    }
+
+    /// The wake of item 0 carries what the album holds and its caption; the push extension shows it in the language of
+    /// the phone and names the album, so that the app skips its own notification for every row of it.
+    func testThePushOfItem0SaysWhatTheAlbumHoldsInEachLanguage() throws {
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 3, videos: 1, hasCaption: true))
+        OCTPushPreview.setAlbumCaption("Поездка", forAlbumIdHex: plan.shape.album)
+        defer { OCTPushPreview.setAlbumCaption(nil, forAlbumIdHex: plan.shape.album) }
+        let fields = NSMutableDictionary(dictionary: ["k": "photo", "b": "IMG_1.jpg", "n": "Amina",
+                                                      "ts": NSNumber(value: Int64(sentAt)),
+                                                      "h": "f:" + plan.itemIds[0].uppercased()])
+        OCTPushPreview.addAlbumWakeFields(fields, forFileIdHex: plan.itemIds[0])
+        XCTAssertNil(fields["b"], "the file name of item 0 went in the album's push")
+        XCTAssertEqual(fields["al"] as? String, plan.shape.album)
+        XCTAssertEqual((fields["an"] as? NSNumber)?.intValue, 3)
+        XCTAssertEqual((fields["av"] as? NSNumber)?.intValue, 1)
+
+        let expected = ["en": "\u{1F4F7} Album: 2 photos, 1 video\nПоездка",
+                        "ru": "\u{1F4F7} Альбом: 2 фото, 1 видео\nПоездка",
+                        "ar": "\u{1F4F7} ألبوم: صورتان، فيديو واحد\nПоездка",
+                        "zh": "\u{1F4F7} 相册：2 张照片，1 个视频\nПоездка"]
+        for (language, body) in expected {
+            let plaintext = try XCTUnwrap(OCTPushPreview.plaintext(withFields: fields as? [String: Any] ?? [:]))
+            let sealed = try XCTUnwrap(OCTPushPreview.sealPlaintext(plaintext, key: hexData(contactKey), nonce: nil))
+            let content = UNMutableNotificationContent()
+            XCTAssertTrue(PushPreviewPresenter.apply(to: content,
+                                                     userInfo: ["khq_pv": sealed, "sender_pubkey": publicKey],
+                                                     masterKey: hexData(masterKey),
+                                                     allowedSenders: hexData(publicKey),
+                                                     showsContent: true,
+                                                     language: language,
+                                                     now: Date(timeIntervalSince1970: sentAt + 60)), language)
+            XCTAssertEqual(content.body, body, language)
+            XCTAssertEqual(content.userInfo[PushPreviewPresenter.albumKey] as? String, plan.shape.album, language)
+        }
+    }
+
+    func testAnAlbumOfVideosIsMarkedAsVideo() {
+        XCTAssertEqual(PushPreviewText.albumBody(count: 2, videos: 2, language: "en"), "\u{1F3AC} Album: 2 videos")
+        XCTAssertEqual(PushPreviewText.albumBody(count: 4, videos: 0, language: "ru"), "\u{1F4F7} Альбом: 4 фото")
+        XCTAssertEqual(PushPreviewText.albumBody(count: 5, videos: 0, language: "zh"), "\u{1F4F7} 相册：5 张照片")
+    }
+
+    // The keys of PushPreviewTests: a contact's key is derived from the master key and the contact's public key.
+    private let masterKey = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+    private let publicKey = "7E5A6B1C2D3E4F50617283940A1B2C3D4E5F60718293A4B5C6D7E8F901122334"
+    private let contactKey = "76437c9f9a1e86d7731ab94a0b7329c55129122bd40e4f05c71c22a7b3d88e75"
+    private let sentAt: TimeInterval = 1_763_571_600
+}
+
+// MARK: - The list of chats
+
+/// KHANDAQ (media albums, DESIGN-media-albums.md 5.5): an album with its caption is one unread message, and the list
+/// names it by its caption or by what it holds.
+final class MediaAlbumListTests: XCTestCase {
+    func testAnAlbumWithItsCaptionCountsOnceUnread() throws {
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 3, videos: 0, hasCaption: true))
+        let t: TimeInterval = 1_764_500_000
+        let rows = [try storedRow(fileId: plan.itemIds[0], at: t),
+                    try storedRow(fileId: plan.itemIds[1], at: t + 1),
+                    try storedRow(fileId: plan.itemIds[2], at: t + 2),
+                    try storedRow(textId: plan.captionId, text: "Trip", at: t + 3),
+                    try storedRow(textId: String(repeating: "AB", count: 32), text: "Hello", at: t + 4)]
+        XCTAssertEqual(MediaAlbumLog.unreadCount(of: rows, isGroup: false, countsAsUnread: { _ in true }, withheld: { _ in false }), 2)
+        XCTAssertEqual(MediaAlbumLog.unreadCount(of: Array(rows[3...]), isGroup: false, countsAsUnread: { _ in true },
+                                                 withheld: { _ in false }), 2,
+                       "a caption whose items have not come counted as nothing")
+        XCTAssertEqual(MediaAlbumLog.unreadCount(of: rows, isGroup: false, countsAsUnread: { !$0.isOutgoing() && $0.messageFile == nil },
+                                                 withheld: { _ in false }), 2)
+    }
+
+    func testTheListNamesAnAlbumByWhatItHolds() throws {
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 3, videos: 1, hasCaption: false))
+        let chat = try appClass("OCTChat", as: OCTChat.Type.self).init()
+        let item = try storedRow(fileId: plan.itemIds[1], at: 1_764_500_000)
+        XCTAssertEqual(MediaAlbumLog.listPreview(of: item, in: chat), MediaAlbum.title(count: 3, videos: 1))
+        let ordinary = try storedRow(fileId: String(repeating: "AB", count: 32), at: 1_764_500_000)
+        XCTAssertNil(MediaAlbumLog.listPreview(of: ordinary, in: chat))
+    }
+}
+
+// MARK: - The menu
+
+/// KHANDAQ (media albums, DESIGN-media-albums.md 1.4): the menu of an album acts on all of it.
+final class MediaAlbumMenuTests: XCTestCase {
+    func testTheMenuOfAnAlbumCopiesItsCaptionAndSavesAndDownloadsAll() {
+        var facts = ChatMessageMenuFacts()
+        facts.canReply = true
+        facts.copied = .photo(path: "/tmp/photo.jpg")
+        facts.canForward = true
+        facts.album = ChatMessageMenuAlbum(caption: "Trip", canSave: true, canDownload: true)
+        XCTAssertEqual(ChatMessageMenu.items(for: facts),
+                       [.reply, .pin, .copyCaption, .forward, .saveAll, .downloadAll, .delete, .select])
+    }
+
+    func testAnAlbumWithoutCaptionOrFilesHasNothingToCopySaveOrDownload() {
+        var facts = ChatMessageMenuFacts()
+        facts.copied = .text("Trip")
+        facts.album = ChatMessageMenuAlbum(caption: nil, canSave: false, canDownload: false)
+        // Nor the words of the row the menu was opened on: an album's copy is its caption.
+        XCTAssertEqual(ChatMessageMenu.items(for: facts), [.reply, .pin, .forward, .delete, .select])
+    }
+
+    /// The link Copy Link takes is the caption's, the words the menu copies: the one the long press was on, else the
+    /// first, as a text's; a caption without a link, or no caption, has no Copy Link, whatever the row's own words said.
+    func testTheMenuOfAnAlbumCopiesALinkOfItsCaption() throws {
+        let link = "https://khandaq.org/u#1A5A1A5A"
+        let words = "Old site https://example.com/old, new " + link
+        func items(_ caption: String?, pressed: String?) throws -> (items: [ChatMessageMenuItem], link: String?) {
+            var facts = ChatMessageMenuFacts()
+            facts.copied = .text("the row of the first photo https://example.com/row")
+            facts.link = "https://example.com/row"
+            MediaAlbumActions.fill(&facts, with: try album(caption: caption), tiles: [], pressedLink: pressed)
+            return (ChatMessageMenu.items(for: facts), facts.link)
+        }
+        let first = try items(words, pressed: nil)
+        XCTAssertEqual(first.items, [.reply, .pin, .copyCaption, .copyLink, .forward, .delete, .select])
+        XCTAssertEqual(first.link, "https://example.com/old")
+        XCTAssertEqual(try items(words, pressed: link).link, link)
+        XCTAssertEqual(try items(words, pressed: "https://example.com/other").link, "https://example.com/old",
+                       "a link of other words is not one of the caption's")
+        let plain = try items("Trip to Alanya", pressed: nil)
+        XCTAssertEqual(plain.items, [.reply, .pin, .copyCaption, .forward, .delete, .select])
+        XCTAssertNil(plain.link)
+        let none = try items(nil, pressed: link)
+        XCTAssertEqual(none.items, [.reply, .pin, .forward, .delete, .select])
+        XCTAssertNil(none.link)
+    }
+
+    /// An album of two photos with `caption`, as the log reads it.
+    private func album(caption words: String?) throws -> MediaAlbumLog.Album {
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 2, videos: 0, hasCaption: words != nil))
+        let items = try (0..<2).map { try storedRow(fileId: plan.itemIds[$0], at: 1 + TimeInterval($0)) }
+        let caption = try words.map { try storedRow(textId: plan.captionId, text: $0, at: 3) }
+        let grid = MediaAlbum.Grid(anchor: 0, shape: plan.shape, author: "them", cells: [0, 1], caption: caption == nil ? nil : 2,
+                                   items: [0, 1], copies: [])
+        return MediaAlbumLog.Album(grid: grid, anchor: items[0], cells: items, items: items, copies: [], caption: caption)
+    }
+
+    func testAMessageOutOfAnAlbumHasNoneOfItsItems() {
+        var facts = ChatMessageMenuFacts()
+        facts.copied = .photo(path: "/tmp/photo.jpg")
+        let items = ChatMessageMenu.items(for: facts)
+        XCTAssertTrue(items.contains(.copyPhoto))
+        XCTAssertFalse(items.contains(.copyCaption) || items.contains(.saveAll) || items.contains(.downloadAll))
+    }
+
+    func testTheItemsOfTheAlbumAreWordedInEachLanguage() throws {
+        let keys = ["media_album_copy_caption", "media_album_save_all", "media_album_download_all", "media_album_counter_format",
+                    "media_album_group_switch", "media_album_limit", "media_album_caption_too_long", "media_send_remove",
+                    "media_send_reorder_hint", "media_send_summary_format"]
+        let english = try strings("en")
+        for language in ["en", "ru", "ar", "zh"] {
+            let table = try strings(language)
+            for key in keys {
+                let words = try XCTUnwrap(table[key], "\(language) has no \(key)")
+                XCTAssertFalse(words.isEmpty, "\(language): \(key)")
+                XCTAssertEqual(placeholders(words), placeholders(english[key] ?? ""), "\(language): \(key)")
+            }
+        }
+        XCTAssertEqual(ChatMessageMenuItem.copyCaption.title, String(localized: "media_album_copy_caption"))
+    }
+
+    /// Download all starts every item that waits for Accept or stopped coming, and nothing else.
+    func testDownloadAllStartsTheItemsThatWait() throws {
+        var started: [String] = []
+        func tile(_ id: String, _ state: ChatGenericFileCellModel.State, incoming: Bool = true) -> MediaAlbumTileModel {
+            var tile = MediaAlbumTileModel()
+            tile.messageId = id
+            tile.state = state
+            tile.incoming = incoming
+            tile.startLoadingHandle = { started.append(id) }
+            tile.retryHandle = { started.append(id + " again") }
+            return tile
+        }
+        let tiles = [tile("a", .waitingConfirmation), tile("b", .done), tile("c", .cancelled), tile("d", .loading),
+                     tile("e", .waitingConfirmation, incoming: false), .empty]
+        MediaAlbumActions.downloadAll(tiles: tiles)
+        XCTAssertEqual(started, ["a", "c again"])
+    }
+
+    private func strings(_ language: String) throws -> [String: String] {
+        let folder = try XCTUnwrap(Bundle.main.path(forResource: language, ofType: "lproj"), "no \(language).lproj")
+        let table = try XCTUnwrap(NSDictionary(contentsOfFile: folder + "/Localizable.strings") as? [String: String])
+        return table
+    }
+
+    private func placeholders(_ format: String) -> [String] {
+        let pattern = try! NSRegularExpression(pattern: "%[0-9]+\\$[@d]|%[@d]")
+        let range = NSRange(format.startIndex..., in: format)
+        return pattern.matches(in: format, range: range).compactMap { Range($0.range, in: format).map { String(format[$0]) } }.sorted()
+    }
+}
+
+// MARK: - The grid
+
+/// KHANDAQ (media albums, DESIGN-media-albums.md 4): the grid draws the cells of the vectors at 240 pt, from the right
+/// in Arabic, and says which of how many each cell is.
+final class MediaAlbumGridTests: XCTestCase {
+    func testTheGridDrawsTheCellsOfTheVectors() {
+        for n in MediaAlbum.minCount...MediaAlbum.maxCount {
+            let grid = laidOutGrid(n, rightToLeft: false)
+            let drawn = MediaAlbum.drawnCells(n, width: 240, mirrored: false)
+            XCTAssertEqual(grid.intrinsicContentSize, CGSize(width: 240, height: drawn.height), "the size of \(n)")
+            XCTAssertEqual(grid.tiles.prefix(n).map { $0.frame }, drawn.cells.map { CGRect(x: $0.x, y: $0.y, width: $0.w, height: $0.h) },
+                           "the cells of \(n)")
+        }
+    }
+
+    func testTheGridRunsFromTheRightInArabic() {
+        for n in [2, 3, 5, 7] {
+            let grid = laidOutGrid(n, rightToLeft: true)
+            let mirrored = MediaAlbum.drawnCells(n, width: 240, mirrored: true)
+            XCTAssertEqual(grid.tiles.prefix(n).map { $0.frame }, mirrored.cells.map { CGRect(x: $0.x, y: $0.y, width: $0.w, height: $0.h) },
+                           "the cells of \(n) from the right")
+        }
+        // Item 0 of three, the large cell, stands at the right edge.
+        let three = laidOutGrid(3, rightToLeft: true)
+        XCTAssertEqual(three.tiles[0].frame.maxX, 240)
+    }
+
+    func testAGridDrawnAgainWithFewerItemsHidesTheRest() {
+        let grid = laidOutGrid(5, rightToLeft: false)
+        grid.configure(Array(repeating: tile(), count: 2))
+        grid.layoutIfNeeded()
+        XCTAssertEqual(grid.cellCount, 2)
+        XCTAssertEqual(grid.tiles.filter { !$0.isHidden }.count, 2)
+    }
+
+    func testEachCellSaysWhichOfHowManyItIs() {
+        let grid = laidOutGrid(3, rightToLeft: false)
+        XCTAssertEqual(grid.tiles[1].accessibilityLabel,
+                       String(localized: "media_label_photo") + ", " + String(localized: "media_album_counter_format", 2, 3))
+        var empty = grid.tiles.map { $0.model }
+        empty[2] = .empty
+        grid.configure(empty)
+        XCTAssertEqual(grid.tiles[2].accessibilityLabel, String(localized: "media_album_counter_format", 3, 3))
+        XCTAssertEqual(grid.tiles[2].accessibilityTraits, UIAccessibilityTraitNone)
+    }
+
+    /// A cell crops the picture, never the length of its video: the badge stands whole inside the cell, with the gap of
+    /// the rest of the corner, in every grid and for a length that is wider than the cell.
+    func testTheLengthOfAVideoShowsWholeInsideItsCell() throws {
+        for n in MediaAlbum.minCount...MediaAlbum.maxCount {
+            let grid = laidOutGrid(n, rightToLeft: false)
+            for tile in grid.tiles.prefix(n) {
+                tile.setThumbnail(photo(), duration: "1:02:03")
+                tile.layoutIfNeeded()
+                let badge = try XCTUnwrap(tile.subviews.first { $0.subviews.contains { ($0 as? UILabel)?.text == "1:02:03" } })
+                XCTAssertFalse(badge.isHidden)
+                XCTAssertTrue(tile.bounds.contains(badge.frame), "the badge of a cell of \(n) goes out of it")
+            }
+        }
+        let tiny = MediaAlbumTileView(frame: CGRect(x: 0, y: 0, width: 36, height: 36))
+        tiny.setThumbnail(photo(), duration: "11:02:03")
+        tiny.layoutIfNeeded()
+        let badge = try XCTUnwrap(tiny.subviews.first { $0.subviews.contains { $0 is UILabel } })
+        XCTAssertTrue(tiny.bounds.contains(badge.frame), "a length wider than the cell goes out of it")
+        let label = try XCTUnwrap(badge.subviews.first as? UILabel)
+        XCTAssertTrue(label.adjustsFontSizeToFitWidth, "a length wider than the cell is cut")
+        XCTAssertTrue(badge.bounds.contains(label.frame))
+    }
+
+    func testTheEntryOfAnAlbumIsAsFarAlongAsItsSlowestItem() {
+        XCTAssertEqual(ChatAlbumCellModel.entryState([.done, .loading, .done]), .loading)
+        XCTAssertEqual(ChatAlbumCellModel.entryState([.done, .cancelled, .loading]), .cancelled)
+        XCTAssertEqual(ChatAlbumCellModel.entryState([.done, .waitingConfirmation]), .waitingConfirmation)
+        XCTAssertEqual(ChatAlbumCellModel.entryState([.done, .done]), .done)
+        XCTAssertEqual(ChatAlbumCellModel.entryState([]), .loading)
+    }
+
+    private func tile() -> MediaAlbumTileModel {
+        var tile = MediaAlbumTileModel()
+        tile.messageId = UUID().uuidString
+        tile.state = .done
+        return tile
+    }
+
+    private func laidOutGrid(_ n: Int, rightToLeft: Bool) -> MediaAlbumGridView {
+        let grid = MediaAlbumGridView()
+        grid.configure((0..<n).map { _ in tile() })
+        grid.semanticContentAttribute = rightToLeft ? .forceRightToLeft : .forceLeftToRight
+        grid.frame = CGRect(origin: .zero, size: grid.intrinsicContentSize)
+        grid.layoutIfNeeded()
+        return grid
+    }
+}
+
+// MARK: - The viewer
+
+/// KHANDAQ (media albums, DESIGN-media-albums.md 5.5): the viewer says which of the album's items it shows, and its
+/// caption.
+final class MediaAlbumViewerTests: XCTestCase {
+    func testTheViewerSaysWhichItemOfTheAlbumItShowsAndTheCaption() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("album-\(UUID().uuidString).png")
+        try XCTUnwrap(UIImagePNGRepresentation(photo())).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let date = Date(timeIntervalSince1970: 1_790_000_000)
+        let items = [GalleryItem(url: url, isVideo: false, senderName: "Amina", date: date),
+                     GalleryItem(url: url, isVideo: false, senderName: "Amina", date: date,
+                                 album: GalleryAlbumPlace(place: 1, count: 2, caption: "Trip")),
+                     GalleryItem(url: url, isVideo: false, senderName: "Amina", date: date,
+                                 album: GalleryAlbumPlace(place: 2, count: 2, caption: "Trip"))]
+        let gallery = MediaGalleryViewController(items: items, startIndex: 2)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = gallery
+        window.isHidden = false
+        defer { window.isHidden = true }
+        let shown = expectation(description: "the gallery showed its item")
+        DispatchQueue.main.async { shown.fulfill() }
+        wait(for: [shown], timeout: 5)
+
+        let counter = try XCTUnwrap(label("media.gallery.album.counter", in: gallery.view))
+        XCTAssertFalse(counter.isHidden)
+        XCTAssertEqual(counter.text, String(localized: "media_album_counter_format", 2, 2))
+        let caption = try XCTUnwrap(label("media.gallery.album.caption", in: gallery.view))
+        XCTAssertEqual(caption.text, "Trip")
+        XCTAssertFalse(try XCTUnwrap(caption.superview).isHidden)
+    }
+
+    /// The caption stands over the thumbnails, and the inline player of a video's page ends over the caption: the player's
+    /// own bar at its bottom never lies under the words.
+    func testTheCaptionOfAnAlbumStandsOverThePlayersBar() throws {
+        func openGallery(caption: String?) throws -> (MediaGalleryViewController, UIWindow) {
+            let items = (1...2).map { place in
+                GalleryItem(url: URL(fileURLWithPath: "/tmp/album-\(place).jpg"), isVideo: false, senderName: "Amina",
+                            date: Date(timeIntervalSince1970: 1_790_000_000),
+                            album: GalleryAlbumPlace(place: place, count: 2, caption: caption))
+            }
+            let gallery = MediaGalleryViewController(items: items, startIndex: 0)
+            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+            window.rootViewController = gallery
+            window.isHidden = false
+            let shown = expectation(description: "the gallery showed its item")
+            DispatchQueue.main.async { shown.fulfill() }
+            wait(for: [shown], timeout: 5)
+            window.layoutIfNeeded()
+            return (gallery, window)
+        }
+        let (gallery, window) = try openGallery(caption: "A long caption that goes over two lines of the viewer, so it has the height of both")
+        defer { window.isHidden = true }
+        let box = try XCTUnwrap(label("media.gallery.album.caption", in: gallery.view)?.superview)
+        XCTAssertFalse(box.isHidden)
+        XCTAssertGreaterThan(box.frame.height, 40, "the caption has one line")
+        let playerBottom = gallery.view.bounds.maxY - gallery.inlinePlayerInsets().bottom
+        XCTAssertLessThanOrEqual(playerBottom, box.frame.minY, "the player and its bar lie under the caption")
+        XCTAssertGreaterThan(playerBottom, gallery.view.bounds.midY, "the player has no room")
+
+        let (bare, bareWindow) = try openGallery(caption: nil)
+        defer { bareWindow.isHidden = true }
+        XCTAssertLessThan(bare.inlinePlayerInsets().bottom, gallery.inlinePlayerInsets().bottom,
+                          "the caption takes no room from the player")
+    }
+
+    /// The names of the viewer pass the rules of names (docs/NAMES.md): a right-to-left override and a zero-width space of
+    /// the name as it is kept never reach its title, and the viewer says ours and the contact's as the chat does.
+    func testTheViewerNamesTheAuthorsAsTheChatDoes() throws {
+        let raw = "Am\u{202E}ina\u{200B}"
+        let ours = "Zai\u{202E}nab\u{200B}"
+        XCTAssertNotEqual(NameDisplay.clean(raw), raw)
+        XCTAssertNotEqual(NameDisplay.clean(ours), ours)
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("album-viewer-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let path = directory.appendingPathComponent("photo.png").path
+        try XCTUnwrap(UIImagePNGRepresentation(photo())).write(to: URL(fileURLWithPath: path))
+        let realmManagerClass = try appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                                encryptionKey: nil))
+        let chat = try appClass("OCTChat", as: OCTChat.Type.self).init()
+        realmManager.add(chat)
+        let friend = try appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.publicKey = String(repeating: "AB", count: 32)
+        friend.nickname = raw
+        friend.name = raw
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        realm.add(friend)
+        chat.friends.add(friend)
+        try realm.commitWriteTransaction()
+        for sender in [nil, friend] {
+            _ = realmManager.addMessage(withFileNumber: 0, fileType: .ready, fileSize: 1, fileName: "photo.png", filePath: path,
+                                        fileUTI: nil, chat: chat, sender: sender)
+        }
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let items = FilePreviewControllerDataSource(chat: chat, submanagerObjects: objects).galleryItems(myName: ours)
+        XCTAssertEqual(items.count, 2)
+        for item in items {
+            XCTAssertFalse(item.senderName.isEmpty)
+            XCTAssertFalse(item.senderName.contains("\u{202E}") || item.senderName.contains("\u{200B}"), item.senderName)
+        }
+        XCTAssertTrue(items.contains { $0.senderName == NameDisplay.clean(ours) }, "our own name is not cleaned")
+        XCTAssertTrue(items.contains { $0.senderName == friend.displayName }, "the contact's name is not the one the chat shows")
+    }
+
+    func testAPhotoOutOfAnAlbumShowsNoCounterAndNoCaption() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("album-\(UUID().uuidString).png")
+        try XCTUnwrap(UIImagePNGRepresentation(photo())).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let gallery = MediaGalleryViewController(items: [GalleryItem(url: url, isVideo: false, senderName: "Amina",
+                                                                     date: Date(timeIntervalSince1970: 1_790_000_000))],
+                                                 startIndex: 0)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = gallery
+        window.isHidden = false
+        defer { window.isHidden = true }
+        let shown = expectation(description: "the gallery showed its item")
+        DispatchQueue.main.async { shown.fulfill() }
+        wait(for: [shown], timeout: 5)
+        XCTAssertTrue(try XCTUnwrap(label("media.gallery.album.counter", in: gallery.view)).isHidden)
+        XCTAssertTrue(try XCTUnwrap(label("media.gallery.album.caption", in: gallery.view)?.superview).isHidden)
+    }
+
+    private func label(_ identifier: String, in view: UIView) -> UILabel? {
+        if let label = view as? UILabel, label.accessibilityIdentifier == identifier {
+            return label
+        }
+        for subview in view.subviews {
+            if let found = label(identifier, in: subview) {
+                return found
+            }
+        }
+        return nil
+    }
+}
+
+// MARK: - VoiceOver
+
+/// KHANDAQ (media albums, DESIGN-media-albums.md 1.2): VoiceOver says an album whole, its author and its time, what it
+/// holds and its caption, then each cell; never only its first photo.
+final class MediaAlbumVoiceOverTests: XCTestCase {
+    func testVoiceOverSaysTheAlbumWholeThenEachOfItsItems() throws {
+        let holds = MediaAlbum.title(count: 5, videos: 1, language: "en")
+        let model = ChatAlbumCellModel()
+        model.incoming = true
+        model.state = .done
+        model.timeText = "9:41"
+        model.spokenAuthor = "Amina"
+        model.fileName = "IMG_1.jpg"
+        model.fileSize = "2.4 MB"
+        model.holds = holds
+        model.caption = "Trip to Alanya"
+        model.tiles = (0..<5).map { index in
+            var tile = MediaAlbumTileModel()
+            tile.messageId = "item-\(index)"
+            tile.state = .done
+            tile.isVideo = index == 4
+            return tile
+        }
+        let cell = ChatAlbumCell()
+        cell.setupWithTheme(try defaultTheme(), model: model)
+        let elements = try XCTUnwrap(cell.accessibilityElements)
+        let entry = try XCTUnwrap(elements.first as? UIAccessibilityElement)
+        XCTAssertEqual(entry.accessibilityLabel, "Amina, 9:41")
+        let value = try XCTUnwrap(entry.accessibilityValue)
+        XCTAssertTrue(value.contains(holds), "VoiceOver does not say what the album holds: \(value)")
+        XCTAssertTrue(value.contains("Trip to Alanya"), "VoiceOver does not say the caption: \(value)")
+        XCTAssertFalse(value.contains("IMG_1.jpg"), "VoiceOver says the first photo alone: \(value)")
+        XCTAssertTrue(holds.contains("4 photos") && holds.contains("1 video"), holds)
+        let tiles = elements.compactMap { $0 as? MediaAlbumTileView }
+        XCTAssertEqual(tiles.count, 5, "the items of the album are not said one by one")
+        XCTAssertEqual(tiles.last?.accessibilityLabel,
+                       String(localized: "media_label_video") + ", " + String(localized: "media_album_counter_format", 5, 5))
+    }
+}
+
+// MARK: - The end of the log
+
+/// KHANDAQ (media albums): an album's other rows have no height and lie on the end of the log, under its entry: a log that
+/// ends with an album is at its end while the album's entry shows.
+final class MediaAlbumEndOfLogTests: XCTestCase {
+    private final class Rows: NSObject, UITableViewDataSource, UITableViewDelegate {
+        let heights: [CGFloat]
+
+        init(heights: [CGFloat]) {
+            self.heights = heights
+        }
+
+        func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+            return heights.count
+        }
+
+        func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+            return UITableViewCell()
+        }
+
+        func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
+            return heights[indexPath.row]
+        }
+    }
+
+    func testALogThatEndsWithAnAlbumIsAtItsEndWhileTheAlbumShows() throws {
+        // An album of three and its caption: rows 0 to 2 have no height, row 3 draws the album.
+        let heights: [CGFloat] = [0, 0, 0, 240] + Array(repeating: 60, count: 40)
+        let rows = Rows(heights: heights)
+        let table = UITableView(frame: CGRect(x: 0, y: 0, width: 390, height: 600))
+        table.dataSource = rows
+        table.delegate = rows
+        table.estimatedRowHeight = 0
+        table.reloadData()
+        table.layoutIfNeeded()
+        let isFolded: (Int) -> Bool = { $0 < 3 }
+        XCTAssertTrue(table.showsNewestRow(isFolded))
+        table.contentOffset = CGPoint(x: 0, y: 1_000)
+        table.layoutIfNeeded()
+        XCTAssertFalse(table.showsNewestRow(isFolded), "the end of the log shows while it is off the screen")
+    }
+
+    func testAnEmptyLogShowsItsEnd() {
+        let rows = Rows(heights: [])
+        let table = UITableView(frame: CGRect(x: 0, y: 0, width: 390, height: 600))
+        table.dataSource = rows
+        table.delegate = rows
+        table.reloadData()
+        XCTAssertTrue(table.showsNewestRow { _ in true })
+    }
+}
+
+// MARK: - The send preview
+
+/// KHANDAQ (media albums, DESIGN-media-albums.md 1.1): the preview of a send of two to ten items: their order, Remove,
+/// "Group", the limit of ten and the caption's.
+final class MediaAlbumPreviewTests: XCTestCase {
+    func testTheEleventhItemIsRefused() {
+        let preview = MediaSendPreviewController(items: (0..<11).map { .image(photo(), fileName: "\($0).jpg") },
+                                                 maxItemCount: 10, offersAlbum: true)
+        XCTAssertEqual(preview.items.count, 10)
+        preview.appendItems([.image(photo(), fileName: "more.jpg")])
+        XCTAssertEqual(preview.items.count, 10)
+    }
+
+    func testTwoToTenItemsGoAsOneAlbumWhileGroupIsOn() {
+        let preview = make(["a", "b", "c"])
+        XCTAssertTrue(preview.sendsAsAlbum)
+        preview.groupSwitch.isOn = false
+        XCTAssertFalse(preview.sendsAsAlbum)
+        XCTAssertFalse(make(["a"]).sendsAsAlbum, "one item went as an album")
+        let saved = MediaSendPreviewController(items: [.image(photo(), fileName: "a"), .image(photo(), fileName: "b")],
+                                               maxItemCount: 10, offersAlbum: false)
+        saved.loadViewIfNeeded()
+        XCTAssertFalse(saved.sendsAsAlbum, "Saved Messages offered an album")
+    }
+
+    func testTheItemsCanBeMovedAndRemoved() {
+        let preview = make(["a", "b", "c"])
+        preview.moveItem(from: 0, to: 2)
+        XCTAssertEqual(names(preview), ["b", "c", "a"])
+        XCTAssertEqual(preview.currentIndex, 2, "the item shown did not stay shown")
+        preview.removeItem(at: 1)
+        XCTAssertEqual(names(preview), ["b", "a"])
+        XCTAssertTrue(preview.sendsAsAlbum)
+        preview.removeItem(at: 0)
+        XCTAssertFalse(preview.sendsAsAlbum)
+    }
+
+    func testACaptionLongerThanAnAlbumsHoldsSend() throws {
+        let preview = make(["a", "b"])
+        let field = try XCTUnwrap(textView(in: preview.view))
+        let send = try XCTUnwrap(button("media.preview.send", in: preview.view))
+        field.text = String(repeating: "a", count: 1335)
+        preview.textViewDidChange(field)
+        XCTAssertFalse(preview.captionFits)
+        XCTAssertFalse(send.isEnabled)
+        XCTAssertEqual(preview.albumSummary, String(localized: "media_album_caption_too_long"))
+        // Out of an album a caption goes in parts, as before.
+        preview.groupSwitch.isOn = false
+        preview.refreshAlbumControls()
+        XCTAssertTrue(preview.captionFits)
+        XCTAssertTrue(send.isEnabled)
+        preview.groupSwitch.isOn = true
+        field.text = String(repeating: "a", count: 1334)
+        preview.textViewDidChange(field)
+        XCTAssertTrue(send.isEnabled)
+    }
+
+    /// Each key typed in the caption had every photo encoded again until the first count was done.
+    func testTheSizeOfEachItemIsCountedOnceWhileTheCaptionIsTyped() throws {
+        let preview = MediaSendPreviewController(items: (0..<3).map { .image(photo(), fileName: "\($0).jpg") },
+                                                 maxItemCount: 10, offersAlbum: true)
+        let lock = NSLock()
+        var counts = 0
+        preview.imageByteCount = { _ in
+            Thread.sleep(forTimeInterval: 0.02)
+            lock.lock()
+            counts += 1
+            lock.unlock()
+            return 1_000
+        }
+        preview.loadViewIfNeeded()
+        let field = try XCTUnwrap(textView(in: preview.view))
+        for length in 1...20 {
+            field.text = String(repeating: "a", count: length)
+            preview.textViewDidChange(field)
+            preview.refreshAlbumControls()
+        }
+
+        let size = AirByteSize.text(3_000)
+        let counted = expectation(for: NSPredicate { _, _ in preview.albumSummary?.contains(size) == true }, evaluatedWith: nil)
+        wait(for: [counted], timeout: 10)
+        // What was queued before the first count was done has run too.
+        let queued = expectation(description: "queued")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            queued.fulfill()
+        }
+        wait(for: [queued], timeout: 5)
+        lock.lock()
+        XCTAssertEqual(counts, 3)
+        lock.unlock()
+    }
+
+    private func make(_ names: [String]) -> MediaSendPreviewController {
+        let preview = MediaSendPreviewController(items: names.map { .image(photo(), fileName: $0) }, maxItemCount: 10, offersAlbum: true)
+        preview.imageByteCount = { _ in 1_000 }
+        preview.loadViewIfNeeded()
+        return preview
+    }
+
+    private func names(_ preview: MediaSendPreviewController) -> [String] {
+        return preview.items.map { item in
+            if case .image(_, let name) = item {
+                return name ?? ""
+            }
+            return ""
+        }
+    }
+
+    private func textView(in view: UIView) -> UITextView? {
+        if let field = view as? UITextView {
+            return field
+        }
+        return view.subviews.lazy.compactMap { self.textView(in: $0) }.first
+    }
+
+    private func button(_ identifier: String, in view: UIView) -> UIButton? {
+        if let button = view as? UIButton, button.accessibilityIdentifier == identifier {
+            return button
+        }
+        return view.subviews.lazy.compactMap { self.button(identifier, in: $0) }.first
+    }
+}

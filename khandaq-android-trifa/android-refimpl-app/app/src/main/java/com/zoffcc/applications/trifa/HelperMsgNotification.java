@@ -106,15 +106,16 @@ public class HelperMsgNotification
         return (key != null) && (key.length() > 1);
     }
 
-    static void post_msg_notification(final NotificationManager nm, final String key, final Notification n)
+    static void post_msg_notification(final Context context, final NotificationManager nm, final String key,
+                                      final Notification n)
     {
         if (is_chat_key(key))
         {
-            nm.notify(msg_notification_tag(key), MSG_NOTIFICATION_ID, n);
+            NotificationGroup.post(context, nm, msg_notification_tag(key), MSG_NOTIFICATION_ID, n);
         }
         else
         {
-            nm.notify(Notification_new_message_ID, n);
+            NotificationGroup.post(context, nm, null, Notification_new_message_ID, n);
         }
     }
 
@@ -178,7 +179,7 @@ public class HelperMsgNotification
                 if ((posted.getId() == MSG_NOTIFICATION_ID) && (tag != null)
                     && tag.startsWith(MSG_NOTIFICATION_TAG_PREFIX))
                 {
-                    nm.cancel(tag, MSG_NOTIFICATION_ID);
+                    NotificationGroup.cancel(nm, tag, MSG_NOTIFICATION_ID);
                 }
             }
         }
@@ -628,13 +629,14 @@ public class HelperMsgNotification
                             Context.NOTIFICATION_SERVICE);
                     if (!is_chat_key(key))
                     {
-                        notificationManager.cancel(Notification_new_message_ID);
+                        NotificationGroup.cancel(notificationManager, null, Notification_new_message_ID);
                         cancel_all_chat_notifications(notificationManager);
                         last_shown_by_key.clear();
                     }
                     else
                     {
-                        notificationManager.cancel(msg_notification_tag(key), MSG_NOTIFICATION_ID);
+                        NotificationGroup.cancel(notificationManager, msg_notification_tag(key),
+                                                 MSG_NOTIFICATION_ID);
                         last_shown_by_key.remove(key);
                     }
                 }
@@ -1031,7 +1033,7 @@ public class HelperMsgNotification
                             final boolean vibrate_now = KhandaqVibration.vibratesNow(context_s);
                             // -- notification ------------------
                             // -- notification -----------------
-                            NotificationCompat.Builder b = new NotificationCompat.Builder(context_s,
+                            NotificationCompat.Builder b = NotificationGroup.builder(context_s, nm,
                                     message_channel_id(context_s, nm, PREF__notification_sound,
                                                        vibrate_now, nf_key, nf_title, chat_sound));
 
@@ -1111,7 +1113,7 @@ public class HelperMsgNotification
                             Notification notification3 = b.build();
                             // KHANDAQ #200: post under a stable PER-CHAT id so different conversations
                             // no longer overwrite one shared notification slot.
-                            post_msg_notification(nm, nf_key, notification3);
+                            post_msg_notification(context_s, nm, nf_key, notification3);
                             // -- notification ------------------
                             // -- notification ------------------
                         }
@@ -1432,7 +1434,7 @@ public class HelperMsgNotification
         final PendingIntent tap = PendingIntent.getActivity(c, card.hashCode(), open,
                                                             PendingIntent.FLAG_UPDATE_CURRENT |
                                                             PendingIntent.FLAG_IMMUTABLE);
-        final NotificationCompat.Builder b = new NotificationCompat.Builder(c, channel_id);
+        final NotificationCompat.Builder b = NotificationGroup.builder(c, nm, channel_id);
         b.setSmallIcon(R.drawable.ic_stat_khandaq);
         b.setContentTitle(content.title);
         if (!content.body.isEmpty())
@@ -1455,7 +1457,7 @@ public class HelperMsgNotification
             // burst limit (KHANDAQ sounds, 29.11).
             b.setSilent(true);
         }
-        nm.notify(REQUEST_NOTIFICATION_TAG, card.hashCode(), b.build());
+        NotificationGroup.post(c, nm, REQUEST_NOTIFICATION_TAG, card.hashCode(), b.build());
         posted_request_cards.add(card);
     }
 
@@ -1484,7 +1486,7 @@ public class HelperMsgNotification
                 posted_request_cards.remove(card);
                 if (nm != null)
                 {
-                    nm.cancel(REQUEST_NOTIFICATION_TAG, card.hashCode());
+                    NotificationGroup.cancel(nm, REQUEST_NOTIFICATION_TAG, card.hashCode());
                 }
             }
         }

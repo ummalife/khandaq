@@ -35,6 +35,13 @@ public final class NetworkKeepAliveWorker extends Worker
                 NetworkDiagnosticsLog.log("background_wake", "tox service not started, skip");
                 return Result.success();
             }
+            // KHANDAQ (power, task 10, P4): online, the tox thread keeps its links itself (and rebootstraps on its own
+            // once it goes offline); this rebootstrap was a burst to the bootstrap nodes every 15 minutes for nothing.
+            if (TRIFAGlobals.global_self_connection_status != ToxVars.TOX_CONNECTION.TOX_CONNECTION_NONE.value)
+            {
+                NetworkDiagnosticsLog.log("background_wake", "online, no rebootstrap");
+                return Result.success();
+            }
             ReconnectBackoffCoordinator.get().scheduleReconnect(
                     ReconnectBackoffCoordinator.Reason.BACKGROUND_WAKE, true);
             TrifaToxService.wakeup_tox_thread();

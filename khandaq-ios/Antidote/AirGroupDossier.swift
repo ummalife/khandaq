@@ -1225,8 +1225,8 @@ enum AirGroupMembers {
         return AirGroupRoster.sorted(sameNamesApart(list))
     }
 
-    /// KHANDAQ (names, docs/NAMES.md §5.5): members two or more of whom have the same cleaned name, each with the
-    /// suffix of their key after it, "Isa #A1B2C3": a name is anyone's to take, and cleaning makes look-alikes equal.
+    /// KHANDAQ (names, docs/NAMES.md §5.5): members two or more of whom have the same cleaned name, or names that look
+    /// alike, each with the suffix of their key after it, "Isa #A1B2C3": a name is anyone's to take.
     /// Their handles still come from the name alone (cleanName).
     static func sameNamesApart(_ members: [AirGroupMember]) -> [AirGroupMember] {
         var names: [String: String] = [:]

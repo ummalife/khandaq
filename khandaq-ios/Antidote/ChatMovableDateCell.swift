@@ -729,7 +729,7 @@ fileprivate final class ChatReplySwipe: NSObject, UIGestureRecognizerDelegate {
 // coordinator so it works from both 1:1 and group controllers (which each hold only a subset of
 // submanagers). Wire format unchanged, so forwarded content stays cross-platform.
 enum MessageForwarder {
-    private static var toxManager: OCTManager? {
+    static var toxManager: OCTManager? {
         guard let appDelegate = UIApplication.shared.delegate as? AppDelegate,
               let running = appDelegate.coordinator?.activeCoordinator as? RunningCoordinator else {
             return nil
@@ -794,10 +794,27 @@ enum MessageForwarder {
 
     /// KHANDAQ (#G3): bulk forward — pick one destination, forward every selected message into it
     /// (caller passes them in chronological order). Same chat picker as the single-message path.
-    static func presentForwardPicker(forMessages messages: [OCTMessageAbstract], from controller: UIViewController, sourceView: UIView) {
-        guard let manager = toxManager, !messages.isEmpty else {
+    /// One picked entry: a message, or an album, which goes whole (DESIGN-media-albums.md 5.2).
+    enum Picked {
+        case message(OCTMessageAbstract)
+        case album(MediaAlbumLog.Album)
+
+        /// The rows it stands for.
+        var rows: [OCTMessageAbstract] {
+            switch self {
+                case .message(let message):
+                    return [message]
+                case .album(let album):
+                    return album.allRows
+            }
+        }
+    }
+
+    static func presentForwardPicker(forPicked picked: [Picked], from controller: UIViewController, sourceView: UIView) {
+        guard let manager = toxManager, !picked.isEmpty else {
             return
         }
+        let messages = picked.flatMap { $0.rows }
         let chats = manager.objects.chats().sortedResultsUsingProperty("lastActivityDateInterval", ascending: false)
         let alert = UIAlertController(title: String(localized: "chat_forward_action"), message: nil, preferredStyle: .actionSheet)
         alert.popoverPresentationController?.sourceView = sourceView
@@ -806,8 +823,13 @@ enum MessageForwarder {
         // KHANDAQ (sounds, 29.11.2026): many messages forwarded at once play one message_out (docs/SOUNDS.md, rule 2).
         let send: (OCTChat) -> Void = { chat in
             var handed = false
-            for message in messages {
-                handed = forward(message, to: chat, manager: manager) || handed
+            for entry in picked {
+                switch entry {
+                    case .message(let message):
+                        handed = forward(message, to: chat, manager: manager) || handed
+                    case .album(let album):
+                        handed = forward(album, to: chat, manager: manager) || handed
+                }
             }
             if handed {
                 AlertAudioPlayer.shared.playMessageSent()
@@ -841,7 +863,7 @@ enum MessageForwarder {
     }
 
     /// KHANDAQ (#39): the name of a "Forwarded from …" header — own messages → "You"; group messages → the frozen
-    /// group peer name; 1:1 → the friend's nickname. KHANDAQ (inbox #65, review): a relayed entry of a group whose
+    /// group peer name; 1:1 → the friend's own name. KHANDAQ (inbox #65, review): a relayed entry of a group whose
     /// author nobody confirmed (withholdsAuthor: AirGroupTranscript.withholdsAuthor) → "Unknown", as a reply to it
     /// names them (ChatReplyController.replyMeta): the header travels, and it carried the name the entry claims
     /// while the conversation showed "Author not confirmed".
@@ -868,14 +890,17 @@ enum MessageForwarder {
             return name
         }
         if let senderId = message.senderUniqueIdentifier, let friend = friend(senderId) {
-            return clean(friend.cleanName) ?? NameDisplay.contact(nickname: nil, name: nil, publicKey: friend.publicKey)
+            // KHANDAQ (01.12.2026): the header travels, so it has the name they give themselves: the alias you gave them
+            // stays on this device (docs/NAMES.md §1).
+            return clean(NameDisplay.contactCleanName(nickname: nil, name: friend.name, publicKey: friend.publicKey))
+                ?? NameDisplay.contact(nickname: nil, name: nil, publicKey: friend.publicKey)
         }
         return String(localized: "chat_reply_unknown_sender")
     }
 
     /// True when the message went: handed to the core, or kept in Saved Messages (KHANDAQ sounds, 29.11.2026).
     @discardableResult
-    private static func forward(_ message: OCTMessageAbstract, to chat: OCTChat, manager: OCTManager) -> Bool {
+    static func forward(_ message: OCTMessageAbstract, to chat: OCTChat, manager: OCTManager) -> Bool {
         // KHANDAQ (0.2.57, SPEC-community item 6): a file of Khandaq Community that waits for Accept stays
         // where it is, in a selection too.
         if message.messageFile != nil,

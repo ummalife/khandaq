@@ -110,6 +110,8 @@ accepts font files only.
 
 Binary distributions of GPL components must include or offer corresponding source:
 
-- Khandaq desktop: tag-matched source tarball (`scripts/package-release-source.sh`)
+- Khandaq desktop: the source archive GitHub makes of the release tag holds the whole tree;
+  `scripts/package-release-source.sh <version> <tag>` makes one of the desktop client alone, checked by
+  `scripts/check-release-source.py`
 - TRIfA APK: source at TRIfA upstream + Khandaq fork tag
 - Antidote IPA: MPL source offer per MPL-2.0 section 3

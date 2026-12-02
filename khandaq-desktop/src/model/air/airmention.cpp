@@ -227,8 +227,8 @@ QString mentionHandle(const QString& name)
         } else if (isCombiningMark(codePoint) && !handle.isEmpty() && !lastUnderscore) {
             // The mark belongs to the letter before it: an Indic name keeps its vowel signs.
             appendCodePoint(&handle, codePoint);
-        } else if ((codePoint == ' ' || codePoint == '-' || codePoint == '.') && !lastUnderscore
-                   && !handle.isEmpty()) {
+        } else if ((codePoint == ' ' || codePoint == '-' || codePoint == '.' || codePoint == '\'')
+                   && !lastUnderscore && !handle.isEmpty()) {
             handle.append(QLatin1Char('_'));
             lastUnderscore = true;
         }

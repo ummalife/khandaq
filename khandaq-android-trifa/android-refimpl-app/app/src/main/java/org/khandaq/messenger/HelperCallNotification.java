@@ -13,6 +13,7 @@ import android.os.Build;
 import android.util.Log;
 
 import androidx.core.app.NotificationCompat;
+import androidx.core.app.Person;
 
 import com.zoffcc.applications.trifa.CallingActivity;
 import com.zoffcc.applications.trifa.StartMainActivityWrapper;
@@ -57,14 +58,49 @@ public final class HelperCallNotification {
         if (nm == null) {
             return;
         }
+        if (asCall(Build.VERSION.SDK_INT) && post(nm, context, callerName, videoCall, true)) {
+            return;
+        }
+        if (post(nm, context, callerName, videoCall, false)) {
+            return;
+        }
+        try {
+            Intent fallback = new Intent(context, StartMainActivityWrapper.class);
+            fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(fallback);
+        } catch (Exception e) {
+            Log.w(TAG, "fallback start failed: " + e.getMessage());
+        }
+    }
 
+    private static boolean post(NotificationManager nm, Context context, String callerName, boolean videoCall,
+                                boolean asCall) {
+        try {
+            nm.notify(INCOMING_CALL_NOTIFICATION_ID, notification(context, callerName, videoCall, asCall));
+            Log.i(TAG, "incoming call notification shown");
+            return true;
+        } catch (Exception e) {
+            Log.w(TAG, "notify failed: " + e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * KHANDAQ (02.12.2026): whether the system knows the form of a call (Android 12). Android 16 gathers the
+     * notifications of an app that stand outside a group, and the one that joins loses its sound, its vibration and the
+     * full screen: beside an unread message a call came silent and left the screen dark. A call in its own form is left
+     * alone.
+     */
+    static boolean asCall(int sdk) {
+        return sdk >= Build.VERSION_CODES.S;
+    }
+
+    static Notification notification(Context context, String callerName, boolean videoCall, boolean asCall) {
         String title = context.getString(R.string.notification_incoming_call_title);
-        String body = (callerName != null && !callerName.isEmpty())
+        String caller = (callerName != null && !callerName.isEmpty())
                 ? callerName
                 : context.getString(R.string.notification_incoming_call_unknown);
-        if (videoCall) {
-            body += " · " + context.getString(R.string.notification_incoming_call_video);
-        }
+        String video = videoCall ? " · " + context.getString(R.string.notification_incoming_call_video) : "";
 
         Intent callIntent = new Intent(context, CallingActivity.class);
         callIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -95,39 +131,40 @@ public final class HelperCallNotification {
         }
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, KhandaqPush.INCOMING_CALL_CHANNEL_ID)
-                .setSmallIcon(R.mipmap.ic_launcher)
-                .setContentTitle(title)
-                .setContentText(body)
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setCategory(NotificationCompat.CATEGORY_CALL)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setOngoing(true)
                 .setAutoCancel(false)
-                .setContentIntent(fullScreenPendingIntent)
-                .addAction(0, context.getString(R.string.notification_incoming_call_accept), acceptPendingIntent)
-                .addAction(0, context.getString(R.string.notification_incoming_call_decline), declinePendingIntent);
+                .setContentIntent(fullScreenPendingIntent);
 
-        if (useFullScreen) {
-            builder.setFullScreenIntent(fullScreenPendingIntent, true);
+        if (asCall) {
+            // The call form is refused without a full screen. Where the person has not allowed one, the system takes
+            // it out and keeps the notification over the screen instead.
+            Person person = new Person.Builder().setName(caller).build();
+            builder.setSmallIcon(R.drawable.ic_stat_khandaq)
+                    .setContentTitle(caller)
+                    .setContentText(title + video)
+                    .setStyle(NotificationCompat.CallStyle
+                            .forIncomingCall(person, declinePendingIntent, acceptPendingIntent)
+                            .setIsVideo(videoCall))
+                    .setFullScreenIntent(fullScreenPendingIntent, true);
+        } else {
+            builder.setSmallIcon(R.mipmap.ic_launcher)
+                    .setContentTitle(title)
+                    .setContentText(caller + video)
+                    .addAction(0, context.getString(R.string.notification_incoming_call_accept), acceptPendingIntent)
+                    .addAction(0, context.getString(R.string.notification_incoming_call_decline),
+                               declinePendingIntent);
+            if (useFullScreen) {
+                builder.setFullScreenIntent(fullScreenPendingIntent, true);
+            }
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             builder.setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE);
         }
-
-        try {
-            nm.notify(INCOMING_CALL_NOTIFICATION_ID, builder.build());
-            Log.i(TAG, "incoming call notification shown");
-        } catch (Exception e) {
-            Log.w(TAG, "notify failed: " + e.getMessage());
-            try {
-                Intent fallback = new Intent(context, StartMainActivityWrapper.class);
-                fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                context.startActivity(fallback);
-            } catch (Exception e2) {
-                Log.w(TAG, "fallback start failed: " + e2.getMessage());
-            }
-        }
+        return builder.build();
     }
 
     public static void cancel(Context context) {

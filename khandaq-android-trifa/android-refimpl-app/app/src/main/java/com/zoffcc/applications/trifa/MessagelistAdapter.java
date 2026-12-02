@@ -446,7 +446,7 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
             }
 
             // KHANDAQ: Telegram-style captions — merge an adjacent TEXT into its media bubble.
-            ChatCaptionHelper.apply_caption_state(context, this.messagelistitems, position, holder);
+            ChatCaptionHelper.apply_caption_state(context, this.messagelistitems, position, holder, album_index);
             // KHANDAQ (redesign, stage 3b): a file, a photo or a voice note is a message as any other.
             AirFileEntry.bindDirect(holder.itemView, m2);
             // KHANDAQ (owner task 4): the anchor of a media album draws it; its other rows collapse.
@@ -685,7 +685,8 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
                 }
                 if (caption)
                 {
-                    ChatCaptionHelper.apply_caption_state(context, this.messagelistitems, position, holder);
+                    ChatCaptionHelper.apply_caption_state(context, this.messagelistitems, position, holder,
+                                                          album_index);
                 }
                 // A neighbour that changed or went can start or end a run of one author, and a day.
                 if ((air || caption) && AirTranscript.isEntry(holder.itemView))

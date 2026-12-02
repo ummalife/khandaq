@@ -625,6 +625,11 @@ class AirListModelTests: XCTestCase {
         XCTAssertEqual(AirInitials.from("anna maria lopez"), "A\u{200C}M")
         XCTAssertEqual(AirInitials.from("  Bob "), "B")
         XCTAssertEqual(AirInitials.from(""), "")
+        // docs/NAMES.md §5.2, §5.5: the end of a key is not of the name.
+        XCTAssertEqual(AirInitials.from("Isa #A1B2C3"), "I")
+        XCTAssertEqual(AirInitials.from("Isa Musa #A1B2C3"), "I\u{200C}M")
+        XCTAssertEqual(AirInitials.from("Contact #A1B2C3"), "C")
+        XCTAssertEqual(AirInitials.from("Group #1"), "G\u{200C}#")
     }
 
     func testRequestKeyShowsTheFirstTwelveDigitsInFours() {

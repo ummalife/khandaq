@@ -577,17 +577,47 @@ protected:
         painter.drawPath(triangle);
     }
 
-    void mouseReleaseEvent(QMouseEvent* event) override
+    /**
+     * KHANDAQ (01.12.2026, inbox #107): the box takes the press of a click: in the scene of the
+     * transcript the release of a press that nobody took comes to nobody, so a click on a photo, on
+     * a video or on a cell of an album did nothing, the hand over it notwithstanding.
+     */
+    void mousePressEvent(QMouseEvent* event) override
     {
-        if (event->button() == Qt::LeftButton && rect().contains(event->pos()) && onClick) {
-            onClick();
+        if (event->button() != Qt::LeftButton || !onClick) {
+            QWidget::mousePressEvent(event);
             return;
         }
-        QWidget::mouseReleaseEvent(event);
+        pressed = true;
+        pressedAt = event->globalPos();
+    }
+
+    void mouseReleaseEvent(QMouseEvent* event) override
+    {
+        if (event->button() != Qt::LeftButton || !pressed) {
+            QWidget::mouseReleaseEvent(event);
+            return;
+        }
+        pressed = false;
+        // A drag from the box, which selects in the transcript, is no click.
+        if (!rect().contains(event->pos())
+            || (event->globalPos() - pressedAt).manhattanLength()
+                   >= QApplication::startDragDistance()) {
+            return;
+        }
+        // Once this event is done: what the click does may ask in a loop of its own, and the entry
+        // may go meanwhile.
+        QTimer::singleShot(0, this, [this] {
+            if (onClick) {
+                onClick();
+            }
+        });
     }
 
 private:
     QImage picture;
+    bool pressed = false;
+    QPoint pressedAt;
     bool playMark = false;
     bool cell = false;
     double progress = -1;

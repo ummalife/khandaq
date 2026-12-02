@@ -1,0 +1,368 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import Foundation
+
+/// KHANDAQ (media albums, DESIGN-media-albums.md 2.6 and 4.2): the albums of one chat's log, read from the stored ids
+/// whenever the log changes (MediaAlbum.assemble). Nothing of it is stored. An album is one entry, at the row of its
+/// earliest item (its anchor); the rows of its other items, of a second copy of one, and of its caption are hidden the
+/// way a merged caption is. Main queue.
+final class MediaAlbumLog {
+    /// One album as the log draws it.
+    struct Album {
+        let grid: MediaAlbum.Grid
+        /// The row that draws the album.
+        let anchor: OCTMessageAbstract
+        /// The row of each cell, in index order; nil for an empty cell while the album still moves.
+        let cells: [OCTMessageAbstract?]
+        /// The rows of the items by index; nil for one not here.
+        let items: [OCTMessageAbstract?]
+        let copies: [OCTMessageAbstract]
+        let caption: OCTMessageAbstract?
+
+        /// What Reply and the reactions of the album take (section 5.1, 5.4): item 0, or the anchor while item 0 is
+        /// not here.
+        var replyTarget: OCTMessageAbstract {
+            return items.first.flatMap { $0 } ?? anchor
+        }
+
+        /// Every row of the album: its items, their copies and its caption; what Delete takes (section 5.3).
+        var allRows: [OCTMessageAbstract] {
+            return items.compactMap { $0 } + copies + (caption.map { [$0] } ?? [])
+        }
+
+        /// The items that are here, in index order.
+        var itemsHere: [OCTMessageAbstract] {
+            return items.compactMap { $0 }
+        }
+
+        /// The caption's words, without reply or mention markup; nil for none.
+        var captionText: String? {
+            guard let caption = caption, !caption.isInvalidated else {
+                return nil
+            }
+            let words = (MessageReplyHelper.plainBody(for: caption) ?? caption.messageText?.text ?? "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            return words.isEmpty ? nil : words
+        }
+    }
+
+    static let empty = MediaAlbumLog(albums: [], hidden: [], quietAtMs: nil)
+
+    /// By the unique identifier of the anchor.
+    private let byAnchor: [String: Album]
+    /// The anchor of every row an album takes (its items, copies and caption), by the row's unique identifier.
+    private let anchorOfRow: [String: String]
+    private let hiddenRows: Set<String>
+    /// When an album that moves now turns quiet, in ms since 1970; nil for none.
+    let quietAtMs: Int64?
+    /// What the albums are made of, to tell a change of them from a change of what their rows show.
+    let signature: String
+
+    /// `hidden`: the rows drawn by an album's entry, or hidden as a second copy of an item (MediaAlbum.Assembly.hidden).
+    private init(albums: [Album], hidden: Set<String>, quietAtMs: Int64?) {
+        var byAnchor: [String: Album] = [:]
+        var anchorOfRow: [String: String] = [:]
+        var signature = ""
+        for album in albums {
+            guard let anchorId = album.anchor.uniqueIdentifier else {
+                continue
+            }
+            byAnchor[anchorId] = album
+            for row in album.allRows {
+                guard let id = row.uniqueIdentifier else {
+                    continue
+                }
+                anchorOfRow[id] = anchorId
+            }
+            let cells = album.cells.map { $0?.uniqueIdentifier ?? "-" }.joined(separator: ",")
+            signature += anchorId + ":" + cells + ":" + (album.caption?.uniqueIdentifier ?? "") + ":"
+                + album.copies.compactMap { $0.uniqueIdentifier }.joined(separator: ",") + ";"
+        }
+        self.byAnchor = byAnchor
+        self.anchorOfRow = anchorOfRow
+        self.hiddenRows = hidden
+        self.quietAtMs = quietAtMs
+        self.signature = signature + "|" + hidden.sorted().joined(separator: ",")
+    }
+
+    var isEmpty: Bool {
+        return byAnchor.isEmpty
+    }
+
+    /// The album `message` draws; nil for a row that draws none.
+    func album(anchoredAt message: OCTMessageAbstract) -> Album? {
+        guard !message.isInvalidated, let id = message.uniqueIdentifier else {
+            return nil
+        }
+        return byAnchor[id]
+    }
+
+    /// The album `message` is a row of: an item, a copy or the caption; nil for none.
+    func album(containing message: OCTMessageAbstract) -> Album? {
+        guard !message.isInvalidated, let id = message.uniqueIdentifier, let anchor = anchorOfRow[id] else {
+            return nil
+        }
+        return byAnchor[anchor]
+    }
+
+    /// The album the row with `messageId` is a row of; nil for none.
+    func album(containingRowWithId messageId: String) -> Album? {
+        return anchorOfRow[messageId].flatMap { byAnchor[$0] }
+    }
+
+    /// What the entry of `message` stands for when it is picked: every row of the album it draws, or itself.
+    func rows(pickedWith message: OCTMessageAbstract) -> [OCTMessageAbstract] {
+        return album(anchoredAt: message)?.allRows ?? [message]
+    }
+
+    /// Whether the row of `message` is drawn by its album's entry, not by a row of its own.
+    func hides(_ message: OCTMessageAbstract) -> Bool {
+        guard !message.isInvalidated, let id = message.uniqueIdentifier else {
+            return false
+        }
+        return hiddenRows.contains(id)
+    }
+
+    /// Whether `message` is a row of an album the log draws (its anchor or a hidden row).
+    func takes(_ message: OCTMessageAbstract) -> Bool {
+        guard !message.isInvalidated, let id = message.uniqueIdentifier else {
+            return false
+        }
+        return anchorOfRow[id] != nil
+    }
+
+    // MARK: - Reading the rows
+
+    /// The prefix every tag has in hex: "KQA", version 1.
+    static var tagPrefix: String {
+        return MediaAlbum.tagPrefixHex
+    }
+
+    /// The albums among `messages`, a chat's log sorted as the log is (newest first). `isGroup` reads the group's ids
+    /// and its caption rule; `nowMs` is the moment the empty cells are drawn for; `withheld` says of a row of a group
+    /// whether nobody confirmed its author (AirGroupTranscript.withholdsAuthor).
+    static func build(messages: Results<OCTMessageAbstract>,
+                      isGroup: Bool,
+                      nowMs: Int64,
+                      motion: MediaAlbumMotion = .shared,
+                      withheld: (OCTMessageAbstract) -> Bool) -> MediaAlbumLog {
+        let prefix = tagPrefix
+        let tagged: Results<OCTMessageAbstract>
+        if isGroup {
+            tagged = messages.objects(with: NSPredicate(format: "messageFile.groupMsgIdHashHex BEGINSWITH[c] %@", prefix))
+        }
+        else {
+            tagged = messages.objects(with: NSPredicate(format: "messageFile.fileIdHex BEGINSWITH[c] %@ OR messageText.msgv3HashHex BEGINSWITH[c] %@",
+                                                        prefix, prefix))
+        }
+        guard tagged.count > 0 else {
+            return .empty
+        }
+
+        // Oldest first, as the log reads them.
+        var picked: [OCTMessageAbstract] = []
+        var seen = Set<String>()
+        for index in stride(from: tagged.count - 1, through: 0, by: -1) {
+            guard let message = tagged.object(at: index), !message.isInvalidated, let id = message.uniqueIdentifier else {
+                continue
+            }
+            if seen.insert(id).inserted {
+                picked.append(message)
+            }
+        }
+
+        if isGroup {
+            // A group caption has no tag: the texts that come within 5 s after an album's file are what may be one.
+            var windows: [(from: TimeInterval, to: TimeInterval)] = []
+            for message in picked where message.messageFile != nil {
+                windows.append((message.dateInterval, message.dateInterval + TimeInterval(MediaAlbum.captionWindowMs) / 1000))
+            }
+            for window in mergedWindows(windows) {
+                let texts = messages.objects(with: NSPredicate(format: "messageText != nil AND dateInterval >= %@ AND dateInterval <= %@",
+                                                               NSNumber(value: window.from), NSNumber(value: window.to)))
+                for index in stride(from: texts.count - 1, through: 0, by: -1) {
+                    guard let message = texts.object(at: index), !message.isInvalidated, let id = message.uniqueIdentifier else {
+                        continue
+                    }
+                    if seen.insert(id).inserted {
+                        picked.append(message)
+                    }
+                }
+            }
+        }
+
+        let ordered = picked.sorted { lhs, rhs in
+            let left = (lhs.sortTimestamp > 0 ? lhs.sortTimestamp : lhs.dateInterval, lhs.dateInterval)
+            let right = (rhs.sortTimestamp > 0 ? rhs.sortTimestamp : rhs.dateInterval, rhs.dateInterval)
+            return left < right
+        }
+        let rows = ordered.enumerated().map { place, message in
+            row(of: message, n: place, isGroup: isGroup, motion: motion, withheld: withheld)
+        }
+        let assembly = MediaAlbum.assemble(personChat: !isGroup, nowMs: nowMs, rows: rows)
+        let albums: [Album] = assembly.grids.compactMap { grid in
+            guard ordered.indices.contains(grid.anchor) else {
+                return nil
+            }
+            let at: (Int?) -> OCTMessageAbstract? = { n in
+                n.flatMap { ordered.indices.contains($0) ? ordered[$0] : nil }
+            }
+            return Album(grid: grid,
+                         anchor: ordered[grid.anchor],
+                         cells: grid.cells.map(at),
+                         items: grid.items.map(at),
+                         copies: grid.copies.compactMap(at),
+                         caption: at(grid.caption))
+        }
+        let hidden = Set(assembly.hidden.compactMap { n in
+            ordered.indices.contains(n) ? ordered[n].uniqueIdentifier : nil
+        })
+        return MediaAlbumLog(albums: albums, hidden: hidden, quietAtMs: assembly.quietAtMs)
+    }
+
+    /// How `message` reads as a row of the assembly.
+    static func row(of message: OCTMessageAbstract, n: Int, isGroup: Bool, motion: MediaAlbumMotion = .shared,
+                    withheld: (OCTMessageAbstract) -> Bool) -> MediaAlbum.Row {
+        let timeMs = Int64((message.dateInterval * 1000).rounded())
+        let author = self.author(of: message, isGroup: isGroup, withheld: withheld)
+        if let file = message.messageFile {
+            let id = (isGroup ? file.groupMsgIdHashHex : file.fileIdHex) ?? ""
+            return MediaAlbum.Row(n: n, isFile: true, author: author, id: id, timeMs: timeMs,
+                                  plain: false, movedMs: motion.movedMs(message.uniqueIdentifier))
+        }
+        let text = message.messageText
+        let id = isGroup ? "" : (text?.msgv3HashHex ?? "")
+        return MediaAlbum.Row(n: n, isFile: false, author: author, id: id, timeMs: timeMs,
+                              plain: isPlainText(message) && !author.hasPrefix(unconfirmedPrefix), movedMs: nil)
+    }
+
+    /// The author of a row nobody confirmed begins with it: a text of one is nobody's caption.
+    private static let unconfirmedPrefix = "unconfirmed:"
+
+    /// Who wrote `message`, as the album key names them: ourselves or the contact between two people; ourselves or the
+    /// member a caption goes by in a group (AirGroupTranscript.confirmedAuthor). Rows nobody confirmed are never of one
+    /// album with the rows of the member whose key they name.
+    static func author(of message: OCTMessageAbstract, isGroup: Bool, withheld: (OCTMessageAbstract) -> Bool) -> String {
+        guard isGroup else {
+            return message.isOutgoing() ? "self" : "them"
+        }
+        return AirGroupTranscript.confirmedAuthor(of: message, withheld: withheld)
+            ?? unconfirmedPrefix + AirGroupTranscript.authorKey(of: message).uppercased()
+    }
+
+    /// A text that can be a group caption (section 2.3): not private, no place, no action, not a line of the group, and
+    /// with words.
+    static func isPlainText(_ message: OCTMessageAbstract) -> Bool {
+        guard let text = message.messageText, !message.groupPrivateMessage, !message.groupSystemMessage,
+              text.type != .action else {
+            return false
+        }
+        let words = (text.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return !words.isEmpty && !PushPreviewText.isLocation(words)
+    }
+
+    /// The windows, joined where they meet, so that each text is read once.
+    private static func mergedWindows(_ windows: [(from: TimeInterval, to: TimeInterval)]) -> [(from: TimeInterval, to: TimeInterval)] {
+        var merged: [(from: TimeInterval, to: TimeInterval)] = []
+        for window in windows.sorted(by: { $0.from < $1.from }) {
+            if let last = merged.last, window.from <= last.to {
+                merged[merged.count - 1].to = max(last.to, window.to)
+            }
+            else {
+                merged.append(window)
+            }
+        }
+        return merged
+    }
+
+    // MARK: - Counting
+
+    /// KHANDAQ (media albums, section 5.5): of `messages`, the unread rows of one chat, those that count: an album with
+    /// its caption counts once. `countsAsUnread` says which rows count at all, `withheld` what build's does.
+    static func unreadCount(of messages: [OCTMessageAbstract], isGroup: Bool,
+                            countsAsUnread: (OCTMessageAbstract) -> Bool,
+                            withheld: (OCTMessageAbstract) -> Bool) -> Int {
+        let counted = messages.filter { !$0.isInvalidated && countsAsUnread($0) }
+        let tagged = counted.contains { message in
+            let id = message.messageFile.flatMap { isGroup ? $0.groupMsgIdHashHex : $0.fileIdHex }
+                ?? (isGroup ? nil : message.messageText?.msgv3HashHex)
+            return id?.uppercased().hasPrefix(tagPrefix) == true
+        }
+        guard tagged else {
+            return counted.count
+        }
+        let ordered = counted.sorted { ($0.sortTimestamp, $0.dateInterval) < ($1.sortTimestamp, $1.dateInterval) }
+        let rows = ordered.enumerated().map { place, message in
+            row(of: message, n: place, isGroup: isGroup, motion: MediaAlbumMotion(), withheld: withheld)
+        }
+        let assembly = MediaAlbum.assemble(personChat: !isGroup, nowMs: 0, rows: rows)
+        return counted.count - assembly.hidden.count
+    }
+
+    /// KHANDAQ (media albums, section 5.5): what the list of chats says of `message`, the last of its chat, when it is a
+    /// row of an album: the caption, else "Album: 5 photos". Nil for any other message.
+    static func listPreview(of message: OCTMessageAbstract, in chat: OCTChat) -> String? {
+        guard !message.isInvalidated else {
+            return nil
+        }
+        let isGroup = chat.isGroup
+        if let file = message.messageFile {
+            guard let tag = MediaAlbum.readTag(isGroup ? file.groupMsgIdHashHex : file.fileIdHex, at: .file) else {
+                return nil
+            }
+            if !isGroup, let realm = message.realm,
+               let caption = captionOfPersonAlbum(tag.album, chat: chat, author: message.isOutgoing(), realm: realm) {
+                return caption
+            }
+            return MediaAlbum.title(count: tag.count, videos: tag.videos)
+        }
+        return nil
+    }
+
+    /// The words of the caption of album `albumId` between two people, ours when `outgoing`; nil while it is not here.
+    private static func captionOfPersonAlbum(_ albumId: String, chat: OCTChat, author outgoing: Bool, realm: RLMRealm) -> String? {
+        let prefix = (tagPrefix + albumId).uppercased()
+        let predicate = NSPredicate(format: "chatUniqueIdentifier == %@ AND messageText.msgv3HashHex BEGINSWITH[c] %@",
+                                    chat.uniqueIdentifier, prefix)
+        let found = OCTMessageAbstract.objects(in: realm, with: predicate)
+        for index in 0..<Int(found.count) {
+            guard let caption = found.object(at: UInt(index)) as? OCTMessageAbstract, caption.isOutgoing() == outgoing,
+                  MediaAlbum.readTag(caption.messageText?.msgv3HashHex, at: .text) != nil else {
+                continue
+            }
+            let words = (MessageReplyHelper.plainBody(for: caption) ?? caption.messageText?.text ?? "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if !words.isEmpty {
+                return words
+            }
+        }
+        return nil
+    }
+}
+
+/// KHANDAQ (media albums, DESIGN-media-albums.md 5.6): the gate on a row new to the store, as NotificationCoordinator
+/// asks it.
+extension MediaAlbumAlertGate {
+    /// A file by its tag, a text of a person by its msgV3 id, a plain text of a group as the caption it may be.
+    func verdict(for message: OCTMessageAbstract, isGroup: Bool, nowMs: Int64) -> Verdict {
+        guard !message.isInvalidated else {
+            return Verdict()
+        }
+        let chat = message.chatUniqueIdentifier
+        // A row the history brought never gets here (passAlbumGate): nothing is withheld of a live one.
+        let author = MediaAlbumLog.author(of: message, isGroup: isGroup, withheld: { _ in false })
+        if let file = message.messageFile {
+            return self.file(chat: chat, author: author, id: isGroup ? file.groupMsgIdHashHex : file.fileIdHex, nowMs: nowMs)
+        }
+        guard let text = message.messageText else {
+            return Verdict()
+        }
+        let words = (MessageReplyHelper.plainBody(for: message) ?? text.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if isGroup {
+            return groupText(chat: chat, author: author, plain: MediaAlbumLog.isPlainText(message), words: words, nowMs: nowMs)
+        }
+        return personText(chat: chat, author: author, wireId: text.msgv3HashHex, words: words, nowMs: nowMs)
+    }
+}

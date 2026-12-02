@@ -8,6 +8,7 @@
 #include "src/model/air/airvideoframe.h"
 #include "src/widget/air/airstrings.h"
 
+#include <QApplication>
 #include <QDesktopServices>
 #include <QFileInfo>
 #include <QGuiApplication>
@@ -73,6 +74,7 @@ ImageViewerWidget::ImageViewerWidget(const QString& imagePath, QWidget* parent)
 
     showFullScreen();
     applyZoom();
+    opened.start();
 }
 
 ImageViewerWidget::ImageViewerWidget(const QStringList& paths, int current_, const QString& caption,
@@ -103,6 +105,7 @@ ImageViewerWidget::ImageViewerWidget(const QStringList& paths, int current_, con
 
     showFullScreen();
     showItem(current);
+    opened.start();
 }
 
 void ImageViewerWidget::showItem(int index)
@@ -176,6 +179,9 @@ void ImageViewerWidget::wheelEvent(QWheelEvent* event)
 
 void ImageViewerWidget::mousePressEvent(QMouseEvent* event)
 {
+    if (opened.elapsed() < QApplication::doubleClickInterval()) {
+        return;
+    }
     // KHANDAQ (30.11.2026): in an album a click on either quarter pages, as the arrows do, and a
     // click on the middle of a video plays it; anywhere else the viewer closes, as before.
     if (items.size() > 1 || isVideo()) {

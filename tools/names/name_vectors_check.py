@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Khandaq name contract v1: reference implementation and vector checker.
+"""Khandaq name contract v2: reference implementation and vector checker.
 
 One rule for every client (docs/NAMES.md; vectors in name_vectors.json next to this file):
 
@@ -9,7 +9,7 @@ One rule for every client (docs/NAMES.md; vectors in name_vectors.json next to t
   sanitize_incoming_name(raw)     - a name that came from anybody else (Tox friend name, NGC peer
                                     name, history-sync packets, push previews, contact offers).
                                     Never fails; may return "" (then fallback_label()).
-  sanitize_display_text(raw)      - group names and file names: no letters-only rule, but no
+  sanitize_display_text(raw)      - group names and file names: not the rule of names, but no
                                     control, invisible or bidi characters either.
 
 Standard library only (unicodedata, re, json). The tables between the GENERATED markers come from
@@ -28,7 +28,7 @@ import sys
 import unicodedata
 from pathlib import Path
 
-CONTRACT_VERSION = 1
+CONTRACT_VERSION = 2
 
 # ---- limits -------------------------------------------------------------------------------------
 
@@ -43,16 +43,17 @@ SPACE = "_"        # U+0020, the only space a name keeps
 WHITESPACE = "W"   # any other White_Space: tab, line breaks, NBSP, ideographic space, ...
 INVISIBLE = "I"    # Default_Ignorable_Code_Point, other Cf, Cc that is not White_Space
 UNSUPPORTED = "U"  # Co, Cs, Cn (unassigned), U+FFFD
-DIGIT = "D"        # \p{N}
+DIGIT = "D"        # \p{Nd} that is not styled: a decimal digit of any writing system
+NUMBER = "N"       # \p{Nl}, \p{No}: superscripts, circled numbers, Roman numerals, fractions
 PUNCTUATION = "P"  # \p{P}
 SYMBOL = "S"       # \p{S}, \p{Me}
 EMOJI = "E"        # Extended_Pictographic, Emoji_Modifier, Regional_Indicator (not L/M/N)
-COMPAT = "C"       # letter/mark with a styling compatibility decomposition: folded, never typed
+COMPAT = "C"       # letter/mark/digit with a styling compatibility decomposition: folded, never typed
 LETTER = "L"       # \p{L}
 MARK = "M"         # \p{Mn}, \p{Mc}
 
-# Decomposition types whose letters are styled copies of ordinary letters: full-width, math bold,
-# circled, superscript, Arabic presentation forms, ... <compat> itself is NOT here: Thai SARA AM
+# Decomposition types whose letters and digits are styled copies of ordinary ones: full-width, math
+# bold, circled, superscript, Arabic presentation forms, ... <compat> itself is NOT here: Thai SARA AM
 # (U+0E33) and Lao AM are <compat> and are ordinary letters of those scripts.
 FOLD_TAGS = frozenset({
     "font", "wide", "narrow", "circle", "square", "super", "sub", "small", "vertical",
@@ -69,6 +70,15 @@ SCRIPT_COMBOS = (
     ("Chinese", frozenset({"Han", "Bopomofo"})),
     ("Korean", frozenset({"Han", "Hangul"})),
 )
+
+# The only punctuation a name keeps (class P stays their class): between two letters, and always in
+# the ASCII form, so that two names that look alike stay equal (docs/NAMES.md §5.5).
+CONNECTORS = {
+    0x002D: "-",       # HYPHEN-MINUS
+    0x2010: "-",       # HYPHEN
+    0x0027: "'",       # APOSTROPHE
+    0x2019: "'",       # RIGHT SINGLE QUOTATION MARK, what phones type for an apostrophe
+}
 
 # Bidi formatting characters. Names never keep them; display text strips them too.
 BIDI_CONTROLS = frozenset([0x061C, 0x200E, 0x200F, *range(0x202A, 0x202F), *range(0x2066, 0x206A)])
@@ -401,6 +411,70 @@ SCRIPT_RANGES = (
     (0xE0100, 0xE01EF, 'Inherited'),
 )
 
+DIGIT_SYSTEMS = (
+    (0x0030, 'Common'),
+    (0x0660, 'Arabic'),
+    (0x06F0, 'Arabic'),
+    (0x07C0, 'Nko'),
+    (0x0966, 'Devanagari'),
+    (0x09E6, 'Bengali'),
+    (0x0A66, 'Gurmukhi'),
+    (0x0AE6, 'Gujarati'),
+    (0x0B66, 'Oriya'),
+    (0x0BE6, 'Tamil'),
+    (0x0C66, 'Telugu'),
+    (0x0CE6, 'Kannada'),
+    (0x0D66, 'Malayalam'),
+    (0x0DE6, 'Sinhala'),
+    (0x0E50, 'Thai'),
+    (0x0ED0, 'Lao'),
+    (0x0F20, 'Tibetan'),
+    (0x1040, 'Myanmar'),
+    (0x1090, 'Myanmar'),
+    (0x17E0, 'Khmer'),
+    (0x1810, 'Mongolian'),
+    (0x1946, 'Limbu'),
+    (0x19D0, 'New_Tai_Lue'),
+    (0x1A80, 'Tai_Tham'),
+    (0x1A90, 'Tai_Tham'),
+    (0x1B50, 'Balinese'),
+    (0x1BB0, 'Sundanese'),
+    (0x1C40, 'Lepcha'),
+    (0x1C50, 'Ol_Chiki'),
+    (0xA620, 'Vai'),
+    (0xA8D0, 'Saurashtra'),
+    (0xA900, 'Kayah_Li'),
+    (0xA9D0, 'Javanese'),
+    (0xA9F0, 'Myanmar'),
+    (0xAA50, 'Cham'),
+    (0xABF0, 'Meetei_Mayek'),
+    (0x104A0, 'Osmanya'),
+    (0x10D30, 'Hanifi_Rohingya'),
+    (0x11066, 'Brahmi'),
+    (0x110F0, 'Sora_Sompeng'),
+    (0x11136, 'Chakma'),
+    (0x111D0, 'Sharada'),
+    (0x112F0, 'Khudawadi'),
+    (0x11450, 'Newa'),
+    (0x114D0, 'Tirhuta'),
+    (0x11650, 'Modi'),
+    (0x116C0, 'Takri'),
+    (0x11730, 'Ahom'),
+    (0x118E0, 'Warang_Citi'),
+    (0x11950, 'Dives_Akuru'),
+    (0x11C50, 'Bhaiksuki'),
+    (0x11D50, 'Masaram_Gondi'),
+    (0x11DA0, 'Gunjala_Gondi'),
+    (0x11F50, 'Kawi'),
+    (0x16A60, 'Mro'),
+    (0x16AC0, 'Tangsa'),
+    (0x16B50, 'Pahawh_Hmong'),
+    (0x1E140, 'Nyiakeng_Puachue_Hmong'),
+    (0x1E2F0, 'Wancho'),
+    (0x1E4F0, 'Nag_Mundari'),
+    (0x1E950, 'Adlam'),
+)
+
 DEFAULT_IGNORABLE_RANGES = (
     (0x00AD, 0x00AD),
     (0x034F, 0x034F),
@@ -524,8 +598,23 @@ def _in_ranges(cp: int, ranges) -> bool:
     return i >= 0 and ranges[i][0] <= cp <= ranges[i][1]
 
 
+_DIGIT_ZEROS = [r[0] for r in DIGIT_SYSTEMS]
+
+
+def digit_system(cp: int):
+    """The zero of the ten digits cp belongs to (what tells digit systems apart); None for the rest."""
+    i = bisect.bisect_right(_DIGIT_ZEROS, cp) - 1
+    if i >= 0 and cp <= DIGIT_SYSTEMS[i][0] + 9:
+        return DIGIT_SYSTEMS[i][0]
+    return None
+
+
 def script_of(cp: int) -> str:
-    """Unicode Script property of a letter or mark (Scripts.txt); "Unknown" otherwise."""
+    """Unicode Script property of a letter, mark or digit (Scripts.txt); "Unknown" otherwise.
+    Only the ASCII digits are Common: a digit of any other system belongs to that script."""
+    i = bisect.bisect_right(_DIGIT_ZEROS, cp) - 1
+    if i >= 0 and cp <= DIGIT_SYSTEMS[i][0] + 9:
+        return DIGIT_SYSTEMS[i][1]
     i = bisect.bisect_right(_SCRIPT_STARTS, cp) - 1
     if i >= 0 and SCRIPT_RANGES[i][0] <= cp <= SCRIPT_RANGES[i][1]:
         return SCRIPT_RANGES[i][2]
@@ -559,8 +648,8 @@ def classify(cp: int) -> str:
         return WHITESPACE
     if category[0] not in "LMN" and _in_ranges(cp, EMOJI_RANGES):
         return EMOJI
-    if category[0] == "N":
-        return DIGIT
+    if category in ("Nl", "No"):
+        return NUMBER
     if category[0] == "P":
         return PUNCTUATION
     if category[0] == "S" or category == "Me":
@@ -569,6 +658,8 @@ def classify(cp: int) -> str:
         return COMPAT
     if category[0] == "L":
         return LETTER
+    if category == "Nd":
+        return DIGIT
     return MARK  # Mn, Mc
 
 
@@ -584,8 +675,18 @@ def _scripts_fit(scripts: set) -> bool:
     return len(scripts) <= 1 or any(scripts <= combo for _, combo in SCRIPT_COMBOS)
 
 
+def _real_scripts(text: str) -> set:
+    """The scripts of the letters, marks and digits of text, without Common and Inherited."""
+    return {script_of(ord(ch)) for ch in text
+            if classify(ord(ch)) in (LETTER, MARK, DIGIT)} - NEUTRAL_SCRIPTS
+
+
+def _is_real_letter(ch: str) -> bool:
+    return classify(ord(ch)) == LETTER and script_of(ord(ch)) not in NEUTRAL_SCRIPTS
+
+
 def _clusters(word: str) -> list:
-    """A word as [letter + its marks, ...]."""
+    """A word as [letter + its marks, ...]; a digit, a connector and a space are clusters too."""
     out = []
     for ch in word:
         if out and classify(ord(ch)) == MARK:
@@ -607,20 +708,20 @@ MESSAGES = {
         "en": "The name is too long. Shorten it by {remove} character(s).",
     },
     "markup": {
-        "ru": "HTML и код в имени запрещены. Оставьте только буквы.",
-        "en": "HTML and code are not allowed in a name. Use letters only.",
+        "ru": "HTML и код в имени запрещены. Оставьте только буквы и цифры.",
+        "en": "HTML and code are not allowed in a name. Use letters and digits only.",
     },
     "digit": {
-        "ru": "Цифры в имени запрещены: «{char}». Оставьте только буквы.",
-        "en": "Digits are not allowed in a name: “{char}”. Use letters only.",
+        "ru": "Этот числовой знак в имени запрещён: «{char}». Используйте обычные буквы и цифры.",
+        "en": "This number sign is not allowed in a name: “{char}”. Use regular letters and digits.",
     },
     "punctuation": {
-        "ru": "Знаки препинания в имени запрещены: «{char}». Оставьте только буквы и пробелы.",
-        "en": "Punctuation is not allowed in a name: “{char}”. Use letters and spaces only.",
+        "ru": "Дефис и апостроф можно ставить только между буквами, другие знаки препинания запрещены: «{char}».",
+        "en": "A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “{char}”.",
     },
     "symbol": {
-        "ru": "Символы в имени запрещены: «{char}». Оставьте только буквы.",
-        "en": "Symbols are not allowed in a name: “{char}”. Use letters only.",
+        "ru": "Символы в имени запрещены: «{char}». Оставьте только буквы и цифры.",
+        "en": "Symbols are not allowed in a name: “{char}”. Use letters and digits only.",
     },
     "emoji": {
         "ru": "Эмодзи в имени запрещены. Уберите их.",
@@ -651,12 +752,20 @@ MESSAGES = {
         "en": "Too many marks on one letter: keep at most {max} different ones.",
     },
     "compat_char": {
-        "ru": "Используйте обычные буквы вместо стилизованных: «{char}».",
-        "en": "Use regular letters instead of styled ones: “{char}”.",
+        "ru": "Используйте обычные буквы и цифры вместо стилизованных: «{char}».",
+        "en": "Use regular letters and digits instead of styled ones: “{char}”.",
     },
     "mixed_script": {
         "ru": "В слове «{word}» смешаны алфавиты. Наберите каждое слово одним алфавитом.",
         "en": "The word “{word}” mixes alphabets. Type each word in one alphabet.",
+    },
+    "no_letter": {
+        "ru": "В имени должна быть хотя бы одна буква.",
+        "en": "A name needs at least one letter.",
+    },
+    "mixed_digits": {
+        "ru": "В имени смешаны цифры разных письменностей: «{char}». Наберите все цифры одинаково.",
+        "en": "The name mixes digits of different writing systems: “{char}”. Type all digits the same way.",
     },
     "username_space": {
         "ru": "В имени пользователя не должно быть пробелов.",
@@ -703,10 +812,15 @@ def validate_own_name(text: str, kind: str = "display") -> dict:
       3. markup pattern (<, >, &entity;, javascript:) -> markup;
       4. left to right, the first offending code point decides (see classify());
          U+0020: username -> username_space; two in a row -> double_space;
+         a connector (CONNECTORS) not between two letters, any other punctuation -> punctuation;
          a mark not after a letter or mark -> mark_without_letter;
          a 5th mark, or the same mark twice in a row -> too_many_marks;
-      5. each word: no letter of a real script -> symbol; scripts outside one allowed set -> mixed_script;
-      6. more than MAX_CODE_POINTS code points or MAX_UTF8_BYTES bytes -> too_long.
+         then every connector takes its ASCII form;
+      5. the whole name: no letter at all -> no_letter; digits of two systems -> mixed_digits;
+      6. each word (split on U+0020): a part between connectors that has letters, but none of a
+         real script -> symbol; scripts of its letters, marks and digits outside one allowed set
+         -> mixed_script;
+      7. more than MAX_CODE_POINTS code points or MAX_UTF8_BYTES bytes -> too_long.
     On success "normalized" is exactly what goes to tox_self_set_name / tox_group_self_set_name.
     """
     s = _trim(nfc(text))
@@ -718,7 +832,7 @@ def validate_own_name(text: str, kind: str = "display") -> dict:
     prev = None
     marks = 0
     last_mark = None
-    for ch in s:
+    for i, ch in enumerate(s):
         cls = classify(ord(ch))
         if cls == SPACE:
             if kind == "username":
@@ -732,18 +846,23 @@ def validate_own_name(text: str, kind: str = "display") -> dict:
             return _verdict("invisible", codepoint=f"U+{ord(ch):04X}")
         elif cls == UNSUPPORTED:
             return _verdict("unsupported", codepoint=f"U+{ord(ch):04X}")
-        elif cls == DIGIT:
+        elif cls == NUMBER:
             return _verdict("digit", char=ch)
         elif cls == EMOJI:
             return _verdict("emoji")
         elif cls == PUNCTUATION:
-            return _verdict("punctuation", char=ch)
+            if not (ord(ch) in CONNECTORS and prev in (LETTER, MARK)
+                    and i + 1 < len(s) and classify(ord(s[i + 1])) == LETTER):
+                return _verdict("punctuation", char=ch)
+            prev = PUNCTUATION
         elif cls == SYMBOL:
             return _verdict("symbol", char=ch)
         elif cls == COMPAT:
             return _verdict("compat_char", char=ch)
         elif cls == LETTER:
             prev, marks, last_mark = LETTER, 0, None
+        elif cls == DIGIT:
+            prev = DIGIT
         else:  # MARK
             if prev not in (LETTER, MARK):
                 return _verdict("mark_without_letter", codepoint=f"U+{ord(ch):04X}")
@@ -751,11 +870,20 @@ def validate_own_name(text: str, kind: str = "display") -> dict:
                 return _verdict("too_many_marks", max=MAX_MARKS_PER_LETTER)
             prev, marks, last_mark = MARK, marks + 1, ch
 
+    s = "".join(CONNECTORS.get(ord(ch), ch) for ch in s)
+
+    if not any(classify(ord(ch)) == LETTER for ch in s):
+        return _verdict("no_letter")
+    digits = [ch for ch in s if classify(ord(ch)) == DIGIT]
+    for ch in digits:
+        if digit_system(ord(ch)) != digit_system(ord(digits[0])):
+            return _verdict("mixed_digits", char=ch)
     for word in s.split(" "):
-        real = {script_of(ord(ch)) for ch in word} - NEUTRAL_SCRIPTS
-        if not real:
-            return _verdict("symbol", char=word[0])
-        if not _scripts_fit(real):
+        for part in re.split("[-']", word):
+            letters = [ch for ch in part if classify(ord(ch)) == LETTER]
+            if letters and not any(_is_real_letter(ch) for ch in letters):
+                return _verdict("symbol", char=letters[0])
+        if not _scripts_fit(_real_scripts(word)):
             return _verdict("mixed_script", word=word)
 
     remove = _over_limit(s)
@@ -788,15 +916,15 @@ def _fold(s: str) -> str:
                        for ch in s))
 
 
-def _filter_word(word: str) -> str:
-    """Keep the letters of the word's dominant script (set); drop the others with their marks."""
-    clusters = _clusters(word)
-    scripts = [script_of(ord(c[0])) for c in clusters]
-    real = [sc for sc in scripts if sc not in NEUTRAL_SCRIPTS]
-    if not real:
-        return ""                                  # nothing but Common letters (ー, ʼ, ـ)
-    if _scripts_fit({script_of(ord(ch)) for ch in word} - NEUTRAL_SCRIPTS):
-        return word                                # letters AND marks fit, as validate_own_name checks
+def _filter_part(part: str) -> str:
+    """Keep the letters of the part's dominant script (set); drop the others with their marks, and
+    the digits of other scripts. A part without a letter of a real script keeps only its digits."""
+    clusters = _clusters(part)
+    real = [script_of(ord(c[0])) for c in clusters if _is_real_letter(c[0])]
+    if not real:                                   # digits, or nothing but Common letters (ー, ʼ, ـ)
+        return "".join(c[0] for c in clusters if classify(ord(c[0])) == DIGIT)
+    if _scripts_fit(_real_scripts(part)):
+        return part                                # letters, marks AND digits fit, as validate_own_name checks
     candidates = []
     for sc in dict.fromkeys(real):                 # single scripts, in order of appearance
         candidates.append(frozenset({sc}))
@@ -809,96 +937,134 @@ def _filter_word(word: str) -> str:
 
     best = max(candidates, key=score)              # max() keeps the first of equal scores
     kept = []
-    for cluster, sc in zip(clusters, scripts):
-        if sc in NEUTRAL_SCRIPTS or sc in best:
-            marks = "".join(m for m in cluster[1:]
-                            if script_of(ord(m)) in NEUTRAL_SCRIPTS or script_of(ord(m)) in best)
-            kept.append(cluster[0] + marks)
-    out = "".join(kept)
-    return out if ({script_of(ord(ch)) for ch in out} - NEUTRAL_SCRIPTS) else ""
+    for cluster in clusters:
+        if script_of(ord(cluster[0])) in NEUTRAL_SCRIPTS | best:
+            kept.append(cluster[0] + "".join(m for m in cluster[1:]
+                                             if script_of(ord(m)) in NEUTRAL_SCRIPTS | best))
+    return "".join(kept)
 
 
-def _truncate(s: str) -> str:
-    """Cut before a letter (with its marks) so both limits hold; a cut word left without a letter
-    of a real script (only ー, ʼ, ...) goes as well."""
-    out, cps, size = [], 0, 0
-    cut = False
-    for cluster in _clusters(s):
-        c_cps, c_size = len(cluster), utf8_len(cluster)
-        if cps + c_cps > MAX_CODE_POINTS or size + c_size > MAX_UTF8_BYTES:
-            cut = True
-            break
-        out.append(cluster)
-        cps += c_cps
-        size += c_size
-    result = "".join(out).rstrip(" ")
-    if cut and result:
-        head, _, last = result.rpartition(" ")
-        if not ({script_of(ord(ch)) for ch in last} - NEUTRAL_SCRIPTS):
-            result = head
-    return result
-
-
-def _mark_rules(word: str) -> str:
+def _mark_rules(part: str) -> str:
     """Marks only after a letter, at most MAX_MARKS_PER_LETTER, never the same twice in a row."""
     out = []
-    prev = None
+    after_letter = False
     marks = 0
     last_mark = None
-    for ch in word:
+    for ch in part:
         if classify(ord(ch)) == MARK:
-            if prev is not None and marks < MAX_MARKS_PER_LETTER and ch != last_mark:
+            if after_letter and marks < MAX_MARKS_PER_LETTER and ch != last_mark:
                 out.append(ch)
                 marks, last_mark = marks + 1, ch
         else:
             out.append(ch)
-            prev, marks, last_mark = ch, 0, None
+            after_letter, marks, last_mark = classify(ord(ch)) == LETTER, 0, None
     return "".join(out)
+
+
+def _settle(part: str) -> str:
+    """NFC may reorder or compose marks the filter left: NFC and the mark rule until neither
+    changes the part."""
+    while True:
+        settled = _mark_rules(nfc(part))
+        if settled == part:
+            return part
+        part = settled
+
+
+def _parts(s: str) -> list:
+    """[(what stands before the part, part), ...]: a part is a run of letters, marks and digits; what
+    stands before it is the one connector between it and the part before, or " " for anything else."""
+    out = []
+    joiner, part = " ", []
+    for ch in s:
+        cls = classify(ord(ch))
+        if cls in (INVISIBLE, UNSUPPORTED, COMPAT):
+            continue
+        if cls in (LETTER, MARK, DIGIT):
+            part.append(ch)
+        else:  # SPACE, WHITESPACE, NUMBER, PUNCTUATION, SYMBOL, EMOJI
+            out.append((joiner, "".join(part)))
+            joiner, part = CONNECTORS.get(ord(ch), " "), []
+    out.append((joiner, "".join(part)))
+    return out                                     # two separators in a row: an empty part between them
+
+
+def _keep_one_digit_system(parts: list) -> list:
+    """Drop the digits of every system but the one most digits of the name belong to; of equals, the
+    one that comes first."""
+    count = {}
+    for _, part in parts:
+        for ch in part:
+            if classify(ord(ch)) == DIGIT:
+                system = digit_system(ord(ch))
+                count[system] = count.get(system, 0) + 1
+    if len(count) < 2:
+        return parts
+    best = max(count, key=count.get)               # max() keeps the first of equal counts
+    return [(joiner, _settle("".join(ch for ch in part if classify(ord(ch)) != DIGIT
+                                     or digit_system(ord(ch)) == best)))
+            for joiner, part in parts]
+
+
+def _clean(s: str) -> str:
+    """Steps 3-5 of sanitize_incoming_name()."""
+    parts = [(joiner, _settle(_filter_part(_mark_rules(part)))) for joiner, part in _parts(s)]
+    parts = _keep_one_digit_system(parts)
+    out = ""
+    before = ""                                    # the part right before this one
+    scripts = set()                                # of the word so far
+    for joiner, part in parts:
+        if part:
+            together = scripts | _real_scripts(part)
+            if joiner != " " and before and classify(ord(before[-1])) in (LETTER, MARK) \
+                    and classify(ord(part[0])) == LETTER and _scripts_fit(together):
+                out += joiner + part
+                scripts = together
+            else:
+                out += (" " if out else "") + part
+                scripts = _real_scripts(part)
+        before = part
+    return out if any(classify(ord(ch)) == LETTER for ch in out) else ""
+
+
+def _cut(s: str) -> str:
+    """Cut before a letter (with its marks), a digit, a connector or a space so both limits hold."""
+    cps, size, end = 0, 0, 0
+    for cluster in _clusters(s):
+        cps += len(cluster)
+        size += utf8_len(cluster)
+        if cps > MAX_CODE_POINTS or size > MAX_UTF8_BYTES:
+            break
+        end = cps
+    return s[:end]
 
 
 def sanitize_incoming_name(raw) -> str:
     """What a client shows for a name it did not type itself. Never raises; "" -> fallback_label().
 
       1. bytes -> UTF-8 with U+FFFD for anything invalid (a cut at 25 bytes included);
-      2. NFC; styled letters (classify() == COMPAT) -> NFKC of that letter; NFC again;
-      3. words: runs of letters and marks. Spaces, other White_Space, digits, punctuation,
-         symbols and emoji end a word; invisible, control, unassigned, private use, surrogates
-         and U+FFFD are removed without ending it;
-      4. per word: marks only after a letter, at most 4, never the same twice in a row; letters of
-         scripts outside the word's dominant script (set) go with their marks; a word left
-         without a letter of a real script goes; then NFC and the mark rule again until neither
-         changes the word;
-      5. words joined by single spaces, cut to MAX_CODE_POINTS / MAX_UTF8_BYTES before a letter
-         (never between a letter and its marks).
+      2. NFC; styled letters and digits (classify() == COMPAT) -> NFKC of that one; NFC again;
+      3. parts: runs of letters, marks and digits. Spaces, other White_Space, other numbers,
+         punctuation (connectors included), symbols and emoji end a part; invisible, control,
+         unassigned, private use, surrogates and U+FFFD are removed without ending it;
+      4. per part: marks only after a letter, at most 4, never the same twice in a row; letters and
+         digits of scripts outside the part's dominant script (set) go with their marks; a part
+         without a letter of a real script keeps only its digits; then NFC and the mark rule again
+         until neither changes the part. Then, over the whole name, the digits of every system but
+         the dominant one go;
+      5. parts joined: by the connector, in its ASCII form, when exactly one connector stood between
+         them, it is between two letters and the word stays in one allowed script set; else by a
+         single space. Nothing but digits left -> "";
+      6. cut to MAX_CODE_POINTS / MAX_UTF8_BYTES (never between a letter and its marks), then 3-5
+         again on what the cut left.
     The result always passes validate_own_name() unless it is empty, and cleaning it again gives
     the same string.
     """
     s = decode_wire(raw) if isinstance(raw, (bytes, bytearray)) else str(raw)
-    s = _fold(nfc(s))
-    words = []
-    current = []
-    for ch in s:
-        cls = classify(ord(ch))
-        if cls in (INVISIBLE, UNSUPPORTED, COMPAT):
-            continue
-        if cls in (LETTER, MARK):
-            current.append(ch)
-        elif current:  # SPACE, WHITESPACE, DIGIT, PUNCTUATION, SYMBOL, EMOJI
-            words.append("".join(current))
-            current = []
-    if current:
-        words.append("".join(current))
-    kept = []
-    for word in words:
-        word = _filter_word(_mark_rules(word))
-        while True:  # NFC may reorder or compose marks the filter left; settle both rules
-            settled = _mark_rules(nfc(word))
-            if settled == word:
-                break
-            word = settled
-        if word:
-            kept.append(word)
-    return _truncate(" ".join(kept))
+    s = _clean(_fold(nfc(s)))
+    while _cut(s) != s:
+        s = _clean(_cut(s))
+    return s
 
 
 FALLBACK_LABELS = {
@@ -926,13 +1092,50 @@ def display_name(raw, public_key_hex: str, role: str, lang: str) -> str:
 def mention_handle(clean_name: str, public_key_hex: str) -> str:
     """@handle of DESIGN-group-contacts-private-mentions.md §3, from a CLEANED name.
 
-    A cleaned name has only letters, marks and single spaces, so the §3 rules reduce to this.
+    A cleaned name has only letters, marks, digits, single spaces and connectors between letters, so
+    the §3 rules reduce to this: a space and a connector become "_", as contract v1 made them.
     (The "_" + 4 hex suffix for a handle two members share stays as §3 says.)
     """
-    return clean_name.replace(" ", "_") if clean_name else "u" + public_key_hex[:8].upper()
+    return re.sub("[ '-]", "_", clean_name) if clean_name else "u" + public_key_hex[:8].upper()
 
 
-HANDLE_RE_TEXT = r"^[\p{L}\p{M}\p{N}_]{1,64}$"   # for clients with \p{}; Python checks below
+# §5.5: letters that look like a digit, whatever their script, after case folding. Letter to digit, never letter
+# to letter: "Oleg" in Latin and in Cyrillic letters stay two names.
+LOOK_ALIKES = {cp: digit for digit, letters in {
+    "0": (0x006F, 0x043E),                          # o, Cyrillic o
+    "1": (0x0069, 0x006C, 0x0456, 0x04CF,           # i, l, Cyrillic Byelorussian-Ukrainian i, palochka
+          0x0627, 0x0623, 0x0625, 0x0622, 0x0671),  # alef: bare, hamza above, hamza below, madda, wasla
+    "3": (0x0437,),                                 # Cyrillic ze
+    "5": (0x0647,),                                 # Arabic heh
+    "6": (0x0431,),                                 # Cyrillic be
+}.items() for cp in letters}
+# The Arabic and the Persian digits, which are drawn alike, as the ASCII digit of their value.
+LOOK_ALIKES.update({zero + value: str(value) for zero in (0x0660, 0x06F0) for value in range(10)})
+
+
+def fold_case(cp: int) -> int:
+    """Simple case folding of one code point (CaseFolding.txt, status C or S), no locale.
+
+    U+0130 and U+0131 are their own forms (they only have a full and a Turkic folding), U+1E9E is U+00DF, and
+    U+00DF is not "ss".
+    """
+    full = chr(cp).casefold()
+    if len(full) == 1:
+        return ord(full)
+    lower = chr(cp).lower()
+    return ord(lower) if len(lower) == 1 and lower.casefold() == full else cp
+
+
+def shared_name_key(clean_name: str) -> str:
+    """What two shown names are compared by (§5.5): equal keys mean each is shown with the end of its key.
+
+    Only compared, never shown, stored or sent.
+    """
+    s = nfc("".join(chr(fold_case(ord(ch))) for ch in clean_name))
+    return "".join(" " if ord(ch) in CONNECTORS else LOOK_ALIKES.get(ord(ch), ch) for ch in s)
+
+
+HANDLE_RE_TEXT = r"^[\p{L}\p{M}\p{Nd}_]{1,64}$"   # for clients with \p{}; Python checks below
 
 
 def incoming_handle(handle: str):
@@ -982,22 +1185,28 @@ def isolate(text: str) -> str:
 # ---- the table clients may embed ---------------------------------------------------------------
 
 def emit_table(path: Path) -> None:
-    """Ranges of equal (class, script) over all code points; script only for L, M, C."""
+    """Ranges of equal (class, script) over all code points; script only for L, M, C, D. A range of
+    class D is exactly one digit system, zero first, so its start tells the systems apart."""
     ranges = []
     for cp in range(0x110000):
         cls = classify(cp)
-        sc = script_of(cp) if cls in (LETTER, MARK, COMPAT) else ""
-        if ranges and ranges[-1][2] == cls and ranges[-1][3] == sc and ranges[-1][1] == cp - 1:
+        sc = script_of(cp) if cls in (LETTER, MARK, COMPAT, DIGIT) else ""
+        if ranges and ranges[-1][2] == cls and ranges[-1][3] == sc and ranges[-1][1] == cp - 1 \
+                and (cls != DIGIT or digit_system(cp) == ranges[-1][0]):
             ranges[-1][1] = cp
         else:
             ranges.append([cp, cp, cls, sc])
+    for first, last, cls, _ in ranges:
+        if cls == DIGIT and (digit_system(first) != first or last != first + 9):
+            raise SystemExit(f"digits at U+{first:04X} are not one system of ten")
     doc = {
         "contract_version": CONTRACT_VERSION,
         "unicode_version": UNICODE_VERSION,
         "classes": {
             SPACE: "U+0020", WHITESPACE: "other White_Space", INVISIBLE: "invisible/control",
-            UNSUPPORTED: "unassigned/private/surrogate/U+FFFD", DIGIT: "digit", PUNCTUATION: "punctuation",
-            SYMBOL: "symbol", EMOJI: "emoji", COMPAT: "styled letter (fold with NFKC)",
+            UNSUPPORTED: "unassigned/private/surrogate/U+FFFD", DIGIT: "decimal digit (one range = one system)",
+            NUMBER: "other number", PUNCTUATION: "punctuation",
+            SYMBOL: "symbol", EMOJI: "emoji", COMPAT: "styled letter or digit (fold with NFKC)",
             LETTER: "letter", MARK: "combining mark",
         },
         "ranges": ranges,
@@ -1067,7 +1276,16 @@ def check(vectors_path: Path) -> int:
         got = incoming_handle(case["handle"])
         if got != case["result"]:
             failures.append(f"{case['id']}: incoming_handle = {got!r}, want {case['result']!r}")
-    total = len(doc["cases"]) + len(doc.get("display_text_cases", [])) + len(doc.get("handle_cases", []))
+    for case in doc.get("shared_name_cases", []):
+        one, other = case["names"]
+        if (shared_name_key(one) == shared_name_key(other)) != case["same"]:
+            failures.append(f"{case['id']}: {one!r} and {other!r}: keys {shared_name_key(one)!r} and "
+                            f"{shared_name_key(other)!r}, want {'one key' if case['same'] else 'two keys'}")
+        for name in case["names"]:
+            if sanitize_incoming_name(name) != name:
+                failures.append(f"{case['id']}: {name!r} is not a cleaned name")
+    total = sum(len(doc.get(kind, ())) for kind in
+                ("cases", "display_text_cases", "handle_cases", "shared_name_cases"))
     for line in failures:
         print("FAIL", line)
     print(f"{total} vectors, {len(failures)} failures (Unicode {UNICODE_VERSION}, contract v{CONTRACT_VERSION})")

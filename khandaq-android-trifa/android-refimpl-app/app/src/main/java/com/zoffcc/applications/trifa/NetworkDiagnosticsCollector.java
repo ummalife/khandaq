@@ -50,6 +50,7 @@ final class NetworkDiagnosticsCollector
         sb.append("reconnect_attempt=").append(ReconnectBackoffCoordinator.get().getAttempt()).append('\n');
         sb.append("connection_quality=").append(ConnectionQualityMonitor.get().getLabel()).append('\n');
         sb.append("estimated_rtt_ms=").append(ConnectionQualityMonitor.get().getEstimatedRttMs()).append('\n');
+        sb.append(PowerSignals.describe()).append('\n'); // KHANDAQ (power, task 10, P1)
 
         try
         {

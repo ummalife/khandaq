@@ -533,4 +533,13 @@ extension UITableView {
             selectRow(at: indexPath, animated: false, scrollPosition: .none)
         }
     }
+
+    /// All the rows, the same ones, drawn again, and the ones you had picked still picked.
+    func reloadDataKeepingSelection() {
+        let picked = indexPathsForSelectedRows ?? []
+        reloadData()
+        for indexPath in picked {
+            selectRow(at: indexPath, animated: false, scrollPosition: .none)
+        }
+    }
 }

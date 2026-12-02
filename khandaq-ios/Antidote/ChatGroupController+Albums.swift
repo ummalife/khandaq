@@ -10,11 +10,20 @@ extension ChatGroupController {
     /// A file entry filled once for the cells of a grid (prepareGroupFileCell).
     private static let albumScratchCell = ChatIncomingFileCell()
 
-    /// Reads the albums of the feed again, after noting which of their rows moved; the feed is loaded again after it.
+    /// Reads the albums of the feed again, noting in the same reading which of their rows moved; the feed is loaded
+    /// again after it. A row of an album moved when it came since the feed was last read, or while its file moves; the
+    /// feed's first reading moves nothing.
     func refreshAlbumLog() {
-        noteAlbumMotion()
+        let known = albumRowsSeen
+        var seen = Set<String>()
         albumLog = MediaAlbumLog.build(messages: messages, isGroup: true, nowMs: MediaAlbumMotion.shared.now(),
-                                       withheld: withholdsAuthor)
+                                       withheld: withholdsAuthor) { message, id in
+            seen.insert(id)
+            if let known = known, !known.contains(id) || message.messageFile?.fileType == .loading {
+                MediaAlbumMotion.shared.touch(id)
+            }
+        }
+        albumRowsSeen = seen
         albumQuietTimer?.invalidate()
         albumQuietTimer = nil
         if let quietAtMs = albumLog.quietAtMs {
@@ -25,23 +34,6 @@ extension ChatGroupController {
                 self?.tableView?.reloadData()
             }
         }
-    }
-
-    /// A row of an album moved when it came since the feed was last read, or while its file moves; the feed's first
-    /// reading moves nothing.
-    private func noteAlbumMotion() {
-        let tagged = messages.objects(with: NSPredicate(format: "messageFile.groupMsgIdHashHex BEGINSWITH[c] %@", MediaAlbum.tagPrefixHex))
-        var seen = Set<String>()
-        for index in 0..<tagged.count {
-            guard let message = tagged.object(at: index), !message.isInvalidated, let id = message.uniqueIdentifier else {
-                continue
-            }
-            seen.insert(id)
-            if let known = albumRowsSeen, !known.contains(id) || message.messageFile?.fileType == .loading {
-                MediaAlbumMotion.shared.touch(id)
-            }
-        }
-        albumRowsSeen = seen
     }
 
     func albumCell(for album: MediaAlbumLog.Album, dateText: String, indexPath: IndexPath) -> UITableViewCell {

@@ -103,5 +103,18 @@ class Results<T: OCTObject> {
         let matching = results.objects(with: predicate)
         return Results<T>(results: matching)
     }
+
+    /// KHANDAQ (02.12.2026): every object, in order, read in one traversal of the query; `count` and then
+    /// `object(at:)` read a query that was not read yet twice.
+    func allObjects() -> [T] {
+        var objects: [T] = []
+        var iterator = NSFastEnumerationIterator(results)
+        while let next = iterator.next() {
+            if let object = next as? T {
+                objects.append(object)
+            }
+        }
+        return objects
+    }
 }
 

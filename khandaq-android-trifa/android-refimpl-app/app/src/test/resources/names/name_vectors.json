@@ -4080,6 +4080,54 @@
    "same": true
   },
   {
+   "id": "shared-apostrophe-after-first-letter",
+   "names": [
+    "d'Artagnan",
+    "D Artagnan"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-hyphens-in-the-middle",
+   "names": [
+    "Abd-ur-Rahman",
+    "abd ur rahman"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-hyphen-in-capitals",
+   "names": [
+    "JEAN-LUC",
+    "jean luc"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-apostrophe-before-last-letter",
+   "names": [
+    "Sa'd",
+    "sa d"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-hyphen-in-a-word-with-digit",
+   "names": [
+    "Ali-Bek2",
+    "Ali Bek2"
+   ],
+   "same": true
+  },
+  {
+   "id": "shared-apostrophe-in-cyrillic",
+   "names": [
+    "Мар'яна",
+    "Мар яна"
+   ],
+   "same": true
+  },
+  {
    "id": "shared-several-at-once",
    "names": [
     "Al1 01eg",
@@ -4198,6 +4246,78 @@
     "ısa"
    ],
    "same": false
+  },
+  {
+   "id": "shared-dotless-i-first",
+   "names": [
+    "ılgaz",
+    "Ilgaz"
+   ],
+   "same": false
+  },
+  {
+   "id": "shared-dotless-i-inside",
+   "names": [
+    "Yıldız",
+    "Yildiz"
+   ],
+   "same": false
+  },
+  {
+   "id": "shared-dotless-i-last",
+   "names": [
+    "Tokatlı",
+    "Tokatli"
+   ],
+   "same": false
+  },
+  {
+   "id": "shared-dotless-i-before-digit",
+   "names": [
+    "Alı2",
+    "Ali2"
+   ],
+   "same": false
+  },
+  {
+   "id": "shared-dotless-i-before-hyphen",
+   "names": [
+    "Aslı-Nur",
+    "Asli-Nur"
+   ],
+   "same": false
+  },
+  {
+   "id": "shared-turkish-capitals-and-small",
+   "names": [
+    "IŞIK",
+    "ışık"
+   ],
+   "same": false
+  },
+  {
+   "id": "shared-dotted-capital-i-last",
+   "names": [
+    "ALİ",
+    "ali"
+   ],
+   "same": false
+  },
+  {
+   "id": "shared-dotted-capital-i-after-hyphen",
+   "names": [
+    "Ayşe-İnci",
+    "Ayşe-inci"
+   ],
+   "same": false
+  },
+  {
+   "id": "shared-dotted-capital-i-in-both-cases",
+   "names": [
+    "İlkay",
+    "İLKAY"
+   ],
+   "same": true
   },
   {
    "id": "shared-capital-sharp-s",

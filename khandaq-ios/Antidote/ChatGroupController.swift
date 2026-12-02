@@ -48,6 +48,8 @@ class ChatGroupController: PortraitChatController {
     // KHANDAQ (#119): id of the newest own-outgoing message we already auto-scrolled to (so status-only
     // updates don't re-scroll the list).
     fileprivate var lastAutoScrolledOutgoingId: String?
+    /// The messages that rise into the log as their rows appear.
+    fileprivate let arrivals = AirArrivals()
     /// KHANDAQ (ideas 1): the "Unread messages" band and the jump to it on open, as in the conversation with
     /// one person (AirUnreadBand); taken in viewDidLoad, before viewWillAppear marks the group read. Read where the
     /// transcript decides which entry closes a run (configureGroupEntry).
@@ -218,14 +220,12 @@ class ChatGroupController: PortraitChatController {
     }
 
     override func loadView() {
-        // KHANDAQ (redesign stage 3, E13): as the conversation with one person, the transcript sits on the
-        // plain surface: no wallpaper, no bubbles.
         loadViewWithBackgroundColor(KQColor.surface)
 
         tableView = UITableView()
         tableView.estimatedRowHeight = 44.0
-        // Transparent so the doodle background shows through.
-        tableView.backgroundColor = .clear
+        // KHANDAQ (owner, 01.12.2026, bubbles): the ground of the log, as in the conversation with one person.
+        tableView.backgroundColor = KQColor.bg
         tableView.separatorStyle = .none
         // KHANDAQ (#37): Telegram-style — drag the message list toward the keyboard to dismiss it
         // (works on the y-flipped table; the interactive dismiss tracks the finger in window coords).
@@ -240,8 +240,6 @@ class ChatGroupController: PortraitChatController {
         // so the newest message clears the input bar (parity with the 1:1 controller).
         tableView.contentInset.top = 6.0
         tableView.scrollIndicatorInsets.top = 6.0
-        tableView.register(ChatIncomingTextCell.self, forCellReuseIdentifier: ChatIncomingTextCell.staticReuseIdentifier)
-        tableView.register(ChatOutgoingTextCell.self, forCellReuseIdentifier: ChatOutgoingTextCell.staticReuseIdentifier)
         tableView.register(AirEntryTextCell.self, forCellReuseIdentifier: AirEntryTextCell.staticReuseIdentifier)
         tableView.register(ChatIncomingFileCell.self, forCellReuseIdentifier: ChatIncomingFileCell.staticReuseIdentifier)
         tableView.register(ChatOutgoingFileCell.self, forCellReuseIdentifier: ChatOutgoingFileCell.staticReuseIdentifier)
@@ -445,8 +443,8 @@ class ChatGroupController: PortraitChatController {
         installMentionPicker()
 
         refreshAlbumLog()
-        messagesToken = messages.addNotificationBlock { [weak self] _ in
-            self?.handleMessagesChange()
+        messagesToken = messages.addNotificationBlock { [weak self] change in
+            self?.handleMessagesChange(change)
         }
 
         connectionStatusObserver = NotificationCenter.default.addObserver(
@@ -620,7 +618,15 @@ class ChatGroupController: PortraitChatController {
         let rows = tableView.numberOfRows(inSection: 0)
         for row in 0..<rows where messageEntry(atDisplayIndex: row).message.uniqueIdentifier == id {
             let ip = IndexPath(row: row, section: 0)
-            DispatchQueue.main.async { tableView.scrollToRow(at: ip, at: .middle, animated: true) }
+            DispatchQueue.main.async {
+                tableView.scrollToRow(at: ip, at: .middle, animated: true)
+                // KHANDAQ (owner, 01.12.2026, bubbles): the pinned message lights up, as the message of a tapped quote does.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    if let cell = tableView.cellForRow(at: ip) {
+                        AirBubbleLight.glow(on: cell)
+                    }
+                }
+            }
             break
         }
     }
@@ -670,14 +676,9 @@ class ChatGroupController: PortraitChatController {
             DispatchQueue.main.async {
                 tableView.scrollToRow(at: indexPath, at: .middle, animated: true)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                    guard let cell = tableView.cellForRow(at: indexPath) else {
-                        return
+                    if let cell = tableView.cellForRow(at: indexPath) {
+                        AirBubbleLight.glow(on: cell)
                     }
-                    UIView.animate(withDuration: 0.25, animations: {
-                        cell.backgroundColor = KQColor.selected
-                    }, completion: { _ in
-                        UIView.animate(withDuration: 0.4) { cell.backgroundColor = .clear }
-                    })
                 }
             }
             return
@@ -1174,9 +1175,8 @@ extension ChatGroupController: UITableViewDataSource {
             return cell
         }
 
-        // KHANDAQ (redesign stage 3, E13): a transcript entry (AirEntryTextCell) as in the conversation
-        // with one person: the time column, the author over the first entry of a run in the tone of that
-        // member, the mark of our own messages, and the row tinted where someone named you.
+        // KHANDAQ (owner, 01.12.2026, bubbles): a bubble as in the conversation with one person, with the author in the
+        // first one of a run, their tile at the last, and a fill of its own where it names you or is private.
         let cell = tableView.dequeueReusableCell(withIdentifier: AirEntryTextCell.staticReuseIdentifier, for: indexPath) as! AirEntryTextCell
         let model = AirEntryTextCellModel()
         let parsed = GroupMentionHelper.parse(message.messageText?.text)
@@ -1184,7 +1184,6 @@ extension ChatGroupController: UITableViewDataSource {
         // KHANDAQ (names, docs/NAMES.md §4): only a mention whose handle is the one this device makes for that key is
         // drawn and opens a member; any other "@…" stays plain text.
         let mentions = parsed.mentions.isEmpty ? [] : GroupMentionHelper.verified(parsed.mentions, handles: groupMentionHandles)
-        model.mentionHandles = mentions.map { $0.handle }
         model.mentions = mentions
         model.onMentionTap = { [weak self] key, source in
             self?.openMentioned(key: key, mentions: mentions, from: source)
@@ -1221,7 +1220,6 @@ extension ChatGroupController: UITableViewDataSource {
         model.searchHighlight = highlight
         model.dateString = dateText
         model.dateSeparator = daySeparatorString(forDisplayIndex: indexPath.row)
-        model.transcriptMarks = true
         // KHANDAQ (ideas 1): the "Unread messages" band over the first unread message.
         model.unreadSeparator = unreadBand.marks(message.uniqueIdentifier)
         model.reactionChips = ChatReactionsFormat.chips(from: message.reactionsJSON)
@@ -1247,22 +1245,13 @@ extension ChatGroupController: UITableViewDataSource {
         // signing key went stale is still not named (configureGroupEntry, KQ-03).
         configureGroupEntry(model, message: message, row: indexPath.row)
 
+        // KHANDAQ (26.11.2026): a private message has a fill of its own, whatever it names.
+        model.mentionsYou = !message.isOutgoing() && !message.groupPrivateMessage && groupMessageMentionsMe(parsed.mentions)
+
         cell.delegate = self
         cell.replySwipeDelegate = self
         cell.setupWithTheme(theme, model: model)
-        // After the setup: it clears the content colour of every reused row.
-        if message.groupPrivateMessage {
-            // KHANDAQ (26.11.2026): a private message has a ground of its own, whatever it names.
-            cell.contentView.backgroundColor = KQColor.privateSoft
-            cell.accessibilityHint = nil
-        }
-        else if !message.isOutgoing(), groupMessageMentionsMe(parsed.mentions) {
-            cell.contentView.backgroundColor = KQColor.selected
-            cell.accessibilityHint = String(localized: "air_group_mentions_you")
-        }
-        else {
-            cell.accessibilityHint = nil
-        }
+        cell.accessibilityHint = model.mentionsYou ? String(localized: "air_group_mentions_you") : nil
         return cell
     }
 }
@@ -1326,12 +1315,25 @@ extension ChatGroupController: UITableViewDelegate {
     }
 
     // KHANDAQ (#119): reload + jump to the newest message when WE just sent it (Telegram-style).
-    func handleMessagesChange() {
+    func handleMessagesChange(_ change: ResultsChange<OCTMessageAbstract>) {
         // KHANDAQ (inbox #10, 27.11): a removal among them may be quoted by a reply on screen.
         deletedReplyTargets.reset()
         refreshAlbumLog()
+        noteArrival(change)
         tableView?.reloadData()
         scrollToNewestIfOwnOutgoing()
+        arrivals.moveLog(tableView, flipped: true) { [weak self] row in
+            self?.messageEntry(atDisplayIndex: row).message.uniqueIdentifier
+        }
+    }
+
+    /// KHANDAQ (owner, 01.12.2026, bubbles): the newest message of `change` comes in, while the end of the log is in view.
+    private func noteArrival(_ change: ResultsChange<OCTMessageAbstract>) {
+        guard case .update(_, _, let insertions, _) = change, insertions.contains(0), view.window != nil, isNewestRowShown,
+              let newest = messages.object(at: 0), let id = newest.uniqueIdentifier else {
+            return
+        }
+        arrivals.add(id: id, fromField: newest.isOutgoing())
     }
 
     func scrollToNewestIfOwnOutgoing() {
@@ -1584,6 +1586,7 @@ extension ChatGroupController: UITableViewDelegate {
         // KHANDAQ (#15): the table is vertically flipped to put newest at the bottom; flip each cell
         // back so its content is upright.
         cell.transform = tableView.transform
+        arrivals.show(cell, in: tableView, flipped: true, id: messageEntry(atDisplayIndex: indexPath.row).message.uniqueIdentifier)
         maybeLoadImageForCellAtPath(cell, indexPath: indexPath)
     }
 
@@ -1678,7 +1681,6 @@ private extension ChatGroupController {
         model.dateString = dateText
         model.timeText = dateText
         model.dateSeparator = daySeparatorString(forDisplayIndex: indexPath.row)
-        model.transcriptMarks = true
         model.unreadSeparator = unreadBand.marks(message.uniqueIdentifier)
         configureGroupEntry(model, message: message, row: indexPath.row)
 
@@ -1995,8 +1997,8 @@ private extension ChatGroupController {
                                                            showSystemMessages: showSystemMessages)
         albumRowsSeen = nil
         refreshAlbumLog()
-        messagesToken = messages.addNotificationBlock { [weak self] _ in
-            self?.handleMessagesChange()
+        messagesToken = messages.addNotificationBlock { [weak self] change in
+            self?.handleMessagesChange(change)
         }
         tableView?.reloadData()
     }

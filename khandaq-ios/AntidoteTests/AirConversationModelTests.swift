@@ -113,41 +113,52 @@ class AirConversationModelTests: XCTestCase {
         XCTAssertEqual(AirFileEntryText.status(state: .cancelled, delivered: false, personOnline: true).applyingSeen(true), .failed)
     }
 
-    func testSeenIsTwoTealChecksAndSentAndDeliveredTakeTheInkOfTheTime() {
+    /// KHANDAQ (owner, 01.12.2026, bubbles): the marks of a bubble are the same in a conversation with a person, in a
+    /// group and in the Saved chat: they keep their meaning and take the meta ink of their bubble where they have no
+    /// colour of their own.
+    func testTheMarksOfABubbleTakeItsMetaInkAndKeepTheirColours() {
         XCTAssertEqual(AirEntryStatus.seen.iconName, "check-double")
-        // In a 1:1 conversation with a friend, the one that takes read receipts.
-        XCTAssertTrue(AirStatusMarkView.color(for: .sent, takesReadReceipts: true) === KQColor.ink3)
-        XCTAssertTrue(AirStatusMarkView.color(for: .delivered, takesReadReceipts: true) === KQColor.ink3)
-        XCTAssertTrue(AirStatusMarkView.color(for: .seen, takesReadReceipts: true) === KQColor.seen)
-        XCTAssertTrue(AirStatusMarkView.color(for: .transit, takesReadReceipts: true) === KQColor.transit)
-        XCTAssertTrue(AirStatusMarkView.color(for: .failed, takesReadReceipts: true) === KQColor.danger)
-        // Android's khandaq_teal, light and dark, so the three clients show seen alike.
-        XCTAssertEqual(rgb(KQColor.seen, .light), 0x029B7D)
-        XCTAssertEqual(rgb(KQColor.seen, .dark), 0x10B98F)
+        for fill in [AirBubbleFill.own, .privateMessage] {
+            let ground = AirMarkGround.bubble(fill)
+            for status in [AirEntryStatus.sending, .sent, .delivered] {
+                XCTAssertTrue(AirStatusMarkView.color(for: status, on: ground) === fill.meta, "\(status) on \(fill)")
+            }
+            XCTAssertTrue(AirStatusMarkView.color(for: .seen, on: ground) === KQColor.markSeen)
+            XCTAssertTrue(AirStatusMarkView.color(for: .transit, on: ground) === KQColor.transit)
+            XCTAssertTrue(AirStatusMarkView.color(for: .failed, on: ground) === KQColor.danger)
+            XCTAssertTrue(AirStatusMarkView.metaInk(on: ground) === fill.meta, "the time beside the mark")
+        }
     }
 
-    func testAGroupAndTheSavedChatKeepTheInkOfTheirMarks() {
-        // SPEC: groups are unchanged. The group controllers and the Saved chat leave takesReadReceipts
-        // false, and sent and delivered keep the ink of 0.2.56 there, light and dark.
-        XCTAssertFalse(AirEntryTextCellModel().takesReadReceipts)
-        XCTAssertFalse(ChatOutgoingFileCellModel().takesReadReceipts)
-        XCTAssertTrue(AirStatusMarkView.color(for: .sent, takesReadReceipts: false) === KQColor.ink)
-        XCTAssertTrue(AirStatusMarkView.color(for: .delivered, takesReadReceipts: false) === KQColor.ink)
-        XCTAssertEqual(rgb(KQColor.ink, .light), 0x0F1218)
-        XCTAssertEqual(rgb(KQColor.ink, .dark), 0xE7EAEF)
-        XCTAssertTrue(AirStatusMarkView.color(for: .sending, takesReadReceipts: false) === KQColor.ink3)
-        XCTAssertTrue(AirStatusMarkView.color(for: .transit, takesReadReceipts: false) === KQColor.transit)
-        XCTAssertTrue(AirStatusMarkView.color(for: .failed, takesReadReceipts: false) === KQColor.danger)
+    /// Under a large emoji the marks stand on the service plate, over a picture on its dark plate.
+    func testTheMarksOfAnEmojiAndOfAPictureTakeTheInksOfTheirPlates() {
+        for status in [AirEntryStatus.sending, .sent, .delivered] {
+            XCTAssertTrue(AirStatusMarkView.color(for: status, on: .service) === KQColor.ink2, "\(status)")
+            XCTAssertTrue(AirStatusMarkView.color(for: status, on: .picture) === KQColor.fixedWhite, "\(status)")
+        }
+        XCTAssertTrue(AirStatusMarkView.color(for: .seen, on: .service) === KQColor.markSeen)
+        XCTAssertTrue(AirStatusMarkView.color(for: .transit, on: .service) === KQColor.transit)
+        XCTAssertTrue(AirStatusMarkView.color(for: .failed, on: .service) === KQColor.danger)
+        XCTAssertTrue(AirStatusMarkView.color(for: .seen, on: .picture) === KQColor.mediaSeen)
+        XCTAssertTrue(AirStatusMarkView.color(for: .transit, on: .picture) === KQColor.mediaTransit)
+        XCTAssertTrue(AirStatusMarkView.color(for: .failed, on: .picture) === KQColor.mediaDanger)
+    }
 
-        // The mark as drawn: delivered in ink for a group, muted for the same entry of a 1:1 chat.
+    /// A row outside the log (the tray) keeps the marks it had, and a mark put on another ground takes its inks.
+    func testTheMarkTakesTheInksOfTheGroundItIsPutOn() {
+        XCTAssertTrue(AirStatusMarkView.color(for: .sent, on: .row) === KQColor.ink)
+        XCTAssertTrue(AirStatusMarkView.color(for: .delivered, on: .row) === KQColor.ink)
+        XCTAssertTrue(AirStatusMarkView.color(for: .sending, on: .row) === KQColor.ink3)
+
         let mark = AirStatusMarkView()
         mark.set(.delivered, animated: false)
         XCTAssertTrue(tint(of: mark) === KQColor.ink)
-        mark.takesReadReceipts = true
-        XCTAssertTrue(tint(of: mark) === KQColor.ink3)
-        mark.takesReadReceipts = false
-        mark.set(.sent, animated: false)
-        XCTAssertTrue(tint(of: mark) === KQColor.ink)
+        mark.ground = .bubble(.own)
+        XCTAssertTrue(tint(of: mark) === KQColor.bubbleOwnMeta)
+        mark.ground = .service
+        XCTAssertTrue(tint(of: mark) === KQColor.ink2)
+        mark.set(.seen, animated: false)
+        XCTAssertTrue(tint(of: mark) === KQColor.markSeen)
     }
 
     func testSeenIsSaidInEveryLanguageThatSaysDelivered() {
@@ -190,20 +201,21 @@ class AirConversationModelTests: XCTestCase {
 
     func testARunGoesOnForTheSameAuthorWithinFiveMinutesOfTheSameDay() {
         let start = date(2026, 11, 11, 12, 0)
-        let first = AirRunKey(author: "peer", date: start, isText: true)
-        let soon = AirRunKey(author: "peer", date: start.addingTimeInterval(4 * 60), isText: true)
-        let late = AirRunKey(author: "peer", date: start.addingTimeInterval(6 * 60), isText: true)
-        let other = AirRunKey(author: "", date: start.addingTimeInterval(60), isText: true)
-        let file = AirRunKey(author: "peer", date: start.addingTimeInterval(60), isText: false)
+        let first = AirRunKey(author: "peer", date: start, standsAlone: false)
+        let soon = AirRunKey(author: "peer", date: start.addingTimeInterval(4 * 60 + 59), standsAlone: false)
+        let late = AirRunKey(author: "peer", date: start.addingTimeInterval(5 * 60), standsAlone: false)
+        let other = AirRunKey(author: "", date: start.addingTimeInterval(60), standsAlone: false)
+        let emoji = AirRunKey(author: "peer", date: start.addingTimeInterval(60), standsAlone: true)
 
-        XCTAssertTrue(AirTranscript.startsRun(first, after: nil, calendar: calendar))
+        XCTAssertTrue(AirTranscript.startsRun(first, after: nil, calendar: calendar), "the first of the log, or after a service line")
         XCTAssertFalse(AirTranscript.startsRun(soon, after: first, calendar: calendar))
-        XCTAssertTrue(AirTranscript.startsRun(late, after: first, calendar: calendar))
+        XCTAssertTrue(AirTranscript.startsRun(late, after: first, calendar: calendar), "five minutes to the second are no longer less than five")
         XCTAssertTrue(AirTranscript.startsRun(other, after: first, calendar: calendar))
-        XCTAssertTrue(AirTranscript.startsRun(soon, after: file, calendar: calendar))
+        XCTAssertTrue(AirTranscript.startsRun(soon, after: emoji, calendar: calendar), "what stands alone is joined from neither side")
+        XCTAssertTrue(AirTranscript.startsRun(emoji, after: first, calendar: calendar), "what stands alone joins nothing")
 
-        let beforeMidnight = AirRunKey(author: "peer", date: date(2026, 11, 10, 23, 58), isText: true)
-        let afterMidnight = AirRunKey(author: "peer", date: date(2026, 11, 11, 0, 1), isText: true)
+        let beforeMidnight = AirRunKey(author: "peer", date: date(2026, 11, 10, 23, 58), standsAlone: false)
+        let afterMidnight = AirRunKey(author: "peer", date: date(2026, 11, 11, 0, 1), standsAlone: false)
         XCTAssertTrue(AirTranscript.startsRun(afterMidnight, after: beforeMidnight, calendar: calendar))
     }
 
@@ -211,39 +223,60 @@ class AirConversationModelTests: XCTestCase {
     /// on the first: an entry closes its run wherever the next one in reading order starts a run of its own.
     func testTheLastEntryOfARunIsTheOneTheNextDoesNotGoOnFrom() {
         let start = date(2026, 11, 11, 12, 0)
-        let first = AirRunKey(author: "PEER", date: start, isText: true)
-        let soon = AirRunKey(author: "PEER", date: start.addingTimeInterval(4 * 60), isText: true)
-        let late = AirRunKey(author: "PEER", date: start.addingTimeInterval(6 * 60), isText: true)
-        let other = AirRunKey(author: "OTHER", date: start.addingTimeInterval(60), isText: true)
-        let ours = AirRunKey(author: "", date: start.addingTimeInterval(60), isText: true)
-        let file = AirRunKey(author: "PEER", date: start.addingTimeInterval(60), isText: false)
+        let first = AirRunKey(author: "PEER", date: start, standsAlone: false)
+        let soon = AirRunKey(author: "PEER", date: start.addingTimeInterval(4 * 60), standsAlone: false)
+        let late = AirRunKey(author: "PEER", date: start.addingTimeInterval(6 * 60), standsAlone: false)
+        let other = AirRunKey(author: "OTHER", date: start.addingTimeInterval(60), standsAlone: false)
+        let ours = AirRunKey(author: "", date: start.addingTimeInterval(60), standsAlone: false)
+        let privateOne = AirRunKey(author: "PEER", date: start.addingTimeInterval(60), standsAlone: true)
 
         XCTAssertTrue(AirTranscript.endsRun(first, before: nil, calendar: calendar), "the newest entry of the log")
         XCTAssertFalse(AirTranscript.endsRun(first, before: soon, calendar: calendar), "the run goes on")
         XCTAssertTrue(AirTranscript.endsRun(first, before: late, calendar: calendar), "five minutes and more")
         XCTAssertTrue(AirTranscript.endsRun(first, before: other, calendar: calendar), "another member")
         XCTAssertTrue(AirTranscript.endsRun(first, before: ours, calendar: calendar), "your own message")
-        XCTAssertTrue(AirTranscript.endsRun(file, before: soon, calendar: calendar), "a file stands on its own")
-        XCTAssertFalse(AirTranscript.endsRun(first, before: file, calendar: calendar), "a file goes on from a text")
+        XCTAssertTrue(AirTranscript.endsRun(privateOne, before: soon, calendar: calendar), "a private message stands alone")
+        XCTAssertTrue(AirTranscript.endsRun(first, before: privateOne, calendar: calendar), "a private message joins no run")
         XCTAssertTrue(AirTranscript.endsRun(first, before: soon, nextUnderBand: true, calendar: calendar),
                       "the unread band starts a run under it")
 
-        let beforeMidnight = AirRunKey(author: "PEER", date: date(2026, 11, 10, 23, 58), isText: true)
-        let afterMidnight = AirRunKey(author: "PEER", date: date(2026, 11, 11, 0, 1), isText: true)
+        let beforeMidnight = AirRunKey(author: "PEER", date: date(2026, 11, 10, 23, 58), standsAlone: false)
+        let afterMidnight = AirRunKey(author: "PEER", date: date(2026, 11, 11, 0, 1), standsAlone: false)
         XCTAssertTrue(AirTranscript.endsRun(beforeMidnight, before: afterMidnight, calendar: calendar), "the day mark")
 
         // Every entry either goes on with the run of the one before it or starts one, so a run has its name
         // over the first entry and its tile beside the last: in a log of runs [A A A] [B] [A A] the tile is on
         // the third, fourth and sixth.
         let log = [first, soon,
-                   AirRunKey(author: "PEER", date: start.addingTimeInterval(5 * 60), isText: true),
-                   AirRunKey(author: "OTHER", date: start.addingTimeInterval(5 * 60 + 10), isText: true),
-                   AirRunKey(author: "PEER", date: start.addingTimeInterval(5 * 60 + 20), isText: true),
-                   AirRunKey(author: "PEER", date: start.addingTimeInterval(5 * 60 + 30), isText: true)]
+                   AirRunKey(author: "PEER", date: start.addingTimeInterval(5 * 60), standsAlone: false),
+                   AirRunKey(author: "OTHER", date: start.addingTimeInterval(5 * 60 + 10), standsAlone: false),
+                   AirRunKey(author: "PEER", date: start.addingTimeInterval(5 * 60 + 20), standsAlone: false),
+                   AirRunKey(author: "PEER", date: start.addingTimeInterval(5 * 60 + 30), standsAlone: false)]
         let names = log.indices.map { AirTranscript.startsRun(log[$0], after: $0 > 0 ? log[$0 - 1] : nil, calendar: calendar) }
         let tiles = log.indices.map { AirTranscript.endsRun(log[$0], before: $0 + 1 < log.count ? log[$0 + 1] : nil, calendar: calendar) }
         XCTAssertEqual(names, [true, false, false, true, true, false])
         XCTAssertEqual(tiles, [false, false, true, true, false, true])
+
+        let places = log.indices.map {
+            AirTranscript.place(of: log[$0], after: $0 > 0 ? log[$0 - 1] : nil, before: $0 + 1 < log.count ? log[$0 + 1] : nil, calendar: calendar)
+        }
+        XCTAssertEqual(places.map { !$0.joinsAbove }, names, "a bubble opens its run where the name stands")
+        XCTAssertEqual(places.map { !$0.joinsBelow }, tiles, "and closes it where the tile stands")
+    }
+
+    /// KHANDAQ (owner, 01.12.2026, bubbles): a day or the unread mark over an entry opens a run at it, and closes the run
+    /// of the entry before it, whoever wrote them and however soon.
+    func testAMarkOverAnEntryStandsBetweenTwoRuns() {
+        let start = date(2026, 11, 11, 12, 0)
+        let first = AirRunKey(author: "PEER", date: start, standsAlone: false)
+        let second = AirRunKey(author: "PEER", date: start.addingTimeInterval(10), standsAlone: false)
+        XCTAssertEqual(AirTranscript.place(of: first, after: second, before: second, calendar: calendar),
+                       AirBubbleRunPlace(joinsAbove: true, joinsBelow: true))
+        XCTAssertEqual(AirTranscript.place(of: first, after: second, before: second, marked: true, calendar: calendar),
+                       AirBubbleRunPlace(joinsAbove: false, joinsBelow: true))
+        XCTAssertEqual(AirTranscript.place(of: first, after: second, before: second, nextMarked: true, calendar: calendar),
+                       AirBubbleRunPlace(joinsAbove: true, joinsBelow: false))
+        XCTAssertEqual(AirTranscript.place(of: first, after: nil, before: nil, calendar: calendar), .alone)
     }
 
     func testShortNameIsTheFirstWord() {
@@ -796,16 +829,6 @@ private extension AirConversationModelTests {
     /// The colour a status mark draws its icon in.
     func tint(of mark: AirStatusMarkView) -> UIColor? {
         return mark.subviews.compactMap { $0 as? UIImageView }.first?.tintColor
-    }
-
-    /// The 0xRRGGBB of a colour in a theme.
-    func rgb(_ color: UIColor, _ style: UIUserInterfaceStyle) -> UInt32 {
-        var red: CGFloat = 0
-        var green: CGFloat = 0
-        var blue: CGFloat = 0
-        var alpha: CGFloat = 0
-        XCTAssertTrue(color.resolvedColor(with: UITraitCollection(userInterfaceStyle: style)).getRed(&red, green: &green, blue: &blue, alpha: &alpha))
-        return UInt32((red * 255).rounded()) << 16 | UInt32((green * 255).rounded()) << 8 | UInt32((blue * 255).rounded())
     }
 
     /// A text of yours as objcTox keeps it: no sender. Made from the app's classes, looked up by name:
@@ -1767,8 +1790,7 @@ final class GroupReplyTargetTests: XCTestCase, GroupScreenTesting {
         XCTAssertEqual(screen.messageEntry(atDisplayIndex: row.row).message.uniqueIdentifier, target.uniqueIdentifier)
         XCTAssertTrue(table.indexPathsForVisibleRows?.contains(row) ?? false, "your message is not brought up")
         let cell = try XCTUnwrap(table.cellForRow(at: row))
-        let glow = try XCTUnwrap(cell.subviews.first { $0 is ReplyTargetGlow }, "your message does not glow")
-        XCTAssertEqual(glow.backgroundColor, ChatReplyQuoteView.accent(in: screen.theme))
+        XCTAssertTrue(AirBubbleLight.glows(on: cell), "your message does not light up")
         XCTAssertNil(descendant(of: screen.view, identifier: "air.toast"), "the hint came though the message is there")
     }
 
@@ -1791,7 +1813,7 @@ final class GroupReplyTargetTests: XCTestCase, GroupScreenTesting {
         XCTAssertLessThanOrEqual(toast.convert(toast.bounds, to: screen.view).maxY, field.convert(field.bounds, to: screen.view).minY,
                                  "the hint covers the field")
         let table = try XCTUnwrap(screen.tableView)
-        XCTAssertTrue(table.visibleCells.allSatisfy { cell in !cell.subviews.contains { $0 is ReplyTargetGlow } }, "a message glows")
+        XCTAssertFalse(table.visibleCells.contains { AirBubbleLight.glows(on: $0) }, "a message lights up")
     }
 
     func testYourReplyInTheGroupNamesYouByYourKeyThere() throws {
@@ -2208,7 +2230,7 @@ final class GroupReplyTargetTests: XCTestCase, GroupScreenTesting {
 
     /// The rows on screen that glow.
     private func glowingRows(in table: UITableView) -> [Int] {
-        return table.visibleCells.filter { cell in cell.subviews.contains { $0 is ReplyTargetGlow } }
+        return table.visibleCells.filter { AirBubbleLight.glows(on: $0) }
             .compactMap { table.indexPath(for: $0)?.row }
             .sorted()
     }
@@ -2538,7 +2560,7 @@ final class GroupSearchStepsTests: XCTestCase, GroupScreenTesting {
 
     /// The rows on screen that glow.
     private func glowingRows(in table: UITableView) -> [Int] {
-        return table.visibleCells.filter { cell in cell.subviews.contains { $0 is ReplyTargetGlow } }
+        return table.visibleCells.filter { AirBubbleLight.glows(on: $0) }
             .compactMap { table.indexPath(for: $0)?.row }
             .sorted()
     }

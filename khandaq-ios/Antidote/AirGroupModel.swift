@@ -769,22 +769,26 @@ enum AirGroupTranscript {
         return message.groupHistorySync ? nil : "peer:\(message.groupSenderPeerId)"
     }
 
-    /// The run an entry belongs to (runAuthor): yours, or its author's, by the key it kept; a private message is a
-    /// run of its own. isText says whether the entry may share a run with the entries around it.
-    static func runKey(of message: OCTMessageAbstract, in chat: OCTChat, groups: OCTSubmanagerGroups, isText: Bool) -> AirRunKey {
+    /// The run an entry belongs to (runAuthor): yours, or its author's, by the key it kept. A private message, one whose
+    /// author nobody confirmed and a large emoji each stand alone (AirRunKey.standsAlone); a system line belongs to no run.
+    static func runKey(of message: OCTMessageAbstract, in chat: OCTChat, groups: OCTSubmanagerGroups) -> AirRunKey? {
+        guard !message.groupSystemMessage else {
+            return nil
+        }
         let author: String
+        var standsAlone = message.groupPrivateMessage || AirLargeEmoji.stands(in: message)
         if message.isOutgoing() {
             author = ""
         }
         else {
             // KHANDAQ (0.2.63): by the key the entry kept, as its tone (runAuthor).
             let attributed = !message.groupHistorySync || groups.isGroupMessageAttributable(message, in: chat)
+            standsAlone = standsAlone || !attributed
             author = runAuthor(of: message,
                                attributed: attributed,
                                name: peerName(of: message, in: chat, groups: groups) ?? "peer\(message.groupSenderPeerId)")
         }
-        // KHANDAQ (26.11.2026): a private message starts a run of its own and ends one, so its author stands over it.
-        return AirRunKey(author: message.groupPrivateMessage ? "private:" + author : author, date: message.date(), isText: isText)
+        return AirRunKey(author: author, date: message.date(), standsAlone: standsAlone)
     }
 
     /// KHANDAQ (0.2.63): what the label over an entry takes from the members (authorRole, authorLabel): who the

@@ -170,7 +170,7 @@ enum ForwardHeaders {
     /// How a chat shows the stored `text` of a message; `outgoing` when we sent it. Every row of Saved Messages is ours,
     /// but one with a header is of whom it names, at the start edge on bubble-other, with no name and no tile; one that
     /// names us (an older version wrote "You" over a message of its own) is ours, with no line. The side of a row of a
-    /// conversation is decided here alone (ChatPrivateController.rowSide(of:) once the bubbles of the redesign are in).
+    /// conversation is decided here alone (ChatPrivateController.rowSide(of:)).
     static func rowSide(text: String, inSavedMessages: Bool, outgoing: Bool) -> RowSide {
         let ours = inSavedMessages || outgoing
         guard let forward = parse(text) else {

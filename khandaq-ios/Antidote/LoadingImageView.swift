@@ -33,8 +33,15 @@ class LoadingImageView: UIView {
     var topLabel: UILabel!
     var bottomLabel: UILabel!
 
-    private var widthConstraint: Constraint?
-    private var heightConstraint: Constraint?
+    /// The size of the preview where its bubble has the room; the bubble places it by its frame (BubbleView.showPicture).
+    private(set) var box = CGSize(width: Constants.ImageButtonSize, height: Constants.ImageButtonSize) {
+        didSet {
+            if box != oldValue {
+                onBoxChange?()
+            }
+        }
+    }
+    var onBoxChange: (() -> Void)?
 
     var pressedHandle: (() -> Void)?
 
@@ -42,21 +49,13 @@ class LoadingImageView: UIView {
     /// render at their real shape instead of a square crop. Falls back to the square file box.
     func setPreviewSize(_ imageSize: CGSize) {
         applyPreviewLayout()
-        let box = LoadingImageView.previewBox(for: imageSize)
-        widthConstraint?.update(offset: box.width)
-        heightConstraint?.update(offset: box.height)
+        box = LoadingImageView.previewBox(for: imageSize)
     }
 
     /// Revert to the default box (non-image files, loading/placeholder, reused cells).
     func resetPreviewSize() {
-        if isCompactLayout {
-            widthConstraint?.update(offset: Constants.CompactWidth)
-            heightConstraint?.update(offset: Constants.CompactHeight)
-        }
-        else {
-            widthConstraint?.update(offset: Constants.ImageButtonSize)
-            heightConstraint?.update(offset: Constants.ImageButtonSize)
-        }
+        box = isCompactLayout ? CGSize(width: Constants.CompactWidth, height: Constants.CompactHeight)
+            : CGSize(width: Constants.ImageButtonSize, height: Constants.ImageButtonSize)
     }
 
     // KHANDAQ (file bubble): compact row layout for file states without a visual preview —
@@ -67,8 +66,7 @@ class LoadingImageView: UIView {
         }
         isCompactLayout = true
 
-        widthConstraint?.update(offset: Constants.CompactWidth)
-        heightConstraint?.update(offset: Constants.CompactHeight)
+        box = CGSize(width: Constants.CompactWidth, height: Constants.CompactHeight)
 
         centerImageView.snp.remakeConstraints {
             $0.leading.equalTo(self).offset(18)
@@ -101,8 +99,7 @@ class LoadingImageView: UIView {
         }
         isCompactLayout = false
 
-        widthConstraint?.update(offset: Constants.ImageButtonSize)
-        heightConstraint?.update(offset: Constants.ImageButtonSize)
+        box = CGSize(width: Constants.ImageButtonSize, height: Constants.ImageButtonSize)
 
         centerImageView.snp.remakeConstraints {
             $0.center.equalTo(self)
@@ -175,8 +172,7 @@ extension LoadingImageView {
 private extension LoadingImageView {
     func createViews() {
         imageButton = UIButton()
-        imageButton.layer.cornerRadius = 12.0
-        imageButton.clipsToBounds = true
+        // The corners of the bubble cut the picture (AirBubbleCoverView): nothing to clip here.
         imageButton.addTarget(self, action: #selector(LoadingImageView.imageButtonPressed), for: .touchUpInside)
         addSubview(imageButton)
 
@@ -198,13 +194,6 @@ private extension LoadingImageView {
     }
 
     func installConstraints() {
-        snp.makeConstraints {
-            // The width gives way where the entry has less room than the box (a narrow row): otherwise
-            // Auto Layout breaks whichever constraint it likes and may lay the box over the time column.
-            self.widthConstraint = $0.width.equalTo(Constants.ImageButtonSize).priority(999).constraint
-            self.heightConstraint = $0.height.equalTo(Constants.ImageButtonSize).constraint
-        }
-
         imageButton.snp.makeConstraints {
             $0.edges.equalTo(self)
         }

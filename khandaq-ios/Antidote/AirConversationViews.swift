@@ -247,26 +247,30 @@ final class AirDayAxisView: UIView {
 
 // MARK: - Status mark
 
-extension KQColor {
-    /// KHANDAQ (0.2.57): two checks in this colour say the person has seen the message. The owner chose
-    /// read receipts in the brand teal (15.11), the one colour of a mark outside the Air palette, so it is
-    /// not in the generated tokens: #029B7D in light and #10B98F in dark, Android's khandaq_teal (values and
-    /// values-night) and the teal of AvatarManager, so the clients show the same seen.
-    static let seen = dynamic(light: 0x029B7DFF, dark: 0x10B98FFF)
+/// What the mark of a message stands on: it keeps its meaning and takes the inks of its ground.
+enum AirMarkGround: Equatable {
+    /// A row outside the log: the tray, a refused message.
+    case row
+    /// A bubble.
+    case bubble(AirBubbleFill)
+    /// The service plate under a large emoji.
+    case service
+    /// The plate over a picture.
+    case picture
 }
 
-/// The mark after one of our own messages: an amber clock in the tray, a faint clock while it leaves,
-/// one check when sent, two when delivered, two in teal once seen, a red alert when refused. A change
-/// cross-fades.
+/// The mark after one of our own messages: an amber clock in the tray, a faint clock while it leaves, one check when
+/// sent, two when delivered, two in teal once seen, a red alert when refused. A change cross-fades. In a bubble the marks
+/// are the same in every conversation, with a person and in a group (owner, 01.12.2026, bubbles): until then a group's
+/// were in ink.
 final class AirStatusMarkView: UIView {
     private let imageView = UIImageView()
     private(set) var status: AirEntryStatus = .none
-    /// KHANDAQ (0.2.57): the mark of an entry in a 1:1 conversation with a friend, whose read receipts can
-    /// turn it teal: sent and delivered are muted there. False, the marks of 0.2.56, for a group, a group
-    /// member's private chat and the Saved chat.
-    var takesReadReceipts = false {
+    var ground = AirMarkGround.row {
         didSet {
-            imageView.tintColor = AirStatusMarkView.color(for: status, takesReadReceipts: takesReadReceipts)
+            if ground != oldValue {
+                imageView.tintColor = AirStatusMarkView.color(for: status, on: ground)
+            }
         }
     }
 
@@ -276,17 +280,34 @@ final class AirStatusMarkView: UIView {
         isUserInteractionEnabled = false
         imageView.contentMode = .scaleAspectFit
         addSubview(imageView)
-        imageView.snp.makeConstraints {
-            $0.center.equalToSuperview()
-            $0.size.equalTo(KQSize.iconSmall)
-        }
-        snp.makeConstraints {
-            $0.size.equalTo(KQSize.mark)
+        for axis in [UILayoutConstraintAxis.horizontal, .vertical] {
+            setContentHuggingPriority(.required, for: axis)
+            setContentCompressionResistancePriority(.required, for: axis)
         }
     }
 
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    override var intrinsicContentSize: CGSize {
+        return CGSize(width: KQSize.mark, height: KQSize.mark)
+    }
+
+    /// The meta keeps room for the mark only while it shows.
+    override var isHidden: Bool {
+        didSet {
+            if isHidden != oldValue {
+                superview?.invalidateIntrinsicContentSize()
+                superview?.setNeedsLayout()
+            }
+        }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let side = KQSize.iconSmall
+        imageView.frame = CGRect(x: (bounds.width - side) / 2, y: (bounds.height - side) / 2, width: side, height: side)
     }
 
     func set(_ status: AirEntryStatus, animated: Bool) {
@@ -295,7 +316,7 @@ final class AirStatusMarkView: UIView {
         let update = {
             self.imageView.image = status.iconName.flatMap { AirIcon.image($0) }
             self.imageView.alpha = status == .sending ? 0.45 : 1
-            self.imageView.tintColor = AirStatusMarkView.color(for: status, takesReadReceipts: self.takesReadReceipts)
+            self.imageView.tintColor = AirStatusMarkView.color(for: status, on: self.ground)
         }
         if animated && changed && window != nil {
             UIView.transition(with: imageView,
@@ -310,21 +331,33 @@ final class AirStatusMarkView: UIView {
         isHidden = status == .none
     }
 
-    static func color(for status: AirEntryStatus, takesReadReceipts: Bool) -> UIColor {
+    static func color(for status: AirEntryStatus, on ground: AirMarkGround) -> UIColor {
         switch status {
             case .transit:
-                return KQColor.transit
-            case .sending, .none:
-                return KQColor.ink3
-            // KHANDAQ (0.2.57): in a 1:1 conversation sent and delivered take the muted ink of the time
-            // beside the mark, so the teal of seen is the one that stands out. A group and the Saved chat
-            // have no seen and keep the ink of 0.2.56 (SPEC: groups are unchanged).
-            case .sent, .delivered:
-                return takesReadReceipts ? KQColor.ink3 : KQColor.ink
-            case .seen:
-                return KQColor.seen
+                return ground == .picture ? KQColor.mediaTransit : KQColor.transit
             case .failed:
-                return KQColor.danger
+                return ground == .picture ? KQColor.mediaDanger : KQColor.danger
+            case .seen:
+                return ground == .picture ? KQColor.mediaSeen : KQColor.markSeen
+            case .sending, .none:
+                return AirStatusMarkView.metaInk(on: ground)
+            case .sent, .delivered:
+                // A row outside the log shows a message that has just left: its check is in ink.
+                return ground == .row ? KQColor.ink : AirStatusMarkView.metaInk(on: ground)
+        }
+    }
+
+    /// The ink of the time beside the mark.
+    static func metaInk(on ground: AirMarkGround) -> UIColor {
+        switch ground {
+            case .row:
+                return KQColor.ink3
+            case .bubble(let fill):
+                return fill.meta
+            case .service:
+                return KQColor.ink2
+            case .picture:
+                return KQColor.fixedWhite
         }
     }
 }
@@ -1106,6 +1139,12 @@ final class AirQuietButton: UIControl {
             NSAttributedStringKey.underlineStyle: NSUnderlineStyle.styleSingle.rawValue,
             NSAttributedStringKey.underlineColor: words,
         ])
+    }
+
+    /// For a row placed by frames: the words and the room around them, at most `size` wide.
+    override func sizeThatFits(_ size: CGSize) -> CGSize {
+        let words = titleLabel.sizeThatFits(CGSize(width: max(0, size.width - 2 * KQSpace.x4), height: size.height))
+        return CGSize(width: min(size.width, ceil(words.width) + 2 * KQSpace.x4), height: max(KQSize.controlSmall, ceil(words.height)))
     }
 
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {

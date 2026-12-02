@@ -261,8 +261,8 @@ final class ChatReplyController {
         return ReplyHeads.sentHead(kept)
     }
 
-    /// The tap on the quote over a reply: the message it quotes comes to the middle of the log and glows
-    /// (ReplyTargetGlow). KHANDAQ (28.11.2026, the tap on a quote): found by ReplyTargetMatcher, the rules of every
+    /// The tap on the quote over a reply: the message it quotes comes to the middle of the log and lights up
+    /// (AirBubbleLight). KHANDAQ (28.11.2026, the tap on a quote): found by ReplyTargetMatcher, the rules of every
     /// client, by `authors` (who wrote the chat's messages). A quote of our own message, or of a member of a group,
     /// found nothing before, and a message dated by two devices more than 5 s apart neither. `notInChat` runs when
     /// the chat holds no such message. The screen gives the row that shows a message (`displayRow`, nil when the log
@@ -355,7 +355,6 @@ final class ChatReplyController {
         // The row is laid out once the scroll is over; a scroll without animation lays it out on the next pass. A
         // message that comes in meanwhile moves the rows, so the row is found again by the message, and nothing glows
         // once the message is gone (29.11.2026, review of the tap on a quote).
-        let accent = ChatReplyQuoteView.accent(in: theme)
         DispatchQueue.main.asyncAfter(deadline: .now() + (animated ? 0.35 : 0)) { [weak tableView] in
             guard let tableView = tableView, !target.isInvalidated else {
                 return
@@ -368,7 +367,7 @@ final class ChatReplyController {
             guard let cell = tableView.cellForRow(at: IndexPath(row: row, section: 0)) else {
                 return
             }
-            ReplyTargetGlow.show(on: cell, color: accent)
+            AirBubbleLight.glow(on: cell)
             if UIAccessibilityIsVoiceOverRunning() {
                 UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, cell)
             }
@@ -376,60 +375,6 @@ final class ChatReplyController {
         return true
     }
 
-}
-
-/// KHANDAQ (28.11.2026, the tap on a quote): the glow over the message a tap on a quote brought to the middle of the
-/// log, as Android's ReplyTargetJump: the accent of the quote's bar, faint enough to read through, for 1.2 s. It
-/// replaces a yellow flash. When motion is reduced or animations are off it stands still for the same while, as a
-/// flash then showed nothing. A row reused for another message loses it (ChatMovableDateCell.prepareForReuse).
-final class ReplyTargetGlow: UIView {
-    static let duration: TimeInterval = 1.2
-    /// The glow at its brightest: 72 of 255, as on Android.
-    static let peakAlpha: CGFloat = 72.0 / 255.0
-
-    /// Lays the glow over the whole of `row`, in `color`, and takes it away after `duration`.
-    @discardableResult
-    static func show(on row: UIView, color: UIColor) -> ReplyTargetGlow {
-        remove(from: row)
-        let glow = ReplyTargetGlow(frame: row.bounds)
-        glow.backgroundColor = color
-        glow.isUserInteractionEnabled = false
-        glow.isAccessibilityElement = false
-        glow.accessibilityIdentifier = "chat.reply.target.glow"
-        glow.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        row.addSubview(glow)
-
-        if UIAccessibilityIsReduceMotionEnabled() || !UIView.areAnimationsEnabled {
-            glow.alpha = peakAlpha
-            DispatchQueue.main.asyncAfter(deadline: .now() + duration) { [weak glow] in
-                glow?.removeFromSuperview()
-            }
-            return glow
-        }
-        glow.alpha = 0
-        UIView.animateKeyframes(withDuration: duration, delay: 0, options: [.calculationModeLinear, .allowUserInteraction], animations: {
-            UIView.addKeyframe(withRelativeStartTime: 0, relativeDuration: 1.0 / 3.0) {
-                glow.alpha = peakAlpha
-            }
-            UIView.addKeyframe(withRelativeStartTime: 1.0 / 3.0, relativeDuration: 1.0 / 3.0) {
-                glow.alpha = peakAlpha
-            }
-            UIView.addKeyframe(withRelativeStartTime: 2.0 / 3.0, relativeDuration: 1.0 / 3.0) {
-                glow.alpha = 0
-            }
-        }, completion: { [weak glow] _ in
-            glow?.removeFromSuperview()
-        })
-        return glow
-    }
-
-    /// Takes the glow off `row` at once.
-    static func remove(from row: UIView) {
-        for case let glow as ReplyTargetGlow in row.subviews {
-            glow.layer.removeAllAnimations()
-            glow.removeFromSuperview()
-        }
-    }
 }
 
 /// KHANDAQ (29.11.2026, the way back from a quote, as in Telegram): the replies whose quote took the log to the message
@@ -496,11 +441,20 @@ struct ReplyAuthorNames {
     }
 
     func name(ofTail tail: String) -> String? {
+        return author(ofTail: tail)?.name
+    }
+
+    /// KHANDAQ (owner, 01.12.2026, bubbles): the key of that author, for the tone of their name over a quote.
+    func key(ofTail tail: String) -> String? {
+        return author(ofTail: tail)?.key
+    }
+
+    private func author(ofTail tail: String) -> (key: String, name: String)? {
         let tail = tail.uppercased()
-        guard !tail.isEmpty, !sharedTails.contains(tail), let name = byTail[tail]?.name, !name.isEmpty else {
+        guard !tail.isEmpty, !sharedTails.contains(tail), let known = byTail[tail], !known.name.isEmpty else {
             return nil
         }
-        return name
+        return (known.key, known.name)
     }
 
     /// KHANDAQ (02.12.2026, inbox #115): whom the line over a quote names by the tail of a key: the name this device shows

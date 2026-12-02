@@ -712,20 +712,22 @@ final class AirCallWaitingController: UIViewController {
 
 // MARK: - Transcript
 
-/// A call in the transcript: the author as for a text, the phone glyph and "Call, 4:12", "Missed call"
-/// or "No answer", and the time at the far end (AirEntryFrame). ChatIncomingCallCell and
-/// ChatOutgoingCallCell only say which way it went.
+/// A call in the log (redesign stage 3, E9): a bubble on the side of who called (AirBubbleEntry) with the phone glyph and
+/// "Call, 4:12", "Missed call" or "No answer", and the time beside it. ChatIncomingCallCell and ChatOutgoingCallCell only
+/// say which way it went.
 class AirCallEntryCell: ChatMovableDateCell {
     /// The way the call went; ChatOutgoingCallCell says false.
     var isIncoming: Bool {
         return true
     }
 
-    private let entry = AirEntryFrame()
-    private let body = UIView()
-    private let iconView = UIImageView()
-    private let label = UILabel()
+    private let entry = AirBubbleEntry()
+    private let callBody = AirCallBodyView()
     private var entryModel: ChatMovableDateCellModel?
+
+    var bubbleView: BubbleView {
+        return entry.bubble
+    }
 
     override func setupWithTheme(_ theme: Theme, model: BaseCellModel) {
         super.setupWithTheme(theme, model: model)
@@ -747,60 +749,119 @@ class AirCallEntryCell: ChatMovableDateCell {
             duration = outgoing.callDuration
         }
 
-        label.text = AirCallText.entry(answered: answered, duration: duration, incoming: isIncoming)
-        label.font = answered ? KQFont.tabular(KQFont.font(.body)) : KQFont.font(.body)
-        label.textColor = answered ? KQColor.ink : KQColor.ink2
-        iconView.tintColor = KQColor.ink2
-
-        entry.configure(model)
+        let words = AirCallText.entry(answered: answered, duration: duration, incoming: isIncoming)
+        callBody.show(words, figures: answered)
+        entry.show(model, fill: AirBubbleFill.of(side: model.side, isPrivate: false, mentionsYou: false))
+        bubbleView.showBody(callBody)
         entry.mark.isHidden = true
+        entry.showMeta(time: model.timeText.isEmpty ? model.dateString : model.timeText)
 
         canBeCopied = false
         canBeReacted = false
-        accessibilityLabel = entry.spokenLabel(model)
-        accessibilityValue = [transcriptMarksSpoken, label.text].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+        accessibilityLabel = AirBubbleEntry.spokenLabel(model)
+        accessibilityValue = [transcriptMarksSpoken, words].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
     override func createViews() {
         revealsTime = false
         super.createViews()
 
-        iconView.image = AirIcon.image("phone")
-        iconView.contentMode = .scaleAspectFit
-        iconView.isAccessibilityElement = false
-        body.addSubview(iconView)
-
-        label.adjustsFontForContentSizeCategory = true
-        label.numberOfLines = 0
-        label.isAccessibilityElement = false
-        body.addSubview(label)
-
-        movableContentView.addSubview(body)
+        entry.install(in: self)
         isAccessibilityElement = true
     }
 
-    override func installConstraints() {
-        super.installConstraints()
+    override func move(to place: AirBubbleRunPlace) -> Bool {
+        return entry.move(to: place)
+    }
 
-        entry.install(in: self, body: body)
-        iconView.snp.makeConstraints {
-            $0.leading.equalToSuperview()
-            $0.centerY.equalTo(label.snp.firstBaseline).offset(-KQFont.font(.body).xHeight / 2)
-            $0.size.equalTo(KQSize.icon)
-        }
-        label.snp.makeConstraints {
-            $0.top.bottom.equalToSuperview()
-            $0.leading.equalTo(iconView.snp.trailing).offset(KQSpace.x8)
-            $0.trailing.lessThanOrEqualToSuperview()
-        }
+    override func systemLayoutSizeFitting(_ targetSize: CGSize,
+                                          withHorizontalFittingPriority horizontalFittingPriority: UILayoutPriority,
+                                          verticalFittingPriority: UILayoutPriority) -> CGSize {
+        return CGSize(width: targetSize.width, height: entry.height(rowWidth: targetSize.width))
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        entry.place()
+    }
+
+    override var bubble: BubbleView? {
+        return bubbleView
+    }
+
+    override func setEditing(_ editing: Bool, animated: Bool) {
+        super.setEditing(editing, animated: animated)
+        bubbleView.isUserInteractionEnabled = !editing
     }
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
-        guard let model = entryModel else {
+        guard let model = entryModel,
+              previousTraitCollection?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory else {
             return
         }
-        entry.configure(model)
+        // The fixed-size font of the time is made again for a new text size.
+        entry.showMeta(time: model.timeText.isEmpty ? model.dateString : model.timeText)
+    }
+}
+
+/// The phone glyph on the plate of the bubble and the words of a call.
+final class AirCallBodyView: UIView, AirBubbleBody {
+    private let plate = UIView()
+    private let iconView = UIImageView()
+    private let label = UILabel()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        plate.layer.cornerRadius = KQRadius.control
+        iconView.image = AirIcon.image("phone")
+        iconView.contentMode = .scaleAspectFit
+        iconView.isAccessibilityElement = false
+        label.numberOfLines = 0
+        label.isAccessibilityElement = false
+        [plate, iconView, label].forEach { addSubview($0) }
+        show(on: .other)
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    /// `figures`: the words hold a length, whose figures are of one width.
+    func show(_ words: String, figures: Bool) {
+        label.text = words
+        label.font = figures ? KQFont.tabular(KQFont.font(.body)) : KQFont.font(.body)
+        setNeedsLayout()
+    }
+
+    func show(on fill: AirBubbleFill) {
+        plate.backgroundColor = fill.plate
+        iconView.tintColor = fill.ink
+        label.textColor = fill.ink
+    }
+
+    private static let start: CGFloat = KQSize.control + KQSpace.x10
+
+    func bodySize(width: CGFloat, meta: CGSize) -> AirBubbleBodySize {
+        let words = label.sizeThatFits(CGSize(width: max(0, width - AirCallBodyView.start), height: CGFloat.greatestFiniteMagnitude))
+        let size = CGSize(width: min(width, AirCallBodyView.start + ceil(words.width)), height: max(KQSize.control, ceil(words.height)))
+        return AirBubbleBodySize(size: size, lastLine: size.width)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let rightToLeft = airRunsRightToLeft
+        func place(_ view: UIView, _ rect: CGRect) {
+            view.frame = rightToLeft ? CGRect(x: bounds.width - rect.maxX, y: rect.minY, width: rect.width, height: rect.height) : rect
+        }
+        let wordsWidth = max(0, bounds.width - AirCallBodyView.start)
+        let words = label.sizeThatFits(CGSize(width: wordsWidth, height: CGFloat.greatestFiniteMagnitude))
+        let plateY = ((bounds.height - KQSize.control) / 2).rounded(.down)
+        place(plate, CGRect(x: 0, y: plateY, width: KQSize.control, height: KQSize.control))
+        place(iconView, CGRect(x: (KQSize.control - KQSize.icon) / 2, y: plateY + (KQSize.control - KQSize.icon) / 2,
+                               width: KQSize.icon, height: KQSize.icon))
+        place(label, CGRect(x: AirCallBodyView.start, y: ((bounds.height - ceil(words.height)) / 2).rounded(.down),
+                            width: min(wordsWidth, ceil(words.width)), height: ceil(words.height)))
     }
 }
 
@@ -811,6 +872,6 @@ extension AirCallEntryCell {
     }
 
     override func menuTargetRect() -> CGRect {
-        return body.frame
+        return bubbleView.frame
     }
 }

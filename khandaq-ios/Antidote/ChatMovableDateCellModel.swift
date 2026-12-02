@@ -7,24 +7,35 @@ import UIKit
 class ChatMovableDateCellModel: BaseCellModel {
     var dateString: String = ""
 
-    // KHANDAQ (#99): when set, the cell shows a Telegram-style day separator ("Сегодня"/"Вчера"/date)
-    // above its bubble. nil (the default) means no separator, and the cell is laid out exactly as before.
+    // KHANDAQ (#99): the day over the first entry of it ("Today", "Yesterday", the date); nil for no mark.
     var dateSeparator: String?
 
-    // KHANDAQ (Figma): full-width "Непрочитанные сообщения" band above this cell's bubble, set on
-    // the first unread incoming message when the chat is opened.
+    // KHANDAQ (Figma): the "Unread messages" mark over this entry, set on the first unread incoming message when the
+    // chat is opened.
     var unreadSeparator: Bool = false
 
-    // KHANDAQ (redesign stage 2): draw the day and unread marks the way the transcript of a conversation
-    // with one person does (words where the text column starts, no plate and no rules) instead of the
-    // centred pill and the full-width band. Group chats leave it off and keep their look.
-    var transcriptMarks: Bool = false
+    /// KHANDAQ (owner, 01.12.2026, bubbles): where the entry's bubble stands in its run (AirTranscript.place).
+    var runPlace = AirBubbleRunPlace.alone
 
-    // KHANDAQ (redesign stage 3, E8 and E9): every entry of the transcript, a text, a file or a call,
-    // shows its time in the time column, the author over the first entry of a run, and says who wrote
-    // it to VoiceOver.
+    /// Whose the entry is, as the conversation decided it for its row (ChatPrivateController.rowSide); nil leaves it to
+    /// the kind of entry.
+    var decidedSide: AirBubbleSide?
+
+    /// Whose the entry is: the side its bubble stands on and the fill it takes.
+    final var side: AirBubbleSide {
+        return decidedSide ?? kindSide
+    }
+
+    /// Whose an entry of this kind is; a kind of entry that knows says so.
+    var kindSide: AirBubbleSide {
+        return .other
+    }
+
+    // KHANDAQ (redesign stage 3, E8 and E9): every entry of the log, a text, a file or a call, shows its time, and
+    // says who wrote it to VoiceOver.
     var timeText = ""
-    /// The author over the first entry of a run; nil for the entries that follow it.
+    /// The author in the first bubble of another member's run in a group; nil for the bubbles that follow it, for ours
+    /// and with one person, where the side says whose a bubble is.
     var authorText: String?
     var authorColor: UIColor = KQColor.ink2
     /// Who wrote it, for VoiceOver, on every entry of the run.

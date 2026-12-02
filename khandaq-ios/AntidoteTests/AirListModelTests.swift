@@ -129,12 +129,12 @@ class AirListModelTests: XCTestCase {
         let cell = AirRowCell(style: .default, reuseIdentifier: AirRowCell.reuseIdentifier)
         cell.configure(with: person(lastDelivery: .seen), photo: nil)
         XCTAssertTrue(cell.accessibilityLabel?.contains("seen") == true, cell.accessibilityLabel ?? "")
-        XCTAssertTrue(imageViews(in: cell.contentView).contains { !$0.isHidden && $0.tintColor === KQColor.seen })
+        XCTAssertTrue(imageViews(in: cell.contentView).contains { !$0.isHidden && $0.tintColor === KQColor.markSeen })
 
         // Delivered, not seen: the muted ink of the time beside it.
         cell.configure(with: person(lastDelivery: .delivered), photo: nil)
         XCTAssertTrue(cell.accessibilityLabel?.contains("delivered") == true, cell.accessibilityLabel ?? "")
-        XCTAssertFalse(imageViews(in: cell.contentView).contains { $0.tintColor === KQColor.seen })
+        XCTAssertFalse(imageViews(in: cell.contentView).contains { $0.tintColor === KQColor.markSeen })
         XCTAssertTrue(imageViews(in: cell.contentView).contains { !$0.isHidden && $0.tintColor === KQColor.ink3 })
 
         use("ru")

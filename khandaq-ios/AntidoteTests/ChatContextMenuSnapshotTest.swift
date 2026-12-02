@@ -8,9 +8,9 @@ import XCTest
 /**
  KHANDAQ (inbox #56, 29.11.2026): the long-press menu of a message over the log of a conversation with one person, on
  the screen of an iPhone 17 Pro. A long message was squeezed, and the rest of it ran on under the field (tester, iOS
- 1.4.34). Now the reaction bar, the message lifted on its plate at its own width and the card of the actions stand one
+ 1.4.34). Now the reaction bar, the message lifted at its own width and the card of the actions stand one
  under another over the field and the keyboard, and a message taller than the room shows its beginning and fades out
- at the bottom of its plate. Short, medium and very long messages, the other person's and ours, with the keyboard down
+ at its bottom. Short, medium and very long messages, the other person's and ours, with the keyboard down
  and up, in the light and in the dark. Where each part goes is ChatContextMenuLayoutTest's.
  */
 final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
@@ -59,7 +59,6 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
         // KHANDAQ (wave 1, 30.11.2026): the card has a row more (ChatMessageMenu), and the room under the message with it.
         Entry(text: "Okay.", isOutgoing: false),
     ]
-    private static let padding = ChatContextMenuLayout.platePadding
     /// KHANDAQ (inbox #96, 01.12.2026): messages with a link, as in the tester's video.
     private static let inviteText = "https://t.me/+2Mq8Om-abc"
     private static let profileText = "Here is my profile: https://khandaq.org/u#1A5A1A5A"
@@ -84,9 +83,9 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
             let screen = try conversation(later + [Entry(text: ChatContextMenuSnapshotTest.shortText, isOutgoing: false)],
                                           style: .light)
             let message = try openMenu(onEntry: later.count, of: screen)
-            let plate = try XCTUnwrap(menuParts(of: screen)).plate
-            XCTAssertEqual(plate.frame.minY, message.minY - ChatContextMenuSnapshotTest.padding, accuracy: 0.5)
-            XCTAssertEqual(plate.frame.height, message.height + 2 * ChatContextMenuSnapshotTest.padding, accuracy: 0.5)
+            let lifted = try XCTUnwrap(menuParts(of: screen)).message
+            XCTAssertEqual(lifted.frame.minY, message.minY, accuracy: 0.5)
+            XCTAssertEqual(lifted.frame.size, message.size)
             verify(screen)
         }
     }
@@ -96,9 +95,9 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
         runChecks {
             let screen = try conversation([Entry(text: ChatContextMenuSnapshotTest.shortText, isOutgoing: true)], style: .dark)
             let message = try openMenu(onEntry: 0, of: screen)
-            let plate = try XCTUnwrap(menuParts(of: screen)).plate
-            XCTAssertLessThan(plate.frame.minY, message.minY - ChatContextMenuSnapshotTest.padding - 100)
-            XCTAssertEqual(plate.frame.height, message.height + 2 * ChatContextMenuSnapshotTest.padding, accuracy: 0.5)
+            let lifted = try XCTUnwrap(menuParts(of: screen)).message
+            XCTAssertLessThan(lifted.frame.minY, message.minY - 100)
+            XCTAssertEqual(lifted.frame.size, message.size)
             verify(screen)
         }
     }
@@ -107,13 +106,13 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
         runChecks {
             let screen = try conversation([Entry(text: ChatContextMenuSnapshotTest.mediumText, isOutgoing: false)], style: .light)
             let message = try openMenu(onEntry: 0, of: screen)
-            let plate = try XCTUnwrap(menuParts(of: screen)).plate
-            XCTAssertEqual(plate.frame.height, message.height + 2 * ChatContextMenuSnapshotTest.padding, accuracy: 0.5)
+            let lifted = try XCTUnwrap(menuParts(of: screen)).message
+            XCTAssertEqual(lifted.frame.size, message.size)
             verify(screen)
         }
     }
 
-    /// The case of the tester: the beginning of the message, out of sight over the log, at the top of the plate under
+    /// The case of the tester: the beginning of the message, out of sight over the log, under
     /// the bar at the top of the room, the rest cut and faded out over the whole card.
     func testAVeryLongIncomingMessageShowsItsBeginningAndFades() {
         runChecks {
@@ -124,7 +123,7 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
             XCTAssertLessThan(message.minY, 0, "the beginning of the message is out of sight")
             let parts = try XCTUnwrap(menuParts(of: screen))
             XCTAssertEqual(parts.bar.frame.minY, ChatContextMenuSnapshotTest.safeArea.top + ChatContextMenuLayout.margin)
-            XCTAssertLessThan(parts.plate.frame.height, message.height)
+            XCTAssertLessThan(parts.message.frame.height, message.height)
             XCTAssertEqual(parts.card.frame.height, 7 * 48, "the whole card, without Edit")
             verify(screen)
         }
@@ -135,7 +134,7 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
             let screen = try conversation([Entry(text: ChatContextMenuSnapshotTest.veryLongText, isOutgoing: true)], style: .dark)
             let message = try openMenu(onEntry: 0, of: screen)
             let parts = try XCTUnwrap(menuParts(of: screen))
-            XCTAssertLessThan(parts.plate.frame.height, message.height)
+            XCTAssertLessThan(parts.message.frame.height, message.height)
             XCTAssertEqual(parts.card.frame.height, 8 * 48 + ChatReactionPopup.menuFooterHeight,
                            "the whole card, with Edit and the footer")
             verify(screen)
@@ -153,8 +152,7 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
             raiseTheKeyboard(over: screen)
             let parts = try XCTUnwrap(menuParts(of: screen))
             XCTAssertLessThan(parts.card.frame.height, 7 * 48)
-            XCTAssertEqual(parts.plate.frame.height,
-                           ChatContextMenuLayout.minimumContentHeight + 2 * ChatContextMenuSnapshotTest.padding, "two lines")
+            XCTAssertEqual(parts.message.frame.height, ChatContextMenuLayout.minimumContentHeight, "two lines")
             verify(screen)
         }
     }
@@ -262,7 +260,7 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
                                 style: .plain)
         // Flipped, the newest entry at the bottom, as the log of ChatPrivateController.
         table.transform = CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: 0)
-        table.backgroundColor = .clear
+        table.backgroundColor = KQColor.bg
         table.separatorStyle = .none
         table.rowHeight = UITableViewAutomaticDimension
         table.estimatedRowHeight = 44
@@ -314,6 +312,7 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
         XCTAssertEqual(snapshot?.bounds.width, rect.width, "the message is lifted at its own width")
         let logBottom = screen.host.convert(screen.table.bounds, from: screen.table).maxY
         let popup = ChatReactionPopup()
+        cell.willShowMenu()
         popup.presentMenu(in: screen.host, aroundRect: rect, currentEmoji: "👍", dark: screen.style == .dark,
                           actions: actions, bubbleSnapshot: snapshot, keepingAbove: logBottom, footer: footer, onPick: { _ in })
         self.popup = popup
@@ -342,8 +341,8 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
         assertTheMenuStandsOverTheField(of: screen)
     }
 
-    /// The plate, the bar and the card, in the order the menu adds them over its dim; nil without them.
-    private func menuParts(of screen: Screen) -> (plate: UIView, bar: UIView, card: UIView)? {
+    /// The message, the bar and the card, in the order the menu adds them over its dim; nil without them.
+    private func menuParts(of screen: Screen) -> (message: UIView, bar: UIView, card: UIView)? {
         guard let backdrop = screen.host.subviews.last, backdrop !== screen.table, backdrop !== screen.field else {
             return nil
         }
@@ -354,12 +353,12 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
     /// Every part of the menu stands between the navigation bar and the field, wherever the field is, one under another.
     private func assertTheMenuStandsOverTheField(of screen: Screen, file: StaticString = #file, line: UInt = #line) {
         guard let parts = menuParts(of: screen) else {
-            XCTFail("no menu of a plate, a bar and a card", file: file, line: line)
+            XCTFail("no menu of a message, a bar and a card", file: file, line: line)
             return
         }
         XCTAssertGreaterThanOrEqual(parts.bar.frame.minY, ChatContextMenuSnapshotTest.safeArea.top, file: file, line: line)
-        XCTAssertLessThanOrEqual(parts.bar.frame.maxY, parts.plate.frame.minY, file: file, line: line)
-        XCTAssertLessThanOrEqual(parts.plate.frame.maxY, parts.card.frame.minY, file: file, line: line)
+        XCTAssertLessThanOrEqual(parts.bar.frame.maxY, parts.message.frame.minY, file: file, line: line)
+        XCTAssertLessThanOrEqual(parts.message.frame.maxY, parts.card.frame.minY, file: file, line: line)
         XCTAssertLessThanOrEqual(parts.card.frame.maxY, screen.field.frame.minY, file: file, line: line)
     }
 
@@ -389,8 +388,8 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
     }
 }
 
-/// The entries of the log, the newest first, as ChatPrivateController fills them: the author over the first entry of a
-/// run, the status of our own.
+/// The entries of the log, the newest first, as ChatPrivateController fills them: the place of each bubble in its run, the
+/// status of our own.
 private final class ChatContextMenuLog: NSObject, UITableViewDataSource {
     let theme: Theme
     let entries: [ChatContextMenuSnapshotTest.Entry]
@@ -410,13 +409,11 @@ private final class ChatContextMenuLog: NSObject, UITableViewDataSource {
         model.message = entry.text
         model.timeText = "9:41"
         model.isOutgoing = entry.isOutgoing
-        model.takesReadReceipts = true
         model.status = entry.isOutgoing ? .delivered : .none
         let older = indexPath.row + 1 < entries.count ? entries[indexPath.row + 1] : nil
-        if older?.isOutgoing != entry.isOutgoing {
-            model.authorText = entry.isOutgoing ? String(localized: "air_you") : "Amina"
-            model.authorColor = entry.isOutgoing ? AirTone.you : AirTone.color(at: 2)
-        }
+        let newer = indexPath.row > 0 ? entries[indexPath.row - 1] : nil
+        model.runPlace = AirBubbleRunPlace(joinsAbove: older?.isOutgoing == entry.isOutgoing,
+                                           joinsBelow: newer?.isOutgoing == entry.isOutgoing)
         let cell = tableView.dequeueReusableCell(withIdentifier: AirEntryTextCell.staticReuseIdentifier,
                                                  for: indexPath) as! AirEntryTextCell
         cell.setupWithTheme(theme, model: model)
@@ -552,7 +549,6 @@ final class ChatLinkLongPressTests: XCTestCase {
         model.message = text
         model.timeText = "9:41"
         model.isOutgoing = true
-        model.takesReadReceipts = true
         model.status = .delivered
         let cell = AirEntryTextCell(style: .default, reuseIdentifier: nil)
         cell.setupWithTheme(ThemeAppearance.resolvedTheme(), model: model)

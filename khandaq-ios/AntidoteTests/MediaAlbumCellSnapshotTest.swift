@@ -12,20 +12,20 @@ final class MediaAlbumCellSnapshotTest: CellSnapshotTest {
                                             .systemYellow, .systemPurple, .systemRed, .systemBlue, .systemBrown]
 
     func testThreeItemsOfAFriendWithACaption() {
-        let (cell, model) = albumEntry(states: [.done, .done, .done], videos: [2], incoming: true, caption: "Trip to Alanya")
-        verifyAlbum(cell, model: model)
+        verifyAlbum { albumEntry(states: [.done, .done, .done], videos: [2], incoming: true, caption: "Trip to Alanya").0 }
     }
 
     func testFiveItemsOfOursWhileTheyGo() {
-        let (cell, model) = albumEntry(states: [.done, .done, .done, .loading, nil], videos: [], incoming: false, caption: nil,
-                                       progress: 0.4)
-        verifyAlbum(cell, model: model)
+        verifyAlbum {
+            albumEntry(states: [.done, .done, .done, .loading, nil], videos: [], incoming: false, caption: nil, progress: 0.4).0
+        }
     }
 
     func testSevenItemsWaitingForAccept() {
-        let (cell, model) = albumEntry(states: Array(repeating: .waitingConfirmation, count: 7), videos: [6], incoming: true,
-                                       caption: nil, drawn: false)
-        verifyAlbum(cell, model: model)
+        verifyAlbum {
+            albumEntry(states: Array(repeating: .waitingConfirmation, count: 7), videos: [6], incoming: true, caption: nil,
+                       drawn: false).0
+        }
     }
 
     func testThreeItemsInTheDark() {
@@ -49,7 +49,47 @@ final class MediaAlbumCellSnapshotTest: CellSnapshotTest {
         FBSnapshotVerifyView(ground, identifier: "dark")
     }
 
+    /// KHANDAQ (owner, 01.12.2026, bubbles): albums of two, three and four items in their bubbles, and one item, which is
+    /// a photo with its caption, as the log draws an album of one: theirs and ours, each in the light and in the dark, each with a caption in
+    /// one of the two and without one in the other.
+    func testAlbumsInTheirBubbles() {
+        for count in 1...4 {
+            for incoming in [true, false] {
+                for style in [UIUserInterfaceStyle.light, .dark] {
+                    let caption = (style == .light) == incoming ? "Trip to Alanya" : nil
+                    let cell: ChatGenericFileCell
+                    if count == 1 {
+                        cell = photoEntry(incoming: incoming, caption: caption)
+                    }
+                    else {
+                        cell = albumEntry(states: Array(repeating: .done, count: count), videos: [], incoming: incoming,
+                                          caption: caption).0
+                    }
+                    let identifier = [String(count), incoming ? "theirs" : "ours", caption == nil ? "bare" : "caption",
+                                      style == .dark ? "dark" : "light"].joined(separator: "-")
+                    verifyOnTheLog(cell, style: style, identifier: identifier)
+                }
+            }
+        }
+    }
+
     // MARK: - Helpers
+
+    /// One photo of the first colour, with its caption or without.
+    private func photoEntry(incoming: Bool, caption: String?) -> ChatGenericFileCell {
+        let model: ChatGenericFileCellModel = incoming ? ChatIncomingFileCellModel() : ChatOutgoingFileCellModel()
+        _ = fileEntry(model, state: .done, name: "IMG_1.jpg", bytes: 2_400_000, uti: "public.jpeg")
+        model.previewSize = CGSize(width: 1600, height: 1200)
+        model.caption = caption
+        let cell: ChatGenericFileCell = incoming ? ChatIncomingFileCell() : ChatOutgoingFileCell()
+        cell.setupWithTheme(theme, model: model)
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 16, height: 12)).image { context in
+            Self.colors[0].setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 16, height: 12))
+        }
+        cell.setButtonImage(image)
+        return cell
+    }
 
     /// An album of `states.count` items, nil for an empty cell while it moves; `videos` the places of its videos.
     private func albumEntry(states: [ChatGenericFileCellModel.State?],
@@ -97,8 +137,11 @@ final class MediaAlbumCellSnapshotTest: CellSnapshotTest {
         }
     }
 
-    private func verifyAlbum(_ cell: ChatAlbumCell, model: ChatAlbumCellModel) {
-        layoutAsTheLogDoes(cell)
-        verifyView(cell)
+    /// From the left ("normal") and from the right ("right-to-left"), each in a cell of its own made and filled by `make`,
+    /// turned before it is laid out (verifyOnTheLog).
+    private func verifyAlbum(_ make: () -> ChatAlbumCell) {
+        for rightToLeft in [false, true] {
+            verifyOnTheLog(make(), style: .light, identifier: rightToLeft ? "right-to-left" : "normal", rightToLeft: rightToLeft)
+        }
     }
 }

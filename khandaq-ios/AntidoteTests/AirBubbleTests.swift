@@ -1,0 +1,1177 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import XCTest
+@testable import Antidote
+
+/// KHANDAQ (owner, 01.12.2026, #102): the rules of the bubbles (design/DESIGN.md, "Bubbles: the conversation on every
+/// client") as plain values: whose a bubble is and what fills it, its corners, its column, how wide it may be, where its
+/// parts stand.
+final class AirBubbleTests: XCTestCase {
+    // MARK: - Sides and fills
+
+    func testOursStandAtTheEndOfTheInterfaceAndTheirsAtItsStart() {
+        XCTAssertTrue(AirBubbleSide.own.standsAtRight(rightToLeft: false))
+        XCTAssertFalse(AirBubbleSide.other.standsAtRight(rightToLeft: false))
+        XCTAssertFalse(AirBubbleSide.own.standsAtRight(rightToLeft: true))
+        XCTAssertTrue(AirBubbleSide.other.standsAtRight(rightToLeft: true))
+    }
+
+    func testAPrivateMessageKeepsItsFillOnEitherSideAndAMentionIsOfAnothersMessageOnly() {
+        XCTAssertEqual(AirBubbleFill.of(side: .own, isPrivate: false, mentionsYou: false), .own)
+        XCTAssertEqual(AirBubbleFill.of(side: .other, isPrivate: false, mentionsYou: false), .other)
+        XCTAssertEqual(AirBubbleFill.of(side: .other, isPrivate: false, mentionsYou: true), .mention)
+        XCTAssertEqual(AirBubbleFill.of(side: .own, isPrivate: false, mentionsYou: true), .own)
+        XCTAssertEqual(AirBubbleFill.of(side: .own, isPrivate: true, mentionsYou: false), .privateMessage)
+        XCTAssertEqual(AirBubbleFill.of(side: .other, isPrivate: true, mentionsYou: true), .privateMessage)
+    }
+
+    func testEveryFillHasItsGroundItsInksAndItsPlate() {
+        XCTAssertTrue(AirBubbleFill.own.ground === KQColor.bubbleOwn)
+        XCTAssertTrue(AirBubbleFill.other.ground === KQColor.bubbleOther)
+        XCTAssertTrue(AirBubbleFill.mention.ground === KQColor.selected)
+        XCTAssertTrue(AirBubbleFill.privateMessage.ground === KQColor.privateSoft)
+
+        XCTAssertTrue(AirBubbleFill.own.ink === KQColor.bubbleOwnInk)
+        XCTAssertTrue(AirBubbleFill.own.meta === KQColor.bubbleOwnMeta)
+        XCTAssertTrue(AirBubbleFill.own.link === KQColor.bubbleOwnLink)
+        XCTAssertTrue(AirBubbleFill.own.plate === KQColor.bubbleOwnPlate)
+        XCTAssertTrue(AirBubbleFill.own.selectedGround === KQColor.bubbleOwnSelected)
+        for fill in [AirBubbleFill.other, .mention, .privateMessage] {
+            XCTAssertTrue(fill.ink === KQColor.bubbleOtherInk, "\(fill)")
+            XCTAssertTrue(fill.meta === KQColor.bubbleOtherMeta, "\(fill)")
+            XCTAssertTrue(fill.link === KQColor.bubbleOtherLink, "\(fill)")
+            XCTAssertTrue(fill.selectedGround === KQColor.bubbleOtherSelected, "\(fill)")
+        }
+        XCTAssertTrue(AirBubbleFill.other.plate === KQColor.bubbleOtherPlate)
+        XCTAssertTrue(AirBubbleFill.mention.plate === KQColor.bubbleOther)
+        XCTAssertTrue(AirBubbleFill.privateMessage.plate === KQColor.bubbleOther)
+    }
+
+    // MARK: - Corners
+
+    private let first = AirBubbleRunPlace(joinsAbove: false, joinsBelow: true)
+    private let middle = AirBubbleRunPlace(joinsAbove: true, joinsBelow: true)
+    private let last = AirBubbleRunPlace(joinsAbove: true, joinsBelow: false)
+
+    /// Round at 16; the two corners on the author's side that face a neighbour of the run take 6.
+    func testOnlyTheCornersOnTheAuthorsSideThatFaceTheRunAreInner() {
+        func corners(_ side: AirBubbleSide, _ place: AirBubbleRunPlace, _ rightToLeft: Bool = false) -> [CGFloat] {
+            let made = AirBubbleCorners.of(side: side, place: place, rightToLeft: rightToLeft, height: 80)
+            return [made.topLeft, made.topRight, made.bottomLeft, made.bottomRight]
+        }
+        XCTAssertEqual(corners(.own, .alone), [16, 16, 16, 16])
+        XCTAssertEqual(corners(.own, first), [16, 16, 16, 6])
+        XCTAssertEqual(corners(.own, middle), [16, 6, 16, 6])
+        XCTAssertEqual(corners(.own, last), [16, 6, 16, 16])
+        XCTAssertEqual(corners(.other, .alone), [16, 16, 16, 16])
+        XCTAssertEqual(corners(.other, first), [16, 16, 6, 16])
+        XCTAssertEqual(corners(.other, middle), [6, 16, 6, 16])
+        XCTAssertEqual(corners(.other, last), [6, 16, 16, 16])
+        // Mirrored in a right-to-left interface.
+        XCTAssertEqual(corners(.own, middle, true), corners(.other, middle))
+        XCTAssertEqual(corners(.other, first, true), corners(.own, first))
+    }
+
+    func testACornerIsAtMostHalfOfTheBubble() {
+        let low = AirBubbleCorners.of(side: .own, place: middle, rightToLeft: false, height: 20)
+        XCTAssertEqual(low, AirBubbleCorners(topLeft: 10, topRight: 6, bottomLeft: 10, bottomRight: 6))
+        let lowest = AirBubbleCorners.of(side: .own, place: middle, rightToLeft: false, height: 8)
+        XCTAssertEqual(lowest, AirBubbleCorners(all: 4))
+        XCTAssertEqual(AirBubbleCorners.of(side: .own, place: .alone, rightToLeft: false, height: 0), AirBubbleCorners(all: 0))
+    }
+
+    func testThePathIsCutAtEachCornerByItsRadius() {
+        let corners = AirBubbleCorners(topLeft: 16, topRight: 6, bottomLeft: 0, bottomRight: 10)
+        let rect = CGRect(x: 10, y: 20, width: 100, height: 60)
+        let path = corners.path(in: rect)
+        /// A point on the diagonal of a corner, `inside` of the arc or outside.
+        func at(_ corner: CGPoint, _ dx: CGFloat, _ dy: CGFloat, _ radius: CGFloat, inside: Bool) -> CGPoint {
+            // The arc meets the diagonal 0.293 of the radius in.
+            let step = radius * 0.293 + (inside ? 0.7 : -0.7)
+            return CGPoint(x: corner.x + dx * step, y: corner.y + dy * step)
+        }
+        let cases: [(CGPoint, CGFloat, CGFloat, CGFloat)] = [
+            (CGPoint(x: rect.minX, y: rect.minY), 1, 1, 16),
+            (CGPoint(x: rect.maxX, y: rect.minY), -1, 1, 6),
+            (CGPoint(x: rect.maxX, y: rect.maxY), -1, -1, 10),
+        ]
+        for (corner, dx, dy, radius) in cases {
+            XCTAssertTrue(path.contains(at(corner, dx, dy, radius, inside: true)), "\(radius)")
+            XCTAssertFalse(path.contains(at(corner, dx, dy, radius, inside: false)), "\(radius)")
+        }
+        XCTAssertTrue(path.contains(CGPoint(x: rect.minX + 0.2, y: rect.maxY - 0.2)), "a square corner is cut")
+        XCTAssertTrue(path.contains(CGPoint(x: rect.midX, y: rect.midY)))
+    }
+
+    // MARK: - Room
+
+    func testTwoBubblesOfARunStandTwoApartAndTwoRunsEight() {
+        func gap(_ upper: AirBubbleRunPlace, _ lower: AirBubbleRunPlace) -> CGFloat {
+            return AirBubbleMetrics.rowInsets(upper).bottom + AirBubbleMetrics.rowInsets(lower).top
+        }
+        XCTAssertEqual(gap(first, middle), 2)
+        XCTAssertEqual(gap(middle, last), 2)
+        XCTAssertEqual(gap(last, first), 8)
+        XCTAssertEqual(gap(.alone, .alone), 8)
+    }
+
+    /// The smaller of 0.8 of the column, rounded down, and 520; the whole column at the accessibility text sizes.
+    func testTheWidestBubble() {
+        func widest(_ column: CGFloat, _ margin: CGFloat = 8, _ category: UIContentSizeCategory = .large) -> CGFloat {
+            return AirBubbleMetrics.widestBubble(column: column, margin: margin, category: category)
+        }
+        XCTAssertEqual(widest(320), 256)
+        XCTAssertEqual(widest(375), 300)
+        XCTAssertEqual(widest(390), 312)
+        XCTAssertEqual(widest(402), 321)
+        XCTAssertEqual(widest(760, 16), 520)
+        XCTAssertEqual(widest(320, 8, .accessibilityMedium), 304)
+        XCTAssertEqual(widest(760, 16, .accessibilityExtraExtraExtraLarge), 728)
+        XCTAssertGreaterThan(widest(760, 16, .extraExtraExtraLarge), 520, "the measure does not follow the message size")
+        XCTAssertLessThan(widest(760, 16, .extraSmall), 520)
+        XCTAssertEqual(widest(0), 0)
+    }
+
+    func testTheColumnIsCentredPastItsMeasure() {
+        XCTAssertEqual(AirBubbleMetrics.column(logWidth: 390).x, 0)
+        XCTAssertEqual(AirBubbleMetrics.column(logWidth: 390).width, 390)
+        XCTAssertEqual(AirBubbleMetrics.column(logWidth: 1024).x, 132)
+        XCTAssertEqual(AirBubbleMetrics.column(logWidth: 1024).width, 760)
+    }
+
+    private func row(_ width: CGFloat, _ side: AirBubbleSide, tile: Bool = false, rightToLeft: Bool = false, tablet: Bool = false,
+                     category: UIContentSizeCategory = .large) -> AirBubbleRow {
+        return AirBubbleRow(logWidth: width, side: side, hasTile: tile, rightToLeft: rightToLeft, tablet: tablet, category: category)
+    }
+
+    func testABubbleStandsAtTheMarginOfItsSide() {
+        XCTAssertEqual(row(390, .other).x(width: 100), 8)
+        XCTAssertEqual(row(390, .own).x(width: 100), 390 - 8 - 100)
+        XCTAssertEqual(row(390, .other, rightToLeft: true).x(width: 100), 390 - 8 - 100)
+        XCTAssertEqual(row(390, .own, rightToLeft: true).x(width: 100), 8)
+        XCTAssertEqual(row(1024, .other, tablet: true).x(width: 100), 132 + 16)
+        XCTAssertEqual(row(1024, .own, tablet: true).x(width: 100), 132 + 760 - 16 - 100)
+    }
+
+    /// The tile of another member takes a column of its own at the start edge: 28 and 8 after the margin.
+    func testTheTileHasAColumnBesideAnothersBubbles() {
+        XCTAssertEqual(row(390, .other, tile: true).tileX, 8)
+        XCTAssertEqual(row(390, .other, tile: true).x(width: 100), 8 + 28 + 8)
+        XCTAssertEqual(row(390, .other, tile: true, rightToLeft: true).tileX, 390 - 8 - 28)
+        XCTAssertEqual(row(390, .other, tile: true, rightToLeft: true).x(width: 100), 390 - 8 - 28 - 8 - 100)
+        XCTAssertEqual(row(390, .own, tile: true).x(width: 100), 390 - 8 - 100, "our bubble keeps a column for a tile")
+        XCTAssertEqual(row(390, .other, tile: true, category: .accessibilityLarge).x(width: 100), 8, "a column at the accessibility sizes")
+        XCTAssertEqual(row(390, .other, tile: true).widest, 312, "the tile is not counted in the widest bubble")
+        XCTAssertEqual(row(390, .own).widest, 312)
+        // Where the two do not fit, the bubble gives way.
+        XCTAssertEqual(row(160, .other, tile: true).widest, 160 - 16 - 36)
+    }
+
+    // MARK: - Parts
+
+    /// The name, the note, the forwarded line, the quote and the text, 8 from the top and the bottom and 12 from the sides,
+    /// with 2 under the name and 4 under the others. The bubble is as wide as its widest part.
+    func testThePartsStandOneUnderAnother() {
+        var parts = AirBubbleParts()
+        parts.name = CGSize(width: 80, height: 16)
+        parts.note = CGSize(width: 90, height: 18)
+        parts.forwarded = CGSize(width: 70, height: 16)
+        parts.quote = CGSize(width: 100, height: 40)
+        parts.text = CGSize(width: 60.4, height: 20.3)
+        let layout = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false)
+        XCTAssertEqual(layout.name, CGRect(x: 12, y: 8, width: 80, height: 16))
+        XCTAssertEqual(layout.note, CGRect(x: 12, y: 26, width: 90, height: 18))
+        XCTAssertEqual(layout.forwarded, CGRect(x: 12, y: 48, width: 70, height: 16))
+        XCTAssertEqual(layout.quote, CGRect(x: 12, y: 68, width: 100, height: 40))
+        XCTAssertEqual(layout.text, CGRect(x: 12, y: 112, width: 100, height: 21), "the text takes the whole width")
+        XCTAssertEqual(layout.size, CGSize(width: 124, height: 141))
+
+        let turned = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: true)
+        XCTAssertEqual(turned.name?.maxX, 112, "in a right-to-left interface the name starts at the right")
+        XCTAssertEqual(turned.text, layout.text)
+        XCTAssertEqual(turned.size, layout.size)
+    }
+
+    func testABubbleHugsItsTextAndNeverPassesTheWidest() {
+        var parts = AirBubbleParts()
+        parts.text = CGSize(width: 40.2, height: 20)
+        XCTAssertEqual(AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false).size, CGSize(width: 65, height: 36))
+        parts.text = CGSize(width: 400, height: 20)
+        let layout = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false)
+        XCTAssertEqual(layout.size.width, 256)
+        XCTAssertEqual(layout.text?.width, 232)
+    }
+
+    /// A map fills its bubble from edge to edge; what stands above it keeps its padding.
+    func testAPictureFillsItsBubble() {
+        var parts = AirBubbleParts()
+        parts.picture = CGSize(width: 256, height: 120)
+        XCTAssertEqual(AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false).size, CGSize(width: 256, height: 120))
+        parts.text = CGSize(width: 90, height: 16)
+        let captioned = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false)
+        XCTAssertEqual(captioned.picture, CGRect(x: 0, y: 0, width: 256, height: 120))
+        XCTAssertEqual(captioned.text, CGRect(x: 12, y: 128, width: 232, height: 16))
+        XCTAssertEqual(captioned.size, CGSize(width: 256, height: 152))
+
+        parts.name = CGSize(width: 80, height: 16)
+        let named = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false)
+        XCTAssertEqual(named.name?.minY, 8)
+        XCTAssertEqual(named.picture?.minY, 28)
+        XCTAssertEqual(named.picture?.minX, 0)
+
+        // A narrow one stands in the middle of the narrowest bubble.
+        var narrow = AirBubbleParts()
+        narrow.picture = CGSize(width: 60, height: 100)
+        let small = AirBubbleLayout(parts: narrow, widest: 256, rightToLeft: false)
+        XCTAssertEqual(small.size.width, 120)
+        XCTAssertEqual(small.picture?.minX, 30)
+        XCTAssertEqual(AirBubbleLayout.inner(widest: 256, picture: 60), 96)
+        XCTAssertEqual(AirBubbleLayout.inner(widest: 256, picture: 300), 232)
+        XCTAssertEqual(AirBubbleLayout.inner(widest: 256, picture: nil), 232)
+    }
+
+    /// The strip of a picture narrower than its bubble goes from edge to edge.
+    func testANarrowPictureHasAStripOfThePlate() {
+        var parts = AirBubbleParts()
+        parts.picture = CGSize(width: 60, height: 100)
+        XCTAssertEqual(AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false).pictureGround, CGRect(x: 0, y: 0, width: 120, height: 100))
+        parts.picture = CGSize(width: 240, height: 100)
+        XCTAssertNil(AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false).pictureGround)
+    }
+
+    /// With nothing under a picture its meta stands over it, 6 from its bottom and its end edge.
+    func testTheMetaStandsOverAPictureWithNothingUnderIt() {
+        var parts = AirBubbleParts()
+        parts.picture = CGSize(width: 240, height: 180)
+        parts.meta = CGSize(width: 70, height: 22)
+        let over = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false)
+        XCTAssertEqual(over.size, CGSize(width: 240, height: 180))
+        XCTAssertEqual(over.meta, CGRect(x: 164, y: 152, width: 70, height: 22))
+        XCTAssertEqual(AirBubbleLayout(parts: parts, widest: 256, rightToLeft: true).meta, CGRect(x: 6, y: 152, width: 70, height: 22))
+
+        // A picture narrower than the plate and its room gives it the strip it stands on, and the bubble its width.
+        parts.picture = CGSize(width: 60, height: 100)
+        parts.meta = CGSize(width: 130, height: 22)
+        let narrow = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false)
+        XCTAssertEqual(narrow.size.width, 142)
+        XCTAssertEqual(narrow.meta, CGRect(x: 6, y: 72, width: 130, height: 22))
+        XCTAssertEqual(narrow.picture?.midX, 71)
+
+        // A transfer under the picture takes the meta.
+        parts.picture = CGSize(width: 240, height: 180)
+        parts.meta = CGSize(width: 70, height: 18)
+        parts.body = AirBubbleBodySize(size: CGSize(width: 200, height: 60), lastLine: 90)
+        let moving = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false)
+        XCTAssertEqual(moving.body, CGRect(x: 12, y: 188, width: 200, height: 60))
+        XCTAssertEqual(moving.meta, CGRect(x: 158, y: 230, width: 70, height: 18))
+        XCTAssertEqual(moving.size, CGSize(width: 240, height: 256))
+    }
+
+    /// The meta stands beside the lowest line of a file or a call where that leaves 8, level with its bottom; the bubble
+    /// grows for it. Otherwise it takes a line of its own, at the end edge.
+    func testTheMetaStandsBesideTheLowestLineOfABody() {
+        var parts = AirBubbleParts()
+        parts.body = AirBubbleBodySize(size: CGSize(width: 100, height: 36), lastLine: 80)
+        parts.meta = CGSize(width: 60.2, height: 18)
+        let beside = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false)
+        XCTAssertEqual(beside.size, CGSize(width: 24 + 80 + 8 + 61, height: 52))
+        XCTAssertEqual(beside.body, CGRect(x: 12, y: 8, width: 100, height: 36))
+        XCTAssertEqual(beside.meta, CGRect(x: 100, y: 26, width: 61, height: 18))
+        let turned = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: true)
+        XCTAssertEqual(turned.meta?.minX, 12)
+        XCTAssertEqual(turned.body?.maxX, turned.size.width - 12)
+
+        // The body is wider than its lowest line and the meta: the bubble is the body's.
+        parts.body = AirBubbleBodySize(size: CGSize(width: 232, height: 36), lastLine: 163)
+        let name = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false)
+        XCTAssertEqual(name.size, CGSize(width: 256, height: 52))
+        XCTAssertEqual(name.meta, CGRect(x: 183, y: 26, width: 61, height: 18))
+
+        // One point less, and the meta goes under it.
+        parts.body = AirBubbleBodySize(size: CGSize(width: 232, height: 36), lastLine: 164)
+        let under = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false)
+        XCTAssertEqual(under.meta, CGRect(x: 183, y: 46, width: 61, height: 18))
+        XCTAssertEqual(under.size, CGSize(width: 256, height: 72))
+        XCTAssertEqual(AirBubbleLayout(parts: parts, widest: 256, rightToLeft: true).meta?.minX, 12)
+
+        // A caption under the body holds the meta: it takes the whole width.
+        parts.meta = nil
+        parts.text = CGSize(width: 50, height: 20)
+        let captioned = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false)
+        XCTAssertNil(captioned.meta)
+        XCTAssertEqual(captioned.text, CGRect(x: 12, y: 48, width: 232, height: 20))
+
+        // A body lower than the meta goes down to it.
+        var low = AirBubbleParts()
+        low.body = AirBubbleBodySize(size: CGSize(width: 40, height: 12), lastLine: 40)
+        low.meta = CGSize(width: 30, height: 18)
+        let lowered = AirBubbleLayout(parts: low, widest: 256, rightToLeft: false)
+        XCTAssertEqual(lowered.body?.maxY, lowered.meta?.maxY)
+        XCTAssertEqual(lowered.size.height, 34)
+    }
+
+    func testTheMetaOfALargeEmojiStandsUnderItAtItsEnd() {
+        let wide = AirBubbleLayout(emoji: CGSize(width: 100.2, height: 58), name: CGSize(width: 40, height: 16),
+                                   meta: CGSize(width: 60, height: 26), atRight: false, rightToLeft: false)
+        XCTAssertEqual(wide.name, CGRect(x: 0, y: 0, width: 40, height: 16))
+        XCTAssertEqual(wide.text, CGRect(x: 0, y: 18, width: 101, height: 58))
+        XCTAssertEqual(wide.meta, CGRect(x: 41, y: 78, width: 60, height: 26))
+        XCTAssertEqual(wide.size, CGSize(width: 101, height: 104))
+
+        // One emoji narrower than the plate: the plate keeps inside, the emoji on its side.
+        let theirs = AirBubbleLayout(emoji: CGSize(width: 48, height: 58), name: nil, meta: CGSize(width: 60, height: 26),
+                                     atRight: false, rightToLeft: false)
+        XCTAssertEqual(theirs.text?.minX, 0)
+        XCTAssertEqual(theirs.meta?.minX, 0)
+        let ours = AirBubbleLayout(emoji: CGSize(width: 48, height: 58), name: nil, meta: CGSize(width: 60, height: 26),
+                                   atRight: true, rightToLeft: false)
+        XCTAssertEqual(ours.text?.maxX, 60)
+        XCTAssertEqual(ours.meta?.maxX, 60)
+        // In a right-to-left interface its end is the left.
+        let arabic = AirBubbleLayout(emoji: CGSize(width: 100, height: 58), name: nil, meta: CGSize(width: 60, height: 26),
+                                     atRight: true, rightToLeft: true)
+        XCTAssertEqual(arabic.meta?.minX, 0)
+    }
+
+    // MARK: - Reactions
+
+    func testTheChipsWrapAndStandAtTheirSide() {
+        let sizes = [CGSize](repeating: CGSize(width: 40, height: 26), count: 5)
+        let start = AirReactionFlow.layout(sizes, width: 120, gap: 4, endAligned: false, rightToLeft: false)
+        XCTAssertEqual(start.frames.map { $0.origin }, [CGPoint(x: 0, y: 0), CGPoint(x: 44, y: 0), CGPoint(x: 0, y: 30),
+                                                        CGPoint(x: 44, y: 30), CGPoint(x: 0, y: 60)])
+        XCTAssertEqual(start.size, CGSize(width: 84, height: 86))
+        let end = AirReactionFlow.layout(sizes, width: 120, gap: 4, endAligned: true, rightToLeft: false)
+        XCTAssertEqual(end.frames[4].minX, 44)
+        let arabic = AirReactionFlow.layout(sizes, width: 120, gap: 4, endAligned: false, rightToLeft: true)
+        XCTAssertEqual(arabic.frames[0].minX, 44, "the first chip of an Arabic row is at the right")
+        XCTAssertEqual(arabic.frames[4].minX, 44)
+        let exact = AirReactionFlow.layout(sizes, width: 84, gap: 4, endAligned: false, rightToLeft: false)
+        XCTAssertEqual(exact.frames[1].minY, 0, "a chip that just fits goes to the next line")
+        let wide = AirReactionFlow.layout([CGSize(width: 200, height: 26)], width: 120, gap: 4, endAligned: false, rightToLeft: false)
+        XCTAssertEqual(wide.frames, [CGRect(x: 0, y: 0, width: 120, height: 26)])
+        XCTAssertEqual(AirReactionFlow.layout([], width: 120, gap: 4, endAligned: false, rightToLeft: false).size, .zero)
+    }
+
+    // MARK: - Large emoji
+
+    func testOneToThreeEmojiAndNothingElseStandAlone() {
+        for text in ["👍", "👍🏽🎉", "🎉🎉🎉", "👨‍👩‍👧‍👦", "🇹🇷", "❤️", "1️⃣", "🏳️‍🌈", "☝🏽", " 🕋\n"] {
+            XCTAssertNotNil(AirLargeEmoji.emoji(of: text), text)
+        }
+        XCTAssertEqual(AirLargeEmoji.emoji(of: " 🕋\n"), "🕋")
+        for text in ["", "  ", "1", "#", "12", "☺", "☺\u{FE0E}", "🎉🎉🎉🎉", "👍 ok", "👍 👍", "a", "🇹", "©", "\u{200D}", String(repeating: "👍", count: 40)] {
+            XCTAssertNil(AirLargeEmoji.emoji(of: text), text)
+        }
+    }
+
+    // MARK: - Measuring
+
+    /// The meter measures what the text view of a bubble draws, at the widest and at the width the bubble hugs.
+    func testTheMeterMeasuresWhatTheTextViewDraws() {
+        let view: UITextView
+        if #available(iOS 16.0, *) {
+            view = UITextView(usingTextLayoutManager: false)
+        }
+        else {
+            view = UITextView()
+        }
+        view.isScrollEnabled = false
+        view.textContainerInset = .zero
+        view.textContainer.lineFragmentPadding = 0
+        let texts = [
+            "Salam",
+            "We will meet at the old gate of the city, by the fountain, as before, and then walk to the market together.",
+            "السلام عليكم ورحمة الله وبركاته، هل ما زلنا على موعد الليلة عند البوابة القديمة؟",
+            "Salam \u{200F}السلام عليكم, see https://khandaq.org/download and 👍🏽🎉",
+            "One\n\nTwo\n",
+            "words with spaces at the end     ",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "你好，我们在老城门口见面，然后一起去市场买东西。",
+        ]
+        for text in texts {
+            for width in [CGFloat(232), 160, 60] {
+                let words = BubbleView.aligned(text, font: KQFont.font(.body), color: KQColor.ink, rightToLeftInterface: false)
+                let measured = AirBubbleTextMeter.shared.measure(words, width: width)
+                view.attributedText = words
+                let whole = view.sizeThatFits(CGSize(width: width, height: CGFloat.greatestFiniteMagnitude)).height
+                XCTAssertEqual(measured.height, whole, accuracy: 1, "\(text) at \(width)")
+                let hugged = view.sizeThatFits(CGSize(width: measured.width, height: CGFloat.greatestFiniteMagnitude)).height
+                XCTAssertEqual(measured.height, hugged, accuracy: 1, "\(text) at the width of its words, \(measured.width)")
+                XCTAssertLessThanOrEqual(measured.width, width)
+            }
+        }
+        XCTAssertEqual(AirBubbleTextMeter.shared.measure(NSAttributedString(), width: 100), .zero)
+        XCTAssertEqual(AirBubbleTextMeter.shared.measure(NSAttributedString(string: "a"), width: 0), .zero)
+    }
+
+    /// The space a line is broken at is no part of its width.
+    func testTheWidthOfALineIsOfItsWords() {
+        let font = KQFont.font(.body)
+        let words = NSAttributedString(string: "Salam   ", attributes: [.font: font])
+        let measured = AirBubbleTextMeter.shared.measure(words, width: 232)
+        XCTAssertEqual(measured.width, ceil(("Salam" as NSString).size(withAttributes: [.font: font]).width), accuracy: 1)
+        XCTAssertEqual(measured.lines, 1)
+    }
+
+    // MARK: - Service plate
+
+    func testTheMarksOverARowStandOneUnderAnotherInTheMiddle() {
+        let marks = AirServiceMarks(day: CGSize(width: 60, height: 24), unread: CGSize(width: 120, height: 24), logWidth: 320)
+        XCTAssertEqual(marks.day, CGRect(x: 130, y: 4, width: 60, height: 24))
+        XCTAssertEqual(marks.unread, CGRect(x: 100, y: 36, width: 120, height: 24))
+        XCTAssertEqual(marks.height, 64)
+        let unread = AirServiceMarks(day: nil, unread: CGSize(width: 120, height: 24), logWidth: 320)
+        XCTAssertEqual(unread.unread?.minY, 4)
+        XCTAssertEqual(unread.height, 32)
+        XCTAssertEqual(AirServiceMarks(day: nil, unread: nil, logWidth: 320).height, 0)
+    }
+
+    func testAPlateIsRoundAroundItsWords() {
+        XCTAssertEqual(AirServicePlate.size(words: CGSize(width: 40.2, height: 15.5)), CGSize(width: 61, height: 24))
+        XCTAssertEqual(AirServicePlate.radius(height: 24), 12)
+        XCTAssertEqual(AirServicePlate.radius(height: 60), 16)
+        XCTAssertEqual(AirServicePlate.widestWords(256), 236)
+    }
+
+    // MARK: - Forwarded
+
+    /// The line of a forwarded message is told apart from its words; one without words keeps its text.
+    func testTheLineOfAForwardedMessageStandsApart() {
+        let parts = MessageReplyHelper.forwardedParts("\u{21AA} Forwarded from Amina\nThe gate\nopens at noon")
+        XCTAssertEqual(parts.line, "Forwarded from Amina")
+        XCTAssertEqual(parts.body, "The gate\nopens at noon")
+        for text in ["The gate", "\u{21AA} Forwarded from Amina", "\u{21AA} Forwarded from Amina\n", "\u{21AA}  \nThe gate", ""] {
+            XCTAssertNil(MessageReplyHelper.forwardedParts(text).line, text)
+            XCTAssertEqual(MessageReplyHelper.forwardedParts(text).body, text)
+        }
+    }
+}
+
+/// How the bubbles are drawn: one layer from a shared image, in the colours of the theme, dimmed by nothing.
+final class AirBubbleShapeTests: XCTestCase {
+    private var window: UIWindow?
+
+    override func tearDown() {
+        window?.isHidden = true
+        window = nil
+        super.tearDown()
+    }
+
+    private func host(_ view: UIView, style: UIUserInterfaceStyle = .light) {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 200, height: 200))
+        window.overrideUserInterfaceStyle = style
+        window.addSubview(view)
+        window.isHidden = false
+        window.layoutIfNeeded()
+        self.window = window
+    }
+
+    /// The colour of `view` at `point`, as 0xRRGGBBAA.
+    private func pixel(of view: UIView, at point: CGPoint) -> UInt32 {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+        format.preferredRange = .standard
+        let image = UIGraphicsImageRenderer(bounds: view.bounds, format: format).image { context in
+            view.layer.render(in: context.cgContext)
+        }
+        var bytes = [UInt8](repeating: 0, count: 4)
+        let space = CGColorSpace(name: CGColorSpace.sRGB)!
+        let context = CGContext(data: &bytes, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: space,
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        let height = CGFloat(image.cgImage!.height)
+        context.draw(image.cgImage!, in: CGRect(x: -point.x, y: -(height - 1 - point.y), width: CGFloat(image.cgImage!.width), height: height))
+        return bytes.reduce(0) { $0 << 8 | UInt32($1) }
+    }
+
+    private func value(_ color: UIColor, _ style: UIUserInterfaceStyle = .light) -> UInt32 {
+        var red: CGFloat = 0
+        var green: CGFloat = 0
+        var blue: CGFloat = 0
+        var alpha: CGFloat = 0
+        color.resolvedColor(with: UITraitCollection(userInterfaceStyle: style)).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        return [red, green, blue, alpha].reduce(0) { $0 << 8 | UInt32(($1 * 255).rounded()) }
+    }
+
+    func testAShapeIsDrawnOnceForEachColourAndShape() {
+        let corners = AirBubbleCorners(topLeft: 16, topRight: 6, bottomLeft: 16, bottomRight: 16)
+        let light = KQColor.bubbleOwn.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
+        let dark = KQColor.bubbleOwn.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
+        let image = AirBubbleImages.fill(light, corners: corners, scale: 3)
+        XCTAssertTrue(AirBubbleImages.fill(light, corners: corners, scale: 3) === image)
+        XCTAssertFalse(AirBubbleImages.fill(dark, corners: corners, scale: 3) === image)
+        XCTAssertFalse(AirBubbleImages.cover(light, corners: corners, scale: 3) === image)
+        XCTAssertFalse(AirBubbleImages.fill(light, corners: AirBubbleCorners(all: 16), scale: 3) === image)
+        XCTAssertFalse(AirBubbleImages.fill(light, corners: corners, scale: 2) === image)
+        XCTAssertEqual(image.size, CGSize(width: 33, height: 33))
+    }
+
+    func testTheFillIsInTheColourOfItsThemeAndCutAtItsCorners() {
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let view = AirBubbleFillView(frame: CGRect(x: 0, y: 0, width: 100, height: 60))
+            view.show(KQColor.bubbleOwn, corners: AirBubbleCorners(all: 16))
+            host(view, style: style)
+            XCTAssertEqual(pixel(of: view, at: CGPoint(x: 50, y: 30)), value(KQColor.bubbleOwn, style))
+            XCTAssertEqual(pixel(of: view, at: CGPoint(x: 0, y: 0)) & 0xFF, 0, "the corner is filled")
+            XCTAssertEqual(pixel(of: view, at: CGPoint(x: 50, y: 0)), value(KQColor.bubbleOwn, style), "the edge is not filled")
+        }
+    }
+
+    /// A sheet or an alert over the conversation dims every tinted image: the fill is none. The screen under the sheet is
+    /// dimmed, and the fill in it takes that from its superview, as every view does; a window of a test without a scene
+    /// did not pass its own dimming down, and the fill was never dimmed.
+    func testADimmedScreenLeavesTheFillAlone() {
+        let screen = UIView(frame: CGRect(x: 0, y: 0, width: 200, height: 200))
+        let view = AirBubbleFillView(frame: CGRect(x: 0, y: 0, width: 100, height: 60))
+        view.show(KQColor.bubbleOwn, corners: AirBubbleCorners(all: 16))
+        screen.addSubview(view)
+        host(screen)
+        let normal = pixel(of: view, at: CGPoint(x: 50, y: 30))
+        screen.tintAdjustmentMode = .dimmed
+        screen.layoutIfNeeded()
+        XCTAssertEqual(view.tintAdjustmentMode, .dimmed, "the fill is under the dimmed screen")
+        XCTAssertEqual(pixel(of: view, at: CGPoint(x: 50, y: 30)), normal)
+        XCTAssertEqual(normal, value(KQColor.bubbleOwn))
+    }
+
+    /// The cover is the corners alone, in the colour of the log.
+    func testTheCoverIsTheCornersAlone() {
+        let view = AirBubbleCoverView(frame: CGRect(x: 0, y: 0, width: 100, height: 60))
+        view.show(KQColor.bg, corners: AirBubbleCorners(topLeft: 16, topRight: 16, bottomLeft: 0, bottomRight: 0))
+        host(view)
+        XCTAssertEqual(pixel(of: view, at: CGPoint(x: 0, y: 0)), value(KQColor.bg))
+        XCTAssertEqual(pixel(of: view, at: CGPoint(x: 99, y: 0)), value(KQColor.bg))
+        XCTAssertEqual(pixel(of: view, at: CGPoint(x: 50, y: 30)), 0)
+        XCTAssertEqual(pixel(of: view, at: CGPoint(x: 0, y: 59)), 0, "a square corner is covered")
+    }
+}
+
+/// The text message of a conversation as a bubble: what fills it, where it stands, its large emoji, its parts.
+final class AirBubbleCellTests: CellSnapshotTest {
+    private func entry(_ text: String, outgoing: Bool = false) -> AirEntryTextCellModel {
+        let model = AirEntryTextCellModel()
+        model.message = text
+        model.timeText = "9:41"
+        model.isOutgoing = outgoing
+        model.status = outgoing ? .sent : .none
+        return model
+    }
+
+    private func cell(_ model: AirEntryTextCellModel, rightToLeft: Bool = false) -> AirEntryTextCell {
+        let cell = AirEntryTextCell()
+        if rightToLeft {
+            cell.forceRightToLeft()
+        }
+        cell.setupWithTheme(theme, model: model)
+        layoutAsTheLogDoes(cell)
+        return cell
+    }
+
+    private func textView(_ cell: AirEntryTextCell) throws -> UITextView {
+        return try XCTUnwrap(cell.bubbleView.subviews.compactMap { $0 as? UITextView }.first)
+    }
+
+    func testTheFillFollowsWhoseTheMessageIsAndWhatItIs() {
+        XCTAssertTrue(cell(entry("Salam")).bubbleView.fillView.color === KQColor.bubbleOther)
+        XCTAssertTrue(cell(entry("Salam", outgoing: true)).bubbleView.fillView.color === KQColor.bubbleOwn)
+        let mention = entry("Salam")
+        mention.mentionsYou = true
+        XCTAssertTrue(cell(mention).bubbleView.fillView.color === KQColor.selected)
+        let privately = entry("Salam", outgoing: true)
+        privately.privateNote = "Privately to Amina"
+        XCTAssertTrue(cell(privately).bubbleView.fillView.color === KQColor.privateSoft)
+    }
+
+    /// The side a conversation decided for a row (ChatPrivateController.rowSide, the one place Saved Messages decides it)
+    /// wins over the kind of the entry, for a text and a file alike.
+    func testTheSideTheConversationDecidedWins() {
+        let ours = entry("Salam", outgoing: true)
+        XCTAssertEqual(ours.side, .own)
+        ours.decidedSide = .other
+        XCTAssertEqual(ours.side, .other)
+        let shown = cell(ours)
+        XCTAssertEqual(shown.bubbleView.side, .other)
+        XCTAssertTrue(shown.bubbleView.fillView.color === KQColor.bubbleOther)
+
+        let file = ChatOutgoingFileCellModel()
+        XCTAssertEqual(file.side, .own)
+        file.decidedSide = .other
+        XCTAssertEqual(file.side, .other)
+        XCTAssertEqual(ChatIncomingFileCellModel().side, .other)
+    }
+
+    /// An album fills its bubble as a photo does: its grid is the picture, cut by the corners of the bubble alone, with no
+    /// file row; the bubble stands on the side of whose the album is.
+    func testAnAlbumIsThePictureOfItsBubble() {
+        for incoming in [true, false] {
+            let model = fileEntry(ChatAlbumCellModel(), state: .done, name: "IMG_1.jpg", bytes: 2_400_000, uti: "public.jpeg")
+            model.incoming = incoming
+            model.tiles = (0..<3).map { index in
+                var tile = MediaAlbumTileModel()
+                tile.messageId = "item-\(index)"
+                tile.state = .done
+                return tile
+            }
+            model.holds = "Album: 3 photos"
+            let shown = ChatAlbumCell()
+            shown.setupWithTheme(theme, model: model)
+            layoutAsTheLogDoes(shown)
+
+            XCTAssertEqual(model.side, incoming ? .other : .own)
+            XCTAssertEqual(shown.bubbleView.side, model.side)
+            XCTAssertTrue(shown.bubbleView.pictureView === shown.gridView)
+            XCTAssertFalse(shown.gridView.isHidden)
+            XCTAssertEqual(shown.gridView.frame.height, shown.gridView.intrinsicContentSize.height, accuracy: 0.5)
+            XCTAssertEqual(shown.gridView.layer.cornerRadius, 0, "the corners of the bubble cut the grid")
+            XCTAssertTrue(shown.fileRow.isHidden)
+            XCTAssertTrue(shown.bubbleView.bounds.insetBy(dx: -0.5, dy: -0.5).contains(shown.gridView.frame))
+        }
+    }
+
+    /// The bubble goes to its new place in its run without a new set up: its corners and its room follow.
+    func testABubbleMovesInItsRun() {
+        let shown = cell(entry("Salam", outgoing: true))
+        XCTAssertEqual(shown.bubbleView.fillView.corners, AirBubbleCorners(all: 16))
+        let height = shown.frame.height
+
+        XCTAssertFalse(shown.move(to: .alone))
+        XCTAssertTrue(shown.move(to: AirBubbleRunPlace(joinsAbove: true, joinsBelow: true)))
+        layoutAsTheLogDoes(shown)
+        XCTAssertEqual(shown.bubbleView.fillView.corners, AirBubbleCorners(topLeft: 16, topRight: 6, bottomLeft: 16, bottomRight: 6))
+        XCTAssertEqual(shown.frame.height, height - 6, "the room of the row")
+        XCTAssertEqual(shown.bubbleView.frame.minY, 1)
+    }
+
+    func testTheCornersFollowTheDirectionOfTheInterface() {
+        let model = entry("Salam", outgoing: true)
+        model.runPlace = AirBubbleRunPlace(joinsAbove: false, joinsBelow: true)
+        XCTAssertEqual(cell(model).bubbleView.fillView.corners, AirBubbleCorners(topLeft: 16, topRight: 16, bottomLeft: 16, bottomRight: 6))
+        XCTAssertEqual(cell(model, rightToLeft: true).bubbleView.fillView.corners,
+                       AirBubbleCorners(topLeft: 16, topRight: 16, bottomLeft: 6, bottomRight: 16))
+    }
+
+    /// One to three emoji stand without a bubble, at 48 points, with the time on a service plate 2 under them.
+    func testALargeEmojiStandsWithoutABubbleWithItsTimeOnAPlate() throws {
+        let shown = cell(entry("🎉", outgoing: true))
+        XCTAssertTrue(shown.bubbleView.isLargeEmoji)
+        XCTAssertTrue(shown.bubbleView.fillView.isHidden)
+        let text = try textView(shown)
+        let font = try XCTUnwrap(text.attributedText.attribute(.font, at: 0, effectiveRange: nil) as? UIFont)
+        XCTAssertEqual(font.pointSize, UIFontMetrics(forTextStyle: .body).scaledValue(for: 48), accuracy: 0.5)
+        XCTAssertEqual(text.attributedText.string, "🎉", "the text keeps a room for the time")
+        XCTAssertEqual(shown.meta.ground, .service)
+        XCTAssertEqual(shown.meta.backgroundColor, KQColor.servicePlate)
+        XCTAssertEqual(shown.meta.frame.minY, text.frame.maxY + 2, accuracy: 0.5)
+        XCTAssertEqual(shown.bubbleView.frame.maxX, 312, accuracy: 0.5)
+        XCTAssertEqual(shown.meta.frame.maxX, shown.bubbleView.bounds.maxX, accuracy: 0.5)
+
+        // The same row shows a text next (the log reuses its rows).
+        shown.setupWithTheme(theme, model: entry("Salam", outgoing: true))
+        layoutAsTheLogDoes(shown)
+        XCTAssertFalse(shown.bubbleView.fillView.isHidden)
+        XCTAssertEqual(shown.meta.ground, .bubble(.own))
+        XCTAssertNil(shown.meta.backgroundColor)
+        XCTAssertEqual((try textView(shown)).attributedText.attribute(.font, at: 0, effectiveRange: nil) as? UIFont, KQFont.font(.body))
+    }
+
+    /// Emoji that answer a message, that are forwarded or private keep their bubble, which carries what they are.
+    func testEmojiOfAReplyAForwardAndAPrivateMessageKeepTheirBubble() {
+        XCTAssertTrue(cell(entry("👍👍👍")).bubbleView.isLargeEmoji)
+        XCTAssertFalse(cell(entry("👍👍👍👍")).bubbleView.isLargeEmoji)
+
+        let reply = entry("👍")
+        var meta = MessageReplyHelper.ReplyMeta()
+        meta.senderName = "Amina"
+        meta.previewText = "Are we still on?"
+        reply.replyMeta = meta
+        XCTAssertFalse(cell(reply).bubbleView.isLargeEmoji)
+
+        let privately = entry("👍")
+        privately.privateNote = "Privately to you"
+        XCTAssertFalse(cell(privately).bubbleView.isLargeEmoji)
+
+        let forwarded = cell(entry("\u{21AA} Forwarded from Amina\n👍"))
+        XCTAssertFalse(forwarded.bubbleView.isLargeEmoji)
+        XCTAssertEqual(forwarded.bubbleView.forwardedLabel.text, "Forwarded from Amina")
+        XCTAssertEqual(forwarded.bubbleView.text, "👍")
+    }
+
+    /// The quote is a plate of its bubble, without a bar at its edge, the name in the tone of the person it names.
+    func testAQuoteIsAPlateOfItsBubble() throws {
+        let model = entry("Thank you", outgoing: true)
+        var meta = MessageReplyHelper.ReplyMeta()
+        meta.senderName = "Amina"
+        meta.previewText = "I will bring the map"
+        model.replyMeta = meta
+        let shown = cell(model)
+        let quote = shown.bubbleView.replyQuoteView
+        XCTAssertFalse(quote.isHidden)
+        XCTAssertTrue(quote.backgroundColor === KQColor.bubbleOwnPlate)
+        XCTAssertEqual(quote.layer.cornerRadius, KQRadius.small)
+        XCTAssertTrue(quote.subviews.allSatisfy { $0 is UILabel }, "a bar at the edge of the quote")
+        XCTAssertEqual(quote.frame.minX, 12, accuracy: 0.5)
+        XCTAssertEqual(quote.frame.maxX, shown.bubbleView.bounds.maxX - 12, accuracy: 0.5)
+        XCTAssertEqual((try textView(shown)).frame.minY, quote.frame.maxY + 4, accuracy: 0.5)
+
+        meta.knownAuthorKey = String(repeating: "A1", count: 32)
+        model.replyMeta = meta
+        let known = cell(model).bubbleView.replyQuoteView.subviews.compactMap { $0 as? UILabel }.first
+        XCTAssertEqual(known?.textColor, AirTone.color(at: AirTone.index(for: String(repeating: "A1", count: 32))))
+        meta.knownAuthorKey = nil
+        meta.localSenderName = "You"
+        model.replyMeta = meta
+        let yours = cell(model).bubbleView.replyQuoteView.subviews.compactMap { $0 as? UILabel }.first
+        XCTAssertEqual(yours?.textColor, AirTone.you)
+        XCTAssertEqual(yours?.text, "You")
+    }
+
+    /// The bubble of a conversation with one person has no name, and VoiceOver says who wrote it first.
+    func testVoiceOverSaysTheAuthorFirstThoughNoNameIsDrawn() {
+        let model = entry("Salam")
+        model.spokenAuthor = "Amina"
+        let shown = cell(model)
+        XCTAssertTrue(shown.bubbleView.authorLabel.isHidden)
+        XCTAssertEqual(shown.accessibilityLabel, "Amina, 9:41")
+        XCTAssertEqual(shown.accessibilityValue, "Salam")
+        XCTAssertTrue(shown.isAccessibilityElement)
+    }
+
+    /// Nothing in a bubble is clipped to round corners, masked or shadowed, so nothing of a row is drawn off screen as the
+    /// log scrolls.
+    func testNothingOfABubbleIsDrawnOffScreen() {
+        let model = entry("Salam, see you at the gate", outgoing: true)
+        var meta = MessageReplyHelper.ReplyMeta()
+        meta.senderName = "Amina"
+        meta.previewText = "Are we still on?"
+        model.replyMeta = meta
+        model.reactionChips = [AirReactionChip(emoji: "❤️", count: 2, own: true)]
+        model.dateSeparator = "Today"
+        model.unreadSeparator = true
+        let place = entry("41.00824, 28.97836")
+        place.locationLatitude = 41.00824
+        place.locationLongitude = 28.97836
+        for shown in [cell(model), cell(entry("🎉")), cell(place)] {
+            var layers = [shown.contentView.layer]
+            while let layer = layers.popLast() {
+                XCTAssertNil(layer.mask, "\(layer)")
+                XCTAssertEqual(layer.shadowOpacity, 0, "\(layer)")
+                XCTAssertFalse(layer.masksToBounds && layer.cornerRadius > 0, "\(layer)")
+                XCTAssertFalse(layer.shouldRasterize, "\(layer)")
+                layers.append(contentsOf: layer.sublayers ?? [])
+            }
+        }
+    }
+
+    /// At the largest text size the bubble takes the whole column between its margins, the tile has no column.
+    func testTheBubbleOfTheLargestTextTakesTheWholeColumn() {
+        let row = AirBubbleRow(logWidth: 320, side: .other, hasTile: true, rightToLeft: false, tablet: false,
+                               category: .accessibilityExtraExtraExtraLarge)
+        XCTAssertEqual(row.widest, 304)
+        XCTAssertEqual(row.x(width: 304), 8)
+        XCTAssertEqual(row.tileColumn, 0)
+    }
+
+    /// The height a row is given is the height its bubble is drawn at.
+    func testTheRowIsAsTallAsItsBubble() throws {
+        for text in ["Salam", (1...60).map { "word\($0)" }.joined(separator: " "), "السلام عليكم ورحمة الله وبركاته", "One\n\nTwo\n", "🎉🎉"] {
+            for outgoing in [false, true] {
+                let shown = cell(entry(text, outgoing: outgoing))
+                XCTAssertEqual(shown.contentView.bounds.height, shown.bubbleView.frame.maxY + 4, accuracy: 1, text)
+                let view = try textView(shown)
+                XCTAssertGreaterThanOrEqual(view.bounds.height + 0.5,
+                                            view.sizeThatFits(CGSize(width: view.bounds.width, height: CGFloat.greatestFiniteMagnitude)).height, text)
+                let meta = shown.meta.frame
+                XCTAssertTrue(shown.bubbleView.bounds.insetBy(dx: -0.5, dy: -0.5).contains(meta), "\(text): the time is out of its bubble, \(meta)")
+            }
+        }
+    }
+}
+
+/// The light on a bubble, of an open menu, of a choice and of a message brought up (AirBubbleLight), and the copy of the
+/// bubble a menu lifts (AirLiftedBubbleView).
+final class AirBubbleLightTests: CellSnapshotTest {
+    private func textCell(_ text: String, outgoing: Bool = false, place: AirBubbleRunPlace = .alone) -> AirEntryTextCell {
+        let model = AirEntryTextCellModel()
+        model.message = text
+        model.timeText = "9:41"
+        model.isOutgoing = outgoing
+        model.status = outgoing ? .seen : .none
+        model.runPlace = place
+        let cell = AirEntryTextCell()
+        cell.setupWithTheme(theme, model: model)
+        layoutAsTheLogDoes(cell)
+        return cell
+    }
+
+    private func pictureCell(caption: String? = nil, place: AirBubbleRunPlace = .alone) -> ChatOutgoingFileCell {
+        let model = fileEntry(ChatOutgoingFileCellModel(), state: .done, name: "gate.jpg", bytes: 3_140, uti: "public.jpeg")
+        model.delivered = true
+        model.seen = true
+        model.previewSize = CGSize(width: 400, height: 300)
+        model.caption = caption
+        model.runPlace = place
+        let cell = ChatOutgoingFileCell()
+        cell.setupWithTheme(theme, model: model)
+        cell.setButtonImage(AirBubbleLightTests.plain(.red))
+        layoutAsTheLogDoes(cell)
+        return cell
+    }
+
+    private static func plain(_ color: UIColor) -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: CGSize(width: 40, height: 30), format: format).image { context in
+            color.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 40, height: 30))
+        }
+    }
+
+    /// The colour of `image` at `point`, as 0xRRGGBBAA.
+    private func pixel(_ image: UIImage, at point: CGPoint) -> UInt32 {
+        let shown = image.cgImage!
+        let scale = image.scale
+        var bytes = [UInt8](repeating: 0, count: 4)
+        let context = CGContext(data: &bytes, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        context.draw(shown, in: CGRect(x: -(point.x * scale).rounded(.down), y: -(CGFloat(shown.height) - 1 - (point.y * scale).rounded(.down)),
+                                       width: CGFloat(shown.width), height: CGFloat(shown.height)))
+        return bytes.reduce(0) { $0 << 8 | UInt32($1) }
+    }
+
+    private func value(_ color: UIColor) -> UInt32 {
+        var red: CGFloat = 0
+        var green: CGFloat = 0
+        var blue: CGFloat = 0
+        var alpha: CGFloat = 0
+        color.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light)).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        return [red, green, blue, alpha].reduce(0) { $0 << 8 | UInt32(($1 * 255).rounded()) }
+    }
+
+    /// Nothing of the light is on a bubble at rest, so a log that scrolls carries nothing of it.
+    func testABubbleAtRestHasNoLightLayer() {
+        XCTAssertNil(textCell("Salam").bubbleView.light.view)
+        XCTAssertNil(pictureCell().bubbleView.light.view)
+    }
+
+    /// The selected fill of the side in the bubble's own shape; a mention and a private message take that of another's; a
+    /// bubble that is all picture takes the scrim over the picture, under the corners that cut it; a large emoji the
+    /// selected fill at the radius of a bubble under it.
+    func testTheLightIsInTheShapeOfItsBubble() throws {
+        let place = AirBubbleRunPlace(joinsAbove: true, joinsBelow: false)
+        for (outgoing, color) in [(true, KQColor.bubbleOwnSelected), (false, KQColor.bubbleOtherSelected)] {
+            let cell = textCell("Salam, see you at the gate", outgoing: outgoing, place: place)
+            cell.willShowMenu()
+            let light = try XCTUnwrap(cell.bubbleView.light.view)
+            XCTAssertTrue(light.color === color)
+            XCTAssertEqual(light.corners, cell.bubbleView.corners)
+            XCTAssertEqual(light.frame, cell.bubbleView.bounds)
+            XCTAssertEqual(cell.bubbleView.subviews.index(of: light), 1, "right over the fill, under everything else")
+            XCTAssertEqual(light.alpha, 1)
+        }
+
+        XCTAssertTrue(AirBubbleFill.mention.selectedGround === KQColor.bubbleOtherSelected)
+        XCTAssertTrue(AirBubbleFill.privateMessage.selectedGround === KQColor.bubbleOtherSelected)
+
+        let picture = pictureCell()
+        picture.willShowMenu()
+        XCTAssertEqual(picture.bubbleView.lightShape, .picture)
+        let scrim = try XCTUnwrap(picture.bubbleView.light.view)
+        XCTAssertTrue(scrim.color === KQColor.scrim)
+        let views = picture.bubbleView.subviews
+        XCTAssertEqual(views.index(of: scrim), views.index(of: picture.loadingView).map { $0 + 1 })
+        let cover = try XCTUnwrap(views.first { $0 is AirBubbleCoverView })
+        XCTAssertLessThan(try XCTUnwrap(views.index(of: scrim)), try XCTUnwrap(views.index(of: cover)))
+
+        XCTAssertEqual(pictureCell(caption: "The gate").bubbleView.lightShape, .fill)
+
+        let emoji = textCell("🎉", outgoing: true)
+        emoji.willShowMenu()
+        XCTAssertEqual(emoji.bubbleView.lightShape, .emoji)
+        let ground = try XCTUnwrap(emoji.bubbleView.light.view)
+        XCTAssertTrue(ground.color === KQColor.bubbleOwnSelected)
+        XCTAssertEqual(ground.corners, AirBubbleCorners(all: KQRadius.bubble))
+        XCTAssertTrue(emoji.bubbleView.fillView.isHidden)
+    }
+
+    /// The light goes with the menu, unless the bubble is chosen; a row that shows another message has none.
+    func testTheLightStaysWhileAnythingHoldsIt() throws {
+        UIView.setAnimationsEnabled(false)
+        defer {
+            UIView.setAnimationsEnabled(true)
+        }
+        let cell = textCell("Salam")
+        cell.willShowMenu()
+        XCTAssertTrue(cell.bubbleView.light.isOn)
+        cell.willHideMenu()
+        XCTAssertFalse(cell.bubbleView.light.isOn)
+        XCTAssertTrue(try XCTUnwrap(cell.bubbleView.light.view).isHidden)
+
+        cell.setEditing(true, animated: false)
+        cell.setSelected(true, animated: false)
+        XCTAssertTrue(cell.bubbleView.light.isOn, "a chosen bubble is not lit")
+        AirBubbleLight.glow(on: cell)
+        XCTAssertFalse(AirBubbleLight.glows(on: cell), "a chosen bubble is lit anyway")
+        cell.willShowMenu()
+        cell.willHideMenu()
+        XCTAssertTrue(cell.bubbleView.light.isOn, "the menu took the light of the choice")
+        cell.setSelected(false, animated: false)
+        XCTAssertFalse(cell.bubbleView.light.isOn)
+
+        cell.setSelected(true, animated: false)
+        cell.setEditing(false, animated: false)
+        XCTAssertFalse(cell.bubbleView.light.isOn, "the choice outlived Select")
+
+        cell.setEditing(true, animated: false)
+        cell.setSelected(true, animated: false)
+        cell.prepareForReuse()
+        XCTAssertFalse(cell.bubbleView.light.isOn)
+    }
+
+    /// The copy is the bubble cut by its path, its light on it, nothing of the log at its corners.
+    func testTheLiftedCopyIsCutByThePathOfItsBubble() throws {
+        let cell = textCell("Salam, see you at the gate at seven", outgoing: true, place: AirBubbleRunPlace(joinsAbove: true, joinsBelow: false))
+        let bubble = cell.bubbleView!
+        let rest = bubble.liftedImage(of: bubble.bounds, lit: false)
+        let lit = bubble.liftedImage(of: bubble.bounds, lit: true)
+        XCTAssertEqual(rest.size, bubble.bounds.size)
+        XCTAssertEqual(pixel(rest, at: CGPoint(x: 6, y: bubble.bounds.midY)), value(KQColor.bubbleOwn))
+        XCTAssertEqual(pixel(lit, at: CGPoint(x: 6, y: bubble.bounds.midY)), value(KQColor.bubbleOwnSelected))
+        for corner in [CGPoint(x: 0.4, y: 0.4), CGPoint(x: bubble.bounds.maxX - 0.4, y: 0.4), CGPoint(x: 0.4, y: bubble.bounds.maxY - 0.4)] {
+            XCTAssertEqual(pixel(lit, at: corner) & 0xFF, 0, "\(corner)")
+        }
+        // The inner corner of the run is rounder than the point 3 points in, the outer one is not.
+        XCTAssertEqual(pixel(lit, at: CGPoint(x: bubble.bounds.maxX - 3, y: 3)) & 0xFF, 0xFF)
+        XCTAssertEqual(pixel(lit, at: CGPoint(x: 3, y: 3)) & 0xFF, 0)
+        XCTAssertFalse(bubble.light.isOn, "drawing the copy left the bubble lit")
+        XCTAssertTrue(try XCTUnwrap(bubble.light.view).isHidden)
+    }
+
+    /// A picture fills its copy to its path: the corners of the log's colour that cut it in the log are not in it.
+    func testTheLiftedCopyOfAPictureHasNoCornersOfTheLog() throws {
+        let cell = pictureCell()
+        let bubble = cell.bubbleView
+        let cover = try XCTUnwrap(bubble.subviews.first { $0 is AirBubbleCoverView })
+        for lit in [false, true] {
+            let image = bubble.liftedImage(of: bubble.bounds, lit: lit)
+            for corner in [CGPoint(x: 0.4, y: 0.4), CGPoint(x: bubble.bounds.maxX - 0.4, y: 0.4),
+                           CGPoint(x: 0.4, y: bubble.bounds.maxY - 0.4), CGPoint(x: bubble.bounds.maxX - 0.4, y: bubble.bounds.maxY - 0.4)] {
+                XCTAssertEqual(pixel(image, at: corner) & 0xFF, 0, "\(corner)")
+            }
+            XCTAssertEqual(pixel(image, at: CGPoint(x: bubble.bounds.midX, y: 0.4)) & 0xFF, 0xFF, "the edge is not filled")
+        }
+        XCTAssertFalse(cover.isHidden, "the log shows the picture without its corners after a menu")
+    }
+
+    /// The beginning of a message taller than the menu shows, and no more of it.
+    func testTheLiftedCopyOfALongMessageIsItsBeginning() throws {
+        let cell = textCell((1...40).map { "Line \($0)" }.joined(separator: "\n"))
+        let copy = try XCTUnwrap(ChatReactionPopup.messageSnapshot(of: cell, rect: cell.menuTargetRect(), maxHeight: 200) as? AirLiftedBubbleView)
+        XCTAssertEqual(copy.bounds.size, CGSize(width: cell.bubbleView.bounds.width, height: 200))
+        XCTAssertTrue(copy.fadeColor === KQColor.bubbleOtherSelected)
+        let picture = try XCTUnwrap(ChatReactionPopup.messageSnapshot(of: pictureCell(), rect: .zero, maxHeight: 800) as? AirLiftedBubbleView)
+        XCTAssertNil(picture.fadeColor, "a picture is cut without a fade")
+    }
+
+    // MARK: - Pictures of it
+
+    /// A row as Select shows it, chosen; as the finger moves it to answer; and at rest. The picture is cut by the corners
+    /// of the log's colour in all three: the log lies under it.
+    func testAPictureInSelectAndUnderASwipe() {
+        let place = AirBubbleRunPlace(joinsAbove: true, joinsBelow: true)
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let name = style == .dark ? "dark" : "light"
+            let chosen = pictureCell(place: place)
+            UIView.performWithoutAnimation {
+                chosen.setEditing(true, animated: false)
+                chosen.setSelected(true, animated: false)
+            }
+            verifyOnTheLog(chosen, style: style, identifier: "chosen-\(name)")
+
+            let moved = pictureCell(place: place)
+            moved.bubbleView.transform = CGAffineTransform(translationX: -48, y: 0)
+            verifyOnTheLog(moved, style: style, identifier: "moved-\(name)")
+        }
+    }
+
+    func testAChosenMessage() {
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            for outgoing in [true, false] {
+                let cell = textCell("Salam, see you at the gate", outgoing: outgoing)
+                UIView.performWithoutAnimation {
+                    cell.setEditing(true, animated: false)
+                    cell.setSelected(true, animated: false)
+                }
+                verifyOnTheLog(cell, style: style, identifier: "\(outgoing ? "ours" : "theirs")-\(style == .dark ? "dark" : "light")")
+            }
+        }
+    }
+
+    /// The copies a menu lifts, over a ground that is not the log's: a text of a run, a picture, a picture with a caption
+    /// and a large emoji.
+    func testTheLiftedCopies() {
+        let place = AirBubbleRunPlace(joinsAbove: true, joinsBelow: false)
+        let cells: [(String, ChatMovableDateCell)] = [
+            ("text", textCell("Salam, see you at the gate at seven", outgoing: true, place: place)),
+            ("picture", pictureCell(place: place)),
+            ("caption", pictureCell(caption: "The gate", place: place)),
+            ("emoji", textCell("🎉", outgoing: true)),
+        ]
+        for (name, cell) in cells {
+            guard let copy = ChatReactionPopup.messageSnapshot(of: cell, rect: cell.menuTargetRect(), maxHeight: 800) else {
+                XCTFail("no copy of \(name)")
+                continue
+            }
+            let ground = UIView(frame: copy.bounds.insetBy(dx: -8, dy: -8))
+            ground.bounds.origin = .zero
+            ground.backgroundColor = .black
+            copy.frame.origin = CGPoint(x: 8, y: 8)
+            ground.addSubview(copy)
+            FBSnapshotVerifyView(ground, identifier: name)
+        }
+    }
+}
+
+/// How the messages that come in take their places (AirArrivalMotion, AirArrivals).
+final class AirArrivalTests: XCTestCase {
+    private var window: UIWindow?
+
+    override func tearDown() {
+        window?.isHidden = true
+        window = nil
+        super.tearDown()
+    }
+
+    func testTheirsRisesAndOursComesOutOfTheField() {
+        let theirs = AirArrivalMotion(fromField: false, height: 44, gap: 8, reduceMotion: false)
+        XCTAssertEqual(theirs.offset, 8)
+        XCTAssertEqual(theirs.duration, KQMotion.state)
+        XCTAssertFalse(theirs.movesLog)
+
+        let ours = AirArrivalMotion(fromField: true, height: 44, gap: 8, reduceMotion: false)
+        XCTAssertEqual(ours.offset, 52, "its own height and the gap to the field")
+        XCTAssertEqual(ours.duration, KQMotion.layout)
+        XCTAssertTrue(ours.movesLog)
+        XCTAssertEqual(AirArrivalMotion(fromField: true, height: 60, gap: 8, reduceMotion: false).offset, 64, "64 at most")
+
+        for fromField in [true, false] {
+            let still = AirArrivalMotion(fromField: fromField, height: 44, gap: 8, reduceMotion: true)
+            XCTAssertEqual(still.offset, 0)
+            XCTAssertLessThanOrEqual(still.duration, 0.12)
+            XCTAssertFalse(still.movesLog)
+        }
+    }
+
+    /// A flipped log of three rows, as a conversation's, on the screen.
+    private func log() throws -> (table: UITableView, rows: ArrivalRows) {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first, "the app has no scene")
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        let rows = ArrivalRows()
+        let table = UITableView(frame: window.bounds, style: .plain)
+        table.transform = CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: 0)
+        table.rowHeight = 40
+        table.contentInsetAdjustmentBehavior = .never
+        table.dataSource = rows
+        table.delegate = rows
+        window.addSubview(table)
+        window.isHidden = false
+        table.reloadData()
+        table.layoutIfNeeded()
+        self.window = window
+        return (table, rows)
+    }
+
+    private func animations(_ table: UITableView, row: Int) -> [String] {
+        return (table.cellForRow(at: IndexPath(row: row, section: 0))?.contentView.layer.animationKeys() ?? []).sorted()
+    }
+
+    /// Ours rises from under the log and the rows over it move up by as much as it is tall; theirs rises alone; nothing of
+    /// either stays on a row, and no row keeps it once it shows another message.
+    func testOursMovesTheLogUpAndTheirsDoesNot() throws {
+        try XCTSkipIf(UIAccessibilityIsReduceMotionEnabled())
+        let (table, rows) = try log()
+        rows.ids.insert("theirs", at: 0)
+        rows.arrivals.add(id: "theirs", fromField: false)
+        table.reloadData()
+        rows.arrivals.moveLog(table, flipped: true) { rows.ids[$0] }
+        table.layoutIfNeeded()
+        XCTAssertEqual(animations(table, row: 0), ["air.arrival.fade", "air.arrival.rise"])
+        XCTAssertEqual(animations(table, row: 1), [])
+
+        rows.ids.insert("ours", at: 0)
+        rows.arrivals.add(id: "ours", fromField: true)
+        table.reloadData()
+        rows.arrivals.moveLog(table, flipped: true) { rows.ids[$0] }
+        XCTAssertEqual(animations(table, row: 0), ["air.arrival.fade", "air.arrival.rise"])
+        XCTAssertTrue(animations(table, row: 1).contains("air.arrival.shift"), "theirs, which had just come in, stays")
+        XCTAssertEqual(animations(table, row: 2), ["air.arrival.shift"])
+        let cell = try XCTUnwrap(table.cellForRow(at: IndexPath(row: 2, section: 0)))
+        let shift = try XCTUnwrap(cell.contentView.layer.animation(forKey: "air.arrival.shift") as? CABasicAnimation)
+        XCTAssertEqual(shift.fromValue as? CGFloat, 40)
+        XCTAssertTrue(shift.isAdditive)
+        XCTAssertEqual(shift.duration, KQMotion.layout)
+        let rise = try XCTUnwrap(table.cellForRow(at: IndexPath(row: 0, section: 0))?.contentView.layer.animation(forKey: "air.arrival.rise") as? CABasicAnimation)
+        XCTAssertEqual(rise.fromValue as? CGFloat, 40, "its own height, the table has no gap under it")
+
+        // A reload under way (a file tells how it goes at once) goes on from where it was.
+        table.reloadData()
+        table.layoutIfNeeded()
+        XCTAssertEqual(animations(table, row: 0), ["air.arrival.fade", "air.arrival.rise"])
+        XCTAssertEqual(animations(table, row: 2), ["air.arrival.shift"])
+        let again = try XCTUnwrap(table.cellForRow(at: IndexPath(row: 0, section: 0))?.contentView.layer.animation(forKey: "air.arrival.rise"))
+        XCTAssertLessThanOrEqual(again.beginTime, rise.beginTime + 0.001, "the motion starts again")
+
+        let over = expectation(description: "the motion is over")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            over.fulfill()
+        }
+        wait(for: [over], timeout: 30)
+        table.reloadData()
+        table.layoutIfNeeded()
+        for row in 0..<5 {
+            XCTAssertEqual(animations(table, row: row), [], "row \(row)")
+            let layer = try XCTUnwrap(table.cellForRow(at: IndexPath(row: row, section: 0))).contentView.layer
+            XCTAssertEqual(layer.opacity, 1)
+            XCTAssertTrue(CATransform3DIsIdentity(layer.transform))
+        }
+    }
+
+    /// What leaves the tray rises one by one; a message that was already there stands still.
+    func testTheTrayUnloadsOneByOne() throws {
+        try XCTSkipIf(UIAccessibilityIsReduceMotionEnabled())
+        let (table, rows) = try log()
+        rows.ids.insert(contentsOf: ["second", "first"], at: 0)
+        rows.arrivals.add(id: "first", fromField: false, delay: 0)
+        rows.arrivals.add(id: "second", fromField: false, delay: KQMotion.stagger)
+        table.reloadData()
+        rows.arrivals.moveLog(table, flipped: true) { rows.ids[$0] }
+        table.layoutIfNeeded()
+        let layers = (0..<2).compactMap { table.cellForRow(at: IndexPath(row: $0, section: 0))?.contentView.layer }
+        let starts = layers.compactMap { $0.animation(forKey: "air.arrival.rise")?.beginTime }
+        XCTAssertEqual(starts.count, 2)
+        XCTAssertEqual(starts[0] - starts[1], KQMotion.stagger, accuracy: 0.03)
+        XCTAssertEqual(animations(table, row: 2), [])
+    }
+}
+
+private final class ArrivalRows: NSObject, UITableViewDataSource, UITableViewDelegate {
+    let arrivals = AirArrivals()
+    var ids = ["c", "b", "a"]
+
+    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+        return ids.count
+    }
+
+    func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        return tableView.dequeueReusableCell(withIdentifier: "row") ?? UITableViewCell(style: .default, reuseIdentifier: "row")
+    }
+
+    func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {
+        cell.transform = tableView.transform
+        arrivals.show(cell, in: tableView, flipped: true, id: ids[indexPath.row])
+    }
+}

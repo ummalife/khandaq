@@ -7,12 +7,7 @@ import MapKit
 
 class ChatBaseTextCell: ChatMovableDateCell {
     private static let mapSnapshotCache = NSCache<NSString, UIImage>()
-    struct Constants {
-        static let BubbleVerticalOffset = 1.0
-        static let BubbleHorizontalOffset = 10.0
-    }
 
-    var bubbleNormalBackground: UIColor?
     var bubbleView: BubbleView!
     /// KHANDAQ (location row): the place this cell shows the map of, nil on any other row.
     private var shownLocationKey: NSString?
@@ -45,74 +40,18 @@ class ChatBaseTextCell: ChatMovableDateCell {
         if textModel.hasLocation,
            let latitude = textModel.locationLatitude,
            let longitude = textModel.locationLongitude {
-            bubbleView.showLocationCoordinates(LocationMessage.coordinatesText(latitude: latitude, longitude: longitude))
             bubbleView.onLocationTap = { [weak self] in
                 self?.openLocationInMaps(latitude: latitude, longitude: longitude)
             }
             loadLocationMapSnapshot(latitude: latitude, longitude: longitude)
         }
-        else {
-            if let highlight = textModel.searchHighlight, !highlight.isEmpty {
-                bubbleView.attributedText = MessageSearchHighlighter.highlightedText(
-                        textModel.message,
-                        query: highlight,
-                        textColor: theme.colorForType(.NormalText))
-            }
-            else if !textModel.mentionHandles.isEmpty {
-                bubbleView.attributedText = GroupMentionHelper.attributedMessage(
-                    textModel.message,
-                    mentionHandles: textModel.mentionHandles,
-                    textColor: theme.colorForType(.NormalText),
-                    mentionColor: theme.colorForType(.LinkText),
-                    font: bubbleView.font ?? UIFont.preferredFont(forTextStyle: .body))
-            }
-            else {
-                bubbleView.text = textModel.message
-            }
-        }
-
-        bubbleView.textColor = theme.colorForType(.NormalText)
-
-        // KHANDAQ (#iOS edited-marker): «изменено» is now rendered as its OWN metadata sub-row inside
-        // the bubble (BubbleView.bindEdited) — no longer appended inline into the message body, so it
-        // reads as a system note instead of text the sender typed onto the end of the message.
-        bubbleView.bindEdited(textModel.edited && !textModel.hasLocation)
+        showMessage(textModel, theme: theme)
     }
 
-    /// KHANDAQ (Figma): tint the group sender header line ("Name · Role") with the per-peer color.
-    /// Must run AFTER any whole-view font/textColor assignment (those wipe per-range attributes),
-    /// so subclasses call it at the END of their setupWithTheme.
-    func applySenderHeaderStyling(_ theme: Theme, model: BaseCellModel) {
-        guard let textModel = model as? ChatBaseTextCellModel,
-              textModel.senderHeaderLength > 0,
-              let senderColor = textModel.senderColor,
-              !textModel.hasLocation else {
-            return
-        }
-
-        let baseFont = bubbleView.font ?? UIFont.preferredFont(forTextStyle: .body)
-        let current: NSMutableAttributedString
-        if let attributed = bubbleView.attributedText, attributed.length > 0 {
-            current = NSMutableAttributedString(attributedString: attributed)
-        }
-        else {
-            current = NSMutableAttributedString(string: textModel.message, attributes: [
-                .foregroundColor: theme.colorForType(.NormalText),
-                .font: baseFont,
-            ])
-        }
-
-        let headerLength = min(textModel.senderHeaderLength, current.length)
-        guard headerLength > 0 else {
-            return
-        }
-
-        let headerFont = UIFont.systemFont(ofSize: max(baseFont.pointSize - 2.0, 12.0), weight: .semibold)
-        current.addAttributes([
-            .foregroundColor: senderColor,
-            .font: headerFont,
-        ], range: NSRange(location: 0, length: headerLength))
-        bubbleView.attributedText = current
+    /// Shows the words of the message, and what else the subclass puts in the bubble, once the quote, the reactions and
+    /// the map are in place.
+    func showMessage(_ model: ChatBaseTextCellModel, theme: Theme) {
+        bubbleView.text = model.message
     }
 
     /// The key a place's map snapshot is cached and matched under.
@@ -238,32 +177,16 @@ class ChatBaseTextCell: ChatMovableDateCell {
         contentView.addSubview(bubbleView)
     }
 
+    override var bubble: BubbleView? {
+        return bubbleView
+    }
+
     override func setEditing(_ editing: Bool, animated: Bool) {
         super.setEditing(editing, animated: animated)
 
         bubbleView.isUserInteractionEnabled = !editing
     }
 
-    override func setHighlighted(_ highlighted: Bool, animated: Bool) {
-        super.setHighlighted(highlighted, animated: animated)
-        bubbleView.backgroundColor = bubbleNormalBackground
-    }
-
-    override func setSelected(_ selected: Bool, animated: Bool) {
-        super.setSelected(selected, animated: animated)
-        
-        if isEditing {
-            bubbleView.backgroundColor = bubbleNormalBackground
-            return
-        }
-
-        if selected {
-            bubbleView.backgroundColor = bubbleNormalBackground?.darkerColor()
-        }
-        else {
-            bubbleView.backgroundColor = bubbleNormalBackground
-        }
-    }
 }
 
 // Accessibility

@@ -29,6 +29,10 @@ enum MessageReplyHelper {
         /// so instead of its words. It goes neither on the wire nor into a kept draft (CodingKeys); set where the
         /// reply is shown (ChatDeletedReplyTargets).
         var targetDeleted = false
+        /// KHANDAQ (owner, 01.12.2026, bubbles): the key of the quoted author as this device knows them, for the tone of
+        /// their name over the quote; nil when the tail of the header names nobody here. Not on the wire either
+        /// (namedLocally).
+        var knownAuthorKey: String?
 
         private enum CodingKeys: String, CodingKey {
             case localMessageId, senderPubkeyTail, sortTimestampMs, senderName, previewText, legacyQuote, localSenderName
@@ -318,11 +322,15 @@ enum MessageReplyHelper {
             return nil
         }
         meta.localSenderName = nil
+        meta.knownAuthorKey = nil
         switch ReplyHeads.quotedAuthor(meta, in: chat, ourReply: ourReply) {
             case .you:
                 meta.localSenderName = String(localized: "chat_reply_self_name")
             case let .person(key, name):
                 meta.senderName = name ?? chat.label(key)
+                // KHANDAQ (owner, 01.12.2026, bubbles): their name over the quote is in their tone
+                // (ChatReplyQuoteView.tone).
+                meta.knownAuthorKey = key
             case .header(let name):
                 meta.senderName = name
             case .unconfirmed:
@@ -514,6 +522,22 @@ enum MessageReplyHelper {
         return ForwardHeaders.shown(text, inSavedMessages: false, outgoing: false, authorName: nil, authorLabel: "")
     }
 
+    /// KHANDAQ (owner, 01.12.2026, bubbles): the line of a forwarded message and its words apart, of a text as
+    /// normalizeForwardedHeader gives it: the line stands in a row of its own in the bubble, without the mark that opens
+    /// it on the wire. `line` is nil for a message that was not forwarded.
+    static func forwardedParts(_ text: String) -> (line: String?, body: String) {
+        guard text.hasPrefix(forwardMark) else {
+            return (nil, text)
+        }
+        let end = text.firstIndex(of: "\n") ?? text.endIndex
+        let line = text[..<end].dropFirst(forwardMark.count).trimmingCharacters(in: .whitespaces)
+        let body = end == text.endIndex ? "" : String(text[text.index(after: end)...])
+        guard !line.isEmpty, !body.isEmpty else {
+            return (nil, text)
+        }
+        return (line, body)
+    }
+
     private static func parseHeader(_ headerBody: String) -> ReplyMeta? {
         let parts = headerBody.split(separator: "|", maxSplits: 3, omittingEmptySubsequences: false)
         guard parts.count >= 4,
@@ -538,6 +562,7 @@ enum MessageReplyHelper {
             return meta
         }
         meta.senderName = name
+        meta.knownAuthorKey = names.key(ofTail: meta.senderPubkeyTail)
         return meta
     }
 

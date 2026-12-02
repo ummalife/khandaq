@@ -6,8 +6,8 @@ import Foundation
 import MobileCoreServices
 @testable import Antidote
 
-/// A file, a photo or a voice note someone sends us, as an entry of the transcript (redesign stage 3,
-/// E8): the name and the size, the bar and what is left while it moves, and the action it waits for.
+/// A file, a photo or a voice note someone sends us, as a bubble (owner, 01.12.2026, bubbles): the name and the size, the
+/// bar and what is left while it moves, and the action it waits for.
 class ChatIncomingFileCellSnapshotTest: CellSnapshotTest {
     func testWaitingState() {
         verify(.waitingConfirmation)
@@ -86,10 +86,12 @@ class ChatIncomingFileCellSnapshotTest: CellSnapshotTest {
             let what = replies.map { $0 ? "a reply" : "a file" }.joined(separator: " after ")
             let pause = try XCTUnwrap(firstView(in: cell, identifier: "air.file.pause"), what)
             let cancel = try XCTUnwrap(firstView(in: cell, identifier: "air.file.cancel"), what)
-            let pauseFits = pause.systemLayoutSizeFitting(UILayoutFittingCompressedSize).width
+            let pauseFits = pause.sizeThatFits(CGSize(width: 200, height: 200)).width
             XCTAssertEqual(pause.bounds.width, pauseFits, accuracy: 0.5, "Pause hugs its word: \(what)")
             let gap = cancel.convert(cancel.bounds, to: cell).minX - pause.convert(pause.bounds, to: cell).maxX
             XCTAssertEqual(gap, KQSpace.x16, accuracy: 0.5, "Cancel follows Pause: \(what)")
+            XCTAssertEqual(cancel.convert(cancel.bounds, to: cell).midY, pause.convert(pause.bounds, to: cell).midY, accuracy: 0.5,
+                           "Cancel is beside Pause: \(what)")
         }
     }
 

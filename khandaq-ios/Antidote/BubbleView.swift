@@ -5,16 +5,6 @@
 import UIKit
 import SnapKit
 
-private struct Constants {
-    static let TextViewMinWidth = 5.0
-    static let TextViewMaxWidth = 260.0
-    static let TextViewMinHeight = 10.0
-    static let MapHeight = 120.0
-
-    static let TextViewVerticalOffset = 1.0
-    static let TextViewHorizontalOffset = 5.0
-}
-
 /// The text of a bubble. KHANDAQ (owner, 28.11.2026): TextKit 1, whose layout manager says where the last line of the
 /// text and its baseline are (BubbleView.layoutTrailingMeta); a copy of a selection leaves out the room kept there.
 private final class BubbleTextView: UITextView {
@@ -121,23 +111,31 @@ enum AirTextDirection {
     }
 }
 
+/// KHANDAQ (owner, 01.12.2026, #102): the bubble of a text (design/DESIGN.md, "Bubbles: the conversation on every
+/// client"): its fill, and in it from the top the name, the private note, the forwarded line, the quote, a picture, a file
+/// or a call, and the text, whose last line the meta ends. It is placed by frames: the cell asks how tall it is at the
+/// widest the row allows (layout(widest:)), the text system measures the text once for that, and the bubble hugs it. The
+/// reactions belong to the bubble and stand under it, where the cell puts them.
 class BubbleView: UIView {
     fileprivate var textView: UITextView!
     fileprivate var mapImageView: UIImageView?
     fileprivate var locationTapRecognizer: UITapGestureRecognizer?
+    let fillView = AirBubbleFillView()
+    /// The light of an open menu, of a choice and of a message brought up.
+    private(set) lazy var light = AirBubbleLight(bubble: self)
+    /// The author in the first bubble of another member's run in a group.
+    let authorLabel = AirAuthorLabel()
     let replyQuoteView = ChatReplyQuoteView()
+    /// "Forwarded from" and the name, on a line of their own.
+    let forwardedLabel = UILabel()
     // KHANDAQ (#192, 0.2.61): the reactions under the text, as chips (AirReactionChipsView).
     let reactionsView = AirReactionChipsView()
-    // KHANDAQ (#iOS edited-marker): «изменено» rendered as its OWN bottom metadata sub-row (like the
-    // reactions line) instead of being appended inline into the body — so it reads as a system note,
-    // not as text the sender typed onto the end of their message.
-    fileprivate let editedLabel = UILabel()
     // KHANDAQ (owner, 28.11.2026): the line "Relayed from history, sender not verified" under a group entry is gone:
     // the owner found the yellow notice would annoy people. Every row from a client that does not sign (the desktop)
     // carried it. A synced row still never notifies (NotificationCoordinator), and an author whose signing key went
     // stale is still not named (ChatGroupController+Air, KQ-03).
     //
-    // KHANDAQ (owner, 28.11.2026): the end of a transcript entry, its time and our mark (AirEntryMeta), at the
+    // KHANDAQ (owner, 28.11.2026): the end of an entry, "edited", its time and our mark (AirEntryMeta), at the
     // trailing edge of the text's last line or on a line of its own under it (showTrailingMeta).
     private var trailingMeta: AirEntryMeta?
     /// The width the text keeps after its last character for the meta: the gap and the meta.
@@ -157,7 +155,7 @@ class BubbleView: UIView {
     fileprivate let privateNoteRow = UIStackView()
     fileprivate let privateNoteLabel = UILabel()
     fileprivate var mentionTapRecognizer: UITapGestureRecognizer?
-    /// A tap on a member the text names (styleMentions), with the member's key in the group.
+    /// A tap on a member the text names (showText), with the member's key in the group.
     var onMentionTap: ((String) -> Void)?
     var onReactionsTap: (() -> Void)?
     // KHANDAQ (#100): keep the quote view's tap handler in sync no matter the assignment order.
@@ -171,116 +169,131 @@ class BubbleView: UIView {
     }
     var onLocationTap: (() -> Void)?
 
-    /// KHANDAQ (redesign stage 2): a transcript entry rather than a bubble: no plate and no corner, the
-    /// text flush with the text column, the notes under it in grey caption type.
-    private(set) var isTranscript = false
+    /// The map of a place, as wide and as tall as its snapshot where the bubble allows.
+    private static let mapSize = ChatBaseTextCell.mapSnapshotSize
 
-    private var verticalInset: Double {
-        return isTranscript ? 0 : Constants.TextViewVerticalOffset
+    // MARK: Fill and shape
+
+    /// Whose the bubble is and where it stands in its run, for its corners.
+    private(set) var side = AirBubbleSide.other
+    private(set) var runPlace = AirBubbleRunPlace.alone
+    /// What fills the bubble; its parts take the inks that go with it.
+    private(set) var fill = AirBubbleFill.other
+    /// KHANDAQ (owner, 01.12.2026, bubbles): one to three emoji and nothing else stand without a bubble (AirLargeEmoji),
+    /// the meta on a service plate under them.
+    private(set) var isLargeEmoji = false {
+        didSet {
+            if isLargeEmoji != oldValue {
+                fillView.isHidden = isLargeEmoji
+                setNeedsText()
+            }
+        }
     }
 
-    private var horizontalInset: Double {
-        return isTranscript ? 0 : Constants.TextViewHorizontalOffset
+    func show(side: AirBubbleSide, runPlace: AirBubbleRunPlace, fill: AirBubbleFill) {
+        self.side = side
+        self.runPlace = runPlace
+        setNeedsLayout()
+        guard fill != self.fill else {
+            return
+        }
+        self.fill = fill
+        applyFill()
     }
 
-    private var noteInset: Double {
-        return isTranscript ? 0 : Constants.TextViewHorizontalOffset + 4.0
+    private func applyFill() {
+        forwardedLabel.textColor = fill.meta
+        replyQuoteView.show(on: fill)
+        bodyView?.show(on: fill)
+        pictureGround?.backgroundColor = fill.plate
+        mapImageView?.backgroundColor = fill.plate
+        mapImageView?.tintColor = fill.meta
+        textView.tintColor = fill.link
+        textView.linkTextAttributes = [
+            NSAttributedStringKey.foregroundColor.rawValue: fill.link,
+            NSAttributedStringKey.underlineStyle.rawValue: NSUnderlineStyle.styleSingle.rawValue,
+        ]
     }
 
-    private var noteBottomInset: Double {
-        return isTranscript ? 0 : 4.0
+    /// The corners of the bubble on the screen.
+    var corners: AirBubbleCorners {
+        return AirBubbleCorners.of(side: side, place: runPlace, rightToLeft: interfaceRunsRightToLeft, height: bounds.height)
     }
 
-    private var maxTextWidth: Double {
-        return isTranscript ? Double(KQSize.textMeasure) : Constants.TextViewMaxWidth
-    }
+    // MARK: Text
 
     /// The text without the room kept for the meta (showTrailingMeta).
+    private var words = NSAttributedString()
+    /// The text with the room after it, as the text view holds it.
+    private var shownText = NSAttributedString()
+    /// Whether the text view is still to take the text (flushText): it takes it once for all the changes of a row, as it
+    /// lays a text out and looks for its links each time it takes one.
+    private var textIsStale = false
+
     var text: String? {
         get {
-            return attributedText?.string
+            return words.string
         }
         set {
-            locationCoordinates = nil
-            textView.text = newValue
-            applyTrailingMetaRoom()
+            showText(newValue ?? "")
         }
     }
 
-    /// The text without the room kept for the meta (showTrailingMeta).
     var attributedText: NSAttributedString? {
         get {
-            guard let text = textView.attributedText else {
-                return nil
-            }
-            let plain = NSMutableAttributedString(attributedString: text)
-            BubbleView.removeTrailingMetaRoom(from: plain)
-            return plain
+            return words
         }
         set {
             locationCoordinates = nil
-            textView.attributedText = newValue
-            applyTrailingMetaRoom()
+            words = newValue ?? NSAttributedString()
+            setNeedsText()
         }
+    }
+
+    /// Shows `text` in the bubble's ink, with the members it names bolder (a tap on one runs onMentionTap) and what a
+    /// search found lit; a large emoji in its own size.
+    func showText(_ text: String, mentions: [(range: NSRange, key: String)] = [], searched: String? = nil, largeEmoji: Bool = false) {
+        locationCoordinates = nil
+        let shown: NSMutableAttributedString
+        if let query = searched, !query.isEmpty {
+            shown = NSMutableAttributedString(attributedString: MessageSearchHighlighter.highlightedText(text, query: query, textColor: fill.ink))
+        }
+        else {
+            shown = NSMutableAttributedString(string: text)
+        }
+        shown.addAttributes([.font: largeEmoji ? BubbleView.emojiFont() : KQFont.font(.body), .foregroundColor: fill.ink],
+                            range: NSRange(location: 0, length: shown.length))
+        if !mentions.isEmpty {
+            let bold = KQFont.font(.body, weight: 600)
+            for mention in mentions where NSMaxRange(mention.range) <= shown.length {
+                shown.addAttributes([.font: bold, BubbleView.mentionKeyAttribute: mention.key], range: mention.range)
+            }
+            installMentionTap()
+        }
+        isLargeEmoji = largeEmoji
+        words = shown
+        setNeedsText()
+    }
+
+    /// The type of a large emoji: `KQSize.emojiPhone`, in proportion with the message size.
+    static func emojiFont() -> UIFont {
+        return UIFont.systemFont(ofSize: UIFontMetrics(forTextStyle: .body).scaledValue(for: KQSize.emojiPhone))
     }
 
     /// KHANDAQ (owner, 28.11): the coordinates under a place's map, nil for any other text. They are the map's
-    /// caption, small grey figures, rather than a message of body size; kept here so the font and the colour each
-    /// cell gives the whole text after the base setup style them again instead of wiping that look.
+    /// caption, small grey figures, rather than a message of body size.
     private var locationCoordinates: String?
 
     func showLocationCoordinates(_ coordinates: String) {
+        isLargeEmoji = false
         locationCoordinates = coordinates
-        styleLocationCoordinates()
+        words = NSAttributedString(string: coordinates, attributes: [.font: KQFont.tabular(KQFont.font(.caption)), .foregroundColor: fill.meta])
+        setNeedsText()
     }
 
-    private func styleLocationCoordinates() {
-        guard let coordinates = locationCoordinates else {
-            return
-        }
-        let color = isTranscript ? KQColor.ink3 : (textView.textColor ?? KQColor.ink).withAlphaComponent(0.7)
-        textView.attributedText = NSAttributedString(string: coordinates, attributes: [
-            .font: KQFont.tabular(KQFont.font(.caption)),
-            .foregroundColor: color,
-        ])
-        applyTrailingMetaRoom()
-    }
-
-    var textColor: UIColor {
-        get {
-            return textView.textColor!
-        }
-        set {
-            textView.textColor = newValue
-            styleLocationCoordinates()
-            if isTranscript {
-                editedLabel.textColor = KQColor.ink3
-                return
-            }
-            // subdued so «изменено» reads as metadata (mirrors the timestamp/status tint intent).
-            editedLabel.textColor = newValue.withAlphaComponent(0.5)
-        }
-    }
-
-    var font: UIFont? {
-        get {
-            return textView.font
-        }
-        set {
-            textView.font = newValue
-            styleLocationCoordinates()
-            // The font of the whole text reached the room too, which keeps the meta's type.
-            applyTrailingMetaRoom()
-        }
-    }
-
-    override var tintColor: UIColor! {
-        didSet {
-            textView.linkTextAttributes = [
-                NSAttributedStringKey.foregroundColor.rawValue: tintColor,
-                NSAttributedStringKey.underlineStyle.rawValue: NSUnderlineStyle.styleSingle.rawValue,
-            ]
-        }
+    private func setNeedsText() {
+        textIsStale = true
+        invalidateBubbleLayout()
     }
 
     var selectable: Bool {
@@ -292,24 +305,32 @@ class BubbleView: UIView {
         }
     }
 
-    /// Switches this view to the transcript look; a cell calls it once, when it creates the view.
-    func useTranscriptStyle() {
-        guard !isTranscript else {
-            return
+    // MARK: Parts
+
+    /// The author in the bubble, or none. `opens` is the member's sheet.
+    func showAuthor(_ author: String?, color: UIColor, opens: ((UIView) -> Void)?) {
+        if let author = author, !author.isEmpty {
+            AirEntryMetrics.show(author: author, color: color, in: authorLabel)
+            authorLabel.isHidden = false
+            authorLabel.opens(opens, name: author)
         }
-        isTranscript = true
-        layer.cornerRadius = 0
-        layer.masksToBounds = false
-        backgroundColor = .clear
-        textView.textContainerInset = .zero
-        textView.textContainer.lineFragmentPadding = 0
-        textView.font = KQFont.font(.body)
-        textView.adjustsFontForContentSizeCategory = true
-        editedLabel.font = KQFont.font(.caption)
-        editedLabel.adjustsFontForContentSizeCategory = true
-        mapImageView?.layer.cornerRadius = KQRadius.card
-        replyQuoteView.useTranscriptStyle()
-        updateTextConstraints(hasMap: mapImageView?.isHidden == false)
+        else {
+            authorLabel.text = nil
+            authorLabel.isHidden = true
+            authorLabel.opens(nil, name: "")
+        }
+        invalidateBubbleLayout()
+    }
+
+    /// The line of a forwarded message, or none.
+    func showForwarded(_ line: String?) {
+        if line != nil {
+            forwardedLabel.font = KQFont.font(.label)
+            forwardedLabel.numberOfLines = UIApplication.shared.preferredContentSizeCategory.isAccessibilityCategory ? 0 : 2
+        }
+        forwardedLabel.text = line
+        forwardedLabel.isHidden = line == nil
+        invalidateBubbleLayout()
     }
 
     func setLocationMapImage(_ image: UIImage?) {
@@ -317,11 +338,10 @@ class BubbleView: UIView {
             showMapTile(image, fills: true)
         }
         else {
-            mapImageView?.isHidden = true
             mapImageView?.image = nil
-            textView.dataDetectorTypes = .all
+            detectLinks(true)
             removeLocationTapRecognizer()
-            updateTextConstraints(hasMap: false)
+            showPicture(nil)
         }
     }
 
@@ -340,56 +360,109 @@ class BubbleView: UIView {
         ensureMapImageView()
         mapImageView?.contentMode = fills ? .scaleAspectFill : .center
         mapImageView?.image = image
-        mapImageView?.isHidden = false
-        textView.dataDetectorTypes = []
+        detectLinks(false)
         installLocationTapRecognizer()
-        updateTextConstraints(hasMap: true)
+        showPicture(mapImageView, size: BubbleView.mapSize)
+    }
+
+    /// The coordinates under a map are no link.
+    private func detectLinks(_ detects: Bool) {
+        guard detects != detectsLinks else {
+            return
+        }
+        detectsLinks = detects
+        textView.dataDetectorTypes = detects ? .all : []
+        setNeedsText()
+    }
+    private var detectsLinks = true
+
+    // MARK: Attachments
+
+    /// What fills the bubble from edge to edge, the map of a place, a photo, a video or an album, and how large it is
+    /// where the bubble has the room; nil for none.
+    private(set) var pictureView: UIView?
+    private var pictureSize = CGSize.zero
+    /// The strip a picture narrower than the bubble stands on, and the corners of the bubble over the picture. Made on
+    /// first use.
+    private var pictureGround: UIView?
+    private var pictureCover: AirBubbleCoverView?
+    /// What stands between the paddings over the text or instead of it: a file, a voice note, a call; nil for none.
+    private(set) var bodyView: (UIView & AirBubbleBody)?
+
+    func showPicture(_ picture: UIView?, size: CGSize = .zero) {
+        let hadPicture = pictureView != nil
+        if pictureView !== picture {
+            pictureView?.isHidden = true
+            pictureView = picture
+        }
+        pictureSize = size
+        if let picture = picture {
+            if picture.superview !== self {
+                insertSubview(picture, aboveSubview: fillView)
+            }
+            picture.isHidden = false
+            if pictureCover == nil {
+                let cover = AirBubbleCoverView()
+                insertSubview(cover, aboveSubview: picture)
+                pictureCover = cover
+            }
+        }
+        pictureCover?.isHidden = picture == nil
+        if hadPicture != (picture != nil) {
+            setNeedsText()
+        }
+        invalidateBubbleLayout()
+    }
+
+    func showBody(_ body: (UIView & AirBubbleBody)?) {
+        let hadBody = bodyView != nil
+        if bodyView !== body {
+            bodyView?.isHidden = true
+            bodyView = body
+        }
+        if let body = body {
+            if body.superview !== self {
+                insertSubview(body, belowSubview: textView)
+            }
+            body.isHidden = false
+            body.show(on: fill)
+        }
+        if hadBody != (body != nil) {
+            setNeedsText()
+        }
+        invalidateBubbleLayout()
     }
 
     func bindReplyQuote(_ meta: MessageReplyHelper.ReplyMeta?, theme: Theme) {
         replyQuoteView.bind(meta: meta, theme: theme)
         replyQuoteView.onTap = onReplyQuoteTap
-        updateTextConstraints(hasMap: mapImageView?.isHidden == false)
+        invalidateBubbleLayout()
     }
 
     // KHANDAQ (#192): show/hide the reaction chips. None hides them.
     func bindReactions(_ chips: [AirReactionChip]) {
         reactionsView.bind(chips)
         reactionsView.isHidden = chips.isEmpty
-        updateTextConstraints(hasMap: mapImageView?.isHidden == false)
     }
 
     /// The note over a private message of a group, or nil for any other message.
     func bindPrivateNote(_ note: String?) {
         privateNoteLabel.text = note
         privateNoteRow.isHidden = note == nil
-        updateTextConstraints(hasMap: mapImageView?.isHidden == false)
+        invalidateBubbleLayout()
     }
 
     /// The key a mention of a member carries in the text it is drawn in.
     static let mentionKeyAttribute = NSAttributedString.Key("KQMentionKey")
 
-    /// Draws the members the text names in `color` and `font`; a tap on one runs onMentionTap. Called after the text,
-    /// its font and its colour are set: setting those again draws the whole text in one font and colour.
-    func styleMentions(_ mentions: [(range: NSRange, key: String)], color: UIColor, font: UIFont) {
-        guard !mentions.isEmpty, let current = textView.attributedText, current.length > 0 else {
+    private func installMentionTap() {
+        guard mentionTapRecognizer == nil else {
             return
         }
-        let styled = NSMutableAttributedString(attributedString: current)
-        for mention in mentions where NSMaxRange(mention.range) <= styled.length {
-            styled.addAttributes([
-                .foregroundColor: color,
-                .font: font,
-                BubbleView.mentionKeyAttribute: mention.key,
-            ], range: mention.range)
-        }
-        textView.attributedText = styled
-        if mentionTapRecognizer == nil {
-            let recognizer = UITapGestureRecognizer(target: self, action: #selector(handleMentionTap(_:)))
-            recognizer.delegate = self
-            textView.addGestureRecognizer(recognizer)
-            mentionTapRecognizer = recognizer
-        }
+        let recognizer = UITapGestureRecognizer(target: self, action: #selector(handleMentionTap(_:)))
+        recognizer.delegate = self
+        textView.addGestureRecognizer(recognizer)
+        mentionTapRecognizer = recognizer
     }
 
     /// KHANDAQ (01.12.2026): the address of the link of the text under `point`, in the bubble's coordinates, as
@@ -446,21 +519,15 @@ class BubbleView: UIView {
         }
     }
 
-    // KHANDAQ (#iOS edited-marker): show/hide the «изменено» metadata row (its own bottom sub-row).
-    func bindEdited(_ isEdited: Bool) {
-        // A hidden label still takes the width of its text in the layout: without text it asks for
-        // none, so a short message keeps a short bubble.
-        editedLabel.text = isEdited ? String(localized: "message_edited_marker") : nil
-        editedLabel.isHidden = !isEdited
-        updateTextConstraints(hasMap: mapImageView?.isHidden == false)
-    }
+    // MARK: Meta
 
     /// KHANDAQ (owner, 28.11.2026): ends the text with `meta` (AirEntryMeta), as Telegram ends a message with its time:
     /// at the trailing edge of the text's last line when that line leaves the gap and the meta free, otherwise on a
     /// line of its own under the text, at the same edge. The text keeps the room for it after its last character, an
     /// empty attachment as wide as the gap and the meta and as tall as the meta: the text system wraps it with the
-    /// text, so the row is measured with the meta wherever it goes, and layoutSubviews puts the meta on the room's
-    /// line. A cell calls it last, after every style of the text; setting the text again keeps the room.
+    /// text, so the bubble is measured with the meta wherever it goes, and layoutSubviews puts the meta on the room's
+    /// line. A cell calls it last; setting the text again keeps the room. Under a large emoji and over a picture the meta
+    /// stands on its plate, and beside a file or a call it stands by itself: no text keeps room for it there.
     func showTrailingMeta(_ meta: AirEntryMeta, gap: CGFloat) {
         if trailingMeta !== meta {
             trailingMeta?.removeFromSuperview()
@@ -471,54 +538,62 @@ class BubbleView: UIView {
         if semanticContentAttribute != .unspecified {
             meta.semanticContentAttribute = semanticContentAttribute
         }
-        meta.translatesAutoresizingMaskIntoConstraints = true
         meta.isHidden = false
-        let size = meta.systemLayoutSizeFitting(UILayoutFittingCompressedSize)
-        meta.bounds = CGRect(origin: .zero, size: CGSize(width: ceil(size.width), height: ceil(size.height)))
-        trailingMetaSize = meta.bounds.size
+        meta.ground = metaGround
+        trailingMetaSize = meta.intrinsicContentSize
         trailingMetaBaseline = meta.firstBaselineOffset
-        trailingMetaRoom = gap + meta.bounds.width
-        applyTrailingMetaRoom()
-        setNeedsLayout()
+        trailingMetaRoom = gap + trailingMetaSize.width
+        setNeedsText()
     }
 
-    /// The direction of the interface the bubble is drawn in: forced on the view (the in-app language through the
-    /// appearance proxy, a test), or the in-app language's, which a row not yet on screen has not taken.
-    private var interfaceRunsRightToLeft: Bool {
-        switch semanticContentAttribute {
-            case .forceRightToLeft:
-                return true
-            case .forceLeftToRight:
-                return false
-            default:
-                return window != nil ? effectiveUserInterfaceLayoutDirection == .rightToLeft : AppLanguage.isRightToLeft
-        }
+    /// Whether no text holds the meta: a picture, a file or a call has none under it.
+    private var metaStandsFree: Bool {
+        return !isLargeEmoji && words.length == 0 && (pictureView != nil || bodyView != nil)
     }
 
-    /// Puts the room for the meta after the last character of the text (showTrailingMeta), or takes it away when the
-    /// bubble has no meta.
-    private func applyTrailingMetaRoom() {
-        guard let current = textView.attributedText else {
+    /// What the meta stands on.
+    private var metaGround: AirMarkGround {
+        if isLargeEmoji {
+            return .service
+        }
+        return metaStandsFree && pictureView != nil && bodyView == nil ? .picture : .bubble(fill)
+    }
+
+    var interfaceRunsRightToLeft: Bool {
+        return airRunsRightToLeft
+    }
+
+    /// Gives the text view the text now rather than at the next layout, once the row has shown all it shows
+    /// (AirBubbleEntry.showMeta): whatever reads the text view of a row before it is laid out reads what it will show.
+    func commitText() {
+        flushText()
+    }
+
+    /// Gives the text view the text as it is now, each paragraph at its side, with the room for the meta after the last
+    /// character (showTrailingMeta) where the text holds the meta.
+    private func flushText() {
+        guard textIsStale else {
             return
         }
-        let text = NSMutableAttributedString(attributedString: current)
-        let hadRoom = BubbleView.removeTrailingMetaRoom(from: text)
-        guard let meta = trailingMeta, trailingMetaRoom > 0, text.length > 0 else {
-            if hadRoom {
-                textView.attributedText = text
-            }
-            return
-        }
+        textIsStale = false
+        let text = NSMutableAttributedString(attributedString: words)
         let rightToLeft = interfaceRunsRightToLeft
         trailingMetaRightToLeft = rightToLeft
         BubbleView.alignParagraphs(of: text, rightToLeftInterface: rightToLeft)
+        if let meta = trailingMeta, trailingMetaRoom > 0, !isLargeEmoji, !metaStandsFree {
+            appendRoom(for: meta, to: text, rightToLeft: rightToLeft)
+        }
+        shownText = text
+        textView.attributedText = text
+    }
 
+    private func appendRoom(for meta: AirEntryMeta, to text: NSMutableAttributedString, rightToLeft: Bool) {
         // The room has the meta's type, so a line of its own is as tall as the meta, and the paragraph of the text.
         var attributes: [NSAttributedString.Key: Any] = [
             .font: meta.timeLabel.font ?? KQFont.font(.caption),
             BubbleView.trailingMetaRoomKey: true,
         ]
-        if let paragraph = text.attribute(.paragraphStyle, at: text.length - 1, effectiveRange: nil) {
+        if text.length > 0, let paragraph = text.attribute(.paragraphStyle, at: text.length - 1, effectiveRange: nil) {
             attributes[.paragraphStyle] = paragraph
         }
 
@@ -535,7 +610,6 @@ class BubbleView: UIView {
         let room = NSMutableAttributedString(attachment: attachment)
         room.addAttributes(attributes, range: NSRange(location: 0, length: room.length))
         text.append(room)
-        textView.attributedText = text
     }
 
     /// KHANDAQ (owner, 28.11.2026): each paragraph of an entry stands at the side its own direction starts from, as on
@@ -555,6 +629,13 @@ class BubbleView: UIView {
             style.alignment = rightToLeft ? .right : .left
             text.addAttribute(.paragraphStyle, value: style, range: enclosing)
         }
+    }
+
+    /// `text` in one type and colour with each paragraph at its side, as the bubbles have it.
+    static func aligned(_ text: String, font: UIFont, color: UIColor, rightToLeftInterface: Bool) -> NSAttributedString {
+        let words = NSMutableAttributedString(string: text, attributes: [.font: font, .foregroundColor: color])
+        alignParagraphs(of: words, rightToLeftInterface: rightToLeftInterface)
+        return words
     }
 
     /// Takes the room for the meta out of `text`; says whether it had one.
@@ -578,21 +659,167 @@ class BubbleView: UIView {
         return UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1), format: format).image { _ in }
     }()
 
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        layoutTrailingMeta()
-    }
-
     /// A row turned the other way after its text was set (the in-app language, a test that mirrors it) keeps the room
     /// for its meta where the new direction needs it.
     override var semanticContentAttribute: UISemanticContentAttribute {
         didSet {
             trailingMeta?.semanticContentAttribute = semanticContentAttribute
-            guard trailingMeta != nil, interfaceRunsRightToLeft != trailingMetaRightToLeft else {
-                return
+            invalidateBubbleLayout()
+            if interfaceRunsRightToLeft != trailingMetaRightToLeft {
+                setNeedsText()
             }
-            applyTrailingMetaRoom()
-            setNeedsLayout()
+        }
+    }
+
+    // MARK: Layout
+
+    private var known: (widest: CGFloat, rightToLeft: Bool, layout: AirBubbleLayout)?
+    /// The widest the bubble was last asked to be.
+    private var widest: CGFloat = KQSize.textMeasure
+
+    /// What the bubble shows has changed: it is measured again.
+    fileprivate func invalidateBubbleLayout() {
+        known = nil
+        setNeedsLayout()
+    }
+
+    /// The size of the bubble and where its parts stand when it may be `widest` wide; measured once for what it shows.
+    func layout(widest: CGFloat) -> AirBubbleLayout {
+        self.widest = widest
+        let rightToLeft = interfaceRunsRightToLeft
+        // A row measured before it stands in its window takes the window's direction with it.
+        if rightToLeft != trailingMetaRightToLeft {
+            textIsStale = true
+        }
+        flushText()
+        if let known = known, known.widest == widest, known.rightToLeft == rightToLeft {
+            return known.layout
+        }
+        let made = isLargeEmoji ? measureLargeEmoji(widest: widest) : measure(widest: widest)
+        known = (widest, rightToLeft, made)
+        setNeedsLayout()
+        return made
+    }
+
+    private func measure(widest: CGFloat) -> AirBubbleLayout {
+        var parts = AirBubbleParts()
+        if pictureView != nil {
+            parts.picture = CGSize(width: min(pictureSize.width, widest), height: pictureSize.height)
+        }
+        if metaStandsFree {
+            parts.meta = trailingMeta == nil ? nil : trailingMetaSize
+        }
+        let inner = AirBubbleLayout.inner(widest: widest, picture: parts.picture?.width)
+        let room = CGSize(width: inner, height: CGFloat.greatestFiniteMagnitude)
+        if !authorLabel.isHidden {
+            parts.name = authorLabel.sizeThatFits(room)
+        }
+        if !privateNoteRow.isHidden {
+            parts.note = noteSize(room)
+        }
+        if !forwardedLabel.isHidden {
+            parts.forwarded = forwardedLabel.sizeThatFits(room)
+        }
+        if !replyQuoteView.isHidden {
+            parts.quote = replyQuoteView.sizeThatFits(room)
+        }
+        if let body = bodyView {
+            parts.body = body.bodySize(width: inner, meta: parts.meta ?? .zero)
+        }
+        if shownText.length > 0 {
+            let words = AirBubbleTextMeter.shared.measure(shownText, width: inner)
+            parts.text = CGSize(width: words.width, height: words.height)
+        }
+        return AirBubbleLayout(parts: parts, widest: widest, rightToLeft: interfaceRunsRightToLeft)
+    }
+
+    private func measureLargeEmoji(widest: CGFloat) -> AirBubbleLayout {
+        let words = AirBubbleTextMeter.shared.measure(shownText, width: widest)
+        let name = authorLabel.isHidden ? nil : authorLabel.sizeThatFits(CGSize(width: widest, height: CGFloat.greatestFiniteMagnitude))
+        return AirBubbleLayout(emoji: CGSize(width: words.width, height: words.height),
+                               name: name,
+                               meta: trailingMeta == nil ? nil : trailingMetaSize,
+                               atRight: side.standsAtRight(rightToLeft: interfaceRunsRightToLeft),
+                               rightToLeft: interfaceRunsRightToLeft)
+    }
+
+    private func noteSize(_ room: CGSize) -> CGSize {
+        let beside = KQSize.iconSmall + privateNoteRow.spacing
+        let words = privateNoteLabel.sizeThatFits(CGSize(width: max(0, room.width - beside), height: room.height))
+        return CGSize(width: ceil(words.width) + beside, height: max(ceil(words.height), KQSize.iconSmall))
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let layout = self.layout(widest: widest)
+        fillView.frame = bounds
+        if !isLargeEmoji {
+            fillView.show(fill.ground, corners: corners)
+        }
+        place(authorLabel, layout.name)
+        place(privateNoteRow, layout.note)
+        place(forwardedLabel, layout.forwarded)
+        place(replyQuoteView, layout.quote)
+        if let picture = pictureView, let rect = layout.picture {
+            picture.frame = rect
+            pictureCover?.frame = bounds
+            pictureCover?.show(KQColor.bg, corners: corners)
+        }
+        placePictureGround(layout.pictureGround)
+        if let body = bodyView, let rect = layout.body {
+            body.frame = rect
+        }
+        textView.isHidden = layout.text == nil
+        place(textView, layout.text)
+        if let rect = layout.meta {
+            trailingMeta?.frame = rect
+        }
+        else {
+            layoutTrailingMeta()
+        }
+        if light.isOn {
+            light.place()
+        }
+    }
+
+    private func placePictureGround(_ rect: CGRect?) {
+        guard let rect = rect else {
+            pictureGround?.isHidden = true
+            return
+        }
+        let ground = pictureGround ?? UIView()
+        if pictureGround == nil {
+            ground.isUserInteractionEnabled = false
+            ground.backgroundColor = fill.plate
+            insertSubview(ground, aboveSubview: fillView)
+            pictureGround = ground
+        }
+        ground.isHidden = false
+        ground.frame = rect
+    }
+
+    /// What the light looks like on the bubble as it is now: a bubble that is all picture has no fill to see.
+    var lightShape: AirBubbleLightShape {
+        if isLargeEmoji {
+            return .emoji
+        }
+        let layout = self.layout(widest: widest)
+        return layout.picture?.height == layout.size.height ? .picture : .fill
+    }
+
+    /// Runs `draw` without the corners of the log's colour over a picture, for a copy of the bubble that stands elsewhere.
+    func withoutPictureCover<Result>(_ draw: () -> Result) -> Result {
+        let wasHidden = pictureCover?.isHidden ?? true
+        pictureCover?.isHidden = true
+        defer {
+            pictureCover?.isHidden = wasHidden
+        }
+        return draw()
+    }
+
+    private func place(_ view: UIView, _ rect: CGRect?) {
+        if let rect = rect, view.frame != rect {
+            view.frame = rect
         }
     }
 
@@ -600,7 +827,8 @@ class BubbleView: UIView {
     /// column. Where the words of that line still stand on the trailing side of the room (a direction the guess
     /// missed), the meta takes the room's own place instead, so it never stands over a word.
     private func layoutTrailingMeta() {
-        guard let meta = trailingMeta, !meta.isHidden, let text = textView.attributedText, text.length > 0,
+        let text = shownText
+        guard let meta = trailingMeta, !meta.isHidden, text.length > 0,
               text.attribute(BubbleView.trailingMetaRoomKey, at: text.length - 1, effectiveRange: nil) != nil else {
             return
         }
@@ -621,7 +849,7 @@ class BubbleView: UIView {
         let roomTop = line.minY + layout.location(forGlyphAt: glyph).y - roomHeight
         let inset = textView.textContainerInset
         let column = textView.frame
-        let width = meta.bounds.width
+        let width = trailingMetaSize.width
 
         // The words on the room's line, without the room and the space before it.
         var words: CGRect?
@@ -645,7 +873,7 @@ class BubbleView: UIView {
         else {
             x = trailingMetaRightToLeft ? column.minX : column.maxX - width
         }
-        meta.frame.origin = CGPoint(x: x, y: column.minY + inset.top + roomTop)
+        meta.frame = CGRect(origin: CGPoint(x: x, y: column.minY + inset.top + roomTop), size: trailingMetaSize)
     }
 
     fileprivate func ensureMapImageView() {
@@ -659,108 +887,9 @@ class BubbleView: UIView {
         imageView.isUserInteractionEnabled = true
         // Seen only while the snapshot is being made (showLocationMapPlaceholder): the snapshot fills
         // the whole tile.
-        imageView.backgroundColor = KQColor.sunken
-        imageView.tintColor = KQColor.ink3
-        if isTranscript {
-            imageView.layer.cornerRadius = KQRadius.card
-        }
-        addSubview(imageView)
+        imageView.backgroundColor = fill.plate
+        imageView.tintColor = fill.meta
         mapImageView = imageView
-
-        imageView.snp.makeConstraints {
-            $0.top.equalTo(self).offset(verticalInset)
-            $0.leading.equalTo(self).offset(horizontalInset)
-            if isTranscript {
-                $0.trailing.lessThanOrEqualTo(self)
-                // KHANDAQ (tester 21.11, 8255): the map gives way where its column is narrower than it, as the
-                // preview of a photo does (LoadingImageView): beside the tile of a group member's entry, and on a
-                // narrow phone. A required width made Auto Layout break whichever constraint it liked.
-                $0.width.equalTo(Constants.TextViewMaxWidth).priority(999)
-            }
-            else {
-                $0.trailing.equalTo(self).offset(-horizontalInset)
-            }
-            $0.width.lessThanOrEqualTo(Constants.TextViewMaxWidth)
-            $0.height.equalTo(Constants.MapHeight)
-        }
-    }
-
-    fileprivate func updateTextConstraints(hasMap: Bool) {
-        privateNoteRow.snp.remakeConstraints {
-            $0.top.equalTo(self).offset(verticalInset)
-            $0.leading.equalTo(self).offset(horizontalInset)
-            $0.trailing.lessThanOrEqualTo(self).offset(-horizontalInset)
-        }
-
-        replyQuoteView.snp.remakeConstraints {
-            if privateNoteRow.isHidden {
-                $0.top.equalTo(self).offset(verticalInset)
-            }
-            else {
-                $0.top.equalTo(privateNoteRow.snp.bottom).offset(KQSpace.x4)
-            }
-            $0.leading.equalTo(self).offset(horizontalInset)
-            $0.trailing.equalTo(self).offset(-horizontalInset)
-        }
-
-        textView.snp.remakeConstraints {
-            // Transcript entries keep a small gap under a quote or a map; bubbles keep theirs.
-            let gapBelow = isTranscript ? Double(KQSpace.x4) : Constants.TextViewVerticalOffset
-            if replyQuoteView.isHidden {
-                if hasMap, let mapImageView = mapImageView {
-                    $0.top.equalTo(mapImageView.snp.bottom).offset(gapBelow)
-                }
-                else if !privateNoteRow.isHidden {
-                    $0.top.equalTo(privateNoteRow.snp.bottom).offset(KQSpace.x4)
-                }
-                else {
-                    $0.top.equalTo(self).offset(verticalInset)
-                }
-            }
-            else {
-                $0.top.equalTo(replyQuoteView.snp.bottom).offset(gapBelow)
-            }
-
-            // KHANDAQ (#iOS edited-marker): the bubble bottom is now the lowest visible of
-            // {textView, reactionsView, editedLabel} — only pin textView to the bottom when every
-            // one of them is hidden.
-            if reactionsView.isHidden && editedLabel.isHidden {
-                $0.bottom.equalTo(self).offset(-verticalInset)
-            }
-            $0.leading.equalTo(self).offset(horizontalInset)
-            $0.trailing.equalTo(self).offset(-horizontalInset)
-
-            $0.width.greaterThanOrEqualTo(Constants.TextViewMinWidth)
-            $0.width.lessThanOrEqualTo(maxTextWidth)
-            $0.height.greaterThanOrEqualTo(Constants.TextViewMinHeight)
-        }
-
-        reactionsView.snp.remakeConstraints {
-            // The chips stand a little apart from the text, as on Android and the desktop.
-            $0.top.equalTo(textView.snp.bottom).offset(KQSpace.x4)
-            $0.leading.equalTo(self).offset(noteInset)
-            $0.trailing.lessThanOrEqualTo(self).offset(-horizontalInset)
-            // pin to bottom only when it's the last visible row (nothing below it).
-            if !reactionsView.isHidden && editedLabel.isHidden {
-                $0.bottom.equalTo(self).offset(-noteBottomInset)
-            }
-        }
-
-        // KHANDAQ (#iOS edited-marker): «изменено» sits on its OWN row below the text (and below the
-        // reactions line when present), left-aligned so it never collides with the outgoing checkmark.
-        editedLabel.snp.remakeConstraints {
-            if reactionsView.isHidden {
-                $0.top.equalTo(textView.snp.bottom).offset(1.0)
-            }
-            else {
-                $0.top.equalTo(reactionsView.snp.bottom).offset(1.0)
-            }
-            $0.leading.equalTo(self).offset(noteInset)
-            $0.trailing.lessThanOrEqualTo(self).offset(-horizontalInset)
-            if !editedLabel.isHidden {
-                $0.bottom.equalTo(self).offset(-noteBottomInset)
-            }
-        }
     }
 
     fileprivate func installLocationTapRecognizer() {
@@ -787,9 +916,7 @@ class BubbleView: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
 
-        // KHANDAQ design (Figma): message bubbles use a softer ~16pt corner radius.
-        layer.cornerRadius = 16.0
-        layer.masksToBounds = true
+        addSubview(fillView)
 
         if #available(iOS 16.0, *) {
             textView = BubbleTextView(usingTextLayoutManager: false)
@@ -801,9 +928,19 @@ class BubbleView: UIView {
         textView.isEditable = false
         textView.isScrollEnabled = false
         textView.dataDetectorTypes = .all
-        textView.font = UIFont.systemFont(ofSize: 16.0)
+        textView.textContainerInset = .zero
+        textView.textContainer.lineFragmentPadding = 0
         // KHANDAQ (inbox #96, 01.12.2026): the text view's links and its room for the meta take no long press.
         textView.delegate = self
+
+        authorLabel.adjustsFontForContentSizeCategory = true
+        authorLabel.lineBreakMode = .byTruncatingTail
+        authorLabel.isHidden = true
+
+        forwardedLabel.adjustsFontForContentSizeCategory = true
+        forwardedLabel.lineBreakMode = .byTruncatingTail
+        forwardedLabel.isAccessibilityElement = false
+        forwardedLabel.isHidden = true
 
         privateNoteLabel.font = KQFont.font(.caption)
         privateNoteLabel.adjustsFontForContentSizeCategory = true
@@ -823,37 +960,20 @@ class BubbleView: UIView {
         privateNoteRow.addArrangedSubview(privateNoteLabel)
         privateNoteRow.isHidden = true
         privateNoteRow.accessibilityIdentifier = "air.entry.privateNote"
-        addSubview(privateNoteRow)
-        addSubview(replyQuoteView)
-        addSubview(textView)
 
         reactionsView.isHidden = true
         reactionsView.onTap = { [weak self] in
             self?.onReactionsTap?()
         }
-        addSubview(reactionsView)
 
-        editedLabel.font = UIFont.italicSystemFont(ofSize: 11.0)
-        editedLabel.isHidden = true
-        addSubview(editedLabel)
-
-        textView.snp.makeConstraints {
-            $0.top.equalTo(self).offset(Constants.TextViewVerticalOffset)
-            $0.bottom.equalTo(self).offset(-Constants.TextViewVerticalOffset)
-            $0.leading.equalTo(self).offset(Constants.TextViewHorizontalOffset)
-            $0.trailing.equalTo(self).offset(-Constants.TextViewHorizontalOffset)
-
-            $0.width.greaterThanOrEqualTo(Constants.TextViewMinWidth)
-            $0.width.lessThanOrEqualTo(Constants.TextViewMaxWidth)
-            $0.height.greaterThanOrEqualTo(Constants.TextViewMinHeight)
-        }
+        [authorLabel, privateNoteRow, forwardedLabel, replyQuoteView, textView].forEach { addSubview($0) }
+        applyFill()
     }
 
     required convenience init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
 }
-
 
 extension BubbleView: UIGestureRecognizerDelegate {
     /// The tap on a mention starts only on a mention: every other touch of the text stays the text view's.
@@ -995,12 +1115,12 @@ struct ChatContextMenuAction {
 }
 
 /// KHANDAQ (inbox #56, 29.11.2026): where the long-press menu of a message puts its parts, as Telegram does: the reaction
-/// bar, under it the message lifted on a plate at its own width, under that the card of the actions, all in the room
+/// bar, under it the message lifted at its own width, under that the card of the actions, all in the room
 /// between the top of the screen and the bottom of the log, over the field and the keyboard. The menu used to stand
 /// around the message where the log drew it: the bar and the card of a long message were laid over its words, and the
 /// rest of it ran on under the field (tester, iOS 1.4.34). The message keeps its place while the whole menu fits there;
 /// otherwise the menu moves the least it has to. A message taller than the room left between the bar and the card
-/// shows its beginning and fades out at the bottom of its plate, never narrower and never scaled. In a room too short
+/// shows its beginning and fades out at its bottom, never narrower and never scaled. In a room too short
 /// for the whole card (a small phone, the keyboard of any emoji) the card gives way and scrolls, so the message keeps
 /// two lines. Pure geometry, so the tests check it without a screen (ChatContextMenuLayoutTest).
 /// KHANDAQ (wave 1, 30.11.2026): how the long-press menu comes and goes, on the motion tokens: it comes from 0.96 of its
@@ -1026,22 +1146,20 @@ struct ChatMenuMotion: Equatable {
 struct ChatContextMenuLayout {
     /// Between the room and the safe area, the bottom of the log and the keyboard.
     static let margin = KQSpace.x8
-    /// Between the bar, the plate and the card.
+    /// Between the bar, the message and the card.
     static let spacing = KQSpace.x8
     /// Between the bar or the card and the sides of the screen.
     static let sideMargin = KQSpace.x12
-    /// Around the message on its plate.
-    static let platePadding = KQSpace.x8
-    /// The least of a message the plate shows while the card can give way: two lines of body text.
-    static let minimumContentHeight: CGFloat = 44
+    /// The least of a message the menu shows while the card can give way: two lines of body text and the padding of the
+    /// bubble over them.
+    static let minimumContentHeight: CGFloat = 44 + AirBubbleMetrics.paddingY
     /// The least the card keeps: two of its rows.
     static let minimumCardHeight: CGFloat = 96
 
     /// The reaction bar; nil for a menu without one.
     let barFrame: CGRect?
-    /// The plate the message is lifted on; no height when the room leaves none.
-    let plateFrame: CGRect
-    /// The part of the message the plate shows, at the message's own size: its top `contentFrame.height` points.
+    /// The part of the message the menu shows, at the message's own size: its top `contentFrame.height` points; none when
+    /// the room leaves no height for it.
     let contentFrame: CGRect
     /// The message is taller than the part shown: its bottom fades out.
     let isClipped: Bool
@@ -1058,15 +1176,14 @@ struct ChatContextMenuLayout {
     ///   - cardSize: the size of the card with all of its rows.
     init(bounds: CGRect, safeArea: UIEdgeInsets, bottomLimit: CGFloat?, message: CGRect, barSize: CGSize?, cardSize: CGSize) {
         let spacing = ChatContextMenuLayout.spacing
-        let padding = ChatContextMenuLayout.platePadding
         let top = bounds.minY + safeArea.top + ChatContextMenuLayout.margin
         var bottom = bounds.maxY - safeArea.bottom - ChatContextMenuLayout.margin
         if let limit = bottomLimit {
             bottom = min(bottom, limit - ChatContextMenuLayout.margin)
         }
         let barRoom = barSize.map { $0.height + spacing } ?? 0
-        // What the plate (with its padding and the spacing under it) and the card share.
-        let shared = bottom - top - barRoom - spacing - 2 * padding
+        // What the message (with the spacing under it) and the card share.
+        let shared = bottom - top - barRoom - spacing
         var cardHeight = cardSize.height
         var contentHeight = min(message.height, shared - cardHeight)
         let leastContent = min(message.height, ChatContextMenuLayout.minimumContentHeight)
@@ -1079,12 +1196,11 @@ struct ChatContextMenuLayout {
             contentHeight = 0
             cardHeight = max(0, min(cardSize.height, bottom - top - barRoom))
         }
-        let plateHeight = contentHeight > 0 ? contentHeight + 2 * padding : 0
-        let plateRoom = plateHeight > 0 ? plateHeight + spacing : 0
+        let messageRoom = contentHeight > 0 ? contentHeight + spacing : 0
 
         // Where the log shows the message, while the menu fits around it there; else up for the card to stay over the
         // bottom limit, and down for the bar to stay under the top of the room.
-        let plateTop = max(top + barRoom, min(message.minY - padding, bottom - cardHeight - plateRoom))
+        let messageTop = max(top + barRoom, min(message.minY, bottom - cardHeight - messageRoom))
 
         let left = bounds.minX + safeArea.left + ChatContextMenuLayout.sideMargin
         let right = bounds.maxX - safeArea.right - ChatContextMenuLayout.sideMargin
@@ -1093,16 +1209,13 @@ struct ChatContextMenuLayout {
         }
         barFrame = barSize.map { size in
             let width = min(size.width, right - left)
-            return CGRect(x: originX(message.midX - width / 2, width: width), y: plateTop - spacing - size.height,
+            return CGRect(x: originX(message.midX - width / 2, width: width), y: messageTop - spacing - size.height,
                           width: width, height: size.height)
         }
-        let plateLeft = max(bounds.minX, message.minX - padding)
-        let plateRight = min(bounds.maxX, message.maxX + padding)
-        plateFrame = CGRect(x: plateLeft, y: plateTop, width: max(0, plateRight - plateLeft), height: plateHeight)
-        contentFrame = CGRect(x: message.minX, y: plateTop + padding, width: message.width, height: contentHeight)
+        contentFrame = CGRect(x: message.minX, y: messageTop, width: message.width, height: contentHeight)
         isClipped = contentHeight < message.height
         let cardWidth = min(cardSize.width, right - left)
-        cardFrame = CGRect(x: originX(message.minX, width: cardWidth), y: plateTop + plateRoom,
+        cardFrame = CGRect(x: originX(message.minX, width: cardWidth), y: messageTop + messageRoom,
                            width: cardWidth, height: cardHeight)
     }
 }
@@ -1118,10 +1231,9 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
     /// size of the card with all of them.
     private var menuRows: UIScrollView?
     private var menuCardSize = CGSize.zero
-    /// The message lifted on its plate, the window of it the plate shows, and the fade at the bottom of a long one.
-    private var plate: UIView?
-    private var plateContent: UIView?
-    private var plateFade: UIView?
+    /// The message lifted over the dim, the window of it the menu shows, and the fade at the bottom of a long one.
+    private var lifted: UIView?
+    private var liftedFade: UIView?
     /// What the menu stands around and above (presentMenu), and where its parts stand now.
     private var menuMessage = CGRect.zero
     private var menuBottomLimit: CGFloat?
@@ -1131,7 +1243,7 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
     private var pickHandler: ((String) -> Void)?
     private var dismissHandler: (() -> Void)?
 
-    /// How far the bottom of a message cut short fades into its plate.
+    /// How far the bottom of a message cut short fades into its bubble.
     private static let fadeHeight = KQSpace.x32
 
     var isVisible: Bool { return backdrop != nil }
@@ -1170,20 +1282,20 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
         if y < topSafe { y = rect.maxY + 8 }
         bar.frame = CGRect(x: x, y: y, width: barW, height: barH)
 
-        ChatReactionPopup.appear([bar], plate: nil, plateFrom: .identity, completion: nil)
+        ChatReactionPopup.appear([bar], message: nil, messageFrom: .identity, completion: nil)
     }
 
     /// KHANDAQ (wave 1, 30.11.2026): the parts of the menu come as ChatMenuMotion says, on the out curve of the tokens;
-    /// a message shown whole rises from where the log shows it (`plateFrom`). It replaces a spring of its own.
-    private static func appear(_ views: [UIView], plate: UIView?, plateFrom: CGAffineTransform, completion: (() -> Void)?) {
+    /// a message shown whole rises from where the log shows it (`messageFrom`). It replaces a spring of its own.
+    private static func appear(_ views: [UIView], message: UIView?, messageFrom: CGAffineTransform, completion: (() -> Void)?) {
         let motion = ChatMenuMotion.appearing(reduceMotion: UIAccessibilityIsReduceMotionEnabled())
         let start = CGAffineTransform(scaleX: motion.startScale, y: motion.startScale)
         for view in views {
             view.alpha = 0
             view.transform = start
         }
-        if let plate = plate, motion.movesMessage {
-            plate.transform = plateFrom
+        if let message = message, motion.movesMessage {
+            message.transform = messageFrom
         }
         let animator = UIViewPropertyAnimator(duration: motion.duration, timingParameters: KQMotion.easeOut)
         animator.isUserInteractionEnabled = true
@@ -1192,8 +1304,8 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
                 view.alpha = 1
                 view.transform = .identity
             }
-            plate?.alpha = 1
-            plate?.transform = .identity
+            message?.alpha = 1
+            message?.transform = .identity
         }
         animator.addCompletion { _ in
             completion?()
@@ -1230,24 +1342,25 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
         // --- lifted bubble snapshot (Telegram-style): the message sits ABOVE the dim, un-dimmed, between
         // the reaction bar and the action card. Additive — if no snapshot is supplied the real (lightly
         // dimmed) bubble shows through as before. Added first so the bar/card render on top. ---
-        // KHANDAQ (inbox #56): on a plate of the conversation's surface, as it may stand over other words of the log;
-        // the plate shows the top of the snapshot, and the rest of a long message fades out.
+        // KHANDAQ (inbox #56): the top of the snapshot is shown, and the rest of a long message fades out. KHANDAQ (owner,
+        // 01.12.2026, bubbles): the bubble itself, in its own shape with its light (AirLiftedBubbleView); it stood on a
+        // plate of the conversation's surface while the messages had no ground of their own.
         if let snapshot = bubbleSnapshot {
-            let plate = UIView()
-            plate.backgroundColor = KQColor.surface
-            plate.layer.cornerRadius = KQRadius.sheet
-            plate.clipsToBounds = true
             let content = UIView()
             content.clipsToBounds = true
+            // Where a long message is cut it closes round, as a bubble does; a message shown whole has its own corners.
+            content.layer.maskedCorners = [.layerMinXMaxYCorner, .layerMaxXMaxYCorner]
             snapshot.frame.origin = .zero
             content.addSubview(snapshot)
-            let fade = ChatMenuFadeView()
-            content.addSubview(fade)
-            plate.addSubview(content)
-            backdrop.addSubview(plate)
-            self.plate = plate
-            plateContent = content
-            plateFade = fade
+            let bubble = snapshot as? AirLiftedBubbleView
+            if bubble == nil || bubble?.fadeColor != nil {
+                let fade = ChatMenuFadeView(into: bubble?.fadeColor ?? KQColor.bg)
+                content.addSubview(fade)
+                liftedFade = fade
+            }
+            backdrop.addSubview(content)
+            self.lifted = content
+            bubble?.lightUp()
         }
 
         // --- reaction bar (above) ---
@@ -1270,7 +1383,7 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
         self.menuCard = card
         menuCardSize = card.bounds.size
 
-        // --- layout --- KHANDAQ (inbox #56): the bar, the plate and the card one under another in the room over the
+        // --- layout --- KHANDAQ (inbox #56): the bar, the message and the card one under another in the room over the
         // bottom of the log (ChatContextMenuLayout). It replaces the card that flipped over the bar when the room
         // under the newest message was short (context-menu-overlap): the menu moves up instead.
         menuMessage = rect
@@ -1278,14 +1391,14 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
         let layout = placeMenu(in: host, bottomLimit: bottomLimit)
 
         // A message shown whole rises from where the log shows it; the beginning of a long one fades in.
-        let plate = self.plate
+        let lifted = self.lifted
         if layout.isClipped || UIAccessibilityIsReduceMotionEnabled() {
-            plate?.alpha = 0
+            lifted?.alpha = 0
         }
         let rows = menuRows
         ChatReactionPopup.appear([bar, card].compactMap { $0 },
-                                 plate: plate,
-                                 plateFrom: layout.isClipped ? .identity : CGAffineTransform(translationX: 0, y: rect.minY - layout.contentFrame.minY),
+                                 message: lifted,
+                                 messageFrom: layout.isClipped ? .identity : CGAffineTransform(translationX: 0, y: rect.minY - layout.contentFrame.minY),
                                  completion: {
             if rows?.isScrollEnabled == true {
                 rows?.flashScrollIndicators()
@@ -1300,15 +1413,27 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
     /// and a text view draws its lines near the screen alone, so the beginning of a long message whose top was out of
     /// sight came out blank. The view is drawn here instead, and each of its text views of TextKit 1 (the text of a
     /// message) by its layout manager.
+    /// KHANDAQ (owner, 01.12.2026, bubbles): the bubble of a message row alone, cut by its own path (AirLiftedBubbleView).
     static func messageSnapshot(of view: UIView, rect: CGRect, maxHeight: CGFloat) -> UIView? {
+        if let bubble = (view as? ChatMovableDateCell)?.bubble {
+            return AirLiftedBubbleView(bubble, maxHeight: maxHeight)
+        }
         let shown = CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: min(rect.height, maxHeight))
         guard shown.width >= 1, shown.height >= 1 else {
             return nil
         }
+        let snapshot = UIImageView(image: drawing(of: view, rect: shown))
+        snapshot.frame = CGRect(origin: .zero, size: shown.size)
+        return snapshot
+    }
+
+    /// A picture of `shown` of `view`, cut by `clip` (messageSnapshot).
+    static func drawing(of view: UIView, rect shown: CGRect, clip: UIBezierPath? = nil) -> UIImage {
         let texts = textKitOneTextViews(in: view, alpha: view.alpha).filter {
             $0.textView.convert($0.textView.bounds, to: view).intersects(shown)
         }
-        let image = UIGraphicsImageRenderer(bounds: shown, format: UIGraphicsImageRendererFormat.preferred()).image { context in
+        return UIGraphicsImageRenderer(bounds: shown, format: UIGraphicsImageRendererFormat.preferred()).image { context in
+            clip?.addClip()
             // What a text view drew is left out, so its words are not drawn twice.
             CATransaction.begin()
             CATransaction.setDisableActions(true)
@@ -1323,9 +1448,6 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
                 }
             }
         }
-        let snapshot = UIImageView(image: image)
-        snapshot.frame = CGRect(origin: .zero, size: shown.size)
-        return snapshot
     }
 
     /// The text views under `view` that are shown and draw by TextKit 1, with how opaque they stand. One of TextKit 2 is
@@ -1385,13 +1507,13 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
             menuRows?.isScrollEnabled = scrolls
             menuRows?.delaysContentTouches = scrolls
         }
-        if let plate = plate, let content = plateContent, let fade = plateFade {
-            place(plate, at: layout.plateFrame)
-            plate.isHidden = layout.plateFrame.height <= 0
-            content.frame = layout.contentFrame.offsetBy(dx: -layout.plateFrame.minX, dy: -layout.plateFrame.minY)
-            let fadeHeight = min(ChatReactionPopup.fadeHeight, content.bounds.height / 2)
-            fade.frame = CGRect(x: 0, y: content.bounds.height - fadeHeight, width: content.bounds.width, height: fadeHeight)
-            fade.isHidden = !layout.isClipped
+        if let lifted = lifted {
+            place(lifted, at: layout.contentFrame)
+            lifted.isHidden = layout.contentFrame.height <= 0
+            lifted.layer.cornerRadius = layout.isClipped ? KQRadius.bubble : 0
+            let fadeHeight = min(ChatReactionPopup.fadeHeight, lifted.bounds.height / 2)
+            liftedFade?.frame = CGRect(x: 0, y: lifted.bounds.height - fadeHeight, width: lifted.bounds.width, height: fadeHeight)
+            liftedFade?.isHidden = !layout.isClipped
         }
         return layout
     }
@@ -1569,7 +1691,7 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
         row.accessibilityIdentifier = "chat.menu.footer"
         let tint = (dark ? UIColor.white : UIColor.black).withAlphaComponent(0.55)
         let mark = UIImageView(image: footer.status.iconName.flatMap { AirIcon.image($0) })
-        mark.tintColor = footer.status == .seen ? AirStatusMarkView.color(for: .seen, takesReadReceipts: true) : tint
+        mark.tintColor = footer.status == .seen ? KQColor.markSeen : tint
         mark.contentMode = .scaleAspectFit
         let label = UILabel()
         label.text = footer.text
@@ -1653,7 +1775,7 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
         let bd = backdrop
         let b = bar
         let card = menuCard
-        let lifted = plate
+        let lifted = self.lifted
         // KHANDAQ (inbox #56): a message shown whole goes back down to where the log shows it; the beginning of a long
         // one fades out.
         var home: CGAffineTransform?
@@ -1664,9 +1786,8 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
         bar = nil
         menuCard = nil
         menuRows = nil
-        plate = nil
-        plateContent = nil
-        plateFade = nil
+        self.lifted = nil
+        liftedFade = nil
         menuLayout = nil
         menuBottomLimit = nil
         // A menu without the bar (a private entry of a group) fades its card out the same way.
@@ -1688,15 +1809,18 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
     }
 }
 
-/// KHANDAQ (inbox #56, 29.11.2026): the bottom of a message cut short in the long-press menu, fading into its plate (the
-/// conversation's surface, ChatReactionPopup.presentMenu).
+/// KHANDAQ (inbox #56, 29.11.2026): the bottom of a message cut short in the long-press menu, fading into the lit
+/// fill of its bubble (ChatReactionPopup.presentMenu).
 private final class ChatMenuFadeView: UIView {
     override class var layerClass: AnyClass {
         return CAGradientLayer.self
     }
 
-    override init(frame: CGRect) {
-        super.init(frame: frame)
+    private let color: UIColor
+
+    init(into color: UIColor) {
+        self.color = color
+        super.init(frame: .zero)
         isUserInteractionEnabled = false
     }
 
@@ -1706,9 +1830,9 @@ private final class ChatMenuFadeView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        // A gradient takes fixed colours: the surface as the theme of the window resolves it.
-        let surface = KQColor.surface.resolvedColor(with: traitCollection)
-        (layer as? CAGradientLayer)?.colors = [surface.withAlphaComponent(0).cgColor, surface.cgColor]
+        // A gradient takes fixed colours: the fill as the theme of the window resolves it.
+        let resolved = color.resolvedColor(with: traitCollection)
+        (layer as? CAGradientLayer)?.colors = [resolved.withAlphaComponent(0).cgColor, resolved.cgColor]
     }
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
@@ -1727,21 +1851,25 @@ final class EmojiOnlyTextField: UITextField {
     }
 }
 
-/// KHANDAQ (0.2.61): the reactions under an entry as chips, as Android draws them
-/// (AirTranscript.styleReactionChip) and the desktop paints them (AirEntryNotes): each emoji with its
-/// count once more than one person chose it, in the caption and ink, on the raised plate with a hairline
-/// and round ends; ours on the selected plate with the strong line. One line from the start edge: a chip
-/// that does not fit is left out, as on the desktop. They had been a line of label text in ink-2.
+/// KHANDAQ (0.2.61): the reactions under an entry as chips: each emoji with its count once more than one person chose it,
+/// in the caption and ink. KHANDAQ (owner, 01.12.2026, bubbles): pills under the bubble without a line around them, on the
+/// fill of another person's bubble, ours on the fill of our own; from the start edge of the bubble, or at its end edge
+/// (endAligned), and as many lines as they need: one that did not fit had been left out.
 final class AirReactionChipsView: UIView {
-    /// A chip as Android sizes it: at least 28 high, 8 of padding at either end and 3 above and below
-    /// the text, 4 between chips.
-    static let chipHeight = KQSize.controlSmall
     static let padding = KQSpace.x8
-    static let verticalPadding: CGFloat = 3
+    static let verticalPadding = KQSpace.x4
     static let gap = KQSpace.x4
 
     /// A tap anywhere on the chips.
     var onTap: (() -> Void)?
+    /// Whether each line of chips stands at the end edge: under a bubble of ours.
+    var endAligned = false {
+        didSet {
+            if endAligned != oldValue {
+                setNeedsLayout()
+            }
+        }
+    }
 
     private(set) var chips: [AirReactionChip] = []
     private var plates: [UIView] = []
@@ -1764,9 +1892,9 @@ final class AirReactionChipsView: UIView {
         return ChatReactionsFormat.display(of: chips) ?? ""
     }
 
-    /// The plates of the chips that show, for the tests: those that fit in the width.
+    /// The plates of the chips, for the tests.
     var shownPlates: [UIView] {
-        return plates.filter { !$0.isHidden }
+        return plates
     }
 
     func bind(_ newChips: [AirReactionChip]) {
@@ -1777,10 +1905,12 @@ final class AirReactionChipsView: UIView {
             for chip in newChips {
                 let plate = UIView()
                 plate.isUserInteractionEnabled = false
-                plate.layer.borderWidth = KQStroke.hairline
+                plate.backgroundColor = chip.own ? KQColor.bubbleOwn : KQColor.bubbleOther
                 let label = UILabel()
                 label.font = AirReactionChipsView.font
                 label.text = chip.text
+                label.textColor = KQColor.ink
+                label.textAlignment = .center
                 label.isAccessibilityElement = false
                 plate.addSubview(label)
                 addSubview(plate)
@@ -1788,39 +1918,39 @@ final class AirReactionChipsView: UIView {
                 labels.append(label)
             }
             chips = newChips
+            accessibilityLabel = spokenText
+            invalidateIntrinsicContentSize()
         }
-        applyColors()
-        accessibilityLabel = spokenText
-        invalidateIntrinsicContentSize()
         setNeedsLayout()
     }
 
+    /// In one line.
     override var intrinsicContentSize: CGSize {
-        let sizes = labels.map { plateSize(for: $0) }
-        guard !sizes.isEmpty else {
-            return .zero
-        }
-        let width = sizes.reduce(0) { $0 + $1.width } + AirReactionChipsView.gap * CGFloat(sizes.count - 1)
-        return CGSize(width: width, height: sizes.map { $0.height }.max() ?? AirReactionChipsView.chipHeight)
+        return sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude))
+    }
+
+    /// The chips in lines at most as wide as `size`.
+    override func sizeThatFits(_ size: CGSize) -> CGSize {
+        return flow(width: size.width).size
+    }
+
+    private func flow(width: CGFloat) -> (frames: [CGRect], size: CGSize) {
+        return AirReactionFlow.layout(labels.map { plateSize(for: $0) },
+                                      width: width,
+                                      gap: AirReactionChipsView.gap,
+                                      endAligned: endAligned,
+                                      rightToLeft: effectiveUserInterfaceLayoutDirection == .rightToLeft)
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let rightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
-        var taken: CGFloat = 0
-        var full = false
-        for (plate, label) in zip(plates, labels) {
-            let size = plateSize(for: label)
-            full = full || taken + size.width > bounds.width + 0.5
-            plate.isHidden = full
-            guard !full else {
-                continue
-            }
-            let x = rightToLeft ? bounds.width - taken - size.width : taken
-            plate.frame = CGRect(x: x, y: 0, width: size.width, height: size.height)
-            plate.layer.cornerRadius = size.height / 2
-            label.frame = plate.bounds.insetBy(dx: AirReactionChipsView.padding, dy: 0)
-            taken += size.width + AirReactionChipsView.gap
+        let frames = flow(width: bounds.width).frames
+        for (index, frame) in frames.enumerated() where index < plates.count {
+            let plate = plates[index]
+            plate.frame = frame
+            // A plain fill with a radius and nothing to clip: drawn in one pass.
+            plate.layer.cornerRadius = min(KQRadius.round, frame.height / 2)
+            labels[index].frame = plate.bounds.insetBy(dx: AirReactionChipsView.padding, dy: 0)
         }
     }
 
@@ -1834,7 +1964,6 @@ final class AirReactionChipsView: UIView {
             invalidateIntrinsicContentSize()
             setNeedsLayout()
         }
-        applyColors()
     }
 
     private static var font: UIFont {
@@ -1844,15 +1973,7 @@ final class AirReactionChipsView: UIView {
     private func plateSize(for label: UILabel) -> CGSize {
         let text = label.intrinsicContentSize
         return CGSize(width: ceil(text.width) + 2 * AirReactionChipsView.padding,
-                      height: max(AirReactionChipsView.chipHeight, ceil(text.height) + 2 * AirReactionChipsView.verticalPadding))
-    }
-
-    private func applyColors() {
-        for (plate, chip) in zip(plates, chips) {
-            plate.backgroundColor = chip.own ? KQColor.selected : KQColor.raised
-            plate.layer.borderColor = airCGColor(chip.own ? KQColor.lineStrong : KQColor.line)
-        }
-        labels.forEach { $0.textColor = KQColor.ink }
+                      height: ceil(text.height) + 2 * AirReactionChipsView.verticalPadding)
     }
 
     @objc private func tapped() {

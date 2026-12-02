@@ -71,13 +71,24 @@ final class AirPlayButtonTests: XCTestCase {
         XCTAssertTrue(button.layer.needsDisplay())
     }
 
-    func testTheColoursAreThoseOfTheInkButton() {
-        XCTAssertTrue(AirPlayGlyph.discColor(enabled: true, pressed: false) === KQColor.ink)
-        XCTAssertTrue(AirPlayGlyph.discColor(enabled: true, pressed: true) === KQColor.inkPressed)
-        XCTAssertTrue(AirPlayGlyph.discColor(enabled: false, pressed: false) === KQColor.sunken)
-        XCTAssertTrue(AirPlayGlyph.discColor(enabled: false, pressed: true) === KQColor.sunken)
-        XCTAssertTrue(AirPlayGlyph.markColor(enabled: true) === KQColor.onInk)
-        XCTAssertTrue(AirPlayGlyph.markColor(enabled: false) === KQColor.ink3)
+    /// KHANDAQ (owner, 01.12.2026, bubbles): an ink mark on the plate of the bubble; it was an ink disc.
+    func testTheColoursAreThoseOfTheBubble() {
+        XCTAssertTrue(AirPlayGlyph.discColor(on: .own, pressed: false) === KQColor.bubbleOwnPlate)
+        XCTAssertTrue(AirPlayGlyph.discColor(on: .own, pressed: true) === KQColor.bubbleOwnSelected)
+        XCTAssertTrue(AirPlayGlyph.discColor(on: .other, pressed: false) === KQColor.bubbleOtherPlate)
+        XCTAssertTrue(AirPlayGlyph.discColor(on: .other, pressed: true) === KQColor.bubbleOtherSelected)
+        XCTAssertTrue(AirPlayGlyph.markColor(on: .own, enabled: true) === KQColor.bubbleOwnInk)
+        XCTAssertTrue(AirPlayGlyph.markColor(on: .own, enabled: false) === KQColor.bubbleOwnMeta)
+        XCTAssertTrue(AirPlayGlyph.markColor(on: .other, enabled: true) === KQColor.bubbleOtherInk)
+    }
+
+    /// The wave of a narrow bubble has as many bars as fit it, the whole note in them.
+    func testTheWaveHasAsManyBarsAsItsWidthTakes() {
+        XCTAssertEqual(ChatVoiceWave.bars(in: 0, most: 44), 0)
+        XCTAssertEqual(ChatVoiceWave.bars(in: 1, most: 44), 1)
+        XCTAssertEqual(ChatVoiceWave.bars(in: 3.5 * 20 - 2, most: 44), 20)
+        XCTAssertEqual(ChatVoiceWave.bars(in: 3.5 * 20 - 2.5, most: 44), 19)
+        XCTAssertEqual(ChatVoiceWave.bars(in: 400, most: 44), 44)
     }
 
     func testTheTargetIs44Points() {

@@ -16,14 +16,16 @@ import XCTest
 class ChatLocationRowLayoutTest: CellSnapshotTest {
     func testLocationRowIsMeasuredWithItsMapBeforeTheSnapshotComes() {
         let location = makeCell(locationEntry(latitude: 37.3349, longitude: -122.009))
-        let text = makeCell(textEntry("37.33490, -122.00900"))
 
         guard let tile = mapTile(in: location) else {
             return XCTFail("a location row shows the place of its map before the snapshot comes")
         }
         XCTAssertGreaterThan(tile.bounds.height, 0)
-        XCTAssertGreaterThanOrEqual(location.frame.height, text.frame.height + tile.bounds.height,
+        let words = location.bubbleView.subviews.compactMap { $0 as? UITextView }.first?.frame ?? .zero
+        XCTAssertGreaterThan(words.height, 0)
+        XCTAssertGreaterThanOrEqual(location.bubbleView.bounds.height, tile.bounds.height + words.height,
                                     "the row is measured with its map, not for the coordinates alone")
+        XCTAssertGreaterThanOrEqual(words.minY, tile.frame.maxY, "the coordinates stand under the map")
         let tileInRow = tile.convert(tile.bounds, to: location)
         XCTAssertTrue(location.bounds.contains(tileInRow),
                       "the map stays inside its own row: \(tileInRow) in \(location.bounds)")

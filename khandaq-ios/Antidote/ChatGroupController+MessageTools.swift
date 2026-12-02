@@ -258,7 +258,7 @@ extension ChatGroupController {
     }
 
     func toggleTableViewEditing(_ editing: Bool, animated: Bool) {
-        tableView.setEditing(editing, animated: animated)
+        tableView.airSetEditing(editing, animated: animated)
         editMessagesToolbar.isHidden = !editing
         // KHANDAQ (inbox #53, 29.11.2026): the bar of the picked messages takes the place of the steps of a search.
         if searchStepper.isOpen {
@@ -437,7 +437,7 @@ extension ChatGroupController: ChatSearchStepperHost {
             return
         }
         // Only the match the steps stand at glows.
-        tableView.visibleCells.forEach { ReplyTargetGlow.remove(from: $0) }
+        tableView.visibleCells.forEach { AirBubbleLight.endGlow(on: $0) }
         _ = replyController.bringUp(message, at: storageIndex, of: messages, tableView: tableView, theme: theme,
                                     displayRow: { [weak self] storageIndex in
                                         self?.displayIndex(forStorageIndex: storageIndex)

@@ -4,11 +4,11 @@
 
 import UIKit
 
-// KHANDAQ (owner, 30.11.2026, system rows): the row of a system line in a group's log (AirSystemLine). The words are in
-// the service ink, centred; a member it names is in that member's tone and a step bolder, as the name over their entries,
-// and a tap on the name, or VoiceOver's button for it, opens that member as the name over their entries does
-// (ChatGroupController.openMember). The owner found three such lines in a row an empty screen apart: the row is as tall as
-// its words with the room of an entry above and below, and two lines in a row stand close.
+// KHANDAQ (owner, 30.11.2026, system rows): the row of a system line in a group's log (AirSystemLine): centred words on a
+// service plate (owner, 01.12.2026, bubbles; AirServicePlate). A member it names is in that member's tone and a step
+// bolder, as the name over their entries, and a tap on the name, or VoiceOver's button for it, opens that member as the
+// name over their entries does (ChatGroupController.openMember). The owner found three such lines in a row an empty screen
+// apart: the row is as tall as its plate with the room of a bubble above and below, and two lines in a row stand close.
 
 /// How a name of a system line is drawn and whether it opens the member.
 enum AirSystemLineNameStyle: Equatable {
@@ -41,18 +41,18 @@ enum AirSystemLineNameStyle: Equatable {
 
 /// The type, the inks and the room of the system lines.
 enum AirSystemLineMetrics {
-    /// The words of the line: 14 points at the default text size (the label role, regular), scaled with the person's.
+    /// The words of the line, in the caption type.
     static func font() -> UIFont {
-        return KQFont.font(.label, weight: 400)
+        return KQFont.font(.caption)
     }
 
     /// A name, a step bolder than the words around it, as the name over an entry.
     static func nameFont() -> UIFont {
-        return KQFont.font(.label, weight: 600)
+        return KQFont.font(.caption, weight: 600)
     }
 
-    /// The ink of the words: the service ink of the log, as before (5.8:1 on the log in both themes).
-    static let ink = KQColor.ink3
+    /// The ink of the words on the plate.
+    static let ink = KQColor.ink2
 
     /// The ink of a name drawn as `style`.
     static func ink(_ style: AirSystemLineNameStyle) -> UIColor {
@@ -66,21 +66,14 @@ enum AirSystemLineMetrics {
         }
     }
 
-    /// The margin at each side, as the entries of the log have it.
-    static let side: CGFloat = AirEntryMetrics.logStart
-
-    /// The room of a line toward an entry of the log or its end: an entry's own (AirEntryMetrics.entryInset), so an entry
-    /// and a line stand as far apart as two entries do.
-    static let entryGap: CGFloat = AirEntryMetrics.entryInset
-    /// The room of a line toward another system line: two lines in a row stand KQSpace.x4 apart.
-    static let lineGap: CGFloat = KQSpace.x2
+    /// The room of a line toward a bubble, a mark or the end of the log: half of what stands between two runs.
+    static let entryGap: CGFloat = AirBubbleMetrics.gapBetweenRuns / 2
+    /// The room of a line toward another system line.
+    static let lineGap: CGFloat = AirBubbleMetrics.gapBetweenLines / 2
 
     /// The room above and below a line, by what stands next to it on the screen.
     static func insets(systemAbove: Bool, systemBelow: Bool) -> UIEdgeInsets {
-        return UIEdgeInsets(top: systemAbove ? lineGap : entryGap,
-                            left: side,
-                            bottom: systemBelow ? lineGap : entryGap,
-                            right: side)
+        return UIEdgeInsets(top: systemAbove ? lineGap : entryGap, left: 0, bottom: systemBelow ? lineGap : entryGap, right: 0)
     }
 
     /// How many lines the words may take before the names are shortened: two; as many as they need at the
@@ -185,6 +178,11 @@ enum AirSystemLineLayout {
             return storage.length == 0 ? 0 : ceil(layoutManager.usedRect(for: container).height)
         }
 
+        /// The width of the longest line.
+        var width: CGFloat {
+            return storage.length == 0 ? 0 : min(container.size.width, ceil(layoutManager.usedRect(for: container).width))
+        }
+
         /// Where the characters of `range` stand: a rectangle on each line they are on.
         func rects(of range: NSRange) -> [CGRect] {
             guard NSMaxRange(range) <= storage.length, range.length > 0 else {
@@ -204,20 +202,21 @@ enum AirSystemLineLayout {
     }
 }
 
-/// The words of a system line, drawn by the text system that measures them, so a name is hit where it is drawn.
+/// The words of a system line on their plate, drawn by the text system that measures them, so a name is hit where it is
+/// drawn.
 final class AirSystemLineView: UIView {
     /// The line as given, its names whole.
     private(set) var line = AirSystemLine.plain("")
     /// How each name of `line` is drawn.
     private(set) var styles: [AirSystemLineNameStyle] = []
-    /// The line as it stands at the view's width.
-    private(set) var shown = AirSystemLine.plain("")
-    private var stack: AirSystemLineLayout.Stack?
-    private var stackWidth: CGFloat = -1
+    /// The words as they stand on a plate at most `widest` wide.
+    private var known: (widest: CGFloat, shown: AirSystemLine, stack: AirSystemLineLayout.Stack)?
+    /// The widest the plate was last asked to be.
+    private var widest: CGFloat = 0
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        backgroundColor = .clear
+        backgroundColor = KQColor.servicePlate
         isOpaque = false
         contentMode = .redraw
         isAccessibilityElement = false
@@ -230,65 +229,73 @@ final class AirSystemLineView: UIView {
     func show(_ line: AirSystemLine, styles: [AirSystemLineNameStyle]) {
         self.line = line
         self.styles = styles
-        stack = nil
-        stackWidth = -1
+        known = nil
         setNeedsLayout()
         setNeedsDisplay()
     }
 
-    /// The height the line takes at `width`.
-    func height(forWidth width: CGFloat) -> CGFloat {
-        return makeStack(width: width).height
+    /// The plate in a log whose widest bubble is `widest` wide: around the words, which wrap where they are longer.
+    func plateSize(widest: CGFloat) -> CGSize {
+        let stack = words(widest: widest).stack
+        return AirServicePlate.size(words: CGSize(width: stack.container.size.width, height: stack.height))
+    }
+
+    /// The line as it stands on its plate, its names shortened where they must be.
+    var shown: AirSystemLine {
+        return words(widest: widest).shown
     }
 
     /// The rectangles of the name at `index` of the line, in the view's coordinates, at its width now.
     func rects(ofName index: Int) -> [CGRect] {
-        let stack = currentStack()
-        guard index < shown.names.count else {
+        let words = self.words(widest: widest)
+        guard index < words.shown.names.count else {
             return []
         }
-        return stack.rects(of: shown.names[index].range)
+        return words.stack.rects(of: words.shown.names[index].range).map { $0.offsetBy(dx: origin.x, dy: origin.y) }
+    }
+
+    /// Where the words start on the plate.
+    private var origin: CGPoint {
+        return CGPoint(x: AirServicePlate.paddingX, y: AirServicePlate.paddingY)
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        _ = currentStack()
+        // A plain fill with a radius and nothing to clip: drawn in one pass.
+        layer.cornerRadius = AirServicePlate.radius(height: bounds.height)
     }
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
         // The inks follow the theme as they are drawn; the type is made again for another text size.
         if previousTraitCollection?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory {
-            stack = nil
-            stackWidth = -1
+            known = nil
         }
         setNeedsDisplay()
     }
 
     override func draw(_ rect: CGRect) {
-        let stack = currentStack()
+        let stack = words(widest: widest).stack
         let glyphs = stack.layoutManager.glyphRange(for: stack.container)
-        stack.layoutManager.drawBackground(forGlyphRange: glyphs, at: .zero)
-        stack.layoutManager.drawGlyphs(forGlyphRange: glyphs, at: .zero)
+        stack.layoutManager.drawBackground(forGlyphRange: glyphs, at: origin)
+        stack.layoutManager.drawGlyphs(forGlyphRange: glyphs, at: origin)
     }
 
-    private func currentStack() -> AirSystemLineLayout.Stack {
-        if let stack = stack, stackWidth == bounds.width {
-            return stack
+    private func words(widest: CGFloat) -> (shown: AirSystemLine, stack: AirSystemLineLayout.Stack) {
+        self.widest = widest
+        if let known = known, known.widest == widest {
+            return (known.shown, known.stack)
         }
-        let made = makeStack(width: bounds.width)
-        stack = made
-        stackWidth = bounds.width
+        let room = AirServicePlate.widestWords(widest)
+        let fitted = AirSystemLineLayout.fit(line, styles: styles, width: room, maximumLines: AirSystemLineMetrics.maximumLines())
+        // The plate hugs the words: at the width of their longest line they break where they did.
+        var stack = AirSystemLineLayout.Stack(fitted.text, width: room)
+        if stack.width < room {
+            stack = AirSystemLineLayout.Stack(fitted.text, width: stack.width)
+        }
+        known = (widest, fitted.line, stack)
         setNeedsDisplay()
-        return made
-    }
-
-    private func makeStack(width: CGFloat) -> AirSystemLineLayout.Stack {
-        let fitted = AirSystemLineLayout.fit(line, styles: styles, width: width, maximumLines: AirSystemLineMetrics.maximumLines())
-        if width == bounds.width {
-            shown = fitted.line
-        }
-        return AirSystemLineLayout.Stack(fitted.text, width: width)
+        return (fitted.line, stack)
     }
 }
 
@@ -341,11 +348,8 @@ final class AirSystemLineCell: UITableViewCell {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let bounds = contentView.bounds
-        lineView.frame = CGRect(x: insets.left,
-                                y: insets.top,
-                                width: max(0, bounds.width - insets.left - insets.right),
-                                height: max(0, bounds.height - insets.top - insets.bottom))
+        let size = lineView.plateSize(widest: AirServicePlate.widest(logWidth: contentView.bounds.width))
+        lineView.frame = CGRect(x: ((contentView.bounds.width - size.width) / 2).rounded(.down), y: insets.top, width: size.width, height: size.height)
     }
 
     override func systemLayoutSizeFitting(_ targetSize: CGSize,
@@ -353,8 +357,8 @@ final class AirSystemLineCell: UITableViewCell {
                                           verticalFittingPriority: UILayoutPriority) -> CGSize {
         // What the table's editing takes of the row's width is the content view's no longer.
         let chrome = bounds.width > 0 ? max(0, bounds.width - contentView.bounds.width) : 0
-        let width = max(0, targetSize.width - chrome - insets.left - insets.right)
-        return CGSize(width: targetSize.width, height: insets.top + lineView.height(forWidth: width) + insets.bottom)
+        let plate = lineView.plateSize(widest: AirServicePlate.widest(logWidth: max(0, targetSize.width - chrome)))
+        return CGSize(width: targetSize.width, height: insets.top + plate.height + insets.bottom)
     }
 
     override func prepareForReuse() {

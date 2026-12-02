@@ -167,6 +167,7 @@ public class MainApplication extends Application
         // KHANDAQ (sounds, 29.11): the chat sounds and the call tones load now, ready before the first one plays.
         KhandaqSounds.init(this);
         org.khandaq.messenger.HelperCallNotification.ensureChannel(this);
+        NotificationGroup.start(this);
         org.khandaq.messenger.KhandaqPushHelper.initIfAvailable(this);
 
         HelperGeneric.sync_have_internet_connectivity(this);

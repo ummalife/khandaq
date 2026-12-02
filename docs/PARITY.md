@@ -87,6 +87,7 @@ and `?`.
 | NOT-01 | Sound sets, a sound per chat, mute for a time | yes | yes | yes | yes | yes | |
 | NOT-02 | Hide the text of a notification | yes | yes | yes | yes | yes | |
 | NOT-03 | Wake the phone of someone offline | yes | yes | no | no | no | Wave 3, with a security review of its own. |
+| NOT-04 | A call and a message sound while another notification of Khandaq is shown | yes | n/a | n/a | n/a | n/a | Android 16 gathers the notifications of an app and mutes the one that joins; the other systems do not. |
 | SEC-01 | Lock the app: PIN, password, biometrics | yes | yes | no | no | no | Wave 2. |
 | SEC-02 | Keep the window out of screenshots | yes | n/a | no | no | n/a | Wave 2. iOS and Linux offer no such switch to a program. |
 | NET-01 | State of the network, diagnostics | yes | yes | yes | yes | yes | |
@@ -123,3 +124,9 @@ release. Nothing is listed as tested without a run.
   container, light and dark, left to right and right to left). macOS and Windows: tests and builds, no pointer yet.
 - Albums on iOS (MED-01): unit tests, the shared vectors and snapshots on a simulator. Not used by hand: two phones, a
   real network, the order by drag, Save all, the choice of where to forward, VoiceOver by ear.
+- NOT-04 (#510): used by hand with the release build on emulators. Android 16 (API 36): two chats in a row, a call
+  over one, two and three unread messages with the screen off, a call with the full screen denied, the summary taken
+  away with the last notification, a chat set to No sound. Android 13 (API 33): with the screen off a call wakes it
+  and shows full screen; with the screen on it shows as a call with Decline and Answer, a video call with Video. Not
+  tried: a phone (vibration was not felt, no shade of a phone maker) and a push of the relay to an app that was
+  stopped. The buttons of a call are drawn in the language of the phone, not in that of the app.

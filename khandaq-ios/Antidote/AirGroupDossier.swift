@@ -171,10 +171,14 @@ final class AirGroupDossierController: AirScrollController {
         return AirGroupPrivacy(state: submanagerGroups.groupPrivacyState(for: chat, error: &error))
     }
 
-    private var composeRight: AirGroupComposeRight {
+    /// Who may write in the group, as the founder left it: everyone, the moderators and the founder, or the founder.
+    private var voiceState: OCTToxGroupVoiceState {
         var error: NSError?
-        let voice = submanagerGroups.groupVoiceState(for: chat, error: &error)
-        return AirGroupComposeRight.make(selfRole: selfRole, voiceState: voice)
+        return submanagerGroups.groupVoiceState(for: chat, error: &error)
+    }
+
+    private var composeRight: AirGroupComposeRight {
+        return AirGroupComposeRight.make(selfRole: selfRole, voiceState: voiceState)
     }
 
     private func build() {
@@ -200,8 +204,8 @@ final class AirGroupDossierController: AirScrollController {
         head.append(counts)
         column.addArrangedSubview(AirKit.column(head, spacing: KQSpace.x4))
 
-        // Your role.
-        let roleText = AirKit.body(AirGroupRoles.explanation(role))
+        // Your role, a member's by who writes (GRP-05).
+        let roleText = AirKit.body(AirGroupRoles.explanation(role, voiceState: voiceState))
         roleText.accessibilityIdentifier = "air.group.dossier.role"
         addSection(String(localized: "air_group_your_role"), views: [roleText])
 

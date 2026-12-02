@@ -185,6 +185,71 @@ class AirGroupModelTests: XCTestCase {
         XCTAssertEqual(AirGroupComposeRight.moderatorsOnly.askTitle, "Написать модератору")
     }
 
+    /// GRP-05 (02.12.2026): "Your role" of a member where only the moderators and the founder write, or only the
+    /// founder, is the bar in place of the field, never "You write in the group"; a member where everyone writes, the
+    /// founder, a moderator and an observer keep their sentences whoever writes. In every language of the app.
+    func testYourRoleSaysWhoWritesInTheWordsOfTheBar() {
+        let voices: [OCTToxGroupVoiceState] = [.all, .moderator, .founder]
+        XCTAssertEqual(AirGroupRoles.explanation(.user, voiceState: .moderator),
+                       "Read only. Here only the moderators and the founder write.")
+        XCTAssertEqual(AirGroupRoles.explanation(.user, voiceState: .founder),
+                       "Read only. Here only the founder writes.")
+        XCTAssertEqual(AirGroupRoles.explanation(.user, voiceState: .all),
+                       "You are a member. You write in the group; the founder and the moderators manage it.")
+        for voice in voices {
+            XCTAssertEqual(AirGroupRoles.explanation(.founder, voiceState: voice),
+                           "You founded the group. You manage its members, moderators and settings.")
+            XCTAssertEqual(AirGroupRoles.explanation(.observer, voiceState: voice),
+                           "You are an observer. You read the group but cannot write; "
+                               + "a moderator can give you the right to write.")
+        }
+
+        for language in ["en", "ru", "ar", "zh"] {
+            use(language)
+            let member = String(localized: "air_group_you_user")
+            XCTAssertEqual(AirGroupRoles.explanation(.user, voiceState: .moderator),
+                           String(localized: "air_group_read_only_moderators"), language)
+            XCTAssertEqual(AirGroupRoles.explanation(.user, voiceState: .moderator),
+                           AirGroupComposeRight.moderatorsOnly.readOnlyText, language)
+            XCTAssertEqual(AirGroupRoles.explanation(.user, voiceState: .founder),
+                           AirGroupComposeRight.founderOnly.readOnlyText, language)
+            XCTAssertNotEqual(AirGroupRoles.explanation(.user, voiceState: .founder), member, language)
+            XCTAssertEqual(AirGroupRoles.explanation(.user, voiceState: .all), member, language)
+            for voice in voices {
+                XCTAssertEqual(AirGroupRoles.explanation(.founder, voiceState: voice),
+                               String(localized: "air_group_you_founder"), "\(language) \(voice.rawValue)")
+                // Where only the founder writes, the bar of a moderator reads only; their role does not.
+                XCTAssertEqual(AirGroupRoles.explanation(.moderator, voiceState: voice),
+                               String(localized: "air_group_you_moderator"), "\(language) \(voice.rawValue)")
+                XCTAssertEqual(AirGroupRoles.explanation(.observer, voiceState: voice),
+                               String(localized: "air_group_you_observer"), "\(language) \(voice.rawValue)")
+            }
+        }
+    }
+
+    /// The dossier asks who writes in the group for the line of your role, as the bar of the chat does.
+    func testTheDossierSaysYourRoleByWhoWritesInTheGroup() throws {
+        let cases: [(OCTToxGroupRole, OCTToxGroupVoiceState, String)] = [
+            (.user, .all, "You are a member. You write in the group; the founder and the moderators manage it."),
+            (.user, .moderator, "Read only. Here only the moderators and the founder write."),
+            (.user, .founder, "Read only. Here only the founder writes."),
+            (.founder, .founder, "You founded the group. You manage its members, moderators and settings."),
+            (.moderator, .founder, String(localized: "air_group_you_moderator")),
+            (.observer, .moderator,
+             "You are an observer. You read the group but cannot write; a moderator can give you the right to write."),
+        ]
+        for (role, voice, line) in cases {
+            let world = try dossierWorld(privacy: .public, role: role)
+            let realm: RLMRealm = world.realmManager.realm
+            realm.beginWriteTransaction()
+            world.chat.groupVoiceState = Int32(voice.rawValue)
+            try realm.commitWriteTransaction()
+            world.dossier.loadViewIfNeeded()
+            XCTAssertEqual((view(in: world.dossier, "air.group.dossier.role") as? UILabel)?.text, line,
+                           "role \(role.rawValue), voice \(voice.rawValue)")
+        }
+    }
+
     /// toxcore refuses an observer's private messages (gc_send_private_message returns -5 while your role
     /// is observer), whatever the voice state: an observer has no one to ask inside the group and cannot
     /// answer a moderator's private message. A member where only the moderators or the founder write
@@ -305,7 +370,7 @@ class AirGroupModelTests: XCTestCase {
         // docs/NAMES.md §6.2): isolated (FSI ... PDI), so a name in another direction cannot turn the sentence.
         XCTAssertEqual(AirGroupMemberAction.makeObserver.confirmation(name: "Амина").title, "\u{2068}Амина\u{2069}: сделать наблюдателем?")
         XCTAssertEqual(AirGroupMemberAction.makeUser.doneText(name: "Омар"), "\u{2068}Омар\u{2069} теперь участник")
-        XCTAssertEqual(AirGroupRoles.explanation(.observer), "Вы наблюдатель: читаете группу, но писать не можете. Право писать может дать модератор.")
+        XCTAssertEqual(AirGroupRoles.explanation(.observer, voiceState: .all), "Вы наблюдатель: читаете группу, но писать не можете. Право писать может дать модератор.")
     }
 
     // MARK: - Invitations

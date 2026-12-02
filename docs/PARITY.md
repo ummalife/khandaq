@@ -201,7 +201,13 @@ release. Nothing is listed as tested without a run.
   test peer run on the Mac: with the dossier open, the founder let only themselves write, then the moderators, then
   everyone, and the line followed each time; the build before it said "You write in the group" in both cases of
   reading only. Not tried: a language other than English (the words are those of the bar, in every language it
-  has). iOS and the desktop are next.
+  has). The desktop is next.
+- GRP-05 on iOS, the line of your role (2 December): the same words, from the bar in place of the field
+  (`AirGroupComposeRight.readOnlyText`), in unit tests on a simulator: the line in English, Russian, Arabic and Chinese
+  for each role and each of who writes, and the dossier of a group drawn with each. Not used by hand. The dossier says
+  the line as who writes was when it opened: unlike Android, it does not follow a change of who writes while it stays
+  open (nor do the heading and the note of the members). By hand first: a member's dossier in a test group as the
+  founder lets only themselves write, then the moderators, then everyone, opened again after each.
 - GRP-11 (#105): Android was used on an emulator with Android 16 (API 36), in a release try build of 0.2.99 with
   this change (2 December), in a group open by invitation only, with six test peers run on the Mac: the header said
   "7 members, 6 online now"; a peer whose client stopped without a word to the group (g7 of MEMBERS.md) left the

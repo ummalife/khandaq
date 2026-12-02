@@ -191,6 +191,105 @@ final class ReplyQuoteShownTests: XCTestCase {
         XCTAssertEqual(pasteboard.string, "https://example.com/old")
     }
 
+    /// KHANDAQ (02.12.2026, inbox #115, "again" of tools/replies/reply_vectors.json): the line over a quote says its
+    /// author anew when the message it quotes comes or changes. The replies on the screen whose heads are dated near it
+    /// are drawn again, a text and a file, and no other entry, as on Android and the desktop; the log is not loaded
+    /// anew. Read from the cells on the screen as they were last drawn.
+    func testAQuoteIsDrawnAgainWhenTheMessageItQuotesComesOrChanges() throws {
+        let friendKey = String(repeating: "1A5A", count: 16)
+        let (realmManager, chat, friend, directory) = try chatWithAmina(friendKey: friendKey)
+        let start: TimeInterval = 1_800_000_000
+        let lesson = "Is the lesson at nine?"
+        // Two replies whose heads name nobody, and one to her message an hour before. That message keeps the one that
+        // comes late off the end of the log: a message that comes there loads the log anew.
+        let nobodys = head(lesson, at: start)
+        try write(realmManager) { realm in
+            realm.add(try text("Salam", from: friend, at: start - 3_600, in: chat))
+            realm.add(try text(MessageReplyHelper.encode(nobodys, bodyText: "Yes"), from: friend, at: start + 60, in: chat))
+            realm.add(try file("plan.pdf", head: nobodys, from: friend, at: start + 120, in: chat, directory: directory))
+            let hers = head("Salam", at: start - 3_600, tail: MessageReplyHelper.pubkeyTail(friendKey), name: "Amina")
+            realm.add(try text(MessageReplyHelper.encode(hers, bodyText: "Good night"), from: friend, at: start + 180, in: chat))
+        }
+        let screen = open(chat, in: realmManager, ownKey: String(repeating: "C0DE", count: 16))
+        settle(for: 0.6)
+        let unconfirmed = String(localized: "air_group_author_unconfirmed")
+        XCTAssertEqual(try nameOnScreen(over: "Yes", in: screen), unconfirmed)
+        XCTAssertEqual(try nameOnScreen(over: "plan.pdf", in: screen), unconfirmed)
+        XCTAssertEqual(try nameOnScreen(over: "Good night", in: screen), "Amina")
+        let night = try cellOnScreen(of: "Good night", in: screen)
+
+        // Her message comes late.
+        var asked: OCTMessageAbstract?
+        try write(realmManager) { realm in
+            let message = try text(lesson, from: friend, at: start, in: chat)
+            realm.add(message)
+            asked = message
+        }
+        settle(for: 0.4)
+        XCTAssertEqual(try nameOnScreen(over: "Yes", in: screen), "Amina", "the quote does not say whose message came")
+        XCTAssertEqual(try nameOnScreen(over: "plan.pdf", in: screen), "Amina", "the quote over the file does not say whose message came")
+        XCTAssertTrue(try cellOnScreen(of: "Good night", in: screen) === night, "an entry that quotes nothing of that time was drawn again")
+        let nightAfter = try cellOnScreen(of: "Good night", in: screen)
+
+        // She changes its words: the quotes say what they said before.
+        let message = try XCTUnwrap(asked)
+        try write(realmManager) { _ in
+            message.messageText?.text = "Is the lesson at ten?"
+            message.edited = true
+        }
+        settle(for: 0.4)
+        XCTAssertEqual(try nameOnScreen(over: "Yes", in: screen), unconfirmed, "the quote still names the author of words no more said")
+        XCTAssertEqual(try nameOnScreen(over: "plan.pdf", in: screen), unconfirmed, "the quote over the file still names the author")
+        XCTAssertEqual(try nameOnScreen(over: "Good night", in: screen), "Amina")
+        XCTAssertTrue(try cellOnScreen(of: "Good night", in: screen) === nightAfter, "an entry that quotes nothing of that time was drawn again")
+    }
+
+    /// KHANDAQ (02.12.2026, inbox #115): a reply of ours that did not go comes back to the field with "In reply to
+    /// yourself" over it where the line over its quote says "You" (ReplyHeads.quotedAuthor), one rule for both: a message
+    /// of ours named by its words, by its id here (its words changed since) or, a file, by its name; not a file of ours
+    /// named by other words, not Amina's and not a time with nothing of ours. The head stays as it was written.
+    func testAReplyThatDidNotGoComesBackSayingYourselfWhereItsQuoteSaysYou() throws {
+        let ownKey = String(repeating: "C0DE", count: 16)
+        let friendKey = String(repeating: "1A5A", count: 16)
+        let ownTail = MessageReplyHelper.pubkeyTail(ownKey)
+        let (realmManager, chat, friend, directory) = try chatWithAmina(friendKey: friendKey)
+        let start: TimeInterval = 1_800_000_000
+        var changed: OCTMessageAbstract?
+        try write(realmManager) { realm in
+            realm.add(try text("See you at five", from: nil, at: start, in: chat))
+            realm.add(try file("plan.pdf", head: nil, from: nil, at: start + 600, in: chat, directory: directory))
+            realm.add(try text("As I said", from: friend, at: start + 1_200, in: chat))
+            let message = try text("At nine", from: nil, at: start + 1_800, in: chat)
+            message.edited = true
+            realm.add(message)
+            changed = message
+        }
+        let changedId = MessageReplyHelper.stableLocalId(try XCTUnwrap(changed).uniqueIdentifier)
+        let screen = open(chat, in: realmManager, ownKey: ownKey)
+        settle(for: 0.4)
+        let yourself = String(localized: "chat_reply_self_name")
+
+        let byWords = head("See you at five", at: start, tail: ownTail, name: "Isa")
+        XCTAssertEqual(screen.resumedReply(byWords)?.localSenderName, yourself, "a message of ours by its words")
+        XCTAssertEqual(screen.resumedReply(head("At eight", at: start + 1_800, tail: ownTail, name: "Isa", localId: changedId))?
+            .localSenderName, yourself, "a message of ours by its id")
+        XCTAssertEqual(screen.resumedReply(head("plan.pdf", at: start + 600, tail: ownTail, name: "Isa"))?.localSenderName, yourself,
+                       "a file of ours by its name")
+        XCTAssertNil(screen.resumedReply(head("See you there", at: start + 600, tail: ownTail, name: "Isa"))?.localSenderName,
+                     "a file of ours named by other words")
+        XCTAssertNil(screen.resumedReply(head("As I said", at: start + 1_200, tail: MessageReplyHelper.pubkeyTail(friendKey),
+                                              name: "Amina"))?.localSenderName, "a message of Amina's")
+        XCTAssertNil(screen.resumedReply(head("Did you?", at: start + 3_000, tail: ownTail, name: "Isa"))?.localSenderName,
+                     "nothing of ours then")
+        XCTAssertNil(screen.resumedReply(nil))
+
+        let back = try XCTUnwrap(screen.resumedReply(byWords))
+        XCTAssertEqual(back.senderPubkeyTail, ownTail, "the head lost the key it was written with")
+        XCTAssertEqual(back.senderName, "Isa", "the head lost the name it was written with")
+        XCTAssertEqual(back.previewText, "See you at five")
+        XCTAssertEqual(back.sortTimestampMs, byWords.sortTimestampMs)
+    }
+
     // MARK: - Helpers
 
     /// The menu of the entry of the feed with `words`, opened by a long press on `pressedLink`.
@@ -248,20 +347,7 @@ final class ReplyQuoteShownTests: XCTestCase {
                               replies: [(quotedTail: String, quotedName: String, body: String, file: Bool, ours: Bool)],
                               unsent: Set<String> = []) throws
         -> ChatPrivateController {
-        let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("reply-quote-you-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
-        directories.append(directory)
-        let realmManagerClass = try appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
-        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
-                                                                encryptionKey: nil))
-        kept.append(realmManager)
-        let friend = try appClass("OCTFriend", as: OCTFriend.Type.self).init()
-        friend.nickname = "Amina"
-        friend.publicKey = friendKey
-        friend.capabilities2 = ""
-        realmManager.add(friend)
-        let chat = try XCTUnwrap(realmManager.getOrCreateChat(with: friend))
+        let (realmManager, chat, friend, directory) = try chatWithAmina(friendKey: friendKey)
         let realm: RLMRealm = realmManager.realm
         realm.beginWriteTransaction()
         for (index, reply) in replies.enumerated() {
@@ -301,7 +387,33 @@ final class ReplyQuoteShownTests: XCTestCase {
             realm.add(message)
         }
         try realm.commitWriteTransaction()
+        return open(chat, in: realmManager, ownKey: ownKey)
+    }
 
+    /// A profile of the test's own with Amina, a contact with `friendKey`, and the chat with her; `directory` holds
+    /// the profile and the files of the test.
+    private func chatWithAmina(friendKey: String) throws
+        -> (realmManager: OCTRealmManager, chat: OCTChat, friend: OCTFriend, directory: URL) {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("reply-quote-you-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let realmManagerClass = try appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                                encryptionKey: nil))
+        kept.append(realmManager)
+        let friend = try appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.nickname = "Amina"
+        friend.publicKey = friendKey
+        friend.capabilities2 = ""
+        realmManager.add(friend)
+        let chat = try XCTUnwrap(realmManager.getOrCreateChat(with: friend))
+        return (realmManager, chat, friend, directory)
+    }
+
+    /// The screen of `chat`, loaded and laid out; our key is `ownKey`.
+    private func open(_ chat: OCTChat, in realmManager: OCTRealmManager, ownKey: String) -> ChatPrivateController {
+        let realm: RLMRealm = realmManager.realm
         let user = OCTSubmanagerUserMock()
         user.publicKey = ownKey
         let chats = OCTSubmanagerChatsMock(realm: realm)
@@ -321,6 +433,93 @@ final class ReplyQuoteShownTests: XCTestCase {
         screen.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
         screen.view.layoutIfNeeded()
         return screen
+    }
+
+    /// A text of the chat, Amina's or ours (no `friend`), that went and was delivered.
+    private func text(_ words: String, from friend: OCTFriend?, at date: TimeInterval, in chat: OCTChat) throws -> OCTMessageAbstract {
+        let messageText = try appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        messageText.text = words
+        messageText.isDelivered = true
+        let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = chat.uniqueIdentifier
+        message.senderUniqueIdentifier = friend?.uniqueIdentifier
+        message.dateInterval = date
+        message.sortTimestamp = date
+        message.messageText = messageText
+        return message
+    }
+
+    /// A file of the chat in `directory`, Amina's or ours (no `friend`), sent as a reply with `head`, or as none.
+    private func file(_ name: String, head: MessageReplyHelper.ReplyMeta?, from friend: OCTFriend?, at date: TimeInterval,
+                      in chat: OCTChat, directory: URL) throws -> OCTMessageAbstract {
+        let path = directory.appendingPathComponent(name)
+        try Data("plan".utf8).write(to: path)
+        let messageFile = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        messageFile.fileName = name
+        messageFile.fileType = .ready
+        messageFile.fileSize = 4
+        messageFile.internalFilePath = path.path
+        messageFile.replyHeader = head.map { MessageReplyHelper.encode($0, bodyText: "") }
+        let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = chat.uniqueIdentifier
+        message.senderUniqueIdentifier = friend?.uniqueIdentifier
+        message.dateInterval = date
+        message.sortTimestamp = date
+        message.messageFile = messageFile
+        return message
+    }
+
+    /// The head of a reply to the message with `words` of `time`, by the author with the tail `tail` and the name `name`.
+    private func head(_ words: String, at time: TimeInterval, tail: String = "", name: String = "", localId: Int64 = 0)
+        -> MessageReplyHelper.ReplyMeta {
+        var head = MessageReplyHelper.ReplyMeta()
+        head.localMessageId = localId
+        head.senderPubkeyTail = tail
+        head.senderName = name
+        head.sortTimestampMs = Int64(time * 1000)
+        head.previewText = words
+        return head
+    }
+
+    /// One write of `realmManager`.
+    private func write(_ realmManager: OCTRealmManager, _ body: (RLMRealm) throws -> Void) throws {
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        do {
+            try body(realm)
+        }
+        catch {
+            realm.cancelWriteTransaction()
+            throw error
+        }
+        try realm.commitWriteTransaction()
+    }
+
+    /// Lets the main loop run for `seconds`: the screen hears from its list.
+    private func settle(for seconds: TimeInterval) {
+        let settled = expectation(description: "the main loop ran")
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
+            settled.fulfill()
+        }
+        wait(for: [settled], timeout: seconds + 30)
+    }
+
+    /// The cell on the screen now of the entry whose own words are `body`, as it was last drawn.
+    private func cellOnScreen(of body: String, in screen: ChatPrivateController) throws -> UITableViewCell {
+        let table = try XCTUnwrap(screen.view.descendants.compactMap { $0 as? UITableView }.first, "the chat has no feed")
+        table.layoutIfNeeded()
+        let row = try XCTUnwrap((0..<table.numberOfRows(inSection: 0)).first {
+            MessageReplyHelper.plainBody(for: screen.messageEntry(atDisplayIndex: $0).message) == body
+        }, "the feed has no entry \(body)")
+        return try XCTUnwrap(table.cellForRow(at: IndexPath(row: row, section: 0)), "the entry \(body) is not on the screen")
+    }
+
+    /// The name the quote over the entry whose own words are `body` shows on the screen now.
+    private func nameOnScreen(over body: String, in screen: ChatPrivateController) throws -> String? {
+        let cell = try cellOnScreen(of: body, in: screen)
+        let quote = try XCTUnwrap(cell.descendants.compactMap { $0 as? ChatReplyQuoteView }.first { !$0.isHidden },
+                                  "the entry \(body) shows no quote")
+        return quote.descendantLabels.first?.text
     }
 
     /// The message of ours that `quoted` quotes, dated as it says: a text with its words, or the voice message.

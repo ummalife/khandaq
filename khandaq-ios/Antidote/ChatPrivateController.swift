@@ -431,9 +431,38 @@ class ChatPrivateController: PortraitChatController {
 
     /// KHANDAQ (names, docs/NAMES.md §9): who a quote here can name, by the names this device gives them: you and the
     /// person.
+    /// KHANDAQ (02.12.2026, inbox #115): the person by their name here, "" for the label of their key, and their alias.
     fileprivate var replyAuthorNames: ReplyAuthorNames {
-        return ReplyAuthorNames([(key: submanagerUser?.publicKey, name: NameDisplay.own(submanagerUser?.userName())),
-                                 (key: friend?.publicKey, name: friend?.displayName ?? "")])
+        let person = friend.flatMap { $0.isInvalidated ? nil : $0 }
+        return ReplyAuthorNames(people: [(key: person?.publicKey, name: person?.cleanName ?? "",
+                                          alias: NameDisplay.clean(person?.nickname))],
+                                role: .contact)
+    }
+
+    /// KHANDAQ (02.12.2026, inbox #113): the words of a text of this chat under its forwarded line (ForwardHeaders.shown):
+    /// the person by the name they gave themselves, or the label of their key, where an older client wrote its word for
+    /// them over a message of their own.
+    fileprivate func shownForward(_ body: String, of message: OCTMessageAbstract) -> String {
+        let person = friend.flatMap { $0.isInvalidated ? nil : $0 }
+        return ForwardHeaders.shown(body,
+                                    inSavedMessages: chat.isSavedMessages,
+                                    outgoing: message.isOutgoing(),
+                                    authorName: person.map { NameDisplay.contactCleanName(nickname: nil, name: $0.name, publicKey: $0.publicKey) },
+                                    authorLabel: person.map {
+                                        KhandaqNames.fallbackLabel(publicKey: $0.publicKey, role: .contact, language: NameDisplay.language)
+                                    } ?? "")
+    }
+
+    /// KHANDAQ (02.12.2026, inbox #115): this chat as the line over the quote of `reply` reads it (ReplyHeads.Chat).
+    fileprivate func replyHeadsChat(for reply: OCTMessageAbstract?) -> ReplyHeads.Chat {
+        let messages = self.messages
+        return ReplyHeads.chat(near: { ReplyTargetMatcher.messagesNear($0, in: messages) },
+                               reply: reply,
+                               authors: replyTargetAuthors,
+                               names: replyAuthorNames,
+                               ownTail: ownReplyTail,
+                               isGroup: false,
+                               withholds: { _ in false })
     }
 
     fileprivate func stopLocationSharing() {
@@ -445,9 +474,8 @@ class ChatPrivateController: PortraitChatController {
         // KHANDAQ (wave 1, 30.11.2026, inbox #89): a quote of a message of ours names us "You"; the contact is named
         // as this device names them (names, docs/NAMES.md §9). KHANDAQ (01.12.2026): ours as found here, not by the tail.
         model.replyMeta = MessageReplyHelper.namedHere(deletedReplyTargets.marked(parsed.reply, of: message, in: messages),
-                                                       by: replyAuthorNames,
-                                                       ownTail: ownReplyTail,
-                                                       quotesOurs: quotesOurMessage)
+                                                       in: replyHeadsChat(for: message),
+                                                       ourReply: message.isOutgoing())
         model.searchHighlight = messageSearchQuery.isEmpty ? nil : messageSearchQuery
         let body = parsed.bodyText
 
@@ -459,9 +487,9 @@ class ChatPrivateController: PortraitChatController {
         else {
             model.locationLatitude = nil
             model.locationLongitude = nil
-            // KHANDAQ (#iOS forward): clean stacked/legacy "↪ Переслано от (null)" headers at display time
-            // (incoming cross-platform / pre-fix forwards can't be re-sent). No-op for non-forward bodies.
-            model.message = MessageReplyHelper.normalizeForwardedHeader(body)
+            // KHANDAQ (#iOS forward): one forwarded line at display time. KHANDAQ (02.12.2026, inbox #113): by the rule
+            // of every client, and in Saved Messages a row with a header is of whom it names.
+            model.message = shownForward(body, of: message)
         }
     }
 
@@ -515,10 +543,16 @@ class ChatPrivateController: PortraitChatController {
         return MessageReplyHelper.pubkeyTail(submanagerUser?.publicKey)
     }
 
-    /// KHANDAQ (01.12.2026, review of #467): whether a quote names a message we sent in this chat (ReplyTargetMatcher
-    /// .quotesOurs), the proof that it may name us "You".
-    fileprivate func quotesOurMessage(_ meta: MessageReplyHelper.ReplyMeta) -> Bool {
-        return ReplyTargetMatcher.quotesOurs(meta, in: messages, authors: replyTargetAuthors)
+    /// KHANDAQ (02.12.2026, inbox #115): a reply of ours that did not go, as it comes back to the field: the bar says "In
+    /// reply to yourself" when the line over its quote would say "You" (ReplyHeads.quotedAuthor), and its head stays as
+    /// it was written. nil for none.
+    func resumedReply(_ meta: MessageReplyHelper.ReplyMeta?) -> MessageReplyHelper.ReplyMeta? {
+        guard var meta = meta else {
+            return nil
+        }
+        let ours = ReplyHeads.quotedAuthor(meta, in: replyHeadsChat(for: nil), ourReply: true) == .you
+        meta.localSenderName = ours ? String(localized: "chat_reply_self_name") : nil
+        return meta
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -1027,9 +1061,8 @@ extension ChatPrivateController {
         let first = album.replyTarget
         model.replyMeta = MessageReplyHelper.namedHere(
             deletedReplyTargets.marked(MessageReplyHelper.parse(first.messageFile?.replyHeader).reply, of: first, in: messages),
-            by: replyAuthorNames,
-            ownTail: ownReplyTail,
-            quotesOurs: quotesOurMessage)
+            in: replyHeadsChat(for: first),
+            ourReply: first.isOutgoing())
         attachReplyQuoteHandler(to: model, of: first)
         if !model.incoming {
             model.delivered = album.itemsHere.allSatisfy { $0.messageFile?.isDelivered == true || $0.messageFile?.fileType == .ready }
@@ -2620,7 +2653,7 @@ private extension ChatPrivateController {
                         return
                     }
                     if deletions.isEmpty && insertions.isEmpty {
-                        self.updateTableViewWithModifications(modifications)
+                        self.updateTableViewWithModifications(modifications + self.repliesQuotingNear(modifications))
                     }
                     // KHANDAQ (#179): deleted rows leave their neighbours stale — bubble grouping,
                     // corner rounding and the shared timestamp are computed from adjacent messages,
@@ -2682,8 +2715,10 @@ private extension ChatPrivateController {
                                 }
                                 tableView.endUpdates()
                             }
-                            if !modifications.isEmpty {
-                                self.updateTableViewWithModifications(modifications)
+                            // KHANDAQ (02.12.2026, inbox #115): and the replies on screen that may quote what came.
+                            let redrawn = modifications + self.repliesQuotingNear(insertions + modifications)
+                            if !redrawn.isEmpty {
+                                self.updateTableViewWithModifications(redrawn)
                             }
                         }
                         else {
@@ -2706,6 +2741,52 @@ private extension ChatPrivateController {
                     log("ChatPrivateController messages notification error: \(error)")
             }
         }
+    }
+
+    /// KHANDAQ (02.12.2026, inbox #115): the replies on screen whose heads are dated near a message of `changed`, storage
+    /// indices of messages that came or changed: it may be the message they quote, and whose it is may be told otherwise
+    /// now (ReplyHeads.quotedAuthor), so their quotes are drawn again, and no other row, as the desktop's forgetQuotesNear
+    /// and Android's notify_replies_near do. Storage indices, those of `changed` left out; a row off the screen is drawn
+    /// as it comes.
+    func repliesQuotingNear(_ changed: [Int]) -> [Int] {
+        guard let tableView = tableView else {
+            return []
+        }
+        let came = changed.compactMap { index -> OCTMessageAbstract? in
+            guard index >= 0, index < messages.count else {
+                return nil
+            }
+            let message = messages[index]
+            return message.isInvalidated ? nil : message
+        }
+        guard !came.isEmpty else {
+            return []
+        }
+        let drawn = Set(changed)
+        var found: [Int] = []
+        for path in tableView.indexPathsForVisibleRows ?? [] where path.row < displayableRowCount() {
+            let entry = messageEntry(atDisplayIndex: path.row)
+            guard !drawn.contains(entry.storageIndex), let headMs = quotedHead(of: entry.message)?.sortTimestampMs,
+                  came.contains(where: { ReplyTargetMatcher.isNear($0, headMs) }) else {
+                continue
+            }
+            found.append(entry.storageIndex)
+        }
+        return found
+    }
+
+    /// The head the quote over the entry of `message` is drawn from: a text's, a file's, or that of item 0 of its album.
+    func quotedHead(of message: OCTMessageAbstract) -> MessageReplyHelper.ReplyMeta? {
+        guard !message.isInvalidated else {
+            return nil
+        }
+        if messageSearchQuery.isEmpty, let album = albumLog.album(containing: message) {
+            return MessageReplyHelper.parse(album.replyTarget.messageFile?.replyHeader).reply
+        }
+        if let file = message.messageFile {
+            return MessageReplyHelper.parse(file.replyHeader).reply
+        }
+        return MessageReplyHelper.parse(message.messageText?.text).reply
     }
 
     func updateTableViewWithDeletions(_ deletions: [Int]) {
@@ -3108,9 +3189,8 @@ private extension ChatPrivateController {
             deletedReplyTargets.marked(MessageReplyHelper.parse(message.messageFile?.replyHeader).reply,
                                        of: message,
                                        in: messages),
-            by: replyAuthorNames,
-            ownTail: ownReplyTail,
-            quotesOurs: quotesOurMessage)
+            in: replyHeadsChat(for: message),
+            ourReply: message.isOutgoing())
         attachReplyQuoteHandler(to: model, of: message)
 
         // KHANDAQ (#15): render 1:1 voice notes as a player (parity with groups).
@@ -4354,8 +4434,7 @@ extension ChatPrivateController {
             AirFailedSends.shared.remove(id: id, fromChat: chatId)
             self.messageEditor.cancel()
             // The header names you as the others know you; the bar says "yourself" (ChatReplyController).
-            if let reply = MessageReplyHelper.namingYou(parsed.reply, ownTail: self.ownReplyTail,
-                                                        quotesOurs: self.quotesOurMessage) {
+            if let reply = self.resumedReply(parsed.reply) {
                 self.replyController.resumeReply(reply, theme: self.theme)
             }
             self.chatInputView.text = parsed.bodyText

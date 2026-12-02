@@ -125,8 +125,10 @@ class ChatGroupController: PortraitChatController {
     /// What the header, the band and the field were last drawn from.
     var groupMembers: [AirGroupMember] = []
     /// KHANDAQ (names, docs/NAMES.md §9): who a quote here can name, by the names the members list gives them.
+    /// KHANDAQ (02.12.2026, inbox #115): every member by their key, "" for one known by the label of the key alone.
     var replyAuthorNames: ReplyAuthorNames {
-        return ReplyAuthorNames(groupMembers.map { (key: $0.publicKey, name: $0.name) })
+        return ReplyAuthorNames(people: groupMembers.map { (key: $0.publicKey, name: $0.cleanName == "" ? "" : $0.name, alias: "") },
+                                role: .member)
     }
     /// KHANDAQ (inbox #81): the photos of the members known as contacts, read with the members (refreshGroupAir).
     let groupMemberPhotos = AirMemberPhotos()
@@ -1195,19 +1197,26 @@ extension ChatGroupController: UITableViewDataSource {
             model.message = String(format: "%.5f, %.5f", location.latitude, location.longitude)
         }
         else {
-            // KHANDAQ (#iOS forward): clean stacked/legacy forward headers at display (no-op otherwise). KHANDAQ (inbox
-            // #65, review): the header of an entry shown as "Author not confirmed" names nobody either.
-            model.message = MessageReplyHelper.normalizeForwardedHeader(
+            // KHANDAQ (#iOS forward): one forwarded line at display. KHANDAQ (02.12.2026, inbox #113): by the rule of
+            // every client; a member by the name they gave themselves, or the label of their key when nobody confirmed
+            // them or they gave none, where an older client wrote its word for them over a message of their own; whom a
+            // header names in words, as it says, whoever's message it is (it named nobody, review of inbox #65).
+            let authorKey = AirGroupTranscript.authorKey(of: message).uppercased()
+            model.message = ForwardHeaders.shown(
                 body,
-                withholdsName: AirGroupTranscript.withholdsAuthor(of: message, in: chat, groups: submanagerGroups))
+                inSavedMessages: false,
+                outgoing: message.isOutgoing(),
+                authorName: AirGroupTranscript.authorName(of: message),
+                authorLabel: authorKey.count == 64
+                    ? KhandaqNames.fallbackLabel(publicKey: authorKey, role: .member, language: NameDisplay.language) : "",
+                withholdsAuthor: AirGroupTranscript.withholdsAuthor(of: message, in: chat, groups: submanagerGroups))
         }
         // KHANDAQ (wave 1, 30.11.2026, inbox #89): a quote of a message of ours names us "You"; another author is named
         // as this device names them (names, docs/NAMES.md §9).
         // KHANDAQ (01.12.2026): ours as found here, not by the tail.
         model.replyMeta = MessageReplyHelper.namedHere(deletedReplyTargets.marked(parsed.reply, of: message, in: messages),
-                                                       by: replyAuthorNames,
-                                                       ownTail: ownReplyTail,
-                                                       quotesOurs: quotesOurMessage)
+                                                       in: replyHeadsChat(for: message),
+                                                       ourReply: message.isOutgoing())
         attachReplyQuoteHandler(to: model, of: message, messages: messages)
         model.searchHighlight = highlight
         model.dateString = dateText
@@ -1734,9 +1743,8 @@ private extension ChatGroupController {
             deletedReplyTargets.marked(MessageReplyHelper.parse(messageFile.replyHeader).reply,
                                        of: message,
                                        in: messages),
-            by: replyAuthorNames,
-            ownTail: ownReplyTail,
-            quotesOurs: quotesOurMessage)
+            in: replyHeadsChat(for: message),
+            ourReply: message.isOutgoing())
         attachReplyQuoteHandler(to: model, of: message, messages: messages)
 
         let isVoice = VoiceMessageHelper.isVoiceMessage(fileName: messageFile.fileName,

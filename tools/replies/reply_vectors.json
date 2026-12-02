@@ -8742,7 +8742,9 @@
     "desktop": [
      "everyCaseOfTheHeads"
     ],
-    "ios": []
+    "ios": [
+     "testEveryCaseOfTheHeads"
+    ]
    }
   },
   {
@@ -8755,7 +8757,9 @@
     "desktop": [
      "whomADraftNamesWhenItGoesOut"
     ],
-    "ios": []
+    "ios": [
+     "testEveryDraftOfTheHeads"
+    ]
    }
   },
   {
@@ -8772,7 +8776,10 @@
      "theWordsForUsAreNobodysName",
      "theLabelsOfFilesAndAlbums"
     ],
-    "ios": []
+    "ios": [
+     "testEveryHeadTravelsAsItIsWritten",
+     "testTheWordsAndTheLabelsOfTheHeads"
+    ]
    }
   },
   {
@@ -8786,7 +8793,10 @@
     "desktop": [
      "aQuoteSaysItsAuthorAnewWhenItsMessageComesOrChanges"
     ],
-    "ios": []
+    "ios": [
+     "testAQuoteSaysItsAuthorAnewWhenItsMessageComesOrChanges",
+     "testAQuoteIsDrawnAgainWhenTheMessageItQuotesComesOrChanges"
+    ]
    }
   }
  ],
@@ -8800,6 +8810,10 @@
    "khandaq-desktop/test/widget/chatreplycaption_test.cpp",
    "khandaq-desktop/test/model/airreplyheads_test.cpp"
   ],
-  "ios": []
+  "ios": [
+   "khandaq-ios/AntidoteTests/ReplyHeadsVectorsTests.swift",
+   "khandaq-ios/AntidoteTests/ReplyQuoteShownTests.swift",
+   "khandaq-ios/AntidoteTests/AirConversationModelTests.swift"
+  ]
  }
 }

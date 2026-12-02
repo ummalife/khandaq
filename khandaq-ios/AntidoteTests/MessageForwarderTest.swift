@@ -61,18 +61,27 @@ class MessageForwarderTest: XCTestCase {
     /// stays on this device (docs/NAMES.md §1).
     func testTheAliasYouGaveAContactNeverTravels() throws {
         let named = try contact(name: "Amina", alias: "Debtor")
-        XCTAssertEqual(MessageForwarder.forwardSourceName(for: named.message, withholdsAuthor: false, friend: { _ in named.friend }),
-                       "Amina")
+        XCTAssertEqual(try forwardHeader(of: named.message, by: named.friend), "Amina")
         XCTAssertEqual(try replyName(of: named.message, by: named.friend), "Amina")
 
-        // Without a name of their own they are the label of their key.
+        // KHANDAQ (02.12.2026, inbox #113, #115): without a name of their own, the header of a forward has the label of
+        // their key, and the head of a reply no name (tools/forwards, tools/replies).
         for name in [nil, "", "\u{202E}\u{200B}"] {
             let unnamed = try contact(name: name, alias: "Debtor")
             let label = KhandaqNames.fallbackLabel(publicKey: contactKey, role: .contact, language: NameDisplay.language)
-            XCTAssertEqual(MessageForwarder.forwardSourceName(for: unnamed.message, withholdsAuthor: false,
-                                                              friend: { _ in unnamed.friend }), label)
-            XCTAssertEqual(try replyName(of: unnamed.message, by: unnamed.friend), label)
+            XCTAssertEqual(try forwardHeader(of: unnamed.message, by: unnamed.friend), label)
+            XCTAssertEqual(try replyName(of: unnamed.message, by: unnamed.friend), "")
         }
+    }
+
+    /// Whom the header of a forward of `message` to people names, as every client reads it back.
+    private func forwardHeader(of message: OCTMessageAbstract, by friend: OCTFriend) throws -> String {
+        let source = MessageForwarder.forwardSource(of: message, ownName: "Isa", inSavedMessages: false, isGroup: false,
+                                                    groupTitle: nil, withholdsAuthor: false, friend: { _ in friend })
+        let goes = try XCTUnwrap(MessageForwarder.forwardedText(message, source: source, toSaved: false))
+        let header = try XCTUnwrap(goes.header, "a forward to people went without a header")
+        let read = try XCTUnwrap(ForwardHeaders.parse(header + "\n" + goes.words), "the header is not read back")
+        return read.names[0].name
     }
 
     // MARK: A forwarded text

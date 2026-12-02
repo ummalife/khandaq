@@ -130,7 +130,9 @@ final class GroupOwnOldTextsTests: XCTestCase {
                                                                     own: .init(name: "AZ iOS", publicKey: newKey),
                                                                     friend: { _ in nil },
                                                                     withholdsAuthor: withholds))
-            XCTAssertEqual(meta.senderName, String(localized: "chat_reply_unknown_sender"), "a reply names \(meta.senderName)")
+            // KHANDAQ (02.12.2026, inbox #115): nobody by no name and no key, as every client writes it (tools/replies).
+            XCTAssertEqual(meta.senderName, "", "a reply names \(meta.senderName)")
+            XCTAssertEqual(meta.senderPubkeyTail, "", "a reply carries the key of the author nobody confirmed")
         }
     }
 

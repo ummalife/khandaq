@@ -95,12 +95,24 @@ final class ChatReplyPreviewView: UIView {
         // KHANDAQ (0.2.59): over a message of yours the bar says "In reply to yourself" ("In reply to" + "You" put
         // "You" in the wrong grammatical case in Russian); only a message of yours has a local name
         // (ChatReplyController).
-        headerLabel.text = meta.localSenderName != nil
-            ? String(localized: "chat_reply_header_self")
-            : String(localized: "chat_reply_header", meta.senderName)
+        headerLabel.text = ChatReplyPreviewView.title(for: meta)
         previewLabel.text = MessageReplyHelper.quoteForDisplay(meta.previewText, maxLen: 120)
         collapsedConstraint?.deactivate()
         isHidden = false
+    }
+
+    /// KHANDAQ (02.12.2026, inbox #115): what the bar says over a reply begun: "In reply to yourself" over a message of
+    /// yours, "In reply to" and the name its head carries, or "Reply to a message" when it carries none (ReplyHeads.over).
+    /// It said "In reply to Unknown", or "In reply to" and nothing.
+    static func title(for meta: MessageReplyHelper.ReplyMeta) -> String {
+        switch ReplyHeads.over(meta) {
+            case .yourself:
+                return String(localized: "chat_reply_header_self")
+            case .name(let name):
+                return String(localized: "chat_reply_header", name)
+            case .message:
+                return String(localized: "chat_reply_header_message")
+        }
     }
 
     /// KHANDAQ (28.11.2026): the bar over the field while a message of yours is edited in it (ChatMessageEditor):

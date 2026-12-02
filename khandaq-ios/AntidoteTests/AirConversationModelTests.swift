@@ -569,9 +569,10 @@ class AirConversationModelTests: XCTestCase {
                                                                own: ChatReplyController.OwnAuthor(name: "Lucy at fix-ios-1", publicKey: groupKey),
                                                                friend: { _ in nil }))
 
-        // The header carries the name as you have it; a member reads it cleaned (docs/NAMES.md §5).
+        // The header carries the name you have there as the rules of names leave it (docs/NAMES.md §5, #115), and a
+        // member reads it as it came.
         let wire = MessageReplyHelper.encode(meta, bodyText: "I do")
-        XCTAssertTrue(wire.contains("Lucy at fix-ios-1"), "the header does not carry the name you have there")
+        XCTAssertTrue(wire.contains(NameDisplay.clean("Lucy at fix-ios-1")), "the header does not carry the name you have there")
         let read = try XCTUnwrap(MessageReplyHelper.parse(wire).reply)
         XCTAssertEqual(read.senderName, NameDisplay.clean("Lucy at fix-ios-1"))
         XCTAssertEqual(read.senderPubkeyTail, MessageReplyHelper.pubkeyTail(groupKey))
@@ -607,12 +608,14 @@ class AirConversationModelTests: XCTestCase {
         unknown.groupSenderPeerId = 7
         let meta = try XCTUnwrap(ChatReplyController.replyMeta(for: unknown, own: own, friend: { _ in nil }))
         XCTAssertEqual(meta.senderPubkeyTail, "")
-        XCTAssertEqual(meta.senderName, String(localized: "chat_reply_unknown_sender"))
+        // KHANDAQ (02.12.2026, inbox #115): no name either; "Unknown" went out as a name (tools/replies, "heads").
+        XCTAssertEqual(meta.senderName, "")
     }
 
     /// KHANDAQ (inbox #65, 29.11): a reply to a relayed entry of a group whose author nobody confirmed names nobody. The
     /// entry shows "Author not confirmed", and the header of its reply, which travels to every member, carried the name
-    /// it claims. The tail of the key it kept still goes, to find the quoted message.
+    /// it claims. KHANDAQ (02.12.2026, inbox #115): nor its key, as every client writes it (tools/replies, "heads"): a
+    /// quote with the key named that author on the other clients. The words and the time find the message.
     func testAReplyToAnEntryOfAnAuthorNotConfirmedNamesNobody() throws {
         let key = "c4b0e1a9d2f37c6e5a81b9d0f4e2c7a3b6d915e8f0a2c4b7d3e6f1a9c8b5e2d7"
         let own = ChatReplyController.OwnAuthor(name: "Me", publicKey: OCTManagerMock.demoSelfGroupKey)
@@ -627,8 +630,8 @@ class AirConversationModelTests: XCTestCase {
 
         let meta = try XCTUnwrap(ChatReplyController.replyMeta(for: relayed, own: own, friend: { _ in nil }, withholdsAuthor: true))
         let read = try XCTUnwrap(MessageReplyHelper.parse(MessageReplyHelper.encode(meta, bodyText: "Who wrote this?")).reply)
-        XCTAssertEqual(read.senderName, String(localized: "chat_reply_unknown_sender"), "the reply names the author nobody confirmed")
-        XCTAssertEqual(read.senderPubkeyTail, MessageReplyHelper.pubkeyTail(key))
+        XCTAssertEqual(read.senderName, "", "the reply names the author nobody confirmed")
+        XCTAssertEqual(read.senderPubkeyTail, "", "the reply carries the key of the author nobody confirmed")
         XCTAssertEqual(read.previewText, "Or a gathering?")
     }
 
@@ -3372,6 +3375,130 @@ final class GroupCaptionAuthorTests: XCTestCase, GroupScreenTesting {
         try assertNoCaption(other, of: second, in: screen, "another number")
         try assertNoCaption(synced, of: third, in: screen, "from the history without a key")
         try assertNoCaption(keyless, of: fourth, in: screen, "no key under a key")
+    }
+}
+
+/// A group whose history brings entries nobody confirmed the authors of until `confirms`.
+private final class LateConfirmations: OCTSubmanagerGroupsMock {
+    var confirms = false
+
+    override func isGroupMessageAttributable(_ message: OCTMessageAbstract?, in chat: OCTChat?) -> Bool {
+        guard let message = message, message.groupHistorySync else {
+            return true
+        }
+        return confirms
+    }
+}
+
+/**
+ KHANDAQ (02.12.2026, inbox #115, "again" of tools/replies/reply_vectors.json): the line over a quote in a group says its
+ author anew when the message it quotes comes, has its author confirmed or changes, as on Android and the desktop; a quote
+ of another time says what it said. Read from the cells on the screen as they were last drawn: a group draws its table
+ again on any change of its messages, and its rows on the screen on a verdict of the history (ChatGroupController).
+ */
+final class GroupQuoteAgainTests: XCTestCase, GroupScreenTesting {
+    fileprivate let lastRead = Date().timeIntervalSince1970
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+
+    override func tearDown() {
+        closeGroupScreen()
+        super.tearDown()
+    }
+
+    func testAQuoteSaysItsAuthorAnewWhenItsMessageComesOrChanges() throws {
+        let (chat, realmManager) = try group()
+        // An id of this run's own: the screen of an earlier run that UIKit has not let go yet takes no verdict of this one.
+        try inOneWrite(realmManager) {
+            chat.groupChatIdHex = (UUID().uuidString + UUID().uuidString).replacingOccurrences(of: "-", with: "")
+        }
+        try member(peerId: 7, key: amina, name: "Amina", in: chat, realmManager)
+        try member(peerId: 8, key: bilal, name: "Bilal", in: chat, realmManager)
+        let asked = lastRead - 3_600
+        let lesson = "Is the lesson at nine?"
+        let tea = "Who brings the tea?"
+        try storeWords("Good morning", of: bilal, at: asked - 3_600, in: chat, realmManager, peer: 8)
+        // Bilal's replies to words of nobody he named, and Amina's to his message.
+        try storeWords(MessageReplyHelper.encode(head(lesson, at: asked), bodyText: "At ten"), of: bilal, at: asked + 60, in: chat,
+                       realmManager, peer: 8)
+        try storeWords(MessageReplyHelper.encode(head(tea, at: asked + 600), bodyText: "I do"), of: bilal, at: asked + 660, in: chat,
+                       realmManager, peer: 8)
+        var bilals = head("Good morning", at: asked - 3_600)
+        bilals.senderPubkeyTail = MessageReplyHelper.pubkeyTail(bilal)
+        bilals.senderName = "Bilal"
+        try storeWords(MessageReplyHelper.encode(bilals, bodyText: "Morning"), of: amina, at: asked + 720, in: chat, realmManager, peer: 7)
+        let groups = LateConfirmations()
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.4)
+        let unconfirmed = String(localized: "air_group_author_unconfirmed")
+        XCTAssertEqual(try nameOnScreen(over: "At ten", in: screen), unconfirmed)
+        XCTAssertEqual(try nameOnScreen(over: "I do", in: screen), unconfirmed)
+        XCTAssertEqual(try nameOnScreen(over: "Morning", in: screen), "Bilal")
+
+        // Amina's question comes, live: its author is known.
+        try storeWords(tea, of: amina, at: asked + 600, in: chat, realmManager, peer: 7)
+        settle(for: 0.3)
+        XCTAssertEqual(try nameOnScreen(over: "I do", in: screen), "Amina", "the quote does not say whose message came")
+
+        // The history brings her other question, and nobody confirmed its author yet.
+        let relayed = try storeWords(lesson, of: amina, at: asked, in: chat, realmManager, peer: 7, synced: true)
+        settle(for: 0.3)
+        XCTAssertEqual(try nameOnScreen(over: "At ten", in: screen), unconfirmed, "the quote names an author nobody confirmed")
+
+        // Its author is confirmed.
+        groups.confirms = true
+        NotificationCenter.default.post(name: .octNgcSignedHistoryVerdictStored, object: chat.groupChatIdHex)
+        settle(for: 0.3)
+        XCTAssertEqual(try nameOnScreen(over: "At ten", in: screen), "Amina", "the quote does not say the author confirmed")
+
+        // She changes its words: the quote says what it said before.
+        try inOneWrite(realmManager) {
+            relayed.messageText?.text = "Is the lesson at ten?"
+            relayed.edited = true
+        }
+        settle(for: 0.3)
+        XCTAssertEqual(try nameOnScreen(over: "At ten", in: screen), unconfirmed, "the quote still names the author of words no more said")
+        XCTAssertEqual(try nameOnScreen(over: "I do", in: screen), "Amina")
+        XCTAssertEqual(try nameOnScreen(over: "Morning", in: screen), "Bilal", "a quote of another time changed")
+    }
+
+    // MARK: - Helpers
+
+    /// A member of the group as objcTox keeps them.
+    private func member(peerId: Int32, key: String, name: String, in chat: OCTChat, _ realmManager: OCTRealmManager) throws {
+        let peer = try appClass("OCTGroupPeer", as: OCTGroupPeer.Type.self).init()
+        peer.chatUniqueIdentifier = chat.uniqueIdentifier
+        peer.peerId = peerId
+        peer.peerName = name
+        peer.peerPublicKeyHex = key
+        realmManager.add(peer)
+    }
+
+    /// The head of a reply to `words` of `time` that names nobody.
+    private func head(_ words: String, at time: TimeInterval) -> MessageReplyHelper.ReplyMeta {
+        var head = MessageReplyHelper.ReplyMeta()
+        head.sortTimestampMs = Int64(time * 1000)
+        head.previewText = words
+        return head
+    }
+
+    /// The name the quote over the entry whose own words are `body` shows on the screen now, as it was last drawn.
+    private func nameOnScreen(over body: String, in screen: ChatGroupController) throws -> String? {
+        let table = try XCTUnwrap(screen.tableView)
+        table.layoutIfNeeded()
+        let row = try XCTUnwrap((0..<table.numberOfRows(inSection: 0)).first {
+            MessageReplyHelper.plainBody(for: screen.messageEntry(atDisplayIndex: $0).message) == body
+        }, "the feed has no reply \(body)")
+        let cell = try XCTUnwrap(table.cellForRow(at: IndexPath(row: row, section: 0)), "the reply \(body) is not on the screen")
+        let quote = try XCTUnwrap(views(in: cell).compactMap { $0 as? ChatReplyQuoteView }.first { !$0.isHidden },
+                                  "the reply \(body) shows no quote")
+        return views(in: quote).compactMap { $0 as? UILabel }.first?.text
+    }
+
+    private func views(in view: UIView) -> [UIView] {
+        return view.subviews.flatMap { [$0] + views(in: $0) }
     }
 }
 

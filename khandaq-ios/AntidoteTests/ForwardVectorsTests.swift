@@ -1,0 +1,632 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import XCTest
+@testable import Antidote
+
+/// KHANDAQ (02.12.2026, inbox #113): the header a forward writes over the words of a text, and how a chat shows a text
+/// that has one, Saved Messages above all, by the cases the clients share (tools/forwards/forward_vectors.json), read
+/// where the repository keeps them; then what a forward hands the core and what it keeps in Saved Messages.
+final class ForwardVectorsTests: XCTestCase {
+    private static let friendId = "forward-friend-A"
+
+    private var savedLanguage: Any?
+    private var savedAppleLanguages: Any?
+    private var directories: [URL] = []
+    private var kept: [AnyObject] = []
+
+    override func setUp() {
+        super.setUp()
+        savedLanguage = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
+        savedAppleLanguages = UserDefaults.standard.object(forKey: "AppleLanguages")
+        AppLanguage.set("en")
+    }
+
+    override func tearDown() {
+        UserDefaults.standard.set(savedLanguage, forKey: AppLanguage.storageKey)
+        UserDefaults.standard.set(savedAppleLanguages, forKey: "AppleLanguages")
+        AppLanguage.applyAtLaunch()
+        for directory in directories {
+            try? FileManager.default.removeItem(at: directory)
+        }
+        directories = []
+        kept = []
+        super.tearDown()
+    }
+
+    // MARK: - The sets
+
+    /// The mark, the dot, the limits and the words of every language are those of the vectors.
+    func testTheWordsOfTheForwards() throws {
+        let vectors = try Self.vectors()
+        XCTAssertEqual(ForwardHeaders.mark, vectors["mark"] as? String)
+        XCTAssertEqual(ForwardHeaders.dot, vectors["dot"] as? String)
+        XCTAssertEqual(ForwardHeaders.headerMaxChars, (vectors["headerMaxChars"] as? NSNumber)?.intValue)
+        XCTAssertEqual(ForwardHeaders.maxHeaders, (vectors["maxHeaders"] as? NSNumber)?.intValue)
+        XCTAssertEqual(ReplyHeads.unknownWords, vectors["unknownWords"] as? [String])
+        XCTAssertEqual(ReplyHeads.selfWords, vectors["selfWords"] as? [String])
+        let from = try XCTUnwrap(vectors["from"] as? [String])
+        let nobody = try XCTUnwrap(vectors["nobody"] as? [String])
+        XCTAssertFalse(from.isEmpty)
+        XCTAssertFalse(nobody.isEmpty)
+        var wrong: [String] = []
+        for words in from {
+            let read = ForwardHeaders.parse(ForwardHeaders.mark + words + "Amina\nSalam")?.names.first
+            if read != ForwardHeaders.Named(name: "Amina", group: nil) {
+                wrong.append("\(words.debugDescription) names \(String(describing: read))")
+            }
+        }
+        for words in nobody + ReplyHeads.unknownWords {
+            let read = ForwardHeaders.parse(ForwardHeaders.mark + words + "\nSalam")?.names.first
+            if read != ForwardHeaders.Named(name: "", group: nil) {
+                wrong.append("\(words.debugDescription) names \(String(describing: read))")
+            }
+            // Nobody with the group, as a client writes a member whose authorship nobody confirmed.
+            let grouped = ForwardHeaders.parse(ForwardHeaders.mark + words + ForwardHeaders.dot + "Lessons\nSalam")?.names.first
+            if grouped != ForwardHeaders.Named(name: "", group: "Lessons") {
+                wrong.append("\(words.debugDescription) with the group names \(String(describing: grouped))")
+            }
+        }
+        // The words after "Forwarded from" are trimmed of what lies at or under U+0020 alone, as the line is: a space of
+        // another kind before the dot leaves nobody with the group, as the reference reads it (tools/forwards).
+        for space in ["\u{00A0}", "\u{3000}"] {
+            let read = ForwardHeaders.parse(ForwardHeaders.mark + from[0] + space + ForwardHeaders.dot + "Lessons\nSalam")?.names.first
+            if read != ForwardHeaders.Named(name: "", group: "Lessons") {
+                wrong.append("\(from[0].debugDescription), \(space.debugDescription) and the dot name \(String(describing: read))")
+            }
+        }
+        XCTAssertTrue(wrong.isEmpty, wrong.joined(separator: "\n"))
+    }
+
+    /// Every read: the side of the row, the line over its words, and the words, in Saved Messages, with a person and in
+    /// a group (ForwardHeaders.rowSide); and the text the conversation shows, the author named by the name they gave
+    /// themselves when they are confirmed or the label of their key (ForwardHeaders.shown, as ChatPrivateController and
+    /// ChatGroupController call it).
+    func testEveryReadOfTheForwards() throws {
+        let vectors = try Self.vectors()
+        let keys = try XCTUnwrap(vectors["keys"] as? [String: String])
+        let reads = try XCTUnwrap(vectors["reads"] as? [[String: Any]])
+        XCTAssertGreaterThan(reads.count, 30)
+        var wrong: [String] = []
+        for read in reads {
+            let chat = read["in"] as? String ?? "?"
+            let author = read["author"] as? String ?? "?"
+            let text = read["text"] as? String ?? ""
+            let words = read["words"] as? String ?? ""
+            let key = keys[author] ?? ""
+            let group = chat == "group"
+            let row = ForwardHeaders.rowSide(text: text, inSavedMessages: chat == "saved", outgoing: author == "me")
+
+            let line = read["line"] as? [String: Any]
+            let wantLine: ForwardHeaders.Line?
+            var wantShown = words
+            var shownName: String?
+            switch line?["shows"] as? String {
+                case nil:
+                    wantLine = nil
+                case "said":
+                    let name = line?["name"] as? String ?? ""
+                    let inGroup = line?["group"] as? String
+                    wantLine = .said(name: name, group: inGroup)
+                    shownName = name
+                    wantShown = Self.shownLine(name: name, group: inGroup) + "\n" + words
+                case "author":
+                    wantLine = .author
+                    if let role = line?["label"] as? String {
+                        shownName = KhandaqNames.fallbackLabel(publicKey: key, role: role == "member" ? .member : .contact,
+                                                               language: NameDisplay.language)
+                    }
+                    else {
+                        shownName = line?["name"] as? String ?? ""
+                    }
+                    wantShown = Self.shownLine(name: shownName ?? "", group: nil) + "\n" + words
+                case "you":
+                    wantLine = .you
+                    wantShown = Self.shownLine(name: String(localized: "chat_reply_self_name"), group: nil) + "\n" + words
+                case let other:
+                    wantLine = nil
+                    wrong.append("\(read): shows \(String(describing: other))")
+            }
+            let wantSide: ForwardHeaders.Side = read["side"] as? String == "end" ? .own : .other
+            let want = "side \(wantSide), line \(String(describing: wantLine)), words \(words.debugDescription)"
+            let got = "side \(row.side), line \(String(describing: row.line)), words \(row.words.debugDescription)"
+            if got != want {
+                wrong.append("\(Self.json(read)): \(got), not \(want)")
+            }
+            if chat == "saved" && row.showsAuthor {
+                wrong.append("\(Self.json(read)): the author shows over a row of Saved Messages")
+            }
+
+            // The name the author gave themselves, as the conversation reads it.
+            let ownName = read["name"] as? String ?? ""
+            let authorName = group
+                ? NameDisplay.memberCleanName(ownName)
+                : NameDisplay.contactCleanName(nickname: nil, name: ownName, publicKey: key)
+            let label = KhandaqNames.fallbackLabel(publicKey: key, role: group ? .member : .contact, language: NameDisplay.language)
+            let shown = ForwardHeaders.shown(text, inSavedMessages: chat == "saved", outgoing: author == "me",
+                                             authorName: author == "me" ? nil : authorName, authorLabel: label,
+                                             withholdsAuthor: !(read["confirmed"] as? Bool ?? true))
+            if shown != wantShown {
+                wrong.append("\(Self.json(read)): shows \(shown.debugDescription), not \(wantShown.debugDescription)"
+                             + " (\(shownName ?? "no line"))")
+            }
+        }
+        XCTAssertTrue(wrong.isEmpty, "\(wrong.count) differences in \(reads.count) reads:\n" + wrong.joined(separator: "\n"))
+    }
+
+    /// Every write: what a forward of a row sends, to people or into Saved Messages (MessageForwarder.forwardedText on
+    /// the source MessageForwarder.forwardSource makes of the row), read back by the rule of every client.
+    func testEveryWriteOfTheForwards() throws {
+        let vectors = try Self.vectors()
+        let keys = try XCTUnwrap(vectors["keys"] as? [String: String])
+        let writes = try XCTUnwrap(vectors["writes"] as? [[String: Any]])
+        XCTAssertGreaterThan(writes.count, 20)
+        var wrong: [String] = []
+        for write in writes {
+            let from = write["from"] as? String ?? "?"
+            let author = write["author"] as? String ?? "?"
+            let key = keys[author] ?? ""
+            let name = write["name"] as? String ?? ""
+            let confirmed = write["confirmed"] as? Bool ?? true
+            let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+            friend.uniqueIdentifier = Self.friendId
+            friend.publicKey = key
+            friend.name = name
+            friend.nickname = write["alias"] as? String ?? ""
+            let message = try self.message(write["text"] as? String ?? "", author: author, key: key, name: name,
+                                           confirmed: confirmed, inGroup: from == "group")
+            let source = MessageForwarder.forwardSource(of: message,
+                                                        ownName: author == "me" ? name : "Yusuf",
+                                                        inSavedMessages: from == "saved",
+                                                        isGroup: from == "group",
+                                                        groupTitle: write["group"] as? String,
+                                                        withholdsAuthor: !confirmed,
+                                                        friend: { $0 == ForwardVectorsTests.friendId ? friend : nil })
+            let goes = MessageForwarder.forwardedText(message, source: source, toSaved: write["to"] as? String == "saved")
+
+            let got = Self.describe(goes)
+            let want = Self.describe(write["goes"] as? [String: Any], key: key)
+            if got != want {
+                wrong.append("\(Self.json(write)): \(got), not \(want)")
+            }
+        }
+        XCTAssertTrue(wrong.isEmpty, "\(wrong.count) of \(writes.count) writes differ:\n" + wrong.joined(separator: "\n"))
+    }
+
+    /// The side of a row of Saved Messages and the line over it, which the bubbles of the redesign take from
+    /// ForwardHeaders.rowSide: a note of ours, a forward of somebody else, one of ours an older version wrote; and a row
+    /// of a conversation keeps its side whatever its header says.
+    func testTheSideOfARowOfSavedMessages() {
+        let theirs = ForwardHeaders.rowSide(text: "\u{21AA} Forwarded from Amina\nSalam", inSavedMessages: true, outgoing: true)
+        XCTAssertEqual(theirs, ForwardHeaders.RowSide(side: .other, line: .said(name: "Amina", group: nil), words: "Salam",
+                                                      showsAuthor: false))
+        let ofGroup = ForwardHeaders.rowSide(text: "\u{21AA} Amina \u{00B7} Lessons\nSalam", inSavedMessages: true, outgoing: false)
+        XCTAssertEqual(ofGroup.side, .other)
+        XCTAssertEqual(ofGroup.line, .said(name: "Amina", group: "Lessons"))
+        let note = ForwardHeaders.rowSide(text: "Salam", inSavedMessages: true, outgoing: true)
+        XCTAssertEqual(note, ForwardHeaders.RowSide(side: .own, line: nil, words: "Salam", showsAuthor: false))
+        // Every row of Saved Messages is ours, whatever objcTox says of who sent it.
+        let kept = ForwardHeaders.rowSide(text: "Salam", inSavedMessages: true, outgoing: false)
+        XCTAssertEqual(kept, ForwardHeaders.RowSide(side: .own, line: nil, words: "Salam", showsAuthor: false))
+        let older = ForwardHeaders.rowSide(text: "\u{21AA} You\nSalam", inSavedMessages: true, outgoing: true)
+        XCTAssertEqual(older, ForwardHeaders.RowSide(side: .own, line: nil, words: "Salam", showsAuthor: false))
+
+        let ours = ForwardHeaders.rowSide(text: "\u{21AA} Forwarded from Amina\nSalam", inSavedMessages: false, outgoing: true)
+        XCTAssertEqual(ours, ForwardHeaders.RowSide(side: .own, line: .said(name: "Amina", group: nil), words: "Salam",
+                                                    showsAuthor: true))
+        let came = ForwardHeaders.rowSide(text: "\u{21AA} You\nSalam", inSavedMessages: false, outgoing: false)
+        XCTAssertEqual(came, ForwardHeaders.RowSide(side: .other, line: .author, words: "Salam", showsAuthor: true))
+    }
+
+    /// The header lines this client writes: in its own words, the name on one line, the group after the dot, and nobody
+    /// as "Forwarded", before the group of a member whose authorship nobody confirmed too, which every client reads as
+    /// nobody with the group. A word for nobody kept by the build before ("Unknown · Lessons") is only read.
+    func testTheHeaderLinesThisClientWrites() {
+        let label = "Member #A1B2C3"
+        XCTAssertEqual(ForwardHeaders.headerLine(.named(name: "Amina", group: nil), label: label), "\u{21AA} Forwarded from Amina")
+        XCTAssertEqual(ForwardHeaders.headerLine(.named(name: "Amina", group: "Lessons"), label: label),
+                       "\u{21AA} Forwarded from Amina \u{00B7} Lessons")
+        XCTAssertEqual(ForwardHeaders.headerLine(.named(name: "", group: nil), label: label), "\u{21AA} Forwarded")
+        XCTAssertEqual(ForwardHeaders.headerLine(.named(name: "", group: "Lessons"), label: label), "\u{21AA} Forwarded \u{00B7} Lessons")
+        XCTAssertEqual(ForwardHeaders.headerLine(.label(group: nil), label: label), "\u{21AA} Forwarded from Member #A1B2C3")
+        XCTAssertEqual(ForwardHeaders.headerLine(.named(name: "Ami\nna", group: "Less\r\nons"), label: label),
+                       "\u{21AA} Forwarded from Ami na \u{00B7} Less  ons")
+        XCTAssertEqual(ForwardHeaders.parse(ForwardHeaders.headerLine(.named(name: "", group: "Lessons"), label: label) + "\nSalam")?.names,
+                       [ForwardHeaders.Named(name: "", group: "Lessons")])
+
+        for language in ["ru", "ar", "zh"] {
+            AppLanguage.set(language)
+            let line = ForwardHeaders.headerLine(.named(name: "", group: "Lessons"), label: label)
+            XCTAssertEqual(line, ForwardHeaders.mark + String(localized: "chat_forwarded_noname") + ForwardHeaders.dot + "Lessons", language)
+            XCTAssertFalse(ReplyHeads.unknownWords.contains { line.contains($0) }, "\(language): \(line) says a word for nobody")
+            XCTAssertEqual(ForwardHeaders.parse(line + "\nSalam")?.names, [ForwardHeaders.Named(name: "", group: "Lessons")], language)
+            let alone = ForwardHeaders.headerLine(.named(name: "", group: nil), label: label)
+            XCTAssertEqual(ForwardHeaders.parse(alone + "\nSalam")?.names, [ForwardHeaders.Named(name: "", group: nil)], language)
+            let named = ForwardHeaders.headerLine(.named(name: "Amina", group: "Lessons"), label: label)
+            XCTAssertEqual(ForwardHeaders.parse(named + "\nSalam")?.names, [ForwardHeaders.Named(name: "Amina", group: "Lessons")],
+                           language)
+        }
+    }
+
+    /// KHANDAQ (02.12.2026, inbox #113, "you" of tools/forwards): our word for us over a forward ("Forwarded from You")
+    /// is shown over a message of ours that an older version wrote with its word for us, in a conversation, and not in
+    /// Saved Messages; it is never written: no forward of a row with such a header, ours or somebody else's, to people or
+    /// into Saved Messages, says a word for us, in any language of this device.
+    func testOurWordForUsIsShownOverOursAndNeverWritten() throws {
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.uniqueIdentifier = Self.friendId
+        friend.publicKey = String(repeating: "A1", count: 32)
+        friend.name = "Amina"
+        let rows: [(from: String, author: String, confirmed: Bool)] = [
+            ("person", "me", true), ("group", "me", true), ("saved", "me", true),
+            ("person", "A", true), ("group", "A", true), ("group", "A", false),
+        ]
+        var wrong: [String] = []
+        for language in ["en", "ru", "ar", "zh"] {
+            AppLanguage.set(language)
+            let you = String(localized: "chat_reply_self_name")
+            for word in ReplyHeads.selfWords {
+                let text = ForwardHeaders.mark + word + "\nSalam"
+                let shown = ForwardHeaders.shown(text, inSavedMessages: false, outgoing: true, authorName: nil, authorLabel: "")
+                if shown != Self.shownLine(name: you, group: nil) + "\nSalam" {
+                    wrong.append("\(language): ours \(text.debugDescription) shows \(shown.debugDescription)")
+                }
+                let kept = ForwardHeaders.shown(text, inSavedMessages: true, outgoing: true, authorName: nil, authorLabel: "")
+                if kept != "Salam" {
+                    wrong.append("\(language): Saved Messages show \(kept.debugDescription) for \(text.debugDescription)")
+                }
+                for row in rows {
+                    let message = try self.message(text, author: row.author, key: friend.publicKey, name: word,
+                                                   confirmed: row.confirmed, inGroup: row.from == "group")
+                    let source = MessageForwarder.forwardSource(of: message,
+                                                                ownName: "Yusuf",
+                                                                inSavedMessages: row.from == "saved",
+                                                                isGroup: row.from == "group",
+                                                                groupTitle: row.from == "group" ? "Lessons" : nil,
+                                                                withholdsAuthor: !row.confirmed,
+                                                                friend: { $0 == ForwardVectorsTests.friendId ? friend : nil })
+                    for toSaved in [false, true] {
+                        guard let goes = MessageForwarder.forwardedText(message, source: source, toSaved: toSaved),
+                              let header = goes.header else {
+                            continue
+                        }
+                        let named = ForwardHeaders.parse(header + "\n" + goes.words)?.names.first?.name ?? ""
+                        if header.contains(you) || ReplyHeads.isSelfWord(named) {
+                            wrong.append("\(language): a forward of \(row) with \(text.debugDescription)"
+                                         + " \(toSaved ? "into Saved Messages" : "to people") wrote \(header.debugDescription)")
+                        }
+                    }
+                }
+            }
+        }
+        XCTAssertTrue(wrong.isEmpty, "\(wrong.count) differences:\n" + wrong.joined(separator: "\n"))
+    }
+
+    // MARK: - What goes to the core and what is kept
+
+    /// KHANDAQ (02.12.2026, inbox #113): a forward to a person hands the core one text: the header with the name the
+    /// author gave themselves, never the alias, and the words without the headers the row had; to a group the same.
+    func testAForwardHandsTheCoreTheHeaderAndTheWords() throws {
+        let bed = try ForwardingBed(test: self)
+        let amina = try bed.friend(name: "Amina", alias: "Mother", key: String(repeating: "A1", count: 32))
+        let bilal = try bed.friend(name: "Bilal", alias: "", key: String(repeating: "B2", count: 32))
+        let row = try bed.text("\u{21AA} Forwarded from Omar\nSalam", in: try bed.chat(with: amina), from: amina)
+
+        XCTAssertTrue(MessageForwarder.forward(row, to: try bed.chat(with: bilal), manager: bed.manager))
+        XCTAssertEqual(bed.chats.sent, ["\u{21AA} Forwarded from Amina\nSalam"])
+
+        let lessons = try bed.group(named: "Lessons")
+        XCTAssertTrue(MessageForwarder.forward(row, to: lessons, manager: bed.manager))
+        XCTAssertEqual(bed.groups.sent, ["\u{21AA} Forwarded from Amina\nSalam"])
+
+        let blank = try bed.text("  \n", in: try bed.chat(with: amina), from: amina)
+        XCTAssertFalse(MessageForwarder.forward(blank, to: try bed.chat(with: bilal), manager: bed.manager))
+        XCTAssertEqual(bed.chats.sent.count, 1, "nothing to forward went")
+    }
+
+    /// KHANDAQ (02.12.2026, inbox #113): what Saved Messages keep: a row of somebody else with whose it is, a member's
+    /// with the group, one whose author nobody confirmed with nobody, and one of ours as ours, without a header. The
+    /// words alone were kept, and every row of Saved Messages was ours.
+    func testSavedMessagesKeepWhoseARowIs() throws {
+        let bed = try ForwardingBed(test: self)
+        let saved = try bed.savedMessages()
+        let amina = try bed.friend(name: "Amina", alias: "Mother", key: String(repeating: "A1", count: 32))
+        let person = try bed.chat(with: amina)
+        let lessons = try bed.group(named: "Lessons")
+        let memberKey = String(repeating: "C3", count: 32)
+
+        XCTAssertTrue(MessageForwarder.forward(try bed.text("Salam", in: person, from: amina), to: saved, manager: bed.manager))
+        XCTAssertTrue(MessageForwarder.forward(try bed.text("Salam", in: person, from: nil), to: saved, manager: bed.manager))
+        XCTAssertTrue(MessageForwarder.forward(try bed.member("Salam", key: memberKey, name: "Amina", in: lessons, relayed: false),
+                                               to: saved, manager: bed.manager))
+        XCTAssertTrue(MessageForwarder.forward(try bed.member("Salam", key: memberKey, name: "Amina", in: lessons, relayed: true),
+                                               to: saved, manager: bed.manager))
+        XCTAssertEqual(bed.objects.saved, [
+            "\u{21AA} Forwarded from Amina\nSalam",
+            "Salam",
+            "\u{21AA} Forwarded from Amina \u{00B7} Lessons\nSalam",
+            "\u{21AA} Forwarded \u{00B7} Lessons\nSalam",
+        ])
+        XCTAssertTrue(bed.chats.sent.isEmpty && bed.groups.sent.isEmpty, "Saved Messages went to the core")
+
+        // A kept row of somebody else goes on with whose it is; one of ours with our name.
+        let keptRow = try bed.text("\u{21AA} Forwarded from Amina \u{00B7} Lessons\nSalam", in: saved, from: nil)
+        XCTAssertTrue(MessageForwarder.forward(keptRow, to: person, manager: bed.manager))
+        let note = try bed.text("Salam", in: saved, from: nil)
+        XCTAssertTrue(MessageForwarder.forward(note, to: person, manager: bed.manager))
+        XCTAssertEqual(bed.chats.sent, ["\u{21AA} Forwarded from Amina\nSalam", "\u{21AA} Forwarded from Yusuf\nSalam"])
+    }
+
+    // MARK: - Helpers
+
+    /// A row of `text`: ours, the person's, or a member's of a group (relayed when nobody confirmed its author).
+    private func message(_ text: String, author: String, key: String, name: String, confirmed: Bool, inGroup: Bool) throws -> OCTMessageAbstract {
+        let messageText = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        messageText.text = text
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.dateInterval = 1_795_870_000
+        message.messageText = messageText
+        if author != "me" {
+            if inGroup {
+                messageText.groupPeerName = name
+                if confirmed {
+                    message.groupSenderPeerId = 7
+                    message.groupPrivatePeerPubkey = key
+                }
+                else {
+                    message.groupHistorySync = true
+                    messageText.groupSenderPubkey = key
+                }
+            }
+            else {
+                message.senderUniqueIdentifier = Self.friendId
+            }
+        }
+        XCTAssertEqual(message.isOutgoing(), author == "me")
+        return message
+    }
+
+    /// The line over the words of a forward as this device shows it.
+    private static func shownLine(name: String, group: String?) -> String {
+        let said = name.isEmpty
+            ? String(localized: "chat_forwarded_noname")
+            : String(localized: "chat_forwarded_from_format", NameDisplay.isolate(name) as NSString)
+        return ForwardHeaders.mark + said + (group.map { ForwardHeaders.dot + NameDisplay.isolate($0) } ?? "")
+    }
+
+    /// What a forward sends, read back by the rule of every client.
+    private static func describe(_ goes: (header: String?, words: String)?) -> String {
+        guard let goes = goes else {
+            return "nothing"
+        }
+        guard let header = goes.header else {
+            return "no header, words \(goes.words.debugDescription)"
+        }
+        if header.contains("\n") || !header.hasPrefix(ForwardHeaders.mark) {
+            return "a header of more than a line: \(header.debugDescription)"
+        }
+        guard let read = ForwardHeaders.parse(header + "\n" + goes.words), read.names.count == 1 else {
+            return "a header that is not read back: \(header.debugDescription)"
+        }
+        return "header \(read.names[0].name.debugDescription) in \(String(describing: read.names[0].group)), "
+            + "words \(read.words.debugDescription)"
+    }
+
+    private static func describe(_ goes: [String: Any]?, key: String) -> String {
+        guard let goes = goes else {
+            return "nothing"
+        }
+        let words = goes["words"] as? String ?? ""
+        guard let header = goes["header"] as? [String: Any] else {
+            return "no header, words \(words.debugDescription)"
+        }
+        let name: String
+        if let role = header["label"] as? String {
+            name = KhandaqNames.fallbackLabel(publicKey: key, role: role == "member" ? .member : .contact, language: NameDisplay.language)
+        }
+        else {
+            name = header["name"] as? String ?? ""
+        }
+        return "header \(name.debugDescription) in \(String(describing: header["group"] as? String)), words \(words.debugDescription)"
+    }
+
+    private static func json(_ object: [String: Any]) -> String {
+        return (try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]))
+            .flatMap { String(data: $0, encoding: .utf8) } ?? "\(object)"
+    }
+
+    /// tools/forwards/forward_vectors.json in the checkout the tests were built from.
+    private static func vectors() throws -> [String: Any] {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()      // AntidoteTests
+            .deletingLastPathComponent()      // khandaq-ios
+            .deletingLastPathComponent()      // repository
+            .appendingPathComponent("tools/forwards/forward_vectors.json")
+        let data = try XCTUnwrap(FileManager.default.contents(atPath: url.path), "\(url.path) is not readable from here")
+        return try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+    }
+
+    fileprivate func keep(_ object: AnyObject) {
+        kept.append(object)
+    }
+
+    fileprivate func temporaryDirectory() throws -> URL {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("forward-vectors-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        return directory
+    }
+}
+
+// MARK: - A manager that records
+
+/// A profile of the test's own with a manager whose core records what it is handed, and whose Saved Messages record
+/// what they keep. Our name is Yusuf.
+private final class ForwardingBed {
+    let realmManager: OCTRealmManager
+    let chats: RecordingChats
+    let groups: RecordingGroups
+    let objects: RecordingObjects
+    let manager: ForwardingManager
+
+    init(test: ForwardVectorsTests) throws {
+        let realmManagerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: try test.temporaryDirectory().appendingPathComponent("profile.realm"),
+                                                            encryptionKey: nil))
+        let realm: RLMRealm = realmManager.realm
+        chats = RecordingChats(realm: realm)
+        groups = RecordingGroups()
+        groups.realm = realm
+        objects = RecordingObjects(realm: realm)
+        let user = OCTSubmanagerUserMock()
+        try user.setUserName("Yusuf")
+        manager = ForwardingManager(chats: chats, groups: groups, objects: objects, user: user)
+        test.keep(realmManager)
+        test.keep(manager)
+    }
+
+    func friend(name: String, alias: String, key: String) throws -> OCTFriend {
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.name = name
+        friend.nickname = alias
+        friend.publicKey = key
+        friend.capabilities2 = ""
+        realmManager.add(friend)
+        return friend
+    }
+
+    func chat(with friend: OCTFriend) throws -> OCTChat {
+        return realmManager.getOrCreateChat(with: friend)
+    }
+
+    func group(named name: String) throws -> OCTChat {
+        let chat = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
+        chat.isGroup = true
+        chat.groupNumber = 3
+        chat.groupName = name
+        chat.groupChatIdHex = String(repeating: "5E", count: 32)
+        realmManager.add(chat)
+        return chat
+    }
+
+    func savedMessages() throws -> OCTChat {
+        return realmManager.getOrCreateSavedMessagesChat()
+    }
+
+    /// A text in `chat`: the friend's, or ours when `friend` is nil.
+    func text(_ words: String, in chat: OCTChat, from friend: OCTFriend?) throws -> OCTMessageAbstract {
+        let message = try made(words, in: chat)
+        message.senderUniqueIdentifier = friend?.uniqueIdentifier
+        try store(message)
+        return message
+    }
+
+    /// A member's text in the group `chat`: live, or relayed by the history, which nothing attributes here.
+    func member(_ words: String, key: String, name: String, in chat: OCTChat, relayed: Bool) throws -> OCTMessageAbstract {
+        let message = try made(words, in: chat)
+        message.messageText?.groupPeerName = name
+        if relayed {
+            message.groupHistorySync = true
+            message.messageText?.groupSenderPubkey = key
+        }
+        else {
+            message.groupSenderPeerId = 7
+            message.groupPrivatePeerPubkey = key
+        }
+        try store(message)
+        return message
+    }
+
+    private func made(_ words: String, in chat: OCTChat) throws -> OCTMessageAbstract {
+        let text = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        text.text = words
+        text.isDelivered = true
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = chat.uniqueIdentifier
+        message.dateInterval = Date().timeIntervalSince1970
+        message.sortTimestamp = message.dateInterval
+        message.messageText = text
+        return message
+    }
+
+    private func store(_ message: OCTMessageAbstract) throws {
+        realmManager.add(message)
+    }
+}
+
+private final class ForwardingManager: NSObject, OCTManager {
+    var bootstrap: OCTSubmanagerBootstrap = OCTSubmanagerBootstrapMock()
+    var calls: OCTSubmanagerCalls = OCTSubmanagerCallsMock()
+    var chats: OCTSubmanagerChats
+    var files: OCTSubmanagerFiles = OCTSubmanagerFilesMock()
+    var friends: OCTSubmanagerFriends = OCTSubmanagerFriendsMock()
+    var groups: OCTSubmanagerGroups
+    var objects: OCTSubmanagerObjects
+    var user: OCTSubmanagerUser
+
+    init(chats: OCTSubmanagerChats, groups: OCTSubmanagerGroups, objects: OCTSubmanagerObjects, user: OCTSubmanagerUser) {
+        self.chats = chats
+        self.groups = groups
+        self.objects = objects
+        self.user = user
+        super.init()
+    }
+
+    func configuration() -> OCTManagerConfiguration {
+        return OCTManagerConfiguration()
+    }
+
+    func exportToxSaveFile() throws -> String {
+        return ""
+    }
+
+    func changeEncryptPassword(_ newPassword: String, oldPassword: String) -> Bool {
+        return false
+    }
+
+    func isManagerEncrypted(withPassword password: String) -> Bool {
+        return false
+    }
+}
+
+/// The core of a person's chat: what it is handed, part by part.
+private final class RecordingChats: OCTSubmanagerChatsMock {
+    private(set) var sent: [String] = []
+
+    override func sendMessageParts(to chat: OCTChat!,
+                                   parts: [String]!,
+                                   type: OCTToxMessageType,
+                                   successBlock userSuccessBlock: ((OCTMessageAbstract?, Int) -> Void)!,
+                                   failureBlock userFailureBlock: ((Error?, Int) -> Void)!) {
+        sent += parts ?? []
+    }
+}
+
+/// The core of a group: what it is handed, text by text. It attributes no relayed row to its author.
+private final class RecordingGroups: OCTSubmanagerGroupsMock {
+    private(set) var sent: [String] = []
+
+    override func sendMessage(to chat: OCTChat!,
+                              text: String!,
+                              type: OCTToxMessageType,
+                              successBlock: ((OCTMessageAbstract?) -> Void)!,
+                              failureBlock: ((Error?) -> Void)!) {
+        sent.append(text ?? "")
+    }
+
+    override func isGroupMessageAttributable(_ message: OCTMessageAbstract?, in chat: OCTChat?) -> Bool {
+        return false
+    }
+}
+
+/// Saved Messages: what they keep.
+private final class RecordingObjects: OCTSubmanagerObjectsMock {
+    private(set) var saved: [String] = []
+
+    override func addSavedTextMessage(_ text: String!, to chat: OCTChat!) -> OCTMessageAbstract! {
+        saved.append(text ?? "")
+        return nil
+    }
+}

@@ -107,7 +107,7 @@ class LocalizationTest: XCTestCase {
         use("en")
         XCTAssertEqual(MessageReplyHelper.normalizeForwardedHeader("\u{21AA} Forwarded from (null)\nhi"),
                        "\u{21AA} Forwarded\nhi")
-        XCTAssertEqual(MessageReplyHelper.stripForwardedHeader("\u{21AA} Forwarded from Amina\nhi"), "hi")
+        XCTAssertEqual(ForwardHeaders.parse("\u{21AA} Forwarded from Amina\nhi")?.words, "hi")
     }
 
     /// The group video line formatted String(localized:)'s output a second time and lost the count and

@@ -96,8 +96,10 @@ final class ChatReplyController {
             onCloseEditing?()
             isShowingEditing = false
         }
-        pendingMeta = meta
-        previewView.show(meta: meta, theme: theme)
+        // KHANDAQ (02.12.2026, inbox #115): as a kept reply goes out (restoredMeta).
+        let sent = ReplyHeads.sentHead(meta)
+        pendingMeta = sent
+        previewView.show(meta: sent, theme: theme)
     }
 
     /// KHANDAQ (28.11.2026): the reply a file sent now carries, a voice note, a photo, a video or a document sent with
@@ -155,7 +157,7 @@ final class ChatReplyController {
         }
         let key = ChatReplyController.persistKey(forChatId: chatId)
         guard let data = UserDefaults.standard.data(forKey: key),
-              let meta = try? JSONDecoder().decode(MessageReplyHelper.ReplyMeta.self, from: data) else {
+              let meta = ChatReplyController.restoredMeta(from: data) else {
             return
         }
         pendingMeta = meta
@@ -214,41 +216,49 @@ final class ChatReplyController {
         meta.sortTimestampMs = Int64(message.dateInterval * 1000)
         meta.previewText = preview
 
+        // KHANDAQ (02.12.2026, inbox #115): the head carries the key of the author and the name they gave themselves,
+        // cleaned (ReplyHeads.carriedName): never the alias they have here, the label of their key, a word for nobody
+        // ("Unknown") or a word for us. Both are empty when nobody confirmed the author.
         if message.isOutgoing() {
             // KHANDAQ (0.2.56): the header travels, and every client shows the name it carries (Android
             // and the desktop as well), so it names you as the others know you. "You" there named the
             // reader on the other side. Only the bar above your field says "You".
-            meta.senderName = own.name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            meta.senderName = ReplyHeads.carriedName(own.name)
             meta.senderPubkeyTail = MessageReplyHelper.pubkeyTail(own.publicKey)
             meta.localSenderName = String(localized: "chat_reply_self_name")
         }
+        else if withholdsAuthor {
+            // KHANDAQ (inbox #65, 29.11): the entry shows "Author not confirmed", and its reply named the author it
+            // claims: the header travels and every client shows the name it carries, so that name went out under a
+            // reply of yours. Its key neither: a quote with it named that author on the other clients.
+            meta.senderPubkeyTail = ""
+            meta.senderName = ""
+        }
         else if let senderId = message.senderUniqueIdentifier, let author = friend(senderId) {
             meta.senderPubkeyTail = MessageReplyHelper.pubkeyTail(author.publicKey)
-            meta.senderName = friendDisplayName(author)
+            // Their own name, as every screen cleans it (a default name such as "Khandaq" is none).
+            meta.senderName = ReplyHeads.carriedName(NameDisplay.contactCleanName(nickname: nil, name: author.name,
+                                                                                  publicKey: author.publicKey))
         }
         else {
             // KHANDAQ (28.11.2026, the tap on a quote): a member of a group by the tail of the key the entry kept of
             // them in that group, as Android and the desktop name them; "" when it kept none. The tail was left out,
             // and their quotes of the reply found the message by its time only.
             meta.senderPubkeyTail = MessageReplyHelper.pubkeyTail(AirGroupTranscript.authorKey(of: message))
-            if withholdsAuthor {
-                // KHANDAQ (inbox #65, 29.11): the entry shows "Author not confirmed", and its reply named the author it
-                // claims: the header travels and every client shows the name it carries, so that name went out under
-                // a reply of yours. The tail stays: it only finds the quoted message.
-                meta.senderName = String(localized: "chat_reply_unknown_sender")
-            }
-            else if let peerName = AirGroupTranscript.authorName(of: message) {
-                // KHANDAQ (#83): group FILE messages freeze the sender on messageFile, not messageText —
-                // without this branch replying to a received file showed the author as unknown
-                // (chat_reply_unknown_sender). KHANDAQ (names, docs/NAMES.md §5): the name cleaned.
-                meta.senderName = peerName
-            }
-            else {
-                meta.senderName = String(localized: "chat_reply_unknown_sender")
-            }
+            // KHANDAQ (#83): group FILE messages freeze the sender on messageFile, not messageText.
+            meta.senderName = ReplyHeads.carriedName(AirGroupTranscript.authorName(of: message))
         }
 
         return meta
+    }
+
+    /// KHANDAQ (02.12.2026, inbox #115): a reply kept with a chat (savePending), as it comes back and goes out now: one
+    /// kept by an older version with "Unknown" in place of a name names nobody (ReplyHeads.sentHead). Nil for none.
+    static func restoredMeta(from data: Data) -> MessageReplyHelper.ReplyMeta? {
+        guard let kept = try? JSONDecoder().decode(MessageReplyHelper.ReplyMeta.self, from: data) else {
+            return nil
+        }
+        return ReplyHeads.sentHead(kept)
     }
 
     /// The tap on the quote over a reply: the message it quotes comes to the middle of the log and glows
@@ -366,11 +376,6 @@ final class ChatReplyController {
         return true
     }
 
-    /// The contact's own name, cleaned (docs/NAMES.md §5), else "Contact #A1B2C3": the header travels to others, and the
-    /// alias you gave them stays on this device (§1).
-    private static func friendDisplayName(_ friend: OCTFriend) -> String {
-        return NameDisplay.contact(nickname: nil, name: friend.name, publicKey: friend.publicKey)
-    }
 }
 
 /// KHANDAQ (28.11.2026, the tap on a quote): the glow over the message a tap on a quote brought to the middle of the
@@ -464,28 +469,59 @@ final class ReplyReturnStack {
 /// a reply's header carries (MessageReplyHelper.pubkeyTail): you and the person, or the members of a group. A tail two
 /// keys share names nobody: the header's own name, cleaned, shows then.
 struct ReplyAuthorNames {
-    private var byTail: [String: (key: String, name: String)] = [:]
+    private var byTail: [String: (key: String, name: String, alias: String)] = [:]
     private var sharedTails: Set<String> = []
+    /// What the label of a key here says: a member of a group, or a contact.
+    private let role: KhandaqNames.Role
 
+    /// `name`: how this device shows them; an author without one is left out.
     init(_ authors: [(key: String?, name: String)]) {
-        for author in authors {
-            guard let key = author.key?.uppercased(), key.count == 64, !author.name.isEmpty else {
+        self.init(people: authors.filter { !$0.name.isEmpty }.map { (key: $0.key, name: $0.name, alias: "") }, role: .member)
+    }
+
+    /// KHANDAQ (02.12.2026, inbox #115): everybody whose key is known, `name` as this device shows them ("" for the
+    /// label of their key) and `alias` the name this device gives them ("" for none): the alias may be any word.
+    init(people: [(key: String?, name: String, alias: String)], role: KhandaqNames.Role) {
+        self.role = role
+        for author in people {
+            guard let key = author.key?.uppercased(), key.count == 64 else {
                 continue
             }
             let tail = MessageReplyHelper.pubkeyTail(key)
             if let known = byTail[tail], known.key != key {
                 sharedTails.insert(tail)
             }
-            byTail[tail] = (key, author.name)
+            byTail[tail] = (key, author.name, author.alias)
         }
     }
 
     func name(ofTail tail: String) -> String? {
         let tail = tail.uppercased()
-        guard !tail.isEmpty, !sharedTails.contains(tail) else {
+        guard !tail.isEmpty, !sharedTails.contains(tail), let name = byTail[tail]?.name, !name.isEmpty else {
             return nil
         }
-        return byTail[tail]?.name
+        return name
+    }
+
+    /// KHANDAQ (02.12.2026, inbox #115): whom the line over a quote names by the tail of a key: the name this device shows
+    /// them by, or the label of the key (name nil) for one without a name and for a name that looks like the word for us,
+    /// unless it is the alias this device gives them. Nil for nobody known here.
+    func person(ofTail tail: String) -> ReplyHeads.Quoted? {
+        let tail = tail.uppercased()
+        guard !tail.isEmpty, !sharedTails.contains(tail), let known = byTail[tail] else {
+            return nil
+        }
+        let name = NameDisplay.withoutKeySuffix(known.name)
+        let given = !known.alias.isEmpty && name == known.alias
+        if name.isEmpty || (ReplyHeads.isSelfWord(name) && !given) {
+            return .person(key: known.key, name: nil)
+        }
+        return .person(key: known.key, name: known.name)
+    }
+
+    /// The label of `key` here: "Member #A1B2C3" or "Contact #A1B2C3".
+    func label(ofKey key: String) -> String {
+        return KhandaqNames.fallbackLabel(publicKey: key, role: role, language: NameDisplay.language)
     }
 }
 

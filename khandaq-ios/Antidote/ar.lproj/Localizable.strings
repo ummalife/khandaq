@@ -666,6 +666,7 @@
 "chat_reply_header" = "ردا على %@";
 "chat_reply_self_name" = "أنت";
 "chat_reply_header_self" = "ردا على نفسك";
+"chat_reply_header_message" = "رد على رسالة";
 "chat_reply_unknown_sender" = "غير معروف";
 "chat_reply_deleted" = "رسالة محذوفة";
 "chat_reply_target_missing" = "الرسالة المقتبسة غير موجودة في هذه الدردشة";

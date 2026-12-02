@@ -64,9 +64,8 @@ extension ChatGroupController {
         let first = album.replyTarget
         model.replyMeta = MessageReplyHelper.namedHere(
             deletedReplyTargets.marked(MessageReplyHelper.parse(first.messageFile?.replyHeader).reply, of: first, in: messages),
-            by: replyAuthorNames,
-            ownTail: ownReplyTail,
-            quotesOurs: quotesOurMessage)
+            in: replyHeadsChat(for: first),
+            ourReply: first.isOutgoing())
         attachReplyQuoteHandler(to: model, of: first, messages: messages)
         if !model.incoming {
             model.delivered = album.itemsHere.allSatisfy { item in

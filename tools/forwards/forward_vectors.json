@@ -1631,6 +1631,74 @@
     ],
     "ios": []
    }
+  },
+  {
+   "letter": "lines",
+   "says": "The mark, the dot, the limits and the words of every language are those of the reference, and the line a client writes in its own words is read back as it was meant.",
+   "tests": {
+    "android": [],
+    "desktop": [],
+    "ios": [
+     "testTheWordsOfTheForwards",
+     "testTheHeaderLinesThisClientWrites"
+    ]
+   }
+  },
+  {
+   "letter": "reads",
+   "says": "Every read: the side, the line over the words and the words, and the text the chat shows with the author named by the name they gave themselves or the label of their key.",
+   "tests": {
+    "android": [],
+    "desktop": [],
+    "ios": [
+     "testEveryReadOfTheForwards"
+    ]
+   }
+  },
+  {
+   "letter": "writes",
+   "says": "Every write, from the row as the client keeps it, read back with the client's own reader.",
+   "tests": {
+    "android": [],
+    "desktop": [],
+    "ios": [
+     "testEveryWriteOfTheForwards"
+    ]
+   }
+  },
+  {
+   "letter": "saved",
+   "says": "The side of a row and the line over it are decided in one place, which the bubbles take.",
+   "tests": {
+    "android": [],
+    "desktop": [],
+    "ios": [
+     "testTheSideOfARowOfSavedMessages"
+    ]
+   }
+  },
+  {
+   "letter": "core",
+   "says": "A forward hands the core the header and the words as one text; Saved Messages keep the header of a row of somebody else, with the group of a member's, and none over a row of ours; nothing to forward goes nowhere.",
+   "tests": {
+    "android": [],
+    "desktop": [],
+    "ios": [
+     "testAForwardHandsTheCoreTheHeaderAndTheWords",
+     "testSavedMessagesKeepWhoseARowIs"
+    ]
+   }
+  },
+  {
+   "letter": "ours",
+   "says": "Our word for us over a forward is shown over a message of ours an older version wrote, not in Saved Messages, and never written: no forward of a row with such a header says a word for us.",
+   "tests": {
+    "android": [],
+    "desktop": [],
+    "ios": [
+     "testOurWordForUsIsShownOverOursAndNeverWritten"
+    ]
+   }
   }
  ],
  "testFiles": {
@@ -1642,6 +1710,8 @@
    "khandaq-desktop/test/model/airforward_test.cpp",
    "khandaq-desktop/test/widget/chatreplycaption_test.cpp"
   ],
-  "ios": []
+  "ios": [
+   "khandaq-ios/AntidoteTests/ForwardVectorsTests.swift"
+  ]
  }
 }

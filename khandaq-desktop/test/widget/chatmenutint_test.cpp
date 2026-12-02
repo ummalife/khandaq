@@ -59,6 +59,7 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QGraphicsScene>
+#include <QHash>
 #include <QImage>
 #include <QMouseEvent>
 #include <QPointer>
@@ -313,6 +314,7 @@ private slots:
     void theBubblesOfChosenMessagesStandInTheSelectedFill();
     void linesDrawnAnewAreAsChosenAsTheirMessages();
     void aClickAnywhereInARowChoosesItsMessageInSelect();
+    void copyLinkWearsTheIconOfALink();
     void screenshots();
 
 private:
@@ -1349,6 +1351,47 @@ void TestChatMenuTint::aClickAnywhereInARowChoosesItsMessageInSelect()
     clickRowOf(2);
     QVERIFY(tintsOf(*transcript).isEmpty());
     QVERIFY(!gutter->isVisible());
+}
+
+/**
+ * KHANDAQ (parity MSG-06): in the menu of a message with a link, Copy Link wears the icon of a link,
+ * as on Android (ic_msg_action_link), and Copy Text the icon of copying.
+ */
+void TestChatMenuTint::copyLinkWearsTheIconOfALink()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    NotesChat chat;
+    NotesDispatcher dispatcher(nullptr);
+    const std::unique_ptr<SessionChatLog> notes =
+        makeNotesLog(nullptr, dispatcher, *core, friendList, groupList);
+    std::ignore = dispatcher.sendMessage(false, headOf(0) + QStringLiteral(" https://example.com/a"));
+    NotesForm form(*core, chat, *notes, dispatcher, *documents, *smileys, *settings, style,
+                   messages, friendList, groupList);
+    form.resize(640, 480);
+    form.setVisible(true);
+    QVERIFY(QTest::qWaitForWindowExposed(&form));
+    ChatWidget* const transcript = form.findChild<ChatWidget*>();
+    QVERIFY(transcript);
+    QTRY_VERIFY(lineSaying(*transcript, headOf(0)));
+    QTest::qWait(200);
+
+    const QRect bubble = bubbleRectOf(*transcript, lineSaying(*transcript, headOf(0)));
+    const QPoint point(bubble.left() + 24, bubble.center().y());
+    QContextMenuEvent rightClick(QContextMenuEvent::Mouse, point,
+                                 transcript->viewport()->mapToGlobal(point));
+    QCoreApplication::sendEvent(transcript->viewport(), &rightClick);
+    const QPointer<AirMessagePopup> menu = form.findChild<AirMessagePopup*>();
+    QVERIFY(menu);
+    QHash<QString, QString> icons;
+    for (const AirMessageMenuRow* const row : menu->actionRows()) {
+        icons.insert(row->text(), row->iconOfSet());
+    }
+    QCOMPARE(icons.value(AirStrings::text(AirStrings::Text::MessageCopyLink)), QStringLiteral("link"));
+    QCOMPARE(icons.value(AirStrings::text(AirStrings::Text::MessageCopyText)), QStringLiteral("copy"));
+    menu->dismiss();
+    QTRY_VERIFY(!menu);
 }
 
 /**

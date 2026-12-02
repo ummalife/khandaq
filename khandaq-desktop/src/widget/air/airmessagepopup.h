@@ -45,6 +45,8 @@ public:
                       QWidget* parent = nullptr);
 
     QSize sizeHint() const override;
+    /** The name of the icon of the set it wears: for the tests. */
+    QString iconOfSet() const;
 
 protected:
     void paintEvent(QPaintEvent* event) override;

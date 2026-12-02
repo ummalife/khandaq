@@ -138,9 +138,9 @@ release. Nothing is listed as tested without a run.
 - MSG-15 on the desktop: drawn offscreen on macOS, in a build of the bubbles with master: ours at the end edge and
   theirs at the start edge, light and dark; the bubble under an open menu in the selected fill and the others as
   they were; a lit quote, left to right and right to left, where the time under words that run against the
-  interface takes the next line, as the design says. The sources the bubbles change compile for Windows with
-  warnings as errors. Not tried: a window on a screen and a real pointer on macOS, Windows or Linux, a large font;
-  Linux was not built for this change.
+  interface takes the next line, as the design says. The whole app compiles for Windows with warnings as errors.
+  Not tried: a window on a screen and a real pointer on macOS, Windows or Linux, a large font; Linux was not built
+  for this change.
 - MED-01 and MED-03 (#107): a click on a photo, a video or a cell of an album was used with a pointer on Linux (X in a
   container, light and dark, left to right and right to left). macOS and Windows: tests and builds, no pointer yet.
 - Albums on iOS (MED-01): unit tests, the shared vectors and snapshots on a simulator. Not used by hand: two phones, a

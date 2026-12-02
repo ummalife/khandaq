@@ -274,9 +274,10 @@ struct GroupHint
     ComposeHint::Dot dot = ComposeHint::Dot::None;
 
     /**
-     * Without a connection to the group while our own node is not linked (self), the line says
-     * that our node is the reason. A group still connected (members on the same local network)
-     * keeps its own words: a message sent then reaches them.
+     * While our own node is not online (self, Air::nodeOnline), the line says so first, whatever
+     * toxcore still counts of the group: nothing of the members' presence is known then, and Send
+     * waits (KHANDAQ UX-1, 02.12.2026; it used to keep a group's own words while toxcore counted it
+     * connected).
      */
     static GroupHint make(const GroupReach& reach, NetworkState self = NetworkState::Direct);
     /**

@@ -673,12 +673,19 @@ void GroupChatForm::refreshMembers()
                                   counted < members.size());
     right = Air::composeRight(selfRole, voice);
     selfNetwork = airSource ? airSource->networkState() : Air::NetworkState::Direct;
+    // KHANDAQ (UX-1, 02.12.2026): while our own node is not online, nothing of the members'
+    // presence is known: the line under the name says the state of our node in the words of the
+    // Network screen, with no count, and nobody gets it now (head-and-field, "Our own node is off
+    // or connecting"). toxcore counts a group connected for a while after the network goes.
+    const bool nodeOnline = Air::nodeOnline(selfNetwork);
 
-    headWidget->setSubtitle(AirStrings::groupHeaderText(reach));
+    headWidget->setSubtitle(nodeOnline ? AirStrings::groupHeaderText(reach)
+                                       : AirStrings::networkTitle(selfNetwork));
     headWidget->updateCallButtons(true, inCall);
 
     // While you may write: who gets it now, over the field and under it.
-    const QVector<Air::GroupMember> reachable = Air::reachableNow(members);
+    const QVector<Air::GroupMember> reachable =
+        nodeOnline ? Air::reachableNow(members) : QVector<Air::GroupMember>();
     band->setMembers(reachable, memberPhotos(reachable));
     band->setVisible(right == Air::ComposeRight::Write && !reachable.isEmpty());
     if (right == Air::ComposeRight::Write) {

@@ -79,6 +79,14 @@ enum class NetworkState
 /** Connecting on a network that let nothing through for 3 minutes (restricted) is Restricted. */
 NetworkState networkState(int toxConnection, bool networkReachable, bool restricted = false);
 
+/**
+ * KHANDAQ (UX-1, 02.12.2026): whether our own node is online, directly or through a relay. While it
+ * is not (no network, connecting, a restricted network), nothing of the others' presence is known:
+ * the header of a conversation says the state of our node in place of presence, and the line under
+ * the field speaks for it first (head-and-field, "Our own node is off or connecting").
+ */
+bool nodeOnline(NetworkState state);
+
 /** How the person or group behind a row can be reached right now. */
 struct Reach
 {

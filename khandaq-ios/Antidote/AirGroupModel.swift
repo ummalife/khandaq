@@ -76,15 +76,20 @@ enum AirGroupRoles {
         }
     }
 
-    /// "Your role" in the dossier: what this role may do, in one or two sentences.
-    static func explanation(_ role: OCTToxGroupRole) -> String {
+    /// "Your role" in the dossier: what this role may do, in one or two sentences. KHANDAQ (02.12.2026, GRP-05): a
+    /// member of a group whose founder left the writing to the moderators or to themselves reads it, so the line says
+    /// that in the words of the bar in place of the field (`AirGroupComposeRight.readOnlyText`), not that they write in
+    /// the group. The founder, a moderator and an observer keep their sentences whoever writes, as on Android and the
+    /// desktop (design/DESIGN.md, Your role).
+    static func explanation(_ role: OCTToxGroupRole, voiceState: OCTToxGroupVoiceState) -> String {
         switch role {
             case .founder:
                 return String(localized: "air_group_you_founder")
             case .moderator:
                 return String(localized: "air_group_you_moderator")
             case .user:
-                return String(localized: "air_group_you_user")
+                return AirGroupComposeRight.make(selfRole: role, voiceState: voiceState).readOnlyText
+                    ?? String(localized: "air_group_you_user")
             case .observer:
                 return String(localized: "air_group_you_observer")
         }

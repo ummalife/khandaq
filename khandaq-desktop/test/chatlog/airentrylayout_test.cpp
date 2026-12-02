@@ -2639,14 +2639,14 @@ void TestAirEntryLayout::quotesAndMentionsNameMembersAsThisDeviceDoes()
         }
         return found;
     };
-    const QString cleanedHead = QStringLiteral("In reply to Admin b, ");
+    const QString cleanedHead = QStringLiteral("In reply to \u2068Admin b\u2069, ");
     // A quote of ours names us "You", said as the bar above the field says it, whoever is known.
     const QString oursHead = QStringLiteral("In reply to yourself, ");
     QTRY_COMPARE_WITH_TIMEOUT(quotes(),
-                              QStringList({cleanedHead + QStringLiteral("See you at five"),
-                                           cleanedHead + QStringLiteral("Who is there"),
-                                           oursHead + QStringLiteral("Our list"),
-                                           oursHead + QStringLiteral("Our plan")}),
+                              QStringList({oursHead + QStringLiteral("Our list"),
+                                           oursHead + QStringLiteral("Our plan"),
+                                           cleanedHead + QStringLiteral("See you at five"),
+                                           cleanedHead + QStringLiteral("Who is there")}),
                               5000);
     // Nobody is known yet: no mention stands out.
     QVERIFY(links(ours).isEmpty());
@@ -2661,10 +2661,10 @@ void TestAirEntryLayout::quotesAndMentionsNameMembersAsThisDeviceDoes()
     });
     // In the order quotes() sorts them.
     QTRY_COMPARE_WITH_TIMEOUT(quotes(),
-                              QStringList({cleanedHead + QStringLiteral("Who is there"),
-                                           QStringLiteral("In reply to Amina, See you at five"),
-                                           oursHead + QStringLiteral("Our list"),
-                                           oursHead + QStringLiteral("Our plan")}),
+                              QStringList({oursHead + QStringLiteral("Our list"),
+                                           oursHead + QStringLiteral("Our plan"),
+                                           cleanedHead + QStringLiteral("Who is there"),
+                                           QStringLiteral("In reply to \u2068Amina\u2069, See you at five")}),
                               5000);
     // KHANDAQ (#102): each name in the tone its person has here, ours in ours, in none for nobody.
     const auto toneOver = [stage](const QString& sentence) {
@@ -2679,7 +2679,7 @@ void TestAirEntryLayout::quotesAndMentionsNameMembersAsThisDeviceDoes()
         }
         return -2;
     };
-    QTRY_COMPARE_WITH_TIMEOUT(toneOver(QStringLiteral("In reply to Amina, See you at five")),
+    QTRY_COMPARE_WITH_TIMEOUT(toneOver(QStringLiteral("In reply to \u2068Amina\u2069, See you at five")),
                               Air::toneIndex(amina.toString()), 5000);
     QCOMPARE(toneOver(oursHead + QStringLiteral("Our plan")), Air::youTone);
     QCOMPARE(toneOver(cleanedHead + QStringLiteral("Who is there")), -1);
@@ -2779,7 +2779,7 @@ void TestAirEntryLayout::anAlbumQuoteNamesWhomItAnswersAsThisDeviceDoes()
         return said;
     };
     QTRY_COMPARE_WITH_TIMEOUT(quotes(),
-                              QStringList({QStringLiteral("In reply to Admin b, See you at five")}),
+                              QStringList({QStringLiteral("In reply to \u2068Admin b\u2069, See you at five")}),
                               5000);
 
     transcript.setReplyAuthors([&amina](const QString& keyEnd) {
@@ -2788,7 +2788,7 @@ void TestAirEntryLayout::anAlbumQuoteNamesWhomItAnswersAsThisDeviceDoes()
                    : Air::QuotedAuthor();
     });
     QTRY_COMPARE_WITH_TIMEOUT(quotes(),
-                              QStringList({QStringLiteral("In reply to Amina, See you at five")}),
+                              QStringList({QStringLiteral("In reply to \u2068Amina\u2069, See you at five")}),
                               5000);
 }
 

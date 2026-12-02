@@ -412,12 +412,12 @@ void TestAirListView::aScreenReaderFindsEveryLine()
         QStringLiteral("button\tAccept"),
         QStringLiteral("button\tDecline"),
         QStringLiteral(
-            "group\tGroup invitation, 11:52, Book club, Omar Haddad invites you. You can "
-            "join once Omar Haddad is online."),
+            "group\tGroup invitation, 11:52, \u2068Book club\u2069, \u2068Omar Haddad\u2069 invites "
+            "you. You can join once \u2068Omar Haddad\u2069 is online."),
         QStringLiteral("button\tJoin"),
         QStringLiteral("button\tDecline"),
         QStringLiteral("text\tOnline now, 1"),
-        QStringLiteral("item\tOmar Haddad, online"),
+        QStringLiteral("item\t\u2068Omar Haddad\u2069, online"),
     };
     QVERIFY2(said == expected, qPrintable(said.join(QLatin1Char('\n'))));
 
@@ -551,7 +551,7 @@ void TestAirListView::aLineGoneLeavesTheTree()
     // card with it.
     const QStringList said = AirAccessible::spokenTree(list.viewport());
     QCOMPARE(said, (QStringList{QStringLiteral("list\tChats"), QStringLiteral("text\tOnline now, 1"),
-                                QStringLiteral("item\tOmar Haddad, online")}));
+                                QStringLiteral("item\t\u2068Omar Haddad\u2069, online")}));
     QVERIFY(!QAccessible::accessibleInterface(cardId));
     QVERIFY(!QAccessible::accessibleInterface(acceptId));
 }
@@ -573,7 +573,7 @@ void TestAirListView::theViewportIsFoundWhateverItIsCalled()
     QVERIFY(found);
     QCOMPARE(found->role(), QAccessible::List);
     QCOMPARE(found->childCount() >= list.spokenIds().size(), true);
-    QVERIFY(AirAccessible::spokenTree(&list).contains(QStringLiteral("item\tOmar Haddad, online")));
+    QVERIFY(AirAccessible::spokenTree(&list).contains(QStringLiteral("item\t\u2068Omar Haddad\u2069, online")));
 
     // A widget that is no viewport of the list is left to Qt.
     QWidget other(&list);

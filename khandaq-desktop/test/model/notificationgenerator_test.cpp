@@ -481,7 +481,7 @@ void TestNotificationGenerator::testFriendReaction()
 
     const QString words = AirStrings::reactionWords(
         QStringLiteral("❤️"), Air::MessageEffect::Anchor::Text, QStringLiteral("See you at five"));
-    QCOMPARE(words, QStringLiteral("Reacted ❤️ to “See you at five”"));
+    QCOMPARE(words, QStringLiteral("Reacted ❤️ to “\u2068See you at five\u2069”"));
     auto notificationData = notificationGenerator->friendReactionNotification(&f, words);
     QCOMPARE(notificationData.title, QStringLiteral("friend"));
     QCOMPARE(notificationData.message, words);
@@ -562,8 +562,9 @@ void TestNotificationGenerator::testReactionWords()
 {
     using Anchor = Air::MessageEffect::Anchor;
     const QString heart = QStringLiteral("❤️");
-    const QString open = QStringLiteral("Reacted ❤️ to “");
-    const QString close = QStringLiteral("”");
+    // The quote stands isolated in our words (UX-1).
+    const QString open = QStringLiteral("Reacted ❤️ to “\u2068");
+    const QString close = QStringLiteral("\u2069”");
     const QString a79(79, QLatin1Char('a'));
 
     // Eighty characters and no more: a flag, or a letter with its mark, is one and stays whole.
@@ -601,7 +602,7 @@ void TestNotificationGenerator::testReactionWords()
 
     // What the emoji or the text holds is never read as an argument.
     QCOMPARE(AirStrings::reactionWords(QStringLiteral("%2"), Anchor::Text, QStringLiteral("hi %1")),
-             QStringLiteral("Reacted %2 to “hi %1”"));
+             QStringLiteral("Reacted %2 to “\u2068hi %1\u2069”"));
 }
 
 /** KHANDAQ (0.2.64): the same words in Russian, as the spec gives them. */
@@ -615,7 +616,7 @@ void TestNotificationGenerator::testReactionInRussian()
     const QString heart = QStringLiteral("❤️");
 
     QCOMPARE(AirStrings::reactionWords(heart, Anchor::Text, QStringLiteral("Салам")),
-             QStringLiteral("Реакция ❤️ на «Салам»"));
+             QStringLiteral("Реакция ❤️ на «\u2068Салам\u2069»"));
     QCOMPARE(AirStrings::reactionWords(heart, Anchor::File, QStringLiteral("voice_3F9A.file.m4a")),
              QStringLiteral("Реакция ❤️ на ваше голосовое сообщение"));
     QCOMPARE(AirStrings::reactionWords(heart, Anchor::File, QStringLiteral("clip.mp4")),

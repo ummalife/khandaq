@@ -235,7 +235,7 @@ void TestChatQuotePreview::showsAReplyOnOneLineUnderWhomItAnswers()
     QVERIFY(column.preview->hasQuote());
     QVERIFY(column.preview->isReply());
     QCOMPARE(changed.count(), 1);
-    QCOMPARE(column.preview->accessibleName(), QStringLiteral("In reply to Yusuf"));
+    QCOMPARE(column.preview->accessibleName(), QStringLiteral("In reply to \u2068Yusuf\u2069"));
     // The words it shows are the quote the header carries: on one line, cut at 200 characters.
     const QString quote = Air::replyQuote(longQuote + QStringLiteral("\n") + longQuote);
     QCOMPARE(column.preview->quoteText(), quote);
@@ -302,7 +302,7 @@ void TestChatQuotePreview::aReplyAndAQuoteTakeEachOthersPlace()
     // A new reply replaces the one before it.
     column.preview->setReply(replyTo(QStringLiteral("Mariam"), QStringLiteral("after the prayer")),
                              QStringLiteral("Mariam"));
-    QCOMPARE(column.preview->accessibleName(), QStringLiteral("In reply to Mariam"));
+    QCOMPARE(column.preview->accessibleName(), QStringLiteral("In reply to \u2068Mariam\u2069"));
     QCOMPARE(column.preview->reply().authorName, QStringLiteral("Mariam"));
 
     column.preview->setQuoteText(QStringLiteral("Материалы к четвергу"));

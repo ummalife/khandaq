@@ -292,12 +292,14 @@ void AirGetNowBand::restyle()
 
 void AirGetNowBand::describe()
 {
+    // KHANDAQ (UX-1): each name isolated in our words (docs/NAMES.md §6.2), in a list of the
+    // language the app speaks, not of the system.
     QStringList names;
     for (const Air::GroupMember& member : members) {
-        names.append(member.name);
+        names.append(Names::isolate(member.name));
     }
-    setAccessibleName(
-        AirStrings::text(Text::GroupGetNowSpoken).arg(QLocale().createSeparatedList(names)));
+    setAccessibleName(AirStrings::text(Text::GroupGetNowSpoken)
+                          .arg(Translator::locale().createSeparatedList(names)));
     setAccessibleDescription(AirStrings::text(Text::GroupDossierHint));
 }
 
@@ -402,7 +404,9 @@ AirMemberRow::AirMemberRow(const Air::GroupMember& member, QWidget* parent)
         setToolTip(AirStrings::text(Text::GroupMemberHint));
         setAccessibleDescription(AirStrings::text(Text::GroupMemberHint));
     }
-    setAccessibleName(AirStrings::text(Text::GroupMemberStatus).arg(nameText(), statusText()));
+    // KHANDAQ (UX-1): the name of anyone isolated in the words said of them, as our own is.
+    const QString spokenName = shown.isSelf ? nameText() : Names::isolate(shown.name);
+    setAccessibleName(AirStrings::text(Text::GroupMemberStatus).arg(spokenName, statusText()));
     AirPaint::followTheme(this);
 }
 

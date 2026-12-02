@@ -32,6 +32,7 @@
 #include "src/widget/air/airstartparts.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airwidgets.h"
+#include "src/widget/translator.h"
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -1173,7 +1174,8 @@ void TestAirGroupViews::dossierSaysTheRoleAndListsTheMembers()
     QCOMPARE(rows.size(), 3);
     QCOMPARE(rows.first()->accessibleName(),
              AirStrings::text(Text::GroupMemberStatus)
-                 .arg(QStringLiteral("Mariam"), AirStrings::groupMemberStatusText(info.members.at(1))));
+                 .arg(QStringLiteral("\u2068Mariam\u2069"),
+                      AirStrings::groupMemberStatusText(info.members.at(1))));
     // No search for four members.
     QVERIFY(!part<QWidget>(dossier, "groupMemberSearch")->isVisibleTo(dossier));
 
@@ -1821,7 +1823,7 @@ void TestAirGroupViews::memberMenuIsTheSameFromTheRowAndFromTheirName()
     QAbstractButton* row = nullptr;
     for (QAbstractButton* const candidate :
          dossier->findChildren<QAbstractButton*>(QStringLiteral("groupMember"))) {
-        if (candidate->accessibleName().startsWith(QStringLiteral("Li Wei"))) {
+        if (candidate->accessibleName().startsWith(QStringLiteral("\u2068Li Wei\u2069"))) {
             row = candidate;
         }
     }
@@ -2143,8 +2145,13 @@ void TestAirGroupViews::getNowBandShowsWhoFitsAndCountsTheRest()
     QVERIFY(more);
     QVERIFY(more->isVisible());
     QVERIFY(more->geometry().right() < band->width());
-    QCOMPARE(band->accessibleName(),
-             AirStrings::text(Text::GroupGetNowSpoken).arg(QLocale().createSeparatedList(names)));
+    // Each name isolated, in a list of the language the app speaks (UX-1).
+    QStringList isolatedNames;
+    for (const QString& name : names) {
+        isolatedNames.append(Names::isolate(name));
+    }
+    QCOMPARE(band->accessibleName(), AirStrings::text(Text::GroupGetNowSpoken)
+                                         .arg(Translator::locale().createSeparatedList(isolatedNames)));
 
     // Wide enough for everyone: no count.
     band->setGeometry(0, 0, 900, band->sizeHint().height());

@@ -64,6 +64,8 @@ protected:
     bool editsFromMenu(ChatLogIdx idx) const override;
     void deleteEntries(const std::vector<ChatLogIdx>& entries, bool everyone) override;
     QString deleteNotice() const override;
+    /** KHANDAQ (inbox #113): every note is ours, and a forward of one goes as Saved Messages' does. */
+    Air::ForwardWhere forwardsFrom() const override;
 
 private slots:
     void onAttachClicked() override;

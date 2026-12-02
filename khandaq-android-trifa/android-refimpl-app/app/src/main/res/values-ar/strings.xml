@@ -600,6 +600,7 @@
     <string name="chat_reply_header">ردا على %1$s</string>
     <string name="chat_reply_self_name">أنت</string>
     <string name="chat_reply_header_self">ردا على نفسك</string>
+    <string name="chat_reply_header_message">رد على رسالة</string>
     <string name="chat_reply_unknown_sender">غير معروف</string>
     <string name="chat_reply_deleted">رسالة محذوفة</string>
     <string name="chat_reply_target_missing">الرسالة المقتبسة غير موجودة في هذه الدردشة</string>
@@ -707,7 +708,7 @@
     <string name="group_invite_friend_fail_send">تعذر الوصول إلى جهة الاتصال. تأكد من أنها متصلة.</string>
     <string name="group_invite_friend_invite_fail">تعذر إنشاء دعوة المجموعة.</string>
     <string name="group_invite_no_friends_available">لا توجد جهات اتصال متاحة للدعوة.</string>
-    <string name="group_mention_notification_prefix">ذكرك: </string>
+    <string name="group_mention_notification_prefix">"ذكرك: "</string>
     <string name="chat_file_empty">لا يمكن إرسال ملف فارغ.</string>
     <string name="chat_media_still_downloading">لا يزال هذا الملف قيد التنزيل. يرجى الانتظار.</string>
     <string name="chat_media_retry_download">إعادة التنزيل</string>
@@ -1041,6 +1042,9 @@
     <string name="chat_location_title">الموقع</string>
     <string name="location_open_in_maps">فتح في الخرائط</string>
     <string name="forward_source_you">أنت</string>
+    <string name="chat_forwarded_from_format">معاد توجيهها من %1$s</string>
+    <string name="chat_forwarded_noname">معاد توجيهها</string>
+    <string name="chat_forwarded_from_you">معاد توجيهها منك</string>
     <string name="attach_send_selected">إرسال (%1$d)</string>
     <string name="attach_no_camera">لا توجد كاميرا متاحة</string>
     <string name="group_private_msg_label">رسالة خاصة:</string>

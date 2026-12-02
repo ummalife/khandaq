@@ -161,8 +161,18 @@ auto_test(model airmessagelinks "" "")
 target_compile_definitions(test_airmessagelinks PRIVATE
   KHANDAQ_MESSAGE_LINKS="${CMAKE_SOURCE_DIR}/../tools/messages/message_links.json")
 auto_test(model airmessagemenu "" "")
+# KHANDAQ (02.12.2026, inbox #113): a forwarded message, against the cases every client reads, where
+# the repository keeps them (design/DESIGN.md).
+set(KHANDAQ_FORWARD_VECTORS "${CMAKE_SOURCE_DIR}/../tools/forwards/forward_vectors.json")
+auto_test(model airforward "" "")
+target_compile_definitions(test_airforward PRIVATE KHANDAQ_FORWARD_VECTORS="${KHANDAQ_FORWARD_VECTORS}")
 auto_test(model airpreferences "" "")
 auto_test(model airreply "" "")
+# KHANDAQ (02.12.2026, inbox #115): whom the head of a reply names, against the cases every client
+# reads, where the repository keeps them (docs/NAMES.md §9).
+set(KHANDAQ_REPLY_VECTORS "${CMAKE_SOURCE_DIR}/../tools/replies/reply_vectors.json")
+auto_test(model airreplyheads "" "")
+target_compile_definitions(test_airreplyheads PRIVATE KHANDAQ_REPLY_VECTORS="${KHANDAQ_REPLY_VECTORS}")
 # KHANDAQ (28.11.2026): the message the quote of a reply names, as on the phones.
 auto_test(model airreplytarget "" "")
 auto_test(model airseenreceipts "" "")
@@ -275,6 +285,11 @@ auto_test(widget chatvoiceknob "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (01.12.2026, inbox #107): a click on the picture of a photo, a video or a cell of an album.
 auto_test(widget chatpreviewclick "${${PROJECT_NAME}_RESOURCES};test/model/fixtures/videos.qrc"
           "mock_library")
+# KHANDAQ (01.12.2026, inbox #109): a reply to a photo with a caption, against the cases every client reads, where the
+# repository keeps them (design/DESIGN.md).
+auto_test(widget chatreplycaption "${${PROJECT_NAME}_RESOURCES};test/model/fixtures/videos.qrc"
+          "mock_library")
+target_compile_definitions(test_chatreplycaption PRIVATE KHANDAQ_REPLY_VECTORS="${KHANDAQ_REPLY_VECTORS}")
 # KHANDAQ (30.11.2026, inbox #72, K-01 rule f): a group shows a relayed row at its time.
 auto_test(widget chatdisplayorder "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (01.12.2026, inbox #102): a message stands in the selected tint while its menu is open.

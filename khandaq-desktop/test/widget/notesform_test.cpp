@@ -725,8 +725,9 @@ void TestNotesForm::aSendSaysOnceThatItWent()
 
 /**
  * KHANDAQ (K-01, 29.11.2026, inbox #72): a reply to an entry a member relayed whose author nothing
- * proved names nobody, over the field and in the head it sends, as on the phones; the key stays,
- * as it only finds the quoted message. Once the author's own copy proves it, a reply names them.
+ * proved names nobody, over the field and in the head it sends, as on the phones; KHANDAQ
+ * (02.12.2026, inbox #115) neither by a name nor by a key. Once the author's own copy proves it, a
+ * reply names them.
  */
 void TestNotesForm::aReplyToAnEntryWhoseAuthorNothingProvedNamesNobody()
 {
@@ -755,9 +756,10 @@ void TestNotesForm::aReplyToAnEntryWhoseAuthorNothingProvedNamesNobody()
 
     QVERIFY(groupForm.replyTo(entry));
     QVERIFY(groupBar->isReply());
-    QCOMPARE(groupBar->replyAuthorName(), QStringLiteral("Unknown"));
-    QCOMPARE(groupBar->reply().authorName, QStringLiteral("Unknown"));
-    QCOMPARE(groupBar->reply().authorKey, bilal.toString());
+    QCOMPARE(groupBar->replyAuthorName(), QString());
+    QCOMPARE(groupBar->accessibleName(), QStringLiteral("Reply to a message"));
+    QCOMPARE(groupBar->reply().authorName, QString());
+    QCOMPARE(groupBar->reply().authorKey, QString());
     groupBar->clearQuote();
 
     QCOMPARE(groupLog.confirmAuthor(bilal, relayed.wireId, relayed.content), 1);

@@ -895,12 +895,12 @@ void TestAirLocationCard::aLocationMessageIsACardInTheTranscript()
 
 void TestAirLocationCard::aQuoteOfAPlaceSaysItsName()
 {
-    AirQuote quote(QStringLiteral("Amina"), QStringLiteral("khandaq-location:55.75580,37.61730"));
+    const Air::QuotedAuthor amina(Air::QuotedAuthor::Kind::Person, QStringLiteral("Amina"), 2);
+    AirQuote quote(amina, QStringLiteral("khandaq-location:55.75580,37.61730"));
     quote.setWidth(400);
     QVERIFY(quote.boundingRect().height() > 0);
-    QCOMPARE(quote.getSpokenText(), AirStrings::spokenQuote(QStringLiteral("Amina"),
-                                                            QStringLiteral("Location: 55.75580, "
-                                                                           "37.61730")));
+    QCOMPARE(quote.getSpokenText(),
+             AirStrings::spokenQuote(amina, QStringLiteral("Location: 55.75580, 37.61730")));
 }
 
 namespace {
@@ -992,6 +992,7 @@ void TestAirLocationCard::twoPlacesSentInAGroupAreCards()
         you.spokenWho = you.who;
         you.hasMark = true;
         you.status = Air::EntryStatus::Delivered;
+        you.quoted = Air::QuotedAuthor(Air::QuotedAuthor::Kind::Person, shared.who, look.tone);
         const ChatMessage::Ptr answer = ChatMessage::createChatMessage(
             you, you.who, Air::replyHead(meta) + QStringLiteral("On my way"), ChatMessage::NORMAL,
             when.addSecs(60), Air::EntryMarks{}, documents, smileys, *settings, style);
@@ -999,7 +1000,8 @@ void TestAirLocationCard::twoPlacesSentInAGroupAreCards()
         const AirQuote* const quote = partOf<AirQuote>(*answer);
         QVERIFY(quote);
         QCOMPARE(quote->getSpokenText(),
-                 AirStrings::spokenQuote(shared.who, AirStrings::locationWords(card->location())));
+                 AirStrings::spokenQuote(you.quoted,
+                                         AirStrings::locationWords(card->location())));
         QVERIFY(!answer->spokenText().contains(wire));
         ChatQuotePreview bar;
         bar.setReply(meta, shared.who);

@@ -20,12 +20,14 @@
 #pragma once
 
 #include "src/model/air/airconversation.h"
+#include "src/model/air/airforward.h"
 #include "src/model/air/airgroup.h"
 #include "src/model/air/airlocation.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/air/airnetwork.h"
+#include "src/model/air/airreplyheads.h"
 #include "src/model/air/airstart.h"
 #include "src/persistence/profilefile.h"
 
@@ -1039,6 +1041,8 @@ enum class Text
     AuthorUnconfirmed,
     SpokenReply,
     ReplyToSelf,
+    // KHANDAQ (02.12.2026, inbox #115): an answer to a message whose author is not named.
+    ReplyToMessage,
     // KHANDAQ (names, 01.12.2026): the quote of a message of ours names us so, as on the phones.
     ReplySelfName,
     MessageReport,
@@ -1074,7 +1078,8 @@ enum class Text
     ForwardSearch,
     ForwardSend,
     ForwardedFrom,
-    ForwardSelf,
+    ForwardedNobody,
+    ForwardedFromYou,
     SelectionCount,
     SelectionCopy,
     FooterReadToday,
@@ -1218,11 +1223,12 @@ QString messageWords(const QString& raw);
  */
 QString transcriptWords(const QString& raw);
 /**
- * KHANDAQ (01.12.2026, #102): the line over the words of a forward, "Forwarded from Amina", from
- * what its header says (Air::ForwardedText::source) in the language of who sent it: the name is
- * cleaned and isolated (docs/NAMES.md), "Unknown" for none.
+ * KHANDAQ (02.12.2026, inbox #113): the line over the words of a forward (Air::showForward) in our
+ * language: "Forwarded from Amina", with the group after the dot where the header names one,
+ * "Forwarded" where it names nobody, "Forwarded from you" over a forward of ours that an older
+ * version wrote; each value isolated (docs/NAMES.md §6.2). Empty for no line.
  */
-QString forwardLine(const QString& source);
+QString forwardLine(const Air::ForwardLine& line);
 /**
  * KHANDAQ (28.11.2026): the words a reply to a message quotes: messageWords, but a place keeps the
  * words it came as ("khandaq-location:LAT,LON"), which every client reads, so that the quote goes
@@ -1302,6 +1308,14 @@ QString reactionWords(const QString& emoji, Air::MessageEffect::Anchor anchor,
                       const QString& subject);
 /** Who wrote the message a reply quotes, as the quote names them: Unknown when it names nobody. */
 QString replyName(const QString& name);
+/** KHANDAQ (02.12.2026, inbox #115): the words of the line over a quote that names author. */
+QString quotedName(const Air::QuotedAuthor& author);
+/**
+ * KHANDAQ (02.12.2026, inbox #115): whom a message answers, as the bar over the field and a screen
+ * reader say it: "In reply to Yusuf", "In reply to yourself", or "Reply to a message" when it names
+ * nobody.
+ */
+QString replyTitle(const QString& name, bool ours);
 
 // ---- what a screen reader says (stage 3, item 9) ----
 
@@ -1329,8 +1343,11 @@ QString spokenSection(Air::SectionKind kind, int count);
 QString spokenEntry(const QString& author, const QString& time, const QString& words,
                     Air::EntryStatus status, bool mentionsYou, const QString& quote = QString(),
                     const QString& notes = QString());
-/** "In reply to Марьям Хасанова, the quoted words": the quote of a reply; Unknown for no name. */
-QString spokenQuote(const QString& name, const QString& preview);
+/**
+ * "In reply to Maryam Hasanova, the quoted words": the quote of a reply, "Reply to a message,
+ * Unknown, the quoted words" when it names nobody.
+ */
+QString spokenQuote(const Air::QuotedAuthor& author, const QString& preview);
 /** "edited, ❤️ 2": what the notes under an entry say. */
 QString spokenNotes(bool edited, const QString& reactions);
 /** "9:00 to 11:00": a run of the day strip. */

@@ -29,8 +29,11 @@
 #include "content/airsystemline.h"
 #include "content/filetransferwidget.h"
 #include "content/text.h"
+#include "src/model/air/airalbum.h"
 #include "src/model/air/airgroup.h"
+#include "src/model/air/airmedia.h"
 #include "src/model/air/airmention.h"
+#include "src/model/air/airmessagemenu.h"
 #include "src/model/air/airsystemrow.h"
 #include "src/model/sessionchatlog.h"
 #include "src/widget/air/airaccessible.h"
@@ -62,6 +65,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <iterator>
 #include <set>
 
 
@@ -141,14 +145,13 @@ bool renderMessageRaw(const ChatMessage::AirLook& look, const QString& displayNa
         const bool markChanged = chatMessage->setStatus(look.status);
         const bool authorChanged = chatMessage->updateAuthor(look);
         // KHANDAQ (names, 30.11.2026): the quote names whom it answers as this device does now.
-        const bool quoteNameChanged = chatMessage->setQuoteName(look.quoteName);
+        const bool quoteNameChanged = chatMessage->setQuoted(look.quoted);
         const bool bodyChanged = chatMessage->updateMessage(
             chatLogMessage.message.content, messageTypeOf(look, chatLogMessage),
             chatLogMessage.marks, smileyPack, look.mentions);
         // KHANDAQ (28.11.2026, inbox #10): a reply to a message deleted here says so.
         const bool quoteChanged = chatMessage->setQuoteDeleted(look.quoteDeleted);
         chatMessage->setQuoteNamed(look.quoteNamed);
-        chatMessage->setQuoteTone(look.quoteTone);
         return markChanged || authorChanged || bodyChanged || quoteChanged || quoteNameChanged;
     }
     chatLine =
@@ -272,6 +275,119 @@ bool anyEntry(const ChatLogItem& item)
 {
     std::ignore = item;
     return true;
+}
+
+/** KHANDAQ (01.12.2026, inbox #109): an entry the head of a reply may name. */
+struct DatedEntry
+{
+    IChatLog::DatedPlace place;
+    Air::ReplyRow row;
+    /** Its part of an album, and what tells the caption of a photo. */
+    Air::Album::Row part;
+    /** A photo or a video, by its name. */
+    bool pictured;
+    /** A text as it came. */
+    QString raw;
+    /** KHANDAQ (02.12.2026, inbox #115): whose it is, and whether the group was told it. */
+    ToxPk sender;
+    QString displayName;
+    bool confirmed;
+    bool toAll;
+    /** The name of a file, and whether it is an item of an album. */
+    QString fileName;
+    bool ofAlbum;
+};
+
+/** KHANDAQ (01.12.2026, inbox #109): whether the words of raw stand under no quote or forward. */
+bool saysItsOwnWords(const QString& raw)
+{
+    return !Air::readMessageText(raw).reply
+           && Air::forwardHeaders(AirStrings::transcriptWords(raw)).bodyStart == 0;
+}
+
+/**
+ * KHANDAQ (01.12.2026, inbox #109): the entries dated from fromMs to toMs that keep takes, in the
+ * order the transcript of kind shows them. A photo or a video says the words of the caption that
+ * stands under it there (ChatWidget::isCaptionOf), and an item of an album those of the album's.
+ */
+std::vector<DatedEntry> entriesSaying(const IChatLog& log, ChatWidget::Kind kind, qint64 fromMs,
+                                      qint64 toMs, const IChatLog::EntryFilter& keep,
+                                      const ToxPk& self, const ToxPk& groupSelf)
+{
+    const bool person = kind == ChatWidget::Kind::Person;
+    std::vector<DatedEntry> entries;
+    log.entriesDated(fromMs, toMs, keep,
+                     [&](const IChatLog::DatedPlace& place, const ChatLogItem& item) {
+                         const bool forOne = place.row < 0
+                                                 ? !log.privateEntry(place.idx).isNull()
+                                                 : place.forOne;
+                         DatedEntry entry{place,
+                                          ChatWidget::replyRowOf(item, self, groupSelf),
+                                          Air::Album::Row(),
+                                          false,
+                                          QString(),
+                                          item.getSender(),
+                                          item.getDisplayName(),
+                                          !item.isAuthorUnconfirmed(),
+                                          !forOne,
+                                          QString(),
+                                          false};
+                         if (ChatAlbums::rowOf(item, forOne, person, -1, &entry.part)) {
+                             if (entry.part.file) {
+                                 const ToxFile& file = item.getContentAsFile().file;
+                                 entry.fileName = file.fileName;
+                                 entry.pictured = Air::Album::isMedia(file.fileName);
+                                 entry.ofAlbum = Air::Album::readTag(file.resumeFileId,
+                                                                     Air::Album::Where::File);
+                             } else {
+                                 entry.raw = item.getContentAsMessage().message.content;
+                             }
+                         }
+                         entries.push_back(entry);
+                     });
+    if (kind == ChatWidget::Kind::Group) {
+        // As DisplayOrder stands them: by their time, then by their index.
+        std::stable_sort(entries.begin(), entries.end(),
+                         [](const DatedEntry& a, const DatedEntry& b) {
+                             return a.part.timeMs < b.part.timeMs;
+                         });
+    }
+
+    QVector<Air::Album::Row> parts;
+    for (DatedEntry& entry : entries) {
+        entry.part.n = parts.size();
+        parts.append(entry.part);
+    }
+    std::vector<bool> inAlbum(entries.size(), false);
+    const Air::Album::Assembly albums = Air::Album::assemble(person, 0, parts);
+    for (const Air::Album::Grid& grid : albums.grids) {
+        QVector<qint64> files = grid.items;
+        files += grid.copies;
+        for (const qint64 file : files) {
+            if (file < 0) {
+                continue;
+            }
+            inAlbum[static_cast<size_t>(file)] = true;
+            if (grid.caption >= 0) {
+                entries[static_cast<size_t>(file)].row.words =
+                    entries[static_cast<size_t>(grid.caption)].row.words;
+            }
+        }
+        if (grid.caption >= 0) {
+            inAlbum[static_cast<size_t>(grid.caption)] = true;
+        }
+    }
+    for (size_t i = 0; i + 1 < entries.size(); ++i) {
+        DatedEntry& photo = entries[i];
+        const DatedEntry& text = entries[i + 1];
+        const qint64 apart = text.part.timeMs - photo.part.timeMs;
+        if (photo.pictured && text.part.plain && text.part.author == photo.part.author && apart >= 0
+            && apart <= Air::captionWindowMs && !inAlbum[i] && !inAlbum[i + 1]
+            && saysItsOwnWords(text.raw)) {
+            photo.row.words = text.row.words;
+        }
+    }
+    return entries;
 }
 
 /**
@@ -1214,7 +1330,7 @@ void ChatWidget::setGroupSelfKey(const ToxPk& key)
     }
     groupSelfKey = key;
     refreshAuthorNames();
-    // KHANDAQ (names, 01.12.2026): and a quote of ours says "You" (quoteNameOf).
+    // KHANDAQ (names, 01.12.2026): and a quote of ours says "You" (quotedAuthorAt).
     refreshNamedParts();
 }
 
@@ -1262,16 +1378,23 @@ void ChatWidget::setMemberPhotos(const QHash<QString, QPixmap>& photos)
     }
 }
 
-void ChatWidget::setReplyAuthorNames(std::function<QString(const QString& keyTail)> nameOf,
-                                     std::function<int(const QString& keyTail)> toneOf)
+void ChatWidget::setReplyAuthors(std::function<Air::QuotedAuthor(const QString& keyEnd)> authorOf)
 {
-    replyAuthorNames = std::move(nameOf);
-    replyAuthorTones = std::move(toneOf);
+    replyAuthors = std::move(authorOf);
+    refreshNamedParts();
+}
+
+void ChatWidget::setOwnNames(std::function<QString(const ChatLogItem& item)> nameOf)
+{
+    ownNames = std::move(nameOf);
     refreshNamedParts();
 }
 
 void ChatWidget::refreshNamedParts()
 {
+    for (auto& found : quotesFound) {
+        found.second.authorKnown = false;
+    }
     if (!chatLineStorage->hasIndexedMessage()) {
         return;
     }
@@ -1459,7 +1582,7 @@ void ChatWidget::clear()
     closeTrail();
     // KHANDAQ (01.12.2026, inbox #102): and the menu of a message.
     dropMenu();
-    quotesDeleted.clear();
+    quotesFound.clear();
     // KHANDAQ (29.11.2026, inbox #66): and what it showed stays away until a jump asks for it
     // (windowFloor).
     clearedEnd = chatLog.getNextIdx();
@@ -1735,9 +1858,8 @@ void ChatWidget::handleSearchResult(SearchResult result, SearchDirection directi
         scrollToLine(msg);
 
         // KHANDAQ (01.12.2026, #102): the message found is lit, as one a quote leads to; a part of
-        // an album with the line that draws it.
-        const ChatLine::Ptr drawn = lineDrawing(searchPos.logIdx);
-        lightUp(drawn ? drawn : msg);
+        // an album with the line that draws it, and (inbox #109) a caption with its photo.
+        lightUp(linesShowing(searchPos.logIdx));
 
         // KHANDAQ (28.11.2026): a place is a card, not a text: the search brings it into view.
         // KHANDAQ (01.12.2026, #102): and so it does a match in the line of a forward.
@@ -2047,8 +2169,9 @@ void ChatWidget::onMultiClickTimeout()
 void ChatWidget::onMessageUpdated(ChatLogIdx idx)
 {
     // KHANDAQ (29.11.2026, review): an entry that comes or changes may be the message a quote
-    // names, or no more; one on the way back that went, the button may lead to the end now.
-    forgetQuotesNear(idx);
+    // names, or no more; one on the way back that went, the button may lead to the end now. KHANDAQ
+    // (02.12.2026, inbox #115): and such a quote may name somebody else.
+    std::vector<ChatLogIdx> entries = forgetQuotesNear(idx);
     // KHANDAQ (30.11.2026): an album waits 90 s for its items from the last move of one.
     if (idx < chatLog.getNextIdx()
         && chatLog.at(idx).getContentType() == ChatLogItem::ContentType::fileTransfer) {
@@ -2076,17 +2199,23 @@ void ChatWidget::onMessageUpdated(ChatLogIdx idx)
         const int scrolledBefore = verticalScrollBar()->value();
         // KHANDAQ (30.11.2026, inbox #72): a row a member relays may stand among the lines drawn:
         // the view keeps what it shows.
-        renderEntries({idx}, true);
+        entries.push_back(idx);
+        renderEntries(entries, true);
         if (ours) {
             scrollToBottom();
         }
         if (arrives) {
             arrive(idx, verticalScrollBar()->value() - scrolledBefore);
         }
-    } else if (ours) {
-        // The lines drawn are far up the conversation: they move to its end first.
-        renderCompletionFns.push_back([this] { scrollToBottom(); });
-        setRenderedWindowEnd(displayOrder->end());
+    } else {
+        if (!entries.empty()) {
+            renderEntries(entries, true);
+        }
+        if (ours) {
+            // The lines drawn are far up the conversation: they move to its end first.
+            renderCompletionFns.push_back([this] { scrollToBottom(); });
+            setRenderedWindowEnd(displayOrder->end());
+        }
     }
 }
 
@@ -2622,6 +2751,17 @@ ChatMessage::AirLook ChatWidget::lookOf(ChatLogIdx idx, const ChatLogItem& item)
     }
     look.own = isOurs(item);
     signLook(look, item);
+    if (item.getContentType() == ChatLogItem::ContentType::message) {
+        // KHANDAQ (02.12.2026, inbox #113): the line over the words of a forward; the label of the
+        // key of an author with no name of their own is the one this chat gives them.
+        const auto& message = item.getContentAsMessage();
+        look.forward = forwardOf(item, messageTypeOf(look, message) == ChatMessage::ACTION).line;
+        if (look.forward.kind == Air::ForwardLine::Kind::AuthorLabel) {
+            look.forward.name =
+                Names::fallbackLabel(item.getSender().toString(),
+                                     groupChat ? Names::Role::Member : Names::Role::Contact);
+        }
+    }
     const bool isSelf = item.getSender() == core.getSelfPublicKey();
     const ChatLogItem::ContentType type = item.getContentType();
     look.hasMark = isSelf
@@ -2632,13 +2772,13 @@ ChatMessage::AirLook ChatWidget::lookOf(ChatLogIdx idx, const ChatLogItem& item)
     look.status = look.hasMark ? statusOf(item, !entry.isNull()) : Air::EntryStatus::None;
     // KHANDAQ (28.11.2026, inbox #10): a reply to a message deleted here says so. KHANDAQ
     // (29.11.2026, review) Its quote leads only where its head names the message by its time
-    // (replyTargetIdx).
+    // (replyTargetIdx). KHANDAQ (names, 01.12.2026): the quote over an album is its first item's.
+    const ChatLogIdx reply = quotingIdx(idx);
     Air::ReplyMeta head;
-    const bool named = replyHeadOf(item, &head);
+    const bool named = replyHeadOf(chatLog.at(reply), &head);
     look.quoteNamed = named && head.timeMs > 0;
-    look.quoteDeleted = named && quoteDeletedAt(idx, head);
-    look.quoteName = named ? quoteNameOf(head) : QString();
-    look.quoteTone = named ? quoteToneOf(head) : -1;
+    look.quoteDeleted = named && quoteDeletedAt(reply, head);
+    look.quoted = named ? quotedAuthorAt(reply, head) : Air::QuotedAuthor();
     return look;
 }
 
@@ -2709,9 +2849,7 @@ bool ChatWidget::showTile(ChatLine& line, const ChatLogItem& item, bool shown) c
 
 bool ChatWidget::isOurKeyTail(const QString& tail) const
 {
-    // KHANDAQ (names, 01.12.2026, as the phones): a quote of a message of ours names us "You",
-    // whatever name its head carries: by the key of our profile, the one the group knows us by or
-    // one it knew us by before.
+    // By the key of our profile, the one the group knows us by or one it knew us by before.
     bool ours = tail == Air::keyTail(core.getSelfPublicKey().toString())
                 || (!groupSelfKey.isEmpty() && tail == Air::keyTail(groupSelfKey.toString()));
     for (const ToxPk& previous : groupPreviousKeys) {
@@ -2720,28 +2858,112 @@ bool ChatWidget::isOurKeyTail(const QString& tail) const
     return ours;
 }
 
-QString ChatWidget::quoteNameOf(const Air::ReplyMeta& head) const
+bool ChatWidget::isOurKey(const ToxPk& key) const
 {
-    const QString tail = head.authorKey.trimmed().toUpper();
-    if (tail.isEmpty()) {
-        return QString();
-    }
-    if (isOurKeyTail(tail)) {
-        return AirStrings::text(AirStrings::Text::ReplySelfName);
-    }
-    return replyAuthorNames ? replyAuthorNames(tail) : QString();
+    return notesChat || key == core.getSelfPublicKey()
+           || (groupChat
+               && ((!groupSelfKey.isEmpty() && key == groupSelfKey)
+                   || groupPreviousKeys.contains(key)));
 }
 
-int ChatWidget::quoteToneOf(const Air::ReplyMeta& head) const
+ChatLogIdx ChatWidget::quotingIdx(ChatLogIdx idx) const
 {
-    const QString tail = head.authorKey.trimmed().toUpper();
-    if (tail.isEmpty()) {
-        return -1;
+    const Air::Album::Grid* const album = albums->gridAt(idx);
+    return album && !album->items.isEmpty() && album->items.at(0) >= 0
+               ? ChatLogIdx(static_cast<size_t>(album->items.at(0)))
+               : idx;
+}
+
+Air::QuotedAuthor ChatWidget::replyAuthorOf(const QString& keyEnd) const
+{
+    return replyAuthors && !keyEnd.isEmpty() ? replyAuthors(keyEnd) : Air::QuotedAuthor();
+}
+
+QVector<Air::ReplyNear> ChatWidget::nearbyOf(ChatLogIdx reply, qint64 timeMs) const
+{
+    QVector<Air::ReplyNear> nearby;
+    // A head without a time names no message (replyTargetIdx).
+    if (timeMs <= 0) {
+        return nearby;
     }
-    if (isOurKeyTail(tail)) {
-        return Air::youTone;
+    const ToxPk self = core.getSelfPublicKey();
+    const ToxPk ourKey = groupSelfKey.isEmpty() ? self : groupSelfKey;
+    const Kind kind = personChat ? Kind::Person : notesChat ? Kind::Notes : Kind::Group;
+    // As far on as the captions of the photos among them may stand (inbox #109).
+    constexpr qint64 captionsMs = Air::replySameTimeMs + Air::captionWindowMs;
+    for (const DatedEntry& entry : entriesSaying(chatLog, kind, timeMs - Air::replySameTimeMs,
+                                                 timeMs + captionsMs, anyEntry, self,
+                                                 groupSelfKey)) {
+        if (entry.row.distanceTo(timeMs) > Air::replySameTimeMs
+            || placeIs(chatLog, entry.place, reply)) {
+            continue;
+        }
+        Air::ReplyNear one;
+        one.row = entry.row;
+        one.ours = isOurKey(entry.sender);
+        one.authorKey = (one.ours ? ourKey : entry.sender).toString();
+        one.confirmed = entry.confirmed;
+        one.toAll = entry.toAll;
+        one.file = entry.part.file;
+        one.fileName = entry.fileName;
+        one.ofAlbum = entry.ofAlbum;
+        if (!one.ours) {
+            // By the whole key; an author who is not here by the name over their entry (signLook).
+            const Air::QuotedAuthor author = replyAuthorOf(one.authorKey);
+            const bool unnamed =
+                groupChat && Air::authorUnnamed(entry.displayName, one.authorKey);
+            one.name =
+                author.kind == Air::QuotedAuthor::Kind::Person
+                    ? author.name
+                    : Air::quotedName(unnamed ? Air::unnamedAuthorName(one.authorKey)
+                                              : entry.displayName,
+                                      QString(), one.authorKey,
+                                      Names::fallbackLabel(one.authorKey,
+                                                           personChat ? Names::Role::Contact
+                                                                      : Names::Role::Member));
+        }
+        nearby.append(one);
     }
-    return replyAuthorTones ? replyAuthorTones(tail) : -1;
+    return nearby;
+}
+
+ChatWidget::QuoteFound& ChatWidget::quoteFoundAt(ChatLogIdx idx, const Air::ReplyMeta& head) const
+{
+    QuoteFound& found = quotesFound[idx.get()];
+    const Air::ReplyMeta& known = found.head;
+    if (known.timeMs != head.timeMs || known.authorKey != head.authorKey
+        || known.authorName != head.authorName || known.words != head.words
+        || known.localId != head.localId) {
+        found = QuoteFound();
+        found.head = head;
+    }
+    return found;
+}
+
+Air::QuotedAuthor ChatWidget::quotedAuthorAt(ChatLogIdx idx, const Air::ReplyMeta& head) const
+{
+    const QuoteFound& known = quoteFoundAt(idx, head);
+    if (known.authorKnown) {
+        return known.author;
+    }
+    bool read = false;
+    Air::ReplyChat chat;
+    chat.isOurs = [this](const QString& tail) { return isOurKeyTail(tail); };
+    chat.personOf = [this](const QString& tail) { return replyAuthorOf(tail); };
+    chat.nearby = [this, idx, &head, &read] {
+        read = true;
+        return nearbyOf(idx, head.timeMs);
+    };
+    const ChatLogItem& item = chatLog.at(idx);
+    const bool ourReply = isOurs(item) && !item.isAuthorUnconfirmed();
+    const Air::QuotedAuthor author = Air::quotedAuthor(head, chat, ourReply);
+    // What was found without the history is as quickly found again.
+    if (read) {
+        QuoteFound& found = quoteFoundAt(idx, head);
+        found.author = author;
+        found.authorKnown = true;
+    }
+    return author;
 }
 
 Air::EntryStatus ChatWidget::statusOf(const ChatLogItem& item, bool privateEntry) const
@@ -2812,6 +3034,7 @@ Air::EntryStatus markOf(const ChatLine& line)
 
 size_t ChatWidget::applyEntryFlags()
 {
+    captions.clear();
     const size_t count = chatLineStorage->size();
     if (!chatLineStorage->hasIndexedMessage()) {
         return count;
@@ -2920,6 +3143,9 @@ size_t ChatWidget::applyEntryFlags()
             moved(here.position);
         }
         const bool captioned = place.joinsBelow && below && isCaptioned(here, *below);
+        if (captioned) {
+            captions[here.idx] = below->idx;
+        }
         const Air::EntryStatus state = markOf(*here.line);
         const bool tellsMark =
             captioned && (state == Air::EntryStatus::None || state == markOf(*below->line));
@@ -3085,12 +3311,11 @@ void ChatWidget::renderFile(const ChatMessage::AirLook& look, ToxFile file, QDat
         const bool markChanged = line->setStatus(look.status);
         const bool authorChanged = line->updateAuthor(look);
         // KHANDAQ (names, 30.11.2026): the quote names whom it answers as this device does now.
-        const bool quoteNameChanged = line->setQuoteName(look.quoteName);
+        const bool quoteNameChanged = line->setQuoted(look.quoted);
         // KHANDAQ (28.11.2026): the reply a file of someone else was sent as came after it.
         const bool replyChanged = line->updateFileReply(file.replyHeader) || quoteNameChanged;
         const bool quoteChanged = line->setQuoteDeleted(look.quoteDeleted);
         line->setQuoteNamed(look.quoteNamed);
-        line->setQuoteTone(look.quoteTone);
         if (line->updateMarks(marks) || authorChanged || markChanged || replyChanged
             || quoteChanged) {
             resizedLines.push_back(chatMessage);
@@ -3104,15 +3329,55 @@ Air::RunKey ChatWidget::runKeyOf(const ChatLogItem& item) const
     const bool isSelf = item.getSender() == core.getSelfPublicKey();
     // KHANDAQ (K-01, 29.11.2026, inbox #72): an entry under "Author not confirmed" is a run apart
     // from the entries of the author it names, so it keeps that header, as on iOS (runAuthor).
-    const QString author = isSelf                       ? QString()
-                           : item.isAuthorUnconfirmed() ? QStringLiteral("unattributed:")
-                                                              + item.getSender().toString()
-                                                        : item.getSender().toString();
+    QString author = isSelf ? QString()
+                     : item.isAuthorUnconfirmed()
+                         ? QStringLiteral("unattributed:") + item.getSender().toString()
+                         : item.getSender().toString();
+    // KHANDAQ (02.12.2026, inbox #113): a text kept in Saved Messages with a header that names
+    // somebody else is in the run of whom it names, so that two people's forwards stand apart, as
+    // on Android (AirTranscript.runAuthor).
+    if (notesChat && item.getContentType() == ChatLogItem::ContentType::message) {
+        const Air::ForwardShown forward = forwardOf(item, item.getContentAsMessage().message.isAction);
+        if (!forward.ours && forward.line.kind == Air::ForwardLine::Kind::Said) {
+            author =
+                QStringLiteral("said:") + forward.line.name + QLatin1Char('\n') + forward.line.group;
+        }
+    }
     return Air::RunKey(author, item.getTimestamp(),
                        item.getContentType() == ChatLogItem::ContentType::message);
 }
 
 bool ChatWidget::isOurs(const ChatLogItem& item) const
+{
+    // KHANDAQ (02.12.2026, inbox #113): every row of Saved Messages is ours, but a text kept there
+    // with a header stands at the side of whom it names (Air::showForward).
+    if (notesChat && item.getContentType() == ChatLogItem::ContentType::message) {
+        return forwardOf(item, item.getContentAsMessage().message.isAction).ours;
+    }
+    return isOursByKey(item);
+}
+
+Air::ForwardShown ChatWidget::forwardOf(const ChatLogItem& item, bool action) const
+{
+    Air::ForwardShown shown;
+    shown.ours = isOursByKey(item);
+    if (action || item.getContentType() != ChatLogItem::ContentType::message) {
+        return shown;
+    }
+    const QString& content = item.getContentAsMessage().message.content;
+    if (!content.contains(Air::forwardMark())) {
+        return shown;
+    }
+    const Air::ForwardWhere where = notesChat   ? Air::ForwardWhere::Saved
+                                    : groupChat ? Air::ForwardWhere::Group
+                                                : Air::ForwardWhere::Person;
+    // Whose an entry nothing proved is, nobody knows (K-01): no name of theirs over it.
+    return Air::showForward(where, shown.ours, !item.isAuthorUnconfirmed(),
+                            AirStrings::transcriptWords(content),
+                            [this, &item] { return ownNames ? ownNames(item) : QString(); });
+}
+
+bool ChatWidget::isOursByKey(const ChatLogItem& item) const
 {
     if (item.getContentType() == ChatLogItem::ContentType::systemMessage) {
         // A call stands on the side of who called. The row of an answered one of a build before
@@ -3126,9 +3391,7 @@ bool ChatWidget::isOurs(const ChatLogItem& item) const
         return true;
     }
     // Whose an entry that nothing proved is, nobody knows, whatever key it names (K-01).
-    return groupChat && !item.isAuthorUnconfirmed()
-           && ((!groupSelfKey.isEmpty() && sender == groupSelfKey)
-               || groupPreviousKeys.contains(sender));
+    return !item.isAuthorUnconfirmed() && isOurKey(sender);
 }
 
 AirBubble::RunEntry ChatWidget::runEntryOf(const ChatLine& line, const ChatLogItem& item) const
@@ -3163,6 +3426,10 @@ bool ChatWidget::isCaptionOf(ChatLogIdx fileIdx, ChatLogIdx idx) const
     }
     const Message& message = item.getContentAsMessage().message;
     if (message.isAction || (groupChat && !chatLog.privateEntry(idx).isNull())) {
+        return false;
+    }
+    // KHANDAQ (01.12.2026): nobody knows whose words an author who is not confirmed said (K-01).
+    if (fileItem.isAuthorUnconfirmed() || item.isAuthorUnconfirmed()) {
         return false;
     }
     return Air::isCaption(runKeyOf(fileItem), fileItem.getContentAsFile().file.fileName,
@@ -3299,11 +3566,12 @@ void ChatWidget::showEntry(ChatLogIdx idx)
     if (idx < chatLog.getFirstIdx() || idx >= chatLog.getNextIdx()) {
         return;
     }
-    const auto show = [this, idx](const ChatLine::Ptr& line) {
-        // KHANDAQ (01.12.2026, #102): a part of an album stands in the bubble of its anchor.
-        const ChatLine::Ptr drawn = lineDrawing(idx);
-        centreOn(drawn ? drawn : line);
-        lightUp(drawn ? drawn : line);
+    const auto show = [this, idx](const ChatLine::Ptr&) {
+        // KHANDAQ (01.12.2026, #102): a part of an album stands in the bubble of its anchor, and
+        // (inbox #109) a caption in that of its photo.
+        const std::vector<ChatLine::Ptr> lines = linesShowing(idx);
+        centreOn(lines);
+        lightUp(lines);
     };
     if (!chatLineStorage->contains(idx)) {
         reachIdx(idx, show);
@@ -3313,7 +3581,7 @@ void ChatWidget::showEntry(ChatLogIdx idx)
     // showed (onScrollValueChanged): an entry whose middle the view cannot reach yet gets them
     // first.
     updateSceneRect();
-    const qreal middle = middleOf(*(*chatLineStorage)[idx]);
+    const qreal middle = middleOf(linesShowing(idx));
     // KHANDAQ (30.11.2026, inbox #72): by places in the order the transcript shows.
     if (middle < verticalScrollBar()->minimum() && windowBegin() > displayOrder->begin()) {
         afterRender(idx, show);
@@ -3330,21 +3598,21 @@ void ChatWidget::showEntry(ChatLogIdx idx)
     show((*chatLineStorage)[idx]);
 }
 
-qreal ChatWidget::middleOf(const ChatLine& line) const
+qreal ChatWidget::middleOf(const std::vector<ChatLine::Ptr>& lines) const
 {
-    const QRectF bounds = line.sceneBoundingRect();
+    QRectF bounds;
+    for (const ChatLine::Ptr& line : lines) {
+        bounds = bounds.united(line->sceneBoundingRect());
+    }
     const qreal view = viewport()->height();
     return bounds.height() >= view ? bounds.top() : bounds.center().y() - view / 2.0;
 }
 
-void ChatWidget::centreOn(const ChatLine::Ptr& line)
+void ChatWidget::centreOn(const std::vector<ChatLine::Ptr>& lines)
 {
-    if (!line) {
-        return;
-    }
     restsOnUnread = false;
     updateSceneRect();
-    verticalScrollBar()->setValue(qRound(middleOf(*line)));
+    verticalScrollBar()->setValue(qRound(middleOf(lines)));
 }
 
 qreal ChatWidget::lightLevelAt(int elapsedMs, bool still)
@@ -3367,25 +3635,22 @@ qreal ChatWidget::lightLevelAt(int elapsedMs, bool still)
     return qBound<qreal>(0.0, level, 1.0);
 }
 
-void ChatWidget::lightUp(const ChatLine::Ptr& line)
+void ChatWidget::lightUp(const std::vector<ChatLine::Ptr>& lines)
 {
     endLight();
-    if (!line) {
+    if (lines.empty()) {
         return;
     }
     // With less motion it stands still for the same while, as on the phones.
     const bool still = AirStyle::instance().reducedMotion();
-    lightLine = line;
-    line->setLight(lightLevelAt(0, still));
+    litLines.assign(lines.cbegin(), lines.cend());
+    setLight(lightLevelAt(0, still));
     auto* const fade = new QVariantAnimation(this);
     fade->setDuration(lightMs);
     fade->setStartValue(0);
     fade->setEndValue(static_cast<int>(lightMs));
-    const std::weak_ptr<ChatLine> weak = line;
-    connect(fade, &QVariantAnimation::valueChanged, this, [weak, still](const QVariant& value) {
-        if (const ChatLine::Ptr lit = weak.lock()) {
-            lit->setLight(lightLevelAt(value.toInt(), still));
-        }
+    connect(fade, &QVariantAnimation::valueChanged, this, [this, still](const QVariant& value) {
+        setLight(lightLevelAt(value.toInt(), still));
     });
     connect(fade, &QVariantAnimation::finished, this, &ChatWidget::endLight);
     lightFade = fade;
@@ -3399,10 +3664,17 @@ void ChatWidget::endLight()
         lightFade->deleteLater();
         lightFade = nullptr;
     }
-    if (const ChatLine::Ptr lit = lightLine.lock()) {
-        lit->setLight(0.0);
+    setLight(0.0);
+    litLines.clear();
+}
+
+void ChatWidget::setLight(qreal level)
+{
+    for (const std::weak_ptr<ChatLine>& weak : litLines) {
+        if (const ChatLine::Ptr lit = weak.lock()) {
+            lit->setLight(level);
+        }
     }
-    lightLine.reset();
 }
 
 void ChatWidget::tintForMenu(ChatLogIdx idx, AirMessagePopup* menu)
@@ -3424,7 +3696,12 @@ void ChatWidget::tintForMenu(ChatLogIdx idx, AirMessagePopup* menu)
     refreshMenuTint();
     // The light of a jump to the same message gives way to the tint.
     const ChatLine::Ptr line = tintLine.lock();
-    if (line && line == lightLine.lock()) {
+    const bool lit = line
+                     && std::any_of(litLines.cbegin(), litLines.cend(),
+                                    [&line](const std::weak_ptr<ChatLine>& weak) {
+                                        return weak.lock() == line;
+                                    });
+    if (lit) {
         endLight();
     }
 }
@@ -3480,6 +3757,34 @@ ChatLine::Ptr ChatWidget::lineDrawing(ChatLogIdx idx) const
     // The line of its anchor draws the whole album.
     const ChatLogIdx drawnAt = albums->anchorOf(idx);
     return chatLineStorage->contains(drawnAt) ? (*chatLineStorage)[drawnAt] : ChatLine::Ptr();
+}
+
+std::vector<ChatLine::Ptr> ChatWidget::linesShowing(ChatLogIdx idx) const
+{
+    ChatLine::Ptr line = lineDrawing(idx);
+    if (!line && chatLineStorage->contains(idx)) {
+        line = (*chatLineStorage)[idx];
+    }
+    if (!line) {
+        return {};
+    }
+    using Backwards = std::reverse_iterator<ChatLineStorage::iterator>;
+    const auto shown = [](const ChatLine::Ptr& other) { return !other->isCollapsed(); };
+    const auto end = chatLineStorage->end();
+    const auto at = chatLineStorage->find(line);
+    if (line->standsUnderPhoto()) {
+        const Backwards rend(chatLineStorage->begin());
+        const auto photo = std::find_if(Backwards(at), rend, shown);
+        if (photo != rend) {
+            return {*photo, line};
+        }
+    } else if (line->goesOnInCaption() && at != end) {
+        const auto caption = std::find_if(std::next(at), end, shown);
+        if (caption != end) {
+            return {line, *caption};
+        }
+    }
+    return {line};
 }
 
 void ChatWidget::showChoice(bool active, const std::vector<ChatLogIdx>& entries)
@@ -3635,14 +3940,16 @@ void ChatWidget::followQuote(ChatLogIdx idx)
         return;
     }
     const ToxPk self = core.getSelfPublicKey();
+    const ChatLogIdx reply = quotingIdx(idx);
     Air::ReplyMeta head;
-    const bool named = replyHeadOf(chatLog.at(idx), &head);
+    const bool named = replyHeadOf(chatLog.at(reply), &head);
     // The quote of a message deleted here leads nowhere (lookOf).
-    if (named && quoteDeletedAt(idx, head)) {
+    if (named && quoteDeletedAt(reply, head)) {
         return;
     }
     ChatLogIdx found{0};
-    if (named && replyTargetIdx(chatLog, idx, head, self, groupSelfKey, &found)) {
+    const Kind kind = personChat ? Kind::Person : notesChat ? Kind::Notes : Kind::Group;
+    if (named && replyTargetIdx(chatLog, kind, reply, head, self, groupSelfKey, &found)) {
         showEntry(found);
         // KHANDAQ (29.11.2026, owner): the round button over the foot of the view comes back here,
         // KHANDAQ (29.11.2026, review) once the view leaves the end of the chat for the message.
@@ -3768,7 +4075,7 @@ void ChatWidget::toTheEnd()
 
 void ChatWidget::onTargetDeleted()
 {
-    quotesDeleted.clear();
+    quotesFound.clear();
     if (!chatLineStorage->hasIndexedMessage()) {
         return;
     }
@@ -3776,14 +4083,20 @@ void ChatWidget::onTargetDeleted()
         if (!chatLineStorage->contains(i)) {
             continue;
         }
+        const ChatLogIdx reply = quotingIdx(i);
         Air::ReplyMeta head;
-        if (!replyHeadOf(chatLog.at(i), &head)) {
+        if (!replyHeadOf(chatLog.at(reply), &head)) {
             continue;
         }
         const ChatLine::Ptr line = (*chatLineStorage)[i];
         // Every line of an entry is one of renderItem's (renderMessageRaw).
         auto* const message = static_cast<ChatMessage*>(line.get());
-        if (message && message->setQuoteDeleted(quoteDeletedAt(i, head))) {
+        if (!message) {
+            continue;
+        }
+        // KHANDAQ (02.12.2026, inbox #115): and what named its author went with it.
+        const bool renamed = message->setQuoted(quotedAuthorAt(reply, head));
+        if (message->setQuoteDeleted(quoteDeletedAt(reply, head)) || renamed) {
             resizedLines.push_back(line);
             resizedLater->start();
         }
@@ -3795,38 +4108,73 @@ bool ChatWidget::quoteDeletedAt(ChatLogIdx idx, const Air::ReplyMeta& head) cons
     if (head.timeMs <= 0) {
         return false;
     }
-    const auto known = quotesDeleted.find(idx.get());
-    if (known != quotesDeleted.end() && known->second.timeMs == head.timeMs
-        && known->second.authorKey == head.authorKey && known->second.words == head.words
-        && known->second.localId == head.localId) {
-        return known->second.deleted;
+    const QuoteFound& known = quoteFoundAt(idx, head);
+    if (known.deletedKnown) {
+        return known.deleted;
     }
     const bool deleted =
         replyTargetDeleted(chatLog, idx, head, core.getSelfPublicKey(), groupSelfKey);
-    quotesDeleted[idx.get()] =
-        QuoteDeleted{head.timeMs, head.authorKey, head.words, head.localId, deleted};
+    QuoteFound& found = quoteFoundAt(idx, head);
+    found.deleted = deleted;
+    found.deletedKnown = true;
     return deleted;
 }
 
-void ChatWidget::forgetQuotesNear(ChatLogIdx idx)
+std::vector<ChatLogIdx> ChatWidget::forgetQuotesNear(ChatLogIdx idx)
 {
-    if (quotesDeleted.empty() || idx < chatLog.getFirstIdx() || idx >= chatLog.getNextIdx()) {
-        return;
+    std::vector<ChatLogIdx> drawn;
+    if (quotesFound.empty() || idx < chatLog.getFirstIdx() || idx >= chatLog.getNextIdx()) {
+        return drawn;
     }
     // The entries dated within replySameTimeMs of the time a head names tell whether its message
-    // is still here (replyTargetDeleted).
+    // is still here (replyTargetDeleted). KHANDAQ (02.12.2026, inbox #115): and whose it is, with
+    // the captions of the photos among them (nearbyOf).
     const QDateTime time = chatLog.at(idx).getTimestamp();
     const qint64 ms = time.isValid() ? time.toMSecsSinceEpoch() : 0;
     if (ms <= 0) {
-        return;
+        return drawn;
     }
-    for (auto known = quotesDeleted.begin(); known != quotesDeleted.end();) {
-        if (qAbs(known->second.timeMs - ms) <= Air::replySameTimeMs) {
-            known = quotesDeleted.erase(known);
-        } else {
+    for (auto known = quotesFound.begin(); known != quotesFound.end();) {
+        const qint64 later = ms - known->second.head.timeMs;
+        if (later < -Air::replySameTimeMs
+            || later > Air::replySameTimeMs + Air::captionWindowMs) {
             ++known;
+            continue;
         }
+        const ChatLogIdx line = albums->anchorOf(ChatLogIdx(known->first));
+        if (known->second.authorKnown && line != idx && chatLineStorage->contains(line)) {
+            drawn.push_back(line);
+        }
+        known = quotesFound.erase(known);
     }
+    return drawn;
+}
+
+QString ChatWidget::captionWords(ChatLogIdx idx) const
+{
+    ChatLogIdx caption{0};
+    if (const Air::Album::Grid* const album = albums->gridOf(idx)) {
+        if (album->caption < 0) {
+            return QString();
+        }
+        caption = ChatLogIdx(static_cast<size_t>(album->caption));
+    } else {
+        // The caption of a photo that is not here yet stands for itself.
+        const auto found = captions.find(idx);
+        const ChatLine::Ptr line = lineDrawing(idx);
+        const ChatLineContent* const body = line ? line->getContent(1) : nullptr;
+        if (found == captions.end() || !body || body->picture().height <= 0) {
+            return QString();
+        }
+        caption = found->second;
+    }
+    if (caption < chatLog.getFirstIdx() || caption >= chatLog.getNextIdx()) {
+        return QString();
+    }
+    const ChatLogItem& item = chatLog.at(caption);
+    return item.getContentType() == ChatLogItem::ContentType::message
+               ? AirStrings::quotedWords(item.getContentAsMessage().message.content)
+               : QString();
 }
 
 qint64 ChatWidget::replyLocalId(const ChatLogItem& item)
@@ -3885,8 +4233,9 @@ Air::ReplyRow ChatWidget::replyRowOf(const ChatLogItem& item, const ToxPk& self,
     return row;
 }
 
-bool ChatWidget::replyTargetIdx(const IChatLog& log, ChatLogIdx reply, const Air::ReplyMeta& head,
-                                const ToxPk& self, const ToxPk& groupSelf, ChatLogIdx* found)
+bool ChatWidget::replyTargetIdx(const IChatLog& log, Kind kind, ChatLogIdx reply,
+                                const Air::ReplyMeta& head, const ToxPk& self,
+                                const ToxPk& groupSelf, ChatLogIdx* found)
 {
     // KHANDAQ (29.11.2026, review): a head without a time names no entry here: a reply written
     // here names the entry by its id and its time, and the id of another device names none.
@@ -3896,32 +4245,48 @@ bool ChatWidget::replyTargetIdx(const IChatLog& log, ChatLogIdx reply, const Air
     }
     QVector<Air::ReplyRow> rows;
     std::vector<IChatLog::DatedPlace> rowPlaces;
-    const auto bestOf = [&](qint64 apartMs, const IChatLog::EntryFilter& keep) -> int {
+    const auto bestOf = [&](qint64 apartMs, qint64 laterMs,
+                            const IChatLog::EntryFilter& keep) -> int {
         rows.clear();
         rowPlaces.clear();
-        log.entriesDated(timeMs - apartMs, timeMs + apartMs, keep,
-                         [&](const IChatLog::DatedPlace& place, const ChatLogItem& item) {
-                             if (!placeIs(log, place, reply)) {
-                                 rows.append(replyRowOf(item, self, groupSelf));
-                                 rowPlaces.push_back(place);
-                             }
-                         });
+        for (const DatedEntry& entry : entriesSaying(log, kind, timeMs - apartMs, timeMs + laterMs,
+                                                     keep, self, groupSelf)) {
+            if (entry.row.distanceTo(timeMs) <= apartMs && !placeIs(log, entry.place, reply)) {
+                rows.append(entry.row);
+                rowPlaces.push_back(entry.place);
+            }
+        }
         return Air::findReplyTarget(rows, head);
     };
     // The entries dated near the time first, read by it wherever they stand: nothing loads. The
-    // one there that bears the id, or says the words and is the author's, is the message.
-    int best = bestOf(Air::replySameTimeMs, anyEntry);
+    // one there that bears the id, or says the words and is the author's, is the message. KHANDAQ
+    // (inbox #109): they are read as far on as the captions of the photos among them may stand.
+    constexpr qint64 captionsMs = Air::replySameTimeMs + Air::captionWindowMs;
+    int best = bestOf(Air::replySameTimeMs, captionsMs, anyEntry);
     if (best < 0 || !Air::replyTargetSettled(rows.at(best), head)) {
-        // Else they and those of the days round it that say the words.
+        // Else they and those of the days round it that say the words, and the items of albums,
+        // whose captions may.
         const QString quoted = head.words;
-        best = bestOf(Air::replySameWordsMs, [timeMs, &quoted](const ChatLogItem& item) -> bool {
-            if (qAbs(item.getTimestamp().toMSecsSinceEpoch() - timeMs) <= Air::replySameTimeMs) {
-                return true;
-            }
-            return item.getContentType() == ChatLogItem::ContentType::message
-                   && Air::quoteSays(quoted, AirStrings::quotedWords(
-                                                 item.getContentAsMessage().message.content));
-        });
+        best = bestOf(Air::replySameWordsMs, Air::replySameWordsMs,
+                      [timeMs, &quoted](const ChatLogItem& item) -> bool {
+                          const qint64 later = item.getTimestamp().toMSecsSinceEpoch() - timeMs;
+                          if (later >= -Air::replySameTimeMs && later <= captionsMs) {
+                              return true;
+                          }
+                          switch (item.getContentType()) {
+                          case ChatLogItem::ContentType::message:
+                              return Air::quoteSays(
+                                  quoted, AirStrings::quotedWords(
+                                              item.getContentAsMessage().message.content));
+                          case ChatLogItem::ContentType::fileTransfer:
+                              return Air::Album::readTag(
+                                  item.getContentAsFile().file.resumeFileId,
+                                  Air::Album::Where::File);
+                          case ChatLogItem::ContentType::systemMessage:
+                              break;
+                          }
+                          return false;
+                      });
     }
     if (best < 0) {
         return false;
@@ -4250,11 +4615,9 @@ bool ChatWidget::renderAlbum(ChatLogIdx idx, const ChatMessage::AirLook& look,
             marks.append(chatLog.at(at).getContentAsFile().marks);
         }
     }
-    if (!grid->items.isEmpty() && grid->items.at(0) >= 0) {
-        const ChatLogItem& first = chatLog.at(ChatLogIdx(static_cast<size_t>(grid->items.at(0))));
-        if (first.getContentType() == ChatLogItem::ContentType::fileTransfer) {
-            replyHeader = first.getContentAsFile().file.replyHeader;
-        }
+    const ChatLogItem& first = chatLog.at(quotingIdx(idx));
+    if (first.getContentType() == ChatLogItem::ContentType::fileTransfer) {
+        replyHeader = first.getContentAsFile().file.replyHeader;
     }
     QString caption;
     if (grid->caption >= 0) {
@@ -4276,12 +4639,6 @@ bool ChatWidget::renderAlbum(ChatLogIdx idx, const ChatMessage::AirLook& look,
         }
         albumLook.status = Air::Album::mergedStatus(statuses);
     }
-    // KHANDAQ (names, 01.12.2026): the quote over the album is item 0's: it names whom that one
-    // answers as this device does (NAMES.md §9).
-    Air::ReplyMeta head;
-    const bool answers = Air::readReplyHead(replyHeader, &head);
-    albumLook.quoteName = answers ? quoteNameOf(head) : QString();
-    albumLook.quoteTone = answers ? quoteToneOf(head) : -1;
 
     const bool fresh = !chatMessage || !drawn;
     if (!drawn) {
@@ -4307,11 +4664,10 @@ bool ChatWidget::renderAlbum(ChatLogIdx idx, const ChatMessage::AirLook& look,
     auto* const entry = static_cast<ChatMessage*>(chatMessage.get());
     const bool markChanged = entry->setStatus(albumLook.status);
     const bool authorChanged = entry->updateAuthor(albumLook);
-    const bool quoteNameChanged = entry->setQuoteName(albumLook.quoteName);
+    const bool quoteNameChanged = entry->setQuoted(albumLook.quoted);
     const bool replyChanged = entry->updateFileReply(replyHeader) || quoteNameChanged;
     const bool quoteChanged = entry->setQuoteDeleted(albumLook.quoteDeleted);
     entry->setQuoteNamed(albumLook.quoteNamed);
-    entry->setQuoteTone(albumLook.quoteTone);
     if (entry->updateMarks(merged) || markChanged || authorChanged || replyChanged || quoteChanged
         || fresh) {
         resizedLines.push_back(chatMessage);

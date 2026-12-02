@@ -498,20 +498,18 @@ public class GroupRelayedHistoryTest
         handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
         handOver(RELAY, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Bilal", LEGACY_WORDS);
         final Context context = new AppStrings(RuntimeEnvironment.getApplication());
-        final String unknown = AppStrings.value("chat_reply_unknown_sender");
+        final String nobody = AppStrings.value("chat_forwarded_noname");
 
-        // The header of a reply travels to every member, and every client shows the name it carries.
+        // The header of a reply travels to every member, and every client shows the name and the author it carries.
         final MessageReplyHelper.ReplyMeta reply = replyTo(context, only(TEXT_ID));
-        assertEquals(unknown, reply.senderName);
-        // The tail of the key stays: it only finds the quoted message.
-        assertEquals(MessageReplyHelper.pubkeyTail(AUTHOR_KEY), reply.senderPubkeyTail);
+        assertEquals("", reply.senderName);
+        assertEquals("", reply.senderPubkeyTail);
         assertEquals(WORDS, reply.previewText);
         assertEquals("Bilal", replyTo(context, only(LEGACY_TEXT_ID)).senderName);
 
         final String forward = forward(context, only(TEXT_ID));
-        // KHANDAQ (docs/NAMES.md §6.2): who and which group, each isolated in the line.
-        assertTrue(forward, forward.startsWith("↪ " + NameRules.isolate(unknown) + " · "
-                                               + NameRules.isolate("Study circle") + "\n"));
+        // KHANDAQ (inbox #113, tools/forwards): the word for nobody, and the group, isolated (docs/NAMES.md §6.2).
+        assertTrue(forward, forward.startsWith("↪ " + nobody + " · " + NameRules.isolate("Study circle") + "\n"));
         assertFalse(forward, forward.contains("Amina"));
         assertTrue(forward.endsWith(WORDS));
         assertTrue(forward(context, only(LEGACY_TEXT_ID)).startsWith(

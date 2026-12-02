@@ -952,6 +952,15 @@ public class GroupMessageListFragment extends Fragment
     }
 
     /**
+     * KHANDAQ (inbox #115): neither a search nor the list of files leaves a message out
+     * (load_group_messages_for_display).
+     */
+    static boolean shows_whole_log()
+    {
+        return !group_show_only_files && !search_filters_log();
+    }
+
+    /**
      * KHANDAQ (inbox #46, under a search): the search closes as the user closes it. The screen clears the query and
      * hides the field (GroupMessageListActivity.closeGroupSearch), and the query's listener loads the whole log at
      * once.

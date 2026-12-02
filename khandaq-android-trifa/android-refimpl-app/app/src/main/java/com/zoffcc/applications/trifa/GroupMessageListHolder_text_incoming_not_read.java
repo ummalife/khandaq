@@ -645,13 +645,16 @@ public class GroupMessageListHolder_text_incoming_not_read extends RecyclerView.
     }
 
     /**
-     * The member's name as the group knows it now, else the one frozen on the message; null when there is neither
-     * (the entry says "A member" and has the plain tile).
+     * The member's name as the group knows it now, else the one frozen on the message, else the label of their key;
+     * null when there is neither a name nor a key (the entry says "A member" and has the plain tile).
      */
     private String entryAuthorName(final GroupMessage m, final String frozenName, final String peerPubkey)
     {
-        // KHANDAQ (docs/NAMES.md §5, §9): by key now, else the name the entry kept, both cleaned.
-        return HelperGroup.group_entry_author_name(m.group_identifier, peerPubkey, frozenName);
+        // KHANDAQ (docs/NAMES.md §5, §9): by key now, else the name the entry kept, both cleaned. KHANDAQ (02.12.2026,
+        // inbox #115): a member without a name is named and drawn by their key, as the chat list, the notification
+        // and the entries of their files name them.
+        return HelperGroup.group_entry_author_label(
+                HelperGroup.group_entry_author_name(m.group_identifier, peerPubkey, frozenName), peerPubkey);
     }
 
     /** The member's role from toxcore while they are in the peer list, else the one stored on the message. */
@@ -817,7 +820,8 @@ public class GroupMessageListHolder_text_incoming_not_read extends RecyclerView.
      * KHANDAQ (owner, 28.11.2026): history brought without a signature (every row of a client that does not sign,
      * every file record) is drawn as the member's other entries, with their tile, as it is with their name.
      *
-     * @param author_named the entry names its author: a name the group or the message knows
+     * @param author_named the entry names its author: a name the group or the message knows, or the label of the
+     *                     member's key (inbox #115)
      */
     static boolean should_show_plain_author_tile(final GroupMessage m, final boolean author_named)
     {

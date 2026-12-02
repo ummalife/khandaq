@@ -4568,6 +4568,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>回复自己</translation>
     </message>
     <message>
+        <source>Reply to a message</source>
+        <comment>the title above the message field when the message answers one whose author is not named, and what a screen reader says before such a quote; as chat_reply_header_message on the phones</comment>
+        <translation>回复消息</translation>
+    </message>
+    <message>
         <source>You</source>
         <comment>in the quote of a reply, in place of the name, when you wrote the quoted message; as chat_reply_self_name on the phones</comment>
         <translation>你</translation>
@@ -4705,9 +4710,14 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>转发自 %1</translation>
     </message>
     <message>
-        <source>You</source>
-        <comment>in Forwarded from, in place of your name: you wrote the message forwarded</comment>
-        <translation>你</translation>
+        <source>Forwarded</source>
+        <comment>the first line of a forwarded message whose header names nobody, before the dot and the group when it has one; as the phones write it</comment>
+        <translation>已转发</translation>
+    </message>
+    <message>
+        <source>Forwarded from you</source>
+        <comment>the first line of a forwarded message of yours whose header an older version wrote with its word for you; only shown, never sent</comment>
+        <translation>转发自你</translation>
     </message>
     <message numerus="yes">
         <source>%n selected</source>

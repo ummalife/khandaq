@@ -6,6 +6,7 @@ import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.Message;
 
 import java.util.List;
+import java.util.function.Supplier;
 
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY;
@@ -21,7 +22,8 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PE
  * author is the person for what came in and us for what we sent. The tail used to be compared with the person's key
  * on every row, and a reply that came from the other side named no message: the tap on its quote did nothing;</li>
  * <li>its words, which the quote carries (cut with an ellipsis past 200 characters on every client): the same words
- * still name the message when two devices date it further apart than {@link #SAME_TIME_MS}.</li>
+ * still name the message when two devices date it further apart than {@link #SAME_TIME_MS}. A photo or a video says
+ * the words of the caption the chat shows under it (inbox #109), as the quote of a reply to it does.</li>
  * </ul>
  * The words outrank the author, and the author outranks a message of someone else at the same time; among equals the
  * nearest time wins.
@@ -50,6 +52,9 @@ final class ReplyTargetMatcher
         /** The message's text as stored, read into words only for a message near the quoted time. */
         @Nullable
         private final String storedText;
+        /** The text as stored that a photo or a video shows as its caption, looked up as late. */
+        @Nullable
+        private final Supplier<String> captionText;
         private final boolean groupText;
         @Nullable
         private String words;
@@ -59,19 +64,21 @@ final class ReplyTargetMatcher
         Row(final long rowId, final long sentMs, final long receivedMs, @Nullable final String authorTail,
             @Nullable final String words)
         {
-            this(rowId, sentMs, receivedMs, authorTail, null, false);
+            this(rowId, sentMs, receivedMs, authorTail, null, null, false);
             this.words = words;
             this.wordsRead = true;
         }
 
         private Row(final long rowId, final long sentMs, final long receivedMs, @Nullable final String authorTail,
-                    @Nullable final String storedText, final boolean groupText)
+                    @Nullable final String storedText, @Nullable final Supplier<String> captionText,
+                    final boolean groupText)
         {
             this.rowId = rowId;
             this.sentMs = sentMs;
             this.receivedMs = receivedMs;
             this.authorTail = authorTail == null ? "" : authorTail.toUpperCase(java.util.Locale.ROOT);
             this.storedText = storedText;
+            this.captionText = captionText;
             this.groupText = groupText;
         }
 
@@ -81,27 +88,18 @@ final class ReplyTargetMatcher
         {
             if (!wordsRead)
             {
-                words = storedText == null ? null
-                                           : groupText ? GroupMentionHelper.parse(storedText).bodyText
-                                                       : MessageReplyHelper.parse(storedText).bodyText;
+                final String stored = (captionText == null) ? storedText : captionText.get();
+                words = stored == null ? null
+                                       : groupText ? GroupMentionHelper.parse(stored).bodyText
+                                                   : MessageReplyHelper.parse(stored).bodyText;
                 wordsRead = true;
             }
             return words;
         }
 
-        /** How far this message is dated from {@code timeMs} here: by its sending or its arrival, the nearer. */
         long distanceTo(final long timeMs)
         {
-            long nearest = Long.MAX_VALUE;
-            if (sentMs > 0L)
-            {
-                nearest = Math.abs(sentMs - timeMs);
-            }
-            if (receivedMs > 0L)
-            {
-                nearest = Math.min(nearest, Math.abs(receivedMs - timeMs));
-            }
-            return nearest;
+            return distance(sentMs, receivedMs, timeMs);
         }
     }
 
@@ -111,26 +109,27 @@ final class ReplyTargetMatcher
 
     /**
      * A message of the chat with one person. Its author is the person when it came in and us when we sent it;
-     * {@code ownTail} is our own key's tail ("" while it is not known).
+     * {@code ownTail} is our own key's tail ("" while it is not known). {@code caption} gives the text as stored that a
+     * file shows as its caption, or null.
      */
-    static Row directRow(final Message message, @Nullable final String ownTail)
+    static Row directRow(final Message message, @Nullable final String ownTail, final Supplier<String> caption)
     {
         final String author = message.direction == 0 ? MessageReplyHelper.pubkeyTail(message.tox_friendpubkey)
                                                      : (ownTail == null ? "" : ownTail);
-        final String text = message.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value ? null
-                                                                               : (message.text == null ? ""
-                                                                                                       : message.text);
-        return new Row(message.id, message.sent_timestamp, message.rcvd_timestamp, author, text, false);
+        final boolean file = message.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value;
+        final String text = file ? null : (message.text == null ? "" : message.text);
+        return new Row(message.id, message.sent_timestamp, message.rcvd_timestamp, author, text,
+                       file ? caption : null, false);
     }
 
     /** A message of a group: its row carries its author's key in the group, ours on what we sent. */
-    static Row groupRow(final GroupMessage message)
+    static Row groupRow(final GroupMessage message, final Supplier<String> caption)
     {
-        final boolean noWords = (message.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
-                || TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(message.tox_group_peer_pubkey);
+        final boolean file = message.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value;
+        final boolean noWords = file || TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(message.tox_group_peer_pubkey);
         final String text = noWords ? null : (message.text == null ? "" : message.text);
         return new Row(message.id, message.sent_timestamp, message.rcvd_timestamp,
-                       MessageReplyHelper.pubkeyTail(message.tox_group_peer_pubkey), text, true);
+                       MessageReplyHelper.pubkeyTail(message.tox_group_peer_pubkey), text, file ? caption : null, true);
     }
 
     /** The index in {@code rows} of the message the quote names, or -1 when the chat holds none. */
@@ -182,6 +181,21 @@ final class ReplyTargetMatcher
             }
         }
         return best;
+    }
+
+    /** How far a message is dated here from {@code timeMs}: by its sending or its arrival, the nearer. */
+    static long distance(final long sentMs, final long receivedMs, final long timeMs)
+    {
+        long nearest = Long.MAX_VALUE;
+        if (sentMs > 0L)
+        {
+            nearest = Math.abs(sentMs - timeMs);
+        }
+        if (receivedMs > 0L)
+        {
+            nearest = Math.min(nearest, Math.abs(receivedMs - timeMs));
+        }
+        return nearest;
     }
 
     /** True when a message with these {@code words} says what {@code quoted} quotes. */

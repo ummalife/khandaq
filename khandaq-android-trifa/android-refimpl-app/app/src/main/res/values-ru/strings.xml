@@ -117,6 +117,7 @@
     <string name="chat_reply_header">В ответ %1$s</string>
     <string name="chat_reply_self_name">Вы</string>
     <string name="chat_reply_header_self">В ответ себе</string>
+    <string name="chat_reply_header_message">Ответ на сообщение</string>
     <string name="chat_reply_unknown_sender">Неизвестно</string>
     <string name="chat_reply_deleted">Удалённое сообщение</string>
     <string name="chat_reply_target_missing">Исходного сообщения нет в этом чате</string>
@@ -656,6 +657,7 @@
     <string name="forward_source_you">Вы</string>
     <string name="chat_forwarded_from_format">Переслано от %1$s</string>
     <string name="chat_forwarded_noname">Переслано</string>
+    <string name="chat_forwarded_from_you">Переслано от вас</string>
     <string name="attach_send_selected">Отправить (%1$d)</string>
     <string name="attach_no_camera">Камера недоступна</string>
     <string name="group_private_msg_label">Личное сообщение:</string>
@@ -977,7 +979,7 @@
     <string name="group_invite_no_friends_available">Нет контактов для приглашения.</string>
     <string name="group_send_voice_confirm_title">Отправить голосовое?</string>
     <string name="group_send_voice_confirm_message">Отправить это голосовое сообщение в группу?</string>
-    <string name="group_mention_notification_prefix">Упомянул(а) вас: </string>
+    <string name="group_mention_notification_prefix">"Упомянул(а) вас: "</string>
     <string name="group_peer_unknown">Неизвестно</string>
     <string name="group_incoming_message_error">Не удалось обработать входящее групповое сообщение.</string>
     <string name="group_file_send_failed">Не удалось отправить файл в группу.</string>

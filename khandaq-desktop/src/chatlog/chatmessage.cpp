@@ -34,7 +34,6 @@
 #include "src/model/air/airmention.h"
 #include "src/model/air/airmessagemenu.h"
 #include "src/model/air/airmodel.h"
-#include "src/model/names/namerules.h"
 #include "src/net/locationmaploader.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
@@ -133,18 +132,6 @@ QFont ChatMessage::bodyFont(Settings& settings)
     }
     return chosen;
 }
-
-namespace {
-/**
- * KHANDAQ (names, 30.11.2026, NAMES.md §9, audit X-3): whom the quote of a reply names: the author
- * as this device names them, else the name its head carries, cleaned. The head's name was shown
- * as it came: anybody could quote anybody under any name.
- */
-QString quoteNameShown(const QString& localName, const Air::MessageText& read)
-{
-    return localName.isEmpty() ? Names::cleanIncomingName(read.replyName) : localName;
-}
-} // namespace
 
 ChatLineContent* ChatMessage::createBody(const QString& rawMessage, const QString& sender,
                                          MessageType type, bool whole, int bodyStart, int& startEnd,
@@ -267,7 +254,7 @@ ChatMessage::Ptr ChatMessage::createChatMessage(const AirLook& look, const QStri
     msg->mentionsYou = type == ALERT;
     msg->rawText = rawMessage;
     msg->mentions = look.mentions;
-    msg->quoteName = look.quoteName;
+    msg->quoted = look.quoted;
     msg->quoteRaw = rawMessage;
     msg->senderName = sender;
     msg->messageType = type;
@@ -275,6 +262,7 @@ ChatMessage::Ptr ChatMessage::createChatMessage(const AirLook& look, const QStri
     if (type == ACTION) {
         msg->setAsAction();
     }
+    msg->forwardLine = look.forward;
     msg->readForward();
 
     const Air::MessageText read = Air::readMessageText(rawMessage);
@@ -291,11 +279,10 @@ ChatMessage::Ptr ChatMessage::createChatMessage(const AirLook& look, const QStri
     }
     // Every message keeps a place for a quote and notes: an edit or a reaction may come later.
     const int quote = msg->getColumnCount();
-    auto* const quoted = new AirQuote(quoteNameShown(look.quoteName, read),
-                                      read.reply ? read.replyPreview : QString());
+    auto* const quoted =
+        new AirQuote(look.quoted, read.reply ? read.replyPreview : QString());
     quoted->setDeleted(look.quoteDeleted);
     quoted->setNamed(look.quoteNamed);
-    quoted->setTone(look.quoteTone);
     msg->addColumn(quoted, ColumnFormat());
     msg->addColumn(new AirEntryNotes(marks, reactionPictures(smileyPack, settings)), ColumnFormat());
     msg->setEntryParts(quote, quote + 1);
@@ -363,13 +350,12 @@ ChatMessage::Ptr ChatMessage::createFileTransferMessage(
     // the reply a file of someone else was sent as may come after the file.
     const int quote = msg->getColumnCount();
     const Air::MessageText reply = Air::readMessageText(file.replyHeader);
-    msg->quoteName = look.quoteName;
+    msg->quoted = look.quoted;
     msg->quoteRaw = file.replyHeader;
-    auto* const quoted = new AirQuote(quoteNameShown(look.quoteName, reply),
-                                      reply.reply ? reply.replyPreview : QString());
+    auto* const quoted =
+        new AirQuote(look.quoted, reply.reply ? reply.replyPreview : QString());
     quoted->setDeleted(look.quoteDeleted);
     quoted->setNamed(look.quoteNamed);
-    quoted->setTone(look.quoteTone);
     msg->addColumn(quoted, ColumnFormat());
     // A file is not edited, but people react to it.
     Air::EntryMarks reactions = marks;
@@ -405,13 +391,12 @@ ChatMessage::Ptr ChatMessage::createAlbumMessage(const AirLook& look, QWidget* g
     const int quote = msg->getColumnCount();
     const Air::MessageText reply = Air::readMessageText(replyHeader);
     // KHANDAQ (names, 01.12.2026): the quote names whom it answers as a file's quote does.
-    msg->quoteName = look.quoteName;
+    msg->quoted = look.quoted;
     msg->quoteRaw = replyHeader;
-    auto* const quoted = new AirQuote(quoteNameShown(look.quoteName, reply),
-                                      reply.reply ? reply.replyPreview : QString());
+    auto* const quoted =
+        new AirQuote(look.quoted, reply.reply ? reply.replyPreview : QString());
     quoted->setDeleted(look.quoteDeleted);
     quoted->setNamed(look.quoteNamed);
-    quoted->setTone(look.quoteTone);
     msg->addColumn(quoted, ColumnFormat());
     Air::EntryMarks reactions = marks;
     reactions.edited = false;
@@ -601,12 +586,9 @@ bool ChatMessage::updateFileReply(const QString& replyHeader)
     return showQuote();
 }
 
-bool ChatMessage::setQuoteName(const QString& name)
+bool ChatMessage::setQuoted(const Air::QuotedAuthor& author)
 {
-    if (quoteName == name) {
-        return false;
-    }
-    quoteName = name;
+    quoted = author;
     return showQuote();
 }
 
@@ -617,33 +599,22 @@ bool ChatMessage::showQuote()
         return false;
     }
     const Air::MessageText read = Air::readMessageText(quoteRaw);
-    return quote->setQuote(quoteNameShown(quoteName, read),
-                           read.reply ? read.replyPreview : QString());
-}
-
-void ChatMessage::setQuoteTone(int tone)
-{
-    auto* const quote = qobject_cast<AirQuote*>(quotePart());
-    if (quote) {
-        quote->setTone(tone);
-    }
+    return quote->setQuote(quoted, read.reply ? read.replyPreview : QString());
 }
 
 void ChatMessage::readForward()
 {
     // An action is one line of its author, whatever it opens with.
-    const Air::ForwardedText forward =
-        messageType != ACTION && rawText.contains(Air::forwardMark())
-            ? Air::readForward(AirStrings::transcriptWords(rawText))
-            : Air::ForwardedText();
-    bodyStart = forward.bodyStart;
-    forwardSource = forward.source;
+    bodyStart = messageType != ACTION && rawText.contains(Air::forwardMark())
+                    ? Air::forwardHeaders(AirStrings::transcriptWords(rawText)).bodyStart
+                    : 0;
 }
 
 bool ChatMessage::showForward()
 {
     auto* const line = qobject_cast<AirForwardLine*>(forwardPart());
-    const QString words = bodyStart > 0 ? AirStrings::forwardLine(forwardSource) : QString();
+    // KHANDAQ (inbox #113): a header that names us in Saved Messages is hidden with no line.
+    const QString words = bodyStart > 0 ? AirStrings::forwardLine(forwardLine) : QString();
     if (!line || line->getSpokenText() == words) {
         return false;
     }
@@ -668,8 +639,11 @@ void ChatMessage::setQuoteNamed(bool named)
 bool ChatMessage::updateAuthor(const AirLook& look)
 {
     spokenWho = look.spokenWho;
-    // KHANDAQ (#102): a key we had in the group before makes it ours.
-    const bool sideChanged = updateBubble(look.own);
+    // KHANDAQ (#102): a key we had in the group before makes it ours. KHANDAQ (inbox #113): the
+    // line over a forward names its author once the chat knows their name.
+    forwardLine = look.forward;
+    const bool forwardChanged = showForward();
+    const bool sideChanged = updateBubble(look.own) || forwardChanged;
     auto* const author = qobject_cast<AirLabel*>(getContent(0));
     if (!author) {
         return sideChanged;
@@ -700,8 +674,8 @@ bool ChatMessage::updateBubble(bool ours)
 void ChatMessage::updateLargeEmoji()
 {
     const Air::MessageText read = Air::readMessageText(rawText);
-    const bool quoted = read.reply && !read.replyPreview.isEmpty();
-    setLargeEmoji(messageType == NORMAL && !privatePart() && !quoted
+    const bool withQuote = read.reply && !read.replyPreview.isEmpty();
+    setLargeEmoji(messageType == NORMAL && !privatePart() && !withQuote
                   && AirBubble::largeEmojiCount(AirStrings::transcriptWords(rawText)) > 0);
 }
 

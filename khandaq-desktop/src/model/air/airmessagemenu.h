@@ -25,6 +25,7 @@
 
 #pragma once
 
+#include "src/model/air/airforward.h"
 #include "src/model/air/airlocalstore.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/ichatlog.h"
@@ -179,38 +180,14 @@ struct FooterFacts
  */
 MessageFooter messageFooter(const FooterFacts& facts);
 
-/** The mark that opens the header of a forward in its text; every client looks for it. */
-QString forwardMark();
-
-/**
- * The text without the headers of earlier forwards: every line at its start that opens with the
- * mark goes, so that a forward of a forward carries one header (iOS
- * MessageReplyHelper.stripForwardedHeader).
- */
-QString stripForwardHeaders(const QString& text);
-
-/** KHANDAQ (01.12.2026, #102): a forward as its text carries it (readForward). */
-struct ForwardedText
-{
-    /** What its first line says after the mark, "Forwarded from Amina"; empty for no forward. */
-    QString source;
-    /** Where the words forwarded start in the text; 0 for no forward. */
-    int bodyStart = 0;
-};
-
-/**
- * KHANDAQ (01.12.2026, #102): the header of a forward at the start of a text: the lines that open
- * with the mark (stripForwardHeaders), with words under them. One with nothing under it is words.
- */
-ForwardedText readForward(const QString& text);
-
 /** One message a forward carries. */
 struct ForwardItem
 {
-    /** "Forwarded from Bilal", without the mark. */
-    QString header;
-    /** The words, as a quote of it carries them; empty for a file. */
-    QString body;
+    /**
+     * KHANDAQ (02.12.2026, inbox #113): what the forward needs to know of a text: whose it is and
+     * its words, as a quote of it carries them (writeForward); its text is empty for a file.
+     */
+    ForwardRow row;
     /** The file on this device; empty for a text. */
     QString filePath;
 };
@@ -241,12 +218,11 @@ struct ForwardSinks
 };
 
 /**
- * Sends items on to the chat of the row entryId, in their order. A text goes with its header, the
- * mark first, on the line over its words; to Saved Messages without it, as iOS keeps it there. A
- * file goes as a file, but not to Saved Messages, which keeps text. False, and nothing sent, for
- * an id that names no chat.
+ * Sends items on to the chat of the row entryId, in their order. A text goes as writeForward writes
+ * it in words, one header over its words, or none (tools/forwards). A file goes as a file, but not
+ * to Saved Messages, which keeps text. False, and nothing sent, for an id that names no chat.
  */
-bool forwardTo(const QString& entryId, const QVector<ForwardItem>& items,
+bool forwardTo(const QString& entryId, const QVector<ForwardItem>& items, const ForwardWords& words,
                const ForwardSinks& sinks);
 
 /**

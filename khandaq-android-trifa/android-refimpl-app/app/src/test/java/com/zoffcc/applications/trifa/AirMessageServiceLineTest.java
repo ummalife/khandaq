@@ -41,7 +41,8 @@ public class AirMessageServiceLineTest
     @Before
     public void setUp()
     {
-        context = ApplicationProvider.getApplicationContext();
+        // The word for a header that names nobody is the app's (a unit test has no resources of the app).
+        context = new GroupRelayedHistoryTest.AppStrings(ApplicationProvider.getApplicationContext());
         db = new InMemoryOrma();
         TrifaToxService.orma = db;
     }
@@ -61,8 +62,10 @@ public class AirMessageServiceLineTest
             final String stored = hostile + " joined the group";
             parserWouldChangeOne |= !stored.equals(GroupMentionHelper.cleanForClipboard(stored));
             final long id = db.insertIntoGroupMessage(GroupSystemLineTest.systemRow(stored));
-            assertEquals(stored, lastLine(FavoritesChatHelper.forwardText(context, Collections.singletonList(id),
-                                                                          false)));
+            final FavoritesChatHelper.ForwardText text =
+                    FavoritesChatHelper.forwardText(context, Collections.singletonList(id), false);
+            assertEquals(stored, lastLine(text.toPeople));
+            assertEquals(stored, lastLine(text.toSaved));
         }
         // The test tells the two apart: a parser of a message reads one of these lines as something else.
         assertTrue(parserWouldChangeOne);
@@ -77,7 +80,8 @@ public class AirMessageServiceLineTest
         message.tox_group_peer_pubkey = BILAL;
         message.tox_group_peername = "Bilal";
         final long id = db.insertIntoGroupMessage(message);
-        final String forwarded = FavoritesChatHelper.forwardText(context, Collections.singletonList(id), false);
+        final String forwarded =
+                FavoritesChatHelper.forwardText(context, Collections.singletonList(id), false).toPeople;
         assertEquals("salam", lastLine(forwarded));
         assertTrue(forwarded, forwarded.contains("Bilal"));
     }
@@ -91,11 +95,13 @@ public class AirMessageServiceLineTest
         assertTrue(popup.contains(bare("held.text = GroupMessageLayoutHelper.plainTextForMessage(context, m);")));
         assertFalse(popup.contains(bare("cleanForClipboard(m.text)")));
         // Forward to any chat.
-        final String forward = bare(ChatPinsTest.body(ChatPinsTest.read(JAVA + "FavoritesChatHelper.java"),
-                                                      "static String forwardText("));
-        assertTrue(forward.contains(bare("appendForwardText(sb, GroupMessageLayoutHelper.plainTextForMessage(context,"
-                                         + " groupMessage),")));
-        assertFalse(forward.contains(bare("cleanForClipboard(groupMessage.text)")));
+        final String helper = ChatPinsTest.read(JAVA + "FavoritesChatHelper.java");
+        final String forward = bare(ChatPinsTest.body(helper, "static ForwardText forwardText("));
+        assertTrue(forward.contains(bare(": groupRow(context, orma.selectFromGroupMessage().idEq(id).get(0));")));
+        assertTrue(forward.contains(bare("appendForwardText(toPeople, row.written(false, nobody));")));
+        final String row = bare(ChatPinsTest.body(helper, "private static ForwardRow groupRow("));
+        assertTrue(row.contains(bare("GroupMessageLayoutHelper.plainTextForMessage(context, m)")));
+        assertFalse(row.contains("cleanForClipboard"));
         // The plate of a pinned message.
         final String plate = bare(ChatPinsTest.body(ChatPinsTest.read(JAVA + "GroupMessageListFragment.java"),
                                                     "public String wordsOf(final long id)"));

@@ -2,6 +2,7 @@ package com.zoffcc.applications.trifa;
 
 import org.junit.Test;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -21,7 +22,7 @@ import static org.junit.Assert.assertTrue;
 public class AirForwardTest
 {
     private static final String MARK = "\u21AA ";
-    private static final String AMINA = isolated("Amina");
+    private static final String AMINA = "Amina";
     private static final String WORDS = "The lesson is at nine.";
 
     // ---- what the clients write ----
@@ -30,17 +31,17 @@ public class AirForwardTest
     public void the_header_of_android_names_the_person()
     {
         final AirForward forward = forward("Amina");
-        assertEquals(Collections.singletonList(AMINA), forward.names);
+        assertEquals(Collections.singletonList(AMINA), said(forward));
         assertEquals(WORDS, forward.words);
     }
 
     @Test
     public void the_header_of_android_names_the_member_and_the_group_each_isolated()
     {
-        final List<String> both = Collections.singletonList(AMINA + " \u00B7 " + isolated("Study circle 2"));
-        assertEquals(both, forward(AMINA + " \u00B7 " + isolated("Study circle 2")).names);
+        final List<String> both = Collections.singletonList(AMINA + " | Study circle 2");
+        assertEquals(both, said(forward(isolated("Amina") + " \u00B7 " + isolated("Study circle 2"))));
         // As it was written before the names of a sentence were isolated.
-        assertEquals(both, forward("Amina \u00B7 Study circle 2").names);
+        assertEquals(both, said(forward("Amina \u00B7 Study circle 2")));
     }
 
     @Test
@@ -53,7 +54,7 @@ public class AirForwardTest
                 "\u8F6C\u53D1\u81EA", "\u8F6C\u53D1\u81EA "})
         {
             final AirForward forward = forward(from + "Amina");
-            assertEquals(from, Collections.singletonList(AMINA), forward.names);
+            assertEquals(from, Collections.singletonList(AMINA), said(forward));
             assertEquals(from, WORDS, forward.words);
         }
     }
@@ -67,7 +68,7 @@ public class AirForwardTest
                 "Forwarded from", "Forwarded from (null)", "Forwarded from null", "(null)", "\u8F6C\u53D1\u81EA",
                 "Forwarded from \u200B"})
         {
-            assertEquals(label, Collections.singletonList(""), forward(label).names);
+            assertEquals(label, Collections.singletonList(""), said(forward(label)));
         }
     }
 
@@ -76,20 +77,24 @@ public class AirForwardTest
     @Test
     public void a_name_is_cleaned_as_any_name_from_somebody_else()
     {
-        assertEquals(Collections.singletonList(AMINA), forward("Am\u202Eina \u2713").names);
+        assertEquals(Collections.singletonList(AMINA), said(forward("Am\u202Eina \u2713")));
         // A group keeps its own rules: one line, no controls.
-        assertEquals(Collections.singletonList(AMINA + " \u00B7 " + isolated("Class 5")),
-                     forward("Amina \u00B7 Cl\u202Eass  5").names);
-        // Nothing of a person's name in it: what it says is kept as plain text.
-        assertEquals(Collections.singletonList(isolated("2026")), forward("2026").names);
+        assertEquals(Collections.singletonList(AMINA + " | Class 5"), said(forward("Amina \u00B7 Cl\u202Eass  5")));
+        // Nothing of a person's name in it: it names nobody, as the other clients read it (tools/forwards).
+        assertEquals(Collections.singletonList(""), said(forward("2026")));
+        // Nobody, with the group: what a client writes for a member whose authorship nobody confirmed.
+        assertEquals(Collections.singletonList(" | Class 5"), said(forward("Forwarded \u00B7 Class 5")));
     }
 
     @Test
     public void the_apps_words_for_a_person_without_a_name_stay_whole()
     {
-        assertEquals(Collections.singletonList(isolated("Member #A1B2C3")), forward("Member #A1B2C3").names);
-        assertEquals(Collections.singletonList(isolated("Member #A1B2C3") + " \u00B7 " + isolated("Study circle")),
-                     forward(isolated("Member #A1B2C3") + " \u00B7 " + isolated("Study circle")).names);
+        assertEquals(Collections.singletonList("Member #A1B2C3"), said(forward("Member #A1B2C3")));
+        assertEquals(Collections.singletonList("Member #A1B2C3 | Study circle"),
+                     said(forward(isolated("Member #A1B2C3") + " \u00B7 " + isolated("Study circle"))));
+        assertTrue(AirForward.isLabel("Member #A1B2C3"));
+        assertFalse(AirForward.isLabel("Member #a1b2c3"));
+        assertFalse(AirForward.isLabel(null));
     }
 
     // ---- which texts are forwarded ones ----
@@ -99,13 +104,13 @@ public class AirForwardTest
     {
         final AirForward twice = AirForward.of(MARK + "Bilal\n" + MARK + "Amina\n" + WORDS);
         assertNotNull(twice);
-        assertEquals(Arrays.asList(isolated("Bilal"), AMINA), twice.names);
+        assertEquals(Arrays.asList("Bilal", AMINA), said(twice));
         assertEquals(WORDS, twice.words);
         // Not without end: what follows the third stays words.
         final String rest = MARK + "Amina\n" + WORDS;
         final AirForward often = AirForward.of(MARK + "Bilal\n" + MARK + "Bilal\n" + MARK + "Bilal\n" + rest);
         assertNotNull(often);
-        assertEquals(AirForward.MAX_HEADERS, often.names.size());
+        assertEquals(AirForward.MAX_HEADERS, often.said.size());
         assertEquals(rest, often.words);
     }
 
@@ -115,7 +120,7 @@ public class AirForwardTest
         final String next = "Salam\n\n" + MARK + "Bilal\nSee you there";
         final AirForward forward = AirForward.of(MARK + "Amina\n" + next);
         assertNotNull(forward);
-        assertEquals(Collections.singletonList(AMINA), forward.names);
+        assertEquals(Collections.singletonList(AMINA), said(forward));
         assertEquals(next, forward.words);
     }
 
@@ -137,7 +142,7 @@ public class AirForwardTest
         assertEquals(MARK + "Bilal", AirForward.words(MARK + "Amina\n" + MARK + "Bilal"));
         // Spaces before the mark and a line end of another system change nothing.
         assertEquals(WORDS, AirForward.words(" \t" + MARK + "Amina\r\n" + WORDS));
-        assertEquals(Collections.singletonList(AMINA), AirForward.of(MARK + "Amina\r\n" + WORDS).names);
+        assertEquals(Collections.singletonList(AMINA), said(AirForward.of(MARK + "Amina\r\n" + WORDS)));
     }
 
     // ---- where it is drawn ----
@@ -149,19 +154,19 @@ public class AirForwardTest
         for (final String bind : new String[]{"static void bindText(", "static void bindGroupText("})
         {
             final String body = bare(body(transcript, bind));
-            assertTrue(bind, body.contains(bare("AirForward.of(parsed.bodyText)")));
-            assertTrue(bind, body.contains(bare("AirLongText.isCut(forward == null ? parsed.bodyText : forward.words)")));
+            assertTrue(bind, body.contains(bare("forwardOf(m, parsed.bodyText)")));
+            assertTrue(bind, body.contains(bare("AirLongText.isCut(shown == null ? parsed.bodyText : shown.words)")));
             // Before the sentence TalkBack says, which takes its words.
-            final int line = body.indexOf("bindForward(views,forward,fill,");
+            final int line = body.indexOf("bindForward(views,shown==null?null:shown.line,");
             assertTrue(bind, line > 0);
             assertTrue(bind, line < Math.max(body.indexOf("bindState("), body.indexOf("bindGroupState(")));
         }
         // A service line is never read as a message.
         assertTrue(bare(body(transcript, "static void bindGroupText(")).contains(
-                bare("final AirForward forward = line || parsed == null ? null : AirForward.of(parsed.bodyText);")));
+                bare("final AirForward.Shown shown = line || parsed == null ? null : forwardOf(m, parsed.bodyText);")));
         final String line = bare(body(transcript, "private static void bindForward("));
         assertTrue(line.contains(bare("views.forward.setVisibility(forward == null ? View.GONE : View.VISIBLE);")));
-        assertTrue(line.contains(bare("context.getString(R.string.chat_forwarded_from_format, name)")));
+        assertTrue(line.contains(bare("new SpannableString(forwardLine(context, forward, authorLabel))")));
         assertTrue(line.contains(bare("views.forward.setTextColor(AirUi.color(context, fill.meta));")));
         // The search of the chat is marked in it, as it is in the words.
         assertTrue(line.contains(bare("AirSystemLine.markQuery(line, search);")));
@@ -177,12 +182,16 @@ public class AirForwardTest
             assertFalse(holder, source.contains(bare("AirLongText.shown(parsedMessage.bodyText,")));
         }
         assertTrue(bare(code("GroupMentionHelper.java")).contains(bare("AirForward.words(parsed.bodyText)")));
-        // The reader of a long text, the copy and the forward still have the whole of it.
+        // The reader of a long text and the copy still have the whole of it.
         for (final String whole : new String[]{"AirLongTextActivity.java", "ToolbarActionMode.java",
-                                               "FavoritesChatHelper.java", "MessageReplyHelper.java"})
+                                               "MessageReplyHelper.java"})
         {
             assertFalse(whole, code(whole).contains("AirForward."));
         }
+        // A forward writes one header over the words, by the rule of the clients (inbox #113).
+        assertTrue(bare(body(code("FavoritesChatHelper.java"), "String written(final boolean toSaved,")).contains(
+                bare("return AirForward.write(from, ours, ownName, confirmed, authorLabel, said, toSaved, groupTitle,"
+                     + " nobody);")));
     }
 
     @Test
@@ -213,6 +222,18 @@ public class AirForwardTest
         final AirForward forward = AirForward.of(MARK + label + "\n" + WORDS);
         assertNotNull(label, forward);
         return forward;
+    }
+
+    /** Whom the header lines name, the outer first: "name" or "name | group", "" for nobody. */
+    private static List<String> said(final AirForward forward)
+    {
+        assertNotNull(forward);
+        final List<String> all = new ArrayList<>();
+        for (final AirForward.Said one : forward.said)
+        {
+            all.add(one.group == null ? one.name : one.name + " | " + one.group);
+        }
+        return all;
     }
 
     private static String isolated(final String name)

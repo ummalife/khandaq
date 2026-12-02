@@ -259,7 +259,7 @@ public class ToolbarActionMode implements ActionMode.Callback
                 // KHANDAQ (wave 1, 30.11.2026): to any chat, chosen in AirForwardPicker; the texts go with whose they
                 // were, as to Saved Messages before. They are read while the selection is still there.
                 action_active = true;
-                String forwarded = null;
+                FavoritesChatHelper.ForwardText forwarded = null;
                 if ((selected_group_messages.isEmpty()) && (MainActivity.group_message_list_activity == null))
                 {
                     forwarded = FavoritesChatHelper.forwardText(context, selected_messages_text_only, true);

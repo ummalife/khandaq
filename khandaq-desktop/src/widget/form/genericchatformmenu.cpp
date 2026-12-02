@@ -38,6 +38,7 @@
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmessagemenu.h"
 #include "src/model/imessagedispatcher.h"
+#include "src/model/names/namerules.h"
 #include "src/persistence/settings.h"
 #include "src/widget/air/aircomposer.h"
 #include "src/widget/air/airlocal.h"
@@ -571,13 +572,22 @@ void GenericChatForm::forwardEntries(const std::vector<ChatLogIdx>& chosen)
         }
         const ChatLogItem& item = chatLog.at(idx);
         const ReplyAuthor author = replyAuthorOf(item);
-        // iOS names the author so (MessageForwarder.forwardSourceName): "You" for ours, "Unknown"
-        // for an author nobody confirmed.
-        const QString name = author.self                ? AirStrings::text(AirText::ForwardSelf)
-                             : item.isAuthorUnconfirmed() ? AirStrings::text(AirText::ReplyUnknownSender)
-                                                          : AirStrings::replyName(author.name);
+        // KHANDAQ (02.12.2026, inbox #113): what a forward needs to know of the row
+        // (Air::writeForward): the name its author gave themselves, never an alias nor our word for
+        // us; whose a row nobody confirmed is, nobody knows (K-01); every note is ours.
         Air::ForwardItem forwarded;
-        forwarded.header = AirStrings::text(AirText::ForwardedFrom).arg(name);
+        Air::ForwardRow& row = forwarded.row;
+        row.from = forwardsFrom();
+        row.confirmed = !item.isAuthorUnconfirmed();
+        row.ours = row.from == Air::ForwardWhere::Saved || (author.self && row.confirmed);
+        row.ownName = author.name;
+        row.authorLabel =
+            author.key.isEmpty()
+                ? QString()
+                : Names::fallbackLabel(author.key.toString(), row.from == Air::ForwardWhere::Group
+                                                                  ? Names::Role::Member
+                                                                  : Names::Role::Contact);
+        row.groupTitle = forwardGroupTitle();
         if (item.getContentType() == ChatLogItem::ContentType::fileTransfer) {
             const ToxFile& file = item.getContentAsFile().file;
             if (!fileIsHere(file)) {
@@ -586,7 +596,7 @@ void GenericChatForm::forwardEntries(const std::vector<ChatLogIdx>& chosen)
             forwarded.filePath = file.filePath;
             withFiles = true;
         } else {
-            forwarded.body = AirStrings::quotedWords(item.getContentAsMessage().message.content);
+            row.text = AirStrings::quotedWords(item.getContentAsMessage().message.content);
         }
         items.append(forwarded);
     }
@@ -728,13 +738,7 @@ void GenericChatForm::showAlbumMenu(ChatLogIdx idx, const QPoint& globalPos)
     const ChatLogIdx first(static_cast<size_t>(
         !album.items.isEmpty() && album.items.at(0) >= 0 ? album.items.at(0) : album.anchor));
     menuEntry = first;
-    QString caption;
-    if (album.caption >= 0) {
-        const ChatLogItem& words = chatLog.at(ChatLogIdx(static_cast<size_t>(album.caption)));
-        if (words.getContentType() == ChatLogItem::ContentType::message) {
-            caption = AirStrings::transcriptWords(words.getContentAsMessage().message.content);
-        }
-    }
+    const QString caption = chatWidget->captionWords(first);
     const QString quoted = caption.trimmed().isEmpty()
                                ? AirStrings::albumText(album.shape.count, album.shape.videos)
                                : caption;

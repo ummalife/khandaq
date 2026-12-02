@@ -1873,13 +1873,22 @@ void TestAirModel::aScreenReaderHearsACardAMessageAndAnEntry()
     // A reply says what it answers before its words; its notes come after them.
     QCOMPARE(AirStrings::spokenEntry(QStringLiteral("Марьям Хасанова"), QStringLiteral("12:10"),
                                      QStringLiteral("В пятницу"), EntryStatus::None, false,
-                                     AirStrings::spokenQuote(QStringLiteral("Ибрагим Алиев"),
-                                                             QStringLiteral("Когда встреча?")),
+                                     AirStrings::spokenQuote(
+                                         QuotedAuthor(QuotedAuthor::Kind::Header,
+                                                      QStringLiteral("Ибрагим Алиев")),
+                                         QStringLiteral("Когда встреча?")),
                                      AirStrings::spokenNotes(true, QStringLiteral("👍 2"))),
              QStringLiteral("Марьям Хасанова, 12:10, In reply to Ибрагим Алиев, Когда встреча?, "
                             "В пятницу, edited, 👍 2"));
-    QCOMPARE(AirStrings::spokenQuote(QString(), QStringLiteral("old quote")),
-             QStringLiteral("In reply to Unknown, old quote"));
+    // Of ours it says so; one that names nobody says what stands in place of the name.
+    QCOMPARE(AirStrings::spokenQuote(QuotedAuthor(QuotedAuthor::Kind::Us),
+                                     QStringLiteral("our quote")),
+             QStringLiteral("In reply to yourself, our quote"));
+    QCOMPARE(AirStrings::spokenQuote(QuotedAuthor(), QStringLiteral("old quote")),
+             QStringLiteral("Reply to a message, Unknown, old quote"));
+    QCOMPARE(AirStrings::spokenQuote(QuotedAuthor(QuotedAuthor::Kind::Unconfirmed),
+                                     QStringLiteral("a quote")),
+             QStringLiteral("Reply to a message, Author not confirmed, a quote"));
     QCOMPARE(AirStrings::spokenNotes(false, QString()), QString());
 }
 

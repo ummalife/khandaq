@@ -699,6 +699,22 @@ public class HelperGroup
     }
 
     /**
+     * KHANDAQ (02.12.2026, inbox #115): who a group entry is from, as the chat list and the notification name them
+     * ({@link #tox_group_peer_get_name__wrapper}): named, a name of {@link #group_entry_author_name}, else the label of
+     * the member's key ("Member #A1B2C3", docs/NAMES.md §5.2); null only for an entry with neither a name nor a key,
+     * which the transcript calls "A member".
+     */
+    @Nullable
+    static String group_entry_author_label(@Nullable final String named, @Nullable final String peer_pubkey)
+    {
+        if (named != null && !named.isEmpty())
+        {
+            return named;
+        }
+        return is_valid_group_peer_pubkey(peer_pubkey) ? HelperFriend.member_fallback_label(peer_pubkey) : null;
+    }
+
+    /**
      * KHANDAQ (0.2.63): the name a text or a file of the group's history goes out under (send_ngch_syncmsg,
      * send_ngch_syncfile). It was the name the author has now only, and for an author the group does not know now
      * (not in the group, no row in the peer table, no friend) that is the end of the key (peer_pubkey_short_id),
@@ -713,6 +729,24 @@ public class HelperGroup
         final String clean = clean_group_peer_name(own, m.tox_group_peer_pubkey);
         return pick_history_sync_author_name(clean.isEmpty() ? own : clean, m.tox_group_peername,
                                              m.tox_group_peer_pubkey);
+    }
+
+    /**
+     * KHANDAQ (docs/NAMES.md §1): the name the author of a group entry gave themselves, cleaned, for a text that goes
+     * to people; never the alias a contact has on this device only, nor a label of the key. "" when there is none.
+     */
+    static String own_author_name(final GroupMessage m)
+    {
+        String own = null;
+        try
+        {
+            own = history_sync_author_name(m);
+        }
+        catch (Throwable ignored)
+        {
+            // No toxcore to ask (a unit test without the native library): the name the entry kept.
+        }
+        return clean_group_peer_name(own != null ? own : m.tox_group_peername, m.tox_group_peer_pubkey);
     }
 
     /** The name now, unless it is empty or the end of the key only; then the name the entry kept, if that is a name. */

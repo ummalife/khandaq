@@ -172,9 +172,10 @@ public class GroupSystemLineWiringTest
         assertFalse(copy.contains("cleanForClipboard"));
         assertFalse(copy.contains(".get(0).text"));
         final String forward = bare(body(code("FavoritesChatHelper.java"), "private static void forwardFromIds("));
-        assertTrue(forward.contains(bare("appendForwardText(sb, GroupMessageLayoutHelper.plainTextForMessage(context,"
-                                         + " groupMessage),")));
-        assertFalse(forward.contains(bare("cleanForClipboard(groupMessage.text)")));
+        assertTrue(forward.contains(bare("final ForwardRow row = groupRow(context, groupMessage);")));
+        final String row = bare(body(code("FavoritesChatHelper.java"), "private static ForwardRow groupRow("));
+        assertTrue(row.contains(bare("GroupMessageLayoutHelper.plainTextForMessage(context, m)")));
+        assertFalse(forward.contains("cleanForClipboard") || row.contains("cleanForClipboard"));
         final String quote = bare(body(code("ChatReplyPreviewController.java"),
                                        "private static String previewTextForGroupMessage("));
         assertTrue(quote.contains(bare("final String body = GroupMessageLayoutHelper.plainTextForMessage(context,"

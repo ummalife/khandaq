@@ -31,6 +31,7 @@
 #include "src/model/air/airalbum.h"
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airmodel.h"
+#include "src/model/air/airreplyheads.h"
 #include "src/model/air/airsystemrow.h"
 #include "src/model/chathistory.h"
 #include "src/model/friend.h"
@@ -329,18 +330,21 @@ ChatForm::ChatForm(Profile& profile_, Friend* chatFriend, IChatLog& chatLog_,
     connect(f, &Friend::extensionSupportChanged, this, &ChatForm::onExtensionSupportChanged);
     // KHANDAQ (names, 30.11.2026, NAMES.md §9, audit X-3): the quote of a reply names the person or
     // us as this device does, found by the end of the key its head carries, and no longer by the
-    // name the head carries.
-    // A quote of ours says "You" (ChatWidget::quoteNameOf).
-    // KHANDAQ (01.12.2026, #102): and in the tone they have here.
-    chatWidget->setReplyAuthorNames(
-        [this](const QString& tail) -> QString {
-            return tail == Air::keyTail(f->getPublicKey().toString()) ? f->getDisplayedName()
-                                                                      : QString();
-        },
-        [this](const QString& tail) -> int {
-            const QString key = f->getPublicKey().toString();
-            return tail == Air::keyTail(key) ? Air::toneIndex(key) : -1;
-        });
+    // name the head carries. KHANDAQ (01.12.2026, #102): and in the tone they have here.
+    chatWidget->setReplyAuthors([this](const QString& keyEnd) -> Air::QuotedAuthor {
+        const QString key = f->getPublicKey().toString();
+        if (!Air::isEndOfKey(keyEnd, key)) {
+            return Air::QuotedAuthor();
+        }
+        const QString name =
+            Air::quotedName(f->getDisplayedName(),
+                            f->hasAlias() ? f->getNameWithoutSuffix() : QString(), key,
+                            Names::fallbackLabel(key, Names::Role::Contact));
+        return Air::QuotedAuthor(Air::QuotedAuthor::Kind::Person, name, Air::toneIndex(key));
+    });
+    // KHANDAQ (02.12.2026, inbox #113): the line over a forward an older version wrote with its
+    // word for its author names them by the name they gave themselves (replyAuthorOf).
+    chatWidget->setOwnNames([this](const ChatLogItem& item) { return replyAuthorOf(item).name; });
     connect(f, &Friend::displayedNameChanged, chatWidget, &ChatWidget::refreshNamedParts);
     connect(f, &Friend::displayedNameChanged, this, [this] {
         headWidget->setTile(f->getDisplayedName(), Air::toneIndex(f->getPublicKey().toString()),
@@ -676,10 +680,12 @@ void ChatForm::editQueued(qint64 id)
         queueLog->cancelQueuedMessage(id);
         if (replied) {
             const bool self = reply.authorKey == Air::keyTail(core.getSelfPublicKey().toString());
+            // KHANDAQ (02.12.2026, inbox #115): as it goes out now, and named as startReply does.
+            reply = Air::sentHead(reply, self);
             const bool person = reply.authorKey == Air::keyTail(f->getPublicKey().toString());
             quotePreview->setReply(reply,
-                                   person ? f->getDisplayedName()
-                                          : Names::cleanIncomingName(reply.authorName),
+                                   person && !reply.authorName.isEmpty() ? f->getDisplayedName()
+                                                                         : reply.authorName,
                                    self);
         }
         const QString draft = msgEdit->toPlainText();
@@ -924,9 +930,7 @@ GenericChatForm::ReplyAuthor ChatForm::replyAuthorOf(const ChatLogItem& item) co
     // gives them (iOS sends the same). KHANDAQ (names, 30.11.2026): cleaned, and never the
     // fallback label, which is only shown (NAMES.md §5.2): no name goes as none.
     author.key = f->getPublicKey();
-    const QString own = Names::sanitizeIncomingName(f->rawNameForStorage());
-    author.name =
-        own.isEmpty() ? Names::keptCleanName(f->getDisplayedName(), author.key.toString()) : own;
+    author.name = Names::cleanIncomingName(f->rawNameForStorage());
     return author;
 }
 

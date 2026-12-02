@@ -299,7 +299,6 @@ public class GroupOwnOldTextsTest
         // The relay's path asks the same.
         relayed(OLD_KEY, "0b000002", forged);
 
-        final String unknown = GroupRelayedHistoryTest.AppStrings.value("chat_reply_unknown_sender");
         for (final String id : new String[]{neverSent, sent.message_id_tox, "0b000002"})
         {
             final GroupMessage row = only(id);
@@ -311,7 +310,8 @@ public class GroupOwnOldTextsTest
                                                                                                     OLD_KEY));
             ChatReplyPreviewController.startReplyToGroupMessage(context, row);
             final MessageReplyHelper.ReplyMeta reply = ChatReplyPreviewController.peekPending();
-            assertEquals(id, unknown, reply.senderName);
+            assertEquals(id, "", reply.senderName);
+            assertEquals(id, "", reply.senderPubkeyTail);
             assertFalse(id, ChatReplyPreviewController.barRepliesToSelf(reply));
             ChatReplyPreviewController.clear();
         }

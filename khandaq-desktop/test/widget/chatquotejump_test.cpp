@@ -236,6 +236,8 @@ QColor litFillOf(const ChatLine::Ptr& line)
 // too: a head dated past tomorrow names no message (Air::readReplyHead).
 constexpr qint64 t0 = 1790000000000LL;
 constexpr qint64 hour = 3600000LL;
+
+using Kind = ChatWidget::Kind;
 } // namespace
 
 class TestChatQuoteJump : public QObject
@@ -695,7 +697,7 @@ void TestChatQuoteJump::aQuoteOverTheirReplyFindsOurMessageWithAPerson()
     QVERIFY(ChatWidget::replyHeadOf(chat.at(reply), &head));
     QCOMPARE(head.authorKey, tail(self));
     ChatLogIdx found{0};
-    QVERIFY(ChatWidget::replyTargetIdx(chat, reply, head, self, ToxPk(), &found));
+    QVERIFY(ChatWidget::replyTargetIdx(chat, Kind::Person, reply, head, self, ToxPk(), &found));
     QCOMPARE(found, question);
 
     // Ours to theirs: its id names it, though the time is some seconds off.
@@ -708,13 +710,13 @@ void TestChatQuoteJump::aQuoteOverTheirReplyFindsOurMessageWithAPerson()
     QVERIFY(ChatWidget::replyHeadOf(chat.at(ours), &head));
     head.timeMs += 4000;
     head.words = QStringLiteral("a photo");
-    QVERIFY(ChatWidget::replyTargetIdx(chat, ours, head, self, ToxPk(), &found));
+    QVERIFY(ChatWidget::replyTargetIdx(chat, Kind::Person, ours, head, self, ToxPk(), &found));
     QCOMPARE(found, morning);
 
     // A head that names nothing here finds nothing.
     head.localId = 5;
     head.timeMs = t0 + 30 * 24 * hour;
-    QVERIFY(!ChatWidget::replyTargetIdx(chat, ours, head, self, ToxPk(), &found));
+    QVERIFY(!ChatWidget::replyTargetIdx(chat, Kind::Person, ours, head, self, ToxPk(), &found));
 
     // The reply is never its own message.
     const ChatLogIdx alone = sent(chat, QStringLiteral("a note to self"), t0 + 2 * hour);
@@ -723,9 +725,9 @@ void TestChatQuoteJump::aQuoteOverTheirReplyFindsOurMessageWithAPerson()
     itself.authorKey = tail(self);
     itself.timeMs = t0 + 2 * hour;
     itself.words = QStringLiteral("a note to self");
-    QVERIFY(ChatWidget::replyTargetIdx(chat, ours, itself, self, ToxPk(), &found));
+    QVERIFY(ChatWidget::replyTargetIdx(chat, Kind::Person, ours, itself, self, ToxPk(), &found));
     QCOMPARE(found, alone);
-    QVERIFY(!ChatWidget::replyTargetIdx(chat, alone, itself, self, ToxPk(), &found));
+    QVERIFY(!ChatWidget::replyTargetIdx(chat, Kind::Person, alone, itself, self, ToxPk(), &found));
 }
 
 /**
@@ -759,11 +761,12 @@ void TestChatQuoteJump::aQuoteOverAMembersReplyFindsOurMessageInAGroup()
     ChatLogIdx found{0};
     // Our message outranks someone else's of the very time the head names.
     QVERIFY(ChatWidget::replyHeadOf(chat.at(toOurs), &head));
-    QVERIFY(ChatWidget::replyTargetIdx(chat, toOurs, head, self, groupSelf, &found));
+    QVERIFY(ChatWidget::replyTargetIdx(chat, Kind::Group, toOurs, head, self, groupSelf, &found));
     QCOMPARE(found, ours);
     // Dated hours apart, its words still name it.
     QVERIFY(ChatWidget::replyHeadOf(chat.at(toRelayed), &head));
-    QVERIFY(ChatWidget::replyTargetIdx(chat, toRelayed, head, self, groupSelf, &found));
+    QVERIFY(ChatWidget::replyTargetIdx(chat, Kind::Group, toRelayed, head, self, groupSelf,
+                                       &found));
     QCOMPARE(found, relayed);
 }
 
@@ -801,7 +804,7 @@ void TestChatQuoteJump::aQuoteOfAMessageDeletedHereSaysSo()
     ChatLogIdx found{0};
     QVERIFY(ChatWidget::replyHeadOf(chat.at(toTypo), &head));
     QVERIFY(!ChatWidget::replyTargetDeleted(chat, toTypo, head, self, groupSelf));
-    QVERIFY(ChatWidget::replyTargetIdx(chat, toTypo, head, self, groupSelf, &found));
+    QVERIFY(ChatWidget::replyTargetIdx(chat, Kind::Group, toTypo, head, self, groupSelf, &found));
     QCOMPARE(found, typo);
 
     Air::MessageEffect deletion;
@@ -814,7 +817,7 @@ void TestChatQuoteJump::aQuoteOfAMessageDeletedHereSaysSo()
 
     QVERIFY(ChatWidget::replyHeadOf(chat.at(toKept), &head));
     QVERIFY(!ChatWidget::replyTargetDeleted(chat, toKept, head, self, groupSelf));
-    QVERIFY(ChatWidget::replyTargetIdx(chat, toKept, head, self, groupSelf, &found));
+    QVERIFY(ChatWidget::replyTargetIdx(chat, Kind::Group, toKept, head, self, groupSelf, &found));
     QCOMPARE(found, kept);
     QVERIFY(ChatWidget::replyHeadOf(chat.at(toPeerY), &head));
     QVERIFY(!ChatWidget::replyTargetDeleted(chat, toPeerY, head, self, groupSelf));
@@ -844,7 +847,7 @@ void TestChatQuoteJump::aReplyWithoutItsFooterFindsItsMessage()
     QVERIFY(ChatWidget::replyHeadOf(chat.at(reply), &head));
     QCOMPARE(head.words, QStringLiteral("see you at five"));
     ChatLogIdx found{0};
-    QVERIFY(ChatWidget::replyTargetIdx(chat, reply, head, self, ToxPk(), &found));
+    QVERIFY(ChatWidget::replyTargetIdx(chat, Kind::Person, reply, head, self, ToxPk(), &found));
     QCOMPARE(found, five);
 }
 
@@ -865,7 +868,7 @@ void TestChatQuoteJump::aHeadWithoutATimeNamesNothingHere()
     head.timeMs = 0;
     head.words = QStringLiteral("see you at five");
     ChatLogIdx found{reply};
-    QVERIFY(!ChatWidget::replyTargetIdx(chat, reply, head, self, ToxPk(), &found));
+    QVERIFY(!ChatWidget::replyTargetIdx(chat, Kind::Person, reply, head, self, ToxPk(), &found));
     QCOMPARE(found, reply);
 }
 
@@ -892,7 +895,7 @@ void TestChatQuoteJump::anOldMessageRelayedAfterNewOnesIsFound()
     Air::ReplyMeta head;
     QVERIFY(ChatWidget::replyHeadOf(chat.at(reply), &head));
     ChatLogIdx found{0};
-    QVERIFY(ChatWidget::replyTargetIdx(chat, reply, head, self, ToxPk(), &found));
+    QVERIFY(ChatWidget::replyTargetIdx(chat, Kind::Group, reply, head, self, ToxPk(), &found));
     QCOMPARE(found, quoted);
 }
 
@@ -931,7 +934,7 @@ void TestChatQuoteJump::aLiveMessageRelayedAfterItsDayIsNotDeleted()
     QVERIFY(ChatWidget::replyHeadOf(chat.at(reply), &head));
     QVERIFY(!ChatWidget::replyTargetDeleted(chat, reply, head, self, groupSelf));
     ChatLogIdx found{0};
-    QVERIFY(ChatWidget::replyTargetIdx(chat, reply, head, self, groupSelf, &found));
+    QVERIFY(ChatWidget::replyTargetIdx(chat, Kind::Group, reply, head, self, groupSelf, &found));
     QCOMPARE(found, kept);
     // A quote of the deleted one still says so.
     head.words = QStringLiteral("typo");

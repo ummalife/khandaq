@@ -333,7 +333,9 @@ cleaning once; a valid own name comes through unchanged.
 the contact's key — the short label every client already uses (desktop friend.cpp
 `shortPublicKeyLabel`, Android `HelperFriend.peer_pubkey_short_id`, iOS `OCTShortPublicKeyLabel`).
 `#` cannot occur in a valid name, so nobody can name themselves to look like someone else's
-fallback (a bare `A1B2C3` could). Shown only; never stored as the name, never sent.
+fallback (a bare `A1B2C3` could). Shown only; never stored as the name, never sent as a name. The
+header line of a forward may say it for an author who has no name of their own (`tools/forwards`):
+it is words of that line, and no client takes it for a name, into a profile or anywhere else.
 
 This replaces today's mix: "Peer %u"/"peer"/"Peer \(id)" (iOS), "User"/"Peer %d"/"Unknown"/
 "friend #N"/first-8-hex (Android), last-6/first-8/full key/first-12 (desktop). The existing
@@ -418,6 +420,11 @@ Arabic ہ, ە and ھ `5`; Tamil ௧ க, ௨ உ, ௪ ச, ௭ எ, ௮ அ; Mal
 Ʒ and Ȝ `3`, Ƽ `5`, ȣ `8`; the zeros of other scripts that look like o. Dotless ı and the letters
 of other pairs (rn and m) are not digits and are left out as well.
 
+A name that a person gave themselves and that has the key of a word a client shows for whoever uses it
+("You", «Вы», «أنت», «你») is the same as the name of the reader: it MUST always be shown with the end of
+the key, as if somebody else in the list had it. From 0.3.0; in the line over a quote such a name is no name
+(§9).
+
 Where the suffix shows: the list of contacts and the members of a group, in every client. The desktop
 shows it wherever a contact or a member is named; over a message in a group Android and iOS show the
 name alone for now.
@@ -497,8 +504,23 @@ control/bidi removal MUST run on every OS.
   only when the contact is unknown, cleaned. Same for `g`: the local group name by `gid` first.
   Today both phones prefer `n`/`g` (PushPreviewText.java:92/95, PushPreviewContent.swift:554), so a
   contact can appear as «Мама» or “Khandaq Security”. Group body `sender + ": "` → isolated.
-- **Reply headers `[KQ|id|tail|ts|name]`:** show the local name of the author found by the quoted
-  message / `tail`; the header's name only as a cleaned fallback (today taken verbatim on all three).
+- **Reply headers `[KQ|id|tail|ts|name]`:** `tail` is of the author's key and `name` is the one they gave
+  themselves, cleaned (§5.2): never an alias, a label of the key or a word of ours. Both are empty when
+  the author of the message is not confirmed. The quote shows the local name of the author of the tail,
+  and, when the tail is of nobody known here, the header's name, cleaned. "You" it shows only over a
+  message of ours for certain, which the tail of our key is not enough for: ours and confirmed in the
+  log, within five seconds of the header's time, and named by more than that time, by its row here in a
+  reply of ours, by its words, or, for a file, by its name or a label that a client writes for a file;
+  else the header's name, cleaned, and "Unknown" without one. A header without either shows the author
+  of the message it quotes when the log holds that message, its author is confirmed and nobody else said
+  the same words to all then; else "Author not confirmed". A private message is not quoted to the group,
+  so it names nobody and proves nothing, and it is no second author of the words. Versions up to 0.2.98
+  wrote "Unknown", «Неизвестно», «غير معروف» or «未知» for no name: such a word is no name, and the quote
+  under it names nobody. A name that looks like the word a client shows for whoever uses it ("You", «Вы»,
+  «أنت», «你»; compared by `shared_name_key`, §5.5) is no name either: it is not written, a header with it
+  shows as one without a name, and an author who gave it to themselves shows as one without a name, by the
+  label of the key. The alias a contact has here may be any word. Cases, words and labels: "heads" in
+  `tools/replies/reply_vectors.json` (inbox #115).
 - **Contact offers (0x61/0x62, group contact exchange):** no name on the wire; the local member name
   is used — keep it so.
 

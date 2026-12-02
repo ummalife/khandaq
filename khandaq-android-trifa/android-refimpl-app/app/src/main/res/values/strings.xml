@@ -124,6 +124,7 @@
     <string name="chat_reply_header">In reply to %1$s</string>
     <string name="chat_reply_self_name">You</string>
     <string name="chat_reply_header_self">In reply to yourself</string>
+    <string name="chat_reply_header_message">Reply to a message</string>
     <string name="chat_reply_unknown_sender">Unknown</string>
     <!-- KHANDAQ (inbox #10): the quote of a reply whose message was deleted on this device -->
     <string name="chat_reply_deleted">Deleted message</string>
@@ -610,7 +611,7 @@
     <string name="group_invite_no_friends_available">No contacts available to invite.</string>
     <string name="group_send_voice_confirm_title">Send voice message?</string>
     <string name="group_send_voice_confirm_message">Send this voice message to the group?</string>
-    <string name="group_mention_notification_prefix">Mentioned you: </string>
+    <string name="group_mention_notification_prefix">"Mentioned you: "</string>
     <string name="group_peer_unknown">Unknown</string>
     <string name="group_incoming_message_error">Could not process incoming group message.</string>
     <string name="group_file_send_failed">Group file send failed.</string>
@@ -1076,6 +1077,7 @@
     <string name="forward_source_you">You</string>
     <string name="chat_forwarded_from_format">Forwarded from %1$s</string>
     <string name="chat_forwarded_noname">Forwarded</string>
+    <string name="chat_forwarded_from_you">Forwarded from you</string>
     <string name="attach_send_selected">Send (%1$d)</string>
     <string name="attach_no_camera">No camera available</string>
     <string name="group_private_msg_label">Private message:</string>

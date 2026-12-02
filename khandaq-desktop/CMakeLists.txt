@@ -348,6 +348,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airconversation.h
   src/model/air/airfilesteps.cpp
   src/model/air/airfilesteps.h
+  src/model/air/airforward.cpp
+  src/model/air/airforward.h
   src/model/air/airgroup.cpp
   src/model/air/airgroup.h
   src/model/air/airgroupcontact.cpp
@@ -394,6 +396,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airpreferences.h
   src/model/air/airqr.cpp
   src/model/air/airqr.h
+  src/model/air/airreplyheads.cpp
+  src/model/air/airreplyheads.h
   src/model/air/airreplytarget.cpp
   src/model/air/airreplytarget.h
   src/model/air/airseenreceipts.cpp

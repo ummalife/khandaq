@@ -380,6 +380,8 @@ private:
      * one the delivery gave up on.
      */
     bool rowShown(RowId historyId) const;
+    /** KHANDAQ (02.12.2026, inbox #115): privateEntry, of an entry held or not. */
+    Air::PrivateEntry privateEntryOf(const ChatLogItem& item) const;
 
     Chat& chat;
     History* history;

@@ -5,6 +5,7 @@ import org.khandaq.messenger.R;
 import android.content.Context;
 import android.util.Log;
 
+import com.zoffcc.applications.sorm.FriendList;
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.Message;
 
@@ -121,86 +122,227 @@ final class HelperReply
     }
 
     /**
-     * KHANDAQ (docs/NAMES.md §9, X-3): the name over a quote in a chat with one person. The header's name is chosen by
-     * whoever wrote the reply; the author is one of the two, found by the key tail the header carries: us (our own
-     * name) or the person (the name this device has for them). The header's name, cleaned, only when neither has a
-     * name here.
+     * KHANDAQ (docs/NAMES.md §9, X-3; inbox #115): the name over a quote in a chat with one person (ReplyHeads). The
+     * header's name is chosen by whoever wrote the reply; the author is one of the two, found by the key tail the
+     * header carries.
      */
     static void nameQuotedAuthor(@Nullable final MessageReplyHelper.ReplyMeta reply, @Nullable final Message m)
     {
-        if ((reply == null) || (m == null))
+        if ((reply != null) && (m != null))
         {
-            return;
+            nameQuotedAuthor(reply, new DirectChat(m), m.direction == 1);
         }
-        String local = null;
-        try
-        {
-            if (tailOf(MessageReplyHelper.ownPublicKey(), reply.senderPubkeyTail))
-            {
-                reply.authorIsSelf = true;
-                local = NameRules.sanitizeIncomingName(TRIFAGlobals.global_my_name);
-            }
-            else if (tailOf(m.tox_friendpubkey, reply.senderPubkeyTail))
-            {
-                // Everything in Saved Messages is ours.
-                reply.authorIsSelf = FavoritesChatHelper.isFavoritesChat(m.tox_friendpubkey);
-                reply.authorKey = m.tox_friendpubkey;
-                local = HelperFriend.display_name_from_friendlist(
-                        HelperFriend.lookup_friendlist_by_pubkey(m.tox_friendpubkey), m.tox_friendpubkey);
-            }
-        }
-        catch (Throwable e)
-        {
-            // No toxcore or database at hand: the header's name, cleaned.
-            Log.i(TAG, "nameQuotedAuthor:EE:" + e.getMessage());
-        }
-        reply.senderName = quotedAuthorName(local, reply.senderName);
     }
 
     /**
-     * KHANDAQ (docs/NAMES.md §9, X-3): the name over a quote in a group: the member whose key ends in the header's
-     * tail, by the name the group has for them here (us by our name in the group); the header's name, cleaned, only
-     * for an author this device does not know.
+     * KHANDAQ (docs/NAMES.md §9, X-3; inbox #115): the name over a quote in a group (ReplyHeads): of the member whose
+     * key ends in the header's tail, by the name the group has for them here; the header's name, cleaned, only for an
+     * author this device does not know.
      */
     static void nameQuotedAuthor(@Nullable final MessageReplyHelper.ReplyMeta reply, @Nullable final GroupMessage m)
     {
-        if ((reply == null) || (m == null) || (m.group_identifier == null))
+        if ((reply != null) && (m != null))
         {
-            return;
+            nameQuotedAuthor(reply, new GroupChat(m), m.direction == 1);
         }
-        String local = null;
+    }
+
+    private static void nameQuotedAuthor(final MessageReplyHelper.ReplyMeta reply, final ReplyHeads.Chat chat,
+                                         final boolean ourReply)
+    {
         try
         {
-            final String gid = m.group_identifier;
-            final long groupNumber = HelperGroup.tox_group_by_groupid__wrapper(gid);
-            if (tailOf(HelperGroup.resolve_group_self_pubkey(groupNumber), reply.senderPubkeyTail))
-            {
-                reply.authorIsSelf = true;
-                local = NameRules.sanitizeIncomingName(HelperGroup.resolve_group_self_raw_name(groupNumber));
-            }
-            else
-            {
-                final String key = memberKeyByTail(gid, reply.senderPubkeyTail);
-                reply.authorKey = key;
-                local = (key == null) ? null : HelperGroup.group_entry_author_name(gid, key, null);
-            }
+            ReplyHeads.name(reply, chat, ourReply);
         }
         catch (Throwable e)
         {
             // No toxcore or database at hand: the header's name, cleaned.
             Log.i(TAG, "nameQuotedAuthor:EE:" + e.getMessage());
         }
-        reply.senderName = quotedAuthorName(local, reply.senderName);
     }
 
-    /** The local name when it is one, else the header's name cleaned; "" for neither (the bubble says "Unknown"). */
-    static String quotedAuthorName(@Nullable final String local, @Nullable final String fromHeader)
+    /**
+     * How the line over a quote shows whoever has the key: by the name that the chat has for them, else by the label. A
+     * word for whoever uses a client (ReplyHeads.isSelfWord) is no name, unless they gave it here themselves: an alias.
+     */
+    private static String shownAs(final String key, @Nullable final String name, final String label)
     {
-        if ((local != null) && !local.trim().isEmpty())
+        if ((name != null) && ReplyHeads.isSelfWord(name))
         {
-            return local;
+            final FriendList friend = HelperFriend.lookup_friendlist_by_pubkey(key);
+            return ((friend != null) && name.equals(NameRules.sanitizeIncomingName(friend.alias_name))) ? name : label;
         }
-        return NameRules.sanitizeIncomingName(fromHeader);
+        return (name != null) ? name : label;
+    }
+
+    /** The chat with one person, or Saved Messages, that the reply m stands in. */
+    private static final class DirectChat implements ReplyHeads.Chat
+    {
+        private final Message m;
+
+        DirectChat(final Message m)
+        {
+            this.m = m;
+        }
+
+        @Override
+        public boolean isOurs(final String tail)
+        {
+            return tailOf(MessageReplyHelper.ownPublicKey(), tail);
+        }
+
+        @Override
+        @Nullable
+        public String keyOf(final String tail)
+        {
+            return tailOf(m.tox_friendpubkey, tail) ? m.tox_friendpubkey : null;
+        }
+
+        @Override
+        @Nullable
+        public String shown(final String key, @Nullable final String keptName)
+        {
+            if (FavoritesChatHelper.isFavoritesChat(key))
+            {
+                // Everything in Saved Messages is ours.
+                return null;
+            }
+            final String name = HelperFriend.display_name_from_friendlist(HelperFriend.lookup_friendlist_by_pubkey(key),
+                                                                          key);
+            return shownAs(key, name, HelperFriend.contact_fallback_label(key));
+        }
+
+        @Override
+        public List<ReplyHeads.Near> near(final long headMs)
+        {
+            final MessageListFragment log = MainActivity.message_list_fragment;
+            final MessagelistAdapter shown = (log == null) ? null : log.adapter;
+            if ((shown != null) && MessageListFragment.shows_whole_log() && shown.isOf(m.tox_friendpubkey))
+            {
+                return shown.near(headMs, m.id);
+            }
+            final String ownTail = MessageReplyHelper.pubkeyTail(MessageReplyHelper.ownPublicKey());
+            final List<ReplyHeads.Near> near = new ArrayList<>();
+            for (final Message row : rowsNear(m, headMs))
+            {
+                near.add(ReplyHeads.Near.of(row, ReplyTargetMatcher.directRow(row, ownTail, () -> null)));
+            }
+            return near;
+        }
+    }
+
+    /** The group that the reply m stands in. */
+    private static final class GroupChat implements ReplyHeads.Chat
+    {
+        private final GroupMessage m;
+
+        GroupChat(final GroupMessage m)
+        {
+            this.m = m;
+        }
+
+        @Override
+        public boolean isOurs(final String tail)
+        {
+            return tailOf(HelperGroup.resolve_group_self_pubkey(
+                    HelperGroup.tox_group_by_groupid__wrapper(m.group_identifier)), tail);
+        }
+
+        @Override
+        @Nullable
+        public String keyOf(final String tail)
+        {
+            return memberKeyByTail(m.group_identifier, tail);
+        }
+
+        @Override
+        public String shown(final String key, @Nullable final String keptName)
+        {
+            final String name = HelperGroup.group_entry_author_name(m.group_identifier, key, keptName);
+            return shownAs(key, name, HelperFriend.member_fallback_label(key));
+        }
+
+        @Override
+        public List<ReplyHeads.Near> near(final long headMs)
+        {
+            final GroupMessageListFragment log = MainActivity.group_message_list_fragment;
+            final GroupMessagelistAdapter shown = (log == null) ? null : log.adapter;
+            if ((shown != null) && GroupMessageListFragment.shows_whole_log() && shown.isOf(m.group_identifier))
+            {
+                return shown.near(headMs, m.id);
+            }
+            final List<ReplyHeads.Near> near = new ArrayList<>();
+            for (final GroupMessage row : rowsNear(m, headMs))
+            {
+                near.add(ReplyHeads.Near.of(row, ReplyTargetMatcher.groupRow(row, () -> null)));
+            }
+            return near;
+        }
+    }
+
+    /**
+     * The messages of the chat of the reply m dated near headMs, for a list that leaves some of them out (a search) or
+     * is of another chat. A photo says no caption here; the words of one are a message by themselves, dated near too.
+     */
+    private static Iterable<Message> rowsNear(final Message m, final long headMs)
+    {
+        final Map<Long, Message> near = new LinkedHashMap<>();
+        // What is found leaves out both ends.
+        final long from = headMs - ReplyTargetMatcher.SAME_TIME_MS - 1L;
+        final long to = headMs + ReplyTargetMatcher.SAME_TIME_MS + 1L;
+        for (final Message row : orma.selectFromMessage().tox_friendpubkeyEq(m.tox_friendpubkey)
+                                     .sent_timestampBetween(from, to).orderBySent_timestampAsc().toList())
+        {
+            near.put(row.id, row);
+        }
+        for (final Message row : orma.selectFromMessage().tox_friendpubkeyEq(m.tox_friendpubkey)
+                                     .rcvd_timestampBetween(from, to).orderBySent_timestampAsc().toList())
+        {
+            near.put(row.id, row);
+        }
+        near.remove(m.id);
+        return near.values();
+    }
+
+    /** The messages of the group of the reply m dated near headMs, as rowsNear(Message). */
+    private static Iterable<GroupMessage> rowsNear(final GroupMessage m, final long headMs)
+    {
+        final Map<Long, GroupMessage> near = new LinkedHashMap<>();
+        final long from = headMs - ReplyTargetMatcher.SAME_TIME_MS - 1L;
+        final long to = headMs + ReplyTargetMatcher.SAME_TIME_MS + 1L;
+        for (final GroupMessage row : orma.selectFromGroupMessage().group_identifierEq(m.group_identifier)
+                                          .sent_timestampBetween(from, to).orderBySent_timestampAsc().toList())
+        {
+            near.put(row.id, row);
+        }
+        for (final GroupMessage row : orma.selectFromGroupMessage().group_identifierEq(m.group_identifier)
+                                          .rcvd_timestampBetween(from, to).orderBySent_timestampAsc().toList())
+        {
+            near.put(row.id, row);
+        }
+        near.remove(m.id);
+        return near.values();
+    }
+
+    /**
+     * Whether tail can be the end of a key: 8 hex digits or more. Nothing else is looked for, so a tail from the wire
+     * never reaches LIKE with a wildcard in it.
+     */
+    static boolean isHexTail(@Nullable final String tail)
+    {
+        if ((tail == null) || (tail.length() < 8))
+        {
+            return false;
+        }
+        for (int i = 0; i < tail.length(); i++)
+        {
+            final char ch = tail.charAt(i);
+            if (!(((ch >= '0') && (ch <= '9')) || ((ch >= 'a') && (ch <= 'f')) || ((ch >= 'A') && (ch <= 'F'))))
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Whether the key ends in the tail a reply's header carries (8 hex digits, any case). */
@@ -212,9 +354,9 @@ final class HelperReply
 
     /** The one member of the group whose key ends in tail; null for none or for two. */
     @Nullable
-    private static String memberKeyByTail(final String groupIdentifier, @Nullable final String tail)
+    static String memberKeyByTail(final String groupIdentifier, @Nullable final String tail)
     {
-        if ((orma == null) || (tail == null) || (tail.length() < 8))
+        if ((orma == null) || (groupIdentifier == null) || !isHexTail(tail))
         {
             return null;
         }
@@ -225,8 +367,10 @@ final class HelperReply
                 groupIdentifier.toUpperCase(java.util.Locale.ROOT)));
         for (final String id : ids)
         {
+            // KHANDAQ (02.12.2026, #115 review): this runs as a reply is drawn. The database hands over only the rows
+            // whose key ends in the tail (LIKE takes ASCII letters in either case), not every member of the group.
             for (final com.zoffcc.applications.sorm.GroupPeerDB row : orma.selectFromGroupPeerDB()
-                    .group_identifierEq(id).toList())
+                    .group_identifierEq(id).tox_group_peer_pubkeyLike("%" + tail).toList())
             {
                 if ((row != null) && tailOf(row.tox_group_peer_pubkey, tail))
                 {

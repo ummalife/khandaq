@@ -63,11 +63,29 @@ public class MessageReplyHelperTest
         assertFalse(MessageReplyHelper.repliesTo(reply, ours.substring(0, ours.length() - 1) + "3"));
         assertFalse(MessageReplyHelper.repliesTo("Answer", ours));
         assertFalse(MessageReplyHelper.repliesTo("[KQ|7||1731370000000|Somebody]\nHello\n[KQ/end]\nAnswer", ours));
+        // KHANDAQ (inbox #115): nor one with a word of an older version in place of a name: its key says nothing.
+        assertFalse(MessageReplyHelper.repliesTo("[KQ|7|ABCDEF12|1731370000000|Unknown]\nHello\n[KQ/end]\nAnswer",
+                                                 ours));
+        assertTrue(MessageReplyHelper.repliesTo("[KQ|7|ABCDEF12|1731370000000|]\nHello\n[KQ/end]\nAnswer", ours));
         assertFalse(MessageReplyHelper.repliesTo(reply, null));
         assertFalse(MessageReplyHelper.repliesTo(reply, "  "));
         assertFalse(MessageReplyHelper.repliesTo(null, ours));
         // a mention block names a member, it is not a reply
         assertFalse(MessageReplyHelper.repliesTo("[KQ|m|ABCDEF12:bilal][KQ/m]\n@bilal hi", ours));
+    }
+
+    @Test
+    public void the_time_of_a_head_is_read_without_the_rest_of_it()
+    {
+        assertEquals(1731370000000L, MessageReplyHelper.headTimeMs(
+                "[KQ|7|ABCDEF12|1731370000000|Khandaq Demo]\nHello\n[KQ/end]\nAnswer"));
+        assertEquals(1731370000000L, MessageReplyHelper.headTimeMs("[KQ|7||1731370000000|]\nHello\n[KQ/end]\n"));
+        for (final String none : new String[]{null, "", "Answer", "[KQ|", "[KQ|7|ABCDEF12|soon|Demo]\nHello",
+                "[KQ|7|ABCDEF12|1731370000000", "[KQ|m|ABCDEF12:bilal][KQ/m]\n@bilal hi",
+                " [KQ|7|ABCDEF12|1731370000000|Demo]\nHello"})
+        {
+            assertEquals(none, 0L, MessageReplyHelper.headTimeMs(none));
+        }
     }
 
     @Test

@@ -237,10 +237,9 @@ void ChatQuotePreview::retranslateUi()
     using AirStrings::Text;
     if (replying) {
         // As the phones name it: "In reply to Yusuf", or "In reply to yourself" over an entry of ours
-        // (0.2.59: "In reply to" + "You" put "You" in the wrong grammatical case in Russian).
-        title = replyToSelf
-                    ? AirStrings::text(Text::ReplyToSelf)
-                    : AirStrings::text(Text::SpokenReply).arg(AirStrings::replyName(replyName));
+        // (0.2.59: "In reply to" + "You" put "You" in the wrong grammatical case in Russian), or
+        // "Reply to a message" that the head names nobody of (inbox #115).
+        title = AirStrings::replyTitle(replyName, replyToSelf);
     } else if (editing) {
         title = AirStrings::text(Text::NoteEditing);
     } else {

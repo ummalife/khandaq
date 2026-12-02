@@ -1393,9 +1393,7 @@ final class ChatBubbleUiHelper
         {
             quoteBar.setBackgroundColor(ContextCompat.getColor(context, R.color.tg_reply_quote_accent));
         }
-        final String name = replyMeta.senderName == null || replyMeta.senderName.isEmpty()
-                ? context.getString(R.string.chat_reply_unknown_sender) : replyMeta.senderName;
-        quoteName.setText(name);
+        quoteName.setText(MessageReplyHelper.shownAuthor(context, replyMeta));
         quoteName.setTextColor(ContextCompat.getColor(context, R.color.tg_reply_quote_name));
         // KHANDAQ (inbox #10, 27.11): the quote of a message deleted here says so, not what the message said.
         quoteText.setText(replyMeta.targetDeleted ? context.getString(R.string.chat_reply_deleted)

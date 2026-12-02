@@ -34,29 +34,42 @@ public class AirForwardPickerTest
     public void the_text_goes_to_the_chat_chosen_and_nowhere_else()
     {
         final Recorder sink = new Recorder();
-        assertTrue(AirForwardPicker.send(BILAL, "Forwarded from Amina\nsalam", sink));
+        assertTrue(AirForwardPicker.send(BILAL, text("Forwarded from Amina\nsalam"), sink));
         assertEquals(Collections.singletonList("friend B1B2C3D4: Forwarded from Amina\nsalam"), sink.sent);
 
         sink.sent.clear();
-        assertTrue(AirForwardPicker.send(STUDY, "the notes", sink));
+        assertTrue(AirForwardPicker.send(STUDY, text("the notes"), sink));
         assertEquals(Collections.singletonList("group 5717d1: the notes"), sink.sent);
 
         sink.sent.clear();
-        assertTrue(AirForwardPicker.send(AirRepository.SAVED_ID, "keep", sink));
+        assertTrue(AirForwardPicker.send(AirRepository.SAVED_ID, text("keep"), sink));
         assertEquals(Collections.singletonList("saved: keep"), sink.sent);
+    }
+
+    @Test
+    public void people_get_the_text_written_for_people_and_saved_messages_the_one_kept_here()
+    {
+        final FavoritesChatHelper.ForwardText text = new FavoritesChatHelper.ForwardText("kept here", "for people");
+        final Recorder sink = new Recorder();
+        assertTrue(AirForwardPicker.send(BILAL, text, sink));
+        assertTrue(AirForwardPicker.send(STUDY, text, sink));
+        assertTrue(AirForwardPicker.send(AirRepository.SAVED_ID, text, sink));
+        assertEquals(Arrays.asList("friend B1B2C3D4: for people", "group 5717d1: for people", "saved: kept here"),
+                     sink.sent);
     }
 
     @Test
     public void nothing_is_sent_without_text_or_to_a_row_that_is_no_chat_of_today()
     {
         final Recorder sink = new Recorder();
-        assertFalse(AirForwardPicker.send(OLD_CONFERENCE, "text", sink));
-        assertFalse(AirForwardPicker.send(AirRepository.FRIEND_PREFIX, "text", sink));
-        assertFalse(AirForwardPicker.send(AirRepository.GROUP_PREFIX, "text", sink));
-        assertFalse(AirForwardPicker.send("request:A1", "text", sink));
-        assertFalse(AirForwardPicker.send(null, "text", sink));
-        assertFalse(AirForwardPicker.send(AMINA, "", sink));
-        assertFalse(AirForwardPicker.send(AMINA, "  \n", sink));
+        assertFalse(AirForwardPicker.send(OLD_CONFERENCE, text("text"), sink));
+        assertFalse(AirForwardPicker.send(AirRepository.FRIEND_PREFIX, text("text"), sink));
+        assertFalse(AirForwardPicker.send(AirRepository.GROUP_PREFIX, text("text"), sink));
+        assertFalse(AirForwardPicker.send("request:A1", text("text"), sink));
+        assertFalse(AirForwardPicker.send(null, text("text"), sink));
+        assertFalse(AirForwardPicker.send(AMINA, text(""), sink));
+        assertFalse(AirForwardPicker.send(AMINA, text("  \n"), sink));
+        assertFalse(AirForwardPicker.send(AMINA, FavoritesChatHelper.ForwardText.NONE, sink));
         assertFalse(AirForwardPicker.send(AMINA, null, sink));
         assertTrue(sink.sent.isEmpty());
     }
@@ -147,6 +160,12 @@ public class AirForwardPickerTest
             ids.add(entry.id);
         }
         return ids;
+    }
+
+    /** The same words for Saved Messages and for people. */
+    private static FavoritesChatHelper.ForwardText text(final String words)
+    {
+        return new FavoritesChatHelper.ForwardText(words, words);
     }
 
     /** What would have been sent, and where. */

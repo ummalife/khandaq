@@ -35,6 +35,7 @@
 #include "src/model/air/airmention.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmodel.h"
+#include "src/model/air/airreplyheads.h"
 #include "src/model/air/airsystemrow.h"
 #include "src/model/groupmessagedispatcher.h"
 #include "src/widget/air/aircomposer.h"
@@ -325,25 +326,26 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
     connect(group, &Group::peerNameChanged, this, &GroupChatForm::onPeerNameChanged);
     // KHANDAQ (names, 30.11.2026, NAMES.md §9, audit X-3): the quote of a reply names a member as
     // this device does, found by the end of the key its head carries, and no longer by the name
-    // the head carries. A quote of ours says "You" (ChatWidget::quoteNameOf).
-    // KHANDAQ (01.12.2026, #102): and in the tone they have here.
-    chatWidget->setReplyAuthorNames(
-        [this](const QString& tail) -> QString {
-            for (const Air::GroupMember& member : members) {
-                if (Air::keyTail(member.publicKey) == tail) {
-                    return member.name;
-                }
+    // the head carries. KHANDAQ (01.12.2026, #102): and in the tone they have here.
+    chatWidget->setReplyAuthors([this](const QString& keyEnd) -> Air::QuotedAuthor {
+        for (const Air::GroupMember& member : members) {
+            if (Air::isEndOfKey(keyEnd, member.publicKey)) {
+                const Friend* const contact = friendList.findFriend(ToxPk(member.publicKey));
+                const QString alias = contact && contact->hasAlias()
+                                          ? contact->getNameWithoutSuffix()
+                                          : QString();
+                return Air::QuotedAuthor(
+                    Air::QuotedAuthor::Kind::Person,
+                    Air::quotedName(member.name, alias, member.publicKey,
+                                    Names::fallbackLabel(member.publicKey, Names::Role::Member)),
+                    Air::toneIndex(member.publicKey));
             }
-            return QString();
-        },
-        [this](const QString& tail) -> int {
-            for (const Air::GroupMember& member : members) {
-                if (Air::keyTail(member.publicKey) == tail) {
-                    return Air::toneIndex(member.publicKey);
-                }
-            }
-            return -1;
-        });
+        }
+        return Air::QuotedAuthor();
+    });
+    // KHANDAQ (02.12.2026, inbox #113): the line over a forward an older version wrote with its
+    // word for its author names them by the name they gave themselves (replyAuthorOf).
+    chatWidget->setOwnNames([this](const ChatLogItem& item) { return replyAuthorOf(item).name; });
 
     // Who is in the group and what you may do come from toxcore; changes that come together are
     // shown once, and presence, which has no signal, is asked again while the conversation shows.
@@ -1555,6 +1557,17 @@ bool GroupChatForm::isSelfKey(const ToxPk& key) const
     // Our own entries carry the key of our profile; a group knows us by a key of its own too.
     const ToxPk groupSelf = core.getGroupSelfPublicKey(static_cast<int>(group->getId()));
     return key == core.getSelfPublicKey() || (!groupSelf.isEmpty() && key == groupSelf);
+}
+
+Air::ForwardWhere GroupChatForm::forwardsFrom() const
+{
+    return Air::ForwardWhere::Group;
+}
+
+QString GroupChatForm::forwardGroupTitle() const
+{
+    // Shown display-safe (NAMES.md §8); the header isolates it.
+    return group->getDisplayedName();
 }
 
 GenericChatForm::ReplyAuthor GroupChatForm::replyAuthorOf(const ChatLogItem& item) const

@@ -24,7 +24,6 @@ import static org.junit.Assert.assertTrue;
 public class ChatReplyOwnAuthorTest
 {
     private static final String YOU = "You";
-    private static final String UNKNOWN = "Unknown";
 
     private static MessageReplyHelper.ReplyMeta meta()
     {
@@ -39,24 +38,24 @@ public class ChatReplyOwnAuthorTest
     private static MessageReplyHelper.ReplyMeta own(final String... knownAs)
     {
         final MessageReplyHelper.ReplyMeta meta = meta();
-        ChatReplyPreviewController.nameOwnAuthor(meta, YOU, UNKNOWN, knownAs);
+        ChatReplyPreviewController.nameOwnAuthor(meta, YOU, knownAs);
         return meta;
     }
 
     @Test
     public void a_reply_to_our_own_message_carries_our_name_on_the_wire()
     {
-        final MessageReplyHelper.ReplyMeta meta = own("QA Fresh 057", "Profile name");
-        assertEquals("QA Fresh 057", meta.senderName);
+        final MessageReplyHelper.ReplyMeta meta = own("QA Fresh", "Profile name");
+        assertEquals("QA Fresh", meta.senderName);
 
         final String wire = MessageReplyHelper.encode(meta, "the answer");
-        assertTrue(wire, wire.startsWith("[KQ|7|ABCDEF12|1731370000000|QA Fresh 057]\na1-from-android\n[KQ/end]\n"));
+        assertTrue(wire, wire.startsWith("[KQ|7|ABCDEF12|1731370000000|QA Fresh]\na1-from-android\n[KQ/end]\n"));
         assertFalse(wire, wire.contains(YOU));
 
         // What a receiver reads: our name, and nothing of the bar's word.
         final MessageReplyHelper.ParsedMessage parsed = MessageReplyHelper.parse(wire);
         assertNotNull(parsed.reply);
-        assertEquals("QA Fresh 057", parsed.reply.senderName);
+        assertEquals("QA Fresh", parsed.reply.senderName);
         assertNull(parsed.reply.localSenderName);
         assertEquals("the answer", parsed.bodyText);
     }
@@ -64,7 +63,7 @@ public class ChatReplyOwnAuthorTest
     @Test
     public void only_the_bar_above_the_field_says_you()
     {
-        final MessageReplyHelper.ReplyMeta meta = own("QA Fresh 057");
+        final MessageReplyHelper.ReplyMeta meta = own("QA Fresh");
         assertEquals(YOU, meta.localSenderName);
         assertEquals(YOU, ChatReplyPreviewController.barName(meta));
     }
@@ -79,17 +78,23 @@ public class ChatReplyOwnAuthorTest
         assertEquals("Profile name", own("   ", "Profile name").senderName);
         // "-1" is what the old name lookups give for none.
         assertEquals("Profile name", own("-1", "Profile name").senderName);
+        // KHANDAQ (inbox #115): nor is a word in place of a name one; a name goes out cleaned.
+        assertEquals("Profile name", own("Unknown", "Profile name").senderName);
+        assertEquals("Profile name", own("Pro\u202efile\nname").senderName);
     }
 
     @Test
-    public void with_no_name_at_all_it_is_the_unknown_sender_never_you()
+    public void with_no_name_at_all_it_names_us_by_the_key_alone_never_you()
     {
         for (final MessageReplyHelper.ReplyMeta meta : new MessageReplyHelper.ReplyMeta[]{
-                own(), own((String) null), own("", "  "), own(null, "-1"), own((String[]) null)})
+                own(), own((String) null), own("", "  "), own(null, "-1"), own((String[]) null),
+                own("\u041d\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043d\u043e", "unknown")})
         {
-            assertEquals(UNKNOWN, meta.senderName);
+            assertEquals("", meta.senderName);
             assertEquals(YOU, ChatReplyPreviewController.barName(meta));
-            assertFalse(MessageReplyHelper.encode(meta, "x").contains(YOU));
+            final String wire = MessageReplyHelper.encode(meta, "x");
+            assertTrue(wire, wire.startsWith("[KQ|7|ABCDEF12|1731370000000|]\n"));
+            assertFalse(wire.contains(YOU));
         }
     }
 
@@ -98,7 +103,7 @@ public class ChatReplyOwnAuthorTest
     {
         // KHANDAQ (0.2.59): "In reply to" + "You" put "You" in the wrong grammatical case in Russian; the bar has
         // its own words for a message of ours (chat_reply_header_self).
-        assertTrue(ChatReplyPreviewController.barRepliesToSelf(own("QA Fresh 057")));
+        assertTrue(ChatReplyPreviewController.barRepliesToSelf(own("QA Fresh")));
         assertTrue(ChatReplyPreviewController.barRepliesToSelf(own()));
         final MessageReplyHelper.ReplyMeta other = meta();
         other.senderName = "Amina";
@@ -124,13 +129,18 @@ public class ChatReplyOwnAuthorTest
         assertFalse(bare(controller).contains(bare("meta.senderName = context.getString(R.string.chat_reply_self_name)")));
 
         final String direct = bare(body(controller, "static void startReplyToMessage("));
-        assertTrue(direct.contains(bare("nameOwnAuthor(meta, context.getString(R.string.chat_reply_self_name),"
-                                        + " context.getString(R.string.chat_reply_unknown_sender), TRIFAGlobals.global_my_name);")));
+        assertTrue(direct.contains(bare("if (message.direction == 1) {"
+                                        + " nameOwnAuthor(meta, context.getString(R.string.chat_reply_self_name),"
+                                        + " TRIFAGlobals.global_my_name); } else {")));
 
         final String group = bare(body(controller, "static void startReplyToGroupMessage("));
-        assertTrue(group.contains(bare("nameOwnAuthor(meta, context.getString(R.string.chat_reply_self_name),"
-                                       + " context.getString(R.string.chat_reply_unknown_sender),"
-                                       + " groupSelfName(message.group_identifier), TRIFAGlobals.global_my_name);")));
+        assertTrue(group.contains(bare("if (message.direction == 1) {"
+                                       + " nameOwnAuthor(meta, context.getString(R.string.chat_reply_self_name),"
+                                       + " groupSelfName(message.group_identifier), TRIFAGlobals.global_my_name); }"
+                                       + " else if (")));
+        // KHANDAQ (inbox #115): only these two say that a reply answers a message of ours, which its draft keeps.
+        assertEquals(3, count(bare(controller), "nameOwnAuthor("));
+        assertEquals(1, count(bare(controller), "meta.localSenderName="));
         // The sender pubkey tail names the author: in a group the row's key, ours on what we sent.
         assertTrue(group.contains(bare("meta.senderPubkeyTail = MessageReplyHelper.pubkeyTail(message.tox_group_peer_pubkey);")));
         // KHANDAQ (inbox #46): with one person every row carries the person's key, so our own message is named by ours,
@@ -139,10 +149,8 @@ public class ChatReplyOwnAuthorTest
                                         + " message.direction == 1 ? MessageReplyHelper.ownPublicKey() : message.tox_friendpubkey);")));
 
         final String show = bare(body(controller, "private static void show("));
-        // KHANDAQ (docs/NAMES.md §6.2): the name in "Reply to X" is isolated.
-        assertTrue(show.contains(bare("context.getString(R.string.chat_reply_header,"
-                                      + " NameRules.isolate(barName(meta)))")));
-        assertTrue(show.contains(bare("barRepliesToSelf(meta) ? context.getString(R.string.chat_reply_header_self)")));
+        // KHANDAQ (docs/NAMES.md §6.2): the name in "In reply to X" is isolated (ReplyHeadsTest).
+        assertTrue(show.contains(bare("headerView.setText(barTitle(context, meta));")));
 
         // The bar's word never reaches the wire.
         final String encode = body(AntispamOnRequestTest.code(read("MessageReplyHelper.java")), "static String encode(");
@@ -179,6 +187,11 @@ public class ChatReplyOwnAuthorTest
     private static String bare(final String source)
     {
         return source.replaceAll("\\s+", "");
+    }
+
+    private static int count(final String text, final String part)
+    {
+        return (text.length() - text.replace(part, "").length()) / part.length();
     }
 
     private static String read(final String name)

@@ -1,0 +1,8805 @@
+{
+ "rule": "design/DESIGN.md, \"Replies, forwards, reactions\"",
+ "captionMs": 5000,
+ "sameTimeMs": 5000,
+ "sameWordsMs": 1209600000,
+ "cases": [
+  {
+   "says": "In a group, a photo with a caption: a reply to it quotes the caption, and a tap on that quote leads to the photo, whichever device reads it.",
+   "group": true,
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "B",
+     "confirmed": true,
+     "ms": -60000,
+     "words": "Good morning"
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "1": 1,
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [
+    {
+     "row": 1,
+     "quotes": 1
+    },
+    {
+     "row": 2,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 2,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": -60000,
+     "author": "B",
+     "words": "Good morning",
+     "leadsTo": 1
+    }
+   ]
+  },
+  {
+   "says": "In a group, a reply written before captions were quoted says the label: its tap leads to the photo, and one that names the caption itself leads there too.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 300,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 3,
+     "ms": 300,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "In a group, a photo without a caption: a reply to it quotes the label.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 5001,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 3,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 5001,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "In a group, a video has a caption as a photo does.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "video",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Video",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "In a group, a text after a file that is no picture is no caption.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "file",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 3,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "report.pdf",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 300,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "In a group, ours with a caption of ours.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "me",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "me",
+     "confirmed": true,
+     "ms": 1,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 2,
+     "ms": 0,
+     "author": "me",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "me",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "In a group, a text of the other side right after a photo is no caption.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "me",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 3,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 300,
+     "author": "me",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "In a group, two photos in a row with the same caption: the tap leads to the one the reply is to. The two captions are as far from the second photo, and a client from before takes the first.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 200,
+     "words": "The sea this morning"
+    },
+    {
+     "row": 4,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 400
+    },
+    {
+     "row": 5,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 600,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2,
+    "4": 4,
+    "5": 4
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 3
+    },
+    {
+     "row": 4,
+     "quotes": 5
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 400,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 4,
+     "before": 2
+    }
+   ]
+  },
+  {
+   "says": "In a group, a caption edited after the reply: the quote keeps the old words, and the time and the author still name the photo.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea, all day"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "In a group, a long caption: the quote is cut, and what it starts with names the photo.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. "
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have…",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "In a group, a photo that two devices date a minute apart: its caption names it, its label does not.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 60000
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 60300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": null
+    }
+   ]
+  },
+  {
+   "says": "In a group, a caption that is only a quoted word of another message: the photo it stands under is nearer in time.",
+   "group": true,
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": -60000,
+     "words": "The sea this morning"
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "1": 1,
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [
+    {
+     "row": 1,
+     "quotes": 1
+    },
+    {
+     "row": 2,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": -60000,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 1
+    }
+   ]
+  },
+  {
+   "says": "In a group, an album with a caption: a reply to it quotes the caption, and whatever of the album a head names, the tap leads to its anchor.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 700,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1200,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2,
+    "4": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 4
+    }
+   ],
+   "taps": [
+    {
+     "id": 2,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 700,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 1200,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "In a group, an album without a caption: the label of the album. A text right after it is a message by itself.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": false
+     }
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 700,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": false
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1200,
+     "words": "Look"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2,
+    "4": 4
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 4,
+     "quotes": 4
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Album: 2 photos",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 700,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 1200,
+     "author": "A",
+     "words": "Look",
+     "leadsTo": 4
+    }
+   ]
+  },
+  {
+   "says": "In a group, the second item of an album came first: the album stands at it, and the tap leads there.",
+   "group": true,
+   "log": [
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 700,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1200,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "3": 3,
+    "2": 3,
+    "4": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 4
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 700,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "In a group, two albums one after the other, each item as it came through, with the same caption: the tap leads to the one the reply is to. The caption of the first is nearer in time to the start of the second, and a client from before takes it.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 30000,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 31000,
+     "words": "The sea this morning"
+    },
+    {
+     "row": 5,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 40000,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 2,
+      "caption": true
+     }
+    },
+    {
+     "row": 6,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 70000,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 2,
+      "caption": true
+     }
+    },
+    {
+     "row": 7,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 71000,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2,
+    "4": 2,
+    "5": 5,
+    "6": 5,
+    "7": 5
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 4
+    },
+    {
+     "row": 5,
+     "quotes": 7
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 40000,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 5,
+     "before": 2
+    }
+   ]
+  },
+  {
+   "says": "In a group, one item left of an album: a photo with the caption under it.",
+   "group": true,
+   "log": [
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 500,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "3": 3,
+    "4": 3
+   },
+   "quotes": [
+    {
+     "row": 3,
+     "quotes": 4
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "Between two people, a photo with a caption: a reply to it quotes the caption, and a tap on that quote leads to the photo, whichever device reads it.",
+   "group": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "me",
+     "confirmed": true,
+     "ms": -60000,
+     "words": "Good morning"
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "1": 1,
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [
+    {
+     "row": 1,
+     "quotes": 1
+    },
+    {
+     "row": 2,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 2,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": -60000,
+     "author": "me",
+     "words": "Good morning",
+     "leadsTo": 1
+    }
+   ]
+  },
+  {
+   "says": "Between two people, a reply written before captions were quoted says the label: its tap leads to the photo, and one that names the caption itself leads there too.",
+   "group": false,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 300,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 3,
+     "ms": 300,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "Between two people, a photo without a caption: a reply to it quotes the label.",
+   "group": false,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 5001,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 3,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 5001,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "Between two people, a video has a caption as a photo does.",
+   "group": false,
+   "log": [
+    {
+     "row": 2,
+     "kind": "video",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Video",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "Between two people, a text after a file that is no picture is no caption.",
+   "group": false,
+   "log": [
+    {
+     "row": 2,
+     "kind": "file",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 3,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "report.pdf",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 300,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "Between two people, ours with a caption of ours.",
+   "group": false,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "me",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "me",
+     "confirmed": true,
+     "ms": 1,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 2,
+     "ms": 0,
+     "author": "me",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "me",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "Between two people, a text of the other side right after a photo is no caption.",
+   "group": false,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "me",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 3,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 300,
+     "author": "me",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "Between two people, two photos in a row with the same caption: the tap leads to the one the reply is to. The two captions are as far from the second photo, and a client from before takes the first.",
+   "group": false,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 200,
+     "words": "The sea this morning"
+    },
+    {
+     "row": 4,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 400
+    },
+    {
+     "row": 5,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 600,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2,
+    "4": 4,
+    "5": 4
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 3
+    },
+    {
+     "row": 4,
+     "quotes": 5
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 400,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 4,
+     "before": 2
+    }
+   ]
+  },
+  {
+   "says": "Between two people, a caption edited after the reply: the quote keeps the old words, and the time and the author still name the photo.",
+   "group": false,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea, all day"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "Between two people, a long caption: the quote is cut, and what it starts with names the photo.",
+   "group": false,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. "
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have…",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "Between two people, a photo that two devices date a minute apart: its caption names it, its label does not.",
+   "group": false,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 60000
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 60300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": null
+    }
+   ]
+  },
+  {
+   "says": "Between two people, a caption that is only a quoted word of another message: the photo it stands under is nearer in time.",
+   "group": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": -60000,
+     "words": "The sea this morning"
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "1": 1,
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [
+    {
+     "row": 1,
+     "quotes": 1
+    },
+    {
+     "row": 2,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": -60000,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 1
+    }
+   ]
+  },
+  {
+   "says": "Between two people, an album with a caption: a reply to it quotes the caption, and whatever of the album a head names, the tap leads to its anchor.",
+   "group": false,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 700,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1200,
+     "words": "The sea this morning",
+     "album": {
+      "index": -1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2,
+    "4": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 4
+    }
+   ],
+   "taps": [
+    {
+     "id": 2,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 700,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 1200,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "Between two people, an album without a caption: the label of the album. A text right after it is a message by itself.",
+   "group": false,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": false
+     }
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 700,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": false
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1200,
+     "words": "Look"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2,
+    "4": 4
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 4,
+     "quotes": 4
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Album: 2 photos",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 700,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 1200,
+     "author": "A",
+     "words": "Look",
+     "leadsTo": 4
+    }
+   ]
+  },
+  {
+   "says": "Between two people, the second item of an album came first: the album stands at it, and the tap leads there.",
+   "group": false,
+   "log": [
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 700,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1200,
+     "words": "The sea this morning",
+     "album": {
+      "index": -1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    }
+   ],
+   "shownBy": {
+    "3": 3,
+    "2": 3,
+    "4": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 4
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 700,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "Between two people, two albums one after the other, each item as it came through, with the same caption: the tap leads to the one the reply is to. The caption of the first is nearer in time to the start of the second, and a client from before takes it.",
+   "group": false,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 30000,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 31000,
+     "words": "The sea this morning",
+     "album": {
+      "index": -1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 5,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 40000,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 2,
+      "caption": true
+     }
+    },
+    {
+     "row": 6,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 70000,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 2,
+      "caption": true
+     }
+    },
+    {
+     "row": 7,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 71000,
+     "words": "The sea this morning",
+     "album": {
+      "index": -1,
+      "count": 2,
+      "of": 2,
+      "caption": true
+     }
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2,
+    "4": 2,
+    "5": 5,
+    "6": 5,
+    "7": 5
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 4
+    },
+    {
+     "row": 5,
+     "quotes": 7
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 40000,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 5,
+     "before": 2
+    }
+   ]
+  },
+  {
+   "says": "Between two people, one item left of an album: a photo with the caption under it.",
+   "group": false,
+   "log": [
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 500,
+     "words": "The sea this morning",
+     "album": {
+      "index": -1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    }
+   ],
+   "shownBy": {
+    "3": 3,
+    "4": 3
+   },
+   "quotes": [
+    {
+     "row": 3,
+     "quotes": 4
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "Between two people, the caption of an album came before its items, and a text stands right after them.",
+   "group": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": -200,
+     "words": "The sea this morning",
+     "album": {
+      "index": -1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 700,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1200,
+     "words": "Look"
+    }
+   ],
+   "shownBy": {
+    "1": 2,
+    "2": 2,
+    "3": 2,
+    "4": 4
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 1
+    },
+    {
+     "row": 4,
+     "quotes": 4
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 1200,
+     "author": "A",
+     "words": "Look",
+     "leadsTo": 4
+    }
+   ]
+  },
+  {
+   "says": "A caption without its photo, which went only to those who were online: the tap leads to the caption, which says the quoted words.",
+   "group": true,
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "B",
+     "confirmed": true,
+     "ms": -60000,
+     "words": "Good morning"
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "1": 1,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 3,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "The same caption from the history of the group, its author not confirmed.",
+   "group": true,
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "B",
+     "confirmed": true,
+     "ms": -60000,
+     "words": "Good morning"
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": false,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "1": 1,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 3,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "A text whose author is not confirmed, right after a photo, is no caption of it: a reply to the photo quotes the label.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": false,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 3,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "A photo whose author is not confirmed takes no caption.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": false,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 3,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "Nor one of a text that is not confirmed either.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": false,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": false,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 3,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "A message of another member between a photo and the words: they are no caption.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "B",
+     "confirmed": true,
+     "ms": 100,
+     "words": "Where is it?"
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3,
+    "4": 4
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 4,
+     "quotes": 4
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "A text of another member right after a photo is no caption.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "B",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 300,
+     "author": "B",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "A message of another member between an album and its caption changes nothing.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 700,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "B",
+     "confirmed": true,
+     "ms": 900,
+     "words": "Nice"
+    },
+    {
+     "row": 5,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1200,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2,
+    "4": 4,
+    "5": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 5
+    },
+    {
+     "row": 4,
+     "quotes": 4
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 900,
+     "author": "B",
+     "words": "Nice",
+     "leadsTo": 4
+    }
+   ]
+  },
+  {
+   "says": "The words of an album whose author is not confirmed are no caption of it.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 700,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": false,
+     "ms": 1200,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2,
+    "4": 4
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 4,
+     "quotes": 4
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 4
+    },
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Album: 2 photos",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "The caption of an album whose last item did not come is a message by itself.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 3,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 700,
+     "album": {
+      "index": 1,
+      "count": 3,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1200,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2,
+    "4": 4
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 4,
+     "quotes": 4
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 4
+    }
+   ]
+  },
+  {
+   "says": "A private message to us right after a photo is no caption of it: a reply to the photo quotes the label, and a tap on a quote of the message leads to the message.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning",
+     "private": true
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 300,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "A private message to us between a photo and the words to all: they are no caption either, as the words of another member between the two are none.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 100,
+     "words": "Look",
+     "private": true
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3,
+    "4": 4
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 4,
+     "quotes": 4
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 300,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 4
+    }
+   ]
+  },
+  {
+   "says": "A private message to us after an album is no caption of it.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 700,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1200,
+     "words": "The sea this morning",
+     "private": true
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2,
+    "4": 4
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Album: 2 photos",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 1200,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 4
+    }
+   ]
+  },
+  {
+   "says": "A private message to us between an album and its caption changes nothing.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 700,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 900,
+     "words": "Look",
+     "private": true
+    },
+    {
+     "row": 5,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1200,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2,
+    "4": 4,
+    "5": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 5
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 900,
+     "author": "A",
+     "words": "Look",
+     "leadsTo": 4
+    }
+   ]
+  },
+  {
+   "says": "A private message to a member right after a photo is no caption of it: a reply to the photo quotes the label, and a tap on a quote of the message leads to the message.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "me",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "me",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning",
+     "private": true
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "me",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 300,
+     "author": "me",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "A private message to a member between a photo and the words to all: they are no caption either, as the words of another member between the two are none.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "me",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "me",
+     "confirmed": true,
+     "ms": 100,
+     "words": "Look",
+     "private": true
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "me",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3,
+    "4": 4
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 4,
+     "quotes": 4
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "me",
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 300,
+     "author": "me",
+     "words": "The sea this morning",
+     "leadsTo": 4
+    }
+   ]
+  },
+  {
+   "says": "A private message to a member after an album is no caption of it.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "me",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "me",
+     "confirmed": true,
+     "ms": 700,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "me",
+     "confirmed": true,
+     "ms": 1200,
+     "words": "The sea this morning",
+     "private": true
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2,
+    "4": 4
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "me",
+     "words": "Album: 2 photos",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 1200,
+     "author": "me",
+     "words": "The sea this morning",
+     "leadsTo": 4
+    }
+   ]
+  },
+  {
+   "says": "A private message to a member between an album and its caption changes nothing.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "me",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "me",
+     "confirmed": true,
+     "ms": 700,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "me",
+     "confirmed": true,
+     "ms": 900,
+     "words": "Look",
+     "private": true
+    },
+    {
+     "row": 5,
+     "kind": "text",
+     "author": "me",
+     "confirmed": true,
+     "ms": 1200,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2,
+    "4": 4,
+    "5": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 5
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "me",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 900,
+     "author": "me",
+     "words": "Look",
+     "leadsTo": 4
+    }
+   ]
+  }
+ ],
+ "heads": {
+  "unknownWords": [
+   "Unknown",
+   "Неизвестно",
+   "غير معروف",
+   "未知"
+  ],
+  "selfWords": [
+   "You",
+   "Вы",
+   "أنت",
+   "你"
+  ],
+  "fileLabels": {
+   "files": [
+    "Photo",
+    "Video",
+    "Audio",
+    "Voice message",
+    "File",
+    "Фото",
+    "Видео",
+    "Аудио",
+    "Голосовое сообщение",
+    "Файл",
+    "صورة",
+    "فيديو",
+    "صوت",
+    "رسالة صوتية",
+    "ملف",
+    "照片",
+    "视频",
+    "音频",
+    "语音消息",
+    "文件"
+   ],
+   "albums": [
+    "Album: 5 photo",
+    "Album: 5 photos",
+    "Album: 5 video",
+    "Album: 5 videos",
+    "Album: 5 photo, 5 video",
+    "Album: 5 photo, 5 videos",
+    "Album: 5 photos, 5 video",
+    "Album: 5 photos, 5 videos",
+    "Альбом: 5 фото",
+    "Альбом: 5 видео",
+    "Альбом: 5 фото, 5 видео",
+    "ألبوم: 5 صورة",
+    "ألبوم: صورة واحدة",
+    "ألبوم: صورتان",
+    "ألبوم: 5 صور",
+    "ألبوم: 5 فيديو",
+    "ألبوم: فيديو واحد",
+    "ألبوم: فيديوهان",
+    "ألبوم: 5 فيديوهات",
+    "ألبوم: 5 صورة، 5 فيديو",
+    "ألبوم: 5 صورة، فيديو واحد",
+    "ألبوم: 5 صورة، فيديوهان",
+    "ألبوم: 5 صورة، 5 فيديوهات",
+    "ألبوم: صورة واحدة، 5 فيديو",
+    "ألبوم: صورة واحدة، فيديو واحد",
+    "ألبوم: صورة واحدة، فيديوهان",
+    "ألبوم: صورة واحدة، 5 فيديوهات",
+    "ألبوم: صورتان، 5 فيديو",
+    "ألبوم: صورتان، فيديو واحد",
+    "ألبوم: صورتان، فيديوهان",
+    "ألبوم: صورتان، 5 فيديوهات",
+    "ألبوم: 5 صور، 5 فيديو",
+    "ألبوم: 5 صور، فيديو واحد",
+    "ألبوم: 5 صور، فيديوهان",
+    "ألبوم: 5 صور، 5 فيديوهات",
+    "相册：5 张照片",
+    "相册：5 个视频",
+    "相册：5 张照片，5 个视频",
+    "Album: 12 photos",
+    "ألبوم: ٥ صور"
+   ],
+   "words": [
+    "I agree, send it",
+    "photo",
+    "Photo.",
+    "A photo",
+    "Photo, video",
+    "Фото 5",
+    "Album",
+    "Album:",
+    "Album: today",
+    "Album: 5 photos, I agree",
+    "Album: I agree, 5 videos",
+    "Album: 5 videos, 5 photos",
+    "My album: 5 photos",
+    "Альбом: 5 photos",
+    "5 photos",
+    ""
+   ]
+  },
+  "cases": [
+   {
+    "says": "In a group a head has the key and the name of the author: of a member, and ours. A member without a name is named by the key alone, and nobody by the head of a reply to a message whose author is not confirmed, whoever it says that is.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     },
+     {
+      "row": 3,
+      "kind": "text",
+      "author": "C",
+      "confirmed": true,
+      "ms": 120000,
+      "words": "Thank you"
+     },
+     {
+      "row": 4,
+      "kind": "text",
+      "author": "A",
+      "confirmed": false,
+      "ms": 180000,
+      "words": "Bring your books"
+     },
+     {
+      "row": 5,
+      "kind": "text",
+      "author": "me",
+      "confirmed": false,
+      "ms": 240000,
+      "words": "I will be late"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "Amina",
+      "over": "name"
+     },
+     {
+      "row": 2,
+      "author": "me",
+      "name": "Yusuf",
+      "over": "you"
+     },
+     {
+      "row": 3,
+      "author": "C",
+      "name": "",
+      "over": "message"
+     },
+     {
+      "row": 4,
+      "author": null,
+      "name": "",
+      "over": "message"
+     },
+     {
+      "row": 5,
+      "author": null,
+      "name": "",
+      "over": "message"
+     }
+    ],
+    "reads": []
+   },
+   {
+    "says": "The quote names whose key it is as this device does, whatever name came with it.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     },
+     {
+      "row": 3,
+      "kind": "text",
+      "author": "C",
+      "confirmed": true,
+      "ms": 120000,
+      "words": "Thank you"
+     },
+     {
+      "row": 4,
+      "kind": "text",
+      "author": "A",
+      "confirmed": false,
+      "ms": 180000,
+      "words": "Bring your books"
+     },
+     {
+      "row": 5,
+      "kind": "text",
+      "author": "me",
+      "confirmed": false,
+      "ms": 240000,
+      "words": "I will be late"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "Amina",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "Somebody Else",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "Somebody Else",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 120000,
+      "author": "C",
+      "name": "",
+      "words": "Thank you",
+      "reply": null,
+      "shows": "label",
+      "of": "C",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 120000,
+      "author": "C",
+      "name": "Somebody Else",
+      "words": "Thank you",
+      "reply": null,
+      "shows": "label",
+      "of": "C",
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "A key this device does not know: the name that came, and no tone; without one, nobody known. A head of an older version may have a name and no key.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     },
+     {
+      "row": 3,
+      "kind": "text",
+      "author": "C",
+      "confirmed": true,
+      "ms": 120000,
+      "words": "Thank you"
+     },
+     {
+      "row": 4,
+      "kind": "text",
+      "author": "A",
+      "confirmed": false,
+      "ms": 180000,
+      "words": "Bring your books"
+     },
+     {
+      "row": 5,
+      "kind": "text",
+      "author": "me",
+      "confirmed": false,
+      "ms": 240000,
+      "words": "I will be late"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "X",
+      "name": "Zaynab",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Zaynab"
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "X",
+      "name": "",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "Zaynab",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Zaynab"
+     }
+    ]
+   },
+   {
+    "says": "Our key in a head, over nothing that we said here: the name that came, and no tone; without one, nobody known. The words are of no message, are of another time, or are not what we said then.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     },
+     {
+      "row": 3,
+      "kind": "text",
+      "author": "C",
+      "confirmed": true,
+      "ms": 120000,
+      "words": "Thank you"
+     },
+     {
+      "row": 4,
+      "kind": "text",
+      "author": "A",
+      "confirmed": false,
+      "ms": 180000,
+      "words": "Bring your books"
+     },
+     {
+      "row": 5,
+      "kind": "text",
+      "author": "me",
+      "confirmed": false,
+      "ms": 240000,
+      "words": "I will be late"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 300000,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     },
+     {
+      "id": 0,
+      "ms": 300000,
+      "author": "me",
+      "name": "",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 65000,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 65001,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "At ten",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     },
+     {
+      "id": 0,
+      "ms": 54999,
+      "author": "me",
+      "name": "",
+      "words": "At ten",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "Somebody Else",
+      "words": "At eleven",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Somebody Else"
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "Photo",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     }
+    ]
+   },
+   {
+    "says": "Our key in a head, over a message under our key that is not confirmed.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     },
+     {
+      "row": 3,
+      "kind": "text",
+      "author": "C",
+      "confirmed": true,
+      "ms": 120000,
+      "words": "Thank you"
+     },
+     {
+      "row": 4,
+      "kind": "text",
+      "author": "A",
+      "confirmed": false,
+      "ms": 180000,
+      "words": "Bring your books"
+     },
+     {
+      "row": 5,
+      "kind": "text",
+      "author": "me",
+      "confirmed": false,
+      "ms": 240000,
+      "words": "I will be late"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 240000,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "I will be late",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     },
+     {
+      "id": 0,
+      "ms": 240000,
+      "author": "me",
+      "name": "",
+      "words": "I will be late",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "Our key in a head, over the words of another member.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     },
+     {
+      "row": 3,
+      "kind": "text",
+      "author": "C",
+      "confirmed": true,
+      "ms": 120000,
+      "words": "Thank you"
+     },
+     {
+      "row": 4,
+      "kind": "text",
+      "author": "A",
+      "confirmed": false,
+      "ms": 180000,
+      "words": "Bring your books"
+     },
+     {
+      "row": 5,
+      "kind": "text",
+      "author": "me",
+      "confirmed": false,
+      "ms": 240000,
+      "words": "I will be late"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     },
+     {
+      "id": 0,
+      "ms": 120000,
+      "author": "me",
+      "name": "",
+      "words": "Thank you",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "Another member said what we did: the key tells which of the two is quoted.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Yes"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 2000,
+      "words": "Yes"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "Yes",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 2000,
+      "author": "A",
+      "name": "Amina",
+      "words": "Yes",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     }
+    ]
+   },
+   {
+    "says": "A reply of ours to a message of ours, edited since: its head has the id.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 0,
+      "words": "At ten and a half"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 1,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "At ten",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     }
+    ]
+   },
+   {
+    "says": "An id in the head of a reply that is not ours for certain is of a row of another device.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 0,
+      "words": "At ten"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "B",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "Then I will come"
+     },
+     {
+      "row": 3,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "Yes"
+     },
+     {
+      "row": 4,
+      "kind": "text",
+      "author": "me",
+      "confirmed": false,
+      "ms": 60000,
+      "words": "I will be late"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 1,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "At eleven",
+      "reply": 2,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     },
+     {
+      "id": 1,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "At ten",
+      "reply": 2,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 1,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "At eleven",
+      "reply": 3,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 1,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "At eleven",
+      "reply": 4,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     }
+    ]
+   },
+   {
+    "says": "A photo of ours that shows no caption is quoted by a label, in the language of the one who replied, or by its name. Other words are not of it.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "photo",
+      "author": "me",
+      "confirmed": true,
+      "ms": 0,
+      "name": "IMG_0412.jpg"
+     },
+     {
+      "row": 2,
+      "kind": "photo",
+      "author": "me",
+      "confirmed": false,
+      "ms": 60000
+     },
+     {
+      "row": 3,
+      "kind": "photo",
+      "author": "A",
+      "confirmed": true,
+      "ms": 120000
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "Photo",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "",
+      "words": "Фото",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "Voice message",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "IMG_0412.jpg",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "IMG_0413.jpg",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "I agree, send it",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "",
+      "words": "I agree, send it",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "Album: 2 photos",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "Photo",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     },
+     {
+      "id": 0,
+      "ms": 120000,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "Photo",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     }
+    ]
+   },
+   {
+    "says": "A photo of ours and its caption.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "photo",
+      "author": "me",
+      "confirmed": true,
+      "ms": 0
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 300,
+      "words": "The sea this morning"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 300,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "Photo",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "I agree, send it",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     }
+    ]
+   },
+   {
+    "says": "An album of ours: its label, the one of an item, its caption.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "photo",
+      "author": "me",
+      "confirmed": true,
+      "ms": 0,
+      "album": {
+       "index": 0,
+       "count": 2,
+       "of": 1,
+       "caption": true
+      }
+     },
+     {
+      "row": 2,
+      "kind": "photo",
+      "author": "me",
+      "confirmed": true,
+      "ms": 400,
+      "album": {
+       "index": 1,
+       "count": 2,
+       "of": 1,
+       "caption": true
+      }
+     },
+     {
+      "row": 3,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 800,
+      "words": "The sea this morning"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "Album: 2 photos",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "",
+      "words": "相册：2 张照片",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "",
+      "words": "ألبوم: ٢ صور",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "Photo",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "I agree, send it",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     }
+    ]
+   },
+   {
+    "says": "A file of ours, between two people.",
+    "group": false,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "file",
+      "author": "me",
+      "confirmed": true,
+      "ms": 0,
+      "name": "report.pdf"
+     },
+     {
+      "row": 2,
+      "kind": "file",
+      "author": "A",
+      "confirmed": true,
+      "ms": 60000
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "report.pdf",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "ملف",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "I agree, send it",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "File",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     }
+    ]
+   },
+   {
+    "says": "A head that names nobody, of a message whose author is confirmed here: the quote names them, as the tap leads to what they said.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     },
+     {
+      "row": 3,
+      "kind": "text",
+      "author": "C",
+      "confirmed": true,
+      "ms": 120000,
+      "words": "Thank you"
+     },
+     {
+      "row": 4,
+      "kind": "text",
+      "author": "A",
+      "confirmed": false,
+      "ms": 180000,
+      "words": "Bring your books"
+     },
+     {
+      "row": 5,
+      "kind": "text",
+      "author": "me",
+      "confirmed": false,
+      "ms": 240000,
+      "words": "I will be late"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": null,
+      "name": "",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 120000,
+      "author": null,
+      "name": "",
+      "words": "Thank you",
+      "reply": null,
+      "shows": "label",
+      "of": "C",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 5000,
+      "author": null,
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     },
+     {
+      "id": 0,
+      "ms": -5000,
+      "author": null,
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     }
+    ]
+   },
+   {
+    "says": "A head that names nobody, and no confirmed author here said that then.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     },
+     {
+      "row": 3,
+      "kind": "text",
+      "author": "C",
+      "confirmed": true,
+      "ms": 120000,
+      "words": "Thank you"
+     },
+     {
+      "row": 4,
+      "kind": "text",
+      "author": "A",
+      "confirmed": false,
+      "ms": 180000,
+      "words": "Bring your books"
+     },
+     {
+      "row": 5,
+      "kind": "text",
+      "author": "me",
+      "confirmed": false,
+      "ms": 240000,
+      "words": "I will be late"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 180000,
+      "author": null,
+      "name": "",
+      "words": "Bring your books",
+      "reply": null,
+      "shows": "unconfirmed",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 240000,
+      "author": null,
+      "name": "",
+      "words": "I will be late",
+      "reply": null,
+      "shows": "unconfirmed",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 300000,
+      "author": null,
+      "name": "",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unconfirmed",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Is the lesson at ten?",
+      "reply": null,
+      "shows": "unconfirmed",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 5001,
+      "author": null,
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "unconfirmed",
+      "of": null,
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "Two members said the same words at the same time: a head that names nobody names neither.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Yes"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "B",
+      "confirmed": true,
+      "ms": 2000,
+      "words": "Yes"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Yes",
+      "reply": null,
+      "shows": "unconfirmed",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 2000,
+      "author": null,
+      "name": "",
+      "words": "Yes",
+      "reply": null,
+      "shows": "unconfirmed",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "Amina",
+      "words": "Yes",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     }
+    ]
+   },
+   {
+    "says": "So it is when one of the two is not confirmed.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Yes"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "B",
+      "confirmed": false,
+      "ms": 2000,
+      "words": "Yes"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Yes",
+      "reply": null,
+      "shows": "unconfirmed",
+      "of": null,
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "One member said them twice.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Yes"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 2000,
+      "words": "Yes"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Yes",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     },
+     {
+      "id": 0,
+      "ms": 2000,
+      "author": null,
+      "name": "",
+      "words": "Yes",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     }
+    ]
+   },
+   {
+    "says": "One member said them, and a message with the same words names that member, not confirmed: the nearer of the two is the one quoted.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Yes"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "A",
+      "confirmed": false,
+      "ms": 3000,
+      "words": "Yes"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Yes",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     },
+     {
+      "id": 0,
+      "ms": 3000,
+      "author": null,
+      "name": "",
+      "words": "Yes",
+      "reply": null,
+      "shows": "unconfirmed",
+      "of": null,
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "The reply says the words it quotes: it is not one of those who said them.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Yes"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "B",
+      "confirmed": true,
+      "ms": 3000,
+      "words": "Yes"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Yes",
+      "reply": 2,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     }
+    ]
+   },
+   {
+    "says": "A reply written on this device, whose head has the id of the message: not confirmed still.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": false,
+      "ms": 0,
+      "words": "Bring your books"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 1,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Bring your books",
+      "reply": null,
+      "shows": "unconfirmed",
+      "of": null,
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "And confirmed since.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Bring your books"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 1,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Bring your books",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     }
+    ]
+   },
+   {
+    "says": "The message was edited since: it says other words. Another member says the old ones a little later.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Bring your books and a pen"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "B",
+      "confirmed": true,
+      "ms": 2000,
+      "words": "Bring your books"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 1,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Bring your books",
+      "reply": null,
+      "shows": "unconfirmed",
+      "of": null,
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "A private message is not quoted to the group: it names nobody.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Yes",
+      "private": true
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten",
+      "private": true
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Yes",
+      "reply": null,
+      "shows": "unconfirmed",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": null,
+      "name": "",
+      "words": "At ten",
+      "reply": null,
+      "shows": "unconfirmed",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "At ten",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "Amina",
+      "words": "Yes",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     }
+    ]
+   },
+   {
+    "says": "Nor does it count when a member said the same words to all, unless the quote is nearer to it.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Yes"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "B",
+      "confirmed": true,
+      "ms": 2000,
+      "words": "Yes",
+      "private": true
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Yes",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     },
+     {
+      "id": 0,
+      "ms": 2000,
+      "author": null,
+      "name": "",
+      "words": "Yes",
+      "reply": null,
+      "shows": "unconfirmed",
+      "of": null,
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "The label of a picture names nobody.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "photo",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Photo",
+      "reply": null,
+      "shows": "unconfirmed",
+      "of": null,
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "A photo of a member and its caption.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "photo",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 300,
+      "words": "The sea this morning"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 300,
+      "author": null,
+      "name": "",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     }
+    ]
+   },
+   {
+    "says": "A quote that was cut.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. "
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have been somewhere. A long caption, of the kind people write when they have…",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     }
+    ]
+   },
+   {
+    "says": "A word that an older version wrote in place of a name: nobody known, whatever the tail is of, and neither their tone nor ours.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     },
+     {
+      "row": 3,
+      "kind": "text",
+      "author": "C",
+      "confirmed": true,
+      "ms": 120000,
+      "words": "Thank you"
+     },
+     {
+      "row": 4,
+      "kind": "text",
+      "author": "A",
+      "confirmed": false,
+      "ms": 180000,
+      "words": "Bring your books"
+     },
+     {
+      "row": 5,
+      "kind": "text",
+      "author": "me",
+      "confirmed": false,
+      "ms": 240000,
+      "words": "I will be late"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "Unknown",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "Unknown",
+      "words": "At ten",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "Unknown",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "X",
+      "name": "Unknown",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "Неизвестно",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "Неизвестно",
+      "words": "At ten",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "Неизвестно",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "X",
+      "name": "Неизвестно",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "غير معروف",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "غير معروف",
+      "words": "At ten",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "غير معروف",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "X",
+      "name": "غير معروف",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "未知",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "未知",
+      "words": "At ten",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "未知",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "X",
+      "name": "未知",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "UNKNOWN",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "неизвестно",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "A name that only starts with such a word is a name.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     },
+     {
+      "row": 3,
+      "kind": "text",
+      "author": "C",
+      "confirmed": true,
+      "ms": 120000,
+      "words": "Thank you"
+     },
+     {
+      "row": 4,
+      "kind": "text",
+      "author": "A",
+      "confirmed": false,
+      "ms": 180000,
+      "words": "Bring your books"
+     },
+     {
+      "row": 5,
+      "kind": "text",
+      "author": "me",
+      "confirmed": false,
+      "ms": 240000,
+      "words": "I will be late"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "X",
+      "name": "Unknown Soldier",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Unknown Soldier"
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "Unknown Soldier",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     }
+    ]
+   },
+   {
+    "says": "A member, and we, whose own name is such a word, \"Unknown\": the head has the key alone, and the quote names the member as the chat does.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Unknown"
+     },
+     "A": {
+      "name": "Unknown"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "",
+      "over": "message"
+     },
+     {
+      "row": 2,
+      "author": "me",
+      "name": "",
+      "over": "you"
+     }
+    ],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Unknown"
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "A member, and we, whose own name is such a word, \"Неизвестно\": the head has the key alone, and the quote names the member as the chat does.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Неизвестно"
+     },
+     "A": {
+      "name": "Неизвестно"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "",
+      "over": "message"
+     },
+     {
+      "row": 2,
+      "author": "me",
+      "name": "",
+      "over": "you"
+     }
+    ],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Неизвестно"
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "A member, and we, whose own name is such a word, \"غير معروف\": the head has the key alone, and the quote names the member as the chat does.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "غير معروف"
+     },
+     "A": {
+      "name": "غير معروف"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "",
+      "over": "message"
+     },
+     {
+      "row": 2,
+      "author": "me",
+      "name": "",
+      "over": "you"
+     }
+    ],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "غير معروف"
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "A member, and we, whose own name is such a word, \"未知\": the head has the key alone, and the quote names the member as the chat does.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "未知"
+     },
+     "A": {
+      "name": "未知"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "",
+      "over": "message"
+     },
+     {
+      "row": 2,
+      "author": "me",
+      "name": "",
+      "over": "you"
+     }
+    ],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "未知"
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "A member, and we, whose own name is such a word, \"UNKNOWN\": the head has the key alone, and the quote names the member as the chat does.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "UNKNOWN"
+     },
+     "A": {
+      "name": "UNKNOWN"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "",
+      "over": "message"
+     },
+     {
+      "row": 2,
+      "author": "me",
+      "name": "",
+      "over": "you"
+     }
+    ],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "UNKNOWN"
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "A member, and we, whose own name is such a word, \"неизвестно\": the head has the key alone, and the quote names the member as the chat does.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "неизвестно"
+     },
+     "A": {
+      "name": "неизвестно"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "",
+      "over": "message"
+     },
+     {
+      "row": 2,
+      "author": "me",
+      "name": "",
+      "over": "you"
+     }
+    ],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "неизвестно"
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "A word that a client shows for whoever uses it is no name: with a key this device does not know, without a key, and with ours over nothing that we said here, nobody known. The key next to it is taken as it is.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     },
+     {
+      "row": 3,
+      "kind": "text",
+      "author": "C",
+      "confirmed": true,
+      "ms": 120000,
+      "words": "Thank you"
+     },
+     {
+      "row": 4,
+      "kind": "text",
+      "author": "A",
+      "confirmed": false,
+      "ms": 180000,
+      "words": "Bring your books"
+     },
+     {
+      "row": 5,
+      "kind": "text",
+      "author": "me",
+      "confirmed": false,
+      "ms": 240000,
+      "words": "I will be late"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "X",
+      "name": "You",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "You",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 300000,
+      "author": "me",
+      "name": "You",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "You",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "You",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     },
+     {
+      "id": 0,
+      "ms": 120000,
+      "author": "C",
+      "name": "You",
+      "words": "Thank you",
+      "reply": null,
+      "shows": "label",
+      "of": "C",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "X",
+      "name": "Вы",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "Вы",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 300000,
+      "author": "me",
+      "name": "Вы",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "Вы",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "Вы",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     },
+     {
+      "id": 0,
+      "ms": 120000,
+      "author": "C",
+      "name": "Вы",
+      "words": "Thank you",
+      "reply": null,
+      "shows": "label",
+      "of": "C",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "X",
+      "name": "أنت",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "أنت",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 300000,
+      "author": "me",
+      "name": "أنت",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "أنت",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "أنت",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     },
+     {
+      "id": 0,
+      "ms": 120000,
+      "author": "C",
+      "name": "أنت",
+      "words": "Thank you",
+      "reply": null,
+      "shows": "label",
+      "of": "C",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "X",
+      "name": "你",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "你",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 300000,
+      "author": "me",
+      "name": "你",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "你",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "你",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     },
+     {
+      "id": 0,
+      "ms": 120000,
+      "author": "C",
+      "name": "你",
+      "words": "Thank you",
+      "reply": null,
+      "shows": "label",
+      "of": "C",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "X",
+      "name": "YOU",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "YOU",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 300000,
+      "author": "me",
+      "name": "YOU",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "YOU",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "YOU",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     },
+     {
+      "id": 0,
+      "ms": 120000,
+      "author": "C",
+      "name": "YOU",
+      "words": "Thank you",
+      "reply": null,
+      "shows": "label",
+      "of": "C",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "X",
+      "name": "Y0u",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "Y0u",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 300000,
+      "author": "me",
+      "name": "Y0u",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "Y0u",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "Y0u",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     },
+     {
+      "id": 0,
+      "ms": 120000,
+      "author": "C",
+      "name": "Y0u",
+      "words": "Thank you",
+      "reply": null,
+      "shows": "label",
+      "of": "C",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "X",
+      "name": "ВЫ",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "ВЫ",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 300000,
+      "author": "me",
+      "name": "ВЫ",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "ВЫ",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "ВЫ",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     },
+     {
+      "id": 0,
+      "ms": 120000,
+      "author": "C",
+      "name": "ВЫ",
+      "words": "Thank you",
+      "reply": null,
+      "shows": "label",
+      "of": "C",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "X",
+      "name": "В​ы",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "В​ы",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 300000,
+      "author": "me",
+      "name": "В​ы",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "В​ы",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "В​ы",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     },
+     {
+      "id": 0,
+      "ms": 120000,
+      "author": "C",
+      "name": "В​ы",
+      "words": "Thank you",
+      "reply": null,
+      "shows": "label",
+      "of": "C",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "X",
+      "name": "انت",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "انت",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 300000,
+      "author": "me",
+      "name": "انت",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "انت",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "انت",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Amina"
+     },
+     {
+      "id": 0,
+      "ms": 120000,
+      "author": "C",
+      "name": "انت",
+      "words": "Thank you",
+      "reply": null,
+      "shows": "label",
+      "of": "C",
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "A name that only starts with such a word is a name.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     },
+     {
+      "row": 3,
+      "kind": "text",
+      "author": "C",
+      "confirmed": true,
+      "ms": 120000,
+      "words": "Thank you"
+     },
+     {
+      "row": 4,
+      "kind": "text",
+      "author": "A",
+      "confirmed": false,
+      "ms": 180000,
+      "words": "Bring your books"
+     },
+     {
+      "row": 5,
+      "kind": "text",
+      "author": "me",
+      "confirmed": false,
+      "ms": 240000,
+      "words": "I will be late"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "X",
+      "name": "Youssef",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Youssef"
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "X",
+      "name": "Выше",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Выше"
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "X",
+      "name": "You and I",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "You and I"
+     }
+    ]
+   },
+   {
+    "says": "A member, and we, whose own name is such a word, \"You\": the head has the key alone, and the quote names the member by the label of the key.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "You"
+     },
+     "A": {
+      "name": "You"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "",
+      "over": "message"
+     },
+     {
+      "row": 2,
+      "author": "me",
+      "name": "",
+      "over": "you"
+     }
+    ],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "You",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "A member, and we, whose own name is such a word, \"Вы\": the head has the key alone, and the quote names the member by the label of the key.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Вы"
+     },
+     "A": {
+      "name": "Вы"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "",
+      "over": "message"
+     },
+     {
+      "row": 2,
+      "author": "me",
+      "name": "",
+      "over": "you"
+     }
+    ],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "Вы",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "A member, and we, whose own name is such a word, \"أنت\": the head has the key alone, and the quote names the member by the label of the key.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "أنت"
+     },
+     "A": {
+      "name": "أنت"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "",
+      "over": "message"
+     },
+     {
+      "row": 2,
+      "author": "me",
+      "name": "",
+      "over": "you"
+     }
+    ],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "أنت",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "A member, and we, whose own name is such a word, \"你\": the head has the key alone, and the quote names the member by the label of the key.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "你"
+     },
+     "A": {
+      "name": "你"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "",
+      "over": "message"
+     },
+     {
+      "row": 2,
+      "author": "me",
+      "name": "",
+      "over": "you"
+     }
+    ],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "你",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "A member, and we, whose own name is such a word, \"YOU\": the head has the key alone, and the quote names the member by the label of the key.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "YOU"
+     },
+     "A": {
+      "name": "YOU"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "",
+      "over": "message"
+     },
+     {
+      "row": 2,
+      "author": "me",
+      "name": "",
+      "over": "you"
+     }
+    ],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "YOU",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "A member, and we, whose own name is such a word, \"Y0u\": the head has the key alone, and the quote names the member by the label of the key.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Y0u"
+     },
+     "A": {
+      "name": "Y0u"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "",
+      "over": "message"
+     },
+     {
+      "row": 2,
+      "author": "me",
+      "name": "",
+      "over": "you"
+     }
+    ],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "Y0u",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "A member, and we, whose own name is such a word, \"ВЫ\": the head has the key alone, and the quote names the member by the label of the key.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "ВЫ"
+     },
+     "A": {
+      "name": "ВЫ"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "",
+      "over": "message"
+     },
+     {
+      "row": 2,
+      "author": "me",
+      "name": "",
+      "over": "you"
+     }
+    ],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "ВЫ",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "A member, and we, whose own name is such a word, \"В​ы\": the head has the key alone, and the quote names the member by the label of the key.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "В​ы"
+     },
+     "A": {
+      "name": "В​ы"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "",
+      "over": "message"
+     },
+     {
+      "row": 2,
+      "author": "me",
+      "name": "",
+      "over": "you"
+     }
+    ],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "В​ы",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "A member, and we, whose own name is such a word, \"انت\": the head has the key alone, and the quote names the member by the label of the key.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "انت"
+     },
+     "A": {
+      "name": "انت"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "",
+      "over": "message"
+     },
+     {
+      "row": 2,
+      "author": "me",
+      "name": "",
+      "over": "you"
+     }
+    ],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "انت",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "We have no name.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": ""
+     },
+     "A": {
+      "name": "Amina"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     }
+    ],
+    "writes": [
+     {
+      "row": 2,
+      "author": "me",
+      "name": "",
+      "over": "you"
+     }
+    ],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": null,
+      "name": "",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "Between two people, a contact with a name of this device's own: the head has the name they gave themselves, and the quote here the one they have here.",
+    "group": false,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina",
+      "alias": "Mum"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "Amina",
+      "over": "name"
+     },
+     {
+      "row": 2,
+      "author": "me",
+      "name": "Yusuf",
+      "over": "you"
+     }
+    ],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "Amina",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Mum"
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Mum"
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "X",
+      "name": "Zaynab",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Zaynab"
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Mum"
+     },
+     {
+      "id": 0,
+      "ms": 300000,
+      "author": null,
+      "name": "",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "unconfirmed",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 300000,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "The sea this morning",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "me",
+      "name": "Yusuf",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "header",
+      "of": null,
+      "said": "Yusuf"
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "Unknown",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "Неизвестно",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "غير معروف",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "未知",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "unknown",
+      "of": null,
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "Between two people, a contact that has only a name of this device's own: it does not travel.",
+    "group": false,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "",
+      "alias": "Mum"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "",
+      "over": "message"
+     }
+    ],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Mum"
+     }
+    ]
+   },
+   {
+    "says": "Between two people, a contact whose own name is a word for whoever uses a client.",
+    "group": false,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "You"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "",
+      "over": "message"
+     }
+    ],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "You",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     }
+    ]
+   },
+   {
+    "says": "And that has a name of this device's own.",
+    "group": false,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "You",
+      "alias": "Mum"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "",
+      "over": "message"
+     }
+    ],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Mum"
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "Mum"
+     }
+    ]
+   },
+   {
+    "says": "A name of this device's own may be such a word.",
+    "group": false,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina",
+      "alias": "You"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "Amina",
+      "over": "name"
+     }
+    ],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "Amina",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "You"
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "name",
+      "of": "A",
+      "said": "You"
+     }
+    ]
+   },
+   {
+    "says": "Between two people, a contact without a name.",
+    "group": false,
+    "known": {
+     "me": {
+      "name": ""
+     },
+     "A": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "At ten"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "",
+      "over": "message"
+     },
+     {
+      "row": 2,
+      "author": "me",
+      "name": "",
+      "over": "you"
+     }
+    ],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 0,
+      "author": "A",
+      "name": "Somebody Else",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "label",
+      "of": "A",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 60000,
+      "author": "me",
+      "name": "",
+      "words": "At ten",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     }
+    ]
+   }
+  ],
+  "drafts": [
+   {
+    "says": "A reply to a member.",
+    "kept": {
+     "author": "A",
+     "name": "Amina",
+     "ours": false
+    },
+    "goesOut": {
+     "author": "A",
+     "name": "Amina"
+    },
+    "over": "name"
+   },
+   {
+    "says": "A reply to a message of ours.",
+    "kept": {
+     "author": "me",
+     "name": "Yusuf",
+     "ours": true
+    },
+    "goesOut": {
+     "author": "me",
+     "name": "Yusuf"
+    },
+    "over": "you"
+   },
+   {
+    "says": "A reply to a member without a name.",
+    "kept": {
+     "author": "A",
+     "name": "",
+     "ours": false
+    },
+    "goesOut": {
+     "author": "A",
+     "name": ""
+    },
+    "over": "message"
+   },
+   {
+    "says": "A reply to a message whose author is not confirmed.",
+    "kept": {
+     "author": null,
+     "name": "",
+     "ours": false
+    },
+    "goesOut": {
+     "author": null,
+     "name": ""
+    },
+    "over": "message"
+   },
+   {
+    "says": "A reply kept by an older version with the word \"Unknown\": the tail next to it may be of an author nobody confirmed.",
+    "kept": {
+     "author": "A",
+     "name": "Unknown",
+     "ours": false
+    },
+    "goesOut": {
+     "author": null,
+     "name": ""
+    },
+    "over": "message"
+   },
+   {
+    "says": "A reply kept by an older version with the word \"Неизвестно\": the tail next to it may be of an author nobody confirmed.",
+    "kept": {
+     "author": "A",
+     "name": "Неизвестно",
+     "ours": false
+    },
+    "goesOut": {
+     "author": null,
+     "name": ""
+    },
+    "over": "message"
+   },
+   {
+    "says": "A reply kept by an older version with the word \"غير معروف\": the tail next to it may be of an author nobody confirmed.",
+    "kept": {
+     "author": "A",
+     "name": "غير معروف",
+     "ours": false
+    },
+    "goesOut": {
+     "author": null,
+     "name": ""
+    },
+    "over": "message"
+   },
+   {
+    "says": "A reply kept by an older version with the word \"未知\": the tail next to it may be of an author nobody confirmed.",
+    "kept": {
+     "author": "A",
+     "name": "未知",
+     "ours": false
+    },
+    "goesOut": {
+     "author": null,
+     "name": ""
+    },
+    "over": "message"
+   },
+   {
+    "says": "Such a word and no tail.",
+    "kept": {
+     "author": null,
+     "name": "Unknown",
+     "ours": false
+    },
+    "goesOut": {
+     "author": null,
+     "name": ""
+    },
+    "over": "message"
+   },
+   {
+    "says": "A reply of an older version to a message of ours, when we had no name.",
+    "kept": {
+     "author": "me",
+     "name": "Unknown",
+     "ours": true
+    },
+    "goesOut": {
+     "author": "me",
+     "name": ""
+    },
+    "over": "you"
+   },
+   {
+    "says": "A reply kept with the word \"You\" in place of a name: the key next to it stays.",
+    "kept": {
+     "author": "A",
+     "name": "You",
+     "ours": false
+    },
+    "goesOut": {
+     "author": "A",
+     "name": ""
+    },
+    "over": "message"
+   },
+   {
+    "says": "A reply kept with the word \"Вы\" in place of a name: the key next to it stays.",
+    "kept": {
+     "author": "A",
+     "name": "Вы",
+     "ours": false
+    },
+    "goesOut": {
+     "author": "A",
+     "name": ""
+    },
+    "over": "message"
+   },
+   {
+    "says": "A reply kept with the word \"أنت\" in place of a name: the key next to it stays.",
+    "kept": {
+     "author": "A",
+     "name": "أنت",
+     "ours": false
+    },
+    "goesOut": {
+     "author": "A",
+     "name": ""
+    },
+    "over": "message"
+   },
+   {
+    "says": "A reply kept with the word \"你\" in place of a name: the key next to it stays.",
+    "kept": {
+     "author": "A",
+     "name": "你",
+     "ours": false
+    },
+    "goesOut": {
+     "author": "A",
+     "name": ""
+    },
+    "over": "message"
+   },
+   {
+    "says": "A reply kept with the word \"YOU\" in place of a name: the key next to it stays.",
+    "kept": {
+     "author": "A",
+     "name": "YOU",
+     "ours": false
+    },
+    "goesOut": {
+     "author": "A",
+     "name": ""
+    },
+    "over": "message"
+   },
+   {
+    "says": "A reply kept with the word \"Y0u\" in place of a name: the key next to it stays.",
+    "kept": {
+     "author": "A",
+     "name": "Y0u",
+     "ours": false
+    },
+    "goesOut": {
+     "author": "A",
+     "name": ""
+    },
+    "over": "message"
+   },
+   {
+    "says": "A reply kept with the word \"ВЫ\" in place of a name: the key next to it stays.",
+    "kept": {
+     "author": "A",
+     "name": "ВЫ",
+     "ours": false
+    },
+    "goesOut": {
+     "author": "A",
+     "name": ""
+    },
+    "over": "message"
+   },
+   {
+    "says": "A reply kept with the word \"В​ы\" in place of a name: the key next to it stays.",
+    "kept": {
+     "author": "A",
+     "name": "В​ы",
+     "ours": false
+    },
+    "goesOut": {
+     "author": "A",
+     "name": ""
+    },
+    "over": "message"
+   },
+   {
+    "says": "A reply kept with the word \"انت\" in place of a name: the key next to it stays.",
+    "kept": {
+     "author": "A",
+     "name": "انت",
+     "ours": false
+    },
+    "goesOut": {
+     "author": "A",
+     "name": ""
+    },
+    "over": "message"
+   },
+   {
+    "says": "Such a word, over a message of ours.",
+    "kept": {
+     "author": "me",
+     "name": "You",
+     "ours": true
+    },
+    "goesOut": {
+     "author": "me",
+     "name": ""
+    },
+    "over": "you"
+   },
+   {
+    "says": "Such a word and no tail.",
+    "kept": {
+     "author": null,
+     "name": "You",
+     "ours": false
+    },
+    "goesOut": {
+     "author": null,
+     "name": ""
+    },
+    "over": "message"
+   }
+  ],
+  "wires": [
+   {
+    "id": 7,
+    "tail": "",
+    "ms": 1795000000000,
+    "name": "",
+    "words": "Is the lesson at nine?",
+    "text": "[KQ|7||1795000000000|]\nIs the lesson at nine?\n[KQ/end]\n"
+   },
+   {
+    "id": 7,
+    "tail": "ABCDEF12",
+    "ms": 1795000000000,
+    "name": "",
+    "words": "Is the lesson at nine?",
+    "text": "[KQ|7|ABCDEF12|1795000000000|]\nIs the lesson at nine?\n[KQ/end]\n"
+   },
+   {
+    "id": 7,
+    "tail": "ABCDEF12",
+    "ms": 1795000000000,
+    "name": "Amina",
+    "words": "Is the lesson at nine?",
+    "text": "[KQ|7|ABCDEF12|1795000000000|Amina]\nIs the lesson at nine?\n[KQ/end]\n"
+   }
+  ]
+ },
+ "glue": [
+  {
+   "letter": "cases",
+   "says": "Every case, on the rows the client itself keeps and folds.",
+   "tests": {
+    "android": [
+     "every_case_of_the_vectors"
+    ],
+    "desktop": [
+     "everyCaseOfTheVectors"
+    ],
+    "ios": []
+   }
+  },
+  {
+   "letter": "reply",
+   "says": "The words are taken from the caption as the log shows it when the reply is begun; the id, the time and the tail of the key are those of the picture, the first item of an album.",
+   "tests": {
+    "android": [
+     "a_reply_names_the_picture_and_says_its_caption"
+    ],
+    "desktop": [
+     "aReplyNamesThePictureAndSaysItsCaption"
+    ],
+    "ios": []
+   }
+  },
+  {
+   "letter": "light",
+   "says": "The tap brings the picture and its caption to the middle together and lights the whole bubble.",
+   "tests": {
+    "android": [
+     "the_tap_lights_the_bubble_that_shows_the_message"
+    ],
+    "desktop": [
+     "theWholeBubbleIsLit"
+    ],
+    "ios": []
+   }
+  },
+  {
+   "letter": "heads",
+   "says": "Every case of the heads: a reply begun, what stands over the field, and what the quote shows, in a chat that shows all of its messages and in one whose message is not among those it shows.",
+   "tests": {
+    "android": [
+     "every_case_of_the_heads"
+    ],
+    "desktop": [
+     "everyCaseOfTheHeads"
+    ],
+    "ios": []
+   }
+  },
+  {
+   "letter": "drafts",
+   "says": "Every draft of a reply, those of older versions with them.",
+   "tests": {
+    "android": [
+     "every_draft_of_the_heads"
+    ],
+    "desktop": [
+     "whomADraftNamesWhenItGoesOut"
+    ],
+    "ios": []
+   }
+  },
+  {
+   "letter": "wire",
+   "says": "A head is written and read as it travels, and the words and the labels are the same.",
+   "tests": {
+    "android": [
+     "every_head_travels_as_it_is_written",
+     "the_words_and_the_labels_of_the_heads"
+    ],
+    "desktop": [
+     "theHeadOfNobodyOnTheWire",
+     "theWordsOfAnOlderVersionAreNobodysName",
+     "theWordsForUsAreNobodysName",
+     "theLabelsOfFilesAndAlbums"
+    ],
+    "ios": []
+   }
+  },
+  {
+   "letter": "again",
+   "says": "A quote says its author anew when the message it quotes comes, changes or has its author confirmed; its head stays as it came.",
+   "tests": {
+    "android": [
+     "a_quote_keeps_its_head_and_says_the_same_when_it_is_asked_again",
+     "a_quote_is_drawn_again_when_the_message_it_quotes_comes_or_changes"
+    ],
+    "desktop": [
+     "aQuoteSaysItsAuthorAnewWhenItsMessageComesOrChanges"
+    ],
+    "ios": []
+   }
+  }
+ ],
+ "testFiles": {
+  "android": [
+   "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/ReplyCaptionTest.java",
+   "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/ReplyCaptionLightTest.java",
+   "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/ReplyHeadsTest.java"
+  ],
+  "desktop": [
+   "khandaq-desktop/test/widget/chatreplycaption_test.cpp",
+   "khandaq-desktop/test/model/airreplyheads_test.cpp"
+  ],
+  "ios": []
+ }
+}

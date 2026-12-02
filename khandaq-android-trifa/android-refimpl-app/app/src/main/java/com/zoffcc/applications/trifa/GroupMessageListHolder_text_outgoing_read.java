@@ -298,26 +298,28 @@ public class GroupMessageListHolder_text_outgoing_read extends RecyclerView.View
         AirTranscript.bindGroupText(itemView, m, parsedGroup, locationBound, entry);
     }
 
-    /** The member a private message of ours went to, by the name the group knows, else "A member". */
+    /**
+     * The member a private message of ours went to, by the name the group knows, else by the label of their key
+     * (KHANDAQ 02.12.2026, inbox #115), else "A member".
+     */
     private String privateRecipientName(final GroupMessage m)
     {
         final String key = m.sent_privately_to_tox_group_peer_pubkey;
+        String name = null;
         if ((key != null) && (key.length() >= 10))
         {
             try
             {
-                final String name = resolve_name_for_pubkey(key, tox_group_peer_get_name__wrapper(m.group_identifier, key));
-                if ((name != null) && !name.trim().isEmpty() && !"-1".equals(name))
-                {
-                    return name;
-                }
+                name = resolve_name_for_pubkey(key, tox_group_peer_get_name__wrapper(m.group_identifier, key));
             }
             catch (Exception ignored)
             {
                 // No name for that key now.
             }
         }
-        return context.getString(R.string.air_group_author_unknown);
+        final String shown = HelperGroup.group_entry_author_label(
+                (name != null) && !name.trim().isEmpty() && !"-1".equals(name) ? name : null, key);
+        return shown != null ? shown : context.getString(R.string.air_group_author_unknown);
     }
 
     /**

@@ -29,6 +29,7 @@
 #include "src/model/air/airlocation.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airmodel.h"
+#include "src/model/air/airreplyheads.h"
 #include "src/model/air/airvoiceencoder.h"
 #include "src/model/friend.h"
 #include "src/model/group.h"
@@ -1049,6 +1050,16 @@ GenericChatForm::ReplyAuthor GenericChatForm::replyAuthorOf(const ChatLogItem& i
     return author;
 }
 
+Air::ForwardWhere GenericChatForm::forwardsFrom() const
+{
+    return Air::ForwardWhere::Person;
+}
+
+QString GenericChatForm::forwardGroupTitle() const
+{
+    return QString();
+}
+
 bool GenericChatForm::canReplyTo(ChatLogIdx idx) const
 {
     if (!takesReplies || composer->isReadOnly() || idx < chatLog.getFirstIdx()
@@ -1078,9 +1089,13 @@ bool GenericChatForm::startReply(ChatLogIdx idx, const QString& words)
     const ChatLogItem& item = chatLog.at(idx);
     QString shown;
     if (item.getContentType() == ChatLogItem::ContentType::fileTransfer) {
-        // KHANDAQ (inbox #84): a file is quoted as Android quotes it, a voice note as "Voice
-        // message" and not by the name of its file; any other file by its name.
-        shown = AirStrings::quotedFileWords(item.getContentAsFile().file.fileName);
+        // KHANDAQ (01.12.2026, inbox #109): a photo or a video with a caption by the caption, as
+        // an album is. KHANDAQ (inbox #84): any other file as Android quotes it, a voice note as
+        // "Voice message" and not by the name of its file; a file of no kind by its name.
+        shown = chatWidget->captionWords(idx);
+        if (Air::replyQuote(shown).isEmpty()) {
+            shown = AirStrings::quotedFileWords(item.getContentAsFile().file.fileName);
+        }
     } else {
         // KHANDAQ (28.11.2026): a place is quoted by the words it came as, as the phones quote it;
         // the quote shows it by its name (AirStrings::shownWords). The id stays what it was.
@@ -1089,12 +1104,12 @@ bool GenericChatForm::startReply(ChatLogIdx idx, const QString& words)
 
     ReplyAuthor author = replyAuthorOf(item);
     // KHANDAQ (K-01, 29.11.2026, inbox #72): a reply to an entry under "Author not confirmed"
-    // names nobody, on the wire and over the field, as on the phones: every client shows the name
-    // the head carries. The key stays: it only finds the quoted message.
-    const bool namesNobody = item.isAuthorUnconfirmed();
-    if (namesNobody) {
-        author.name = AirStrings::text(AirStrings::Text::ReplyUnknownSender);
+    // names nobody, on the wire and over the field, as on the phones. KHANDAQ (02.12.2026, inbox
+    // #115): neither by a key, and a word of ours in place of a name is none.
+    if (item.isAuthorUnconfirmed()) {
+        author = ReplyAuthor();
     }
+    author.name = Air::carriedName(author.name);
     Air::ReplyMeta meta;
     meta.authorKey = author.key.isEmpty() ? QString() : author.key.toString();
     meta.timeMs = item.getTimestamp().toMSecsSinceEpoch();
@@ -1106,7 +1121,8 @@ bool GenericChatForm::startReply(ChatLogIdx idx, const QString& words)
     if (Air::replyQuote(meta.words).isEmpty()) {
         return false;
     }
-    const QString name = namesNobody || item.getDisplayName().trimmed().isEmpty()
+    // The bar names the author as this device does, when the head names them.
+    const QString name = author.name.isEmpty() || item.getDisplayName().trimmed().isEmpty()
                              ? author.name
                              : item.getDisplayName();
     quotePreview->setReply(meta, name, author.self);

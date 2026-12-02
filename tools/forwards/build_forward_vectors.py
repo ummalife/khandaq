@@ -53,7 +53,7 @@ ANDROID_TESTS = "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com
 TEST_FILES = {
     "android": [ANDROID_TESTS + "ForwardVectorsTest.java", ANDROID_TESTS + "ForwardOriginTest.java"],
     "desktop": ["khandaq-desktop/test/model/airforward_test.cpp", "khandaq-desktop/test/widget/chatreplycaption_test.cpp"],
-    "ios": [],
+    "ios": ["khandaq-ios/AntidoteTests/ForwardVectorsTests.swift"],
 }
 
 MARK = "↪ "
@@ -462,6 +462,22 @@ def glues():
                               "the_line_over_a_forward_says_whom_its_header_names"],
                      desktop=["aKeptForwardStandsAtTheSideOfWhomItNamesAndInTheirRun",
                               "theLineOverAForwardSaysWhomItsHeaderNames"]),
+        # iOS (ForwardVectorsTests): its own entries, apart from those of the other clients.
+        replies.glue("lines", "The mark, the dot, the limits and the words of every language are those of the "
+                     "reference, and the line a client writes in its own words is read back as it was meant.",
+                     ios=["testTheWordsOfTheForwards", "testTheHeaderLinesThisClientWrites"]),
+        replies.glue("reads", "Every read: the side, the line over the words and the words, and the text the chat shows "
+                     "with the author named by the name they gave themselves or the label of their key.",
+                     ios=["testEveryReadOfTheForwards"]),
+        replies.glue("writes", "Every write, from the row as the client keeps it, read back with the client's own "
+                     "reader.",
+                     ios=["testEveryWriteOfTheForwards"]),
+        replies.glue("saved", "The side of a row and the line over it are decided in one place, which the bubbles take.",
+                     ios=["testTheSideOfARowOfSavedMessages"]),
+        replies.glue("core", "A forward hands the core the header and the words as one text; Saved Messages keep the "
+                     "header of a row of somebody else, with the group of a member's, and none over a row of ours; "
+                     "nothing to forward goes nowhere.",
+                     ios=["testAForwardHandsTheCoreTheHeaderAndTheWords", "testSavedMessagesKeepWhoseARowIs"]),
     ]
 
 

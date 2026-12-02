@@ -517,6 +517,10 @@
 		KHREPLY024A1B2C3D4E5F601 /* ChatReplyController.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHREPLY004A1B2C3D4E5F601 /* ChatReplyController.swift */; };
 		KQMSGEDIT000000000000001 /* ChatMessageEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQMSGEDIT000000000000002 /* ChatMessageEditor.swift */; };
 		KQREPLYTGT00000000000001 /* ReplyTargetMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQREPLYTGT00000000000002 /* ReplyTargetMatcher.swift */; };
+		KQHEADS02120000000000001 /* ReplyHeads.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQHEADS02120000000000002 /* ReplyHeads.swift */; };
+		KQHEADS02120000000000003 /* ForwardHeaders.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQHEADS02120000000000004 /* ForwardHeaders.swift */; };
+		KQHEADS02120000000000005 /* ReplyHeadsVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQHEADS02120000000000006 /* ReplyHeadsVectorsTests.swift */; };
+		KQHEADS02120000000000007 /* ForwardVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQHEADS02120000000000008 /* ForwardVectorsTests.swift */; };
 		KHREPLY031A1B2C3D4E5F601 /* MessageReplyHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHREPLY001A1B2C3D4E5F601 /* MessageReplyHelper.swift */; };
 		KHREPLY032A1B2C3D4E5F601 /* ChatReplyPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHREPLY002A1B2C3D4E5F601 /* ChatReplyPreviewView.swift */; };
 		KHREPLY033A1B2C3D4E5F601 /* ChatReplyQuoteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHREPLY003A1B2C3D4E5F601 /* ChatReplyQuoteView.swift */; };
@@ -1126,6 +1130,10 @@
 		KHREPLY004A1B2C3D4E5F601 /* ChatReplyController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatReplyController.swift; sourceTree = "<group>"; };
 		KQMSGEDIT000000000000002 /* ChatMessageEditor.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatMessageEditor.swift; sourceTree = "<group>"; };
 		KQREPLYTGT00000000000002 /* ReplyTargetMatcher.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReplyTargetMatcher.swift; sourceTree = "<group>"; };
+		KQHEADS02120000000000002 /* ReplyHeads.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReplyHeads.swift; sourceTree = "<group>"; };
+		KQHEADS02120000000000004 /* ForwardHeaders.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ForwardHeaders.swift; sourceTree = "<group>"; };
+		KQHEADS02120000000000006 /* ReplyHeadsVectorsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplyHeadsVectorsTests.swift; sourceTree = "<group>"; };
+		KQHEADS02120000000000008 /* ForwardVectorsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForwardVectorsTests.swift; sourceTree = "<group>"; };
 		KHSHREXT002A1B2C3D4E5F6 /* shareextension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = shareextension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		KHSHREXT003A1B2C3D4E5F6 /* ShareViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
 		KHSHREXT006A1B2C3D4E5F6 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -1499,6 +1507,8 @@
 				KHNAMES000000000000000D /* NameIncomingTests.swift */,
 				KHNAMES0000000000000009 /* name_vectors.json */,
 				KHNAMES0000000000000007 /* NameRulesTests.swift */,
+				KQHEADS02120000000000006 /* ReplyHeadsVectorsTests.swift */,
+				KQHEADS02120000000000008 /* ForwardVectorsTests.swift */,
 				11F83BD31CAFB0F30074FE11 /* AntidoteTests-Bridging-Header.h */,
 				1173F05A1BC5D94400B88B7B /* Info.plist */,
 				9CDC09241C34083100DC0D63 /* FriendListDataSourceTest.swift */,
@@ -1846,6 +1856,8 @@
 				KHREPLY004A1B2C3D4E5F601 /* ChatReplyController.swift */,
 				KQMSGEDIT000000000000002 /* ChatMessageEditor.swift */,
 				KQREPLYTGT00000000000002 /* ReplyTargetMatcher.swift */,
+				KQHEADS02120000000000002 /* ReplyHeads.swift */,
+				KQHEADS02120000000000004 /* ForwardHeaders.swift */,
 				KHNDQNETLOG006A1B2C3D4E5F6 /* NetworkDiagnosticsDetailController.swift */,
 				11B0A0131C45229500DCE001 /* ChatGroupInputViewManager.swift */,
 				11B0A0141C45229500DCE002 /* GroupImagePreparer.swift */,
@@ -2702,6 +2714,8 @@
 				KHREPLY024A1B2C3D4E5F601 /* ChatReplyController.swift in Sources */,
 				KQMSGEDIT000000000000001 /* ChatMessageEditor.swift in Sources */,
 				KQREPLYTGT00000000000001 /* ReplyTargetMatcher.swift in Sources */,
+				KQHEADS02120000000000001 /* ReplyHeads.swift in Sources */,
+				KQHEADS02120000000000003 /* ForwardHeaders.swift in Sources */,
 				KHNDQNETLOG007A1B2C3D4E5F6 /* NetworkDiagnosticsDetailController.swift in Sources */,
 				KHSHRINBOX003A1B2C3D4E5F6 /* ShareInboxStorage.swift in Sources */,
 				KHGRPSEL003A1B2C3D4E5F6 /* GroupSelectController.swift in Sources */,
@@ -2744,6 +2758,8 @@
 				KHNAMES0000000000000010 /* NameDisplaySafetyTests.swift in Sources */,
 				KHNAMES000000000000000E /* NameIncomingTests.swift in Sources */,
 				KHNAMES0000000000000008 /* NameRulesTests.swift in Sources */,
+				KQHEADS02120000000000005 /* ReplyHeadsVectorsTests.swift in Sources */,
+				KQHEADS02120000000000007 /* ForwardVectorsTests.swift in Sources */,
 				113F03231CAFE5190009ABE1 /* ChatOutgoingTextCellSnapshotTest.swift in Sources */,
 				113F031F1CAFE2130009ABE1 /* ChatOutgoingCallCellSnapshotTest.swift in Sources */,
 				113F03211CAFE2B50009ABE1 /* ChatOutgoingFileCellSnapshotTest.swift in Sources */,

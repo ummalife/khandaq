@@ -373,7 +373,8 @@ final class GroupRelayedHistoryTests: XCTestCase {
 
     /// A forward of a text nobody proved names nobody, as the conversation does (inbox #65, review): the header of a
     /// forward travels to the chat it goes to, and it named the author the row claims while the conversation showed
-    /// "Author not confirmed". The forward header such a text shows names nobody either.
+    /// "Author not confirmed". The forward header such a text shows names nobody either. KHANDAQ (02.12.2026, inbox
+    /// #113): nobody is "Forwarded" alone, as every client writes and shows it (tools/forwards), not "Unknown".
     func testAForwardOfATextNobodyProvedNamesNobody() throws {
         let bed = try makeBed()
         try learnSigningKey(of: authorKey, in: bed)
@@ -382,9 +383,9 @@ final class GroupRelayedHistoryTests: XCTestCase {
         serve(historyPacket(id: 98, author: authorKey, at: sent, name: "Claimed name", text: forwardedText), to: bed)
 
         let row = try XCTUnwrap(rows(in: bed).first, "the relayed text was not stored")
-        let unknown = String(localized: "chat_reply_unknown_sender")
-        XCTAssertEqual(forwardName(of: row, in: bed), unknown, "a forward named the author nobody confirmed")
-        XCTAssertEqual(shownText(of: row, in: bed), forwardHeader(naming: unknown) + "\nSalam",
+        XCTAssertEqual(try forwardName(of: row, in: bed), "", "a forward named the author nobody confirmed")
+        XCTAssertEqual(shownText(of: row, in: bed),
+                       MessageReplyHelper.forwardMark + String(localized: "chat_forwarded_noname") + "\nSalam",
                        "the forward header of a text nobody confirmed names whom the text claims")
     }
 
@@ -397,7 +398,7 @@ final class GroupRelayedHistoryTests: XCTestCase {
         serve(historyPacket(id: 99, author: authorKey, at: sent, name: "Claimed name", text: forwardedText), to: bed)
 
         let row = try XCTUnwrap(rows(in: bed).first, "the relayed text was not stored")
-        XCTAssertEqual(forwardName(of: row, in: bed), "Claimed name")
+        XCTAssertEqual(try forwardName(of: row, in: bed), "Claimed name")
         XCTAssertEqual(shownText(of: row, in: bed), forwardHeader(naming: "Someone") + "\nSalam")
     }
 
@@ -1067,11 +1068,15 @@ final class GroupRelayedHistoryTests: XCTestCase {
         return (row as NSObject).value(forKeyPath: "messageText.text") as? String ?? "?"
     }
 
-    /// The name the header of a forward of `row` to another chat gives its author (MessageForwarder.forward), with no
-    /// friend to name them.
-    private func forwardName(of row: OCTMessageAbstract, in bed: GroupTestBed) -> String {
+    /// The name the header of a forward of `row` to another chat gives its author (MessageForwarder.forward), as every
+    /// client reads it back: "" for nobody.
+    private func forwardName(of row: OCTMessageAbstract, in bed: GroupTestBed) throws -> String {
         let withholds = AirGroupTranscript.withholdsAuthor(of: row, in: bed.chat, groups: bed.groups)
-        return MessageForwarder.forwardSourceName(for: row, withholdsAuthor: withholds, friend: { _ in nil })
+        let source = MessageForwarder.forwardSource(of: row, ownName: "AZ iOS", inSavedMessages: false, isGroup: true,
+                                                    groupTitle: "Tester 21.11", withholdsAuthor: withholds, friend: { _ in nil })
+        let goes = try XCTUnwrap(MessageForwarder.forwardedText(row, source: source, toSaved: false))
+        let header = try XCTUnwrap(goes.header, "a forward to people went without a header")
+        return try XCTUnwrap(ForwardHeaders.parse(header + "\n" + goes.words), "the header is not read back").names[0].name
     }
 
     /// The words of `row` as the conversation shows them (ChatGroupController, the entry of a text).

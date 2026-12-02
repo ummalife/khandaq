@@ -853,49 +853,94 @@ enum MessageForwarder {
         controller.present(alert, animated: true, completion: nil)
     }
 
-    /// KHANDAQ (#39): the original author's display name for a "Forwarded from …" header, by the chat it is in.
-    private static func forwardSourceName(for message: OCTMessageAbstract, manager: OCTManager) -> String {
-        let source = manager.objects.object(withUniqueIdentifier: message.chatUniqueIdentifier, for: .chat) as? OCTChat
-        let withholds = AirGroupTranscript.withholdsAuthor(of: message, in: source, groups: manager.groups)
-        return forwardSourceName(for: message, withholdsAuthor: withholds) {
+    /// KHANDAQ (02.12.2026, inbox #113): who and where a forwarded row is from, as the header of a forward names them.
+    struct ForwardSource: Equatable {
+        /// We sent the row: every row of Saved Messages is ours.
+        var ours: Bool
+        /// The name its author gave themselves, ours for ours; never the alias this device gives them.
+        var authorName: String?
+        /// Somebody confirmed the author (AirGroupTranscript.withholdsAuthor).
+        var confirmed: Bool
+        /// The row is a member's of a group, or ours there.
+        var isGroup: Bool
+        /// The title of that group, which a forward into Saved Messages names too.
+        var groupTitle: String?
+        /// The label of the author's key ("Member #A1B2C3", "Contact #A1B2C3"); "" when the key is not known.
+        var authorLabel: String
+    }
+
+    /// The source of a row of the chat it is in (`chat`, nil when it is gone), as the managers know it.
+    private static func forwardSource(of message: OCTMessageAbstract, manager: OCTManager) -> ForwardSource {
+        let chat = manager.objects.object(withUniqueIdentifier: message.chatUniqueIdentifier, for: .chat) as? OCTChat
+        let withholds = AirGroupTranscript.withholdsAuthor(of: message, in: chat, groups: manager.groups)
+        let title = chat.flatMap { $0.isGroup ? KhandaqCommunity.displayName(for: $0) ?? NameDisplay.text($0.groupName) : nil }
+        return forwardSource(of: message,
+                             ownName: manager.user.userName(),
+                             inSavedMessages: chat?.isSavedMessages ?? false,
+                             isGroup: chat?.isGroup ?? false,
+                             groupTitle: title,
+                             withholdsAuthor: withholds) {
             manager.objects.object(withUniqueIdentifier: $0, for: .friend) as? OCTFriend
         }
     }
 
-    /// KHANDAQ (#39): the name of a "Forwarded from …" header — own messages → "You"; group messages → the frozen
-    /// group peer name; 1:1 → the friend's own name. KHANDAQ (inbox #65, review): a relayed entry of a group whose
-    /// author nobody confirmed (withholdsAuthor: AirGroupTranscript.withholdsAuthor) → "Unknown", as a reply to it
-    /// names them (ChatReplyController.replyMeta): the header travels, and it carried the name the entry claims
-    /// while the conversation showed "Author not confirmed".
-    static func forwardSourceName(for message: OCTMessageAbstract,
-                                  withholdsAuthor: Bool,
-                                  friend: (String) -> OCTFriend?) -> String {
-        // KHANDAQ (#G2): sanitize — a stale/cross-platform peer name can arrive as the literal
-        // string "(null)"/"null" (or empty), which non-empty checks let through and produced
-        // "↪ Переслано от (null)". Never surface those; fall back to "Неизвестно".
-        // KHANDAQ (names, docs/NAMES.md §5): on the cleaned name, which "(null)" leaves as "null".
-        func clean(_ name: String?) -> String? {
-            guard let t = name, !t.isEmpty, t.lowercased() != "null" else { return nil }
-            return t
+    /// KHANDAQ (02.12.2026, inbox #113): the source of `message`: ours (`ownName` is our name), of a member of a group by
+    /// the name the row kept of them and the key it kept, or of a contact by their own name, which `friend` finds by
+    /// their unique identifier. `withholdsAuthor`: nobody confirmed the author of a relayed row.
+    static func forwardSource(of message: OCTMessageAbstract,
+                              ownName: String?,
+                              inSavedMessages: Bool,
+                              isGroup: Bool,
+                              groupTitle: String?,
+                              withholdsAuthor: Bool,
+                              friend: (String) -> OCTFriend?) -> ForwardSource {
+        var source = ForwardSource(ours: inSavedMessages || message.isOutgoing(),
+                                   authorName: nil,
+                                   confirmed: !withholdsAuthor,
+                                   isGroup: isGroup,
+                                   groupTitle: groupTitle.flatMap { $0.isEmpty ? nil : $0 },
+                                   authorLabel: "")
+        if source.ours {
+            source.authorName = ownName
         }
-
-        if message.isOutgoing() {
-            return String(localized: "chat_reply_self_name")
-        }
-        if withholdsAuthor {
-            return String(localized: "chat_reply_unknown_sender")
-        }
-        // KHANDAQ (names, docs/NAMES.md §5): cleaned names only.
-        if let name = clean(AirGroupTranscript.authorName(of: message)) {
-            return name
-        }
-        if let senderId = message.senderUniqueIdentifier, let friend = friend(senderId) {
+        else if let senderId = message.senderUniqueIdentifier, let author = friend(senderId) {
             // KHANDAQ (01.12.2026): the header travels, so it has the name they give themselves: the alias you gave them
             // stays on this device (docs/NAMES.md §1).
-            return clean(NameDisplay.contactCleanName(nickname: nil, name: friend.name, publicKey: friend.publicKey))
-                ?? NameDisplay.contact(nickname: nil, name: nil, publicKey: friend.publicKey)
+            source.authorName = NameDisplay.contactCleanName(nickname: nil, name: author.name, publicKey: author.publicKey)
+            source.authorLabel = KhandaqNames.fallbackLabel(publicKey: author.publicKey, role: .contact, language: NameDisplay.language)
         }
-        return String(localized: "chat_reply_unknown_sender")
+        else {
+            // A member by the name and the key the row kept of them (#83: a file keeps them on its file).
+            source.authorName = AirGroupTranscript.authorName(of: message)
+            let key = AirGroupTranscript.authorKey(of: message).uppercased()
+            if key.count == 64 {
+                source.authorLabel = KhandaqNames.fallbackLabel(publicKey: key, role: .member, language: NameDisplay.language)
+            }
+        }
+        return source
+    }
+
+    /// KHANDAQ (02.12.2026, inbox #113): what a forward of the text of `message` sends, to people or into Saved Messages
+    /// (ForwardHeaders.goes): one header line in the words of this device, nil for none, and the words; nil when there is
+    /// nothing to forward. KHANDAQ (#39/#32): the words as the bubble shows them, without the markup of a reply or a
+    /// mention; every header line in front of them goes, and the header names the author of the row, never whom those
+    /// lines name.
+    static func forwardedText(_ message: OCTMessageAbstract,
+                              source: ForwardSource,
+                              toSaved: Bool) -> (header: String?, words: String)? {
+        guard let raw = message.messageText?.text, !raw.isEmpty else {
+            return nil
+        }
+        let text = MessageReplyHelper.plainBody(for: message) ?? raw
+        guard let goes = ForwardHeaders.goes(text: text,
+                                             ours: source.ours,
+                                             authorName: source.authorName,
+                                             confirmed: source.confirmed,
+                                             group: source.isGroup ? source.groupTitle : nil,
+                                             toSaved: toSaved) else {
+            return nil
+        }
+        return (goes.header.map { ForwardHeaders.headerLine($0, label: source.authorLabel) }, goes.words)
     }
 
     /// True when the message went: handed to the core, or kept in Saved Messages (KHANDAQ sounds, 29.11.2026).
@@ -910,23 +955,17 @@ enum MessageForwarder {
         }
 
         if chat.isSavedMessages {
-            saveLocally(message, to: chat, manager: manager)
-            return true
+            return saveLocally(message, to: chat, manager: manager)
         }
 
         if let raw = message.messageText?.text, !raw.isEmpty {
-            // KHANDAQ (#39/#32): forward the clean visible body, NOT the original reply/mention wire
-            // markup. Re-sending the raw text made the forward masquerade as a reply (leaked quote) and
-            // left a tappable quote that could fuzzy-jump to an unrelated local message on the receiver.
-            // KHANDAQ (#iOS forward): strip any existing "↪ Переслано от …" header so re-forwards don't
-            // stack headers (and don't carry a stale "(null)" from a cross-platform/legacy sender).
-            let body = MessageReplyHelper.stripForwardedHeader(MessageReplyHelper.plainBody(for: message) ?? raw)
-            // KHANDAQ (#39): Telegram-style "Forwarded from <name>" attribution line above the body.
-            // String(localized:) formats by itself; formatting its result again sent "(null)" for the name.
-            let header = MessageReplyHelper.forwardMark + String(localized: "chat_forwarded_from_format",
-                                                                 forwardSourceName(for: message, manager: manager) as NSString)
+            // KHANDAQ (#39): a "Forwarded from" line over the words, Telegram-style; one line, never stacked (inbox #113).
+            guard let text = forwardedText(message, source: forwardSource(of: message, manager: manager), toSaved: false),
+                  let header = text.header else {
+                return false
+            }
             let maxBytes = chat.isGroup ? AirGroupComposeLimit.bytes : AirComposeLimit.bytes
-            let parts = forwardTextParts(header: header, body: body, maxBytes: maxBytes)
+            let parts = forwardTextParts(header: header, body: text.words, maxBytes: maxBytes)
             if chat.isGroup {
                 // One after another, in order, as a shared text goes to a group.
                 for part in parts {
@@ -995,26 +1034,29 @@ enum MessageForwarder {
         return dir
     }
 
-    private static func saveLocally(_ message: OCTMessageAbstract, to chat: OCTChat, manager: OCTManager) {
+    private static func saveLocally(_ message: OCTMessageAbstract, to chat: OCTChat, manager: OCTManager) -> Bool {
         if let raw = message.messageText?.text, !raw.isEmpty {
-            // KHANDAQ (#39): store the clean body, not the reply/mention wire markup.
-            // KHANDAQ (#iOS forward): also strip any "↪ Переслано от …" header so Saved copies aren't doubled.
-            manager.objects.addSavedTextMessage(
-                MessageReplyHelper.stripForwardedHeader(MessageReplyHelper.plainBody(for: message) ?? raw), to: chat)
-            return
+            // KHANDAQ (02.12.2026, inbox #113): a row of somebody else keeps whose it is, by the header of a forward,
+            // and the group of a member's; one of ours goes without one and stays ours. The author was lost: Saved
+            // Messages kept the words alone, as ours.
+            guard let text = forwardedText(message, source: forwardSource(of: message, manager: manager), toSaved: true) else {
+                return false
+            }
+            manager.objects.addSavedTextMessage(text.header.map { $0 + "\n" + text.words } ?? text.words, to: chat)
+            return true
         }
 
         guard let file = message.messageFile,
               let path = file.filePath(),
               FileManager.default.fileExists(atPath: path),
               let dir = savedFilesDirectory() else {
-            return
+            return false
         }
 
         let originalName = (file.fileName?.isEmpty == false) ? file.fileName! : (path as NSString).lastPathComponent
         let dest = dir.appendingPathComponent("\(UUID().uuidString)_\(originalName)")
         guard (try? FileManager.default.copyItem(atPath: path, toPath: dest.path)) != nil else {
-            return
+            return false
         }
 
         manager.objects.addSavedFileMessage(withPath: dest.path,
@@ -1022,5 +1064,6 @@ enum MessageForwarder {
                                             fileSize: file.fileSize,
                                             fileUTI: file.fileUTI,
                                             to: chat)
+        return true
     }
 }

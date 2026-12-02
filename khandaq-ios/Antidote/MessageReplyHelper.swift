@@ -307,21 +307,31 @@ enum MessageReplyHelper {
         return meta
     }
 
-    /// KHANDAQ (01.12.2026, review of #467): the author over a quote as this device shows them: "You" over a message of
-    /// ours (namingYou); a quote that only carries the tail of our key keeps the name its header carries, "Unknown" for a
-    /// relayed row nobody confirmed, and is not given our name here either; anyone else as this device names them
-    /// (namedLocally).
-    static func namedHere(_ meta: ReplyMeta?,
-                          by names: ReplyAuthorNames,
-                          ownTail: String,
-                          quotesOurs: (ReplyMeta) -> Bool) -> ReplyMeta? {
-        guard let meta = meta else {
+    /// KHANDAQ (01.12.2026, review of #467): the author over a quote as this device shows them. KHANDAQ (02.12.2026,
+    /// inbox #115): by the rule of every client (ReplyHeads.quotedAuthor): "You" over a message of ours for certain; the
+    /// person whose key the head carries as this device names them, by the label of the key when they have no name or
+    /// one that looks like the word for us; "Author not confirmed" for a head that names nobody and quotes no confirmed
+    /// author here; else the name that came, and "Unknown" without one or with a word an older version wrote for nobody.
+    /// `ourReply`: the reply is ours. The head that goes on the wire is not changed.
+    static func namedHere(_ meta: ReplyMeta?, in chat: ReplyHeads.Chat, ourReply: Bool) -> ReplyMeta? {
+        guard var meta = meta else {
             return nil
         }
-        guard isOwnTail(meta.senderPubkeyTail, ownTail) else {
-            return namedLocally(meta, by: names)
+        meta.localSenderName = nil
+        switch ReplyHeads.quotedAuthor(meta, in: chat, ourReply: ourReply) {
+            case .you:
+                meta.localSenderName = String(localized: "chat_reply_self_name")
+            case let .person(key, name):
+                meta.senderName = name ?? chat.label(key)
+            case .header(let name):
+                meta.senderName = name
+            case .unconfirmed:
+                meta.senderName = String(localized: "air_group_author_unconfirmed")
+            case .unknown:
+                // The quote and VoiceOver say "Unknown" (ChatReplyQuoteView, spokenQuote).
+                meta.senderName = ""
         }
-        return namingYou(meta, ownTail: ownTail, quotesOurs: quotesOurs)
+        return meta
     }
 
     private static func isOwnTail(_ tail: String, _ ownTail: String) -> Bool {
@@ -486,70 +496,23 @@ enum MessageReplyHelper {
         return nil
     }
 
-    // KHANDAQ (#iOS forward): a peer/legacy name that arrived as "(null)"/"null"/empty is not a real name.
-    static func cleanForwardName(_ raw: String) -> String? {
-        let t = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        if t.isEmpty || t == "(null)" || t.lowercased() == "null" { return nil }
-        return t
-    }
-
     /// The mark that opens a forward header inside the message text. It travels on the wire and the
     /// other clients look for it, so it stays exactly this; only the words after it come from the
     /// strings, which carry no arrow (redesign stage 3).
     static let forwardMark = "\u{21AA} "
 
-    // KHANDAQ (#iOS forward): the "↪ Переслано от …" attribution is plain text baked into the body at
-    // send time. Drop ALL contiguous leading "↪ " header lines, returning the real body — used before
-    // RE-forwarding so headers never stack ("↪ … \n ↪ … \n body").
-    static func stripForwardedHeader(_ text: String) -> String {
-        var lines = text.components(separatedBy: "\n")
-        while let first = lines.first, first.trimmingCharacters(in: .whitespaces).hasPrefix("↪ ") {
-            lines.removeFirst()
-        }
-        return lines.joined(separator: "\n")
-    }
-
-    // KHANDAQ (#iOS forward): collapse stacked/legacy "↪ Переслано от …" headers into exactly ONE clean
-    // header at DISPLAY time, so incoming cross-platform / pre-fix "(null)" and re-forward stacking are
-    // cleaned even without re-sending. Peels every contiguous leading "↪ " line, takes the outermost
-    // forwarder name, sanitizes "(null)"/empty away, and re-emits a single header (bare "↪ Переслано" /
-    // "↪ Forwarded" when there is no real name). Bodies without a "↪ " prefix pass through unchanged.
-    // KHANDAQ (inbox #65, review): withholdsName (asked only of a header with a name) puts "Unknown" in place of
-    // the name: the text is of an author nobody confirmed (AirGroupTranscript.withholdsAuthor), and so is the
-    // name it gives.
+    /// KHANDAQ (#iOS forward): one forwarded line over the words of a forwarded text, at display time. KHANDAQ
+    /// (02.12.2026, inbox #113): read by the rule of every client (ForwardHeaders): at most three header lines, in any of
+    /// the languages and as Android writes them, the outer one names whom it said; a header no words follow is words.
+    /// For a chat that does not know the author of the text; a conversation names them (ForwardHeaders.shown).
+    /// KHANDAQ (inbox #65, review): `withholdsName`: the text is of an author nobody confirmed
+    /// (AirGroupTranscript.withholdsAuthor), and so is the name it gives: the line names nobody.
     static func normalizeForwardedHeader(_ text: String, withholdsName: @autoclosure () -> Bool = false) -> String {
-        var lines = text.components(separatedBy: "\n")
-        guard let firstLine = lines.first,
-              firstLine.trimmingCharacters(in: .whitespaces).hasPrefix("↪ ") else {
+        guard ForwardHeaders.parse(text) != nil else {
             return text
         }
-        let outerHeader = firstLine.trimmingCharacters(in: .whitespaces)
-        while let f = lines.first, f.trimmingCharacters(in: .whitespaces).hasPrefix("↪ ") {
-            lines.removeFirst()
-        }
-        let body = lines.joined(separator: "\n")
-        var name: String? = nil
-        for prefix in ["↪ Переслано от ", "↪ Forwarded from "] {
-            if outerHeader.hasPrefix(prefix) {
-                // KHANDAQ (names, docs/NAMES.md §5): the sender of the forward wrote the name: cleaned like any other.
-                let clean = NameDisplay.clean(cleanForwardName(String(outerHeader.dropFirst(prefix.count))))
-                name = clean.isEmpty ? nil : clean
-                break
-            }
-        }
-        if name != nil && withholdsName() {
-            name = String(localized: "chat_reply_unknown_sender")
-        }
-        let header: String
-        if let name = name {
-            // String(localized:) formats by itself; formatting its result again had already lost the
-            // name, so every forward read "(null)".
-            header = forwardMark + String(localized: "chat_forwarded_from_format", NameDisplay.isolate(name) as NSString)
-        }
-        else {
-            header = forwardMark + String(localized: "chat_forwarded_noname")
-        }
-        return body.isEmpty ? header : header + "\n" + body
+        return ForwardHeaders.shown(text, inSavedMessages: false, outgoing: false, authorName: nil, authorLabel: "",
+                                    withholdsAuthor: withholdsName())
     }
 
     private static func parseHeader(_ headerBody: String) -> ReplyMeta? {

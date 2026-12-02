@@ -149,10 +149,21 @@ extension ChatGroupController {
         return MessageReplyHelper.pubkeyTail(submanagerGroups?.groupSelfPublicKey(for: chat))
     }
 
-    /// KHANDAQ (01.12.2026, review of #467): whether a quote names a message we sent in this group (ReplyTargetMatcher
-    /// .quotesOurs), the proof that it may name us "You": a relayed row nobody confirmed carries our tail when it claims us.
-    func quotesOurMessage(_ meta: MessageReplyHelper.ReplyMeta) -> Bool {
-        return ReplyTargetMatcher.quotesOurs(meta, in: messages, authors: replyTargetAuthors)
+    /// KHANDAQ (02.12.2026, inbox #115): the group as the line over the quote of `reply` reads it (ReplyHeads.Chat): a
+    /// relayed entry of an author nobody confirmed is nobody's (AirGroupTranscript.withholdsAuthor).
+    func replyHeadsChat(for reply: OCTMessageAbstract) -> ReplyHeads.Chat {
+        let messages = self.messages
+        let chat = self.chat
+        let groups = submanagerGroups
+        return ReplyHeads.chat(near: { ReplyTargetMatcher.messagesNear($0, in: messages) },
+                               reply: reply,
+                               authors: replyTargetAuthors,
+                               names: replyAuthorNames,
+                               ownTail: ownReplyTail,
+                               isGroup: true,
+                               withholds: { message in
+                                   groups.map { AirGroupTranscript.withholdsAuthor(of: message, in: chat, groups: $0) } ?? false
+                               })
     }
 
     func attachReplyQuoteHandler(to model: ChatReplyQuoting, of reply: OCTMessageAbstract, messages: Results<OCTMessageAbstract>) {

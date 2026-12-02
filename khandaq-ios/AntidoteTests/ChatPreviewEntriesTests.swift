@@ -87,10 +87,9 @@ final class ChatPreviewEntriesTests: XCTestCase {
 
         let entries = ChatPreviewController.entries(of: [relayed, theirs, ours, legacy], in: try group(), groups: UnattributingGroups())
 
-        let unknown = String(localized: "chat_reply_unknown_sender") as NSString
+        // KHANDAQ (02.12.2026, inbox #113): nobody is "Forwarded" alone, as every client shows it (tools/forwards).
         XCTAssertEqual(entries[0].text,
-                       MessageReplyHelper.forwardMark + String(localized: "chat_forwarded_from_format", NameDisplay.isolate(unknown as String) as NSString)
-                           + "\nThe meeting moved")
+                       MessageReplyHelper.forwardMark + String(localized: "chat_forwarded_noname") + "\nThe meeting moved")
         XCTAssertFalse(entries[0].text.contains("Bilal"), "the preview names whom an author nobody confirmed forwarded")
         XCTAssertEqual(entries[1].text, header + "\nSee you there", "the preview changed an entry from the feed")
         XCTAssertEqual(entries[2].text, header + "\nNoted", "the preview changed an entry of yours")

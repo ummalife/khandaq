@@ -569,9 +569,10 @@ class AirConversationModelTests: XCTestCase {
                                                                own: ChatReplyController.OwnAuthor(name: "Lucy at fix-ios-1", publicKey: groupKey),
                                                                friend: { _ in nil }))
 
-        // The header carries the name as you have it; a member reads it cleaned (docs/NAMES.md §5).
+        // The header carries the name you have there as the rules of names leave it (docs/NAMES.md §5, #115), and a
+        // member reads it as it came.
         let wire = MessageReplyHelper.encode(meta, bodyText: "I do")
-        XCTAssertTrue(wire.contains("Lucy at fix-ios-1"), "the header does not carry the name you have there")
+        XCTAssertTrue(wire.contains(NameDisplay.clean("Lucy at fix-ios-1")), "the header does not carry the name you have there")
         let read = try XCTUnwrap(MessageReplyHelper.parse(wire).reply)
         XCTAssertEqual(read.senderName, NameDisplay.clean("Lucy at fix-ios-1"))
         XCTAssertEqual(read.senderPubkeyTail, MessageReplyHelper.pubkeyTail(groupKey))
@@ -607,12 +608,14 @@ class AirConversationModelTests: XCTestCase {
         unknown.groupSenderPeerId = 7
         let meta = try XCTUnwrap(ChatReplyController.replyMeta(for: unknown, own: own, friend: { _ in nil }))
         XCTAssertEqual(meta.senderPubkeyTail, "")
-        XCTAssertEqual(meta.senderName, String(localized: "chat_reply_unknown_sender"))
+        // KHANDAQ (02.12.2026, inbox #115): no name either; "Unknown" went out as a name (tools/replies, "heads").
+        XCTAssertEqual(meta.senderName, "")
     }
 
     /// KHANDAQ (inbox #65, 29.11): a reply to a relayed entry of a group whose author nobody confirmed names nobody. The
     /// entry shows "Author not confirmed", and the header of its reply, which travels to every member, carried the name
-    /// it claims. The tail of the key it kept still goes, to find the quoted message.
+    /// it claims. KHANDAQ (02.12.2026, inbox #115): nor its key, as every client writes it (tools/replies, "heads"): a
+    /// quote with the key named that author on the other clients. The words and the time find the message.
     func testAReplyToAnEntryOfAnAuthorNotConfirmedNamesNobody() throws {
         let key = "c4b0e1a9d2f37c6e5a81b9d0f4e2c7a3b6d915e8f0a2c4b7d3e6f1a9c8b5e2d7"
         let own = ChatReplyController.OwnAuthor(name: "Me", publicKey: OCTManagerMock.demoSelfGroupKey)
@@ -627,8 +630,8 @@ class AirConversationModelTests: XCTestCase {
 
         let meta = try XCTUnwrap(ChatReplyController.replyMeta(for: relayed, own: own, friend: { _ in nil }, withholdsAuthor: true))
         let read = try XCTUnwrap(MessageReplyHelper.parse(MessageReplyHelper.encode(meta, bodyText: "Who wrote this?")).reply)
-        XCTAssertEqual(read.senderName, String(localized: "chat_reply_unknown_sender"), "the reply names the author nobody confirmed")
-        XCTAssertEqual(read.senderPubkeyTail, MessageReplyHelper.pubkeyTail(key))
+        XCTAssertEqual(read.senderName, "", "the reply names the author nobody confirmed")
+        XCTAssertEqual(read.senderPubkeyTail, "", "the reply carries the key of the author nobody confirmed")
         XCTAssertEqual(read.previewText, "Or a gathering?")
     }
 

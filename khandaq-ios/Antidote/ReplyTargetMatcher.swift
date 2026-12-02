@@ -219,13 +219,7 @@ enum ReplyTargetMatcher {
         guard meta.sortTimestampMs > 0 else {
             return false
         }
-        let near = messages.objects(with: datedNear(meta.sortTimestampMs, withinMs: sameTimeMs))
-        var candidates: [OCTMessageAbstract] = []
-        for index in (0..<near.count).reversed() {
-            if let message = near.object(at: index), !message.isInvalidated {
-                candidates.append(message)
-            }
-        }
+        let candidates = messagesNear(meta.sortTimestampMs, in: messages)
         let rows: [Row?] = candidates.map { row($0, authors: authors) }
         guard let position = find(rows, meta: meta), candidates[position].isOutgoing(), let target = rows[position] else {
             return false
@@ -233,6 +227,24 @@ enum ReplyTargetMatcher {
         return (meta.localMessageId > 0 && target.rowId == meta.localMessageId)
             || candidates[position].messageFile != nil
             || sameWords(meta.previewText, target.words)
+    }
+
+    /// KHANDAQ (02.12.2026, inbox #115): the messages of `messages` dated within `sameTimeMs` of `timeMs` (by any of
+    /// their times), oldest first: those the line over a quote reads (ReplyHeads.Chat.nearby). None for no time.
+    static func messagesNear(_ timeMs: Int64, in messages: Results<OCTMessageAbstract>) -> [OCTMessageAbstract] {
+        guard timeMs > 0 else {
+            return []
+        }
+        let near = messages.objects(with: datedNear(timeMs, withinMs: sameTimeMs))
+        var found: [OCTMessageAbstract] = []
+        for index in (0..<near.count).reversed() {
+            // The store is asked a second wider (datedNear); the window itself is kept to the millisecond.
+            if let message = near.object(at: index), !message.isInvalidated,
+               row(of: message, authorTail: nil, groupText: false).distance(to: timeMs) <= sameTimeMs {
+                found.append(message)
+            }
+        }
+        return found
     }
 
     /// True when a message with these `words` says what `quoted` quotes.

@@ -653,6 +653,7 @@
 "chat_reply_header" = "В ответ %@";
 "chat_reply_self_name" = "Вы";
 "chat_reply_header_self" = "В ответ себе";
+"chat_reply_header_message" = "Ответ на сообщение";
 "chat_reply_unknown_sender" = "Неизвестно";
 "chat_reply_deleted" = "Удалённое сообщение";
 "chat_reply_target_missing" = "Исходного сообщения нет в этом чате";

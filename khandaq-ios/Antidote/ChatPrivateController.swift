@@ -431,9 +431,38 @@ class ChatPrivateController: PortraitChatController {
 
     /// KHANDAQ (names, docs/NAMES.md §9): who a quote here can name, by the names this device gives them: you and the
     /// person.
+    /// KHANDAQ (02.12.2026, inbox #115): the person by their name here, "" for the label of their key, and their alias.
     fileprivate var replyAuthorNames: ReplyAuthorNames {
-        return ReplyAuthorNames([(key: submanagerUser?.publicKey, name: NameDisplay.own(submanagerUser?.userName())),
-                                 (key: friend?.publicKey, name: friend?.displayName ?? "")])
+        let person = friend.flatMap { $0.isInvalidated ? nil : $0 }
+        return ReplyAuthorNames(people: [(key: person?.publicKey, name: person?.cleanName ?? "",
+                                          alias: NameDisplay.clean(person?.nickname))],
+                                role: .contact)
+    }
+
+    /// KHANDAQ (02.12.2026, inbox #113): the words of a text of this chat under its forwarded line (ForwardHeaders.shown):
+    /// the person by the name they gave themselves, or the label of their key, where an older client wrote its word for
+    /// them over a message of their own.
+    fileprivate func shownForward(_ body: String, of message: OCTMessageAbstract) -> String {
+        let person = friend.flatMap { $0.isInvalidated ? nil : $0 }
+        return ForwardHeaders.shown(body,
+                                    inSavedMessages: chat.isSavedMessages,
+                                    outgoing: message.isOutgoing(),
+                                    authorName: person.map { NameDisplay.contactCleanName(nickname: nil, name: $0.name, publicKey: $0.publicKey) },
+                                    authorLabel: person.map {
+                                        KhandaqNames.fallbackLabel(publicKey: $0.publicKey, role: .contact, language: NameDisplay.language)
+                                    } ?? "")
+    }
+
+    /// KHANDAQ (02.12.2026, inbox #115): this chat as the line over the quote of `reply` reads it (ReplyHeads.Chat).
+    fileprivate func replyHeadsChat(for reply: OCTMessageAbstract) -> ReplyHeads.Chat {
+        let messages = self.messages
+        return ReplyHeads.chat(near: { ReplyTargetMatcher.messagesNear($0, in: messages) },
+                               reply: reply,
+                               authors: replyTargetAuthors,
+                               names: replyAuthorNames,
+                               ownTail: ownReplyTail,
+                               isGroup: false,
+                               withholds: { _ in false })
     }
 
     fileprivate func stopLocationSharing() {
@@ -445,9 +474,8 @@ class ChatPrivateController: PortraitChatController {
         // KHANDAQ (wave 1, 30.11.2026, inbox #89): a quote of a message of ours names us "You"; the contact is named
         // as this device names them (names, docs/NAMES.md §9). KHANDAQ (01.12.2026): ours as found here, not by the tail.
         model.replyMeta = MessageReplyHelper.namedHere(deletedReplyTargets.marked(parsed.reply, of: message, in: messages),
-                                                       by: replyAuthorNames,
-                                                       ownTail: ownReplyTail,
-                                                       quotesOurs: quotesOurMessage)
+                                                       in: replyHeadsChat(for: message),
+                                                       ourReply: message.isOutgoing())
         model.searchHighlight = messageSearchQuery.isEmpty ? nil : messageSearchQuery
         let body = parsed.bodyText
 
@@ -459,9 +487,9 @@ class ChatPrivateController: PortraitChatController {
         else {
             model.locationLatitude = nil
             model.locationLongitude = nil
-            // KHANDAQ (#iOS forward): clean stacked/legacy "↪ Переслано от (null)" headers at display time
-            // (incoming cross-platform / pre-fix forwards can't be re-sent). No-op for non-forward bodies.
-            model.message = MessageReplyHelper.normalizeForwardedHeader(body)
+            // KHANDAQ (#iOS forward): one forwarded line at display time. KHANDAQ (02.12.2026, inbox #113): by the rule
+            // of every client, and in Saved Messages a row with a header is of whom it names.
+            model.message = shownForward(body, of: message)
         }
     }
 
@@ -1027,9 +1055,8 @@ extension ChatPrivateController {
         let first = album.replyTarget
         model.replyMeta = MessageReplyHelper.namedHere(
             deletedReplyTargets.marked(MessageReplyHelper.parse(first.messageFile?.replyHeader).reply, of: first, in: messages),
-            by: replyAuthorNames,
-            ownTail: ownReplyTail,
-            quotesOurs: quotesOurMessage)
+            in: replyHeadsChat(for: first),
+            ourReply: first.isOutgoing())
         attachReplyQuoteHandler(to: model, of: first)
         if !model.incoming {
             model.delivered = album.itemsHere.allSatisfy { $0.messageFile?.isDelivered == true || $0.messageFile?.fileType == .ready }
@@ -3108,9 +3135,8 @@ private extension ChatPrivateController {
             deletedReplyTargets.marked(MessageReplyHelper.parse(message.messageFile?.replyHeader).reply,
                                        of: message,
                                        in: messages),
-            by: replyAuthorNames,
-            ownTail: ownReplyTail,
-            quotesOurs: quotesOurMessage)
+            in: replyHeadsChat(for: message),
+            ourReply: message.isOutgoing())
         attachReplyQuoteHandler(to: model, of: message)
 
         // KHANDAQ (#15): render 1:1 voice notes as a player (parity with groups).

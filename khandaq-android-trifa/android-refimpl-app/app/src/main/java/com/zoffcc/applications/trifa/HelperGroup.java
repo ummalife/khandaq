@@ -1428,8 +1428,8 @@ public class HelperGroup
     }
 
     /**
-     * Return from send_group_text_message_resilient: queue in DB, flush once the group is connected and someone else
-     * is in it (is_group_text_send_ready).
+     * Return from send_group_text_message_resilient: queue in DB, flush once our own node is online, the group is
+     * connected and someone else is in it (own_node_online_now, is_group_text_send_ready).
      */
     public static final long GROUP_SEND_QUEUE_WHEN_UNCONNECTED = -98L;
     public static final String PENDING_GROUP_MESSAGE_ID_TOX = "00000000";
@@ -1813,6 +1813,16 @@ public class HelperGroup
                && peer_count > 1L;
     }
 
+    /**
+     * KHANDAQ (UX-1, 02.12.2026): whether our own node is online now, directly or through a relay, as the Network
+     * screen says (AirNetworkActivity.stateNow): with the system's network gone, or toxcore not connected, nothing
+     * leaves this device.
+     */
+    static boolean own_node_online_now()
+    {
+        return AirConversationModel.nodeOnline(AirNetworkActivity.stateNow());
+    }
+
     static long send_group_text_message_resilient(@NonNull final String group_identifier, final long group_number,
                                                 @NonNull final String message)
     {
@@ -1842,6 +1852,18 @@ public class HelperGroup
         long group_num = group_number;
         for (int attempt = 0; attempt < GROUP_SEND_MAX_ATTEMPTS; attempt++)
         {
+            // KHANDAQ (UX-1, 02.12.2026): our own node first (head-and-field, "Our own node is off or connecting"):
+            // Send waits while it is not online. toxcore counts the group connected, and its members confirmed, for
+            // a while after the network goes, and took the text with a message id: it showed as sent under "No
+            // network", and whether it got anywhere was up to toxcore's timeouts. It waits on this device as a text to
+            // nobody does, without retries, and the delivery watchdog's flush sends it once our node is online again.
+            if (!own_node_online_now())
+            {
+                HelperGeneric.logI(TAG, "send_group_text_message_resilient:own_node_offline id="
+                        + group_identifier_short(group_identifier, false) + " -> waits");
+                return GROUP_SEND_QUEUE_WHEN_UNCONNECTED;
+            }
+
             if (group_num < 0)
             {
                 group_num = ensure_group_in_tox(group_identifier);
@@ -10243,6 +10265,16 @@ public class HelperGroup
                     orma.updateGroupMessage().idEq(pending_msg.id).
                             message_id_tox(fourbytes_of_long_to_hex(message_id)).
                             execute();
+                    // KHANDAQ (UX-1, 02.12.2026): the open chat and the chat list redraw the row, so its transit
+                    // mark turns into the sent one as it goes. The header refresh below redraws no message: the row
+                    // kept the mark it was drawn with until the chat was opened again.
+                    final java.util.List<GroupMessage> sent = orma.selectFromGroupMessage().idEq(pending_msg.id).
+                            toList();
+                    if ((sent != null) && !sent.isEmpty())
+                    {
+                        update_group_message_in_list(sent.get(0));
+                    }
+                    HelperFriend.refresh_chat_list_group_row_wrapper(id_lower);
                     update_group_in_groupmessagelist(group_identifier);
                 }
                 else if (message_id == GROUP_SEND_QUEUE_WHEN_UNCONNECTED)

@@ -99,6 +99,7 @@ public class GroupOwnOldTextsTest
     private Context context;
     private GroupMessageTombstones.Store appTombstones;
     private Executor appWriter;
+    private int appSelfConnection;
     private String group;
 
     @Before
@@ -115,6 +116,9 @@ public class GroupOwnOldTextsTest
         appWriter = OwnSentLedger.writer;
         OwnSentLedger.writer = Runnable::run;
         OwnSentLedger.forgetRead();
+        // Our own node online, directly: a group text goes only then (HelperGroup.own_node_online_now).
+        appSelfConnection = TRIFAGlobals.global_self_connection_status;
+        TRIFAGlobals.global_self_connection_status = ToxVars.TOX_CONNECTION.TOX_CONNECTION_UDP.value;
 
         final byte[] chatId = new byte[32];
         Arrays.fill(chatId, (byte) 0x7C);
@@ -133,6 +137,7 @@ public class GroupOwnOldTextsTest
         HelperMessageDelete.GROUP_TOMBSTONES = appTombstones;
         OwnSentLedger.forgetRead();
         OwnSentLedger.writer = appWriter;
+        TRIFAGlobals.global_self_connection_status = appSelfConnection;
         TrifaToxService.orma = null;
         Tox.reset(new byte[32]);
     }
@@ -565,6 +570,45 @@ public class GroupOwnOldTextsTest
         HelperGroup.delete_group(group);
     }
 
+    // ---- our own node (UX-1, head-and-field) ----
+
+    /**
+     * KHANDAQ (UX-1, 02.12.2026): Send waits while our own node is not online. toxcore counts the group connected, and
+     * its members confirmed, for a while after the network goes, and took the text with a message id: it showed as
+     * sent under "No network". It waits here now, as a text to a group with nobody else in it does, and the flush of
+     * the waiting texts sends it once our node is online again.
+     */
+    @Test
+    public void our_text_waits_here_while_our_own_node_is_not_online_and_goes_once_it_is()
+    {
+        TRIFAGlobals.global_self_connection_status = ToxVars.TOX_CONNECTION.TOX_CONNECTION_NONE.value;
+        assertEquals(HelperGroup.GROUP_SEND_QUEUE_WHEN_UNCONNECTED,
+                     HelperGroup.send_group_text_message_resilient(group, Tox.group, WORDS, false));
+        assertTrue("toxcore took nothing", Tox.texts().isEmpty());
+        keep(WORDS, HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX);
+
+        final boolean appStarted = TrifaToxService.is_tox_started;
+        TrifaToxService.is_tox_started = true;
+        try
+        {
+            // Still connecting: the flush leaves it waiting.
+            HelperGroup.flush_pending_group_messages(group);
+            assertTrue("still waiting", Tox.texts().isEmpty());
+            only(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX);
+
+            TRIFAGlobals.global_self_connection_status = ToxVars.TOX_CONNECTION.TOX_CONNECTION_UDP.value;
+            HelperGroup.flush_pending_group_messages(group);
+        }
+        finally
+        {
+            TrifaToxService.is_tox_started = appStarted;
+        }
+        assertEquals(Collections.singletonList(WORDS), Tox.texts());
+        final List<GroupMessage> rows = rowsOfTheGroup();
+        assertEquals(1, rows.size());
+        assertNotEquals(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX, rows.get(0).message_id_tox);
+    }
+
     /** A start of the app: what was read of the rows is read again. */
     private static void startAgain()
     {
@@ -576,6 +620,12 @@ public class GroupOwnOldTextsTest
     {
         final long messageId = HelperGroup.send_group_text_message_resilient(group, Tox.group, text, false);
         assertTrue("sent: " + messageId, messageId > 0L);
+        return keep(text, HelperGeneric.fourbytes_of_long_to_hex(messageId));
+    }
+
+    /** The row the chat keeps for our text: under toxcore's message id, or under PENDING while it waits here. */
+    private GroupMessage keep(final String text, final String messageIdTox)
+    {
         final GroupMessage m = new GroupMessage();
         m.is_new = false;
         m.tox_group_peer_pubkey = Tox.self.toUpperCase(Locale.ROOT);
@@ -591,7 +641,7 @@ public class GroupOwnOldTextsTest
         m.text = text;
         m.was_synced = false;
         m.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NONE.value;
-        m.message_id_tox = HelperGeneric.fourbytes_of_long_to_hex(messageId);
+        m.message_id_tox = messageIdTox;
         assertTrue(HelperGroup.insert_into_group_message_db(m, false) > 0L);
         return only(m.message_id_tox);
     }

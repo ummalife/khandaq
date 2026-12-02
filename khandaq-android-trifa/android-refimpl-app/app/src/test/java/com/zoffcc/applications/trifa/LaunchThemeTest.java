@@ -16,6 +16,8 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
+import org.robolectric.fakes.RoboSplashScreen;
+import org.robolectric.shadows.ShadowActivity;
 import org.robolectric.util.ReflectionHelpers;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -212,22 +214,35 @@ public class LaunchThemeTest
 
     // ---- helpers ----
 
-    /** The launch screen of the system: the themes it is told. */
-    @Implements(className = "android.window.SplashScreen$SplashScreenImpl", minSdk = Build.VERSION_CODES.S,
-                isInAndroidSdk = false)
-    public static class Screen
+    /**
+     * The activity with the launch screen of the system: the themes it is told. Robolectric's own activity gives a fake
+     * screen that keeps the last theme only and never refuses.
+     */
+    @Implements(value = Activity.class, looseSignatures = true)
+    public static class Screen extends ShadowActivity
     {
         static final List<Integer> told = new ArrayList<>();
         static boolean refuses = false;
 
-        @Implementation
-        protected void setSplashScreenTheme(final int themeId)
+        private final RoboSplashScreen screen = new RoboSplashScreen()
         {
-            if (refuses)
+            @Override
+            public void setSplashScreenTheme(final int themeId)
             {
-                throw new SecurityException("refused");
+                if (refuses)
+                {
+                    throw new SecurityException("refused");
+                }
+                told.add(themeId);
+                super.setSplashScreenTheme(themeId);
             }
-            told.add(themeId);
+        };
+
+        @Override
+        @Implementation(minSdk = Build.VERSION_CODES.S)
+        protected synchronized Object getSplashScreen()
+        {
+            return screen;
         }
     }
 

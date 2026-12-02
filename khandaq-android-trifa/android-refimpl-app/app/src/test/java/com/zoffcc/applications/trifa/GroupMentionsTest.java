@@ -2,6 +2,8 @@ package com.zoffcc.applications.trifa;
 
 import org.junit.Test;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -9,6 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -253,5 +256,25 @@ public class GroupMentionsTest
         assertTrue(GroupMentionInputController.matchingMembers(all, "zzz").isEmpty());
         assertEquals("ежик", GroupMentionInputController.fold("Ёжик"));
         assertEquals("", GroupMentionInputController.fold(null));
+    }
+
+    /**
+     * KHANDAQ (02.12.2026): the notification of a mention reads "Mentioned you: text", with the space. aapt drops a
+     * space at the end of a string that is not quoted, so it read "Mentioned you:text"; the words of every language
+     * whose colon is followed by a space are quoted now. (Chinese ends in a full-width colon, which takes none.)
+     */
+    @Test
+    public void the_words_before_a_mention_in_the_notification_keep_their_space() throws Exception
+    {
+        final Pattern prefix = Pattern.compile("<string name=\"group_mention_notification_prefix\">(.*?)</string>");
+        for (final String folder : new String[]{"values", "values-ru", "values-ar"})
+        {
+            final String xml = new String(Files.readAllBytes(NameRulesVectorsTest.repoFile(
+                    "khandaq-android-trifa/android-refimpl-app/app/src/main/res/" + folder + "/strings.xml").toPath()),
+                                          StandardCharsets.UTF_8);
+            final Matcher m = prefix.matcher(xml);
+            assertTrue(folder, m.find());
+            assertTrue(folder + ": " + m.group(1), m.group(1).startsWith("\"") && m.group(1).endsWith(": \""));
+        }
     }
 }

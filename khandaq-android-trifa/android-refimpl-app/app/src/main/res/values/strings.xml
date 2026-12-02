@@ -611,7 +611,7 @@
     <string name="group_invite_no_friends_available">No contacts available to invite.</string>
     <string name="group_send_voice_confirm_title">Send voice message?</string>
     <string name="group_send_voice_confirm_message">Send this voice message to the group?</string>
-    <string name="group_mention_notification_prefix">Mentioned you: </string>
+    <string name="group_mention_notification_prefix">"Mentioned you: "</string>
     <string name="group_peer_unknown">Unknown</string>
     <string name="group_incoming_message_error">Could not process incoming group message.</string>
     <string name="group_file_send_failed">Group file send failed.</string>

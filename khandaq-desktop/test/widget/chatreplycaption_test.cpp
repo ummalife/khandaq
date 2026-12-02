@@ -315,6 +315,7 @@ private slots:
     void everyCaseOfTheHeads_data();
     void everyCaseOfTheHeads();
     void aQuoteSaysItsAuthorAnewWhenItsMessageComesOrChanges();
+    void aQuoteNamesItsAuthorAsTheirOwnMessageComes();
 
 private:
     using Kind = ChatWidget::Kind;
@@ -1412,6 +1413,41 @@ void TestChatReplyCaption::aQuoteSaysItsAuthorAnewWhenItsMessageComesOrChanges()
     QCOMPARE(quoteOver(2), bilal);
     QCOMPARE(log->at(ChatLogIdx(size_t{1})).getContentAsMessage().message.content, atTen);
     QCOMPARE(log->at(ChatLogIdx(size_t{2})).getContentAsMessage().message.content, toYou);
+}
+
+void TestChatReplyCaption::aQuoteNamesItsAuthorAsTheirOwnMessageComes()
+{
+    // KHANDAQ (02.12.2026, #115 review): what was found for a quote goes when an entry near the
+    // time it names comes (forgetQuotesNear): the message, from its author, names them at once.
+    using Named = Air::QuotedAuthor::Kind;
+    const QString lesson = QStringLiteral("Is the lesson at nine?");
+    const qint64 asked = start + 10 * minute;
+    Air::ReplyMeta toNobody;
+    toNobody.timeMs = asked;
+    toNobody.words = lesson;
+    makeLog(1);
+    putText(*log, 0, yusuf, QStringLiteral("Bilal"), start + minute,
+            Air::replyHead(toNobody) + QStringLiteral("At ten"), QByteArray(4, '\x02'));
+    QJsonObject known;
+    known.insert(QStringLiteral("A"),
+                 QJsonObject{{QStringLiteral("name"), QStringLiteral("Amina")}});
+    known.insert(QStringLiteral("B"),
+                 QJsonObject{{QStringLiteral("name"), QStringLiteral("Bilal")}});
+    open(Kind::Group, membersOf(known));
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    QTRY_COMPARE(quoteOver(0), describe(Air::QuotedAuthor(Named::Unconfirmed)));
+
+    Message came;
+    came.isAction = false;
+    came.content = lesson;
+    came.timestamp = QDateTime::fromMSecsSinceEpoch(asked);
+    came.wireId = QByteArray(4, '\x04');
+    log->onRelayedMessageReceived(maryam, QStringLiteral("Amina"), came);
+    settle();
+    QTRY_COMPARE(quoteOver(0), describe(Air::QuotedAuthor(Named::Person, QStringLiteral("Amina"),
+                                                          Air::toneIndex(maryam.toString()))));
 }
 
 int main(int argc, char* argv[])

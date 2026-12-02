@@ -17,6 +17,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.khandaq.messenger.R;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
@@ -31,6 +32,7 @@ import java.util.TreeMap;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -190,6 +192,52 @@ public class NamesDisplayTest
         assertEquals("", HelperGroup.clean_group_peer_name("\u200b\u202e\u2066", ISA_A));
         assertEquals("M", AirModel.Initials.from("Member #A1A1A1"));
         assertEquals("\u0418", AirModel.Initials.from("\u0418\u0441\u0430 #A1A1A1"));
+    }
+
+    /**
+     * KHANDAQ (02.12.2026, inbox #115): a member whose name is no name ("12345", tools/names "digits-only") or who has
+     * none is named by the label of their key wherever their message shows: its entry in the chat, the preview in the
+     * list of chats and the notification. The entry said "A member" there; that is left for an entry with neither a
+     * name nor a key.
+     */
+    @Test
+    public void a_member_without_a_name_is_named_alike_in_the_chat_the_list_and_the_notification()
+    {
+        final byte[] chatId = new byte[32];
+        Arrays.fill(chatId, (byte) 0x6B);
+        NamesIncomingBypassTest.Tox.reset(78L, chatId);
+        NamesIncomingBypassTest.Tox.member(3L, ISA_A, "12345");
+        NamesIncomingBypassTest.Tox.member(4L, ISA_B, "");
+        NamesIncomingBypassTest.Tox.member(5L, OMAR, "Omar");
+        final String gid = HelperGroup.tox_group_by_groupnum__wrapper(78L);
+        assertNotNull(gid);
+        final String[][] members = {{ISA_A, "12345", "Member #A1A1A1"}, {ISA_B, "", "Member #B2B2B2"},
+                                    {OMAR, "Omar", "Omar"}};
+        for (final String[] one : members)
+        {
+            final String key = one[0];
+            final String shown = one[2];
+            final GroupMessage m = new GroupMessage();
+            m.group_identifier = gid;
+            m.tox_group_peer_pubkey = key;
+            m.tox_group_peername = one[1];
+            m.direction = 0;
+            m.text = "Salam";
+            // The entry in the chat (GroupMessageListHolder_text_incoming_not_read.entryAuthorName).
+            assertEquals(one[1], shown, HelperGroup.group_entry_author_label(
+                    HelperGroup.group_entry_author_name(gid, key, m.tox_group_peername), key));
+            // The preview in the list of chats.
+            assertEquals(one[1],
+                         context.getString(R.string.chat_list_preview_sender, NameRules.isolate(shown), "Salam"),
+                         ChatListUiHelper.air_group_preview(context, m));
+            // The notification (HelperMsgNotification.show_msg_notification names the member so).
+            assertEquals(one[1], shown, HelperGroup.tox_group_peer_get_name__wrapper(gid, key));
+        }
+        // "A member": an entry with neither a name nor a key.
+        assertNull(HelperGroup.group_entry_author_label(null, null));
+        assertNull(HelperGroup.group_entry_author_label("", ""));
+        assertNull(HelperGroup.group_entry_author_label(null, "A1A1A1"));
+        assertEquals("Omar", HelperGroup.group_entry_author_label("Omar", null));
     }
 
     // ---- §6.2: isolation ----

@@ -308,9 +308,11 @@ public class GroupMessageListHolder_file_incoming_state_cancel extends RecyclerV
         try
         {
             // KHANDAQ (docs/NAMES.md §5, §9): the member's name by key now, else the one the entry kept, both cleaned;
-            // neither: the key's label ("Member #A1B2C3") and a tile without initials.
-            String peer_name = HelperGroup.group_entry_author_name(m.group_identifier, message__tox_peerpubkey,
-                                                                   message__tox_peername);
+            // neither: the key's label ("Member #A1B2C3"). KHANDAQ (02.12.2026, inbox #115): the tile goes by that key
+            // as well, as a text entry's does; a tile without initials only for an entry with neither a name nor a key.
+            String peer_name = HelperGroup.group_entry_author_label(
+                    HelperGroup.group_entry_author_name(m.group_identifier, message__tox_peerpubkey,
+                                                        message__tox_peername), message__tox_peerpubkey);
             if (peer_name != null)
             {
                 tile_name = peer_name;

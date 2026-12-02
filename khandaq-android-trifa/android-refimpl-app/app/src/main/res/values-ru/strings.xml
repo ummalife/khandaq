@@ -978,7 +978,7 @@
     <string name="group_invite_no_friends_available">Нет контактов для приглашения.</string>
     <string name="group_send_voice_confirm_title">Отправить голосовое?</string>
     <string name="group_send_voice_confirm_message">Отправить это голосовое сообщение в группу?</string>
-    <string name="group_mention_notification_prefix">Упомянул(а) вас: </string>
+    <string name="group_mention_notification_prefix">"Упомянул(а) вас: "</string>
     <string name="group_peer_unknown">Неизвестно</string>
     <string name="group_incoming_message_error">Не удалось обработать входящее групповое сообщение.</string>
     <string name="group_file_send_failed">Не удалось отправить файл в группу.</string>

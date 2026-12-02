@@ -708,7 +708,7 @@
     <string name="group_invite_friend_fail_send">تعذر الوصول إلى جهة الاتصال. تأكد من أنها متصلة.</string>
     <string name="group_invite_friend_invite_fail">تعذر إنشاء دعوة المجموعة.</string>
     <string name="group_invite_no_friends_available">لا توجد جهات اتصال متاحة للدعوة.</string>
-    <string name="group_mention_notification_prefix">ذكرك: </string>
+    <string name="group_mention_notification_prefix">"ذكرك: "</string>
     <string name="chat_file_empty">لا يمكن إرسال ملف فارغ.</string>
     <string name="chat_media_still_downloading">لا يزال هذا الملف قيد التنزيل. يرجى الانتظار.</string>
     <string name="chat_media_retry_download">إعادة التنزيل</string>

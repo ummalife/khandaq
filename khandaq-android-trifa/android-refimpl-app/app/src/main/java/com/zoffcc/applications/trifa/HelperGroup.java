@@ -699,6 +699,22 @@ public class HelperGroup
     }
 
     /**
+     * KHANDAQ (02.12.2026, inbox #115): who a group entry is from, as the chat list and the notification name them
+     * ({@link #tox_group_peer_get_name__wrapper}): named, a name of {@link #group_entry_author_name}, else the label of
+     * the member's key ("Member #A1B2C3", docs/NAMES.md §5.2); null only for an entry with neither a name nor a key,
+     * which the transcript calls "A member".
+     */
+    @Nullable
+    static String group_entry_author_label(@Nullable final String named, @Nullable final String peer_pubkey)
+    {
+        if (named != null && !named.isEmpty())
+        {
+            return named;
+        }
+        return is_valid_group_peer_pubkey(peer_pubkey) ? HelperFriend.member_fallback_label(peer_pubkey) : null;
+    }
+
+    /**
      * KHANDAQ (0.2.63): the name a text or a file of the group's history goes out under (send_ngch_syncmsg,
      * send_ngch_syncfile). It was the name the author has now only, and for an author the group does not know now
      * (not in the group, no row in the peer table, no friend) that is the end of the key (peer_pubkey_short_id),

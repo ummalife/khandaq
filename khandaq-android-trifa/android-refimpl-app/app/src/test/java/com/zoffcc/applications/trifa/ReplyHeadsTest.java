@@ -39,6 +39,7 @@ import static com.zoffcc.applications.trifa.ToxVars.TOX_FILE_CONTROL.TOX_FILE_CO
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -239,6 +240,58 @@ public class ReplyHeadsTest
         HelperReply.markDeletedTarget(reply, answer);
         assertFalse(reply.authorIsSelf);
         assertEquals("Somebody", MessageReplyHelper.shownAuthor(context, reply));
+    }
+
+    /**
+     * KHANDAQ (02.12.2026, #115 review): the member a head names in a group is the one whose key ends in its tail, as
+     * the database finds them, in either case: two members with that tail are nobody, a member of another group does
+     * not count, the same member kept twice is one, and a tail that is not hex is nobody's (no wildcard of LIKE).
+     */
+    @Test
+    public void the_member_of_a_tail_is_the_one_whose_key_ends_in_it_and_two_are_nobody()
+    {
+        final InMemoryOrma db = new InMemoryOrma();
+        TrifaToxService.orma = db;
+        final String gid = key("7A");
+        final String other = key("7B");
+        final String first = key("11").substring(0, 56) + "ABCDEF12";
+        final String second = key("22").substring(0, 56) + "ABCDEF12";
+        final String third = key("33").substring(0, 56) + "0F1E2D3C";
+        member(db, gid, first);
+        member(db, gid, second);
+        member(db, gid, third);
+        // The same member in a row whose writer kept the group's id in small letters.
+        member(db, gid.toLowerCase(java.util.Locale.ROOT), third.toLowerCase(java.util.Locale.ROOT));
+        member(db, other, key("44").substring(0, 56) + "0F1E2D3C");
+
+        assertNull(HelperReply.memberKeyByTail(gid, "ABCDEF12"));
+        // The key as a row of the member keeps it, in either case.
+        assertEquals(third, upper(HelperReply.memberKeyByTail(gid, "0f1e2d3c")));
+        assertEquals(third, upper(HelperReply.memberKeyByTail(gid.toLowerCase(java.util.Locale.ROOT), "0F1E2D3C")));
+        assertEquals(third, upper(HelperReply.memberKeyByTail(gid, "330F1E2D3C")));
+        assertNull(HelperReply.memberKeyByTail(gid, "0F1E2D3D"));
+        for (final String wild : new String[]{"%%%%%%%%", "________", "%F1E2D3C", "_F1E2D3C", "0F1E2D3", "", null})
+        {
+            assertNull(String.valueOf(wild), HelperReply.memberKeyByTail(gid, wild));
+        }
+        assertFalse(HelperReply.isHexTail("0F1E2D3\u0663"));
+        assertTrue(HelperReply.isHexTail("0f1E2d3C"));
+    }
+
+    private static String upper(final String key)
+    {
+        return (key == null) ? null : key.toUpperCase(java.util.Locale.ROOT);
+    }
+
+    private static void member(final InMemoryOrma db, final String gid, final String key)
+    {
+        final GroupPeerDB row = new GroupPeerDB();
+        row.group_identifier = gid;
+        row.tox_group_peer_pubkey = key;
+        row.peer_name = "";
+        row.first_join_timestamp = T0;
+        row.last_update_timestamp = T0;
+        db.insertIntoGroupPeerDB(row);
     }
 
     @Test

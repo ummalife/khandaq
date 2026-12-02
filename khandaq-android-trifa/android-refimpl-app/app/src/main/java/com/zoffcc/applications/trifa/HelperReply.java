@@ -324,6 +324,27 @@ final class HelperReply
         return near.values();
     }
 
+    /**
+     * Whether tail can be the end of a key: 8 hex digits or more. Nothing else is looked for, so a tail from the wire
+     * never reaches LIKE with a wildcard in it.
+     */
+    static boolean isHexTail(@Nullable final String tail)
+    {
+        if ((tail == null) || (tail.length() < 8))
+        {
+            return false;
+        }
+        for (int i = 0; i < tail.length(); i++)
+        {
+            final char ch = tail.charAt(i);
+            if (!(((ch >= '0') && (ch <= '9')) || ((ch >= 'a') && (ch <= 'f')) || ((ch >= 'A') && (ch <= 'F'))))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** Whether the key ends in the tail a reply's header carries (8 hex digits, any case). */
     static boolean tailOf(@Nullable final String key, @Nullable final String tail)
     {
@@ -333,9 +354,9 @@ final class HelperReply
 
     /** The one member of the group whose key ends in tail; null for none or for two. */
     @Nullable
-    private static String memberKeyByTail(final String groupIdentifier, @Nullable final String tail)
+    static String memberKeyByTail(final String groupIdentifier, @Nullable final String tail)
     {
-        if ((orma == null) || (tail == null) || (tail.length() < 8))
+        if ((orma == null) || (groupIdentifier == null) || !isHexTail(tail))
         {
             return null;
         }
@@ -346,8 +367,10 @@ final class HelperReply
                 groupIdentifier.toUpperCase(java.util.Locale.ROOT)));
         for (final String id : ids)
         {
+            // KHANDAQ (02.12.2026, #115 review): this runs as a reply is drawn. The database hands over only the rows
+            // whose key ends in the tail (LIKE takes ASCII letters in either case), not every member of the group.
             for (final com.zoffcc.applications.sorm.GroupPeerDB row : orma.selectFromGroupPeerDB()
-                    .group_identifierEq(id).toList())
+                    .group_identifierEq(id).tox_group_peer_pubkeyLike("%" + tail).toList())
             {
                 if ((row != null) && tailOf(row.tox_group_peer_pubkey, tail))
                 {

@@ -252,7 +252,9 @@ or what a message can do.
   their grounds. A bubble has no border and no shadow: it separates by its colour, as a card does.
 - **Ours** stand at the end edge on `bubble-own`, **theirs** at the start edge on `bubble-other`. The side
   and the tint say whose it is, so with one person no name and no tile is drawn, and "You" is drawn nowhere;
-  a screen reader still says the author of every message first. In Saved Messages everything is ours.
+  a screen reader still says the author of every message first. In Saved Messages everything is ours but a
+  forward of a message of somebody else: it stands at the start edge on `bubble-other` under its forwarded
+  line, with no name and no tile (02.12.2026, inbox #113; "A forwarded message" below).
 - **Margin** from a bubble to the edge of its column: 8 on a phone, 16 on a tablet and the desktop.
 - **The column** is the width of the log inside the safe area, at most `text-measure` (760) and centred on
   the ground past that (a tablet, a wide window), so both sides of a conversation stay in one glance.
@@ -406,8 +408,17 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
   all three in meta. Over the field a reply says
   "In reply to yourself", "In reply to" and the name it carries, or "Reply to a message" when it carries none
   (01.12.2026, inbox #115; the cases are the "heads" of the same file).
-- **A forwarded message** says "Forwarded from" and the name, isolated, as a line of its own in meta, `label`.
-  The text on the wire keeps its header line.
+- **A forwarded message** says "Forwarded from" and the name, isolated, as a line of its own in meta, `label`,
+  and "Forwarded" alone when its header names nobody. The text on the wire keeps its header line.
+  (02.12.2026, inbox #113; the cases are `tools/forwards/forward_vectors.json`.) A forward writes one header
+  over the words: the name the author of the message gave themselves, as this device knows them by their
+  key, never the alias they have here nor a name that a header inside the text says, and every such header
+  goes; no name for an author nobody confirmed; the label of their key for one whose own name is none, a word
+  for nobody or a word for us. A message of ours goes to people under our own name, or under no name, and
+  into Saved Messages with no header at all; a forward of ours goes on with its header. Into Saved Messages
+  the header of a member's message names the group too; to people it never does. Read back, a header with
+  the word for us that an older version wrote over its own message names the author of that message (the
+  label of their key when they gave themselves no name, "You" for ours), and in Saved Messages it is ours.
 - **Reactions** are chips under the bubble, 4 below, starting at its start edge for theirs and ending at its
   end edge for ours, 4 apart, wrapping within the widest bubble. A chip is a pill (`round`, padding 4 and 8,
   caption, tabular count) on `bubble-other`; one that holds our own reaction is on `bubble-own`.
@@ -1728,8 +1739,9 @@ desktop alike).
   message into view and lights it, the cross unpins it. A message deleted here takes its pin with it.
 - **Copy Text** copies the words selected in the message, or all of them.
 - **Forward** asks for the chat in a picker (Saved Messages first, then the contacts and groups by
-  their latest activity) and sends each message there, a text under the line "Forwarded from" and its author, a
-  file as a file; the chat opens. A group that takes no message now says why in a toast.
+  their latest activity) and sends each message there, a text under the line "Forwarded from" and its author
+  ("A forwarded message" above), a file as a file; the chat opens. A group that takes no message now says why
+  in a toast.
 - **Delete** asks once. On messages all ours, each with the id the others know it by, it offers
   Delete for Everyone and Delete for Me: for everyone it sends packet 187 to a person and 0x42 to a
   group, as the phones do, and while nobody would get it the deletion waits as an edit does, across

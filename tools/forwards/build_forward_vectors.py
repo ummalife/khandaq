@@ -1,0 +1,430 @@
+#!/usr/bin/env python3
+"""The shared test vectors of forwards (inbox #113): the line a forward writes over the words of a text, and how a chat
+shows a text that has such lines, Saved Messages above all. The rules of design/DESIGN.md ("Replies, forwards,
+reactions" and "Forward") as a reference implementation, the cases, and forward_vectors.json, which the tests of the
+clients read.
+
+    python3 -I build_forward_vectors.py [--check] [FILE]     FILE: forward_vectors.json next to this script
+
+A text travels, and is kept, with its header lines in front: the "mark" and a name, as Android writes it ("Amina", or
+"Amina", the "dot" and the group), or the mark and "Forwarded from Amina" in the language of the writer, as iOS and the
+desktop write it. "from" are the words before a name in those languages and "nobody" the words of a line that names
+nobody, as "(null)" and "null" in any case do. A line is a header when it starts with the mark (after spaces or tabs),
+ends with a line break, is no longer than "headerMaxChars" and says something once trimmed of spaces and control
+characters; at most "maxHeaders" lines are read so, and a text is a forward only when words follow them. The name of
+a line is cleaned as a name (docs/NAMES.md 5.2), the label of a key ("Member #A1B2C3") is kept as it is, the group is
+cleaned as a text that is shown. A word of "unknownWords" names nobody, as "nobody" does; a word of "selfWords", as it
+looks (docs/NAMES.md 5.5), is what an older client wrote for whoever wrote the message.
+
+"reads" are texts as a chat shows them: "in" Saved Messages, a chat with a "person" or a "group", by an "author" ("me"
+for ours; every row of Saved Messages is ours), who calls themselves "name". What the chat shows: the "side" of the
+message ("start" for theirs, "end" for ours), the "line" over its words, and the "words". The line "shows" what a
+header "said" ("name", "" for nobody, and the "group" when it has one), the "author" of the message by the name
+they gave themselves ("name") or, when that is none, the "label" of their key as a "contact" or a "member", or "you",
+our word for whoever uses the device; null for no line.
+
+"writes" are forwards of a row: "from" the chat it is in ("person", "group" or "saved", with the title of the "group"),
+by its "author", who calls themselves "name" and whom this device calls "alias", "confirmed" or not, with its "text";
+forwarded "to" people or to Saved Messages. What "goes": the "header", null for none, or whom it names ("name", "" for
+nobody, with the "group" of a row of a group in Saved Messages), or the "label" of the key of the author as a
+"contact" or a "member"; and the "words". A client writes the line in its own words; its test reads the line back
+with its own reader.
+
+"glue" is what a client does round the functions, in words, with the tests that hold each client to it: none in a
+client that has no port of the rule yet. What a case comes to is written by hand and must be what the reference says,
+and a test that is named must be in a file of its client.
+"""
+import json
+import re
+import sys
+from pathlib import Path
+from xml.etree import ElementTree
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "names"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "replies"))
+import build_reply_vectors as replies  # noqa: E402
+import name_vectors_check as rules  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[2]
+ANDROID_TESTS = "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/"
+TEST_FILES = {
+    "android": [],
+    "desktop": [],
+    "ios": [],
+}
+
+MARK = "↪ "
+DOT = " · "
+HEADER_MAX_CHARS = 512
+MAX_HEADERS = 3
+# "Forwarded from " as the clients write it before a name: English, Russian, Arabic, Chinese. Both Arabic forms stay:
+# iOS writes the first (Localizable.strings), the desktop the second (translations/ar.ts), and the rows of either
+# are kept for good. The desktop also puts a space after the Chinese words.
+FROM = ["Forwarded from ", "Переслано от ", "معاد توجيهها من ", "أُعيد توجيهها من ", "转发自"]
+# A line that names nobody, in the same languages, the two Arabic forms for the same reason.
+NOBODY = ["Forwarded", "Переслано", "معاد توجيهها", "أُعيد توجيهها", "已转发"]
+# What an old iOS wrote for a name it did not have: "(null)", and "null" in any case.
+NULL = "(null)"
+# Spaces and control characters, which a header line is trimmed of (Java's String.trim).
+TRIMMED = "".join(chr(code) for code in range(0x21))
+LABEL = re.compile(r".+ #[0-9A-F]{6}")
+
+KEYS = {"me": "11" * 32, "A": "A1" * 32, "B": "B2" * 32, "C": "C3" * 32}
+SALAM = "Salam"
+LESSON = "Is the lesson at nine?"
+
+
+# ---- the reference ----
+
+def blank(text):
+    return not text.strip(TRIMMED)
+
+
+def after_mark(text, at):
+    """Where the words after the mark of a header line start, for the line at at; -1 for any other line."""
+    i = at
+    while i < len(text) and text[i] in " \t":
+        i += 1
+    return i + len(MARK) if text.startswith(MARK, i) else -1
+
+
+def name_in(label):
+    """Whom a header line names: the person ("" for nobody) and the group, None for none."""
+    said = label.replace(rules.FSI, "").replace(rules.PDI, "")
+    for words in FROM:
+        if (said + " ").startswith(words):
+            said = said[len(words):].strip() if len(said) > len(words) else ""
+            break
+    if not said or said in NOBODY or said == NULL or said.lower() == "null":
+        return {"name": "", "group": None}
+    dot = said.find(DOT)
+    person = said if dot < 0 else said[:dot]
+    person = rules.sanitize_display_text(person) if LABEL.fullmatch(person) else replies.clean(person)
+    group = rules.sanitize_display_text(said[dot + len(DOT):]) if dot >= 0 else ""
+    if replies.is_unknown_word(person):
+        person = ""
+    return {"name": person, "group": group or None}
+
+
+def parse(text):
+    """The forward a text is: the names of its header lines, the outer first, and the words after them; None for any
+    other text, and for header lines that no words follow."""
+    names = []
+    at = 0
+    while len(names) < MAX_HEADERS:
+        start = after_mark(text, at)
+        end = -1 if start < 0 else text.find("\n", start)
+        label = "" if end < 0 or end - start > HEADER_MAX_CHARS else text[start:end].strip(TRIMMED)
+        if not label:
+            break
+        names.append(name_in(label))
+        at = end + 1
+    if not names or blank(text[at:]):
+        return None
+    return {"names": names, "words": text[at:]}
+
+
+def is_self(name):
+    return bool(name) and not LABEL.fullmatch(name) and replies.is_self_word(name)
+
+
+def show(case):
+    """How a chat shows a text: the side, the line over its words and the words."""
+    ours = case["author"] == "me"
+    forward = parse(case["text"])
+    if forward is None:
+        return {"side": "end" if ours else "start", "line": None, "words": case["text"]}
+    outer = forward["names"][0]
+    if case["in"] == "saved":
+        # Every row of Saved Messages is ours: one with a header is of whom it names, one that names us is ours.
+        if is_self(outer["name"]):
+            return {"side": "end", "line": None, "words": forward["words"]}
+        return {"side": "start", "line": said(outer), "words": forward["words"]}
+    if is_self(outer["name"]):
+        # An older client wrote its word for whoever uses it over a message of its own: the author of this one, by
+        # the name they gave themselves, or the label of their key when that is none.
+        if ours:
+            line = {"shows": "you"}
+        elif own_name(case["name"]):
+            line = {"shows": "author", "name": own_name(case["name"])}
+        else:
+            line = {"shows": "author", "label": "member" if case["in"] == "group" else "contact"}
+    else:
+        line = said(outer)
+    return {"side": "end" if ours else "start", "line": line, "words": forward["words"]}
+
+
+def said(outer):
+    line = {"shows": "said", "name": outer["name"]}
+    if outer["group"]:
+        line["group"] = outer["group"]
+    return line
+
+
+def own_name(name):
+    """The name an author gave themselves, as a header writes it: a word for nobody, or for us, is no name."""
+    cleaned = replies.clean(name)
+    return "" if not cleaned or replies.is_unknown_word(cleaned) or replies.is_self_word(cleaned) else cleaned
+
+
+def write(case):
+    """What a forward of a row sends: None when it has no words; else the header and the words."""
+    forward = parse(case["text"])
+    words = forward["words"] if forward else case["text"]
+    if blank(words):
+        return None
+    saved = case["to"] == "saved"
+    group = case.get("group") if saved and case["from"] == "group" else None
+    if case["author"] == "me":
+        if forward and not is_self(forward["names"][0]["name"]):
+            # A forward of ours: this device wrote its line by the key of the author, and it goes on as it is.
+            outer = forward["names"][0]
+            header = {"name": outer["name"]}
+            if saved and outer["group"]:
+                header["group"] = outer["group"]
+            return {"header": header, "words": words}
+        if saved:
+            return {"header": None, "words": words}
+        return {"header": {"name": own_name(case["name"])}, "words": words}
+    if not case["confirmed"]:
+        header = {"name": ""}
+    elif own_name(case["name"]):
+        header = {"name": own_name(case["name"])}
+    else:
+        header = {"label": "member" if case["from"] == "group" else "contact"}
+    if group:
+        header["group"] = group
+    return {"header": header, "words": words}
+
+
+# ---- the cases ----
+
+def read(what, where, author, text, side, line, words, name=""):
+    return {"what": what, "in": where, "author": author, "name": name, "text": text, "side": side, "line": line,
+            "words": words}
+
+
+def line_said(name, group=None):
+    line = {"shows": "said", "name": name}
+    if group:
+        line["group"] = group
+    return line
+
+
+def reads():
+    hi = "\n" + SALAM
+    yield read("A row of Saved Messages without a header is ours.", "saved", "me", SALAM, "end", None, SALAM)
+    yield read("A row of Saved Messages with a header is of whom it names, as iOS and the desktop write the line.",
+               "saved", "me", MARK + "Forwarded from Amina" + hi, "start", line_said("Amina"), SALAM)
+    yield read("And as Android writes it, with the group.", "saved", "me", MARK + "Amina" + DOT + "Lessons" + hi,
+               "start", line_said("Amina", "Lessons"), SALAM)
+    for language in ("Переслано от Амина", "معاد توجيهها من أمينة", "أُعيد توجيهها من أمينة", "转发自阿米娜"):
+        yield read("In another language.", "saved", "me", MARK + language + hi, "start",
+                   line_said(name_in(language)["name"]), SALAM)
+    for nobody in NOBODY + ["Forwarded from (null)", "Unknown", "Неизвестно" + DOT + "Уроки"]:
+        yield read("A header that names nobody: still theirs, \"Forwarded\" over it.", "saved", "me",
+                   MARK + nobody + hi, "start", said(name_in(nobody)), SALAM)
+    for word in replies.SELF_WORDS + ["Forwarded from Вы", "Forwarded from You"] + replies.LIKE_SELF_WORDS:
+        yield read("A header that an older client wrote over a message of its own: ours, and no line.", "saved", "me",
+                   MARK + word + hi, "end", None, SALAM)
+    yield read("Three headers: the outer one names whose it is.", "saved", "me",
+               MARK + "Amina\n" + MARK + "Bilal\n" + MARK + "Omar" + hi, "start", line_said("Amina"), SALAM)
+    yield read("A fourth header line is words.", "saved", "me",
+               MARK + "Amina\n" + MARK + "Bilal\n" + MARK + "Omar\n" + MARK + "Musa" + hi, "start",
+               line_said("Amina"), MARK + "Musa" + hi)
+    yield read("Spaces before the mark, and a line break of two characters.", "saved", "me",
+               "  " + MARK + "Amina\r\n" + SALAM, "start", line_said("Amina"), SALAM)
+    yield read("The label of a key stays as it is.", "saved", "me", MARK + "Forwarded from Member #A1B2C3" + hi,
+               "start", line_said("Member #A1B2C3"), SALAM)
+    for text in (MARK + "Amina", MARK + "Amina\n  ", MARK + "\n" + SALAM, MARK + "x" * (HEADER_MAX_CHARS + 1) + hi,
+                 SALAM + "\n" + MARK + "Amina"):
+        yield read("No forward: a header with no words after it, no name in it, a line too long to be one, a mark "
+                   "that does not open the text.", "saved", "me", text, "end", None, text)
+    yield read("Our own text that starts with a header is shown as one, as anybody's would be.", "saved", "me",
+               MARK + "Forwarded from Omar" + hi, "start", line_said("Omar"), SALAM)
+    yield read("A message of a person forwarded by them: the name it says.", "person", "A",
+               MARK + "Forwarded from Omar" + hi, "start", line_said("Omar"), SALAM, "Amina")
+    for word in ("Forwarded from Вы", "You", "أنت"):
+        yield read("An older client of the person wrote its word for them over their own message: they are named.",
+                   "person", "A", MARK + word + hi, "start", {"shows": "author", "name": "Amina"}, SALAM, "Amina")
+    yield read("The same in a group.", "group", "B", MARK + "Вы" + hi, "start", {"shows": "author", "name": "Bilal"},
+               SALAM, "Bilal")
+    for name in ("", "You", "Unknown"):
+        yield read("An author with no name of their own to show: the label of their key.", "person", "A",
+                   MARK + "Вы" + hi, "start", {"shows": "author", "label": "contact"}, SALAM, name)
+        yield read("The same in a group.", "group", "B", MARK + "Forwarded from You" + hi, "start",
+                   {"shows": "author", "label": "member"}, SALAM, name)
+    yield read("Our own message forwarded so by an older version of ours.", "person", "me", MARK + "Вы" + hi, "end",
+               {"shows": "you"}, SALAM, "Yusuf")
+    yield read("Our forward of a message of somebody else.", "person", "me", MARK + "Forwarded from Amina" + hi, "end",
+               line_said("Amina"), SALAM, "Yusuf")
+
+
+def forward_case(what, where, author, name, text, to, goes, confirmed=True, alias="", group=None):
+    return {"what": what, "from": where, "group": group, "author": author, "name": name, "alias": alias,
+            "confirmed": confirmed, "text": text, "to": to, "goes": goes}
+
+
+def goes(header, words=SALAM):
+    return {"header": header, "words": words}
+
+
+def writes():
+    hi = "\n" + SALAM
+    for to in ("people", "saved"):
+        yield forward_case("A message of a contact: their own name, never the alias they have here.", "person", "A",
+                           "Amina", SALAM, to, goes({"name": "Amina"}), alias="Mother")
+    yield forward_case("A message of a member to people: never the group.", "group", "A", "Amina", SALAM, "people",
+                       goes({"name": "Amina"}), group="Lessons")
+    yield forward_case("And to Saved Messages, which stay here: with the group.", "group", "A", "Amina", SALAM, "saved",
+                       goes({"name": "Amina", "group": "Lessons"}), group="Lessons")
+    for to in ("people", "saved"):
+        header = {"name": ""} if to == "people" else {"name": "", "group": "Lessons"}
+        yield forward_case("A member whose authorship nobody confirmed: a header without a name.", "group", "A",
+                           "Amina", SALAM, to, goes(header), confirmed=False, group="Lessons")
+    for name in replies.SELF_WORDS + ["", "Unknown", "Y0u"]:
+        yield forward_case("A contact without a name, or who calls themselves our word for us, or a word for nobody: "
+                           "the label of their key.", "person", "A", name, SALAM, "people",
+                           goes({"label": "contact"}))
+    yield forward_case("Never the alias they have here, even with no name of their own.", "person", "A", "", SALAM,
+                       "people", goes({"label": "contact"}), alias="Mother")
+    yield forward_case("A member so: the label of their key.", "group", "A", "Вы", SALAM, "people",
+                       goes({"label": "member"}), group="Lessons")
+    yield forward_case("Our own message to people: our name.", "person", "me", "Yusuf", SALAM, "people",
+                       goes({"name": "Yusuf"}))
+    for name in ("", "You", "Вы"):
+        yield forward_case("Our own message, with no name of ours to write: a header without a name.", "person", "me",
+                           name, SALAM, "people", goes({"name": ""}))
+    yield forward_case("Our own message to Saved Messages: no header, it stays ours.", "person", "me", "Yusuf", SALAM,
+                       "saved", goes(None))
+    yield forward_case("A note of Saved Messages to people: ours.", "saved", "me", "Yusuf", SALAM, "people",
+                       goes({"name": "Yusuf"}))
+    for to in ("people", "saved"):
+        yield forward_case("A forward of ours goes on with its header.", "person", "me", "Yusuf",
+                           MARK + "Forwarded from Amina" + hi, to, goes({"name": "Amina"}))
+    yield forward_case("A row of Saved Messages with the group goes to people without it.", "saved", "me", "Yusuf",
+                       MARK + "Amina" + DOT + "Lessons" + hi, "people", goes({"name": "Amina"}))
+    yield forward_case("And to Saved Messages with it.", "saved", "me", "Yusuf", MARK + "Amina" + DOT + "Lessons" + hi,
+                       "saved", goes({"name": "Amina", "group": "Lessons"}))
+    for to, header in (("people", {"name": "Yusuf"}), ("saved", None)):
+        yield forward_case("A row an older version of ours wrote over a message of our own: ours.", "saved", "me",
+                           "Yusuf", MARK + "Вы" + hi, to, goes(header))
+    yield forward_case("A forward of ours of a message nobody confirmed goes on naming nobody.", "saved", "me",
+                       "Yusuf", MARK + "Unknown" + hi, "people", goes({"name": ""}))
+    yield forward_case("Our forward with three headers goes on with the outer one.", "person", "me", "Yusuf",
+                       MARK + "Amina\n" + MARK + "Bilal\n" + MARK + "Omar" + hi, "people", goes({"name": "Amina"}))
+    yield forward_case("A forward that came: the name of the one it came from, whatever its headers say.", "person",
+                       "A", "Amina", MARK + "Forwarded from Omar" + hi, "people", goes({"name": "Amina"}))
+    yield forward_case("Every header of it goes.", "group", "A", "Amina",
+                       MARK + "Bilal\n" + MARK + "Omar\n" + MARK + "Musa" + hi, "saved",
+                       goes({"name": "Amina", "group": "Lessons"}), group="Lessons")
+    yield forward_case("Our own text that starts with a header goes as one of ours.", "person", "me", "Yusuf",
+                       MARK + "Forwarded from Omar" + hi, "people", goes({"name": "Omar"}))
+    yield forward_case("A text that only looks like a header is words.", "person", "A", "Amina", MARK + "Omar",
+                       "people", goes({"name": "Amina"}, MARK + "Omar"))
+    for text in ("", "  \n"):
+        yield forward_case("Nothing to forward.", "person", "A", "Amina", text, "people", None)
+
+
+# ---- what the clients write ----
+
+def words_of_android():
+    res = ROOT / "khandaq-android-trifa/android-refimpl-app/app/src/main/res"
+    for folder in ("values", "values-ru", "values-ar", "values-zh-rCN"):
+        root = ElementTree.parse(res / folder / "strings.xml").getroot()
+        for word in root:
+            if word.get("name") == "chat_forwarded_from_format":
+                yield "from", word.text.replace("%1$s", "Amina")
+            elif word.get("name") == "chat_forwarded_noname":
+                yield "nobody", word.text
+            elif word.get("name") == "forward_source_you":
+                yield "self", word.text
+
+
+def words_of_ios():
+    for language in ("en", "ru", "ar", "zh"):
+        body = (ROOT / "khandaq-ios/Antidote" / (language + ".lproj") / "Localizable.strings").read_text("utf-8")
+        for key, kind in (("chat_forwarded_from_format", "from"), ("chat_forwarded_noname", "nobody")):
+            found = re.search('^"%s" = "(.*)";$' % key, body, re.MULTILINE)
+            if found:
+                yield kind, found.group(1).replace("%@", "Amina")
+
+
+def words_of_the_desktop():
+    yield "from", "Forwarded from Amina"
+    for language in ("ru", "ar", "zh_CN"):
+        tree = ElementTree.parse(ROOT / "khandaq-desktop/translations" / (language + ".ts"))
+        air = next(context for context in tree.getroot() if context.findtext("name") == "Air")
+        for one in air.findall("message"):
+            if one.findtext("source") == "Forwarded from %1":
+                yield "from", one.findtext("translation").replace("%1", "Amina")
+            elif one.findtext("source") == "Forwarded" and "forward" in one.findtext("comment", ""):
+                yield "nobody", one.findtext("translation")
+
+
+def wrong_words():
+    """Words that a client writes in a header and the reference does not read as it means them."""
+    for client in (words_of_android, words_of_ios, words_of_the_desktop):
+        for kind, words in client():
+            named = name_in(words)
+            if kind == "from" and named["name"] != "Amina":
+                yield "%s: %s does not name Amina" % (client.__name__, words)
+            elif kind == "nobody" and named["name"]:
+                yield "%s: %s names somebody" % (client.__name__, words)
+            elif kind == "self" and not is_self(named["name"]):
+                yield "%s: %s is not a word for us" % (client.__name__, words)
+
+
+# ---- the checks ----
+
+def wrong_cases(all_reads, all_writes):
+    for case in all_reads:
+        got = show(case)
+        want = {"side": case["side"], "line": case["line"], "words": case["words"]}
+        if got != want:
+            yield "read %r: %s, not %s" % (case["text"], got, want)
+    for case in all_writes:
+        if write(case) != case["goes"]:
+            yield "write %r %s %s: %s, not %s" % (case["text"], case["from"], case["to"], write(case), case["goes"])
+
+
+def glues():
+    return []
+
+
+def missing_tests(all_glue):
+    for client, names in TEST_FILES.items():
+        body = "".join((ROOT / name).read_text(encoding="utf-8") for name in names)
+        for one in all_glue:
+            for test in one["tests"][client]:
+                if "%s(" % test not in body:
+                    yield "%s: no test %s in %s" % (one["letter"], test, ", ".join(names))
+
+
+def main(argv):
+    check = "--check" in argv
+    files = [a for a in argv[1:] if not a.startswith("--")] or [str(Path(__file__).with_name("forward_vectors.json"))]
+    all_reads, all_writes, all_glue = list(reads()), list(writes()), glues()
+    wrong = list(wrong_cases(all_reads, all_writes)) + list(wrong_words()) + list(missing_tests(all_glue))
+    if wrong:
+        print("\n".join(wrong), file=sys.stderr)
+        return 1
+    body = json.dumps({"rule": "design/DESIGN.md, \"Replies, forwards, reactions\" and \"Forward\"", "mark": MARK,
+                       "dot": DOT, "headerMaxChars": HEADER_MAX_CHARS, "maxHeaders": MAX_HEADERS, "from": FROM,
+                       "nobody": NOBODY, "unknownWords": replies.UNKNOWN_WORDS, "selfWords": replies.SELF_WORDS,
+                       "keys": KEYS, "reads": all_reads, "writes": all_writes, "glue": all_glue,
+                       "testFiles": TEST_FILES}, ensure_ascii=False, indent=1) + "\n"
+    for path in files:
+        if check:
+            with open(path, encoding="utf-8") as handle:
+                if handle.read() != body:
+                    print("%s is not what build_forward_vectors.py writes" % path, file=sys.stderr)
+                    return 1
+        else:
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(body)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

@@ -1,0 +1,1221 @@
+{
+ "rule": "design/DESIGN.md, \"Replies, forwards, reactions\" and \"Forward\"",
+ "mark": "↪ ",
+ "dot": " · ",
+ "headerMaxChars": 512,
+ "maxHeaders": 3,
+ "from": [
+  "Forwarded from ",
+  "Переслано от ",
+  "معاد توجيهها من ",
+  "أُعيد توجيهها من ",
+  "转发自"
+ ],
+ "nobody": [
+  "Forwarded",
+  "Переслано",
+  "معاد توجيهها",
+  "أُعيد توجيهها",
+  "已转发"
+ ],
+ "unknownWords": [
+  "Unknown",
+  "Неизвестно",
+  "غير معروف",
+  "未知"
+ ],
+ "selfWords": [
+  "You",
+  "Вы",
+  "أنت",
+  "你"
+ ],
+ "keys": {
+  "me": "1111111111111111111111111111111111111111111111111111111111111111",
+  "A": "A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1",
+  "B": "B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2",
+  "C": "C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3"
+ },
+ "reads": [
+  {
+   "what": "A row of Saved Messages without a header is ours.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "Salam",
+   "side": "end",
+   "line": null,
+   "words": "Salam"
+  },
+  {
+   "what": "A row of Saved Messages with a header is of whom it names, as iOS and the desktop write the line.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ Forwarded from Amina\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": "Amina"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "And as Android writes it, with the group.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ Amina · Lessons\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": "Amina",
+    "group": "Lessons"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "In another language.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ Переслано от Амина\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": "Амина"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "In another language.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ معاد توجيهها من أمينة\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": "أمينة"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "In another language.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ أُعيد توجيهها من أمينة\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": "أمينة"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "In another language.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ 转发自阿米娜\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": "阿米娜"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "A header that names nobody: still theirs, \"Forwarded\" over it.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ Forwarded\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": ""
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "A header that names nobody: still theirs, \"Forwarded\" over it.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ Переслано\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": ""
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "A header that names nobody: still theirs, \"Forwarded\" over it.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ معاد توجيهها\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": ""
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "A header that names nobody: still theirs, \"Forwarded\" over it.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ أُعيد توجيهها\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": ""
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "A header that names nobody: still theirs, \"Forwarded\" over it.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ 已转发\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": ""
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "A header that names nobody: still theirs, \"Forwarded\" over it.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ Forwarded from (null)\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": ""
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "A header that names nobody: still theirs, \"Forwarded\" over it.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ Unknown\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": ""
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "A header that names nobody: still theirs, \"Forwarded\" over it.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ Неизвестно · Уроки\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": "",
+    "group": "Уроки"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "A header that an older client wrote over a message of its own: ours, and no line.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ You\nSalam",
+   "side": "end",
+   "line": null,
+   "words": "Salam"
+  },
+  {
+   "what": "A header that an older client wrote over a message of its own: ours, and no line.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ Вы\nSalam",
+   "side": "end",
+   "line": null,
+   "words": "Salam"
+  },
+  {
+   "what": "A header that an older client wrote over a message of its own: ours, and no line.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ أنت\nSalam",
+   "side": "end",
+   "line": null,
+   "words": "Salam"
+  },
+  {
+   "what": "A header that an older client wrote over a message of its own: ours, and no line.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ 你\nSalam",
+   "side": "end",
+   "line": null,
+   "words": "Salam"
+  },
+  {
+   "what": "A header that an older client wrote over a message of its own: ours, and no line.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ Forwarded from Вы\nSalam",
+   "side": "end",
+   "line": null,
+   "words": "Salam"
+  },
+  {
+   "what": "A header that an older client wrote over a message of its own: ours, and no line.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ Forwarded from You\nSalam",
+   "side": "end",
+   "line": null,
+   "words": "Salam"
+  },
+  {
+   "what": "A header that an older client wrote over a message of its own: ours, and no line.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ YOU\nSalam",
+   "side": "end",
+   "line": null,
+   "words": "Salam"
+  },
+  {
+   "what": "A header that an older client wrote over a message of its own: ours, and no line.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ Y0u\nSalam",
+   "side": "end",
+   "line": null,
+   "words": "Salam"
+  },
+  {
+   "what": "A header that an older client wrote over a message of its own: ours, and no line.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ ВЫ\nSalam",
+   "side": "end",
+   "line": null,
+   "words": "Salam"
+  },
+  {
+   "what": "A header that an older client wrote over a message of its own: ours, and no line.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ В​ы\nSalam",
+   "side": "end",
+   "line": null,
+   "words": "Salam"
+  },
+  {
+   "what": "A header that an older client wrote over a message of its own: ours, and no line.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ انت\nSalam",
+   "side": "end",
+   "line": null,
+   "words": "Salam"
+  },
+  {
+   "what": "Three headers: the outer one names whose it is.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ Amina\n↪ Bilal\n↪ Omar\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": "Amina"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "A fourth header line is words.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ Amina\n↪ Bilal\n↪ Omar\n↪ Musa\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": "Amina"
+   },
+   "words": "↪ Musa\nSalam"
+  },
+  {
+   "what": "Spaces before the mark, and a line break of two characters.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "  ↪ Amina\r\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": "Amina"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "The label of a key stays as it is.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ Forwarded from Member #A1B2C3\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": "Member #A1B2C3"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "No forward: a header with no words after it, no name in it, a line too long to be one, a mark that does not open the text.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ Amina",
+   "side": "end",
+   "line": null,
+   "words": "↪ Amina"
+  },
+  {
+   "what": "No forward: a header with no words after it, no name in it, a line too long to be one, a mark that does not open the text.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ Amina\n  ",
+   "side": "end",
+   "line": null,
+   "words": "↪ Amina\n  "
+  },
+  {
+   "what": "No forward: a header with no words after it, no name in it, a line too long to be one, a mark that does not open the text.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ \nSalam",
+   "side": "end",
+   "line": null,
+   "words": "↪ \nSalam"
+  },
+  {
+   "what": "No forward: a header with no words after it, no name in it, a line too long to be one, a mark that does not open the text.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nSalam",
+   "side": "end",
+   "line": null,
+   "words": "↪ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nSalam"
+  },
+  {
+   "what": "No forward: a header with no words after it, no name in it, a line too long to be one, a mark that does not open the text.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "Salam\n↪ Amina",
+   "side": "end",
+   "line": null,
+   "words": "Salam\n↪ Amina"
+  },
+  {
+   "what": "Our own text that starts with a header is shown as one, as anybody's would be.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ Forwarded from Omar\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": "Omar"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "A message of a person forwarded by them: the name it says.",
+   "in": "person",
+   "author": "A",
+   "name": "Amina",
+   "text": "↪ Forwarded from Omar\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": "Omar"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "An older client of the person wrote its word for them over their own message: they are named.",
+   "in": "person",
+   "author": "A",
+   "name": "Amina",
+   "text": "↪ Forwarded from Вы\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "author",
+    "name": "Amina"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "An older client of the person wrote its word for them over their own message: they are named.",
+   "in": "person",
+   "author": "A",
+   "name": "Amina",
+   "text": "↪ You\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "author",
+    "name": "Amina"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "An older client of the person wrote its word for them over their own message: they are named.",
+   "in": "person",
+   "author": "A",
+   "name": "Amina",
+   "text": "↪ أنت\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "author",
+    "name": "Amina"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "The same in a group.",
+   "in": "group",
+   "author": "B",
+   "name": "Bilal",
+   "text": "↪ Вы\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "author",
+    "name": "Bilal"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "An author with no name of their own to show: the label of their key.",
+   "in": "person",
+   "author": "A",
+   "name": "",
+   "text": "↪ Вы\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "author",
+    "label": "contact"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "The same in a group.",
+   "in": "group",
+   "author": "B",
+   "name": "",
+   "text": "↪ Forwarded from You\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "author",
+    "label": "member"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "An author with no name of their own to show: the label of their key.",
+   "in": "person",
+   "author": "A",
+   "name": "You",
+   "text": "↪ Вы\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "author",
+    "label": "contact"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "The same in a group.",
+   "in": "group",
+   "author": "B",
+   "name": "You",
+   "text": "↪ Forwarded from You\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "author",
+    "label": "member"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "An author with no name of their own to show: the label of their key.",
+   "in": "person",
+   "author": "A",
+   "name": "Unknown",
+   "text": "↪ Вы\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "author",
+    "label": "contact"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "The same in a group.",
+   "in": "group",
+   "author": "B",
+   "name": "Unknown",
+   "text": "↪ Forwarded from You\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "author",
+    "label": "member"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "Our own message forwarded so by an older version of ours.",
+   "in": "person",
+   "author": "me",
+   "name": "Yusuf",
+   "text": "↪ Вы\nSalam",
+   "side": "end",
+   "line": {
+    "shows": "you"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "Our forward of a message of somebody else.",
+   "in": "person",
+   "author": "me",
+   "name": "Yusuf",
+   "text": "↪ Forwarded from Amina\nSalam",
+   "side": "end",
+   "line": {
+    "shows": "said",
+    "name": "Amina"
+   },
+   "words": "Salam"
+  }
+ ],
+ "writes": [
+  {
+   "what": "A message of a contact: their own name, never the alias they have here.",
+   "from": "person",
+   "group": null,
+   "author": "A",
+   "name": "Amina",
+   "alias": "Mother",
+   "confirmed": true,
+   "text": "Salam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": "Amina"
+    },
+    "words": "Salam"
+   }
+  },
+  {
+   "what": "A message of a contact: their own name, never the alias they have here.",
+   "from": "person",
+   "group": null,
+   "author": "A",
+   "name": "Amina",
+   "alias": "Mother",
+   "confirmed": true,
+   "text": "Salam",
+   "to": "saved",
+   "goes": {
+    "header": {
+     "name": "Amina"
+    },
+    "words": "Salam"
+   }
+  },
+  {
+   "what": "A message of a member to people: never the group.",
+   "from": "group",
+   "group": "Lessons",
+   "author": "A",
+   "name": "Amina",
+   "alias": "",
+   "confirmed": true,
+   "text": "Salam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": "Amina"
+    },
+    "words": "Salam"
+   }
+  },
+  {
+   "what": "And to Saved Messages, which stay here: with the group.",
+   "from": "group",
+   "group": "Lessons",
+   "author": "A",
+   "name": "Amina",
+   "alias": "",
+   "confirmed": true,
+   "text": "Salam",
+   "to": "saved",
+   "goes": {
+    "header": {
+     "name": "Amina",
+     "group": "Lessons"
+    },
+    "words": "Salam"
+   }
+  },
+  {
+   "what": "A member whose authorship nobody confirmed: a header without a name.",
+   "from": "group",
+   "group": "Lessons",
+   "author": "A",
+   "name": "Amina",
+   "alias": "",
+   "confirmed": false,
+   "text": "Salam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": ""
+    },
+    "words": "Salam"
+   }
+  },
+  {
+   "what": "A member whose authorship nobody confirmed: a header without a name.",
+   "from": "group",
+   "group": "Lessons",
+   "author": "A",
+   "name": "Amina",
+   "alias": "",
+   "confirmed": false,
+   "text": "Salam",
+   "to": "saved",
+   "goes": {
+    "header": {
+     "name": "",
+     "group": "Lessons"
+    },
+    "words": "Salam"
+   }
+  },
+  {
+   "what": "A contact without a name, or who calls themselves our word for us, or a word for nobody: the label of their key.",
+   "from": "person",
+   "group": null,
+   "author": "A",
+   "name": "You",
+   "alias": "",
+   "confirmed": true,
+   "text": "Salam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "label": "contact"
+    },
+    "words": "Salam"
+   }
+  },
+  {
+   "what": "A contact without a name, or who calls themselves our word for us, or a word for nobody: the label of their key.",
+   "from": "person",
+   "group": null,
+   "author": "A",
+   "name": "Вы",
+   "alias": "",
+   "confirmed": true,
+   "text": "Salam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "label": "contact"
+    },
+    "words": "Salam"
+   }
+  },
+  {
+   "what": "A contact without a name, or who calls themselves our word for us, or a word for nobody: the label of their key.",
+   "from": "person",
+   "group": null,
+   "author": "A",
+   "name": "أنت",
+   "alias": "",
+   "confirmed": true,
+   "text": "Salam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "label": "contact"
+    },
+    "words": "Salam"
+   }
+  },
+  {
+   "what": "A contact without a name, or who calls themselves our word for us, or a word for nobody: the label of their key.",
+   "from": "person",
+   "group": null,
+   "author": "A",
+   "name": "你",
+   "alias": "",
+   "confirmed": true,
+   "text": "Salam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "label": "contact"
+    },
+    "words": "Salam"
+   }
+  },
+  {
+   "what": "A contact without a name, or who calls themselves our word for us, or a word for nobody: the label of their key.",
+   "from": "person",
+   "group": null,
+   "author": "A",
+   "name": "",
+   "alias": "",
+   "confirmed": true,
+   "text": "Salam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "label": "contact"
+    },
+    "words": "Salam"
+   }
+  },
+  {
+   "what": "A contact without a name, or who calls themselves our word for us, or a word for nobody: the label of their key.",
+   "from": "person",
+   "group": null,
+   "author": "A",
+   "name": "Unknown",
+   "alias": "",
+   "confirmed": true,
+   "text": "Salam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "label": "contact"
+    },
+    "words": "Salam"
+   }
+  },
+  {
+   "what": "A contact without a name, or who calls themselves our word for us, or a word for nobody: the label of their key.",
+   "from": "person",
+   "group": null,
+   "author": "A",
+   "name": "Y0u",
+   "alias": "",
+   "confirmed": true,
+   "text": "Salam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "label": "contact"
+    },
+    "words": "Salam"
+   }
+  },
+  {
+   "what": "Never the alias they have here, even with no name of their own.",
+   "from": "person",
+   "group": null,
+   "author": "A",
+   "name": "",
+   "alias": "Mother",
+   "confirmed": true,
+   "text": "Salam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "label": "contact"
+    },
+    "words": "Salam"
+   }
+  },
+  {
+   "what": "A member so: the label of their key.",
+   "from": "group",
+   "group": "Lessons",
+   "author": "A",
+   "name": "Вы",
+   "alias": "",
+   "confirmed": true,
+   "text": "Salam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "label": "member"
+    },
+    "words": "Salam"
+   }
+  },
+  {
+   "what": "Our own message to people: our name.",
+   "from": "person",
+   "group": null,
+   "author": "me",
+   "name": "Yusuf",
+   "alias": "",
+   "confirmed": true,
+   "text": "Salam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": "Yusuf"
+    },
+    "words": "Salam"
+   }
+  },
+  {
+   "what": "Our own message, with no name of ours to write: a header without a name.",
+   "from": "person",
+   "group": null,
+   "author": "me",
+   "name": "",
+   "alias": "",
+   "confirmed": true,
+   "text": "Salam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": ""
+    },
+    "words": "Salam"
+   }
+  },
+  {
+   "what": "Our own message, with no name of ours to write: a header without a name.",
+   "from": "person",
+   "group": null,
+   "author": "me",
+   "name": "You",
+   "alias": "",
+   "confirmed": true,
+   "text": "Salam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": ""
+    },
+    "words": "Salam"
+   }
+  },
+  {
+   "what": "Our own message, with no name of ours to write: a header without a name.",
+   "from": "person",
+   "group": null,
+   "author": "me",
+   "name": "Вы",
+   "alias": "",
+   "confirmed": true,
+   "text": "Salam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": ""
+    },
+    "words": "Salam"
+   }
+  },
+  {
+   "what": "Our own message to Saved Messages: no header, it stays ours.",
+   "from": "person",
+   "group": null,
+   "author": "me",
+   "name": "Yusuf",
+   "alias": "",
+   "confirmed": true,
+   "text": "Salam",
+   "to": "saved",
+   "goes": {
+    "header": null,
+    "words": "Salam"
+   }
+  },
+  {
+   "what": "A note of Saved Messages to people: ours.",
+   "from": "saved",
+   "group": null,
+   "author": "me",
+   "name": "Yusuf",
+   "alias": "",
+   "confirmed": true,
+   "text": "Salam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": "Yusuf"
+    },
+    "words": "Salam"
+   }
+  },
+  {
+   "what": "A forward of ours goes on with its header.",
+   "from": "person",
+   "group": null,
+   "author": "me",
+   "name": "Yusuf",
+   "alias": "",
+   "confirmed": true,
+   "text": "↪ Forwarded from Amina\nSalam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": "Amina"
+    },
+    "words": "Salam"
+   }
+  },
+  {
+   "what": "A forward of ours goes on with its header.",
+   "from": "person",
+   "group": null,
+   "author": "me",
+   "name": "Yusuf",
+   "alias": "",
+   "confirmed": true,
+   "text": "↪ Forwarded from Amina\nSalam",
+   "to": "saved",
+   "goes": {
+    "header": {
+     "name": "Amina"
+    },
+    "words": "Salam"
+   }
+  },
+  {
+   "what": "A row of Saved Messages with the group goes to people without it.",
+   "from": "saved",
+   "group": null,
+   "author": "me",
+   "name": "Yusuf",
+   "alias": "",
+   "confirmed": true,
+   "text": "↪ Amina · Lessons\nSalam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": "Amina"
+    },
+    "words": "Salam"
+   }
+  },
+  {
+   "what": "And to Saved Messages with it.",
+   "from": "saved",
+   "group": null,
+   "author": "me",
+   "name": "Yusuf",
+   "alias": "",
+   "confirmed": true,
+   "text": "↪ Amina · Lessons\nSalam",
+   "to": "saved",
+   "goes": {
+    "header": {
+     "name": "Amina",
+     "group": "Lessons"
+    },
+    "words": "Salam"
+   }
+  },
+  {
+   "what": "A row an older version of ours wrote over a message of our own: ours.",
+   "from": "saved",
+   "group": null,
+   "author": "me",
+   "name": "Yusuf",
+   "alias": "",
+   "confirmed": true,
+   "text": "↪ Вы\nSalam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": "Yusuf"
+    },
+    "words": "Salam"
+   }
+  },
+  {
+   "what": "A row an older version of ours wrote over a message of our own: ours.",
+   "from": "saved",
+   "group": null,
+   "author": "me",
+   "name": "Yusuf",
+   "alias": "",
+   "confirmed": true,
+   "text": "↪ Вы\nSalam",
+   "to": "saved",
+   "goes": {
+    "header": null,
+    "words": "Salam"
+   }
+  },
+  {
+   "what": "A forward of ours of a message nobody confirmed goes on naming nobody.",
+   "from": "saved",
+   "group": null,
+   "author": "me",
+   "name": "Yusuf",
+   "alias": "",
+   "confirmed": true,
+   "text": "↪ Unknown\nSalam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": ""
+    },
+    "words": "Salam"
+   }
+  },
+  {
+   "what": "Our forward with three headers goes on with the outer one.",
+   "from": "person",
+   "group": null,
+   "author": "me",
+   "name": "Yusuf",
+   "alias": "",
+   "confirmed": true,
+   "text": "↪ Amina\n↪ Bilal\n↪ Omar\nSalam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": "Amina"
+    },
+    "words": "Salam"
+   }
+  },
+  {
+   "what": "A forward that came: the name of the one it came from, whatever its headers say.",
+   "from": "person",
+   "group": null,
+   "author": "A",
+   "name": "Amina",
+   "alias": "",
+   "confirmed": true,
+   "text": "↪ Forwarded from Omar\nSalam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": "Amina"
+    },
+    "words": "Salam"
+   }
+  },
+  {
+   "what": "Every header of it goes.",
+   "from": "group",
+   "group": "Lessons",
+   "author": "A",
+   "name": "Amina",
+   "alias": "",
+   "confirmed": true,
+   "text": "↪ Bilal\n↪ Omar\n↪ Musa\nSalam",
+   "to": "saved",
+   "goes": {
+    "header": {
+     "name": "Amina",
+     "group": "Lessons"
+    },
+    "words": "Salam"
+   }
+  },
+  {
+   "what": "Our own text that starts with a header goes as one of ours.",
+   "from": "person",
+   "group": null,
+   "author": "me",
+   "name": "Yusuf",
+   "alias": "",
+   "confirmed": true,
+   "text": "↪ Forwarded from Omar\nSalam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": "Omar"
+    },
+    "words": "Salam"
+   }
+  },
+  {
+   "what": "A text that only looks like a header is words.",
+   "from": "person",
+   "group": null,
+   "author": "A",
+   "name": "Amina",
+   "alias": "",
+   "confirmed": true,
+   "text": "↪ Omar",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": "Amina"
+    },
+    "words": "↪ Omar"
+   }
+  },
+  {
+   "what": "Nothing to forward.",
+   "from": "person",
+   "group": null,
+   "author": "A",
+   "name": "Amina",
+   "alias": "",
+   "confirmed": true,
+   "text": "",
+   "to": "people",
+   "goes": null
+  },
+  {
+   "what": "Nothing to forward.",
+   "from": "person",
+   "group": null,
+   "author": "A",
+   "name": "Amina",
+   "alias": "",
+   "confirmed": true,
+   "text": "  \n",
+   "to": "people",
+   "goes": null
+  }
+ ],
+ "glue": [],
+ "testFiles": {
+  "android": [],
+  "desktop": [],
+  "ios": []
+ }
+}

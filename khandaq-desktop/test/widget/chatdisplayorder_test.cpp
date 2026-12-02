@@ -744,7 +744,7 @@ void TestChatDisplayOrder::absenceA_theWindowIsBackAtTheFirstThatCame()
     QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Entry 60.")) - 1);
     const ChatLine::Ptr mark = unreadLine();
     QVERIFY(mark);
-    QCOMPARE(view->viewportRectOf(*mark).top(), 0);
+    QCOMPARE(view->viewportRectOf(*mark).top(), AirTokens::Space::s8);
 }
 
 void TestChatDisplayOrder::absenceA_whatFitsInTheViewStandsAtItsFoot()
@@ -765,7 +765,7 @@ void TestChatDisplayOrder::absenceA_whatFitsInTheViewStandsAtItsFoot()
     QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Entry 60.")) - 1);
     const ChatLine::Ptr mark = unreadLine();
     QVERIFY(mark);
-    QVERIFY(view->viewportRectOf(*mark).top() > 0);
+    QVERIFY(view->viewportRectOf(*mark).top() > AirTokens::Space::s8);
     QCOMPARE(view->verticalScrollBar()->value(), view->verticalScrollBar()->maximum());
 }
 
@@ -1121,7 +1121,7 @@ void TestChatDisplayOrder::absenceN_whatWasMissedTakesTheLineAsItComes()
     QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Entry 60.")) - 1);
     const ChatLine::Ptr mark = unreadLine();
     QVERIFY(mark);
-    QCOMPARE(view->viewportRectOf(*mark).top(), 0);
+    QCOMPARE(view->viewportRectOf(*mark).top(), AirTokens::Space::s8);
 }
 
 void TestChatDisplayOrder::absenceN_theLineOfTheReturnStaysInView()
@@ -1147,7 +1147,7 @@ void TestChatDisplayOrder::absenceN_theLineOfTheReturnStaysInView()
     QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Entry 60.")) - 1);
     const ChatLine::Ptr mark = unreadLine();
     QVERIFY(mark);
-    QCOMPARE(view->viewportRectOf(*mark).top(), 0);
+    QCOMPARE(view->viewportRectOf(*mark).top(), AirTokens::Space::s8);
 }
 
 void TestChatDisplayOrder::absenceP_thePersonAtWorkSeesItAsItComes_data()
@@ -1244,7 +1244,7 @@ void TestChatDisplayOrder::absenceP_theFirstTouchEndsTheRest()
     QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Entry 60.")) - 1);
     const ChatLine::Ptr mark = unreadLine();
     QVERIFY(mark);
-    QVERIFY(view->viewportRectOf(*mark).top() > 0);
+    QVERIFY(view->viewportRectOf(*mark).top() > AirTokens::Space::s8);
     QCOMPARE(bar->value(), bar->maximum());
 
     if (touch == QStringLiteral("the wheel up")) {
@@ -1297,7 +1297,7 @@ void TestChatDisplayOrder::absenceP_theFirstTouchEndsTheRest()
     settle();
     QVERIFY(staysThere());
     QCOMPARE(unreadLine(), mark);
-    QVERIFY(view->viewportRectOf(*mark).top() != 0);
+    QVERIFY(view->viewportRectOf(*mark).top() != AirTokens::Space::s8);
     bar->setSliderDown(false);
 }
 
@@ -1364,7 +1364,7 @@ void TestChatDisplayOrder::leaving_theAppHiddenAndSeenAgain()
     }
     QVERIFY(mark);
     QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Entry 60.")) - 1);
-    QCOMPARE(view->viewportRectOf(*mark).top(), 0);
+    QCOMPARE(view->viewportRectOf(*mark).top(), AirTokens::Space::s8);
 }
 
 void TestChatDisplayOrder::leaving_coveredAndMinimizedIsOneAbsence_data()
@@ -1470,7 +1470,7 @@ void TestChatDisplayOrder::leaving_onlyTheWindowTheChatIsInCounts()
     const ChatLine::Ptr mark = unreadLine();
     QVERIFY(mark);
     QCOMPARE(placeOf(QStringLiteral("unread")), placeOf(QStringLiteral("Entry 61.")) - 1);
-    QCOMPARE(view->viewportRectOf(*mark).top(), 0);
+    QCOMPARE(view->viewportRectOf(*mark).top(), AirTokens::Space::s8);
 }
 
 /** Windows and X11 hide what is in a window that goes off the screen: nothing else counts there. */

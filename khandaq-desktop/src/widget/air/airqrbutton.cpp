@@ -116,17 +116,17 @@ void AirQrButton::readPicture(const QImage& picture)
     });
 }
 
-void AirQrButton::readData(const QMimeData* data)
+void AirQrButton::readData(const QMimeData* mime)
 {
-    if (data) {
+    if (mime) {
         // The file first: with it, a file manager may copy the icon of the file as the picture.
-        const QList<QUrl> urls = data->urls();
+        const QList<QUrl> urls = mime->urls();
         if (urls.size() == 1 && urls.first().isLocalFile()) {
             readFile(urls.first().toLocalFile());
             return;
         }
-        if (data->hasImage()) {
-            const QImage picture = qvariant_cast<QImage>(data->imageData());
+        if (mime->hasImage()) {
+            const QImage picture = qvariant_cast<QImage>(mime->imageData());
             if (!picture.isNull()) {
                 readPicture(picture);
                 return;

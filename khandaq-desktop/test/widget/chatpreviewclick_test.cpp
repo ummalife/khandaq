@@ -144,7 +144,7 @@ private slots:
     void aDragFromAPhotoSelectsAndOpensNothing();
     void anyOtherButtonOpensNothing();
     void aClickOnACellOfAnAlbumOpensTheAlbum();
-    void aClickOnACellThatWaitsForAcceptAcceptsIt();
+    void aClickOnACellThatWaitsForShowShowsIt();
 
 private:
     /** A chat of kind with the files in log between words of it. */
@@ -521,14 +521,14 @@ void TestChatPreviewClick::aClickOnACellOfAnAlbumOpensTheAlbum()
     QVERIFY(messages.opened.isEmpty());
 }
 
-void TestChatPreviewClick::aClickOnACellThatWaitsForAcceptAcceptsIt()
+void TestChatPreviewClick::aClickOnACellThatWaitsForShowShowsIt()
 {
     Air::Album::Tag tag;
     tag.albumId = QByteArray(Air::Album::albumIdBytes, '\x42');
     tag.count = 2;
     for (int index = 0; index < tag.count; ++index) {
         tag.index = index;
-        // In a group: here already, and held until Accept (Air::Community::HeldFiles).
+        // In a group: here already, and held until Show (Air::Community::HeldFiles, inbox #106).
         receive(static_cast<uint32_t>(20 + index), QStringLiteral("dunes %1.png").arg(index),
                 QString(), Air::Album::makeTag(tag));
     }

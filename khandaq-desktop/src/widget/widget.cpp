@@ -4440,10 +4440,11 @@ void Widget::onGroupFileReceived(int groupnumber, const ToxPk& sender, const QSt
         }
     };
 
-    // KHANDAQ (0.2.57): in Khandaq Community the files of others wait for Accept, whatever the
-    // download setting says (Air::Community::HeldFiles). The bytes are here already: the entry
-    // shows the name and the size, and nothing is written or shown as a picture until then. A
-    // relayed file (history sync) is never ours, whatever key it names (savesFileAtOnce).
+    // KHANDAQ (0.2.57): in Khandaq Community the files of others wait for a click, whatever the
+    // download setting says (Air::Community::HeldFiles); it says Show (inbox #106). The bytes are
+    // here already: the entry shows the name and the size, and nothing is written or shown as a
+    // picture until then. A relayed file (history sync) is never ours, whatever key it names
+    // (savesFileAtOnce).
     const bool fromSelf = sender == core->getSelfPublicKey()
                           || sender == core->getGroupSelfPublicKey(groupnumber);
     if (!Air::Community::savesFileAtOnce(groupId.getByteArray(), fromSelf, wasSynced)) {

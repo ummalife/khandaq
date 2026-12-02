@@ -45,6 +45,7 @@
 #include "mock/mockbootstraplistgenerator.h"
 #include "mock/mockcoresettings.h"
 
+#include <QAbstractButton>
 #include <QApplication>
 #include <QColor>
 #include <QDir>
@@ -236,6 +237,8 @@ private slots:
     void aFileThatIsGoneLosesItsActionsOnceRead();
     void aFileTheSystemHoldsHoldsNeitherTheWindowNorItsEnd();
     void aVoiceNoteThatWaitsOffersListenAndNoAccept();
+    void aHeldFileOfCommunitySaysShowAndWaitsForATap();
+    void anAlbumOfCommunityThatIsHereShowsAll();
     void anAlbumDrawsEachItemAsACellOfItsGrid();
     void anAudioFileThatIsHerePlaysUnderItsLine();
     void anAlbumCellNamesItsFileAsText();
@@ -472,6 +475,99 @@ void TestFileTransferWidget::aVoiceNoteThatWaitsOffersListenAndNoAccept()
     }
     QVERIFY(actionOf(*fileCard, Air::FileAction::Accept));
     QVERIFY(actionOf(*fileCard, Air::FileAction::Decline));
+}
+
+/**
+ * @brief KHANDAQ (inbox #106): a file of Khandaq Community that came whole is here already, held in
+ * memory: its entry says Show, not Accept, which on Windows said that a file still had to come
+ * though a tap showed it at once. Nothing of it is drawn before the tap, and a screen reader hears
+ * that it waits for one. The tap writes it the group's way (heldFileAccepted).
+ */
+void TestFileTransferWidget::aHeldFileOfCommunitySaysShowAndWaitsForATap()
+{
+    ToxFile file(6, 0, QStringLiteral("dunes.png"), QString(), 52000, ToxFile::RECEIVING);
+    QCOMPARE(file.status, ToxFile::INITIALIZING);
+    QVERIFY(file.filePath.isEmpty());
+    const ChatMessage::Ptr line = entryOf(file);
+    FileTransferWidget* const card = cardOf(*line);
+    if (!card) {
+        QFAIL("The file has no entry");
+    }
+    card->setConversation(true, QStringLiteral("Khandaq Community"), true);
+    // The buttons of the entry as a file of a person go once the loop lets them.
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+
+    QCOMPARE(card->offeredActions(), QVector<Air::FileAction>{Air::FileAction::Show});
+    auto* const show = qobject_cast<QAbstractButton*>(actionOf(*card, Air::FileAction::Show));
+    QVERIFY(show);
+    QCOMPARE(show->text(), QStringLiteral("Show"));
+    QVERIFY(!actionOf(*card, Air::FileAction::Accept));
+    QVERIFY(!actionOf(*card, Air::FileAction::Decline));
+    QVERIFY(!card->asksWhereToSave());
+    const QWidget* const box = boxOf(*card);
+    QVERIFY(!box || !box->isVisibleTo(card));
+    // The name, the size, then the wait.
+    const QString spoken = card->accessibleName();
+    QVERIFY2(spoken.startsWith(QStringLiteral("dunes.png, ")), qPrintable(spoken));
+    QVERIFY2(spoken.endsWith(QStringLiteral(", The file waits for your click")), qPrintable(spoken));
+    QCOMPARE(spoken.count(QStringLiteral(", ")), 2);
+
+    QStringList shown;
+    connect(card, &FileTransferWidget::heldFileAccepted, this,
+            [&shown](const ToxFile& held) { shown.append(held.fileName); });
+    show->click();
+    QCOMPARE(shown, QStringList{QStringLiteral("dunes.png")});
+}
+
+/**
+ * @brief KHANDAQ (inbox #106): an album of Khandaq Community whose items are here already offers
+ * Show all, not Download all, which asked for a folder: each item goes the group's way at once.
+ * A cell of it says to a screen reader that it waits for a tap.
+ */
+void TestFileTransferWidget::anAlbumOfCommunityThatIsHereShowsAll()
+{
+    Air::Album::Tag shape;
+    shape.albumId = QByteArray(Air::Album::albumIdBytes, '\x43');
+    shape.count = 2;
+    QVector<AirAlbumGrid::Cell> cells(2);
+    for (const int index : {0, 1}) {
+        Air::Album::Tag tag = shape;
+        tag.index = index;
+        ToxFile file(static_cast<uint32_t>(30 + index), 0,
+                     QStringLiteral("dunes %1.jpg").arg(index), QString(), 64000,
+                     ToxFile::RECEIVING);
+        file.resumeFileId = Air::Album::makeTag(tag);
+        cells[index].here = true;
+        cells[index].file = file;
+    }
+    auto* const grid = new AirAlbumGrid(*core->getCoreFile(), *settings, style, messages);
+    grid->setConversation(true, QStringLiteral("Khandaq Community"), true);
+    grid->setAlbum(cells, QString());
+    const ChatMessage::Ptr line =
+        ChatMessage::createAlbumMessage(amina(), grid, fiveOClock, Air::EntryMarks{},
+                                        QString(), *documents, *smileys, *settings, style);
+    for (int column = 0; column < line->getColumnCount(); ++column) {
+        line->getContent(column)->visibilityChanged(true);
+    }
+    line->layout(560, QPointF(0, 0));
+    QCoreApplication::processEvents();
+
+    QVERIFY(grid->offersShow());
+    QVERIFY(!grid->offersAccept());
+    const QList<FileTransferWidget*> entries = grid->findChildren<FileTransferWidget*>();
+    QCOMPARE(entries.size(), 2);
+    for (const FileTransferWidget* const entry : entries) {
+        QCOMPARE(entry->offeredActions(), QVector<Air::FileAction>{Air::FileAction::Show});
+        QVERIFY2(entry->accessibleName().endsWith(QStringLiteral(", The file waits for your click")),
+                 qPrintable(entry->accessibleName()));
+    }
+
+    QStringList shown;
+    connect(grid, &AirAlbumGrid::heldFileAccepted, this,
+            [&shown](const ToxFile& held) { shown.append(held.fileName); });
+    QVERIFY(grid->showAll());
+    shown.sort();
+    QCOMPARE(shown, (QStringList{QStringLiteral("dunes 0.jpg"), QStringLiteral("dunes 1.jpg")}));
 }
 
 /**

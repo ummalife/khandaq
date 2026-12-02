@@ -120,7 +120,7 @@ private slots:
     void aFileItsSenderCancelledSaysSo();
     void aFileThatIsHereOpens();
     void aGroupFileHasNothingToAnswer();
-    void aHeldGroupFileWaitsForAcceptAlone();
+    void aHeldGroupFileOffersShowAlone();
     void ourGroupFileWaitsForSomeoneToSendItTo();
     void theMarkOfOurFileFollowsTheTransfer();
     void aFileWhoseFriendWentOfflineWaitsAndNeverFails();
@@ -192,7 +192,7 @@ void TestAirMedia::aWaitingVoiceNoteOffersNoAccept()
     Air::FileFacts held = facts(ToxFile::INITIALIZING, true);
     held.group = true;
     held.held = true;
-    QCOMPARE(Air::fileEntryState(held).actions, QVector<FileAction>{FileAction::Accept});
+    QCOMPARE(Air::fileEntryState(held).actions, QVector<FileAction>{FileAction::Show});
 }
 
 /**
@@ -501,15 +501,16 @@ void TestAirMedia::aGroupFileHasNothingToAnswer()
     QCOMPARE(Air::fileEntryState(ours).note, FileNote::None);
 }
 
-void TestAirMedia::aHeldGroupFileWaitsForAcceptAlone()
+void TestAirMedia::aHeldGroupFileOffersShowAlone()
 {
-    // KHANDAQ (0.2.57): a file of Khandaq Community came and is held: Accept writes it, and
-    // there is no sender to decline it to. Nothing tells of a transfer.
+    // KHANDAQ (0.2.57): a file of Khandaq Community came and is held: the tap writes it, and
+    // there is no sender to decline it to. Nothing tells of a transfer. KHANDAQ (inbox #106): it
+    // is here already, so the tap is Show, not Accept, which said that it still had to come.
     Air::FileFacts held = facts(ToxFile::INITIALIZING, true);
     held.group = true;
     held.held = true;
     const Air::FileEntryState state = Air::fileEntryState(held);
-    QCOMPARE(state.actions, (QVector<FileAction>{FileAction::Accept}));
+    QCOMPARE(state.actions, (QVector<FileAction>{FileAction::Show}));
     QCOMPARE(state.note, FileNote::None);
     QVERIFY(state.progress < 0);
     QVERIFY(!state.isProblem());

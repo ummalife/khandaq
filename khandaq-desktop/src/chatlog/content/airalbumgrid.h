@@ -77,6 +77,13 @@ public:
     bool acceptAll();
     /** Whether an item still waits for Accept (Download all). */
     bool offersAccept() const;
+    /**
+     * KHANDAQ (inbox #106): shows every item of Khandaq Community that is here already and waits
+     * for a tap (Show all), each written where the files of the group go. False when none waits.
+     */
+    bool showAll();
+    /** Whether an item is here already and waits for a tap (Show all). */
+    bool offersShow() const;
     /** The paths of the items that are here, in index order (Save all, the viewer). */
     QStringList pathsHere() const;
     QString caption() const;

@@ -164,6 +164,12 @@ enum class FileAction
     SendAgain,
     Open,
     ShowInFolder,
+    /**
+     * KHANDAQ (inbox #106): a file of Khandaq Community that is here already, held in memory
+     * (Air::Community::HeldFiles), waits for a tap: the tap writes it where the files of the group
+     * go and shows it. It was Accept, which said that the file still had to come.
+     */
+    Show,
 };
 
 /** The line of words under the name. */
@@ -219,8 +225,8 @@ struct FileFacts
     /** KHANDAQ (inbox #36): theirs, and its sender cancelled it (ToxFile::cancelledThere). */
     bool cancelledThere = false;
     /**
-     * KHANDAQ (0.2.57): a group file of someone else that came and waits for Accept to be written
-     * (Air::Community::HeldFiles); only Khandaq Community holds its files.
+     * KHANDAQ (0.2.57): a group file of someone else that came and waits for a tap to be written
+     * (Air::Community::HeldFiles); only Khandaq Community holds its files. Its action is Show.
      */
     bool held = false;
 };

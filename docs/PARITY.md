@@ -201,3 +201,11 @@ release. Nothing is listed as tested without a run.
   everyone, and the line followed each time; the build before it said "You write in the group" in both cases of
   reading only. Not tried: a language other than English (the words are those of the bar, in every language it
   has). iOS and the desktop are next.
+- GRP-11 (#105): Android was used on an emulator with Android 16 (API 36), in a release try build of 0.2.99 with
+  this change (2 December), in a group open by invitation only, with six test peers run on the Mac: the header said
+  "7 members, 6 online now"; a peer whose client stopped without a word to the group (g7 of MEMBERS.md) left the
+  count of those online in 14 s, "5 online now", and stayed in the list, seen "just now"; back after 16 s, it was 6
+  again. Not tried there: a public group, a member who leaves with a word, a phone, a language other than English.
+  The desktop counts by the same vectors in its unit tests and is seen on no screen yet: by hand first the same
+  departure and return in the header of a group and in its list of members. iOS is next, in a pull request of its
+  own.

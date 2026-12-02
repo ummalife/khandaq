@@ -51,16 +51,17 @@ final class ChatPreviewSnapshotTest: SnapshotBaseTest {
     /// A member's video in a group under their name, with the glyph of a video while its frame is read, and a place
     /// with the glyph of its map while the map is made and its coordinates under it, as the conversation writes them.
     func testAPreviewShowsVideosAndPlaces() {
-        // A place no other test shows: the map MapKit makes for one of theirs is kept for every view of that place,
-        // and it stood in for the glyph here (AirAuthorTileTests and ChatLocationRowLayoutTest show 21.4225, 39.8262).
+        // No map comes from MapKit in the tests (ChatBaseTextCell.makesMapSnapshots): the glyph of the map being made.
+        XCTAssertFalse(ChatBaseTextCell.makesMapSnapshots, "a snapshot of a place waits on the network and MapKit's cache")
         let controller = preview(title: "Book club", tile: .group(initials: "BC", tone: 3),
                                  entries: videoAndPlace(latitude: 24.46861, longitude: 39.61417), theme: theme)
         host(controller, style: .light)
         verifyView(controller.view)
     }
 
+    /// TestFlight 143031: a real map of Istanbul from MapKit stood here in one run, its tiles cached on the simulator, and
+    /// the glyph in the other.
     func testAPreviewShowsVideosAndPlacesInTheDark() {
-        // Another place than the light one: a map made for that one while this runs must not stand in for the glyph.
         let controller = preview(title: "Book club", tile: .group(initials: "BC", tone: 3),
                                  entries: videoAndPlace(latitude: 41.00824, longitude: 28.97836), theme: darkTheme())
         host(controller, style: .dark)

@@ -57,6 +57,7 @@
 #include "src/persistence/settings.h"
 
 #include <QAbstractButton>
+#include <QApplication>
 #include <QBuffer>
 #include <QCursor>
 #include <QDesktopServices>
@@ -169,6 +170,13 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
     ChatFormHeader::Mode mode = ChatFormHeader::Mode::None;
     if (group->isAvGroupchat()) {
         mode = ChatFormHeader::Mode::Audio;
+        // KHANDAQ (UX-1): Ctrl+P held ends where the keys go elsewhere, as their release does not
+        // come back here: another window, the list of chats, a menu, another program.
+        connect(qApp, &QApplication::focusChanged, this, [this](QWidget*, QWidget* now) {
+            if (pushToTalk.held() && (now == nullptr || !isAncestorOf(now))) {
+                setPushToTalk(pushToTalk.stop());
+            }
+        });
     }
 
     headWidget->setMode(mode);
@@ -731,6 +739,7 @@ void GroupChatForm::showEvent(QShowEvent* event)
 void GroupChatForm::hideEvent(QHideEvent* event)
 {
     refreshTicker.stop();
+    setPushToTalk(pushToTalk.stop());
     GenericChatForm::hideEvent(event);
 }
 
@@ -1529,9 +1538,9 @@ void GroupChatForm::onCallClicked()
 
 void GroupChatForm::keyPressEvent(QKeyEvent* ev)
 {
-    // Push to talk (CTRL+P)
-    if (ev->key() == Qt::Key_P && (ev->modifiers() & Qt::ControlModifier) && inCall) {
-        onMicMuteToggle();
+    // Push to talk (CTRL+P), while the keys are held (AirPushToTalk).
+    if (inCall && audioInputFlag && pushToTalk.isStart(*ev)) {
+        setPushToTalk(pushToTalk.start(core.getAv()->isGroupCallInputMuted(group)));
     }
 
     if (msgEdit->hasFocus())
@@ -1540,13 +1549,21 @@ void GroupChatForm::keyPressEvent(QKeyEvent* ev)
 
 void GroupChatForm::keyReleaseEvent(QKeyEvent* ev)
 {
-    // Push to talk (CTRL+P)
-    if (ev->key() == Qt::Key_P && (ev->modifiers() & Qt::ControlModifier) && inCall) {
-        onMicMuteToggle();
-    }
+    // Push to talk (CTRL+P): letting go of P or Ctrl ends it.
+    setPushToTalk(pushToTalk.release(*ev));
 
     if (msgEdit->hasFocus())
         return;
+}
+
+void GroupChatForm::setPushToTalk(AirPushToTalk::Mic mic)
+{
+    if (mic == AirPushToTalk::Mic::Keep || !inCall || !audioInputFlag) {
+        return;
+    }
+    const bool mute = mic == AirPushToTalk::Mic::Off;
+    core.getAv()->muteCallInput(group, mute);
+    headWidget->updateMuteMicButton(inCall, mute);
 }
 
 void GroupChatForm::retranslateUi()
@@ -1992,6 +2009,8 @@ void GroupChatForm::joinGroupCall()
 
 void GroupChatForm::leaveGroupCall()
 {
+    // Nothing is held in a call that is over.
+    pushToTalk.stop();
     CoreAV* av = core.getAv();
     av->leaveGroupCall(group->getId());
     audioInputFlag = false;

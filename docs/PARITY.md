@@ -271,3 +271,11 @@ release. Nothing is listed as tested without a run.
   dossier, the header and the dossier of a group, and Settings. Linux was not built for this change. Android already
   wrote these digits (AirConversationModel.localDigits, AirByteSize): its code was read, not used by hand for this
   row. iOS is next, in a pull request of its own.
+- Ctrl+P on the desktop (UX-1, 2 December): held, it is talk in a voice call of an old group (Command+P on macOS),
+  as the held button of Android's call of an old group is: the mic is on while the keys are held, and as it was once
+  they are let go. It used to turn the mic over at each press and each release, so the repeat of a held key made it
+  stutter, a mic already on went off while the keys were held, and letting go of Ctrl first left the mic on. The
+  repeat is now neither a press nor a release; letting go of either key ends it, and so do the focus going elsewhere,
+  the conversation hidden and the call left. iOS has no old groups. Checked by the unit tests, run offscreen on macOS
+  (airpushtotalk_test), and by a strict build for Windows. Not used by hand: a call opens the microphone, which is
+  not used on the machines at hand; Linux was not built for this change.

@@ -1170,20 +1170,21 @@ public class MessageListFragment extends Fragment
                     }
                     final int rows_before = adapter.getItemCount();
                     adapter.add_item(m);
-                    if ((arrival != null) && (adapter.getItemCount() > rows_before))
-                    {
-                        // KHANDAQ (01.12.2026, #102): only what comes while the chat is open and its end in view moves.
-                        arrival.joined(AirArrival.key(m), AirTranscript.ours(m),
-                                       is_real_new_message && is_at_bottom && isResumed() && is_of_open_chat(m));
-                    }
-
                     // KHANDAQ (01.12.2026, inbox #104): what a phone that was cut off missed comes under its mark.
-                    if ((unread_mark != null) && unread_mark.follow(listingsView, () -> {
+                    final boolean missed = (unread_mark != null) && unread_mark.follow(listingsView, () -> {
                         if (!is_at_bottom)
                         {
                             tint_jump_button(true);
                         }
-                    }))
+                    });
+                    if ((arrival != null) && (adapter.getItemCount() > rows_before))
+                    {
+                        // KHANDAQ (01.12.2026, #102): only what comes while the chat is open and its end in view moves,
+                        // and what was missed never does.
+                        arrival.joined(AirArrival.key(m), AirTranscript.ours(m), is_real_new_message && is_at_bottom
+                                       && isResumed() && is_of_open_chat(m) && !missed);
+                    }
+                    if (missed)
                     {
                         return;
                     }

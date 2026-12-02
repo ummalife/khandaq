@@ -578,13 +578,13 @@ public class AirArrivalTest
         assertInOrder(direct, "finalintrows_before=adapter.getItemCount();adapter.add_item(m);",
                       "if((arrival!=null)&&(adapter.getItemCount()>rows_before))",
                       "arrival.joined(AirArrival.key(m),AirTranscript.ours(m),"
-                      + "is_real_new_message&&is_at_bottom&&isResumed()&&is_of_open_chat(m));",
+                      + "is_real_new_message&&is_at_bottom&&isResumed()&&is_of_open_chat(m)&&!missed);",
                       "listingsView.scrollToPosition(adapter.getItemCount()-1);");
         final String group = bare(body(code("GroupMessageListFragment.java"), "synchronized void add_message("));
         assertInOrder(group, "finalintrows_before=adapter.getItemCount();adapter.add_item(m);",
                       "if((arrival!=null)&&(adapter.getItemCount()>rows_before))",
                       "arrival.joined(AirArrival.key(m),AirTranscript.ours(m),"
-                      + "is_at_bottom&&isResumed()&&!m.was_synced);",
+                      + "is_at_bottom&&isResumed()&&!m.was_synced&&!missed);",
                       "listingsView.scrollToPosition(adapter.getItemCount()-1);");
         for (final String fragment : new String[]{"MessageListFragment.java", "GroupMessageListFragment.java"})
         {

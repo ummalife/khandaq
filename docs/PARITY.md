@@ -132,5 +132,10 @@ release. Nothing is listed as tested without a run.
   over one, two and three unread messages with the screen off, a call with the full screen denied, the summary taken
   away with the last notification, a chat set to No sound. Android 13 (API 33): with the screen off a call wakes it
   and shows full screen; with the screen on it shows as a call with Decline and Answer, a video call with Video. Not
-  tried: a phone (vibration was not felt, no shade of a phone maker) and a push of the relay to an app that was
-  stopped. The buttons of a call are drawn in the language of the phone, not in that of the app.
+  tried: a phone (vibration was not felt, no shade of a phone maker). The buttons of a call are drawn in the language
+  of the phone, not in that of the app.
+- NOT-04, the relay (#516): a plain wake, which the FCM SDK draws itself while the app is not running, carries one
+  tag, `khandaq_wake`. On Android 16 (API 36) a test app drew notifications as the SDK does. Two with tags of their
+  own, 50 s apart: grouped, the second silent. One tag twice, 50 s apart: the second took the place of the first and
+  sounded, at the lower volume Android 16 gives a second alert within its cooldown. Not tried: a wake of the relay to
+  Khandaq stopped on a device.

@@ -21,6 +21,7 @@
 
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airmodel.h"
+#include "src/model/air/airqr.h"
 #include "src/widget/air/airpanels.h"
 
 #include <QAbstractButton>
@@ -33,6 +34,7 @@
 class AirButton;
 class AirIconButton;
 class AirPathPicture;
+class AirQrButton;
 class QLabel;
 class QTextEdit;
 class QVariantAnimation;
@@ -282,7 +284,8 @@ public:
      * The panel lives in parent and covers column, the list column, from its top edge: the Air
      * band stands right above it. It follows the column as the window changes.
      */
-    AirNewContact(Lookup lookup, QWidget* column, QWidget* parent);
+    AirNewContact(Lookup lookup, QWidget* column, QWidget* parent,
+                  Air::QrDecode qrDecode = Air::qrDecode());
     ~AirNewContact() override;
 
     /**
@@ -323,6 +326,8 @@ signals:
      * holds.
      */
     void memberOfferRequested(const QString& groupKey, const QString& memberKey);
+    /** KHANDAQ (parity CNT-03): a QR code of a group, which is not for the form. */
+    void groupCodeFound(const Links::Link& link);
 
 protected:
     void aboutToFold() override;
@@ -341,6 +346,8 @@ private:
     void resetForm();
     void setId(const QString& raw, bool fromUser);
     void refresh(bool fromUser);
+    /** KHANDAQ (parity CNT-03): a person goes into the field, as if pasted. */
+    void takeCode(const Air::QrOutcome& outcome);
     void send();
     void showSent();
     /** The words and the picture of the page after sending, waiting or accepted. */
@@ -365,8 +372,11 @@ private:
     QWidget* formPage = nullptr;
     QLabel* idLabel = nullptr;
     AirTextField* idField = nullptr;
+    AirQrButton* qrButton = nullptr;
     AirButton* pasteButton = nullptr;
     AirButton* clearButton = nullptr;
+    /** KHANDAQ (parity CNT-03): that a picture is being read, or what it did not give. */
+    QLabel* qrNote = nullptr;
     AirIdRuler* ruler = nullptr;
     QLabel* verdictLabel = nullptr;
     AirButton* verdictLink = nullptr;

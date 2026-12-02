@@ -44,6 +44,7 @@ enum class MessageAction
     Pin,
     Unpin,
     CopyText,
+    CopyLink,
     CopyPhoto,
     Translate,
     Forward,
@@ -72,6 +73,8 @@ struct MessageFacts
     MessageKind kind = MessageKind::Text;
     /** It has words to copy: a text, or a picture with words under it. */
     bool hasWords = false;
+    /** KHANDAQ (parity MSG-06): the link of its words Copy Link takes (linkToCopy), or empty. */
+    QString link;
     /** Its words may still change (the rules of an edit: a text of ours, its id, 48 hours). */
     bool editable = false;
     /** A reply to it can be written, here or in a private message. */
@@ -92,7 +95,8 @@ struct MessageFacts
 
 /**
  * The actions the menu of a message offers, in their order: Reply, Edit, Pin or Unpin, Copy Text
- * (or Copy Photo for a picture without words), Translate, Forward, Delete, Report, Select. One the
+ * and Copy Link of words with one (or Copy Photo for a picture without words), Translate, Forward,
+ * Delete, Report, Select. One the
  * message or the device does not have is left out: Edit only on a text of ours that may change,
  * Translate only where the device translates, Report only on someone else's in a group, Forward
  * of a file only once it is whole here, Delete only of what is no longer on its way.

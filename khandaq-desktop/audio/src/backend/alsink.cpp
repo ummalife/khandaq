@@ -36,6 +36,8 @@ AlSink::~AlSink()
     if (!killed) {
         audio.destroySink(*this);
         killed = true;
+    } else {
+        audio.forgetSink(*this);
     }
 }
 

@@ -27,6 +27,7 @@
 #include <QMainWindow>
 #include <QPointer>
 #include <QSystemTrayIcon>
+#include <QTimer>
 
 #include "genericchatitemwidget.h"
 
@@ -48,6 +49,7 @@
 #include "src/platform/desktop_notifications/desktopnotify.h"
 #else
 #include "src/platform/traynotify.h"
+#include "src/widget/trayicons.h"
 #endif
 
 #include <functional>
@@ -115,7 +117,6 @@ class QActionGroup;
 class QMenu;
 class QPushButton;
 class QSplitter;
-class QTimer;
 class SystemTrayIcon;
 class VideoSurface;
 class UpdateCheck;
@@ -279,6 +280,15 @@ public slots:
                                 const QString& memberKey, bool alreadyInNotice);
     void onGroupInviteAcceptFailed(const QByteArray& chatId);
     void onGroupRejoinFailed(const QByteArray& chatId, uint32_t groupNumber);
+    /**
+     * KHANDAQ (parity GRP-05): the members of the group did not let us in (Air::GroupRefusal): said
+     * once for each reason, and a wrong password is asked for again.
+     */
+    void onGroupJoinRefused(const QByteArray& chatId, int reason);
+    /** KHANDAQ (parity GRP-06): the history of the group goes from this device; the group stays. */
+    void clearGroupHistory(const GroupId& groupId);
+    /** KHANDAQ (parity GRP-05): joining by key opens with the key of the group, on its password. */
+    void askGroupPassword(const GroupId& groupId);
     void onGroupJoinFailed(const QString& reason);
     void onGroupJoinSucceeded();
     void onGroupJoinByIdPrompt();
@@ -683,7 +693,7 @@ private:
     void openJoinGroup(const QString& text = QString());
     void createAirGroup(const QString& name, Air::GroupPrivacy privacy,
                         const QVector<Air::InviteCandidate>& invited);
-    void joinAirGroup(const QString& groupKey);
+    void joinAirGroup(const QString& groupKey, const QString& password);
     /**
      * Invites a contact to a group from the menu of the contact or a drop on the group's row: now,
      * or once they are online (GroupChatForm::sendInvites), the toast saying which. One in the
@@ -761,6 +771,7 @@ private:
 private:
     Profile& profile;
     std::unique_ptr<QSystemTrayIcon> icon;
+    TrayIcons trayIcons;
     QMenu* trayMenu;
     QAction* statusOnline;
     QAction* statusAway;
@@ -808,7 +819,12 @@ private:
     MaskablePixmapWidget* profilePicture;
     bool notify(QObject* receiver, QEvent* event);
     bool autoAwayActive = false;
-    QTimer* timer;
+    /** The next look whether nobody is at the computer (Air::AutoAway). */
+    QTimer awayTimer;
+    /** Runs while the tray marks something new (eventFlag). */
+    QTimer trayMarkTimer;
+    /** Runs until the tray has the icon, or there is no tray. */
+    QTimer trayTimer;
     QTimer* outgoingInviteTimer = nullptr;
     bool eventFlag;
     bool eventIcon;

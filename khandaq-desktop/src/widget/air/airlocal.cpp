@@ -29,6 +29,7 @@
 #include "src/persistence/settings.h"
 
 #include <QDebug>
+#include <QSet>
 
 namespace {
 /** An hour mark only changes when a new clock hour starts; a minute is close enough. */
@@ -615,6 +616,25 @@ void AirLocal::forgetPrivateEntries(const QString& groupKey)
     if (store.forgetPrivateEntries(groupKey)) {
         saveLater.stop();
         save();
+    }
+}
+
+void AirLocal::forgetGroupHistory(const QString& groupKey)
+{
+    const QString group = Air::LocalStore::normalizedKey(groupKey);
+    QSet<QString> peers;
+    for (const Air::LocalStore::PrivateLine& line : store.privateLinesSince(0)) {
+        if (line.groupKey == group) {
+            peers.insert(line.peerKey);
+        }
+    }
+    if (!store.forgetGroupHistory(group)) {
+        return;
+    }
+    saveLater.stop();
+    save();
+    for (const QString& peerKey : peers) {
+        emit privateLinesChanged(group, peerKey);
     }
 }
 

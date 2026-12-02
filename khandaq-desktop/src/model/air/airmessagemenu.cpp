@@ -46,6 +46,9 @@ QVector<MessageAction> messageActions(const MessageFacts& facts)
     actions.append(facts.pinned ? MessageAction::Unpin : MessageAction::Pin);
     if (facts.hasWords) {
         actions.append(MessageAction::CopyText);
+        if (!facts.link.isEmpty()) {
+            actions.append(MessageAction::CopyLink);
+        }
     } else if (facts.kind == MessageKind::Photo && facts.ready) {
         actions.append(MessageAction::CopyPhoto);
     }

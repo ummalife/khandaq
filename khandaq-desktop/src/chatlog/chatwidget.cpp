@@ -409,7 +409,6 @@ ChatWidget::ChatWidget(IChatLog& chatLog_, const Core& core_, DocumentCache& doc
     selectionTimer = new QTimer(this);
     selectionTimer->setInterval(1000 / 30);
     selectionTimer->setSingleShot(false);
-    selectionTimer->start();
     connect(selectionTimer, &QTimer::timeout, this, &ChatWidget::onSelectionTimerTimeout);
 
     // Background worker
@@ -640,7 +639,7 @@ void ChatWidget::mouseReleaseEvent(QMouseEvent* ev)
 {
     QGraphicsView::mouseReleaseEvent(ev);
 
-    selectionScrollDir = AutoScrollDirection::NoDirection;
+    setSelectionScroll(AutoScrollDirection::NoDirection);
 
     multiClickTimer->start();
 
@@ -724,14 +723,19 @@ void ChatWidget::mouseMoveEvent(QMouseEvent* ev)
 
     QPointF scenePos = mapToScene(ev->pos());
 
+    if (!(ev->buttons() & Qt::LeftButton)) {
+        // KHANDAQ (power, 01.12.2026): the button went up where the view heard nothing of it.
+        setSelectionScroll(AutoScrollDirection::NoDirection);
+    }
+
     if ((ev->buttons() & Qt::LeftButton) && !knobPressed) {
         // autoscroll
         if (ev->pos().y() < 0)
-            selectionScrollDir = AutoScrollDirection::Up;
+            setSelectionScroll(AutoScrollDirection::Up);
         else if (ev->pos().y() > height())
-            selectionScrollDir = AutoScrollDirection::Down;
+            setSelectionScroll(AutoScrollDirection::Down);
         else
-            selectionScrollDir = AutoScrollDirection::NoDirection;
+            setSelectionScroll(AutoScrollDirection::NoDirection);
 
         // select
         if (selectionMode == SelectionMode::None
@@ -1895,6 +1899,20 @@ QRectF ChatWidget::calculateSceneRect() const
                   bottom + margins.bottom() + margins.top());
 }
 
+/**
+ * KHANDAQ (power, 01.12.2026): the timer runs only while a selection goes past an edge. It ran 30
+ * times a second in every conversation for as long as the app did.
+ */
+void ChatWidget::setSelectionScroll(AutoScrollDirection direction)
+{
+    selectionScrollDir = direction;
+    if (direction == AutoScrollDirection::NoDirection) {
+        selectionTimer->stop();
+    } else if (!selectionTimer->isActive()) {
+        selectionTimer->start();
+    }
+}
+
 void ChatWidget::onSelectionTimerTimeout()
 {
     const int scrollSpeed = 10;
@@ -2239,6 +2257,8 @@ void ChatWidget::showEvent(QShowEvent* event)
 
 void ChatWidget::hideEvent(QHideEvent* event)
 {
+    // KHANDAQ (power, 01.12.2026): the release of a button held as the chat went may never come.
+    setSelectionScroll(AutoScrollDirection::NoDirection);
     // KHANDAQ (beta ideas 2026-11-20): "Unread messages" stays while the conversation is open:
     // another one opening takes it away; a window minimized is hidden by the system and keeps it.
     // KHANDAQ (29.11.2026, owner): so does the way back from a quote.

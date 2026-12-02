@@ -21,6 +21,7 @@
 #include "mock/mockcoresettings.h"
 #include "src/core/core.h"
 #include "src/model/air/airgroupleave.h"
+#include "src/model/air/airgroupsettings.h"
 #include "src/model/groupinvite.h"
 
 #include <QMutex>
@@ -72,6 +73,11 @@ private slots:
     void anInvitationIntoAGroupWeLeaveThatToxcoreRefusesIsSaid();
     void aGroupBegunForAnInvitationFromAnInviterAwayIsLeft();
     void anInvitationIntoAGroupThatSyncedOpensIt();
+    void aJoinKeepsItsPasswordUntilTheGroupIsLeft();
+    void theNextStartJoinsItAgainWithItsPassword();
+    void anotherPasswordJoinsAGroupThatNeverSyncedAgain();
+    void aPasswordTooLongJoinsNothing();
+    void aPasswordDoesNotReplaceAGroupWeAreIn();
 
 private:
     ToxCorePtr makeCore(const QByteArray& savedata = QByteArray());
@@ -334,6 +340,156 @@ void TestCoreGroupJoin::anInvitationIntoAGroupThatSyncedOpensIt()
     QVERIFY(hasGroup(*core, chatId));
     QCOMPARE(chatIdOf(*core, group), chatId);
     QCOMPARE(static_cast<int>(tox_group_get_number_groups(core->getTox())), 1);
+}
+
+/** KHANDAQ (parity GRP-05): the key we have in the group: each join makes another. */
+static QByteArray selfKeyIn(const Core& core, uint32_t group)
+{
+    return core.getGroupSelfPublicKey(static_cast<int>(group)).getByteArray();
+}
+
+void TestCoreGroupJoin::aJoinKeepsItsPasswordUntilTheGroupIsLeft()
+{
+    const QByteArray chatId = foundGroup();
+    QCOMPARE(chatId.size(), TOX_GROUP_CHAT_ID_SIZE);
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    QSignalSpy kept(core.get(), &Core::unsyncedGroupPasswordsChanged);
+
+    const uint32_t number = core->joinGroupByChatId(chatId, QStringLiteral(" secret "));
+    QVERIFY(number != std::numeric_limits<uint32_t>::max());
+
+    // toxcore joins with it, and the profile keeps it: without the spaces around it.
+    QCOMPARE(core->getGroupPassword(static_cast<int>(number)), QStringLiteral("secret"));
+    const QString stored = Air::GroupPasswords::store({{chatId, QByteArray("secret")}});
+    QCOMPARE(kept.count(), 1);
+    QCOMPARE(kept.at(0).at(0).toString(), stored);
+    QCOMPARE(core->getUnsyncedGroupPasswords(), stored);
+
+    core->removeGroup(static_cast<int>(number));
+    QCOMPARE(kept.count(), 2);
+    QCOMPARE(kept.at(1).at(0).toString(), QString());
+    QCOMPARE(core->getUnsyncedGroupPasswords(), QString());
+}
+
+void TestCoreGroupJoin::theNextStartJoinsItAgainWithItsPassword()
+{
+    const QByteArray chatId = foundGroup();
+    const QByteArray open = foundGroup();
+    QCOMPARE(chatId.size(), TOX_GROUP_CHAT_ID_SIZE);
+    QCOMPARE(open.size(), TOX_GROUP_CHAT_ID_SIZE);
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    QVERIFY(core->joinGroupByChatId(chatId, QStringLiteral("secret"))
+            != std::numeric_limits<uint32_t>::max());
+    QVERIFY(core->joinGroupByChatId(open) != std::numeric_limits<uint32_t>::max());
+    const QString joins = core->getUnsyncedGroupJoins();
+    const QString passwords = core->getUnsyncedGroupPasswords();
+    const QByteArray save = core->getToxSaveData();
+    core.reset();
+
+    ToxCorePtr next = makeCore(save);
+    QVERIFY(next);
+    QSignalSpy kept(next.get(), &Core::unsyncedGroupPasswordsChanged);
+    next->rejoinStoredGroups(joins, passwords);
+    QCOMPARE(next->getGroupPassword(static_cast<int>(numberOf(*next, chatId))),
+             QStringLiteral("secret"));
+    QCOMPARE(next->getGroupPassword(static_cast<int>(numberOf(*next, open))), QString());
+    QCOMPARE(next->getUnsyncedGroupPasswords(), passwords);
+    QCOMPARE(kept.count(), 0);
+
+    // A password of a group that is not joined again is kept no more.
+    ToxCorePtr other = makeCore();
+    QVERIFY(other);
+    QSignalSpy otherKept(other.get(), &Core::unsyncedGroupPasswordsChanged);
+    other->rejoinStoredGroups(QString(), passwords);
+    QCOMPARE(otherKept.count(), 1);
+    QCOMPARE(otherKept.at(0).at(0).toString(), QString());
+}
+
+void TestCoreGroupJoin::anotherPasswordJoinsAGroupThatNeverSyncedAgain()
+{
+    const QByteArray chatId = foundGroup();
+    QCOMPARE(chatId.size(), TOX_GROUP_CHAT_ID_SIZE);
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const uint32_t first = core->joinGroupByChatId(chatId);
+    QVERIFY(first != std::numeric_limits<uint32_t>::max());
+    const QByteArray firstKey = selfKeyIn(*core, first);
+    const QString joins = core->getUnsyncedGroupJoins();
+    QVector<int> joined;
+    connect(core.get(), &Core::groupJoined, this, [&joined](int number) { joined.append(number); });
+    QSignalSpy failed(core.get(), &Core::groupRejoinFailed);
+
+    // The same password, and none, join nothing again.
+    QCOMPARE(core->joinGroupByChatId(chatId), first);
+    core->leavePendingGroupsNow();
+    QCOMPARE(selfKeyIn(*core, numberOf(*core, chatId)), firstKey);
+
+    // Another one does, at the next turn of toxcore: it takes a password only as a join begins.
+    joined.clear();
+    QCOMPARE(core->joinGroupByChatId(chatId, QStringLiteral("secret")), first);
+    QVERIFY(joined.isEmpty());
+    core->leavePendingGroupsNow();
+    const uint32_t second = numberOf(*core, chatId);
+    QVERIFY(second != std::numeric_limits<uint32_t>::max());
+    QCOMPARE(joined, QVector<int>{static_cast<int>(second)});
+    QVERIFY(selfKeyIn(*core, second) != firstKey);
+    QCOMPARE(core->getGroupPassword(static_cast<int>(second)), QStringLiteral("secret"));
+    QCOMPARE(core->getUnsyncedGroupJoins(), joins);
+    QCOMPARE(core->getUnsyncedGroupPasswords(),
+             Air::GroupPasswords::store({{chatId, QByteArray("secret")}}));
+    QCOMPARE(failed.count(), 0);
+
+    // And again with that one: nothing to do.
+    const QByteArray secondKey = selfKeyIn(*core, second);
+    QCOMPARE(core->joinGroupByChatId(chatId, QStringLiteral("secret ")), second);
+    core->leavePendingGroupsNow();
+    QCOMPARE(selfKeyIn(*core, numberOf(*core, chatId)), secondKey);
+}
+
+void TestCoreGroupJoin::aPasswordTooLongJoinsNothing()
+{
+    const QByteArray chatId = foundGroup();
+    QCOMPARE(chatId.size(), TOX_GROUP_CHAT_ID_SIZE);
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    QCOMPARE(core->joinGroupByChatId(chatId, QString(Air::groupPasswordLimitBytes + 1,
+                                                     QLatin1Char('x'))),
+             std::numeric_limits<uint32_t>::max());
+    QVERIFY(!hasGroup(*core, chatId));
+    QCOMPARE(core->getUnsyncedGroupJoins(), QString());
+    const QString longest(Air::groupPasswordLimitBytes, QLatin1Char('x'));
+    const uint32_t number = core->joinGroupByChatId(chatId, longest);
+    QVERIFY(number != std::numeric_limits<uint32_t>::max());
+    const QByteArray key = selfKeyIn(*core, number);
+
+    // Nor does one too long let go of the join we have.
+    QSignalSpy failed(core.get(), &Core::groupRejoinFailed);
+    QCOMPARE(core->joinGroupByChatId(chatId, longest + QLatin1Char('y')),
+             std::numeric_limits<uint32_t>::max());
+    core->leavePendingGroupsNow();
+    QCOMPARE(failed.count(), 0);
+    QCOMPARE(selfKeyIn(*core, numberOf(*core, chatId)), key);
+    QCOMPARE(core->getUnsyncedGroupPasswords(),
+             Air::GroupPasswords::store({{chatId, longest.toUtf8()}}));
+}
+
+void TestCoreGroupJoin::aPasswordDoesNotReplaceAGroupWeAreIn()
+{
+    // A group we are in that is only offline has nothing to be joined again for: a new join would
+    // come as a new member, without our role.
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const int group = core->createGroup(QStringLiteral("Ours"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(group >= 0);
+    const QByteArray chatId = chatIdOf(*core, group);
+    QCOMPARE(core->joinGroupByChatId(chatId, QStringLiteral("secret")),
+             static_cast<uint32_t>(group));
+    core->leavePendingGroupsNow();
+    QCOMPARE(numberOf(*core, chatId), static_cast<uint32_t>(group));
+    QVERIFY(core->getGroupSelfRole(group) == TOX_GROUP_ROLE_FOUNDER);
+    QCOMPARE(core->getUnsyncedGroupPasswords(), QString());
 }
 
 QTEST_GUILESS_MAIN(TestCoreGroupJoin)

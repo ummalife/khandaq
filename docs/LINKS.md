@@ -10,7 +10,10 @@ reference implementation live in [`tools/links/`](../tools/links/):
 | `docs/LINKS.md` | this document |
 | `tools/links/link_vectors.json` | 216 vectors: 157 `parse_link`, 15 `find_link`, 14 builder, 25 router, 5 pending-link cases |
 | `tools/links/link_vectors_check.py` | the reference (Python 3.13, standard library + the name contract); `python3 -I tools/links/link_vectors_check.py` checks every vector, `--show TEXT` parses one, `--build KIND ID [NAME]` prints every form of a link |
+| `tools/links/qr_vectors.json` | 33 vectors of what the QR codes of one picture give (§7) |
+| `tools/links/qr_vectors_check.py` | their reference, on top of `link_vectors_check.py`; `python3 -I tools/links/qr_vectors_check.py` checks every vector |
 | `tools/links/build_link_vectors.py` | writes `link_vectors.json` from hand-written expectations, computing links, checks and Tox IDs with code of its own; refuses to write while the reference disagrees |
+| `tools/links/build_url_end_vectors.py`, `tools/links/url_end_vectors.json` | where a web address in the words of a message ends (§16): the reference with its cases, and the vectors |
 
 The words MUST / SHOULD are used as usual. Where this contract and the reference disagree, the
 reference plus the vectors win and the contract gets fixed.
@@ -280,6 +283,13 @@ paste button; the QR scanner. `route(text, state)` (reference) decides:
 | ok, `u` | ready | contact card, by the relation below |
 | ok, `g` | ready | group card |
 
+A picture may hold several codes. `tools/links/qr_vectors.json` says what one gives: the first code
+that says something, which is a link (`find_link`), or a text of nothing but a whole Tox ID whose
+checksum holds, or of nothing but a 64-hex key; else why the first link of ours was refused; else that
+no code is Khandaq's, or that there is none. An ID inside other words, another site's address or a
+link that was refused is not taken out of it. A bare ID or key goes into the field of the open form,
+as if pasted, and is not routed.
+
 Contact card (the relation the client knows, first that holds: own key — compared on the 64-hex
 public key, so any nospam — then blocked, friend, request sent, request received, none):
 
@@ -527,3 +537,30 @@ clients released now already say "update" for it.
   version until most clients understand the new one, then switch the builders. The envelope (§2)
   and the check never change.
 - Contract changes bump `contract_version` in `link_vectors.json` and the reference together.
+
+## 16. A web address in the words of a message: where it ends
+
+Any web address, not only a Khandaq link. A bubble shows it as a link, a tap opens it and Copy Link copies it, so every
+client MUST end it at the same character. The reference and the vectors: `tools/links/build_url_end_vectors.py`
+(`--check`, `--show TEXT`) and `tools/links/url_end_vectors.json`.
+
+1. An address starts with `http://`, `https://`, `www.` or `pic.`, at the start of the text, after white space or after
+   one of `. : ; ? - ] < (`. The sign before it is not part of it.
+2. It runs on over letters, marks and digits of any script, connectors (`_`), the two joiners (U+200C, U+200D) and
+   `- ; / ? : @ & = + $ | . ! ~ * ' ( ) [ ] % # ,` and U+263A. Anything else ends it: white space, a quotation mark
+   (`"`, U+00AB, U+00BB), an ellipsis (U+2026), a dash, an emoji, an Arabic or a Chinese comma.
+3. From its end the signs of the sentence are taken off, one by one: `. , : ; ! ? ' * |` and U+263A (`ending` in the
+   vectors).
+4. A closing `)` or `]` at its end stays when the address opened it (`Halal_(food)`), else it is taken off. An opening
+   one at its end is taken off.
+5. Every other sign stays at its end: `=`, `&`, `-`, `_`, `/`, `#`, `%`, `+`, `~`, `$`, `@`. `?` and `!` inside it stay.
+6. At least two characters are left after the scheme, or after `www.`; else it is no address.
+
+The signs are the desktop's (`stripSurroundingChars`: `? . ! : ,` and the wrapping `( ) [ ] " '`) with `;`, `*`, `|` and
+U+263A added. The desktop takes a wrapping sign off only when the word starts with its pair, and runs an address on to
+the next white space.
+
+Android does this (`WebAddress`). iOS (`NSDataDetector`) and the desktop do not yet: what they find where it differs is
+`now` in the vectors. It was not tested on a device: iOS is the `NSDataDetector` of macOS 26, the desktop a model of its
+code. A caption on Android is linked by the system (`Linkify`), which ends an address by rules of its own; Copy Link
+copies it up to where this section ends it.

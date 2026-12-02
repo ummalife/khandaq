@@ -28,6 +28,7 @@
 class AirSource;
 class QLabel;
 class QVariantAnimation;
+class WindowTicker;
 
 /**
  * KHANDAQ (0.2.57): the band of no network, across the top of the window's content under the Air
@@ -40,7 +41,8 @@ class AirNetworkBand : public QWidget
 {
     Q_OBJECT
 public:
-    explicit AirNetworkBand(AirSource& source, QWidget* parent = nullptr);
+    /** window: the system is asked once a second while it shows, and seldom while it does not. */
+    AirNetworkBand(AirSource& source, QWidget& window, QWidget* parent = nullptr);
     ~AirNetworkBand() override;
 
     Air::NoNetworkNotice::Phase phase() const;
@@ -68,7 +70,7 @@ private:
     Air::NoNetworkNotice::Phase shownPhase = Air::NoNetworkNotice::Phase::Hidden;
     bool network = true;
     QElapsedTimer clock;
-    QTimer poll;
+    WindowTicker* poll = nullptr;
     QTimer step;
     QWidget* content = nullptr;
     QLabel* glyph = nullptr;

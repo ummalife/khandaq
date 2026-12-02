@@ -41,6 +41,7 @@ import androidx.annotation.StringRes;
 import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.luseen.autolinklibrary.EmojiTextViewLinks;
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.Message;
 
@@ -55,6 +56,7 @@ import java.util.TimeZone;
 
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT;
+import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY;
 
 /**
  * KHANDAQ (wave 1, 30.11.2026): a message held down in a conversation or a group opens its menu next to it, as in
@@ -135,6 +137,10 @@ final class AirMessagePopup
         String chatKey;
         /** The words of the message (its caption for a photo); null when it has none. */
         String text;
+        /** KHANDAQ (owner task 1, copy link): a group's service line: words that show no link (NAMES.md 6.1). */
+        boolean serviceLine;
+        /** KHANDAQ (owner task 1, copy link): the link Copy link takes from the words; null when they have none. */
+        String link;
         boolean canReact;
         /** KHANDAQ (01.12.2026, #102): its bubble stands at the end edge, as ours and whatever counts as ours do. */
         boolean atEnd;
@@ -219,6 +225,7 @@ final class AirMessagePopup
             // A service line in its words as the chat shows it, through no parser (#450, NAMES.md 6.1); a member's
             // text without its quote's header and mentions, as before.
             held.text = GroupMessageLayoutHelper.plainTextForMessage(context, m);
+            held.serviceLine = TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(m.tox_group_peer_pubkey);
         }
         else if (isFile)
         {
@@ -241,11 +248,40 @@ final class AirMessagePopup
         facts.group = group;
         facts.isText = isText;
         facts.hasText = held.text != null && !held.text.trim().isEmpty();
+        // KHANDAQ (owner task 1, copy link): the link held down in the row, else the first of the words.
+        held.link = held.serviceLine ? null : AirMessageLinks.linkToCopy(held.text, !isText, pressedLink(held.row));
+        facts.hasLink = held.link != null;
         facts.canPin = pinnable && held.chatKey != null && held.id > 0L;
         facts.pinned = facts.canPin && MessagePins.isPinned(MessagePins.prefs(context), held.chatKey, held.id);
         facts.canTranslate = facts.hasText && translateIntent(context, held.text) != null;
         MediaAlbumActions.putFacts(context, held.album, facts);
         return facts;
+    }
+
+    /**
+     * KHANDAQ (owner task 1, copy link): the words of the link the finger holds down in {@code view}, a message's row
+     * (EmojiTextViewLinks.pressedLinkText); null when the press is not on a link.
+     */
+    @Nullable
+    static String pressedLink(@Nullable final View view)
+    {
+        if (view instanceof EmojiTextViewLinks)
+        {
+            return ((EmojiTextViewLinks) view).pressedLinkText();
+        }
+        if (view instanceof ViewGroup)
+        {
+            final ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++)
+            {
+                final String pressed = pressedLink(group.getChildAt(i));
+                if (pressed != null)
+                {
+                    return pressed;
+                }
+            }
+        }
+        return null;
     }
 
     private static boolean canShow(@Nullable final Activity activity, @Nullable final View row)
@@ -762,6 +798,8 @@ final class AirMessagePopup
             case COPY_TEXT:
             case COPY_CAPTION:
                 return R.drawable.ic_msg_action_copy;
+            case COPY_LINK:
+                return R.drawable.ic_msg_action_link;
             case TRANSLATE:
                 return R.drawable.ic_msg_action_translate;
             case FORWARD:
@@ -794,6 +832,8 @@ final class AirMessagePopup
                 return R.string.air_chat_unpin;
             case COPY_TEXT:
                 return R.string.air_msg_copy_text;
+            case COPY_LINK:
+                return R.string.air_msg_copy_link;
             case TRANSLATE:
                 return R.string.air_msg_translate;
             case FORWARD:
@@ -868,7 +908,12 @@ final class AirMessagePopup
                 break;
             case COPY_TEXT:
             case COPY_CAPTION:
-                copy(activity, held.text);
+                copy(activity, held.text, R.string.text_copied_to_clipboard);
+                end.run();
+                break;
+            case COPY_LINK:
+                // KHANDAQ (owner task 1, copy link): the link as the message writes it.
+                copy(activity, held.link, R.string.link_copied);
                 end.run();
                 break;
             case TRANSLATE:
@@ -927,15 +972,18 @@ final class AirMessagePopup
         close();
     }
 
-    /** The whole text, without the reply's header or the mention block, as Copy of the selection copies. */
-    private static void copy(final Context context, final String text)
+    /**
+     * The whole text, without the reply's header or the mention block, as Copy of the selection copies; or a link of
+     * it (owner task 1). {@code copied} is what the toast says.
+     */
+    private static void copy(final Context context, final String text, @StringRes final int copied)
     {
         if (TextUtils.isEmpty(text) || MainActivity.clipboard == null)
         {
             return;
         }
         MainActivity.clipboard.setPrimaryClip(ClipData.newPlainText("", text));
-        Toast.makeText(context, R.string.text_copied_to_clipboard, Toast.LENGTH_SHORT).show();
+        Toast.makeText(context, copied, Toast.LENGTH_SHORT).show();
     }
 
     /** The device translates the text; the app sends it nowhere itself. */

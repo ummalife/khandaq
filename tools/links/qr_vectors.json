@@ -1,0 +1,366 @@
+{
+ "contract_version": 1,
+ "max_pixels": 40000000,
+ "max_side": 2560,
+ "how_to_read": {
+  "texts": "The raw texts of the codes of one picture, in the order the scanner found them.",
+  "expect": "What read_codes of qr_vectors_check.py gives: link, id, key, refused, not_khandaq or no_code."
+ },
+ "cases": [
+  {
+   "id": "person",
+   "texts": [
+    "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JjRgdCwINCU0LDQs9C10YHRgtCw0L3QuA.22A07A"
+   ],
+   "expect": {
+    "outcome": "link",
+    "kind": "u",
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.0JjRgdCwINCU0LDQs9C10YHRgtCw0L3QuA.22A07A"
+   },
+   "note": "The code a Khandaq profile shows."
+  },
+  {
+   "id": "person-scheme",
+   "texts": [
+    "khandaq://u/1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226"
+   ],
+   "expect": {
+    "outcome": "link",
+    "kind": "u",
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226"
+   }
+  },
+  {
+   "id": "group",
+   "texts": [
+    "https://khandaq.org/g#1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.U3R1ZHkgY2lyY2xl.71EDFE"
+   ],
+   "expect": {
+    "outcome": "link",
+    "kind": "g",
+    "canonical": "https://khandaq.org/g#1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.U3R1ZHkgY2lyY2xl.71EDFE"
+   },
+   "note": "The code of a group."
+  },
+  {
+   "id": "legacy-tox",
+   "texts": [
+    "tox:112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A"
+   ],
+   "expect": {
+    "outcome": "link",
+    "kind": "u",
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226"
+   },
+   "note": "The code of the clients before the links."
+  },
+  {
+   "id": "legacy-tox-upper",
+   "texts": [
+    "TOX:112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A"
+   ],
+   "expect": {
+    "outcome": "link",
+    "kind": "u",
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226"
+   },
+   "note": "As the alphanumeric mode of a code may write it."
+  },
+  {
+   "id": "legacy-group",
+   "texts": [
+    "khandaq:group:c28ce59c13d3bcd9f8a398f570803a46f74901571c7f832aa3cf31101cfe6604"
+   ],
+   "expect": {
+    "outcome": "link",
+    "kind": "g",
+    "canonical": "https://khandaq.org/g#1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.6ABFC3"
+   }
+  },
+  {
+   "id": "tox-group-key",
+   "texts": [
+    "tox:C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604"
+   ],
+   "expect": {
+    "outcome": "link",
+    "kind": "g",
+    "canonical": "https://khandaq.org/g#1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.6ABFC3"
+   },
+   "note": "64 digits after tox: are a group."
+  },
+  {
+   "id": "bare-id",
+   "texts": [
+    "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A"
+   ],
+   "expect": {
+    "outcome": "id",
+    "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A"
+   },
+   "note": "iOS before the links."
+  },
+  {
+   "id": "bare-id-lower-lines",
+   "texts": [
+    "112c80e4a4c4b233b01\n3958343c1d6068127ef\n7d1ed4d1b5aa60e6a30\n35293080badf00db16a\n"
+   ],
+   "expect": {
+    "outcome": "id",
+    "tox_id": "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A"
+   },
+   "note": "White space is no part of it."
+  },
+  {
+   "id": "bare-id-bad-checksum",
+   "texts": [
+    "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16B"
+   ],
+   "expect": {
+    "outcome": "not_khandaq"
+   },
+   "note": "Never repaired."
+  },
+  {
+   "id": "bare-id-75",
+   "texts": [
+    "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16"
+   ],
+   "expect": {
+    "outcome": "not_khandaq"
+   }
+  },
+  {
+   "id": "bare-id-77",
+   "texts": [
+    "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A0"
+   ],
+   "expect": {
+    "outcome": "not_khandaq"
+   }
+  },
+  {
+   "id": "bare-key",
+   "texts": [
+    "c28ce59c13d3bcd9f8a398f570803a46f74901571c7f832aa3cf31101cfe6604"
+   ],
+   "expect": {
+    "outcome": "key",
+    "key": "C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604"
+   },
+   "note": "A person or a group: the open form takes it."
+  },
+  {
+   "id": "bare-key-65",
+   "texts": [
+    "C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE66040"
+   ],
+   "expect": {
+    "outcome": "not_khandaq"
+   }
+  },
+  {
+   "id": "id-in-words",
+   "texts": [
+    "My ID is 112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A"
+   ],
+   "expect": {
+    "outcome": "not_khandaq"
+   },
+   "note": "Not dug out of other text."
+  },
+  {
+   "id": "id-in-foreign-link",
+   "texts": [
+    "https://evil.example/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226"
+   ],
+   "expect": {
+    "outcome": "not_khandaq"
+   }
+  },
+  {
+   "id": "foreign-host-lookalike",
+   "texts": [
+    "https://khandaq.org.evil.example/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226"
+   ],
+   "expect": {
+    "outcome": "not_khandaq"
+   }
+  },
+  {
+   "id": "wrong-check",
+   "texts": [
+    "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7220"
+   ],
+   "expect": {
+    "outcome": "refused",
+    "message": "damaged"
+   },
+   "note": "The ID inside checks out, the link does not: refused."
+  },
+  {
+   "id": "cut",
+   "texts": [
+    "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127"
+   ],
+   "expect": {
+    "outcome": "refused",
+    "message": "damaged"
+   }
+  },
+  {
+   "id": "newer",
+   "texts": [
+    "https://khandaq.org/u#2.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.999FAA"
+   ],
+   "expect": {
+    "outcome": "refused",
+    "message": "update"
+   }
+  },
+  {
+   "id": "cut-then-newer",
+   "texts": [
+    "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127",
+    "https://khandaq.org/u#2.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.999FAA"
+   ],
+   "expect": {
+    "outcome": "refused",
+    "message": "damaged"
+   },
+   "note": "The first refusal is said."
+  },
+  {
+   "id": "newer-then-cut",
+   "texts": [
+    "https://khandaq.org/u#2.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.999FAA",
+    "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127"
+   ],
+   "expect": {
+    "outcome": "refused",
+    "message": "update"
+   }
+  },
+  {
+   "id": "cut-then-person",
+   "texts": [
+    "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127",
+    "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226"
+   ],
+   "expect": {
+    "outcome": "link",
+    "kind": "u",
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226"
+   },
+   "note": "A code that says something wins over a refusal."
+  },
+  {
+   "id": "shop-then-person",
+   "texts": [
+    "https://shop.example/?id=1",
+    "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226"
+   ],
+   "expect": {
+    "outcome": "link",
+    "kind": "u",
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226"
+   },
+   "note": "Two codes on one poster."
+  },
+  {
+   "id": "person-then-group",
+   "texts": [
+    "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226",
+    "https://khandaq.org/g#1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.U3R1ZHkgY2lyY2xl.71EDFE"
+   ],
+   "expect": {
+    "outcome": "link",
+    "kind": "u",
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226"
+   },
+   "note": "The first that says something."
+  },
+  {
+   "id": "group-then-person",
+   "texts": [
+    "https://khandaq.org/g#1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.U3R1ZHkgY2lyY2xl.71EDFE",
+    "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226"
+   ],
+   "expect": {
+    "outcome": "link",
+    "kind": "g",
+    "canonical": "https://khandaq.org/g#1.C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604.U3R1ZHkgY2lyY2xl.71EDFE"
+   }
+  },
+  {
+   "id": "key-then-person",
+   "texts": [
+    "C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604",
+    "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226"
+   ],
+   "expect": {
+    "outcome": "key",
+    "key": "C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604"
+   }
+  },
+  {
+   "id": "bad-checksum-then-id",
+   "texts": [
+    "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16B",
+    "D2515B47468A8476C53B8D22682A2DFA5CD0CFAB37F7FC6972D88D421C3C12B21A2B3C4DC9B4"
+   ],
+   "expect": {
+    "outcome": "id",
+    "tox_id": "D2515B47468A8476C53B8D22682A2DFA5CD0CFAB37F7FC6972D88D421C3C12B21A2B3C4DC9B4"
+   }
+  },
+  {
+   "id": "words-around-a-link",
+   "texts": [
+    "Add me on Khandaq: https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226."
+   ],
+   "expect": {
+    "outcome": "link",
+    "kind": "u",
+    "canonical": "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226"
+   }
+  },
+  {
+   "id": "wifi",
+   "texts": [
+    "WIFI:S:home;T:WPA;P:secret;;"
+   ],
+   "expect": {
+    "outcome": "not_khandaq"
+   }
+  },
+  {
+   "id": "empty-text",
+   "texts": [
+    ""
+   ],
+   "expect": {
+    "outcome": "not_khandaq"
+   },
+   "note": "A code with nothing in it."
+  },
+  {
+   "id": "too-long",
+   "texts": [
+    "https://khandaq.org/u#AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+   ],
+   "expect": {
+    "outcome": "not_khandaq"
+   },
+   "note": "Over max_input_chars."
+  },
+  {
+   "id": "none",
+   "texts": [],
+   "expect": {
+    "outcome": "no_code"
+   },
+   "note": "A picture with no code."
+  }
+ ]
+}

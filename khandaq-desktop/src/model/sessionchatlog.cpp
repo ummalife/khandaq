@@ -376,6 +376,43 @@ void SessionChatLog::hideItem(ChatLogIdx idx)
     emit itemUpdated(idx);
 }
 
+void SessionChatLog::hideAll()
+{
+    std::set<ChatLogIdx> underway;
+    for (const CurrentFileTransfer& transfer : currentFileTransfers) {
+        underway.insert(transfer.idx);
+    }
+    for (const auto& item : items) {
+        if (underway.count(item.first) == 0) {
+            hiddenItems.insert(item.first);
+        }
+    }
+}
+
+int SessionChatLog::systemMessageCount() const
+{
+    return static_cast<int>(
+        std::count_if(items.begin(), items.end(),
+                      [this](const std::map<ChatLogIdx, ChatLogItem>::value_type& item) {
+                          return item.second.getContentType()
+                                     == ChatLogItem::ContentType::systemMessage
+                                 && hiddenItems.count(item.first) == 0;
+                      }));
+}
+
+void SessionChatLog::removeSystemMessages()
+{
+    std::vector<ChatLogIdx> system;
+    for (const auto& item : items) {
+        if (item.second.getContentType() == ChatLogItem::ContentType::systemMessage) {
+            system.push_back(item.first);
+        }
+    }
+    for (const ChatLogIdx idx : system) {
+        hideItem(idx);
+    }
+}
+
 void SessionChatLog::markHidden(ChatLogIdx idx)
 {
     hiddenItems.insert(idx);

@@ -37,7 +37,7 @@ class IAudioControl;
 class IAudioSettings;
 class IGroupSettings;
 class QThread;
-class QTimer;
+class AvLoop;
 class CoreVideoSource;
 class CameraSource;
 class VideoSource;
@@ -148,7 +148,8 @@ private:
            IAudioSettings& audioSettings_, IGroupSettings& groupSettings_, CameraSource& cameraSource);
     void connectCallbacks();
 
-    void process();
+    unsigned process();
+    bool hasCalls() const;
     static void audioFrameCallback(ToxAV* toxAV, uint32_t friendNum, const int16_t* pcm,
                                    size_t sampleCount, uint8_t channels, uint32_t samplingRate,
                                    void* self);
@@ -165,7 +166,8 @@ private:
     std::atomic<IAudioControl*> audio;
     std::unique_ptr<ToxAV, ToxAVDeleter> toxav;
     std::unique_ptr<QThread> coreavThread;
-    QTimer* iterateTimer = nullptr;
+    /** Iterates toxav while calls has one. */
+    AvLoop* loop = nullptr;
     using ToxFriendCallPtr = std::unique_ptr<ToxFriendCall>;
     /**
      * @brief Maps friend IDs to ToxFriendCall.

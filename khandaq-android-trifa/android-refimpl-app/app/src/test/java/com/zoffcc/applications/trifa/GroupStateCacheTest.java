@@ -93,6 +93,21 @@ public class GroupStateCacheTest
         assertEquals(1, reads.get());
     }
 
+    /** KHANDAQ (inbox #105): the group's numbers ask who can join it at every read of its members. */
+    @Test
+    public void the_privacy_is_answered_from_memory_too_and_unknown_without_a_row() throws Exception
+    {
+        final GroupStateCache cache = new GroupStateCache();
+        final GroupStateCache.Loader stored = key -> {
+            reads.incrementAndGet();
+            return new GroupStateCache.State(false, true, AirGroupModel.PRIVACY_PRIVATE);
+        };
+        assertEquals(AirGroupModel.PRIVACY_PRIVATE, cache.get(db, 7L, GROUP, stored).privacy);
+        assertEquals(AirGroupModel.PRIVACY_PRIVATE, cache.get(db, 7L, GROUP, stored).privacy);
+        assertEquals(1, reads.get());
+        assertEquals(AirGroupModel.PRIVACY_UNKNOWN, cache.get(db, 7L, "other", key -> null).privacy);
+    }
+
     @Test
     public void a_failed_read_keeps_nothing_and_the_caller_sees_it() throws Exception
     {

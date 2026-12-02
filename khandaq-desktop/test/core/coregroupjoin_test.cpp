@@ -70,6 +70,7 @@ private slots:
     void aGroupLeftBeforeItSyncsIsForgotten();
     void theGroupsLoadWithTheOnesJoinedAgain();
     void anInvitationFromAnInviterAwayKeepsAGroupThatNeverSynced();
+    void anInvitationWeAskedForLeavesNoGroupTheJoinKeeps();
     void anInvitationIntoAGroupWeLeaveThatToxcoreRefusesIsSaid();
     void aGroupBegunForAnInvitationFromAnInviterAwayIsLeft();
     void anInvitationIntoAGroupThatSyncedOpensIt();
@@ -282,6 +283,43 @@ void TestCoreGroupJoin::anInvitationFromAnInviterAwayKeepsAGroupThatNeverSynced(
     QCOMPARE(numberOf(*core, chatId), stuck);
     QCOMPARE(failed.count(), 0);
     QVERIFY(joined.isEmpty());
+    QCOMPARE(core->getUnsyncedGroupJoins(), kept);
+}
+
+/**
+ * KHANDAQ (inbox #105): the invitation we asked our friends for when we joined the group by its ID
+ * goes through the same join, with no card. The join alone leaves the group, or keeps it: it was
+ * left before the join as well, and went even when the join kept it.
+ */
+void TestCoreGroupJoin::anInvitationWeAskedForLeavesNoGroupTheJoinKeeps()
+{
+    const QByteArray chatId = foundGroup();
+    QCOMPARE(chatId.size(), TOX_GROUP_CHAT_ID_SIZE);
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    // A friend, who is away: these cores are not started.
+    core->acceptFriendRequest(makeCore()->getSelfPublicKey());
+    const uint32_t stuck = core->joinGroupByChatId(chatId);
+    QVERIFY(stuck != std::numeric_limits<uint32_t>::max());
+    const QString kept = core->getUnsyncedGroupJoins();
+    int cards = 0;
+    connect(core.get(), &Core::groupInviteReceived, this, [&cards] { ++cards; });
+
+    const QByteArray data = chatId + QByteArray(32, '\0');
+    const QByteArray name("Join");
+    Core::onGroupInvite(core->getTox(), 0, reinterpret_cast<const uint8_t*>(data.constData()),
+                        static_cast<size_t>(data.size()),
+                        reinterpret_cast<const uint8_t*>(name.constData()),
+                        static_cast<size_t>(name.size()), core.get());
+    QCOMPARE(cards, 0);
+
+    // At its next turn toxcore lets go of the groups that were left: the other alone.
+    const int other = core->createGroup(QStringLiteral("Other"), TOX_GROUP_PRIVACY_STATE_PRIVATE);
+    QVERIFY(other >= 0);
+    core->removeGroup(other);
+    core->leavePendingGroupsNow();
+    QCOMPARE(static_cast<int>(tox_group_get_number_groups(core->getTox())), 0);
+    QCOMPARE(numberOf(*core, chatId), stuck);
     QCOMPARE(core->getUnsyncedGroupJoins(), kept);
 }
 

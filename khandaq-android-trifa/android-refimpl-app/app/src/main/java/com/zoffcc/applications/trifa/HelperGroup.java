@@ -1032,8 +1032,23 @@ public class HelperGroup
                     group_identifierEq(key).
                     limit(1).
                     toList();
-            return rows.isEmpty() ? null : new GroupStateCache.State(rows.get(0).group_we_left, rows.get(0).group_active);
+            return rows.isEmpty() ? null : new GroupStateCache.State(rows.get(0).group_we_left, rows.get(0).group_active,
+                                                                     rows.get(0).privacy_state);
         });
+    }
+
+    /** KHANDAQ (inbox #105): who can join the group as stored here (AirGroupModel.privacyToShow). */
+    static int stored_group_privacy(final String group_identifier)
+    {
+        try
+        {
+            return group_state(group_identifier).privacy;
+        }
+        catch (Exception e)
+        {
+            HelperGeneric.logI(TAG, "stored_group_privacy:EE:" + e.getMessage());
+            return AirGroupModel.PRIVACY_UNKNOWN;
+        }
     }
 
     static boolean is_group_we_left(String group_identifier)
@@ -2321,6 +2336,25 @@ public class HelperGroup
         boolean probable_bot;
         int connection_status;
         long last_seen_ms;
+        /** KHANDAQ (inbox #105): toxcore lists the member now. */
+        boolean listed;
+        /** KHANDAQ (inbox #105): the role kept here for a member toxcore does not list. */
+        int stored_role = AirGroupModel.ROLE_UNKNOWN;
+    }
+
+    /** KHANDAQ (inbox #105): what the numbers and the list of a group's members are made of (GroupMemberCounts). */
+    static final class GroupMembersRead
+    {
+        /** You, the members toxcore lists and every other one this device keeps; nobody who is gone, each key once. */
+        List<GroupMemberDisplay> members = new ArrayList<>();
+        /** The members that left or were removed, lower case. */
+        final java.util.Set<String> gone = new java.util.HashSet<>();
+        /** The keys we had in the group before the one we have now, lower case. */
+        final java.util.Set<String> own_previous = new java.util.HashSet<>();
+        /** The keys of both that toxcore lists all the same: in its count, and no members. */
+        final List<String> listed_left_out = new ArrayList<>();
+        /** toxcore's count of the peers, us included; 0 while it does not have the group. */
+        long peer_count = 0L;
     }
 
     private static final ConcurrentHashMap<String, Long> group_peer_last_online_ms = new ConcurrentHashMap<>();
@@ -2759,11 +2793,13 @@ public class HelperGroup
 
     static boolean is_likely_automated_test_peer(final String name, final String pubkey)
     {
-        if (pubkey != null && lookup_friendlist_by_pubkey(pubkey.trim()) != null)
-        {
-            return false;
-        }
+        // KHANDAQ (inbox #105): the contacts are read for such a name only, not for every row of a member list.
+        return is_automated_test_name(name)
+               && (pubkey == null || lookup_friendlist_by_pubkey(pubkey.trim()) == null);
+    }
 
+    private static boolean is_automated_test_name(@Nullable final String name)
+    {
         if (name != null)
         {
             final String n = name.trim();
@@ -3159,11 +3195,39 @@ public class HelperGroup
 
     static List<GroupMemberDisplay> collect_group_members_for_display(final String group_identifier)
     {
+        return collect_group_members(group_identifier, null);
+    }
+
+    /**
+     * KHANDAQ (inbox #105): the members for the numbers of a group and the list in its dossier (docs/MEMBERS.md). Read
+     * as for the other lists, but with every row this device keeps, each with its date: those lists keep to toxcore's
+     * saved peers, which are whom this device happened to save. And with the keys that are gone, and those of them that
+     * toxcore lists all the same, for GroupMemberCounts to take out of its count.
+     */
+    static GroupMembersRead read_members_for_counts(final String group_identifier)
+    {
+        final GroupMembersRead read = new GroupMembersRead();
+        read.members = dedupe_group_members_for_display(collect_group_members(group_identifier, read));
+        return read;
+    }
+
+    /** @param read filled for {@link #read_members_for_counts}; null for the other lists */
+    private static List<GroupMemberDisplay> collect_group_members(final String group_identifier,
+                                                                  @Nullable final GroupMembersRead read)
+    {
         final List<GroupMemberDisplay> members = new ArrayList<>();
         final AirLiveOverride.Source standIn = AirLiveOverride.group(group_identifier);
         if (standIn != null)
         {
             members.addAll(standIn.groupMembers(group_identifier));
+            if (read != null)
+            {
+                for (final GroupMemberDisplay member : members)
+                {
+                    member.listed = is_group_peer_online(member.connection_status);
+                    read.peer_count += member.listed ? 1L : 0L;
+                }
+            }
             return members;
         }
         try
@@ -3177,7 +3241,7 @@ public class HelperGroup
             final java.util.HashSet<String> seen_pubkeys = new java.util.HashSet<>();
             if (group_num < 0)
             {
-                append_group_peers_from_db(group_identifier, -1, seen_pubkeys, members);
+                append_group_peers_from_db(group_identifier, -1, seen_pubkeys, members, read);
                 return dedupe_group_members_for_display(members);
             }
 
@@ -3189,6 +3253,12 @@ public class HelperGroup
             // KHANDAQ (inbox #74): and the keys we had in the group before this one: ours, never a member of it.
             final java.util.Set<String> own_previous = OwnGroupKeys.previousKeys(group_identifier, self_pubkey);
             final long num_peers = tox_group_peer_count(group_num);
+            if (read != null)
+            {
+                read.gone.addAll(gone);
+                read.own_previous.addAll(own_previous);
+                read.peer_count = Math.max(0L, num_peers);
+            }
             if (num_peers > 0)
             {
                 final long[] peers = tox_group_get_peerlist(group_num);
@@ -3214,6 +3284,10 @@ public class HelperGroup
                             // Seen above, so that no row of the member can bring it back either.
                             if (!is_self && (gone.contains(key) || own_previous.contains(key)))
                             {
+                                if (read != null)
+                                {
+                                    read.listed_left_out.add(pubkey);
+                                }
                                 continue;
                             }
                             String raw_name = is_self
@@ -3221,6 +3295,11 @@ public class HelperGroup
                                     : tox_group_peer_get_name(group_num, peer);
                             if (!is_self && should_hide_peer_from_member_lists(raw_name, pubkey))
                             {
+                                if (read != null)
+                                {
+                                    // Hidden from the list, so in none of the numbers over it either.
+                                    read.peer_count--;
+                                }
                                 continue;
                             }
                             GroupPeerDB peer_from_db = lookup_group_peer_by_pubkey(group_identifier, pubkey);
@@ -3231,6 +3310,7 @@ public class HelperGroup
                             item.probable_bot = false;
                             item.connection_status = conn;
                             item.self = is_self;
+                            item.listed = true;
                             item.last_seen_ms = resolve_group_peer_last_seen_ms(group_identifier, pubkey, peer_from_db);
                             // KHANDAQ (#50): online = live UDP/TCP OR seen live within the grace window.
                             final boolean within_grace = item.last_seen_ms > 0
@@ -3253,7 +3333,7 @@ public class HelperGroup
                 }
             }
 
-            append_group_peers_from_db(group_identifier, group_num, seen_pubkeys, members);
+            append_group_peers_from_db(group_identifier, group_num, seen_pubkeys, members, read);
             ensure_self_in_group_member_list(group_identifier, group_num, members, seen_pubkeys);
 
             try
@@ -3615,9 +3695,11 @@ public class HelperGroup
         });
     }
 
+    /** @param read filled for {@link #read_members_for_counts}, with every row kept; null for the other lists */
     private static void append_group_peers_from_db(final String group_identifier, final long group_num,
                                                    final java.util.HashSet<String> seen_pubkeys,
-                                                   final List<GroupMemberDisplay> members)
+                                                   final List<GroupMemberDisplay> members,
+                                                   @Nullable final GroupMembersRead read)
     {
         try
         {
@@ -3636,8 +3718,9 @@ public class HelperGroup
             // Querying all GC_MAX_SAVED_PEERS slots is one tox JNI call per slot (each contends the
             // tox lock). This runs via the group-list subtitle on the UI thread for every row rebind,
             // so doing it uncached froze the app (ANR). Use a short-TTL cache instead.
+            // KHANDAQ (inbox #105): the numbers and the dossier go by the date of a row, whoever toxcore saved.
             final java.util.HashSet<String> tox_known_pubkeys =
-                    get_saved_peer_roster_cached(group_identifier, group_num);
+                    read != null ? null : get_saved_peer_roster_cached(group_identifier, group_num);
             // KHANDAQ (QA live 2026-11-14): toxcore leaves out of the roster the members online when it is read, so
             // a roster read while a member was online lacks them. At their exit the page, read at once, dropped them
             // until the roster was read again (up to 8 s): a member who closed the app looked as if they had left.
@@ -3646,6 +3729,22 @@ public class HelperGroup
             // KHANDAQ (inbox #74): a key we had in the group before the one we have now is ours: no member, away or
             // gone. With the group not in toxcore, every key we had in it.
             final java.util.Set<String> own_previous = OwnGroupKeys.previousKeys(group_identifier, self_pubkey);
+            if (read != null)
+            {
+                read.own_previous.addAll(own_previous);
+                final GroupDepartures departed = group_departures(group_identifier);
+                if (departed != null)
+                {
+                    for (final String key : departed.keys())
+                    {
+                        // One that toxcore lists is gone only while its mark waits for an exit, which is in here already.
+                        if (!seen_pubkeys.contains(key))
+                        {
+                            read.gone.add(key);
+                        }
+                    }
+                }
+            }
 
             final List<GroupPeerDB> db_peers = orma.selectFromGroupPeerDB().
                     group_identifierEq(group_identifier.toLowerCase()).
@@ -3666,7 +3765,7 @@ public class HelperGroup
                 {
                     continue;
                 }
-                if (own_previous.contains(key))
+                if (own_previous.contains(key) || (read != null && read.gone.contains(key)))
                 {
                     seen_pubkeys.add(key);
                     continue;
@@ -3693,6 +3792,7 @@ public class HelperGroup
                 item.connection_status = ToxVars.TOX_CONNECTION.TOX_CONNECTION_NONE.value;
                 item.online = false;
                 item.self = self_pubkey != null && self_pubkey.equalsIgnoreCase(pubkey);
+                item.stored_role = db_peer.Tox_Group_Role;
                 item.last_seen_ms = resolve_group_peer_last_seen_ms(group_identifier, pubkey, db_peer);
                 item.name = format_group_member_list_label(context_s, pubkey, peer_name, false, item.self);
                 members.add(item);
@@ -4121,9 +4221,9 @@ public class HelperGroup
             return;
         }
         // KHANDAQ (QA live, F11): a member who left stays in toxcore's saved peers, and the import of those
-        // (sync_saved_group_peers_to_db) wrote the deleted row straight back. Only a new join brings such a key back
-        // (record_group_peer_on_join clears the mark first). A member that said it is leaving is out already, while
-        // toxcore still lists it until its exit.
+        // (sync_saved_group_peers_to_db) wrote the deleted row straight back. Only the member itself, in the group
+        // again, brings such a key back (GroupDepartures), and that clears the mark first. A member that said it is
+        // leaving is out already, while toxcore still lists it until its exit.
         if (is_group_peer_departed(group_identifier, peer_pubkey)
             || GroupPeerKeys.isLeaving(group_identifier, peer_pubkey, System.currentTimeMillis()))
         {
@@ -4156,7 +4256,6 @@ public class HelperGroup
                     orma.updateGroupPeerDB().group_identifierEq(group_identifier.toLowerCase()).
                             tox_group_peer_pubkeyEq(existing.tox_group_peer_pubkey).
                             peer_name(resolved_name).
-                            last_update_timestamp(System.currentTimeMillis()).
                             execute();
                 }
                 return;
@@ -4187,7 +4286,9 @@ public class HelperGroup
             p.group_identifier = group_identifier;
             p.tox_group_peer_pubkey = peer_pubkey;
             p.peer_name = resolved_name;
-            p.last_update_timestamp = System.currentTimeMillis();
+            // KHANDAQ (inbox #105): when this device last saw the member in the group, so none for one that toxcore
+            // does not list: a saved peer, whom this device may never have seen.
+            p.last_update_timestamp = peer_num >= 0 ? System.currentTimeMillis() : 0L;
             p.first_join_timestamp = System.currentTimeMillis();
             p.Tox_Group_Role = role;
             orma.insertIntoGroupPeerDB(p);
@@ -4230,6 +4331,10 @@ public class HelperGroup
             }
 
             final java.util.HashSet<String> live_pubkeys = new java.util.HashSet<>();
+            // KHANDAQ (inbox #105): asked before the peers are read: what comes in between is newer than their list
+            // (GroupDepartures.listed).
+            final long listed_at_ms = System.currentTimeMillis();
+            final java.util.Set<String> waiting = GroupPeerKeys.goneKeys(group_identifier, listed_at_ms);
             final long num_peers = tox_group_peer_count(group_number);
             if (num_peers > 0)
             {
@@ -4247,13 +4352,16 @@ public class HelperGroup
                             }
                             // KHANDAQ (QA live, F11): for this peer's exit, when toxcore no longer has the key.
                             GroupPeerKeys.remember(group_identifier, peer, pubkey);
-                            live_pubkeys.add(pubkey.toLowerCase(Locale.ENGLISH));
+                            final String key = pubkey.toLowerCase(Locale.ENGLISH);
+                            live_pubkeys.add(key);
                             touch_group_peer_online(group_identifier, pubkey);
                             int role = tox_group_peer_get_role(group_number, peer);
                             if (role < 0)
                             {
                                 role = ToxVars.Tox_Group_Role.TOX_GROUP_ROLE_OBSERVER.value;
                             }
+                            end_group_departure(group_identifier, pubkey, departed -> departed.listed(
+                                    pubkey, waiting.contains(key), listed_at_ms, System.currentTimeMillis()));
                             ensure_group_peer_recorded(group_identifier, group_number, pubkey, null);
                             update_group_peer_in_db(group_number, group_identifier, peer, pubkey, role);
                         }
@@ -4499,15 +4607,21 @@ public class HelperGroup
                 return;
             }
             clear_group_peer_departed(group_identifier, pubkey);
-            sync_group_peers_from_tox_to_db(group_number);
-            on_group_members_changed(group_identifier);
-            update_group_in_friendlist(group_identifier);
-            update_group_in_groupmessagelist(group_identifier, true);
+            on_group_member_back(group_identifier, group_number);
         }
         catch (Throwable t)
         {
             Log.w(TAG, "on_group_leave_notice_lapsed:EE:" + t.getMessage());
         }
+    }
+
+    /** A member that was out of the group is in it after all: its row is written, and the screens read it. */
+    private static void on_group_member_back(final String group_identifier, final long group_number)
+    {
+        sync_group_peers_from_tox_to_db(group_number);
+        on_group_members_changed(group_identifier);
+        update_group_in_friendlist(group_identifier);
+        update_group_in_groupmessagelist(group_identifier, true);
     }
 
     static boolean take_group_leave_notice(final String group_identifier, final String pubkey)
@@ -4855,7 +4969,7 @@ public class HelperGroup
      *
      * <p>Now it goes as at a kick's exit (remove_group_peer_from_db_on_exit), without that exit's check that toxcore
      * no longer lists the key: the key is marked and its rows go, and while toxcore still lists the peer it is out of
-     * the members and the count (GroupPeerKeys.noteRemoved). Until the same key joins again (record_group_peer_on_join).
+     * the members and the count (GroupPeerKeys.noteRemoved). Until the same key is back in it (GroupDepartures).
      */
     static void forget_group_member_we_removed(final String group_identifier, final String pubkey)
     {
@@ -4912,23 +5026,22 @@ public class HelperGroup
     // peers may still hold them. One g_opts row per group (no schema change), read once per group and then kept
     // here; written under the lock.
     private static final String GROUP_DEPARTED_PEERS_KEY_PREFIX = "kqngcdeparted_";
-    private static final ConcurrentHashMap<String, java.util.Set<String>> group_departed_peers =
-            new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String, GroupDepartures> group_departed_peers = new ConcurrentHashMap<>();
     private static final Object group_departed_peers_lock = new Object();
 
-    /** The group's marked keys, lower case; null before the database is open (it is read again next time). */
+    /** The group's marked keys; null before the database is open (they are read again next time). */
     @Nullable
-    private static java.util.Set<String> group_departed_peer_keys(final String group_identifier)
+    private static GroupDepartures group_departures(final String group_identifier)
     {
         final String id = group_identifier.toLowerCase(Locale.ROOT);
-        final java.util.Set<String> known = group_departed_peers.get(id);
+        final GroupDepartures known = group_departed_peers.get(id);
         if ((known != null) || (orma == null))
         {
             return known;
         }
-        final java.util.Set<String> read = GroupPeerKeys.decodeDepartures(
-                HelperGeneric.get_g_opts(GROUP_DEPARTED_PEERS_KEY_PREFIX + id));
-        final java.util.Set<String> earlier = group_departed_peers.putIfAbsent(id, read);
+        final GroupDepartures read = new GroupDepartures(GroupPeerKeys.decodeDepartures(
+                HelperGeneric.get_g_opts(GROUP_DEPARTED_PEERS_KEY_PREFIX + id)));
+        final GroupDepartures earlier = group_departed_peers.putIfAbsent(id, read);
         return (earlier != null) ? earlier : read;
     }
 
@@ -4938,18 +5051,18 @@ public class HelperGroup
         {
             return false;
         }
-        final java.util.Set<String> departed = group_departed_peer_keys(group_identifier);
-        return (departed != null) && departed.contains(pubkey.toLowerCase(Locale.ROOT));
+        final GroupDepartures departed = group_departures(group_identifier);
+        return (departed != null) && departed.contains(pubkey);
     }
 
     private static void mark_group_peer_departed(final String group_identifier, final String pubkey)
     {
         synchronized (group_departed_peers_lock)
         {
-            final java.util.Set<String> departed = group_departed_peer_keys(group_identifier);
-            if ((departed != null) && departed.add(pubkey.toLowerCase(Locale.ROOT)))
+            final GroupDepartures departed = group_departures(group_identifier);
+            if ((departed != null) && departed.mark(pubkey, System.currentTimeMillis()))
             {
-                save_group_departed_peer_keys(group_identifier, departed);
+                save_group_departures(group_identifier, departed);
             }
         }
     }
@@ -4957,28 +5070,37 @@ public class HelperGroup
     /** A key that joins again is a member again. */
     private static void clear_group_peer_departed(final String group_identifier, final String pubkey)
     {
+        end_group_departure(group_identifier, pubkey, departed -> departed.clear(pubkey));
+    }
+
+    /** Whether {@code back} took the key's mark away (GroupDepartures); the group's stored row follows. */
+    private static boolean end_group_departure(final String group_identifier, final String pubkey,
+                                               final java.util.function.Predicate<GroupDepartures> back)
+    {
         if (!is_group_peer_departed(group_identifier, pubkey))
         {
-            return;
+            return false;
         }
         synchronized (group_departed_peers_lock)
         {
-            final java.util.Set<String> departed = group_departed_peer_keys(group_identifier);
-            if ((departed != null) && departed.remove(pubkey.toLowerCase(Locale.ROOT)))
+            final GroupDepartures departed = group_departures(group_identifier);
+            if ((departed == null) || !back.test(departed))
             {
-                save_group_departed_peer_keys(group_identifier, departed);
+                return false;
             }
+            save_group_departures(group_identifier, departed);
+            return true;
         }
     }
 
     /**
-     * Drops the marks of keys toxcore no longer keeps in its saved peers: such a key comes back only by joining
-     * again, and a join clears its mark anyway. {@code saved} is the whole saved roster, lower case.
+     * Drops the marks of keys toxcore no longer keeps in its saved peers: such a key comes back only by being in the
+     * group again, which clears its mark anyway. {@code saved} is the whole saved roster, lower case.
      */
     private static void forget_group_departures_not_saved(final String group_identifier,
                                                           final java.util.Set<String> saved)
     {
-        final java.util.Set<String> marked = group_departed_peer_keys(group_identifier);
+        final GroupDepartures marked = group_departures(group_identifier);
         if ((marked == null) || marked.isEmpty())
         {
             return;
@@ -5000,10 +5122,10 @@ public class HelperGroup
         }
         synchronized (group_departed_peers_lock)
         {
-            final java.util.Set<String> departed = group_departed_peer_keys(group_identifier);
-            if ((departed != null) && departed.retainAll(keep))
+            final GroupDepartures departed = group_departures(group_identifier);
+            if ((departed != null) && departed.retain(keep))
             {
-                save_group_departed_peer_keys(group_identifier, departed);
+                save_group_departures(group_identifier, departed);
             }
         }
     }
@@ -5013,17 +5135,17 @@ public class HelperGroup
                                                              final long tox_offline,
                                                              final java.util.Set<String> leaving)
     {
-        final java.util.Set<String> departed = group_departed_peer_keys(group_identifier);
+        final GroupDepartures departed = group_departures(group_identifier);
         if ((departed == null) || departed.isEmpty())
         {
             return Math.max(0L, tox_offline);
         }
-        return GroupPeerKeys.offlineWithoutDeparted(tox_offline, departed,
+        return GroupPeerKeys.offlineWithoutDeparted(tox_offline, departed.keys(),
                                                     get_saved_peer_roster_cached(group_identifier, group_num),
                                                     leaving);
     }
 
-    private static void save_group_departed_peer_keys(final String group_identifier, final java.util.Set<String> departed)
+    private static void save_group_departures(final String group_identifier, final GroupDepartures departed)
     {
         final String key = GROUP_DEPARTED_PEERS_KEY_PREFIX + group_identifier.toLowerCase(Locale.ROOT);
         if (departed.isEmpty())
@@ -5032,7 +5154,7 @@ public class HelperGroup
         }
         else
         {
-            HelperGeneric.set_g_opts(key, GroupPeerKeys.encodeDepartures(departed));
+            HelperGeneric.set_g_opts(key, GroupPeerKeys.encodeDepartures(departed.keys()));
         }
     }
 
@@ -5278,7 +5400,8 @@ public class HelperGroup
                     tox_group_peer_pubkeyEq(existing.tox_group_peer_pubkey).
                     peer_name(peer_name).
                     Tox_Group_Role(role).
-                    last_update_timestamp(System.currentTimeMillis()).
+                    // KHANDAQ (inbox #105): a member toxcore lists (it comes with its peer id) is seen now.
+                    last_update_timestamp(peerid >= 0 ? System.currentTimeMillis() : existing.last_update_timestamp).
                     execute();
         }
         catch (Exception ignored)
@@ -5382,7 +5505,7 @@ public class HelperGroup
                 return;
             }
 
-            final long now = System.currentTimeMillis();
+            // KHANDAQ (inbox #105): a mute is no sight of the member, so it moves no date (docs/MEMBERS.md).
             final GroupPeerDB existing = lookup_group_peer_by_pubkey(group_identifier, group_peer_pubkey);
 
             if (existing != null)
@@ -5390,7 +5513,6 @@ public class HelperGroup
                 orma.updateGroupPeerDB().group_identifierEq(group_identifier).
                         tox_group_peer_pubkeyEq(existing.tox_group_peer_pubkey).
                         notification_silent(silent).
-                        last_update_timestamp(now).
                         execute();
                 return;
             }
@@ -5417,8 +5539,8 @@ public class HelperGroup
             p.tox_group_peer_pubkey = group_peer_pubkey;
             // KHANDAQ (docs/NAMES.md §5.2, §5.4): the name as it arrived, never a label of the key.
             p.peer_name = tox_group_peer_get_raw_name(group_identifier, group_peer_pubkey, -1L);
-            p.last_update_timestamp = now;
-            p.first_join_timestamp = now;
+            p.last_update_timestamp = 0L;
+            p.first_join_timestamp = System.currentTimeMillis();
             p.Tox_Group_Role = role;
             p.notification_silent = silent;
 
@@ -5431,7 +5553,6 @@ public class HelperGroup
                 orma.updateGroupPeerDB().group_identifierEq(group_identifier).
                         tox_group_peer_pubkeyEq(group_peer_pubkey).
                         notification_silent(silent).
-                        last_update_timestamp(now).
                         execute();
             }
         }
@@ -11336,6 +11457,14 @@ public class HelperGroup
         if (!TextUtils.isEmpty(peer_pubkey))
         {
             touch_group_peer_online(group_identifier, peer_pubkey);
+            // KHANDAQ (inbox #105): a text of a member that is out of the group, public or private: it is in it again.
+            if (end_group_departure(group_identifier, peer_pubkey, departed -> departed.liveText(
+                    peer_pubkey, System.currentTimeMillis())))
+            {
+                GroupPeerKeys.forgetLeaveNotice(group_identifier, peer_pubkey);
+                GroupPeerKeys.forgetRemoved(group_identifier, peer_pubkey);
+                on_group_member_back(group_identifier, group_number);
+            }
         }
         if (group_number >= 0)
         {

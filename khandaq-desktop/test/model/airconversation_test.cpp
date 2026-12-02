@@ -1359,7 +1359,7 @@ void TestAirConversation::everyPluralTextAgreesWithItsNumberInEveryLanguage()
             plurals.append(text);
         }
     }
-    QCOMPARE(plurals.size(), 24);
+    QCOMPARE(plurals.size(), 25);
 
     using Pairs = QVector<QPair<int, int>>;
     struct Language
@@ -1389,8 +1389,10 @@ void TestAirConversation::everyPluralTextAgreesWithItsNumberInEveryLanguage()
         if (noWordAgrees || (text == Text::GroupHintAll && language.code != QStringLiteral("ar"))) {
             return Pairs{};
         }
+        // KHANDAQ (inbox #105): and the hint that says no "of N".
         if (language.code == QStringLiteral("ru")
-            && (text == Text::CmdIdLeft || text == Text::GroupHintSome)) {
+            && (text == Text::CmdIdLeft || text == Text::GroupHintSome
+                || text == Text::GroupHintOpen)) {
             return Pairs{{1, 2}};
         }
         // KHANDAQ (30.11.2026): the Russian words for photo and video do not change with their
@@ -1400,7 +1402,7 @@ void TestAirConversation::everyPluralTextAgreesWithItsNumberInEveryLanguage()
             return Pairs{};
         }
         if (language.code == QStringLiteral("ar")) {
-            if (text == Text::GroupHintSome) {
+            if (text == Text::GroupHintSome || text == Text::GroupHintOpen) {
                 return Pairs{};
             }
             if (text == Text::GroupHintAll) {

@@ -351,6 +351,7 @@ private slots:
     void aMemberWhoComesAboveTheScreenMovesNoRowOnIt();
     void theMemberOnTopWhoGoesOfflineTakesTheScreenNowhere();
     void theSearchOfTheMembersStaysWhileTheDossierIsOpen();
+    void theMembersNotSeenForLongStandUnderTheirHeading();
     void aMemberKnownFromBeforeIsOfferedWhatAKeyAllowsAndKeepsTheFocus();
 };
 
@@ -1137,7 +1138,7 @@ void TestAirGroupViews::dossierSaysTheRoleAndListsTheMembers()
                            member(2, QStringLiteral("Mariam"), Air::GroupRole::Moderator, true),
                            member(3, QStringLiteral("Li Wei"), Air::GroupRole::Member, false),
                            member(4, QStringLiteral("Ibrahim"), Air::GroupRole::Observer, true)});
-    info.reach = Air::GroupReach::make(4, 4, 2, true);
+    info.reach = Air::GroupReach::make(4, 4, 2, true, info.privacy);
     dossier->setInfo(info);
     dossier->open();
     QVERIFY(dossier->isOpen());
@@ -1147,6 +1148,16 @@ void TestAirGroupViews::dossierSaysTheRoleAndListsTheMembers()
     QCOMPARE(part<QLabel>(dossier, "groupKey")->text(), Air::keyLines(groupKey));
     QCOMPARE(part<QLabel>(dossier, "groupPrivacy")->text(),
              AirStrings::groupPrivacyText(Air::GroupPrivacy::Open));
+    // KHANDAQ (inbox #105): of an open group how many this device has seen, and no total; by
+    // invitation only who gets a message now, and of how many.
+    QVERIFY(showsText(dossier, AirStrings::groupHeaderText(info.reach)));
+    QVERIFY(showsText(dossier, AirStrings::text(Text::GroupMembersSeen).arg(4)));
+    QVERIFY(showsText(dossier, AirStrings::text(Text::GroupWhoGetsNowOpenNote).arg(2)));
+    QVERIFY(!showsText(dossier, AirStrings::text(Text::GroupWhoGetsNow)));
+    info.privacy = Air::GroupPrivacy::InviteOnly;
+    info.reach = Air::GroupReach::make(4, 4, 2, true, info.privacy);
+    dossier->setInfo(info);
+    QVERIFY(showsText(dossier, AirStrings::groupHeaderText(info.reach)));
     QVERIFY(showsText(dossier, AirStrings::text(Text::GroupWhoGetsNow)));
     QVERIFY(showsText(dossier, AirStrings::text(Text::GroupWhoGetsNowNote).arg(2).arg(3)));
 
@@ -1173,6 +1184,10 @@ void TestAirGroupViews::dossierSaysTheRoleAndListsTheMembers()
              AirStrings::groupRoleExplanation(Air::GroupRole::Observer));
     QVERIFY(showsText(dossier, AirStrings::text(Text::GroupMembers)));
     QVERIFY(!showsText(dossier, AirStrings::text(Text::GroupWhoGetsNow)));
+    info.reach = Air::GroupReach::make(4, 4, 2, true, Air::GroupPrivacy::Open);
+    dossier->setInfo(info);
+    QVERIFY(showsText(dossier, AirStrings::text(Text::GroupMembersSeen).arg(4)));
+    QVERIFY(!showsText(dossier, AirStrings::text(Text::GroupWhoGetsNowOpenNote).arg(2)));
 
     // Leave asks once, over the window, and only the verb leaves.
     QSignalSpy leaves(dossier, &AirGroupDossier::leaveRequested);
@@ -2494,6 +2509,76 @@ void TestAirGroupViews::theSearchOfTheMembersStaysWhileTheDossierIsOpen()
     QVERIFY(!search->isVisibleTo(crowded.dossier));
     QVERIFY(search->text().isEmpty());
     QCOMPARE(rows(), 18);
+}
+
+/**
+ * KHANDAQ (inbox #105): the old members stand at the end of the list, under a heading that is there
+ * with one of them under it only: not without any, nor once a search leaves none of them. The row
+ * of an old member on the screen stays where it stood while a member comes over the heading.
+ */
+void TestAirGroupViews::theMembersNotSeenForLongStandUnderTheirHeading()
+{
+    CrowdedDossier crowded(30);
+    QVERIFY(QTest::qWaitForWindowExposed(&crowded.host));
+    const auto heading = [&crowded] {
+        return crowded.dossier->findChild<QLabel*>(QStringLiteral("groupMembersOld"));
+    };
+    QVERIFY(!heading());
+
+    // All but you, Member 02 and Member 03.
+    for (Air::GroupMember& one : crowded.info.members) {
+        one.old = one.publicKey > keyOf(3);
+        one.listed = !one.old;
+        one.online = !one.old;
+    }
+    crowded.refresh();
+    QVERIFY(heading());
+    QCOMPARE(heading()->text(), AirStrings::text(Text::GroupMembersOld));
+    QVERIFY(heading()->isVisibleTo(crowded.dossier));
+    for (const Air::GroupMember& one : crowded.info.members) {
+        const AirMemberRow* const row = rowOf(crowded.dossier, one.publicKey);
+        QVERIFY2(row, qPrintable(one.name));
+        QVERIFY2((row->y() > heading()->y()) == one.old, qPrintable(one.name));
+    }
+
+    AirTextField* const search = crowded.search();
+    QTest::keyClicks(search->edit(), QStringLiteral("Member 02"));
+    QTRY_VERIFY(!heading());
+    // "Member 0" finds Member 04 to Member 09 too.
+    QTest::keyClick(search->edit(), Qt::Key_Backspace);
+    QTRY_VERIFY(heading());
+    search->edit()->selectAll();
+    QTest::keyClick(search->edit(), Qt::Key_Backspace);
+    QTRY_VERIFY(rowOf(crowded.dossier, keyOf(30)));
+
+    // Aaron comes, the first of the members by name.
+    QScrollArea* const scroller = scrollerOf(crowded.dossier, search);
+    QVERIFY(scroller);
+    QScrollBar* const bar = scroller->verticalScrollBar();
+    QTRY_VERIFY(bar->maximum() > 0);
+    bar->setValue(bar->maximum() * 3 / 4);
+    QTest::qWait(100);
+    int top = 0;
+    const AirMemberRow* const onTop = firstRowOnScreen(scroller, &top);
+    QVERIFY(onTop);
+    QVERIFY(onTop->member().old);
+    const QString onTopKey = onTop->member().publicKey;
+    Air::GroupMember aaron = member(31, QStringLiteral("Aaron"), Air::GroupRole::Member, true);
+    aaron.publicKey = keyOf(31);
+    crowded.info.members.append(aaron);
+    crowded.refresh();
+    int topNow = 0;
+    const AirMemberRow* const onTopNow = firstRowOnScreen(scroller, &topNow);
+    QVERIFY(onTopNow);
+    QCOMPARE(onTopNow->member().publicKey, onTopKey);
+    QCOMPARE(topNow, top);
+    QVERIFY(rowOf(crowded.dossier, aaron.publicKey)->y() < heading()->y());
+
+    for (Air::GroupMember& one : crowded.info.members) {
+        one.old = false;
+    }
+    crowded.refresh();
+    QVERIFY(!heading());
 }
 
 /**

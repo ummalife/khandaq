@@ -140,6 +140,12 @@ Tox_Group_Voice_State toxVoice(Air::GroupVoice voice)
     }
     return TOX_GROUP_VOICE_STATE_ALL;
 }
+
+Air::GroupPrivacy airPrivacy(Tox_Group_Privacy_State privacy)
+{
+    return privacy == TOX_GROUP_PRIVACY_STATE_PRIVATE ? Air::GroupPrivacy::InviteOnly
+                                                      : Air::GroupPrivacy::Open;
+}
 } // namespace
 
 GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
@@ -541,11 +547,16 @@ void GroupChatForm::refreshMembers()
     QVector<Air::KnownMember> listedNow;
     QSet<QString> seenKeys;
     bool sawSelf = false;
+    // KHANDAQ (inbox #105): the keys we had that toxcore lists and counts.
+    int previousListed = 0;
     for (const uint32_t peerId : core.getGroupPeerList(groupNumber)) {
         const ToxPk peerPk = core.getGroupPeerPk(groupNumber, static_cast<int>(peerId));
-        if (peerPk.isEmpty() || seenKeys.contains(peerPk.toString())
-            || previousKeys.contains(peerPk)) {
-            // Gone between the list and the question, listed twice, or a key we had.
+        if (previousKeys.contains(peerPk)) {
+            ++previousListed;
+            continue;
+        }
+        if (peerPk.isEmpty() || seenKeys.contains(peerPk.toString())) {
+            // Gone between the list and the question, or listed twice.
             continue;
         }
         seenKeys.insert(peerPk.toString());
@@ -602,7 +613,7 @@ void GroupChatForm::refreshMembers()
         const QVector<Air::KnownMember> known = airLocal->knownMembers(groupKey());
         // KHANDAQ (names, 30.11.2026): kept as they came, shown cleaned (withKnownMembers), a
         // contact as the contacts show them.
-        roster = Air::withKnownMembers(roster, known, ownKeys);
+        roster = Air::withKnownMembers(roster, known, ownKeys, QDateTime::currentMSecsSinceEpoch());
         for (Air::GroupMember& member : roster) {
             const Friend* const contact =
                 member.listed ? nullptr : friendList.findFriend(ToxPk(member.publicKey));
@@ -631,18 +642,24 @@ void GroupChatForm::refreshMembers()
     chatWidget->setMemberPhotos(memberPhotos(members));
 
     int online = 0;
+    int counted = 0;
     for (const Air::GroupMember& member : members) {
         online += member.online && !member.isSelf;
+        counted += !member.old;
     }
     // KHANDAQ (28.11.2026, review): someone is reachable: our edits that waited go.
     if (!pendingEdits.isEmpty() && online > 0 && !editsLater.isActive()) {
         editsLater.start();
     }
+    // KHANDAQ (inbox #105, docs/MEMBERS.md): the keys that are gone are not in that count already
+    // (Core::getGroupNumberPeers), those we had are.
     const uint32_t peerCount = core.getGroupNumberPeers(groupNumber);
     reach = Air::GroupReach::make(peerCount == std::numeric_limits<uint32_t>::max()
                                       ? 0
-                                      : static_cast<int>(peerCount),
-                                  members.size(), online, connected);
+                                      : static_cast<int>(peerCount) - previousListed,
+                                  counted, online, connected,
+                                  airPrivacy(core.getGroupPrivacyState(groupNumber)),
+                                  counted < members.size());
     right = Air::composeRight(selfRole, voice);
     selfNetwork = airSource ? airSource->networkState() : Air::NetworkState::Direct;
 
@@ -750,9 +767,7 @@ AirGroupInfo GroupChatForm::dossierInfo() const
     if (info.selfName.isEmpty()) {
         info.selfName = core.getUsername();
     }
-    info.privacy = core.getGroupPrivacyState(groupNumber) == TOX_GROUP_PRIVACY_STATE_PRIVATE
-                       ? Air::GroupPrivacy::InviteOnly
-                       : Air::GroupPrivacy::Open;
+    info.privacy = airPrivacy(core.getGroupPrivacyState(groupNumber));
     // KHANDAQ (inbox #13, 27.11): with selfRole, whether the dossier offers Rename.
     info.topicLocked = core.getGroupTopicLock(groupNumber) == TOX_GROUP_TOPIC_LOCK_ENABLED;
     // KHANDAQ (parity GRP-05): toxcore takes a change while the group is connected or connects.

@@ -39,7 +39,7 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * KHANDAQ (inbox #50, 29.11.2026; iOS #368 and #372, desktop #365): a member we remove from a group is out of it at
- * once: out of the members, the count and the wakes, also after a start, until the same key joins the group again.
+ * once: out of the members, the count and the wakes, also after a start, until the same key is in the group again.
  *
  * <p>toxcore calls back nothing for a member we remove: gc_kick_peer marks the peer for deletion with no exit
  * (GC_EXIT_TYPE_NO_CALLBACK), drops it at its next iteration and lists it, online, until then; from the kick on its
@@ -118,7 +118,7 @@ public class GroupMemberWeRemoveTest
     {
         startWithTheMembersRead();
         assertEquals(keys(AMINA_KEY, DANA_KEY, YUSUF_KEY), members());
-        // The header's count, as the group list and the header read it a moment before the kick.
+        // The group list's count, as it was read a moment before the kick.
         assertArrayEquals(new long[]{2L, 1L}, HelperGroup.count_authoritative_group_members(group));
 
         kick(DANA_KEY, "Dana");
@@ -183,6 +183,86 @@ public class GroupMemberWeRemoveTest
         assertNotNull(rowOf(DANA_KEY));
         assertEquals(keys(AMINA_KEY, DANA_KEY, YUSUF_KEY), members());
         assertArrayEquals(new long[]{2L, 1L}, freshCounts());
+    }
+
+    // ---- inbox #105: the numbers of the header and the dossier, and a key that is back without a join ----
+
+    @Test
+    public void a_member_we_remove_is_in_none_of_the_numbers() throws Exception
+    {
+        startWithTheMembersRead();
+        assertEquals(keys(AMINA_KEY, DANA_KEY), counted(true));
+        assertEquals(keys(YUSUF_KEY), counted(false));
+        assertEquals(2L, HelperGroup.read_members_for_counts(group).peer_count);
+
+        kick(DANA_KEY, "Dana");
+
+        // toxcore lists and counts Dana until its next iteration: GroupMemberCounts takes her out of its count.
+        HelperGroup.GroupMembersRead read = HelperGroup.read_members_for_counts(group);
+        assertEquals(2L, read.peer_count);
+        assertEquals(Collections.singletonList(DANA_KEY), read.listed_left_out);
+        assertTrue(read.gone.contains(DANA_KEY.toLowerCase(Locale.ROOT)));
+        assertEquals(keys(AMINA_KEY), counted(true));
+        assertEquals(keys(YUSUF_KEY), counted(false));
+
+        Tox.iterate();
+        read = HelperGroup.read_members_for_counts(group);
+        assertEquals(1L, read.peer_count);
+        assertTrue(read.listed_left_out.isEmpty());
+        assertTrue(read.gone.contains(DANA_KEY.toLowerCase(Locale.ROOT)));
+        assertEquals(keys(AMINA_KEY), counted(true));
+        assertEquals(keys(YUSUF_KEY), counted(false));
+    }
+
+    @Test
+    public void a_member_away_is_in_the_numbers_whether_toxcore_saves_it_or_not() throws Exception
+    {
+        Tox.saved(AMINA_KEY, DANA_KEY);
+        startWithTheMembersRead();
+        assertEquals(keys(YUSUF_KEY), counted(false));
+    }
+
+    @Test
+    public void a_text_right_after_the_removal_is_no_return_and_one_of_another_run_is() throws Exception
+    {
+        startWithTheMembersRead();
+        kick(DANA_KEY, "Dana");
+        // toxcore still hands over what she sent before.
+        HelperGroup.on_group_message_received_from_peer(group, Tox.group, DANA_KEY);
+        assertTrue(HelperGroup.is_group_peer_departed(group, DANA_KEY));
+        assertNull(rowOf(DANA_KEY));
+
+        Tox.iterate();
+        startAgain();
+        // Her mark has no time now. She is in the group: this device missed her join.
+        Tox.member(DANA, DANA_KEY, "Dana");
+        HelperGroup.on_group_message_received_from_peer(group, Tox.group, DANA_KEY);
+        assertFalse(HelperGroup.is_group_peer_departed(group, DANA_KEY));
+        assertNotNull(rowOf(DANA_KEY));
+        assertEquals(keys(AMINA_KEY, DANA_KEY, YUSUF_KEY), members());
+        assertEquals(keys(AMINA_KEY, DANA_KEY), counted(true));
+    }
+
+    @Test
+    public void a_key_toxcore_lists_again_after_a_start_is_a_member_and_stays_one_when_it_goes_offline()
+            throws Exception
+    {
+        startWithTheMembersRead();
+        kick(DANA_KEY, "Dana");
+        Tox.iterate();
+        startAgain();
+
+        Tox.member(DANA, DANA_KEY, "Dana");
+        // Before the peers are read into the database she is live already.
+        assertEquals(keys(AMINA_KEY, DANA_KEY), counted(true));
+        HelperGroup.sync_group_peers_from_tox_to_db(Tox.group);
+        assertFalse(HelperGroup.is_group_peer_departed(group, DANA_KEY));
+        assertNotNull(rowOf(DANA_KEY));
+
+        Tox.exit(DANA);
+        assertEquals(keys(AMINA_KEY), counted(true));
+        assertEquals(keys(DANA_KEY, YUSUF_KEY), counted(false));
+        assertEquals(keys(AMINA_KEY, DANA_KEY, YUSUF_KEY), members());
     }
 
     @Test
@@ -337,7 +417,21 @@ public class GroupMemberWeRemoveTest
 
     // ---- what is read ----
 
-    /** The members the dossier, the side panel and the invite list show, ourselves left out. */
+    /** The members the numbers are made of and the dossier shows: toxcore's, or the others; ourselves left out. */
+    private Set<String> counted(final boolean listed)
+    {
+        final Set<String> keys = new TreeSet<>();
+        for (final HelperGroup.GroupMemberDisplay m : HelperGroup.read_members_for_counts(group).members)
+        {
+            if (!m.self && m.listed == listed)
+            {
+                keys.add(m.pubkey.toUpperCase(Locale.ROOT));
+            }
+        }
+        return keys;
+    }
+
+    /** The members the side panel and the invite list show, ourselves left out. */
     private Set<String> members()
     {
         final Set<String> keys = new TreeSet<>();
@@ -351,7 +445,7 @@ public class GroupMemberWeRemoveTest
         return keys;
     }
 
-    /** The header's count, online and away, read again (its cache lives 1.5 s, and toxcore's drop tells nothing). */
+    /** The group list's count, online and away, read again (its cache lives 1.5 s; toxcore's drop tells nothing). */
     private long[] freshCounts()
     {
         HelperGroup.on_group_members_changed(group);

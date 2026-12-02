@@ -466,7 +466,8 @@ public:
      * few hundred kilobytes. toxcore's limit of peers (MAX_GC_PEERS_DEFAULT, 100) is of the
      * members connected at once, not of all a group has had: a big group stays whole, as on iOS,
      * which keeps them all. A member listed again counts as seen anew a knownSeenStepMs later, so a
-     * big group is not written every few seconds.
+     * big group is not written every few seconds. KHANDAQ (inbox #105): that is what is written;
+     * while the app runs, knownMembers has when they were in the group last.
      */
     static constexpr int knownMemberLimit = 1000;
     static constexpr int knownMemberTotalLimit = 4096;
@@ -483,7 +484,8 @@ public:
      * nowMs; a name that is not empty, and the role, are taken as they are now. selfKey, your key
      * in the group, is never kept, and goes if it was. Keys that are not keys are skipped. Over
      * knownMemberLimit the members listed now stay, those kept before first, and the others go,
-     * the ones seen longest ago first. True when anything changed.
+     * the ones seen longest ago first. True when anything to write changed. KHANDAQ (inbox #105):
+     * those listed at the last call and no more were in the group until nowMs.
      */
     bool rememberMembers(const QString& groupKey, const QVector<KnownMember>& listed,
                          const QString& selfKey, qint64 nowMs);
@@ -776,6 +778,16 @@ private:
     QHash<QString, QVector<PendingEdit>> groupEdits;
     /** KHANDAQ (inbox #50): knownMembers, by the hash of their group. */
     QHash<QString, QVector<KnownMember>> knownGroups;
+    /**
+     * KHANDAQ (inbox #105): whom rememberMembers was last told of, and when each one it was told of
+     * since the start was in the group last, by the hash of the group. Not saved.
+     */
+    struct Listed
+    {
+        QSet<QString> keys;
+        QHash<QString, qint64> seen;
+    };
+    QHash<QString, Listed> listedGroups;
     /** KHANDAQ (wave 1, 30.11.2026): pinnedMessage, by the hash of the chat id. */
     QHash<QString, PinnedMessage> pins;
     bool communityJoined = false;

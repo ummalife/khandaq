@@ -1856,6 +1856,16 @@
         <translation>%1، لا اتصال بالمجموعة</translation>
     </message>
     <message>
+        <source>only you online now</source>
+        <comment>group header of a group open to anyone, which says no member count</comment>
+        <translation>لا أحد غيرك متصل الآن</translation>
+    </message>
+    <message>
+        <source>not connected to the group</source>
+        <comment>group header of a group open to anyone, which says no member count</comment>
+        <translation>لا اتصال بالمجموعة</translation>
+    </message>
+    <message>
         <source>Only you are in the group so far: invite people from the group dossier</source>
         <comment>line under the field of a group</comment>
         <translation>أنت وحدك في المجموعة حتى الآن: ادعُ آخرين من ملف المجموعة</translation>
@@ -1961,9 +1971,24 @@
         <translation>متصلون الآن: %1 من %2 دون احتسابك. يستلم الباقون الرسائل عند اتصالهم.</translation>
     </message>
     <message>
+        <source>Online now: %1, not counting you. The others get messages when they come online.</source>
+        <comment>group dossier of a group open to anyone: %1 others online</comment>
+        <translation>متصلون الآن: %1 دون احتسابك. يستلم الباقون الرسائل عند اتصالهم.</translation>
+    </message>
+    <message>
         <source>Members</source>
         <comment>group dossier section</comment>
         <translation>الأعضاء</translation>
+    </message>
+    <message>
+        <source>Members this device has seen: %1</source>
+        <comment>group dossier section of a group open to anyone: %1 is how many are on the list, you included</comment>
+        <translation>الأعضاء الذين رآهم هذا الجهاز: %1</translation>
+    </message>
+    <message>
+        <source>Not seen for a long time</source>
+        <comment>group dossier: over the members at the end of the list</comment>
+        <translation>لم يتصلوا منذ مدة طويلة</translation>
     </message>
     <message>
         <source>Find a member</source>
@@ -2464,6 +2489,18 @@
             <numerusform>يستلمها الآن %n من %1، والباقون عند اتصالهم</numerusform>
             <numerusform>يستلمها الآن %n من %1، والباقون عند اتصالهم</numerusform>
             <numerusform>يستلمها الآن %n من %1، والباقون عند اتصالهم</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n get it now, the rest when they come online</source>
+        <comment>line under the field of a group: %n online, of how many is not said</comment>
+        <translation>
+            <numerusform>يستلمها الآن %n، والباقون عند اتصالهم</numerusform>
+            <numerusform>يستلمها الآن %n، والباقون عند اتصالهم</numerusform>
+            <numerusform>يستلمها الآن %n، والباقون عند اتصالهم</numerusform>
+            <numerusform>يستلمها الآن %n، والباقون عند اتصالهم</numerusform>
+            <numerusform>يستلمها الآن %n، والباقون عند اتصالهم</numerusform>
+            <numerusform>يستلمها الآن %n، والباقون عند اتصالهم</numerusform>
         </translation>
     </message>
     <message numerus="yes">

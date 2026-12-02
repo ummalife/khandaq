@@ -359,6 +359,8 @@ enum class Text
     GroupHeader,
     GroupHeaderNone,
     GroupHeaderOffline,
+    GroupHeaderOpenNone,
+    GroupHeaderOpenOffline,
     GroupHintOffline,
     GroupHintSelfConnecting,
     GroupHintSelfOffline,
@@ -384,7 +386,10 @@ enum class Text
     GroupYourRole,
     GroupWhoGetsNow,
     GroupWhoGetsNowNote,
+    GroupWhoGetsNowOpenNote,
     GroupMembers,
+    GroupMembersSeen,
+    GroupMembersOld,
     GroupSearchMembers,
     GroupNobodyFound,
     GroupKey,
@@ -534,6 +539,7 @@ enum class Text
     GroupMembersCount,
     GroupHintAll,
     GroupHintSome,
+    GroupHintOpen,
     GroupBytesOver,
     InviteSendCount,
     InviteSent,
@@ -1368,10 +1374,21 @@ QString groupRoleText(Air::GroupRole role);
 QString groupAuthorText(const QString& name, const QString& role);
 /** Your role in the dossier: what it may do, in one or two sentences. */
 QString groupRoleExplanation(Air::GroupRole role);
-/** "9 members, 4 online now", "only you online now" or "not connected to the group". */
+/**
+ * "9 members, 4 online now", "only you online now" or "not connected to the group". KHANDAQ (inbox
+ * #105): of an open group without the members, "52 online".
+ */
 QString groupHeaderText(const Air::GroupReach& reach);
 /** The line under the field: who gets a message sent now. */
 QString groupHintText(const Air::GroupHint& hint, const Air::GroupReach& reach);
+/**
+ * KHANDAQ (inbox #105): the heading of the members in the dossier. Of an open group how many rows
+ * the list has, all this device has seen; else who gets a message, or the members for one who may
+ * not write.
+ */
+QString groupMembersTitle(const Air::GroupReach& reach, int rows, bool writes);
+/** The note under it for whoever may write; what the hint says while there is nobody to count. */
+QString groupMembersNote(const Air::GroupReach& reach);
 /** The bar in place of the field; empty while you may write. */
 QString groupReadOnlyText(Air::ComposeRight right);
 /** Its button: whom to write to; empty while you may write. */

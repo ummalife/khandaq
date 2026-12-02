@@ -162,6 +162,9 @@ def cases():
     yield case("invite-only, one who left and joined again is one member", live=four, known_=[known(3, "Bob", 3)])
     yield case("invite-only, a key I had before, listed and kept", live=four[:2] + [peer(20, "Me")],
                known_=[known(20, "Me", 1), known(21, "Me", 2)], own=[key(20), key(21)])
+    # Your keys from before may name the one you have now: it is never left out of toxcore's count.
+    yield case("invite-only, your keys from before name the one you have now", live=[peer(1, "Me")] + four[:2],
+               own=[key(1), key(20)], peer_count=6)
     yield case("invite-only, the same key in another letter case", live=four[:2], known_=[lower(known(2, "Ann", 2))])
     yield case("invite-only, a person who installed again, both keys recent", live=four[:1], known_=[known(22, "Ann", 2)])
     yield case("invite-only, a person who installed again, the old key long gone", live=four[:1],

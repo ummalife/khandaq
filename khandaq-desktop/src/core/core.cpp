@@ -1305,6 +1305,7 @@ void Core::handleGroupText(uint32_t groupId, const ToxPk& author, const QString&
 {
     QMutexLocker ml{&coreLoopLock};
 
+    noteLiveGroupText(groupId, author);
     // KHANDAQ (0.2.63): a text a member relayed to us from the history before it came live is
     // shown once; and a relayed copy of this one, later, is not shown (handleSyncedGroupText).
     // KHANDAQ (K-01, 29.11.2026, inbox #72): toxcore vouches for the member a live text comes
@@ -1327,6 +1328,16 @@ void Core::handleGroupText(uint32_t groupId, const ToxPk& author, const QString&
         }
     }
     emit groupMessageReceived(static_cast<int>(groupId), author, message, isAction, messageId);
+}
+
+void Core::noteLiveGroupText(uint32_t groupId, const ToxPk& author)
+{
+    const int group = static_cast<int>(groupId);
+    if (!author.isEmpty()
+        && groupLeaveNotices.liveText(group, author.getByteArray(),
+                                      QDateTime::currentMSecsSinceEpoch())) {
+        emit groupPeerlistChanged(group);
+    }
 }
 
 void Core::onGroupPeerJoin(Tox* tox, uint32_t groupId, uint32_t peerId, void* vCore)
@@ -1508,6 +1519,7 @@ void Core::onGroupPrivateMessage(Tox* tox, uint32_t groupId, uint32_t peerId, To
     if (peerPk.isEmpty()) {
         return;
     }
+    core->noteLiveGroupText(groupId, peerPk);
     const QString text = ToxString(message, length).getMessageText();
     // KHANDAQ (29.11.2026, P0): a copy of it a member relays as the group's history is dropped.
     core->notePrivateGroupText(groupChatId(tox, groupId), peerPk, text);
@@ -2107,7 +2119,7 @@ void Core::quitGroupChat(int groupId) const
  *
  * toxcore's QUIT that follows is the same one tox_kill sends when the app closes, and Android and iOS
  * read a QUIT without this notice as an app that closed. Not for the rejoin of a stuck instance
- * (autoAcceptRequestedGroupInvite), where we stay. Called with coreLoopLock held.
+ * (joinGroupchat), where we stay. Called with coreLoopLock held.
  * @return Whether toxcore queued the notice.
  */
 bool Core::sendGroupLeaveNotice(int groupId) const
@@ -2849,12 +2861,14 @@ QVector<uint32_t> Core::getGroupPeerList(int groupId) const
         return peers;
     }
     // QA live F11: a member that said it is leaving is not listed (Air::GroupLeaveNotices).
+    // KHANDAQ (inbox #105): toxcore lists the confirmed alone: one it lists after its exit is back.
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
     QVector<uint32_t> listed;
     listed.reserve(peers.size());
     for (const uint32_t peerId : peers) {
         const ToxPk peerPk = getGroupPeerPk(groupId, static_cast<int>(peerId));
-        if (!peerPk.isEmpty() && groupLeaveNotices.hides(groupId, peerPk.getByteArray(), now)) {
+        if (!peerPk.isEmpty()
+            && groupLeaveNotices.hidesListed(groupId, peerPk.getByteArray(), now)) {
             continue;
         }
         listed.append(peerId);
@@ -3221,7 +3235,8 @@ bool Core::kickGroupPeer(int groupId, int peerId)
     // no exit and no moderation event) and lists the member until its next iteration. They are
     // gone at once (Air::GroupLeaveNotices), and from the members known on this device.
     if (!removed.isEmpty()) {
-        groupLeaveNotices.removed(groupId, removed.getByteArray());
+        groupLeaveNotices.removed(groupId, removed.getByteArray(),
+                                  QDateTime::currentMSecsSinceEpoch());
         emit groupMemberLeft(groupId, removed);
     }
     emit saveRequest();
@@ -6050,18 +6065,10 @@ bool Core::autoAcceptRequestedGroupInvite(const GroupInvite& inviteInfo)
             return true;
         }
         // A peerless instance from tox_group_join would clash with the invite
-        // accept (which creates a fresh instance) — drop it first. toxcore
-        // reuses the freed slot, so the accept normally gets the same number.
+        // accept (which creates a fresh instance): joinGroupchat leaves it, unless
+        // the inviter is away, and accepts the invite once toxcore let go of it.
+        // toxcore reuses the freed slot, so the accept normally gets the same number.
         qDebug() << "autoAcceptRequestedGroupInvite: replacing stuck group instance" << existingNum;
-        // QA live F11: an instance whose leave waits for its notice is left by joinGroupchat, which
-        // accepts the invite once toxcore let go of it.
-        const QByteArray inviteChatId(invite.constData(), TOX_GROUP_CHAT_ID_SIZE);
-        if (pendingGroupLeaves.groupOf(inviteChatId) < 0) {
-            Tox_Err_Group_Leave leaveError;
-            tox_group_leave(tox.get(), existingNum, nullptr, 0, &leaveError);
-            PARSE_ERR(leaveError);
-        }
-
         const uint32_t newGroupNum = joinGroupchat(inviteInfo);
         if (newGroupNum == std::numeric_limits<uint32_t>::max()) {
             qWarning() << "autoAcceptRequestedGroupInvite: invite accept failed";

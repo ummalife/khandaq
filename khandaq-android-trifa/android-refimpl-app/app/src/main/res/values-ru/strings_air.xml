@@ -325,6 +325,9 @@
     <string name="air_group_header_format">%1$s, %2$d в сети сейчас</string>
     <string name="air_group_header_none_format">%1$s, сейчас в сети только вы</string>
     <string name="air_group_header_offline_format">%1$s, нет связи с группой</string>
+    <!-- KHANDAQ (inbox #105): a public group says no total; with somebody online it says air_reach_group_online -->
+    <string name="air_group_header_open_none">сейчас в сети только вы</string>
+    <string name="air_group_header_open_offline">нет связи с группой</string>
     <string name="air_group_hint_offline">Нет связи с группой: сообщения подождут на этом устройстве и уйдут, когда связь появится</string>
     <string name="air_group_hint_alone">В группе пока только вы: пригласите людей из досье группы</string>
     <string name="air_group_hint_none">Сейчас никого нет в сети: участники получат сообщение, когда появятся</string>
@@ -339,6 +342,12 @@
         <item quantity="few">Сразу получат %1$d из %2$d, остальные, когда появятся в сети</item>
         <item quantity="many">Сразу получат %1$d из %2$d, остальные, когда появятся в сети</item>
         <item quantity="other">Сразу получат %1$d из %2$d, остальные, когда появятся в сети</item>
+    </plurals>
+    <plurals name="air_group_hint_open_format">
+        <item quantity="one">Сразу получит %1$d, остальные, когда появятся в сети</item>
+        <item quantity="few">Сразу получат %1$d, остальные, когда появятся в сети</item>
+        <item quantity="many">Сразу получат %1$d, остальные, когда появятся в сети</item>
+        <item quantity="other">Сразу получат %1$d, остальные, когда появятся в сети</item>
     </plurals>
     <string name="air_group_hint_one_other">Второй участник в сети и получит сразу</string>
     <string name="air_group_get_now">Получат сразу</string>
@@ -476,6 +485,8 @@
     <string name="air_group_dossier_title">Группа</string>
     <string name="air_group_who_gets_now">Кто получит сообщение сейчас</string>
     <string name="air_group_members">Участники</string>
+    <string name="air_group_members_seen_format">Участники, которых видело это устройство: %1$d</string>
+    <string name="air_group_members_old">Давно не были в сети</string>
     <string name="air_group_search_members">Найти участника</string>
     <string name="air_group_key">Ключ группы</string>
     <string name="air_group_copy_key">Копировать</string>
@@ -487,6 +498,7 @@
     <string name="air_group_settings_detail_name">Ваше имя в группе, название, кто входит и кто пишет</string>
     <string name="air_group_nobody_found">Никого с таким именем</string>
     <string name="air_group_who_gets_now_note_format">В сети сейчас %1$d из %2$d, не считая вас. Остальные получат сообщения, когда появятся.</string>
+    <string name="air_group_who_gets_now_open_note_format">В сети сейчас %1$d, не считая вас. Остальные получат сообщения, когда появятся.</string>
     <string name="air_group_key_copied">Ключ группы скопирован</string>
     <string name="air_group_clear_history">Очистить историю</string>
     <string name="air_group_clear_history_title">Очистить историю группы?</string>

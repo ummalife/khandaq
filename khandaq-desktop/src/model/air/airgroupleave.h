@@ -46,40 +46,63 @@ bool isGroupLeaveNotice(const uint8_t* data, size_t length);
 // QA live F11: the members of each group that said they are leaving. Such a member is gone at
 // once: over a TCP relay the QUIT that follows is often lost, and toxcore drops the member only
 // when it times out, about a minute later. The member stays hidden while its notice waits for the
-// exit (windowMs) and after that exit, until the same key joins the group again: toxcore lists a
-// member that exited once more for a while, unconfirmed and nameless. A notice that no exit
-// follows lapses, and the member shows again if toxcore still has it. Android (GroupPeerKeys) and
-// iOS (OCTSubmanagerGroupsImpl) keep the same rule.
+// exit (windowMs) and after that exit: toxcore keeps a member that exited once more for a while,
+// unconfirmed and nameless. A notice that no exit follows lapses, and the member shows again if
+// toxcore still has it. Android (GroupPeerKeys) and iOS (OCTSubmanagerGroupsImpl) keep the same
+// rule.
+// KHANDAQ (inbox #105, docs/MEMBERS.md): a member that is gone is one again when its key joins,
+// when a live text comes from it liveTextAfterMs or more after it went, or when toxcore lists it,
+// confirmed, and no exit is waited for. A join alone ended it: one this device missed left the
+// member out of the list and the numbers for as long as the app ran.
 class GroupLeaveNotices
 {
 public:
     static constexpr qint64 windowMs = 5 * 60 * 1000;
+    // KHANDAQ (inbox #105): a removal leaves a moment in which toxcore still hands over what the
+    // member sent.
+    static constexpr qint64 liveTextAfterMs = 10 * 1000;
 
     // The member with this key, peer id now, said it is leaving.
     void note(int group, const QByteArray& publicKey, uint32_t peerId, qint64 nowMs);
     // KHANDAQ (inbox #50): we removed the member with this key. toxcore drops it at its next
     // iteration with no exit to call back (gc_kick_peer): it is gone at once, as after the exit a
-    // notice waited for, until the same key joins the group again.
-    void removed(int group, const QByteArray& publicKey);
+    // notice waited for. KHANDAQ (inbox #105): for windowMs, well past that iteration, though
+    // toxcore lists it.
+    void removed(int group, const QByteArray& publicKey, qint64 nowMs);
     // The key joined the group: it is a member again.
     void joined(int group, const QByteArray& publicKey);
+    // KHANDAQ (inbox #105): a live text, public or private, came from the key. True when it is a
+    // member again.
+    bool liveText(int group, const QByteArray& publicKey, qint64 nowMs);
     // A peer exited. True when it is the exit a notice waited for.
     bool exited(int group, uint32_t peerId, qint64 nowMs);
     bool hides(int group, const QByteArray& publicKey, qint64 nowMs) const;
+    // KHANDAQ (inbox #105): toxcore lists the key, confirmed. True when it is hidden all the same;
+    // else it is a member again.
+    bool hidesListed(int group, const QByteArray& publicKey, qint64 nowMs);
     // Whether any member of the group is hidden or waited for: the peer list is filtered only then.
     bool hidesAny(int group) const;
     // We left the group, or it is gone.
     void forgetGroup(int group);
 
 private:
+    enum class State
+    {
+        // It said it is leaving: its exit is waited for.
+        Waiting,
+        Exited,
+        // By us: no exit comes for it.
+        Removed,
+    };
+
     struct Notice
     {
         uint32_t peerId = 0;
         qint64 atMs = 0;
-        bool exited = false;
+        State state = State::Waiting;
     };
 
-    static bool waits(const Notice& notice, qint64 nowMs);
+    static bool inWindow(const Notice& notice, qint64 nowMs);
 
     QHash<int, QHash<QByteArray, Notice>> groups;
 };

@@ -832,6 +832,9 @@ private:
     // KHANDAQ (names, 30.11.2026): the test that feeds raw bytes into the callbacks toxcore calls
     // (NAMES.md §12.2), test/core/namesbypass_test.cpp.
     friend class TestNamesBypass;
+    // KHANDAQ (inbox #105): the one that feeds an invitation we asked for into them,
+    // test/core/coregroupjoin_test.cpp.
+    friend class TestCoreGroupJoin;
 
     Core(QThread* coreThread_, IBootstrapListGenerator& bootstrapListGenerator_, const ICoreSettings& settings_);
 
@@ -881,6 +884,12 @@ private:
     static void onGroupCustomPrivatePacket(Tox* tox, uint32_t groupId, uint32_t peerId,
                                            const uint8_t* data, size_t length, void* vCore);
     bool sendGroupLeaveNotice(int groupId) const;
+    /**
+     * KHANDAQ (inbox #105): a live text of the member with this key came, to the group or to us
+     * alone: one that was gone may be back by it (Air::GroupLeaveNotices). Called with coreLoopLock
+     * held.
+     */
+    void noteLiveGroupText(uint32_t groupId, const ToxPk& author);
     /**
      * KHANDAQ (0.2.63): asks the member with this key for the history of a public group (0x01),
      * at the pace of Air::HistoryRequestPace; the phones serve it as texts (0x02) and files

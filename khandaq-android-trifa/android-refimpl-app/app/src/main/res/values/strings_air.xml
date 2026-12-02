@@ -305,6 +305,9 @@
     <string name="air_group_header_format">%1$s, %2$d online now</string>
     <string name="air_group_header_none_format">%1$s, only you online now</string>
     <string name="air_group_header_offline_format">%1$s, not connected to the group</string>
+    <!-- KHANDAQ (inbox #105): a public group says no total; with somebody online it says air_reach_group_online -->
+    <string name="air_group_header_open_none">only you online now</string>
+    <string name="air_group_header_open_offline">not connected to the group</string>
     <string name="air_group_hint_offline">No connection to the group: messages wait on this device and go once it connects</string>
     <string name="air_group_hint_alone">Only you are in the group so far: invite people from the group dossier</string>
     <string name="air_group_hint_none">Nobody is online: members get it when they come online</string>
@@ -315,6 +318,10 @@
     <plurals name="air_group_hint_format">
         <item quantity="one">%1$d of %2$d gets it now, the rest when they come online</item>
         <item quantity="other">%1$d of %2$d get it now, the rest when they come online</item>
+    </plurals>
+    <plurals name="air_group_hint_open_format">
+        <item quantity="one">%1$d gets it now, the rest when they come online</item>
+        <item quantity="other">%1$d get it now, the rest when they come online</item>
     </plurals>
     <string name="air_group_hint_one_other">The other member is online and gets it now</string>
     <string name="air_group_get_now">Get it now</string>
@@ -453,6 +460,8 @@
     <string name="air_group_dossier_title">Group</string>
     <string name="air_group_who_gets_now">Who gets a message now</string>
     <string name="air_group_members">Members</string>
+    <string name="air_group_members_seen_format">Members this device has seen: %1$d</string>
+    <string name="air_group_members_old">Not seen for a long time</string>
     <string name="air_group_search_members">Find a member</string>
     <string name="air_group_key">Group key</string>
     <string name="air_group_copy_key">Copy</string>
@@ -464,6 +473,7 @@
     <string name="air_group_settings_detail_name">Your name in the group, the group\'s name, who joins and who writes</string>
     <string name="air_group_nobody_found">Nobody with that name</string>
     <string name="air_group_who_gets_now_note_format">Online now: %1$d of %2$d, not counting you. The others get messages when they come online.</string>
+    <string name="air_group_who_gets_now_open_note_format">Online now: %1$d, not counting you. The others get messages when they come online.</string>
     <string name="air_group_key_copied">Group key copied</string>
     <string name="air_group_clear_history">Clear history</string>
     <string name="air_group_clear_history_title">Clear the history of this group?</string>

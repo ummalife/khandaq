@@ -388,6 +388,8 @@ const Source sources[] = {
     {Text::GroupHeader, QT_TRANSLATE_NOOP3("Air", "%1, %2 online now", "group header: %1 is the member count, %2 how many of the others are online")},
     {Text::GroupHeaderNone, QT_TRANSLATE_NOOP3("Air", "%1, only you online now", "group header: %1 is the member count")},
     {Text::GroupHeaderOffline, QT_TRANSLATE_NOOP3("Air", "%1, not connected to the group", "group header: %1 is the member count")},
+    {Text::GroupHeaderOpenNone, QT_TRANSLATE_NOOP3("Air", "only you online now", "group header of a group open to anyone, which says no member count")},
+    {Text::GroupHeaderOpenOffline, QT_TRANSLATE_NOOP3("Air", "not connected to the group", "group header of a group open to anyone, which says no member count")},
     {Text::GroupHintOffline, QT_TRANSLATE_NOOP3("Air", "No connection to the group: you can send once it connects", "line under the field of a group: Send waits, the desktop keeps no group message for later")},
     {Text::GroupHintSelfConnecting, QT_TRANSLATE_NOOP3("Air", "No connection to the group: the app is connecting. You can send once it connects", "line under the field of a group while our own node looks for the network: Send waits")},
     {Text::GroupHintSelfOffline, QT_TRANSLATE_NOOP3("Air", "No connection to the group: this computer has no network. You can send once it is back", "line under the field of a group while the computer has no network: Send waits")},
@@ -413,7 +415,10 @@ const Source sources[] = {
     {Text::GroupYourRole, QT_TRANSLATE_NOOP3("Air", "Your role", "group dossier section")},
     {Text::GroupWhoGetsNow, QT_TRANSLATE_NOOP3("Air", "Who gets a message now", "group dossier section")},
     {Text::GroupWhoGetsNowNote, QT_TRANSLATE_NOOP3("Air", "Online now: %1 of %2, not counting you. The others get messages when they come online.", "group dossier: %1 online of %2 others")},
+    {Text::GroupWhoGetsNowOpenNote, QT_TRANSLATE_NOOP3("Air", "Online now: %1, not counting you. The others get messages when they come online.", "group dossier of a group open to anyone: %1 others online")},
     {Text::GroupMembers, QT_TRANSLATE_NOOP3("Air", "Members", "group dossier section")},
+    {Text::GroupMembersSeen, QT_TRANSLATE_NOOP3("Air", "Members this device has seen: %1", "group dossier section of a group open to anyone: %1 is how many are on the list, you included")},
+    {Text::GroupMembersOld, QT_TRANSLATE_NOOP3("Air", "Not seen for a long time", "group dossier: over the members at the end of the list")},
     {Text::GroupSearchMembers, QT_TRANSLATE_NOOP3("Air", "Find a member", "placeholder of the member search")},
     {Text::GroupNobodyFound, QT_TRANSLATE_NOOP3("Air", "Nobody with that name", "member search found nobody")},
     {Text::GroupKey, QT_TRANSLATE_NOOP3("Air", "Group key", "group dossier section")},
@@ -566,6 +571,7 @@ const Source sources[] = {
     {Text::GroupMembersCount, QT_TRANSLATE_N_NOOP3("Air", "%n member(s)", "group header: how many are in the group, you included"), true},
     {Text::GroupHintAll, QT_TRANSLATE_N_NOOP3("Air", "All %n get it now: everyone is online", "line under the field of a group"), true},
     {Text::GroupHintSome, QT_TRANSLATE_N_NOOP3("Air", "%n of %1 get it now, the rest when they come online", "line under the field of a group: %n online of %1 others"), true},
+    {Text::GroupHintOpen, QT_TRANSLATE_N_NOOP3("Air", "%n get it now, the rest when they come online", "line under the field of a group: %n online, of how many is not said"), true},
     {Text::GroupBytesOver, QT_TRANSLATE_N_NOOP3("Air", "%n byte(s) over the limit of a group message", "length counter of a group: Send waits until the text is shorter"), true},
     {Text::InviteSendCount, QT_TRANSLATE_N_NOOP3("Air", "Invite %n", "invitation list: the main button"), true},
     {Text::InviteSent, QT_TRANSLATE_N_NOOP3("Air", "%n invitation(s) sent", "toast after inviting"), true},
@@ -2127,6 +2133,13 @@ QString groupRoleExplanation(Air::GroupRole role)
 
 QString groupHeaderText(const Air::GroupReach& reach)
 {
+    if (reach.open) {
+        if (!reach.connected) {
+            return text(Text::GroupHeaderOpenOffline);
+        }
+        return reach.online > 0 ? text(Text::ReachGroupOnline).arg(reach.online)
+                                : text(Text::GroupHeaderOpenNone);
+    }
     const QString members = text(Text::GroupMembersCount, reach.total);
     if (!reach.connected) {
         return text(Text::GroupHeaderOffline).arg(members);
@@ -2156,8 +2169,27 @@ QString groupHintText(const Air::GroupHint& hint, const Air::GroupReach& reach)
         return text(Text::GroupHintAll, reach.online);
     case Air::GroupHint::Kind::Some:
         return text(Text::GroupHintSome, reach.online).arg(reach.recipients());
+    case Air::GroupHint::Kind::Open:
+        return text(Text::GroupHintOpen, reach.online);
     }
     return QString();
+}
+
+QString groupMembersTitle(const Air::GroupReach& reach, int rows, bool writes)
+{
+    if (reach.open) {
+        return text(Text::GroupMembersSeen).arg(rows);
+    }
+    return text(writes ? Text::GroupWhoGetsNow : Text::GroupMembers);
+}
+
+QString groupMembersNote(const Air::GroupReach& reach)
+{
+    if (!reach.connected || reach.recipients() == 0 || (reach.open && reach.online == 0)) {
+        return groupHintText(Air::GroupHint::make(reach), reach);
+    }
+    return reach.open ? text(Text::GroupWhoGetsNowOpenNote).arg(reach.online)
+                      : text(Text::GroupWhoGetsNowNote).arg(reach.online).arg(reach.recipients());
 }
 
 QString groupReadOnlyText(Air::ComposeRight right)

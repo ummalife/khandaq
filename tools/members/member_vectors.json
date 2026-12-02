@@ -1157,6 +1157,70 @@
    }
   },
   {
+   "name": "invite-only, your keys from before name the one you have now",
+   "privacy": "private",
+   "connected": true,
+   "now": 1764604800000,
+   "self": {
+    "key": "0101010101010101010101010101010101010101010101010101010101010101",
+    "name": "Me",
+    "role": "member"
+   },
+   "live": [
+    {
+     "key": "0101010101010101010101010101010101010101010101010101010101010101",
+     "name": "Me",
+     "role": "member",
+     "online": true
+    },
+    {
+     "key": "0202020202020202020202020202020202020202020202020202020202020202",
+     "name": "Ann",
+     "role": "member",
+     "online": true
+    },
+    {
+     "key": "0303030303030303030303030303030303030303030303030303030303030303",
+     "name": "Bob",
+     "role": "member",
+     "online": true
+    }
+   ],
+   "known": [],
+   "gone": [],
+   "ownPrevious": [
+    "0101010101010101010101010101010101010101010101010101010101010101",
+    "1414141414141414141414141414141414141414141414141414141414141414"
+   ],
+   "peerCount": 6,
+   "expect": {
+    "header": {
+     "kind": "members_online",
+     "members": 6,
+     "online": 2
+    },
+    "hint": {
+     "kind": "some",
+     "online": 2,
+     "of": 5
+    },
+    "heading": {
+     "kind": "members"
+    },
+    "note": {
+     "kind": "online_of",
+     "online": 2,
+     "of": 5
+    },
+    "current": [
+     "0202020202020202020202020202020202020202020202020202020202020202",
+     "0303030303030303030303030303030303030303030303030303030303030303",
+     "0101010101010101010101010101010101010101010101010101010101010101"
+    ],
+    "old": []
+   }
+  },
+  {
    "name": "invite-only, the same key in another letter case",
    "privacy": "private",
    "connected": true,

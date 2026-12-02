@@ -304,19 +304,26 @@ final class AirGroupModel
     // ---- who gets it now ----
 
     /**
-     * How many are in the group and how many get a message now: the line under the header and the hint
-     * under the field. peerCount is toxcore's count, which includes you; online counts the others.
+     * How many are in the group and how many get a message now, as GroupMemberCounts counts them, and what is said of
+     * that: the line under the header, the hint under the field, the heading of the members and the note over them.
+     * The kinds are those of docs/MEMBERS.md (inbox #105) by name. A public group says no total: no device knows it.
      */
     static final class Reach
     {
         enum Header
         {
-            /** "9 members, not connected to the group". */
+            /** A public group: "not connected to the group". */
             OFFLINE,
+            /** A public group: "only you online now". */
+            ONLY_YOU,
+            /** A public group: "52 online". */
+            ONLINE,
+            /** "9 members, not connected to the group". */
+            MEMBERS_OFFLINE,
             /** "9 members, only you online now": none of the others is online, and connected means you are. */
-            NOBODY,
+            MEMBERS_ONLY_YOU,
             /** "9 members, 4 online now". */
-            SOME
+            MEMBERS_ONLINE
         }
 
         enum Hint
@@ -332,17 +339,46 @@ final class AirGroupModel
             /** All N get it now. */
             ALL,
             /** M of N get it now, the rest when they come online. */
-            SOME
+            SOME,
+            /** M get it now, the rest when they come online: nobody knows of how many. */
+            OPEN
         }
 
+        /** What stands over the members. */
+        enum Heading
+        {
+            /** A public group: "Members this device has seen: 225". */
+            SEEN,
+            /** "Who gets a message now", or "Members" for whoever only reads. */
+            MEMBERS
+        }
+
+        /** What stands under that heading, for whoever may write. */
+        enum Note
+        {
+            /** What the hint under the field says. */
+            HINT,
+            /** "Online now: 52, not counting you". */
+            ONLINE,
+            /** "Online now: 4 of 8, not counting you". */
+            ONLINE_OF
+        }
+
+        /** Not known to be open by invitation only. */
+        final boolean open;
         final int total;
+        /** The others online, you left out. */
         final int online;
+        /** Some member was not seen for a long time: in none of the numbers here, but a message reaches them too. */
+        final boolean hasOld;
         final boolean connected;
 
-        Reach(final int peerCount, final int knownMembers, final int online, final boolean connected)
+        Reach(final boolean open, final int total, final int online, final boolean hasOld, final boolean connected)
         {
-            this.total = Math.max(Math.max(peerCount, knownMembers), 1);
-            this.online = connected ? Math.min(Math.max(online, 0), total - 1) : 0;
+            this.open = open;
+            this.total = Math.max(total, 1);
+            this.online = connected ? Math.min(Math.max(online, 0), this.total - 1) : 0;
+            this.hasOld = hasOld;
             this.connected = connected;
         }
 
@@ -356,9 +392,13 @@ final class AirGroupModel
         {
             if (!connected)
             {
-                return Header.OFFLINE;
+                return open ? Header.OFFLINE : Header.MEMBERS_OFFLINE;
             }
-            return online == 0 ? Header.NOBODY : Header.SOME;
+            if (online == 0)
+            {
+                return open ? Header.ONLY_YOU : Header.MEMBERS_ONLY_YOU;
+            }
+            return open ? Header.ONLINE : Header.MEMBERS_ONLINE;
         }
 
         Hint hint()
@@ -367,7 +407,7 @@ final class AirGroupModel
             {
                 return Hint.OFFLINE;
             }
-            if (recipients() == 0)
+            if (!open && recipients() == 0 && !hasOld)
             {
                 return Hint.ALONE;
             }
@@ -375,12 +415,34 @@ final class AirGroupModel
             {
                 return Hint.NOBODY;
             }
+            if (open)
+            {
+                return Hint.OPEN;
+            }
             if (online == recipients())
             {
+                if (hasOld)
+                {
+                    return Hint.OPEN;
+                }
                 // One other member is a case of its own, not a plural form: Russian takes 21 as "one" too.
                 return recipients() == 1 ? Hint.ONE_OTHER : Hint.ALL;
             }
             return Hint.SOME;
+        }
+
+        Heading heading()
+        {
+            return open ? Heading.SEEN : Heading.MEMBERS;
+        }
+
+        Note note()
+        {
+            if (!connected || recipients() == 0 || (open && online == 0))
+            {
+                return Note.HINT;
+            }
+            return open ? Note.ONLINE : Note.ONLINE_OF;
         }
 
         AirConversationModel.ComposeHint.Dot dot()
@@ -405,13 +467,14 @@ final class AirGroupModel
                 return false;
             }
             final Reach that = (Reach) other;
-            return total == that.total && online == that.online && connected == that.connected;
+            return open == that.open && total == that.total && online == that.online && hasOld == that.hasOld
+                   && connected == that.connected;
         }
 
         @Override
         public int hashCode()
         {
-            return (total * 31 + online) * 2 + (connected ? 1 : 0);
+            return (total * 31 + online) * 8 + (open ? 4 : 0) + (hasOld ? 2 : 0) + (connected ? 1 : 0);
         }
     }
 

@@ -76,7 +76,7 @@ and `?`.
 | GRP-08 | Notify only when someone mentions you | no | no | yes | yes | yes | Wave 2. |
 | GRP-09 | Hide the messages of a member | no | no | yes | yes | yes | Wave 2. |
 | GRP-10 | Accept an invitation to a group with a password | no | no | no | no | no | Wave 2. Every client answers an invitation without a password. |
-| GRP-11 | How many are in the group, the same words on every client (MEMBERS.md) | part | part | part | part | part | 0.2.99 (#105), all clients. Until then each one counts what it remembers itself. |
+| GRP-11 | How many are in the group, the same words on every client (MEMBERS.md) | yes | part | yes | yes | yes | iOS: 0.2.99 (#105). Until then it counts what it remembers itself. |
 | CNT-01 | Personal links and invitations | yes | yes | yes | yes | yes | iOS: first in TestFlight 143030. |
 | CNT-02 | Show a QR code of the link | yes | yes | yes | yes | yes | |
 | CNT-03 | Read a QR code: the camera, a picture | yes | yes | part | part | part | The desktop reads a picture file, the clipboard and the screen. Wave 3: the camera. Not used by hand on macOS and Windows yet: see Practical testing. |
@@ -201,3 +201,11 @@ release. Nothing is listed as tested without a run.
   everyone, and the line followed each time; the build before it said "You write in the group" in both cases of
   reading only. Not tried: a language other than English (the words are those of the bar, in every language it
   has). iOS and the desktop are next.
+- GRP-11 (#105): Android was used on an emulator with Android 16 (API 36), in a release try build of 0.2.99 with
+  this change (2 December), in a group open by invitation only, with six test peers run on the Mac: the header said
+  "7 members, 6 online now"; a peer whose client stopped without a word to the group (g7 of MEMBERS.md) left the
+  count of those online in 14 s, "5 online now", and stayed in the list, seen "just now"; back after 16 s, it was 6
+  again. Not tried there: a public group, a member who leaves with a word, a phone, a language other than English.
+  The desktop counts by the same vectors in its unit tests and is seen on no screen yet: by hand first the same
+  departure and return in the header of a group and in its list of members. iOS is next, in a pull request of its
+  own.

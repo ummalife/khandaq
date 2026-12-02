@@ -272,6 +272,8 @@ auto_test(widget airoverlay "" "")
 auto_test(widget airwidgets "" "")
 auto_test(widget airtray "res/air.qrc" "") # the Plex faces
 auto_test(widget airmediaparts "" "")
+# KHANDAQ (UX-1, 02.12.2026): no stripe at the side of the pinned message.
+auto_test(widget airpinnedbar "res/air.qrc" "") # the pin icon
 # KHANDAQ (sounds v2, 30.11.2026): Mute notifications of a chat's menus.
 auto_test(widget airmutemenu "" "")
 # KHANDAQ (UX-1, 02.12.2026): Ctrl+P held is talk in a voice call of an old group.

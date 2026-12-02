@@ -138,6 +138,12 @@ release. Nothing is listed as tested without a run.
 - The matrix was made on 1 December 2026 by reading the code and the texts of the three clients at `007466de`. It was
   not made by running them, so a `yes` can still hide a defect on one platform.
 - Linux: the client is built and its tests run in a container. No run on a Linux desktop is recorded here yet.
+- MSG-08, the plate of a pinned message (UX-1, 2 December): Android and the desktop drew a stripe at its start edge,
+  which the design does not have (no coloured stripes on the start edge); iOS never drew one. Android was used on an
+  emulator with Android 16, in a try build of the change, light: no stripe, the words at the padding of the plate
+  (16 dp), and a tap on the plate still goes to the message. The desktop is drawn offscreen in a unit test, left to
+  right and right to left: nothing but the pin before the words. Not tried: a phone, right to left and dark on
+  Android, a window on a screen on macOS, Windows or Linux; Linux was not built for this change.
 - MSG-15 on Android: used on an emulator with Android 16, in a build of the bubbles with the rest of 0.2.99 (2
   December): ours at the end edge in our fill and theirs at the start edge, with the name and the tile of a member in
   a group; an album, a reply and a file in a bubble; the bubble under an open menu in the selected fill, above the

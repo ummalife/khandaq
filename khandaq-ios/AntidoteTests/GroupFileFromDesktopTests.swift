@@ -535,6 +535,145 @@ final class GroupCaptionAfterOfferTests: XCTestCase {
         try assertTheFeedShowsTheCaption(underPhotos: 1, photoType: .canceled)
     }
 
+    /// KHANDAQ (02.12.2026, inbox #106, MED-12): the person called off a file of ours while it went into the group. The
+    /// transfer refuses it while the app runs; after a restart only the mark of its entry is left, and the lookup of a
+    /// file of ours a member asks for finds nothing: its file is here, unchanged, and goes to nobody. A file that went
+    /// is found as before. Before the fix the lookup gave the cancelled file after a restart.
+    func testAFileOfOursCancelledGoesToNobodyAfterARestart() throws {
+        let (_, tox) = try start()
+        let chat = try XCTUnwrap(bed).chat
+        try groupsAPI().sendFile(atPath: try ourFile(named: "talk.mp4"), to: chat, moveToUploads: false,
+                                 successBlock: nil, failureBlock: nil)
+        try waitUntil("the first file went") { try self.fileRows().first?.messageFile?.fileType == .ready }
+        tox.heldFile = 2
+        tox.holdEndsWithText = false
+        try groupsAPI().sendFile(atPath: try ourFile(named: "clip.mp4"), to: chat, moveToUploads: false,
+                                 successBlock: nil, failureBlock: nil)
+        try waitUntil("the second file was offered") { tox.wire.contains("offer 2") }
+        let cancelled = try XCTUnwrap(fileRows().last)
+        try groupsAPI().cancelGroupFileTransfer(forMessage: cancelled)
+        finishUploads()
+
+        let restarted = try groupsAfterARestart()
+        let sent = try XCTUnwrap(fileRows().first)
+        XCTAssertEqual(try givenPath(of: sent, by: restarted), sent.messageFile?.filePath(),
+                       "a file of ours that went is not found after a restart")
+        XCTAssertEqual(cancelled.messageFile?.fileType.rawValue, OCTMessageFileType.canceled.rawValue)
+        XCTAssertNotNil(cancelled.messageFile?.filePath(), "the cancelled file is not here")
+        XCTAssertNil(try givenPath(of: cancelled, by: restarted), "a file the person called off is found to go again")
+    }
+
+    /// KHANDAQ (02.12.2026, inbox #106, MED-12): the person calls a file of ours off after its last packet went, before
+    /// the end of its send comes to the main thread. It stays called off, and goes to nobody: marked sent, the lookup
+    /// would give it after a restart. Before the fix the end of the send marked it sent.
+    func testAFileOfOursCancelledAsItsLastPacketWentStaysCancelled() throws {
+        _ = try start()
+        try groupsAPI().sendFile(atPath: try ourFile(named: "clip.mp4"), to: try XCTUnwrap(bed).chat,
+                                 moveToUploads: false, successBlock: nil, failureBlock: nil)
+        let row = try XCTUnwrap(fileRows().first, "the file has no entry")
+        XCTAssertEqual(row.messageFile?.fileType.rawValue, OCTMessageFileType.loading.rawValue)
+        // The main thread waits for its last packet: the end of its send waits for the main thread.
+        try uploads().sync {}
+        try groupsAPI().cancelGroupFileTransfer(forMessage: row)
+        RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+
+        XCTAssertEqual(row.messageFile?.fileType.rawValue, OCTMessageFileType.canceled.rawValue,
+                       "a file called off was marked sent")
+        XCTAssertEqual(row.messageFile?.isDelivered, false)
+        XCTAssertNil(try givenPath(of: row, by: try XCTUnwrap(groups)), "a file the person called off is given")
+    }
+
+    /// KHANDAQ (02.12.2026, inbox #106, MED-12): as above for a file that waited for the group: it goes once a member
+    /// is there, and the person calls it off after its last packet went. It stays called off and leaves the queue.
+    func testAQueuedFileCalledOffAsItsLastPacketWentStaysCalledOff() throws {
+        let (_, tox) = try start(memberThere: false)
+        let chat = try XCTUnwrap(bed).chat
+        try groupsAPI().sendFile(atPath: try ourFile(named: "clip.mp4"), to: chat, moveToUploads: false,
+                                 successBlock: nil, failureBlock: nil)
+        let row = try XCTUnwrap(fileRows().first, "the file has no entry")
+        XCTAssertTrue(row.groupPendingSend, "the file does not wait for the group")
+
+        tox.memberComes()
+        XCTAssertTrue(try XCTUnwrap(groups).flushPendingGroupMessages(for: chat))
+        try uploads().sync {}
+        XCTAssertTrue(tox.wire.contains("offer 1"), "the file waiting did not go: \(tox.wire)")
+        try groupsAPI().cancelGroupFileTransfer(forMessage: row)
+        RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+
+        XCTAssertEqual(row.messageFile?.fileType.rawValue, OCTMessageFileType.canceled.rawValue,
+                       "a file called off was marked sent")
+        XCTAssertEqual(row.messageFile?.isDelivered, false)
+        XCTAssertFalse(row.groupPendingSend, "a file called off still waits for the group")
+    }
+
+    /// KHANDAQ (02.12.2026, inbox #106, MED-12): a file of ours that failed to go is marked as a cancelled one is, and
+    /// goes to nobody while it is marked. Sent again with its Send again, it goes, and a member who asks for it gets it.
+    func testAFileOfOursThatFailedIsNotGivenUntilItIsSentAgain() throws {
+        let (_, tox) = try start()
+        tox.heldFile = 1
+        tox.refusesHeldChunk = true
+        let chat = try XCTUnwrap(bed).chat
+        try groupsAPI().sendFile(atPath: try ourFile(named: "clip.mp4"), to: chat, moveToUploads: false,
+                                 successBlock: nil, failureBlock: nil)
+        try waitUntil("the file failed") { try self.fileRows().first?.messageFile?.fileType == .canceled }
+        finishUploads()
+        let failed = try XCTUnwrap(fileRows().first)
+        XCTAssertNil(try givenPath(of: failed, by: try XCTUnwrap(groups)), "a file that failed to go is given")
+
+        let file = try XCTUnwrap(failed.messageFile)
+        ChatGroupController.sendFileAgain(file, to: chat, groups: try groupsAPI())
+        try waitUntil("the file went again") {
+            try self.fileRows().contains { $0.messageFile?.fileType == .ready }
+        }
+
+        let sent = try XCTUnwrap(fileRows().first { $0.messageFile?.fileType == .ready })
+        XCTAssertNotNil(sent.messageFile?.filePath())
+        XCTAssertEqual(try givenPath(of: sent, by: try XCTUnwrap(groups)), sent.messageFile?.filePath(),
+                       "the file sent again is not given")
+    }
+
+    /// A file of ours of 100 kB, in the folder of the test.
+    private func ourFile(named name: String) throws -> String {
+        let url = folder.appendingPathComponent(name)
+        var generator = SystemRandomNumberGenerator()
+        let bytes = (0 ..< 100_000).map { _ in UInt8.random(in: 0 ... 255, using: &generator) }
+        try Data(bytes).write(to: url)
+        return url.path
+    }
+
+    /// The entries of files of the group, the oldest first, as objcTox keeps them.
+    private func fileRows() throws -> [OCTMessageAbstract] {
+        let bed = try XCTUnwrap(self.bed)
+        let messageClass = try GroupTestBed.appClass("OCTMessageAbstract", as: AnyClass.self)
+        let chatOrder = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self)
+            .chatOrderSortDescriptors(ascending: true)
+        let files = bed.realmManager.objects(with: messageClass,
+                                             predicate: NSPredicate(format: "chatUniqueIdentifier == %@ AND messageFile != nil",
+                                                                    bed.chat.uniqueIdentifier))
+            .sortedResults(using: chatOrder)
+        return (0 ..< files.count).map { unsafeBitCast(files.object(at: $0) as AnyObject, to: OCTMessageAbstract.self) }
+    }
+
+    /// The submanager of groups a restart makes, on the same profile: nothing of the last run in memory.
+    private func groupsAfterARestart() throws -> OCTSubmanagerGroupsImpl {
+        let groups = try GroupTestBed.appClass("OCTSubmanagerGroupsImpl", as: OCTSubmanagerGroupsImpl.Type.self).init()
+        groups.setValue(try XCTUnwrap(dataSource), forKey: "dataSource")
+        kept.append(groups)
+        return groups
+    }
+
+    /// Where `groups` finds the file of the entry `row` for a member who asks for it; nil when it gives it to nobody.
+    private func givenPath(of row: OCTMessageAbstract, by groups: OCTSubmanagerGroupsImpl) throws -> String? {
+        let id = try XCTUnwrap(row.messageFile?.groupMsgIdHashHex, "the file has no id")
+        return groups.sentGroupFilePath(forGroupNumber: UInt32(try XCTUnwrap(bed).chat.groupNumber), msgIdHex: id)
+    }
+
+    /// The queue the transfer sends the files of ours on, one at a time.
+    private func uploads() throws -> DispatchQueue {
+        let transfer = try XCTUnwrap(groups?.value(forKey: "fileTransfer") as? NSObject, "no transfer")
+        return try XCTUnwrap(transfer.value(forKey: "uploadQueue") as? DispatchQueue, "no upload queue")
+    }
+
     /// The person calls the photo off once its offer went: the screen says nothing. Before the fix the code of the
     /// cancel (4 of OCTNgcGroupFileTransferErrorDomain) was read as toxcore's code of a custom packet, and the cancel
     /// said "You do not have permission to send messages in this group."
@@ -972,6 +1111,13 @@ final class GroupSendWireTox: NSObject {
             holdOver = true
         }
         holdEnds.signal()
+    }
+
+    /// The member comes into the group: a message reaches somebody from now on.
+    func memberComes() {
+        locked {
+            memberThere = true
+        }
     }
 
     /// The group is connected; whether a message reaches anybody is the count of its peers (OCTGroupIsReadyToSend).

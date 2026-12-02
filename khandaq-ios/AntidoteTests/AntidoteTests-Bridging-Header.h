@@ -475,6 +475,8 @@ void friendLosslessPacketCallback(void *cTox, uint32_t friendNumber, const uint8
 @interface OCTSubmanagerGroupsImpl : NSObject
 // Wave 1 (30.11.2026): what waits for the group goes, a caption held for its photo's offer excepted.
 - (BOOL)flushPendingGroupMessagesForChat:(OCTChat *)chat;
+// MED-12 (02.12.2026): where a file of ours is, for a member who asks for its chunks; nil when it goes to nobody.
+- (nullable NSString *)sentGroupFilePathForGroupNumber:(uint32_t)groupNumber msgIdHex:(NSString *)msgIdHex;
 - (BOOL)handleIncomingGroupEditPacketWithGroupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId data:(NSData *)data;
 - (BOOL)handleIncomingGroupDeletePacketWithGroupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId data:(NSData *)data;
 - (BOOL)handleIncomingGroupReactionPacketWithGroupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId data:(NSData *)data;

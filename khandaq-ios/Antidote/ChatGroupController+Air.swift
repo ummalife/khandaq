@@ -225,7 +225,7 @@ extension ChatGroupController {
         let sheet = UIAlertController(title: groupComposeRight.askTitle, message: nil, preferredStyle: .actionSheet)
         let now = Date().timeIntervalSince1970
         for member in moderators {
-            let title = member.name + ", " + AirGroupRoster.statusLine(for: member, now: now)
+            let title = AirGroupRoster.askLine(for: member, now: now)
             sheet.addAction(UIAlertAction(title: title, style: .default) { [weak self] _ in
                 self?.openPrivateThread(with: member)
             })

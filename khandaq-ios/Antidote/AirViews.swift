@@ -1460,8 +1460,13 @@ final class AirSelfView: UIControl {
         }
     }
 
+    /// "You", then your name isolated (UX-1, CNT-09).
+    static func spokenYou(_ name: String) -> String {
+        return [String(localized: "air_you"), NameDisplay.spokenName(name)].filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+
     private func updateAccessibility() {
-        youElement.accessibilityLabel = String(localized: "air_you") + ", " + name
+        youElement.accessibilityLabel = AirSelfView.spokenYou(name)
         netControl.accessibilityLabel = netLabel.text
     }
 }

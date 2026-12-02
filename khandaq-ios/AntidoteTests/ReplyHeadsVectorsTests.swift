@@ -439,7 +439,8 @@ final class ReplyHeadsVectorsTests: XCTestCase {
             case "you":
                 bar = String(localized: "chat_reply_header_self")
             case "name":
-                bar = String(localized: "chat_reply_header", name)
+                // The name isolated in our words (UX-1, CNT-09); the vectors say whom the bar names.
+                bar = String(localized: "chat_reply_header", NameDisplay.isolate(name))
             case "message":
                 bar = String(localized: "chat_reply_header_message")
             default:

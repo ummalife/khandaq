@@ -109,7 +109,8 @@ final class ChatReplyPreviewView: UIView {
             case .yourself:
                 return String(localized: "chat_reply_header_self")
             case .name(let name):
-                return String(localized: "chat_reply_header", name)
+                // KHANDAQ (UX-1, CNT-09): the name isolated in our words (NAMES.md §6.2).
+                return String(localized: "chat_reply_header", NameDisplay.isolate(name))
             case .message:
                 return String(localized: "chat_reply_header_message")
         }

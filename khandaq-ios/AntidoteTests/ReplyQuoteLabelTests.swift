@@ -115,7 +115,7 @@ final class ReplyQuoteLabelTests: XCTestCase {
         let words = quote.descendantLabels.compactMap { $0.text }
         XCTAssertTrue(words.contains("Amina"), "the bubble says \(words)")
         XCTAssertFalse(words.contains("Вы"), "the bubble says \(words)")
-        XCTAssertEqual(MessageReplyHelper.spokenQuote(other), "В ответ Amina, Голосовое сообщение")
+        XCTAssertEqual(MessageReplyHelper.spokenQuote(other), "В ответ \(NameDisplay.isolate("Amina")), Голосовое сообщение")
 
         var tailless = arrived
         tailless.senderPubkeyTail = ""

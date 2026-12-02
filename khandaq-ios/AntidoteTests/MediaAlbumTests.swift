@@ -883,7 +883,7 @@ final class MediaAlbumVoiceOverTests: XCTestCase {
         cell.setupWithTheme(try defaultTheme(), model: model)
         let elements = try XCTUnwrap(cell.accessibilityElements)
         let entry = try XCTUnwrap(elements.first as? UIAccessibilityElement)
-        XCTAssertEqual(entry.accessibilityLabel, "Amina, 9:41")
+        XCTAssertEqual(entry.accessibilityLabel, NameDisplay.isolate("Amina") + ", 9:41")
         let value = try XCTUnwrap(entry.accessibilityValue)
         XCTAssertTrue(value.contains(holds), "VoiceOver does not say what the album holds: \(value)")
         XCTAssertTrue(value.contains("Trip to Alanya"), "VoiceOver does not say the caption: \(value)")

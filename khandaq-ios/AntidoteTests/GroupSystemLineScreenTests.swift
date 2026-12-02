@@ -55,7 +55,8 @@ final class GroupSystemLineScreenTests: XCTestCase {
 
         let line = try systemLine(namedKey: amina, in: screen)
         let button = try XCTUnwrap(line.accessibilityElements?.compactMap { $0 as? UIAccessibilityElement }.dropFirst().first)
-        XCTAssertEqual(button.accessibilityLabel, String(localized: "air_system_line_open_member_format", "Amina"))
+        XCTAssertEqual(button.accessibilityLabel,
+                       String(localized: "air_system_line_open_member_format", NameDisplay.isolate("Amina")))
         XCTAssertTrue(button.accessibilityActivate())
         let fromLine = try XCTUnwrap(presentedSheet(of: screen), "the name in the system line opened nothing")
 

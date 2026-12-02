@@ -370,8 +370,10 @@ final class AirSystemLineTests: XCTestCase {
         let elements = try XCTUnwrap(cell.accessibilityElements as? [UIAccessibilityElement])
         XCTAssertEqual(elements.count, 3)
         XCTAssertEqual(elements[0].accessibilityLabel, "Amina added Bilal")
-        XCTAssertEqual(elements[1].accessibilityLabel, String(localized: "air_system_line_open_member_format", "Amina"))
-        XCTAssertEqual(elements[2].accessibilityLabel, String(localized: "air_system_line_open_member_format", "Bilal"))
+        XCTAssertEqual(elements[1].accessibilityLabel,
+                       String(localized: "air_system_line_open_member_format", NameDisplay.isolate("Amina")))
+        XCTAssertEqual(elements[2].accessibilityLabel,
+                       String(localized: "air_system_line_open_member_format", NameDisplay.isolate("Bilal")))
         XCTAssertEqual(elements[1].accessibilityTraits, UIAccessibilityTraitButton)
         XCTAssertTrue(elements[2].accessibilityActivate())
         XCTAssertTrue(elements[1].accessibilityActivate())

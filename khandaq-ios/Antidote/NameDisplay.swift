@@ -133,6 +133,17 @@ enum NameDisplay {
         return KhandaqNames.isolate(text)
     }
 
+    /// KHANDAQ (UX-1, CNT-09): a name said as one part of a longer line for a screen reader ("Amina, 9:41, See you"),
+    /// isolated (§6.2) so that an Arabic name does not turn an English or a Russian line, nor a Latin name an Arabic
+    /// one; "" for no name. A part that carries its isolation already (an author and their role, "Amina, moderator")
+    /// is not wrapped again.
+    static func spokenName(_ name: String?) -> String {
+        guard let name = name, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return ""
+        }
+        return name.unicodeScalars.contains(KhandaqNames.fsi) ? name : isolate(name)
+    }
+
     /// The names of `keys` with " #A1B2C3" after each name that is another's or looks like it (§5.5): people are told
     /// apart by key, never by name. `names` is by key; the result too.
     static func disambiguated(_ names: [String: String]) -> [String: String] {

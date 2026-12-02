@@ -255,7 +255,7 @@ class AirNetworkTests: XCTestCase {
         XCTAssertEqual(identifiers, ["air.you", "air.you.network"])
         let you = elements[0]
         let line = elements[1] as? UIControl
-        XCTAssertEqual(you.accessibilityLabel, String(localized: "air_you") + ", Samir Valiev")
+        XCTAssertEqual(you.accessibilityLabel, String(localized: "air_you") + ", " + NameDisplay.isolate("Samir Valiev"))
         XCTAssertEqual(line?.accessibilityLabel, String(localized: "air_net_relay"))
 
         guard let target = line else {

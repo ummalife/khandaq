@@ -284,7 +284,11 @@ enum MessageReplyHelper {
         guard !preview.isEmpty else {
             return nil
         }
-        let name = meta.senderName.isEmpty ? String(localized: "chat_reply_unknown_sender") : meta.senderName
+        // KHANDAQ (UX-1, CNT-09): a name isolated in our words, as the bar above the field has it; our own word for an
+        // author not known is ours and stands as it is.
+        let name = meta.senderName.isEmpty
+            ? String(localized: "chat_reply_unknown_sender")
+            : NameDisplay.isolate(meta.senderName)
         // KHANDAQ (inbox #10, 27.11): as the quote shows it, of a message deleted here.
         let quoted = meta.targetDeleted ? String(localized: "chat_reply_deleted") : preview
         // KHANDAQ (wave 1, 30.11.2026, inbox #89): a quote of a message of yours is said as the bar above the field

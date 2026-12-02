@@ -175,3 +175,11 @@ release. Nothing is listed as tested without a run.
   own, 50 s apart: grouped, the second silent. One tag twice, 50 s apart: the second took the place of the first and
   sounded, at the lower volume Android 16 gives a second alert within its cooldown. Not tried: a wake of the relay to
   Khandaq stopped on a device.
+- GRP-05, the line of your role (2 December): under "Your role" in the dossier, a member of a group where only the
+  moderators and the founder write, or only the founder, read "You write in the group" on all three clients, while
+  the bar in place of the field said the opposite. Android says the words of that bar there now. Used on an emulator
+  with Android 16 (API 36), with a release try build of 0.2.99 and this change, in a test group whose founder was a
+  test peer run on the Mac: with the dossier open, the founder let only themselves write, then the moderators, then
+  everyone, and the line followed each time; the build before it said "You write in the group" in both cases of
+  reading only. Not tried: a language other than English (the words are those of the bar, in every language it
+  has). iOS and the desktop are next.

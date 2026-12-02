@@ -23,10 +23,14 @@
 // (tools/replies/reply_vectors.json), on a transcript that draws them, then what those do not say.
 // KHANDAQ (02.12.2026, inbox #115): and whom the head of a reply names, as a reply begun names them
 // and as the line over its quote shows them ("heads" there).
+// KHANDAQ (02.12.2026, inbox #113): and a forward: what a chat tells the writer of one
+// (GenericChatForm::forwardEntries, Air::writeForward), and how it shows one, in Saved Messages
+// above all (the "glue" of tools/forwards/forward_vectors.json; test_airforward reads its cases).
 
 #include "src/chatlog/airbubbleitem.h"
 #include "src/chatlog/chatline.h"
 #include "src/chatlog/chatlinecontent.h"
+#include "src/chatlog/chatmessage.h"
 #include "src/chatlog/chatwidget.h"
 #include "src/chatlog/content/airlabel.h"
 #include "src/chatlog/documentcache.h"
@@ -36,6 +40,7 @@
 #include "src/friendlist.h"
 #include "src/grouplist.h"
 #include "src/model/air/airalbum.h"
+#include "src/model/air/airforward.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmessagemenu.h"
 #include "src/model/air/airmodel.h"
@@ -47,6 +52,7 @@
 #include "src/model/names/namerules.h"
 #include "src/model/notes.h"
 #include "src/model/sessionchatlog.h"
+#include "src/model/systemmessage.h"
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
 #include "src/persistence/smileypack.h"
@@ -81,6 +87,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <initializer_list>
 #include <iterator>
 #include <map>
 #include <memory>
@@ -152,8 +159,33 @@ public:
     QString ourName;
     /** The names the others gave themselves, by their keys. */
     std::map<QString, QString> names;
+    /**
+     * KHANDAQ (02.12.2026, inbox #113): the chat a forward comes from and the title of its group,
+     * as NotesForm and GroupChatForm say them.
+     */
+    Air::ForwardWhere where = Air::ForwardWhere::Person;
+    QString title;
+
+    /** KHANDAQ (inbox #113): Forward on the entries, as the menu and the bar of the chosen start it. */
+    using GenericChatForm::forwardEntries;
+    /**
+     * KHANDAQ (inbox #113): the transcript names the author of a forward an older version wrote
+     * with its word for them by their own name, as ChatForm and GroupChatForm tell it.
+     */
+    void tellOwnNames()
+    {
+        chatWidget->setOwnNames([this](const ChatLogItem& item) { return replyAuthorOf(item).name; });
+    }
 
 protected:
+    Air::ForwardWhere forwardsFrom() const override
+    {
+        return where;
+    }
+    QString forwardGroupTitle() const override
+    {
+        return title;
+    }
     ReplyAuthor replyAuthorOf(const ChatLogItem& item) const override
     {
         ReplyAuthor author;
@@ -172,6 +204,62 @@ protected:
 
 /** Who the quote of a reply names, by the end of a key (ChatWidget::setReplyAuthors). */
 using ReplyAuthors = std::function<Air::QuotedAuthor(const QString& keyEnd)>;
+
+/** KHANDAQ (inbox #113): what Forward on the entries at places hands the window. */
+QVector<Air::ForwardItem> forwardOf(NamingForm& form, std::initializer_list<int> places)
+{
+    QVector<Air::ForwardItem> handed;
+    const QMetaObject::Connection connection =
+        QObject::connect(&form, &GenericChatForm::forwardRequested,
+                         [&handed](const QVector<Air::ForwardItem>& items, bool) { handed = items; });
+    std::vector<ChatLogIdx> entries;
+    for (const int place : places) {
+        entries.emplace_back(static_cast<size_t>(place));
+    }
+    form.forwardEntries(entries);
+    QObject::disconnect(connection);
+    return handed;
+}
+
+/** What each of items writes in English (Air::writeForward), to people or to Saved Messages. */
+QStringList writtenOf(const QVector<Air::ForwardItem>& items, bool toSaved)
+{
+    QStringList written;
+    for (const Air::ForwardItem& item : items) {
+        written.append(Air::writeForward(item.row, toSaved, Air::englishForwardWords()));
+    }
+    return written;
+}
+
+/** A header as this desktop writes it in English: whom it names, nobody for none, and the group. */
+QString headerOf(const QString& name, const QString& group = QString())
+{
+    const QString inGroup = group.isEmpty() ? QString() : Air::forwardDot() + Names::isolate(group);
+    return Air::forwardMark()
+           + (name.isEmpty() ? QStringLiteral("Forwarded") + inGroup
+                             : QStringLiteral("Forwarded from %1").arg(Names::isolate(name) + inGroup))
+           + QLatin1Char('\n');
+}
+
+/** What the line over the words of a forward says on line (empty for none); "no line" for no place for one. */
+QString forwardLineOver(const ChatLine& line)
+{
+    for (int column = 0;; ++column) {
+        ChatLineContent* const part = line.getContent(column);
+        if (!part) {
+            return QStringLiteral("no line");
+        }
+        if (const auto* const forward = qobject_cast<AirForwardLine*>(part)) {
+            return forward->getSpokenText();
+        }
+    }
+}
+
+/** "Forwarded from" and name, isolated, as a line over a forward says it in English. */
+QString forwardedFrom(const QString& name)
+{
+    return QStringLiteral("Forwarded from ") + Names::isolate(name);
+}
 
 /** Whom a quote names, as a comparison that fails says it. */
 QString describe(const Air::QuotedAuthor& author)
@@ -316,6 +404,14 @@ private slots:
     void everyCaseOfTheHeads();
     void aQuoteSaysItsAuthorAnewWhenItsMessageComesOrChanges();
     void aQuoteNamesItsAuthorAsTheirOwnMessageComes();
+    void aForwardNamesItsAuthorByTheNameTheyGaveThemselves();
+    void ourOwnMessageGoesUnderOurNameAndIntoSavedMessagesWithoutAHeader();
+    void theWordForYouIsShownAndNeverWritten();
+    void aServiceLineAndAnAuthorNobodyConfirmedGoAsOfNobody();
+    void theTitleOfAGroupGoesIntoSavedMessagesOnly();
+    void aKeptForwardStandsAtTheSideOfWhomItNamesAndInTheirRun();
+    void theLineOverAForwardSaysWhomItsHeaderNames();
+    void forwardScreenshots();
 
 private:
     using Kind = ChatWidget::Kind;
@@ -362,6 +458,8 @@ private:
     void settle();
     /** The lines drawn, by the places of their entries in the log. */
     std::map<int, ChatLine::Ptr> lines() const;
+    /** KHANDAQ (inbox #113): what the line over the forward at place says (forwardLineOver). */
+    QString forwardLineAt(int place) const;
     /**
      * Whether every photo and video that no album draws shows its picture. One is read once it is
      * drawn on the screen.
@@ -389,6 +487,11 @@ private:
      * alone, under that row; the others each under a reply of its own.
      */
     void readHeads(const QJsonObject& one, const QVector<QJsonObject>& reads, bool shown);
+    /**
+     * KHANDAQ (02.12.2026, inbox #113): the chat of chat over the log, which knows us as Ibrahim
+     * and Maryam by the name they gave themselves; on the screen when show.
+     */
+    std::unique_ptr<NamingForm> formOf(const Chat* chat, NotesDispatcher& dispatcher, bool show);
     /** Who the quote names in the chat of the person of a case, as ChatForm says. */
     ReplyAuthors contactOf(const QJsonObject& known);
     /** The same in a group, as GroupChatForm says. */
@@ -664,6 +767,13 @@ void TestChatReplyCaption::settle()
         lastValue = value;
     }
     QVERIFY2(steadyFor >= 3, "The transcript kept laying its lines out");
+}
+
+QString TestChatReplyCaption::forwardLineAt(int place) const
+{
+    const std::map<int, ChatLine::Ptr> drawn = lines();
+    const auto found = drawn.find(place);
+    return found == drawn.end() ? QStringLiteral("not drawn") : forwardLineOver(*found->second);
 }
 
 std::map<int, ChatLine::Ptr> TestChatReplyCaption::lines() const
@@ -1448,6 +1558,352 @@ void TestChatReplyCaption::aQuoteNamesItsAuthorAsTheirOwnMessageComes()
     settle();
     QTRY_COMPARE(quoteOver(0), describe(Air::QuotedAuthor(Named::Person, QStringLiteral("Amina"),
                                                           Air::toneIndex(maryam.toString()))));
+}
+
+std::unique_ptr<NamingForm> TestChatReplyCaption::formOf(const Chat* chat,
+                                                         NotesDispatcher& dispatcher, bool show)
+{
+    std::unique_ptr<NamingForm> form(new NamingForm(*core, chat, *log, dispatcher, *documents,
+                                                    *smileys, *settings, style, messages,
+                                                    friendList, groupList));
+    form->selfKey = core->getSelfPublicKey();
+    form->ourKey = form->selfKey;
+    form->ourName = QStringLiteral("Ibrahim");
+    form->names[maryam.toString()] = QStringLiteral("Maryam");
+    form->tellOwnNames();
+    if (show) {
+        form->resize(640, 900);
+        form->setVisible(true);
+        view = form->findChild<ChatWidget*>();
+        settle();
+    }
+    return form;
+}
+
+/**
+ * KHANDAQ (02.12.2026, inbox #113): a forward names the author of a message by the name they gave
+ * themselves, as this device knows them by their key (replyAuthorOf), never by the name the log
+ * shows them by (an alias), and one with no name of their own by the label of their key; Saved
+ * Messages keep whose it is too.
+ */
+void TestChatReplyCaption::aForwardNamesItsAuthorByTheNameTheyGaveThemselves()
+{
+    makeLog(1);
+    putText(*log, 0, maryam, QStringLiteral("Mum"), start, seaWords, QByteArray());
+    NotesDispatcher dispatcher(nullptr);
+    const std::unique_ptr<NamingForm> form = formOf(friendList.findFriend(maryam), dispatcher, false);
+    QVector<Air::ForwardItem> items = forwardOf(*form, {0});
+    QCOMPARE(items.size(), 1);
+    QVERIFY(!items.at(0).row.ours);
+    QVERIFY(items.at(0).row.confirmed);
+    const QStringList named{headerOf(QStringLiteral("Maryam")) + seaWords};
+    QCOMPARE(writtenOf(items, false), named);
+    QCOMPARE(writtenOf(items, true), named);
+
+    // A contact who gave themselves no name, or one the rules clean to nothing.
+    for (const QString& none : {QString(), QStringLiteral("  ")}) {
+        form->names[maryam.toString()] = none;
+        items = forwardOf(*form, {0});
+        const QStringList labelled{
+            headerOf(Names::fallbackLabel(maryam.toString(), Names::Role::Contact)) + seaWords};
+        QCOMPARE(writtenOf(items, false), labelled);
+        QCOMPARE(writtenOf(items, true), labelled);
+    }
+}
+
+/**
+ * KHANDAQ (02.12.2026, inbox #113): ours goes to people under our own name and into Saved Messages
+ * as the words alone; a forward of ours goes on with its header; a note of Saved Messages is ours.
+ */
+void TestChatReplyCaption::ourOwnMessageGoesUnderOurNameAndIntoSavedMessagesWithoutAHeader()
+{
+    const ToxPk self = core->getSelfPublicKey();
+    makeLog(2);
+    putText(0, self, start, seaWords);
+    putText(1, self, start + minute, headerOf(QStringLiteral("Amina")) + QStringLiteral("Salam"));
+    NotesDispatcher dispatcher(nullptr);
+    const std::unique_ptr<NamingForm> form = formOf(friendList.findFriend(maryam), dispatcher, false);
+    QVector<Air::ForwardItem> items = forwardOf(*form, {0, 1});
+    QCOMPARE(items.size(), 2);
+    QVERIFY(items.at(0).row.ours);
+    const QString amina = headerOf(QStringLiteral("Amina")) + QStringLiteral("Salam");
+    QCOMPARE(writtenOf(items, false),
+             (QStringList{headerOf(QStringLiteral("Ibrahim")) + seaWords, amina}));
+    QCOMPARE(writtenOf(items, true), (QStringList{seaWords, amina}));
+
+    form->where = Air::ForwardWhere::Saved;
+    items = forwardOf(*form, {0});
+    QVERIFY(items.at(0).row.ours);
+    QCOMPARE(writtenOf(items, false), QStringList{headerOf(QStringLiteral("Ibrahim")) + seaWords});
+}
+
+/**
+ * KHANDAQ (02.12.2026, inbox #113): "Forwarded from you" stands over a forward of ours that an
+ * older version wrote with its word for us, and the author of theirs is named by their own name;
+ * neither word is ever written, and nobody is named by one.
+ */
+void TestChatReplyCaption::theWordForYouIsShownAndNeverWritten()
+{
+    const ToxPk self = core->getSelfPublicKey();
+    const QString salam = QStringLiteral("Salam");
+    makeLog(2);
+    putText(0, self, start, Air::forwardMark() + QStringLiteral("\u0412\u044b\n") + seaWords);
+    // The log shows her by another name, as it shows a contact by an alias.
+    putText(*log, 1, maryam, QStringLiteral("Mum"), start + minute,
+            Air::forwardMark() + QStringLiteral("You\n") + salam, QByteArray());
+    NotesDispatcher dispatcher(nullptr);
+    const std::unique_ptr<NamingForm> form = formOf(friendList.findFriend(maryam), dispatcher, true);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    std::map<int, ChatLine::Ptr> drawn = lines();
+    QCOMPARE(drawn.size(), size_t{2});
+    QVERIFY(drawn.at(0)->isOwn());
+    QCOMPARE(forwardLineOver(*drawn.at(0)), AirStrings::text(AirStrings::Text::ForwardedFromYou));
+    QCOMPARE(forwardLineOver(*drawn.at(1)), forwardedFrom(QStringLiteral("Maryam")));
+
+    QVector<Air::ForwardItem> items = forwardOf(*form, {0, 1});
+    QCOMPARE(writtenOf(items, false), (QStringList{headerOf(QStringLiteral("Ibrahim")) + seaWords,
+                                                   headerOf(QStringLiteral("Maryam")) + salam}));
+    QCOMPARE(writtenOf(items, true),
+             (QStringList{seaWords, headerOf(QStringLiteral("Maryam")) + salam}));
+
+    // Somebody who calls themselves our word for us is named by the label of their key.
+    form->names[maryam.toString()] = QStringLiteral("You");
+    view->refreshNamedParts();
+    const QString label = Names::fallbackLabel(maryam.toString(), Names::Role::Contact);
+    QTRY_COMPARE(forwardLineAt(1), forwardedFrom(label));
+    items = forwardOf(*form, {1});
+    QCOMPARE(writtenOf(items, false), QStringList{headerOf(label) + salam});
+}
+
+/**
+ * KHANDAQ (02.12.2026, inbox #113): a member whose authorship nobody confirmed goes as of nobody,
+ * with the group into Saved Messages only; a service line goes not at all.
+ */
+void TestChatReplyCaption::aServiceLineAndAnAuthorNobodyConfirmedGoAsOfNobody()
+{
+    makeLog(2);
+    SystemMessage joined;
+    joined.messageType = SystemMessageType::userJoinedGroup;
+    joined.timestamp = QDateTime::fromMSecsSinceEpoch(start);
+    joined.args = {QStringLiteral("Yusuf"), QString(), QString(), QString()};
+    log->insertSystemMessageAtIdx(ChatLogIdx(size_t{0}), joined);
+    putText(1, yusuf, start + minute, QStringLiteral("Salam"));
+    log->markAuthorUnconfirmed(ChatLogIdx(size_t{1}));
+    MockGroupQuery groupQuery;
+    MockCoreIdHandler idHandler;
+    FriendList members;
+    Group lessons(0, GroupId(QByteArray(GroupId::size, 'g')), QStringLiteral("Lessons"), false,
+                  QStringLiteral("me"), groupQuery, idHandler, members);
+    NotesDispatcher dispatcher(nullptr);
+    const std::unique_ptr<NamingForm> form = formOf(&lessons, dispatcher, false);
+    form->where = Air::ForwardWhere::Group;
+    form->title = QStringLiteral("Lessons");
+    const QVector<Air::ForwardItem> items = forwardOf(*form, {0, 1});
+    QCOMPARE(items.size(), 1);
+    QVERIFY(!items.at(0).row.confirmed);
+    QCOMPARE(writtenOf(items, false), QStringList{headerOf(QString()) + QStringLiteral("Salam")});
+    QCOMPARE(writtenOf(items, true),
+             QStringList{headerOf(QString(), QStringLiteral("Lessons")) + QStringLiteral("Salam")});
+}
+
+/**
+ * KHANDAQ (02.12.2026, inbox #113): the title of a group goes with a member's message into Saved
+ * Messages, which stay here, and to nobody else; a row Saved Messages keep with it goes to people
+ * without it.
+ */
+void TestChatReplyCaption::theTitleOfAGroupGoesIntoSavedMessagesOnly()
+{
+    const QString salam = QStringLiteral("Salam");
+    makeLog(2);
+    putText(0, maryam, start, salam);
+    putText(1, core->getSelfPublicKey(), start + minute,
+            Air::forwardMark() + QStringLiteral("Amina") + Air::forwardDot()
+                + QStringLiteral("Lessons\n") + salam);
+    MockGroupQuery groupQuery;
+    MockCoreIdHandler idHandler;
+    FriendList members;
+    Group lessons(0, GroupId(QByteArray(GroupId::size, 'g')), QStringLiteral("Lessons"), false,
+                  QStringLiteral("me"), groupQuery, idHandler, members);
+    NotesDispatcher dispatcher(nullptr);
+    const std::unique_ptr<NamingForm> form = formOf(&lessons, dispatcher, false);
+    form->where = Air::ForwardWhere::Group;
+    form->title = QStringLiteral("Lessons");
+    QVector<Air::ForwardItem> items = forwardOf(*form, {0});
+    QCOMPARE(writtenOf(items, false), QStringList{headerOf(QStringLiteral("Maryam")) + salam});
+    QCOMPARE(writtenOf(items, true),
+             QStringList{headerOf(QStringLiteral("Maryam"), QStringLiteral("Lessons")) + salam});
+
+    form->where = Air::ForwardWhere::Saved;
+    form->title.clear();
+    items = forwardOf(*form, {1});
+    QCOMPARE(writtenOf(items, false), QStringList{headerOf(QStringLiteral("Amina")) + salam});
+    QCOMPARE(writtenOf(items, true),
+             QStringList{headerOf(QStringLiteral("Amina"), QStringLiteral("Lessons")) + salam});
+}
+
+/**
+ * KHANDAQ (02.12.2026, inbox #113): every row of Saved Messages is ours, but one kept with a header
+ * stands at the side of whom it names, in their run, under the line that names them; one whose
+ * header an older version wrote with its word for us stays ours, with no line.
+ */
+void TestChatReplyCaption::aKeptForwardStandsAtTheSideOfWhomItNamesAndInTheirRun()
+{
+    const ToxPk self = core->getSelfPublicKey();
+    const QString salam = QStringLiteral("Salam");
+    makeLog(5);
+    putText(0, self, start, seaWords);
+    putText(1, self, start + minute, headerOf(QStringLiteral("Amina")) + salam);
+    // As Android keeps it: the name alone.
+    putText(2, self, start + 2 * minute,
+            Air::forwardMark() + QStringLiteral("Amina\nIs the lesson at nine?"));
+    putText(3, self, start + 3 * minute, headerOf(QStringLiteral("Bilal")) + salam);
+    putText(4, self, start + 4 * minute, Air::forwardMark() + QStringLiteral("\u0412\u044b\n") + salam);
+    open(Kind::Notes);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    const std::map<int, ChatLine::Ptr> drawn = lines();
+    QCOMPARE(drawn.size(), size_t{5});
+    QVERIFY(drawn.at(0)->isOwn());
+    QVERIFY(!drawn.at(1)->isOwn());
+    QVERIFY(!drawn.at(2)->isOwn());
+    QVERIFY(!drawn.at(3)->isOwn());
+    QVERIFY(drawn.at(4)->isOwn());
+    // Amina's two in one run, Bilal's in one of his own, and ours apart from both.
+    QVERIFY(!drawn.at(0)->runPlace().joinsBelow);
+    QVERIFY(!drawn.at(1)->runPlace().joinsAbove);
+    QVERIFY(drawn.at(1)->runPlace().joinsBelow);
+    QVERIFY(drawn.at(2)->runPlace().joinsAbove);
+    QVERIFY(!drawn.at(2)->runPlace().joinsBelow);
+    QVERIFY(!drawn.at(3)->runPlace().joinsAbove);
+    QVERIFY(!drawn.at(3)->runPlace().joinsBelow);
+    QVERIFY(!drawn.at(4)->runPlace().joinsAbove);
+    QCOMPARE(forwardLineOver(*drawn.at(0)), QString());
+    QCOMPARE(forwardLineOver(*drawn.at(1)), forwardedFrom(QStringLiteral("Amina")));
+    QCOMPARE(forwardLineOver(*drawn.at(2)), forwardedFrom(QStringLiteral("Amina")));
+    QCOMPARE(forwardLineOver(*drawn.at(3)), forwardedFrom(QStringLiteral("Bilal")));
+    QCOMPARE(forwardLineOver(*drawn.at(4)), QString());
+    // The header is no part of the words shown; a line of an entry is a message (lines()).
+    const auto* const hidden = static_cast<const ChatMessage*>(drawn.at(4).get());
+    QCOMPARE(hidden->textStart(), (Air::forwardMark() + QStringLiteral("\u0412\u044b\n")).size());
+}
+
+/**
+ * KHANDAQ (02.12.2026, inbox #113): the line over a forward says whom its header names, whoever's
+ * message it is; a header an older version of the author wrote with its word for them names them
+ * by their own name, or by the label of their key when nobody confirmed them.
+ */
+void TestChatReplyCaption::theLineOverAForwardSaysWhomItsHeaderNames()
+{
+    const QString salam = QStringLiteral("Salam");
+    makeLog(4);
+    putText(0, maryam, start, headerOf(QStringLiteral("Omar")) + salam);
+    putText(1, maryam, start + minute, Air::forwardMark() + QStringLiteral("You\n") + salam);
+    putText(*log, 2, yusuf, QStringLiteral("Yusuf"), start + 2 * minute,
+            Air::forwardMark() + QStringLiteral("\u0412\u044b\n") + salam, QByteArray());
+    log->markAuthorUnconfirmed(ChatLogIdx(size_t{2}));
+    putText(*log, 3, yusuf, QStringLiteral("Yusuf"), start + 3 * minute,
+            Air::forwardMark() + QStringLiteral("Bilal") + Air::forwardDot()
+                + QStringLiteral("Lessons\n") + salam,
+            QByteArray());
+    MockGroupQuery groupQuery;
+    MockCoreIdHandler idHandler;
+    FriendList members;
+    Group lessons(0, GroupId(QByteArray(GroupId::size, 'g')), QStringLiteral("Lessons"), false,
+                  QStringLiteral("me"), groupQuery, idHandler, members);
+    NotesDispatcher dispatcher(nullptr);
+    const std::unique_ptr<NamingForm> form = formOf(&lessons, dispatcher, true);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    const std::map<int, ChatLine::Ptr> drawn = lines();
+    QCOMPARE(drawn.size(), size_t{4});
+    QCOMPARE(forwardLineOver(*drawn.at(0)), forwardedFrom(QStringLiteral("Omar")));
+    QCOMPARE(forwardLineOver(*drawn.at(1)), forwardedFrom(QStringLiteral("Maryam")));
+    QCOMPARE(forwardLineOver(*drawn.at(2)),
+             forwardedFrom(Names::fallbackLabel(yusuf.toString(), Names::Role::Member)));
+    QCOMPARE(forwardLineOver(*drawn.at(3)), forwardedFrom(QStringLiteral("Bilal")) + Air::forwardDot()
+                                                + Names::isolate(QStringLiteral("Lessons")));
+    // A name the author gives themselves anew is said anew.
+    form->names[maryam.toString()] = QStringLiteral("Maryam Ali");
+    view->refreshNamedParts();
+    QTRY_COMPARE(forwardLineAt(1), forwardedFrom(QStringLiteral("Maryam Ali")));
+}
+
+/**
+ * KHANDAQ (02.12.2026, inbox #113): forwards kept in Saved Messages, each at the side of whom it
+ * names under the line that names them, and forwards in a group, in both themes; drawn into the
+ * folder KHANDAQ_TRANSCRIPT_SHOTS names.
+ */
+void TestChatReplyCaption::forwardScreenshots()
+{
+    const QString folder = qEnvironmentVariable("KHANDAQ_TRANSCRIPT_SHOTS");
+    if (folder.isEmpty()) {
+        QSKIP("KHANDAQ_TRANSCRIPT_SHOTS names no folder for the pictures");
+    }
+    QVERIFY(QDir().mkpath(folder));
+    // The other slots draw in the light theme.
+    struct LightAgain
+    {
+        Settings& settings;
+        ~LightAgain()
+        {
+            settings.setThemeMode(Settings::ThemeMode::Light);
+        }
+    } lightAgain{*settings};
+    const ToxPk self = core->getSelfPublicKey();
+    const QString salam = QStringLiteral("Salam");
+    const QString you = Air::forwardMark() + QStringLiteral("\u0412\u044b\n");
+    for (const bool dark : {false, true}) {
+        settings->setThemeMode(dark ? Settings::ThemeMode::Dark : Settings::ThemeMode::Light);
+        const QString theme = dark ? QStringLiteral("dark") : QStringLiteral("light");
+
+        makeLog(5);
+        putText(0, self, start, seaWords);
+        putText(1, self, start + minute, headerOf(QStringLiteral("Amina")) + salam);
+        putText(2, self, start + 2 * minute,
+                Air::forwardMark() + QStringLiteral("Amina\nIs the lesson at nine?"));
+        putText(3, self, start + 3 * minute,
+                Air::forwardMark() + QStringLiteral("Bilal") + Air::forwardDot()
+                    + QStringLiteral("Lessons\n") + salam);
+        putText(4, self, start + 4 * minute, you + QStringLiteral("See you at nine"));
+        open(Kind::Notes);
+        if (QTest::currentTestFailed()) {
+            return;
+        }
+        const QString saved =
+            QDir(folder).filePath(QStringLiteral("forwards-saved-%1.png").arg(theme));
+        QVERIFY2(host->grab().toImage().save(saved), qPrintable(saved));
+        close();
+
+        makeLog(4);
+        putText(0, maryam, start, headerOf(QStringLiteral("Omar")) + salam);
+        putText(1, maryam, start + minute, Air::forwardMark() + QStringLiteral("You\n") + salam);
+        putText(*log, 2, yusuf, QStringLiteral("Yusuf"), start + 2 * minute, you + salam, QByteArray());
+        log->markAuthorUnconfirmed(ChatLogIdx(size_t{2}));
+        putText(*log, 3, yusuf, QStringLiteral("Yusuf"), start + 3 * minute,
+                Air::forwardMark() + QStringLiteral("Bilal") + Air::forwardDot()
+                    + QStringLiteral("Lessons\n") + salam,
+                QByteArray());
+        {
+            MockGroupQuery groupQuery;
+            MockCoreIdHandler idHandler;
+            FriendList members;
+            Group lessons(0, GroupId(QByteArray(GroupId::size, 'g')), QStringLiteral("Lessons"),
+                          false, QStringLiteral("me"), groupQuery, idHandler, members);
+            NotesDispatcher dispatcher(nullptr);
+            const std::unique_ptr<NamingForm> form = formOf(&lessons, dispatcher, true);
+            if (QTest::currentTestFailed()) {
+                return;
+            }
+            const QString group =
+                QDir(folder).filePath(QStringLiteral("forwards-group-%1.png").arg(theme));
+            QVERIFY2(form->grab().toImage().save(group), qPrintable(group));
+        }
+        close();
+    }
 }
 
 int main(int argc, char* argv[])

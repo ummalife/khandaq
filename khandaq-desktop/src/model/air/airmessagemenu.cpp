@@ -116,45 +116,6 @@ MessageFooter messageFooter(const FooterFacts& facts)
     return footer;
 }
 
-QString forwardMark()
-{
-    // U+21AA and a space: iOS MessageReplyHelper.forwardMark; it travels and the other clients look for it.
-    return QString(QChar(0x21AA)) + QLatin1Char(' ');
-}
-
-QString stripForwardHeaders(const QString& text)
-{
-    QStringList lines = text.split(QLatin1Char('\n'));
-    const QString mark = forwardMark();
-    while (!lines.isEmpty() && lines.first().trimmed().startsWith(mark)) {
-        lines.removeFirst();
-    }
-    return lines.join(QLatin1Char('\n'));
-}
-
-ForwardedText readForward(const QString& text)
-{
-    ForwardedText forward;
-    const QString mark = forwardMark();
-    int start = 0;
-    for (int end = text.indexOf(QLatin1Char('\n')); end >= 0;
-         end = text.indexOf(QLatin1Char('\n'), start)) {
-        const QStringRef line = text.midRef(start, end - start).trimmed();
-        if (!line.startsWith(mark)) {
-            break;
-        }
-        if (start == 0) {
-            forward.source = line.mid(mark.size()).trimmed().toString();
-        }
-        start = end + 1;
-    }
-    if (text.midRef(start).trimmed().isEmpty()) {
-        return ForwardedText();
-    }
-    forward.bodyStart = start;
-    return forward;
-}
-
 ForwardRoute forwardRoute(const QString& entryId)
 {
     ForwardRoute route;
@@ -170,7 +131,8 @@ ForwardRoute forwardRoute(const QString& entryId)
     return route;
 }
 
-bool forwardTo(const QString& entryId, const QVector<ForwardItem>& items, const ForwardSinks& sinks)
+bool forwardTo(const QString& entryId, const QVector<ForwardItem>& items, const ForwardWords& words,
+               const ForwardSinks& sinks)
 {
     const ForwardRoute route = forwardRoute(entryId);
     if (route.kind == ForwardRoute::Kind::None) {
@@ -184,11 +146,11 @@ bool forwardTo(const QString& entryId, const QVector<ForwardItem>& items, const 
             }
             continue;
         }
-        const QString body = stripForwardHeaders(item.body);
-        if (body.trimmed().isEmpty() || !sinks.text) {
+        const QString text = writeForward(item.row, saved, words);
+        if (text.isEmpty() || !sinks.text) {
             continue;
         }
-        sinks.text(route, saved ? body : forwardMark() + item.header + QLatin1Char('\n') + body);
+        sinks.text(route, text);
     }
     return true;
 }

@@ -262,6 +262,7 @@ ChatMessage::Ptr ChatMessage::createChatMessage(const AirLook& look, const QStri
     if (type == ACTION) {
         msg->setAsAction();
     }
+    msg->forwardLine = look.forward;
     msg->readForward();
 
     const Air::MessageText read = Air::readMessageText(rawMessage);
@@ -604,18 +605,16 @@ bool ChatMessage::showQuote()
 void ChatMessage::readForward()
 {
     // An action is one line of its author, whatever it opens with.
-    const Air::ForwardedText forward =
-        messageType != ACTION && rawText.contains(Air::forwardMark())
-            ? Air::readForward(AirStrings::transcriptWords(rawText))
-            : Air::ForwardedText();
-    bodyStart = forward.bodyStart;
-    forwardSource = forward.source;
+    bodyStart = messageType != ACTION && rawText.contains(Air::forwardMark())
+                    ? Air::forwardHeaders(AirStrings::transcriptWords(rawText)).bodyStart
+                    : 0;
 }
 
 bool ChatMessage::showForward()
 {
     auto* const line = qobject_cast<AirForwardLine*>(forwardPart());
-    const QString words = bodyStart > 0 ? AirStrings::forwardLine(forwardSource) : QString();
+    // KHANDAQ (inbox #113): a header that names us in Saved Messages is hidden with no line.
+    const QString words = bodyStart > 0 ? AirStrings::forwardLine(forwardLine) : QString();
     if (!line || line->getSpokenText() == words) {
         return false;
     }
@@ -640,8 +639,11 @@ void ChatMessage::setQuoteNamed(bool named)
 bool ChatMessage::updateAuthor(const AirLook& look)
 {
     spokenWho = look.spokenWho;
-    // KHANDAQ (#102): a key we had in the group before makes it ours.
-    const bool sideChanged = updateBubble(look.own);
+    // KHANDAQ (#102): a key we had in the group before makes it ours. KHANDAQ (inbox #113): the
+    // line over a forward names its author once the chat knows their name.
+    forwardLine = look.forward;
+    const bool forwardChanged = showForward();
+    const bool sideChanged = updateBubble(look.own) || forwardChanged;
     auto* const author = qobject_cast<AirLabel*>(getContent(0));
     if (!author) {
         return sideChanged;

@@ -20,6 +20,7 @@
 #pragma once
 
 #include "src/model/air/airconversation.h"
+#include "src/model/air/airforward.h"
 #include "src/model/air/airgroup.h"
 #include "src/model/air/airlocation.h"
 #include "src/model/air/airmedia.h"
@@ -1077,7 +1078,8 @@ enum class Text
     ForwardSearch,
     ForwardSend,
     ForwardedFrom,
-    ForwardSelf,
+    ForwardedNobody,
+    ForwardedFromYou,
     SelectionCount,
     SelectionCopy,
     FooterReadToday,
@@ -1221,11 +1223,12 @@ QString messageWords(const QString& raw);
  */
 QString transcriptWords(const QString& raw);
 /**
- * KHANDAQ (01.12.2026, #102): the line over the words of a forward, "Forwarded from Amina", from
- * what its header says (Air::ForwardedText::source) in the language of who sent it: the name is
- * cleaned and isolated (docs/NAMES.md), "Unknown" for none.
+ * KHANDAQ (02.12.2026, inbox #113): the line over the words of a forward (Air::showForward) in our
+ * language: "Forwarded from Amina", with the group after the dot where the header names one,
+ * "Forwarded" where it names nobody, "Forwarded from you" over a forward of ours that an older
+ * version wrote; each value isolated (docs/NAMES.md §6.2). Empty for no line.
  */
-QString forwardLine(const QString& source);
+QString forwardLine(const Air::ForwardLine& line);
 /**
  * KHANDAQ (28.11.2026): the words a reply to a message quotes: messageWords, but a place keeps the
  * words it came as ("khandaq-location:LAT,LON"), which every client reads, so that the quote goes

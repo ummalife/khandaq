@@ -143,7 +143,7 @@ private slots:
     void aDeletionWaitsAsAnEditDoesAndTakesItsPlace();
 
     void aForwardGoesToTheChosenChatWithItsHeader();
-    void aForwardToSavedMessagesKeepsTheWordsOnly();
+    void aForwardToSavedMessagesKeepsWhoseWordsTheyAre();
     void aForwardIsReadFromTheHeaderOfItsText();
     void theLineOfAForwardSaysItsNameInOurLanguage();
     void theNameOnTheLineOfAForwardIsPlainText();
@@ -610,29 +610,53 @@ void TestAirMessageMenu::aForwardGoesToTheChosenChatWithItsHeader()
         files.append(route.key + QLatin1Char('|') + path);
     };
     const QString mark = QString(QChar(0x21AA)) + QLatin1Char(' ');
-    const QVector<ForwardItem> items{
-        {QStringLiteral("Forwarded from Bilal"),
-         mark + QStringLiteral("Forwarded from Maryam\nSee you at five"), QString()},
-        {QStringLiteral("Forwarded from You"), QString(), QStringLiteral("/tmp/plan.pdf")},
-    };
-    QVERIFY(forwardTo(QStringLiteral("f:") + maryam, items, sinks));
+    // KHANDAQ (02.12.2026, inbox #113): a message Bilal forwarded, and a file of ours.
+    ForwardRow bilals;
+    bilals.ownName = QStringLiteral("Bilal");
+    bilals.authorLabel = Names::fallbackLabel(bilal, Names::Role::Contact);
+    bilals.text = mark + QStringLiteral("Forwarded from Maryam\nSee you at five");
+    ForwardRow ours;
+    ours.ours = true;
+    ours.ownName = QStringLiteral("Yusuf");
+    const QVector<ForwardItem> items{{bilals, QString()}, {ours, QStringLiteral("/tmp/plan.pdf")}};
+    QVERIFY(forwardTo(QStringLiteral("f:") + maryam, items, englishForwardWords(), sinks));
     QCOMPARE(texts.size(), 1);
     QCOMPARE(texts.first().first, ForwardRoute::Kind::Friend);
     QCOMPARE(textKeys.first(), maryam);
-    // One header: the one of an earlier forward goes.
-    QCOMPARE(texts.first().second, mark + QStringLiteral("Forwarded from Bilal\nSee you at five"));
+    // One header, of whom the message came from: the one of an earlier forward goes.
+    const QString fromBilal =
+        QStringLiteral("Forwarded from ") + Names::isolate(QStringLiteral("Bilal"));
+    QCOMPARE(texts.first().second, mark + fromBilal + QStringLiteral("\nSee you at five"));
     QCOMPARE(files, QStringList{maryam + QStringLiteral("|/tmp/plan.pdf")});
 
     texts.clear();
     textKeys.clear();
     files.clear();
-    QVERIFY(forwardTo(QStringLiteral("c:ABCDEF"), items, sinks));
+    QVERIFY(forwardTo(QStringLiteral("c:ABCDEF"), items, englishForwardWords(), sinks));
     QCOMPARE(texts.first().first, ForwardRoute::Kind::Group);
     QCOMPARE(textKeys.first(), QStringLiteral("ABCDEF"));
+    QCOMPARE(texts.first().second, mark + fromBilal + QStringLiteral("\nSee you at five"));
     QCOMPARE(files, QStringList{QStringLiteral("ABCDEF|/tmp/plan.pdf")});
+
+    // In the words of this desktop, which every client reads.
+    use(QStringLiteral("ru"));
+    ForwardWords russian;
+    russian.from = AirStrings::text(AirStrings::Text::ForwardedFrom);
+    russian.nobody = AirStrings::text(AirStrings::Text::ForwardedNobody);
+    QCOMPARE(readableForwardWords(russian).from, russian.from);
+    texts.clear();
+    QVERIFY(forwardTo(QStringLiteral("f:") + maryam, items, readableForwardWords(russian), sinks));
+    QCOMPARE(texts.first().second, mark + QStringLiteral("Переслано от ")
+                                       + Names::isolate(QStringLiteral("Bilal"))
+                                       + QStringLiteral("\nSee you at five"));
 }
 
-void TestAirMessageMenu::aForwardToSavedMessagesKeepsTheWordsOnly()
+/**
+ * KHANDAQ (02.12.2026, inbox #113): Saved Messages keep text: ours as the words alone, and a
+ * message of somebody else under their name, with the group of a member's, so that it stands as
+ * theirs there.
+ */
+void TestAirMessageMenu::aForwardToSavedMessagesKeepsWhoseWordsTheyAre()
 {
     QStringList texts;
     int filesSent = 0;
@@ -642,12 +666,24 @@ void TestAirMessageMenu::aForwardToSavedMessagesKeepsTheWordsOnly()
         texts.append(text);
     };
     sinks.file = [&](const ForwardRoute&, const QString&) { ++filesSent; };
-    const QVector<ForwardItem> items{
-        {QStringLiteral("Forwarded from Bilal"), QStringLiteral("See you at five"), QString()},
-        {QStringLiteral("Forwarded from Bilal"), QString(), QStringLiteral("/tmp/plan.pdf")},
-    };
-    QVERIFY(forwardTo(QStringLiteral("saved"), items, sinks));
-    QCOMPARE(texts, QStringList{QStringLiteral("See you at five")});
+    ForwardRow ours;
+    ours.ours = true;
+    ours.ownName = QStringLiteral("Yusuf");
+    ours.text = QStringLiteral("See you at five");
+    ForwardRow bilals;
+    bilals.from = ForwardWhere::Group;
+    bilals.ownName = QStringLiteral("Bilal");
+    bilals.groupTitle = QStringLiteral("Family");
+    bilals.text = QStringLiteral("Bring the tent");
+    const QVector<ForwardItem> items{{ours, QString()},
+                                     {bilals, QString()},
+                                     {bilals, QStringLiteral("/tmp/plan.pdf")}};
+    QVERIFY(forwardTo(QStringLiteral("saved"), items, englishForwardWords(), sinks));
+    QCOMPARE(texts, (QStringList{QStringLiteral("See you at five"),
+                                 forwardMark() + QStringLiteral("Forwarded from ")
+                                     + Names::isolate(QStringLiteral("Bilal")) + forwardDot()
+                                     + Names::isolate(QStringLiteral("Family"))
+                                     + QStringLiteral("\nBring the tent")}));
     // Saved Messages keeps text.
     QCOMPARE(filesSent, 0);
 }
@@ -658,16 +694,18 @@ void TestAirMessageMenu::aForwardIsReadFromTheHeaderOfItsText()
     const QString mark = forwardMark();
     const QString words = QStringLiteral("See you at five\nBring the tent");
     const QString text = mark + QStringLiteral("Forwarded from Amina\n") + words;
-    const ForwardedText forward = readForward(text);
-    QCOMPARE(forward.source, QStringLiteral("Forwarded from Amina"));
+    const ForwardHeaders forward = forwardHeaders(text);
+    QCOMPARE(forward.said.size(), 1);
+    QCOMPARE(forward.said.first().name, QStringLiteral("Amina"));
     QCOMPARE(text.mid(forward.bodyStart), words);
-    QCOMPARE(text.mid(forward.bodyStart), stripForwardHeaders(text));
 
-    // Of headers of earlier forwards only the first counts, as on iOS; blanks around one count not.
+    // KHANDAQ (02.12.2026, inbox #113): the outer header says whose it is; blanks around one count
+    // not.
     const QString twice = QStringLiteral("  ") + mark + QStringLiteral(" Forwarded from Bilal \n")
                           + text;
-    QCOMPARE(readForward(twice).source, QStringLiteral("Forwarded from Bilal"));
-    QCOMPARE(twice.mid(readForward(twice).bodyStart), words);
+    QCOMPARE(forwardHeaders(twice).said.size(), 2);
+    QCOMPARE(forwardHeaders(twice).said.first().name, QStringLiteral("Bilal"));
+    QCOMPARE(twice.mid(forwardHeaders(twice).bodyStart), words);
 
     // Words without a header, one further down, one without a word under it, and the arrow alone.
     const QStringList none = {words,
@@ -677,8 +715,8 @@ void TestAirMessageMenu::aForwardIsReadFromTheHeaderOfItsText()
                               QString(),
                               QString(QChar(0x21AA)) + QStringLiteral("\nSee you at five")};
     for (const QString& plain : none) {
-        QCOMPARE(readForward(plain).bodyStart, 0);
-        QVERIFY2(readForward(plain).source.isEmpty(), qPrintable(plain));
+        QCOMPARE(forwardHeaders(plain).bodyStart, 0);
+        QVERIFY2(forwardHeaders(plain).said.isEmpty(), qPrintable(plain));
     }
 }
 
@@ -688,56 +726,70 @@ void TestAirMessageMenu::theLineOfAForwardSaysItsNameInOurLanguage()
     const QString english = QStringLiteral("Forwarded from ") + amina;
     // As the clients write it: in English, Russian, Arabic (the desktop and iOS) and Chinese (iOS
     // without a space), and the name alone (Android).
-    const QString russian =
-        QStringLiteral("\u041f\u0435\u0440\u0435\u0441\u043b\u0430\u043d\u043e \u043e\u0442 ");
+    const QString russian = QStringLiteral("Переслано от ");
     const QStringList sources = {
         QStringLiteral("Forwarded from Amina"),
         russian + QStringLiteral("Amina"),
-        QStringLiteral("\u0623\u064f\u0639\u064a\u062f "
-                       "\u062a\u0648\u062c\u064a\u0647\u0647\u0627 \u0645\u0646 Amina"),
-        QStringLiteral("\u0645\u0639\u0627\u062f "
-                       "\u062a\u0648\u062c\u064a\u0647\u0647\u0627 \u0645\u0646 Amina"),
-        QStringLiteral("\u8f6c\u53d1\u81ea Amina"),
-        QStringLiteral("\u8f6c\u53d1\u81eaAmina"),
+        QStringLiteral("أُعيد "
+                       "توجيهها من Amina"),
+        QStringLiteral("معاد "
+                       "توجيهها من Amina"),
+        QStringLiteral("转发自 Amina"),
+        QStringLiteral("转发自Amina"),
         QStringLiteral("Amina"),
     };
+    // KHANDAQ (02.12.2026, inbox #113): the line says whom the header names (Air::showForward).
+    const auto lineOf = [](const QString& said) {
+        return AirStrings::forwardLine(showForward(ForwardWhere::Person, false, true,
+                                                   forwardMark() + said + QStringLiteral("\nSalam"),
+                                                   nullptr)
+                                           .line);
+    };
     for (const QString& source : sources) {
-        QCOMPARE(AirStrings::forwardLine(source), english);
+        QCOMPARE(lineOf(source), english);
     }
-    // Android names the group too.
-    const QString inGroup = QStringLiteral("Amina \u00b7 Family");
-    QCOMPARE(AirStrings::forwardLine(inGroup),
-             QStringLiteral("Forwarded from ") + Names::isolate(inGroup));
+    // Android names the group too, each isolated.
+    QCOMPARE(lineOf(QStringLiteral("Amina · Family")),
+             english + forwardDot() + Names::isolate(QStringLiteral("Family")));
 
     use(QStringLiteral("ru"));
     for (const QString& source : sources) {
-        QCOMPARE(AirStrings::forwardLine(source), russian + amina);
+        QCOMPARE(lineOf(source), russian + amina);
     }
     // What this desktop writes is what it reads.
-    QCOMPARE(AirStrings::forwardLine(
-                 AirStrings::text(AirStrings::Text::ForwardedFrom).arg(QStringLiteral("Amina"))),
+    QCOMPARE(lineOf(AirStrings::text(AirStrings::Text::ForwardedFrom).arg(QStringLiteral("Amina"))),
              russian + amina);
+    QCOMPARE(lineOf(AirStrings::text(AirStrings::Text::ForwardedNobody)),
+             AirStrings::text(AirStrings::Text::ForwardedNobody));
 }
 
 void TestAirMessageMenu::theNameOnTheLineOfAForwardIsPlainText()
 {
-    const QString unknown =
-        QStringLiteral("Forwarded from ")
-        + Names::isolate(AirStrings::text(AirStrings::Text::ReplyUnknownSender));
-    QCOMPARE(AirStrings::forwardLine(QStringLiteral("Forwarded from (null)")), unknown);
-    QCOMPARE(AirStrings::forwardLine(QStringLiteral("Forwarded from NULL")), unknown);
-    QCOMPARE(AirStrings::forwardLine(QStringLiteral("Forwarded from ")), unknown);
-    QCOMPARE(AirStrings::forwardLine(QStringLiteral("Forwarded from")), unknown);
-    QCOMPARE(AirStrings::forwardLine(QString()), unknown);
+    const auto lineOf = [](const QString& said) {
+        return AirStrings::forwardLine(showForward(ForwardWhere::Person, false, true,
+                                                   forwardMark() + said + QStringLiteral("\nSalam"),
+                                                   nullptr)
+                                           .line);
+    };
+    // KHANDAQ (02.12.2026, inbox #113): a header that names nobody says so, with no name.
+    const QString nobody = QStringLiteral("Forwarded");
+    QCOMPARE(lineOf(QStringLiteral("Forwarded from (null)")), nobody);
+    QCOMPARE(lineOf(QStringLiteral("Forwarded from NULL")), nobody);
+    QCOMPARE(lineOf(QStringLiteral("Forwarded from")), nobody);
+    QCOMPARE(lineOf(QStringLiteral("Unknown")), nobody);
+    QCOMPARE(lineOf(QStringLiteral("Forwarded · Family")),
+             nobody + forwardDot() + Names::isolate(QStringLiteral("Family")));
     // Nothing turns the line around.
-    const QString turned = QStringLiteral("Am\u202Eina\u2066");
+    const QString turned = QStringLiteral("Am‮ina⁦");
     const QString amina =
         QStringLiteral("Forwarded from ") + Names::isolate(QStringLiteral("Amina"));
-    QCOMPARE(AirStrings::forwardLine(QStringLiteral("Forwarded from ") + turned), amina);
-    QCOMPARE(AirStrings::forwardLine(turned), amina);
+    QCOMPARE(lineOf(QStringLiteral("Forwarded from ") + turned), amina);
+    QCOMPARE(lineOf(turned), amina);
     // A name that holds a place marker stays itself.
-    const QString marker = AirStrings::forwardLine(QStringLiteral("Amina \u00b7 %1"));
+    const QString marker = lineOf(QStringLiteral("Amina · %1"));
     QVERIFY2(marker.contains(QLatin1String("%1")), qPrintable(marker));
+    // None for no line.
+    QVERIFY(AirStrings::forwardLine(ForwardLine()).isEmpty());
 }
 
 void TestAirMessageMenu::anIdThatNamesNoChatTakesNoForward()
@@ -746,10 +798,13 @@ void TestAirMessageMenu::anIdThatNamesNoChatTakesNoForward()
     ForwardSinks sinks;
     sinks.text = [&](const ForwardRoute&, const QString&) { ++sent; };
     sinks.file = [&](const ForwardRoute&, const QString&) { ++sent; };
-    const QVector<ForwardItem> items{{QStringLiteral("Forwarded from Bilal"), QStringLiteral("Hi"), {}}};
-    QVERIFY(!forwardTo(QStringLiteral("x:1"), items, sinks));
-    QVERIFY(!forwardTo(QStringLiteral("f:"), items, sinks));
-    QVERIFY(!forwardTo(QString(), items, sinks));
+    ForwardRow bilals;
+    bilals.ownName = QStringLiteral("Bilal");
+    bilals.text = QStringLiteral("Hi");
+    const QVector<ForwardItem> items{{bilals, QString()}};
+    QVERIFY(!forwardTo(QStringLiteral("x:1"), items, englishForwardWords(), sinks));
+    QVERIFY(!forwardTo(QStringLiteral("f:"), items, englishForwardWords(), sinks));
+    QVERIFY(!forwardTo(QString(), items, englishForwardWords(), sinks));
     QCOMPARE(sent, 0);
     QCOMPARE(forwardRoute(QStringLiteral("saved")).kind, ForwardRoute::Kind::Saved);
     QCOMPARE(forwardRoute(QStringLiteral("f:") + bilal).key, bilal);

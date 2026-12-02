@@ -259,6 +259,19 @@ protected:
     /** The base reads the log: our own key and name, else the entry's sender and the name it shows. */
     virtual ReplyAuthor replyAuthorOf(const ChatLogItem& item) const;
     /**
+     * KHANDAQ (02.12.2026, inbox #113): the chat a forward of an entry of this conversation comes
+     * from (Air::writeForward): a person's, as the base is.
+     */
+    virtual Air::ForwardWhere forwardsFrom() const;
+    /** The title of the group a forward comes from, which goes into Saved Messages; empty for none. */
+    virtual QString forwardGroupTitle() const;
+    /**
+     * KHANDAQ (wave 1, 30.11.2026): Forward on the entries, as the menu of a message and the bar of
+     * the chosen ones start it: an album as its items, then its caption; what a forward needs to
+     * know of each goes in forwardRequested (KHANDAQ, inbox #113: Air::ForwardRow).
+     */
+    void forwardEntries(const std::vector<ChatLogIdx>& entries);
+    /**
      * Whether the entry at idx may be answered now: a message or a file with words to quote, in a
      * conversation that takes replies, while you may write.
      */
@@ -481,7 +494,6 @@ private:
     void unpinMessage();
     void refreshPinnedBar();
     bool isPinnedEntry(ChatLogIdx idx) const;
-    void forwardEntries(const std::vector<ChatLogIdx>& entries);
     void askToDeleteEntries(const std::vector<ChatLogIdx>& entries);
     /**
      * KHANDAQ (30.11.2026): the entries of the album the entry at idx is part of

@@ -52,7 +52,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ANDROID_TESTS = "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/"
 TEST_FILES = {
     "android": [ANDROID_TESTS + "ForwardVectorsTest.java", ANDROID_TESTS + "ForwardOriginTest.java"],
-    "desktop": [],
+    "desktop": ["khandaq-desktop/test/model/airforward_test.cpp", "khandaq-desktop/test/widget/chatreplycaption_test.cpp"],
     "ios": [],
 }
 
@@ -253,6 +253,10 @@ def reads():
     for spaced, name in ((MARK + "Forwarded from \u00a0Amina\u3000", line_said("Amina")),
                          (MARK + "\u3000Amina\u00a0" + DOT + "\u00a0Lessons\u3000", line_said("Amina", "Lessons")),
                          (MARK + "Forwarded from \u00a0Member #A1B2C3", line_said("Member #A1B2C3")),
+                         # A space of another kind after the label makes it a name, cleaned as one.
+                         (MARK + "Forwarded from Member #A1B2C3\u00a0", line_said("Member A1B2C3")),
+                         # Nobody before the group: a space of another kind alone is no name.
+                         (MARK + "Forwarded from \u00a0" + DOT + "Lessons", line_said("", "Lessons")),
                          (MARK + "Forwarded from \u00a0(null)", line_said("")),
                          (MARK + "\u3000Forwarded\u00a0" + DOT + "Lessons", line_said("", "Lessons")),
                          (MARK + "\u3000", line_said(""))):
@@ -425,30 +429,39 @@ def wrong_cases(all_reads, all_writes):
 def glues():
     return [
         replies.glue("cases", "Every case of the reads and of the writes, through the client's own reader and writer.",
-                     android=["every_case_of_the_reads", "every_case_of_the_writes"]),
+                     android=["every_case_of_the_reads", "every_case_of_the_writes"],
+                     desktop=["everyCaseOfTheReads", "everyCaseOfTheWrites"]),
         replies.glue("words", "The mark, the dot, the limits and every word of the contract read as it says.",
-                     android=["the_words_of_the_contract_are_the_ones_of_this_port"]),
+                     android=["the_words_of_the_contract_are_the_ones_of_this_port"],
+                     desktop=["theWordsOfTheContractAreTheOnesOfThisPort", "aHeaderIsWrittenInWordsEveryClientReads"]),
         replies.glue("names",
                      "A forward names the author by the name they gave themselves, as this device knows them by their "
                      "key, never the alias they have here, else by the label of their key; ours by our own name, and "
                      "into Saved Messages with no header.",
                      android=["a_person_is_named_by_the_name_they_gave_themselves",
-                              "our_own_message_goes_under_our_name_and_into_saved_messages_without_a_header"]),
+                              "our_own_message_goes_under_our_name_and_into_saved_messages_without_a_header"],
+                     desktop=["aForwardNamesItsAuthorByTheNameTheyGaveThemselves",
+                              "ourOwnMessageGoesUnderOurNameAndIntoSavedMessagesWithoutAHeader"]),
         replies.glue("you",
                      "Our word for us over a forward (\"Forwarded from you\") is shown, over a forward of ours that an "
                      "older version wrote, and never written: no forward says it, nor names anybody by a word for us.",
-                     android=["the_word_for_you_is_shown_and_never_written"]),
+                     android=["the_word_for_you_is_shown_and_never_written"],
+                     desktop=["theWordForYouIsShownAndNeverWritten"]),
         replies.glue("nobody",
                      "A member nobody confirmed, and a service line, go as of nobody; the group goes into Saved Messages "
                      "only, and a line an older version kept there with a title alone says nobody to people.",
                      android=["a_service_line_and_an_author_nobody_confirmed_go_as_of_nobody",
                               "the_title_of_a_group_is_kept_here_and_goes_to_nobody",
-                              "a_message_of_saved_messages_goes_to_people_without_the_title_in_it"]),
+                              "a_message_of_saved_messages_goes_to_people_without_the_title_in_it"],
+                     desktop=["aServiceLineAndAnAuthorNobodyConfirmedGoAsOfNobody",
+                              "theTitleOfAGroupGoesIntoSavedMessagesOnly"]),
         replies.glue("shown",
                      "A forward kept in Saved Messages stands at the side of whom it names, in their run, and the line "
                      "over a forward says whom its header names.",
                      android=["a_kept_forward_stands_at_the_side_of_whom_it_names_and_in_their_run",
-                              "the_line_over_a_forward_says_whom_its_header_names"]),
+                              "the_line_over_a_forward_says_whom_its_header_names"],
+                     desktop=["aKeptForwardStandsAtTheSideOfWhomItNamesAndInTheirRun",
+                              "theLineOverAForwardSaysWhomItsHeaderNames"]),
     ]
 
 

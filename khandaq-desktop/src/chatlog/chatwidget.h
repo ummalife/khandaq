@@ -158,6 +158,12 @@ public:
      * KHANDAQ (01.12.2026, #102): and in the tone they have here (Air::toneIndex).
      */
     void setReplyAuthors(std::function<Air::QuotedAuthor(const QString& keyEnd)> authorOf);
+    /**
+     * KHANDAQ (02.12.2026, inbox #113): the name the author of an entry gave themselves, as this
+     * device knows them by their key (GenericChatForm::replyAuthorOf), never an alias: the line
+     * over a forward an older version wrote with its word for its author says it.
+     */
+    void setOwnNames(std::function<QString(const ChatLogItem& item)> nameOf);
     /** Draws the entries shown again: the names in their quotes and mentions changed. */
     void refreshNamedParts();
     const uint repNameAfter = 5 * 60;
@@ -493,10 +499,19 @@ private:
     /** The run rule of the redesign looks at the author and the time of an entry. */
     Air::RunKey runKeyOf(const ChatLogItem& item) const;
     /**
-     * KHANDAQ (01.12.2026, #102): whether the entry is ours: everything in the notes; a text or a
-     * file under any key we have or had; a call we made.
+     * KHANDAQ (01.12.2026, #102): whether the entry is ours: everything in the notes, but a text
+     * kept there with a header that names somebody else (KHANDAQ, inbox #113, forwardOf); a text
+     * or a file under any key we have or had; a call we made.
      */
     bool isOurs(const ChatLogItem& item) const;
+    /** isOurs by the key of the entry and the kind of the chat alone, whatever its words say. */
+    bool isOursByKey(const ChatLogItem& item) const;
+    /**
+     * KHANDAQ (02.12.2026, inbox #113): how the chat shows the text of item (Air::showForward): the
+     * side, the line over its words, where they start. No header for an action, which is one line
+     * of its author, nor for anything but a text.
+     */
+    Air::ForwardShown forwardOf(const ChatLogItem& item, bool action) const;
     /** KHANDAQ (#102): what AirBubble::placeOf needs to know of the entry that line draws. */
     AirBubble::RunEntry runEntryOf(const ChatLine& line, const ChatLogItem& item) const;
     /**
@@ -774,6 +789,8 @@ private:
     QHash<QString, QPixmap> memberPhotos;
     /** KHANDAQ (names, 30.11.2026): setReplyAuthors. */
     std::function<Air::QuotedAuthor(const QString& keyEnd)> replyAuthors;
+    /** KHANDAQ (02.12.2026, inbox #113): setOwnNames. */
+    std::function<QString(const ChatLogItem& item)> ownNames;
     /** The end of the log as the transcript heard of it: an entry told of past it is new. */
     ChatLogIdx seenEnd{0};
     /**

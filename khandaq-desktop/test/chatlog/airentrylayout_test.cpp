@@ -144,6 +144,17 @@ ChatMessage::AirLook ours(Air::EntryStatus status)
     return look;
 }
 
+/**
+ * KHANDAQ (02.12.2026, inbox #113): look, of an entry whose header names name, as the chat reads it
+ * (ChatWidget::lookOf, Air::showForward).
+ */
+ChatMessage::AirLook forwarded(ChatMessage::AirLook look, const QString& name)
+{
+    look.forward.kind = Air::ForwardLine::Kind::Said;
+    look.forward.name = name;
+    return look;
+}
+
 /** What the bubble of an entry holds: the bubble without its padding. */
 QRectF insideOf(const ChatLine& entry)
 {
@@ -1569,7 +1580,8 @@ void TestAirEntryLayout::theWordsOfAForwardStandUnderALineOfTheirOwn()
     QCOMPARE(plain->textStart(), 0);
     QVERIFY(partOf<AirForwardLine>(*plain)->boundingRect().isEmpty());
 
-    const ChatMessage::Ptr entry = message(ours(Air::EntryStatus::Sent), header + words);
+    const ChatMessage::Ptr entry =
+        message(forwarded(ours(Air::EntryStatus::Sent), QStringLiteral("Amina")), header + words);
     layOut(*entry, width);
     const auto* const line = partOf<AirForwardLine>(*entry);
     if (line == nullptr) {
@@ -1597,7 +1609,8 @@ void TestAirEntryLayout::theWordsOfAForwardStandUnderALineOfTheirOwn()
     meta.timeMs = 1764331500000;
     meta.authorName = QStringLiteral("Amina");
     meta.words = QStringLiteral("When do we meet");
-    ChatMessage::AirLook look = member(QStringLiteral("Bilal"), 4);
+    ChatMessage::AirLook look =
+        forwarded(member(QStringLiteral("Bilal"), 4), QStringLiteral("Amina"));
     look.privateNote = AirStrings::text(AirStrings::Text::PrivateNoteToYou);
     const ChatMessage::Ptr heads = message(look, Air::replyHead(meta) + header + words);
     layOut(*heads, width, true);
@@ -1621,15 +1634,21 @@ void TestAirEntryLayout::theWordsOfAForwardStandUnderALineOfTheirOwn()
         ChatMessage::createChatMessage(look, look.who, header + words, ChatMessage::ACTION,
                                        fiveOClock, Air::EntryMarks{}, *documents, *smileys,
                                        *settings, style);
+    // KHANDAQ (inbox #113): whatever the chat reads, an action shows no line.
     QCOMPARE(action->textStart(), 0);
     QVERIFY(partOf<AirForwardLine>(*action)->getSpokenText().isEmpty());
+    // KHANDAQ (inbox #113): a header the chat shows no line for (one that names us in Saved
+    // Messages) is hidden all the same.
+    const ChatMessage::Ptr hidden = message(ours(Air::EntryStatus::Sent), header + words);
+    QCOMPARE(hidden->textStart(), header.size());
+    QVERIFY(partOf<AirForwardLine>(*hidden)->getSpokenText().isEmpty());
 
     // A name too long for the bubble is cut on its one line.
-    const ChatMessage::Ptr longName = message(
-        ours(Air::EntryStatus::Sent),
-        Air::forwardMark() + QStringLiteral("Forwarded from Abdurrahman ibn Muhammad al Kinani of "
-                                            "the northern gate\n")
-            + words);
+    const QString longest =
+        QStringLiteral("Abdurrahman ibn Muhammad al Kinani of the northern gate");
+    const ChatMessage::Ptr longName = message(forwarded(ours(Air::EntryStatus::Sent), longest),
+                                              Air::forwardMark() + QStringLiteral("Forwarded from ")
+                                                  + longest + QLatin1Char('\n') + words);
     layOut(*longName, 260);
     const QRectF cut = partOf<AirForwardLine>(*longName)->boundingRect();
     QCOMPARE(cut.size(), QSizeF(insideOf(*longName).width(), label));
@@ -1643,7 +1662,8 @@ void TestAirEntryLayout::theWordsOfAForwardStandUnderALineOfTheirOwn()
 
     // From the right in a right-to-left interface.
     QGuiApplication::setLayoutDirection(Qt::RightToLeft);
-    const ChatMessage::Ptr mirrored = message(ours(Air::EntryStatus::Sent), header + words);
+    const ChatMessage::Ptr mirrored =
+        message(forwarded(ours(Air::EntryStatus::Sent), QStringLiteral("Amina")), header + words);
     layOut(*mirrored, width);
     QCOMPARE(partOf<AirForwardLine>(*mirrored)->sceneBoundingRect().right(),
              insideOf(*mirrored).right());
@@ -1661,11 +1681,14 @@ void TestAirEntryLayout::anEditMakesAForwardAndUnmakesOne()
     }
     layOut(*entry, 600);
     const qreal before = entry->bubbleRect().height();
+    // KHANDAQ (inbox #113): as the chat draws it again, the look it reads from the words first.
+    entry->updateAuthor(forwarded(ours(Air::EntryStatus::Sent), QStringLiteral("Amina")));
     QVERIFY(entry->updateMessage(header + words, ChatMessage::NORMAL, Air::EntryMarks{}, *smileys));
     layOut(*entry, 600);
     QVERIFY(!line->getSpokenText().isEmpty());
     QCOMPARE(entry->textStart(), header.size());
     QVERIFY(entry->bubbleRect().height() > before);
+    entry->updateAuthor(ours(Air::EntryStatus::Sent));
     QVERIFY(entry->updateMessage(words, ChatMessage::NORMAL, Air::EntryMarks{}, *smileys));
     layOut(*entry, 600);
     QVERIFY(line->getSpokenText().isEmpty());
@@ -3510,12 +3533,15 @@ void TestAirEntryLayout::aSearchFindsTheWordsUnderTheLineOfAForward()
     GroupList groups;
     friends.addFriend(1, amina, *settings)->setName(QStringLiteral("Amina"));
     SessionChatLog log(*core, friends, groups);
-    // Headers of many forwards, one over another, so that a match counted with them would be far
-    // from where the text has it.
+    // Headers of forwards, one over another, so that a match counted with them would be far from
+    // where the text has it. KHANDAQ (02.12.2026, inbox #113): as many as a text shows so, each as
+    // long as a header may be.
     QString header;
-    for (int i = 0; i < 80; ++i) {
-        header += Air::forwardMark()
-                  + QStringLiteral("Forwarded from somebody of quite a long name, %1\n").arg(i);
+    for (int i = 0; i < Air::forwardMaxHeaders; ++i) {
+        const QString said =
+            QStringLiteral("Forwarded from somebody of quite a long name, %1 ").arg(i);
+        header += Air::forwardMark() + said.leftJustified(Air::forwardHeaderMaxChars, QLatin1Char('x'))
+                  + QLatin1Char('\n');
     }
     QString words = longNote(60);
     // Further from the start of the text and from its end than the view is tall.

@@ -577,6 +577,35 @@
    "author": "me",
    "name": "",
    "confirmed": true,
+   "text": "↪ Forwarded from Member #A1B2C3 \nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": "Member A1B2C3"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "A line is trimmed of spaces and control characters alone; spaces of another kind round a name go as the name is cleaned, and a word for nobody among them still names nobody.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "confirmed": true,
+   "text": "↪ Forwarded from   · Lessons\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": "",
+    "group": "Lessons"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "A line is trimmed of spaces and control characters alone; spaces of another kind round a name go as the name is cleaned, and a word for nobody among them still names nobody.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "confirmed": true,
    "text": "↪ Forwarded from  (null)\nSalam",
    "side": "start",
    "line": {
@@ -1523,7 +1552,10 @@
      "every_case_of_the_reads",
      "every_case_of_the_writes"
     ],
-    "desktop": [],
+    "desktop": [
+     "everyCaseOfTheReads",
+     "everyCaseOfTheWrites"
+    ],
     "ios": []
    }
   },
@@ -1534,7 +1566,10 @@
     "android": [
      "the_words_of_the_contract_are_the_ones_of_this_port"
     ],
-    "desktop": [],
+    "desktop": [
+     "theWordsOfTheContractAreTheOnesOfThisPort",
+     "aHeaderIsWrittenInWordsEveryClientReads"
+    ],
     "ios": []
    }
   },
@@ -1546,7 +1581,10 @@
      "a_person_is_named_by_the_name_they_gave_themselves",
      "our_own_message_goes_under_our_name_and_into_saved_messages_without_a_header"
     ],
-    "desktop": [],
+    "desktop": [
+     "aForwardNamesItsAuthorByTheNameTheyGaveThemselves",
+     "ourOwnMessageGoesUnderOurNameAndIntoSavedMessagesWithoutAHeader"
+    ],
     "ios": []
    }
   },
@@ -1557,7 +1595,9 @@
     "android": [
      "the_word_for_you_is_shown_and_never_written"
     ],
-    "desktop": [],
+    "desktop": [
+     "theWordForYouIsShownAndNeverWritten"
+    ],
     "ios": []
    }
   },
@@ -1570,7 +1610,10 @@
      "the_title_of_a_group_is_kept_here_and_goes_to_nobody",
      "a_message_of_saved_messages_goes_to_people_without_the_title_in_it"
     ],
-    "desktop": [],
+    "desktop": [
+     "aServiceLineAndAnAuthorNobodyConfirmedGoAsOfNobody",
+     "theTitleOfAGroupGoesIntoSavedMessagesOnly"
+    ],
     "ios": []
    }
   },
@@ -1582,7 +1625,10 @@
      "a_kept_forward_stands_at_the_side_of_whom_it_names_and_in_their_run",
      "the_line_over_a_forward_says_whom_its_header_names"
     ],
-    "desktop": [],
+    "desktop": [
+     "aKeptForwardStandsAtTheSideOfWhomItNamesAndInTheirRun",
+     "theLineOverAForwardSaysWhomItsHeaderNames"
+    ],
     "ios": []
    }
   }
@@ -1592,7 +1638,10 @@
    "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/ForwardVectorsTest.java",
    "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/ForwardOriginTest.java"
   ],
-  "desktop": [],
+  "desktop": [
+   "khandaq-desktop/test/model/airforward_test.cpp",
+   "khandaq-desktop/test/widget/chatreplycaption_test.cpp"
+  ],
   "ios": []
  }
 }

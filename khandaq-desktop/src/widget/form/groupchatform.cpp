@@ -343,6 +343,9 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
         }
         return Air::QuotedAuthor();
     });
+    // KHANDAQ (02.12.2026, inbox #113): the line over a forward an older version wrote with its
+    // word for its author names them by the name they gave themselves (replyAuthorOf).
+    chatWidget->setOwnNames([this](const ChatLogItem& item) { return replyAuthorOf(item).name; });
 
     // Who is in the group and what you may do come from toxcore; changes that come together are
     // shown once, and presence, which has no signal, is asked again while the conversation shows.
@@ -1554,6 +1557,17 @@ bool GroupChatForm::isSelfKey(const ToxPk& key) const
     // Our own entries carry the key of our profile; a group knows us by a key of its own too.
     const ToxPk groupSelf = core.getGroupSelfPublicKey(static_cast<int>(group->getId()));
     return key == core.getSelfPublicKey() || (!groupSelf.isEmpty() && key == groupSelf);
+}
+
+Air::ForwardWhere GroupChatForm::forwardsFrom() const
+{
+    return Air::ForwardWhere::Group;
+}
+
+QString GroupChatForm::forwardGroupTitle() const
+{
+    // Shown display-safe (NAMES.md §8); the header isolates it.
+    return group->getDisplayedName();
 }
 
 GenericChatForm::ReplyAuthor GroupChatForm::replyAuthorOf(const ChatLogItem& item) const

@@ -4710,9 +4710,14 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>转发自 %1</translation>
     </message>
     <message>
-        <source>You</source>
-        <comment>in Forwarded from, in place of your name: you wrote the message forwarded</comment>
-        <translation>你</translation>
+        <source>Forwarded</source>
+        <comment>the first line of a forwarded message whose header names nobody, before the dot and the group when it has one; as the phones write it</comment>
+        <translation>已转发</translation>
+    </message>
+    <message>
+        <source>Forwarded from you</source>
+        <comment>the first line of a forwarded message of yours whose header an older version wrote with its word for you; only shown, never sent</comment>
+        <translation>转发自你</translation>
     </message>
     <message numerus="yes">
         <source>%n selected</source>

@@ -120,6 +120,11 @@ void NotesForm::deleteEntries(const std::vector<ChatLogIdx>& entries, bool every
     }
 }
 
+Air::ForwardWhere NotesForm::forwardsFrom() const
+{
+    return Air::ForwardWhere::Saved;
+}
+
 QString NotesForm::deleteNotice() const
 {
     return AirStrings::text(AirStrings::Text::NoteDeleteMessage);

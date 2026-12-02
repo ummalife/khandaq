@@ -161,6 +161,11 @@ auto_test(model airmessagelinks "" "")
 target_compile_definitions(test_airmessagelinks PRIVATE
   KHANDAQ_MESSAGE_LINKS="${CMAKE_SOURCE_DIR}/../tools/messages/message_links.json")
 auto_test(model airmessagemenu "" "")
+# KHANDAQ (02.12.2026, inbox #113): a forwarded message, against the cases every client reads, where
+# the repository keeps them (design/DESIGN.md).
+set(KHANDAQ_FORWARD_VECTORS "${CMAKE_SOURCE_DIR}/../tools/forwards/forward_vectors.json")
+auto_test(model airforward "" "")
+target_compile_definitions(test_airforward PRIVATE KHANDAQ_FORWARD_VECTORS="${KHANDAQ_FORWARD_VECTORS}")
 auto_test(model airpreferences "" "")
 auto_test(model airreply "" "")
 # KHANDAQ (02.12.2026, inbox #115): whom the head of a reply names, against the cases every client

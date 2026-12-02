@@ -1050,6 +1050,16 @@ GenericChatForm::ReplyAuthor GenericChatForm::replyAuthorOf(const ChatLogItem& i
     return author;
 }
 
+Air::ForwardWhere GenericChatForm::forwardsFrom() const
+{
+    return Air::ForwardWhere::Person;
+}
+
+QString GenericChatForm::forwardGroupTitle() const
+{
+    return QString();
+}
+
 bool GenericChatForm::canReplyTo(ChatLogIdx idx) const
 {
     if (!takesReplies || composer->isReadOnly() || idx < chatLog.getFirstIdx()

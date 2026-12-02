@@ -302,7 +302,7 @@ struct DatedEntry
 bool saysItsOwnWords(const QString& raw)
 {
     return !Air::readMessageText(raw).reply
-           && Air::readForward(AirStrings::transcriptWords(raw)).bodyStart == 0;
+           && Air::forwardHeaders(AirStrings::transcriptWords(raw)).bodyStart == 0;
 }
 
 /**
@@ -1381,6 +1381,12 @@ void ChatWidget::setMemberPhotos(const QHash<QString, QPixmap>& photos)
 void ChatWidget::setReplyAuthors(std::function<Air::QuotedAuthor(const QString& keyEnd)> authorOf)
 {
     replyAuthors = std::move(authorOf);
+    refreshNamedParts();
+}
+
+void ChatWidget::setOwnNames(std::function<QString(const ChatLogItem& item)> nameOf)
+{
+    ownNames = std::move(nameOf);
     refreshNamedParts();
 }
 
@@ -2745,6 +2751,17 @@ ChatMessage::AirLook ChatWidget::lookOf(ChatLogIdx idx, const ChatLogItem& item)
     }
     look.own = isOurs(item);
     signLook(look, item);
+    if (item.getContentType() == ChatLogItem::ContentType::message) {
+        // KHANDAQ (02.12.2026, inbox #113): the line over the words of a forward; the label of the
+        // key of an author with no name of their own is the one this chat gives them.
+        const auto& message = item.getContentAsMessage();
+        look.forward = forwardOf(item, messageTypeOf(look, message) == ChatMessage::ACTION).line;
+        if (look.forward.kind == Air::ForwardLine::Kind::AuthorLabel) {
+            look.forward.name =
+                Names::fallbackLabel(item.getSender().toString(),
+                                     groupChat ? Names::Role::Member : Names::Role::Contact);
+        }
+    }
     const bool isSelf = item.getSender() == core.getSelfPublicKey();
     const ChatLogItem::ContentType type = item.getContentType();
     look.hasMark = isSelf
@@ -3312,15 +3329,55 @@ Air::RunKey ChatWidget::runKeyOf(const ChatLogItem& item) const
     const bool isSelf = item.getSender() == core.getSelfPublicKey();
     // KHANDAQ (K-01, 29.11.2026, inbox #72): an entry under "Author not confirmed" is a run apart
     // from the entries of the author it names, so it keeps that header, as on iOS (runAuthor).
-    const QString author = isSelf                       ? QString()
-                           : item.isAuthorUnconfirmed() ? QStringLiteral("unattributed:")
-                                                              + item.getSender().toString()
-                                                        : item.getSender().toString();
+    QString author = isSelf ? QString()
+                     : item.isAuthorUnconfirmed()
+                         ? QStringLiteral("unattributed:") + item.getSender().toString()
+                         : item.getSender().toString();
+    // KHANDAQ (02.12.2026, inbox #113): a text kept in Saved Messages with a header that names
+    // somebody else is in the run of whom it names, so that two people's forwards stand apart, as
+    // on Android (AirTranscript.runAuthor).
+    if (notesChat && item.getContentType() == ChatLogItem::ContentType::message) {
+        const Air::ForwardShown forward = forwardOf(item, item.getContentAsMessage().message.isAction);
+        if (!forward.ours && forward.line.kind == Air::ForwardLine::Kind::Said) {
+            author =
+                QStringLiteral("said:") + forward.line.name + QLatin1Char('\n') + forward.line.group;
+        }
+    }
     return Air::RunKey(author, item.getTimestamp(),
                        item.getContentType() == ChatLogItem::ContentType::message);
 }
 
 bool ChatWidget::isOurs(const ChatLogItem& item) const
+{
+    // KHANDAQ (02.12.2026, inbox #113): every row of Saved Messages is ours, but a text kept there
+    // with a header stands at the side of whom it names (Air::showForward).
+    if (notesChat && item.getContentType() == ChatLogItem::ContentType::message) {
+        return forwardOf(item, item.getContentAsMessage().message.isAction).ours;
+    }
+    return isOursByKey(item);
+}
+
+Air::ForwardShown ChatWidget::forwardOf(const ChatLogItem& item, bool action) const
+{
+    Air::ForwardShown shown;
+    shown.ours = isOursByKey(item);
+    if (action || item.getContentType() != ChatLogItem::ContentType::message) {
+        return shown;
+    }
+    const QString& content = item.getContentAsMessage().message.content;
+    if (!content.contains(Air::forwardMark())) {
+        return shown;
+    }
+    const Air::ForwardWhere where = notesChat   ? Air::ForwardWhere::Saved
+                                    : groupChat ? Air::ForwardWhere::Group
+                                                : Air::ForwardWhere::Person;
+    // Whose an entry nothing proved is, nobody knows (K-01): no name of theirs over it.
+    return Air::showForward(where, shown.ours, !item.isAuthorUnconfirmed(),
+                            AirStrings::transcriptWords(content),
+                            [this, &item] { return ownNames ? ownNames(item) : QString(); });
+}
+
+bool ChatWidget::isOursByKey(const ChatLogItem& item) const
 {
     if (item.getContentType() == ChatLogItem::ContentType::systemMessage) {
         // A call stands on the side of who called. The row of an answered one of a build before

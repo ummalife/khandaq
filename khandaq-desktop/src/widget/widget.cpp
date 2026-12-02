@@ -6797,7 +6797,12 @@ void Widget::forwardMessages(GenericChatForm* from, const QVector<Air::ForwardIt
             }
             // The chat opens first: what it says of a forward it does not take shows there.
             openAirEntry(entryId);
-            Air::forwardTo(entryId, items, sinks);
+            // KHANDAQ (02.12.2026, inbox #113): the header goes in our language where every
+            // client reads it so, in English otherwise.
+            Air::ForwardWords words;
+            words.from = AirStrings::text(AirStrings::Text::ForwardedFrom);
+            words.nobody = AirStrings::text(AirStrings::Text::ForwardedNobody);
+            Air::forwardTo(entryId, items, Air::readableForwardWords(words), sinks);
         });
     dialog->setContent(picker);
 }

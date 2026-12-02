@@ -342,6 +342,9 @@ ChatForm::ChatForm(Profile& profile_, Friend* chatFriend, IChatLog& chatLog_,
                             Names::fallbackLabel(key, Names::Role::Contact));
         return Air::QuotedAuthor(Air::QuotedAuthor::Kind::Person, name, Air::toneIndex(key));
     });
+    // KHANDAQ (02.12.2026, inbox #113): the line over a forward an older version wrote with its
+    // word for its author names them by the name they gave themselves (replyAuthorOf).
+    chatWidget->setOwnNames([this](const ChatLogItem& item) { return replyAuthorOf(item).name; });
     connect(f, &Friend::displayedNameChanged, chatWidget, &ChatWidget::refreshNamedParts);
     connect(f, &Friend::displayedNameChanged, this, [this] {
         headWidget->setTile(f->getDisplayedName(), Air::toneIndex(f->getPublicKey().toString()),

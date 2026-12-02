@@ -22,6 +22,7 @@
 #include "chatline.h"
 #include "src/core/toxfile.h"
 #include "src/model/air/airconversation.h"
+#include "src/model/air/airforward.h"
 #include "src/model/air/airmention.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airreplyheads.h"
@@ -118,6 +119,11 @@ public:
          * tone (Air::quotedAuthor).
          */
         Air::QuotedAuthor quoted;
+        /**
+         * KHANDAQ (02.12.2026, inbox #113): the line over the words of a forward, as the chat reads
+         * its header (Air::showForward), the label of a key filled in; none for any other entry.
+         */
+        Air::ForwardLine forward;
     };
 
     /**
@@ -278,9 +284,12 @@ private:
                                        Settings& settings, Style& style);
     /** Shows the quote of quoteRaw under the author it names; as AirQuote::setQuote. */
     bool showQuote();
-    /** KHANDAQ (#102): reads the header of a forward in the words of the entry (readForward). */
+    /**
+     * KHANDAQ (#102, inbox #113): where the words of the entry start after the header of a forward
+     * (Air::forwardHeaders).
+     */
     void readForward();
-    /** Says on its line who wrote what the entry carries on; returns whether the line changed. */
+    /** Says on its line whom what the entry carries on came from; returns whether it changed. */
     bool showForward();
 
 
@@ -297,9 +306,9 @@ private:
     int startEnd = -1;
     /** Read more asked for the whole words: the entry shows them so from then on. */
     bool wholeText = false;
-    /** KHANDAQ (#102): textStart(), and what the header of a forward says (Air::ForwardedText). */
+    /** KHANDAQ (#102): textStart(), and the line over the words of a forward (AirLook::forward). */
     int bodyStart = 0;
-    QString forwardSource;
+    Air::ForwardLine forwardLine;
     /** KHANDAQ (names, 30.11.2026): AirLook::mentions, as the words were drawn with them. */
     QVector<Air::Mention> mentions;
     /** KHANDAQ (names, 30.11.2026): AirLook::quoted. */

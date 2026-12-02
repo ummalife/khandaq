@@ -1127,7 +1127,8 @@ final class AirFileEntry
         }
         final StringBuilder sentence = new StringBuilder();
         final Object author = v.root.getTag(R.id.air_file_spoken_author);
-        append(sentence, author instanceof String ? (String) author : null);
+        // KHANDAQ (UX-1): who sent it, isolated as in the entry of a text (docs/NAMES.md §6.2).
+        append(sentence, author instanceof String ? AirTranscript.spokenName((String) author) : null);
         append(sentence, v.time == null ? null : v.time.getText());
         final Object quote = v.root.getTag(R.id.air_file_spoken_quote);
         append(sentence, quote instanceof String ? (String) quote : null);

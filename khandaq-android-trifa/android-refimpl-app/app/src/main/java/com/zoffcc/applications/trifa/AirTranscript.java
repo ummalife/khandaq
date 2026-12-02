@@ -902,12 +902,21 @@ final class AirTranscript
         }).start();
     }
 
+    /**
+     * KHANDAQ (UX-1): a name as a part of what TalkBack says, of an entry, a file, a row of the list or a hit of the
+     * search: isolated (docs/NAMES.md §6.2), so that it does not turn the words around it; "" for none, with no marks.
+     */
+    static String spokenName(@Nullable final String name)
+    {
+        return name == null || name.trim().isEmpty() ? "" : NameRules.isolate(name);
+    }
+
     /** One sentence in reading order: who, when, what it answers, what, edited, and the mark of our own. */
     static String spoken(final Context context, final String author, final CharSequence time, final String quote,
                          final CharSequence text, final boolean edited, final AirConversationModel.EntryStatus status)
     {
         final StringBuilder sentence = new StringBuilder();
-        append(sentence, author);
+        append(sentence, spokenName(author));
         append(sentence, time == null ? "" : time.toString());
         append(sentence, quote);
         append(sentence, text == null ? "" : text.toString());
@@ -940,7 +949,8 @@ final class AirTranscript
         }
         else if (!name.isEmpty())
         {
-            author = context.getString(R.string.chat_reply_header, name);
+            // KHANDAQ (UX-1): as the bar over the field says it, the name isolated (docs/NAMES.md §6.2).
+            author = context.getString(R.string.chat_reply_header, NameRules.isolate(name));
         }
         else
         {

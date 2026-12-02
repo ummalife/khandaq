@@ -882,7 +882,9 @@ final class MediaAlbumUi
         {
             final Object author = itemView.getTag(R.id.air_file_spoken_author);
             final TextView time = itemView.findViewById(R.id.date_time);
-            entry.setContentDescription(MediaAlbum.spoken((author instanceof String) ? (String) author : null,
+            // KHANDAQ (UX-1): who sent it, isolated as in the entry of a file (docs/NAMES.md §6.2).
+            entry.setContentDescription(MediaAlbum.spoken((author instanceof String)
+                                                          ? AirTranscript.spokenName((String) author) : null,
                                                           (time == null) ? null : time.getText(),
                                                           album.grid.shape.count, album.grid.shape.videos, caption,
                                                           words(context)));

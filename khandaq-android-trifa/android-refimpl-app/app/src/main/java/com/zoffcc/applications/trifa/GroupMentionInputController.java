@@ -302,6 +302,15 @@ final class GroupMentionInputController
         dismiss();
     }
 
+    /**
+     * KHANDAQ (UX-1): a member of the list as TalkBack says it, the name and the handle each isolated, so that an
+     * Arabic one does not turn the line of an English interface, nor a Latin one an Arabic line (docs/NAMES.md §6.2).
+     */
+    static String spokenMember(final String name, final String handle)
+    {
+        return NameRules.isolate(name) + ", " + NameRules.isolate("@" + handle);
+    }
+
     private final class MentionAdapter extends RecyclerView.Adapter<MentionAdapter.Holder>
     {
         private final List<HelperGroup.GroupMemberDisplay> members = new ArrayList<>();
@@ -351,7 +360,7 @@ final class GroupMentionInputController
             holder.tile.bind(AirTileView.Kind.PERSON, displayName,
                              AirModel.Tone.index(member.pubkey == null || member.pubkey.isEmpty() ? displayName
                                                                                                    : member.pubkey));
-            holder.itemView.setContentDescription(displayName + ", @" + handle);
+            holder.itemView.setContentDescription(spokenMember(displayName, handle));
             holder.itemView.setOnClickListener(v -> insertMention(member));
         }
 

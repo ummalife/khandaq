@@ -18,6 +18,7 @@ import static org.junit.Assert.assertEquals;
  * KHANDAQ (QA live 0.2.61): TalkBack read a reply as a message of its own. An entry speaks as one sentence, the
  * description of its container, and the quote over it was not in that sentence. The sentence now says what the
  * entry answers, as ChatBubbleUiHelper.bind_reply_quote shows it, between the time and the entry's own words.
+ * UX-1: the names in it stand between FSI and PDI (docs/NAMES.md §6.2).
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -98,7 +99,7 @@ public class AirSpokenReplyTest
     @Test
     public void theQuoteIsSpokenAsItIsShown()
     {
-        assertEquals("In reply to QA A, hello from Windows",
+        assertEquals("In reply to \u2068QA A\u2069, hello from Windows",
                      AirTranscript.spokenQuote(context(), reply("QA A", "hello\nfrom Windows ")));
     }
 
@@ -126,7 +127,7 @@ public class AirSpokenReplyTest
         // As this device knows them, not by the name that came.
         final MessageReplyHelper.ReplyMeta known = reply("QA A", "hello");
         known.shownName = "Amina";
-        assertEquals("In reply to Amina, hello", AirTranscript.spokenQuote(context(), known));
+        assertEquals("In reply to \u2068Amina\u2069, hello", AirTranscript.spokenQuote(context(), known));
     }
 
     @Test
@@ -138,8 +139,8 @@ public class AirSpokenReplyTest
             words.append("word ");
         }
         final String spoken = AirTranscript.spokenQuote(context(), reply("QA A", words.toString()));
-        assertEquals("In reply to QA A, " + MessageReplyHelper.previewForDisplay(context(), words.toString(), 160),
-                     spoken);
+        assertEquals("In reply to \u2068QA A\u2069, "
+                     + MessageReplyHelper.previewForDisplay(context(), words.toString(), 160), spoken);
         assertEquals('…', spoken.charAt(spoken.length() - 1));
     }
 
@@ -149,7 +150,7 @@ public class AirSpokenReplyTest
     {
         final MessageReplyHelper.ReplyMeta deleted = reply("QA A", "Lunch at one?");
         deleted.targetDeleted = true;
-        assertEquals("In reply to QA A, Deleted message", AirTranscript.spokenQuote(context(), deleted));
+        assertEquals("In reply to \u2068QA A\u2069, Deleted message", AirTranscript.spokenQuote(context(), deleted));
     }
 
     /**
@@ -161,7 +162,7 @@ public class AirSpokenReplyTest
     {
         final String place = HelperLocationMessage.encode(41.0082, 28.9784);
         assertEquals("Location \u00B7 41.00820, 28.97840", MessageReplyHelper.quoteForDisplay(context(), place, 160));
-        assertEquals("In reply to QA A, Location \u00B7 41.00820, 28.97840",
+        assertEquals("In reply to \u2068QA A\u2069, Location \u00B7 41.00820, 28.97840",
                      AirTranscript.spokenQuote(context(), reply("QA A", place)));
         assertEquals("Location", HelperLocationMessage.previewText(context(), place));
         assertEquals("Lunch at one?", HelperLocationMessage.previewText(context(), "Lunch at one?"));
@@ -177,7 +178,7 @@ public class AirSpokenReplyTest
     {
         assertEquals("Voice message", MessageReplyHelper.quoteForDisplay(context(), "voice_E4954286.file.m4a", 160));
         assertEquals("Voice message", MessageReplyHelper.quoteForDisplay(context(), " 1763571600.FILE.M4A ", 160));
-        assertEquals("In reply to QA A, Voice message",
+        assertEquals("In reply to \u2068QA A\u2069, Voice message",
                      AirTranscript.spokenQuote(context(), reply("QA A", "voice_E4954286.file.m4a")));
         assertEquals(".file.m4a", MessageReplyHelper.quoteForDisplay(context(), ".file.m4a", 160));
         assertEquals("listen to voice_1.file.m4a",
@@ -198,7 +199,8 @@ public class AirSpokenReplyTest
     public void aReplySaysWhatItAnswersBetweenItsTimeAndItsWords()
     {
         final String quote = AirTranscript.spokenQuote(context(), reply("Yusuf", "Are we still on for tonight?"));
-        assertEquals("Amina, 9:41, In reply to Yusuf, Are we still on for tonight?, See you at the gate",
+        assertEquals("\u2068Amina\u2069, 9:41, In reply to \u2068Yusuf\u2069, Are we still on for tonight?, "
+                     + "See you at the gate",
                      AirTranscript.spoken(context(), "Amina", "9:41", quote, "See you at the gate", false,
                                           AirConversationModel.EntryStatus.NONE));
     }
@@ -206,7 +208,7 @@ public class AirSpokenReplyTest
     @Test
     public void anEntryWithoutAQuoteReadsAsBefore()
     {
-        assertEquals("Amina, 9:41, See you at the gate",
+        assertEquals("\u2068Amina\u2069, 9:41, See you at the gate",
                      AirTranscript.spoken(context(), "Amina", "9:41", "", "See you at the gate", false,
                                           AirConversationModel.EntryStatus.NONE));
     }

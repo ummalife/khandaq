@@ -462,7 +462,8 @@ final class AirUi
     /** One TalkBack sentence for a row, in the order the eye reads it. */
     static String rowDescription(final Context context, final AirModel.Entry entry)
     {
-        final StringBuilder text = new StringBuilder(entry.title);
+        // KHANDAQ (UX-1): the name isolated before the words said of it (docs/NAMES.md §6.2).
+        final StringBuilder text = new StringBuilder(AirTranscript.spokenName(entry.title));
         // KHANDAQ (wave 1, 30.11.2026): TalkBack says what the pin shows.
         if (entry.showsPin())
         {

@@ -3216,12 +3216,14 @@ extension GroupScreenTesting {
 }
 
 extension GroupScreenTesting where Self: XCTestCase {
-    /// A group with the id the history names it by.
+    /// A group with the id the history names it by, an id of its own: a verdict goes to every screen of a group
+    /// of that id, and the screen of an earlier test that UIKit had not let go yet, its submanagers gone, took
+    /// the verdict of this one and fell drawing its rows (withholdsAuthor, ChatGroupController).
     fileprivate func namedGroup() throws -> (OCTChat, OCTRealmManager) {
         let (chat, realmManager) = try group()
         let realm: RLMRealm = realmManager.realm
         realm.beginWriteTransaction()
-        chat.groupChatIdHex = String(repeating: "C3", count: 32)
+        chat.groupChatIdHex = (UUID().uuidString + UUID().uuidString).replacingOccurrences(of: "-", with: "")
         try realm.commitWriteTransaction()
         return (chat, realmManager)
     }

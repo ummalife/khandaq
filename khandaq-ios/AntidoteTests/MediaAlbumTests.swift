@@ -554,6 +554,63 @@ final class MediaAlbumMenuTests: XCTestCase {
         XCTAssertEqual(started, ["a", "c again"])
     }
 
+    /// KHANDAQ (02.12.2026, inbox #106): an album with items of Khandaq Community that are here already offers Show
+    /// all, which shows those and nothing else; Download all keeps to the items that have to come. Each such cell says
+    /// that it waits for the tap.
+    func testShowAllShowsTheItemsOfTheCommunityThatAreHere() throws {
+        var done: [String] = []
+        func tile(_ id: String, _ state: ChatGenericFileCellModel.State,
+                  showsOnTap: Bool = false) -> MediaAlbumTileModel {
+            var tile = MediaAlbumTileModel()
+            tile.messageId = id
+            tile.state = state
+            tile.showsOnTap = showsOnTap
+            tile.startLoadingHandle = { done.append(id) }
+            tile.retryHandle = { done.append(id + " again") }
+            return tile
+        }
+        let here = [tile("a", .waitingConfirmation, showsOnTap: true), tile("b", .done),
+                    tile("c", .waitingConfirmation, showsOnTap: true)]
+        let facts = MediaAlbumActions.menuFacts(for: try album(caption: nil), tiles: here)
+        XCTAssertTrue(facts.canShowAll)
+        XCTAssertFalse(facts.canDownload, "a file here already has nothing to download")
+        MediaAlbumActions.showAll(tiles: here)
+        XCTAssertEqual(done, ["a", "c"])
+
+        done = []
+        let mixed = here + [tile("d", .waitingConfirmation), tile("e", .cancelled)]
+        XCTAssertTrue(MediaAlbumActions.menuFacts(for: try album(caption: nil), tiles: mixed).canDownload)
+        MediaAlbumActions.downloadAll(tiles: mixed)
+        XCTAssertEqual(done, ["d", "e again"])
+        let toCome = [tile("d", .waitingConfirmation)]
+        XCTAssertFalse(MediaAlbumActions.menuFacts(for: try album(caption: nil), tiles: toCome).canShowAll)
+
+        var menu = ChatMessageMenuFacts()
+        menu.album = ChatMessageMenuAlbum(caption: nil, canSave: true, canDownload: true, canShowAll: true)
+        XCTAssertEqual(ChatMessageMenu.items(for: menu),
+                       [.reply, .pin, .forward, .saveAll, .showAll, .downloadAll, .delete, .select])
+        XCTAssertEqual(ChatMessageMenuItem.showAll.title, String(localized: "media_album_show_all"))
+
+        // A cell of a group's album is filled as the item's own entry is (ChatGroupController.albumTile).
+        let entry = ChatIncomingFileCellModel()
+        KhandaqCommunity.shapeEntry(entry, hold: .held) {}
+        let filled = MediaAlbumTileModel(file: entry, messageId: "a", path: nil, isVideo: false, incoming: true)
+        XCTAssertTrue(filled.showsOnTap, "the cell of an item here already does not say Show")
+
+        let cell = MediaAlbumTileView()
+        cell.configure(tile("a", .waitingConfirmation, showsOnTap: true))
+        XCTAssertEqual(cell.accessibilityValue, String(localized: "air_file_waits_tap"))
+        cell.configure(tile("d", .waitingConfirmation))
+        XCTAssertEqual(cell.accessibilityValue, String(localized: "air_file_accept"))
+
+        for language in ["en", "ru", "ar", "zh"] {
+            let table = try strings(language)
+            for key in ["media_album_show_all", "air_file_show", "air_file_waits_tap"] {
+                XCTAssertFalse((table[key] ?? "").isEmpty, "\(language) has no \(key)")
+            }
+        }
+    }
+
     private func strings(_ language: String) throws -> [String: String] {
         let folder = try XCTUnwrap(Bundle.main.path(forResource: language, ofType: "lproj"), "no \(language).lproj")
         let table = try XCTUnwrap(NSDictionary(contentsOfFile: folder + "/Localizable.strings") as? [String: String])

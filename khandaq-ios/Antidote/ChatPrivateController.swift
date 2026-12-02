@@ -1115,6 +1115,8 @@ extension ChatPrivateController {
                 MediaAlbumActions.presentSaveAll(tiles: tiles, from: self, sourceView: cell)
             case .downloadAll:
                 MediaAlbumActions.downloadAll(tiles: tiles)
+            case .showAll:
+                MediaAlbumActions.showAll(tiles: tiles)
             case .forward:
                 MessageForwarder.presentForwardPicker(forAlbum: album, from: self, sourceView: cell)
             case .delete:
@@ -2227,7 +2229,7 @@ extension ChatPrivateController {
                     break
                 case .select:
                     self.chatMovableDateCellMorePressed(cell)
-                case .copyCaption, .saveAll, .downloadAll:
+                case .copyCaption, .saveAll, .downloadAll, .showAll:
                     break
             }
         }

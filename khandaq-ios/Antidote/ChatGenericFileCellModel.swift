@@ -41,6 +41,10 @@ class ChatGenericFileCellModel: ChatMovableDateCellModel {
     }
 
     var startLoadingHandle: (() -> Void)?
+    /// KHANDAQ (02.12.2026, inbox #106): the file is of Khandaq Community, here already, and waits for the tap
+    /// (KhandaqCommunity.shapeEntry): `startLoadingHandle` shows it, so the entry says Show, not Accept, which told of
+    /// a file still to come.
+    var showsOnTap = false
     var cancelHandle: (() -> Void)?
     var retryHandle: (() -> Void)?
     var pauseOrResumeHandle: (() -> Void)?

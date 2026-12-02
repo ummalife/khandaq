@@ -19,6 +19,9 @@ struct MediaAlbumTileModel {
     /// Its live progress while it moves; the tile follows it.
     var progressObject: ChatProgressProtocol?
     var startLoadingHandle: (() -> Void)?
+    /// KHANDAQ (02.12.2026, inbox #106): a file of Khandaq Community that is here already: `startLoadingHandle` shows
+    /// it.
+    var showsOnTap = false
     var retryHandle: (() -> Void)?
     var openHandle: (() -> Void)?
 
@@ -38,6 +41,7 @@ struct MediaAlbumTileModel {
         self.incoming = incoming
         self.progress = model.transferProgress
         self.startLoadingHandle = model.startLoadingHandle
+        self.showsOnTap = model.showsOnTap
         self.retryHandle = model.retryHandle
         self.openHandle = model.openHandle
     }
@@ -46,7 +50,8 @@ struct MediaAlbumTileModel {
 }
 
 /// One cell of the grid: the photo cropped to it, or a video's first frame with the play mark and its length; the bar
-/// while it moves; the arrow while it waits for Accept; Send again or Download again after it stopped.
+/// while it moves; the arrow while it waits for Accept, the eye while a file of Khandaq Community that is here already
+/// waits for the tap; Send again or Download again after it stopped.
 final class MediaAlbumTileView: UIControl {
     private static let thumbnails: NSCache<NSString, UIImage> = {
         let cache = NSCache<NSString, UIImage>()
@@ -124,7 +129,7 @@ final class MediaAlbumTileView: UIControl {
             case _ where model.isEmpty:
                 glyph = nil
             case .waitingConfirmation where model.incoming && model.startLoadingHandle != nil:
-                glyph = "arrow.down"
+                glyph = model.showsOnTap ? "eye" : "arrow.down"
             case .cancelled where model.retryHandle != nil:
                 glyph = model.incoming ? "arrow.down" : "arrow.clockwise"
             case .done where model.isVideo:
@@ -245,7 +250,7 @@ final class MediaAlbumTileView: UIControl {
             case _ where model.isEmpty:
                 note = nil
             case .waitingConfirmation where model.incoming:
-                note = String(localized: "air_file_accept")
+                note = String(localized: model.showsOnTap ? "air_file_waits_tap" : "air_file_accept")
             case .loading, .waitingConnection:
                 note = AirFileEntryText.leftText(bytesTotal: 0, progress: model.progress)
             case .cancelled:

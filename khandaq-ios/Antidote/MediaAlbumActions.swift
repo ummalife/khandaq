@@ -11,7 +11,8 @@ enum MediaAlbumActions {
     static func menuFacts(for album: MediaAlbumLog.Album, tiles: [MediaAlbumTileModel]) -> ChatMessageMenuAlbum {
         return ChatMessageMenuAlbum(caption: album.captionText,
                                     canSave: tiles.contains { $0.path != nil },
-                                    canDownload: tiles.contains { downloadHandle(of: $0) != nil })
+                                    canDownload: tiles.contains { downloadHandle(of: $0) != nil },
+                                    canShowAll: tiles.contains { showHandle(of: $0) != nil })
     }
 
     /// The menu's facts of `album`: what it copies, saves and downloads, and the link Copy Link takes from its caption,
@@ -31,6 +32,15 @@ enum MediaAlbumActions {
     static func downloadAll(tiles: [MediaAlbumTileModel]) {
         for tile in tiles {
             downloadHandle(of: tile)?()
+        }
+    }
+
+    /// KHANDAQ (02.12.2026, inbox #106): Show all: every item of Khandaq Community that is here already and waits for
+    /// the tap shows, as its own Show does. What is shown is read first: each one shown redraws the album.
+    static func showAll(tiles: [MediaAlbumTileModel]) {
+        let handles = tiles.compactMap { showHandle(of: $0) }
+        for show in handles {
+            show()
         }
     }
 
@@ -55,12 +65,20 @@ enum MediaAlbumActions {
         }
         switch tile.state {
             case .waitingConfirmation:
-                return tile.startLoadingHandle
+                // One of Khandaq Community that is here already has nothing to download: Show all shows it.
+                return tile.showsOnTap ? nil : tile.startLoadingHandle
             case .cancelled:
                 return tile.retryHandle ?? tile.startLoadingHandle
             default:
                 return nil
         }
+    }
+
+    private static func showHandle(of tile: MediaAlbumTileModel) -> (() -> Void)? {
+        guard tile.incoming, !tile.isEmpty, tile.showsOnTap, tile.state == .waitingConfirmation else {
+            return nil
+        }
+        return tile.startLoadingHandle
     }
 }
 

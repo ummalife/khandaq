@@ -455,6 +455,7 @@
 "media_album_copy_caption" = "Копировать подпись";
 "media_album_save_all" = "Сохранить все";
 "media_album_download_all" = "Скачать все";
+"media_album_show_all" = "Показать все";
 "media_send_remove" = "Удалить";
 "media_send_reorder_hint" = "Перетащите, чтобы изменить порядок";
 "media_send_summary_format" = "%1$@, %2$@";
@@ -1221,6 +1222,8 @@
 
 /* Redesign stage 3: files, photos and voice notes in the transcript (E8) */
 "air_file_accept" = "Принять";
+"air_file_show" = "Показать";
+"air_file_waits_tap" = "Файл ждёт вашего нажатия";
 "air_file_decline" = "Отклонить";
 "air_file_pause" = "Пауза";
 "air_file_resume" = "Продолжить";

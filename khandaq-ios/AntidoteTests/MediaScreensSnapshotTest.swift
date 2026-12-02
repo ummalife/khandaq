@@ -104,6 +104,11 @@ class MediaScreensSnapshotTest: SnapshotBaseTest {
     /// the home indicator once the keyboard is down, with the bar down to the bottom of the screen. The bar stood on
     /// the keyboard with the room of the home indicator still under the caption: a dark band of 46 pt.
     func testTheCaptionStandsOnTheKeyboardWithNoBandUnderIt() throws {
+        // TestFlight 143031: in the run of every class the keyboard did not go down here (no UIKeyboardDidHide in 20 s,
+        // the caption still 314 pt up). Alone the class passed three times in three, and twice each after the classes
+        // before it that use a keyboard (MediaGallerySwipeDismissTests, MediaInlineVideoTests). Whatever keyboard an
+        // earlier test left up goes first.
+        putAwayEveryKeyboard()
         let controller = MediaSendPreviewController(items: [.image(MediaScreensSnapshotTest.photo(), fileName: "north-exit.jpg")])
         let screen = try hostOnScreen(controller)
         let caption = try XCTUnwrap(controller.view.textViews.first)
@@ -124,7 +129,17 @@ class MediaScreensSnapshotTest: SnapshotBaseTest {
 
         let hidden = XCTNSNotificationExpectation(name: NSNotification.Name.UIKeyboardDidHide)
         controller.view.endEditing(true)
-        wait(for: [hidden], timeout: 20)
+        if XCTWaiter.wait(for: [hidden], timeout: 20) != .completed {
+            // The app holds the keyboard up: that is a fault of ours, named. Nothing in it does: the keyboard of the
+            // simulator did not answer, as when it does not come up.
+            let holder = Self.firstResponder()
+            XCTAssertNil(holder, "the keyboard stays up for \(holder.map { String(describing: $0) } ?? "")")
+            if holder == nil {
+                let before = TestRunTrail.shared.classBefore(self) ?? "not known"
+                throw XCTSkip("the keyboard of the simulator did not go down in 20 s, with nothing in the app holding it; "
+                              + "the class before this one: \(before)")
+            }
+        }
         controller.view.layoutIfNeeded()
         let overTheHomeIndicator = screen.bounds.maxY - screen.safeAreaInsets.bottom
         XCTAssertEqual(overTheHomeIndicator - caption.convert(caption.bounds, to: nil).maxY, 12, accuracy: 0.5,
@@ -416,6 +431,36 @@ class MediaScreensSnapshotTest: SnapshotBaseTest {
         controller.view.setNeedsLayout()
         controller.view.layoutIfNeeded()
         self.window = window
+    }
+
+    /// Puts away the keyboard of every window of the app, a window an earlier test left behind included.
+    private func putAwayEveryKeyboard() {
+        for window in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap({ $0.windows }) {
+            window.endEditing(true)
+        }
+        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+    }
+
+    /// The view of the app that holds the keyboard, if any.
+    private static func firstResponder() -> UIView? {
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }
+        func find(in view: UIView) -> UIView? {
+            if view.isFirstResponder {
+                return view
+            }
+            for subview in view.subviews {
+                if let found = find(in: subview) {
+                    return found
+                }
+            }
+            return nil
+        }
+        for window in windows {
+            if let found = find(in: window) {
+                return found
+            }
+        }
+        return nil
     }
 
     /// On the screen of the app, over what it shows: the keyboard comes up only for a window there.

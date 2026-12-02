@@ -68,15 +68,17 @@ class AirCallTests: XCTestCase {
         XCTAssertEqual(ChatListContent.callPreview(call, outgoing: false).text, "Звонок, 24:33")
     }
 
+    /// The name stands between FSI and PDI in the words (docs/NAMES.md §6.2, PARITY CNT-09; #468): an Arabic name does
+    /// not turn the English line around it.
     func testTheCallButtonSaysWhyACallWillNotGetThrough() {
-        XCTAssertEqual(AirCallText.offlineTitle(name: "Yusuf"), "Yusuf is offline: the call will not get through")
+        XCTAssertEqual(AirCallText.offlineTitle(name: "Yusuf"), "\u{2068}Yusuf\u{2069} is offline: the call will not get through")
         // With a push token their phone is woken first, with a signal that carries no text.
         XCTAssertTrue(AirCallText.offlineDetail(hasPush: true).contains("no text"))
         XCTAssertFalse(AirCallText.offlineDetail(hasPush: false).contains("signal"))
 
         use("ru")
-        XCTAssertEqual(AirCallText.offlineTitle(name: "Юсуф"), "Юсуф не в сети: звонок не дойдёт")
-        XCTAssertEqual(AirCallText.waiting(name: "Юсуф"), "Ждём, когда Юсуф появится в сети")
+        XCTAssertEqual(AirCallText.offlineTitle(name: "Юсуф"), "\u{2068}Юсуф\u{2069} не в сети: звонок не дойдёт")
+        XCTAssertEqual(AirCallText.waiting(name: "Юсуф"), "Ждём, когда \u{2068}Юсуф\u{2069} появится в сети")
     }
 
     func testTheLinkLineOfTheCallScreen() {

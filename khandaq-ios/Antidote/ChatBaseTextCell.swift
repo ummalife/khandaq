@@ -8,6 +8,13 @@ import MapKit
 class ChatBaseTextCell: ChatMovableDateCell {
     private static let mapSnapshotCache = NSCache<NSString, UIImage>()
 
+    /// KHANDAQ (TestFlight 143031): the unit tests ask MapKit for no map. Its map comes from the network or from
+    /// MapKit's cache on the machine, when it comes at all, and lands whenever it lands: a snapshot of a place showed
+    /// the map in one run and the glyph of the map still being made in the next, and a map made for one test stood in
+    /// for the glyph in the next test that showed the place. A test that wants a map puts it in place itself
+    /// (applyLocationMapSnapshot). The UI tests run the app as it is.
+    static let makesMapSnapshots = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil
+
     var bubbleView: BubbleView!
     /// KHANDAQ (location row): the place this cell shows the map of, nil on any other row.
     private var shownLocationKey: NSString?
@@ -97,8 +104,11 @@ class ChatBaseTextCell: ChatMovableDateCell {
     }
 
     /// Makes the map of a place and keeps it for the next row that shows the place. `completion` gets the map on the
-    /// main queue, and never runs when no map could be made (no network).
+    /// main queue, and never runs when no map could be made (no network), nor in the unit tests (makesMapSnapshots).
     static func makeMapSnapshot(latitude: Double, longitude: Double, completion: @escaping (UIImage) -> Void) {
+        guard makesMapSnapshots else {
+            return
+        }
         let cacheKey = mapSnapshotKey(latitude: latitude, longitude: longitude)
         let options = MKMapSnapshotter.Options()
         options.region = MKCoordinateRegionMakeWithDistance(

@@ -17,6 +17,7 @@ class SnapshotBaseTest: FBSnapshotTestCase {
 
     override func setUp() {
         super.setUp()
+        TestRunTrail.shared.start()
 
         // Reference images belong in the repository next to this file, not inside the built test
         // bundle — that default is why every snapshot test failed with "reference image not found".
@@ -52,6 +53,36 @@ class SnapshotBaseTest: FBSnapshotTestCase {
 
         view.forceRightToLeft()
         FBSnapshotVerifyView(view, identifier: "right-to-left")
+    }
+}
+
+/// KHANDAQ (TestFlight 143031): the classes whose tests ran in this process, in their order, from the first snapshot test
+/// on. A test that fails on what an earlier test left behind (a keyboard still up) names the class that ran before it.
+final class TestRunTrail: NSObject, XCTestObservation {
+    static let shared = TestRunTrail()
+
+    private var started = false
+    private var classes: [String] = []
+
+    func start() {
+        guard !started else {
+            return
+        }
+        started = true
+        XCTestObservationCenter.shared.addTestObserver(self)
+    }
+
+    func testCaseDidFinish(_ testCase: XCTestCase) {
+        let name = String(describing: type(of: testCase))
+        if classes.last != name {
+            classes.append(name)
+        }
+    }
+
+    /// The class whose tests ran last before those of `testCase`, nil when the trail began after it.
+    func classBefore(_ testCase: XCTestCase) -> String? {
+        let name = String(describing: type(of: testCase))
+        return classes.last { $0 != name }
     }
 }
 

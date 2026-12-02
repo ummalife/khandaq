@@ -325,15 +325,18 @@ public class GroupMessageListHolder_text_outgoing_read extends RecyclerView.View
     /**
      * Whether our waiting message leaves now (a clock) or waits for the group (the transit mark). KHANDAQ (0.2.56): a
      * group connected with nobody else in it keeps the message until a member joins
-     * (HelperGroup.is_group_text_send_ready), so it is waiting, not on its way.
+     * (HelperGroup.is_group_text_send_ready), so it is waiting, not on its way. KHANDAQ (UX-1, 02.12.2026): and so
+     * does our own node while it is not online (HelperGroup.own_node_online_now), with the group still counted
+     * connected.
      */
     private static boolean groupTakesMessageNow(final String groupId)
     {
         try
         {
             final long groupNum = HelperGroup.tox_group_by_groupid__wrapper(groupId);
-            return (groupNum >= 0) && HelperGroup.is_group_text_send_ready(MainActivity.tox_group_is_connected(groupNum),
-                                                                           MainActivity.tox_group_peer_count(groupNum));
+            return (groupNum >= 0) && HelperGroup.own_node_online_now()
+                   && HelperGroup.is_group_text_send_ready(MainActivity.tox_group_is_connected(groupNum),
+                                                           MainActivity.tox_group_peer_count(groupNum));
         }
         catch (Throwable ignored)
         {

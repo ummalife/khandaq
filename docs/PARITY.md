@@ -339,3 +339,18 @@ release. Nothing is listed as tested without a run.
   dossier of a group keeps its counts, and a group's row in the chat list its "6 online" (seen on Android while our
   node was connecting). iOS is next, in a pull request of its own. Not tried: a phone, TalkBack, a restricted
   network, the desktop by hand; Linux was not built for this change.
+- NET-01, Send in a group while our own node is not online (UX-1, 2 December; head-and-field, "Our own node is off
+  or connecting": Send waits, on every client): Android said under the field that a message waits, and sent it at
+  once all the same. toxcore counts a group connected, and its members confirmed, for a while after the network goes,
+  so it took the text with a message id, and the row showed as sent under "No network". The text waits on the phone
+  now, with the transit mark, as a text to a group with nobody else in it does, and the delivery watchdog sends it
+  once our node is online again; the open chat and the chat list redraw its row as it goes. Used on an emulator with
+  Android 16 (API 36), in a test group of seven on a stand of ours, in a try build of the change: before it, a text
+  sent in airplane mode showed as sent at once; with it, the text kept the transit mark for the minute and a half
+  without a network, went 7 and 6 seconds after the network came back in two tries, and its row turned to sent in
+  the open chat without opening it again. In the second try the founder of the group on the stand got the text a
+  second after it took us back; in the first it did not get it from toxcore, which sends a group text only to the
+  members it has confirmed at that moment: the text went 2 seconds after our node was back, most likely before the
+  founder was among them. That is so of any text sent while members reconnect, and is not changed here; the stand
+  takes no history sync. The desktop waits since the header change above; iOS is next. Not tried: a phone, TalkBack,
+  a restricted network, a link through TCP relays only.

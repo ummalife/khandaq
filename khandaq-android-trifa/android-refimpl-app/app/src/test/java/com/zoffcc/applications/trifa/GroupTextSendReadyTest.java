@@ -79,6 +79,95 @@ public class GroupTextSendReadyTest
         assertTrue(alone.contains("nudge_public_group_dht(group_num, group_identifier)"));
     }
 
+    /**
+     * KHANDAQ (UX-1, 02.12.2026): Send waits while our own node is not online (head-and-field, "Our own node is off
+     * or connecting"). toxcore counts the group connected, and its members confirmed, for a while after the network
+     * goes, and took the text with a message id: it showed as sent under "No network".
+     */
+    @Test
+    public void theSendKeepsTheMessageWhileOurOwnNodeIsNotOnline() throws Exception
+    {
+        final String helper = AntispamOnRequestTest.code(source("HelperGroup.java"));
+        final int tries = helper.indexOf("private static long send_group_text_message_tries(");
+        assertTrue(tries > 0);
+        final int end = helper.indexOf("static String group_identifier_short(", tries);
+        assertTrue(end > tries);
+        final String body = helper.substring(tries, end);
+
+        // First in every attempt: before the group is looked up in toxcore, asked whether it is connected, sent to.
+        final int own = body.indexOf("if (!own_node_online_now())");
+        assertTrue(own > 0);
+        assertTrue(body.indexOf("ensure_group_in_tox(group_identifier)") > own);
+        assertTrue(body.indexOf("tox_group_is_connected(group_num)") > own);
+        assertTrue(body.indexOf("tox_group_send_message(group_num, 0, message)") > own);
+        // It waits at once: no retry that sleeps, no reconnect of a group that cannot be reached either way.
+        final String waits = body.substring(own, body.indexOf("return GROUP_SEND_QUEUE_WHEN_UNCONNECTED;", own));
+        assertFalse(waits.contains("Thread.sleep("));
+        assertFalse(waits.contains("schedule_group_auto_reconnect("));
+        assertFalse(waits.contains("tox_group_"));
+
+        // Our node as the Network screen and the header say it: online only directly or through a relay.
+        final int online = helper.indexOf("static boolean own_node_online_now()");
+        assertTrue(online > 0);
+        assertTrue(helper.indexOf("return AirConversationModel.nodeOnline(AirNetworkActivity.stateNow());", online)
+                   > online);
+    }
+
+    @Test
+    public void aTextThatWaitedForOurNodeGoesOnceItIsBack() throws Exception
+    {
+        // The delivery watchdog sends the waiting texts of every group on each tick of the Tox loop, and at once when
+        // toxcore connects again; a group whose connection toxcore never dropped tells nobody that it is back.
+        final String watchdog = AntispamOnRequestTest.code(source("MessageDeliveryWatchdog.java"));
+        final int tick = watchdog.indexOf("static void tick()");
+        assertTrue(tick > 0);
+        assertTrue(watchdog.indexOf("flush_all_pending_group_messages();", tick) > tick);
+        assertTrue(watchdog.contains("message_id_toxEq(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX)."));
+        assertTrue(watchdog.contains("HelperGroup.flush_pending_group_messages(gid);"));
+        assertTrue(AntispamOnRequestTest.code(source("TrifaToxService.java")).contains("MessageDeliveryWatchdog.tick();"));
+        assertTrue(AntispamOnRequestTest.code(source("DeliveryRestoreCoordinator.java"))
+                           .contains("MessageDeliveryWatchdog.tick();"));
+    }
+
+    @Test
+    public void aTextThatWaitsForOurNodeShowsAsWaiting() throws Exception
+    {
+        // The transit mark, not the clock of a message on its way, while the group is counted connected and our own
+        // node is not online.
+        final String holder = AntispamOnRequestTest.code(source("GroupMessageListHolder_text_outgoing_read.java"));
+        final int takes = holder.indexOf("private static boolean groupTakesMessageNow(");
+        assertTrue(takes > 0);
+        final int own = holder.indexOf("return (groupNum >= 0) && HelperGroup.own_node_online_now()", takes);
+        assertTrue(own > takes);
+        assertTrue(holder.indexOf("&& HelperGroup.is_group_text_send_ready(", own) > own);
+    }
+
+    @Test
+    public void aTextThatWaitedRedrawsItsRowWhenItGoes() throws Exception
+    {
+        // KHANDAQ (UX-1, 02.12.2026): by hand, the text went 14 s after the network came back and its row in the open
+        // chat kept the transit mark until the chat was opened again: the flush refreshed the header, not the row.
+        final String helper = AntispamOnRequestTest.code(source("HelperGroup.java"));
+        final int pass = helper.indexOf("private static void flush_pending_group_messages_pass(");
+        assertTrue(pass > 0);
+        final int end = helper.indexOf("static boolean needs_fast_group_iterate()", pass);
+        assertTrue(end > pass);
+        final String body = helper.substring(pass, end);
+
+        final int id = body.indexOf("message_id_tox(fourbytes_of_long_to_hex(message_id)).");
+        assertTrue(id > 0);
+        final int reread = body.indexOf("orma.selectFromGroupMessage().idEq(pending_msg.id).", id);
+        assertTrue("the row as stored now", reread > id);
+        final int row = body.indexOf("update_group_message_in_list(sent.get(0));", reread);
+        assertTrue("the open chat redraws it", row > reread);
+        final int list = body.indexOf("HelperFriend.refresh_chat_list_group_row_wrapper(id_lower);", id);
+        assertTrue("the chat list redraws it", list > id);
+        // Only for a text that went: a text that still waits keeps its row as it is.
+        final int waits = body.indexOf("else if (message_id == GROUP_SEND_QUEUE_WHEN_UNCONNECTED)", id);
+        assertTrue(waits > row);
+        assertTrue(waits > list);
+    }
+
     @Test
     public void aMemberJoiningFlushesTheWaitingMessagesInEveryGroup() throws Exception
     {

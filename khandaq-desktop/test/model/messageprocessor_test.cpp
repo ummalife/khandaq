@@ -279,11 +279,16 @@ void TestMessageProcessor::testIncomingMessage()
     // Nothing too special happening on the incoming side if we aren't looking for self mentions
     auto sharedParams = MessageProcessor::SharedParams(tox_max_message_length(), 10 * 1024 * 1024);
     auto messageProcessor = MessageProcessor(sharedParams);
+    const QDateTime before = QDateTime::currentDateTime();
     auto message = messageProcessor.processIncomingCoreMessage(false, "test");
 
     QVERIFY(message.isAction == false);
     QVERIFY(message.content == "test");
     QVERIFY(message.timestamp.isValid());
+    // KHANDAQ (01.12.2026, inbox #104): the time of the receipt, whatever the clock of the sender:
+    // what came while the window was away counts as unread by it (Air::absenceLineOf, case q).
+    QVERIFY(message.timestamp >= before);
+    QVERIFY(message.timestamp <= QDateTime::currentDateTime());
 }
 
 QTEST_GUILESS_MAIN(TestMessageProcessor)

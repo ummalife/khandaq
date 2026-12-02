@@ -330,6 +330,8 @@ final class ChatInputBarHelper
             public void afterTextChanged(final Editable s)
             {
                 updateMicSendIcon(micSendButton, micIcon, sendIcon, HelperGeneric.has_sendable_chat_text(s));
+                // KHANDAQ (01.12.2026, inbox #104): typed on a keyboard on the screen, which is no touch of the chat's.
+                AirUnreadMark.personAtWork();
             }
         };
 

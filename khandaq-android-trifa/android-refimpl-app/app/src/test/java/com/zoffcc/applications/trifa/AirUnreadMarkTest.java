@@ -6,8 +6,10 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -18,21 +20,43 @@ import static org.junit.Assert.assertTrue;
 /**
  * KHANDAQ (testers' ideas, 0.2.67): a chat or a group opened with unread messages opens at the first of them,
  * under "Unread messages" (AirUnreadMark). What was unread is read before the chat clears it, the first row of
- * the log among it carries the mark, and the mark stays there until the chat is left.
+ * the log among it carries the mark, and the mark stays there until the chat is left. Back in the chat, the mark is
+ * over the first message that came meanwhile (01.12.2026, inbox #104); the letters are those of
+ * tools/absence/absence_vectors.json, which names these tests.
  */
 public class AirUnreadMarkTest
 {
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
     private static final String RES = "src/main/res/";
 
-    /** A log showing these message ids, in this order. */
-    private static final class Log implements AirUnreadMark.Rows
+    /** When the message 0 of a log was received; each comes a second after the one before. */
+    private static final long T = 1_700_000_000_000L;
+    private static final long SECOND = 1_000L;
+    private static final long HOUR = 3_600L * SECOND;
+
+    /** A log showing these message ids, in this order; of others, but for those that are ours. */
+    private static final class Log implements AirUnreadMark.Rows, AirUnreadMark.Entries
     {
         long[] ids;
+        final Set<Long> ours = new HashSet<>();
 
         Log(final long... ids)
         {
             this.ids = ids;
+        }
+
+        @Override
+        public List<AirAbsence.Row> after(final long lastRow)
+        {
+            final List<AirAbsence.Row> came = new ArrayList<>();
+            for (final long id : ids)
+            {
+                if (id > lastRow)
+                {
+                    came.add(new AirAbsence.Row(id, T + id * SECOND, !ours.contains(id), id));
+                }
+            }
+            return came;
         }
 
         @Override
@@ -65,14 +89,14 @@ public class AirUnreadMarkTest
     public void the_mark_is_placed_once_and_stays_until_the_chat_is_left()
     {
         final Log log = new Log(1, 2, 3, 4);
-        final AirUnreadMark mark = new AirUnreadMark(log);
+        final AirUnreadMark mark = new AirUnreadMark(log, log);
         mark.capture(ids(3L, 4L));
         assertEquals(2, mark.resolve(4));
         assertEquals(3L, mark.anchorId());
         // Taken once: a second load of the log does not open the chat there again.
         assertEquals(-1, mark.resolve(4));
 
-        // Messages that come in while the chat is open, or while it is away, do not move it.
+        // Messages that come in while the chat is open do not move it.
         log.ids = new long[]{1, 2, 3, 4, 5, 6};
         mark.capture(ids(5L, 6L));
         assertEquals(-1, mark.resolve(6));
@@ -80,16 +104,16 @@ public class AirUnreadMarkTest
     }
 
     @Test
-    public void a_chat_with_nothing_unread_has_no_mark_until_it_comes_back_to_some()
+    public void a_chat_with_nothing_unread_has_no_mark_until_there_is_some()
     {
         final Log log = new Log(1, 2, 3);
-        final AirUnreadMark mark = new AirUnreadMark(log);
+        final AirUnreadMark mark = new AirUnreadMark(log, log);
         mark.capture(ids());
         mark.capture(null);
         assertEquals(-1, mark.resolve(3));
         assertEquals(AirUnreadMark.NONE, mark.anchorId());
 
-        // Back in the chat after messages came while it was away: those are what is unread now.
+        // Messages that came before it is in front for the first time: those are what is unread now.
         log.ids = new long[]{1, 2, 3, 7, 8};
         mark.capture(ids(7L, 8L));
         assertEquals(3, mark.resolve(5));
@@ -99,10 +123,228 @@ public class AirUnreadMarkTest
     @Test
     public void unread_rows_the_log_does_not_show_leave_no_mark()
     {
-        final AirUnreadMark mark = new AirUnreadMark(new Log(1, 2, 3));
+        final Log log = new Log(1, 2, 3);
+        final AirUnreadMark mark = new AirUnreadMark(log, log);
         mark.capture(ids(40L));
         assertEquals(-1, mark.resolve(3));
         assertEquals(AirUnreadMark.NONE, mark.anchorId());
+    }
+
+    /** The chat, whose log ends with the message 3, left there and then, at its end or not. */
+    private static AirUnreadMark leftAfterThree(final Log log, final boolean atEnd)
+    {
+        final AirUnreadMark mark = new AirUnreadMark(log, log);
+        mark.left(3, atEnd, T + 3 * SECOND + 500, HOUR);
+        return mark;
+    }
+
+    @Test
+    public void vector_a_back_in_the_chat_its_log_goes_to_the_first_that_came()
+    {
+        final Log log = new Log(1, 2, 3);
+        final AirUnreadMark mark = leftAfterThree(log, true);
+        log.ids = new long[]{1, 2, 3, 4, 5, 6};
+        // Away, nothing is marked; what was unread is the absence's to say.
+        assertEquals(-1, mark.resolveAbsence(6, T + HOUR));
+        mark.capture(ids(5L, 6L));
+        mark.back(T + HOUR, HOUR, false);
+        assertEquals(-1, mark.resolve(6));
+        assertEquals(3, mark.resolveAbsence(6, T + HOUR));
+        assertEquals(4L, mark.anchorId());
+
+        // Once: a later load of the log does not go there again, and what comes then is seen as it comes.
+        log.ids = new long[]{1, 2, 3, 4, 5, 6, 7};
+        assertEquals(-1, mark.resolveAbsence(7, T + HOUR + SECOND));
+        assertEquals(4L, mark.anchorId());
+    }
+
+    @Test
+    public void vector_b_the_log_of_a_person_who_reads_further_up_stays()
+    {
+        final Log log = new Log(1, 2, 3);
+        final AirUnreadMark mark = leftAfterThree(log, false);
+        log.ids = new long[]{1, 2, 3, 4, 5, 6};
+        mark.back(T + HOUR, HOUR, false);
+        assertEquals(-1, mark.resolveAbsence(6, T + HOUR));
+        assertEquals(4L, mark.anchorId());
+    }
+
+    @Test
+    public void vector_f_a_second_absence_moves_the_mark()
+    {
+        final Log log = new Log(1, 2, 3);
+        final AirUnreadMark mark = leftAfterThree(log, true);
+        log.ids = new long[]{1, 2, 3, 4};
+        mark.back(T + HOUR, HOUR, false);
+        assertEquals(3, mark.resolveAbsence(4, T + HOUR));
+        assertEquals(4L, mark.anchorId());
+
+        mark.left(4, true, T + 4 * SECOND + 500, HOUR);
+        log.ids = new long[]{1, 2, 3, 4, 5, 6};
+        mark.back(T + 2 * HOUR, HOUR, false);
+        assertEquals(4, mark.resolveAbsence(6, T + 2 * HOUR));
+        assertEquals(5L, mark.anchorId());
+    }
+
+    @Test
+    public void vector_g_one_of_ours_leaves_the_mark_where_it_is()
+    {
+        final Log log = new Log(1, 2, 3);
+        final AirUnreadMark mark = leftAfterThree(log, true);
+        log.ids = new long[]{1, 2, 3, 4, 5};
+        mark.back(T + HOUR, HOUR, false);
+        assertEquals(3, mark.resolveAbsence(5, T + HOUR));
+        log.ids = new long[]{1, 2, 3, 4, 5, 6};
+        log.ours.add(6L);
+        assertEquals(-1, mark.resolveAbsence(6, T + HOUR + 10 * SECOND));
+        assertEquals(4L, mark.anchorId());
+    }
+
+    @Test
+    public void vectors_d_h_and_k_with_nothing_from_others_the_mark_stays()
+    {
+        final Log log = new Log(1, 2, 3);
+        final AirUnreadMark mark = new AirUnreadMark(log, log);
+        mark.capture(ids(2L, 3L));
+        assertEquals(1, mark.resolve(3));
+        for (int i = 1; i <= 2; i++)
+        {
+            mark.left(3, true, T + 3 * SECOND + 500, HOUR);
+            mark.back(T + i * HOUR, HOUR, false);
+            assertEquals(-1, mark.resolveAbsence(3, T + i * HOUR));
+            assertEquals(2L, mark.anchorId());
+        }
+        mark.left(3, true, T + 3 * SECOND + 500, HOUR);
+        log.ids = new long[]{1, 2, 3, 4};
+        log.ours.add(4L);
+        mark.back(T + 3 * HOUR, HOUR, false);
+        assertEquals(-1, mark.resolveAbsence(4, T + 3 * HOUR));
+        assertEquals(2L, mark.anchorId());
+    }
+
+    @Test
+    public void vector_i_left_with_a_search_in_it_the_chat_marks_nothing()
+    {
+        final Log log = new Log(1, 2, 3);
+        final AirUnreadMark mark = leftAfterThree(log, true);
+        mark.left(null, false, true);
+        log.ids = new long[]{1, 2, 3, 4};
+        mark.back(T + HOUR, HOUR, true);
+        assertEquals(-1, mark.resolveAbsence(4, T + HOUR));
+        assertEquals(AirUnreadMark.NONE, mark.anchorId());
+    }
+
+    @Test
+    public void vector_j_what_was_unread_as_the_chat_opened_comes_first()
+    {
+        // Left before its log came.
+        final Log log = new Log();
+        final AirUnreadMark mark = new AirUnreadMark(log, log);
+        mark.capture(ids(2L, 3L));
+        mark.left(0, true, T + 3 * SECOND + 500, HOUR);
+        log.ids = new long[]{1, 2, 3, 4};
+        mark.back(T + HOUR, HOUR, true);
+        assertEquals(1, mark.resolve(4));
+        assertEquals(2L, mark.anchorId());
+        assertEquals(-1, mark.resolveAbsence(4, T + HOUR));
+        assertEquals(2L, mark.anchorId());
+    }
+
+    @Test
+    public void vectors_n_o_and_p_what_was_missed_comes_under_the_mark()
+    {
+        final Log log = new Log(1, 2, 3);
+        final long back = T + 3 * SECOND + 500;
+        final AirUnreadMark mark = leftAfterThree(log, true);
+        mark.back(back, HOUR, true);
+        assertEquals(-1, mark.resolveAbsence(3, back));
+        // One after another, they take the mark and the log rests there.
+        log.ids = new long[]{1, 2, 3, 4};
+        assertEquals(3, mark.resolveAbsence(4, back + SECOND));
+        assertEquals(4L, mark.anchorId());
+        log.ids = new long[]{1, 2, 3, 4, 5};
+        assertEquals(3, mark.resolveAbsence(5, back + 2 * SECOND));
+        assertEquals(4L, mark.anchorId());
+        // Half a minute later, or once the person is at work, the log follows what comes; the mark stays.
+        assertEquals(-1, mark.resolveAbsence(5, back + 31 * SECOND));
+        mark.touched();
+        assertEquals(-1, mark.resolveAbsence(5, back + 3 * SECOND));
+        assertEquals(4L, mark.anchorId());
+
+        // With nothing marked by then, nothing is marked any more.
+        final Log quiet = new Log(1, 2, 3);
+        final AirUnreadMark late = leftAfterThree(quiet, true);
+        late.back(back, HOUR, true);
+        assertEquals(-1, late.resolveAbsence(3, back));
+        quiet.ids = new long[]{1, 2, 3, 34};
+        assertEquals(-1, late.resolveAbsence(4, back + 31 * SECOND));
+        late.touched();
+        assertEquals(-1, late.resolveAbsence(4, back + SECOND));
+        assertEquals(AirUnreadMark.NONE, late.anchorId());
+    }
+
+    /** The log is read off the main thread, and the person may have taken it before it came. */
+    @Test
+    public void vector_p_a_touch_before_the_first_load_leaves_the_log_where_it_is()
+    {
+        final Log log = new Log(1, 2, 3);
+        final AirUnreadMark mark = leftAfterThree(log, true);
+        log.ids = new long[]{1, 2, 3, 4, 5};
+        mark.back(T + HOUR, HOUR, true);
+        mark.touched();
+        assertEquals("the log stays", -1, mark.resolveAbsence(5, T + HOUR));
+        assertEquals("the mark is put all the same", 4L, mark.anchorId());
+    }
+
+    /** Between the scroll to the row and the layout that brings it in, the person may have taken the log. */
+    @Test
+    public void vector_p_a_touch_as_the_log_goes_to_the_mark_leaves_it_there()
+    {
+        final String open = method(read(JAVA + "AirUnreadMark.java"), "private void openAt(");
+        final int guard = open.indexOf("if ((top != target) && ((absence == null) || !absence.touched))");
+        assertTrue(guard > open.indexOf("public void onGlobalLayout()"));
+        assertTrue(open.indexOf("list.scrollBy(0, top - target);") > guard);
+        assertEquals("nothing else moves it", open.indexOf("scrollBy("), open.lastIndexOf("scrollBy("));
+    }
+
+    @Test
+    public void a_chat_tells_its_mark_that_it_is_left_back_and_worked_in()
+    {
+        final String[][] chats = {
+                {"MessageListFragment.java", "MessageListActivity.java", "!show_only_files && !search_filters_log()",
+                 "update_all_messages_async(true);", "synchronized void add_message(final Message m, "},
+                {"GroupMessageListFragment.java", "GroupMessageListActivity.java",
+                 "!group_show_only_files && !search_filters_log()", "update_all_messages_async();",
+                 "synchronized void add_message(final GroupMessage m)"},
+        };
+        for (final String[] chat : chats)
+        {
+            final String fragment = read(JAVA + chat[0]);
+            assertTrue(chat[0], method(fragment, "public View onCreateView(").contains("}, this::rows_after);"));
+            assertTrue(chat[0], method(fragment, "public void onPause()")
+                                        .contains("unread_mark.left(listingsView, " + chat[2] + ", is_at_bottom);"));
+            final String resumed = method(fragment, "public void onResume()");
+            final int back = resumed.indexOf("unread_mark.back();");
+            assertTrue(chat[0], back > resumed.indexOf("capture_unread("));
+            assertTrue(chat[0], resumed.indexOf(chat[3]) > back);
+            // Counted by the receipt, as is_new is set; an album where it stands; no line of the app.
+            final String came = method(fragment, "private List<AirAbsence.Row> rows_after(final long last_row)");
+            assertTrue(chat[0], came.contains("new AirAbsence.Row(m.id, m.rcvd_timestamp, "));
+            assertTrue(chat[0], came.contains("m.direction == 0"));
+            assertTrue(chat[0], came.contains("(album == null) ? m.id : album.anchor"));
+            assertEquals(chat[0], chat[0].startsWith("Group"),
+                         came.contains("!TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(m.tox_group_peer_pubkey)"));
+            final String added = method(fragment, chat[4]);
+            final int follow = added.indexOf("unread_mark.follow(listingsView, ");
+            assertTrue(chat[0], follow > added.indexOf("adapter.add_item(m);"));
+            assertTrue(chat[0], added.indexOf("listingsView.scrollToPosition(") > follow);
+            assertTrue(chat[0], method(fragment, "public void onScrollStateChanged(")
+                                        .contains("unread_mark.touched();"));
+            assertTrue(chat[1], method(read(JAVA + chat[1]), "public void onUserInteraction()")
+                                        .contains("AirUnreadMark.personAtWork();"));
+        }
+        assertTrue(method(read(JAVA + "ChatInputBarHelper.java"), "static void bindMicSendTextWatcher(")
+                           .contains("AirUnreadMark.personAtWork();"));
     }
 
     @Test

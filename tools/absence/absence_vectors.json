@@ -1,0 +1,1184 @@
+{
+ "rule": "design/DESIGN.md, \"Unread messages.\"",
+ "slackMs": 2000,
+ "catchUpMs": 30000,
+ "cases": [
+  {
+   "letter": "a",
+   "says": "Left at the end of the log, the view goes to the line over the first of the three that came.",
+   "shown": [
+    {
+     "arrival": 10,
+     "dateMs": 1764576001000,
+     "counts": true,
+     "entry": 10
+    },
+    {
+     "arrival": 11,
+     "dateMs": 1764576002000,
+     "counts": true,
+     "entry": 11
+    },
+    {
+     "arrival": 12,
+     "dateMs": 1764576003000,
+     "counts": true,
+     "entry": 12
+    }
+   ],
+   "absence": {
+    "nextArrival": 10,
+    "leftMs": 1764576000000,
+    "atEnd": true,
+    "backMs": 1764579600000,
+    "catchesUp": false,
+    "touched": false
+   },
+   "nowMs": 1764579600000,
+   "expect": {
+    "count": 3,
+    "entry": 10,
+    "moves": true,
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "a",
+   "says": "An entry that came before the leaving is not of the absence, whatever its date.",
+   "shown": [
+    {
+     "arrival": 8,
+     "dateMs": 1764575940000,
+     "counts": true,
+     "entry": 8
+    },
+    {
+     "arrival": 9,
+     "dateMs": 1764576001000,
+     "counts": true,
+     "entry": 9
+    },
+    {
+     "arrival": 10,
+     "dateMs": 1764576001000,
+     "counts": true,
+     "entry": 10
+    },
+    {
+     "arrival": 11,
+     "dateMs": 1764576002000,
+     "counts": true,
+     "entry": 11
+    }
+   ],
+   "absence": {
+    "nextArrival": 10,
+    "leftMs": 1764576000000,
+    "atEnd": true,
+    "backMs": 1764579600000,
+    "catchesUp": false,
+    "touched": false
+   },
+   "nowMs": 1764579600000,
+   "expect": {
+    "count": 2,
+    "entry": 10,
+    "moves": true,
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "b",
+   "says": "Left further up, the line stands over the first that came and the view stays.",
+   "shown": [
+    {
+     "arrival": 10,
+     "dateMs": 1764576001000,
+     "counts": true,
+     "entry": 10
+    },
+    {
+     "arrival": 11,
+     "dateMs": 1764576002000,
+     "counts": true,
+     "entry": 11
+    },
+    {
+     "arrival": 12,
+     "dateMs": 1764576003000,
+     "counts": true,
+     "entry": 12
+    }
+   ],
+   "absence": {
+    "nextArrival": 10,
+    "leftMs": 1764576000000,
+    "atEnd": false,
+    "backMs": 1764579600000,
+    "catchesUp": false,
+    "touched": false
+   },
+   "nowMs": 1764579600000,
+   "expect": {
+    "count": 3,
+    "entry": 10,
+    "moves": false,
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "d",
+   "says": "Messages of ours from another device make no line.",
+   "shown": [
+    {
+     "arrival": 10,
+     "dateMs": 1764576001000,
+     "counts": false,
+     "entry": 10
+    },
+    {
+     "arrival": 11,
+     "dateMs": 1764576002000,
+     "counts": false,
+     "entry": 11
+    }
+   ],
+   "absence": {
+    "nextArrival": 10,
+    "leftMs": 1764576000000,
+    "atEnd": true,
+    "backMs": 1764579600000,
+    "catchesUp": false,
+    "touched": false
+   },
+   "nowMs": 1764579600000,
+   "expect": {
+    "count": 0,
+    "entry": -1,
+    "moves": false,
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "d",
+   "says": "Among what counts as unread, what does not carries no line and is not counted.",
+   "shown": [
+    {
+     "arrival": 10,
+     "dateMs": 1764576001000,
+     "counts": false,
+     "entry": 10
+    },
+    {
+     "arrival": 11,
+     "dateMs": 1764576002000,
+     "counts": true,
+     "entry": 11
+    },
+    {
+     "arrival": 12,
+     "dateMs": 1764576003000,
+     "counts": false,
+     "entry": 12
+    },
+    {
+     "arrival": 13,
+     "dateMs": 1764576004000,
+     "counts": true,
+     "entry": 13
+    }
+   ],
+   "absence": {
+    "nextArrival": 10,
+    "leftMs": 1764576000000,
+    "atEnd": true,
+    "backMs": 1764579600000,
+    "catchesUp": false,
+    "touched": false
+   },
+   "nowMs": 1764579600000,
+   "expect": {
+    "count": 2,
+    "entry": 11,
+    "moves": true,
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "e",
+   "says": "An album after three messages counts once.",
+   "shown": [
+    {
+     "arrival": 10,
+     "dateMs": 1764576001000,
+     "counts": true,
+     "entry": 10
+    },
+    {
+     "arrival": 11,
+     "dateMs": 1764576002000,
+     "counts": true,
+     "entry": 11
+    },
+    {
+     "arrival": 12,
+     "dateMs": 1764576003000,
+     "counts": true,
+     "entry": 12
+    },
+    {
+     "arrival": 13,
+     "dateMs": 1764576004000,
+     "counts": true,
+     "entry": 13
+    },
+    {
+     "arrival": 14,
+     "dateMs": 1764576005000,
+     "counts": true,
+     "entry": 13
+    },
+    {
+     "arrival": 15,
+     "dateMs": 1764576006000,
+     "counts": true,
+     "entry": 13
+    },
+    {
+     "arrival": 16,
+     "dateMs": 1764576007000,
+     "counts": true,
+     "entry": 13
+    }
+   ],
+   "absence": {
+    "nextArrival": 10,
+    "leftMs": 1764576000000,
+    "atEnd": true,
+    "backMs": 1764579600000,
+    "catchesUp": false,
+    "touched": false
+   },
+   "nowMs": 1764579600000,
+   "expect": {
+    "count": 4,
+    "entry": 10,
+    "moves": true,
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "e",
+   "says": "An album that came first carries the line, over all of it.",
+   "shown": [
+    {
+     "arrival": 10,
+     "dateMs": 1764576001000,
+     "counts": true,
+     "entry": 10
+    },
+    {
+     "arrival": 11,
+     "dateMs": 1764576001000,
+     "counts": true,
+     "entry": 10
+    },
+    {
+     "arrival": 12,
+     "dateMs": 1764576002000,
+     "counts": true,
+     "entry": 12
+    }
+   ],
+   "absence": {
+    "nextArrival": 10,
+    "leftMs": 1764576000000,
+    "atEnd": true,
+    "backMs": 1764579600000,
+    "catchesUp": false,
+    "touched": false
+   },
+   "nowMs": 1764579600000,
+   "expect": {
+    "count": 2,
+    "entry": 10,
+    "moves": true,
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "e",
+   "says": "An album begun before the leaving, some of which came since, carries the line over all of it.",
+   "shown": [
+    {
+     "arrival": 9,
+     "dateMs": 1764575999000,
+     "counts": true,
+     "entry": 9
+    },
+    {
+     "arrival": 10,
+     "dateMs": 1764576001000,
+     "counts": true,
+     "entry": 9
+    },
+    {
+     "arrival": 11,
+     "dateMs": 1764576002000,
+     "counts": true,
+     "entry": 11
+    }
+   ],
+   "absence": {
+    "nextArrival": 10,
+    "leftMs": 1764576000000,
+    "atEnd": true,
+    "backMs": 1764579600000,
+    "catchesUp": false,
+    "touched": false
+   },
+   "nowMs": 1764579600000,
+   "expect": {
+    "count": 2,
+    "entry": 9,
+    "moves": true,
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "f",
+   "says": "A second absence counts from its own leaving: the line goes to the first that came since.",
+   "shown": [
+    {
+     "arrival": 10,
+     "dateMs": 1764576001000,
+     "counts": true,
+     "entry": 10
+    },
+    {
+     "arrival": 11,
+     "dateMs": 1764576002000,
+     "counts": true,
+     "entry": 11
+    },
+    {
+     "arrival": 12,
+     "dateMs": 1764576003000,
+     "counts": true,
+     "entry": 12
+    }
+   ],
+   "absence": {
+    "nextArrival": 11,
+    "leftMs": 1764576001001,
+    "atEnd": true,
+    "backMs": 1764579600000,
+    "catchesUp": false,
+    "touched": false
+   },
+   "nowMs": 1764579600000,
+   "expect": {
+    "count": 2,
+    "entry": 11,
+    "moves": true,
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "h",
+   "says": "Nothing came: no line.",
+   "shown": [],
+   "absence": {
+    "nextArrival": 10,
+    "leftMs": 1764576000000,
+    "atEnd": true,
+    "backMs": 1764579600000,
+    "catchesUp": false,
+    "touched": false
+   },
+   "nowMs": 1764579600000,
+   "expect": {
+    "count": 0,
+    "entry": -1,
+    "moves": false,
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "h",
+   "says": "Only entries from before the leaving are there: no line.",
+   "shown": [
+    {
+     "arrival": 8,
+     "dateMs": 1764575940000,
+     "counts": true,
+     "entry": 8
+    },
+    {
+     "arrival": 9,
+     "dateMs": 1764575999000,
+     "counts": true,
+     "entry": 9
+    }
+   ],
+   "absence": {
+    "nextArrival": 10,
+    "leftMs": 1764576000000,
+    "atEnd": true,
+    "backMs": 1764579600000,
+    "catchesUp": false,
+    "touched": false
+   },
+   "nowMs": 1764579600000,
+   "expect": {
+    "count": 0,
+    "entry": -1,
+    "moves": false,
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "l",
+   "says": "A row dated before the leaving stands at its own time and carries no line; what came live does.",
+   "shown": [
+    {
+     "arrival": 11,
+     "dateMs": 1764572400000,
+     "counts": true,
+     "entry": 11
+    },
+    {
+     "arrival": 10,
+     "dateMs": 1764576001000,
+     "counts": true,
+     "entry": 10
+    }
+   ],
+   "absence": {
+    "nextArrival": 10,
+    "leftMs": 1764576000000,
+    "atEnd": true,
+    "backMs": 1764579600000,
+    "catchesUp": false,
+    "touched": false
+   },
+   "nowMs": 1764579600000,
+   "expect": {
+    "count": 1,
+    "entry": 10,
+    "moves": true,
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "l",
+   "says": "An entry dated two seconds before the leaving was noted is of the absence.",
+   "shown": [
+    {
+     "arrival": 10,
+     "dateMs": 1764575998000,
+     "counts": true,
+     "entry": 10
+    }
+   ],
+   "absence": {
+    "nextArrival": 10,
+    "leftMs": 1764576000000,
+    "atEnd": true,
+    "backMs": 1764579600000,
+    "catchesUp": false,
+    "touched": false
+   },
+   "nowMs": 1764579600000,
+   "expect": {
+    "count": 1,
+    "entry": 10,
+    "moves": true,
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "l",
+   "says": "An entry dated a millisecond before that is not.",
+   "shown": [
+    {
+     "arrival": 10,
+     "dateMs": 1764575997999,
+     "counts": true,
+     "entry": 10
+    }
+   ],
+   "absence": {
+    "nextArrival": 10,
+    "leftMs": 1764576000000,
+    "atEnd": true,
+    "backMs": 1764579600000,
+    "catchesUp": false,
+    "touched": false
+   },
+   "nowMs": 1764579600000,
+   "expect": {
+    "count": 0,
+    "entry": -1,
+    "moves": false,
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "l",
+   "says": "The first as the log shows them carries the line, whatever came first.",
+   "shown": [
+    {
+     "arrival": 11,
+     "dateMs": 1764576005000,
+     "counts": true,
+     "entry": 11
+    },
+    {
+     "arrival": 10,
+     "dateMs": 1764576020000,
+     "counts": true,
+     "entry": 10
+    }
+   ],
+   "absence": {
+    "nextArrival": 10,
+    "leftMs": 1764576000000,
+    "atEnd": true,
+    "backMs": 1764579600000,
+    "catchesUp": false,
+    "touched": false
+   },
+   "nowMs": 1764579600000,
+   "expect": {
+    "count": 2,
+    "entry": 11,
+    "moves": true,
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "m",
+   "says": "Only rows dated before the leaving came: no line.",
+   "shown": [
+    {
+     "arrival": 10,
+     "dateMs": 1764572400000,
+     "counts": true,
+     "entry": 10
+    },
+    {
+     "arrival": 11,
+     "dateMs": 1764574200000,
+     "counts": true,
+     "entry": 11
+    }
+   ],
+   "absence": {
+    "nextArrival": 10,
+    "leftMs": 1764576000000,
+    "atEnd": true,
+    "backMs": 1764579600000,
+    "catchesUp": false,
+    "touched": false
+   },
+   "nowMs": 1764579600000,
+   "expect": {
+    "count": 0,
+    "entry": -1,
+    "moves": false,
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "n",
+   "says": "A client cut off at the return that has got nothing yet: no line, and the absence goes on.",
+   "shown": [],
+   "absence": {
+    "nextArrival": 10,
+    "leftMs": 1764576000000,
+    "atEnd": true,
+    "backMs": 1764579600000,
+    "catchesUp": true,
+    "touched": false
+   },
+   "nowMs": 1764579600000,
+   "expect": {
+    "count": 0,
+    "entry": -1,
+    "moves": false,
+    "goesOn": true
+   }
+  },
+  {
+   "letter": "n",
+   "says": "What it gets 29 seconds after the return carries the line.",
+   "shown": [
+    {
+     "arrival": 10,
+     "dateMs": 1764579629000,
+     "counts": true,
+     "entry": 10
+    }
+   ],
+   "absence": {
+    "nextArrival": 10,
+    "leftMs": 1764576000000,
+    "atEnd": true,
+    "backMs": 1764579600000,
+    "catchesUp": true,
+    "touched": false
+   },
+   "nowMs": 1764579629000,
+   "expect": {
+    "count": 1,
+    "entry": 10,
+    "moves": true,
+    "goesOn": true
+   }
+  },
+  {
+   "letter": "n",
+   "says": "So does what it gets 30 seconds after the return.",
+   "shown": [
+    {
+     "arrival": 10,
+     "dateMs": 1764579630000,
+     "counts": true,
+     "entry": 10
+    }
+   ],
+   "absence": {
+    "nextArrival": 10,
+    "leftMs": 1764576000000,
+    "atEnd": true,
+    "backMs": 1764579600000,
+    "catchesUp": true,
+    "touched": false
+   },
+   "nowMs": 1764579630000,
+   "expect": {
+    "count": 1,
+    "entry": 10,
+    "moves": true,
+    "goesOn": true
+   }
+  },
+  {
+   "letter": "n",
+   "says": "What came until the return and what comes after it are one absence, with one first.",
+   "shown": [
+    {
+     "arrival": 10,
+     "dateMs": 1764576001000,
+     "counts": true,
+     "entry": 10
+    },
+    {
+     "arrival": 11,
+     "dateMs": 1764576002000,
+     "counts": true,
+     "entry": 11
+    },
+    {
+     "arrival": 12,
+     "dateMs": 1764579605000,
+     "counts": true,
+     "entry": 12
+    }
+   ],
+   "absence": {
+    "nextArrival": 10,
+    "leftMs": 1764576000000,
+    "atEnd": true,
+    "backMs": 1764579600000,
+    "catchesUp": true,
+    "touched": false
+   },
+   "nowMs": 1764579605000,
+   "expect": {
+    "count": 3,
+    "entry": 10,
+    "moves": true,
+    "goesOn": true
+   }
+  },
+  {
+   "letter": "n",
+   "says": "Left further up, the view stays after the return as well.",
+   "shown": [
+    {
+     "arrival": 10,
+     "dateMs": 1764579605000,
+     "counts": true,
+     "entry": 10
+    }
+   ],
+   "absence": {
+    "nextArrival": 10,
+    "leftMs": 1764576000000,
+    "atEnd": false,
+    "backMs": 1764579600000,
+    "catchesUp": true,
+    "touched": false
+   },
+   "nowMs": 1764579605000,
+   "expect": {
+    "count": 1,
+    "entry": 10,
+    "moves": false,
+    "goesOn": true
+   }
+  },
+  {
+   "letter": "n",
+   "says": "The date of a row decides after the return as it does at it.",
+   "shown": [
+    {
+     "arrival": 10,
+     "dateMs": 1764575400000,
+     "counts": true,
+     "entry": 10
+    }
+   ],
+   "absence": {
+    "nextArrival": 10,
+    "leftMs": 1764576000000,
+    "atEnd": true,
+    "backMs": 1764579600000,
+    "catchesUp": true,
+    "touched": false
+   },
+   "nowMs": 1764579605000,
+   "expect": {
+    "count": 0,
+    "entry": -1,
+    "moves": false,
+    "goesOn": true
+   }
+  },
+  {
+   "letter": "n",
+   "says": "A client that was not cut off has missed nothing: what comes after the return makes no line.",
+   "shown": [
+    {
+     "arrival": 10,
+     "dateMs": 1764579601000,
+     "counts": true,
+     "entry": 10
+    }
+   ],
+   "absence": {
+    "nextArrival": 10,
+    "leftMs": 1764576000000,
+    "atEnd": true,
+    "backMs": 1764579600000,
+    "catchesUp": false,
+    "touched": false
+   },
+   "nowMs": 1764579601000,
+   "expect": {
+    "count": 0,
+    "entry": -1,
+    "moves": false,
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "o",
+   "says": "A millisecond past the 30 seconds the absence is over: no line.",
+   "shown": [
+    {
+     "arrival": 10,
+     "dateMs": 1764579630001,
+     "counts": true,
+     "entry": 10
+    }
+   ],
+   "absence": {
+    "nextArrival": 10,
+    "leftMs": 1764576000000,
+    "atEnd": true,
+    "backMs": 1764579600000,
+    "catchesUp": true,
+    "touched": false
+   },
+   "nowMs": 1764579630001,
+   "expect": {
+    "count": 0,
+    "entry": -1,
+    "moves": false,
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "o",
+   "says": "A clock set back behind the return ends it too: no line.",
+   "shown": [
+    {
+     "arrival": 10,
+     "dateMs": 1764579599999,
+     "counts": true,
+     "entry": 10
+    }
+   ],
+   "absence": {
+    "nextArrival": 10,
+    "leftMs": 1764576000000,
+    "atEnd": true,
+    "backMs": 1764579600000,
+    "catchesUp": true,
+    "touched": false
+   },
+   "nowMs": 1764579599999,
+   "expect": {
+    "count": 0,
+    "entry": -1,
+    "moves": false,
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "p",
+   "says": "The person has touched the conversation since the return: what comes makes no line.",
+   "shown": [
+    {
+     "arrival": 10,
+     "dateMs": 1764579610000,
+     "counts": true,
+     "entry": 10
+    }
+   ],
+   "absence": {
+    "nextArrival": 10,
+    "leftMs": 1764576000000,
+    "atEnd": true,
+    "backMs": 1764579600000,
+    "catchesUp": true,
+    "touched": true
+   },
+   "nowMs": 1764579610000,
+   "expect": {
+    "count": 0,
+    "entry": -1,
+    "moves": false,
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "p",
+   "says": "What came until the return has its line, touched or not.",
+   "shown": [
+    {
+     "arrival": 10,
+     "dateMs": 1764576001000,
+     "counts": true,
+     "entry": 10
+    },
+    {
+     "arrival": 11,
+     "dateMs": 1764576002000,
+     "counts": true,
+     "entry": 11
+    },
+    {
+     "arrival": 12,
+     "dateMs": 1764576003000,
+     "counts": true,
+     "entry": 12
+    }
+   ],
+   "absence": {
+    "nextArrival": 10,
+    "leftMs": 1764576000000,
+    "atEnd": true,
+    "backMs": 1764579600000,
+    "catchesUp": true,
+    "touched": true
+   },
+   "nowMs": 1764579600000,
+   "expect": {
+    "count": 3,
+    "entry": 10,
+    "moves": true,
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "q",
+   "says": "Written by a clock five minutes behind ours, dated by its receipt: the line is there.",
+   "shown": [
+    {
+     "arrival": 10,
+     "dateMs": 1764576010000,
+     "counts": true,
+     "entry": 10
+    }
+   ],
+   "absence": {
+    "nextArrival": 10,
+    "leftMs": 1764576000000,
+    "atEnd": true,
+    "backMs": 1764579600000,
+    "catchesUp": false,
+    "touched": false
+   },
+   "nowMs": 1764579600000,
+   "expect": {
+    "count": 1,
+    "entry": 10,
+    "moves": true,
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "r1",
+   "says": "A row of a group's history in a client that shows the catch-up by the time of receipt: the line is there.",
+   "shown": [
+    {
+     "arrival": 10,
+     "dateMs": 1764576005000,
+     "counts": true,
+     "entry": 10
+    }
+   ],
+   "absence": {
+    "nextArrival": 10,
+    "leftMs": 1764576000000,
+    "atEnd": true,
+    "backMs": 1764579600000,
+    "catchesUp": false,
+    "touched": false
+   },
+   "nowMs": 1764579600000,
+   "expect": {
+    "count": 1,
+    "entry": 10,
+    "moves": true,
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "r1",
+   "says": "The same row in a client that shows the catch-up by the time of sending: no line.",
+   "shown": [
+    {
+     "arrival": 10,
+     "dateMs": 1764575400000,
+     "counts": true,
+     "entry": 10
+    }
+   ],
+   "absence": {
+    "nextArrival": 10,
+    "leftMs": 1764576000000,
+    "atEnd": true,
+    "backMs": 1764579600000,
+    "catchesUp": false,
+    "touched": false
+   },
+   "nowMs": 1764579600000,
+   "expect": {
+    "count": 0,
+    "entry": -1,
+    "moves": false,
+    "goesOn": false
+   }
+  },
+  {
+   "letter": "r2",
+   "says": "A private message written before the leaving and received after it, dated by its receipt: the line is there.",
+   "shown": [
+    {
+     "arrival": 10,
+     "dateMs": 1764576005000,
+     "counts": true,
+     "entry": 10
+    }
+   ],
+   "absence": {
+    "nextArrival": 10,
+    "leftMs": 1764576000000,
+    "atEnd": true,
+    "backMs": 1764579600000,
+    "catchesUp": false,
+    "touched": false
+   },
+   "nowMs": 1764579600000,
+   "expect": {
+    "count": 1,
+    "entry": 10,
+    "moves": true,
+    "goesOn": false
+   }
+  }
+ ],
+ "glue": [
+  {
+   "letter": "leaving",
+   "says": "The conversation in front is left when it goes off the screen. On a computer its window is minimised or hidden in the tray, the app is hidden or, where the system tells so, the window is on another desktop or covered whole; on a phone the app is in the background, the screen is off or another screen stands over the conversation. Two of these at once are one absence. What the log holds, the time and whether the view stands at the end of the log are noted then.",
+   "tests": {
+    "android": [
+     "a_chat_tells_its_mark_that_it_is_left_back_and_worked_in"
+    ],
+    "desktop": [
+     "absenceA_theWindowIsBackAtTheFirstThatCame",
+     "leaving_theAppHiddenAndSeenAgain",
+     "leaving_coveredAndMinimizedIsOneAbsence",
+     "leaving_onlyTheWindowTheChatIsInCounts",
+     "leaving_aCoveredWindowIsShownWhereItHidesNothing"
+    ],
+    "ios": []
+   }
+  },
+  {
+   "letter": "return",
+   "says": "It is back when it is on the screen again; a window shown while it is minimised is not. The line is put once for an absence, and a view that goes to it opens there, as a conversation with unread messages does.",
+   "tests": {
+    "android": [
+     "a_chat_tells_its_mark_that_it_is_left_back_and_worked_in",
+     "vector_a_back_in_the_chat_its_log_goes_to_the_first_that_came"
+    ],
+    "desktop": [
+     "absenceA_theWindowIsBackAtTheFirstThatCame",
+     "absenceA_whatFitsInTheViewStandsAtItsFoot",
+     "aWindowShownMinimizedIsNotBackYet"
+    ],
+    "ios": []
+   }
+  },
+  {
+   "letter": "c",
+   "says": "A window that is inactive, or covered in part, is on the screen: no line, and the view stays. A phone has a conversation on the screen while it is in front, as for its notifications.",
+   "tests": {
+    "android": [
+     "a_chat_tells_its_mark_that_it_is_left_back_and_worked_in"
+    ],
+    "desktop": [
+     "absenceC_aWindowOnlyInactiveDoesNotMove"
+    ],
+    "ios": []
+   }
+  },
+  {
+   "letter": "f",
+   "says": "The line of a second absence takes the place of the first one's; a view that stays does not move as the line goes from above it.",
+   "tests": {
+    "android": [
+     "vector_f_a_second_absence_moves_the_mark"
+    ],
+    "desktop": [
+     "absenceF_theSecondAbsenceTakesTheLine",
+     "absenceF_theViewStaysAsTheLineGoesFromAboveIt",
+     "absenceB_thePersonWhoReadsFurtherUpStaysThere"
+    ],
+    "ios": []
+   }
+  },
+  {
+   "letter": "g",
+   "says": "A message we send takes the view to the end of the log; the line stays where it is.",
+   "tests": {
+    "android": [
+     "vector_g_one_of_ours_leaves_the_mark_where_it_is"
+    ],
+    "desktop": [
+     "absenceG_whatWeSendTakesTheViewToTheEnd"
+    ],
+    "ios": []
+   }
+  },
+  {
+   "letter": "i",
+   "says": "A view that a search or a jump took off the end of the log stands further up and stays. A log that shows what a search found, or the files alone, takes no line.",
+   "tests": {
+    "android": [
+     "vector_i_left_with_a_search_in_it_the_chat_marks_nothing"
+    ],
+    "desktop": [
+     "absenceI_aSearchOrAJumpKeepsTheView"
+    ],
+    "ios": []
+   }
+  },
+  {
+   "letter": "j",
+   "says": "A conversation left for another one, also while its window is off the screen, is opened from the list: its unread count puts the line, and no absence does.",
+   "tests": {
+    "android": [
+     "vector_j_what_was_unread_as_the_chat_opened_comes_first"
+    ],
+    "desktop": [
+     "absenceJ_aChatOpenedFromTheListIsNoAbsence",
+     "leaving_aChatHiddenInACoveredWindowIsNoAbsence"
+    ],
+    "ios": []
+   }
+  },
+  {
+   "letter": "k",
+   "says": "Back with nothing of others in between, also twice in a row: the line and the view stay where they were.",
+   "tests": {
+    "android": [
+     "vectors_d_h_and_k_with_nothing_from_others_the_mark_stays"
+    ],
+    "desktop": [
+     "absenceK_backTwiceWithNothingBetween",
+     "absenceH_nothingCame",
+     "absenceD_oursFromAnotherDeviceMakeNoLine"
+    ],
+    "ios": []
+   }
+  },
+  {
+   "letter": "n",
+   "says": "While the absence goes on a view at the line rests there: what comes next takes the line no further than to the top of the view.",
+   "tests": {
+    "android": [
+     "vectors_n_o_and_p_what_was_missed_comes_under_the_mark"
+    ],
+    "desktop": [
+     "absenceN_whatWasMissedTakesTheLineAsItComes",
+     "absenceN_theLineOfTheReturnStaysInView"
+    ],
+    "ios": []
+   }
+  },
+  {
+   "letter": "p",
+   "says": "The first touch of the person ends that: the wheel, a key that scrolls, the bar, a press in the log, typing, sending, a search, a quote or a date followed. From then on the line moves the view no more.",
+   "tests": {
+    "android": [
+     "vectors_n_o_and_p_what_was_missed_comes_under_the_mark",
+     "a_chat_tells_its_mark_that_it_is_left_back_and_worked_in",
+     "vector_p_a_touch_before_the_first_load_leaves_the_log_where_it_is",
+     "vector_p_a_touch_as_the_log_goes_to_the_mark_leaves_it_there"
+    ],
+    "desktop": [
+     "absenceP_thePersonAtWorkSeesItAsItComes",
+     "absenceP_theFirstTouchEndsTheRest"
+    ],
+    "ios": []
+   }
+  },
+  {
+   "letter": "r1",
+   "says": "A row of a group's history is dated as the client shows it: by its receipt on Android, by the time it was sent on iOS, and on the desktop a text by the time it was sent and a file by its receipt.",
+   "tests": {
+    "android": [
+     "a_chat_tells_its_mark_that_it_is_left_back_and_worked_in"
+    ],
+    "desktop": [
+     "absenceL_aRowDatedBeforeItCarriesNoLine",
+     "absenceM_onlyRowsDatedBeforeItMakeNoLine"
+    ],
+    "ios": []
+   }
+  }
+ ],
+ "testFiles": {
+  "android": "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/AirUnreadMarkTest.java",
+  "desktop": "khandaq-desktop/test/widget/chatdisplayorder_test.cpp",
+  "ios": null
+ }
+}

@@ -1821,6 +1821,41 @@ in 0.2.67 on the clients named in each rule.
 - **"Unread messages."** A conversation that got messages while it was closed opens at a line over
   the first of them, in chats and in groups, on every client. iOS finds it past the first 50 rows,
   TalkBack reads it out, and on the desktop it stays while the conversation is open.
+  A conversation that was open but off the screen has the line too, once it is back (01.12.2026,
+  inbox #104). The cases and the tests that hold each client to them are in
+  `tools/absence/absence_vectors.json`, which `tools/absence/build_absence_vectors.py` writes and
+  checks; the letters below are theirs.
+  - Left: the conversation in front goes off the screen. On a computer its window is minimised or
+    hidden in the tray, the app is hidden or, where the system tells so, the window is on another
+    desktop or covered whole; on a phone the app is in the background, the screen is off or another
+    screen stands over the conversation. A window that is only inactive, or covered in part, is on
+    the screen (c). Two of these at once are one absence. What the log holds, the time, and whether
+    the view stands at the end of the log are noted then.
+  - Back: it is on the screen again; a window shown while it is still minimised is not. The line is
+    put once for an absence. A conversation left for another one is opened from the list, by its
+    unread count (j).
+  - What counts: the entries that came since the leaving (a), that count as unread (a text, a file
+    or a call of someone else, not what we sent from another device: d), and that are dated no
+    earlier than two seconds before the leaving (l, m). The date is the one the client counts unread
+    by: the receipt, whatever the clock of the sender says (q), also of a private message written
+    before the leaving (r2). Of a row of a group's history (r1): the line is there if the client
+    shows the catch-up by the time of receipt (Android, and the desktop for a file), and is not if
+    it shows it by the time of sending (iOS, and the desktop for a text). An album counts once (e).
+  - The line stands over the first of them in the order the log shows them, whatever came first (l),
+    and over the whole album when that is an item of one, even one begun before the leaving (e).
+    With none, the line and the view stay as they were (h, k).
+  - The view goes to the line when it stood at the end of the log, as in a conversation that opens
+    with unread messages (a). A person who reads further up, who searched or who jumped there, stays
+    where they are (b, i). A log that shows what a search found, or the files alone, takes no line.
+  - Catching up: a client that was cut off at the return (it is offline, the computer woke within
+    the last minute, or the phone slept at any time since the leaving) gets what it missed after it.
+    What comes within 30 seconds of the return is of the absence too (n, o), and a view at the line
+    rests there, until the person first touches the conversation: a touch of the screen, the wheel,
+    a key that scrolls, the bar, a press in the log, typing, sending, a search, a quote or a date
+    followed. From then on the line moves the view no more, and what comes is seen as it comes (p),
+    as it is from the start by a client that was not cut off.
+  - The next absence counts from its own leaving and takes the line with it (f). A message we send
+    takes the view to the end of the log and leaves the line where it is (g).
 - **Voice speed.** On the phones a pill on the note that plays goes 1x, 1.5x, 2x and back to 1x,
   written with the decimal sign of the app's language ("1,5x" in Russian). The choice holds for every
   note in the app. The desktop plays at 1x for now.

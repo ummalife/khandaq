@@ -237,7 +237,7 @@ public class MessageListFragment extends Fragment
             final MessagelistAdapter shown = adapter;
             final com.zoffcc.applications.sorm.Message m = (shown == null) ? null : shown.getMessageAtPosition(position);
             return (m == null) ? AirUnreadMark.NONE : m.id;
-        });
+        }, this::rows_after);
         unread_mark.restore(savedInstanceState, query_friend_pubkey());
 
         try
@@ -421,6 +421,11 @@ public class MessageListFragment extends Fragment
             {
                 super.onScrollStateChanged(recyclerView, newState);
 
+                // KHANDAQ (01.12.2026, inbox #104): also one TalkBack makes for the person, which touches no screen.
+                if (newState != RecyclerView.SCROLL_STATE_IDLE)
+                {
+                    unread_mark.touched();
+                }
                 if (newState == RecyclerView.SCROLL_STATE_DRAGGING)
                 {
                     if (!is_at_bottom)
@@ -570,6 +575,29 @@ public class MessageListFragment extends Fragment
         }
     }
 
+    /** KHANDAQ (01.12.2026, inbox #104): the rows of the log written after {@code last_row}, for AirAbsence. */
+    private List<AirAbsence.Row> rows_after(final long last_row)
+    {
+        final List<AirAbsence.Row> came = new ArrayList<>();
+        final MessagelistAdapter shown = adapter;
+        if (shown == null)
+        {
+            return came;
+        }
+        final MediaAlbum.Assembly albums = shown.album_index.current();
+        for (int position = 0; position < shown.getItemCount(); position++)
+        {
+            final Message m = shown.getMessageAtPosition(position);
+            if ((m != null) && (m.id > last_row))
+            {
+                final MediaAlbum.Grid album = albums.gridOf(m.id);
+                came.add(new AirAbsence.Row(m.id, m.rcvd_timestamp, m.direction == 0,
+                                            (album == null) ? m.id : album.anchor));
+            }
+        }
+        return came;
+    }
+
     @Override
     public void onSaveInstanceState(@androidx.annotation.NonNull Bundle outState)
     {
@@ -624,7 +652,8 @@ public class MessageListFragment extends Fragment
                 final String fpk = query_friend_pubkey();
                 if (fpk != null)
                 {
-                    // KHANDAQ (testers' ideas, 0.2.67): back in a chat that has no mark yet, what came meanwhile.
+                    // KHANDAQ (testers' ideas, 0.2.67): what came before the chat is in front for the first time;
+                    // what comes while it is away is AirAbsence's.
                     capture_unread(fpk);
                     orma.updateMessage().tox_friendpubkeyEq(fpk).is_new(
                             false).execute();
@@ -638,6 +667,11 @@ public class MessageListFragment extends Fragment
             e.printStackTrace();
         }
 
+        // KHANDAQ (01.12.2026, inbox #104): the load below marks what came while the chat was away.
+        if (unread_mark != null)
+        {
+            unread_mark.back();
+        }
         // KHANDAQ (#22): load off the UI thread so opening a busy chat doesn't freeze older phones.
         update_all_messages_async(true);
 
@@ -670,6 +704,12 @@ public class MessageListFragment extends Fragment
 
         // KHANDAQ: voice playback is global (ChatVoicePlaybackManager) and keeps playing when the
         // user leaves this chat — do NOT stop it here anymore (tester report).
+
+        // KHANDAQ (01.12.2026, inbox #104): what comes from here on until the chat is back takes the mark.
+        if (unread_mark != null)
+        {
+            unread_mark.left(listingsView, !show_only_files && !search_filters_log(), is_at_bottom);
+        }
 
         global_showing_messageview = false;
         MainActivity.message_list_fragment = null;
@@ -1130,11 +1170,23 @@ public class MessageListFragment extends Fragment
                     }
                     final int rows_before = adapter.getItemCount();
                     adapter.add_item(m);
+                    // KHANDAQ (01.12.2026, inbox #104): what a phone that was cut off missed comes under its mark.
+                    final boolean missed = (unread_mark != null) && unread_mark.follow(listingsView, () -> {
+                        if (!is_at_bottom)
+                        {
+                            tint_jump_button(true);
+                        }
+                    });
                     if ((arrival != null) && (adapter.getItemCount() > rows_before))
                     {
-                        // KHANDAQ (01.12.2026, #102): only what comes while the chat is open and its end in view moves.
-                        arrival.joined(AirArrival.key(m), AirTranscript.ours(m),
-                                       is_real_new_message && is_at_bottom && isResumed() && is_of_open_chat(m));
+                        // KHANDAQ (01.12.2026, #102): only what comes while the chat is open and its end in view moves,
+                        // and what was missed never does.
+                        arrival.joined(AirArrival.key(m), AirTranscript.ours(m), is_real_new_message && is_at_bottom
+                                       && isResumed() && is_of_open_chat(m) && !missed);
+                    }
+                    if (missed)
+                    {
+                        return;
                     }
 
                     if (stay_at_top)

@@ -444,6 +444,8 @@ GenericChatForm::GenericChatForm(const Core& core_, const Chat* chat, IChatLog& 
     connect(searchForm, &SearchForm::visibleChanged, chatWidget, &ChatWidget::removeSearchPhrase);
     connect(chatWidget, &ChatWidget::messageNotFoundShow, searchForm, &SearchForm::showMessageNotFound);
 
+    // KHANDAQ (01.12.2026, inbox #104): one who writes is at work in the chat.
+    connect(msgEdit, &ChatTextEdit::textChanged, chatWidget, &ChatWidget::noteTouch);
     // KHANDAQ (inbox #44): Enter sends as Send does, the picture that waits over the field first,
     // then the words (sendComposed).
     connect(msgEdit, &ChatTextEdit::enterPressed, this, &GenericChatForm::sendComposed);

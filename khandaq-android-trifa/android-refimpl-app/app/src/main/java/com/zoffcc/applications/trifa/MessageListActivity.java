@@ -1193,6 +1193,14 @@ public class MessageListActivity extends AppCompatActivity
     }
 
     @Override
+    public void onUserInteraction()
+    {
+        super.onUserInteraction();
+        // KHANDAQ (01.12.2026, inbox #104): the person is at work in the chat that is back (AirAbsence).
+        AirUnreadMark.personAtWork();
+    }
+
+    @Override
     public void onWindowFocusChanged(final boolean hasFocus)
     {
         super.onWindowFocusChanged(hasFocus);

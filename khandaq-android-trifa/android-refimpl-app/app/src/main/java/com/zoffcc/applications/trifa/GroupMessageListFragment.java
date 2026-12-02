@@ -34,6 +34,7 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.l4digital.fastscroll.FastScroller;
 import com.zoffcc.applications.sorm.GroupMessage;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import androidx.fragment.app.Fragment;
@@ -119,7 +120,7 @@ public class GroupMessageListFragment extends Fragment
             final GroupMessagelistAdapter shown = adapter;
             final GroupMessage m = (shown == null) ? null : shown.getMessageAtPosition(position);
             return (m == null) ? AirUnreadMark.NONE : m.id;
-        });
+        }, this::rows_after);
         unread_mark.restore(savedInstanceState, current_group_id);
 
         try
@@ -229,6 +230,11 @@ public class GroupMessageListFragment extends Fragment
             {
                 super.onScrollStateChanged(recyclerView, newState);
 
+                // KHANDAQ (01.12.2026, inbox #104): also one TalkBack makes for the person, which touches no screen.
+                if (newState != RecyclerView.SCROLL_STATE_IDLE)
+                {
+                    unread_mark.touched();
+                }
                 if (newState == RecyclerView.SCROLL_STATE_DRAGGING)
                 {
                     if (!is_at_bottom)
@@ -382,6 +388,31 @@ public class GroupMessageListFragment extends Fragment
         }
     }
 
+    /** KHANDAQ (01.12.2026, inbox #104): the rows of the log written after {@code last_row}, for AirAbsence. */
+    private List<AirAbsence.Row> rows_after(final long last_row)
+    {
+        final List<AirAbsence.Row> came = new ArrayList<>();
+        final GroupMessagelistAdapter shown = adapter;
+        if (shown == null)
+        {
+            return came;
+        }
+        final MediaAlbum.Assembly albums = shown.album_index.current();
+        for (int position = 0; position < shown.getItemCount(); position++)
+        {
+            final GroupMessage m = shown.getMessageAtPosition(position);
+            if ((m != null) && (m.id > last_row))
+            {
+                // A line of the app about the group is no message of anyone.
+                final boolean counts = (m.direction == 0)
+                                       && !TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(m.tox_group_peer_pubkey);
+                final MediaAlbum.Grid album = albums.gridOf(m.id);
+                came.add(new AirAbsence.Row(m.id, m.rcvd_timestamp, counts, (album == null) ? m.id : album.anchor));
+            }
+        }
+        return came;
+    }
+
     @Override
     public void onSaveInstanceState(@androidx.annotation.NonNull Bundle outState)
     {
@@ -439,7 +470,8 @@ public class GroupMessageListFragment extends Fragment
             // reset "new" flags for messages -------
             if (orma != null)
             {
-                // KHANDAQ (testers' ideas, 0.2.67): back in a group that has no mark yet, what came meanwhile.
+                // KHANDAQ (testers' ideas, 0.2.67): what came before the group is in front for the first time;
+                // what comes while it is away is AirAbsence's.
                 capture_unread();
                 orma.updateGroupMessage().
                         group_identifierEq(current_group_id.toLowerCase()).
@@ -452,6 +484,11 @@ public class GroupMessageListFragment extends Fragment
             e.printStackTrace();
         }
 
+        // KHANDAQ (01.12.2026, inbox #104): the load below marks what came while the group was away.
+        if (unread_mark != null)
+        {
+            unread_mark.back();
+        }
         // KHANDAQ (#22): load off the UI thread so opening a busy group doesn't freeze older phones.
         update_all_messages_async();
 
@@ -472,6 +509,12 @@ public class GroupMessageListFragment extends Fragment
 
         // KHANDAQ: voice playback is global (ChatVoicePlaybackManager) and keeps playing when the
         // user leaves this group — do NOT stop it here anymore (tester report).
+
+        // KHANDAQ (01.12.2026, inbox #104): what comes from here on until the group is back takes the mark.
+        if (unread_mark != null)
+        {
+            unread_mark.left(listingsView, !group_show_only_files && !search_filters_log(), is_at_bottom);
+        }
 
         global_showing_anygroupview = false;
         MainActivity.group_message_list_fragment = null;
@@ -585,12 +628,18 @@ public class GroupMessageListFragment extends Fragment
                     }
                     final int rows_before = adapter.getItemCount();
                     adapter.add_item(m);
+                    // KHANDAQ (01.12.2026, inbox #104): what a phone that was cut off missed comes under its mark.
+                    final boolean missed = (unread_mark != null) && unread_mark.follow(listingsView, null);
                     if ((arrival != null) && (adapter.getItemCount() > rows_before))
                     {
-                        // KHANDAQ (01.12.2026, #102): only what comes while the group is open and its end in view moves,
-                        // and what a member had kept from before (was_synced) never does.
+                        // KHANDAQ (01.12.2026, #102): only what comes while the group is open and its end in view moves;
+                        // what a member had kept from before (was_synced) and what was missed never do.
                         arrival.joined(AirArrival.key(m), AirTranscript.ours(m),
-                                       is_at_bottom && isResumed() && !m.was_synced);
+                                       is_at_bottom && isResumed() && !m.was_synced && !missed);
+                    }
+                    if (missed)
+                    {
+                        return;
                     }
                     if (is_at_bottom)
                     {

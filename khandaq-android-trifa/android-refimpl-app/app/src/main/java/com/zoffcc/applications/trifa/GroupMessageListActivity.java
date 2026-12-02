@@ -1689,6 +1689,14 @@ public class GroupMessageListActivity extends AppCompatActivity
     }
 
     @Override
+    public void onUserInteraction()
+    {
+        super.onUserInteraction();
+        // KHANDAQ (01.12.2026, inbox #104): the person is at work in the group that is back (AirAbsence).
+        AirUnreadMark.personAtWork();
+    }
+
+    @Override
     protected void onDestroy()
     {
         // KHANDAQ (leak): release the static reply-bar view refs if they still point at this Activity.

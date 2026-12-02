@@ -28,9 +28,12 @@
 #include <QPointer>
 #include <QStringList>
 #include <QTextOption>
+#include <QVector>
 
+#include <functional>
 #include <vector>
 
+class QBoxLayout;
 class QLabel;
 class QLineEdit;
 class QMenu;
@@ -424,6 +427,46 @@ private:
     QPixmap avatar;
     AirNetworkLine* line = nullptr;
     bool hovered = false;
+};
+
+/**
+ * kq-seg: the choices on a sunken track, the chosen one raised and drawn round by a hairline. When
+ * they do not fit on one line (a long translation) they stand one under another at full width.
+ * KHANDAQ (parity MSG-14, 02.12.2026): Settings and Attachments share it; an arrow key takes the
+ * choice beside the one with the focus, as in a group of radio buttons, in the interface's direction.
+ */
+class AirSegment : public QWidget
+{
+    Q_OBJECT
+public:
+    explicit AirSegment(QWidget* parent = nullptr);
+
+    /** Makes count choices; chosen is told the index of one taken by a click or an arrow key. */
+    void setChoices(int count, const std::function<void(int)>& chosen);
+    void setTexts(const QStringList& texts);
+    void setCurrent(int index);
+    /** The index of the chosen one; -1 while none is. */
+    int current() const;
+    /** The button of the choice at index; null outside the choices. */
+    QAbstractButton* choice(int index) const;
+
+    /** The width the choices take side by side. */
+    int lineWidth() const;
+    /** Puts the choices side by side when room takes them, else one under another. */
+    void fitInto(int room);
+
+protected:
+    void paintEvent(QPaintEvent* event) override;
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
+private:
+    void restack();
+    void take(int index);
+
+    QBoxLayout* track = nullptr;
+    QVector<QAbstractButton*> choices;
+    std::function<void(int)> chosen;
+    bool stacked = false;
 };
 
 /**

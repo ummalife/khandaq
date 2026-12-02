@@ -278,6 +278,15 @@ const Source sources[] = {
     {Text::QrKeyHeading, QT_TRANSLATE_NOOP3("Air", "Key: %1", "title of the QR code window; %1 is the name")},
     {Text::QrKeySubtitle, QT_TRANSLATE_NOOP3("Air", "Compare it with the ID in their profile: the first 64 characters must match.", "QR code window")},
     {Text::DossierFilesTitle, QT_TRANSLATE_NOOP3("Air", "Files", "dossier section: files of this conversation")},
+    {Text::AttachmentsTitle, QT_TRANSLATE_NOOP3("Air", "Attachments", "dossier button and the title of the panel that lists the files, the audio and the voice messages of this conversation")},
+    {Text::AttachmentsFiles, QT_TRANSLATE_NOOP3("Air", "Files", "Attachments: the tab of the files that are neither audio nor voice messages")},
+    {Text::AttachmentsAudio, QT_TRANSLATE_NOOP3("Air", "Audio", "Attachments: the tab of the audio files")},
+    {Text::AttachmentsVoice, QT_TRANSLATE_NOOP3("Air", "Voice", "Attachments: the tab of the voice messages")},
+    {Text::AttachmentsEmpty, QT_TRANSLATE_NOOP3("Air", "Nothing here yet", "Attachments: a tab with no files in it")},
+    {Text::AttachmentsNotDownloaded, QT_TRANSLATE_NOOP3("Air", "This file has not been downloaded yet.", "Attachments: under a file of theirs that has not come whole")},
+    {Text::AttachmentsGone, QT_TRANSLATE_NOOP3("Air", "This file is no longer on this computer.", "Attachments: under a file that was moved or deleted from where it was kept")},
+    {Text::AttachmentMeta, QT_TRANSLATE_NOOP3("Air", "%1, %2 at %3", "Attachments: the line under a file; %1 its size, %2 the date it came, %3 the time")},
+    {Text::AttachmentShowInFolder, QT_TRANSLATE_NOOP3("Air", "Show %1 in folder", "Attachments, for a screen reader: the button beside a file; %1 is the file name")},
     {Text::DossierBlock, QT_TRANSLATE_NOOP3("Air", "Block", "dossier button")},
     {Text::DossierBlockHint, QT_TRANSLATE_NOOP3("Air", "Asks first, then deletes the contact and hides requests from this key", "tooltip of the Block button in the dossier")},
     {Text::BlockTitle, QT_TRANSLATE_NOOP3("Air", "Block %1?", "title of the block confirmation; %1 is the contact's name")},
@@ -1658,6 +1667,32 @@ QString dayMarkText(const QDate& date, const QDate& today, const QLocale& locale
     return localDigits(locale.toString(date, format), locale);
 }
 
+namespace {
+
+/**
+ * A day in short, as Telegram puts it: "Nov 12", or the day first in Russian, the year only when it
+ * is not this one, in the digits of the language.
+ */
+QString shortDayText(const QDate& date, const QDate& today, const QLocale& locale)
+{
+    const bool withYear = date.year() != today.year();
+    QString format;
+    switch (locale.language()) {
+    case QLocale::Chinese:
+        format = withYear ? QStringLiteral("yyyy年M月d日") : QStringLiteral("M月d日");
+        break;
+    case QLocale::English:
+        format = withYear ? QStringLiteral("MMM d, yyyy") : QStringLiteral("MMM d");
+        break;
+    default:
+        format = withYear ? QStringLiteral("d MMM yyyy") : QStringLiteral("d MMM");
+        break;
+    }
+    return localDigits(locale.toString(date, format), locale);
+}
+
+} // namespace
+
 QString messageFooterText(const Air::MessageFooter& footer, const QDateTime& now,
                           const QLocale& locale, const QString& timeFormat)
 {
@@ -1684,23 +1719,17 @@ QString messageFooterText(const Air::MessageFooter& footer, const QDateTime& now
     case Air::DayMarkKind::Date:
         break;
     }
-    // Short, as Telegram puts it: "Nov 12", or the day first in Russian, the year only when it is
-    // not this one.
-    const bool withYear = at.date().year() != now.date().year();
-    QString format;
-    switch (locale.language()) {
-    case QLocale::Chinese:
-        format = withYear ? QStringLiteral("yyyy年M月d日") : QStringLiteral("M月d日");
-        break;
-    case QLocale::English:
-        format = withYear ? QStringLiteral("MMM d, yyyy") : QStringLiteral("MMM d");
-        break;
-    default:
-        format = withYear ? QStringLiteral("d MMM yyyy") : QStringLiteral("d MMM");
-        break;
-    }
-    const QString day = localDigits(locale.toString(at.date(), format), locale);
+    const QString day = shortDayText(at.date(), now.date(), locale);
     return text(read ? Text::FooterReadOn : Text::FooterDeliveredOn).arg(day, time);
+}
+
+QString attachmentMetaText(qint64 size, qint64 timeMs, const QDateTime& now, const QLocale& locale,
+                           const QString& timeFormat)
+{
+    const QDateTime at = QDateTime::fromMSecsSinceEpoch(timeMs);
+    const QString time = localDigits(locale.toString(at.time(), timeFormat), locale);
+    return text(Text::AttachmentMeta)
+        .arg(byteSizeText(size, locale), shortDayText(at.date(), now.date(), locale), time);
 }
 
 QString messageFooterIcon(Air::FooterState state)

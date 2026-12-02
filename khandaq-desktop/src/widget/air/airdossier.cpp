@@ -21,6 +21,7 @@
 
 #include "src/model/air/airmodel.h"
 #include "src/model/names/namerules.h"
+#include "src/widget/air/airattachmentspanel.h"
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstrings.h"
@@ -32,7 +33,6 @@
 #include <QApplication>
 #include <QBoxLayout>
 #include <QClipboard>
-#include <QFileInfo>
 #include <QGraphicsOpacityEffect>
 #include <QKeyEvent>
 #include <QLabel>
@@ -223,18 +223,14 @@ AirDossier::AirDossier(QWidget* parent)
     idLaterNote->setObjectName(QStringLiteral("dossierIdLater"));
     body->addWidget(idLaterNote);
 
-    // Files of the conversation.
-    filesSection = new QWidget(pageWidget);
-    auto* const filesColumn = new QVBoxLayout(filesSection);
-    filesColumn->setContentsMargins(0, 0, 0, 0);
-    filesColumn->setSpacing(Space::s4);
-    filesTitle = makeLabel(TextRole::Label, Color::Ink3, filesSection, false);
-    filesColumn->addWidget(filesTitle);
-    filesList = new QVBoxLayout();
-    filesList->setSpacing(Space::s2);
-    filesColumn->addLayout(filesList);
-    right->addWidget(filesSection);
+    // Files of the conversation: KHANDAQ (parity MSG-14, 02.12.2026) one button, as on iOS, that
+    // opens all of them, the audio and the voice messages over the dossier.
+    body = section(right, &filesTitle);
+    attachmentsButton = new AirButton(AirButton::Kind::Plain, pageWidget);
+    attachmentsButton->setObjectName(QStringLiteral("dossierAttachments"));
+    body->addWidget(attachmentsButton, 0, Qt::AlignLeading);
     right->addStretch();
+    attachmentsPanel = new AirAttachmentsPanel(this);
 
     // Block and remove, at the foot.
     auto* const foot = new QHBoxLayout();
@@ -253,6 +249,10 @@ AirDossier::AirDossier(QWidget* parent)
         close();
         emit renameRequested();
     });
+    connect(attachmentsButton, &AirButton::clicked, attachmentsPanel,
+            &AirAttachmentsPanel::openOnFiles);
+    connect(attachmentsPanel, &AirAttachmentsPanel::fileOpenRequested, this,
+            &AirDossier::fileOpenRequested);
     connect(muteSwitch, &AirSwitch::toggled, this, [this](bool muted) {
         info.muted = muted;
         mutedNote->setVisible(muted);
@@ -346,6 +346,7 @@ void AirDossier::retranslate()
     idLaterNote->setText(AirStrings::text(Text::DossierIdLater));
     qrButton->setText(AirStrings::text(Text::DossierQr));
     filesTitle->setText(AirStrings::text(Text::DossierFilesTitle));
+    attachmentsButton->setText(AirStrings::text(Text::AttachmentsTitle));
     blockButton->setText(AirStrings::text(Text::DossierBlock));
     blockButton->setToolTip(AirStrings::text(Text::DossierBlockHint));
     blockButton->setAccessibleDescription(AirStrings::text(Text::DossierBlockHint));
@@ -395,7 +396,6 @@ void AirDossier::restyle()
         text.label->setFont(air().font(text.role));
         paintText(text.label, text.color);
     }
-    refreshFiles();
     update();
 }
 
@@ -446,7 +446,6 @@ void AirDossier::setInfo(const AirDossierInfo& info_)
         showCopyText();
     }
 
-    refreshFiles();
     place();
 }
 
@@ -460,34 +459,9 @@ void AirDossier::showCopyText()
     }
 }
 
-void AirDossier::refreshFiles()
+AirAttachmentsPanel* AirDossier::attachments() const
 {
-    if (!filesList) {
-        return;
-    }
-    while (QLayoutItem* item = filesList->takeAt(0)) {
-        if (QWidget* widget = item->widget()) {
-            widget->deleteLater();
-        }
-        delete item;
-    }
-    for (const AirDossierFile& file : info.files) {
-        auto* const button = new AirButton(AirButton::Kind::Quiet, filesSection);
-        button->setOwnWords(true);
-        const QString size = AirStrings::byteSizeText(file.size, info.locale);
-        // "name (size)", as the file notifications have it.
-        button->setText(QStringLiteral("%1 (%2)").arg(Names::isolate(file.name), size));
-        // KHANDAQ (names, 30.11.2026): an "&" in the name of a file made a shortcut.
-        button->setShortcut(QKeySequence());
-        button->setEnabled(!file.path.isEmpty() && QFileInfo::exists(file.path));
-        const QString filePath = file.path;
-        connect(button, &AirButton::clicked, this,
-                [this, filePath] { emit fileOpenRequested(filePath); });
-        filesList->addWidget(button, 0, Qt::AlignLeading);
-    }
-    // Tab reaches the files where they stand, before Block and Remove.
-    AirFocus::inPlace(filesSection);
-    filesSection->setVisible(!info.files.isEmpty());
+    return attachmentsPanel;
 }
 
 void AirDossier::arrange(int width)

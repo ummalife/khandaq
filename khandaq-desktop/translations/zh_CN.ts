@@ -1257,6 +1257,51 @@
         <translation>文件</translation>
     </message>
     <message>
+        <source>Attachments</source>
+        <comment>dossier button and the title of the panel that lists the files, the audio and the voice messages of this conversation</comment>
+        <translation>附件</translation>
+    </message>
+    <message>
+        <source>Files</source>
+        <comment>Attachments: the tab of the files that are neither audio nor voice messages</comment>
+        <translation>文件</translation>
+    </message>
+    <message>
+        <source>Audio</source>
+        <comment>Attachments: the tab of the audio files</comment>
+        <translation>音频</translation>
+    </message>
+    <message>
+        <source>Voice</source>
+        <comment>Attachments: the tab of the voice messages</comment>
+        <translation>语音</translation>
+    </message>
+    <message>
+        <source>Nothing here yet</source>
+        <comment>Attachments: a tab with no files in it</comment>
+        <translation>这里还没有内容</translation>
+    </message>
+    <message>
+        <source>This file has not been downloaded yet.</source>
+        <comment>Attachments: under a file of theirs that has not come whole</comment>
+        <translation>此文件尚未下载。</translation>
+    </message>
+    <message>
+        <source>This file is no longer on this computer.</source>
+        <comment>Attachments: under a file that was moved or deleted from where it was kept</comment>
+        <translation>此文件已不在这台电脑上。</translation>
+    </message>
+    <message>
+        <source>%1, %2 at %3</source>
+        <comment>Attachments: the line under a file; %1 its size, %2 the date it came, %3 the time</comment>
+        <translation>%1，%2 %3</translation>
+    </message>
+    <message>
+        <source>Show %1 in folder</source>
+        <comment>Attachments, for a screen reader: the button beside a file; %1 is the file name</comment>
+        <translation>在文件夹中显示 %1</translation>
+    </message>
+    <message>
         <source>Block</source>
         <comment>dossier button</comment>
         <translation>屏蔽</translation>

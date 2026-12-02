@@ -27,6 +27,7 @@
 #include <QVector>
 #include <QWidget>
 
+class AirAttachmentsPanel;
 class AirButton;
 class AirDayStrip;
 class AirPathPicture;
@@ -35,15 +36,6 @@ class AirTile;
 class QBoxLayout;
 class QLabel;
 class QVBoxLayout;
-
-/** A file of the conversation, for the "Files" section. */
-struct AirDossierFile
-{
-    QString name;
-    /** Where the file is on this computer; empty while it is not here. */
-    QString path;
-    qint64 size = 0;
-};
 
 /** Everything the dossier says about one person. */
 struct AirDossierInfo
@@ -68,7 +60,6 @@ struct AirDossierInfo
     bool muted = false;
     /** The date the key was verified on, as the interface writes dates; empty while it is not. */
     QString verifiedDate;
-    QVector<AirDossierFile> files;
     /** The language of the interface, for sizes and what a screen reader says. */
     QLocale locale;
 };
@@ -85,6 +76,11 @@ public:
     ~AirDossier() override;
 
     void setInfo(const AirDossierInfo& info);
+    /**
+     * KHANDAQ (parity MSG-14, 02.12.2026): the panel the "Attachments" button of the "Files"
+     * section opens over the dossier, as on iOS; the chat tells it where its files come from.
+     */
+    AirAttachmentsPanel* attachments() const;
 
 signals:
     void renameRequested();
@@ -94,7 +90,7 @@ signals:
     void removeRequested();
     /** Block was confirmed: the key goes on the block list, then the contact is removed. */
     void blockRequested();
-    /** A file of the "Files" section was clicked; it is opened as from the file list. */
+    /** A file of Attachments was opened; it is opened as from the transcript. */
     void fileOpenRequested(const QString& path);
 
 protected:
@@ -106,7 +102,6 @@ private:
     void retranslate();
     void restyle();
     void showQr();
-    void refreshFiles();
 
     AirDossierInfo info;
     QBoxLayout* columns = nullptr;
@@ -150,9 +145,9 @@ private:
     bool copiedShown = false;
     void showCopyText();
 
-    QWidget* filesSection = nullptr;
     QLabel* filesTitle = nullptr;
-    QVBoxLayout* filesList = nullptr;
+    AirButton* attachmentsButton = nullptr;
+    AirAttachmentsPanel* attachmentsPanel = nullptr;
 
     AirButton* blockButton = nullptr;
     AirButton* removeButton = nullptr;

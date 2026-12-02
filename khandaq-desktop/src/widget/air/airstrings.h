@@ -244,6 +244,15 @@ enum class Text
     QrKeyHeading,
     QrKeySubtitle,
     DossierFilesTitle,
+    AttachmentsTitle,
+    AttachmentsFiles,
+    AttachmentsAudio,
+    AttachmentsVoice,
+    AttachmentsEmpty,
+    AttachmentsNotDownloaded,
+    AttachmentsGone,
+    AttachmentMeta,
+    AttachmentShowInFolder,
     DossierBlock,
     DossierBlockHint,
     BlockTitle,
@@ -1208,6 +1217,14 @@ QString messageFooterText(const Air::MessageFooter& footer, const QDateTime& now
                           const QLocale& locale, const QString& timeFormat);
 /** The icon beside it: "check-double" read, "check" delivered, "clock" sending; empty for none. */
 QString messageFooterIcon(Air::FooterState state);
+/**
+ * KHANDAQ (parity MSG-14, 02.12.2026): the line under a file in Attachments, as iOS writes it under
+ * one: "1.2 MB, Nov 12 at 15:32", the year only when it is not this one, in the digits of the
+ * language (CNT-10). timeFormat: the hours as the transcript shows them
+ * (Settings::getTimestampFormat).
+ */
+QString attachmentMetaText(qint64 size, qint64 timeMs, const QDateTime& now, const QLocale& locale,
+                           const QString& timeFormat);
 /**
  * The quiet line under the name: "online since 9:40, direct link", "offline for 25 minutes",
  * "typing". sinceTime is when this device saw the person come online, empty when unknown.

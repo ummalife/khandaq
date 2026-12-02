@@ -451,151 +451,6 @@ protected:
     }
 };
 
-/**
- * kq-seg: the choices on a sunken track, the chosen one raised and drawn round by a hairline. When
- * they do not fit on one line (a long translation) they stand one under another at full width.
- */
-class Segment : public QWidget
-{
-public:
-    explicit Segment(QWidget* parent)
-        : QWidget(parent)
-    {
-        track = new QBoxLayout(QBoxLayout::LeftToRight, this);
-        track->setContentsMargins(Space::s2, Space::s2, Space::s2, Space::s2);
-        track->setSpacing(0);
-        setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
-        AirPaint::followTheme(this);
-    }
-
-    void setChoices(int count, const std::function<void(int)>& chosen)
-    {
-        for (int index = 0; index < count; ++index) {
-            auto* const choice = new Choice(this);
-            choice->setObjectName(QStringLiteral("choice%1").arg(index));
-            connect(choice, &QAbstractButton::clicked, this, [this, index, chosen] {
-                setCurrent(index);
-                chosen(index);
-            });
-            track->addWidget(choice);
-            choices.append(choice);
-        }
-    }
-
-    void setTexts(const QStringList& texts)
-    {
-        for (int index = 0; index < choices.size() && index < texts.size(); ++index) {
-            choices[index]->setText(texts[index]);
-            choices[index]->updateGeometry();
-        }
-        restack();
-    }
-
-    void setCurrent(int index)
-    {
-        for (int at = 0; at < choices.size(); ++at) {
-            choices[at]->setChecked(at == index);
-        }
-    }
-
-    /** The width the choices take side by side. */
-    int lineWidth() const
-    {
-        int width = 2 * Space::s2;
-        for (const Choice* const choice : choices) {
-            width += choice->sizeHint().width();
-        }
-        return width;
-    }
-
-    /** Puts the choices side by side when room takes them, else one under another. */
-    void fitInto(int room)
-    {
-        const bool stack = room > 0 && lineWidth() > room;
-        if (stack == stacked) {
-            return;
-        }
-        stacked = stack;
-        restack();
-    }
-
-protected:
-    void paintEvent(QPaintEvent*) override
-    {
-        QPainter painter(this);
-        painter.setRenderHint(QPainter::Antialiasing);
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(air().color(Color::Sunken));
-        painter.drawRoundedRect(QRectF(rect()), Radius::field, Radius::field);
-    }
-
-private:
-    class Choice : public QAbstractButton
-    {
-    public:
-        explicit Choice(QWidget* parent)
-            : QAbstractButton(parent)
-        {
-            setCheckable(true);
-            setCursor(Qt::PointingHandCursor);
-            setFocusPolicy(Qt::StrongFocus);
-            setAttribute(Qt::WA_Hover);
-        }
-
-        QSize sizeHint() const override
-        {
-            return QSize(textWidth(air().font(TextRole::Label), text()) + 2 * Space::s12,
-                         Size::control - 2 * Space::s2);
-        }
-
-    protected:
-        void paintEvent(QPaintEvent*) override
-        {
-            QPainter painter(this);
-            painter.setRenderHint(QPainter::Antialiasing);
-            const qreal radius = Radius::field - Space::s2;
-            const QRectF box = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
-            if (isChecked()) {
-                AirPaint::box(painter, box, radius, air().color(Color::Raised),
-                              air().color(Color::LineStrong));
-            }
-            painter.setFont(air().font(TextRole::Label));
-            painter.setPen(air().color(isChecked() || underMouse() ? Color::Ink : Color::Ink2));
-            painter.drawText(rect(), Qt::AlignCenter, text());
-            if (AirPaint::keyboardFocus(this)) {
-                AirPaint::focusRing(painter, box, radius);
-            }
-        }
-
-        void nextCheckState() override
-        {
-            // A chosen option stays chosen: another choice moves it.
-            setChecked(true);
-        }
-    };
-
-    void restack()
-    {
-        track->setDirection(stacked ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight);
-        setSizePolicy(stacked ? QSizePolicy::Expanding : QSizePolicy::Maximum, QSizePolicy::Fixed);
-        for (Choice* const choice : choices) {
-            choice->setSizePolicy(stacked ? QSizePolicy::Expanding : QSizePolicy::Preferred,
-                                  QSizePolicy::Fixed);
-        }
-        // At full width the segment takes the row; side by side it keeps to its start edge.
-        if (QWidget* const holder = parentWidget()) {
-            if (QLayout* const layout = holder->layout()) {
-                layout->setAlignment(this, stacked ? Qt::Alignment() : Qt::AlignLeading);
-            }
-        }
-        updateGeometry();
-    }
-
-    QBoxLayout* track = nullptr;
-    QVector<Choice*> choices;
-    bool stacked = false;
-};
-
 /** The row that holds a segment: it tells the segment how much room it has. */
 class SegmentLine : public QWidget
 {
@@ -605,7 +460,7 @@ public:
     {
     }
 
-    Segment* segment = nullptr;
+    AirSegment* segment = nullptr;
 
 protected:
     void resizeEvent(QResizeEvent* event) override
@@ -1168,7 +1023,7 @@ QWidget* AirSettingsPage::segmentRow(QVBoxLayout* rows, const Words& title,
     box->setContentsMargins(0, 0, 0, 0);
     box->setSpacing(Space::s8);
     box->addWidget(label(TextRole::Body, Color::Ink, line, title));
-    auto* const segment = new Segment(line);
+    auto* const segment = new AirSegment(line);
     line->segment = segment;
     segment->setChoices(static_cast<int>(choices.size()), [this, write](int index) {
         write(index);

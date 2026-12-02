@@ -124,3 +124,9 @@ release. Nothing is listed as tested without a run.
   container, light and dark, left to right and right to left). macOS and Windows: tests and builds, no pointer yet.
 - Albums on iOS (MED-01): unit tests, the shared vectors and snapshots on a simulator. Not used by hand: two phones, a
   real network, the order by drag, Save all, the choice of where to forward, VoiceOver by ear.
+- NOT-04 (#510): used by hand with the release build on emulators. Android 16 (API 36): two chats in a row, a call
+  over one, two and three unread messages with the screen off, a call with the full screen denied, the summary taken
+  away with the last notification, a chat set to No sound. Android 13 (API 33): with the screen off a call wakes it
+  and shows full screen; with the screen on it shows as a call with Decline and Answer, a video call with Video. Not
+  tried: a phone (vibration was not felt, no shade of a phone maker) and a push of the relay to an app that was
+  stopped. The buttons of a call are drawn in the language of the phone, not in that of the app.

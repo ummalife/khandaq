@@ -1320,8 +1320,12 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             // The notice has the line until it ends; it draws the hint again then.
             return;
         }
-        final AirConversationModel.ComposeHint composeHint = AirConversationModel.ComposeHint.make(
-                saved, s.exists, s.reach, !s.groupSeen.isEmpty());
+        // KHANDAQ (UX-1, 02.12.2026): our own node first: offline or connecting, it is not the person who is away.
+        // Saved Messages never leave the phone, and nothing goes to a removed contact.
+        final AirConversationModel.ComposeHint ownNode = saved || !s.exists ? null
+                : AirConversationModel.ComposeHint.ownNode(AirNetworkActivity.stateNow());
+        final AirConversationModel.ComposeHint composeHint = ownNode != null ? ownNode
+                : AirConversationModel.ComposeHint.make(saved, s.exists, s.reach, !s.groupSeen.isEmpty());
         final String hintName = AirConversationModel.hintName(s.name);
         final String text;
         switch (composeHint.kind)
@@ -1337,6 +1341,10 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                 break;
             case WAIT_LINK:
                 text = activity.getString(R.string.air_compose_hint_wait_link_format, NameRules.isolate(hintName));
+                break;
+            case SELF_CONNECTING:
+            case SELF_OFFLINE:
+                text = activity.getString(ownNodeText(composeHint));
                 break;
             case EMPTY:
             default:
@@ -1358,6 +1366,16 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                 break;
         }
         updateHintRow();
+    }
+
+    /**
+     * KHANDAQ (UX-1, 02.12.2026): the words of a line of our own node
+     * ({@link AirConversationModel.ComposeHint#ownNode}), in a person's chat and in a group alike.
+     */
+    static int ownNodeText(final AirConversationModel.ComposeHint ownNode)
+    {
+        return ownNode.kind == AirConversationModel.ComposeHint.Kind.SELF_OFFLINE
+               ? R.string.air_compose_hint_self_offline : R.string.air_compose_hint_self_connecting;
     }
 
     private void showDot(final int colorRes)

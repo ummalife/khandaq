@@ -297,3 +297,17 @@ release. Nothing is listed as tested without a run.
   the conversation hidden and the call left. iOS has no old groups. Checked by the unit tests, run offscreen on macOS
   (airpushtotalk_test), and by a strict build for Windows. Not used by hand: a call opens the microphone, which is
   not used on the machines at hand; Linux was not built for this change.
+- NET-01, the line under the field while our own node is not connected (UX-1, 2 December): Android spoke there only of
+  the other side. With the phone in airplane mode, a person's chat said the person was offline, and a group said "All
+  6 get it now: everyone is online" with the green dot, under the band "No network". Both say first now what DESIGN.md
+  asks of a conversation, in the words of iOS and with the dot of waiting: "Waits in transit: this phone has no
+  network. It will go on its own" while the phone has none, and "Waits in transit: the app is connecting. It will go
+  on its own" while the node connects. Used on an emulator with Android 16 (API 36), in a try build of the change:
+  with airplane mode on, a test group said those words within seven seconds, and so did the chat with Khandaq Demo;
+  with it off again, that chat said "the app is connecting" after about five seconds, then that Khandaq Demo was
+  offline, then "Goes right away" at about twelve, and the group said "All 6 get it now" again; Saved Messages kept
+  "The note stays only on this device"; in Arabic, the group said the words of no network from right to left. Nothing
+  was sent. The header of the group still counts six online, and its band "Get it now" still shows six, while the
+  phone has no network: not changed here. The desktop says the same in a person's chat ("this computer"); a group
+  there speaks for our node too, but says its Send waits, since the desktop keeps no group message for later. Not
+  tried: a phone, TalkBack, a restricted network (it takes the words of connecting).

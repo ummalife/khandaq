@@ -734,7 +734,7 @@ final class AirBubbleCellTests: CellSnapshotTest {
         model.spokenAuthor = "Amina"
         let shown = cell(model)
         XCTAssertTrue(shown.bubbleView.authorLabel.isHidden)
-        XCTAssertEqual(shown.accessibilityLabel, "Amina, 9:41")
+        XCTAssertEqual(shown.accessibilityLabel, NameDisplay.isolate("Amina") + ", 9:41")
         XCTAssertEqual(shown.accessibilityValue, "Salam")
         XCTAssertTrue(shown.isAccessibilityElement)
     }

@@ -337,7 +337,7 @@ class AirConversationModelTests: XCTestCase {
         var meta = MessageReplyHelper.ReplyMeta()
         meta.senderName = "QA A"
         meta.previewText = "hello\nfrom Windows "
-        XCTAssertEqual(MessageReplyHelper.spokenQuote(meta), "In reply to QA A, hello from Windows")
+        XCTAssertEqual(MessageReplyHelper.spokenQuote(meta), "In reply to \(NameDisplay.isolate("QA A")), hello from Windows")
         meta.senderName = ""
         XCTAssertEqual(MessageReplyHelper.spokenQuote(meta), "In reply to Unknown, hello from Windows")
         meta.previewText = " \n "
@@ -354,7 +354,7 @@ class AirConversationModelTests: XCTestCase {
         use("ru")
         meta.senderName = "QA A"
         meta.previewText = "привет"
-        XCTAssertEqual(MessageReplyHelper.spokenQuote(meta), "В ответ QA A, привет")
+        XCTAssertEqual(MessageReplyHelper.spokenQuote(meta), "В ответ \(NameDisplay.isolate("QA A")), привет")
     }
 
     func testAwayTextCountsInWordsThatAgreeWithTheNumber() {

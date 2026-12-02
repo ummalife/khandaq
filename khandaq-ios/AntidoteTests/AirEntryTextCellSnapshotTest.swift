@@ -730,7 +730,7 @@ class AirAuthorTileTests: CellSnapshotTest {
         let cell = textCell(entry(showsTile: true) { _ in })
         XCTAssertFalse(cell.authorTile.isAccessibilityElement)
         XCTAssertTrue(cell.isAccessibilityElement, "an entry without its name is one element, as before")
-        XCTAssertEqual(cell.accessibilityLabel, "Amina, 9:41")
+        XCTAssertEqual(cell.accessibilityLabel, NameDisplay.isolate("Amina") + ", 9:41")
     }
 
     /// The bubbles of a run stand in one column, whether their entry shows the tile or not; the name in the first one
@@ -932,7 +932,7 @@ class AirAuthorTapTests: CellSnapshotTest {
         XCTAssertEqual(elements.count, 2)
         let entry = try XCTUnwrap(elements.first as? UIAccessibilityElement)
         XCTAssertEqual(entry.accessibilityLabel, cell.accessibilityLabel, "the entry says what the row said")
-        XCTAssertEqual(cell.accessibilityLabel, "Amina, moderator, 9:41")
+        XCTAssertEqual(cell.accessibilityLabel, NameDisplay.isolate("Amina, moderator") + ", 9:41")
         XCTAssertEqual(entry.accessibilityValue, cell.accessibilityValue)
         XCTAssertTrue(elements.last as? AirAuthorLabel === label)
         XCTAssertTrue(label.isAccessibilityElement)
@@ -1115,8 +1115,9 @@ class AirEntrySpokenReplyTests: CellSnapshotTest {
         model.replyMeta = meta
         let cell = AirEntryTextCell()
         cell.setupWithTheme(theme, model: model)
-        XCTAssertEqual(cell.accessibilityLabel, "Amina, 9:41")
-        XCTAssertEqual(cell.accessibilityValue, "In reply to Yusuf, Are we still on for tonight?, See you at the gate")
+        XCTAssertEqual(cell.accessibilityLabel, NameDisplay.isolate("Amina") + ", 9:41")
+        XCTAssertEqual(cell.accessibilityValue,
+                       "In reply to \(NameDisplay.isolate("Yusuf")), Are we still on for tonight?, See you at the gate")
 
         model.replyMeta = nil
         cell.setupWithTheme(theme, model: model)

@@ -116,10 +116,15 @@ final class AirBubbleEntry {
         }
     }
 
-    /// Who wrote the entry and when, for the start of what VoiceOver says.
+    /// Who wrote the entry and when, for the start of what VoiceOver says; the author isolated (UX-1, CNT-09). A text, a
+    /// file, an album and a call say it alike.
     static func spokenLabel(_ model: ChatMovableDateCellModel) -> String {
         let time = model.timeText.isEmpty ? model.dateString : model.timeText
-        return [model.spokenAuthor, time].filter { !$0.isEmpty }.joined(separator: ", ")
+        return spokenLabel(author: model.spokenAuthor, time: time)
+    }
+
+    static func spokenLabel(author: String, time: String) -> String {
+        return [NameDisplay.spokenName(author), time].filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
     /// Where everything stands in a row of a log `logWidth` wide; worked out once for what the row shows.

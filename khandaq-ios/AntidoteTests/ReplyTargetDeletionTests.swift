@@ -115,7 +115,8 @@ final class ReplyTargetDeletionTests: XCTestCase {
         var meta = reply(41, t)
         meta.targetDeleted = true
         let spoken = MessageReplyHelper.spokenQuote(meta)
-        XCTAssertEqual(spoken, String(localized: "chat_reply_header", "Tester") + ", " + String(localized: "chat_reply_deleted"))
+        XCTAssertEqual(spoken, String(localized: "chat_reply_header", NameDisplay.isolate("Tester")) + ", "
+                       + String(localized: "chat_reply_deleted"))
         XCTAssertFalse(spoken?.contains("Lunch at one?") ?? true)
         XCTAssertNotEqual(String(localized: "chat_reply_deleted"), "chat_reply_deleted")
     }

@@ -207,6 +207,12 @@ enum AirGroupRoster {
     }
 
     /// The second line of a member row: the role, then "online" or how long ago this device saw them.
+    /// A moderator or the founder to ask for the right to write, in the sheet of the read-only bar: the name isolated
+    /// before the words of their status (UX-1, CNT-09).
+    static func askLine(for member: AirGroupMember, now: TimeInterval) -> String {
+        return NameDisplay.isolate(member.name) + ", " + statusLine(for: member, now: now)
+    }
+
     static func statusLine(for member: AirGroupMember, now: TimeInterval) -> String {
         let role = AirGroupRoles.name(member.role)
         let presence: String

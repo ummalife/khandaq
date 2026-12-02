@@ -87,7 +87,7 @@ and `?`.
 | CNT-06 | Pinned chats, favourites, requests, folders by kind | yes | yes | yes | yes | yes | |
 | CNT-07 | Select several chats | yes | yes | no | no | no | Wave 2. |
 | CNT-08 | Names: digits, hyphen, apostrophe | part | part | part | part | part | Written on all clients, in tests. |
-| CNT-09 | A name, a group's name or a quote put into our words stands between FSI and PDI, on the screen and to a screen reader, so that an Arabic one does not turn an English line, nor a Latin one an Arabic line (NAMES.md §6.2) | yes | part | yes | yes | yes | iOS: the plate over the field, the read-only bar, and what VoiceOver says of a reply, an entry, a system line and your own name, in a pull request of its own, with the four places Android found by hand: a file, an album, a row of the list and a hit of the search. Not swept yet on any client: the notifications of the phones and the call screens. |
+| CNT-09 | A name, a group's name or a quote put into our words stands between FSI and PDI, on the screen and to a screen reader, so that an Arabic one does not turn an English line, nor a Latin one an Arabic line (NAMES.md §6.2) | yes | yes | yes | yes | yes | Not swept yet on any client: the notifications of the phones and the call screens. |
 | CNT-10 | Our words write their times, dates, lengths, counts and sizes in the digits of the app's language, Arabic-Indic in Arabic and 0 to 9 in the others, never what people wrote, a name, a link, a key, an ID or a code (DESIGN.md: Bubbles, Digits) | yes | part | yes | yes | yes | iOS: the places of the desktop listed in the note below, in a pull request of its own. |
 | PRF-01 | Export and import a profile file | yes | yes | yes | yes | yes | |
 | PRF-02 | Encrypted backup of the whole profile | yes | no | no | no | no | Wave 3, with one format for all. |
@@ -284,7 +284,12 @@ release. Nothing is listed as tested without a run.
   a hit of the search, an entry and the quote over it, a file and an album, the band of a group and the members of its
   dossier holds each name between the marks. Not reached by hand: the list of mentions, the dialog of moderators to
   ask and the button of a name in a system line; nothing was heard with TalkBack itself, and the interface was not
-  used in Arabic.
+  used in Arabic. iOS was checked by its unit tests: AirNamesIsolatedTests reads each place with an Arabic name in
+  English and in Russian and a Latin name in Arabic: the plate over the field, the quote of a reply, an entry (a text,
+  a file, an album and a call say their author by the same words), a row of the list, a hit of the search, the button
+  of a name in a system line, a moderator to ask in the sheet of the read-only bar, and your own name. It is heard by
+  no screen reader yet: by hand first, with VoiceOver in English and in Arabic, a row of the list and a hit of the
+  search, an entry, a reply and its quote, a file and an album in a group, and the sheet of moderators to ask.
 - CNT-10 (UX-1): the desktop was checked by its unit tests, run offscreen on macOS (159 of 159 pass; airdigits_test
   reads each kind of number in Arabic, and in English again after it), and built strictly for Windows (no warning);
   it is seen on no screen yet. Its places: the times of entries, of the tray, of the list and of "online since", the

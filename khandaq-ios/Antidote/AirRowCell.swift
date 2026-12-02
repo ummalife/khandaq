@@ -259,8 +259,9 @@ final class AirRowCell: UITableViewCell {
         }
     }
 
-    private static func accessibilityText(for entry: AirEntry, reach: String) -> String {
-        var parts = [entry.title]
+    /// The row for VoiceOver: its name isolated before the words of it (UX-1, CNT-09).
+    static func accessibilityText(for entry: AirEntry, reach: String) -> String {
+        var parts = [NameDisplay.spokenName(entry.title)].filter { !$0.isEmpty }
         if entry.pinOrder != nil {
             parts.append(String(localized: "air_pinned_a11y"))
         }
@@ -589,7 +590,12 @@ final class AirMessageCell: UITableViewCell {
         titleLabel.text = hit.title
         timeLabel.text = hit.timeText
         snippetLabel.attributedText = AirMessageCell.highlighted(hit.snippet, query: query)
-        accessibilityLabel = [hit.title, hit.snippet, hit.timeText].filter { !$0.isEmpty }.joined(separator: ", ")
+        accessibilityLabel = AirMessageCell.spokenText(for: hit)
+    }
+
+    /// A hit for VoiceOver: the name of its chat isolated, then the words and the time (UX-1, CNT-09).
+    static func spokenText(for hit: AirMessageHit) -> String {
+        return [NameDisplay.spokenName(hit.title), hit.snippet, hit.timeText].filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
     static func highlighted(_ snippet: String, query: String) -> NSAttributedString {

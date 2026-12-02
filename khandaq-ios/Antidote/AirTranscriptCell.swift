@@ -546,7 +546,7 @@ final class AirEntryTextCell: ChatBaseTextCell {
             return
         }
 
-        spokenLabel = [entry.spokenAuthor, entry.timeText].filter { !$0.isEmpty }.joined(separator: ", ")
+        spokenLabel = AirBubbleEntry.spokenLabel(author: entry.spokenAuthor, time: entry.timeText)
         var value = [String]()
         if let marks = transcriptMarksSpoken {
             value.append(marks)

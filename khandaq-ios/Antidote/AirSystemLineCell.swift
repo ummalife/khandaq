@@ -303,6 +303,11 @@ final class AirSystemLineView: UIView {
 final class AirSystemLineCell: UITableViewCell {
     static let reuseIdentifier = "AirSystemLineCell"
 
+    /// The button of a name in the line for VoiceOver, the name isolated in our words (UX-1, CNT-09).
+    static func nameButtonLabel(_ name: String) -> String {
+        return String(localized: "air_system_line_open_member_format", NameDisplay.isolate(name))
+    }
+
     let lineView = AirSystemLineView()
     /// What a tap on a name opens: the name, the view it is drawn in and where in it.
     private var onOpen: ((AirSystemLine.Name, UIView, CGRect) -> Void)?
@@ -463,7 +468,7 @@ final class AirSystemLineCell: UITableViewCell {
                 nameElements = opening.map { index in
                     let element = AirSystemLineNameElement(accessibilityContainer: self)
                     element.index = index
-                    element.accessibilityLabel = String(localized: "air_system_line_open_member_format", names[index].name)
+                    element.accessibilityLabel = AirSystemLineCell.nameButtonLabel(names[index].name)
                     element.accessibilityHint = String(localized: "air_group_member_hint")
                     element.accessibilityTraits = UIAccessibilityTraitButton
                     element.onActivate = { [weak self] in

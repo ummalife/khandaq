@@ -147,6 +147,8 @@
     <string name="air_compose_hint_live_format">ستُرسل فورًا: %1$s متصل</string>
     <string name="air_compose_hint_wait_format">ستنتظر في الطريق: %1$s غير متصل. ستُرسل تلقائيًا</string>
     <string name="air_compose_hint_wait_link_format">ستنتظر في الطريق: لم يُنشأ الاتصال المباشر مع %1$s بعد. ستُرسل تلقائيًا</string>
+    <string name="air_compose_hint_self_connecting">ستنتظر في الطريق: التطبيق يتصل بالشبكة. ستُرسل تلقائيًا</string>
+    <string name="air_compose_hint_self_offline">ستنتظر في الطريق: لا شبكة على هذا الهاتف. ستُرسل تلقائيًا</string>
     <string name="air_compose_hint_saved">ستبقى الملاحظة على هذا الجهاز فقط</string>
     <plurals name="air_compose_bytes_left">
         <item quantity="zero">المتبقي: %1$d بايت</item>

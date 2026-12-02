@@ -262,6 +262,32 @@ public class AirConversationModelTest
     }
 
     /**
+     * UX-1 (E4): while our own node is not connected, the line speaks for it, whatever the other side's state, as
+     * AirComposeHint.ownNode of iOS: connecting, or on a network that lets nothing through, "the app is connecting";
+     * with no network, "this phone has no network". The dot is the one of waiting. Nothing while the node is online.
+     */
+    @Test
+    public void compose_hint_of_our_own_node()
+    {
+        assertHint(ComposeHint.Kind.SELF_CONNECTING, ComposeHint.Dot.TRANSIT,
+                   ComposeHint.ownNode(AirModel.NetworkState.CONNECTING));
+        assertHint(ComposeHint.Kind.SELF_CONNECTING, ComposeHint.Dot.TRANSIT,
+                   ComposeHint.ownNode(AirModel.NetworkState.RESTRICTED));
+        assertHint(ComposeHint.Kind.SELF_OFFLINE, ComposeHint.Dot.TRANSIT,
+                   ComposeHint.ownNode(AirModel.NetworkState.OFFLINE));
+        assertNull(ComposeHint.ownNode(AirModel.NetworkState.DIRECT));
+        assertNull(ComposeHint.ownNode(AirModel.NetworkState.RELAY));
+        assertNull(ComposeHint.ownNode(null));
+        // A state added later is decided here too.
+        assertEquals(5, AirModel.NetworkState.values().length);
+        // The line of our node is not one of the person's.
+        assertFalse(ComposeHint.ownNode(AirModel.NetworkState.CONNECTING)
+                               .equals(ComposeHint.make(false, true, Reach.CONNECTING)));
+        assertFalse(ComposeHint.ownNode(AirModel.NetworkState.OFFLINE)
+                               .equals(ComposeHint.ownNode(AirModel.NetworkState.CONNECTING)));
+    }
+
+    /**
      * Inbox #81: a contact met in a group as a member, with no link of their own yet, is seen in the first group of
      * the chat list we are connected to in which that member is online.
      */

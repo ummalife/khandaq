@@ -132,6 +132,8 @@
     <string name="air_compose_hint_live_format">会立即发出：%1$s 在线</string>
     <string name="air_compose_hint_wait_format">将在传送中等待：%1$s 不在线，之后会自动发出</string>
     <string name="air_compose_hint_wait_link_format">将在传送中等待：与 %1$s 的直连尚未建立，之后会自动发出</string>
+    <string name="air_compose_hint_self_connecting">将在传送中等待：应用正在连接，之后会自动发出</string>
+    <string name="air_compose_hint_self_offline">将在传送中等待：这台手机没有网络，之后会自动发出</string>
     <string name="air_compose_hint_saved">笔记只保存在此设备上</string>
     <plurals name="air_compose_bytes_left">
         <item quantity="other">还剩 %1$d 字节</item>

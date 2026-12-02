@@ -141,6 +141,8 @@
     <string name="air_compose_hint_live_format">Уйдёт сразу: %1$s в сети</string>
     <string name="air_compose_hint_wait_format">Подождёт в пути: %1$s не в сети. Уйдёт само</string>
     <string name="air_compose_hint_wait_link_format">Подождёт в пути: личная связь с %1$s ещё не установлена. Уйдёт само</string>
+    <string name="air_compose_hint_self_connecting">Подождёт в пути: приложение подключается. Уйдёт само</string>
+    <string name="air_compose_hint_self_offline">Подождёт в пути: у телефона нет сети. Уйдёт само</string>
     <string name="air_compose_hint_saved">Заметка останется только на этом устройстве</string>
     <plurals name="air_compose_bytes_left">
         <item quantity="one">остался %1$d байт</item>

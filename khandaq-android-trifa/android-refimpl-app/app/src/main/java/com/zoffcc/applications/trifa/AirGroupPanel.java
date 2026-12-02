@@ -629,6 +629,18 @@ final class AirGroupPanel
             // The notice has the line until it ends; it draws the hint again then.
             return;
         }
+        // KHANDAQ (UX-1, 02.12.2026): our own node first, in the words of a person's chat, as on iOS: offline or
+        // connecting, a message waits on this phone and goes once the node is back, whoever the group has. The
+        // desktop keeps no group message for later, so its Send waits there instead, in words of its own.
+        final AirConversationModel.ComposeHint ownNode =
+                AirConversationModel.ComposeHint.ownNode(AirNetworkActivity.stateNow());
+        if (ownNode != null)
+        {
+            setText(hint, activity.getString(AirChatPanel.ownNodeText(ownNode)));
+            showDot(R.color.kq_transit);
+            updateHintRow();
+            return;
+        }
         setText(hint, hintText(activity, reach));
         switch (reach.dot())
         {

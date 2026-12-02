@@ -494,6 +494,13 @@ final class AirConversationModel
              * own": no link of their own yet, but online in one of our groups.
              */
             WAIT_LINK,
+            /**
+             * KHANDAQ (UX-1, 02.12.2026): "Waits in transit: the app is connecting. It will go on its own": our own
+             * node has a network and looks for the others, or a network lets nothing through (restricted).
+             */
+            SELF_CONNECTING,
+            /** KHANDAQ (UX-1): "Waits in transit: this phone has no network. It will go on its own". */
+            SELF_OFFLINE,
             /** The contact was removed: no line. */
             EMPTY
         }
@@ -540,6 +547,32 @@ final class AirConversationModel
                 return new ComposeHint(Kind.LIVE, Dot.LIVE);
             }
             return new ComposeHint(inGroup ? Kind.WAIT_LINK : Kind.WAIT, Dot.TRANSIT);
+        }
+
+        /**
+         * KHANDAQ (UX-1, 02.12.2026): while our own node is not connected, the line says so, in a person's chat and
+         * in a group, before anything it says of the others (E4): the person was said to be offline when this phone
+         * was the one without a network. Nothing is refused, the message waits on its way. Null while the node is
+         * online, as AirComposeHint.ownNode of iOS.
+         */
+        static ComposeHint ownNode(final AirModel.NetworkState state)
+        {
+            if (state == null)
+            {
+                return null;
+            }
+            switch (state)
+            {
+                case CONNECTING:
+                case RESTRICTED:
+                    return new ComposeHint(Kind.SELF_CONNECTING, Dot.TRANSIT);
+                case OFFLINE:
+                    return new ComposeHint(Kind.SELF_OFFLINE, Dot.TRANSIT);
+                case DIRECT:
+                case RELAY:
+                default:
+                    return null;
+            }
         }
 
         @Override

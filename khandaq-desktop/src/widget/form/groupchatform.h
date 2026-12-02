@@ -29,6 +29,7 @@
 #include "src/model/air/airlocalstore.h"
 #include "src/model/air/airmention.h"
 #include "src/persistence/igroupsettings.h"
+#include "src/widget/air/airpushtotalk.h"
 
 #include <QHash>
 #include <QMap>
@@ -297,6 +298,8 @@ private:
     void sendPrivate(const QString& peerKey, const QString& text);
     void joinGroupCall();
     void leaveGroupCall();
+    /** KHANDAQ (UX-1): what Ctrl+P held makes of the mic, while we are in the call. */
+    void setPushToTalk(AirPushToTalk::Mic mic);
     /** KHANDAQ (30.11.2026): whether any of the files went, or waits in the queue to. */
     bool sendFilesToGroup(const QStringList& paths);
     /**
@@ -311,6 +314,8 @@ private:
     Group* group;
     TabCompleter* tabber;
     bool inCall;
+    /** KHANDAQ (UX-1): Ctrl+P held, in a voice call of an old group. */
+    AirPushToTalk pushToTalk;
     Settings& settings;
     Style& style;
     FriendList& friendList;

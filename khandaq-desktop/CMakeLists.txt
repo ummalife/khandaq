@@ -599,6 +599,8 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/air/airlocal.h
   src/widget/air/airmutemenu.cpp
   src/widget/air/airmutemenu.h
+  src/widget/air/airpushtotalk.cpp
+  src/widget/air/airpushtotalk.h
   src/widget/air/airmediaparts.cpp
   src/widget/air/airmediaparts.h
   src/widget/air/airmessagepopup.cpp

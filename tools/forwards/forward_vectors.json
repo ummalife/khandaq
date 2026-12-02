@@ -42,6 +42,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "Salam",
    "side": "end",
    "line": null,
@@ -52,6 +53,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ Forwarded from Amina\nSalam",
    "side": "start",
    "line": {
@@ -65,6 +67,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ Amina · Lessons\nSalam",
    "side": "start",
    "line": {
@@ -79,6 +82,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ Переслано от Амина\nSalam",
    "side": "start",
    "line": {
@@ -92,6 +96,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ معاد توجيهها من أمينة\nSalam",
    "side": "start",
    "line": {
@@ -105,6 +110,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ أُعيد توجيهها من أمينة\nSalam",
    "side": "start",
    "line": {
@@ -118,6 +124,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ 转发自阿米娜\nSalam",
    "side": "start",
    "line": {
@@ -131,6 +138,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ Forwarded\nSalam",
    "side": "start",
    "line": {
@@ -144,6 +152,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ Переслано\nSalam",
    "side": "start",
    "line": {
@@ -157,6 +166,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ معاد توجيهها\nSalam",
    "side": "start",
    "line": {
@@ -170,6 +180,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ أُعيد توجيهها\nSalam",
    "side": "start",
    "line": {
@@ -183,6 +194,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ 已转发\nSalam",
    "side": "start",
    "line": {
@@ -196,6 +208,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ Forwarded from (null)\nSalam",
    "side": "start",
    "line": {
@@ -209,6 +222,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ Unknown\nSalam",
    "side": "start",
    "line": {
@@ -222,6 +236,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ Неизвестно · Уроки\nSalam",
    "side": "start",
    "line": {
@@ -236,6 +251,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ Forwarded · Уроки\nSalam",
    "side": "start",
    "line": {
@@ -250,6 +266,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ Переслано · Уроки\nSalam",
    "side": "start",
    "line": {
@@ -264,6 +281,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ معاد توجيهها · Уроки\nSalam",
    "side": "start",
    "line": {
@@ -278,6 +296,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ أُعيد توجيهها · Уроки\nSalam",
    "side": "start",
    "line": {
@@ -292,6 +311,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ 已转发 · Уроки\nSalam",
    "side": "start",
    "line": {
@@ -306,6 +326,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ (null) · Уроки\nSalam",
    "side": "start",
    "line": {
@@ -320,6 +341,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ null · Уроки\nSalam",
    "side": "start",
    "line": {
@@ -334,6 +356,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ You\nSalam",
    "side": "end",
    "line": null,
@@ -344,6 +367,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ Вы\nSalam",
    "side": "end",
    "line": null,
@@ -354,6 +378,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ أنت\nSalam",
    "side": "end",
    "line": null,
@@ -364,6 +389,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ 你\nSalam",
    "side": "end",
    "line": null,
@@ -374,6 +400,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ Forwarded from Вы\nSalam",
    "side": "end",
    "line": null,
@@ -384,6 +411,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ Forwarded from You\nSalam",
    "side": "end",
    "line": null,
@@ -394,6 +422,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ YOU\nSalam",
    "side": "end",
    "line": null,
@@ -404,6 +433,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ Y0u\nSalam",
    "side": "end",
    "line": null,
@@ -414,6 +444,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ ВЫ\nSalam",
    "side": "end",
    "line": null,
@@ -424,6 +455,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ В​ы\nSalam",
    "side": "end",
    "line": null,
@@ -434,6 +466,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ انت\nSalam",
    "side": "end",
    "line": null,
@@ -444,6 +477,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ Amina\n↪ Bilal\n↪ Omar\nSalam",
    "side": "start",
    "line": {
@@ -457,6 +491,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ Amina\n↪ Bilal\n↪ Omar\n↪ Musa\nSalam",
    "side": "start",
    "line": {
@@ -470,6 +505,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "  ↪ Amina\r\nSalam",
    "side": "start",
    "line": {
@@ -483,6 +519,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ Forwarded from Member #A1B2C3\nSalam",
    "side": "start",
    "line": {
@@ -492,10 +529,97 @@
    "words": "Salam"
   },
   {
+   "what": "A line is trimmed of spaces and control characters alone; spaces of another kind round a name go as the name is cleaned, and a word for nobody among them still names nobody.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "confirmed": true,
+   "text": "↪ Forwarded from  Amina　\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": "Amina"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "A line is trimmed of spaces and control characters alone; spaces of another kind round a name go as the name is cleaned, and a word for nobody among them still names nobody.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "confirmed": true,
+   "text": "↪ 　Amina  ·  Lessons　\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": "Amina",
+    "group": "Lessons"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "A line is trimmed of spaces and control characters alone; spaces of another kind round a name go as the name is cleaned, and a word for nobody among them still names nobody.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "confirmed": true,
+   "text": "↪ Forwarded from  Member #A1B2C3\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": "Member #A1B2C3"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "A line is trimmed of spaces and control characters alone; spaces of another kind round a name go as the name is cleaned, and a word for nobody among them still names nobody.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "confirmed": true,
+   "text": "↪ Forwarded from  (null)\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": ""
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "A line is trimmed of spaces and control characters alone; spaces of another kind round a name go as the name is cleaned, and a word for nobody among them still names nobody.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "confirmed": true,
+   "text": "↪ 　Forwarded  · Lessons\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": "",
+    "group": "Lessons"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "A line is trimmed of spaces and control characters alone; spaces of another kind round a name go as the name is cleaned, and a word for nobody among them still names nobody.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "confirmed": true,
+   "text": "↪ 　\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": ""
+   },
+   "words": "Salam"
+  },
+  {
    "what": "No forward: a header with no words after it, no name in it, a line too long to be one, a mark that does not open the text.",
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ Amina",
    "side": "end",
    "line": null,
@@ -506,6 +630,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ Amina\n  ",
    "side": "end",
    "line": null,
@@ -516,6 +641,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ \nSalam",
    "side": "end",
    "line": null,
@@ -526,6 +652,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nSalam",
    "side": "end",
    "line": null,
@@ -536,6 +663,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "Salam\n↪ Amina",
    "side": "end",
    "line": null,
@@ -546,6 +674,7 @@
    "in": "saved",
    "author": "me",
    "name": "",
+   "confirmed": true,
    "text": "↪ Forwarded from Omar\nSalam",
    "side": "start",
    "line": {
@@ -559,6 +688,7 @@
    "in": "person",
    "author": "A",
    "name": "Amina",
+   "confirmed": true,
    "text": "↪ Forwarded from Omar\nSalam",
    "side": "start",
    "line": {
@@ -572,6 +702,7 @@
    "in": "person",
    "author": "A",
    "name": "Amina",
+   "confirmed": true,
    "text": "↪ Forwarded from Вы\nSalam",
    "side": "start",
    "line": {
@@ -585,6 +716,7 @@
    "in": "person",
    "author": "A",
    "name": "Amina",
+   "confirmed": true,
    "text": "↪ You\nSalam",
    "side": "start",
    "line": {
@@ -598,6 +730,7 @@
    "in": "person",
    "author": "A",
    "name": "Amina",
+   "confirmed": true,
    "text": "↪ أنت\nSalam",
    "side": "start",
    "line": {
@@ -611,6 +744,7 @@
    "in": "group",
    "author": "B",
    "name": "Bilal",
+   "confirmed": true,
    "text": "↪ Вы\nSalam",
    "side": "start",
    "line": {
@@ -620,10 +754,39 @@
    "words": "Salam"
   },
   {
+   "what": "A member whose authorship nobody confirmed is named by the label of their key.",
+   "in": "group",
+   "author": "B",
+   "name": "Bilal",
+   "confirmed": false,
+   "text": "↪ Вы\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "author",
+    "label": "member"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "Whom a header names in words is shown as it says, whoever's message it is: nothing confirms it.",
+   "in": "group",
+   "author": "B",
+   "name": "Bilal",
+   "confirmed": false,
+   "text": "↪ Forwarded from Omar\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": "Omar"
+   },
+   "words": "Salam"
+  },
+  {
    "what": "An author with no name of their own to show: the label of their key.",
    "in": "person",
    "author": "A",
    "name": "",
+   "confirmed": true,
    "text": "↪ Вы\nSalam",
    "side": "start",
    "line": {
@@ -637,6 +800,7 @@
    "in": "group",
    "author": "B",
    "name": "",
+   "confirmed": true,
    "text": "↪ Forwarded from You\nSalam",
    "side": "start",
    "line": {
@@ -650,6 +814,7 @@
    "in": "person",
    "author": "A",
    "name": "You",
+   "confirmed": true,
    "text": "↪ Вы\nSalam",
    "side": "start",
    "line": {
@@ -663,6 +828,7 @@
    "in": "group",
    "author": "B",
    "name": "You",
+   "confirmed": true,
    "text": "↪ Forwarded from You\nSalam",
    "side": "start",
    "line": {
@@ -676,6 +842,7 @@
    "in": "person",
    "author": "A",
    "name": "Unknown",
+   "confirmed": true,
    "text": "↪ Вы\nSalam",
    "side": "start",
    "line": {
@@ -689,6 +856,7 @@
    "in": "group",
    "author": "B",
    "name": "Unknown",
+   "confirmed": true,
    "text": "↪ Forwarded from You\nSalam",
    "side": "start",
    "line": {
@@ -702,6 +870,7 @@
    "in": "person",
    "author": "me",
    "name": "Yusuf",
+   "confirmed": true,
    "text": "↪ Вы\nSalam",
    "side": "end",
    "line": {
@@ -714,6 +883,7 @@
    "in": "person",
    "author": "me",
    "name": "Yusuf",
+   "confirmed": true,
    "text": "↪ Forwarded from Amina\nSalam",
    "side": "end",
    "line": {
@@ -960,6 +1130,40 @@
    "goes": {
     "header": {
      "label": "contact"
+    },
+    "words": "Salam"
+   }
+  },
+  {
+   "what": "Spaces of another kind round a name are no part of it.",
+   "from": "person",
+   "group": null,
+   "author": "A",
+   "name": " Amina　",
+   "alias": "",
+   "confirmed": true,
+   "text": "Salam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": "Amina"
+    },
+    "words": "Salam"
+   }
+  },
+  {
+   "what": "Nor round the name in a header of ours.",
+   "from": "person",
+   "group": null,
+   "author": "me",
+   "name": "Yusuf",
+   "alias": "",
+   "confirmed": true,
+   "text": "↪ Forwarded from  Amina　\nSalam",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": "Amina"
     },
     "words": "Salam"
    }
@@ -1310,9 +1514,84 @@
    "goes": null
   }
  ],
- "glue": [],
+ "glue": [
+  {
+   "letter": "cases",
+   "says": "Every case of the reads and of the writes, through the client's own reader and writer.",
+   "tests": {
+    "android": [
+     "every_case_of_the_reads",
+     "every_case_of_the_writes"
+    ],
+    "desktop": [],
+    "ios": []
+   }
+  },
+  {
+   "letter": "words",
+   "says": "The mark, the dot, the limits and every word of the contract read as it says.",
+   "tests": {
+    "android": [
+     "the_words_of_the_contract_are_the_ones_of_this_port"
+    ],
+    "desktop": [],
+    "ios": []
+   }
+  },
+  {
+   "letter": "names",
+   "says": "A forward names the author by the name they gave themselves, as this device knows them by their key, never the alias they have here, else by the label of their key; ours by our own name, and into Saved Messages with no header.",
+   "tests": {
+    "android": [
+     "a_person_is_named_by_the_name_they_gave_themselves",
+     "our_own_message_goes_under_our_name_and_into_saved_messages_without_a_header"
+    ],
+    "desktop": [],
+    "ios": []
+   }
+  },
+  {
+   "letter": "you",
+   "says": "Our word for us over a forward (\"Forwarded from you\") is shown, over a forward of ours that an older version wrote, and never written: no forward says it, nor names anybody by a word for us.",
+   "tests": {
+    "android": [
+     "the_word_for_you_is_shown_and_never_written"
+    ],
+    "desktop": [],
+    "ios": []
+   }
+  },
+  {
+   "letter": "nobody",
+   "says": "A member nobody confirmed, and a service line, go as of nobody; the group goes into Saved Messages only, and a line an older version kept there with a title alone says nobody to people.",
+   "tests": {
+    "android": [
+     "a_service_line_and_an_author_nobody_confirmed_go_as_of_nobody",
+     "the_title_of_a_group_is_kept_here_and_goes_to_nobody",
+     "a_message_of_saved_messages_goes_to_people_without_the_title_in_it"
+    ],
+    "desktop": [],
+    "ios": []
+   }
+  },
+  {
+   "letter": "shown",
+   "says": "A forward kept in Saved Messages stands at the side of whom it names, in their run, and the line over a forward says whom its header names.",
+   "tests": {
+    "android": [
+     "a_kept_forward_stands_at_the_side_of_whom_it_names_and_in_their_run",
+     "the_line_over_a_forward_says_whom_its_header_names"
+    ],
+    "desktop": [],
+    "ios": []
+   }
+  }
+ ],
  "testFiles": {
-  "android": [],
+  "android": [
+   "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/ForwardVectorsTest.java",
+   "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/ForwardOriginTest.java"
+  ],
   "desktop": [],
   "ios": []
  }

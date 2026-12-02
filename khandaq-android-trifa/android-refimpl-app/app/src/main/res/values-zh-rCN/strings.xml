@@ -1038,6 +1038,9 @@
     <string name="chat_location_title">位置</string>
     <string name="location_open_in_maps">在地图中打开</string>
     <string name="forward_source_you">你</string>
+    <string name="chat_forwarded_from_format">转发自%1$s</string>
+    <string name="chat_forwarded_noname">已转发</string>
+    <string name="chat_forwarded_from_you">转发自你</string>
     <string name="attach_send_selected">发送（%1$d）</string>
     <string name="attach_no_camera">没有可用的相机</string>
     <string name="group_private_msg_label">私信：</string>

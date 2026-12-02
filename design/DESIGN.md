@@ -419,7 +419,11 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
   the header of a member's message names the group too, after the word for nobody for an author nobody
   confirmed ("Forwarded", the dot and the group); to people it never does. Read back, a header with
   the word for us that an older version wrote over its own message names the author of that message (the
-  label of their key when they gave themselves no name, "You" for ours), and in Saved Messages it is ours.
+  label of their key when they gave themselves no name or nobody confirmed them, "You" for ours), and in
+  Saved Messages it is ours; a header that names somebody in words is shown as it says, whoever's message it
+  is. "You" over a forward is shown and never written. Android alone kept rows in Saved Messages whose
+  header is the title of a group or a name that is no contact's own ("↪ Lessons", "↪ Mother"): to people
+  such a line goes as "↪ Forwarded", and the words under it never become ours; no other client has such rows.
 - **Reactions** are chips under the bubble, 4 below, starting at its start edge for theirs and ending at its
   end edge for ours, 4 apart, wrapping within the widest bubble. A chip is a pill (`round`, padding 4 and 8,
   caption, tabular count) on `bubble-other`; one that holds our own reaction is on `bubble-own`.

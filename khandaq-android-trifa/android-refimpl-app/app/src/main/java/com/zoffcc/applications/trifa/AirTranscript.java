@@ -48,6 +48,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TimeZone;
+import java.util.function.Supplier;
 
 import static com.zoffcc.applications.trifa.GroupMessageListFragment.group_search_messages_text;
 import static com.zoffcc.applications.trifa.MainActivity.PREF_GLOBAL_FONT_SIZE_DEFAULT;
@@ -328,19 +329,69 @@ final class AirTranscript
 
     // ---- whose it is ----
 
-    /** Ours stand at the end edge: what we wrote, the calls that are known to be ours, all of Saved Messages. */
+    /**
+     * Ours stand at the end edge: what we wrote, the calls that are known to be ours, all of Saved Messages but a text
+     * kept there under a header that names somebody else, which stands at their side (inbox #113, tools/forwards).
+     */
     static boolean ours(final Message m)
     {
         if (HelperMessageEdit.isLocalCallLogRow(m))
         {
             return HelperCall.weCalled(m);
         }
-        return m.direction == 1 || FavoritesChatHelper.isFavoritesChat(m.tox_friendpubkey);
+        if (FavoritesChatHelper.isFavoritesChat(m.tox_friendpubkey))
+        {
+            return !isText(m.TRIFA_MESSAGE_TYPE) || forwardOf(m, MessageReplyHelper.parse(m.text).bodyText).ours;
+        }
+        return m.direction == 1;
     }
 
     static boolean ours(final GroupMessage m)
     {
         return m.direction == 1;
+    }
+
+    /**
+     * KHANDAQ (02.12.2026, inbox #113): how the conversation shows the text {@code body} of {@code m}, the words of a
+     * forwarded one under one line (AirForward.show, tools/forwards/forward_vectors.json, "reads").
+     */
+    static AirForward.Shown forwardOf(final Message m, @Nullable final String body)
+    {
+        final boolean saved = FavoritesChatHelper.isFavoritesChat(m.tox_friendpubkey);
+        return AirForward.show(saved ? AirForward.Where.SAVED : AirForward.Where.PERSON, saved || m.direction == 1,
+                               true, body, () -> contactsOwnName(m.tox_friendpubkey));
+    }
+
+    /** As above, of a message of a group; an author nobody confirmed is named by the label of the key alone. */
+    static AirForward.Shown forwardOf(final GroupMessage m, @Nullable final String body)
+    {
+        return AirForward.show(AirForward.Where.GROUP, ours(m), authorConfirmed(m), body,
+                               () -> HelperGroup.own_author_name(m));
+    }
+
+    /**
+     * Whether a member wrote {@code m} for certain: neither a service line, which no member wrote, nor an entry whose
+     * authorship nobody confirmed (KQ-03).
+     */
+    static boolean authorConfirmed(final GroupMessage m)
+    {
+        return !TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(m.tox_group_peer_pubkey)
+               && !GroupMessageListHolder_text_incoming_not_read.should_hide_claimed_author(false, m);
+    }
+
+    /** The name a contact gave themselves, cleaned (docs/NAMES.md §1); "" for none, never the alias they have here. */
+    static String contactsOwnName(final String publicKey)
+    {
+        try
+        {
+            final com.zoffcc.applications.sorm.FriendList friend = HelperFriend.main_get_friend(publicKey);
+            return friend == null ? "" : HelperFriend.clean_friend_name(friend.name, publicKey);
+        }
+        catch (Exception e)
+        {
+            // No database to ask (a unit test of the look alone): the label of the key.
+            return "";
+        }
     }
 
     /** The colours of a message of the conversation with one person. */
@@ -473,9 +524,9 @@ final class AirTranscript
         final boolean outgoing = m.direction == 1;
         final boolean ours = ours(m);
         final boolean callNote = HelperMessageEdit.isLocalCallLogRow(m);
-        final AirForward forward = parsed == null ? null : AirForward.of(parsed.bodyText);
+        final AirForward.Shown shown = parsed == null || callNote ? null : forwardOf(m, parsed.bodyText);
         final boolean cut = !locationBound && parsed != null
-                            && AirLongText.isCut(forward == null ? parsed.bodyText : forward.words);
+                            && AirLongText.isCut(shown == null ? parsed.bodyText : shown.words);
         final AirBubbleFill fill = fillOf(m);
 
         look(views, m.id, ours ? AirBubbleRow.Side.END : AirBubbleRow.Side.START,
@@ -493,7 +544,8 @@ final class AirTranscript
         }
 
         bindTime(views, timeText(context, m, outgoing));
-        bindForward(views, forward, fill, search_messages_text);
+        bindForward(views, shown == null ? null : shown.line, () -> HelperFriend.contact_fallback_label(m.tox_friendpubkey),
+                    fill, search_messages_text);
 
         if (views.group != null)
         {
@@ -516,8 +568,11 @@ final class AirTranscript
     /**
      * KHANDAQ (01.12.2026, #102): where a forwarded message came from, a line of its own over its quote and its words,
      * in the meta colour of its bubble, with the chat's search marked in it as in them. No line in any other message.
+     * KHANDAQ (02.12.2026, inbox #113): one line, the outer header's (AirForward.show); {@code authorLabel} is asked
+     * only for a line that names the author of the message by the label of their key.
      */
-    private static void bindForward(final Views views, @Nullable final AirForward forward, final AirBubbleFill fill,
+    private static void bindForward(final Views views, @Nullable final AirForward.Line forward,
+                                    final Supplier<String> authorLabel, final AirBubbleFill fill,
                                     @Nullable final String search)
     {
         if (views.forward == null)
@@ -530,20 +585,33 @@ final class AirTranscript
             return;
         }
         final Context context = views.forward.getContext();
-        final StringBuilder said = new StringBuilder();
-        for (final String name : forward.names)
-        {
-            if (said.length() > 0)
-            {
-                said.append('\n');
-            }
-            said.append(name.isEmpty() ? context.getString(R.string.chat_forwarded_noname)
-                                       : context.getString(R.string.chat_forwarded_from_format, name));
-        }
-        final SpannableString line = new SpannableString(said);
+        final SpannableString line = new SpannableString(forwardLine(context, forward, authorLabel));
         AirSystemLine.markQuery(line, search);
         views.forward.setText(line);
         views.forward.setTextColor(AirUi.color(context, fill.meta));
+    }
+
+    /**
+     * The words of the line over a forwarded message (design/DESIGN.md, "A forwarded message"): "Forwarded from" and
+     * the name, isolated (docs/NAMES.md §6.2), with the group after the dot where the header names one, and "Forwarded"
+     * alone, or before the dot and the group, where it names nobody.
+     */
+    static String forwardLine(final Context context, final AirForward.Line line, final Supplier<String> authorLabel)
+    {
+        switch (line.kind)
+        {
+            case AUTHOR:
+                return context.getString(R.string.chat_forwarded_from_format, NameRules.isolate(line.name));
+            case AUTHOR_LABEL:
+                return context.getString(R.string.chat_forwarded_from_format, NameRules.isolate(authorLabel.get()));
+            case YOU:
+                return context.getString(R.string.chat_forwarded_from_you);
+            default:
+                final String group = line.group == null ? "" : AirForward.DOT + NameRules.isolate(line.group);
+                return line.name.isEmpty() ? context.getString(R.string.chat_forwarded_noname) + group
+                                           : context.getString(R.string.chat_forwarded_from_format,
+                                                               NameRules.isolate(line.name) + group);
+        }
     }
 
     /** The words of an entry as TalkBack says them: those of a forwarded one after where they came from. */
@@ -941,9 +1009,9 @@ final class AirTranscript
         final boolean line = entry.system;
         final AirBubbleFill fill = line ? AirBubbleFill.SERVICE : fillOf(m, entry.mentionsYou);
         // Its words are never read as a message, so never as a forwarded one either.
-        final AirForward forward = line || parsed == null ? null : AirForward.of(parsed.bodyText);
+        final AirForward.Shown shown = line || parsed == null ? null : forwardOf(m, parsed.bodyText);
         final boolean cut = !locationBound && parsed != null
-                            && AirLongText.isCut(forward == null ? parsed.bodyText : forward.words);
+                            && AirLongText.isCut(shown == null ? parsed.bodyText : shown.words);
         if (line)
         {
             look(views, m.id, AirBubbleRow.Side.CENTER, AirBubbleLayout.Kind.LINE, AirBubbleFill.SERVICE);
@@ -962,7 +1030,8 @@ final class AirTranscript
         }
 
         bindTime(views, AirUi.localDigits(context, HelperGeneric.format_group_message_time(m, outgoing)));
-        bindForward(views, forward, fill, group_search_messages_text);
+        bindForward(views, shown == null ? null : shown.line,
+                    () -> HelperFriend.member_fallback_label(m.tox_group_peer_pubkey), fill, group_search_messages_text);
         if (views.group != null)
         {
             styleQuote(views.group, parsed == null ? null : parsed.reply, fill);
@@ -1389,8 +1458,26 @@ final class AirTranscript
         {
             return AirConversationModel.RunKey.line(ms);
         }
-        return new AirConversationModel.RunKey(ours(m) ? "" : "peer", ms,
+        return new AirConversationModel.RunKey(runAuthor(m), ms,
                                                !(isText(m.TRIFA_MESSAGE_TYPE) && isLargeEmoji(m.text)));
+    }
+
+    /**
+     * Whose run a message of the conversation with one person is in: ours, the person's, or, in Saved Messages, the
+     * run of whom the header of a text kept there names (inbox #113), so that two people's forwards stand apart.
+     */
+    private static String runAuthor(final Message m)
+    {
+        if (ours(m))
+        {
+            return "";
+        }
+        if (!FavoritesChatHelper.isFavoritesChat(m.tox_friendpubkey))
+        {
+            return "peer";
+        }
+        final AirForward.Line line = forwardOf(m, MessageReplyHelper.parse(m.text).bodyText).line;
+        return line == null ? "peer" : "said:" + line.name + '\n' + (line.group == null ? "" : line.group);
     }
 
     private static boolean isText(final int type)

@@ -333,7 +333,9 @@ cleaning once; a valid own name comes through unchanged.
 the contact's key — the short label every client already uses (desktop friend.cpp
 `shortPublicKeyLabel`, Android `HelperFriend.peer_pubkey_short_id`, iOS `OCTShortPublicKeyLabel`).
 `#` cannot occur in a valid name, so nobody can name themselves to look like someone else's
-fallback (a bare `A1B2C3` could). Shown only; never stored as the name, never sent.
+fallback (a bare `A1B2C3` could). Shown only; never stored as the name, never sent as a name. The
+header line of a forward may say it for an author who has no name of their own (`tools/forwards`):
+it is words of that line, and no client takes it for a name, into a profile or anywhere else.
 
 This replaces today's mix: "Peer %u"/"peer"/"Peer \(id)" (iOS), "User"/"Peer %d"/"Unknown"/
 "friend #N"/first-8-hex (Android), last-6/first-8/full key/first-12 (desktop). The existing

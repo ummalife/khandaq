@@ -12,17 +12,19 @@ desktop write it. "from" are the words before a name in those languages and "nob
 nobody, as "(null)" and "null" in any case do; before the dot too, for a line that names nobody but has the group
 ("Forwarded · Lessons"). A line is a header when it starts with the mark (after spaces or tabs),
 ends with a line break, is no longer than "headerMaxChars" and says something once trimmed of spaces and control
-characters; at most "maxHeaders" lines are read so, and a text is a forward only when words follow them. The name of
-a line is cleaned as a name (docs/NAMES.md 5.2), the label of a key ("Member #A1B2C3") is kept as it is, the group is
-cleaned as a text that is shown. A word of "unknownWords" names nobody, as "nobody" does; a word of "selfWords", as it
-looks (docs/NAMES.md 5.5), is what an older client wrote for whoever wrote the message.
+characters (those up to U+0020 alone, as the words after "from" are); at most "maxHeaders" lines are read so, and a
+text is a forward only when words follow them. The name of a line is cleaned as a name (docs/NAMES.md 5.2), the label
+of a key ("Member #A1B2C3") is kept as it is, the group is cleaned as a text that is shown. A word of "unknownWords"
+names nobody, as "nobody" does, before the name is cleaned and after; a word of "selfWords", as it looks
+(docs/NAMES.md 5.5), is what an older client wrote for whoever wrote the message.
 
 "reads" are texts as a chat shows them: "in" Saved Messages, a chat with a "person" or a "group", by an "author" ("me"
-for ours; every row of Saved Messages is ours), who calls themselves "name". What the chat shows: the "side" of the
-message ("start" for theirs, "end" for ours), the "line" over its words, and the "words". The line "shows" what a
-header "said" ("name", "" for nobody, and the "group" when it has one), the "author" of the message by the name
-they gave themselves ("name") or, when that is none, the "label" of their key as a "contact" or a "member", or "you",
-our word for whoever uses the device; null for no line.
+for ours; every row of Saved Messages is ours), who calls themselves "name", "confirmed" or not (in a group, an author
+whose authorship nobody confirmed is not). What the chat shows: the "side" of the message ("start" for theirs, "end"
+for ours), the "line" over its words, and the "words". The line "shows" what a header "said" ("name", "" for nobody,
+and the "group" when it has one), as it says it whoever's message it is, the "author" of the message by the name they
+gave themselves ("name") when they are confirmed or, when that is none, the "label" of their key as a "contact" or a
+"member", or "you", our word for whoever uses the device, which is shown and never written; null for no line.
 
 "writes" are forwards of a row: "from" the chat it is in ("person", "group" or "saved", with the title of the "group"),
 by its "author", who calls themselves "name" and whom this device calls "alias", "confirmed" or not, with its "text";
@@ -49,7 +51,7 @@ import name_vectors_check as rules  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 ANDROID_TESTS = "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/"
 TEST_FILES = {
-    "android": [],
+    "android": [ANDROID_TESTS + "ForwardVectorsTest.java", ANDROID_TESTS + "ForwardOriginTest.java"],
     "desktop": [],
     "ios": [],
 }
@@ -98,7 +100,7 @@ def name_in(label):
     said = label.replace(rules.FSI, "").replace(rules.PDI, "")
     for words in FROM:
         if (said + " ").startswith(words):
-            said = said[len(words):].strip() if len(said) > len(words) else ""
+            said = said[len(words):].strip(TRIMMED) if len(said) > len(words) else ""
             break
     if is_nobody(said):
         return {"name": "", "group": None}
@@ -109,7 +111,8 @@ def name_in(label):
         person = ""
     person = rules.sanitize_display_text(person) if LABEL.fullmatch(person) else replies.clean(person)
     group = rules.sanitize_display_text(said[dot + len(DOT):]) if dot >= 0 else ""
-    if replies.is_unknown_word(person):
+    if is_nobody(person) or replies.is_unknown_word(person):
+        # A word for nobody that spaces of another kind, or controls, kept from being one before it was cleaned.
         person = ""
     return {"name": person, "group": group or None}
 
@@ -153,7 +156,7 @@ def show(case):
         # the name they gave themselves, or the label of their key when that is none.
         if ours:
             line = {"shows": "you"}
-        elif own_name(case["name"]):
+        elif case["confirmed"] and own_name(case["name"]):
             line = {"shows": "author", "name": own_name(case["name"])}
         else:
             line = {"shows": "author", "label": "member" if case["in"] == "group" else "contact"}
@@ -207,9 +210,9 @@ def write(case):
 
 # ---- the cases ----
 
-def read(what, where, author, text, side, line, words, name=""):
-    return {"what": what, "in": where, "author": author, "name": name, "text": text, "side": side, "line": line,
-            "words": words}
+def read(what, where, author, text, side, line, words, name="", confirmed=True):
+    return {"what": what, "in": where, "author": author, "name": name, "confirmed": confirmed, "text": text,
+            "side": side, "line": line, "words": words}
 
 
 def line_said(name, group=None):
@@ -247,6 +250,15 @@ def reads():
                "  " + MARK + "Amina\r\n" + SALAM, "start", line_said("Amina"), SALAM)
     yield read("The label of a key stays as it is.", "saved", "me", MARK + "Forwarded from Member #A1B2C3" + hi,
                "start", line_said("Member #A1B2C3"), SALAM)
+    for spaced, name in ((MARK + "Forwarded from \u00a0Amina\u3000", line_said("Amina")),
+                         (MARK + "\u3000Amina\u00a0" + DOT + "\u00a0Lessons\u3000", line_said("Amina", "Lessons")),
+                         (MARK + "Forwarded from \u00a0Member #A1B2C3", line_said("Member #A1B2C3")),
+                         (MARK + "Forwarded from \u00a0(null)", line_said("")),
+                         (MARK + "\u3000Forwarded\u00a0" + DOT + "Lessons", line_said("", "Lessons")),
+                         (MARK + "\u3000", line_said(""))):
+        yield read("A line is trimmed of spaces and control characters alone; spaces of another kind round a name go "
+                   "as the name is cleaned, and a word for nobody among them still names nobody.", "saved", "me",
+                   spaced + hi, "start", name, SALAM)
     for text in (MARK + "Amina", MARK + "Amina\n  ", MARK + "\n" + SALAM, MARK + "x" * (HEADER_MAX_CHARS + 1) + hi,
                  SALAM + "\n" + MARK + "Amina"):
         yield read("No forward: a header with no words after it, no name in it, a line too long to be one, a mark "
@@ -260,6 +272,11 @@ def reads():
                    "person", "A", MARK + word + hi, "start", {"shows": "author", "name": "Amina"}, SALAM, "Amina")
     yield read("The same in a group.", "group", "B", MARK + "Вы" + hi, "start", {"shows": "author", "name": "Bilal"},
                SALAM, "Bilal")
+    yield read("A member whose authorship nobody confirmed is named by the label of their key.", "group", "B",
+               MARK + "Вы" + hi, "start", {"shows": "author", "label": "member"}, SALAM, "Bilal", confirmed=False)
+    yield read("Whom a header names in words is shown as it says, whoever's message it is: nothing confirms it.",
+               "group", "B", MARK + "Forwarded from Omar" + hi, "start", line_said("Omar"), SALAM, "Bilal",
+               confirmed=False)
     for name in ("", "You", "Unknown"):
         yield read("An author with no name of their own to show: the label of their key.", "person", "A",
                    MARK + "Вы" + hi, "start", {"shows": "author", "label": "contact"}, SALAM, name)
@@ -299,6 +316,10 @@ def writes():
                            goes({"label": "contact"}))
     yield forward_case("Never the alias they have here, even with no name of their own.", "person", "A", "", SALAM,
                        "people", goes({"label": "contact"}), alias="Mother")
+    yield forward_case("Spaces of another kind round a name are no part of it.", "person", "A", "\u00a0Amina\u3000",
+                       SALAM, "people", goes({"name": "Amina"}))
+    yield forward_case("Nor round the name in a header of ours.", "person", "me", "Yusuf",
+                       MARK + "Forwarded from \u00a0Amina\u3000" + hi, "people", goes({"name": "Amina"}))
     yield forward_case("A member so: the label of their key.", "group", "A", "Вы", SALAM, "people",
                        goes({"label": "member"}), group="Lessons")
     yield forward_case("Our own message to people: our name.", "person", "me", "Yusuf", SALAM, "people",
@@ -402,7 +423,33 @@ def wrong_cases(all_reads, all_writes):
 
 
 def glues():
-    return []
+    return [
+        replies.glue("cases", "Every case of the reads and of the writes, through the client's own reader and writer.",
+                     android=["every_case_of_the_reads", "every_case_of_the_writes"]),
+        replies.glue("words", "The mark, the dot, the limits and every word of the contract read as it says.",
+                     android=["the_words_of_the_contract_are_the_ones_of_this_port"]),
+        replies.glue("names",
+                     "A forward names the author by the name they gave themselves, as this device knows them by their "
+                     "key, never the alias they have here, else by the label of their key; ours by our own name, and "
+                     "into Saved Messages with no header.",
+                     android=["a_person_is_named_by_the_name_they_gave_themselves",
+                              "our_own_message_goes_under_our_name_and_into_saved_messages_without_a_header"]),
+        replies.glue("you",
+                     "Our word for us over a forward (\"Forwarded from you\") is shown, over a forward of ours that an "
+                     "older version wrote, and never written: no forward says it, nor names anybody by a word for us.",
+                     android=["the_word_for_you_is_shown_and_never_written"]),
+        replies.glue("nobody",
+                     "A member nobody confirmed, and a service line, go as of nobody; the group goes into Saved Messages "
+                     "only, and a line an older version kept there with a title alone says nobody to people.",
+                     android=["a_service_line_and_an_author_nobody_confirmed_go_as_of_nobody",
+                              "the_title_of_a_group_is_kept_here_and_goes_to_nobody",
+                              "a_message_of_saved_messages_goes_to_people_without_the_title_in_it"]),
+        replies.glue("shown",
+                     "A forward kept in Saved Messages stands at the side of whom it names, in their run, and the line "
+                     "over a forward says whom its header names.",
+                     android=["a_kept_forward_stands_at_the_side_of_whom_it_names_and_in_their_run",
+                              "the_line_over_a_forward_says_whom_its_header_names"]),
+    ]
 
 
 def missing_tests(all_glue):

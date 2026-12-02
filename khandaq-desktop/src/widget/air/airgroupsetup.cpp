@@ -284,7 +284,7 @@ void AirGroupSetup::refreshPassword()
 void AirGroupSetup::refreshLimit()
 {
     limitBox->setVisible(info.founder || info.peerLimit > 0);
-    limitText->setText(QString::number(info.peerLimit));
+    limitText->setText(AirStrings::appNumber(info.peerLimit));
     limitText->setVisible(!info.founder);
     limitField->setVisible(info.founder);
     limitSave->setVisible(info.founder);

@@ -103,7 +103,7 @@ protected:
         const qreal span = width() - 2 * inset;
         const QFontMetricsF metrics(painter.font());
         for (int hour = 0; hour <= 24; hour += 6) {
-            const QString label = QString::number(hour);
+            const QString label = AirStrings::appNumber(hour);
             const qreal labelWidth = metrics.horizontalAdvance(label);
             // From the start edge: 0 starts at its hour, 24 ends at it, the others centre on it.
             const qreal at = inset + span * hour / 24.0;
@@ -331,7 +331,8 @@ void AirDossier::retranslate()
 {
     renameButton->setText(AirStrings::text(Text::DossierRename));
     linkTitle->setText(AirStrings::text(Text::DossierLinkTitle));
-    dayTitle->setText(AirStrings::text(Text::DossierDayTitle));
+    // Its "24" in the digits of the language, as the hours under the strip (DESIGN.md, Digits).
+    dayTitle->setText(AirStrings::appDigits(AirStrings::text(Text::DossierDayTitle)));
     dayNote->setText(AirStrings::text(Text::DayNote));
     notifyTitle->setText(AirStrings::text(Text::DossierNotificationsTitle));
     noWake->setText(AirStrings::text(Text::DossierNoWake));
@@ -422,9 +423,10 @@ void AirDossier::setInfo(const AirDossierInfo& info_)
 
     strip->setStrip(info.strip, info.liveNow);
     strip->setAccessibleName(AirStrings::dayStripSpokenText(info.strip, info.locale, info.liveNow));
-    bestText->setText(info.hasBest
-                          ? AirStrings::text(Text::DossierBest).arg(info.bestFrom).arg(info.bestTo)
-                          : AirStrings::dayHintText(info.strip, false, 0, 0));
+    bestText->setText(info.hasBest ? AirStrings::appDigits(AirStrings::text(Text::DossierBest)
+                                                               .arg(info.bestFrom)
+                                                               .arg(info.bestTo))
+                                   : AirStrings::dayHintText(info.strip, false, 0, 0));
 
     const QSignalBlocker blocker(muteSwitch);
     muteSwitch->setChecked(info.muted);

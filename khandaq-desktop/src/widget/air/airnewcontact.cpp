@@ -544,14 +544,15 @@ void AirIdRuler::shakeCheck()
 
 void AirIdRuler::describe()
 {
-    // One line a part for a screen reader: "key: 64 of 64".
+    // One line a part for a screen reader: "key: 64 of 64", its counts in the digits of the app's
+    // language as Android says them; the painted "64/64" stays in 0 to 9, like the ID it counts.
     const Text names[] = {Text::NcRulerKey, Text::NcRulerAntispam, Text::NcRulerCheck};
     QStringList lines;
     for (int i = 0; i < 3 && i < parts.size(); ++i) {
         lines << AirStrings::text(Text::NcRulerPart)
                      .arg(AirStrings::text(names[i]))
-                     .arg(parts.at(i).filled)
-                     .arg(parts.at(i).size);
+                     .arg(AirStrings::appNumber(parts.at(i).filled),
+                          AirStrings::appNumber(parts.at(i).size));
     }
     setAccessibleName(lines.join(QLatin1Char('\n')));
 }

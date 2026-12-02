@@ -27,6 +27,7 @@
 #include "src/model/air/airvoiceencoder.h"
 #include "src/model/air/airvoiceseek.h"
 #include "src/widget/air/airmediaparts.h"
+#include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airwidgets.h"
 
@@ -989,7 +990,7 @@ void TestAirMediaParts::anAudioFilePlaysInItsEntryFromAnyPoint()
     AirVoiceWave* const wave = waveOf(note);
     AirPlayButton* const listen = playButtonOf(note);
     QVERIFY(wave && listen);
-    const QString lengthText = Air::clockText(probed / 1000);
+    const QString lengthText = AirStrings::durationText(probed / 1000);
     QVERIFY(shownTexts(note).contains(lengthText));
 
     // Not started yet, a click prepares it where it was put, paused.
@@ -998,7 +999,7 @@ void TestAirMediaParts::anAudioFilePlaysInItsEntryFromAnyPoint()
     const qint64 placed = player.positionMs(path);
     QVERIFY(placed >= 30000 && placed < 31000);
     QVERIFY(shownTexts(note).contains(
-        QStringLiteral("%1 / %2").arg(Air::clockText(placed / 1000), lengthText)));
+        QStringLiteral("%1 / %2").arg(AirStrings::durationText(placed / 1000), lengthText)));
 
     // Listen reads the piece from there and plays it.
     QTest::mouseClick(listen, Qt::LeftButton);
@@ -1029,7 +1030,7 @@ void TestAirMediaParts::anAudioFilePlaysInItsEntryFromAnyPoint()
     QTRY_VERIFY_WITH_TIMEOUT(!player.isPlaying(path), 5000);
     QCOMPARE(player.positionMs(path), qint64{0});
     QVERIFY(qAbs(player.lengthMs(path) - 60000) < 100);
-    QVERIFY(shownTexts(note).contains(Air::clockText(player.lengthMs(path) / 1000)));
+    QVERIFY(shownTexts(note).contains(AirStrings::durationText(player.lengthMs(path) / 1000)));
 }
 
 /** KHANDAQ (media seek, 30.11.2026): an audio file is said by its name, not as a voice message. */

@@ -20,6 +20,7 @@
 #include "airwidgets.h"
 
 #include "src/model/air/airmodel.h"
+#include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 
 #include <QApplication>
@@ -157,7 +158,8 @@ void AirPaint::rollingText(QPainter& painter, const QRect& rect, int flags, cons
 
 QString AirPaint::countText(int count)
 {
-    return count > 99 ? QStringLiteral("99+") : QString::number(count);
+    // In the digits of the app's language, as every count of the list (DESIGN.md, Digits).
+    return count > 99 ? AirStrings::appDigits(QStringLiteral("99+")) : AirStrings::appNumber(count);
 }
 
 QStringList AirPaint::linesOf(const QString& text, const QFont& font, int width, int maxLines,

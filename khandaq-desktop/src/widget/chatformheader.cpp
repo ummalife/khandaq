@@ -561,7 +561,9 @@ void ChatFormHeader::retranslateUi()
     searchButton->setToolTip(AirStrings::text(Text::ChatSearch));
     searchButton->setAccessibleName(searchButton->toolTip());
     const Text openHint = groupDossier ? Text::GroupDossierHint : Text::ChatDossierHint;
-    title->setToolTip(dossierEnabled ? AirStrings::text(dossierOpen ? Text::DossierCloseHint : openHint)
+    // The "24" of the hint in the digits of the language, as the strip it names.
+    title->setToolTip(dossierEnabled ? AirStrings::appDigits(AirStrings::text(
+                                           dossierOpen ? Text::DossierCloseHint : openHint))
                                      : QString());
 }
 

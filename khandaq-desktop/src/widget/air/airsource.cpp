@@ -846,15 +846,17 @@ QString AirSource::timeText(const QDateTime& when) const
     const QDateTime localTime = when.toLocalTime();
     const QDate day = localTime.date();
     const QDate today = QDate::currentDate();
-    // Today the time, within the week the day, before that the date: as short as stays clear.
+    // Today the time, within the week the day, before that the date: as short as stays clear, in
+    // the digits of the language.
     if (day == today) {
-        return QLocale::c().toString(localTime.time(), QStringLiteral("H:mm"));
+        const QString clock = QLocale::c().toString(localTime.time(), QStringLiteral("H:mm"));
+        return AirStrings::localDigits(clock, locale);
     }
     const qint64 daysAgo = day.daysTo(today);
     if (daysAgo > 0 && daysAgo < 7) {
         return locale.dayName(day.dayOfWeek(), QLocale::ShortFormat);
     }
-    return AirStrings::latinDigits(locale.toString(day, QLocale::ShortFormat), locale);
+    return AirStrings::localDigits(locale.toString(day, QLocale::ShortFormat), locale);
 }
 
 bool AirSource::networkReachable() const

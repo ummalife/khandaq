@@ -132,10 +132,10 @@ void sayUpdateResult(QLabel* result, Text text, const QString& version)
 }
 #endif
 
-/** An interface size as the systems name theirs, alike in every language: "125%". */
+/** An interface size as the systems name theirs: "125%", in the digits of the app's language. */
 QString interfaceSizeName(int percent)
 {
-    return QString::number(percent) + QLatin1Char('%');
+    return AirStrings::appNumber(percent) + QLatin1Char('%');
 }
 
 /** The names of the sections, in the order of AirSettingsPage::Section. */
@@ -1271,7 +1271,7 @@ void AirSettingsPage::buildAppearance()
             }
             return AirStrings::text(Text::SettingsFontValue)
                 .arg(font.family())
-                .arg(QFontInfo(font).pixelSize());
+                .arg(AirStrings::appNumber(QFontInfo(font).pixelSize()));
         },
         [this](QWidget* anchor) { openFontMenu(anchor); });
     segmentRow(
@@ -2013,7 +2013,7 @@ void AirSettingsPage::refreshNode(bool crossFade)
     nodeInternet->setText(
         AirStrings::text(report.internet ? Text::NetworkInternetYes : Text::NetworkInternetNo));
     nodeLink->setText(AirStrings::networkLinkText(report.link));
-    nodeCount->setText(QString::number(nodes.total()));
+    nodeCount->setText(AirStrings::appNumber(nodes.total()));
     reconnectButton->setVisible(report.offersReconnect);
 }
 

@@ -1820,7 +1820,8 @@ bool FileTransferWidget::showPicture(const QImage& image, qint64 videoLengthMs)
         pictureBox = QSize(qRound(image.width() / ratio), qRound(image.height() / ratio));
         preview->setFixedSize(pictureBox);
     }
-    preview->setLength(videoLengthMs > 0 ? Air::clockText(videoLengthMs / 1000) : QString());
+    preview->setLength(videoLengthMs > 0 ? AirStrings::durationText(videoLengthMs / 1000)
+                                         : QString());
     preview->setPicture(shown);
     preview->show();
     return true;

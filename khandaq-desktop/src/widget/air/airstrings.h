@@ -1141,7 +1141,10 @@ enum class Text
 constexpr char context[] = "Air";
 
 QString text(Text id);
-/** A text with a number in it (%n), in the plural form the language gives that number. */
+/**
+ * A text with a number in it (%n), in the plural form the language gives that number, and the
+ * number in the digits of the app's language.
+ */
 QString text(Text id, int count);
 /** The texts that take a number and come in plural forms. */
 bool isNumerus(Text id);
@@ -1149,8 +1152,18 @@ bool isNumerus(Text id);
 const char* source(Text id);
 QVector<Text> all();
 
-/** Times and counters use the Latin digits of the Plex type, in every language. */
-QString latinDigits(QString text, const QLocale& locale);
+/**
+ * The text with each decimal digit written in the digits of `locale` (DESIGN.md, Digits):
+ * Arabic-Indic in Arabic, 0 to 9 again after a switch from it. Only for the app's own words,
+ * times, dates and counts; never for what people wrote, a link, a key, an ID or a code.
+ */
+QString localDigits(QString text, const QLocale& locale);
+/** The same in the language of the app. */
+QString appDigits(const QString& text);
+/** A count in the digits of the app's language, with no separator of thousands: "6", "٦". */
+QString appNumber(qint64 value);
+/** The length of a voice note, a video or a call ("1:05") in the digits of the app's language. */
+QString durationText(qint64 seconds);
 
 /** "online", "3 h ago", "waiting for reply": the reach mark of a row. */
 QString reachText(const Air::Reach& reach);

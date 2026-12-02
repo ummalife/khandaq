@@ -265,6 +265,8 @@ auto_test(widget startinvite "" "")
 auto_test(widget airgroupviews "" "")
 # KHANDAQ (names, 30.11.2026): names, group names and file names on screen as text (NAMES.md §6, §8).
 auto_test(widget namesdisplay "" "")
+# KHANDAQ (UX-1, 02.12.2026): times, lengths, counts and sizes in the digits of the app's language.
+auto_test(widget airdigits "" "")
 auto_test(widget namesown "res/air.qrc" "") # the alert and x icons
 auto_test(widget airoverlay "" "")
 auto_test(widget airwidgets "" "")

@@ -120,7 +120,8 @@ QSize AirStepProgress::sizeHint() const
 
 void AirStepProgress::retranslate()
 {
-    setAccessibleName(AirStrings::text(Text::StartStep).arg(current).arg(stepCount));
+    setAccessibleName(AirStrings::text(Text::StartStep)
+                          .arg(AirStrings::appNumber(current), AirStrings::appNumber(stepCount)));
 }
 
 void AirStepProgress::changeEvent(QEvent* event)

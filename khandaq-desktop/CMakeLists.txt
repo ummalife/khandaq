@@ -261,6 +261,8 @@ set(${PROJECT_NAME}_SOURCES
   src/core/toxfileprogress.h
   src/chatlog/textformatter.cpp
   src/chatlog/textformatter.h
+  src/core/avloop.cpp
+  src/core/avloop.h
   src/core/callvideosetup.h
   src/core/coreav.cpp
   src/core/coreav.h
@@ -327,6 +329,7 @@ set(${PROJECT_NAME}_SOURCES
   src/model/about/iaboutfriend.h
   src/model/air/airalbum.cpp
   src/model/air/airalbum.h
+  src/model/air/airautoaway.h
   src/model/air/aircallstage.cpp
   src/model/air/aircallstage.h
   src/model/air/aircommunity.cpp
@@ -738,6 +741,10 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/tool/toolboxgraphicsitem.h
   src/widget/translator.cpp
   src/widget/translator.h
+  src/widget/trayicons.cpp
+  src/widget/trayicons.h
+  src/widget/windowticker.cpp
+  src/widget/windowticker.h
   src/widget/widget.cpp
   src/widget/widget.h
 )

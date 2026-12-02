@@ -23,6 +23,7 @@
 #include "src/platform/systemappearance.h"
 #include "src/widget/style.h"
 #include "src/widget/translator.h"
+#include "src/widget/windowticker.h"
 
 #include <QApplication>
 #include <QDebug>
@@ -36,7 +37,6 @@
 #include <QPropertyAnimation>
 #include <QScreen>
 #include <QSvgRenderer>
-#include <QTimer>
 #include <QWidget>
 #include <QtMath>
 
@@ -47,6 +47,8 @@ namespace {
 // How often the system appearance is asked while the app follows it. A change in System Settings
 // therefore shows within this time, without hooking into each platform's notifications.
 constexpr int systemPollInterval = 2000;
+/** KHANDAQ (power, 01.12.2026): while nobody sees the window; it asks at once as it comes back. */
+constexpr int hiddenPollInterval = 30000;
 
 qreal pointsFromPixels(qreal pixels)
 {
@@ -251,13 +253,12 @@ void AirStyle::follow(Settings& settings_, Style& style_, QWidget* window_)
     style = &style_;
     window = window_;
 
-    if (pollTimer == nullptr) {
-        pollTimer = new QTimer(this);
-        pollTimer->setInterval(systemPollInterval);
-        connect(pollTimer, &QTimer::timeout, this, &AirStyle::pollSystem);
+    if (poll == nullptr) {
+        poll = new WindowTicker(systemPollInterval, hiddenPollInterval, this);
+        connect(poll, &WindowTicker::tick, this, &AirStyle::pollSystem);
         connect(settings, &Settings::themeModeChanged, this, [this] { apply(true); });
     }
-    pollTimer->start();
+    poll->follow(window);
     apply(false);
 }
 

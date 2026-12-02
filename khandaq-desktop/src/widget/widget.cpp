@@ -43,7 +43,6 @@
 #include <QString>
 #include <QSvgRenderer>
 #include <QTime>
-#include <QTimer>
 #include <QVBoxLayout>
 #include <QWindow>
 #ifdef Q_OS_MAC
@@ -98,6 +97,7 @@
 #include "src/model/names/namerules.h"
 #include "src/model/group.h"
 #include "src/model/owngroupledger.h"
+#include "src/model/air/airautoaway.h"
 #include "src/model/air/aircommunity.h"
 #include "src/model/air/airfilesteps.h"
 #include "src/model/air/airgroupcontact.h"
@@ -411,9 +411,6 @@ void Widget::init()
     }
 #endif
 
-    timer = new QTimer();
-    timer->start(1000);
-
     icon_size = 15;
 
     actionShow = new QAction(this);
@@ -608,9 +605,16 @@ void Widget::init()
     connect(ui->mainSplitter, &QSplitter::splitterMoved, this, &Widget::onSplitterMoved);
     connect(addFriendForm, &AddFriendForm::friendRequested, this, &Widget::friendRequested);
     connect(groupInviteForm, &GroupInviteForm::groupCreate, this, [this]() { openNewGroup(); });
-    connect(timer, &QTimer::timeout, this, &Widget::onUserAwayCheck);
-    connect(timer, &QTimer::timeout, this, &Widget::onEventIconTick);
-    connect(timer, &QTimer::timeout, this, &Widget::onTryCreateTrayIcon);
+    // KHANDAQ (power, 01.12.2026): each for itself and only as often as it needs. One timer did the
+    // three every second, for as long as the app ran.
+    awayTimer.setSingleShot(true);
+    connect(&awayTimer, &QTimer::timeout, this, &Widget::onUserAwayCheck);
+    connect(&settings, &Settings::autoAwayTimeChanged, this, &Widget::onUserAwayCheck);
+    awayTimer.start(1000);
+    trayMarkTimer.setInterval(1000);
+    connect(&trayMarkTimer, &QTimer::timeout, this, &Widget::onEventIconTick);
+    connect(&trayTimer, &QTimer::timeout, this, &Widget::onTryCreateTrayIcon);
+    trayTimer.start(1000);
     connect(ui->searchContactText, &QLineEdit::textChanged, this, &Widget::searchChats);
     connect(filterGroup, &QActionGroup::triggered, this, &Widget::searchChats);
     connect(filterDisplayGroup, &QActionGroup::triggered, this, &Widget::changeDisplayMode);
@@ -887,20 +891,7 @@ void Widget::updateIcons()
     if (!hasThemeIconBug && QIcon::hasThemeIcon("khandaq-" + assetSuffix)) {
         ico = QIcon::fromTheme("khandaq-" + assetSuffix);
     } else {
-        QString color = settings.getLightTrayIcon() ? QStringLiteral("light") : QStringLiteral("dark");
-        QString path = ":/img/taskbar/" + color + "/taskbar_" + assetSuffix + ".svg";
-        QSvgRenderer renderer(path);
-
-        ico = QIcon();
-        const QList<int> trayIconSizes = {16, 20, 24, 32, 48, 64};
-        for (const int size : trayIconSizes) {
-            QImage image(size, size, QImage::Format_ARGB32_Premultiplied);
-            image.fill(Qt::transparent);
-            QPainter painter(&image);
-            renderer.render(&painter);
-            painter.end();
-            ico.addPixmap(QPixmap::fromImage(image));
-        }
+        ico = trayIcons.icon(assetSuffix, settings.getLightTrayIcon());
     }
 
     if (icon) {
@@ -960,7 +951,9 @@ Widget::~Widget()
     delete addFriendForm;
     delete groupInviteForm;
     delete filesForm;
-    delete timer;
+    awayTimer.stop();
+    trayMarkTimer.stop();
+    trayTimer.stop();
     delete contentLayout;
     // Out of the content column by now, like the forms above.
     delete noChatView.data();
@@ -2969,6 +2962,9 @@ bool Widget::newMessageAlert(QWidget* currentWindow, bool isActive, Air::Sounds:
                 QApplication::alert(currentWindow);
             }
             eventFlag = true;
+            if (!trayMarkTimer.isActive()) {
+                trayMarkTimer.start();
+            }
         }
     }
 
@@ -5252,6 +5248,7 @@ void Widget::resetIcon()
 {
     eventIcon = false;
     eventFlag = false;
+    trayMarkTimer.stop();
     updateIcons();
 }
 
@@ -5278,6 +5275,10 @@ bool Widget::event(QEvent* e)
 
         if (eventFlag) {
             resetIcon();
+        }
+        // KHANDAQ (power, 01.12.2026): here again: the status does not wait for the next look.
+        if (autoAwayActive) {
+            onUserAwayCheck();
         }
         // Back at the window, the person has seen what the notifications counted.
         if (notificationGenerator) {
@@ -5308,7 +5309,8 @@ void Widget::onUserAwayCheck()
     uint32_t autoAwayTime = settings.getAutoAwayTime() * 60 * 1000;
     bool online = static_cast<Status::Status>(ui->statusButton->property("status").toInt())
                   == Status::Status::Online;
-    bool away = autoAwayTime && Platform::getIdleTime() >= autoAwayTime;
+    const uint32_t idleTime = autoAwayTime ? Platform::getIdleTime() : 0;
+    bool away = autoAwayTime && idleTime >= autoAwayTime;
 
     if (online && away) {
         qDebug() << "auto away activated at" << QTime::currentTime().toString();
@@ -5319,6 +5321,7 @@ void Widget::onUserAwayCheck()
         emit statusSet(Status::Status::Online);
         autoAwayActive = false;
     }
+    awayTimer.start(Air::AutoAway::nextLookMs(autoAwayTime, idleTime, autoAwayActive));
 #endif
 }
 
@@ -5374,7 +5377,7 @@ void Widget::onTryCreateTrayIcon()
             show();
         }
     } else {
-        disconnect(timer, &QTimer::timeout, this, &Widget::onTryCreateTrayIcon);
+        trayTimer.stop();
         if (!icon) {
             qWarning() << "No system tray detected!";
             if (!heldByStart) {
@@ -5390,6 +5393,9 @@ void Widget::setStatusOnline()
         return;
     }
 
+    // KHANDAQ (power, 01.12.2026): a status the person chose stays, though the computer was left a
+    // moment ago (onUserAwayCheck); so in the two below.
+    autoAwayActive = false;
     core->setStatus(Status::Status::Online);
 }
 
@@ -5399,6 +5405,7 @@ void Widget::setStatusAway()
         return;
     }
 
+    autoAwayActive = false;
     core->setStatus(Status::Status::Away);
 }
 
@@ -5408,6 +5415,7 @@ void Widget::setStatusBusy()
         return;
     }
 
+    autoAwayActive = false;
     core->setStatus(Status::Status::Busy);
 }
 
@@ -5929,7 +5937,7 @@ void Widget::setupAir()
 
     airSource = new AirSource(*core, profile, settings, *friendList, *groupList, this);
     // KHANDAQ (0.2.57): over the list and the conversation, which it pushes down.
-    topLayout->addWidget(new AirNetworkBand(*airSource, top));
+    topLayout->addWidget(new AirNetworkBand(*airSource, *this, top));
 #if UPDATE_CHECK_ENABLED
     // KHANDAQ (0.2.66): and under it, the band of a new version.
     updateBand = new AirUpdateBand(*updateCheck, *updateInstaller, top);

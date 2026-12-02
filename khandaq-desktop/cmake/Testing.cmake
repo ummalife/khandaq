@@ -49,6 +49,9 @@ auto_test(core coregrouptitle "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(core namesbypass "${${PROJECT_NAME}_RESOURCES};test/model/fixtures/namevectors.qrc" "mock_library")
 # KHANDAQ (28.11.2026): a running core and the network the system tells of.
 auto_test(core corenetwork "${${PROJECT_NAME}_RESOURCES}" "mock_library")
+# KHANDAQ (power, 01.12.2026): toxav iterates only while there is a call.
+auto_test(core avloop "" "")
+auto_test(core coreavcalls "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(core callvideosetup "" "")
 # KHANDAQ (calls audio, 30.11.2026): how a call takes the frames of its microphone.
 auto_test(core toxcallaudio "" "")
@@ -197,6 +200,8 @@ auto_test(model sessionchatlog "" "")
 # KHANDAQ (inbox #74): with the resources, for the offline Core of OwnGroupLedger's tests.
 auto_test(model chathistory "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(model notes "" "")
+# KHANDAQ (power, 01.12.2026): when the app looks whether nobody is at the computer.
+auto_test(model airautoaway "" "")
 auto_test(model exiftransform "" "")
 auto_test(model notificationgenerator "" "mock_library")
 auto_test(widget filesform "" "")
@@ -227,6 +232,11 @@ auto_test(widget chatquotepreview "res/air.qrc" "") # the x icon
 auto_test(widget removechatdialog "" "mock_library")
 auto_test(widget chattextedit "" "")
 auto_test(widget notesform "${${PROJECT_NAME}_RESOURCES}" "mock_library") # the edit in the field
+# KHANDAQ (power, 01.12.2026): a selection past an edge scrolls, and its timer runs only then.
+auto_test(widget chatselectionscroll "${${PROJECT_NAME}_RESOURCES}" "mock_library")
+# KHANDAQ (power, 01.12.2026): what a window shows is looked up at its pace only while it shows.
+auto_test(widget windowticker "" "")
+auto_test(widget trayicons "${${PROJECT_NAME}_RESOURCES}" "")
 # KHANDAQ (30.11.2026, owner task 9): a name in a system row of a group opens the member's menu; the
 # Plex faces, and a core that never goes online.
 auto_test(widget groupsystemrows "${${PROJECT_NAME}_RESOURCES}" "mock_library")

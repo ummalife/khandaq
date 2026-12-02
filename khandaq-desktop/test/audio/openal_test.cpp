@@ -31,9 +31,12 @@
 
 #include <AL/alext.h>
 
+#include <atomic>
 #include <deque>
 #include <functional>
 #include <memory>
+#include <tuple>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -198,10 +201,11 @@ char microphoneTag;
 class LoopbackAudio : public OpenAL
 {
 public:
-    explicit LoopbackAudio(IAudioSettings& settings_)
+    explicit LoopbackAudio(IAudioSettings& settings_, bool timersRun_ = false)
         : OpenAL(settings_)
     {
-        QMetaObject::invokeMethod(&captureTimer, [this]() { captureTimer.stop(); }, Qt::BlockingQueuedConnection);
+        QMutexLocker locker(&audioLock);
+        timersRun = timersRun_;
     }
 
     ~LoopbackAudio() override
@@ -248,6 +252,45 @@ public:
         alGetSourcei(sid, AL_BUFFERS_QUEUED, &queued);
         alGetSourcei(sid, AL_BUFFERS_PROCESSED, &processed);
         return queued - processed;
+    }
+
+    /** Whether the backend wants the tick that reads the microphone and starts what calls held. */
+    bool wantsCaptureTicks()
+    {
+        QMutexLocker locker(&audioLock);
+        return captureTicks;
+    }
+
+    /** Whether the backend wants the tick that looks for the chat sounds that ended. */
+    bool wantsSoundTicks()
+    {
+        QMutexLocker locker(&audioLock);
+        return soundTicks;
+    }
+
+    /** The timers of the audio thread, asked there after what was posted to it: capture, sounds. */
+    std::pair<bool, bool> timersActive()
+    {
+        std::pair<bool, bool> active;
+        QMetaObject::invokeMethod(
+            this,
+            [this, &active]() {
+                active = std::make_pair(captureTimer.isActive(), cleanupTimer.isActive());
+            },
+            Qt::BlockingQueuedConnection);
+        return active;
+    }
+
+    void lookForEndedSounds()
+    {
+        cleanupSound();
+    }
+
+    /** The sinks the backend looks at for the end of their chat sound. */
+    size_t sinksWithASound()
+    {
+        QMutexLocker locker(&audioLock);
+        return soundSinks.size();
     }
 
     /** One tick of the audio thread: the microphone is read when it holds a frame. */
@@ -467,6 +510,15 @@ private slots:
     void theGainOfTheSettingsGoesBeforeTheAgc();
     void aCallSinkKeepsItsTargetQueued();
     void theThresholdSendsAWordWhole();
+    void theMicrophoneTicksOnlyWithAListener();
+    void aCallTicksWithoutAMicrophone();
+    void aSecondCallRightAfterTheFirstTicks();
+    void anotherMicrophoneKeepsTheTicksOfItsListener();
+    void aChatSoundTicksUntilItEnds();
+    void theTimersFollowTheTicks();
+    void aSinkThatGoesAfterItsDeviceIsForgotten();
+    void aSoundEndsWithItsDevice();
+    void theOutputClosesWithTheLastSinkOfIt();
 };
 
 void TestOpenAL::initTestCase()
@@ -717,6 +769,225 @@ void TestOpenAL::theThresholdSendsAWordWhole()
     word.insert(word.end(), 15, silent);
     QCOMPARE(toCall, word);
     QCOMPARE(toNote, levels);
+}
+
+// KHANDAQ (power, 01.12.2026): the audio thread ticks only while there is audio.
+
+void TestOpenAL::theMicrophoneTicksOnlyWithAListener()
+{
+    FakeAudioSettings settings;
+    LoopbackAudio audio(settings);
+    QVERIFY(!audio.wantsCaptureTicks());
+    QVERIFY(!audio.wantsSoundTicks());
+    std::unique_ptr<IAudioSource> call = audio.makeSource();
+    QVERIFY(call);
+    QVERIFY(audio.wantsCaptureTicks());
+    std::unique_ptr<IAudioSource> note = audio.makeSource();
+    QVERIFY(note);
+    call.reset();
+    QVERIFY(audio.wantsCaptureTicks());
+    note.reset();
+    QVERIFY(!audio.wantsCaptureTicks());
+    // A call that rings has its sink and plays nothing: no tick for it yet.
+    const std::unique_ptr<IAudioSink> ringing = audio.makeCallSink();
+    QVERIFY(ringing);
+    QVERIFY(!audio.wantsCaptureTicks());
+}
+
+void TestOpenAL::aCallTicksWithoutAMicrophone()
+{
+    // No microphone, as with one that is off or that another app holds: what the call holds at its
+    // start still has to play, which the tick does (doOutput).
+    FakeAudioSettings settings;
+    LoopbackAudio audio(settings);
+    std::unique_ptr<IAudioSink> sink = audio.makeCallSink();
+    QVERIFY(sink);
+    const std::vector<int16_t> far(static_cast<size_t>(frame), 2000);
+    sink->playAudioBuffer(far.data(), frame, 1, rate);
+    QVERIFY(audio.wantsCaptureTicks());
+    QCOMPARE(audio.pendingBuffers(*sink), 0);
+    for (int i = 0; i < 20 && audio.pendingBuffers(*sink) == 0; ++i) {
+        std::ignore = audio.render(frame);
+        audio.step();
+    }
+    QVERIFY(audio.pendingBuffers(*sink) > 0);
+    sink.reset();
+    QVERIFY(!audio.wantsCaptureTicks());
+}
+
+void TestOpenAL::aSecondCallRightAfterTheFirstTicks()
+{
+    FakeAudioSettings settings;
+    LoopbackAudio audio(settings);
+    const std::vector<int16_t> far(static_cast<size_t>(frame), 2000);
+    for (int call = 0; call < 2; ++call) {
+        std::unique_ptr<IAudioSink> sink = audio.makeCallSink();
+        std::unique_ptr<IAudioSource> source = audio.makeSource();
+        QVERIFY(sink && source);
+        QVERIFY(audio.wantsCaptureTicks());
+        sink->playAudioBuffer(far.data(), frame, 1, rate);
+        source.reset();
+        QVERIFY(audio.wantsCaptureTicks());
+        sink.reset();
+        QVERIFY(!audio.wantsCaptureTicks());
+    }
+}
+
+void TestOpenAL::anotherMicrophoneKeepsTheTicksOfItsListener()
+{
+    // A call takes a new source of the new microphone as it loses the old one (ToxCallAudio).
+    FakeAudioSettings settings;
+    LoopbackAudio audio(settings);
+    std::unique_ptr<IAudioSource> source = audio.makeSource();
+    QVERIFY(source);
+    std::unique_ptr<IAudioSource> next;
+    QObject::connect(
+        source.get(), &IAudioSource::invalidated, source.get(),
+        [&audio, &next]() { next = audio.makeSource(); }, Qt::DirectConnection);
+    audio.reinitInput(QStringLiteral("another"));
+    QVERIFY(next);
+    QVERIFY(audio.wantsCaptureTicks());
+    next.reset();
+    QVERIFY(!audio.wantsCaptureTicks());
+}
+
+void TestOpenAL::aChatSoundTicksUntilItEnds()
+{
+    FakeAudioSettings settings;
+    LoopbackAudio audio(settings);
+    std::unique_ptr<IAudioSink> chat = audio.makeSink();
+    QVERIFY(chat);
+    QVERIFY(!audio.wantsSoundTicks());
+    QSignalSpy finished(static_cast<AlSink*>(chat.get()), &AlSink::finishedPlaying);
+    chat->playMono16Sound(IAudioSink::Sound::NewMessage, QString());
+    QVERIFY(audio.wantsSoundTicks());
+    QVERIFY(!audio.wantsCaptureTicks());
+    audio.lookForEndedSounds();
+    QVERIFY(audio.wantsSoundTicks());
+    // Two seconds of the device: past the end of the sound.
+    for (int i = 0; i < 100; ++i) {
+        std::ignore = audio.render(frame);
+    }
+    audio.lookForEndedSounds();
+    QCOMPARE(finished.count(), 1);
+    QVERIFY(!audio.wantsSoundTicks());
+    // One that goes while it plays takes its ticks along.
+    chat->playMono16Sound(IAudioSink::Sound::NewMessage, QString());
+    QVERIFY(audio.wantsSoundTicks());
+    chat.reset();
+    QVERIFY(!audio.wantsSoundTicks());
+}
+
+void TestOpenAL::theTimersFollowTheTicks()
+{
+    using Active = std::pair<bool, bool>;
+    FakeAudioSettings settings;
+    LoopbackAudio audio(settings, true);
+    QCOMPARE(audio.timersActive(), Active(false, false));
+    std::unique_ptr<IAudioSource> source = audio.makeSource();
+    QVERIFY(source);
+    QCOMPARE(audio.timersActive(), Active(true, false));
+    // The timer reads the microphone by itself: a frame of it comes.
+    std::atomic<int> heard{0};
+    QObject::connect(
+        source.get(), &IAudioSource::volumeAvailable, source.get(), [&heard](qreal) { ++heard; },
+        Qt::DirectConnection);
+    audio.hear(std::vector<int16_t>(static_cast<size_t>(frame), 3000));
+    QTRY_VERIFY(heard > 0);
+    source.reset();
+    QCOMPARE(audio.timersActive(), Active(false, false));
+    std::unique_ptr<IAudioSink> chat = audio.makeSink();
+    QVERIFY(chat);
+    chat->playMono16Sound(IAudioSink::Sound::NewMessage, QString());
+    QCOMPARE(audio.timersActive(), Active(false, true));
+    chat.reset();
+    QCOMPARE(audio.timersActive(), Active(false, false));
+}
+
+// 01.12.2026: another output device while a chat sound plays.
+
+void TestOpenAL::aSinkThatGoesAfterItsDeviceIsForgotten()
+{
+    // As AVForm does when another device is chosen while the test sound plays: the device goes, and
+    // the sink with it, before the backend looks for the sounds that ended.
+    FakeAudioSettings settings;
+    LoopbackAudio audio(settings);
+    std::unique_ptr<IAudioSink> sink = audio.makeSink();
+    QVERIFY(sink);
+    sink->playMono16Sound(IAudioSink::Sound::Test, QString());
+    QCOMPARE(audio.sinksWithASound(), size_t{1});
+    QVERIFY(audio.reinitOutput(QStringLiteral("another")));
+    QVERIFY(!*sink);
+    sink = audio.makeSink();
+    QVERIFY(sink);
+    QCOMPARE(audio.sinksWithASound(), size_t{0});
+    QVERIFY(!audio.wantsSoundTicks());
+    audio.lookForEndedSounds();
+    // The new one plays and ends as any other.
+    QSignalSpy finished(static_cast<AlSink*>(sink.get()), &AlSink::finishedPlaying);
+    sink->playMono16Sound(IAudioSink::Sound::Test, QString());
+    QCOMPARE(audio.sinksWithASound(), size_t{1});
+    for (int i = 0; i < 100; ++i) {
+        std::ignore = audio.render(frame);
+    }
+    audio.lookForEndedSounds();
+    QCOMPARE(finished.count(), 1);
+    QCOMPARE(audio.sinksWithASound(), size_t{0});
+}
+
+void TestOpenAL::aSoundEndsWithItsDevice()
+{
+    // Widget lets its sink of the notifications go when the sound ended: one that lost its device
+    // is told so too, or no notification sounds after. The new device numbers its sources from the
+    // start, so a sink that plays there may have the number of the one that went.
+    FakeAudioSettings settings;
+    LoopbackAudio audio(settings);
+    std::unique_ptr<IAudioSink> notification = audio.makeSink();
+    QVERIFY(notification);
+    QSignalSpy finished(static_cast<AlSink*>(notification.get()), &AlSink::finishedPlaying);
+    notification->playMono16Sound(IAudioSink::Sound::NewMessage, QString());
+    QVERIFY(audio.reinitOutput(QStringLiteral("another")));
+    std::unique_ptr<IAudioSink> tone = audio.makeSink();
+    QVERIFY(tone);
+    QSignalSpy toneFinished(static_cast<AlSink*>(tone.get()), &AlSink::finishedPlaying);
+    tone->playMono16Sound(IAudioSink::Sound::IncomingCall, QString());
+    tone->startLoop();
+    QVERIFY(audio.wantsSoundTicks());
+    audio.lookForEndedSounds();
+    QCOMPARE(finished.count(), 1);
+    QCOMPARE(toneFinished.count(), 0);
+    QCOMPARE(audio.sinksWithASound(), size_t{1});
+    audio.lookForEndedSounds();
+    QCOMPARE(finished.count(), 1);
+    notification.reset();
+    QCOMPARE(audio.sinksWithASound(), size_t{1});
+    tone.reset();
+    QCOMPARE(audio.sinksWithASound(), size_t{0});
+    QVERIFY(!audio.wantsSoundTicks());
+}
+
+void TestOpenAL::theOutputClosesWithTheLastSinkOfIt()
+{
+    // A sink of the device that went does not keep the new one open.
+    FakeAudioSettings settings;
+    LoopbackAudio audio(settings);
+    std::unique_ptr<IAudioSink> gone = audio.makeSink();
+    QVERIFY(gone);
+    gone->playMono16Sound(IAudioSink::Sound::NewMessage, QString());
+    QVERIFY(audio.reinitOutput(QStringLiteral("another")));
+    std::unique_ptr<IAudioSink> sink = audio.makeSink();
+    QVERIFY(sink);
+    QVERIFY(audio.isOutputReady());
+    sink.reset();
+    QVERIFY(!audio.isOutputReady());
+    // And its end, told with no device open, reaches nothing of OpenAL.
+    QSignalSpy finished(static_cast<AlSink*>(gone.get()), &AlSink::finishedPlaying);
+    audio.lookForEndedSounds();
+    QCOMPARE(finished.count(), 1);
+    QVERIFY(!audio.wantsSoundTicks());
+    gone.reset();
+    sink = audio.makeSink();
+    QVERIFY(sink && audio.isOutputReady());
 }
 
 QTEST_GUILESS_MAIN(TestOpenAL)

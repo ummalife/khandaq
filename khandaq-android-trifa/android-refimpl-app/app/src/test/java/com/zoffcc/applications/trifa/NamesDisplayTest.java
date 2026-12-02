@@ -148,7 +148,7 @@ public class NamesDisplayTest
         final JsonArray pairs = JsonParser.parseString(
                 new String(NameRulesVectorsTest.resourceBytes(), StandardCharsets.UTF_8))
                                           .getAsJsonObject().getAsJsonArray("shared_name_cases");
-        assertEquals(49, pairs.size());
+        assertEquals(64, pairs.size());
         for (final JsonElement e : pairs)
         {
             final JsonObject pair = e.getAsJsonObject();

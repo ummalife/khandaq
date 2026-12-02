@@ -9,7 +9,8 @@ clients read.
 A text travels, and is kept, with its header lines in front: the "mark" and a name, as Android writes it ("Amina", or
 "Amina", the "dot" and the group), or the mark and "Forwarded from Amina" in the language of the writer, as iOS and the
 desktop write it. "from" are the words before a name in those languages and "nobody" the words of a line that names
-nobody, as "(null)" and "null" in any case do. A line is a header when it starts with the mark (after spaces or tabs),
+nobody, as "(null)" and "null" in any case do; before the dot too, for a line that names nobody but has the group
+("Forwarded · Lessons"). A line is a header when it starts with the mark (after spaces or tabs),
 ends with a line break, is no longer than "headerMaxChars" and says something once trimmed of spaces and control
 characters; at most "maxHeaders" lines are read so, and a text is a forward only when words follow them. The name of
 a line is cleaned as a name (docs/NAMES.md 5.2), the label of a key ("Member #A1B2C3") is kept as it is, the group is
@@ -27,8 +28,8 @@ our word for whoever uses the device; null for no line.
 by its "author", who calls themselves "name" and whom this device calls "alias", "confirmed" or not, with its "text";
 forwarded "to" people or to Saved Messages. What "goes": the "header", null for none, or whom it names ("name", "" for
 nobody, with the "group" of a row of a group in Saved Messages), or the "label" of the key of the author as a
-"contact" or a "member"; and the "words". A client writes the line in its own words; its test reads the line back
-with its own reader.
+"contact" or a "member"; and the "words". A client writes the line in its own words, nobody with the group as its
+word for nobody, the dot and the group; its test reads the line back with its own reader.
 
 "glue" is what a client does round the functions, in words, with the tests that hold each client to it: none in a
 client that has no port of the rule yet. What a case comes to is written by hand and must be what the reference says,
@@ -88,6 +89,10 @@ def after_mark(text, at):
     return i + len(MARK) if text.startswith(MARK, i) else -1
 
 
+def is_nobody(said):
+    return not said or said in NOBODY or said == NULL or said.lower() == "null"
+
+
 def name_in(label):
     """Whom a header line names: the person ("" for nobody) and the group, None for none."""
     said = label.replace(rules.FSI, "").replace(rules.PDI, "")
@@ -95,10 +100,13 @@ def name_in(label):
         if (said + " ").startswith(words):
             said = said[len(words):].strip() if len(said) > len(words) else ""
             break
-    if not said or said in NOBODY or said == NULL or said.lower() == "null":
+    if is_nobody(said):
         return {"name": "", "group": None}
     dot = said.find(DOT)
     person = said if dot < 0 else said[:dot]
+    if is_nobody(person):
+        # Nobody, with the group: what a client writes for a member whose authorship nobody confirmed.
+        person = ""
     person = rules.sanitize_display_text(person) if LABEL.fullmatch(person) else replies.clean(person)
     group = rules.sanitize_display_text(said[dot + len(DOT):]) if dot >= 0 else ""
     if replies.is_unknown_word(person):
@@ -224,6 +232,9 @@ def reads():
     for nobody in NOBODY + ["Forwarded from (null)", "Unknown", "Неизвестно" + DOT + "Уроки"]:
         yield read("A header that names nobody: still theirs, \"Forwarded\" over it.", "saved", "me",
                    MARK + nobody + hi, "start", said(name_in(nobody)), SALAM)
+    for nobody in NOBODY + [NULL, "null"]:
+        yield read("Nobody with the group, as a client writes a member whose authorship nobody confirmed.", "saved",
+                   "me", MARK + nobody + DOT + "Уроки" + hi, "start", line_said("", "Уроки"), SALAM)
     for word in replies.SELF_WORDS + ["Forwarded from Вы", "Forwarded from You"] + replies.LIKE_SELF_WORDS:
         yield read("A header that an older client wrote over a message of its own: ours, and no line.", "saved", "me",
                    MARK + word + hi, "end", None, SALAM)
@@ -371,6 +382,8 @@ def wrong_words():
                 yield "%s: %s does not name Amina" % (client.__name__, words)
             elif kind == "nobody" and named["name"]:
                 yield "%s: %s names somebody" % (client.__name__, words)
+            elif kind == "nobody" and name_in(words + DOT + "Lessons") != {"name": "", "group": "Lessons"}:
+                yield "%s: %s with the group is not nobody with the group" % (client.__name__, words)
             elif kind == "self" and not is_self(named["name"]):
                 yield "%s: %s is not a word for us" % (client.__name__, words)
 

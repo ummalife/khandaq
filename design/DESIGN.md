@@ -416,7 +416,8 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
   goes; no name for an author nobody confirmed; the label of their key for one whose own name is none, a word
   for nobody or a word for us. A message of ours goes to people under our own name, or under no name, and
   into Saved Messages with no header at all; a forward of ours goes on with its header. Into Saved Messages
-  the header of a member's message names the group too; to people it never does. Read back, a header with
+  the header of a member's message names the group too, after the word for nobody for an author nobody
+  confirmed ("Forwarded · Lessons"); to people it never does. Read back, a header with
   the word for us that an older version wrote over its own message names the author of that message (the
   label of their key when they gave themselves no name, "You" for ours), and in Saved Messages it is ours.
 - **Reactions** are chips under the bubble, 4 below, starting at its start edge for theirs and ending at its

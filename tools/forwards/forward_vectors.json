@@ -232,6 +232,104 @@
    "words": "Salam"
   },
   {
+   "what": "Nobody with the group, as a client writes a member whose authorship nobody confirmed.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ Forwarded · Уроки\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": "",
+    "group": "Уроки"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "Nobody with the group, as a client writes a member whose authorship nobody confirmed.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ Переслано · Уроки\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": "",
+    "group": "Уроки"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "Nobody with the group, as a client writes a member whose authorship nobody confirmed.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ معاد توجيهها · Уроки\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": "",
+    "group": "Уроки"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "Nobody with the group, as a client writes a member whose authorship nobody confirmed.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ أُعيد توجيهها · Уроки\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": "",
+    "group": "Уроки"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "Nobody with the group, as a client writes a member whose authorship nobody confirmed.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ 已转发 · Уроки\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": "",
+    "group": "Уроки"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "Nobody with the group, as a client writes a member whose authorship nobody confirmed.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ (null) · Уроки\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": "",
+    "group": "Уроки"
+   },
+   "words": "Salam"
+  },
+  {
+   "what": "Nobody with the group, as a client writes a member whose authorship nobody confirmed.",
+   "in": "saved",
+   "author": "me",
+   "name": "",
+   "text": "↪ null · Уроки\nSalam",
+   "side": "start",
+   "line": {
+    "shows": "said",
+    "name": "",
+    "group": "Уроки"
+   },
+   "words": "Salam"
+  },
+  {
    "what": "A header that an older client wrote over a message of its own: ours, and no line.",
    "in": "saved",
    "author": "me",

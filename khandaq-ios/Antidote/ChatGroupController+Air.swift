@@ -117,18 +117,18 @@ extension ChatGroupController {
         guard isViewLoaded, !chat.isInvalidated, submanagerGroups != nil else {
             return
         }
-        let members = AirGroupMembers.load(chat: chat, submanagerGroups: submanagerGroups)
+        // KHANDAQ (inbox #105, docs/MEMBERS.md): the members and the numbers of the header and the hint by the rule of
+        // every client.
+        let counts = AirGroupMembers.counts(chat: chat, submanagerGroups: submanagerGroups)
+        let members = counts.members
         // KHANDAQ (inbox #81): the members known as contacts are read with the members, and their tiles show the photo.
         let photosChanged = groupMemberPhotos.reload(chat: chat, submanagerGroups: submanagerGroups, submanagerObjects: submanagerObjects)
         let mentionsBefore = (AirGroupMembers.selfKey(in: groupMembers), selfGroupName)
         let authorsBefore = AirGroupTranscript.authorFacts(of: groupMembers)
         groupMembers = members
 
-        let connected = submanagerGroups.isGroupConnected(for: chat)
-        let reach = AirGroupReach(peerCount: Int(submanagerGroups.peerCount(for: chat)),
-                                  knownMembers: members.count,
-                                  online: Int(submanagerGroups.onlineGroupPeerCount(for: chat)),
-                                  connected: connected)
+        let connected = counts.reach.connected
+        let reach = counts.reach
         var voiceError: NSError?
         let voice = submanagerGroups.groupVoiceState(for: chat, error: &voiceError)
         let right = AirGroupComposeRight.make(selfRole: submanagerGroups.selfRole(in: chat), voiceState: voice)

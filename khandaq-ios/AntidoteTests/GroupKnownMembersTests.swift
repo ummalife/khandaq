@@ -146,6 +146,81 @@ final class GroupKnownMembersTests: XCTestCase {
         XCTAssertEqual(reach().total, 4)
     }
 
+    /// docs/MEMBERS.md (inbox #105): a member this device last saw online 40 days ago and toxcore does not list now stands
+    /// at the end of the list, apart, and is not counted; one seen yesterday is counted, offline; one never seen online
+    /// is old too.
+    func testAMemberNotSeenFor30DaysStandsApartAndIsNotCounted() throws {
+        let groups = try start(listing: [amina(1)])
+        groups.refreshPeers(for: chat)
+        let realmManager = try XCTUnwrap(bed).realmManager
+        let now = Date().timeIntervalSince1970
+        let role = NSNumber(value: OCTToxGroupRole.user.rawValue)
+        realmManager.rememberGroupMembers([["publicKeyHex": key("B1"), "name": "Bilal", "role": role, "online": true]],
+                                          for: chat, at: now - 86_400)
+        realmManager.rememberGroupMembers([["publicKeyHex": key("C1"), "name": "Chen", "role": role, "online": true]],
+                                          for: chat, at: now - 40 * 86_400)
+        realmManager.rememberGroupMembers([["publicKeyHex": key("D1"), "name": "Dana", "role": role, "online": false]],
+                                          for: chat, at: now)
+
+        let counts = AirGroupMembers.counts(chat: chat, submanagerGroups: groups)
+        XCTAssertEqual(counts.current.map { $0.name }, ["AZ iOS", "Amina", "Bilal"])
+        XCTAssertEqual(counts.old.map { $0.name }, ["Chen", "Dana"])
+        XCTAssertEqual(counts.reach.total, 3, "the members not seen for 30 days were counted")
+        XCTAssertFalse(counts.reach.isPublic, "the bed's group is open by invitation only, as toxcore says")
+        XCTAssertNil(counts.seenHeadingCount)
+        XCTAssertEqual(members().map { $0.name }, ["AZ iOS", "Amina", "Bilal", "Chen", "Dana"],
+                       "the screens list the current members, then the old ones")
+    }
+
+    /// g3 of docs/MEMBERS.md (inbox #105): a member we removed is still gone at a live text of theirs a second later,
+    /// which is toxcore handing over what the peer sent before the removal, and back at one a minute later, without a
+    /// join this device saw. A join ended the removal alone, and a member whose join was missed stayed out for good.
+    func testALiveTextBringsBackAMemberWeRemovedTenSecondsAfterTheRemovalAndNotBefore() throws {
+        let groups = try start(listing: [amina(1), bilal(2), chen(3), dana(4)])
+        groups.refreshPeers(for: chat)
+        let removedAt = Date().timeIntervalSince1970
+        try groups.kickPeer(withId: 4, in: chat)
+        let others: Set<String> = ["AZ iOS", "Amina", "Bilal", "Chen"]
+        let chatKey: String = chat.uniqueIdentifier
+
+        // toxcore still lists Dana, and her text of a moment ago comes in.
+        impl?.tox(tox, groupMessage: "one more thing", type: .normal, groupNumber: groupNumber, peerId: 4, messageId: 0)
+        XCTAssertEqual(Set(members().map { $0.name }), others, "a text right after the removal brought the member back")
+        XCTAssertEqual(impl?.endGroupMarksOnLiveText(forChatKey: chatKey, peerId: 4, publicKeyHex: key("D1"), at: removedAt + 1),
+                       false)
+        groups.refreshPeers(for: chat)
+        XCTAssertEqual(Set(members().map { $0.name }), others)
+
+        // A minute later toxcore lists her again, and her text comes in: she is back.
+        XCTAssertEqual(impl?.endGroupMarksOnLiveText(forChatKey: chatKey, peerId: 4, publicKeyHex: key("D1"), at: removedAt + 60),
+                       true)
+        groups.refreshPeers(for: chat)
+        XCTAssertEqual(Set(members().map { $0.name }), others.union(["Dana"]))
+        XCTAssertEqual(impl?.endGroupMarksOnLiveText(forChatKey: chatKey, peerId: 4, publicKeyHex: key("D1"), at: removedAt + 61),
+                       false, "no mark was left to end")
+    }
+
+    /// A member said a minute ago that it is leaving, no exit followed, and its text comes in: it is back at once (docs/
+    /// MEMBERS.md, "When a gone key is back"). The exit that comes after it is still the leave its notice told.
+    func testALiveTextAfterALeaveNoticeBringsTheMemberBackAndAnExitAfterItStillEndsTheMembership() throws {
+        let groups = try start(listing: [amina(1), dana(4)])
+        groups.refreshPeers(for: chat)
+        let chatKey: String = chat.uniqueIdentifier
+        XCTAssertEqual(impl?.noteGroupLeaveNotice(forChatKey: chatKey, peerId: 4, publicKeyHex: key("D1"),
+                                                  at: Date().timeIntervalSince1970 - 60), true)
+        // As the notice of a member is handled: it is not one of the members kept by key any more.
+        try XCTUnwrap(bed).realmManager.forgetGroupMember(withPublicKeyHex: key("D1"), for: chat)
+        groups.refreshPeers(for: chat)
+        XCTAssertFalse(members().contains { $0.name == "Dana" }, "a member that said it is leaving was still shown")
+
+        impl?.tox(tox, groupMessage: "still here", type: .normal, groupNumber: groupNumber, peerId: 4, messageId: 0)
+        XCTAssertTrue(members().contains { $0.name == "Dana" }, "a live text a minute after the notice left the member out")
+        XCTAssertEqual(reach().total, 3)
+
+        drop(peerId: 4, exitType: .quit)
+        XCTAssertFalse(members().contains { $0.name == "Dana" }, "the exit after the notice did not end the membership")
+    }
+
     /// toxcore gives the id of a member we removed to the next peer that connects (the lowest free one), and the exit
     /// it reports on that id is that peer's, never the removed member's. And once the removed member's key joins the
     /// group again, they are a member again, on whatever id they have.

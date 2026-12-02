@@ -59,6 +59,23 @@ class AirGroupModelTests: XCTestCase {
                        "the founder is among the ones in charge")
     }
 
+    /// KHANDAQ (inbox #105, docs/MEMBERS.md "The list"): when this device saw a member online says nothing of the ones
+    /// online now, who go by name; two of one name, role and presence go by key, whatever their peer ids.
+    func testMembersOnlineGoByNameAndTheSameNameByKey() {
+        let now = Date().timeIntervalSince1970
+        let online = [
+            member(1, "Zaid", .user, online: true, lastSeen: now - 10),
+            member(2, "Adam", .user, online: true, lastSeen: now - 5_000),
+        ]
+        XCTAssertEqual(AirGroupRoster.sorted(online).map { $0.name }, ["Adam", "Zaid"])
+
+        let twins = [
+            member(3, "Isa", .user, lastSeen: now - 60, key: key(2)),
+            member(4, "Isa", .user, lastSeen: now - 60, key: key(1)),
+        ]
+        XCTAssertEqual(AirGroupRoster.sorted(twins).map { $0.peerId }, [4, 3])
+    }
+
     func testSearchByNameIgnoresCaseAndDiacritics() {
         let members = [member(1, "Zaynab Alieva", .user), member(2, "Ibrahim Gasanov", .user), member(3, "Zoë", .user)]
         XCTAssertEqual(AirGroupRoster.filtered(members, query: "  ").count, 3, "an empty query keeps everyone")
@@ -252,9 +269,10 @@ class AirGroupModelTests: XCTestCase {
 
     /// Who writes may change while the dossier is open: the founder switches it in the group settings or on another
     /// device, and objcTox stores it from toxcore. The line of your role and the heading of the members follow the
-    /// store within three seconds, without the dossier being opened again, as on Android.
+    /// store within three seconds, without the dossier being opened again, as on Android. A group open by invitation:
+    /// the heading of a public group names the members this device has seen whoever writes (docs/MEMBERS.md, #105).
     func testTheDossierFollowsWhoWritesAsTheProfileStoresIt() throws {
-        let world = try dossierWorld(privacy: .public, role: .user)
+        let world = try dossierWorld(privacy: .private, role: .user)
         world.dossier.loadViewIfNeeded()
         let role = { (self.view(in: world.dossier, "air.group.dossier.role") as? UILabel)?.text }
         let heading = { (self.view(in: world.dossier, "air.group.dossier.membersHeading") as? UILabel)?.text }
@@ -927,7 +945,8 @@ class AirGroupModelTests: XCTestCase {
     /// Once offered it stays while the screen is open, with a member who leaves; a dossier opened then has none.
     func testTheSearchAmongTheMembersStaysWhenOneGoesOfflineAndWhileTheScreenIsOpen() throws {
         let groups = OCTSubmanagerGroupsMock()
-        let world = try dossierWorld(privacy: .public, role: .user, groups: groups)
+        // Open by invitation, whose header says the total (docs/MEMBERS.md, #105).
+        let world = try dossierWorld(privacy: .private, role: .user, groups: groups)
         for number in 1...19 {
             try addMember(number, to: world)
         }
@@ -955,6 +974,36 @@ class AirGroupModelTests: XCTestCase {
         let opened = dossier(of: world, groups: groups)
         opened.loadViewIfNeeded()
         XCTAssertEqual(view(in: opened, "air.group.dossier.search")?.isHidden, true, "19 members have no search")
+    }
+
+    /// Inbox #105 (docs/MEMBERS.md): a public group says how many are online and no total, which nobody knows there,
+    /// and heads its list with the members this device has seen; one not seen for 30 days stands apart, at the end.
+    func testAPublicGroupsDossierSaysWhoIsOnlineAndSetsApartWhoWasNotSeenFor30Days() throws {
+        let groups = OCTSubmanagerGroupsMock()
+        let world = try dossierWorld(privacy: .public, role: .user, groups: groups)
+        for number in 1...4 {
+            try addMember(number, seenDaysAgo: number == 4 ? 45 : 0, to: world)
+        }
+        groups.onlinePeers[DossierWorld.groupNumber] = [1, 2]
+        try unlistMember(3, in: world)
+        try unlistMember(4, in: world)
+        world.dossier.loadViewIfNeeded()
+        // Laid out at the size of a phone, so the rows have their places.
+        world.dossier.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        world.dossier.view.layoutIfNeeded()
+        XCTAssertEqual((view(in: world.dossier, "air.group.dossier.counts") as? UILabel)?.text, "2 online")
+        XCTAssertEqual((view(in: world.dossier, "air.group.dossier.membersHeading") as? UILabel)?.text,
+                       "Members this device has seen: 5")
+        let old = try XCTUnwrap(view(in: world.dossier, "air.group.dossier.membersOld") as? UILabel)
+        XCTAssertFalse(old.isHidden)
+        XCTAssertEqual(old.text, String(localized: "air_group_members_old"))
+        let rows = memberRowsByName(world.dossier)
+        let apart = try XCTUnwrap(rows[memberName(4)], "the member not seen for 45 days is listed")
+        let recent = try XCTUnwrap(rows[memberName(3)])
+        XCTAssertGreaterThan(screenTop(apart, of: world.dossier), screenTop(old, of: world.dossier),
+                             "under the heading of the members not seen for a long time")
+        XCTAssertLessThan(screenTop(recent, of: world.dossier), screenTop(old, of: world.dossier),
+                          "a member seen today stands with the others")
     }
 
     // MARK: - The list of the members while you search
@@ -1787,8 +1836,10 @@ private extension AirGroupModelTests {
     }
 
     /// Member `number` of the world's group (memberName(1) on) as objcTox has them once toxcore listed them: the peer
-    /// row, and the row that keeps them by key (inbox #50).
-    func addMember(_ number: Int, name: String? = nil, online: Bool = true, to world: DossierWorld) throws {
+    /// row, and the row that keeps them by key (inbox #50), seen `seenDaysAgo` days ago (#105: one not seen for 30 days
+    /// is not counted).
+    func addMember(_ number: Int, name: String? = nil, online: Bool = true, seenDaysAgo: Double = 0,
+                   to world: DossierWorld) throws {
         let chatKey: String = world.chat.uniqueIdentifier
         let key = String(repeating: String(format: "%02x", number), count: 32)
         let peer = try appClass("OCTGroupPeer", as: OCTGroupPeer.Type.self).init()
@@ -1802,6 +1853,7 @@ private extension AirGroupModelTests {
         member.chatUniqueIdentifier = chatKey
         member.publicKeyHex = key
         member.name = peer.peerName
+        member.lastSeenDateInterval = Date().timeIntervalSince1970 - seenDaysAgo * 86_400
         world.realmManager.add(member)
     }
 

@@ -7,7 +7,7 @@ Version 1, 01.12.2026 (inbox #105), written against master `007466de` after one 
 | File | What |
 |---|---|
 | `docs/MEMBERS.md` | this document |
-| `tools/members/member_vectors.json` | 35 cases: what a client knows of a group, and what its header, hint, heading, note and list say |
+| `tools/members/member_vectors.json` | 36 cases: what a client knows of a group, and what its header, hint, heading, note and list say |
 | `tools/members/build_member_vectors.py` | the reference implementation and the cases; writes the vectors, `--check` compares them |
 
 The tests of the three clients read `member_vectors.json`. Where this document and the reference disagree, the reference

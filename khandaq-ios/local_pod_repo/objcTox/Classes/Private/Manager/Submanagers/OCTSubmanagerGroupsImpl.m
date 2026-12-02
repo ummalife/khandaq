@@ -69,6 +69,10 @@ static const NSTimeInterval kOCTGroupReconnectSuppressSec = 300.0;
 static const uint8_t kOCTGroupLeaveNotice[8] = {0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x44};
 // How long a notice waits for its exit: the QUIT follows at once, a timeout after a lost QUIT within a minute.
 static const NSTimeInterval kOCTGroupLeaveNoticeWindowSec = 300.0;
+// KHANDAQ (inbox #105, docs/MEMBERS.md "When a gone key is back"): a live text of a key that left or was removed brings
+// it back from this many seconds after its mark: a removal leaves a moment in which toxcore still hands over what that
+// peer sent.
+static const NSTimeInterval kOCTGroupLiveTextAfterMarkSec = 10.0;
 // KHANDAQ (26.11.2026, DESIGN-group-contacts-private-mentions.md): a second contact offer of a member within this
 // many seconds is dropped.
 static const NSTimeInterval kOCTGroupContactOfferMinIntervalSec = 60.0;
@@ -160,8 +164,9 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 // has dropped the peer and its key. An id taken by another member since is listed with that one's key.
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSString *> *groupListedPeerKeys;
 // KHANDAQ (inbox #50, 29.11.2026): the members we removed (chat:key), out of the members until their key joins the group
-// again: toxcore calls back no exit for them (gc_kick_peer) and lists them until its next iteration.
-@property (nonatomic, strong) NSMutableSet<NSString *> *groupRemovedPeerKeys;
+// again: toxcore calls back no exit for them (gc_kick_peer) and lists them until its next iteration. KHANDAQ (inbox
+// #105): each with the time of its mark, after which a live text of the key brings it back too.
+@property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *groupRemovedPeerKeys;
 // KHANDAQ (QA live, F11): the leaves whose tox_group_leave waits for the notice's resends (-leaveGroupWithNumber:).
 @property (nonatomic, strong, readonly) OCTGroupPendingLeaves *pendingGroupLeaves;
 // KHANDAQ (QA live, F11): group numbers just left for a pending leave, until the main queue has run what toxcore
@@ -3597,6 +3602,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                                     privacyState:OCTToxGroupPrivacyStatePublic];
     }
 
+    // KHANDAQ (inbox #105): a live text of a key that left or was removed brings it back 10 s after its mark.
+    [self noteGroupLiveTextInChat:chat peerId:peerId publicKeyHex:senderPubkeyHex];
+
     // KHANDAQ: freeze the sender name resolved by STABLE pubkey (not the volatile peerId), so it stays
     // correct on the stored message even after this peer_id is later reused by someone else. Resolved
     // up-front because the persistent dedup below scopes by this same (stable) name.
@@ -6417,6 +6425,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     // KHANDAQ (#55): freeze the COUNTERPARTY (sender) stable pubkey so the private thread stays bound
     // to this person even after the peer id is reused — resolved now while the peer id is valid.
     NSString *senderPubkey = [tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:peerId error:nil];
+
+    // KHANDAQ (inbox #105): a private text is a live one too.
+    [self noteGroupLiveTextInChat:chat peerId:peerId publicKeyHex:senderPubkey];
 
     [realmManager addGroupPrivateMessageWithText:message
                                             type:type
@@ -9780,11 +9791,11 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
 }
 
 /// KHANDAQ (inbox #50, 29.11.2026): made on first use, as the store of the listed keys.
-- (NSMutableSet<NSString *> *)groupRemovedPeerKeyStore
+- (NSMutableDictionary<NSString *, NSNumber *> *)groupRemovedPeerKeyStore
 {
     @synchronized(self) {
         if (! self.groupRemovedPeerKeys) {
-            self.groupRemovedPeerKeys = [NSMutableSet set];
+            self.groupRemovedPeerKeys = [NSMutableDictionary dictionary];
         }
         return self.groupRemovedPeerKeys;
     }
@@ -9804,9 +9815,9 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
         return;
     }
     if (publicKeyHex.length == 64) {
-        NSMutableSet<NSString *> *removed = [self groupRemovedPeerKeyStore];
+        NSMutableDictionary<NSString *, NSNumber *> *removed = [self groupRemovedPeerKeyStore];
         @synchronized(removed) {
-            [removed addObject:[self groupRemovedPeerKeyForChatKey:chatKey publicKeyHex:publicKeyHex]];
+            removed[[self groupRemovedPeerKeyForChatKey:chatKey publicKeyHex:publicKeyHex]] = @([[NSDate date] timeIntervalSince1970]);
         }
     }
     NSMutableDictionary<NSString *, NSString *> *listed = [self groupListedPeerKeyStore];
@@ -9821,10 +9832,92 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     if (chatKey.length == 0 || publicKeyHex.length == 0) {
         return NO;
     }
-    NSMutableSet<NSString *> *removed = [self groupRemovedPeerKeyStore];
+    NSMutableDictionary<NSString *, NSNumber *> *removed = [self groupRemovedPeerKeyStore];
     @synchronized(removed) {
-        return [removed containsObject:[self groupRemovedPeerKeyForChatKey:chatKey publicKeyHex:publicKeyHex]];
+        return removed[[self groupRemovedPeerKeyForChatKey:chatKey publicKeyHex:publicKeyHex]] != nil;
     }
+}
+
+/// Whether a live text at `now` ends a mark made at `at`: 10 s or more after it, or before it (a clock moved back).
++ (BOOL)groupMarkAt:(NSTimeInterval)at endsOnLiveTextAt:(NSTimeInterval)now
+{
+    return now < at || now - at >= kOCTGroupLiveTextAfterMarkSec;
+}
+
+/// KHANDAQ (inbox #105, docs/MEMBERS.md "When a gone key is back"): a live text, public or private, came from the key
+/// on this id. Its marks, our removal of it and a leave notice of it still pending, end when the text comes 10 s or
+/// more after each: before, it is what toxcore still hands over of a peer that went. YES when a mark ended and none is
+/// left, so the key is back. A join ended them alone, and a member whose join this device missed stayed out of the
+/// members though its texts came in. The notice stays on record as ended ("back"): an exit after it is still a leave,
+/// and marks the key anew.
+- (BOOL)endGroupMarksOnLiveTextForChatKey:(NSString *)chatKey
+                                   peerId:(uint32_t)peerId
+                             publicKeyHex:(nullable NSString *)publicKeyHex
+                                       at:(NSTimeInterval)now
+{
+    if (chatKey.length == 0 || publicKeyHex.length == 0) {
+        return NO;
+    }
+    NSString *removedKey = [self groupRemovedPeerKeyForChatKey:chatKey publicKeyHex:publicKeyHex];
+    NSString *noticeKey = [self groupLeaveNoticeKeyForChatKey:chatKey peerId:peerId];
+    NSMutableDictionary<NSString *, NSNumber *> *removed = [self groupRemovedPeerKeyStore];
+    NSMutableDictionary<NSString *, NSDictionary *> *notices = [self groupLeaveNoticeStore];
+    NSNumber *removedAt = nil;
+    @synchronized(removed) {
+        removedAt = removed[removedKey];
+    }
+    NSDictionary *notice = nil;
+    @synchronized(notices) {
+        NSDictionary *pending = notices[noticeKey];
+        if (pending
+                && ! [pending[@"back"] boolValue]
+                && [OCTSubmanagerGroupsImpl groupLeaveNotice:pending isPendingAt:now]
+                && [OCTSubmanagerGroupsImpl groupLeaveNoticeKey:pending[@"pubkey"] matchesKey:publicKeyHex]) {
+            notice = pending;
+        }
+    }
+    if (! removedAt && ! notice) {
+        return NO;
+    }
+    if ((removedAt && ! [OCTSubmanagerGroupsImpl groupMarkAt:removedAt.doubleValue endsOnLiveTextAt:now])
+            || (notice && ! [OCTSubmanagerGroupsImpl groupMarkAt:[notice[@"at"] doubleValue] endsOnLiveTextAt:now])) {
+        return NO;
+    }
+    // Only the marks read above: one made since is newer than this text.
+    if (removedAt) {
+        @synchronized(removed) {
+            if ([removed[removedKey] isEqualToNumber:removedAt]) {
+                [removed removeObjectForKey:removedKey];
+            }
+        }
+    }
+    if (notice) {
+        @synchronized(notices) {
+            if (notices[noticeKey] == notice) {
+                NSMutableDictionary *ended = [notice mutableCopy];
+                ended[@"back"] = @YES;
+                notices[noticeKey] = [ended copy];
+            }
+        }
+    }
+    return YES;
+}
+
+/// The live text of a member in `chat`: when it ends the mark that kept its key out, the members are read again and it
+/// is among them.
+- (void)noteGroupLiveTextInChat:(OCTChat *)chat peerId:(uint32_t)peerId publicKeyHex:(nullable NSString *)publicKeyHex
+{
+    if (! chat || publicKeyHex.length != 64) {
+        return;
+    }
+    if (! [self endGroupMarksOnLiveTextForChatKey:chat.uniqueIdentifier
+                                           peerId:peerId
+                                     publicKeyHex:publicKeyHex
+                                               at:[[NSDate date] timeIntervalSince1970]]) {
+        return;
+    }
+    OCTLogInfo(@"NGC group live text ended the mark of a member, it is back peer=%u", peerId);
+    [self refreshPeersForChat:chat];
 }
 
 /// Made on first use as well as in -configure, so the notices work on a submanager that was never configured.
@@ -9862,7 +9955,9 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
             }
         }
         NSDictionary *pending = store[key];
-        if (pending && [OCTSubmanagerGroupsImpl groupLeaveNoticeKey:pending[@"pubkey"] matchesKey:publicKeyHex]) {
+        // KHANDAQ (inbox #105): a notice that a live text ended is no notice pending: a new one is news.
+        if (pending && ! [pending[@"back"] boolValue]
+                && [OCTSubmanagerGroupsImpl groupLeaveNoticeKey:pending[@"pubkey"] matchesKey:publicKeyHex]) {
             return NO;
         }
         store[key] = @{
@@ -9893,6 +9988,7 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
         notice = store[[self groupLeaveNoticeKeyForChatKey:chatKey peerId:peerId]];
     }
     return notice != nil
+        && ! [notice[@"back"] boolValue]
         && [OCTSubmanagerGroupsImpl groupLeaveNotice:notice isPendingAt:now]
         && [OCTSubmanagerGroupsImpl groupLeaveNoticeKey:notice[@"pubkey"] matchesKey:publicKeyHex];
 }
@@ -9913,7 +10009,7 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
             }
         }
     }
-    NSMutableSet<NSString *> *removed = [self groupRemovedPeerKeyStore];
+    NSMutableDictionary<NSString *, NSNumber *> *removed = [self groupRemovedPeerKeyStore];
     @synchronized(removed) {
         for (NSString *key in removed) {
             if ([key hasPrefix:prefix]) {
@@ -9980,9 +10076,9 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
             }
         }
     }
-    NSMutableSet<NSString *> *removed = [self groupRemovedPeerKeyStore];
+    NSMutableDictionary<NSString *, NSNumber *> *removed = [self groupRemovedPeerKeyStore];
     @synchronized(removed) {
-        [removed removeObject:[self groupRemovedPeerKeyForChatKey:chatKey publicKeyHex:publicKeyHex]];
+        [removed removeObjectForKey:[self groupRemovedPeerKeyForChatKey:chatKey publicKeyHex:publicKeyHex]];
     }
 }
 

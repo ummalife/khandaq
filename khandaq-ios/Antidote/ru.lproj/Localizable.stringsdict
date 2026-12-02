@@ -282,6 +282,26 @@
 			<string>Сразу получат %1$d из %2$d, остальные, когда появятся в сети</string>
 		</dict>
 	</dict>
+	<key>air_group_hint_open_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@open@</string>
+		<key>open</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Сразу получит %d, остальные, когда появятся в сети</string>
+			<key>few</key>
+			<string>Сразу получат %d, остальные, когда появятся в сети</string>
+			<key>many</key>
+			<string>Сразу получат %d, остальные, когда появятся в сети</string>
+			<key>other</key>
+			<string>Сразу получат %d, остальные, когда появятся в сети</string>
+		</dict>
+	</dict>
 	<key>air_group_hint_all_format</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

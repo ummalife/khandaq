@@ -45,6 +45,12 @@ struct AirGroupMember: Equatable {
     var identity: String {
         return publicKey.isEmpty ? "#\(peerId)" : publicKey
     }
+
+    /// The same member, online or not and seen then.
+    func with(isOnline: Bool, lastSeen: TimeInterval) -> AirGroupMember {
+        return AirGroupMember(peerId: peerId, name: name, publicKey: publicKey, role: role, isOnline: isOnline,
+                              lastSeen: lastSeen, isSelf: isSelf, cleanName: cleanName)
+    }
 }
 
 enum AirGroupRoles {
@@ -124,8 +130,8 @@ enum AirGroupRoles {
     }
 }
 
-/// The members in the order of the dossier: by role, then the ones online now, then the most recently
-/// seen, then by name.
+/// The members in the order of the dossier: by role, then the ones online now, then, of those offline, the most
+/// recently seen, then by name, then by key (docs/MEMBERS.md, "The list").
 enum AirGroupRoster {
     /// From this many members on, the dossier offers a search by name. They are every member the group has, the ones
     /// offline too (inbox #55): counted by the members toxcore listed, the field went away at 20 members when one of
@@ -148,12 +154,16 @@ enum AirGroupRoster {
             if left.isOnline != right.isOnline {
                 return left.isOnline
             }
-            if left.lastSeen != right.lastSeen {
+            // KHANDAQ (inbox #105): the ones online by name; when this device saw them says nothing of them.
+            if !left.isOnline && left.lastSeen != right.lastSeen {
                 return left.lastSeen > right.lastSeen
             }
             let order = left.name.localizedStandardCompare(right.name)
             if order != .orderedSame {
                 return order == .orderedAscending
+            }
+            if left.identity != right.identity {
+                return left.identity < right.identity
             }
             return left.peerId < right.peerId
         }
@@ -213,19 +223,29 @@ enum AirGroupRoster {
     }
 }
 
-/// How many are in the group and how many get a message now: the line under the header and the hint
-/// under the field. The numbers are the ones the chat list shows: peerCount, which counts you too
-/// (toxcore counts every confirmed peer, its own included), and the members online besides you.
+/// How many are in the group and how many get a message now: the line under the header, the hint under the field and
+/// the note over the members. KHANDAQ (inbox #105, docs/MEMBERS.md): the numbers of AirGroupMemberCounts. A public group
+/// says who is online now and no total; an invite-only one says its total, of the members this device knows and saw
+/// within 30 days.
 struct AirGroupReach: Equatable {
     let total: Int
     let online: Int
     let connected: Bool
+    /// Not known to be invite-only: privacy not known yet is public too, better no number than a wrong one.
+    let isPublic: Bool
+    /// Somebody this device knows was not seen within 30 days: "the rest when they come online" are they.
+    let hasOld: Bool
 
-    init(peerCount: Int, knownMembers: Int, online: Int, connected: Bool) {
+    /// `peerCount`: toxcore's count, you included, less the keys it lists that are gone or yours from before;
+    /// `knownMembers`: you, the members toxcore lists and those seen within 30 days; `online`: the members online
+    /// besides you.
+    init(peerCount: Int, knownMembers: Int, online: Int, connected: Bool, isPublic: Bool = false, hasOld: Bool = false) {
         let total = max(peerCount, knownMembers, 1)
         self.total = total
         self.online = connected ? min(max(online, 0), total - 1) : 0
         self.connected = connected
+        self.isPublic = isPublic
+        self.hasOld = hasOld
     }
 
     /// Everyone a message is for: the members but you.
@@ -233,37 +253,246 @@ struct AirGroupReach: Equatable {
         return total - 1
     }
 
-    /// "9 members, 4 online now".
+    /// What the line under the header says.
+    enum Header: Equatable {
+        /// "52 online".
+        case online(Int)
+        /// "only you online now".
+        case onlyYou
+        /// "not connected to the group".
+        case offline
+        /// "9 members, 4 online now".
+        case membersOnline(members: Int, online: Int)
+        /// "9 members, only you online now".
+        case membersOnlyYou(members: Int)
+        /// "9 members, not connected to the group".
+        case membersOffline(members: Int)
+    }
+
+    var header: Header {
+        if isPublic {
+            return !connected ? .offline : online > 0 ? .online(online) : .onlyYou
+        }
+        return !connected ? .membersOffline(members: total)
+            : online > 0 ? .membersOnline(members: total, online: online) : .membersOnlyYou(members: total)
+    }
+
     var headerText: String {
-        let members = String(localized: "air_group_members_count", total)
+        switch header {
+            case .online(let online):
+                return String(localized: "air_reach_group_online", online)
+            case .onlyYou:
+                return String(localized: "air_group_header_open_none")
+            case .offline:
+                return String(localized: "air_group_header_open_offline")
+            case .membersOnline(let members, let online):
+                return String(localized: "air_group_header_format", String(localized: "air_group_members_count", members), online)
+            case .membersOnlyYou(let members):
+                // Connected means you are online, and your own row in the member list says so: with none of the others
+                // online the header says only you, not nobody (tester 26.11).
+                return String(localized: "air_group_header_none_format", String(localized: "air_group_members_count", members))
+            case .membersOffline(let members):
+                return String(localized: "air_group_header_offline_format", String(localized: "air_group_members_count", members))
+        }
+    }
+
+    /// What the hint under the field says.
+    enum Hint: Equatable {
+        case offline
+        /// Nobody but you, and nobody old.
+        case alone
+        /// Nobody else online.
+        case nobody
+        /// "52 get it now, the rest when they come online": never "of N" in a public group.
+        case open(Int)
+        case oneOther
+        case all(Int)
+        /// "4 of 8 get it now, the rest when they come online".
+        case some(Int, of: Int)
+    }
+
+    var hintKind: Hint {
         guard connected else {
-            return String(localized: "air_group_header_offline_format", members)
+            return .offline
         }
-        // Connected means you are online, and your own row in the member list says so: with none of
-        // the others online the header says only you, not nobody (tester 26.11).
+        if isPublic {
+            // Never alone: this device may simply not have seen anybody yet.
+            return online == 0 ? .nobody : .open(online)
+        }
+        if recipients == 0 && !hasOld {
+            return .alone
+        }
         if online == 0 {
-            return String(localized: "air_group_header_none_format", members)
+            return .nobody
         }
-        return String(localized: "air_group_header_format", members, online)
+        if online == recipients {
+            if hasOld {
+                return .open(online)
+            }
+            return recipients == 1 ? .oneOther : .all(online)
+        }
+        return .some(online, of: recipients)
     }
 
     /// "4 of 8 get it now, the rest when they come online".
     var hint: AirComposeHint {
-        guard connected else {
-            return AirComposeHint(text: String(localized: "air_group_hint_offline"), dot: .transit)
+        switch hintKind {
+            case .offline:
+                return AirComposeHint(text: String(localized: "air_group_hint_offline"), dot: .transit)
+            case .alone:
+                return AirComposeHint(text: String(localized: "air_group_hint_alone"), dot: .none)
+            case .nobody:
+                return AirComposeHint(text: String(localized: "air_group_hint_none"), dot: .transit)
+            case .open(let online):
+                return AirComposeHint(text: String(localized: "air_group_hint_open_format", online), dot: .live)
+            case .oneOther:
+                // One other member is a case of its own, not a plural form: Russian takes 21 as "one" too.
+                return AirComposeHint(text: String(localized: "air_group_hint_one_other"), dot: .live)
+            case .all(let online):
+                return AirComposeHint(text: String(localized: "air_group_hint_all_format", online), dot: .live)
+            case .some(let online, let recipients):
+                return AirComposeHint(text: String(localized: "air_group_hint_format", online, recipients), dot: .live)
         }
-        if recipients == 0 {
-            return AirComposeHint(text: String(localized: "air_group_hint_alone"), dot: .none)
+    }
+
+    /// What the note over the members says to whoever may write.
+    enum Note: Equatable {
+        /// What the hint under the field says.
+        case hint
+        /// "Online now: 52, not counting you."
+        case online(Int)
+        /// "Online now: 4 of 8, not counting you."
+        case onlineOf(Int, of: Int)
+    }
+
+    var noteKind: Note {
+        if !connected || recipients == 0 || (isPublic && online == 0) {
+            return .hint
         }
-        if online == 0 {
-            return AirComposeHint(text: String(localized: "air_group_hint_none"), dot: .transit)
+        return isPublic ? .online(online) : .onlineOf(online, of: recipients)
+    }
+
+    var noteText: String {
+        switch noteKind {
+            case .hint:
+                return hint.text
+            case .online(let online):
+                return String(localized: "air_group_who_gets_now_open_note_format", online)
+            case .onlineOf(let online, let recipients):
+                return String(localized: "air_group_who_gets_now_note_format", online, recipients)
         }
-        if online == recipients {
-            // One other member is a case of its own, not a plural form: Russian takes 21 as "one" too.
-            let text = recipients == 1 ? String(localized: "air_group_hint_one_other") : String(localized: "air_group_hint_all_format", online)
-            return AirComposeHint(text: text, dot: .live)
+    }
+}
+
+/// KHANDAQ (inbox #105): how many are in a group, the one rule of every Khandaq client (docs/MEMBERS.md; its cases,
+/// tools/members/member_vectors.json, are read by GroupMemberVectorsTests). A group has no server, so a device knows the
+/// peers in it now and the keys it saw before, and no more: one public group read 128 members on an iPhone, 194 on
+/// Windows and 225 on Android. The members this device knows and saw within 30 days are counted; the others stand at
+/// the end of the list, under "Not seen for a long time".
+struct AirGroupMemberCounts {
+    /// A member seen within 30 days is counted, the last millisecond included.
+    static let recentSeconds: TimeInterval = 30 * 86_400
+
+    let reach: AirGroupReach
+    /// You, the members toxcore lists and those seen within 30 days, in the order of the list.
+    let current: [AirGroupMember]
+    /// The other members this device knows, in the order of the list.
+    let old: [AirGroupMember]
+
+    /// Both parts of the list, one after the other.
+    var members: [AirGroupMember] {
+        return current + old
+    }
+
+    /// What heads the list: in a public group how many rows it has, you and the old ones among them; in an invite-only
+    /// one the heading it has (nil).
+    var seenHeadingCount: Int? {
+        return reach.isPublic ? current.count + old.count : nil
+    }
+
+    /// Seen within 30 days, or in the future (a clock moved back). With no date it is not.
+    static func isRecent(lastSeen: TimeInterval, now: TimeInterval) -> Bool {
+        return lastSeen > 0 && now - lastSeen <= recentSeconds
+    }
+
+    /// - Parameters:
+    ///   - isPublic: the group is not known to be invite-only.
+    ///   - you: your row; nil while toxcore has no key of yours in the group: one member still, but no row.
+    ///   - live: the peers toxcore lists, those gone or yours from before among them; you may be too.
+    ///   - known: the keys this device keeps, each with when it last saw that member online.
+    ///   - gone: the keys of the members that left or were removed and are not back.
+    ///   - ownPrevious: the keys you had in the group before this one.
+    ///   - peerCount: toxcore's count of the peers, you included.
+    static func make(isPublic: Bool,
+                     connected: Bool,
+                     now: TimeInterval,
+                     you: AirGroupMember?,
+                     live: [AirGroupMember],
+                     known: [AirGroupMember],
+                     gone: Set<String> = [],
+                     ownPrevious: Set<String> = [],
+                     peerCount: Int) -> AirGroupMemberCounts {
+        let youKey = you?.publicKey.uppercased() ?? ""
+        var leftOut = Set(ownPrevious.map { $0.uppercased() })
+        if !youKey.isEmpty {
+            leftOut.remove(youKey)
         }
-        return AirComposeHint(text: String(localized: "air_group_hint_format", online, recipients), dot: .live)
+        leftOut.formUnion(gone.map { $0.uppercased() })
+        var kept: [String: AirGroupMember] = [:]
+        for member in known where kept[member.publicKey.uppercased()] == nil {
+            kept[member.publicKey.uppercased()] = member
+        }
+
+        var taken = Set<String>()
+        var current: [AirGroupMember] = []
+        if let you = you {
+            taken.insert(youKey.isEmpty ? you.identity : youKey)
+            // Out of the group your own row says "offline", never when this device last saw you.
+            current.append(you.with(isOnline: connected, lastSeen: 0))
+        }
+        var listedLeftOut = 0
+        var listed = 0
+        var online = 0
+        for member in live {
+            let key = member.publicKey.uppercased()
+            if !key.isEmpty && leftOut.contains(key) {
+                listedLeftOut += 1
+                continue
+            }
+            guard taken.insert(key.isEmpty ? member.identity : key).inserted else {
+                continue
+            }
+            listed += 1
+            let memberOnline = connected && member.isOnline
+            online += memberOnline ? 1 : 0
+            let lastSeen = max(member.lastSeen, kept[key]?.lastSeen ?? 0)
+            current.append(member.with(isOnline: memberOnline, lastSeen: lastSeen))
+        }
+        var recent = 0
+        var old: [AirGroupMember] = []
+        for member in known {
+            let key = member.publicKey.uppercased()
+            guard !key.isEmpty, !leftOut.contains(key), taken.insert(key).inserted else {
+                continue
+            }
+            let row = member.with(isOnline: false, lastSeen: member.lastSeen)
+            if isRecent(lastSeen: member.lastSeen, now: now) {
+                recent += 1
+                current.append(row)
+            }
+            else {
+                old.append(row)
+            }
+        }
+        let reach = AirGroupReach(peerCount: peerCount - listedLeftOut,
+                                  knownMembers: 1 + listed + recent,
+                                  online: online,
+                                  connected: connected,
+                                  isPublic: isPublic,
+                                  hasOld: !old.isEmpty)
+        return AirGroupMemberCounts(reach: reach,
+                                    current: AirGroupRoster.sorted(current),
+                                    old: AirGroupRoster.sorted(old))
     }
 }
 

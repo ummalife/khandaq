@@ -3533,3 +3533,206 @@ final class GroupAlbumAuthorTests: XCTestCase, GroupScreenTesting {
         return ChatListContent.unreadCount(for: chat, submanagerGroups: groups, submanagerObjects: OCTSubmanagerObjectsMock(realm: realm))
     }
 }
+
+/**
+ KHANDAQ (02.12.2026): a reading of the albums of a group asks for the texts that may be captions in one query of up to
+ 100 windows, not in one for each window, and finds what that found; it notes the rows that moved in the same reading.
+ */
+final class GroupAlbumLogReadTests: XCTestCase, GroupScreenTesting {
+    /// Whole seconds, so that 5.0 s after an item is 5000 ms after it.
+    fileprivate let lastRead = Date().timeIntervalSince1970.rounded() - 200_000
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+
+    override func tearDown() {
+        closeGroupScreen()
+        super.tearDown()
+    }
+
+    func testOneQueryFindsTheCaptionsAQueryForEachWindowFound() throws {
+        let (chat, realmManager) = try group()
+        let other = try secondGroup(realmManager)
+        let albums = try storeLog(albums: 60, rows: 2000, in: chat, besides: other, realmManager)
+        let messages = feed(of: chat, realmManager)
+        XCTAssertEqual(messages.count, 2000)
+        let joined = MediaAlbumLog.build(messages: messages, isGroup: true, nowMs: 0, withheld: { _ in false })
+        let alone = MediaAlbumLog.build(messages: messages, isGroup: true, nowMs: 0, windowsPerQuery: 1, withheld: { _ in false })
+        XCTAssertEqual(joined.signature, alone.signature)
+        XCTAssertLessThanOrEqual(joined.textQueries, 1, "60 albums")
+        XCTAssertGreaterThan(alone.textQueries, 30, "a query for each window, as before")
+        for (index, stored) in albums.enumerated() {
+            let album = try XCTUnwrap(joined.album(anchoredAt: stored.items[0]), "album \(index)")
+            XCTAssertEqual(album.itemsHere.count, stored.items.count, "album \(index)")
+            XCTAssertEqual(album.captionText, stored.caption, "album \(index)")
+            XCTAssertEqual(alone.album(anchoredAt: stored.items[0])?.captionText, stored.caption, "album \(index), a window at a time")
+        }
+    }
+
+    func testTwoHundredAndFiftyAlbumsAreReadInThreeQueries() throws {
+        let (chat, realmManager) = try group()
+        let other = try secondGroup(realmManager)
+        let albums = try storeLog(albums: 250, rows: 2000, in: chat, besides: other, realmManager)
+        let log = MediaAlbumLog.build(messages: feed(of: chat, realmManager), isGroup: true, nowMs: 0, withheld: { _ in false })
+        XCTAssertLessThanOrEqual(log.textQueries, 3)
+        for (index, stored) in albums.enumerated() {
+            XCTAssertEqual(log.album(anchoredAt: stored.items[0])?.captionText, stored.caption, "album \(index)")
+        }
+    }
+
+    func testTheRowsOfAnAlbumThatCameOrMoveSinceTheLastReadingMoved() throws {
+        let (chat, realmManager) = try group()
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 3, videos: 0, hasCaption: false))
+        let first = try storePicture(of: amina, at: lastRead + 100, in: chat, realmManager, id: plan.itemIds[0])
+        let loading = try storePicture(of: amina, at: lastRead + 101, in: chat, realmManager, id: plan.itemIds[1])
+        try inOneWrite(realmManager) {
+            loading.messageFile?.fileType = .loading
+        }
+        let screen = try open(chat, realmManager, groups: CaptionGroups())
+        settle(for: 0.4)
+        // The screen reads its feed more than once as it opens: what is here and does not move never moves.
+        let motion = MediaAlbumMotion.shared
+        XCTAssertNil(motion.movedMs(first.uniqueIdentifier), "the first reading moves nothing")
+        let last = try storePicture(of: amina, at: lastRead + 102, in: chat, realmManager, id: plan.itemIds[2])
+        settle(for: 0.4)
+        screen.refreshAlbumLog()
+        XCTAssertNotNil(motion.movedMs(last.uniqueIdentifier), "an item that came since the last reading")
+        XCTAssertNotNil(motion.movedMs(loading.uniqueIdentifier), "an item whose file moves")
+        XCTAssertNil(motion.movedMs(first.uniqueIdentifier), "an item that is here and does not move")
+        XCTAssertEqual(screen.albumLog.album(anchoredAt: first)?.itemsHere.count, 3)
+    }
+
+    /// Another client, or an older version, may have written the ids of an album's files in small letters.
+    func testAnAlbumWhoseIdsAreInSmallLettersIsOneAlbum() throws {
+        let (chat, realmManager) = try group()
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 3, videos: 0, hasCaption: true))
+        let items = try plan.itemIds.enumerated().map { index, id in
+            try storePicture(of: amina, at: lastRead + 100 + TimeInterval(index), in: chat, realmManager, id: id.lowercased())
+        }
+        _ = try storeWords("Trip", of: amina, at: lastRead + 103, in: chat, realmManager)
+        let log = MediaAlbumLog.build(messages: feed(of: chat, realmManager), isGroup: true, nowMs: 0, withheld: { _ in false })
+        let album = try XCTUnwrap(log.album(anchoredAt: items[0]))
+        XCTAssertEqual(album.itemsHere.count, 3)
+        XCTAssertEqual(album.captionText, "Trip")
+    }
+
+    // MARK: - Helpers
+
+    private struct StoredAlbum {
+        let items: [OCTMessageAbstract]
+        /// The words the album should show under it; nil for none.
+        let caption: String?
+    }
+
+    private func secondGroup(_ realmManager: OCTRealmManager) throws -> OCTChat {
+        let chat = try appClass("OCTChat", as: OCTChat.Type.self).init()
+        chat.isGroup = true
+        chat.groupNumber = 13
+        chat.groupName = "Another club"
+        realmManager.add(chat)
+        return chat
+    }
+
+    /// The feed of `chat` as the group's screen reads it (ChatGroupController.makeMessagesResults).
+    private func feed(of chat: OCTChat, _ realmManager: OCTRealmManager) -> Results<OCTMessageAbstract> {
+        let realm: RLMRealm = realmManager.realm
+        return OCTSubmanagerObjectsMock(realm: realm)
+            .messages(predicate: NSPredicate(format: "chatUniqueIdentifier == %@ AND groupSystemMessage == NO", chat.uniqueIdentifier))
+            .sortedResultsUsingDescriptors(OCTMessageAbstract.chatOrderSortDescriptors(ascending: false))
+    }
+
+    /// `rows` rows of a group with `count` albums of four photos, in one write. By turns, an album's caption comes 5.0 s
+    /// after its last item (it is taken) or 5.1 s after (it is not); its windows touch the next album's, or overlap them;
+    /// another member speaks in its window before its caption; a text of the same author in another group comes in its
+    /// window, at the moment of its caption too. Albums next to each other are of two members, so each caption is of
+    /// one album alone.
+    private func storeLog(albums count: Int, rows: Int, in chat: OCTChat, besides other: OCTChat,
+                          _ realmManager: OCTRealmManager) throws -> [StoredAlbum] {
+        let textClass = try appClass("OCTMessageText", as: OCTMessageText.Type.self)
+        let fileClass = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self)
+        let messageClass = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self)
+        let realm: RLMRealm = realmManager.realm
+        let carol = String(repeating: "C3", count: 32)
+        var stored: [StoredAlbum] = []
+        var written = 0
+        func add(_ chatOfRow: OCTChat, at date: TimeInterval, key: String, peer: Int32, words: String? = nil,
+                 tag: String? = nil) -> OCTMessageAbstract {
+            let message = messageClass.init()
+            message.chatUniqueIdentifier = chatOfRow.uniqueIdentifier
+            message.dateInterval = date
+            message.sortTimestamp = date
+            message.groupSenderPeerId = peer
+            if let tag = tag {
+                let file = fileClass.init()
+                file.fileName = "photo.jpg"
+                file.fileType = .ready
+                file.groupMsgIdHashHex = tag
+                file.groupSenderPubkey = key.lowercased()
+                message.messageFile = file
+            }
+            else {
+                let text = textClass.init()
+                text.text = words
+                message.messageText = text
+                message.groupPrivatePeerPubkey = key.lowercased()
+            }
+            realm.add(message)
+            if chatOfRow.uniqueIdentifier == chat.uniqueIdentifier {
+                written += 1
+            }
+            return message
+        }
+        let lines = max(0, rows - count * 6) / count
+        try inOneWrite(realmManager) {
+            var start = lastRead - TimeInterval(rows) * 20
+            for index in 0..<count {
+                let (key, peer) = index % 2 == 0 ? (amina, Int32(7)) : (bilal, Int32(8))
+                let plan = try XCTUnwrap(MediaAlbum.plan(count: 4, videos: 0, hasCaption: true))
+                let items = plan.itemIds.enumerated().map { place, id in
+                    add(chat, at: start + TimeInterval(place), key: key, peer: peer, tag: id)
+                }
+                let lastItem = start + 3
+                let words = "Caption \(index)"
+                var caption: String? = words
+                var next = lastItem + 20
+                switch index % 6 {
+                case 0:
+                    _ = add(chat, at: lastItem + 5.0, key: key, peer: peer, words: words)
+                case 1:
+                    _ = add(chat, at: lastItem + 5.1, key: key, peer: peer, words: words)
+                    caption = nil
+                case 2:
+                    _ = add(chat, at: lastItem + 5.0, key: key, peer: peer, words: words)
+                    // The next album's first window begins where this album's last one ends.
+                    next = lastItem + 5
+                case 3:
+                    _ = add(chat, at: lastItem + 2, key: key, peer: peer, words: words)
+                    // The next album's windows begin within this album's.
+                    next = lastItem + 3
+                case 4:
+                    _ = add(other, at: lastItem + 1, key: key, peer: peer, words: "Of another group")
+                    _ = add(other, at: lastItem + 1.5, key: key, peer: peer, words: "At the same moment")
+                    _ = add(chat, at: lastItem + 1.5, key: key, peer: peer, words: words)
+                default:
+                    _ = add(chat, at: lastItem + 1, key: carol, peer: 9, words: "Not the author's")
+                    _ = add(chat, at: lastItem + 4, key: key, peer: peer, words: words)
+                }
+                stored.append(StoredAlbum(items: items, caption: caption))
+                if next > lastItem + 5 {
+                    for line in 0..<lines {
+                        _ = add(chat, at: lastItem + 10 + TimeInterval(line), key: carol, peer: 9, words: "Line \(index).\(line)")
+                    }
+                    next = lastItem + 10 + TimeInterval(lines) + 20
+                }
+                start = next
+            }
+            var line = 0
+            while written < rows {
+                _ = add(chat, at: start + TimeInterval(line), key: carol, peer: 9, words: "Line \(line)")
+                line += 1
+            }
+        }
+        return stored
+    }
+}

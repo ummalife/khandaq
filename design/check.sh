@@ -141,10 +141,8 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_card.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_composer.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_composer_button.xml
-  khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_day_float.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_dossier.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_dot.xml
-  khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_entry_selected.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_field.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_grip.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_icon_button.xml
@@ -165,6 +163,7 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_screen_bar.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_segment.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_segment_option.xml
+  khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_service_plate.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_sheet.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_transit_flag.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_tray.xml
@@ -179,7 +178,6 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_call_tile_ground.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_fg_press_veil.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_file_bar.xml
-  khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_file_photo_ground.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_ripple_on_lock.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/kq_ic_alert.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/kq_ic_arrow_up.xml

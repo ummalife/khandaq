@@ -71,6 +71,8 @@ def check_sequence(function: str, failures: list[str]) -> None:
         (downloads / "khandaq-app.zip").write_bytes(b"app, this release")
         (downloads / "khandaq-app_2.zip").write_bytes(b"app, this release")
         (downloads / "khandaq-desktop-update.json").write_bytes(b"{}")
+        # KHANDAQ (task 15): nor is the update manifest of every platform.
+        (downloads / "khandaq-update.json").write_bytes(b"{}")
         merge(function, downloads)
         before_signing = listed(downloads / "SHA256SUMS.txt")
 
@@ -79,6 +81,7 @@ def check_sequence(function: str, failures: list[str]) -> None:
             "khandaq-app.zip.sig": b"signature of this release",
             "khandaq-app_2.zip.sig": b"signature of this release, versioned",
             "khandaq-desktop-update.json.sig": b"signature of the manifest",
+            "khandaq-update.json.sig": b"signature of the manifest of every platform",
         }
         for name, data in made.items():
             (downloads / name).write_bytes(data)

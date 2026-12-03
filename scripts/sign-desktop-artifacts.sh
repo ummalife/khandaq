@@ -54,13 +54,18 @@ NAMESPACE="khandaq-release"
 # these two names to the app's.
 UPDATE_MANIFEST="khandaq-desktop-update.json"
 UPDATE_NAMESPACE="khandaq-desktop-update"
+# KHANDAQ (task 15): the manifest of every platform (scripts/generate-update-manifest.py,
+# docs/UPDATES.md), which the Android, iOS and desktop apps verify, has a namespace of its own again:
+# neither a download's signature nor the old desktop manifest's can pass for it.
+UPDATE_MANIFEST_V2="khandaq-update.json"
+UPDATE_NAMESPACE_V2="khandaq-update"
 
 namespace_for() {
-  if [ "$(basename "$1")" = "$UPDATE_MANIFEST" ]; then
-    echo "$UPDATE_NAMESPACE"
-  else
-    echo "$NAMESPACE"
-  fi
+  case "$(basename "$1")" in
+    "$UPDATE_MANIFEST") echo "$UPDATE_NAMESPACE" ;;
+    "$UPDATE_MANIFEST_V2") echo "$UPDATE_NAMESPACE_V2" ;;
+    *) echo "$NAMESPACE" ;;
+  esac
 }
 
 command -v ssh-keygen >/dev/null 2>&1 || {

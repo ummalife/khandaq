@@ -15,7 +15,10 @@ desktop. So this holds, on every pull request:
   * the app and the release scripts agree on the manifest's name, schema, signature namespace and
     the file each platform downloads (scripts/desktop_update_manifest.py, sign-desktop-artifacts.sh);
   * every release build script turns the update on and the QA mode off (UPDATE_CHECK=ON,
-    UPDATE_CHECK_QA=OFF): a QA build follows another manifest and trusts the test key.
+    UPDATE_CHECK_QA=OFF): a QA build follows another manifest and trusts the test key;
+  * task 15: the signer signs the update manifest of every platform (khandaq-update.json) in the
+    namespace the release scripts and the shared vectors use (scripts/update_manifest.py,
+    tools/updates/), and the throwaway key of the signature vectors is not the release key.
 
     scripts/check-desktop-update-key.py
     scripts/check-desktop-update-key.py --self-test   # every check must catch the mutant made for it
@@ -23,6 +26,7 @@ desktop. So this holds, on every pull request:
 from __future__ import annotations
 
 import base64
+import json
 import re
 import struct
 import sys
@@ -30,6 +34,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import desktop_update_manifest as dum  # noqa: E402
+import update_manifest as um  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 APP = "khandaq-desktop/src/net/updatemanifest.cpp"
@@ -41,6 +46,7 @@ SIGNER = "scripts/sign-desktop-artifacts.sh"
 BUILD_SCRIPTS = ("scripts/build-macos.sh", "scripts/build-linux.sh", "scripts/build-linux-docker.sh",
                  "khandaq-desktop/windows/cross-compile/build.sh")
 APP_SOURCES = "khandaq-desktop/src"
+SSHSIG_VECTORS = "tools/updates/sshsig_vectors.json"
 
 
 def constant(text: str, name: str, where: str, errors: list[str]) -> str | None:
@@ -117,6 +123,19 @@ def problems(files: dict[str, str]) -> list[str]:
         got = re.findall(r"^" + name + r"=\"([^\"]*)\"$", signer, re.M)
         if got != [want]:
             errors.append(f"{SIGNER}: {name} is {got}, the app reads {want!r}")
+    for name, want in (("UPDATE_MANIFEST_V2", um.MANIFEST_NAME), ("UPDATE_NAMESPACE_V2", um.NAMESPACE)):
+        got = re.findall(r"^" + name + r"=\"([^\"]*)\"$", signer, re.M)
+        if got != [want]:
+            errors.append(f"{SIGNER}: {name} is {got}, the apps read {want!r}")
+    if um.NAMESPACE in (dum.NAMESPACE, "khandaq-release") or um.MANIFEST_NAME == dum.MANIFEST_NAME:
+        errors.append("the update manifest of every platform must have a name and a namespace of its own")
+    try:
+        vectors_key = json.loads(files[SSHSIG_VECTORS])["publicKey"]
+    except (ValueError, KeyError, TypeError):
+        vectors_key = None
+        errors.append(f"{SSHSIG_VECTORS}: no publicKey")
+    if vectors_key is not None and (vectors_key == pub_key or vectors_key == app_key):
+        errors.append(f"{SSHSIG_VECTORS}: the vectors must be signed by a throwaway key, not the release key")
     app_files = dict(re.findall(r"\{QStringLiteral\(\"([a-z0-9_-]+)\"\),\s*QStringLiteral\(\"([^\"]+)\"\)\}", app))
     if app_files != dum.PLATFORM_FILES:
         errors.append(f"{APP}: the platforms and files the app knows {app_files} are not the ones the "
@@ -139,7 +158,7 @@ def problems(files: dict[str, str]) -> list[str]:
 
 def read_files() -> dict[str, str]:
     files = {}
-    for path in (APP, APP_HEADER, PUB, SIGNERS, TEST_KEY, SIGNER, *BUILD_SCRIPTS):
+    for path in (APP, APP_HEADER, PUB, SIGNERS, TEST_KEY, SIGNER, SSHSIG_VECTORS, *BUILD_SCRIPTS):
         files[path] = (ROOT / path).read_text(encoding="utf-8")
     for source in sorted((ROOT / APP_SOURCES).rglob("*")):
         if source.suffix in (".cpp", ".h", ".mm", ".c") and source.is_file():
@@ -156,6 +175,7 @@ def self_test() -> int:
         return 1
     app_key = re.search(r"releaseKeyBlob\[\] = \"([^\"]+)\"", files[APP]).group(1)
     test_key = files[TEST_KEY].split()[1]
+    vectors_key = json.loads(files[SSHSIG_VECTORS])["publicKey"]
     other = "AAAAC3NzaC1lZDI1NTE5AAAAI" + app_key[25:-4] + ("AAAA" if not app_key.endswith("AAAA") else "BBBB")
     mutants = [
         ("another key in the app", APP, app_key, other),
@@ -169,6 +189,11 @@ def self_test() -> int:
         ("another namespace in the signer", SIGNER, 'UPDATE_NAMESPACE="khandaq-desktop-update"',
          'UPDATE_NAMESPACE="khandaq-release"'),
         ("another schema", APP_HEADER, '"khandaq-desktop-update/1"', '"khandaq-desktop-update/2"'),
+        ("another namespace for every platform in the signer", SIGNER, 'UPDATE_NAMESPACE_V2="khandaq-update"',
+         'UPDATE_NAMESPACE_V2="khandaq-release"'),
+        ("another name for every platform in the signer", SIGNER, 'UPDATE_MANIFEST_V2="khandaq-update.json"',
+         'UPDATE_MANIFEST_V2="update.json"'),
+        ("the release key signs the vectors", SSHSIG_VECTORS, vectors_key, app_key),
         ("another file for a platform", APP, 'QStringLiteral("khandaq-macos.zip")', 'QStringLiteral("khandaq.zip")'),
         ("the QA mode in a release build", "scripts/build-macos.sh", "-DUPDATE_CHECK_QA=OFF", "-DUPDATE_CHECK_QA=ON"),
         ("no update in a release build", "khandaq-desktop/windows/cross-compile/build.sh",

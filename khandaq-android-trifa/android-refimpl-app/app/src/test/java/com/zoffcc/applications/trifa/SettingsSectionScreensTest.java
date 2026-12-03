@@ -1,0 +1,288 @@
+package com.zoffcc.applications.trifa;
+
+import android.app.Application;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.khandaq.messenger.R;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static com.zoffcc.applications.trifa.SettingsParitySource.LANGUAGES;
+import static com.zoffcc.applications.trifa.SettingsParitySource.RES;
+import static com.zoffcc.applications.trifa.SettingsParitySource.body;
+import static com.zoffcc.applications.trifa.SettingsParitySource.java;
+import static com.zoffcc.applications.trifa.SettingsParitySource.read;
+import static com.zoffcc.applications.trifa.SettingsParitySource.string;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * KHANDAQ (task 19C, G-28): Settings lists the twelve sections of every client, in their order, and each opens a
+ * screen of its own: the rows Settings builds for it, then the preferences of that section, then the rows that close
+ * it. Back and the up arrow come to the list again; Advanced is gone and its rows stand in their sections. The unit
+ * tests run without the app's resources, so the screens are checked in their code and the names in their files.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, application = Application.class)
+public class SettingsSectionScreensTest
+{
+    private static final SettingsSection[] TWELVE = {SettingsSection.APPEARANCE, SettingsSection.NOTIFICATIONS,
+                                                     SettingsSection.SOUNDS, SettingsSection.PRIVACY,
+                                                     SettingsSection.CHATS, SettingsSection.DATA_AND_STORAGE,
+                                                     SettingsSection.CALLS, SettingsSection.PROFILE_TRANSFER,
+                                                     SettingsSection.NETWORK, SettingsSection.STARTUP,
+                                                     SettingsSection.HELP, SettingsSection.ABOUT};
+
+    /** The string name of each section's title, read from SettingsSection.java, in the enum's order. */
+    private static List<String> titleNames()
+    {
+        final List<String> names = new ArrayList<>();
+        final Matcher entry = Pattern.compile("\\b([A-Z_]+)\\(R\\.string\\.(\\w+)\\)").matcher(java("SettingsSection.java"));
+        while (entry.find())
+        {
+            names.add(entry.group(2));
+        }
+        return names;
+    }
+
+    /** The settings code without comments, its white space one space. */
+    private static String tab()
+    {
+        return java("SettingsTabFragment.java");
+    }
+
+    /** The part of openSection that builds one section, from its case to the next break. */
+    private static String caseOf(final String section)
+    {
+        final String open = body(tab(), "void openSection(final SettingsSection section)");
+        final int at = open.indexOf("case " + section + ":");
+        assertTrue(section, at >= 0);
+        return open.substring(at, open.indexOf("break;", at));
+    }
+
+    @Test
+    public void the_sections_follow_the_order_of_every_client()
+    {
+        assertEquals(Arrays.asList(TWELVE), SettingsSection.listed(false));
+        final List<SettingsSection> debug = SettingsSection.listed(true);
+        assertEquals(13, debug.size());
+        assertEquals(SettingsSection.DEBUGGING, debug.get(12));
+
+        final String doc = read("../../../design/DESIGN.md");
+        final int from = doc.indexOf("Settings lists ") + "Settings lists ".length();
+        final String list = doc.substring(from, doc.indexOf(", in this order", from)).replaceAll("\\s+", " ")
+                               .replace(" and About", ", About");
+        final List<String> english = new ArrayList<>();
+        for (final String name : titleNames().subList(0, 12))
+        {
+            english.add(string("values", name));
+        }
+        assertEquals(Arrays.asList(list.split(", ")), english);
+        assertEquals("Debugging", string("values", titleNames().get(12)));
+    }
+
+    @Test
+    public void every_section_has_its_name_in_the_four_languages()
+    {
+        assertEquals(SettingsSection.values().length, titleNames().size());
+        for (final String name : titleNames())
+        {
+            for (final String folder : LANGUAGES)
+            {
+                assertNotNull(folder + " " + name, string(folder, name));
+            }
+        }
+        assertEquals("Данные и память", string("values-ru", "air_settings_data_storage"));
+        assertEquals("Запуск", string("values-ru", "air_settings_startup"));
+        assertEquals("التشغيل", string("values-ar", "air_settings_startup"));
+        assertEquals("المكالمات", string("values-ar", "air_settings_calls"));
+        assertEquals("帮助", string("values-zh-rCN", "air_settings_help"));
+        assertEquals("调试", string("values-zh-rCN", "air_settings_debug"));
+    }
+
+    @Test
+    public void a_kept_name_finds_its_section_and_an_unknown_one_none()
+    {
+        assertEquals(SettingsSection.DATA_AND_STORAGE, SettingsSection.named("DATA_AND_STORAGE"));
+        assertNull(SettingsSection.named("ADVANCED"));
+        assertNull(SettingsSection.named(null));
+    }
+
+    @Test
+    public void settings_list_the_sections_and_appearance_shows_the_theme()
+    {
+        final String view = body(tab(), "public void onViewCreated(View view, @Nullable Bundle savedInstanceState)");
+        assertTrue(view.contains("for (final SettingsSection section : SettingsSection.listed(BuildConfig.DEBUG))"));
+        assertTrue(view.contains("final AirSettingRow row = sectionRow(context, section);"));
+        assertTrue(view.contains("showAppearanceValue();"));
+        assertFalse(tab().contains("showAdvanced"));
+        assertFalse(tab().contains("R.string.settings_advanced"));
+        assertEquals(R.string.air_theme_system, SettingsTabFragment.themeWord("0"));
+        assertEquals(R.string.air_theme_dark, SettingsTabFragment.themeWord("1"));
+        assertEquals(R.string.air_theme_light, SettingsTabFragment.themeWord("2"));
+        assertEquals(R.string.air_theme_system, SettingsTabFragment.themeWord("9"));
+        // About is a screen of its own already: its row opens it.
+        assertTrue(body(tab(), "private AirSettingRow sectionRow(final Context context, final SettingsSection section)")
+                           .contains("activity.startActivity(new Intent(activity, Aboutpage.class));"));
+    }
+
+    @Test
+    public void each_section_builds_its_own_rows()
+    {
+        assertTrue(caseOf("APPEARANCE").contains("themeRow(context, prefs), languageRow(context)"));
+        assertTrue(caseOf("NOTIFICATIONS").contains("addNotificationRows(context, prefs);"));
+        assertTrue(body(tab(), "private void addNotificationRows(").contains(
+                "notificationsPlate = AirScreenKit.plateOf(context, notify, preview, sound, background); "
+                + "AirScreenKit.addSection(sectionTop, null, null, notificationsPlate);"));
+        assertTrue(caseOf("SOUNDS").contains("addSoundRows(context, prefs);"));
+        final String privacy = body(tab(), "private void addPrivacyRows(");
+        assertTrue(privacy.contains("AirScreenKit.addSection(sectionTop, null, null, "
+                                    + "AirScreenKit.plateOf(context, readReceipts, typing));"));
+        // The keys blocked on this device close the section, under the keyboard and the screenshots.
+        assertTrue(privacy.contains("AirScreenKit.addSection(sectionBottom, null, "
+                                    + "getString(R.string.air_blocked_section_note), "
+                                    + "AirScreenKit.plateOf(context, blockedRow));"));
+        assertTrue(caseOf("CHATS").contains("AirScreenKit.addSection(sectionBottom, null, null, "
+                                            + "AirScreenKit.plateOf(context, livingBeingEmojiRow(context, prefs)));"));
+        assertTrue(caseOf("DATA_AND_STORAGE").contains("attachmentDownloadRow(context, prefs)"));
+        assertTrue(caseOf("PROFILE_TRANSFER").contains("addTransferRows(context);"));
+        assertTrue(caseOf("NETWORK").contains("addNetworkRows(context);"));
+        assertTrue(caseOf("HELP").contains("navigationRow(context, R.string.settings_faq, this::openFaq)"));
+
+        final String open = body(tab(), "void openSection(final SettingsSection section)");
+        assertTrue(open.contains("final boolean preferences = SettingsActivity.GeneralPreferenceFragment.platesIn(section)"
+                                 + " > 0 || section == SettingsSection.DEBUGGING;"));
+        assertTrue(open.contains("showSectionPreferences(preferences ? "
+                                 + "SettingsActivity.GeneralPreferenceFragment.forSection(section) : null);"));
+        // The rows of the section before go first, with the fields that pointed at them.
+        assertTrue(open.indexOf("dropSectionRows();") < open.indexOf("switch (section)"));
+        final String drop = body(tab(), "private void dropSectionRows()");
+        for (final String field : new String[]{"blockedRow = null;", "connectionRow = null;", "transferPlate = null;",
+                                               "notificationsPlate = null;", "soundSetRow = null;"})
+        {
+            assertTrue(field, drop.contains(field));
+        }
+    }
+
+    @Test
+    public void a_section_draws_only_its_own_preferences()
+    {
+        final String settings = java("SettingsActivity.java");
+        final String build = body(settings, "private void buildAirRows()");
+        assertTrue(build.contains("if (only != null && SECTION_OF[section] != only) { continue; }"));
+        assertTrue(build.contains("if (only != null && only != SettingsSection.DEBUGGING) { break; }"));
+        assertTrue(build.contains("addPlate(column, only == null || platesIn(only) > 1 ? "
+                                  + "getString(SECTION_TITLES[section]) : null, rows);"));
+        assertTrue(body(settings, "public View onCreateView(final LayoutInflater inflater,").contains(
+                "inflater.inflate(section() != null ? R.layout.air_pref_section : R.layout.air_pref_screen, "
+                + "container, false);"));
+        // The section's preferences scroll with its screen: no scroll of their own, the bound list hidden.
+        final String layout = read(RES + "layout/air_pref_section.xml");
+        assertFalse(layout.contains("ScrollView"));
+        assertTrue(layout.contains("android:id=\"@+id/air_pref_column\""));
+        assertTrue(layout.contains("android:id=\"@android:id/list\""));
+    }
+
+    @Test
+    public void every_preference_of_a_release_build_stands_in_a_section()
+    {
+        final String prefs = read(RES + "xml/pref_general.xml").replaceAll("(?s)<!--.*?-->", "");
+        final String settings = java("SettingsActivity.java");
+        final String hidden = settings.substring(settings.indexOf("private static final String[] NOT_DRAWN_KEYS"));
+        final String notDrawn = hidden.substring(0, hidden.indexOf("};"));
+        final Matcher key = Pattern.compile("android:key=\"([^\"]+)\"").matcher(prefs);
+        int keys = 0;
+        while (key.find())
+        {
+            final String name = key.group(1);
+            if (name.startsWith("cat_dev_") || inDebugCategory(prefs, key.start()))
+            {
+                continue;
+            }
+            keys++;
+            assertTrue(name, SettingsActivity.GeneralPreferenceFragment.sectionOf(name) != null
+                             || notDrawn.contains("\"" + name + "\""));
+        }
+        assertTrue(String.valueOf(keys), keys > 30);
+        assertEquals(SettingsSection.STARTUP, SettingsActivity.GeneralPreferenceFragment.sectionOf("background_work"));
+        assertEquals(SettingsSection.STARTUP, SettingsActivity.GeneralPreferenceFragment.sectionOf("start_on_boot"));
+        assertEquals(SettingsSection.CHATS,
+                     SettingsActivity.GeneralPreferenceFragment.sectionOf("conference_show_system_messages"));
+        assertEquals(SettingsSection.DATA_AND_STORAGE,
+                     SettingsActivity.GeneralPreferenceFragment.sectionOf("auto_accept_image"));
+        assertEquals(SettingsSection.DATA_AND_STORAGE,
+                     SettingsActivity.GeneralPreferenceFragment.sectionOf("allow_file_sharing_to_trifa_via_intent"));
+        assertEquals(SettingsSection.PRIVACY, SettingsActivity.GeneralPreferenceFragment.sectionOf("window_security"));
+        assertEquals(SettingsSection.PRIVACY,
+                     SettingsActivity.GeneralPreferenceFragment.sectionOf("use_incognito_keyboard"));
+        assertEquals(SettingsSection.CALLS, SettingsActivity.GeneralPreferenceFragment.sectionOf("rnnoise_active"));
+        assertEquals(SettingsSection.CALLS, SettingsActivity.GeneralPreferenceFragment.sectionOf("set_fps"));
+        assertEquals(SettingsSection.NETWORK, SettingsActivity.GeneralPreferenceFragment.sectionOf("own_proxy_host"));
+        assertEquals(SettingsSection.NETWORK,
+                     SettingsActivity.GeneralPreferenceFragment.sectionOf("network_diagnostics"));
+        assertEquals(SettingsSection.APPEARANCE,
+                     SettingsActivity.GeneralPreferenceFragment.sectionOf("global_font_size"));
+        assertNull(SettingsActivity.GeneralPreferenceFragment.sectionOf("custom_bootstrap_nodes"));
+        assertEquals(2, SettingsActivity.GeneralPreferenceFragment.platesIn(SettingsSection.CALLS));
+        assertEquals(1, SettingsActivity.GeneralPreferenceFragment.platesIn(SettingsSection.NETWORK));
+        assertEquals(0, SettingsActivity.GeneralPreferenceFragment.platesIn(SettingsSection.HELP));
+        assertEquals(0, SettingsActivity.GeneralPreferenceFragment.platesIn(SettingsSection.DEBUGGING));
+    }
+
+    /** Whether the key at {@code at} stands in a category of debug builds (cat_dev_*). */
+    private static boolean inDebugCategory(final String prefs, final int at)
+    {
+        final String before = prefs.substring(0, at);
+        final int category = before.lastIndexOf("<PreferenceCategory");
+        return category >= 0 && before.substring(category).contains("android:key=\"cat_dev_");
+    }
+
+    @Test
+    public void back_and_the_up_arrow_come_to_the_list_and_the_header_names_the_section()
+    {
+        assertTrue(body(tab(), "public boolean handleBackPress()").contains(
+                "if (shownSection == null) { return false; } closeSection(); return true;"));
+        assertTrue(body(tab(), "int titleRes()").contains(
+                "return shownSection != null ? shownSection.title : R.string.tab_settings;"));
+        final String main = java("MainActivity.java");
+        assertTrue(main.contains("case android.R.id.home: if (currentMainTab == R.id.bottom_nav_settings && "
+                                 + "settingsFragment != null && settingsFragment.handleBackPress()) { break; } "
+                                 + "switchMainTab(R.id.main_screen_air);"));
+        assertTrue(main.contains("tabTitleRes = settingsFragment != null ? settingsFragment.titleRes() : "
+                                 + "R.string.tab_settings;"));
+        // Left for another screen, Settings opens on its list again; not while the tabs are set up.
+        assertTrue(body(tab(), "public void onHiddenChanged(final boolean hidden)").contains(
+                "if (hidden && shownSection != null && isResumed()) { closeSection(); }"));
+    }
+
+    @Test
+    public void a_rebuilt_activity_and_a_new_language_come_back_on_their_section()
+    {
+        assertTrue(body(tab(), "public void onSaveInstanceState(@NonNull final Bundle outState)").contains(
+                "if (shownSection != null) { outState.putString(STATE_SECTION, shownSection.name()); }"));
+        final String view = body(tab(), "public void onViewCreated(View view, @Nullable Bundle savedInstanceState)");
+        final int saved = view.indexOf("reopen = SettingsSection.named(savedInstanceState.getString(STATE_SECTION));");
+        final int language = view.indexOf(
+                "getActivity().getIntent().getBooleanExtra(MainActivity.EXTRA_OPEN_SETTINGS, false)) "
+                + "{ reopen = SettingsSection.APPEARANCE; }");
+        assertTrue(saved > 0 && language > saved);
+        // The preferences an activity brings back from before it was rebuilt stand in no screen: they go first.
+        assertTrue(view.indexOf("showSectionPreferences(null);") < saved);
+        final String place = body(tab(), "private void showSectionPreferences(");
+        assertTrue(place.contains(".replace(R.id.settings_tab_section_prefs, fragment)"));
+        assertTrue(place.contains("fragments.findFragmentById(R.id.settings_tab_section_prefs);"));
+        assertTrue(place.contains("fragments.beginTransaction().remove(shown).commitAllowingStateLoss();"));
+        // A new language starts the app with Settings asked for; only the language row asks for it.
+        assertTrue(tab().contains("AppLocaleHelper.applyLocaleAndRestart(a, AppLocaleHelper.CHOICE_CODES[which], true);"));
+    }
+}

@@ -125,4 +125,10 @@
     <string name="air_privacy_typing">Показывать, что я печатаю</string>
     <!-- KHANDAQ (task 19C, SET-07): Settings, Language, the first choice: the phone's language, in the theme's words. -->
     <string name="air_settings_language_system">Как в системе</string>
+    <!-- KHANDAQ (task 19C, G-28): sections of Settings that open a screen each (design/DESIGN.md); Debugging only in debug builds. -->
+    <string name="air_settings_data_storage">Данные и память</string>
+    <string name="air_settings_calls">Звонки</string>
+    <string name="air_settings_startup">Запуск</string>
+    <string name="air_settings_help">Помощь</string>
+    <string name="air_settings_debug">Отладка</string>
 </resources>

@@ -122,4 +122,10 @@
     <string name="air_privacy_typing">显示我正在输入</string>
     <!-- KHANDAQ (task 19C, SET-07): Settings, Language, the first choice: the phone's language, in the theme's words. -->
     <string name="air_settings_language_system">跟随系统</string>
+    <!-- KHANDAQ (task 19C, G-28): sections of Settings that open a screen each (design/DESIGN.md); Debugging only in debug builds. -->
+    <string name="air_settings_data_storage">数据和存储</string>
+    <string name="air_settings_calls">通话</string>
+    <string name="air_settings_startup">启动</string>
+    <string name="air_settings_help">帮助</string>
+    <string name="air_settings_debug">调试</string>
 </resources>

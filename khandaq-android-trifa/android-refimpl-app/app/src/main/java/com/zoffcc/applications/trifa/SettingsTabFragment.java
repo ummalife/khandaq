@@ -1,5 +1,6 @@
 package com.zoffcc.applications.trifa;
 
+import org.khandaq.messenger.BuildConfig;
 import org.khandaq.messenger.R;
 
 import android.app.Activity;
@@ -20,21 +21,23 @@ import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import com.zoffcc.applications.trifa.ToxProfileImportHelper.ImportMode;
 
 /**
- * KHANDAQ Settings (redesign, E18): sections by task, as design/redesign/02-plan.md lays them out:
- * appearance, notifications, privacy, profile transfer, network and about. Rows are AirSettingRow on
- * plates (AirScreenKit), built in code; every switch and picker reads and writes the same prefs as
- * before, so the change is in the look and the order, not in what a setting does.
+ * KHANDAQ Settings (redesign, E18): sections by task. KHANDAQ (task 19C, G-28): the twelve sections of every client,
+ * in their order (SettingsSection, design/DESIGN.md "Settings on the phone"), each opening a screen of its own, as on
+ * iOS and the desktop; Advanced is gone, its rows stand in their sections. Rows are AirSettingRow on plates
+ * (AirScreenKit), built in code; every switch and picker reads and writes the same prefs as before.
  */
 public class SettingsTabFragment extends Fragment
         implements AirBlockList.Listener, AirBlockList.SnapshotCallback
@@ -44,8 +47,22 @@ public class SettingsTabFragment extends Fragment
     /** The dark_mode_pref values in the order of the theme segment: as in system, light, dark. */
     private static final String[] THEME_VALUES = {"0", "2", "1"};
 
+    /** KHANDAQ (task 19C, G-28): where the open section is kept while the activity is rebuilt. */
+    private static final String STATE_SECTION = "kq_settings_section";
+
+    /** The list of sections. */
     private View settingsContent;
-    private View prefsContainer;
+    /** A section's screen: its rows above its preferences (SettingsActivity), its rows below them. */
+    private android.widget.ScrollView sectionScreen;
+    private LinearLayout sectionTop;
+    private View sectionPrefs;
+    private LinearLayout sectionBottom;
+    /** The section on screen, null over the list of sections. */
+    @Nullable
+    private SettingsSection shownSection;
+    /** Appearance, which shows the theme in use. */
+    @Nullable
+    private AirSettingRow appearanceRow;
     @Nullable
     private AirSettingRow blockedRow;
     /** KHANDAQ (redesign, E18): the network state in words, opening the Network screen. */
@@ -133,15 +150,294 @@ public class SettingsTabFragment extends Fragment
         super.onViewCreated(view, savedInstanceState);
 
         settingsContent = view.findViewById(R.id.settings_tab_content);
-        prefsContainer = view.findViewById(R.id.settings_tab_prefs_container);
+        sectionScreen = view.findViewById(R.id.settings_tab_section);
+        sectionTop = view.findViewById(R.id.settings_tab_section_top);
+        sectionPrefs = view.findViewById(R.id.settings_tab_section_prefs);
+        sectionBottom = view.findViewById(R.id.settings_tab_section_bottom);
         final LinearLayout column = view.findViewById(R.id.settings_tab_column);
         final Context context = view.getContext();
+
+        // KHANDAQ (task 19C, G-28): the sections, in the order of every client, each opening a screen of its own
+        // (design/DESIGN.md, "Settings on the phone"); Help and About on a plate of their own, as on iOS, and
+        // Debugging only in a debug build.
+        final List<View> tasks = new ArrayList<>();
+        final List<View> help = new ArrayList<>();
+        AirSettingRow debugging = null;
+        for (final SettingsSection section : SettingsSection.listed(BuildConfig.DEBUG))
+        {
+            final AirSettingRow row = sectionRow(context, section);
+            if (section == SettingsSection.APPEARANCE)
+            {
+                appearanceRow = row;
+            }
+            if (section == SettingsSection.DEBUGGING)
+            {
+                debugging = row;
+            }
+            else if (section == SettingsSection.HELP || section == SettingsSection.ABOUT)
+            {
+                help.add(row);
+            }
+            else
+            {
+                tasks.add(row);
+            }
+        }
+        AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(context, tasks.toArray(new View[0])));
+        AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(context, help.toArray(new View[0])));
+        if (debugging != null)
+        {
+            AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(context, debugging));
+        }
+        showAppearanceValue();
+
+        viewGone = false;
+        AirBlockList.addListener(this);
+
+        // A section's preferences the activity brought back from before it was rebuilt stand in no screen.
+        showSectionPreferences(null);
+        // Back on the section that was open: after a new theme, Appearance; after a new language, which starts the
+        // app anew with Settings asked for, Appearance too (design/DESIGN.md).
+        SettingsSection reopen = null;
+        if (savedInstanceState != null)
+        {
+            reopen = SettingsSection.named(savedInstanceState.getString(STATE_SECTION));
+        }
+        else if (getActivity() != null && getActivity().getIntent() != null
+                 && getActivity().getIntent().getBooleanExtra(MainActivity.EXTRA_OPEN_SETTINGS, false))
+        {
+            reopen = SettingsSection.APPEARANCE;
+        }
+        if (reopen != null)
+        {
+            openSection(reopen);
+        }
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull final Bundle outState)
+    {
+        super.onSaveInstanceState(outState);
+        if (shownSection != null)
+        {
+            outState.putString(STATE_SECTION, shownSection.name());
+        }
+    }
+
+    /** A row of the list of Settings: it opens its section, About its own screen. */
+    private AirSettingRow sectionRow(final Context context, final SettingsSection section)
+    {
+        if (section == SettingsSection.ABOUT)
+        {
+            return navigationRow(context, section.title, () -> {
+                final Activity activity = getActivity();
+                if (activity != null)
+                {
+                    activity.startActivity(new Intent(activity, Aboutpage.class));
+                }
+            });
+        }
+        final AirSettingRow row = new AirSettingRow(context, getString(section.title), true);
+        row.setOnClickListener(v -> openSection(section));
+        return row;
+    }
+
+    /** The title over Settings: the section on screen, or Settings over the list of sections. */
+    @StringRes
+    int titleRes()
+    {
+        return shownSection != null ? shownSection.title : R.string.tab_settings;
+    }
+
+    /** The section on screen, null over the list of sections. */
+    @Nullable
+    SettingsSection shownSection()
+    {
+        return shownSection;
+    }
+
+    /**
+     * Opens a section's screen: the rows built here, the section's preferences (SettingsActivity), then the rows
+     * that close it. Only the open section has rows, so a row's field is null while its section is closed.
+     */
+    void openSection(final SettingsSection section)
+    {
+        if (!isAdded() || sectionScreen == null)
+        {
+            return;
+        }
+        if (section == SettingsSection.ABOUT)
+        {
+            startActivity(new Intent(requireContext(), Aboutpage.class));
+            return;
+        }
+        final Context context = requireContext();
         final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        dropSectionRows();
+        switch (section)
+        {
+            case APPEARANCE:
+                AirScreenKit.addSection(sectionTop, null, null,
+                                        AirScreenKit.plateOf(context, themeRow(context, prefs), languageRow(context)));
+                break;
+            case NOTIFICATIONS:
+                addNotificationRows(context, prefs);
+                break;
+            case SOUNDS:
+                addSoundRows(context, prefs);
+                break;
+            case PRIVACY:
+                addPrivacyRows(context, prefs);
+                break;
+            case CHATS:
+                AirScreenKit.addSection(sectionBottom, null, null,
+                                        AirScreenKit.plateOf(context, livingBeingEmojiRow(context, prefs)));
+                break;
+            case DATA_AND_STORAGE:
+                AirScreenKit.addSection(sectionTop, null, null,
+                                        AirScreenKit.plateOf(context, attachmentDownloadRow(context, prefs)));
+                break;
+            case PROFILE_TRANSFER:
+                addTransferRows(context);
+                break;
+            case NETWORK:
+                addNetworkRows(context);
+                break;
+            case HELP:
+                AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(
+                        context, navigationRow(context, R.string.settings_faq, this::openFaq)));
+                break;
+            default:
+                // Calls, Startup and Debugging: their preferences alone.
+                break;
+        }
+        final boolean preferences = SettingsActivity.GeneralPreferenceFragment.platesIn(section) > 0
+                                    || section == SettingsSection.DEBUGGING;
+        final int gap = getResources().getDimensionPixelSize(R.dimen.kq_space_24);
+        sectionPrefs.setPaddingRelative(0, preferences && sectionTop.getChildCount() > 0 ? gap : 0, 0, 0);
+        final ViewGroup.MarginLayoutParams bottom = (ViewGroup.MarginLayoutParams) sectionBottom.getLayoutParams();
+        bottom.topMargin = sectionBottom.getChildCount() > 0 && (preferences || sectionTop.getChildCount() > 0) ? gap
+                                                                                                               : 0;
+        sectionBottom.setLayoutParams(bottom);
+        showSectionPreferences(preferences ? SettingsActivity.GeneralPreferenceFragment.forSection(section) : null);
 
-        AirScreenKit.addSection(column, getString(R.string.air_settings_appearance), null,
-                                AirScreenKit.plateOf(context, themeRow(context, prefs), languageRow(context),
-                                                     livingBeingEmojiRow(context, prefs)));
+        shownSection = section;
+        settingsContent.setVisibility(View.GONE);
+        sectionScreen.scrollTo(0, 0);
+        sectionScreen.setVisibility(View.VISIBLE);
+        showTitle();
+        followConnection(isResumed() && !isHidden());
+        if (blockedRow != null)
+        {
+            AirBlockList.snapshotAsync(this);
+        }
+    }
 
+    /** Back to the list of sections. */
+    private void closeSection()
+    {
+        shownSection = null;
+        followConnection(false);
+        showSectionPreferences(null);
+        dropSectionRows();
+        if (sectionScreen != null)
+        {
+            sectionScreen.setVisibility(View.GONE);
+        }
+        if (settingsContent != null)
+        {
+            settingsContent.setVisibility(View.VISIBLE);
+        }
+        showAppearanceValue();
+        showTitle();
+    }
+
+    /** Empties the section's screen; the fields of its rows go with them. */
+    private void dropSectionRows()
+    {
+        if (sectionTop != null)
+        {
+            sectionTop.removeAllViews();
+        }
+        if (sectionBottom != null)
+        {
+            sectionBottom.removeAllViews();
+        }
+        blockedRow = null;
+        connectionRow = null;
+        shownConnectionTitle = 0;
+        transferPlate = null;
+        notificationsPlate = null;
+        soundSetRow = null;
+    }
+
+    /** The preferences of the open section in their place on its screen; null takes them away. */
+    private void showSectionPreferences(@Nullable final android.app.Fragment fragment)
+    {
+        final Activity activity = getActivity();
+        if (activity == null)
+        {
+            return;
+        }
+        try
+        {
+            final android.app.FragmentManager fragments = activity.getFragmentManager();
+            if (fragment != null)
+            {
+                fragments.beginTransaction().replace(R.id.settings_tab_section_prefs, fragment)
+                         .commitAllowingStateLoss();
+                return;
+            }
+            final android.app.Fragment shown = fragments.findFragmentById(R.id.settings_tab_section_prefs);
+            if (shown != null)
+            {
+                fragments.beginTransaction().remove(shown).commitAllowingStateLoss();
+            }
+        }
+        catch (Exception e)
+        {
+            Log.w(TAG, "showSectionPreferences:EE:" + e.getMessage());
+        }
+    }
+
+    /** The header names the open section, while Settings is on screen. */
+    private void showTitle()
+    {
+        if (!isHidden() && getActivity() instanceof AppCompatActivity)
+        {
+            MainHeaderBrandingHelper.setTitle((AppCompatActivity) getActivity(), titleRes());
+        }
+    }
+
+    /** The Appearance row shows the theme in use (design/DESIGN.md). */
+    private void showAppearanceValue()
+    {
+        final Context context = getContext();
+        if (appearanceRow == null || context == null)
+        {
+            return;
+        }
+        final String current = PreferenceManager.getDefaultSharedPreferences(context).getString("dark_mode_pref", "0");
+        appearanceRow.setValue(getString(themeWord(current)));
+    }
+
+    /** The words of a dark_mode_pref value, as the theme segment says them. */
+    @StringRes
+    static int themeWord(final String darkModePref)
+    {
+        if (THEME_VALUES[1].equals(darkModePref))
+        {
+            return R.string.air_theme_light;
+        }
+        if (THEME_VALUES[2].equals(darkModePref))
+        {
+            return R.string.air_theme_dark;
+        }
+        return R.string.air_theme_system;
+    }
+
+    private void addNotificationRows(final Context context, final SharedPreferences prefs)
+    {
         // KHANDAQ (task 19C, NOT-05): Notify about new messages and Sound, read since the first versions and without a
         // row since the redesign, so a phone that had turned them off had no way to turn them on; the desktop's order.
         final AirSettingRow notify = new AirSettingRow(context, getString(R.string.air_settings_notify), false);
@@ -158,11 +454,6 @@ public class SettingsTabFragment extends Fragment
         sound.withSwitch(MainActivity.PREF__notification_sound,
                          (button, checked) -> NotificationPreference.set(prefs, NotificationPreference.KEY_SOUND,
                                                                          checked));
-        // KHANDAQ (sounds, 29.11): message_in and message_out in the chat on screen (docs/SOUNDS.md, rule 7), on by
-        // default. KHANDAQ (sounds v2, 30.11): it stands in Sounds, under Sound set (rule 9), with its stored key.
-        final AirSettingRow chatSounds = new AirSettingRow(context, getString(R.string.air_settings_chat_sounds), false);
-        chatSounds.detail(getString(R.string.air_settings_chat_sounds_note));
-        chatSounds.withSwitch(ChatSoundPreference.on, (button, checked) -> ChatSoundPreference.set(prefs, checked));
         // KHANDAQ (testers' ideas, 0.2.67): the notification the background service has to show can be hidden in the
         // phone's settings of its channel, and Khandaq keeps receiving messages without it. Before Android 8 there
         // are no channels and no such page, so there is no row either.
@@ -174,39 +465,55 @@ public class SettingsTabFragment extends Fragment
             background.detail(getString(R.string.air_settings_background_notification_note));
         }
         notificationsPlate = AirScreenKit.plateOf(context, notify, preview, sound, background);
-        AirScreenKit.addSection(column, getString(R.string.air_settings_notifications), null, notificationsPlate);
+        AirScreenKit.addSection(sectionTop, null, null, notificationsPlate);
+    }
 
+    private void addSoundRows(final Context context, final SharedPreferences prefs)
+    {
+        // KHANDAQ (sounds, 29.11): message_in and message_out in the chat on screen (docs/SOUNDS.md, rule 7), on by
+        // default. KHANDAQ (sounds v2, 30.11): it stands in Sounds, under Sound set (rule 9), with its stored key.
+        final AirSettingRow chatSounds = new AirSettingRow(context, getString(R.string.air_settings_chat_sounds), false);
+        chatSounds.detail(getString(R.string.air_settings_chat_sounds_note));
+        chatSounds.withSwitch(ChatSoundPreference.on, (button, checked) -> ChatSoundPreference.set(prefs, checked));
         // KHANDAQ (sounds v2, 30.11): Sounds (docs/SOUNDS.md, rules 9 and 12): the set this device plays, the
         // vibration, then Sounds in chat.
         soundSetRow = navigationRow(context, R.string.air_sound_set,
                                     () -> startActivity(new Intent(context, AirSoundSetActivity.class)));
         soundSetRow.setValue(AirSoundSetActivity.summary(context));
-        AirScreenKit.addSection(column, getString(R.string.air_settings_sounds), null,
+        AirScreenKit.addSection(sectionTop, null, null,
                                 AirScreenKit.plateOf(context, soundSetRow, vibrationRow(context, prefs), chatSounds));
+    }
 
-        // Privacy: what this phone tells others (PrivacyPreference), then the keys blocked on this device
-        // (design/DESIGN.md, "Block, on every client"), whose note closes the section under their plate.
+    private void addPrivacyRows(final Context context, final SharedPreferences prefs)
+    {
+        // Privacy: what this phone tells others (PrivacyPreference), the keyboard and the screen (the section's
+        // preferences), then the keys blocked on this device (design/DESIGN.md, "Block, on every client"), whose note
+        // closes the section under their plate.
         final AirSettingRow readReceipts = new AirSettingRow(context, getString(R.string.air_privacy_read_receipts), false);
         readReceipts.detail(getString(R.string.air_privacy_read_receipts_note));
         readReceipts.withSwitch(PrivacyPreference.sendsSeenReceipts,
                                 (button, checked) -> PrivacyPreference.setSeenReceipts(prefs, checked));
         final AirSettingRow typing = new AirSettingRow(context, getString(R.string.air_privacy_typing), false);
         typing.withSwitch(PrivacyPreference.sendsTyping, (button, checked) -> PrivacyPreference.setTyping(prefs, checked));
+        AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, readReceipts, typing));
         blockedRow = new AirSettingRow(context, getString(R.string.air_blocked_title), true);
         blockedRow.setOnClickListener(v -> startActivity(new Intent(context, AirBlockedActivity.class)));
-        AirScreenKit.addSection(column, getString(R.string.air_privacy_title),
-                                getString(R.string.air_blocked_section_note),
-                                AirScreenKit.plateOf(context, readReceipts, typing),
+        AirScreenKit.addSection(sectionBottom, null, getString(R.string.air_blocked_section_note),
                                 AirScreenKit.plateOf(context, blockedRow));
+    }
 
+    private void addTransferRows(final Context context)
+    {
         transferPlate = AirScreenKit.plateOf(context,
                                              navigationRow(context, R.string.settings_export_profile,
                                                            this::startProfileExport),
                                              navigationRow(context, R.string.settings_import_profile,
                                                            this::startProfileImport));
-        AirScreenKit.addSection(column, getString(R.string.air_settings_transfer),
-                                getString(R.string.settings_import_subtitle), transferPlate);
+        AirScreenKit.addSection(sectionTop, null, getString(R.string.settings_import_subtitle), transferPlate);
+    }
 
+    private void addNetworkRows(final Context context)
+    {
         shownConnectionTitle = 0;
         connectionRow = navigationRow(context, R.string.air_settings_connection, () -> {
             final Activity activity = getActivity();
@@ -215,25 +522,7 @@ public class SettingsTabFragment extends Fragment
                 AirNetworkActivity.open(activity);
             }
         });
-        AirScreenKit.addSection(column, getString(R.string.air_settings_network), null,
-                                AirScreenKit.plateOf(context, connectionRow, attachmentDownloadRow(context, prefs),
-                                                     navigationRow(context, R.string.settings_advanced,
-                                                                   this::showAdvanced)));
-
-        AirScreenKit.addSection(column, getString(R.string.air_settings_about), null,
-                                AirScreenKit.plateOf(context,
-                                                     navigationRow(context, R.string.settings_faq, this::openFaq),
-                                                     navigationRow(context, R.string.settings_about_app, () -> {
-                                                         final Activity activity = getActivity();
-                                                         if (activity != null)
-                                                         {
-                                                             activity.startActivity(new Intent(activity, Aboutpage.class));
-                                                         }
-                                                     })));
-
-        viewGone = false;
-        AirBlockList.addListener(this);
-        AirBlockList.snapshotAsync(this);
+        AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, connectionRow));
     }
 
     @Override
@@ -260,6 +549,12 @@ public class SettingsTabFragment extends Fragment
     public void onHiddenChanged(final boolean hidden)
     {
         super.onHiddenChanged(hidden);
+        if (hidden && shownSection != null && isResumed())
+        {
+            // Left for another screen, Settings opens again on the list of its sections, as it does on iOS. Not
+            // while the tabs are set up (hidden at first, then shown), which may reopen a section on purpose.
+            closeSection();
+        }
         followConnection(!hidden && isResumed());
     }
 
@@ -303,9 +598,13 @@ public class SettingsTabFragment extends Fragment
         followConnection(false);
         viewGone = true;
         AirBlockList.removeListener(this);
-        blockedRow = null;
-        connectionRow = null;
-        transferPlate = null;
+        dropSectionRows();
+        appearanceRow = null;
+        settingsContent = null;
+        sectionScreen = null;
+        sectionTop = null;
+        sectionPrefs = null;
+        sectionBottom = null;
         super.onDestroyView();
     }
 
@@ -644,82 +943,14 @@ public class SettingsTabFragment extends Fragment
         }
     }
 
+    /** Back from a section's screen goes to the list of sections. */
     public boolean handleBackPress()
     {
-        if (prefsContainer == null || settingsContent == null)
+        if (shownSection == null)
         {
             return false;
         }
-
-        if (prefsContainer.getVisibility() != View.VISIBLE)
-        {
-            return false;
-        }
-
-        final android.app.FragmentManager fragmentManager = requireActivity().getFragmentManager();
-        if (fragmentManager.getBackStackEntryCount() > 0)
-        {
-            fragmentManager.popBackStackImmediate();
-            if (fragmentManager.getBackStackEntryCount() == 0)
-            {
-                showHeaderList();
-            }
-            return true;
-        }
-
-        showHeaderList();
+        closeSection();
         return true;
-    }
-
-    /**
-     * Advanced settings (stage 3b: Air rows over the old preferences). A theme chosen there recreates the
-     * activity, which brings the old Advanced back without its container on screen; that one goes first,
-     * so a single Back leaves Advanced again.
-     */
-    private void showAdvanced()
-    {
-        if (!isAdded())
-        {
-            return;
-        }
-        try
-        {
-            requireActivity().getFragmentManager().popBackStackImmediate(
-                    "settings_tab_pref", android.app.FragmentManager.POP_BACK_STACK_INCLUSIVE);
-        }
-        catch (Exception e)
-        {
-            Log.w(TAG, "showAdvanced: an earlier Advanced stays on the back stack: " + e.getMessage());
-        }
-        showPreferenceFragment(new SettingsActivity.GeneralPreferenceFragment());
-    }
-
-    private void showPreferenceFragment(final android.app.Fragment fragment)
-    {
-        if (!isAdded())
-        {
-            return;
-        }
-
-        settingsContent.setVisibility(View.GONE);
-        prefsContainer.setVisibility(View.VISIBLE);
-
-        try
-        {
-            requireActivity().getFragmentManager().beginTransaction()
-                    .replace(R.id.settings_tab_prefs_container, fragment)
-                    .addToBackStack("settings_tab_pref")
-                    .commitAllowingStateLoss();
-        }
-        catch (Exception e)
-        {
-            showHeaderList();
-        }
-    }
-
-    private void showHeaderList()
-    {
-        settingsContent.setVisibility(View.VISIBLE);
-        prefsContainer.setVisibility(View.GONE);
     }
 }

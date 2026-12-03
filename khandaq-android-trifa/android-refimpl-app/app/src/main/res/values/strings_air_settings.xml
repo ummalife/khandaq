@@ -123,4 +123,10 @@
     <string name="air_privacy_typing">Show that I\'m typing</string>
     <!-- KHANDAQ (task 19C, SET-07): Settings, Language, the first choice: the phone's language, in the theme's words. -->
     <string name="air_settings_language_system">Match system</string>
+    <!-- KHANDAQ (task 19C, G-28): sections of Settings that open a screen each (design/DESIGN.md); Debugging only in debug builds. -->
+    <string name="air_settings_data_storage">Data and storage</string>
+    <string name="air_settings_calls">Calls</string>
+    <string name="air_settings_startup">Startup</string>
+    <string name="air_settings_help">Help</string>
+    <string name="air_settings_debug">Debugging</string>
 </resources>

@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    KHANDAQ Settings (redesign, E18): one scrolling column that SettingsTabFragment fills with
-    AirScreenKit sections, and the container the advanced preferences open in.
+    KHANDAQ Settings (redesign, E18): one scrolling column that SettingsTabFragment fills with the list of
+    sections, and the screen a section opens in. KHANDAQ (task 19C, G-28): each section has a screen of its
+    own, as on iOS and the desktop: the rows Settings builds for it, then the preferences of that section
+    (SettingsActivity.GeneralPreferenceFragment, in settings_tab_section_prefs), then the rows that close it.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -24,11 +26,39 @@
             android:paddingBottom="@dimen/kq_space_32" />
     </ScrollView>
 
-    <FrameLayout
-        android:id="@+id/settings_tab_prefs_container"
+    <ScrollView
+        android:id="@+id/settings_tab_section"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="@color/kq_bg"
-        android:visibility="gone" />
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/kq_space_16"
+            android:paddingTop="@dimen/kq_space_8"
+            android:paddingEnd="@dimen/kq_space_16"
+            android:paddingBottom="@dimen/kq_space_32">
+
+            <LinearLayout
+                android:id="@+id/settings_tab_section_top"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <FrameLayout
+                android:id="@+id/settings_tab_section_prefs"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <LinearLayout
+                android:id="@+id/settings_tab_section_bottom"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </LinearLayout>
+    </ScrollView>
 
 </FrameLayout>

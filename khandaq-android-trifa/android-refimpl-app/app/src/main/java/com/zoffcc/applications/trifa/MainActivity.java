@@ -3070,6 +3070,12 @@ public class MainActivity extends AppCompatActivity
         {
             case android.R.id.home:
                 // KHANDAQ (redesign, Air): the up arrow over settings and the profile goes back to Air.
+                // KHANDAQ (task 19C, G-28): over a section of Settings, back to the list of sections, as Back.
+                if (currentMainTab == R.id.bottom_nav_settings && settingsFragment != null
+                    && settingsFragment.handleBackPress())
+                {
+                    break;
+                }
                 switchMainTab(R.id.main_screen_air);
                 break;
             case R.id.item_addfriend:
@@ -10809,7 +10815,8 @@ public class MainActivity extends AppCompatActivity
         }
         else if (tabId == R.id.bottom_nav_settings)
         {
-            tabTitleRes = R.string.tab_settings;
+            // KHANDAQ (task 19C, G-28): the open section names its screen.
+            tabTitleRes = settingsFragment != null ? settingsFragment.titleRes() : R.string.tab_settings;
         }
         else if (tabId == R.id.bottom_nav_profile)
         {

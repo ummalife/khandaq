@@ -310,6 +310,16 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                  "network_diagnostics"},
                 {"start_on_boot", BACKGROUND_WORK_KEY}};
         /**
+         * KHANDAQ (task 19C, G-28): the section of Settings each plate above stands in, plate by plate. Advanced is
+         * gone: each section's screen draws its own plates under the rows it builds itself.
+         */
+        private static final SettingsSection[] SECTION_OF = {SettingsSection.APPEARANCE, SettingsSection.PRIVACY,
+                                                              SettingsSection.CHATS, SettingsSection.DATA_AND_STORAGE,
+                                                              SettingsSection.CALLS, SettingsSection.CALLS,
+                                                              SettingsSection.NETWORK, SettingsSection.STARTUP};
+        /** The argument naming the one section the screen draws (SettingsSection.name()); without it, all of them. */
+        static final String ARG_SECTION = "kq_settings_section";
+        /**
          * Preferences that keep their key, default, listener and dependents but get no row here: the theme,
          * which Settings already sets, and switches that change nothing in this build, whose rows would
          * promise what they do not do. Taking a key out of this list brings its row back in its section.
@@ -339,6 +349,58 @@ public class SettingsActivity extends AppCompatPreferenceActivity
         /** The range of pref_general.xml, which MainActivity clamps the gain to as well. */
         private static final int MIC_GAIN_MIN = 1;
         private static final int MIC_GAIN_MAX = 30;
+
+        /**
+         * KHANDAQ (task 19C, G-28): the rows of one section of Settings, drawn into that section's screen with no
+         * scroll of their own. Debugging takes the categories no section lists, those of debug builds.
+         */
+        static GeneralPreferenceFragment forSection(final SettingsSection section)
+        {
+            final GeneralPreferenceFragment fragment = new GeneralPreferenceFragment();
+            final Bundle arguments = new Bundle();
+            arguments.putString(ARG_SECTION, section.name());
+            fragment.setArguments(arguments);
+            return fragment;
+        }
+
+        /** The section a key's row stands in; null for a key no section lists. */
+        @Nullable
+        static SettingsSection sectionOf(final String key)
+        {
+            for (int plate = 0; plate < SECTION_KEYS.length; plate++)
+            {
+                for (final String listed : SECTION_KEYS[plate])
+                {
+                    if (listed.equals(key))
+                    {
+                        return SECTION_OF[plate];
+                    }
+                }
+            }
+            return null;
+        }
+
+        /** How many plates a section draws here: more than one, and each keeps its title. */
+        static int platesIn(final SettingsSection section)
+        {
+            int plates = 0;
+            for (final SettingsSection of : SECTION_OF)
+            {
+                if (of == section)
+                {
+                    plates++;
+                }
+            }
+            return plates;
+        }
+
+        /** The section this screen draws, null when it draws them all. */
+        @Nullable
+        private SettingsSection section()
+        {
+            final Bundle arguments = getArguments();
+            return arguments == null ? null : SettingsSection.named(arguments.getString(ARG_SECTION));
+        }
 
         /** Brings each Air row in step with its preference: the value, the words, enabled or not. */
         private final List<Runnable> airRows = new ArrayList<>();
@@ -759,7 +821,9 @@ public class SettingsActivity extends AppCompatPreferenceActivity
         public View onCreateView(final LayoutInflater inflater, @Nullable final ViewGroup container,
                                  @Nullable final Bundle savedInstanceState)
         {
-            final View view = inflater.inflate(R.layout.air_pref_screen, container, false);
+            // A section's rows stand in its screen's own scroll, under the rows Settings builds for it.
+            final View view = inflater.inflate(section() != null ? R.layout.air_pref_section : R.layout.air_pref_screen,
+                                               container, false);
             airColumn = view.findViewById(R.id.air_pref_column);
             return view;
         }
@@ -822,16 +886,24 @@ public class SettingsActivity extends AppCompatPreferenceActivity
             column.removeAllViews();
             airRows.clear();
 
-            final TextView heading = AirScreenKit.text(context, R.style.TextAppearance_KQ_Heading, R.color.kq_ink);
-            heading.setText(R.string.settings_advanced);
-            ViewCompat.setAccessibilityHeading(heading, true);
-            column.addView(heading, AirScreenKit.matchWidth());
+            final SettingsSection only = section();
+            if (only == null)
+            {
+                final TextView heading = AirScreenKit.text(context, R.style.TextAppearance_KQ_Heading, R.color.kq_ink);
+                heading.setText(R.string.settings_advanced);
+                ViewCompat.setAccessibilityHeading(heading, true);
+                column.addView(heading, AirScreenKit.matchWidth());
+            }
 
             final Map<String, Preference> byKey = new HashMap<>();
             final Map<PreferenceGroup, List<Preference>> byCategory = new LinkedHashMap<>();
             collect(screen, byKey, byCategory);
             for (int section = 0; section < SECTION_KEYS.length; section++)
             {
+                if (only != null && SECTION_OF[section] != only)
+                {
+                    continue;
+                }
                 final List<View> rows = new ArrayList<>();
                 for (final String key : SECTION_KEYS[section])
                 {
@@ -841,10 +913,15 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                         rows.add(rowFor(context, preference, false));
                     }
                 }
-                addPlate(column, getString(SECTION_TITLES[section]), rows);
+                // The screen's title names a section of one plate already.
+                addPlate(column, only == null || platesIn(only) > 1 ? getString(SECTION_TITLES[section]) : null, rows);
             }
             for (final Map.Entry<PreferenceGroup, List<Preference>> category : byCategory.entrySet())
             {
+                if (only != null && only != SettingsSection.DEBUGGING)
+                {
+                    break;
+                }
                 final PreferenceGroup group = category.getKey();
                 final boolean unsafe = UNSAFE_CATEGORY.equals(group.getKey());
                 final List<View> rows = new ArrayList<>();

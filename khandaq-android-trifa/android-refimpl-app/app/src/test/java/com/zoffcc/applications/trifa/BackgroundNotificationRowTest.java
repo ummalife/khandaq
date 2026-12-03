@@ -51,8 +51,8 @@ public class BackgroundNotificationRowTest
         // messages and Sound stand around Show message text since task 19C (NOT-05).
         assertTrue(settings.contains(
                 "notificationsPlate = AirScreenKit.plateOf(context, notify, preview, sound, background);"));
-        assertTrue(settings.contains("AirScreenKit.addSection(column, getString(R.string.air_settings_notifications),"
-                                     + " null, notificationsPlate);"));
+        // Notifications opens a screen of its own since task 19C (G-28), whose header names it.
+        assertTrue(settings.contains("AirScreenKit.addSection(sectionTop, null, null, notificationsPlate);"));
         final String kit = read(JAVA + "AirScreenKit.java");
         assertTrue(method(kit, "static LinearLayout plateOf(final Context context, final View... rows)")
                            .contains("if (row != null)"));

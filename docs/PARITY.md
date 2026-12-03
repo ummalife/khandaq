@@ -81,7 +81,7 @@ and `?`.
 | GRP-09 | Hide the messages of a member | no | no | yes | yes | yes | Wave 2. |
 | GRP-10 | Accept an invitation to a group with a password | no | no | no | no | no | Wave 2. Every client answers an invitation without a password. |
 | GRP-11 | How many are in the group, the same words on every client (MEMBERS.md) | yes | yes | yes | yes | yes | Every client reads the 36 cases of tools/members. |
-| GRP-12 | No "Get it now" strip in a group (task 17, owner 03.12.2026) | yes | no | yes | yes | yes | The tiles of the members online under the header of a group go, with what fed them; the header keeps its counts and the hint under the field says who gets a message. Next: iOS, in a commit of its own. |
+| GRP-12 | No "Get it now" strip in a group (task 17, owner 03.12.2026) | yes | yes | yes | yes | yes | The tiles of the members online under the header of a group go, with what fed them; the header keeps its counts and the hint under the field says who gets a message. |
 | CNT-01 | Personal links and invitations | yes | yes | yes | yes | yes | iOS: first in TestFlight 143030. |
 | CNT-02 | Show a QR code of the link | yes | yes | yes | yes | yes | |
 | CNT-03 | Read a QR code: the camera, a picture | yes | yes | part | part | part | The desktop reads a picture file, the clipboard and the screen. Wave 3: the camera. |

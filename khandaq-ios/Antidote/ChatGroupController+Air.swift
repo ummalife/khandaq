@@ -6,10 +6,10 @@ import SnapKit
 import UIKit
 
 // The group conversation of the redesign (design/redesign/02-plan.md, E13): the group's name in the
-// header, the band under it with "9 members, 4 online now" and the tiles of who gets a message right
-// now, the field with the line about who gets it and the length counter, and, when you may only read,
-// a bar that says why and whom to ask instead of a field that refuses on send. The transcript draws
-// the author of each run in the tone of that member and tints the rows where someone named you.
+// header, the band under it with "9 members, 4 online now", the field with the line about who gets it
+// and the length counter, and, when you may only read, a bar that says why and whom to ask instead of
+// a field that refuses on send. The transcript draws the author of each run in the tone of that member
+// and tints the rows where someone named you.
 
 extension ChatGroupController {
     // MARK: Views
@@ -127,7 +127,6 @@ extension ChatGroupController {
         let authorsBefore = AirGroupTranscript.authorFacts(of: groupMembers)
         groupMembers = members
 
-        let connected = counts.reach.connected
         let reach = counts.reach
         var voiceError: NSError?
         let voice = submanagerGroups.groupVoiceState(for: chat, error: &voiceError)
@@ -144,11 +143,7 @@ extension ChatGroupController {
                                  photo: nil)
         groupTitleView.spokenPresence = reach.headerText
 
-        groupBand.configure(reach: reach,
-                            reachable: connected ? AirGroupRoster.reachableNow(members) : [],
-                            photos: groupMemberPhotos.byMember,
-                            showsReach: right == .write,
-                            animated: animated)
+        groupBand.configure(reach: reach)
 
         if let text = right.readOnlyText {
             readOnlyBar.configure(text: text,

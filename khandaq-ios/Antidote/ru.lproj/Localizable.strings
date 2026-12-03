@@ -1113,8 +1113,6 @@
 "air_group_hint_none" = "Сейчас никого нет в сети: участники получат сообщение, когда появятся";
 "air_group_hint_all_format" = "Сразу получат все %d: все в сети";
 "air_group_hint_format" = "Сразу получат %1$d из %2$d, остальные, когда появятся в сети";
-"air_group_get_now" = "Получат сразу";
-"air_group_get_now_spoken_format" = "Получат сразу: %@";
 "air_group_dossier_hint" = "Открывает досье группы";
 "air_group_read_only_observer" = "Только чтение. Вы наблюдатель: право писать может дать модератор.";
 "air_group_read_only_moderators" = "Только чтение. Здесь пишут только модераторы и основатель.";

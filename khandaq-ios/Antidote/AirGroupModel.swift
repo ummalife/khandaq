@@ -180,11 +180,6 @@ enum AirGroupRoster {
         }
     }
 
-    /// Who gets a message the moment it is sent: everyone online but you, in the order of the strip.
-    static func reachableNow(_ members: [AirGroupMember]) -> [AirGroupMember] {
-        return sorted(members.filter { $0.isOnline && !$0.isSelf })
-    }
-
     /// The moderators and the founder, in the order of the dossier.
     static func moderators(_ members: [AirGroupMember]) -> [AirGroupMember] {
         return sorted(members.filter { !$0.isSelf && ($0.role == .moderator || $0.role == .founder) })

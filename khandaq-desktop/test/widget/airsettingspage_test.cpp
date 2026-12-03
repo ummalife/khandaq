@@ -1,0 +1,384 @@
+/*
+    Copyright © 2026 by The Khandaq Project
+
+    This file is part of Khandaq, a Qt-based graphical interface for Tox.
+
+    Khandaq is libre software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Khandaq is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+// KHANDAQ (task 19C, SET-06): Settings lists the sections of every client, in their order and under
+// their names in the four languages (design/DESIGN.md, "Settings on the phone"), and each section
+// holds its own rows.
+
+#include "src/widget/air/airsettingspage.h"
+
+#include "src/core/toxid.h"
+#include "src/model/profile/iprofileinfo.h"
+#include "src/persistence/paths.h"
+#include "src/persistence/settings.h"
+#include "src/widget/air/airlocal.h"
+#include "src/widget/tool/imessageboxmanager.h"
+#include "src/widget/translator.h"
+
+#include <QAbstractButton>
+#include <QApplication>
+#include <QDesktopServices>
+#include <QDir>
+#include <QImage>
+#include <QLabel>
+#include <QStandardPaths>
+#include <QTemporaryDir>
+#include <QUrl>
+#include <QtTest/QtTest>
+
+#include <memory>
+
+namespace {
+class QuietMessages : public IMessageBoxManager
+{
+public:
+    void showInfo(const QString&, const QString&) override {}
+    void showWarning(const QString&, const QString&) override {}
+    void showError(const QString&, const QString&) override {}
+    bool askQuestion(const QString&, const QString&, bool defaultAns, bool, bool) override
+    {
+        return defaultAns;
+    }
+    bool askQuestion(const QString&, const QString&, const QString&, const QString&,
+                     bool defaultAns, bool) override
+    {
+        return defaultAns;
+    }
+    void confirmExecutableOpen(const QFileInfo&) override {}
+};
+
+/** IProfileInfo without a Tox: Settings asks it nothing until Export or Import is pressed. */
+class StillProfileInfo : public QObject, public IProfileInfo
+{
+    Q_OBJECT
+public:
+    bool setPassword(const QString&) override
+    {
+        return false;
+    }
+    bool deletePassword() override
+    {
+        return false;
+    }
+    bool isEncrypted() const override
+    {
+        return false;
+    }
+    void copyId() const override {}
+    ToxId getSelfId() const override
+    {
+        return ToxId();
+    }
+    void changeNospam() override {}
+    QString getUsername() const override
+    {
+        return QString();
+    }
+    QString getStatusMessage() const override
+    {
+        return QString();
+    }
+    void setUsername(const QString&) override {}
+    void setStatusMessage(const QString&) override {}
+    QString getProfileName() const override
+    {
+        return QStringLiteral("test");
+    }
+    QString getProfileFolder() const override
+    {
+        return QString();
+    }
+    RenameResult renameProfile(const QString&) override
+    {
+        return RenameResult::Error;
+    }
+    SaveResult exportProfile(const QString&) const override
+    {
+        return SaveResult::Error;
+    }
+    void removeProfile() override {}
+    void logout() override {}
+    void logoutToImport(const QString&) override {}
+    void copyQr(const QImage&) const override {}
+    SaveResult saveQr(const QImage&, const QString&) const override
+    {
+        return SaveResult::Error;
+    }
+    SetAvatarResult setAvatar(const QString&) override
+    {
+        return SetAvatarResult::EmptyPath;
+    }
+    void removeAvatar() override {}
+
+    SIGNAL_IMPL(StillProfileInfo, idChanged, const ToxId& id)
+    SIGNAL_IMPL(StillProfileInfo, usernameChanged, const QString& name)
+    SIGNAL_IMPL(StillProfileInfo, statusMessageChanged, const QString& message)
+};
+
+/** Where the page asked the system to open a link, in order. */
+class OpenedLinks : public QObject
+{
+    Q_OBJECT
+public:
+    QList<QUrl> links;
+
+public slots:
+    void open(const QUrl& url)
+    {
+        links.append(url);
+    }
+};
+
+const QStringList sectionNames = {
+    QStringLiteral("appearance"), QStringLiteral("notifications"), QStringLiteral("sounds"),
+    QStringLiteral("privacy"),    QStringLiteral("chats"),         QStringLiteral("data"),
+    QStringLiteral("calls"),      QStringLiteral("transfer"),      QStringLiteral("network"),
+    QStringLiteral("window"),     QStringLiteral("help"),          QStringLiteral("about")};
+} // namespace
+
+class TestAirSettingsPage : public QObject
+{
+    Q_OBJECT
+public:
+    explicit TestAirSettingsPage(const QString& home_)
+        : home{home_}
+    {
+    }
+
+private slots:
+    void initTestCase();
+    void init();
+    void cleanup();
+    void listsTheSectionsOfEveryClientInTheirOrder();
+    void namesTheSectionsAsThePhonesDoInEveryLanguage();
+    void eachSectionHoldsItsOwnRows();
+    void helpOpensTheQuestionsAndTheReport();
+
+private:
+    QStringList shownSections() const;
+    QStringList wordsIn(const QString& section) const;
+    QWidget* pane(const QString& section) const;
+
+    const QString home;
+    QuietMessages messages;
+    StillProfileInfo info;
+    std::unique_ptr<Settings> settings;
+    std::unique_ptr<AirLocal> local;
+    std::unique_ptr<AirSettingsPage> page;
+};
+
+void TestAirSettingsPage::initTestCase()
+{
+    // The page reads and writes the settings of the Khandaq of this computer: the test runs only when
+    // they lie in the home of the test.
+    const QString folder = QDir::cleanPath(Paths().getSettingsDirPath());
+    if (home.isEmpty() || !folder.startsWith(home + QLatin1Char('/'))) {
+        QSKIP("The settings would not stay in the test's home");
+    }
+    QVERIFY(QDir().mkpath(folder));
+    // The translations are a static library of their own: its resources come in by hand.
+    Q_INIT_RESOURCE(translations);
+}
+
+void TestAirSettingsPage::init()
+{
+    Translator::translate(QStringLiteral("en"));
+    settings.reset(new Settings(messages));
+    local.reset(new AirLocal(*settings));
+    page.reset(new AirSettingsPage(*settings, nullptr, info, *local, nullptr, nullptr));
+    page->resize(960, 720);
+    page->show();
+}
+
+void TestAirSettingsPage::cleanup()
+{
+    page.reset();
+    local.reset();
+    settings.reset();
+    Translator::translate(QStringLiteral("en"));
+}
+
+QStringList TestAirSettingsPage::shownSections() const
+{
+    QStringList shown;
+    for (const QAbstractButton* const button : page->findChildren<QAbstractButton*>()) {
+        if (button->objectName().startsWith(QStringLiteral("settingsSection_"))) {
+            shown.append(button->text());
+        }
+    }
+    return shown;
+}
+
+QWidget* TestAirSettingsPage::pane(const QString& section) const
+{
+    return page->findChild<QWidget*>(QStringLiteral("settingsPane_") + section);
+}
+
+QStringList TestAirSettingsPage::wordsIn(const QString& section) const
+{
+    QStringList words;
+    QWidget* const holder = pane(section);
+    if (!holder) {
+        return words;
+    }
+    for (const QLabel* const label : holder->findChildren<QLabel*>()) {
+        words.append(label->text());
+    }
+    for (const QAbstractButton* const button : holder->findChildren<QAbstractButton*>()) {
+        words.append(button->text());
+    }
+    return words;
+}
+
+void TestAirSettingsPage::listsTheSectionsOfEveryClientInTheirOrder()
+{
+    QStringList names;
+    for (const QAbstractButton* const button : page->findChildren<QAbstractButton*>()) {
+        if (button->objectName().startsWith(QStringLiteral("settingsSection_"))) {
+            names.append(button->objectName().mid(QStringLiteral("settingsSection_").size()));
+        }
+    }
+    QCOMPARE(names, sectionNames);
+    QCOMPARE(shownSections(),
+             QStringList({QStringLiteral("Appearance"), QStringLiteral("Notifications"),
+                          QStringLiteral("Sounds"), QStringLiteral("Privacy"), QStringLiteral("Chats"),
+                          QStringLiteral("Data and storage"), QStringLiteral("Calls"),
+                          QStringLiteral("Profile transfer"), QStringLiteral("Network"),
+                          QStringLiteral("Startup"), QStringLiteral("Help"), QStringLiteral("About")}));
+
+    // The walk opens each by its name, and the section shown is the one asked for.
+    for (int index = 0; index < sectionNames.size(); ++index) {
+        AirSettingsPage::Section section = AirSettingsPage::Section::About;
+        QVERIFY2(AirSettingsPage::sectionNamed(sectionNames.at(index), &section),
+                 qPrintable(sectionNames.at(index)));
+        QCOMPARE(static_cast<int>(section), index);
+        page->showSection(section);
+        QCOMPARE(page->currentSection(), section);
+    }
+}
+
+void TestAirSettingsPage::namesTheSectionsAsThePhonesDoInEveryLanguage()
+{
+    const QList<QPair<QString, QStringList>> languages = {
+        {QStringLiteral("ru"),
+         {QStringLiteral("Оформление"), QStringLiteral("Уведомления"), QStringLiteral("Звуки"),
+          QStringLiteral("Приватность"), QStringLiteral("Чаты"), QStringLiteral("Данные и память"),
+          QStringLiteral("Звонки"), QStringLiteral("Перенос профиля"), QStringLiteral("Сеть"),
+          QStringLiteral("Запуск"), QStringLiteral("Помощь"), QStringLiteral("О приложении")}},
+        {QStringLiteral("ar"),
+         {QStringLiteral("المظهر"), QStringLiteral("الإشعارات"), QStringLiteral("الأصوات"),
+          QStringLiteral("الخصوصية"), QStringLiteral("المحادثات"), QStringLiteral("البيانات والتخزين"),
+          QStringLiteral("المكالمات"), QStringLiteral("نقل الملف الشخصي"), QStringLiteral("الشبكة"),
+          QStringLiteral("التشغيل"), QStringLiteral("المساعدة"), QStringLiteral("حول التطبيق")}},
+        {QStringLiteral("zh_CN"),
+         {QStringLiteral("外观"), QStringLiteral("通知"), QStringLiteral("声音"), QStringLiteral("隐私"),
+          QStringLiteral("聊天"), QStringLiteral("数据和存储"), QStringLiteral("通话"),
+          QStringLiteral("迁移档案"), QStringLiteral("网络"), QStringLiteral("启动"),
+          QStringLiteral("帮助"), QStringLiteral("关于")}},
+    };
+    for (const auto& language : languages) {
+        Translator::translate(language.first);
+        QCOMPARE(shownSections(), language.second);
+    }
+}
+
+void TestAirSettingsPage::eachSectionHoldsItsOwnRows()
+{
+    // Appearance keeps the look, the sizes and the message font (task 16); how chats show messages
+    // is in Chats, Group system messages first, as on the phones (SET-08).
+    const QStringList appearance = wordsIn(QStringLiteral("appearance"));
+    QVERIFY(appearance.contains(QStringLiteral("Message font")));
+    QVERIFY(appearance.contains(QStringLiteral("Chat list")));
+    for (const QString& moved :
+         {QStringLiteral("Conversations"), QStringLiteral("Group system messages"),
+          QStringLiteral("Text formatting"), QStringLiteral("Smileys as pictures")}) {
+        QVERIFY2(!appearance.contains(moved), qPrintable(moved));
+    }
+    const QStringList chats = wordsIn(QStringLiteral("chats"));
+    for (const QString& row :
+         {QStringLiteral("Group system messages"), QStringLiteral("Text formatting"),
+          QStringLiteral("Colored names in groups"), QStringLiteral("Smileys as pictures"),
+          QStringLiteral("Smiley set"), QStringLiteral("Smiley size")}) {
+        QVERIFY2(chats.contains(row), qPrintable(row));
+    }
+    QVERIFY(chats.indexOf(QStringLiteral("Group system messages"))
+            < chats.indexOf(QStringLiteral("Text formatting")));
+
+    // Download attachments, its limit and its folder in Data and storage, no longer in Network.
+    QWidget* const data = pane(QStringLiteral("data"));
+    QVERIFY(data);
+    QVERIFY(data->findChild<QWidget*>(QStringLiteral("settingsGroup_files")));
+    QVERIFY(data->findChild<QWidget*>(QStringLiteral("settingsDownloadFolder")));
+    QVERIFY(wordsIn(QStringLiteral("data")).contains(QStringLiteral("Download attachments")));
+    QWidget* const network = pane(QStringLiteral("network"));
+    QVERIFY(network);
+    QVERIFY(!network->findChild<QWidget*>(QStringLiteral("settingsGroup_files")));
+    QVERIFY(network->findChild<QWidget*>(QStringLiteral("settingsGroup_links")));
+    QVERIFY(network->findChild<QWidget*>(QStringLiteral("settingsRestore")));
+
+    // Help has the questions and answers and Report a problem; About keeps the versions.
+    QWidget* const help = pane(QStringLiteral("help"));
+    QVERIFY(help);
+    QVERIFY(help->findChild<QWidget*>(QStringLiteral("settingsFaq")));
+    QVERIFY(help->findChild<QWidget*>(QStringLiteral("settingsReport")));
+    QWidget* const about = pane(QStringLiteral("about"));
+    QVERIFY(about);
+    QVERIFY(!about->findChild<QWidget*>(QStringLiteral("settingsReport")));
+    QVERIFY(about->findChild<QWidget*>(QStringLiteral("settingsVersion")));
+}
+
+void TestAirSettingsPage::helpOpensTheQuestionsAndTheReport()
+{
+    OpenedLinks opened;
+    QDesktopServices::setUrlHandler(QStringLiteral("https"), &opened, "open");
+    QWidget* const help = pane(QStringLiteral("help"));
+    QVERIFY(help);
+    auto* const faq = help->findChild<QAbstractButton*>(QStringLiteral("settingsFaq"));
+    auto* const report = help->findChild<QAbstractButton*>(QStringLiteral("settingsReport"));
+    QVERIFY(faq && report);
+    QCOMPARE(faq->text(), QStringLiteral("FAQ"));
+    QCOMPARE(report->text(), QStringLiteral("Report a problem"));
+    faq->click();
+    report->click();
+    QDesktopServices::unsetUrlHandler(QStringLiteral("https"));
+    QCOMPARE(opened.links.size(), 2);
+    QCOMPARE(opened.links.at(0), QUrl(QStringLiteral("https://khandaq.org/#questions")));
+    QCOMPARE(opened.links.at(1).host(), QStringLiteral("khandaq.org"));
+    QVERIFY(opened.links.at(1).query(QUrl::FullyDecoded).contains(QStringLiteral("Khandaq version: ")));
+}
+
+int main(int argc, char* argv[])
+{
+    // The widgets need a platform, not a screen: the tests run without a display.
+    if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) {
+        qputenv("QT_QPA_PLATFORM", "offscreen");
+    }
+    // The page keeps its settings in the home folder: the test gets a home of its own, which goes
+    // with it.
+    QTemporaryDir home;
+    if (home.isValid()) {
+        qputenv("HOME", QFile::encodeName(home.path()));
+        QStandardPaths::setTestModeEnabled(true);
+    }
+    QApplication app(argc, argv);
+    TestAirSettingsPage test(home.isValid() ? QDir::cleanPath(home.path()) : QString());
+    return QTest::qExec(&test, argc, argv);
+}
+
+#include "airsettingspage_test.moc"

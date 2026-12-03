@@ -3472,9 +3472,29 @@
         <translation>网络</translation>
     </message>
     <message>
-        <source>Startup and window</source>
+        <source>Startup</source>
         <comment>Settings: section of starting the app, its icon and its windows</comment>
-        <translation>启动与窗口</translation>
+        <translation>启动</translation>
+    </message>
+    <message>
+        <source>Chats</source>
+        <comment>Settings: section of how chats show messages</comment>
+        <translation>聊天</translation>
+    </message>
+    <message>
+        <source>Data and storage</source>
+        <comment>Settings: section of the files that download by themselves and where they go</comment>
+        <translation>数据和存储</translation>
+    </message>
+    <message>
+        <source>Help</source>
+        <comment>Settings: section of the questions and answers and of reporting a problem</comment>
+        <translation>帮助</translation>
+    </message>
+    <message>
+        <source>FAQ</source>
+        <comment>Settings, Help: opens the questions and answers on the website</comment>
+        <translation>常见问题</translation>
     </message>
     <message>
         <source>About</source>
@@ -3530,11 +3550,6 @@
         <source>Restart</source>
         <comment>Settings, Appearance: button of the dialog; closes Khandaq and starts it again</comment>
         <translation>重启</translation>
-    </message>
-    <message>
-        <source>Conversations</source>
-        <comment>Settings, Appearance: group of how messages look</comment>
-        <translation>对话</translation>
     </message>
     <message>
         <source>Message font</source>
@@ -3642,9 +3657,9 @@
         <translation>系统通知</translation>
     </message>
     <message>
-        <source>They come through the Khandaq icon: turn it on in Startup and window.</source>
+        <source>They come through the Khandaq icon: turn it on in Startup.</source>
         <comment>Settings, Notifications: why System notifications is off; Startup and window is the section</comment>
-        <translation>系统通知通过 Khandaq 图标发出：请在“启动与窗口”中开启图标。</translation>
+        <translation>系统通知通过 Khandaq 图标发出：请在“启动”中开启图标。</translation>
     </message>
     <message>
         <source>This desktop shows no tray icons, and system notifications come through the Khandaq icon.</source>
@@ -4065,11 +4080,6 @@
         <source>Network settings restored</source>
         <comment>Settings, Network: toast</comment>
         <translation>网络设置已恢复</translation>
-    </message>
-    <message>
-        <source>Startup</source>
-        <comment>Settings, Startup and window: group</comment>
-        <translation>启动</translation>
     </message>
     <message>
         <source>Open Khandaq when you log in to the computer</source>

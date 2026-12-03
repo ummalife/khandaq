@@ -1025,12 +1025,15 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
 - **Profile transfer:** Export profile and Import profile with what the file carries: "The profile file
   holds your ID and contacts. Chat history stays on this device." Import asks first, because it logs
   out of this profile, which then waits for its password.
+- **Data and storage:** Download attachments as three choices with "Files that do not download by
+  themselves wait for Accept in the chat"; on the desktop also its size limit and Save files to (task
+  19, 04.12.2026: they stood under Network).
+- **Calls:** the call settings of each platform; on iOS the call audio engine, which stood under Network.
 - **Network:** Use UDP (the network restarts after a question, as before) and Network connections;
-  Download attachments as three choices with "Files that do not download by themselves wait for Accept
-  in the chat"; the call audio engine under Calls; Restore default settings in the danger style. The
-  longer background mode, still only in debug builds, says its cost in one phrase: "Messages get more
-  time to go out after you leave the app, but the notification server learns which network this phone
-  is on."
+  Restore default network settings in the danger style. The longer background mode, still only in
+  debug builds, says its cost in one phrase: "Messages get more time to go out after you leave the
+  app, but the notification server learns which network this phone is on."
+- **Help:** FAQ, the questions and answers; on the desktop also Report a problem.
 
 ### Network state on the phone
 

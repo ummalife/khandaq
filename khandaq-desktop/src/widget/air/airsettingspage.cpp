@@ -139,9 +139,22 @@ QString interfaceSizeName(int percent)
 }
 
 /** The names of the sections, in the order of AirSettingsPage::Section. */
-const char* const sectionNames[] = {"appearance", "notifications", "sounds", "privacy", "calls",
-                                    "transfer",   "network",       "window", "about"};
+const char* const sectionNames[] = {"appearance", "notifications", "sounds",  "privacy",
+                                    "chats",      "data",          "calls",   "transfer",
+                                    "network",    "window",        "help",    "about"};
 constexpr int sectionCount = static_cast<int>(sizeof(sectionNames) / sizeof(sectionNames[0]));
+
+/** Where Help's FAQ opens: the questions and answers of the website, as on the phones. */
+const char faqUrl[] = "https://khandaq.org/#questions";
+
+/** The version of toxcore this build runs, as About shows it and Report a problem names it. */
+QString toxcoreVersion()
+{
+    return QStringLiteral("%1.%2.%3")
+        .arg(tox_version_major())
+        .arg(tox_version_minor())
+        .arg(tox_version_patch());
+}
 
 /** The file the app writes its log to, as the old Advanced tab read it. */
 QString logPath(Settings& settings)
@@ -816,7 +829,7 @@ private:
 
 // ---- AirSettingsPage ----
 
-AirSettingsPage::AirSettingsPage(Settings& settings_, Profile& profile_, IProfileInfo& profileInfo_,
+AirSettingsPage::AirSettingsPage(Settings& settings_, Profile* profile_, IProfileInfo& profileInfo_,
                                  AirLocal& airLocal_, QWidget* callsForm, UpdateCheck* updateCheck,
                                  QWidget* parent)
     : QWidget(parent)
@@ -849,10 +862,13 @@ AirSettingsPage::AirSettingsPage(Settings& settings_, Profile& profile_, IProfil
     buildNotifications();
     buildSounds();
     buildPrivacy();
+    buildChats();
+    buildStorage();
     buildCalls(callsForm);
     buildTransfer();
     buildNetwork();
     buildWindow();
+    buildHelp();
     buildAbout(updateCheck);
     navigationColumn->addStretch(1);
     wordings.push_back(
@@ -1109,16 +1125,10 @@ void AirSettingsPage::buildAppearance()
                        ? QString()
                        : AirStrings::text(Text::SettingsInterfaceSizeLater);
         });
-    segmentRow(
-        look, words(Text::SettingsList),
-        {words(Text::SettingsListRegular), words(Text::SettingsListCompact)},
-        [this] { return settings.getCompactLayout() ? 1 : 0; },
-        [this](int index) { settings.setCompactLayout(index == 1); });
-
-    QVBoxLayout* const chats =
-        group(page, words(Text::SettingsConversations), QStringLiteral("chats"));
+    // KHANDAQ (task 19C, SET-06): the message font stays here, with the sizes; how chats show
+    // messages is in Chats (DESIGN.md, "Settings on the phone").
     menuRow(
-        chats, words(Text::SettingsFont),
+        look, words(Text::SettingsFont),
         [this] {
             const QFont font = settings.getChatMessageFont();
             if (font == Style::getFont(Style::Font::Big)) {
@@ -1130,18 +1140,55 @@ void AirSettingsPage::buildAppearance()
         },
         [this](QWidget* anchor) { openFontMenu(anchor); });
     segmentRow(
+        look, words(Text::SettingsList),
+        {words(Text::SettingsListRegular), words(Text::SettingsListCompact)},
+        [this] { return settings.getCompactLayout() ? 1 : 0; },
+        [this](int index) { settings.setCompactLayout(index == 1); });
+    page.column->addStretch(1);
+}
+
+// ---- Chats ----
+
+void AirSettingsPage::buildChats()
+{
+    // KHANDAQ (task 19C, SET-06 and SET-08): Group system messages, Text formatting and Colored
+    // names in groups, as on the phones, then the smileys, which only the desktop draws as pictures
+    // (DESIGN.md, "Settings on the phone"). They stood under Appearance, Conversations.
+    Page& page = addPage(Section::Chats, Text::SettingsChats);
+    QVBoxLayout* const chats = group(page, nullptr, QStringLiteral("chats"));
+    switchRow(
+        chats, words(Text::SettingsGroupEvents), words(Text::SettingsGroupEventsDetail),
+        [this] { return settings.getShowGroupJoinLeaveMessages(); },
+        [this](bool on) { settings.setShowGroupJoinLeaveMessages(on); });
+    switchRow(
+        chats, words(Text::SettingsStatusChanges), nullptr,
+        [this] { return settings.getStatusChangeNotificationEnabled(); },
+        [this](bool on) { settings.setStatusChangeNotificationEnabled(on); });
+    segmentRow(
         chats, words(Text::SettingsFormatting),
         {words(Text::SettingsFormattingPlain), words(Text::SettingsFormattingMarks),
          words(Text::SettingsFormattingHidden)},
         [this] { return static_cast<int>(settings.getStylePreference()); },
         [this](int index) { settings.setStylePreference(static_cast<Settings::StyleType>(index)); });
     switchRow(
-        chats, words(Text::SettingsSmileys), nullptr, [this] { return settings.getUseEmoticons(); },
+        chats, words(Text::SettingsNameColors), nullptr,
+        [this] { return settings.getEnableGroupChatsColor(); },
+        [this](bool on) { settings.setEnableGroupChatsColor(on); });
+#ifdef SPELL_CHECKING
+    switchRow(
+        chats, words(Text::SettingsSpelling), nullptr,
+        [this] { return settings.getSpellCheckingEnabled(); },
+        [this](bool on) { settings.setSpellCheckingEnabled(on); });
+#endif
+
+    QVBoxLayout* const smileys = group(page, nullptr, QStringLiteral("smileys"));
+    switchRow(
+        smileys, words(Text::SettingsSmileys), nullptr, [this] { return settings.getUseEmoticons(); },
         [this](bool on) { settings.setUseEmoticons(on); });
     // KHANDAQ (inbox #37): under the name of the set, a few emoticons as a message shows them.
     auto* const smileySample = new SmileySample(this);
     QWidget* const pack = menuRow(
-        chats, words(Text::SettingsSmileyPack),
+        smileys, words(Text::SettingsSmileyPack),
         [this] {
             const QString chosen = settings.getSmileyPack();
             for (const auto& entry : SmileyPack::listSmileyPacks()) {
@@ -1154,7 +1201,7 @@ void AirSettingsPage::buildAppearance()
         [this](QWidget* anchor) { openSmileyMenu(anchor); }, nullptr, smileySample);
     const auto showSmileySample = [this, smileySample] {
         // The font of the messages, as ChatMessage::bodyFont() makes it: the font of the app, or
-        // the one chosen above.
+        // the one chosen in Appearance.
         const QFont chosen = settings.getChatMessageFont();
         smileySample->setSet(settings.getSmileyPack(), settings.getEmojiFontPointSize(),
                              chosen == Style::getFont(Style::Font::Big) ? air().font(TextRole::Body)
@@ -1166,7 +1213,7 @@ void AirSettingsPage::buildAppearance()
     connect(&settings, &Settings::emojiFontPointSizeChanged, smileySample, showSmileySample);
     connect(&settings, &Settings::chatMessageFontChanged, smileySample, showSmileySample);
     QWidget* const sizeRow = numberRow(
-        chats, words(Text::SettingsSmileySize), words(Text::SettingsPixels),
+        smileys, words(Text::SettingsSmileySize), words(Text::SettingsPixels),
         QStringLiteral("settingsSmileySize"), smileySizeMin, smileySizeMax,
         [this] { return settings.getEmojiFontPointSize(); },
         [this](int pixels) { settings.setEmojiFontPointSize(pixels); });
@@ -1174,24 +1221,6 @@ void AirSettingsPage::buildAppearance()
         pack->setEnabled(settings.getUseEmoticons());
         sizeRow->setEnabled(settings.getUseEmoticons());
     });
-    switchRow(
-        chats, words(Text::SettingsNameColors), nullptr,
-        [this] { return settings.getEnableGroupChatsColor(); },
-        [this](bool on) { settings.setEnableGroupChatsColor(on); });
-    switchRow(
-        chats, words(Text::SettingsGroupEvents), words(Text::SettingsGroupEventsDetail),
-        [this] { return settings.getShowGroupJoinLeaveMessages(); },
-        [this](bool on) { settings.setShowGroupJoinLeaveMessages(on); });
-    switchRow(
-        chats, words(Text::SettingsStatusChanges), nullptr,
-        [this] { return settings.getStatusChangeNotificationEnabled(); },
-        [this](bool on) { settings.setStatusChangeNotificationEnabled(on); });
-#ifdef SPELL_CHECKING
-    switchRow(
-        chats, words(Text::SettingsSpelling), nullptr,
-        [this] { return settings.getSpellCheckingEnabled(); },
-        [this](bool on) { settings.setSpellCheckingEnabled(on); });
-#endif
     page.column->addStretch(1);
 }
 
@@ -1500,13 +1529,80 @@ void AirSettingsPage::askHistoryErase()
                            if (!page) {
                                return;
                            }
-                           if (History* const history = page->profile.getHistory()) {
+                           History* const history =
+                               page->profile ? page->profile->getHistory() : nullptr;
+                           if (history) {
                                history->eraseHistory();
                            }
                            // The edits and reactions on the erased entries go with them.
                            page->airLocal.forgetEntries();
                            page->say(AirStrings::text(Text::SettingsHistoryErased));
                        });
+}
+
+// ---- Data and storage ----
+
+void AirSettingsPage::buildStorage()
+{
+    // KHANDAQ (task 19C, SET-06): a section of its own, as on the phones; it stood under Network.
+    // Download attachments, as on the phones, with the limit and the folder of this computer.
+    Page& page = addPage(Section::Storage, Text::SettingsStorage);
+    QVBoxLayout* const files = group(page, nullptr, QStringLiteral("files"));
+    const auto mode = [this] {
+        return Air::attachmentMode(settings.getAutoSaveEnabled(),
+                                   static_cast<qint64>(settings.getMaxAutoAcceptSize()));
+    };
+    segmentRow(
+        files, words(Text::SettingsAttachments),
+        {words(Text::SettingsAttachmentsAlways), words(Text::SettingsAttachmentsSmall),
+         words(Text::SettingsAttachmentsNever)},
+        [mode] { return static_cast<int>(mode()); },
+        [this](int index) {
+            const Air::AttachmentRule rule =
+                Air::attachmentRule(static_cast<Air::AttachmentMode>(index),
+                                    static_cast<qint64>(settings.getMaxAutoAcceptSize()));
+            settings.setAutoSaveEnabled(rule.autoSave);
+            settings.setMaxAutoAcceptSize(static_cast<size_t>(rule.maxSize));
+            refresh();
+        });
+    QWidget* const limitRow = numberRow(
+        files, words(Text::SettingsAttachmentsLimit), words(Text::SizeMegabytes),
+        QStringLiteral("settingsAttachmentLimit"), 1, Air::smallAttachmentMaxMegabytes,
+        [this] {
+            const qint64 bytes = static_cast<qint64>(settings.getMaxAutoAcceptSize());
+            return static_cast<int>(
+                std::max<qint64>(1, (bytes + Air::bytesPerMegabyte / 2) / Air::bytesPerMegabyte));
+        },
+        [this](int megabytes) {
+            settings.setMaxAutoAcceptSize(static_cast<size_t>(megabytes * Air::bytesPerMegabyte));
+        });
+    enablers.push_back(
+        [limitRow, mode] { limitRow->setVisible(mode() == Air::AttachmentMode::Small); });
+    auto* const changeFolder = new AirButton(AirButton::Kind::Plain, this);
+    changeFolder->setObjectName(QStringLiteral("settingsDownloadFolder"));
+    QWidget* const folderRow = row(
+        files, words(Text::SettingsSaveTo),
+        [this] {
+#ifdef Q_OS_WIN
+            const bool tildeForHome = false;
+#else
+            const bool tildeForHome = true;
+#endif
+            return Air::folderLabel(settings.getGlobalAutoAcceptDir(),
+                                    QStandardPaths::writableLocation(QStandardPaths::DownloadLocation),
+                                    AirStrings::text(Text::SettingsDownloadsFolder),
+                                    QDir::homePath(), tildeForHome);
+        },
+        changeFolder);
+    enablers.push_back(
+        [folderRow, mode] { folderRow->setEnabled(mode() != Air::AttachmentMode::Never); });
+    wordings.push_back(
+        [changeFolder] { changeFolder->setText(AirStrings::text(Text::SettingsChange)); });
+    connect(changeFolder, &AirButton::clicked, this, &AirSettingsPage::chooseDownloadFolder);
+    note(files, words(Text::SettingsAttachmentsNote));
+    // A group file comes whole and has no Accept: it is saved as it comes, whatever the choice.
+    note(files, words(Text::SettingsAttachmentsGroups));
+    page.column->addStretch(1);
 }
 
 // ---- Calls ----
@@ -1679,63 +1775,6 @@ void AirSettingsPage::buildNetwork()
         portRow->setVisible(!noProxy());
     });
     note(proxy, words(Text::SettingsNetworkRestart));
-
-    // Download attachments, as on the phones, with the limit and the folder of this computer.
-    QVBoxLayout* const files = group(page, nullptr, QStringLiteral("files"));
-    const auto mode = [this] {
-        return Air::attachmentMode(settings.getAutoSaveEnabled(),
-                                   static_cast<qint64>(settings.getMaxAutoAcceptSize()));
-    };
-    segmentRow(
-        files, words(Text::SettingsAttachments),
-        {words(Text::SettingsAttachmentsAlways), words(Text::SettingsAttachmentsSmall),
-         words(Text::SettingsAttachmentsNever)},
-        [mode] { return static_cast<int>(mode()); },
-        [this](int index) {
-            const Air::AttachmentRule rule =
-                Air::attachmentRule(static_cast<Air::AttachmentMode>(index),
-                                    static_cast<qint64>(settings.getMaxAutoAcceptSize()));
-            settings.setAutoSaveEnabled(rule.autoSave);
-            settings.setMaxAutoAcceptSize(static_cast<size_t>(rule.maxSize));
-            refresh();
-        });
-    QWidget* const limitRow = numberRow(
-        files, words(Text::SettingsAttachmentsLimit), words(Text::SizeMegabytes),
-        QStringLiteral("settingsAttachmentLimit"), 1, Air::smallAttachmentMaxMegabytes,
-        [this] {
-            const qint64 bytes = static_cast<qint64>(settings.getMaxAutoAcceptSize());
-            return static_cast<int>(
-                std::max<qint64>(1, (bytes + Air::bytesPerMegabyte / 2) / Air::bytesPerMegabyte));
-        },
-        [this](int megabytes) {
-            settings.setMaxAutoAcceptSize(static_cast<size_t>(megabytes * Air::bytesPerMegabyte));
-        });
-    enablers.push_back(
-        [limitRow, mode] { limitRow->setVisible(mode() == Air::AttachmentMode::Small); });
-    auto* const changeFolder = new AirButton(AirButton::Kind::Plain, this);
-    changeFolder->setObjectName(QStringLiteral("settingsDownloadFolder"));
-    QWidget* const folderRow = row(
-        files, words(Text::SettingsSaveTo),
-        [this] {
-#ifdef Q_OS_WIN
-            const bool tildeForHome = false;
-#else
-            const bool tildeForHome = true;
-#endif
-            return Air::folderLabel(settings.getGlobalAutoAcceptDir(),
-                                    QStandardPaths::writableLocation(QStandardPaths::DownloadLocation),
-                                    AirStrings::text(Text::SettingsDownloadsFolder),
-                                    QDir::homePath(), tildeForHome);
-        },
-        changeFolder);
-    enablers.push_back(
-        [folderRow, mode] { folderRow->setEnabled(mode() != Air::AttachmentMode::Never); });
-    wordings.push_back(
-        [changeFolder] { changeFolder->setText(AirStrings::text(Text::SettingsChange)); });
-    connect(changeFolder, &AirButton::clicked, this, &AirSettingsPage::chooseDownloadFolder);
-    note(files, words(Text::SettingsAttachmentsNote));
-    // A group file comes whole and has no Accept: it is saved as it comes, whatever the choice.
-    note(files, words(Text::SettingsAttachmentsGroups));
 
     // The technical log, for support.
     QVBoxLayout* const logGroup = group(page, words(Text::SettingsLog), QStringLiteral("log"));
@@ -2029,14 +2068,15 @@ void AirSettingsPage::askRestoreNetwork()
                        });
 }
 
-// ---- Startup and window ----
+// ---- Startup ----
 
 void AirSettingsPage::buildWindow()
 {
     Page& page = addPage(Section::Window, Text::SettingsWindow);
     const auto trayOn = [this] { return settings.getShowSystemTray(); };
 #ifdef QTOX_PLATFORM_EXT
-    QVBoxLayout* const startup = group(page, words(Text::SettingsStartup), QStringLiteral("startup"));
+    // The section is called Startup (task 19C, SET-06): its first group needs no title of its own.
+    QVBoxLayout* const startup = group(page, nullptr, QStringLiteral("startup"));
     switchRow(
         startup, words(Text::SettingsAutorun), nullptr, [this] { return settings.getAutorun(); },
         [this](bool on) { settings.setAutorun(on); });
@@ -2095,13 +2135,54 @@ void AirSettingsPage::buildWindow()
     page.column->addStretch(1);
 }
 
+// ---- Help ----
+
+void AirSettingsPage::buildHelp()
+{
+    // KHANDAQ (task 19C, SET-13): the questions and answers, which the phones open from Help too,
+    // and Report a problem, which stood in About.
+    Page& page = addPage(Section::Help, Text::SettingsHelp);
+    QVBoxLayout* const help = group(page, nullptr, QStringLiteral("help"));
+    auto* const faq = new AirButton(AirButton::Kind::Plain, page.content);
+    faq->setObjectName(QStringLiteral("settingsFaq"));
+    help->addWidget(faq, 0, Qt::AlignLeading);
+    wordings.push_back([faq] { faq->setText(AirStrings::text(Text::SettingsFaq)); });
+    connect(faq, &AirButton::clicked, faq,
+            [] { QDesktopServices::openUrl(QUrl(QString::fromLatin1(faqUrl))); });
+
+    // A report starts with what support asks first: the system and the versions.
+    auto* const report = new AirButton(AirButton::Kind::Plain, page.content);
+    report->setObjectName(QStringLiteral("settingsReport"));
+    help->addWidget(report, 0, Qt::AlignLeading);
+    wordings.push_back([report] { report->setText(AirStrings::text(Text::SettingsReport)); });
+    const QString toxcore = toxcoreVersion();
+    connect(report, &AirButton::clicked, this, [toxcore] {
+        const QString body =
+            QStringLiteral("##### Brief Description\n\n"
+                           "OS: %1\n"
+                           "Khandaq version: %2\n"
+                           "Commit hash: %3\n"
+                           "toxcore: %4\n"
+                           "Qt: %5\n\n"
+                           "##### Steps to reproduce\n\n"
+                           "1. \n2. \n3. \n\n"
+                           "##### Observed Behavior\n\n\n"
+                           "##### Expected Behavior\n\n")
+                .arg(QSysInfo::prettyProductName(), QStringLiteral(GIT_DESCRIBE),
+                     QStringLiteral(GIT_VERSION), toxcore, QStringLiteral(QT_VERSION_STR));
+        QUrl url(QStringLiteral("https://khandaq.org"));
+        url.setQuery(QStringLiteral("body=") + QString::fromUtf8(QUrl::toPercentEncoding(body)));
+        QDesktopServices::openUrl(url);
+    });
+    page.column->addStretch(1);
+}
+
 // ---- About ----
 
 void AirSettingsPage::buildAbout(UpdateCheck* updateCheck)
 {
     Page& page = addPage(Section::About, Text::SettingsAbout);
-    const QString toxcore =
-        QStringLiteral("%1.%2.%3").arg(tox_version_major()).arg(tox_version_minor()).arg(tox_version_patch());
+    const QString toxcore = toxcoreVersion();
     QVBoxLayout* const versions = group(page, nullptr, QStringLiteral("versions"));
     const struct
     {
@@ -2231,30 +2312,6 @@ void AirSettingsPage::buildAbout(UpdateCheck* updateCheck)
         links->addWidget(link);
     }
     people->addLayout(links);
-
-    // A report starts with what support asks first: the system and the versions.
-    auto* const report = new AirButton(AirButton::Kind::Plain, page.content);
-    report->setObjectName(QStringLiteral("settingsReport"));
-    people->addWidget(report, 0, Qt::AlignLeading);
-    wordings.push_back([report] { report->setText(AirStrings::text(Text::SettingsReport)); });
-    connect(report, &AirButton::clicked, this, [toxcore] {
-        const QString body =
-            QStringLiteral("##### Brief Description\n\n"
-                           "OS: %1\n"
-                           "Khandaq version: %2\n"
-                           "Commit hash: %3\n"
-                           "toxcore: %4\n"
-                           "Qt: %5\n\n"
-                           "##### Steps to reproduce\n\n"
-                           "1. \n2. \n3. \n\n"
-                           "##### Observed Behavior\n\n\n"
-                           "##### Expected Behavior\n\n")
-                .arg(QSysInfo::prettyProductName(), QStringLiteral(GIT_DESCRIBE),
-                     QStringLiteral(GIT_VERSION), toxcore, QStringLiteral(QT_VERSION_STR));
-        QUrl url(QStringLiteral("https://khandaq.org"));
-        url.setQuery(QStringLiteral("body=") + QString::fromUtf8(QUrl::toPercentEncoding(body)));
-        QDesktopServices::openUrl(url);
-    });
 
     // The licence notice, in the words it is published in.
     QVBoxLayout* const licence = group(page, words(Text::SettingsLicense), QStringLiteral("licence"));

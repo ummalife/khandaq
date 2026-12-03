@@ -3517,9 +3517,29 @@
         <translation>Сеть</translation>
     </message>
     <message>
-        <source>Startup and window</source>
+        <source>Startup</source>
         <comment>Settings: section of starting the app, its icon and its windows</comment>
-        <translation>Запуск и окно</translation>
+        <translation>Запуск</translation>
+    </message>
+    <message>
+        <source>Chats</source>
+        <comment>Settings: section of how chats show messages</comment>
+        <translation>Чаты</translation>
+    </message>
+    <message>
+        <source>Data and storage</source>
+        <comment>Settings: section of the files that download by themselves and where they go</comment>
+        <translation>Данные и память</translation>
+    </message>
+    <message>
+        <source>Help</source>
+        <comment>Settings: section of the questions and answers and of reporting a problem</comment>
+        <translation>Помощь</translation>
+    </message>
+    <message>
+        <source>FAQ</source>
+        <comment>Settings, Help: opens the questions and answers on the website</comment>
+        <translation>Вопросы и ответы</translation>
     </message>
     <message>
         <source>About</source>
@@ -3575,11 +3595,6 @@
         <source>Restart</source>
         <comment>Settings, Appearance: button of the dialog; closes Khandaq and starts it again</comment>
         <translation>Перезапустить</translation>
-    </message>
-    <message>
-        <source>Conversations</source>
-        <comment>Settings, Appearance: group of how messages look</comment>
-        <translation>Переписка</translation>
     </message>
     <message>
         <source>Message font</source>
@@ -3687,9 +3702,9 @@
         <translation>Системные уведомления</translation>
     </message>
     <message>
-        <source>They come through the Khandaq icon: turn it on in Startup and window.</source>
+        <source>They come through the Khandaq icon: turn it on in Startup.</source>
         <comment>Settings, Notifications: why System notifications is off; Startup and window is the section</comment>
-        <translation>Они приходят через значок Khandaq: включите его в разделе «Запуск и окно».</translation>
+        <translation>Они приходят через значок Khandaq: включите его в разделе «Запуск».</translation>
     </message>
     <message>
         <source>This desktop shows no tray icons, and system notifications come through the Khandaq icon.</source>
@@ -4110,11 +4125,6 @@
         <source>Network settings restored</source>
         <comment>Settings, Network: toast</comment>
         <translation>Настройки сети сброшены</translation>
-    </message>
-    <message>
-        <source>Startup</source>
-        <comment>Settings, Startup and window: group</comment>
-        <translation>Запуск</translation>
     </message>
     <message>
         <source>Open Khandaq when you log in to the computer</source>

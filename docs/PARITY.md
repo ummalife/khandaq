@@ -99,7 +99,7 @@ and `?`.
 | PRF-02 | Encrypted backup of the whole profile | yes | no | no | no | no | Wave 3, with one format for all. |
 | PRF-03 | Password of the profile | yes | yes | yes | yes | yes | |
 | NOT-01 | Sound sets, a sound per chat, mute for a time | yes | yes | yes | yes | yes | |
-| NOT-02 | Hide the text of a notification | yes | yes | yes | yes | yes | |
+| NOT-02 | Hide the text of a notification | yes | yes | yes | yes | yes | Android: since task 19C a change counts for the next notification the app makes at once, as push previews did; it used to wait until the main screen came back. |
 | NOT-03 | Wake the phone of someone offline | yes | yes | no | no | no | Wave 3, with a security review of its own. |
 | NOT-04 | A call and a message sound while another notification of Khandaq is shown | yes | n/a | n/a | n/a | n/a | Android 16 gathers the notifications of an app and mutes the one that joins; the other systems do not. |
 | SEC-01 | Lock the app: a PIN of 4 or 6 digits or a password, the lock vault, delays after wrong tries ([DESIGN-spaces.md](DESIGN-spaces.md)) | no | no | no | no | no | Wave 2, task 18 S1. Android and iOS have a 4-digit PIN that guards the screen only, which does not meet this row. iOS waits for libsodium 1.0.18 (the owner). |

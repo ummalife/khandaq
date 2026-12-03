@@ -11,6 +11,7 @@ reaches a client. The design system page also gets a copy without its document s
 """
 
 import argparse
+import hashlib
 import json
 import plistlib
 import re
@@ -35,6 +36,8 @@ FONTS_DIR = HERE / "fonts"
 IOS_FONTS_DIR = IOS_DIR / "Fonts"
 IOS_INFO_PLIST = IOS_DIR / "Antidote-Info.plist"
 IOS_PROJECT = ROOT / "khandaq-ios" / "Antidote.xcodeproj" / "project.pbxproj"
+# The appearance reference (task 16): themes derived from seeds, the font cascade, their vectors.
+APPEARANCE_DIR = ROOT / "tools" / "appearance"
 # Icons are drawn once, as the symbols of the design system page; iOS gets each as a template image set.
 IOS_ICONS_DIR = IOS_DIR / "Images.xcassets" / "Air"
 SYMBOL = re.compile(r'<symbol id="i-([a-z0-9-]+)" viewBox="0 0 24 24">(.*?)</symbol>')
@@ -237,6 +240,7 @@ def validate(tokens):
     for role in tokens["font"]["role"]:
         if not re.fullmatch(r"[a-z]+(?:-[a-z]+)*", role):
             raise TokenError(f"font role name must be lowercase words joined by hyphens: {role}")
+    validate_appearance(tokens)
 
 
 def contrast_failures(tokens):
@@ -251,6 +255,163 @@ def contrast_failures(tokens):
                 if ratio < rule["min"]:
                     failures.append(f"{scheme}: {rule['fg']} {fg} on {ground} {bg} is {ratio:.2f}:1, needs {rule['min']}:1")
     return failures
+
+
+# ---- appearance (task 16) ---------------------------------------------------------------------------
+
+USE_SCALES = ("message", "interface")
+
+
+def appearance_model(tokens):
+    """The reference of tools/appearance/derive.py, imported from the checkout without writing bytecode."""
+    sys.dont_write_bytecode = True
+    if str(APPEARANCE_DIR) not in sys.path:
+        sys.path.insert(0, str(APPEARANCE_DIR))
+    import derive  # noqa: PLC0415 (the reference lives outside design/system on purpose: clients port it)
+
+    return derive, derive.Model(tokens)
+
+
+def validate_appearance(tokens):
+    colors = tokens["color"]
+    derive_spec = tokens["derive"]
+    roles = derive_spec["roles"]
+    for name, spec in roles.items():
+        if name in colors:
+            raise TokenError(f"derive role {name} is also a colour; a role exists only until it becomes one")
+        if spec.get("air") not in colors:
+            raise TokenError(f"derive role {name}: air must name the colour it equals in Air")
+        for scheme in SCHEMES:
+            rgba(spec[scheme])
+            if spec[scheme].lower() != colors[spec["air"]][scheme].lower():
+                raise TokenError(f"derive role {name} {scheme} {spec[scheme]} is not Air's {spec['air']} {colors[spec['air']][scheme]}")
+    known = set(colors) | set(roles)
+    for rule in derive_spec["contrast"]:
+        for name in [rule["fg"], *rule["on"]]:
+            if name not in known:
+                raise TokenError(f"derive contrast rule names an unknown colour: {name}")
+    for name in derive_spec["fitted"] + list(derive_spec["neutral-weight"]) + list(derive_spec["black-lightness"]):
+        if name not in known:
+            raise TokenError(f"derive names an unknown colour: {name}")
+    for rule in tokens["separation"]:
+        for name in [rule["fill"], *rule["from"]]:
+            if name not in known:
+                raise TokenError(f"separation rule names an unknown colour: {name}")
+        if rule.get("measure", "oklab") not in ("oklab", "colour"):
+            raise TokenError(f"separation rule for {rule['fill']}: measure is oklab or colour")
+    seeds_known = {"neutral", "accent", "bubble-own", "bubble-other", "ground"}
+    for theme_id, theme in tokens["themes"].items():
+        if theme_id.startswith("$"):
+            continue
+        if set(theme["names"]) != {"en", "ru"}:
+            raise TokenError(f"theme {theme_id} needs an en and a ru name")
+        for scheme in SCHEMES:
+            unknown = set(theme[scheme]) - seeds_known
+            if unknown:
+                raise TokenError(f"theme {theme_id} {scheme}: unknown seeds {', '.join(sorted(unknown))}")
+            for key in seeds_known - {"neutral"}:
+                if key in theme[scheme]:
+                    rgba(theme[scheme][key])
+    if tokens["themes"].get("air") != {"names": tokens["themes"]["air"]["names"], "light": {}, "dark": {}}:
+        raise TokenError("theme air must have no seeds: it is tokens.json as it is")
+    weights = {weight for (family, weight) in font_faces(tokens) if family == "text"}
+    for use, spec in tokens["use-role"].items():
+        if use.startswith("$"):
+            continue
+        if spec.get("scales") not in USE_SCALES:
+            raise TokenError(f"use {use}: scales is message or interface")
+        for variant in (spec, spec.get("phone", {})):
+            if "role" in variant and variant["role"] not in tokens["font"]["role"]:
+                raise TokenError(f"use {use} names an unknown role {variant['role']}")
+            if "weight" in variant and variant["weight"] not in weights:
+                raise TokenError(f"use {use} asks for weight {variant['weight']}, and design/system/fonts has no such file")
+        if "role" not in spec and spec.get("size") != "emoji":
+            raise TokenError(f"use {use} needs a role or the emoji size")
+    scale = tokens["type-scale"]
+    for setting in USE_SCALES:
+        low, high = scale[setting]["min"], scale[setting]["max"]
+        for name, factor in scale["presets"].items():
+            if not low <= factor <= high:
+                raise TokenError(f"type-scale preset {name} {factor} is outside the {setting} range {low} to {high}")
+    if scale["default"] not in scale["presets"]:
+        raise TokenError("type-scale default must be a preset")
+    for size, target in scale["android-steps"].items():
+        factor = scale["presets"].get(target) if isinstance(target, str) else target
+        if factor is None or not scale["message"]["min"] <= factor <= scale["message"]["max"]:
+            raise TokenError(f"type-scale android-steps {size}: {target} is not a message size")
+    if scale["message-max-px"] < tokens["font"]["role"]["body"]["phone"][0] * scale["presets"]["xl"]:
+        raise TokenError("type-scale message-max-px must leave room for the largest preset")
+    cascade = tokens["cascade"]
+    families = set(tokens["font"]["family"]) | set(cascade["optional"]) | {"system"}
+    for choice, orders in cascade["chains"].items():
+        for order, chain in orders.items():
+            if chain[-1] != "system" or not set(chain) <= families:
+                raise TokenError(f"cascade {choice}/{order}: faces must be families and end with system")
+
+
+def theme_failures(tokens):
+    """Every authored theme derived on each side; a broken rule fails the build, as a token pair does."""
+    derive, model = appearance_model(tokens)
+    out = []
+    for key, (palette, notes, failures, apart) in derive.authored(model).items():
+        out += [f"theme {key}: {note}" for note in notes]
+        out += [f"theme {key}: {model.describe_failure(palette, failure)}" for failure in failures]
+        out += [f"theme {key}: {fill} stands {gap:.3f} from {other}, needs {minimum} ({code})" for code, fill, other, gap, minimum in apart]
+    for scheme in SCHEMES:
+        palette, _, _ = model.theme_palette("air", scheme)
+        drift = [name for name, value in model.base[scheme].items() if palette[name].lower() != value.lower()]
+        if drift:
+            out.append(f"theme air-{scheme} is not tokens.json: {', '.join(drift)}")
+    return out
+
+
+def optional_font_check(tokens):
+    """A font a client offers by choice (cascade.optional): its files exactly as downloaded (sha256), the
+    version named, its licence next to it, and no copy where a client takes the system's face instead."""
+    rows = []
+    for family, spec in tokens["cascade"]["optional"].items():
+        folder = FONTS_DIR / spec["folder"]
+        licence = folder / spec["licence"]
+        try:
+            text = licence.read_text(encoding="utf-8")
+        except OSError as exc:
+            raise TokenError(f"font {family}: cannot read its licence {licence.relative_to(ROOT)}: {exc}") from exc
+        if "SIL OPEN FONT LICENSE Version 1.1" not in text:
+            raise TokenError(f"{licence.relative_to(ROOT)} is not the SIL Open Font License 1.1")
+        present = sorted(path.name for path in folder.glob("*.ttf"))
+        if present != sorted(spec["files"]):
+            raise TokenError(f"{folder.relative_to(ROOT)} must hold exactly {', '.join(sorted(spec['files']))}; it holds {', '.join(present) or 'nothing'}")
+        for name, digest in spec["files"].items():
+            path = folder / name
+            if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+                raise TokenError(f"{path.relative_to(ROOT)} is not the file its sha256 in tokens.json names")
+            postscript, weight = font_face(path)
+            if not postscript.startswith(spec["ios"] + "-"):
+                raise TokenError(f"{path.relative_to(ROOT)} is {postscript}, not a face of {spec['ios']}")
+            if font_version(path) != spec["version"]:
+                raise TokenError(f"{path.relative_to(ROOT)} is {font_version(path)}, tokens.json names {spec['version']}")
+            rows.append((family, name, postscript, weight, path.stat().st_size, digest))
+        if "android" not in spec["clients"]:
+            strays = sorted(path.name for path in (ANDROID_RES / "font").glob("*") if spec["folder"] in path.name.lower())
+            if strays:
+                raise TokenError(f"Android takes the system's face for {family}; res/font must not carry {', '.join(strays)}")
+    return rows
+
+
+def font_version(path):
+    """Name id 5 of a font file (its version string)."""
+    data = path.read_bytes()
+    tables = {}
+    for index in range(struct.unpack(">H", data[4:6])[0]):
+        tag, _, offset, length = struct.unpack(">4sIII", data[12 + 16 * index: 28 + 16 * index])
+        tables[tag] = offset
+    base = tables[b"name"]
+    _, count, strings = struct.unpack(">HHH", data[base: base + 6])
+    for index in range(count):
+        platform, _, _, name_id, length, offset = struct.unpack(">HHHHHH", data[base + 6 + 12 * index: base + 18 + 12 * index])
+        if name_id == 5 and platform in (0, 3):
+            return data[base + strings + offset: base + strings + offset + length].decode("utf-16-be")
+    return None
 
 
 # ---- CSS ------------------------------------------------------------------------------------------
@@ -556,7 +717,7 @@ def table(header, rows):
     return out
 
 
-def design_tables(tokens, faces):
+def design_tables(tokens, faces, optional):
     """The token part of DESIGN.md, so the document can never disagree with tokens.json."""
     colors = tokens["color"]
     lowest = {}
@@ -587,6 +748,11 @@ def design_tables(tokens, faces):
             "Each client bundles these files from `design/system/fonts` (SIL Open Font License) and loads a face by its PostScript name, read from the file.", ""]
     out += table(["File", "PostScript name", "Family", "Weight"],
                  [(f"`{path.name}`", f"`{postscript}`", family, weight) for (family, weight), (postscript, path) in sorted(faces.items())])
+    out += ["", "Offered by choice (`cascade.optional`), checked against the sha256 in `tokens.json`; only the clients named carry them.", ""]
+    out += table(["Family", "File", "PostScript name", "Weight", "Bytes", "Clients"],
+                 [(family, f"`{name}`", f"`{postscript}`", weight, size, ", ".join(tokens["cascade"]["optional"][family]["clients"]))
+                  for family, name, postscript, weight, size, _ in optional])
+    out += appearance_tables(tokens)
     out += ["", "### Spacing, radius, stroke", "",
             "Spacing scale, px (`--kq-space-N`, `KQSpace.xN`): " + ", ".join(str(v) for v in tokens["space"]) + ".", ""]
     out += table(["Radius", "px"], [(f"`{name}`", value) for name, value in tokens["radius"].items()])
@@ -607,7 +773,51 @@ def design_tables(tokens, faces):
     return "\n".join(out)
 
 
-def design_md(tokens, faces):
+def appearance_tables(tokens):
+    """Themes, uses, the type scale and the cascade, as tokens.json and derive.py make them."""
+    derive, model = appearance_model(tokens)
+    out = ["", "### Themes", "",
+           "Derived by `tools/appearance/derive.py` from the seeds in `tokens.json`; every palette holds every contrast and "
+           "separation rule, or the build fails. Black is the dark side with the black grounds.", ""]
+    rows = []
+    for theme_id in model.theme_ids():
+        names = tokens["themes"][theme_id]["names"]
+        for variant in derive.VARIANTS:
+            palette, _, _ = model.theme_palette(theme_id, variant)
+            rows.append((f"{names['en']} ({names['ru']})" if variant == "light" else "", variant,
+                         *(f"`{palette[name]}`" for name in ("chat-ground", "bubble-own", "bubble-own-ink", "bubble-other", "accent", "switch-on", "mark-seen"))))
+    out += table(["Theme", "Side", "Ground", "Own bubble", "Own ink", "Other bubble", "Accent", "Switch", "Seen"], rows)
+    out += ["", "Separation (OKLab distance; `colour` leaves lightness out):", ""]
+    out += table(["Colour", "From", "At least", "Measure", "Warning"],
+                 [(f"`{rule['fill']}`", ", ".join(f"`{name}`" for name in rule["from"]), rule["min"], rule.get("measure", "oklab"), rule["warning"])
+                  for rule in tokens["separation"]])
+    out += ["", "### Type uses", ""]
+    rows = []
+    for use, spec in tokens["use-role"].items():
+        if use.startswith("$"):
+            continue
+        what = f"`{spec['role']}` {spec['weight']}" if "role" in spec else "`emoji-phone`, `emoji-desk`"
+        if "phone" in spec:
+            what += f" (phone: `{spec['phone']['role']}` {spec['phone']['weight']})"
+        rows.append((f"`{use}`", what, spec["scales"]))
+    out += table(["Use", "Role, weight", "Scales with"], rows)
+    scale = tokens["type-scale"]
+    out += ["", "### Type scale", "",
+            "Presets: " + ", ".join(f"{name.upper()} {number(factor * 100)} %" for name, factor in scale["presets"].items())
+            + f"; default {scale['default'].upper()}. Messages {number(scale['message']['min'] * 100)} to {number(scale['message']['max'] * 100)} %, "
+            f"the interface {number(scale['interface']['min'] * 100)} to {number(scale['interface']['max'] * 100)} %, in steps of "
+            f"{number(scale['message']['step'] * 100)} %. Message text is never above {scale['message-max-px']} px; the accessibility "
+            f"layout of a conversation starts at {number(scale['accessibility-layout-from'])}. Line spacing: "
+            + ", ".join(f"{name} {number(value)}" for name, value in scale["line-spacing"].items()) + ".", ""]
+    out += ["### Font cascade", "", "The first face of the chain that has a character draws it. Arabic-first interfaces: "
+            + ", ".join(f"`{code}`" for code in tokens["cascade"]["arabic-first"]) + ".", ""]
+    out += table(["Arabic", "Interface", "Chain"],
+                 [(choice, order, ", ".join(f"`{face}`" for face in chain))
+                  for choice, orders in tokens["cascade"]["chains"].items() for order, chain in orders.items()])
+    return out
+
+
+def design_md(tokens, faces, optional):
     try:
         current = DESIGN_MD.read_text(encoding="utf-8")
     except OSError as exc:
@@ -616,7 +826,7 @@ def design_md(tokens, faces):
         raise TokenError(f"{DESIGN_MD.relative_to(ROOT)} must hold the generated-table markers exactly once")
     head, rest = current.split(GENERATED_START, 1)
     _, tail = rest.split(GENERATED_END, 1)
-    return head + design_tables(tokens, faces) + tail
+    return head + design_tables(tokens, faces, optional) + tail
 
 
 # ---- Android ----------------------------------------------------------------------------------------
@@ -802,6 +1012,7 @@ def outputs(tokens):
     roles = ios_roles(tokens)
     faces = font_faces(tokens)
     check_ios_font_registration(faces)
+    optional = optional_font_check(tokens)
     files = {
         HERE / "dist" / "tokens.css": css(tokens),
         # The site serves its own copy; generating it here is what keeps the two from drifting apart.
@@ -811,7 +1022,7 @@ def outputs(tokens):
         IOS_DIR / "default-theme.yaml": ios_yaml(tokens, roles, "light"),
         IOS_DIR / "dark-theme.yaml": ios_yaml(tokens, roles, "dark"),
         IOS_DIR / "DesignTokens.swift": ios_swift(tokens, faces),
-        DESIGN_MD: design_md(tokens, faces),
+        DESIGN_MD: design_md(tokens, faces, optional),
     }
     for _, source in faces.values():
         files[IOS_FONTS_DIR / source.name] = source.read_bytes()
@@ -832,6 +1043,12 @@ def main():
         if failures:
             print("contrast: " + str(len(failures)) + " failing pair(s)", file=sys.stderr)
             for line in failures:
+                print("  " + line, file=sys.stderr)
+            return 1
+        broken = theme_failures(tokens)
+        if broken:
+            print("themes: " + str(len(broken)) + " broken rule(s)", file=sys.stderr)
+            for line in broken:
                 print("  " + line, file=sys.stderr)
             return 1
         files = outputs(tokens)

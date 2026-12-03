@@ -101,11 +101,18 @@ and `?`.
 | SEC-02 | Keep the window out of screenshots | yes | n/a | no | no | n/a | Wave 2. iOS and Linux offer no such switch to a program. |
 | NET-01 | State of the network, diagnostics | yes | yes | yes | yes | yes | |
 | NET-02 | Proxy | yes | no | yes | yes | yes | iOS: wave 3. |
-| SET-01 | Language, theme | yes | yes | yes | yes | yes | |
-| SET-02 | Size of the text | yes | yes | yes | yes | yes | |
+| SET-01 | Language, theme | yes | yes | yes | yes | yes | Light, dark and the system's. Authored themes, black and your own colours: APP-01, APP-02. |
+| SET-02 | Size of the text | yes | yes | yes | yes | yes | Presets, the interface size, weight, spacing and limits: APP-06. |
 | SET-03 | Hide emoji of living beings | yes | no | no | no | no | Wave 2. |
 | SET-04 | Download rules, service messages on or off | yes | yes | yes | yes | yes | |
 | SET-05 | Launch screen in the theme chosen in the app | part | no | ? | ? | ? | Android 12 and later; an older one draws the launch screen itself, in the theme of the phone, and takes no other. iOS: 0.3.0. The desktop: the first frame of the window in the dark theme is to be looked at, on Windows first. |
+| APP-01 | Themes: six authored ones, each light, dark and black; a preview and Restore default | no | no | no | no | no | Task 16, stage 2 (design/DESIGN.md, Appearance). The rules, the six themes and their vectors are in `design/system/tokens.json` and `tools/appearance/`. |
+| APP-02 | Your own colours: the accent, the bubbles, the ground, with automatic text and warnings | no | no | no | no | no | Task 16, stage 2, after APP-01; the warnings and their fixes are in `tools/appearance/theme_vectors.json`. |
+| APP-03 | Chat backgrounds: solid, gradients, patterns, Islamic geometry, abstract, brand, your photo | no | no | no | no | no | Task 16, stage 3. |
+| APP-04 | A background for one chat | no | no | no | no | no | Task 16, stage 3, with APP-03. |
+| APP-05 | The face of a character chosen by its script, not by the interface language | no | no | part | part | part | Task 16, stage 1. The desktop picks by script already (Plex Sans and Plex Sans Arabic, ordered by the direction of the interface); its test against `tools/appearance/script_runs.json` comes with stage 1. Android and iOS take Plex Sans Arabic only in an Arabic interface. |
+| APP-06 | Font settings: message and interface size, weight, line spacing, a face per script (Naskh for Arabic) | part | no | part | part | part | Task 16, stage 4. Today Android has seven message sizes and no upper limit; the desktop a system font dialog and the interface scale; iOS follows the system's size only (SET-02). |
+| APP-07 | Export and import of the appearance: a file, a QR code, a section of the backup | no | no | no | no | no | Task 16, stage 5; the backup section with PRF-02. Automatic sync between your own devices later (the owner, 03.12.2026). |
 | SYS-01 | Share into Khandaq from another program | yes | yes | part | part | part | Wave 3. A computer takes dropped and pasted files. |
 | SYS-02 | Updates: a check, the window, Update by channel ([UPDATES.md](UPDATES.md)) | no | no | part | part | part | Task 15. The contract, its vectors (`tools/updates/`) and the release side of `khandaq-update.json` are in. The desktop checks and installs from its older manifest, with no window, Later, types or rollout; next the desktop reads `khandaq-update.json`, then Android (with Play Core) and iOS. The stores still update the phones by themselves. |
 | PWR-01 | Little work in the background | part | part | part | part | part | Android in tests, the desktop and iOS written. |

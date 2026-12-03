@@ -25,6 +25,9 @@ desktop. So this holds, on every pull request:
   * task 15: the app asks khandaq-update.json, and reads it with the schema, the namespace and the
     file of each channel the reference has (src/net/updatepolicy.*); the older manifest stays the
     release scripts' for the desktops before it.
+  * task 15: the iOS app trusts the release key alone too (UpdateCheck.releaseKey) and asks what the
+    Android app asks (UpdatePolicy.manifestURL, signatureURL, schema and namespace); neither
+    throwaway key is in its sources.
 
     scripts/check-desktop-update-key.py
     scripts/check-desktop-update-key.py --self-test   # every check must catch the mutant made for it
@@ -58,6 +61,9 @@ SSHSIG_VECTORS = "tools/updates/sshsig_vectors.json"
 ANDROID_SOURCES = "khandaq-android-trifa/android-refimpl-app/app/src/main/java"
 ANDROID_CHECK = ANDROID_SOURCES + "/com/zoffcc/applications/trifa/UpdateCheck.java"
 ANDROID_POLICY = ANDROID_SOURCES + "/com/zoffcc/applications/trifa/UpdatePolicy.java"
+IOS_SOURCES = "khandaq-ios/Antidote"
+IOS_CHECK = IOS_SOURCES + "/UpdateCheck.swift"
+IOS_POLICY = IOS_SOURCES + "/UpdatePolicy.swift"
 
 
 def constant(text: str, name: str, where: str, errors: list[str]) -> str | None:
@@ -84,6 +90,31 @@ def java_constant(text: str, name: str, where: str, errors: list[str]) -> str | 
             value += literal.group(1)
         elif re.fullmatch(r"[A-Z_]+", part) and part != name:
             inner = java_constant(text, part, where, errors)
+            if inner is None:
+                return None
+            value += inner
+        else:
+            errors.append(f"{where}: {name} is not a literal the check can read: {found[0]}")
+            return None
+    return value
+
+
+def swift_constant(text: str, name: str, where: str, errors: list[str]) -> str | None:
+    """A `static let` String of a Swift source: a literal, or another constant of it plus a literal."""
+    found = re.findall(r"static\s+let\s+" + re.escape(name) + r"\s*=\s*([^\n]+)", text)
+    if len(found) != 1:
+        errors.append(f"{where}: {name} is not defined exactly once ({len(found)} found): the check "
+                      f"has drifted from the code, and a vacuous pass is worse than none")
+        return None
+    value = ""
+    for part in found[0].split("+"):
+        part = part.strip()
+        literal = re.fullmatch(r"\"([^\"\\]*)\"", part)
+        own = re.fullmatch(r"(?:[A-Z][A-Za-z]*\.)?([a-z][A-Za-z]*)", part)
+        if literal:
+            value += literal.group(1)
+        elif own and own.group(1) != name:
+            inner = swift_constant(text, own.group(1), where, errors)
             if inner is None:
                 return None
             value += inner
@@ -203,6 +234,24 @@ def problems(files: dict[str, str]) -> list[str]:
         if got is not None and got != want:
             errors.append(f"{ANDROID_POLICY}: {name} is {got!r}, the release publishes {want!r}")
 
+    # The iOS app (task 15).
+    ios_key = swift_constant(files[IOS_CHECK], "releaseKey", IOS_CHECK, errors)
+    if ios_key is not None:
+        ed25519_blob(ios_key, IOS_CHECK, errors)
+        if ios_key != pub_key:
+            errors.append(f"{IOS_CHECK}: the iOS app trusts a key that is not {PUB}; every iPhone "
+                          f"would refuse the manifests signed with it")
+    for key, what in ((test_key, "the desktop test key"), (vectors_key, "the key of the signature vectors")):
+        if key is not None and any(key in text for path, text in files.items() if path.startswith(IOS_SOURCES + "/")):
+            errors.append(f"{IOS_SOURCES}: {what} is in the iOS app's sources")
+    ios_policy = files[IOS_POLICY]
+    for name, want in (("manifestURL", f"https://khandaq.org/downloads/{um.MANIFEST_NAME}"),
+                       ("signatureURL", f"https://khandaq.org/downloads/{um.SIGNATURE_NAME}"),
+                       ("schema", um.SCHEMA), ("namespace", um.NAMESPACE)):
+        got = swift_constant(ios_policy, name, IOS_POLICY, errors)
+        if got is not None and got != want:
+            errors.append(f"{IOS_POLICY}: {name} is {got!r}, the release publishes {want!r}")
+
     app_files = dict(re.findall(r"\{QStringLiteral\(\"([a-z0-9_-]+)\"\),\s*QStringLiteral\(\"([^\"]+)\"\)\}", app))
     if app_files != dum.PLATFORM_FILES:
         errors.append(f"{APP}: the platforms and files the app knows {app_files} are not the ones the "
@@ -233,6 +282,9 @@ def read_files() -> dict[str, str]:
             files.setdefault(source.relative_to(ROOT).as_posix(), source.read_text(encoding="utf-8", errors="replace"))
     for source in sorted((ROOT / ANDROID_SOURCES).rglob("*")):
         if source.suffix in (".java", ".kt") and source.is_file():
+            files.setdefault(source.relative_to(ROOT).as_posix(), source.read_text(encoding="utf-8", errors="replace"))
+    for source in sorted((ROOT / IOS_SOURCES).rglob("*")):
+        if source.suffix in (".swift", ".m", ".h") and source.is_file():
             files.setdefault(source.relative_to(ROOT).as_posix(), source.read_text(encoding="utf-8", errors="replace"))
     return files
 
@@ -286,6 +338,14 @@ def self_test() -> int:
         ("another schema on Android", ANDROID_POLICY, '"khandaq-update/2"', '"khandaq-update/3"'),
         ("another namespace on Android", ANDROID_POLICY, 'NAMESPACE = "khandaq-update"',
          'NAMESPACE = "khandaq-release"'),
+        ("another key in the iOS app", IOS_CHECK, app_key, other),
+        ("the vectors' key in the iOS app", IOS_CHECK, app_key, vectors_key),
+        ("the desktop test key in the iOS app", IOS_CHECK, app_key, test_key),
+        ("another manifest address on iOS", IOS_POLICY, "downloads/khandaq-update.json\"",
+         "downloads/update.json\""),
+        ("another signature address on iOS", IOS_POLICY, 'manifestURL + ".sig"', 'manifestURL + ".asc"'),
+        ("another schema on iOS", IOS_POLICY, '"khandaq-update/2"', '"khandaq-update/3"'),
+        ("another namespace on iOS", IOS_POLICY, 'namespace = "khandaq-update"', 'namespace = "khandaq-release"'),
     ]
     survived = []
     for name, path, old, new in mutants:
@@ -316,7 +376,7 @@ def main() -> int:
         for error in errors:
             print(f"::error::{error}", file=sys.stderr)
         return 1
-    print("ok: the desktop and Android apps trust the release key alone, and agree with the release scripts")
+    print("ok: the desktop, Android and iOS apps trust the release key alone, and agree with the release scripts")
     return 0
 
 

@@ -1661,3 +1661,26 @@
 "own_name_not_saved" = "Имя не сохранено. Попробуйте ещё раз.";
 "own_name_title" = "Ваше имя";
 "own_name_group_title" = "Ваше имя в группе";
+
+/* KHANDAQ (task 15, docs/UPDATES.md section 8): the update window, the required screen and About. %@ is a version, "1.4.35 (143040)", or the name of a store. */
+"update_title" = "Доступно новое обновление";
+"update_title_important" = "Доступно важное обновление";
+"update_title_required" = "Обновите Khandaq, чтобы продолжить";
+"update_current" = "Ваша версия: %@";
+"update_new" = "Новая версия: %@";
+"update_whats_new" = "Что нового";
+"update_more" = "Подробнее на khandaq.org";
+"update_update" = "Обновить";
+"update_later" = "Позже";
+"update_reason_security" = "В этой версии серьёзная уязвимость. Обновите приложение, чтобы ваши переписки оставались защищёнными.";
+"update_reason_compatibility" = "Эта версия больше не работает с текущими версиями Khandaq. Обновите приложение, чтобы оставаться на связи.";
+"update_busy" = "Обновить можно будет, когда закончится звонок, запись голосового или передача файлов.";
+"update_store_failed" = "Не удалось открыть %@. Откройте его сами и обновите Khandaq там.";
+"update_continue" = "Пока продолжить";
+"update_check" = "Проверить обновления";
+"update_auto" = "Проверять обновления автоматически";
+"update_checking" = "Проверяем";
+"update_latest" = "У вас последняя версия";
+"update_failed" = "Не удалось проверить. Попробуйте позже.";
+"update_offline" = "Нет сети. Проверьте снова, когда появится подключение.";
+"update_available" = "Доступна версия %@";

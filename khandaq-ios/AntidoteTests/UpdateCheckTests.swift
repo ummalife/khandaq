@@ -1,0 +1,954 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import XCTest
+@testable import Antidote
+
+/**
+ KHANDAQ (task 15): the update check of the iPhone end to end, headless (docs/UPDATES.md sections 4 to 7): a URLProtocol
+ stub in place of khandaq.org, a throwaway key in place of the release key, a clock, the work and the main queue run in
+ place, a UserDefaults suite and a folder of the test's own. What it holds: only a manifest signed by the key is read
+ and kept; a file changed on the disk, or older than one verified before, is dropped; offline nothing is sent; when the
+ check fails nothing blocks the app, and a minimum known only from a fetch older than 7 days, or from one ahead of the
+ clock, never does; a check runs only when it is due, and the window keeps to Later, to once a run and to the rollout.
+ The request has three fixed headers and If-Modified-Since the serial held, follows no redirect and reads no body over
+ its limit. No request leaves the device.
+ */
+final class UpdateCheckTests: XCTestCase {
+    private static let now: Int64 = 1_796_183_600
+    private static let serial: Int64 = 1_796_180_000
+    private static let manifestURL = URL(string: "https://updates.test/khandaq-update.json")!
+    private static let signatureURL = URL(string: "https://updates.test/khandaq-update.json.sig")!
+    private static let required = ",\"minimum\":{\"build\":143035,\"reason\":\"security\"}"
+    /// Host and Connection come with HTTP itself; nothing else may be sent.
+    private static let allowedHeaders: Set<String> = ["host", "connection", "user-agent", "accept-language",
+                                                      "accept-encoding", "if-modified-since"]
+
+    private var suiteName = ""
+    private var defaults: UserDefaults!
+    private var folder: URL!
+    private var signer: UpdateTestSigner!
+    private var clock = UpdateCheckTests.now
+    private var online = true
+    private var inFront = true
+    /// The checks scheduled and not cancelled, in the order they were.
+    private var tasks: [(id: Int, delay: TimeInterval, run: () -> Void)] = []
+    private var nextTask = 0
+    private var changes = 0
+
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        suiteName = "update-test-" + UUID().uuidString
+        defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        folder = FileManager.default.temporaryDirectory.appendingPathComponent(suiteName, isDirectory: true)
+        signer = UpdateTestSigner()
+        UpdateStub.reset()
+    }
+
+    override func tearDownWithError() throws {
+        defaults.removePersistentDomain(forName: suiteName)
+        try? FileManager.default.removeItem(at: folder)
+        UpdateStub.reset()
+        try super.tearDownWithError()
+    }
+
+    // MARK: - The engine of the test
+
+    private var cacheDirectory: URL {
+        return folder.appendingPathComponent(UpdateState.cacheDirectoryName, isDirectory: true)
+    }
+
+    private func state() -> UpdateState {
+        return UpdateState(defaults: defaults, cacheDirectory: cacheDirectory)
+    }
+
+    private static func stubConfiguration(timeout: TimeInterval) -> URLSessionConfiguration {
+        let configuration = UpdateFetch.configuration(timeout: timeout)
+        configuration.protocolClasses = [UpdateStub.self]
+        return configuration
+    }
+
+    private func setup(_ channel: String?) -> UpdateCheck.Setup {
+        var setup = UpdateCheck.Setup()
+        setup.manifestURL = UpdateCheckTests.manifestURL
+        setup.signatureURL = UpdateCheckTests.signatureURL
+        setup.keys = [signer.publicKey]
+        setup.channel = channel
+        setup.running = "143030"
+        setup.os = "18.0.0"
+        setup.timeout = 2
+        setup.configuration = {
+            return UpdateCheckTests.stubConfiguration(timeout: 2)
+        }
+        setup.clock = { [unowned self] in
+            return self.clock
+        }
+        setup.work = { block in
+            block()
+        }
+        setup.main = { block in
+            block()
+        }
+        setup.schedule = { [unowned self] delay, block in
+            self.nextTask += 1
+            let id = self.nextTask
+            self.tasks.append((id: id, delay: delay, run: block))
+            return { [unowned self] in
+                self.tasks.removeAll { $0.id == id }
+            }
+        }
+        setup.online = { [unowned self] in
+            return self.online
+        }
+        setup.inFront = { [unowned self] in
+            return self.inFront
+        }
+        setup.random = {
+            return 0.37
+        }
+        return setup
+    }
+
+    private func check(_ channel: String? = UpdatePolicy.testFlight) -> UpdateCheck {
+        let made = UpdateCheck(state: state(), setup: setup(channel))
+        made.addListener { [unowned self] _ in
+            self.changes += 1
+        }
+        return made
+    }
+
+    /// The checks scheduled and not cancelled.
+    private var pending: [(id: Int, delay: TimeInterval, run: () -> Void)] {
+        return tasks
+    }
+
+    /// Runs the first check scheduled, as the main queue would once its delay is over.
+    private func runScheduled() {
+        let task = tasks.removeFirst()
+        task.run()
+    }
+
+    /// A manifest of the shape the release writes, with one iOS entry.
+    private static func manifest(_ serial: Int64, _ channel: String = UpdatePolicy.testFlight, build: Int64 = 143040,
+                                 extra: String = "", rollout: Int = 100) -> Data {
+        var text = "{\"enabled\":true,\"platforms\":{\"ios\":{\"channels\":{\"" + channel + "\":{\"build\":\(build),"
+        text += "\"kind\":\"regular\",\"notes\":{\"en\":\"Fixes.\",\"ru\":\"Исправления.\"},"
+        text += "\"released\":\"2026-12-02\",\"remindHours\":72,\"rollout\":\(rollout),\"version\":\"1.4.35\"" + extra
+        text += "}},\"enabled\":true}},\"schema\":\"khandaq-update/2\",\"serial\":\(serial)}\n"
+        return Data(text.utf8)
+    }
+
+    private func serveSigned(_ manifest: Data) {
+        UpdateStub.answer("/khandaq-update.json", UpdateStub.Reply(status: 200, body: manifest))
+        UpdateStub.answer("/khandaq-update.json.sig",
+                          UpdateStub.Reply(status: 200, body: signer.sign(manifest, namespace: UpdatePolicy.namespace)))
+    }
+
+    private func serve(_ manifest: Data, signature: Data) {
+        UpdateStub.answer("/khandaq-update.json", UpdateStub.Reply(status: 200, body: manifest))
+        UpdateStub.answer("/khandaq-update.json.sig", UpdateStub.Reply(status: 200, body: signature))
+    }
+
+    // MARK: - What is read and kept
+
+    func testKeepsAManifestSignedByTheKeyAndReadsItAgainAtTheNextStart() throws {
+        serveSigned(UpdateCheckTests.manifest(UpdateCheckTests.serial))
+        let first = check()
+        first.checkNow()
+        XCTAssertEqual(first.status, .available)
+        XCTAssertEqual(first.decide(busy: false, manual: false).action, .prompt)
+        XCTAssertEqual(state().serial(), UpdateCheckTests.serial)
+        XCTAssertEqual(state().lastCheck(), UpdateCheckTests.now)
+        XCTAssertEqual(state().seen(UpdatePolicy.testFlight), "143040")
+        XCTAssertTrue(state().hasCache())
+        XCTAssertGreaterThan(changes, 0)
+
+        let next = check()
+        XCTAssertNil(next.entry())
+        next.restore()
+        let entry = try XCTUnwrap(next.entry())
+        XCTAssertEqual(entry.version, "1.4.35")
+        XCTAssertEqual(entry.axis, [143040])
+        XCTAssertEqual(next.decide(busy: false, manual: false).action, .prompt)
+        XCTAssertEqual(next.status, .available)
+    }
+
+    func testReadsNothingSignedByAnotherKeyOrInAnotherNamespaceOrChanged() {
+        let body = UpdateCheckTests.manifest(UpdateCheckTests.serial, extra: UpdateCheckTests.required)
+        serve(body, signature: UpdateTestSigner().sign(body, namespace: UpdatePolicy.namespace))
+        let check = self.check()
+        check.checkNow()
+        XCTAssertEqual(check.status, .failed)
+        XCTAssertNil(check.entry())
+        XCTAssertEqual(check.decide(busy: false, manual: false).action, UpdateAction.none)
+
+        serve(body, signature: signer.sign(body, namespace: "khandaq-desktop-update"))
+        clock += UpdateCheck.daySeconds
+        check.checkNow()
+        XCTAssertNil(check.entry())
+
+        var changed = [UInt8](body)
+        // The last digit of the serial.
+        changed[changed.count - 3] = UInt8(ascii: "1")
+        serve(Data(changed), signature: signer.sign(body, namespace: UpdatePolicy.namespace))
+        clock += UpdateCheck.daySeconds
+        check.checkNow()
+        XCTAssertNil(check.entry())
+
+        XCTAssertFalse(state().hasCache(), "nothing of it is kept")
+        XCTAssertEqual(state().serial(), 0)
+        XCTAssertNil(state().lastCheck())
+    }
+
+    func testDropsAKeptFileChangedOnTheDisk() throws {
+        serveSigned(UpdateCheckTests.manifest(UpdateCheckTests.serial))
+        check().checkNow()
+        let kept = cacheDirectory.appendingPathComponent(UpdateState.cacheName)
+        let text = try XCTUnwrap(String(data: try Data(contentsOf: kept), encoding: .utf8))
+        try Data(text.replacingOccurrences(of: "143040", with: "143041").utf8).write(to: kept)
+
+        let next = check()
+        next.restore()
+        XCTAssertNil(next.entry())
+        XCTAssertEqual(next.decide(busy: false, manual: false).action, UpdateAction.none)
+        XCTAssertFalse(state().hasCache())
+    }
+
+    func testDropsAKeptFileWithoutItsSignature() throws {
+        serveSigned(UpdateCheckTests.manifest(UpdateCheckTests.serial))
+        check().checkNow()
+        try FileManager.default.removeItem(at: cacheDirectory.appendingPathComponent(UpdateState.cacheSignatureName))
+        let next = check()
+        next.restore()
+        XCTAssertNil(next.entry())
+        XCTAssertFalse(state().hasCache())
+    }
+
+    func testRefusesASignedManifestOlderThanOneVerifiedBefore() throws {
+        serveSigned(UpdateCheckTests.manifest(UpdateCheckTests.serial))
+        let check = self.check()
+        check.checkNow()
+        // Served again later by a stale cache, or by whoever would keep the phone from hearing of a newer release.
+        serveSigned(UpdateCheckTests.manifest(UpdateCheckTests.serial - 1, build: 143090))
+        clock += UpdateCheck.daySeconds
+        check.checkNow()
+        XCTAssertEqual(check.status, .failed)
+        XCTAssertEqual(try XCTUnwrap(check.entry()).axis, [143040])
+        XCTAssertEqual(state().serial(), UpdateCheckTests.serial)
+
+        // A kept file below the serial verified before is dropped at the next start.
+        let older = UpdateCheckTests.manifest(UpdateCheckTests.serial - 1)
+        XCTAssertTrue(state().writeCache(manifest: older, signature: signer.sign(older, namespace: UpdatePolicy.namespace)))
+        let next = self.check()
+        next.restore()
+        XCTAssertNil(next.entry())
+        XCTAssertFalse(state().hasCache())
+    }
+
+    func testNeverOffersLessThanTheHighestBuildSeen() {
+        serveSigned(UpdateCheckTests.manifest(UpdateCheckTests.serial, build: 143050))
+        let check = self.check()
+        check.checkNow()
+        serveSigned(UpdateCheckTests.manifest(UpdateCheckTests.serial + 10, build: 143040))
+        check.checkNow()
+        XCTAssertEqual(state().seen(UpdatePolicy.testFlight), "143050")
+        XCTAssertEqual(check.decide(busy: false, manual: true).why, "older-than-seen")
+    }
+
+    func testAsksIfModifiedSinceTheSerialHeldAndKeepsTheFileOn304() throws {
+        serveSigned(UpdateCheckTests.manifest(UpdateCheckTests.serial))
+        let check = self.check()
+        check.checkNow()
+        UpdateStub.answer("/khandaq-update.json", UpdateStub.Reply(status: 304, body: nil))
+        clock += UpdateCheck.daySeconds
+        check.checkNow()
+        let seen = UpdateStub.seen()
+        XCTAssertEqual(seen.count, 3)
+        XCTAssertNil(UpdateCheckTests.header(seen[0], "If-Modified-Since"), "nothing held, nothing asked")
+        XCTAssertNil(UpdateCheckTests.header(seen[1], "If-Modified-Since"), "the signature is never conditional")
+        XCTAssertEqual(UpdateCheckTests.header(seen[2], "If-Modified-Since"), UpdateFetch.httpDate(UpdateCheckTests.serial))
+        XCTAssertEqual(check.status, .available)
+        XCTAssertEqual(state().lastCheck(), UpdateCheckTests.now + UpdateCheck.daySeconds)
+    }
+
+    func testSendsThreeFixedHeadersAndNothingOfThePhone() throws {
+        serveSigned(UpdateCheckTests.manifest(UpdateCheckTests.serial))
+        check().checkNow()
+        let seen = UpdateStub.seen()
+        XCTAssertEqual(seen.map { $0.url?.path ?? "" }, ["/khandaq-update.json", "/khandaq-update.json.sig"])
+        for request in seen {
+            XCTAssertEqual(request.httpMethod, "GET")
+            XCTAssertNil(request.url?.query, "no query")
+            XCTAssertNil(request.httpBody)
+            XCTAssertEqual(UpdateCheckTests.header(request, "User-Agent"), "Khandaq")
+            XCTAssertEqual(UpdateCheckTests.header(request, "Accept-Language"), "*")
+            XCTAssertEqual(UpdateCheckTests.header(request, "Accept-Encoding"), "identity")
+            let names = Set((request.allHTTPHeaderFields ?? [:]).keys.map { $0.lowercased() })
+            XCTAssertEqual(names.subtracting(UpdateCheckTests.allowedHeaders), [], "\(names)")
+        }
+    }
+
+    func testTheSessionKeepsNoCookieNoCacheAndNoCredential() {
+        let configuration = UpdateFetch.configuration(timeout: 30)
+        XCTAssertNil(configuration.httpCookieStorage)
+        XCTAssertFalse(configuration.httpShouldSetCookies)
+        XCTAssertEqual(configuration.httpCookieAcceptPolicy, .never)
+        XCTAssertNil(configuration.urlCache)
+        XCTAssertNil(configuration.urlCredentialStorage)
+        XCTAssertEqual(configuration.requestCachePolicy, .reloadIgnoringLocalAndRemoteCacheData)
+        XCTAssertEqual(configuration.timeoutIntervalForRequest, 30)
+        XCTAssertTrue((configuration.httpAdditionalHeaders ?? [:]).isEmpty)
+        XCTAssertEqual(UpdateFetch.timeout, 30)
+    }
+
+    func testWritesTheHttpDateInEnglish() {
+        XCTAssertEqual(UpdateFetch.httpDate(0), "Thu, 01 Jan 1970 00:00:00 GMT")
+        XCTAssertEqual(UpdateFetch.httpDate(784_111_777), "Sun, 06 Nov 1994 08:49:37 GMT")
+        XCTAssertEqual(UpdateFetch.httpDate(951_782_400), "Tue, 29 Feb 2000 00:00:00 GMT")
+    }
+
+    // MARK: - The request alone
+
+    private func fetch(_ cachedSerial: Int64, timeout: TimeInterval = 2) -> UpdateFetch.Outcome {
+        return UpdateFetch.fetch(manifestURL: UpdateCheckTests.manifestURL, signatureURL: UpdateCheckTests.signatureURL,
+                                 cachedSerial: cachedSerial,
+                                 configuration: UpdateCheckTests.stubConfiguration(timeout: timeout), timeout: timeout)
+    }
+
+    private static let smallManifest = Data("{\"schema\": \"khandaq-update/2\"}\n".utf8)
+    private static let smallSignature = Data("-----BEGIN SSH SIGNATURE-----\n".utf8)
+
+    func testTakesA304ForNothingHeldAsAFailure() {
+        UpdateStub.answer("/khandaq-update.json", UpdateStub.Reply(status: 304, body: nil))
+        XCTAssertEqual(fetch(0).kind, .failed)
+        let unchanged = fetch(784_111_777)
+        XCTAssertEqual(unchanged.kind, .unchanged)
+        XCTAssertEqual(UpdateStub.seen().map { $0.url?.path ?? "" }, ["/khandaq-update.json", "/khandaq-update.json"],
+                       "no signature with 304")
+    }
+
+    func testFailsOnAnythingButTwoHundred() {
+        UpdateStub.answer("/khandaq-update.json.sig", UpdateStub.Reply(status: 200, body: UpdateCheckTests.smallSignature))
+        for status in [204, 404, 500, 503] {
+            UpdateStub.answer("/khandaq-update.json", UpdateStub.Reply(status: status, body: UpdateCheckTests.smallManifest))
+            XCTAssertEqual(fetch(0).kind, .failed, "status \(status)")
+        }
+        UpdateStub.answer("/khandaq-update.json", UpdateStub.Reply(status: 200, body: UpdateCheckTests.smallManifest))
+        UpdateStub.answer("/khandaq-update.json.sig", UpdateStub.Reply(status: 404, body: nil))
+        XCTAssertEqual(fetch(0).kind, .failed, "without the signature")
+    }
+
+    func testFollowsNoRedirect() throws {
+        var redirect = UpdateStub.Reply(status: 302, body: nil)
+        redirect.location = URL(string: "https://updates.test/elsewhere")
+        UpdateStub.answer("/khandaq-update.json", redirect)
+        UpdateStub.answer("/elsewhere", UpdateStub.Reply(status: 200, body: UpdateCheckTests.smallManifest))
+        UpdateStub.answer("/khandaq-update.json.sig", UpdateStub.Reply(status: 200, body: UpdateCheckTests.smallSignature))
+        XCTAssertEqual(fetch(0).kind, .failed)
+        XCTAssertFalse(UpdateStub.seen().contains { $0.url?.path == "/elsewhere" }, "the redirect is not followed")
+
+        // The delegate itself answers every redirect with nil.
+        let loader = UpdateFetch.Loader(limit: UpdatePolicy.manifestLimit)
+        let session = URLSession(configuration: UpdateFetch.configuration())
+        defer {
+            session.invalidateAndCancel()
+        }
+        let task = session.dataTask(with: UpdateCheckTests.manifestURL)
+        let response = try XCTUnwrap(HTTPURLResponse(url: UpdateCheckTests.manifestURL, statusCode: 301,
+                                                     httpVersion: "HTTP/1.1",
+                                                     headerFields: ["Location": "https://elsewhere.test/"]))
+        var answered = false
+        var followed: URLRequest?
+        loader.urlSession(session, task: task, willPerformHTTPRedirection: response,
+                          newRequest: URLRequest(url: try XCTUnwrap(URL(string: "https://elsewhere.test/")))) { next in
+            answered = true
+            followed = next
+        }
+        XCTAssertTrue(answered)
+        XCTAssertNil(followed)
+    }
+
+    func testReadsNoMoreThanTheLimits() {
+        UpdateStub.answer("/khandaq-update.json.sig", UpdateStub.Reply(status: 200, body: UpdateCheckTests.smallSignature))
+        UpdateStub.answer("/khandaq-update.json",
+                          UpdateStub.Reply(status: 200, body: Data(count: UpdatePolicy.manifestLimit)))
+        XCTAssertEqual(fetch(0).kind, .fetched, "the limit itself")
+
+        UpdateStub.answer("/khandaq-update.json",
+                          UpdateStub.Reply(status: 200, body: Data(count: UpdatePolicy.manifestLimit + 1)))
+        XCTAssertEqual(fetch(0).kind, .failed, "announced over")
+
+        var unannounced = UpdateStub.Reply(status: 200, body: Data(count: UpdatePolicy.manifestLimit + 1))
+        unannounced.announcesLength = false
+        UpdateStub.answer("/khandaq-update.json", unannounced)
+        XCTAssertEqual(fetch(0).kind, .failed, "grown over")
+
+        UpdateStub.answer("/khandaq-update.json", UpdateStub.Reply(status: 200, body: UpdateCheckTests.smallManifest))
+        UpdateStub.answer("/khandaq-update.json.sig",
+                          UpdateStub.Reply(status: 200, body: Data(count: UpdatePolicy.signatureLimit + 1)))
+        XCTAssertEqual(fetch(0).kind, .failed, "a signature over its limit")
+    }
+
+    func testFailsWhenNothingAnswers() {
+        // No answer is set: the stub fails the request as a host that cannot be reached.
+        XCTAssertEqual(fetch(0).kind, .failed)
+    }
+
+    // MARK: - Nothing sent
+
+    func testSendsNothingOfflineAndCountsNeitherSuccessNorFailure() {
+        online = false
+        serveSigned(UpdateCheckTests.manifest(UpdateCheckTests.serial))
+        let check = self.check()
+        check.foreground()
+        XCTAssertEqual(pending.count, 1)
+        runScheduled()
+        XCTAssertEqual(check.status, .idle, "an automatic check says nothing")
+        check.checkNow()
+        XCTAssertTrue(UpdateStub.seen().isEmpty)
+        XCTAssertEqual(check.status, .offline, "the button says there is no network")
+        XCTAssertTrue(check.due(), "still due once the network is back")
+        XCTAssertNil(state().lastCheck())
+        XCTAssertNil(state().failedAt(), "no wait of a failure")
+        XCTAssertEqual(state().retryAfter(), 0)
+    }
+
+    func testACopyWithoutAChannelNeverChecks() {
+        serveSigned(UpdateCheckTests.manifest(UpdateCheckTests.serial))
+        let check = self.check(nil)
+        XCTAssertFalse(check.supported)
+        check.foreground()
+        check.checkNow()
+        XCTAssertTrue(tasks.isEmpty)
+        XCTAssertTrue(UpdateStub.seen().isEmpty)
+        XCTAssertFalse(state().hasCache())
+    }
+
+    // MARK: - Nothing blocks when anything fails
+
+    func testAFailedCheckBlocksNothing() {
+        UpdateStub.answer("/khandaq-update.json", UpdateStub.Reply(status: 500, body: nil))
+        let check = self.check()
+        check.checkNow()
+        XCTAssertEqual(check.status, .failed)
+        XCTAssertEqual(check.decide(busy: false, manual: false).action, UpdateAction.none)
+        UpdateStub.answer("/khandaq-update.json", UpdateStub.Reply(status: 200, body: Data("{not json".utf8)))
+        UpdateStub.answer("/khandaq-update.json.sig", UpdateStub.Reply(status: 200, body: Data("x".utf8)))
+        check.checkNow()
+        XCTAssertEqual(check.decide(busy: false, manual: false).action, UpdateAction.none)
+    }
+
+    func testAMinimumBlocksOnlyFromAFetchOfTheLastSevenDays() throws {
+        serveSigned(UpdateCheckTests.manifest(UpdateCheckTests.serial, extra: UpdateCheckTests.required))
+        let check = self.check()
+        check.checkNow()
+        XCTAssertEqual(check.decide(busy: false, manual: false).action, .required)
+        let busy = check.decide(busy: true, manual: false)
+        XCTAssertEqual(busy.action, .badge, "never over a call or a recording")
+        XCTAssertEqual(busy.why, "required-busy")
+
+        // The server goes away: every check after fails, and in 7 days the minimum asks without blocking.
+        UpdateStub.answer("/khandaq-update.json", UpdateStub.Reply(status: 503, body: nil))
+        clock += 7 * UpdateCheck.daySeconds + 1
+        check.checkNow()
+        XCTAssertEqual(check.status, .failed)
+        let stale = check.decide(busy: false, manual: false)
+        XCTAssertNotEqual(stale.action, .required)
+        XCTAssertEqual(stale.kind, UpdatePolicy.important)
+
+        // A restart reads the kept file and its fetch time, and does not block either.
+        let next = self.check()
+        next.restore()
+        XCTAssertNotNil(next.entry())
+        XCTAssertNotEqual(next.decide(busy: false, manual: false).action, .required)
+    }
+
+    func testAMinimumFetchedAheadOfTheClockDoesNotBlock() {
+        serveSigned(UpdateCheckTests.manifest(UpdateCheckTests.serial, extra: UpdateCheckTests.required))
+        let check = self.check()
+        check.checkNow()
+        XCTAssertEqual(check.decide(busy: false, manual: false).action, .required)
+        // The clock set back by a day: the fetch is in the future.
+        clock -= UpdateCheck.daySeconds
+        XCTAssertNotEqual(check.decide(busy: false, manual: false).action, .required)
+        // Within the skew of 5 minutes it still blocks.
+        clock = UpdateCheckTests.now - 200
+        XCTAssertEqual(check.decide(busy: false, manual: false).action, .required)
+    }
+
+    // MARK: - When
+
+    func testChecksAfterTheStartAndAfterAReturnOnlyWhenDue() {
+        serveSigned(UpdateCheckTests.manifest(UpdateCheckTests.serial))
+        let check = self.check()
+        check.foreground()
+        XCTAssertEqual(pending.count, 1)
+        XCTAssertTrue(pending[0].delay >= 60 && pending[0].delay <= 180, "\(pending[0].delay)")
+        XCTAssertTrue(UpdateStub.seen().isEmpty, "nothing at once")
+        runScheduled()
+        XCTAssertEqual(UpdateStub.seen().count, 2)
+
+        check.foreground()
+        XCTAssertTrue(pending.isEmpty, "a day has not passed")
+        clock += UpdateCheck.daySeconds
+        check.foreground()
+        XCTAssertEqual(pending.count, 1)
+        XCTAssertTrue(pending[0].delay >= 3 && pending[0].delay <= 10, "\(pending[0].delay)")
+
+        // Away again before it ran: it waits for the return.
+        inFront = false
+        runScheduled()
+        XCTAssertEqual(UpdateStub.seen().count, 2)
+    }
+
+    func testTheStartChecksOnlyWhenDueAsAReturnDoes() {
+        // The phones' start obeys the rule of a return (docs/UPDATES.md section 6): a check went through an hour ago.
+        serveSigned(UpdateCheckTests.manifest(UpdateCheckTests.serial))
+        check().checkNow()
+        XCTAssertEqual(UpdateStub.seen().count, 2)
+        clock += 3600
+        let restarted = check()
+        restarted.foreground()
+        XCTAssertTrue(pending.isEmpty, "not due at this start")
+
+        // A day later the next start schedules its check 60 to 180 s on.
+        clock += UpdateCheck.daySeconds
+        let later = check()
+        later.foreground()
+        XCTAssertEqual(pending.count, 1)
+        XCTAssertTrue(pending[0].delay >= 60 && pending[0].delay <= 180, "\(pending[0].delay)")
+        // A check that went through meanwhile (by hand) makes the scheduled one not due: it sends nothing.
+        later.checkNow()
+        XCTAssertEqual(UpdateStub.seen().count, 4)
+        runScheduled()
+        XCTAssertEqual(UpdateStub.seen().count, 4)
+    }
+
+    func testAFailureIsKeptAcrossStarts() {
+        serveSigned(UpdateCheckTests.manifest(UpdateCheckTests.serial))
+        check().checkNow()
+        XCTAssertEqual(UpdateStub.seen().count, 2)
+
+        clock += UpdateCheck.daySeconds
+        UpdateStub.answer("/khandaq-update.json", UpdateStub.Reply(status: 500, body: nil))
+        check().checkNow()
+        XCTAssertEqual(UpdateStub.seen().count, 3)
+        XCTAssertEqual(state().failedAt(), clock)
+        // The process starts again: the wait after the failure holds across the start.
+        clock += UpdateCheck.retrySeconds * 7 / 10 - 60
+        check().foreground()
+        XCTAssertTrue(pending.isEmpty, "a start before 70 % of 6 h after a failure")
+        clock += UpdateCheck.retrySeconds * 6 / 10 + 120
+        check().foreground()
+        XCTAssertEqual(pending.count, 1, "by 130 % of 6 h")
+        XCTAssertTrue(pending[0].delay >= 60 && pending[0].delay <= 180, "\(pending[0].delay)")
+
+        // A check that goes through forgets the failure.
+        serveSigned(UpdateCheckTests.manifest(UpdateCheckTests.serial + 1))
+        check().checkNow()
+        XCTAssertNil(state().failedAt())
+        XCTAssertEqual(state().retryAfter(), 0)
+    }
+
+    func testTheSwitchStopsTheAutomaticChecksButNotTheButton() {
+        serveSigned(UpdateCheckTests.manifest(UpdateCheckTests.serial))
+        let check = self.check()
+        XCTAssertTrue(check.auto, "on by default")
+        check.auto = false
+        check.foreground()
+        XCTAssertTrue(pending.isEmpty)
+        check.checkNow()
+        XCTAssertEqual(UpdateStub.seen().count, 2)
+        XCTAssertTrue(state().hasCache())
+        XCTAssertFalse(state().auto)
+    }
+
+    func testTurningTheSwitchOffCancelsTheCheckScheduled() {
+        serveSigned(UpdateCheckTests.manifest(UpdateCheckTests.serial))
+        let check = self.check()
+        check.foreground()
+        XCTAssertEqual(pending.count, 1)
+        check.auto = false
+        XCTAssertTrue(pending.isEmpty)
+    }
+
+    func testTriesAgainSixHoursOrSoAfterAFailure() {
+        UpdateStub.answer("/khandaq-update.json", UpdateStub.Reply(status: 500, body: nil))
+        let check = self.check()
+        check.checkNow()
+        XCTAssertFalse(check.due())
+        clock += UpdateCheck.retrySeconds * 7 / 10 - 60
+        XCTAssertFalse(check.due(), "not before 70 % of 6 h")
+        clock += UpdateCheck.retrySeconds * 6 / 10 + 120
+        XCTAssertTrue(check.due(), "by 130 % of 6 h")
+        XCTAssertNil(state().lastCheck(), "a failure is not a check that went through")
+    }
+
+    // MARK: - The window
+
+    func testBusyTurnsRequiredIntoABadge() {
+        serveSigned(UpdateCheckTests.manifest(UpdateCheckTests.serial, extra: UpdateCheckTests.required))
+        let check = self.check()
+        check.checkNow()
+        XCTAssertEqual(check.decide(busy: true, manual: false), UpdateDecision(.badge, "required-busy", kind: nil,
+                                                                                reason: "security"))
+        XCTAssertEqual(check.decide(busy: false, manual: false).action, .required)
+    }
+
+    func testLaterAndOnceARunHoldTheWindow() {
+        serveSigned(UpdateCheckTests.manifest(UpdateCheckTests.serial))
+        let check = self.check()
+        check.checkNow()
+        XCTAssertEqual(check.decide(busy: false, manual: false).action, .prompt)
+        check.later(kind: UpdatePolicy.regular)
+        XCTAssertEqual(check.decide(busy: false, manual: false).why, "later")
+        XCTAssertEqual(check.decide(busy: false, manual: false).action, .badge)
+        XCTAssertEqual(check.decide(busy: false, manual: true).action, .prompt, "the button shows it all the same")
+        XCTAssertEqual(state().later(UpdatePolicy.testFlight),
+                       "143040 \(UpdateCheckTests.now + 72 * 3600)")
+        clock += 72 * 3600
+        XCTAssertEqual(check.decide(busy: false, manual: false).action, .prompt)
+        check.markShown()
+        XCTAssertEqual(check.decide(busy: false, manual: false).why, "session")
+        XCTAssertEqual(check.decide(busy: true, manual: false).why, "busy")
+    }
+
+    func testAPausedRolloutOffersOnlyToTheButton() {
+        serveSigned(UpdateCheckTests.manifest(UpdateCheckTests.serial, rollout: 0))
+        let check = self.check()
+        check.checkNow()
+        XCTAssertEqual(check.decide(busy: false, manual: false).why, "rollout")
+        XCTAssertEqual(check.decide(busy: false, manual: true).action, .prompt)
+        XCTAssertTrue(check.hasOffer)
+    }
+
+    func testOffersNothingOnTheOtherChannel() {
+        serveSigned(UpdateCheckTests.manifest(UpdateCheckTests.serial, UpdatePolicy.appStore))
+        let check = self.check(UpdatePolicy.testFlight)
+        check.checkNow()
+        XCTAssertEqual(check.status, .latest)
+        XCTAssertEqual(check.decide(busy: false, manual: true).why, "no-entry")
+        XCTAssertFalse(check.hasOffer)
+    }
+
+    // MARK: - The channel of this copy, and busy
+
+    func testTheChannelComesFromTheReceipt() {
+        let folder = URL(fileURLWithPath: "/private/var/containers/Bundle/Application/X/Khandaq.app/StoreKit",
+                         isDirectory: true)
+        let sandbox = folder.appendingPathComponent("sandboxReceipt")
+        let production = folder.appendingPathComponent("receipt")
+        let present: (URL) -> Bool = { _ in true }
+        let absent: (URL) -> Bool = { _ in false }
+        XCTAssertEqual(UpdateFlow.channel(debug: false, receiptURL: sandbox, receiptExists: present, build: "143031"),
+                       UpdatePolicy.testFlight)
+        XCTAssertEqual(UpdateFlow.channel(debug: false, receiptURL: production, receiptExists: present, build: "143006"),
+                       UpdatePolicy.appStore)
+        XCTAssertNil(UpdateFlow.channel(debug: true, receiptURL: production, receiptExists: present, build: "143006"),
+                     "a debug or Simulator build never checks")
+        XCTAssertNil(UpdateFlow.channel(debug: false, receiptURL: sandbox, receiptExists: absent, build: "143031"),
+                     "an Xcode or ad hoc copy has no receipt")
+        XCTAssertNil(UpdateFlow.channel(debug: false, receiptURL: nil, receiptExists: present, build: "143031"))
+        XCTAssertNil(UpdateFlow.channel(debug: false, receiptURL: production, receiptExists: present, build: "1.4.35"))
+        XCTAssertNil(UpdateFlow.channel(debug: false, receiptURL: folder.appendingPathComponent("other"),
+                                        receiptExists: present, build: "143031"))
+    }
+
+    func testUpdateOpensOnlyTheAddressesCompiledIn() {
+        XCTAssertEqual(UpdateCheck.appStoreURL.absoluteString, "https://apps.apple.com/app/id6778094710")
+        XCTAssertEqual(UpdateCheck.testFlightURL.absoluteString, "itms-beta://beta.itunes.apple.com/v1/app/6778094710")
+        XCTAssertEqual(UpdateCheck.testFlightJoinURL.absoluteString, "https://testflight.apple.com/join/4ppS8ZN5")
+    }
+
+    func testAFileMovesWhileItsProgressIsRecent() {
+        XCTAssertFalse(UpdateBusy.recent(nil, 1000))
+        XCTAssertTrue(UpdateBusy.recent(1000, 1000))
+        XCTAssertTrue(UpdateBusy.recent(1000, 1007.9))
+        XCTAssertFalse(UpdateBusy.recent(1000, 1008))
+        XCTAssertFalse(UpdateBusy.recent(1000, 990), "a clock set back by more than 8 s")
+    }
+
+    func testTheSeedIsKeptAndIs32Bytes() {
+        let first = state().seed()
+        XCTAssertEqual(first.count, UpdateState.seedSize)
+        XCTAssertEqual(state().seed(), first)
+        XCTAssertNotEqual(first, [UInt8](repeating: 0, count: UpdateState.seedSize))
+    }
+
+    // MARK: - Busy, the window and Update
+
+    func testACallARecordingOrAMovingFileHoldsTheUpdate() {
+        XCTAssertFalse(UpdateBusy.held(UpdateBusy.Facts()))
+        let each: [WritableKeyPath<UpdateBusy.Facts, Bool>] = [\.inCall, \.recording, \.filesMoving, \.locked,
+                                                                \.noProfile]
+        for fact in each {
+            var facts = UpdateBusy.Facts()
+            facts[keyPath: fact] = true
+            XCTAssertTrue(UpdateBusy.held(facts), "\(fact) alone holds the update")
+        }
+
+        let player = AlertAudioPlayer.shared
+        let wasInCall = player.isKhandaqCallActive
+        player.isKhandaqCallActive = true
+        XCTAssertTrue(UpdateBusy.facts().inCall, "a call of ours")
+        player.isKhandaqCallActive = wasInCall
+
+        let wasRecording = UpdateBusy.facts().recording
+        GroupVoiceMessageRecorder.noteRecording(true)
+        XCTAssertTrue(UpdateBusy.facts().recording, "a voice note being recorded")
+        GroupVoiceMessageRecorder.noteRecording(false)
+        XCTAssertEqual(UpdateBusy.facts().recording, wasRecording)
+
+        UpdateBusy.noteFileProgress()
+        XCTAssertTrue(UpdateBusy.facts().filesMoving, "a file that moves")
+    }
+
+    func testTheWindowAndUpdateWaitWhileTheCopyIsBusy() throws {
+        serveSigned(UpdateCheckTests.manifest(UpdateCheckTests.serial))
+        let check = self.check()
+        check.checkNow()
+        let flow = UpdateFlow(check: check)
+        var busy = true
+        flow.busy = {
+            return busy
+        }
+        var opened: [URL] = []
+        flow.opener = { url, done in
+            opened.append(url)
+            done(true)
+        }
+
+        let held = try XCTUnwrap(flow.decisionForTheScreen())
+        XCTAssertEqual(held, UpdateDecision(.badge, "busy", kind: UpdatePolicy.regular))
+        XCTAssertEqual(UpdateFlow.step(held, mainVisible: true, continued: false, presented: .nothing, windowOpen: false),
+                       .wait, "the window comes when the call ends")
+        flow.update(channel: UpdatePolicy.appStore, failed: nil)
+        XCTAssertEqual(opened, [], "Update does nothing during a call")
+
+        busy = false
+        let free = try XCTUnwrap(flow.decisionForTheScreen())
+        XCTAssertEqual(free.action, .prompt)
+        XCTAssertEqual(UpdateFlow.step(free, mainVisible: true, continued: false, presented: .nothing, windowOpen: false),
+                       .window)
+        flow.update(channel: UpdatePolicy.appStore, failed: nil)
+        XCTAssertEqual(opened, [UpdateCheck.appStoreURL])
+    }
+
+    func testTheRequiredScreenWaitsForTheCallAndContinueForNowHoldsIt() throws {
+        serveSigned(UpdateCheckTests.manifest(UpdateCheckTests.serial, extra: UpdateCheckTests.required))
+        let check = self.check()
+        check.checkNow()
+        let flow = UpdateFlow(check: check)
+        flow.busy = {
+            return true
+        }
+        let held = try XCTUnwrap(flow.decisionForTheScreen())
+        XCTAssertEqual(held.why, "required-busy")
+        XCTAssertEqual(UpdateFlow.step(held, mainVisible: false, continued: false, presented: .nothing,
+                                       windowOpen: false), .wait, "over any screen, once the call ends")
+
+        flow.busy = {
+            return false
+        }
+        let required = try XCTUnwrap(flow.decisionForTheScreen())
+        XCTAssertEqual(required.action, .required)
+        XCTAssertEqual(UpdateFlow.step(required, mainVisible: false, continued: false, presented: .nothing,
+                                       windowOpen: false), .required)
+        XCTAssertEqual(UpdateFlow.step(required, mainVisible: true, continued: false, presented: .window,
+                                       windowOpen: true), .requiredOverWindow)
+        XCTAssertEqual(UpdateFlow.step(required, mainVisible: true, continued: false, presented: .other,
+                                       windowOpen: false), .wait)
+        XCTAssertEqual(UpdateFlow.step(required, mainVisible: true, continued: true, presented: .nothing,
+                                       windowOpen: false), .nothing, "Continue for now holds until the next start")
+        XCTAssertEqual(UpdateFlow.step(held, mainVisible: false, continued: true, presented: .nothing,
+                                       windowOpen: false), .nothing)
+    }
+
+    func testTheWindowShowsOverTheMainScreenAloneAndOnce() {
+        let prompt = UpdateDecision(.prompt, "prompt", kind: UpdatePolicy.regular)
+        XCTAssertEqual(UpdateFlow.step(prompt, mainVisible: true, continued: false, presented: .nothing,
+                                       windowOpen: false), .window)
+        XCTAssertEqual(UpdateFlow.step(prompt, mainVisible: false, continued: false, presented: .nothing,
+                                       windowOpen: false), .nothing, "another screen is in front")
+        XCTAssertEqual(UpdateFlow.step(prompt, mainVisible: true, continued: false, presented: .window,
+                                       windowOpen: true), .nothing, "it is up already")
+        XCTAssertEqual(UpdateFlow.step(prompt, mainVisible: true, continued: false, presented: .other,
+                                       windowOpen: false), .wait, "a card or an alert is over the main screen")
+        XCTAssertEqual(UpdateFlow.step(UpdateDecision(.badge, "later", kind: UpdatePolicy.regular), mainVisible: true,
+                                       continued: false, presented: .nothing, windowOpen: false), .nothing)
+        XCTAssertEqual(UpdateFlow.step(UpdateDecision(.badge, "busy", kind: UpdatePolicy.regular), mainVisible: false,
+                                       continued: false, presented: .nothing, windowOpen: false), .nothing,
+                       "a busy offer waits only while the main screen is in front")
+    }
+
+    func testUpdateOnTestFlightFallsBackToThePublicPageAndSaysWhenNeitherOpens() {
+        let flow = UpdateFlow(check: check())
+        flow.busy = {
+            return false
+        }
+        var opened: [URL] = []
+        flow.opener = { url, done in
+            opened.append(url)
+            done(false)
+        }
+        var failedStore: String?
+        flow.update(channel: UpdatePolicy.testFlight) { store in
+            failedStore = store
+        }
+        XCTAssertEqual(opened, [UpdateCheck.testFlightURL, UpdateCheck.testFlightJoinURL])
+        XCTAssertEqual(failedStore, UpdateFlow.testFlightName)
+    }
+
+    func testTheWindowsTurnUpdateOffWhileBusyAndTheRequiredScreenOffersContinueAfterAFailure() throws {
+        serveSigned(UpdateCheckTests.manifest(UpdateCheckTests.serial, extra: UpdateCheckTests.required))
+        let check = self.check()
+        check.checkNow()
+        let entry = try XCTUnwrap(check.entry())
+        let decision = check.decide(busy: false, manual: false)
+        let words = AirUpdateWords(entry: entry, decision: decision, shortVersion: "1.4.34", running: check.running,
+                                   language: "en")
+        var busy = true
+
+        let window = AirUpdateWindowController(words: words)
+        window.isBusy = {
+            return busy
+        }
+        var updates = 0
+        window.onUpdate = {
+            updates += 1
+        }
+        window.loadViewIfNeeded()
+        XCTAssertFalse(window.updateButton.isEnabled)
+        XCTAssertFalse(window.busyNote.isHidden)
+        window.updateButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(updates, 0)
+
+        let screen = AirUpdateRequiredController(words: words)
+        screen.isBusy = {
+            return busy
+        }
+        var tell: ((String) -> Void)?
+        screen.onUpdate = { failed in
+            tell = failed
+        }
+        screen.loadViewIfNeeded()
+        XCTAssertFalse(screen.updateButton.isEnabled)
+        screen.updateButton.sendActions(for: .touchUpInside)
+        XCTAssertNil(tell, "Update does nothing during a call")
+
+        busy = false
+        screen.refresh()
+        XCTAssertTrue(screen.updateButton.isEnabled)
+        XCTAssertTrue(screen.continueButton.isHidden, "no Continue for now before Update failed")
+        screen.updateButton.sendActions(for: .touchUpInside)
+        try XCTUnwrap(tell)(UpdateFlow.appStoreName)
+        XCTAssertTrue(screen.failed)
+        XCTAssertFalse(screen.continueButton.isHidden, "a failed Update never blocks the app")
+    }
+
+    // MARK: - Helpers
+
+    private static func header(_ request: URLRequest, _ name: String) -> String? {
+        for (key, value) in request.allHTTPHeaderFields ?? [:] where key.lowercased() == name.lowercased() {
+            return value
+        }
+        return nil
+    }
+}
+
+/// khandaq.org in the tests: answers by path what the test set, and keeps every request it saw.
+final class UpdateStub: URLProtocol {
+    struct Reply {
+        var status: Int
+        var body: Data?
+        /// A redirect's target.
+        var location: URL?
+        /// Content-Length is sent; without it the body comes in pieces of unknown length.
+        var announcesLength = true
+
+        init(status: Int, body: Data?) {
+            self.status = status
+            self.body = body
+        }
+    }
+
+    private static let lock = NSLock()
+    private static var answers: [String: Reply] = [:]
+    private static var requests: [URLRequest] = []
+
+    static func reset() {
+        lock.lock()
+        answers = [:]
+        requests = []
+        lock.unlock()
+    }
+
+    static func answer(_ path: String, _ reply: Reply) {
+        lock.lock()
+        answers[path] = reply
+        lock.unlock()
+    }
+
+    static func seen() -> [URLRequest] {
+        lock.lock()
+        defer {
+            lock.unlock()
+        }
+        return requests
+    }
+
+    private static func take(_ request: URLRequest) -> Reply? {
+        lock.lock()
+        defer {
+            lock.unlock()
+        }
+        requests.append(request)
+        return request.url.flatMap { answers[$0.path] }
+    }
+
+    override class func canInit(with request: URLRequest) -> Bool {
+        return true
+    }
+
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest {
+        return request
+    }
+
+    override func startLoading() {
+        guard let url = request.url, let reply = UpdateStub.take(request) else {
+            client?.urlProtocol(self, didFailWithError: URLError(.cannotConnectToHost))
+            return
+        }
+        var headers: [String: String] = [:]
+        if let body = reply.body, reply.announcesLength {
+            headers["Content-Length"] = String(body.count)
+        }
+        if let location = reply.location {
+            headers["Location"] = location.absoluteString
+        }
+        guard let response = HTTPURLResponse(url: url, statusCode: reply.status, httpVersion: "HTTP/1.1",
+                                             headerFields: headers) else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
+            return
+        }
+        if let location = reply.location {
+            // What a server's redirect looks like to the session, whose delegate must answer it with nil.
+            client?.urlProtocol(self, wasRedirectedTo: URLRequest(url: location), redirectResponse: response)
+        }
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        if let body = reply.body {
+            let piece = reply.announcesLength ? max(body.count, 1) : 16 * 1024
+            var at = 0
+            while at < body.count {
+                let stop = min(body.count, at + piece)
+                client?.urlProtocol(self, didLoad: body.subdata(in: at..<stop))
+                at = stop
+            }
+        }
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {
+    }
+}

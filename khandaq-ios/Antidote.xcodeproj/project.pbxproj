@@ -436,6 +436,21 @@
 		KQMSGV3ACK00000000000001 /* MsgV3ReceiptTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQMSGV3ACK00000000000002 /* MsgV3ReceiptTests.swift */; };
 		B2BAIR041111000000000001 /* AirConversationModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BAIR031111000000000001 /* AirConversationModel.swift */; };
 		B2BABS020212000000000001 /* AirAbsence.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BABS010212000000000001 /* AirAbsence.swift */; };
+		KQUPD00000000000000B0001 /* UpdatePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQUPD00000000000000F0001 /* UpdatePolicy.swift */; };
+		KQUPD00000000000000B0002 /* SshSig.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQUPD00000000000000F0002 /* SshSig.swift */; };
+		KQUPD00000000000000B0003 /* UpdateFetch.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQUPD00000000000000F0003 /* UpdateFetch.swift */; };
+		KQUPD00000000000000B0004 /* UpdateState.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQUPD00000000000000F0004 /* UpdateState.swift */; };
+		KQUPD00000000000000B0005 /* UpdateCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQUPD00000000000000F0005 /* UpdateCheck.swift */; };
+		KQUPD00000000000000B0006 /* UpdateBusy.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQUPD00000000000000F0006 /* UpdateBusy.swift */; };
+		KQUPD00000000000000B0007 /* UpdateFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQUPD00000000000000F0007 /* UpdateFlow.swift */; };
+		KQUPD00000000000000B0008 /* AirUpdateWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQUPD00000000000000F0008 /* AirUpdateWindow.swift */; };
+		KQUPD00000000000000B0009 /* UpdateVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQUPD00000000000000F0009 /* UpdateVectorsTests.swift */; };
+		KQUPD00000000000000B0010 /* SshSigTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQUPD00000000000000F0010 /* SshSigTests.swift */; };
+		KQUPD00000000000000B0011 /* UpdateCheckTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQUPD00000000000000F0011 /* UpdateCheckTests.swift */; };
+		KQUPD00000000000000B0012 /* UpdateTestSigner.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQUPD00000000000000F0012 /* UpdateTestSigner.swift */; };
+		KQUPD00000000000000B0013 /* update_vectors.json in Resources */ = {isa = PBXBuildFile; fileRef = KQUPD00000000000000F0013 /* update_vectors.json */; };
+		KQUPD00000000000000B0014 /* sshsig_vectors.json in Resources */ = {isa = PBXBuildFile; fileRef = KQUPD00000000000000F0014 /* sshsig_vectors.json */; };
+		KQUPD00000000000000B0015 /* AirUpdateSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQUPD00000000000000F0015 /* AirUpdateSnapshotTest.swift */; };
 		B3C344287040630000000003 /* AirNetworkScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344287040630000000002 /* AirNetworkScreen.swift */; };
 		B3C344196753430000000003 /* AirCalls.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344196753430000000002 /* AirCalls.swift */; };
 		B3C344184016020000000003 /* AirFileEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344184016020000000002 /* AirFileEntry.swift */; };
@@ -1089,6 +1104,21 @@
 		KQMSGV3ACK00000000000002 /* MsgV3ReceiptTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MsgV3ReceiptTests.swift; sourceTree = "<group>"; };
 		B2BAIR031111000000000001 /* AirConversationModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirConversationModel.swift; sourceTree = "<group>"; };
 		B2BABS010212000000000001 /* AirAbsence.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirAbsence.swift; sourceTree = "<group>"; };
+		KQUPD00000000000000F0001 /* UpdatePolicy.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UpdatePolicy.swift; sourceTree = "<group>"; };
+		KQUPD00000000000000F0002 /* SshSig.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SshSig.swift; sourceTree = "<group>"; };
+		KQUPD00000000000000F0003 /* UpdateFetch.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UpdateFetch.swift; sourceTree = "<group>"; };
+		KQUPD00000000000000F0004 /* UpdateState.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UpdateState.swift; sourceTree = "<group>"; };
+		KQUPD00000000000000F0005 /* UpdateCheck.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UpdateCheck.swift; sourceTree = "<group>"; };
+		KQUPD00000000000000F0006 /* UpdateBusy.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UpdateBusy.swift; sourceTree = "<group>"; };
+		KQUPD00000000000000F0007 /* UpdateFlow.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UpdateFlow.swift; sourceTree = "<group>"; };
+		KQUPD00000000000000F0008 /* AirUpdateWindow.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirUpdateWindow.swift; sourceTree = "<group>"; };
+		KQUPD00000000000000F0009 /* UpdateVectorsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UpdateVectorsTests.swift; sourceTree = "<group>"; };
+		KQUPD00000000000000F0010 /* SshSigTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SshSigTests.swift; sourceTree = "<group>"; };
+		KQUPD00000000000000F0011 /* UpdateCheckTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UpdateCheckTests.swift; sourceTree = "<group>"; };
+		KQUPD00000000000000F0012 /* UpdateTestSigner.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UpdateTestSigner.swift; sourceTree = "<group>"; };
+		KQUPD00000000000000F0013 /* update_vectors.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = update_vectors.json; sourceTree = "<group>"; };
+		KQUPD00000000000000F0014 /* sshsig_vectors.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = sshsig_vectors.json; sourceTree = "<group>"; };
+		KQUPD00000000000000F0015 /* AirUpdateSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirUpdateSnapshotTest.swift; sourceTree = "<group>"; };
 		B3C344287040630000000002 /* AirNetworkScreen.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirNetworkScreen.swift; sourceTree = "<group>"; };
 		B3C344196753430000000002 /* AirCalls.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirCalls.swift; sourceTree = "<group>"; };
 		B3C344184016020000000002 /* AirFileEntry.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirFileEntry.swift; sourceTree = "<group>"; };
@@ -1293,6 +1323,11 @@
 				B2BAIR051111000000000001 /* AirConversationModelTests.swift */,
 				B2BABS030212000000000001 /* AirAbsenceTests.swift */,
 				B2BAPP010312000000000001 /* AppearanceCascadeTests.swift */,
+				KQUPD00000000000000F0009 /* UpdateVectorsTests.swift */,
+				KQUPD00000000000000F0010 /* SshSigTests.swift */,
+				KQUPD00000000000000F0011 /* UpdateCheckTests.swift */,
+				KQUPD00000000000000F0012 /* UpdateTestSigner.swift */,
+				KQUPD00000000000000F0015 /* AirUpdateSnapshotTest.swift */,
 				B3C344352129930000000002 /* MediaScreensSnapshotTest.swift */,
 				B3C344830000000000000002 /* MediaInlineVideoTests.swift */,
 				KQA11YMENU00000000000002 /* MenuAccessibilityTests.swift */,
@@ -1342,6 +1377,8 @@
 				KQLINKS0000000000000E002 /* KhandaqLinkVectorTests.swift */,
 				KQLINKS0000000000000F002 /* KhandaqLinkRouterTests.swift */,
 				KQLINKS0000000000000G002 /* link_vectors.json */,
+				KQUPD00000000000000F0013 /* update_vectors.json */,
+				KQUPD00000000000000F0014 /* sshsig_vectors.json */,
 				B3C343693019790000000002 /* AirLocalStoreTests.swift */,
 				KQKCHOST0000000000000002 /* KeychainTestHost.swift */,
 				KQCFILET0000000000000002 /* KhandaqCommunityFilesTests.swift */,
@@ -1837,6 +1874,14 @@
 				B2BAIR030611000000000005 /* ChatListContent.swift */,
 				B2BAIR031111000000000001 /* AirConversationModel.swift */,
 				B2BABS010212000000000001 /* AirAbsence.swift */,
+				KQUPD00000000000000F0001 /* UpdatePolicy.swift */,
+				KQUPD00000000000000F0002 /* SshSig.swift */,
+				KQUPD00000000000000F0003 /* UpdateFetch.swift */,
+				KQUPD00000000000000F0004 /* UpdateState.swift */,
+				KQUPD00000000000000F0005 /* UpdateCheck.swift */,
+				KQUPD00000000000000F0006 /* UpdateBusy.swift */,
+				KQUPD00000000000000F0007 /* UpdateFlow.swift */,
+				KQUPD00000000000000F0008 /* AirUpdateWindow.swift */,
 				B3C344287040630000000002 /* AirNetworkScreen.swift */,
 				B3C344196753430000000002 /* AirCalls.swift */,
 				B3C344184016020000000002 /* AirFileEntry.swift */,
@@ -2302,6 +2347,8 @@
 				KHNAMES000000000000000A /* name_vectors.json in Resources */,
 				113F03111CAFD1610009ABE1 /* icon.png in Resources */,
 				KQLINKS0000000000000G003 /* link_vectors.json in Resources */,
+				KQUPD00000000000000B0013 /* update_vectors.json in Resources */,
+				KQUPD00000000000000B0014 /* sshsig_vectors.json in Resources */,
 				11F08D141DE0610B00F80F5F /* InfoPlist.strings in Resources */,
 				113E96431E4BB302000282FC /* AppStoreLocalizable.strings in Resources */,
 				113F03081CAFCC9D0009ABE1 /* default-theme.yaml in Resources */,
@@ -2565,6 +2612,14 @@
 				B2BAIR040611000000000005 /* ChatListContent.swift in Sources */,
 				B2BAIR041111000000000001 /* AirConversationModel.swift in Sources */,
 				B2BABS020212000000000001 /* AirAbsence.swift in Sources */,
+				KQUPD00000000000000B0001 /* UpdatePolicy.swift in Sources */,
+				KQUPD00000000000000B0002 /* SshSig.swift in Sources */,
+				KQUPD00000000000000B0003 /* UpdateFetch.swift in Sources */,
+				KQUPD00000000000000B0004 /* UpdateState.swift in Sources */,
+				KQUPD00000000000000B0005 /* UpdateCheck.swift in Sources */,
+				KQUPD00000000000000B0006 /* UpdateBusy.swift in Sources */,
+				KQUPD00000000000000B0007 /* UpdateFlow.swift in Sources */,
+				KQUPD00000000000000B0008 /* AirUpdateWindow.swift in Sources */,
 				B3C344287040630000000003 /* AirNetworkScreen.swift in Sources */,
 				B3C344196753430000000003 /* AirCalls.swift in Sources */,
 				B3C344184016020000000003 /* AirFileEntry.swift in Sources */,
@@ -2855,6 +2910,11 @@
 				B2BAIR061111000000000001 /* AirConversationModelTests.swift in Sources */,
 				B2BABS040212000000000001 /* AirAbsenceTests.swift in Sources */,
 				B2BAPP020312000000000001 /* AppearanceCascadeTests.swift in Sources */,
+				KQUPD00000000000000B0009 /* UpdateVectorsTests.swift in Sources */,
+				KQUPD00000000000000B0010 /* SshSigTests.swift in Sources */,
+				KQUPD00000000000000B0011 /* UpdateCheckTests.swift in Sources */,
+				KQUPD00000000000000B0012 /* UpdateTestSigner.swift in Sources */,
+				KQUPD00000000000000B0015 /* AirUpdateSnapshotTest.swift in Sources */,
 				B3C344352129930000000003 /* MediaScreensSnapshotTest.swift in Sources */,
 				B3C344830000000000000003 /* MediaInlineVideoTests.swift in Sources */,
 				KQA11YMENU00000000000001 /* MenuAccessibilityTests.swift in Sources */,

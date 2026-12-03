@@ -345,6 +345,13 @@ final class AirSettingRow: UIControl {
         applyAccessibilityText()
     }
 
+    /// The quiet line under the title, for a row whose state changes while it is on screen (Check for updates).
+    func setDetail(_ detail: String?) {
+        detailLabel.text = detail
+        detailLabel.isHidden = (detail ?? "").isEmpty
+        applyAccessibilityText()
+    }
+
     override var isHighlighted: Bool {
         didSet {
             backgroundColor = isHighlighted ? KQColor.selected : .clear

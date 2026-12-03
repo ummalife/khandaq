@@ -585,6 +585,11 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func sceneWillEnterForeground(_ scene: UIScene) {
+        // KHANDAQ (task 15): the update check, after the launch's own work (docs/UPDATES.md section 6). When one is due
+        // it is scheduled 60 to 180 s on the first time in a run, 3 to 10 s on after a return from the background.
+        DispatchQueue.main.async {
+            UpdateFlow.shared.foreground()
+        }
         guard hasEnteredBackground else { return }
         hasEnteredBackground = false
         AppDelegate.shared.applicationWillEnterForeground(UIApplication.shared)

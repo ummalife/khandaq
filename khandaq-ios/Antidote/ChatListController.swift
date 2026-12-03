@@ -165,6 +165,11 @@ class ChatListController: UIViewController {
                                                selector: #selector(networkNoticeDidChange),
                                                name: AirNetworkNotice.didChange,
                                                object: nil)
+        // KHANDAQ (task 15): the dot on Settings for a new version.
+        NotificationCenter.default.addObserver(self,
+                                               selector: #selector(updateDidChange),
+                                               name: UpdateFlow.didChange,
+                                               object: nil)
     }
 
     override func viewDidLoad() {
@@ -188,6 +193,7 @@ class ChatListController: UIViewController {
         navigationController?.setNavigationBarHidden(!isEditing, animated: animated)
         refreshSelf()
         refreshOwnNameBanner()
+        updateDidChange()
         view.layoutIfNeeded()
         dataSource.willAppear()
     }
@@ -199,10 +205,13 @@ class ChatListController: UIViewController {
             focusesCommandLineOnAppear = false
             header.commandField.textField.becomeFirstResponder()
         }
+        // KHANDAQ (task 15): the window of a new version shows over this screen only.
+        UpdateFlow.shared.mainAppeared()
     }
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        UpdateFlow.shared.mainDisappeared()
         header.commandField.textField.resignFirstResponder()
         if navigationController?.topViewController !== self {
             navigationController?.setNavigationBarHidden(false, animated: animated)
@@ -423,6 +432,12 @@ private extension ChatListController {
 
     @objc func settingsPressed() {
         delegate?.chatListControllerDidRequestSettings(self)
+    }
+
+    /// KHANDAQ (task 15): a dot on Settings while a new version is out for this copy (docs/UPDATES.md section 7).
+    @objc func updateDidChange() {
+        let flow = UpdateFlow.shared
+        header.settingsButton.setMark(flow.showsDot, words: flow.availableWords)
     }
 
     @objc func addPressed() {

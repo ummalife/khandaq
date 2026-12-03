@@ -1,0 +1,324 @@
+/*
+    Copyright © 2026 by The Khandaq Project
+
+    This file is part of Khandaq, a Qt-based graphical interface for Tox.
+
+    Khandaq is libre software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Khandaq is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+// KHANDAQ (task 16, design/DESIGN.md "Appearance", the font cascade): a character of people's words is drawn by
+// the first face of the chain that has it, so the script of the text picks the face, not the interface language;
+// and a role's line height is a minimum, so a taller face that draws some of a label is never cut. The chains are
+// those of tokens.json, and the pieces of tools/appearance/script_runs.json (read where the repository keeps them)
+// come out of a text layout in the face the vectors name, read from the QRawFont of each glyph run.
+
+#include "src/chatlog/content/airlabel.h"
+#include "src/widget/air/airstyle.h"
+#include "src/widget/air/airtokens.h"
+
+#include <QApplication>
+#include <QFile>
+#include <QFontMetricsF>
+#include <QGlyphRun>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QRawFont>
+#include <QTextLayout>
+#include <QtTest/QtTest>
+
+#include <cmath>
+
+#ifndef KHANDAQ_SCRIPT_RUNS
+#error "KHANDAQ_SCRIPT_RUNS names tools/appearance/script_runs.json (cmake/Testing.cmake)"
+#endif
+#ifndef KHANDAQ_DESIGN_TOKENS
+#error "KHANDAQ_DESIGN_TOKENS names design/system/tokens.json (cmake/Testing.cmake)"
+#endif
+
+using AirTokens::TextRole;
+
+namespace {
+
+QJsonObject readJson(const char* path)
+{
+    QFile file(QString::fromUtf8(path));
+    if (!file.open(QIODevice::ReadOnly)) {
+        return QJsonObject();
+    }
+    return QJsonDocument::fromJson(file.readAll()).object();
+}
+
+QStringList stringsOf(const QJsonValue& value)
+{
+    QStringList out;
+    for (const QJsonValue& item : value.toArray()) {
+        out << item.toString();
+    }
+    return out;
+}
+
+/** The face of the vectors a family of the machine is: text, arabic, naskh, or system for any other. */
+QString faceOf(const QString& family)
+{
+    if (family.startsWith(QStringLiteral("IBM Plex Sans Arabic"))) {
+        return QStringLiteral("arabic");
+    }
+    if (family.startsWith(QStringLiteral("IBM Plex Sans"))) {
+        return QStringLiteral("text");
+    }
+    if (family.startsWith(QStringLiteral("Noto Naskh Arabic"))) {
+        return QStringLiteral("naskh");
+    }
+    return QStringLiteral("system");
+}
+
+/** Spaces, joiners and variation selectors draw nothing of their own: the vectors do not assert them. */
+bool asserted(QChar c)
+{
+    const ushort unit = c.unicode();
+    return !c.isSpace() && unit != 0x200C && unit != 0x200D && unit != 0xFE0E && unit != 0xFE0F;
+}
+
+/** The interface direction of a language of the vectors: the Arabic face leads in those of cascade.arabic-first. */
+Qt::LayoutDirection directionOf(const QString& language)
+{
+    const QJsonObject cascade = readJson(KHANDAQ_DESIGN_TOKENS).value(QStringLiteral("cascade")).toObject();
+    return stringsOf(cascade.value(QStringLiteral("arabic-first"))).contains(language) ? Qt::RightToLeft
+                                                                                         : Qt::LeftToRight;
+}
+
+/** The faces of the chain AirStyle gives in a direction, the system's last. */
+QStringList chainOf(Qt::LayoutDirection direction)
+{
+    QGuiApplication::setLayoutDirection(direction);
+    const QFont font = AirStyle::instance().font(TextRole::Body);
+    QStringList out;
+#if QT_VERSION >= QT_VERSION_CHECK(5, 13, 0)
+    for (const QString& family : font.families()) {
+        out << faceOf(family);
+    }
+#else
+    out << faceOf(font.family());
+    for (const QString& family : QFont::substitutes(font.family())) {
+        out << faceOf(family);
+    }
+#endif
+    out << QStringLiteral("system");
+    return out;
+}
+
+/** The natural line of a family alone at the size of a role. */
+qreal naturalLine(const QString& family, TextRole role)
+{
+    QFont font = AirStyle::instance().font(role);
+    font.setFamily(family);
+#if QT_VERSION >= QT_VERSION_CHECK(5, 13, 0)
+    font.setFamilies({family});
+#endif
+    const QFontMetricsF metrics(font);
+    return metrics.ascent() + metrics.descent();
+}
+
+/** A label of a role, as wide as a column of the log. */
+class Label : public AirLabel
+{
+public:
+    Label(const QString& words, TextRole type)
+        : AirLabel(words, type, Ink::Ink, -1, false)
+    {
+        setWidth(400);
+    }
+};
+
+} // namespace
+
+class TestAirFontCascade : public QObject
+{
+    Q_OBJECT
+private slots:
+    void cleanup();
+    void theVectorsAreRead();
+    void theChainsAreThoseOfTheTokens();
+    void everyPieceOfTheVectorsIsDrawnByItsFace();
+    void aLineIsTheRoleForTheTextFace();
+    void aTallerFaceMakesTheLineTaller();
+    void theLineFollowsTheWordsAndTheDirection();
+    void theRoleOfAnAuthorIsMeasuredWithTheName();
+};
+
+void TestAirFontCascade::cleanup()
+{
+    QGuiApplication::setLayoutDirection(Qt::LeftToRight);
+}
+
+void TestAirFontCascade::theVectorsAreRead()
+{
+    QVERIFY2(!readJson(KHANDAQ_SCRIPT_RUNS).value(QStringLiteral("cases")).toArray().isEmpty(),
+             "tools/appearance/script_runs.json was not read: " KHANDAQ_SCRIPT_RUNS);
+    QVERIFY2(readJson(KHANDAQ_DESIGN_TOKENS).value(QStringLiteral("cascade")).isObject(),
+             "design/system/tokens.json was not read: " KHANDAQ_DESIGN_TOKENS);
+}
+
+void TestAirFontCascade::theChainsAreThoseOfTheTokens()
+{
+    // Until the person chooses a face for Arabic (stage 4), the desktop has the Plex chain.
+    const QJsonObject plex = readJson(KHANDAQ_DESIGN_TOKENS)
+                                 .value(QStringLiteral("cascade"))
+                                 .toObject()
+                                 .value(QStringLiteral("chains"))
+                                 .toObject()
+                                 .value(QStringLiteral("plex"))
+                                 .toObject();
+    QCOMPARE(chainOf(Qt::LeftToRight), stringsOf(plex.value(QStringLiteral("default"))));
+    QCOMPARE(chainOf(Qt::RightToLeft), stringsOf(plex.value(QStringLiteral("arabic-first"))));
+    QCOMPARE(chainOf(directionOf(QStringLiteral("en"))), stringsOf(plex.value(QStringLiteral("default"))));
+    QCOMPARE(chainOf(directionOf(QStringLiteral("ar"))), stringsOf(plex.value(QStringLiteral("arabic-first"))));
+}
+
+void TestAirFontCascade::everyPieceOfTheVectorsIsDrawnByItsFace()
+{
+    int checked = 0;
+    for (const QJsonValue& value : readJson(KHANDAQ_SCRIPT_RUNS).value(QStringLiteral("cases")).toArray()) {
+        const QJsonObject spec = value.toObject();
+        // The cases of Naskh and of the system's Arabic wait for the person's choice of a face (stage 4).
+        if (spec.value(QStringLiteral("arabic")).toString() != QStringLiteral("plex")) {
+            continue;
+        }
+        const QString name = spec.value(QStringLiteral("name")).toString();
+        const QString text = spec.value(QStringLiteral("text")).toString();
+        QGuiApplication::setLayoutDirection(directionOf(spec.value(QStringLiteral("ui")).toString()));
+        for (const TextRole role : {TextRole::Body, TextRole::Heading}) {
+            QTextLayout layout(text, AirStyle::instance().font(role));
+            layout.beginLayout();
+            for (QTextLine line = layout.createLine(); line.isValid(); line = layout.createLine()) {
+                line.setLineWidth(1 << 20);
+            }
+            layout.endLayout();
+            for (const QJsonValue& pair : spec.value(QStringLiteral("expect")).toArray()) {
+                const QString piece = pair.toArray().at(0).toString();
+                const QString face = pair.toArray().at(1).toString();
+                const int start = text.indexOf(piece);
+                QVERIFY2(start >= 0, qPrintable(name + QStringLiteral(": ") + piece + QStringLiteral(" is in the text")));
+                for (int index = start; index < start + piece.size(); ++index) {
+                    if (!asserted(text.at(index)) || text.at(index).isLowSurrogate()) {
+                        continue;
+                    }
+                    const QList<QGlyphRun> runs = layout.glyphRuns(index, text.at(index).isHighSurrogate() ? 2 : 1);
+                    QVERIFY2(!runs.isEmpty(), qPrintable(QStringLiteral("%1: nothing draws %2").arg(name).arg(index)));
+                    const QRawFont font = runs.first().rawFont();
+                    const QString got = faceOf(font.familyName());
+                    const uint point = text.at(index).isHighSurrogate()
+                                           ? QChar::surrogateToUcs4(text.at(index), text.at(index + 1))
+                                           : text.at(index).unicode();
+                    const QString where = QStringLiteral("%1: U+%2 in \"%3\" is drawn by %4 (%5), the vector says %6")
+                                              .arg(name)
+                                              .arg(point, 4, 16, QLatin1Char('0'))
+                                              .arg(piece, got, font.familyName(), face);
+                    if (face == QStringLiteral("system") && got != face) {
+                        // No face of this machine has it: the box of a missing glyph, never a bundled face's own.
+                        QVERIFY2(!font.supportsCharacter(point), qPrintable(where));
+                        continue;
+                    }
+                    QVERIFY2(got == face, qPrintable(where));
+                    ++checked;
+                }
+            }
+        }
+    }
+    QVERIFY2(checked > 100, qPrintable(QStringLiteral("the vectors assert %1 characters").arg(checked)));
+}
+
+void TestAirFontCascade::aLineIsTheRoleForTheTextFace()
+{
+    // The roles were set for Plex Sans: Latin, Cyrillic, Greek and Turkish keep them, at every role,
+    // even where Plex Sans is a little taller than the role (display: 28.6 for 28).
+    for (const TextRole role : {TextRole::Body, TextRole::Caption, TextRole::Display, TextRole::Heading,
+                                TextRole::Label}) {
+        for (const QString& words : {QStringLiteral("Amina, 13:30"), QStringLiteral("Сәлем, друг"),
+                                     QStringLiteral("Καλημέρα"), QStringLiteral("İstanbul'da görüşürüz")}) {
+            Label label(words, role);
+            QCOMPARE(label.boundingRect().height(), AirStyle::instance().lineHeight(role));
+        }
+    }
+    Label empty(QString(), TextRole::Caption);
+    QCOMPARE(empty.boundingRect().height(), AirStyle::instance().lineHeight(TextRole::Caption));
+}
+
+void TestAirFontCascade::aTallerFaceMakesTheLineTaller()
+{
+    const QString arabic = QString::fromLatin1(AirTokens::arabicFamily);
+    for (const TextRole role : {TextRole::Caption, TextRole::Label, TextRole::Heading}) {
+        const qreal own = AirStyle::instance().lineHeight(role);
+        const qreal tall = std::ceil(naturalLine(arabic, role));
+        QVERIFY2(tall > own, "Plex Sans Arabic is taller than the line of the role");
+        // Arabic with its marks in a Latin label, in an interface that is not Arabic.
+        Label marked(QStringLiteral("Ahmed: بِسْمِ ٱللَّٰهِ"), role);
+        QCOMPARE(marked.boundingRect().height(), tall);
+        QCOMPARE(AirLabel::tallerFacesHeight(QStringLiteral("بِسْمِ"), AirStyle::instance().font(role)), tall);
+    }
+}
+
+void TestAirFontCascade::theLineFollowsTheWordsAndTheDirection()
+{
+    const TextRole role = TextRole::Caption;
+    const qreal own = AirStyle::instance().lineHeight(role);
+    const qreal tall = std::ceil(naturalLine(QString::fromLatin1(AirTokens::arabicFamily), role));
+
+    Label label(QStringLiteral("Amina"), role);
+    QCOMPARE(label.boundingRect().height(), own);
+    label.setText(QStringLiteral("أمينة"));
+    QCOMPARE(label.boundingRect().height(), tall);
+    label.setText(QStringLiteral("Amina"));
+    QCOMPARE(label.boundingRect().height(), own);
+    label.setLead(QStringLiteral("معدّل"));
+    QCOMPARE(label.boundingRect().height(), tall);
+    label.setLead(QString());
+    QCOMPARE(label.boundingRect().height(), own);
+
+    // In an Arabic interface Plex Sans Arabic leads and draws Latin too: its line, as on iOS and Android.
+    QGuiApplication::setLayoutDirection(Qt::RightToLeft);
+    QCOMPARE(label.boundingRect().height(), tall);
+    QGuiApplication::setLayoutDirection(Qt::LeftToRight);
+    QCOMPARE(label.boundingRect().height(), own);
+}
+
+void TestAirFontCascade::theRoleOfAnAuthorIsMeasuredWithTheName()
+{
+    AirAuthorName name(QStringLiteral("Amina"), AirLabel::Ink::Tone, 1);
+    name.setWidth(400);
+    const qreal own = name.boundingRect().height();
+    QCOMPARE(own, AirStyle::instance().lineHeight(TextRole::Label));
+    QVERIFY(name.setRole(QStringLiteral("مشرفة")));
+    name.setWidth(400);
+    QVERIFY2(name.boundingRect().height() > own, "the Arabic role makes the line of the name taller");
+    QVERIFY(name.setRole(QString()));
+    name.setWidth(400);
+    QCOMPARE(name.boundingRect().height(), own);
+}
+
+int main(int argc, char* argv[])
+{
+    // The layouts need a platform, not a screen: CI runs the tests without a display.
+    if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) {
+        qputenv("QT_QPA_PLATFORM", "offscreen");
+    }
+    QApplication app(argc, argv);
+    // The Plex faces, as the app has them.
+    AirStyle::installFonts();
+    TestAirFontCascade test;
+    return QTest::qExec(&test, argc, argv);
+}
+
+#include "airfontcascade_test.moc"

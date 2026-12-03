@@ -133,20 +133,36 @@ public:
     void setBubbleInks(const AirBubble::Inks& inks) override;
     /** The colour it is painted in now. */
     QColor paintedColor() const;
+    /**
+     * The natural line of the tallest face that draws some of words in the font shown when it is taller than the face
+     * the role was set for (Plex Sans, or Plex Mono for code), else 0.
+     */
+    static qreal tallerFacesHeight(const QString& words, const QFont& shown);
 
 protected:
     void hoverMoveEvent(QGraphicsSceneHoverEvent* event) override;
     void hoverLeaveEvent(QGraphicsSceneHoverEvent* event) override;
 
     QFont font() const;
-    /** The height of one line of it. */
+    /**
+     * The height of one line of it: the role's line at least (task 16, design/DESIGN.md "Appearance"), and the natural
+     * line of a taller face that draws some of the words, Arabic with its marks or a face of the system.
+     */
     qreal lineHeight() const;
+    /** The words a line of it draws: the lead and the text. */
+    virtual QString drawnWords() const;
+    /** The words drawn changed: lineHeight() measures them again. */
+    void wordsChanged();
 
     qreal width = 0;
 
 private:
     QString text;
     QString lead;
+    /** What lineHeight() measured: the layout direction it was for, or none yet, and the height of the faces. */
+    mutable bool measured = false;
+    mutable Qt::LayoutDirection measuredDirection = Qt::LayoutDirectionAuto;
+    mutable qreal measuredHeight = 0;
     AirTokens::TextRole role;
     Ink ink;
     int weight;
@@ -179,6 +195,9 @@ public:
     Measure measureWithin(qreal most) override;
     QRectF boundingRect() const override;
     void paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget) override;
+
+protected:
+    QString drawnWords() const override;
 
 private:
     /** The name, with the role after it. */

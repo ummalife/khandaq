@@ -25,11 +25,13 @@
 #include "src/widget/air/airwidgets.h"
 
 #include <QFontMetricsF>
+#include <QGlyphRun>
 #include <QGraphicsSceneHoverEvent>
 #include <QGuiApplication>
 #include <QPainter>
 #include <QStyle>
 #include <QStyleOptionGraphicsItem>
+#include <QTextLayout>
 #include <QWidget>
 
 #include <algorithm>
@@ -170,6 +172,7 @@ void AirLabel::setText(const QString& text_)
     }
     prepareGeometryChange();
     text = text_;
+    wordsChanged();
     update();
 }
 
@@ -210,6 +213,7 @@ bool AirLabel::setLead(const QString& lead_)
     }
     prepareGeometryChange();
     lead = lead_;
+    wordsChanged();
     update();
     return true;
 }
@@ -291,7 +295,58 @@ ChatLineContent::Measure AirLabel::measureWithin(qreal most)
 
 qreal AirLabel::lineHeight() const
 {
-    return air().lineHeight(role);
+    // The direction picks which Plex face leads (AirStyle::font); a new language lays the words out again.
+    const Qt::LayoutDirection direction = QGuiApplication::layoutDirection();
+    if (!measured || measuredDirection != direction) {
+        measured = true;
+        measuredDirection = direction;
+        measuredHeight = tallerFacesHeight(drawnWords(), font());
+    }
+    return std::max<qreal>(air().lineHeight(role), measuredHeight);
+}
+
+QString AirLabel::drawnWords() const
+{
+    return lead.isEmpty() ? text : lead + QLatin1Char(' ') + text;
+}
+
+void AirLabel::wordsChanged()
+{
+    measured = false;
+}
+
+qreal AirLabel::tallerFacesHeight(const QString& words, const QFont& shown)
+{
+    const QString arabic = QString::fromLatin1(AirTokens::arabicFamily);
+    const bool arabicFirst = shown.family() == arabic;
+    // Latin with its marks, punctuation and figures, in the face the role was set for: nothing to lay out.
+    const bool latin =
+        std::all_of(words.cbegin(), words.cend(), [](QChar c) { return c.unicode() < 0x0250; });
+    if (words.isEmpty() || (latin && !arabicFirst)) {
+        return 0.0;
+    }
+    QFont own = shown;
+    const QString ownFamily = arabicFirst ? QString::fromLatin1(AirTokens::textFamily) : shown.family();
+    own.setFamily(ownFamily);
+#if QT_VERSION >= QT_VERSION_CHECK(5, 13, 0)
+    own.setFamilies({ownFamily});
+#endif
+    const QFontMetricsF ownMetrics(own);
+    const qreal ownLine = ownMetrics.ascent() + ownMetrics.descent();
+
+    QTextLayout layout(words, shown);
+    layout.beginLayout();
+    for (QTextLine line = layout.createLine(); line.isValid(); line = layout.createLine()) {
+        line.setLineWidth(std::numeric_limits<int>::max() / 4);
+    }
+    layout.endLayout();
+    qreal tallest = 0.0;
+    for (const QGlyphRun& run : layout.glyphRuns()) {
+        const QRawFont face = run.rawFont();
+        tallest = std::max(tallest, face.ascent() + face.descent());
+    }
+    // Plex Sans at any weight measures as the role's own face: a small difference is rounding, not a taller face.
+    return tallest > ownLine + 0.5 ? std::ceil(tallest) : 0.0;
 }
 
 QRectF AirLabel::boundingRect() const
@@ -388,6 +443,7 @@ bool AirAuthorName::setRole(const QString& memberRole_)
     }
     prepareGeometryChange();
     memberRole = memberRole_;
+    wordsChanged();
     update();
     return true;
 }
@@ -395,6 +451,11 @@ bool AirAuthorName::setRole(const QString& memberRole_)
 QString AirAuthorName::getRole() const
 {
     return memberRole;
+}
+
+QString AirAuthorName::drawnWords() const
+{
+    return words();
 }
 
 QString AirAuthorName::words() const

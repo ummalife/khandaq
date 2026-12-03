@@ -66,6 +66,15 @@ public:
     void onReceiptReceived(ReceiptNum receipt);
     void onExtMessageReceived(const QString& content);
     void onExtReceiptReceived(uint64_t receiptId);
+    /**
+     * KHANDAQ (UX-1, 03.12.2026): our own node is online or not, as toxcore says
+     * (tox_self_get_connection_status, Core::connected and Core::disconnected); online until said
+     * otherwise. While it is not, a message waits on this device as one to a friend who is
+     * offline does: toxcore counts the friend online for up to 32 s after the network goes
+     * (FRIEND_CONNECTION_TIMEOUT), and took it for nobody. Once the node is back with the friend
+     * online, what waits goes, in order.
+     */
+    void setSelfOnline(bool online);
 private slots:
     void onFriendOnlineOfflineChanged(const ToxPk& friendPk, bool isOnline);
 
@@ -88,6 +97,10 @@ private:
                                                           const char* sendKind, uint64_t receiptId,
                                                           uint64_t tag, int attempt, bool isExtended);
     static uint64_t tagOf(DispatchedMessageId messageId);
+    /** Whether a message goes now: our own node and the friend are online. */
+    bool reachable() const;
+    /** Sends again what waits, unsent or without its receipt, as at a reconnect. */
+    void resendWaiting();
     void stampParts(std::vector<Message>& parts);
     std::pair<DispatchedMessageId, DispatchedMessageId> dispatchParts(const std::vector<Message>& parts);
 
@@ -101,6 +114,8 @@ private:
     FriendMessageRetryPolicy retryPolicy;
     /** Engine tags of the messages taken back with cancelMessage(). */
     QSet<quint64> cancelledTags;
+    /** KHANDAQ (UX-1, 03.12.2026): whether our own node is online (setSelfOnline). */
+    bool selfOnline = true;
     /**
      * KHANDAQ (0.2.57): the time the last text went with, in milliseconds since 1970, for the next
      * (MsgV3::sentMsAfter); 0 before the first. Kept for this launch only, as the phones keep theirs.

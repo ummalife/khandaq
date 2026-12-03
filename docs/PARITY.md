@@ -477,6 +477,34 @@ release. Nothing is listed as tested without a run.
   founder was among them. That is so of any text sent while members reconnect, and is not changed here; the stand
   takes no history sync. The desktop waits since the header change above; iOS is next. Not tried: a phone, TalkBack,
   a restricted network, a link through TCP relays only.
+- NET-01, presence and Send on the desktop while our own node is not online (UX-1, 3 December; head-and-field, "Our
+  own node is off or connecting"; #109, #110): after the header (above), the rest spoke of presence still: toxcore
+  counts a contact online for up to 32 s, and a group connected with its members confirmed for up to 58 s, after the
+  network goes. While toxcore says our node is not online (tox_self_get_connection_status) no row of the chat list
+  says "online" or a count, and its sections by presence give way to one section "Chats" in the usual order, pinned
+  chats, requests and Saved Messages as they are; the dossier of a person says no link, with nobody online now on the
+  day strip; the dossier of a group says the state of our node in place of its counts, "Members" in place of "Who gets
+  a message now", and a member's row the role alone, with no dot. Send lets nothing go then. A text to a person waits
+  in the tray, whose line says that it waits for our node, not for the person, and a receipt due meanwhile sends
+  nothing again: toxcore took such a text for nobody before. A text into a group waits in transit, with the amber dot,
+  where Send itself used to wait; a file into a group waits in its queue; a private message to a member waits on this
+  computer, after a restart too, with "in transit" on its line (#110). Once our node is back, what waited for a group
+  goes when the count of the members toxcore confirms has not grown for 3 s, 15 s at the most, the rule of Android:
+  toxcore sends a group packet only to the members it confirms at that moment. Used by hand on Linux (X, two profiles
+  on one computer with a bootstrap node of their own, no other network): a profile started with no node to reach
+  showed "Chats" and "No network", and a text to the other profile and one into a group waited in transit; the
+  bootstrap node and the other profile started, the text to the person went within 10 seconds. The same in Arabic: one
+  section, the line of the tray in the words of the band "No network", from right to left. With both online in a group
+  of two, the other profile and the bootstrap node were frozen: our node said "No network" 37 s later, while toxcore
+  still listed the other member; the chat list, the header and the dossier of the group then said nothing of presence,
+  and a text, a picture and a private message written then waited in transit. Thawed after 2 min 19 s, our node was
+  back in 3 s and the member 63 s after it; the picture and the private message went as the member came back, the text
+  after them (the grace of 2 s for a member who joins), and the other profile showed all three. Not changed: a file to
+  a person who is offline is refused as before, the reason now the state of our node (the desktop keeps no queue of
+  files for a person offline); a picture into a group that waits says that it waits for someone to come online; a
+  private message that waits shows in the group's feed once it went. Checked by the unit tests too, run offscreen on
+  macOS, with a mutant for each rule, and by a strict build for Windows. Not tried: macOS and Windows by hand, a phone
+  on the other side, a screen reader, a restricted network.
 - Android only, a copy out of the encrypted store (task 14): a copy cut short by a full storage gave its name back as
   if it were whole, and the caches of a video's frame and of its player kept the half file for good; it is now whole
   or deleted. The size above which a file to send goes by the storage framework was 2,126,512,128 bytes for a typo

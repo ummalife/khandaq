@@ -228,6 +228,10 @@ QVector<Air::Entry> AirSource::entries()
 {
     const qint64 nowSeconds = QDateTime::currentSecsSinceEpoch();
     const bool settling = selfLinkSettling();
+    // KHANDAQ (UX-1, 03.12.2026): while our own node is not online, the rows say nobody's presence
+    // (Air::Reach::whileOwnNode), as the header does (head-and-field, "Our own node is off or
+    // connecting").
+    const bool nodeOnline = Air::nodeOnline(networkState());
     const QStringList favoriteList = settings.getFavoriteChats();
     // A loop rather than the range constructor, which Qt 5.12 lacks.
     QSet<QString> favorites;
@@ -240,12 +244,14 @@ QVector<Air::Entry> AirSource::entries()
     for (Friend* frnd : friendList.getAllFriends()) {
         const auto it = watched.constFind(friendEntryId(frnd->getPublicKey()));
         const IChatLog* log = it != watched.constEnd() ? it->log.get() : nullptr;
-        result.append(friendEntry(*frnd, log, nowSeconds, settling, favorites));
+        result.append(friendEntry(*frnd, log, nowSeconds, settling, nodeOnline, favorites));
     }
     for (Group* group : groupList.getAllGroups()) {
         const auto it = watched.constFind(groupEntryId(group->getPersistentId()));
         const IChatLog* log = it != watched.constEnd() ? it->log.get() : nullptr;
-        result.append(groupEntry(*group, log, favorites));
+        Air::Entry entry = groupEntry(*group, log, favorites);
+        entry.reach = entry.reach.whileOwnNode(nodeOnline);
+        result.append(entry);
     }
     result.append(savedEntry(favorites));
     // KHANDAQ (wave 1, 30.11.2026): Saved Messages and the chats the person pinned stand first.
@@ -280,7 +286,7 @@ QVector<Air::Entry> AirSource::groupsInListOrder(const QVector<GroupId>& groups)
 }
 
 Air::Entry AirSource::friendEntry(Friend& frnd, const IChatLog* log, qint64 nowSeconds,
-                                  bool settling, const QSet<QString>& favorites)
+                                  bool settling, bool nodeOnline, const QSet<QString>& favorites)
 {
     const ToxPk& publicKey = frnd.getPublicKey();
     const QString key = publicKey.toString();
@@ -294,7 +300,8 @@ Air::Entry AirSource::friendEntry(Friend& frnd, const IChatLog* log, qint64 nowS
     entry.tone = Air::toneIndex(key);
     entry.reach = Air::Reach::friendReach(friendLinks.value(frnd.getId(), Air::toxConnectionNone),
                                           lastSeen.value(frnd.getId(), 0), nowSeconds, settling,
-                                          askedSeconds(publicKey));
+                                          askedSeconds(publicKey))
+                      .whileOwnNode(nodeOnline);
     entry.isFavorite = favorites.contains(entry.id);
     entry.photoKey = avatars.contains(key) ? key : QString();
 

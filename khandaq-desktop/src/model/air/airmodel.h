@@ -110,6 +110,14 @@ struct Reach
         Group,
         /** Saved messages: never sent anywhere. */
         Local,
+        /**
+         * KHANDAQ (UX-1, 03.12.2026): our own node is not online (no network, connecting, a
+         * restricted network), so nothing of their presence is known and the row says none
+         * (head-and-field, "Our own node is off or connecting"). toxcore counts a contact or a
+         * group online for a while after the network goes. Not live: what is not delivered yet
+         * waits in transit.
+         */
+        Unknown,
     };
 
     Kind kind = Kind::Away;
@@ -125,6 +133,7 @@ struct Reach
     /** Away for as long as anyone can tell: a contact never seen with a date. */
     static Reach awayLongAgo();
     static Reach group(int online);
+    static Reach unknown();
 
     /**
      * lastSeenSeconds is 0 or less when the friend was never online since being added.
@@ -137,6 +146,13 @@ struct Reach
 
     /** A message sent now would arrive now. */
     bool isLive() const;
+
+    /**
+     * KHANDAQ (UX-1, 03.12.2026): this reach as a row says it while our own node is online or not
+     * (Air::nodeOnline). Not online, any presence (online, a relay, away, connecting, the members
+     * online) is unknown(); a request not answered yet and Saved Messages stay what they are.
+     */
+    Reach whileOwnNode(bool nodeOnline) const;
 
     /**
      * How many of a person's undelivered messages wait in transit: all of them while the person
@@ -202,6 +218,12 @@ enum class SectionKind
      * Saved Messages, the chats the person pinned, then Khandaq Community (pinnedOrder).
      */
     Pinned,
+    /**
+     * KHANDAQ (UX-1, 03.12.2026): every chat of Live and Away while our own node is not online, by
+     * its last activity: nothing of the others' presence is known then, so the list says nobody is
+     * online and nobody is offline (head-and-field, "Our own node is off or connecting").
+     */
+    Chats,
     Live,
     Away,
     Saved,
@@ -474,8 +496,16 @@ struct Snapshot
     QVector<Row> rows() const;
 };
 
+/**
+ * KHANDAQ (UX-1, 03.12.2026): presenceKnown is false while our own node is not online
+ * (Air::nodeOnline): the chats of Live and Away stand then in one section, Chats, in the same
+ * order; the pinned rows, the requests and Saved Messages stay as they are.
+ */
 Snapshot build(const QVector<Entry>& entries, const QVector<Request>& requests,
-               const QVector<MessageHit>& messageHits, Filter filter, const QString& query);
+               const QVector<MessageHit>& messageHits, Filter filter, const QString& query,
+               bool presenceKnown = true);
+/** The section of a chat's row: Entry::section(), or Chats for Live and Away, presence unknown. */
+SectionKind sectionOf(const Entry& entry, bool presenceKnown);
 bool matches(const Entry& entry, Filter filter);
 /** Latest activity first; contacts without a conversation (no activity) last, by name. */
 bool rowOrder(const Entry& first, const Entry& second);

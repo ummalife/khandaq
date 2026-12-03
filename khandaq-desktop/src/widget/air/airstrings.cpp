@@ -416,8 +416,6 @@ const Source sources[] = {
     {Text::GroupHeaderOpenNone, QT_TRANSLATE_NOOP3("Air", "only you online now", "group header of a group open to anyone, which says no member count")},
     {Text::GroupHeaderOpenOffline, QT_TRANSLATE_NOOP3("Air", "not connected to the group", "group header of a group open to anyone, which says no member count")},
     {Text::GroupHintOffline, QT_TRANSLATE_NOOP3("Air", "No connection to the group: you can send once it connects", "line under the field of a group: Send waits, the desktop keeps no group message for later")},
-    {Text::GroupHintSelfConnecting, QT_TRANSLATE_NOOP3("Air", "No connection to the group: the app is connecting. You can send once it connects", "line under the field of a group while our own node looks for the network: Send waits")},
-    {Text::GroupHintSelfOffline, QT_TRANSLATE_NOOP3("Air", "No connection to the group: this computer has no network. You can send once it is back", "line under the field of a group while the computer has no network: Send waits")},
     {Text::GroupHintAlone, QT_TRANSLATE_NOOP3("Air", "Only you are in the group so far: invite people from the group dossier", "line under the field of a group")},
     {Text::GroupHintNobody, QT_TRANSLATE_NOOP3("Air", "Nobody else is online: you can send once someone comes online", "line under the field of a group: Send waits, a message now would reach nobody")},
     {Text::GroupHintOneOther, QT_TRANSLATE_NOOP3("Air", "The other member is online and gets it now", "line under the field of a group of two")},
@@ -1451,6 +1449,8 @@ QString reachText(const Air::Reach& reach)
         return reach.online > 0 ? text(Text::ReachGroupOnline).arg(appNumber(reach.online))
                                 : text(Text::ReachGroupNone);
     case Kind::Local:
+    case Kind::Unknown:
+        // KHANDAQ (UX-1, 03.12.2026): while our own node is not online, nothing of it is known.
         return QString{};
     case Kind::Away:
         break;
@@ -1580,6 +1580,9 @@ QString networkLinkText(Air::NetworkReport::Link link)
 QString sectionTitle(Air::SectionKind kind)
 {
     switch (kind) {
+    case Air::SectionKind::Chats:
+        // KHANDAQ (UX-1, 03.12.2026): the word the list of chats has already.
+        return text(Text::ChatList);
     case Air::SectionKind::Live:
         return text(Text::SectionLive);
     case Air::SectionKind::Away:
@@ -1827,6 +1830,7 @@ QString presenceText(const Air::Reach& reach, const QString& sinceTime, bool isT
         return awayText(reach.secondsAgo);
     case Kind::Group:
     case Kind::Local:
+    case Kind::Unknown:
         break;
     }
     return QString{};
@@ -2314,9 +2318,10 @@ QString groupHintText(const Air::GroupHint& hint, const Air::GroupReach& reach)
     case Air::GroupHint::Kind::Offline:
         return text(Text::GroupHintOffline);
     case Air::GroupHint::Kind::SelfConnecting:
-        return text(Text::GroupHintSelfConnecting);
+        // KHANDAQ (UX-1, 03.12.2026): it waits in transit, as in a person's chat.
+        return text(Text::ComposeHintSelfConnecting);
     case Air::GroupHint::Kind::SelfOffline:
-        return text(Text::GroupHintSelfOffline);
+        return text(Text::ComposeHintSelfOffline);
     case Air::GroupHint::Kind::Alone:
         return text(Text::GroupHintAlone);
     case Air::GroupHint::Kind::Nobody:
@@ -2401,8 +2406,11 @@ QString groupCounterText(int left)
     return left >= 0 ? text(Text::BytesLeft, left) : text(Text::GroupBytesOver, -left);
 }
 
-QString groupMemberStatusText(const Air::GroupMember& member)
+QString groupMemberStatusText(const Air::GroupMember& member, bool presenceKnown)
 {
+    if (!presenceKnown) {
+        return groupRoleText(member.role);
+    }
     return text(Text::GroupMemberStatus)
         .arg(groupRoleText(member.role),
              member.online ? text(Text::ReachLive) : text(Text::GroupMemberOffline));

@@ -21,6 +21,7 @@
 
 #include "src/core/icoregroupmessagesender.h"
 #include "src/core/icoreidhandler.h"
+#include "src/model/air/airgroup.h"
 #include "src/model/group.h"
 #include "src/model/imessagedispatcher.h"
 #include "src/model/message.h"
@@ -45,6 +46,9 @@ class IGroupSettings;
  * grace of the first member who comes into a group we were alone in wait for it too. One that
  * cannot go as it is fails and lets the others go. A message that waits is pending in the
  * history, whose next start sends it again (ChatHistory::dispatchUnsentMessages).
+ * KHANDAQ (UX-1, 03.12.2026): every text waits so while our own node is not online
+ * (setSelfOnline), and once it is back until the members the group confirms stop coming
+ * (Air::NodeReturn).
  */
 class GroupMessageDispatcher : public IMessageDispatcher
 {
@@ -68,10 +72,23 @@ public:
     static constexpr int captionStillMs = 90 * 1000;
     static constexpr int captionLongestMs = 30 * 60 * 1000;
 
+    /** settleQuietMs, settleLongestMs: those of Air::NodeReturn, shorter in the tests. */
     GroupMessageDispatcher(Group& g_, MessageProcessor processor, ICoreIdHandler& idHandler,
                            ICoreGroupMessageSender& messageSender,
                            const IGroupSettings& groupSettings, int graceMs = joinGraceMs,
-                           int stillMs = captionStillMs, int longestMs = captionLongestMs);
+                           int stillMs = captionStillMs, int longestMs = captionLongestMs,
+                           int settleQuietMs = static_cast<int>(Air::NodeReturn::quietMs),
+                           int settleLongestMs = static_cast<int>(Air::NodeReturn::longestMs));
+
+    /**
+     * KHANDAQ (UX-1, 03.12.2026): our own node is online or not, as toxcore says
+     * (tox_self_get_connection_status, Core::connected and Core::disconnected); online until said
+     * otherwise. While it is not, a text waits on this device as one the group does not take:
+     * toxcore counts the group connected and its members confirmed for up to 58 s after the
+     * network goes (GC_CONFIRMED_PEER_TIMEOUT), and took the text for nobody. Once the node is
+     * back, the texts that wait go when the members it confirms stopped coming (Air::NodeReturn).
+     */
+    void setSelfOnline(bool online);
 
     std::pair<DispatchedMessageId, DispatchedMessageId> sendMessage(bool isAction,
                                                                     QString const& content) override;
@@ -162,6 +179,10 @@ private:
     ICoreGroupMessageSender::SendResult send(Message& message);
     /** Sends the texts that wait, in order, until the group takes no more. */
     void sendWaiting();
+    /** KHANDAQ (UX-1, 03.12.2026): tells nodeReturn the members now, and times their settling. */
+    void followMembers();
+    /** KHANDAQ (UX-1, 03.12.2026): sends what waits once settled, or waits as long as is left. */
+    void settleOrWait();
     /**
      * KHANDAQ (inbox #44): the held captions for which released says so go, in the order they
      * were written, as texts written now: behind the texts that wait, if any.
@@ -187,4 +208,10 @@ private:
     /** Runs out once none of our files of the group moved for the still time (filesMoved). */
     QTimer captionStillTimer;
     int captionLongest;
+    /** KHANDAQ (UX-1, 03.12.2026): our own node and the members who came back after it. */
+    Air::NodeReturn nodeReturn;
+    /** Its steady clock. */
+    QElapsedTimer clock;
+    /** Runs out when the members may have settled (Air::NodeReturn::leftMs). */
+    QTimer settleTimer;
 };

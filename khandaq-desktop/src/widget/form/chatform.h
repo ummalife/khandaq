@@ -190,6 +190,11 @@ private:
      */
     QString groupSeen(const Air::Reach& reach);
     void refreshQueue();
+    /**
+     * KHANDAQ (UX-1, 03.12.2026): whether a message to the person goes now: they are online, and
+     * so is our own node (Air::nodeOnline). Not, our messages wait in the tray.
+     */
+    bool personReachable() const;
     /** Tab goes down the column as it shows: messages, unsent rows, the tray, then the field. */
     void orderTabs();
     void refreshCounter();

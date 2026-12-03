@@ -54,6 +54,12 @@ struct AirDossierInfo
     Air::LinkState link = Air::LinkState::None;
     Air::DayStrip strip;
     bool liveNow = false;
+    /**
+     * KHANDAQ (UX-1, 03.12.2026): the state of our own node. While it is not online
+     * (Air::nodeOnline) nothing of the person's presence is known: the dossier shows no link and
+     * nobody online now on the day strip (head-and-field, "Our own node is off or connecting").
+     */
+    Air::NetworkState network = Air::NetworkState::Direct;
     bool hasBest = false;
     int bestFrom = 0;
     int bestTo = 0;

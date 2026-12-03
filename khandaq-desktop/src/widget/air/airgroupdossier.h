@@ -69,6 +69,13 @@ struct AirGroupInfo
     AirGroupSetupInfo setup;
     /** KHANDAQ (parity GRP-06): how many system messages the conversation has here. */
     int systemMessages = 0;
+    /**
+     * KHANDAQ (UX-1, 03.12.2026): the state of our own node. While it is not online
+     * (Air::nodeOnline) nothing of the members' presence is known: the head says the state of our
+     * node, as the header of the conversation does, the members their roles alone, and nobody
+     * gets a message now (head-and-field, "Our own node is off or connecting").
+     */
+    Air::NetworkState network = Air::NetworkState::Direct;
     /** Everyone in the group, you included, in the order of the roster. */
     QVector<Air::GroupMember> members;
     /** The keys of the members whose messages come without a notification. */
@@ -251,6 +258,8 @@ private:
     QLabel* oldTitle = nullptr;
     /** The roster the rows show now, so a refresh that changes nothing keeps them. */
     QVector<Air::GroupMember> shownMembers;
+    /** KHANDAQ (UX-1, 03.12.2026): whether the rows shown say presence (AirGroupInfo::network). */
+    bool shownPresence = true;
 
     QLabel* keyTitle = nullptr;
     QLabel* keyText = nullptr;

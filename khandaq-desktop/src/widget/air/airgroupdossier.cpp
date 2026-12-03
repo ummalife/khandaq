@@ -458,7 +458,8 @@ void AirGroupDossier::setInfo(const AirGroupInfo& info_)
     const QByteArray chatId = QByteArray::fromHex(info.groupKey.toLatin1());
     renameButton->setVisible(!Air::Community::isCommunity(chatId)
                              && Air::canRenameGroup(info.selfRole, info.topicLocked));
-    countsLabel->setText(AirStrings::groupHeaderText(info.reach));
+    countsLabel->setText(Air::nodeOnline(info.network) ? AirStrings::groupHeaderText(info.reach)
+                                                       : AirStrings::networkTitle(info.network));
     // What is typed stays while the field is being edited, as on the You page.
     if (!selfNameField->edit()->hasFocus()) {
         revertSelfName();
@@ -592,7 +593,11 @@ void AirGroupDossier::refreshMembers()
 {
     const Air::ComposeRight right = Air::composeRight(info.selfRole, info.voice);
     const bool writes = right == Air::ComposeRight::Write;
-    membersTitle->setText(AirStrings::groupMembersTitle(info.reach, info.members.size(), writes));
+    // KHANDAQ (UX-1, 03.12.2026): nobody gets a message now while our own node is not online: it
+    // waits on this computer, as the line under the field says.
+    const bool presence = Air::nodeOnline(info.network);
+    membersTitle->setText(
+        AirStrings::groupMembersTitle(info.reach, info.members.size(), writes && presence));
     // KHANDAQ (inbox #55, parity with iOS 29.11): the search comes from 20 members on and stays
     // while the dossier is open: a member who goes takes it away neither before a search nor from
     // under one, whose query went on filtering the list with no field to clear it. A search not
@@ -609,12 +614,14 @@ void AirGroupDossier::refreshMembers()
     if (shown.isEmpty()) {
         note = AirStrings::text(Text::GroupNobodyFound);
     } else if (writes) {
-        note = AirStrings::groupMembersNote(info.reach);
+        note = presence ? AirStrings::groupMembersNote(info.reach)
+                        : AirStrings::groupHintText(Air::GroupHint::make(info.reach, info.network),
+                                                    info.reach);
     }
     membersNote->setText(note);
     membersNote->setVisible(!note.isEmpty());
 
-    if (shown == shownMembers) {
+    if (shown == shownMembers && presence == shownPresence) {
         // The same members: only a photo may have come or gone.
         showMemberPhotos();
         return;
@@ -623,6 +630,7 @@ void AirGroupDossier::refreshMembers()
     // big group, and a member who came or went above the screen moved the rows on it by a row.
     const ListPlace place = listPlace(shown);
     shownMembers = shown;
+    shownPresence = presence;
     // KHANDAQ (inbox #50): the focus stays with the member, by their key: the members toxcore does
     // not list now share one peer number. Only a row with the focus of the window keeps it: the
     // holder names the row it had last even once the focus went on, to the search or the chat, and
@@ -649,7 +657,7 @@ void AirGroupDossier::refreshMembers()
             membersList->addWidget(oldTitle);
             oldTitle->show();
         }
-        auto* const row = new AirMemberRow(member, membersHolder);
+        auto* const row = new AirMemberRow(member, presence, membersHolder);
         if (!member.isSelf) {
             connect(row, &AirMemberRow::clicked, this, [this, row] {
                 // Under the row, from its start edge.
@@ -1217,6 +1225,16 @@ void AirPrivateThread::rebuildLines()
         time->setText(lineTime(line.date));
         head->addWidget(author);
         head->addWidget(time);
+        QString state;
+        if (line.waiting) {
+            // KHANDAQ (UX-1, 03.12.2026, #110): it waits on this computer for our own node and the
+            // member, in the words and the colour of a message in transit.
+            QLabel* const transit = makeLabel(TextRole::Caption, Color::Transit, entry, false);
+            transit->setObjectName(QStringLiteral("privateLineTransit"));
+            state = AirStrings::deliveryText(Air::Delivery::Transit);
+            transit->setText(state);
+            head->addWidget(transit);
+        }
         head->addStretch();
         column->addLayout(head);
         QLabel* const words = makeLabel(TextRole::Body, Color::Ink, entry);
@@ -1229,8 +1247,12 @@ void AirPrivateThread::rebuildLines()
         words->setAlignment(QStyle::visualAlignment(layoutDirection(), Qt::AlignLeft | Qt::AlignTop));
         column->addWidget(words);
         // KHANDAQ (UX-1): who wrote it, isolated in the words a screen reader says.
-        entry->setAccessibleName(AirStrings::text(Text::GroupMemberStatus)
-                                     .arg(Names::isolate(author->text()), time->text()));
+        entry->setAccessibleName(
+            AirStrings::text(Text::GroupMemberStatus)
+                .arg(Names::isolate(author->text()),
+                     state.isEmpty() ? time->text()
+                                     : AirStrings::text(Text::GroupMemberStatus)
+                                           .arg(time->text(), state)));
         entry->setAccessibleDescription(shown);
         linesList->addWidget(entry);
     }

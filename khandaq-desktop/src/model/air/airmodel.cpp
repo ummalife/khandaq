@@ -219,6 +219,11 @@ Reach Reach::group(int online)
     return makeReach(Kind::Group, 0, std::max(0, online));
 }
 
+Reach Reach::unknown()
+{
+    return makeReach(Kind::Unknown, 0, 0);
+}
+
 Reach Reach::friendReach(int toxConnection, qint64 lastSeenSeconds, qint64 nowSeconds,
                          bool selfLinkSettling, qint64 askedSeconds)
 {
@@ -257,9 +262,18 @@ bool Reach::isLive() const
     case Kind::Pending:
     case Kind::Connecting:
     case Kind::Local:
+    case Kind::Unknown:
         break;
     }
     return false;
+}
+
+Reach Reach::whileOwnNode(bool nodeOnline) const
+{
+    if (nodeOnline || kind == Kind::Pending || kind == Kind::Local) {
+        return *this;
+    }
+    return unknown();
 }
 
 int Reach::messagesInTransit(int undelivered) const
@@ -340,6 +354,8 @@ QString sectionName(SectionKind kind)
         return QStringLiteral("requests");
     case SectionKind::Pinned:
         return QStringLiteral("pinned");
+    case SectionKind::Chats:
+        return QStringLiteral("chats");
     case SectionKind::Live:
         return QStringLiteral("live");
     case SectionKind::Away:
@@ -361,6 +377,15 @@ SectionKind Entry::section() const
         return SectionKind::Saved;
     }
     return reach.isLive() ? SectionKind::Live : SectionKind::Away;
+}
+
+SectionKind sectionOf(const Entry& entry, bool presenceKnown)
+{
+    const SectionKind kind = entry.section();
+    if (!presenceKnown && (kind == SectionKind::Live || kind == SectionKind::Away)) {
+        return SectionKind::Chats;
+    }
+    return kind;
 }
 
 bool Entry::showsPin() const
@@ -714,7 +739,8 @@ EmptyState emptyStateFor(const QVector<Section>& sections, const QVector<Entry>&
 } // namespace
 
 Snapshot build(const QVector<Entry>& entries, const QVector<Request>& requests,
-               const QVector<MessageHit>& messageHits, Filter filter, const QString& query)
+               const QVector<MessageHit>& messageHits, Filter filter, const QString& query,
+               bool presenceKnown)
 {
     Snapshot snapshot;
     snapshot.counts.requests = requests.size();
@@ -773,10 +799,11 @@ Snapshot build(const QVector<Entry>& entries, const QVector<Request>& requests,
         snapshot.sections.append(block);
     }
 
-    for (SectionKind kind : {SectionKind::Live, SectionKind::Away, SectionKind::Saved}) {
+    for (SectionKind kind :
+         {SectionKind::Chats, SectionKind::Live, SectionKind::Away, SectionKind::Saved}) {
         QVector<Entry> inSection;
         for (const Entry& entry : visible) {
-            if (entry.section() == kind) {
+            if (sectionOf(entry, presenceKnown) == kind) {
                 inSection.append(entry);
             }
         }

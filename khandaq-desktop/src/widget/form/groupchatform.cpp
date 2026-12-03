@@ -383,6 +383,9 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
     refreshLater.setSingleShot(true);
     refreshLater.setInterval(0);
     connect(&refreshLater, &QTimer::timeout, this, &GroupChatForm::refreshMembers);
+    privateClock.start();
+    privateSettle.setSingleShot(true);
+    connect(&privateSettle, &QTimer::timeout, this, [this] { followPrivateReturn(-1); });
     refreshTicker.setInterval(refreshTickMs);
     connect(&refreshTicker, &QTimer::timeout, this, &GroupChatForm::refreshMembers);
     // KHANDAQ (28.11.2026, review): our edits that waited go a grace after someone came, as the
@@ -658,6 +661,11 @@ void GroupChatForm::refreshMembers()
     for (Air::GroupMember& member : roster) {
         member.online = connected && member.online;
     }
+    // KHANDAQ (UX-1, 03.12.2026): nor while our own node is not online, which toxcore keeps
+    // counting the members online a while after the network goes: no dot, no count, nobody gets
+    // it now, and the edits that wait keep waiting.
+    selfNetwork = airSource ? airSource->networkState() : Air::NetworkState::Direct;
+    roster = Air::membersWhileOwnNode(roster, Air::nodeOnline(selfNetwork));
     // KHANDAQ (names, 30.11.2026): two members of one name are both listed, told apart by key.
     members = Air::sortedRoster(Air::withSharedNamesMarked(roster));
     // KHANDAQ (names, 30.11.2026, NAMES.md §4, §9): the mentions and the quotes of the transcript
@@ -686,7 +694,10 @@ void GroupChatForm::refreshMembers()
                                   airPrivacy(core.getGroupPrivacyState(groupNumber)),
                                   counted < members.size());
     right = Air::composeRight(selfRole, voice);
-    selfNetwork = airSource ? airSource->networkState() : Air::NetworkState::Direct;
+    // KHANDAQ (UX-1, 03.12.2026, #110): our private messages that waited for our own node.
+    followPrivateReturn(peerCount == std::numeric_limits<uint32_t>::max()
+                            ? 0
+                            : static_cast<int>(peerCount));
     // KHANDAQ (UX-1, 02.12.2026): while our own node is not online, nothing of the members'
     // presence is known: the line under the name says the state of our node in the words of the
     // Network screen, with no count, and nobody gets it now (head-and-field, "Our own node is off
@@ -795,6 +806,7 @@ AirGroupInfo GroupChatForm::dossierInfo() const
     info.reach = reach;
     info.selfRole = selfRole;
     info.voice = voice;
+    info.network = selfNetwork;
     const int groupNumber = static_cast<int>(group->getId());
     // KHANDAQ (beta feedback 2026-11-22): the name toxcore gives the members, as our row says it.
     info.selfName = core.getGroupSelfName(groupNumber);
@@ -1147,10 +1159,29 @@ void GroupChatForm::sendPrivate(const QString& peerKey, const QString& text)
         refreshPrivateRight();
         return;
     }
+    if (peerKey.size() != ToxPk::numHexChars) {
+        privateThread->failed();
+        return;
+    }
+    // KHANDAQ (UX-1, 03.12.2026, #110): while our own node is not online, or before the members
+    // came back after it, the message waits on this computer, in transit, and goes then
+    // (sendWaitingPrivate): toxcore counts a member confirmed for up to 58 s after the network
+    // goes, and took it for nobody. One to a member we have one waiting for waits behind it.
+    if (airLocal) {
+        bool behind = false;
+        for (const Air::LocalStore::PrivateLine& line : airLocal->waitingPrivateLines(groupKey())) {
+            behind = behind || line.peerKey == Air::LocalStore::normalizedKey(peerKey);
+        }
+        if (behind || !privateReturn.settled(privateClock.elapsed())) {
+            airLocal->addPrivateLine(groupKey(), peerKey, true, text, true);
+            privateThread->sent();
+            personSent();
+            return;
+        }
+    }
     // KHANDAQ (29.11.2026, P0): to the key; Core finds the member's number under its lock, right
     // before the send (Core::sendGroupPrivateMessage).
-    if (peerKey.size() != ToxPk::numHexChars
-        || !core.sendGroupPrivateMessage(static_cast<int>(group->getId()), ToxPk(peerKey), text)) {
+    if (!core.sendGroupPrivateMessage(static_cast<int>(group->getId()), ToxPk(peerKey), text)) {
         privateThread->failed();
         return;
     }
@@ -1162,6 +1193,58 @@ void GroupChatForm::sendPrivate(const QString& peerKey, const QString& text)
     // KHANDAQ (26.11.2026): it stands in the feed too, as ours and private to them.
     emit privateMessageSent(group->getPersistentId(), peerKey, privateThread->peerName(), text);
     personSent();
+}
+
+void GroupChatForm::followPrivateReturn(int confirmed)
+{
+    const qint64 nowMs = privateClock.elapsed();
+    privateReturn.setOnline(Air::nodeOnline(selfNetwork), nowMs);
+    if (confirmed >= 0) {
+        privateReturn.setMembers(confirmed, nowMs);
+    }
+    const qint64 left = privateReturn.leftMs(nowMs);
+    if (left < 0) {
+        privateSettle.stop();
+        return;
+    }
+    if (left > 0) {
+        privateSettle.start(static_cast<int>(left));
+        return;
+    }
+    privateSettle.stop();
+    sendWaitingPrivate();
+}
+
+void GroupChatForm::sendWaitingPrivate()
+{
+    if (!airLocal || selfRole == Air::GroupRole::Observer) {
+        return;
+    }
+    QSet<QString> held;
+    for (const Air::LocalStore::PrivateLine& line : airLocal->waitingPrivateLines(groupKey())) {
+        if (held.contains(line.peerKey)) {
+            continue;
+        }
+        const Air::GroupMember* listed = nullptr;
+        for (const Air::GroupMember& member : members) {
+            if (member.listed && !member.isSelf
+                && Air::LocalStore::normalizedKey(member.publicKey) == line.peerKey) {
+                listed = &member;
+                break;
+            }
+        }
+        // Not listed now, or gone: it waits for them, and those after it behind it.
+        if (!listed
+            || !core.sendGroupPrivateMessage(static_cast<int>(group->getId()),
+                                             ToxPk(line.peerKey), line.text)) {
+            held.insert(line.peerKey);
+            continue;
+        }
+        const QString name = listed->name;
+        airLocal->privateLineWent(line);
+        // It stands in the feed now, as one sent at once does.
+        emit privateMessageSent(group->getPersistentId(), line.peerKey, name, line.text);
+    }
 }
 
 void GroupChatForm::onTitleChanged(const QString& author, const QString& title,

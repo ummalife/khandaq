@@ -204,8 +204,9 @@ private:
     /** When the request of a contact made by accepting it came, in seconds since 1970; else 0. */
     qint64 askedSeconds(const ToxPk& publicKey) const;
     Conversation read(const IChatLog& log, bool group) const;
+    /** nodeOnline: whether our own node is online (Air::nodeOnline); if not, no presence shows. */
     Air::Entry friendEntry(Friend& frnd, const IChatLog* log, qint64 nowSeconds, bool settling,
-                           const QSet<QString>& favorites);
+                           bool nodeOnline, const QSet<QString>& favorites);
     Air::Entry groupEntry(Group& group, const IChatLog* log, const QSet<QString>& favorites);
     Air::Entry savedEntry(const QSet<QString>& favorites) const;
     /** A draft comes before what was said last; the person typing to us comes before it. */

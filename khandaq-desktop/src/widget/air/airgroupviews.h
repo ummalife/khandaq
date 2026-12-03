@@ -99,7 +99,13 @@ class AirMemberRow : public QAbstractButton
 {
     Q_OBJECT
 public:
-    explicit AirMemberRow(const Air::GroupMember& member, QWidget* parent = nullptr);
+    /**
+     * KHANDAQ (UX-1, 03.12.2026): presenceKnown false while our own node is not online: the row
+     * says the role alone, with no dot (AirStrings::groupMemberStatusText).
+     */
+    AirMemberRow(const Air::GroupMember& member, bool presenceKnown, QWidget* parent = nullptr);
+    /** The parent alone would be taken for presenceKnown, with no parent. */
+    AirMemberRow(const Air::GroupMember& member, QWidget* parent) = delete;
 
     const Air::GroupMember& member() const;
     /** KHANDAQ (inbox #81): the photo of the contact behind the member; null for the initials. */
@@ -120,6 +126,7 @@ private:
     QString statusText() const;
 
     Air::GroupMember shown;
+    bool presenceKnown = true;
     AirTile* tile = nullptr;
     QWidget* dot = nullptr;
     bool hovered = false;

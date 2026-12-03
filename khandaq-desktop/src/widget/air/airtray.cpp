@@ -259,6 +259,7 @@ AirTray::AirTray(QWidget* parent)
     headText->setSpacing(Space::s2);
     title = makeLabel(TextRole::Label, this);
     detail = makeLabel(TextRole::Caption, this);
+    detail->setObjectName(QStringLiteral("trayDetail"));
     detail->setWordWrap(true);
     headText->addWidget(title);
     headText->addWidget(detail);
@@ -375,9 +376,11 @@ bool AirTray::eventFilter(QObject* watched, QEvent* event)
     return QWidget::eventFilter(watched, event);
 }
 
-void AirTray::setItems(const QVector<AirQueueItem>& items, const QString& personName, bool personLive)
+void AirTray::setItems(const QVector<AirQueueItem>& items, const QString& personName,
+                       bool personLive, bool nodeOnline)
 {
-    detail->setText(AirStrings::text(Text::TrayWait).arg(Names::isolate(personName)));
+    detail->setText(nodeOnline ? AirStrings::text(Text::TrayWait).arg(Names::isolate(personName))
+                               : AirStrings::text(Text::NoNetworkNote));
     if (!items.isEmpty()) {
         title->setText(AirStrings::trayHeadText(items.size()));
     }

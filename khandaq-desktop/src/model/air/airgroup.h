@@ -174,6 +174,14 @@ QVector<GroupMember> withSharedNamesMarked(QVector<GroupMember> members);
  */
 QVector<GroupMember> sortedRoster(QVector<GroupMember> members);
 
+/**
+ * KHANDAQ (UX-1, 03.12.2026): the members as this device may say them while our own node is online
+ * or not (Air::nodeOnline). Not online, nobody but us is online: toxcore counts the members online
+ * for a while after the network goes, and nothing of their presence is known then
+ * (head-and-field, "Our own node is off or connecting").
+ */
+QVector<GroupMember> membersWhileOwnNode(QVector<GroupMember> members, bool nodeOnline);
+
 /** The members whose name holds the query, ignoring case and marks; all of them for no query. */
 QVector<GroupMember> filteredRoster(const QVector<GroupMember>& members, const QString& query);
 
@@ -233,6 +241,53 @@ struct GroupReach
 bool groupTakesText(int connection, quint32 peerCount);
 
 /**
+ * KHANDAQ (UX-1, 03.12.2026, #109): when what waited on this device while our own node was not
+ * online may go into a group. toxcore sends a group packet only to the members it has confirmed at
+ * that moment, and they come back one by one once our node is: on Android a text went 2 s after the
+ * node was back, most likely before the founder was among them, and the founder never got it.
+ * What waits goes once the count of the confirmed members has not grown for quietMs, or longestMs
+ * after the node came back, whichever comes first; a member who comes after that holds nothing
+ * back. Times are milliseconds of a steady clock. Online, and settled, until told otherwise.
+ */
+class NodeReturn
+{
+public:
+    static constexpr qint64 quietMs = 3000;
+    static constexpr qint64 longestMs = 15000;
+
+    explicit NodeReturn(qint64 quiet = quietMs, qint64 longest = longestMs);
+    /**
+     * Our own node is online or not at nowMs (tox_self_get_connection_status); the same again
+     * changes nothing.
+     */
+    void setOnline(bool online, qint64 nowMs);
+    /**
+     * toxcore confirms this many members of the group at nowMs (us included or not, the same way
+     * each time).
+     */
+    void setMembers(int confirmed, qint64 nowMs);
+    bool isOnline() const;
+    /** Whether what waits may go at nowMs: our node is online, and the members came back. */
+    bool settled(qint64 nowMs) const;
+    /**
+     * How long from nowMs until settled with no member more: 0 once it is, -1 while our node is
+     * not online.
+     */
+    qint64 leftMs(qint64 nowMs) const;
+
+private:
+    qint64 quiet;
+    qint64 longest;
+    bool online = true;
+    /** Since the node came back, until it settled: members who come put it off. */
+    bool settling = false;
+    qint64 backMs = 0;
+    qint64 grewMs = 0;
+    /** The count told last: one more than it is a member who came. */
+    int last = 0;
+};
+
+/**
  * Whether a member of a group is reachable now, for the counts of the group's page: peerConnection
  * is tox_group_peer_get_connection_status (a TOX_CONNECTION value), groupRelays the TCP relays the
  * groups are connected to (NetworkDiagnostics::groupRelayCount). toxcore says UDP while direct
@@ -249,9 +304,12 @@ struct GroupHint
     {
         /** No connection to the group. */
         Offline,
-        /** No connection to the group while our own node looks for the network. */
+        /**
+         * Our own node looks for the network: a message waits in transit and goes on its own
+         * (KHANDAQ UX-1, 03.12.2026), as in a person's chat.
+         */
         SelfConnecting,
-        /** No connection to the group: this computer has no network. */
+        /** This computer has no network: a message waits in transit and goes on its own. */
         SelfOffline,
         /** Nobody else is in the group yet. */
         Alone,
@@ -275,16 +333,17 @@ struct GroupHint
 
     /**
      * While our own node is not online (self, Air::nodeOnline), the line says so first, whatever
-     * toxcore still counts of the group: nothing of the members' presence is known then, and Send
-     * waits (KHANDAQ UX-1, 02.12.2026; it used to keep a group's own words while toxcore counted it
-     * connected).
+     * toxcore still counts of the group: nothing of the members' presence is known then (KHANDAQ
+     * UX-1, 02.12.2026; it used to keep a group's own words while toxcore counted it connected).
+     * KHANDAQ (UX-1, 03.12.2026): and what is sent then waits in transit, with the dot of waiting,
+     * and goes once our node is back (GroupMessageDispatcher::setSelfOnline): Send lets nothing go.
      */
     static GroupHint make(const GroupReach& reach, NetworkState self = NetworkState::Direct);
     /**
-     * Whether Send waits, for want of anyone to get the message: no connection, nobody else in the
-     * group, or nobody else online. NGC keeps no history, and this client serves none to members
-     * who come online, so a message sent then would reach nobody (the phones differ here: they keep
-     * and sync group history). One that gets to toxcore all the same, as the last member leaves,
+     * Whether Send waits, for want of anyone to get the message: no connection to the group while
+     * our own node is online, nobody else in the group, or nobody else online. NGC keeps no
+     * history, and this client serves none to members who come online, so a message sent then
+     * would reach nobody (the phones differ here: they keep and sync group history). One that gets to toxcore all the same, as the last member leaves,
      * waits on this device until the group takes it (groupTakesText, GroupMessageDispatcher).
      */
     bool sendWaits() const;

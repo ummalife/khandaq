@@ -36,6 +36,7 @@
 #include "src/core/bootstrapplanner.h"
 #include "src/core/restrictednetworkmode.h"
 #include "src/model/air/aircontactid.h"
+#include "src/model/air/airgroup.h"
 #include "src/model/air/airgroupcontact.h"
 #include "src/model/air/airgroupfilequeue.h"
 #include "src/model/air/airgroupfilerepair.h"
@@ -1242,6 +1243,13 @@ private:
     const ICoreSettings& settings;
     bool isConnected = false;
     int lastSelfConnection = -1;
+    /**
+     * KHANDAQ (UX-1, 03.12.2026): our own node and the members each group confirms after it comes
+     * back, by group number, for the files of ours that go into it (groupFileMembers); and when it
+     * came back last (monotonicMs).
+     */
+    mutable QHash<int, Air::NodeReturn> groupFileReturns;
+    qint64 selfBackMs = 0;
     /** When the relays were last counted, and how many there were (-1 before the first count). */
     QElapsedTimer relaysCounted;
     int lastRelays = -1;

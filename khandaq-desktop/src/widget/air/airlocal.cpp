@@ -326,7 +326,7 @@ QVector<Air::LocalStore::PrivateLine> AirLocal::privateLinesSince(qint64 sinceMs
 }
 
 void AirLocal::addPrivateLine(const QString& groupKey, const QString& peerKey, bool ours,
-                              const QString& text)
+                              const QString& text, bool waiting)
 {
     Air::LocalStore::PrivateLine line;
     line.groupKey = groupKey;
@@ -334,6 +334,7 @@ void AirLocal::addPrivateLine(const QString& groupKey, const QString& peerKey, b
     line.ours = ours;
     line.text = text;
     line.date = QDateTime::currentMSecsSinceEpoch();
+    line.waiting = waiting;
     if (!store.addPrivateLine(line)) {
         return;
     }
@@ -342,6 +343,22 @@ void AirLocal::addPrivateLine(const QString& groupKey, const QString& peerKey, b
     save();
     emit privateLinesChanged(Air::LocalStore::normalizedKey(groupKey),
                              Air::LocalStore::normalizedKey(peerKey));
+}
+
+QVector<Air::LocalStore::PrivateLine> AirLocal::waitingPrivateLines(const QString& groupKey) const
+{
+    return store.waitingPrivateLines(groupKey);
+}
+
+void AirLocal::privateLineWent(const Air::LocalStore::PrivateLine& line)
+{
+    if (!store.privateLineWent(line)) {
+        return;
+    }
+    saveLater.stop();
+    save();
+    emit privateLinesChanged(Air::LocalStore::normalizedKey(line.groupKey),
+                             Air::LocalStore::normalizedKey(line.peerKey));
 }
 
 void AirLocal::forgetGroup(const QString& groupKey)

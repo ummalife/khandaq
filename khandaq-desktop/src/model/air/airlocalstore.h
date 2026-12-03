@@ -226,6 +226,11 @@ public:
         QString text;
         /** When it was written or came, in milliseconds since 1970. */
         qint64 date = 0;
+        /**
+         * KHANDAQ (UX-1, 03.12.2026, #110): ours, and not gone yet: it waits on this device, in
+         * transit, for our own node and the member (GroupChatForm::sendWaitingPrivate).
+         */
+        bool waiting = false;
 
         bool operator==(const PrivateLine& other) const;
     };
@@ -452,6 +457,16 @@ public:
     QVector<PrivateLine> privateLinesSince(qint64 sinceMs) const;
     /** Keeps a private message; false for keys that are not keys or an empty text. */
     bool addPrivateLine(const PrivateLine& line);
+    /**
+     * KHANDAQ (UX-1, 03.12.2026, #110): our private messages in the group that wait to go
+     * (PrivateLine::waiting), to every member, oldest first.
+     */
+    QVector<PrivateLine> waitingPrivateLines(const QString& groupKey) const;
+    /**
+     * KHANDAQ (UX-1, 03.12.2026, #110): the waiting line went and waits no more; false for none
+     * such.
+     */
+    bool privateLineWent(const PrivateLine& line);
     /**
      * The group was left: its private messages go with it, and the members known in it. The marks
      * of its private entries stay (forgetPrivateEntries): its history may stay on this device, and

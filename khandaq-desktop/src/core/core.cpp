@@ -701,6 +701,17 @@ bool Core::checkConnection()
     if (selfLinkSinceMs < 0 || toxConnected != isConnected) {
         selfLinkSinceMs = QDateTime::currentMSecsSinceEpoch();
     }
+    if (toxConnected != isConnected) {
+        // KHANDAQ (UX-1, 03.12.2026): our files that go into groups wait for our node, then for the
+        // members it confirms (groupFileMembers).
+        const qint64 nowMs = monotonicMs();
+        if (toxConnected) {
+            selfBackMs = nowMs;
+        }
+        for (Air::NodeReturn& back : groupFileReturns) {
+            back.setOnline(toxConnected, nowMs);
+        }
+    }
     isConnected = toxConnected;
     const int connection = static_cast<int>(selfConnection);
     if (connection != lastSelfConnection) {
@@ -5822,9 +5833,24 @@ void Core::tellGroupFilesWaiting()
  * confirmed but us, and our own peer counts as one. One when toxcore cannot say, or the group is
  * not connected: the packet itself finds out, and the file stops at once as before. Called with
  * coreLoopLock held.
+ * KHANDAQ (UX-1, 03.12.2026): none while our own node is not online, as toxcore says
+ * (tox_self_get_connection_status): toxcore counts the members confirmed for up to 58 s after the
+ * network goes (GC_CONFIRMED_PEER_TIMEOUT), and took a file for nobody. None either once it is
+ * back, until the members it confirms stopped coming (Air::NodeReturn): the files wait, and start
+ * again from their BEGIN then.
  */
 int Core::groupFileMembers(int groupId) const
 {
+    auto back = groupFileReturns.find(groupId);
+    if (back == groupFileReturns.end()) {
+        back = groupFileReturns.insert(groupId, Air::NodeReturn());
+        // As it went for every group: a node that came back a while ago has settled.
+        back->setOnline(false, selfBackMs);
+        back->setOnline(isConnected, selfBackMs);
+    }
+    if (!back->isOnline()) {
+        return 0;
+    }
     Tox_Err_Group_Is_Connected connectionError;
     if (tox_group_is_connected(tox.get(), static_cast<uint32_t>(groupId), &connectionError) < 0) {
         return 1;
@@ -5833,6 +5859,11 @@ int Core::groupFileMembers(int groupId) const
     const uint32_t peers = tox_group_peer_count(tox.get(), static_cast<uint32_t>(groupId), &error);
     if (error != TOX_ERR_GROUP_PEER_QUERY_OK || peers == 0) {
         return 1;
+    }
+    const qint64 nowMs = monotonicMs();
+    back->setMembers(static_cast<int>(peers), nowMs);
+    if (!back->settled(nowMs)) {
+        return 0;
     }
     return static_cast<int>(peers) - 1;
 }

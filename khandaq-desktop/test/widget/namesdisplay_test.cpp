@@ -381,7 +381,7 @@ void TestNamesDisplay::aNameInOurWordsIsIsolatedInEveryLanguage()
                      .arg(Translator::locale().createSeparatedList(
                          {isolated, Names::isolate(one.group)})));
 
-        AirMemberRow member(members.first(), &host);
+        AirMemberRow member(members.first(), true, &host);
         QVERIFY2(member.accessibleName().startsWith(isolated + QStringLiteral(", "))
                      || member.accessibleName().startsWith(isolated + QStringLiteral("، ")),
                  qPrintable(member.accessibleName()));

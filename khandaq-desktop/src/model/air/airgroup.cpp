@@ -195,6 +195,16 @@ QVector<GroupMember> sortedRoster(QVector<GroupMember> members)
     return members;
 }
 
+QVector<GroupMember> membersWhileOwnNode(QVector<GroupMember> members, bool nodeOnline)
+{
+    if (!nodeOnline) {
+        for (GroupMember& member : members) {
+            member.online = member.online && member.isSelf;
+        }
+    }
+    return members;
+}
+
 QVector<GroupMember> filteredRoster(const QVector<GroupMember>& members, const QString& query)
 {
     const QString folded = fold(query.trimmed());
@@ -284,6 +294,62 @@ bool groupTakesText(int connection, quint32 peerCount)
     return connection >= 0 && peerCount > 1 && peerCount != std::numeric_limits<quint32>::max();
 }
 
+constexpr qint64 NodeReturn::quietMs;
+constexpr qint64 NodeReturn::longestMs;
+
+NodeReturn::NodeReturn(qint64 quiet_, qint64 longest_)
+    : quiet{quiet_}
+    , longest{longest_}
+{
+}
+
+void NodeReturn::setOnline(bool online_, qint64 nowMs)
+{
+    if (online_ == online) {
+        return;
+    }
+    online = online_;
+    settling = online;
+    backMs = nowMs;
+    grewMs = nowMs;
+    // The members it confirms from here on are the ones that came back.
+    last = 0;
+}
+
+void NodeReturn::setMembers(int confirmed, qint64 nowMs)
+{
+    if (settling && leftMs(nowMs) == 0) {
+        settling = false;
+    }
+    if (confirmed > last && settling) {
+        grewMs = nowMs;
+    }
+    last = confirmed;
+}
+
+bool NodeReturn::isOnline() const
+{
+    return online;
+}
+
+bool NodeReturn::settled(qint64 nowMs) const
+{
+    return leftMs(nowMs) == 0;
+}
+
+qint64 NodeReturn::leftMs(qint64 nowMs) const
+{
+    if (!online) {
+        return -1;
+    }
+    if (!settling) {
+        return 0;
+    }
+    const qint64 untilLongest = longest - (nowMs - backMs);
+    const qint64 untilQuiet = quiet - (nowMs - grewMs);
+    return std::max<qint64>(0, std::min(untilLongest, untilQuiet));
+}
+
 bool groupPeerReachable(int peerConnection, int groupRelays)
 {
     // TOX_CONNECTION_TCP and TOX_CONNECTION_UDP.
@@ -294,16 +360,17 @@ bool groupPeerReachable(int peerConnection, int groupRelays)
 
 GroupHint GroupHint::make(const GroupReach& reach, NetworkState self)
 {
-    // No amber dot: nothing waits in transit, Send waits instead (sendWaits).
+    // No amber dot where Send waits instead (sendWaits): nothing waits in transit then.
     GroupHint hint;
     if (!nodeOnline(self)) {
         // KHANDAQ (UX-1, 02.12.2026): our own node first, as in a person's chat and on the phones
         // (head-and-field, "Our own node is off or connecting"). toxcore counts a group connected,
         // and its members online, for a while after the network goes: the line said "All 6 get it
         // now" and Send let a message go that reached nobody. On a restricted network the app
-        // keeps connecting, more slowly (C5).
+        // keeps connecting, more slowly (C5). KHANDAQ (UX-1, 03.12.2026): what is sent then waits
+        // on this computer, in transit, as on the phones.
         hint.kind = self == NetworkState::Offline ? Kind::SelfOffline : Kind::SelfConnecting;
-        hint.dot = ComposeHint::Dot::None;
+        hint.dot = ComposeHint::Dot::Transit;
     } else if (!reach.connected) {
         hint.kind = Kind::Offline;
         hint.dot = ComposeHint::Dot::None;
@@ -330,8 +397,7 @@ GroupHint GroupHint::make(const GroupReach& reach, NetworkState self)
 
 bool GroupHint::sendWaits() const
 {
-    return kind == Kind::Offline || kind == Kind::SelfConnecting || kind == Kind::SelfOffline
-           || kind == Kind::Alone || kind == Kind::Nobody;
+    return kind == Kind::Offline || kind == Kind::Alone || kind == Kind::Nobody;
 }
 
 bool GroupHint::operator==(const GroupHint& other) const

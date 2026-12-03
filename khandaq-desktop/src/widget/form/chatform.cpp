@@ -396,6 +396,14 @@ void ChatForm::setAir(AirSource* source, AirLocal* local)
     airLocal = local;
     if (airSource) {
         connect(airSource, &AirSource::changed, &headLater, QOverload<>::of(&QTimer::start));
+        // KHANDAQ (UX-1, 03.12.2026): while our own node is not online, what we sent waits in the
+        // tray, with the mark of waiting, as for a person who is offline.
+        const auto followNode = [this] {
+            chatWidget->setPersonOnline(personReachable());
+            refreshQueue();
+        };
+        connect(airSource, &AirSource::networkChanged, this, followNode);
+        followNode();
         // KHANDAQ (beta ideas 2026-11-20): what the field holds, typed and not sent, shows in the
         // row as a draft; sending empties the field and with it the draft.
         connect(msgEdit, &ChatTextEdit::textChanged, this, [this] {
@@ -539,6 +547,12 @@ QString ChatForm::groupSeen(const Air::Reach& reach)
     return seen < 0 ? QString() : inOrder.at(seen).name;
 }
 
+bool ChatForm::personReachable() const
+{
+    return Status::isOnline(f->getStatus())
+           && (!airSource || Air::nodeOnline(airSource->networkState()));
+}
+
 void ChatForm::refreshQueue()
 {
     QVector<AirQueueItem> waiting;
@@ -555,11 +569,12 @@ void ChatForm::refreshQueue()
         }
     }
     // "In transit" only while the person is away: online, the same messages are leaving or sent,
-    // and the transcript shows them.
-    const bool online = Status::isOnline(f->getStatus());
+    // and the transcript shows them. KHANDAQ (UX-1, 03.12.2026): or while our own node is.
+    const bool online = personReachable();
     failedList->setItems(failed);
     tray->setItems(online ? QVector<AirQueueItem>{} : waiting,
-                   Air::shortName(f->getDisplayedName()), online);
+                   Air::shortName(f->getDisplayedName()), online,
+                   !airSource || Air::nodeOnline(airSource->networkState()));
     // The rows of the unsent messages are made afresh: they join the order where they stand.
     orderTabs();
 }
@@ -639,6 +654,7 @@ AirDossierInfo ChatForm::dossierInfo() const
     const QSet<qint64> hours = airLocal ? airLocal->hours(friendPk) : QSet<qint64>();
     info.strip = Air::DayStrip::make(hours, now);
     info.liveNow = online;
+    info.network = airSource ? airSource->networkState() : Air::NetworkState::Direct;
     info.hasBest = Air::bestHours(hours, now, &info.bestFrom, &info.bestTo);
     info.muted = airLocal && airLocal->isMuted(friendPk);
     const QDateTime verified = airLocal ? airLocal->verifiedAt(friendPk) : QDateTime();
@@ -1073,8 +1089,14 @@ void ChatForm::sendFilesAsChosen(const QStringList& paths, const QString& captio
         }
         if (!Status::isOnline(f->getStatus())) {
             // A Tox file goes only while both are online, and this client keeps no queue of files:
-            // the transfer would break at once.
-            refusals.append(AirStrings::text(AirText::FileOffline).arg(Names::isolate(person)));
+            // the transfer would break at once. KHANDAQ (UX-1, 03.12.2026): while our own node is
+            // not online, the person's presence is not known: its state is the reason. One that
+            // toxcore takes while it still counts them online waits for them (CoreFile).
+            const Air::NetworkState self =
+                airSource ? airSource->networkState() : Air::NetworkState::Direct;
+            refusals.append(Air::nodeOnline(self)
+                                ? AirStrings::text(AirText::FileOffline).arg(Names::isolate(person))
+                                : AirStrings::networkTitle(self));
             going.clear();
             break;
         }
@@ -1474,7 +1496,7 @@ void ChatForm::onFriendStatusChanged(const ToxPk& friendPk, Status::Status statu
     updateCallButtons();
     // Our waiting messages leave the tray for the transcript when the person comes online, and
     // go back into it when they leave.
-    chatWidget->setPersonOnline(online);
+    chatWidget->setPersonOnline(personReachable());
     refreshQueue();
     refreshHead();
 

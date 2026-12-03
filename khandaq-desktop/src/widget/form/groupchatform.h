@@ -31,6 +31,7 @@
 #include "src/persistence/igroupsettings.h"
 #include "src/widget/air/airpushtotalk.h"
 
+#include <QElapsedTimer>
 #include <QHash>
 #include <QMap>
 #include <QPointer>
@@ -301,6 +302,16 @@ private:
     /** Whether the private messages may be answered: not while you are an observer. */
     void refreshPrivateRight();
     void sendPrivate(const QString& peerKey, const QString& text);
+    /**
+     * KHANDAQ (UX-1, 03.12.2026, #110): tells privateReturn our own node and the members toxcore
+     * confirms, and sends what waits once they settled, or waits as long as is left.
+     */
+    void followPrivateReturn(int confirmed);
+    /**
+     * KHANDAQ (UX-1, 03.12.2026, #110): our private messages that wait go, in the order written, to
+     * each member toxcore lists now; those to a member it does not wait on, behind the first one.
+     */
+    void sendWaitingPrivate();
     void joinGroupCall();
     void leaveGroupCall();
     /** KHANDAQ (UX-1): what Ctrl+P held makes of the mic, while we are in the call. */
@@ -336,6 +347,14 @@ private:
     Air::GroupReach reach;
     /** The state of our own node when the roster was read last. */
     Air::NetworkState selfNetwork = Air::NetworkState::Direct;
+    /**
+     * KHANDAQ (UX-1, 03.12.2026, #110): our own node and the members who came back after it, for
+     * our private messages that wait (sendWaitingPrivate); its steady clock, and the timer that
+     * runs out when they may have settled.
+     */
+    Air::NodeReturn privateReturn;
+    QElapsedTimer privateClock;
+    QTimer privateSettle;
     Air::GroupRole selfRole = Air::GroupRole::Member;
     Air::GroupVoice voice = Air::GroupVoice::All;
     Air::ComposeRight right = Air::ComposeRight::Write;

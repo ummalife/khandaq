@@ -451,6 +451,23 @@ final class AirFileEntry
         }
     }
 
+    /**
+     * KHANDAQ (UX-1, NET-01, head-and-field "Our own node is off or connecting"): the words under a group's file that
+     * waits. Ours waits for our own node while it is not online (send_group_file), in transit, and says so in the words
+     * of the line under the field ("Waits in transit: this phone has no network. It will go on its own", or "the app is
+     * connecting"), as the desktop does (FileNote::WaitsOwnNode): nothing is known of the members then. It said "Goes
+     * when the group is online". Once our node is online, ours waits for the group; theirs waits for its sender.
+     */
+    static int groupWaitNote(final boolean outgoing, final AirModel.NetworkState network)
+    {
+        if (!outgoing)
+        {
+            return R.string.file_transfer_sender_offline;
+        }
+        final AirConversationModel.ComposeHint ownNode = AirConversationModel.ComposeHint.ownNode(network);
+        return ownNode != null ? AirChatPanel.ownNodeText(ownNode) : R.string.air_file_waits_group;
+    }
+
     /** The state of a group's file in words, from the transfer helper's reading of it. */
     static void applyGroupState(@Nullable final Context context, @Nullable final View itemRoot,
                                 @Nullable final GroupMessage m, final boolean outgoing,
@@ -477,8 +494,7 @@ final class AirFileEntry
         {
             case PENDING:
                 e.state = State.WAITING;
-                e.note = context.getString(outgoing ? R.string.air_file_waits_group
-                                                    : R.string.file_transfer_sender_offline);
+                e.note = context.getString(groupWaitNote(outgoing, AirNetworkActivity.stateNow()));
                 if (outgoing)
                 {
                     e.cancel = view -> calls.onCancel();

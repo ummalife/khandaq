@@ -1838,10 +1838,20 @@ public class HelperGroup
      */
     static void observe_own_node()
     {
-        final boolean online = own_node_online_now();
+        final AirModel.NetworkState state = AirNetworkActivity.stateNow();
+        final boolean online = AirConversationModel.nodeOnline(state);
         group_resend_settle.observe(online, group_resend_clock.getAsLong());
         MessageDeliveryWatchdog.own_node_seen(online);
+        // Our group files that wait say the state of our node while it is not online: their rows follow it.
+        if (state != own_node_state_shown)
+        {
+            own_node_state_shown = state;
+            NgcGroupFileTransfer.refreshWaitingRows();
+        }
     }
+
+    /** KHANDAQ (UX-1, NET-01): our own node as the rows of our group files that wait last said it. */
+    private static volatile AirModel.NetworkState own_node_state_shown = null;
 
     /**
      * Our own node as it was with toxcore's self connection {@code tox_connection}, before the one toxcore reports now:

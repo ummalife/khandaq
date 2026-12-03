@@ -89,6 +89,12 @@ final class NgcOutgoingFileWaits
         return groupId != null && msgIdHash != null && files.containsKey(fileKey(groupId, msgIdHash));
     }
 
+    /** The waiting files, in their order: a copy. */
+    synchronized List<File> files()
+    {
+        return new ArrayList<>(files.values());
+    }
+
     /** The groups with a waiting file, each once, in the order of their first waiting file. */
     synchronized List<String> groups()
     {

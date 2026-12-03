@@ -309,6 +309,12 @@ extension ChatPreviewController {
             if let media = media(of: file, outgoing: message.isOutgoing()) {
                 return ("", reply, media)
             }
+            // KHANDAQ (inbox #141): a voice note by what it is, as the list and the notifications; it read its file's name,
+            // the group's id in one from Android. Any other file it shows no picture of, a photo not here among them,
+            // keeps its name, as in the conversation.
+            if PushPreview.Kind(rawValue: OCTPushPreview.kind(forFileName: file.fileName)) == .voice {
+                return (String(localized: "voice_message_label"), reply, nil)
+            }
             let fileName = NameDisplay.isolate(NameDisplay.fileName(file.fileName))
             let key = message.isOutgoing() ? "chat_outgoing_file" : "chat_incoming_file"
             return (String(localized: key) + " \(fileName)", reply, nil)

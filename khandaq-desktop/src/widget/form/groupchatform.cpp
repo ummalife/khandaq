@@ -192,15 +192,11 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
     updateTile();
     connect(group, &Chat::displayedNameChanged, this, updateTile);
 
-    // The head (E13): the members and how many are online under the name, then those who get a
-    // message now. The title unfolds the dossier; renaming starts from there.
+    // The head (E13): the members and how many are online under the name. The title unfolds the
+    // dossier; renaming starts from there.
     headWidget->setDossierEnabled(true);
     headWidget->setNameEditable(false);
     headWidget->setGroupDossier(true);
-    band = new AirGetNowBand(this);
-    band->hide();
-    headWidget->addBand(band);
-    connect(band, &AirGetNowBand::clicked, this, &GroupChatForm::toggleDossier);
 
     msgEdit->setObjectName("group");
 
@@ -710,11 +706,7 @@ void GroupChatForm::refreshMembers()
                                        : AirStrings::networkTitle(selfNetwork));
     headWidget->updateCallButtons(true, inCall);
 
-    // While you may write: who gets it now, over the field and under it.
-    const QVector<Air::GroupMember> reachable =
-        nodeOnline ? Air::reachableNow(members) : QVector<Air::GroupMember>();
-    band->setMembers(reachable, memberPhotos(reachable));
-    band->setVisible(right == Air::ComposeRight::Write && !reachable.isEmpty());
+    // While you may write: who gets it now, under the field.
     if (right == Air::ComposeRight::Write) {
         composer->setReadOnly(QString(), QString());
         const Air::GroupHint hint = Air::GroupHint::make(reach, selfNetwork);
@@ -1523,12 +1515,6 @@ void GroupChatForm::onPeerNameChanged(const ToxPk& peer, const QString& oldName,
     addSystemInfoMessage(QDateTime::currentDateTime(), SystemMessageType::peerNameChanged,
                          Air::withMemberKey({oldName, newName}, peer));
     refreshLater.start();
-}
-
-void GroupChatForm::peerAudioPlaying(ToxPk peerPk)
-{
-    // Their tile in the strip is ringed while their voice comes.
-    band->setSpeaking(peerPk.toString());
 }
 
 void GroupChatForm::dragEnterEvent(QDragEnterEvent* ev)

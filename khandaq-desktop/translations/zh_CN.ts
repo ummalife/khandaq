@@ -1931,16 +1931,6 @@
         <translation>另一位成员在线，会立即收到</translation>
     </message>
     <message>
-        <source>Get it now</source>
-        <comment>group header: the strip of the members who get a message right away</comment>
-        <translation>立即收到</translation>
-    </message>
-    <message>
-        <source>Get it now: %1</source>
-        <comment>screen reader: %1 is the list of names</comment>
-        <translation>立即收到：%1</translation>
-    </message>
-    <message>
         <source>Opens the group dossier</source>
         <comment>tooltip of the group header</comment>
         <translation>打开群组资料</translation>

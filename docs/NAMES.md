@@ -576,7 +576,8 @@ receive through the same callbacks §5 already covers.
    model exposes, not what a helper returns.
 3. Regression tests for this audit's findings on that platform (list in the stage-1 report), e.g.
    desktop: a member tooltip with `<img src=file:…>` stays plain (offscreen, `textFormat()` /
-   `sizeHint`), two members with one name both listed; Android: a peer named `www.evil.example` /
+   `sizeHint`; its strip went in task 17, the gate below holds every tooltip), two members with one
+   name both listed; Android: a peer named `www.evil.example` /
    `[KQ|1|AAAA|0|Admin]x` / `khandaq-location:1,2` yields a system line without links, quote or map;
    iOS: history 0x02 with a forged name shows the local name.
 4. A gate script in `scripts/` (like `check-incoming-filename-sanitizer.py`) that fails when UI code

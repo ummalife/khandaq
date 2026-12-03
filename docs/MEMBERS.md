@@ -119,5 +119,5 @@ parts, and its threshold counts both.
 
 ## Unchanged
 
-The list of groups, who may write, the strip "Get it now", mentions, invitations, what goes over the wire, what is stored.
+The list of groups, who may write, mentions, invitations, what goes over the wire, what is stored.
 The words exist in English here; every client has them in its own translation files, with its language's plural forms.

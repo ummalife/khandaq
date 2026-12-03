@@ -740,7 +740,6 @@ signals:
      * topic lock, no connection): the group keeps the title it has.
      */
     void groupTitleChangeFailed(int groupnumber);
-    void groupPeerAudioPlaying(int groupnumber, ToxPk peerPk);
     void groupSentFailed(int groupId);
     void groupJoined(int groupnumber, GroupId groupId);
     /**

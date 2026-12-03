@@ -23,8 +23,6 @@
 #include "src/model/air/airmention.h"
 
 #include <QAbstractButton>
-#include <QBasicTimer>
-#include <QDeadlineTimer>
 #include <QHash>
 #include <QPixmap>
 #include <QSet>
@@ -34,61 +32,8 @@
 class AirTextField;
 class AirTile;
 class QLabel;
-class QPainter;
 class QTextEdit;
 class QVBoxLayout;
-
-/**
- * "Get it now" under the members line of a group (E13): the tiles of the members online besides
- * you, as many as fit, then "+N". Someone who comes online fades in, or appears at once with less
- * motion. A click, Enter or Space opens the group dossier.
- */
-class AirGetNowBand : public QAbstractButton
-{
-    Q_OBJECT
-public:
-    explicit AirGetNowBand(QWidget* parent = nullptr);
-    ~AirGetNowBand() override;
-
-    /**
-     * The members who get a message now, in the order of the strip (Air::reachableNow).
-     * KHANDAQ (inbox #81): photos, by the member's key, the photos of the contacts behind them;
-     * a member without one shows the initials.
-     */
-    void setMembers(const QVector<Air::GroupMember>& reachable,
-                    const QHash<QString, QPixmap>& photos = {});
-    /** The voice of the member with this key is coming now: their tile is ringed for a moment. */
-    void setSpeaking(const QString& key);
-
-    QSize sizeHint() const override;
-    QSize minimumSizeHint() const override;
-
-protected:
-    void paintEvent(QPaintEvent* event) override;
-    void keyPressEvent(QKeyEvent* event) override;
-    void resizeEvent(QResizeEvent* event) override;
-    void timerEvent(QTimerEvent* event) override;
-
-private:
-    /** How long a ring stays after the last packet of someone's voice. */
-    static constexpr int speakingMs = 500;
-
-    void retranslate();
-    void restyle();
-    void describe();
-    /** Places the words and as many tiles as the width takes, then "+N" for the others. */
-    void fit();
-    void paintRings(QPainter& painter);
-
-    QVector<Air::GroupMember> members;
-    QSet<QString> shownKeys;
-    QHash<QString, QDeadlineTimer> speaking;
-    QBasicTimer speakingTimer;
-    QLabel* label = nullptr;
-    QVector<AirTile*> tiles;
-    QLabel* more = nullptr;
-    QWidget* rings = nullptr;
-};
 
 /**
  * A member in the group dossier: the tile with a dot while they are online, the name ("(you)" on
@@ -241,7 +186,8 @@ public:
 
     /**
      * The members to offer, in order, the first one chosen; none hides the list. KHANDAQ (inbox
-     * #81): photos as AirGetNowBand::setMembers takes them.
+     * #81): photos, by the member's key, the photos of the contacts behind them; a member without
+     * one shows the initials.
      */
     void setChoices(const QVector<Air::MentionChoice>& choices,
                     const QHash<QString, QPixmap>& photos = {});

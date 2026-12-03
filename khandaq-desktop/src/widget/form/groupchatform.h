@@ -40,7 +40,6 @@
 namespace Ui {
 class MainWindow;
 }
-class AirGetNowBand;
 class AirGroupDossier;
 class AirLocal;
 class AirMentionList;
@@ -78,7 +77,6 @@ public:
             GroupList& groupList);
     ~GroupChatForm();
 
-    void peerAudioPlaying(ToxPk peerPk);
     /**
      * The marks kept on this device (the mutes and the private messages with members) and the
      * state of our own node, which the line under the field names while the group is not connected.
@@ -337,7 +335,6 @@ private:
     FriendList& friendList;
     QPointer<AirLocal> airLocal;
     QPointer<AirSource> airSource;
-    AirGetNowBand* band = nullptr;
     AirGroupDossier* dossier = nullptr;
     AirPrivateThread* privateThread = nullptr;
     /** The roster toxcore gave last, by role, online first. */

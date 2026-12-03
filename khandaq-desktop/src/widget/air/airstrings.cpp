@@ -419,8 +419,6 @@ const Source sources[] = {
     {Text::GroupHintAlone, QT_TRANSLATE_NOOP3("Air", "Only you are in the group so far: invite people from the group dossier", "line under the field of a group")},
     {Text::GroupHintNobody, QT_TRANSLATE_NOOP3("Air", "Nobody else is online: you can send once someone comes online", "line under the field of a group: Send waits, a message now would reach nobody")},
     {Text::GroupHintOneOther, QT_TRANSLATE_NOOP3("Air", "The other member is online and gets it now", "line under the field of a group of two")},
-    {Text::GroupGetNow, QT_TRANSLATE_NOOP3("Air", "Get it now", "group header: the strip of the members who get a message right away")},
-    {Text::GroupGetNowSpoken, QT_TRANSLATE_NOOP3("Air", "Get it now: %1", "screen reader: %1 is the list of names")},
     {Text::GroupDossierHint, QT_TRANSLATE_NOOP3("Air", "Opens the group dossier", "tooltip of the group header")},
     {Text::GroupReadOnlyObserver, QT_TRANSLATE_NOOP3("Air", "Read only. You are an observer: a moderator can give you the right to write.", "bar in place of the field of a group")},
     {Text::GroupReadOnlyModerators, QT_TRANSLATE_NOOP3("Air", "Read only. Here only the moderators and the founder write.", "bar in place of the field of a group")},

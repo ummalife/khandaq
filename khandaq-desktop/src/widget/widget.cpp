@@ -1167,7 +1167,6 @@ void Widget::onCoreChanged(Core& core_)
     connect(core, &Core::groupPeerNameChanged, this, &Widget::onGroupPeerNameChanged);
     connect(core, &Core::groupTitleChanged, this, &Widget::onGroupTitleChanged);
     connect(core, &Core::groupTitleChangeFailed, this, &Widget::onGroupTitleChangeFailed);
-    connect(core, &Core::groupPeerAudioPlaying, this, &Widget::onGroupPeerAudioPlaying);
     connect(core, &Core::emptyGroupCreated, this, &Widget::onEmptyGroupCreated);
     connect(core, &Core::groupJoined, this, &Widget::onGroupJoined);
     connect(core, &Core::groupInviteAcceptFailed, this, &Widget::onGroupInviteAcceptFailed);
@@ -5054,18 +5053,6 @@ void Widget::onGroupTitleChangeFailed(uint32_t groupnumber)
     QWidget* const anchor = form->isVisible() ? static_cast<QWidget*>(form.data()) : this;
     AirDialog::notice(anchor, AirStrings::text(AirStrings::Text::ErrorGroupRenameTitle),
                       AirStrings::text(AirStrings::Text::GroupChangeFailed));
-}
-
-void Widget::onGroupPeerAudioPlaying(int groupnumber, ToxPk peerPk)
-{
-    const GroupId& groupId = groupList->id2Key(groupnumber);
-    // Audio queued before the group went has nobody to show it (discardGroup).
-    const QSharedPointer<GroupChatForm> form = groupChatForms.value(groupId);
-    if (!form) {
-        return;
-    }
-
-    form->peerAudioPlaying(peerPk);
 }
 
 void Widget::removeGroup(Group* g, bool fake)

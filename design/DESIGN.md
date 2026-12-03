@@ -720,8 +720,8 @@ shows.
   public group, or one whose privacy is not known yet, says "52 online", "only you online now" or "not
   connected to the group" and no total. Online counts the others. With none of them online the header
   says "only you", not "nobody": your own row in the member list says you are online (tester 26.11).
-- **Get it now** is a strip of the members online besides you, under that line, while you may write.
-  A member coming online fades in (appears, with reduced motion). The strip opens the dossier.
+- **No strip of who gets it now** (owner, 03.12.2026, task 17): no tiles of the members online under
+  that line, on any client. The line counts them, and the hint under the field says who gets a message.
 - **The hint under the field** counts the others in an invite-only group: "4 of 8 get it now, the rest
   when they come online" (the plan's "of 9" counted you too), "All 4 get it now", "The other member is
   online and gets it now", "Nobody is online", "Only you are in the group so far", or that messages
@@ -1112,7 +1112,7 @@ particular to Android, is listed here.
   joined from a card goes by the invitation's name until toxcore has its own, as iOS passes the
   invitation's name when it accepts (`HelperGroup.name_group_from_invitation`); it stood under the
   first characters of its ID until it connected.
-- **Groups:** the header line, Get it now, the hint, the countdown over the last tenth of 1372 bytes
+- **Groups:** the header line, the hint, the countdown over the last tenth of 1372 bytes
   and the read-only bar are ports of iOS (`AirGroupModel`, `AirGroupPanel`). Roles read as words and
   only the founder and the moderators see the role actions. Leave and Delete in the list ask in the
   app's language with the verb on the button ("Leave QA roles?" with Leave the group; Delete). Since

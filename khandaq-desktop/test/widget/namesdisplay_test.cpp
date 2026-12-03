@@ -95,7 +95,6 @@ class TestNamesDisplay : public QObject
 private slots:
     void initTestCase();
     void cleanupTestCase();
-    void aMemberTooltipIsText();
     void aCroppingLabelShowsText();
     void aMessageBoxShowsText();
     void aLinuxNotificationBodyIsEscaped();
@@ -126,39 +125,6 @@ void TestNamesDisplay::initTestCase()
 void TestNamesDisplay::cleanupTestCase()
 {
     QDesktopServices::unsetUrlHandler(QStringLiteral("file"));
-}
-
-/** Audit D-1: the tooltip of a member's tile in the strip of a group (AirGetNowBand). */
-void TestNamesDisplay::aMemberTooltipIsText()
-{
-    const QStringList names{QStringLiteral("<img src=\"file://%1\">").arg(probe),
-                            QStringLiteral("<a href=\"https://evil.example/login\">Khandaq Support</a>"),
-                            QStringLiteral("<font size=7 color=red>SUPPORT</font>")};
-    QWidget host;
-    auto* const band = new AirGetNowBand(&host);
-    QVector<Air::GroupMember> members;
-    for (int index = 0; index < names.size(); ++index) {
-        Air::GroupMember member;
-        member.peerId = static_cast<quint32>(index + 1);
-        member.name = names.at(index);
-        member.online = true;
-        member.publicKey = QString::number(index + 1).repeated(64);
-        members.append(member);
-    }
-    band->setMembers(members);
-    const QList<AirTile*> tiles = band->findChildren<AirTile*>();
-    QCOMPARE(tiles.size(), names.size());
-    for (int index = 0; index < names.size(); ++index) {
-        const QString tip = tiles.at(index)->toolTip();
-        // A tooltip is shown by a label that guesses its format (QTipLabel, Qt::AutoText).
-        QLabel shown;
-        shown.setText(tip);
-        QTextDocument document;
-        document.setHtml(tip);
-        QVERIFY2(document.toPlainText() == names.at(index), qPrintable(names.at(index)));
-        QVERIFY2(!hasMarkup(tip), qPrintable(names.at(index)));
-        QVERIFY2(shown.sizeHint().height() < probeHeight / 2, qPrintable(names.at(index)));
-    }
 }
 
 /** NAMES.md §6.1: a cropping label shows a name as it is written (the rows of the list, the header). */
@@ -294,9 +260,9 @@ void TestNamesDisplay::aPercentInANameStaysInIt()
  * UX-1 (task 13, the places of the audit): a name, or a quote, inside our words stands between FSI
  * and PDI wherever the desktop puts it, in every language of the app (NAMES.md §6.2): the title of
  * the bar of a reply, the words of a reaction, and what a screen reader says of an invitation, a
- * request from a member of a group, a row of the list, a hit of the search, an entry, the strip of
- * who gets a message now, a member and a private message of a group. An Arabic name in an English
- * and a Russian interface, a Latin one in an Arabic interface.
+ * request from a member of a group, a row of the list, a hit of the search, an entry, a member and
+ * a private message of a group. An Arabic name in an English and a Russian interface, a Latin one
+ * in an Arabic interface.
  */
 void TestNamesDisplay::aNameInOurWordsIsIsolatedInEveryLanguage()
 {
@@ -364,7 +330,6 @@ void TestNamesDisplay::aNameInOurWordsIsIsolatedInEveryLanguage()
                  where.constData());
 
         QWidget host;
-        auto* const band = new AirGetNowBand(&host);
         QVector<Air::GroupMember> members;
         for (const QString& who : {name, one.group}) {
             Air::GroupMember member;
@@ -374,12 +339,6 @@ void TestNamesDisplay::aNameInOurWordsIsIsolatedInEveryLanguage()
             member.publicKey = QString::number(members.size() + 1).repeated(64);
             members.append(member);
         }
-        band->setMembers(members);
-        // The names in a list of the app's language, not of the system's.
-        QCOMPARE(band->accessibleName(),
-                 AirStrings::text(Text::GroupGetNowSpoken)
-                     .arg(Translator::locale().createSeparatedList(
-                         {isolated, Names::isolate(one.group)})));
 
         AirMemberRow member(members.first(), true, &host);
         QVERIFY2(member.accessibleName().startsWith(isolated + QStringLiteral(", "))

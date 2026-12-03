@@ -28,25 +28,20 @@
 #include "src/widget/air/airwidgets.h"
 #include "src/widget/translator.h"
 
-#include <QGraphicsOpacityEffect>
-#include <QTimerEvent>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QMouseEvent>
-#include <QLocale>
 #include <QPainter>
 #include <QPainterPath>
 #include <QStyle>
 #include <QTextEdit>
 #include <QVBoxLayout>
-#include <QVariantAnimation>
 
 #include <functional>
 
 using AirStrings::Text;
 using AirTokens::Color;
 using AirTokens::TextRole;
-namespace Motion = AirTokens::Motion;
 namespace Radius = AirTokens::Radius;
 namespace Size = AirTokens::Size;
 namespace Space = AirTokens::Space;
@@ -108,51 +103,6 @@ private:
     std::function<QColor()> ground;
 };
 
-/** A layer over its siblings that the pointer passes through; the owner says what it paints. */
-class OverLayer : public QWidget
-{
-public:
-    OverLayer(std::function<void(QPainter&)> paint_, QWidget* parent)
-        : QWidget(parent)
-        , paint{std::move(paint_)}
-    {
-        setAttribute(Qt::WA_TransparentForMouseEvents);
-        setAttribute(Qt::WA_NoSystemBackground);
-    }
-
-protected:
-    void paintEvent(QPaintEvent*) override
-    {
-        QPainter painter(this);
-        painter.setRenderHint(QPainter::Antialiasing);
-        paint(painter);
-    }
-
-private:
-    std::function<void(QPainter&)> paint;
-};
-
-/** Fades a tile in over the state duration; it is fully there at once with less motion. */
-void fadeIn(QWidget* tile)
-{
-    if (air().reducedMotion()) {
-        return;
-    }
-    auto* const effect = new QGraphicsOpacityEffect(tile);
-    effect->setOpacity(0.0);
-    tile->setGraphicsEffect(effect);
-    auto* const animation = new QVariantAnimation(tile);
-    animation->setStartValue(0.0);
-    animation->setEndValue(1.0);
-    animation->setDuration(air().duration(Motion::state));
-    animation->setEasingCurve(air().easeOut());
-    QObject::connect(animation, &QVariantAnimation::valueChanged, effect,
-                     [effect](const QVariant& value) { effect->setOpacity(value.toReal()); });
-    QObject::connect(animation, &QVariantAnimation::finished, tile,
-                     [tile] { tile->setGraphicsEffect(nullptr); });
-    animation->start(QAbstractAnimation::DeleteWhenStopped);
-}
-
 /**
  * The note under a contact's name in the invitation list: in the group already (KHANDAQ
  * 29.11.2026, inbox #70), or offline now, their invitation waiting for them (0.2.60); none else.
@@ -166,223 +116,6 @@ QString inviteNote(const Air::InviteCandidate& candidate)
                                                       : QString();
 }
 } // namespace
-
-// ---- AirGetNowBand ----
-
-AirGetNowBand::AirGetNowBand(QWidget* parent)
-    : QAbstractButton(parent)
-{
-    setObjectName(QStringLiteral("groupGetNow"));
-    setCursor(Qt::PointingHandCursor);
-    setFocusPolicy(Qt::StrongFocus);
-    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    label = new QLabel(this);
-    label->setTextFormat(Qt::PlainText);
-    more = new QLabel(this);
-    more->setTextFormat(Qt::PlainText);
-    more->hide();
-    rings = new OverLayer([this](QPainter& painter) { paintRings(painter); }, this);
-    connect(&AirStyle::instance(), &AirStyle::changed, this, &AirGetNowBand::restyle);
-    Translator::registerHandler(std::bind(&AirGetNowBand::retranslate, this), this);
-    restyle();
-    retranslate();
-}
-
-AirGetNowBand::~AirGetNowBand()
-{
-    Translator::unregister(this);
-}
-
-void AirGetNowBand::setMembers(const QVector<Air::GroupMember>& reachable,
-                               const QHash<QString, QPixmap>& photos)
-{
-    // Someone who has just come online fades in; the first fill shows everyone at once.
-    const bool fade = !shownKeys.isEmpty() && isVisible();
-    const QSet<QString> before = shownKeys;
-    members = reachable;
-    shownKeys.clear();
-    while (tiles.size() > members.size()) {
-        delete tiles.takeLast();
-    }
-    while (tiles.size() < members.size()) {
-        auto* const tile = new AirTile(Size::tileCompact, this);
-        tile->show();
-        tiles.append(tile);
-    }
-    for (int index = 0; index < members.size(); ++index) {
-        const Air::GroupMember& member = members.at(index);
-        AirTile* const tile = tiles.at(index);
-        tile->setPerson(member.name, Air::toneIndex(member.toneKey()));
-        tile->setPhoto(photos.value(member.publicKey));
-        // KHANDAQ (names, 30.11.2026, audit D-1): a tooltip is rich text whenever it looks like
-        // markup: a member named <img src=file:...> had the picture loaded, <a> and <font> applied.
-        tile->setToolTip(Qt::convertFromPlainText(member.name, Qt::WhiteSpaceNormal));
-        shownKeys.insert(member.toneKey());
-        if (fade && !before.contains(member.toneKey())) {
-            fadeIn(tile);
-        }
-    }
-    describe();
-    fit();
-    updateGeometry();
-}
-
-void AirGetNowBand::setSpeaking(const QString& key)
-{
-    if (!shownKeys.contains(key)) {
-        return;
-    }
-    // Each packet of their voice keeps the ring for a while; it goes when they stop.
-    speaking.insert(key, QDeadlineTimer(speakingMs));
-    if (!speakingTimer.isActive()) {
-        speakingTimer.start(speakingMs / 2, this);
-    }
-    rings->update();
-}
-
-void AirGetNowBand::paintRings(QPainter& painter)
-{
-    // A member whose voice is coming has their tile outlined in the online colour.
-    const qreal stroke = Stroke::strong;
-    painter.setPen(QPen(air().color(Color::Live), stroke));
-    painter.setBrush(Qt::NoBrush);
-    for (int index = 0; index < members.size() && index < tiles.size(); ++index) {
-        const AirTile* const tile = tiles.at(index);
-        if (tile->isVisible() && speaking.contains(members.at(index).toneKey())) {
-            const qreal in = stroke / 2;
-            painter.drawRoundedRect(QRectF(tile->geometry()).adjusted(in, in, -in, -in),
-                                    Radius::control - in, Radius::control - in);
-        }
-    }
-}
-
-void AirGetNowBand::timerEvent(QTimerEvent* event)
-{
-    if (event->timerId() != speakingTimer.timerId()) {
-        QAbstractButton::timerEvent(event);
-        return;
-    }
-    for (auto it = speaking.begin(); it != speaking.end();) {
-        it = it.value().hasExpired() ? speaking.erase(it) : std::next(it);
-    }
-    if (speaking.isEmpty()) {
-        speakingTimer.stop();
-    }
-    rings->update();
-}
-
-void AirGetNowBand::retranslate()
-{
-    label->setText(AirStrings::text(Text::GroupGetNow));
-    setToolTip(AirStrings::text(Text::GroupDossierHint));
-    describe();
-    fit();
-    updateGeometry();
-}
-
-void AirGetNowBand::restyle()
-{
-    label->setFont(air().font(TextRole::Caption));
-    AirPaint::textColor(label, air().color(Color::Ink3));
-    more->setFont(air().font(TextRole::Caption));
-    AirPaint::textColor(more, air().color(Color::Ink2));
-    fit();
-    update();
-}
-
-void AirGetNowBand::describe()
-{
-    // KHANDAQ (UX-1): each name isolated in our words (docs/NAMES.md §6.2), in a list of the
-    // language the app speaks, not of the system.
-    QStringList names;
-    for (const Air::GroupMember& member : members) {
-        names.append(Names::isolate(member.name));
-    }
-    setAccessibleName(AirStrings::text(Text::GroupGetNowSpoken)
-                          .arg(Translator::locale().createSeparatedList(names)));
-    setAccessibleDescription(AirStrings::text(Text::GroupDossierHint));
-}
-
-void AirGetNowBand::fit()
-{
-    const int labelWidth = label->sizeHint().width();
-    const int height = this->height();
-    const auto place = [this, height](QWidget* widget, int x, int width, int widgetHeight) {
-        widget->setGeometry(visual(this, QRect(x, (height - widgetHeight) / 2, width, widgetHeight)));
-    };
-    place(label, 0, labelWidth, label->sizeHint().height());
-
-    int x = labelWidth + Space::s8;
-    const int room = width() - x;
-    const int count = members.size();
-    const QFontMetrics metrics(more->font());
-    // "+3", in the digits of the app's language.
-    const auto moreText = [](int hidden) {
-        return QStringLiteral("+%1").arg(AirStrings::appNumber(hidden));
-    };
-    const auto moreWidth = [&metrics, &moreText](int hidden) {
-        return hidden > 0 ? Space::s4 + metrics.horizontalAdvance(moreText(hidden)) : 0;
-    };
-    int shown = count;
-    while (shown > 0
-           && shown * (Size::tileCompact + Space::s4) - Space::s4 + moreWidth(count - shown) > room) {
-        --shown;
-    }
-    for (int index = 0; index < tiles.size(); ++index) {
-        AirTile* const tile = tiles.at(index);
-        tile->setVisible(index < shown);
-        if (index < shown) {
-            place(tile, x, Size::tileCompact, Size::tileCompact);
-            x += Size::tileCompact + Space::s4;
-        }
-    }
-    const int hidden = count - shown;
-    more->setVisible(hidden > 0);
-    if (hidden > 0) {
-        more->setText(moreText(hidden));
-        const int start = shown > 0 ? x : labelWidth + Space::s8;
-        place(more, start, metrics.horizontalAdvance(more->text()) + 1, more->sizeHint().height());
-    }
-    rings->setGeometry(rect());
-    rings->raise();
-}
-
-QSize AirGetNowBand::sizeHint() const
-{
-    const int tilesWidth = members.size() * (Size::tileCompact + Space::s4);
-    return QSize(label->sizeHint().width() + Space::s8 + tilesWidth, Size::tileCompact);
-}
-
-QSize AirGetNowBand::minimumSizeHint() const
-{
-    return QSize(label->sizeHint().width(), Size::tileCompact);
-}
-
-void AirGetNowBand::paintEvent(QPaintEvent*)
-{
-    if (!AirPaint::keyboardFocus(this)) {
-        return;
-    }
-    QPainter painter(this);
-    painter.setRenderHint(QPainter::Antialiasing);
-    AirPaint::focusRing(painter, QRectF(rect()), Radius::small);
-}
-
-void AirGetNowBand::keyPressEvent(QKeyEvent* event)
-{
-    if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) {
-        event->accept();
-        click();
-        return;
-    }
-    QAbstractButton::keyPressEvent(event);
-}
-
-void AirGetNowBand::resizeEvent(QResizeEvent* event)
-{
-    QAbstractButton::resizeEvent(event);
-    fit();
-}
 
 // ---- AirMemberRow ----
 

@@ -620,8 +620,6 @@ void CoreAV::groupCallCallback(void* tox, uint32_t group, uint32_t peer, const i
         return;
     }
 
-    emit c->groupPeerAudioPlaying(group, peerPk);
-
     auto it = cav->groupCalls.find(group);
     if (it == cav->groupCalls.end()) {
         return;

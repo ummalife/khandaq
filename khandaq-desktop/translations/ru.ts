@@ -1960,16 +1960,6 @@
         <translation>Второй участник в сети и получит сразу</translation>
     </message>
     <message>
-        <source>Get it now</source>
-        <comment>group header: the strip of the members who get a message right away</comment>
-        <translation>Получат сразу</translation>
-    </message>
-    <message>
-        <source>Get it now: %1</source>
-        <comment>screen reader: %1 is the list of names</comment>
-        <translation>Получат сразу: %1</translation>
-    </message>
-    <message>
         <source>Opens the group dossier</source>
         <comment>tooltip of the group header</comment>
         <translation>Открывает досье группы</translation>

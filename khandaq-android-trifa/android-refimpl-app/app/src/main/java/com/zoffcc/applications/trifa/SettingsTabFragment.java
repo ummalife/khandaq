@@ -1,6 +1,7 @@
 package com.zoffcc.applications.trifa;
 
 import org.khandaq.messenger.BuildConfig;
+import org.khandaq.messenger.KhandaqSupport;
 import org.khandaq.messenger.R;
 
 import android.app.Activity;
@@ -26,6 +27,8 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.text.BidiFormatter;
+import androidx.core.text.TextDirectionHeuristicsCompat;
 import androidx.fragment.app.Fragment;
 
 import java.util.ArrayList;
@@ -300,8 +303,7 @@ public class SettingsTabFragment extends Fragment
                 addNetworkRows(context);
                 break;
             case HELP:
-                AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(
-                        context, navigationRow(context, R.string.settings_faq, this::openFaq)));
+                addHelpRows(context);
                 break;
             default:
                 // Calls, Startup and Debugging: their preferences alone.
@@ -930,11 +932,43 @@ public class SettingsTabFragment extends Fragment
                                 getString(R.string.air_settings_background_notification_failed), true);
     }
 
+    /**
+     * Help: the questions of the site, then the support rows that stood in About until task 19C (G-20): the crash
+     * report and the mail hand over to another app and carry the chevron, copying stays here and has none.
+     */
+    private void addHelpRows(final Context context)
+    {
+        final AirSettingRow faq = navigationRow(context, R.string.settings_faq, this::openFaq);
+        final AirSettingRow crash = new AirSettingRow(context, getString(R.string.Aboutpage_2), true)
+                .detail(getString(R.string.about_crash_report_subtitle));
+        crash.setOnClickListener(v -> {
+            final Activity activity = getActivity();
+            if (activity != null)
+            {
+                SupportActions.sendCrashReport(activity, crash);
+            }
+        });
+        final AirSettingRow diagnostics = new AirSettingRow(context, getString(R.string.about_copy_diagnostics), false)
+                .detail(getString(R.string.about_copy_diagnostics_subtitle));
+        diagnostics.setOnClickListener(v -> SupportActions.copyDiagnostics(v.getContext()));
+        final AirSettingRow feedback = new AirSettingRow(context, getString(R.string.about_send_feedback), true)
+                .detail(BidiFormatter.getInstance().unicodeWrap(KhandaqSupport.FEEDBACK_EMAIL,
+                                                                TextDirectionHeuristicsCompat.LTR));
+        feedback.setOnClickListener(v -> {
+            final Activity activity = getActivity();
+            if (activity != null)
+            {
+                SupportActions.sendFeedback(activity);
+            }
+        });
+        AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, faq, crash, diagnostics, feedback));
+    }
+
     private void openFaq()
     {
         try
         {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://khandaq.org")));
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(KhandaqSupport.FAQ_URL)));
         }
         catch (Exception ignored)
         {

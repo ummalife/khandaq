@@ -158,7 +158,7 @@ public class SettingsSectionScreensTest
         assertTrue(caseOf("DATA_AND_STORAGE").contains("attachmentDownloadRow(context, prefs)"));
         assertTrue(caseOf("PROFILE_TRANSFER").contains("addTransferRows(context);"));
         assertTrue(caseOf("NETWORK").contains("addNetworkRows(context);"));
-        assertTrue(caseOf("HELP").contains("navigationRow(context, R.string.settings_faq, this::openFaq)"));
+        assertTrue(caseOf("HELP").contains("addHelpRows(context);"));
 
         final String open = body(tab(), "void openSection(final SettingsSection section)");
         assertTrue(open.contains("final boolean preferences = SettingsActivity.GeneralPreferenceFragment.platesIn(section)"

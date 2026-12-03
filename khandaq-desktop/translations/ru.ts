@@ -4282,9 +4282,9 @@
         <translation>Сообщить о проблеме</translation>
     </message>
     <message>
-        <source>License</source>
+        <source>Licenses</source>
         <comment>Settings, About: group of the license notice</comment>
-        <translation>Лицензия</translation>
+        <translation>Лицензии</translation>
     </message>
     <message>
         <source>Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.</source>

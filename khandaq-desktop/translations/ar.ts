@@ -4337,9 +4337,9 @@
         <translation>الإبلاغ عن مشكلة</translation>
     </message>
     <message>
-        <source>License</source>
+        <source>Licenses</source>
         <comment>Settings, About: group of the license notice</comment>
-        <translation>الترخيص</translation>
+        <translation>التراخيص</translation>
     </message>
     <message>
         <source>Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.</source>

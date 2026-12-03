@@ -1059,7 +1059,7 @@ const Source sources[] = {
     {Text::SettingsWebsite, QT_TRANSLATE_NOOP3("Air", "Website", "Settings, About: link to khandaq.org")},
     {Text::SettingsContributors, QT_TRANSLATE_NOOP3("Air", "qTox contributors", "Settings, About: link to the list of qTox contributors")},
     {Text::SettingsReport, QT_TRANSLATE_NOOP3("Air", "Report a problem", "Settings, About: opens the website with a report that names the versions")},
-    {Text::SettingsLicense, QT_TRANSLATE_NOOP3("Air", "License", "Settings, About: group of the license notice")},
+    {Text::SettingsLicense, QT_TRANSLATE_NOOP3("Air", "Licenses", "Settings, About: group of the license notice")},
     {Text::NotifyNewMessage, QT_TRANSLATE_NOOP3("Air", "New message", "notification and band: what came, when message text is not shown")},
     {Text::NotifyNewGroupMessage, QT_TRANSLATE_NOOP3("Air", "New group message", "notification: what came in a group, when message text is not shown")},
     {Text::NotifyIncomingFile, QT_TRANSLATE_NOOP3("Air", "Incoming file", "notification and band: a file came, when file names are not shown")},

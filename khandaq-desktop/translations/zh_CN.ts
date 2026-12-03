@@ -4237,9 +4237,9 @@
         <translation>报告问题</translation>
     </message>
     <message>
-        <source>License</source>
+        <source>Licenses</source>
         <comment>Settings, About: group of the license notice</comment>
-        <translation>许可协议</translation>
+        <translation>许可证</translation>
     </message>
     <message>
         <source>Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.</source>

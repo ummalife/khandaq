@@ -178,6 +178,7 @@ private slots:
     void theLanguageIsARowOfTheListAfterAppearance();
     void theLanguageIsMatchSystemThenTheFourLanguages();
     void helpOpensTheQuestionsAndTheReport();
+    void theLicencesAreLicensesInEveryLanguage();
 
 private:
     QStringList shownSections() const;
@@ -491,6 +492,28 @@ void TestAirSettingsPage::helpOpensTheQuestionsAndTheReport()
     QCOMPARE(opened.links.at(0), QUrl(QStringLiteral("https://khandaq.org/#questions")));
     QCOMPARE(opened.links.at(1).host(), QStringLiteral("khandaq.org"));
     QVERIFY(opened.links.at(1).query(QUrl::FullyDecoded).contains(QStringLiteral("Khandaq version: ")));
+}
+
+void TestAirSettingsPage::theLicencesAreLicensesInEveryLanguage()
+{
+    // KHANDAQ (task 19C, SET-14): the licences are Licenses on every client, in the words of the
+    // four languages; the desktop said License, Android Open source licenses, iOS Acknowledgements.
+    QWidget* const licences =
+        pane(QStringLiteral("about"))->findChild<QWidget*>(QStringLiteral("settingsGroup_licence"));
+    QVERIFY(licences);
+    const QList<QPair<QString, QString>> names = {
+        {QStringLiteral("en"), QStringLiteral("Licenses")},
+        {QStringLiteral("ru"), QStringLiteral("Лицензии")},
+        {QStringLiteral("ar"), QStringLiteral("التراخيص")},
+        {QStringLiteral("zh_CN"), QStringLiteral("许可证")}};
+    for (const auto& name : names) {
+        Translator::translate(name.first);
+        QStringList words;
+        for (const QLabel* const label : licences->findChildren<QLabel*>()) {
+            words.append(label->text());
+        }
+        QVERIFY2(words.contains(name.second), qPrintable(name.first));
+    }
 }
 
 int main(int argc, char* argv[])

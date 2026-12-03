@@ -2,7 +2,9 @@ package com.zoffcc.applications.trifa;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Color;
+import android.util.Log;
 import android.util.TypedValue;
 import android.view.GestureDetector;
 import android.view.Gravity;
@@ -29,6 +31,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import static com.zoffcc.applications.trifa.TrifaToxService.orma;
+
 /**
  * KHANDAQ (owner task 4): the viewer of a photo or a video of an album pages through the album (DESIGN-media-albums.md,
  * section 4.3): a throw sideways, of a photo not zoomed in, opens the item next to it (to the left in a language read
@@ -39,6 +43,8 @@ import java.util.WeakHashMap;
  */
 final class MediaAlbumViewer
 {
+    private static final String TAG = "trifa.MediaAlbumViewer";
+
     /** How long an album tapped waits for its viewer to open (a photo kept encrypted is decrypted first). */
     static final long PENDING_MS = 30_000L;
 
@@ -112,20 +118,54 @@ final class MediaAlbumViewer
     }
 
     /**
-     * KHANDAQ (task 14, 03.12.2026): what saves the item of an album {@code activity} shows into the gallery, as Save
-     * all does (MediaAlbumActions.saveOne); null for a viewer of no album, and for an item of ours, which Save all
-     * leaves out as well.
+     * KHANDAQ (task 14, 03.12.2026): what saves the item {@code activity} shows into the gallery, as Save all does
+     * (MediaAlbumActions.saveOne): the item of an album it pages through, else the one photo or video it was opened on
+     * (rowOf); null when it knows neither, and for an item of ours, which Save all leaves out as well.
      */
     @Nullable
     static Runnable saveOf(final Activity activity)
     {
         final Pages page = SHOWN.get(activity);
-        if (page == null)
+        final Object row = (page != null) ? page.rows.get(page.at) : rowOf(activity.getIntent());
+        return savable(row) ? () -> MediaAlbumActions.saveOne(activity, row) : null;
+    }
+
+    /**
+     * KHANDAQ (task 14, 03.12.2026): the row of the message a viewer was opened on, by the id and the chat its opener
+     * put in {@code intent} (ChatMediaHelper.putMessage): a Message of a person's chat or a GroupMessage of a group's;
+     * null when either is missing or the row is gone. The chat is never guessed from the path or the id.
+     */
+    @Nullable
+    static Object rowOf(@Nullable final Intent intent)
+    {
+        if ((intent == null) || (orma == null))
         {
             return null;
         }
-        final Object row = page.rows.get(page.at);
-        return savable(row) ? () -> MediaAlbumActions.saveOne(activity, row) : null;
+        final long id = intent.getLongExtra(ChatMediaHelper.EXTRA_MESSAGE_ID, -1L);
+        final String chat = intent.getStringExtra(ChatMediaHelper.EXTRA_MESSAGE_CHAT);
+        if ((id < 0) || (chat == null))
+        {
+            return null;
+        }
+        try
+        {
+            if (ChatMediaHelper.CHAT_PERSON.equals(chat))
+            {
+                final List<Message> rows = orma.selectFromMessage().idEq(id).toList();
+                return rows.isEmpty() ? null : rows.get(0);
+            }
+            if (ChatMediaHelper.CHAT_GROUP.equals(chat))
+            {
+                final List<GroupMessage> rows = orma.selectFromGroupMessage().idEq(id).toList();
+                return rows.isEmpty() ? null : rows.get(0);
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "rowOf:EE:" + e.getClass().getSimpleName());
+        }
+        return null;
     }
 
     /** Whether Save puts {@code row} into the gallery: an item of theirs; the viewer pages only what is here. */

@@ -54,6 +54,12 @@ public final class ChatMediaHelper
     public static final String EXTRA_TIMESTAMP = "timestamp_millis";
     // KHANDAQ (Khandaq Testers 8263): the name of a file the PDF viewer shows and hands to another app.
     public static final String EXTRA_DISPLAY_NAME = "display_name";
+    // KHANDAQ (task 14, 03.12.2026): the chat of the message a viewer shows, a person's or a group's, put there by
+    // what opens the viewer; Save to the phone of one photo or video reads its row by it and EXTRA_MESSAGE_ID. A
+    // viewer without it offers no Save: the chat is never guessed from the path.
+    public static final String EXTRA_MESSAGE_CHAT = "message_chat";
+    static final String CHAT_PERSON = "person";
+    static final String CHAT_GROUP = "group";
 
     public static final String MODE_IMAGE = "image";
     public static final String MODE_VIDEO = "video";
@@ -90,6 +96,17 @@ public final class ChatMediaHelper
         }
         intent.putExtra(EXTRA_SENDER_NAME, (senderName == null) ? "" : senderName);
         intent.putExtra(EXTRA_TIMESTAMP, timestampMillis);
+    }
+
+    /** KHANDAQ (task 14, 03.12.2026): the message a viewer shows, its id and the chat it is in. */
+    static void putMessage(final Intent intent, final long messageId, final boolean group)
+    {
+        if (intent == null)
+        {
+            return;
+        }
+        intent.putExtra(EXTRA_MESSAGE_ID, messageId);
+        intent.putExtra(EXTRA_MESSAGE_CHAT, group ? CHAT_GROUP : CHAT_PERSON);
     }
 
     // KHANDAQ (Figma): fills the media viewer top overlay (back + sender name + date).
@@ -163,8 +180,8 @@ public final class ChatMediaHelper
 
         if ((mimeType != null) && mimeType.startsWith("video/"))
         {
-            openVideoViewer(context, message.filename_fullpath, message.id, message.storage_frame_work, exportPath,
-                            mimeType, senderNameForMessage(message), message.sent_timestamp);
+            openVideoViewer(context, message.filename_fullpath, message.id, false, message.storage_frame_work,
+                            exportPath, mimeType, senderNameForMessage(message), message.sent_timestamp);
             return;
         }
 
@@ -220,6 +237,7 @@ public final class ChatMediaHelper
             {
                 final Intent intent = new Intent(context, ImageviewerActivity_SD.class);
                 putMediaMeta(intent, sn, ts);
+                putMessage(intent, message.id, false);
                 intent.putExtra("image_filename", message.filename_fullpath);
                 intent.putExtra("image_cache_key", message.filename_fullpath + "#" + message.id);
                 intent.putExtra("storage_frame_work", "1");
@@ -231,6 +249,7 @@ public final class ChatMediaHelper
             {
                 final Intent intent = new Intent(context, ImageviewerActivity_SD.class);
                 putMediaMeta(intent, sn, ts);
+                putMessage(intent, message.id, false);
                 intent.putExtra("image_filename", exportPath);
                 intent.putExtra("image_cache_key", exportPath + "#" + message.id);
                 context.startActivity(intent);
@@ -246,6 +265,7 @@ public final class ChatMediaHelper
                 {
                     final Intent intent = new Intent(context, ImageviewerActivity_SD.class);
                 putMediaMeta(intent, sn, ts);
+                    putMessage(intent, message.id, false);
                     intent.putExtra("image_filename", directLocal.getAbsolutePath());
                     intent.putExtra("image_cache_key", directLocal.getAbsolutePath() + "#" + message.id);
                     context.startActivity(intent);
@@ -278,6 +298,7 @@ public final class ChatMediaHelper
                         {
                             final Intent intent = new Intent(context, ImageviewerActivity_SD.class);
                             putMediaMeta(intent, sn, ts);
+                            putMessage(intent, msg_id, false);
                             intent.putExtra("image_filename", finalPath);
                             intent.putExtra("image_cache_key", finalPath + "#" + msg_id);
                             context.startActivity(intent);
@@ -296,6 +317,7 @@ public final class ChatMediaHelper
             {
                 final Intent intent = new Intent(context, ImageviewerActivity_SD.class);
                 putMediaMeta(intent, sn, ts);
+                putMessage(intent, message.id, false);
                 intent.putExtra("image_filename", direct.getAbsolutePath());
                 intent.putExtra("image_cache_key", direct.getAbsolutePath() + "#" + message.id);
                 context.startActivity(intent);
@@ -351,7 +373,7 @@ public final class ChatMediaHelper
         if ((mimeType != null) && mimeType.startsWith("video/"))
         {
             final String mediaPath = HelperFiletransfer.resolveGroupMessageMediaPath(fresh);
-            openVideoViewer(context, mediaPath, fresh.id, fresh.storage_frame_work, exportPath,
+            openVideoViewer(context, mediaPath, fresh.id, true, fresh.storage_frame_work, exportPath,
                             mimeType, "", fresh.sent_timestamp);
             return;
         }
@@ -463,18 +485,19 @@ public final class ChatMediaHelper
         }
         // Group sender name resolution is deferred (gallery phase); show date only for now.
         putMediaMeta(intent, "", timestampSecs);
+        putMessage(intent, messageId, true);
         context.startActivity(intent);
     }
 
     public static void openVideoViewer(Context context, Message message, String exportPath, String mimeType)
     {
-        openVideoViewer(context, message.filename_fullpath, message.id, message.storage_frame_work, exportPath,
+        openVideoViewer(context, message.filename_fullpath, message.id, false, message.storage_frame_work, exportPath,
                         mimeType, senderNameForMessage(message), message.sent_timestamp);
     }
 
     static void openVideoViewer(final Context context, final String vfsPath, final long messageId,
-                                final boolean storageFramework, final String exportPath, final String mimeType,
-                                final String senderName, final long timestampSecs)
+                                final boolean group, final boolean storageFramework, final String exportPath,
+                                final String mimeType, final String senderName, final long timestampSecs)
     {
         if (context == null)
         {
@@ -499,7 +522,7 @@ public final class ChatMediaHelper
             {
                 intent.putExtra(EXTRA_STORAGE_FRAMEWORK, "1");
             }
-            intent.putExtra(EXTRA_MESSAGE_ID, messageId);
+            putMessage(intent, messageId, group);
             intent.putExtra(EXTRA_MIME_TYPE, mimeType);
             putMediaMeta(intent, senderName, timestampSecs);
             context.startActivity(intent);

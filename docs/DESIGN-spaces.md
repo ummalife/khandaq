@@ -314,15 +314,34 @@ teardown on the others; this is said in the limits (8).
 - **Erase after 10 in a row**: only when the person turned it on (a device-wide setting, off by default). It erases
   every space, the vault and the keys, because the lock screen cannot know whose PIN was being guessed. When it is on,
   the lock says from n = 7 how many tries remain.
-- **Clocks.** A wait has a wall-clock deadline and a monotonic one (Android `elapsedRealtime`, Darwin
-  `CLOCK_MONOTONIC`, which counts sleep; the desktop's `QElapsedTimer` plus the wake event of `SleepWatch`). The time
-  left is the larger of the two, never more than the step's own wait, so moving the clock back cannot lock the owner
-  out and moving it forward does not end a wait within a run of the app. After a reboot only the wall clock is left.
-- **Where it is kept.** `lock/state` beside the vault: n, the times of the last 20 wrong tries, the deadlines, with an
-  HMAC under a key-store key that needs no PIN. A copy of n and the deadline is kept in a second place (iOS Keychain,
-  `ThisDeviceOnly`; Android a second file; desktop the OS credential store) and the larger is used. A record that
-  fails its HMAC counts as n = 5. This makes it tamper-evident, not tamper-proof: on a rooted device it can be reset,
-  and then section 5.3's cost per guess is what is left.
+- **Clocks.** The waits and the budget count the device's running time, never the wall clock. With the counter the
+  client keeps the boot id, the monotonic time at which this boot's count began, the running time then and the
+  running time written last; it writes at every try, each time the lock screen is shown or leaves the screen, and
+  about once a minute while it is up. On the same boot the running time is that start plus what the monotonic clock
+  counted since, so moving the wall clock changes nothing. On a new boot it goes on from what was written last: the
+  time the device was off does not count, nor the time since that write, so what was left of a wait is still left. A
+  reboot pauses a wait and never shortens it, and the wall clock shortens nothing either way. For the owner a wait is
+  never longer than its step of the running time the app saw; when the app was closed during a wait, the running
+  time after its last write before a reboot is not counted, and the rest of the wait comes after the reboot.
+  - A boot id that changed, or a monotonic time below the start, is a new boot. A reboot taken for the same boot
+    counts from the old start on a monotonic clock that began again at 0, which gives no time the device did not
+    run; so the boot id is a matter of accuracy for the owner, not of protection (`RunningClock`, `Lock`).
+  - Monotonic clocks that count sleep: Android `SystemClock.elapsedRealtime`; iOS and macOS `mach_continuous_time`
+    (Darwin's `CLOCK_MONOTONIC` counts sleep too); Linux `CLOCK_BOOTTIME`; Windows `QueryInterruptTime` or
+    `GetTickCount64` (`QueryUnbiasedInterruptTime` leaves sleep out). The desktop reads these itself rather than
+    `QElapsedTimer`, which may leave sleep out.
+  - Boot ids: Android `Settings.Global.BOOT_COUNT`; iOS and macOS `kern.bootsessionuuid` (`kern.boottime` moves when
+    the wall clock is set, which would only make that a pause); Linux `/proc/sys/kernel/random/boot_id`; Windows the
+    boot time the OS gives, the wall time less `GetTickCount64`, which moves with the wall clock (a pause again; a
+    boot counter of the OS to be looked for in S1).
+- **No clock touches n or the budget.** n goes back to 0 only with a right PIN, or with the erase. The budget's day is
+  24 hours of running time, by the same rules.
+- **Where it is kept.** `lock/state` beside the vault: n, the running times of the last 20 wrong tries, the running
+  time at which the wait ends and the running clock, with an HMAC under a key-store key that needs no PIN. A copy of
+  n, the end of the wait and the running time written last is kept in a second place (iOS Keychain,
+  `ThisDeviceOnly`; Android a second file; desktop the OS credential store); the larger n and end of the wait and the
+  smaller running time are used. A record that fails its HMAC counts as n = 5. This makes it tamper-evident, not
+  tamper-proof: on a rooted device it can be reset, and then section 5.3's cost per guess is what is left.
 
 ## 7. The lock screen
 
@@ -639,24 +658,37 @@ list header, desktop in the menu, the tray and a shortcut.
 ## 15. Vectors (`tools/spaces/`)
 
 As `tools/updates/`: `spaces_reference.py` is the reference, `build_spaces_vectors.py` writes `spaces_vectors.json`
-only when the reference and the answers written by hand agree, and `--check` fails on any difference.
+only when the reference and the answers written by hand agree, and `--check` fails on any difference. CI runs
+`--check`; `--slow` also runs the Python Argon2id on the cases with the real parameters (two minutes and 150 MB
+on a Mac), which CI leaves to the answers written by hand and libsodium.
 
 - The reference is plain Python: Argon2id on `hashlib.blake2b`, ChaCha20, Poly1305 and HChaCha20 written out, HKDF
   on `hmac`. When a libsodium is found through `ctypes` (Homebrew here), every KDF and AEAD case is also checked
   against it, so the vectors stand on two implementations.
 - Cases:
-  - `normalize`: ASCII, Arabic-Indic, Extended Arabic-Indic and fullwidth digits; a wrong length; a password in NFD.
+  - `normalize`: ASCII, Arabic-Indic, Extended Arabic-Indic and fullwidth digits; a wrong length. `passwords`: the
+    bytes the KDF reads (NFC, UTF-8, nothing trimmed) and the rule of 5.2, a password in NFD among them.
   - `weak`: the refused PINs, and neighbours that are allowed.
   - `kdf`: Argon2id with small parameters (1 pass, 8 MiB) and with the real ones (3 passes, 64 MiB), against fixed
     salts. One anchor, computed while writing this contract with libsodium 1.0.22: PIN `123456`, salt `00 01 … 0f`,
     t = 3, m = 65536 KiB → `9b0a9f24be07d83998f657d86a216621de37af21b9d3133fab03035e94fd58ec`.
-  - `hkdf`: the slot and recovery labels.
-  - `vault`: whole 456-byte vaults with binding = none: the main PIN opens slot 0, the second PIN slot 1, a wrong PIN
-    nothing, a random slot nothing; a PIN that would open both is refused when set; a changed header byte fails
-    every slot.
+  - `hkdf`: the slot and recovery labels, and RFC 5869's case with an empty salt. The reference is also checked
+    against RFC 9106's Argon2id vector, RFC 8439's ChaCha20 and Poly1305 and the HChaCha20 vector of the XChaCha draft.
+  - `aead`: XChaCha20-Poly1305 seals, as libsodium's `crypto_aead_xchacha20poly1305_ietf`.
+  - `vault`: whole 456-byte vaults with binding = none, of 6 digits, 4 digits and a password: the main PIN opens
+    slot 0, the second PIN slot 1, a wrong PIN nothing, a random slot nothing, the recovery keys their slots; a PIN
+    that would open the other slot is refused when set; a changed header byte fails every slot; `key.bin` under each
+    `SK`. Their Argon2id parameters are small (1 or 2 passes, 256 KiB to 1 MiB) so that every client runs them quickly:
+    a client reads the parameters a vault holds, and keeps the floor of 5.2 only when it makes one.
+    In the file: `vaults`, `unlock`, `recovery_unlock`, `tampered`, `set_pin` and `key_bin`.
   - `recovery_key`: bytes to text, text with typos to bytes, a wrong check character.
   - `delay`: sequences of wrong and right tries with times, the wait after each, the 24-hour budget, the erase.
-  - `autolock`: interval, monotonic and wall time, due or not, clocks moved both ways.
+  - `clocks`: tries and lock-screen shows on boots one after another, with the monotonic and the wall time of each:
+    the wall clock moved either way, a reboot in the middle of a wait, reboots with the wall clock forward, the time
+    since the last write, reboots the boot id misses, the budget's day across days off, n kept across reboots.
+  - `autolock`: interval, monotonic and wall time, due or not, clocks moved both ways. Either clock having counted
+    the interval locks the space: the wall clock moved forward locks it sooner, moved back it does not keep it open,
+    and a new boot finds it locked.
   - `notify`: level and event to title and body keys.
 - Binding has no vectors (hardware); each client tests it with a round trip and with the key removed.
 - Android's JVM unit tests have no native library: the `kdf` and `vault` cases run as an instrumented test on the

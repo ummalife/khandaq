@@ -929,13 +929,22 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
 
 Decided while building them in the iOS client (11.11.2026); Android and desktop follow the same rules.
 
-- **Sections by task.** Settings lists Appearance, Notifications, Privacy, Profile transfer and
-  Network, then FAQ and About; each opens a screen of its own with the usual slide. The Appearance row
-  shows the theme in use. Debugging is a row only in debug builds, never a hidden gesture.
-- **Appearance:** the theme as a segment, Match system, Light and Dark, the system by default; the
-  language, each language named in itself; group system messages, "Who joined, left or changed their
-  name". A new theme or language rebuilds the interface under a cross-fade of the whole window and
-  comes back to Appearance, not to the start of Settings.
+- **Sections by task.** Settings lists Appearance, Notifications, Sounds, Privacy, Chats, Data and
+  storage, Calls, Profile transfer, Network, Startup, Help and About, in this order on every client (task
+  19, 03.12.2026); a section a platform cannot have is left out there. Each opens a screen of its own
+  with the usual slide. The Appearance row shows the theme in use. Debugging is a row only in debug
+  builds, never a hidden gesture.
+- **Appearance:** the theme as a segment, Match system, Light and Dark, in this order and under these
+  names on every client (Android said "As in system" until 03.12.2026), the system by default; the
+  language, each language named in itself; then the rows of task 16 above a live preview of a
+  conversation: the message size, on the desktop the interface size and the message font, the chat
+  list Regular or Compact ("Font settings" below); later the themes and the background. A new theme or
+  language rebuilds the interface under a cross-fade of the whole window and comes back to Appearance,
+  not to the start of Settings.
+- **Chats:** group system messages, "Who joined, left or changed their name"; Hide emoji of living
+  beings; text formatting, Plain, Keep the marks or Hide the marks; colored names in groups. On the
+  desktop also smileys as pictures, their set and their size: a phone always draws colour emoji, so
+  the pictures stay with the desktop (PARITY).
 - **The segment** is a sunken track with the chosen option raised and outlined by a hairline. When the
   options no longer fit on one line (a long translation, the accessibility text sizes) they stand one
   under another at full width.
@@ -1967,6 +1976,7 @@ backed up, so the clients cannot drift apart.
   "background": { "kind": "pattern", "pattern": "khatam", "intensity": 0.5, "scale": 1.0,
                   "brightness": 0.0, "dim": 0.0, "blur": 0, "photo": null },
   "chats": { },
+  "density": "compact",
   "type": { "message": 1.0, "interface": 1.0, "weight": "regular", "spacing": "normal",
             "families": { "latin": "plex", "arabic": "plex" } }
 }
@@ -1978,6 +1988,12 @@ backed up, so the clients cannot drift apart.
   for `light` and `dark`; one set given once applies to both sides and is derived per side.
 - `background`: the background of every chat; `chats` maps a chat key (a person's public key or a group's chat
   id, upper case hex, as `docs/NAMES.md` keys them) to a background of its own.
+- `density`: the chat list, `regular` or `compact`. Regular is the row of today on the phones (`row-phone`) and
+  the desktop's `row-desk`; Compact is the desktop's `row-desk-compact` and, on the phones, the compact row stage 4
+  adds. A client that offers the choice writes `compact` into a new profile. A profile without the key reads as
+  what its client drew before the choice: `regular` on the phones (Android's `compact_friendlist` was never read,
+  so it is not carried over), the desktop's `compactLayout` as it is. So no installation changes its look by
+  itself.
 - Unknown keys are kept as they are, so a newer client's data survives an older one; a value out of range is
   clamped on reading, never refused.
 - Stored in the profile, with the settings each client keeps for one Tox profile (Android: `TRIFADatabaseGlobalsNew`
@@ -1987,7 +2003,8 @@ backed up, so the clients cannot drift apart.
   another profile: it keeps an appearance of its own, and nothing of it, its photo least of all, is readable from
   another space. It survives every update. The first commit of stage 2 moves the settings of today into the
   profile: when a profile opens and holds no appearance yet, the old global keys are read once (`dark_mode_pref`,
-  `ThemePreference`, `Settings::ThemeMode`, `global_font_size`, `chatMessageFont`) and written into it, so nothing
+  `ThemePreference`, `Settings::ThemeMode`, `global_font_size`, `chatMessageFont`, `compactLayout`) and written
+  into it, so nothing
   a person sees changes. Each client tests that two profiles keep different values.
 - **Before a profile is open** (the password or PIN, the launch screen of SET-05, the choice of a profile on the
   desktop, the shared lock screen of task 18) the app follows the system, light or dark, in the default palette
@@ -2249,9 +2266,12 @@ interface (CNT-10), never in what people wrote.
 | Weight | Regular or Heavier (400 to 500, 500 to 600, 600 stays) | Regular; the system's bold text turns Heavier on |
 | Line spacing | Compact 1.25, Normal 1.375 (today's body), Relaxed 1.5; other roles in proportion | Normal |
 | Font per script | Latin and Cyrillic: Plex or System; Arabic: Plex, Naskh or System | Plex |
+| Chat list | Regular or Compact | Compact for a new profile; what it shows today for one that exists |
 
 A live preview on the same screen: a short conversation with Arabic with marks, Russian and English, a quote, a
-time and the statuses, drawn by the real bubble component. "Default" puts the section back.
+time and the statuses, drawn by the real bubble component. "Default" puts the section back. These rows stand in
+Appearance, beside the theme and the background that share the preview; text formatting and smileys stand in
+Chats (03.12.2026).
 
 - **Limits.** Message text is 16 px times the message size times the system's text scale, and never above 48
   (iOS's largest accessibility size is about 50; Android today reaches 96). From an effective 1.3 the accessibility
@@ -2335,6 +2355,12 @@ tests first; the PARITY rows change in the same commit.
 4. **Font settings:** message and interface size, weight, line spacing, the font per script (Naskh with it), the
    live preview, Default, the migrations.
 5. **Export and import:** the file and the QR code; the backup section once PRF-02 exists everywhere.
+
+The order of the work (03.12.2026): stage 1; the first part of stage 2 (the appearance in the profile, Match system
+on every client, the list density as a value); stage 4 with the list density on the phones; the rows of Chats on
+every client (colored names in groups; text formatting on the phones once it is known what they draw today); the
+rest of stage 2; stage 3; stage 5. Stage 4 comes before the themes because it closes differences that exist today
+(APP-06) and serves those who need larger text.
 
 Parity rows APP-01 to APP-07 (`docs/PARITY.md`): themes and black, your own colours, chat backgrounds, a
 background per chat, the face chosen by the script of the text, font settings, export and import of the

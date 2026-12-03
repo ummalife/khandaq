@@ -44,4 +44,7 @@
     <!-- Task 14: a file over the limit, refused on a sheet from below before anything is sent: its name, its size and the limit -->
     <string name="air_file_not_sent_title">Файл не отправлен</string>
     <string name="air_file_too_large_format">%1$s (%2$s) слишком большой: можно отправить файл до %3$s.</string>
+    <!-- Task 14 (docs/LARGE-FILES.md section 7): no room for the copy of a file; a person's Khandaq that cancels a file of 200 MB or more at its offer -->
+    <string name="air_file_no_space_format">Не хватает места: %1$s нужно %2$s, свободно %3$s.</string>
+    <string name="air_file_their_limit_format">Их Khandaq принимает файлы до %1$s.</string>
 </resources>

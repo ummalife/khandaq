@@ -6,6 +6,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -27,10 +28,15 @@ public class OutgoingFileLimitTest
     private static final long GIB = 1024L * MIB;
 
     @Test
-    public void the_cap_of_a_person_and_of_a_group_is_the_one_constant()
+    public void a_person_takes_up_to_2_gib_and_a_group_up_to_200_mib()
     {
+        // docs/LARGE-FILES.md section 2: one cap of 2 GiB; a group file goes in v1 packets, up to 200 MiB.
+        assertEquals(2L * GIB, TRIFAGlobals.KHANDAQ_MAX_FILE_TRANSFER_BYTES);
+        assertEquals(LargeFileRules.CAP_BYTES, TRIFAGlobals.KHANDAQ_MAX_FILE_TRANSFER_BYTES);
         assertEquals(TRIFAGlobals.KHANDAQ_MAX_FILE_TRANSFER_BYTES, OutgoingFileLimit.capBytes(false));
-        assertEquals(TRIFAGlobals.KHANDAQ_MAX_FILE_TRANSFER_BYTES, OutgoingFileLimit.capBytes(true));
+        assertEquals(TRIFAGlobals.KHANDAQ_MAX_FILE_TRANSFER_BYTES, TRIFAGlobals.MAX_ALLOWED_INCOMING_FILESIZE_BYTES);
+        assertEquals(200L * MIB, OutgoingFileLimit.capBytes(true));
+        assertEquals(LargeFileRules.V1_GROUP_CAP_BYTES, OutgoingFileLimit.capBytes(true));
     }
 
     @Test
@@ -41,9 +47,9 @@ public class OutgoingFileLimitTest
             final long cap = OutgoingFileLimit.capBytes(group);
             assertFalse(OutgoingFileLimit.tooLarge(cap, group));
             assertTrue(OutgoingFileLimit.tooLarge(cap + 1L, group));
-            // The videos of the report: 300 and 500 MB.
-            assertTrue(OutgoingFileLimit.tooLarge(300L * 1_000_000L, group));
-            assertTrue(OutgoingFileLimit.tooLarge(500L * 1_000_000L, group));
+            // The videos of the report: 300 and 500 MB, too large for a group only.
+            assertEquals(group, OutgoingFileLimit.tooLarge(300L * 1_000_000L, group));
+            assertEquals(group, OutgoingFileLimit.tooLarge(500L * 1_000_000L, group));
             assertFalse(OutgoingFileLimit.tooLarge(0L, group));
             assertFalse(OutgoingFileLimit.tooLarge(-1L, group));
         }
@@ -88,6 +94,96 @@ public class OutgoingFileLimitTest
         assertEquals("\u2068100% done.mov\u2069 (1 GB) is too large: a file can be up to 200 MB.",
                      OutgoingFileLimit.refusal("%1$s (%2$s) is too large: a file can be up to %3$s.", "100% done.mov",
                                                "1 GB", "200 MB"));
+    }
+
+    @Test
+    public void their_limit_and_no_room_for_a_copy_in_all_four_languages()
+    {
+        final String[][] expected = {
+                {"values", "Not enough space: \u2068video.mp4\u2069 needs 2.25 GB, 1.10 GB free.",
+                 "Their Khandaq takes files up to 200 MB."},
+                {"values-ru", "Не хватает места: \u2068video.mp4\u2069 нужно 2.25 GB, свободно 1.10 GB.",
+                 "Их Khandaq принимает файлы до 200 MB."},
+                {"values-ar", "لا توجد مساحة كافية: يحتاج \u2068video.mp4\u2069 إلى 2.25 GB، والمتاح 1.10 GB.",
+                 "يقبل Khandaq لديهم ملفات حتى 200 MB."},
+                {"values-zh-rCN", "空间不足：\u2068video.mp4\u2069 需要 2.25 GB，可用 1.10 GB。",
+                 "对方的 Khandaq 只接收最大 200 MB 的文件。"},
+        };
+        for (final String[] language : expected)
+        {
+            final String files = read(RES + language[0] + "/strings_air_files.xml");
+            assertEquals(language[0], language[1],
+                         OutgoingFileLimit.noSpaceWords(string(files, "air_file_no_space_format", language[0]),
+                                                        "video.mp4", "2.25 GB", "1.10 GB"));
+            assertEquals(language[0], language[2],
+                         String.format(Locale.ROOT, string(files, "air_file_their_limit_format", language[0]),
+                                       "200 MB"));
+        }
+        // The limit in their words is the one of an earlier Android, worked out from it.
+        assertEquals(200_000_000L, OutgoingFileLimit.shownBytes(OutgoingFileLimit.EARLIER_ANDROID_REFUSES_FROM));
+    }
+
+    @Test
+    public void a_cancel_at_the_offer_of_a_file_an_earlier_android_does_not_take_is_their_limit()
+    {
+        final long offered = 1_795_000_000_000L;
+        final long from = 200L * MIB;
+        assertTrue(OutgoingFileLimit.cancelledByTheirLimit(from, false, 0L, offered, offered + 400L));
+        assertTrue(OutgoingFileLimit.cancelledByTheirLimit(2L * GIB, false, 0L, offered, offered + 10_000L));
+        // An earlier Android took it, so the person said no.
+        assertFalse(OutgoingFileLimit.cancelledByTheirLimit(from - 1L, false, 0L, offered, offered + 400L));
+        // Accepted, a byte gone, or too late for the app: the person's own cancel.
+        assertFalse(OutgoingFileLimit.cancelledByTheirLimit(from, true, 0L, offered, offered + 400L));
+        assertFalse(OutgoingFileLimit.cancelledByTheirLimit(from, false, 1L, offered, offered + 400L));
+        assertFalse(OutgoingFileLimit.cancelledByTheirLimit(from, false, 0L, offered, offered + 10_001L));
+        // No offer known in this run.
+        assertFalse(OutgoingFileLimit.cancelledByTheirLimit(from, false, 0L, 0L, offered));
+        assertFalse(OutgoingFileLimit.cancelledByTheirLimit(from, false, 0L, offered, offered - 1L));
+
+        // Said in their chat by the cancel of our transfer, after a cancel that only means they lost it.
+        final String cancel = body(read(JAVA + "HelperFiletransfer.java"),
+                                   "static void cancel_filetransfer(long friend_number, long file_number)");
+        final int lost = cancel.indexOf("if (outgoing_kill_means_lost_transfer(f))");
+        assertTrue(cancel, lost > 0 && cancel.indexOf("say_if_cancelled_by_their_limit(f);", lost) > lost);
+
+        // An offer of exactly the cap comes: the check is > now, as the sender's.
+        final String offer = body(read(JAVA + "MainActivity.java"),
+                                  "static void android_tox_callback_file_recv_cb_method(");
+        assertTrue(offer, offer.contains("if (file_size > MAX_ALLOWED_INCOMING_FILESIZE_BYTES)"));
+        assertFalse(offer, offer.contains("file_size >= MAX_ALLOWED_INCOMING_FILESIZE_BYTES"));
+    }
+
+    @Test
+    public void a_copy_needs_its_size_and_a_margin_free_and_is_refused_before_it_is_claimed() throws Exception
+    {
+        // 300 MB needs 400 MB; 2 GiB needs 5 % more.
+        assertTrue(OutgoingFileLimit.noSpace(300_000_000L, 399_999_999L));
+        assertFalse(OutgoingFileLimit.noSpace(300_000_000L, 400_000_000L));
+        assertTrue(OutgoingFileLimit.noSpace(2L * GIB, 2_254_857_829L));
+        assertFalse(OutgoingFileLimit.noSpace(2L * GIB, 2_254_857_830L));
+        // A size or a free space not known is left to the copy.
+        assertFalse(OutgoingFileLimit.noSpace(0L, 0L));
+        assertFalse(OutgoingFileLimit.noSpace(300_000_000L, -1L));
+
+        // A folder not made yet is measured where it will be.
+        final File dir = Files.createTempDirectory("kq-free").toFile();
+        try
+        {
+            assertTrue(OutgoingFileLimit.freeBytes(new File(dir, "outgoing/one").getAbsolutePath()) > 0L);
+            assertEquals(-1L, OutgoingFileLimit.freeBytes(null));
+        }
+        finally
+        {
+            assertTrue(dir.delete());
+        }
+
+        final String person = body(read(JAVA + "MessageListActivity.java"), "private static long prepare_outgoing_file(");
+        final int personRoom = person.indexOf(
+                "OutgoingFileLimit.tellIfNoSpace(c, filename, file_size, SD_CARD_FILES_OUTGOING_WRAPPER_DIR, false)");
+        assertTrue(person, personRoom > 0 && person.indexOf("claim_outgoing_copy(", personRoom) > personRoom);
+        final String group = read(JAVA + "GroupMessageListActivity.java");
+        final int groupRoom = group.indexOf("OutgoingFileLimit.tellIfNoSpace(c, filename, file_size_hint, ");
+        assertTrue(groupRoom > 0 && group.indexOf("claim_outgoing_copy(", groupRoom) > groupRoom);
     }
 
     @Test

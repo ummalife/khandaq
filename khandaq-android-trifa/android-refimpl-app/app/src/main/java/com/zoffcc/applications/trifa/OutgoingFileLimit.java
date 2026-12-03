@@ -10,6 +10,7 @@ import androidx.annotation.Nullable;
 
 import org.khandaq.messenger.R;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -25,6 +26,13 @@ final class OutgoingFileLimit
 {
     private static final long MIB = 1024L * 1024L;
     private static final long GIB = 1024L * MIB;
+    /**
+     * KHANDAQ (task 14, docs/LARGE-FILES.md section 8): an Android before 2 GiB cancels a person's file of this size or
+     * more at its offer (its check was {@code >=}), before a byte and at once.
+     */
+    static final long EARLIER_ANDROID_REFUSES_FROM = TRIFAGlobals.KHANDAQ_V1_FILE_TRANSFER_BYTES;
+    /** How soon after the offer that cancel comes: the app cancels it as it arrives, a person would take longer. */
+    static final long THEIR_LIMIT_CANCEL_MS = 10_000L;
 
     private OutgoingFileLimit()
     {
@@ -74,6 +82,72 @@ final class OutgoingFileLimit
     {
         return refusal(context.getString(R.string.air_file_too_large_format), name,
                        AirByteSize.text(context, sizeBytes), AirByteSize.text(context, shownBytes(capBytes(group))));
+    }
+
+    /**
+     * Whether a cancel of our file by the person is their Khandaq refusing its size (section 8): a file an earlier
+     * Android does not take, not accepted, no byte gone, and cancelled within 10 s of its offer. A later cancel, or one
+     * after a byte, is the person's own.
+     */
+    static boolean cancelledByTheirLimit(final long sizeBytes, final boolean accepted, final long positionBytes,
+                                         final long offeredAtMs, final long nowMs)
+    {
+        return (sizeBytes >= EARLIER_ANDROID_REFUSES_FROM) && !accepted && (positionBytes <= 0L) && (offeredAtMs > 0L)
+               && (nowMs >= offeredAtMs) && ((nowMs - offeredAtMs) <= THEIR_LIMIT_CANCEL_MS);
+    }
+
+    /** "Their Khandaq takes files up to 200 MB." */
+    static String theirLimit(final Context context)
+    {
+        return context.getString(R.string.air_file_their_limit_format,
+                                 AirByteSize.text(context, shownBytes(TRIFAGlobals.KHANDAQ_V1_FILE_TRANSFER_BYTES)));
+    }
+
+    /** The bytes a copy may take where {@code path} is: the usable space of it or of the nearest folder over it. */
+    static long freeBytes(@Nullable final String path)
+    {
+        File at = (path == null) ? null : new File(path);
+        while (at != null && !at.exists())
+        {
+            at = at.getParentFile();
+        }
+        return (at == null) ? -1L : at.getUsableSpace();
+    }
+
+    /**
+     * Whether a file of {@code sizeBytes} finds no room for its copy where {@code path} is: it needs its size and
+     * max(5 %, 100 MB) more (LargeFileRules.freeSpaceNeeded). An unknown size or free space is left to the copy, which
+     * stops whole or not at all.
+     */
+    static boolean noSpace(final long sizeBytes, final long freeBytes)
+    {
+        return (sizeBytes > 0L) && (freeBytes >= 0L) && (freeBytes < LargeFileRules.freeSpaceNeeded(sizeBytes));
+    }
+
+    /** "Not enough space: video.mp4 needs 2.25 GB, 1.10 GB free." in {@code format}, the name isolated. */
+    static String noSpaceWords(final String format, final String name, final String needed, final String free)
+    {
+        return String.format(Locale.ROOT, format, NameRules.isolate(name), needed, free);
+    }
+
+    /**
+     * A file whose copy finds no room is refused on the sheet, before anything is written or played; true when it was.
+     * Any thread.
+     */
+    static boolean tellIfNoSpace(final Context context, final String name, final long sizeBytes,
+                                 @Nullable final String path, final boolean group)
+    {
+        final long free = freeBytes(path);
+        if (!noSpace(sizeBytes, free))
+        {
+            return false;
+        }
+        final List<String> one = new ArrayList<>(1);
+        one.add(noSpaceWords(context.getString(R.string.air_file_no_space_format), name,
+                             AirByteSize.text(context, LargeFileRules.freeSpaceNeeded(sizeBytes)),
+                             AirByteSize.text(context, free)));
+        tell(context, one, group);
+        return true;
     }
 
     /**

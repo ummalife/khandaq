@@ -44,4 +44,7 @@
     <!-- Task 14: a file over the limit, refused on a sheet from below before anything is sent: its name, its size and the limit -->
     <string name="air_file_not_sent_title">文件未发送</string>
     <string name="air_file_too_large_format">%1$s（%2$s）太大：可发送的文件最大为 %3$s。</string>
+    <!-- Task 14 (docs/LARGE-FILES.md section 7): no room for the copy of a file; a person's Khandaq that cancels a file of 200 MB or more at its offer -->
+    <string name="air_file_no_space_format">空间不足：%1$s 需要 %2$s，可用 %3$s。</string>
+    <string name="air_file_their_limit_format">对方的 Khandaq 只接收最大 %1$s 的文件。</string>
 </resources>

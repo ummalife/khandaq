@@ -1,0 +1,347 @@
+package com.zoffcc.applications.trifa;
+
+import androidx.annotation.Nullable;
+
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.ArrayDeque;
+import java.util.Arrays;
+
+/**
+ * KHANDAQ (task 14, part 2): the rules of docs/LARGE-FILES.md that are numbers, as the reference of
+ * tools/large-files says them; LargeFileRulesTest runs them against its vectors, which the other clients run too.
+ * No Android here, so that the JVM tests take it as it is.
+ */
+final class LargeFileRules
+{
+    /**
+     * One cap a client, for a person and for a group, both ways (section 2): TRIFAGlobals keeps it. Both are constants
+     * the compiler copies here, so the JVM tests never load TRIFAGlobals.
+     */
+    static final long CAP_BYTES = TRIFAGlobals.KHANDAQ_MAX_FILE_TRANSFER_BYTES;
+    /** What every shipped client takes in a group (section 3): up to it a file goes as v1. */
+    static final long V1_GROUP_CAP_BYTES = TRIFAGlobals.KHANDAQ_V1_FILE_TRANSFER_BYTES;
+    /** TOX_MAX_NGC_FILE_AND_HEADER_SIZE 37000, less the header of a chunk (48). */
+    static final int CHUNK_PAYLOAD = 36_952;
+    static final long NOTICE_HOLD_MS = 10_000L;
+    static final int NACK_REQUESTS = 24;
+    static final long NACK_WINDOW_MS = 10L * 60L * 1000L;
+    static final int NACK_INDICES = 256;
+    static final double RATE_ALPHA = 0.3;
+    static final long ETA_AFTER_SECONDS = 3L;
+    static final long SPACE_MARGIN_MIN_BYTES = 100_000_000L;
+
+    static final byte VERSION_V2 = 0x02;
+    static final byte PKT_BEGIN = 0x12;
+    static final byte PKT_CHUNK = 0x13;
+    static final byte PKT_REQUEST = 0x14;
+    static final int NAME_FIELD = 255;
+    static final int NOTICE_HASH_BYTES = 8;
+    /** magic, version, id, msgId, flags, name, size, chunkPayload, chunks, sha256, noticeHash. */
+    static final int BEGIN_V2_LENGTH = 6 + 1 + 1 + 32 + 4 + NAME_FIELD + 8 + 4 + 4 + 32 + NOTICE_HASH_BYTES;
+    private static final byte[] MAGIC = {0x66, 0x77, (byte) 0x88, 0x11, 0x34, 0x35};
+
+    private LargeFileRules()
+    {
+    }
+
+    enum Verdict
+    {
+        EMPTY,
+        TOO_LARGE,
+        /** To a person: it goes. */
+        SEND,
+        /** To a group, as every client takes it. */
+        V1,
+        /** To a group, as the v2 offer with the notice for old members. */
+        V2
+    }
+
+    static Verdict personVerdict(final long sizeBytes)
+    {
+        if (sizeBytes <= 0L)
+        {
+            return Verdict.EMPTY;
+        }
+        return sizeBytes > CAP_BYTES ? Verdict.TOO_LARGE : Verdict.SEND;
+    }
+
+    static Verdict groupVerdict(final long sizeBytes)
+    {
+        if (sizeBytes <= 0L)
+        {
+            return Verdict.EMPTY;
+        }
+        if (sizeBytes > CAP_BYTES)
+        {
+            return Verdict.TOO_LARGE;
+        }
+        return sizeBytes <= V1_GROUP_CAP_BYTES ? Verdict.V1 : Verdict.V2;
+    }
+
+    /** The chunks of a group file of {@code sizeBytes}: 58,116 for 2 GiB. */
+    static long chunks(final long sizeBytes)
+    {
+        return (sizeBytes + CHUNK_PAYLOAD - 1L) / CHUNK_PAYLOAD;
+    }
+
+    /** Free space a file of {@code sizeBytes} needs before it is accepted, copied or made smaller. */
+    static long freeSpaceNeeded(final long sizeBytes)
+    {
+        return sizeBytes + Math.max(sizeBytes * 5L / 100L, SPACE_MARGIN_MIN_BYTES);
+    }
+
+    /** Percent done: the floor, and never 100 before the last byte. */
+    static int percent(final long doneBytes, final long sizeBytes)
+    {
+        if (sizeBytes <= 0L)
+        {
+            return 0;
+        }
+        if (doneBytes >= sizeBytes)
+        {
+            return 100;
+        }
+        // done * 100 stays in a long up to 92 PB.
+        return (int) Math.min(99L, Math.max(0L, doneBytes) * 100L / sizeBytes);
+    }
+
+    /** The words of a time left; {@link Kind} says which, hours and minutes fill it. */
+    static final class EtaWords
+    {
+        enum Kind
+        {
+            LESS_THAN_MINUTE,
+            MINUTES,
+            HOURS_MINUTES,
+            MORE_THAN_DAY
+        }
+
+        final Kind kind;
+        final long hours;
+        final long minutes;
+
+        private EtaWords(final Kind kind, final long hours, final long minutes)
+        {
+            this.kind = kind;
+            this.hours = hours;
+            this.minutes = minutes;
+        }
+    }
+
+    /** 45 s or less: less than a minute; otherwise whole minutes, rounded half up. */
+    static EtaWords etaWords(final long seconds)
+    {
+        if (seconds <= 45L)
+        {
+            return new EtaWords(EtaWords.Kind.LESS_THAN_MINUTE, 0L, 0L);
+        }
+        final long minutes = (seconds + 30L) / 60L;
+        if (minutes < 60L)
+        {
+            return new EtaWords(EtaWords.Kind.MINUTES, 0L, Math.max(1L, minutes));
+        }
+        if (minutes < 24L * 60L)
+        {
+            return new EtaWords(EtaWords.Kind.HOURS_MINUTES, minutes / 60L, minutes % 60L);
+        }
+        return new EtaWords(EtaWords.Kind.MORE_THAN_DAY, 0L, 0L);
+    }
+
+    /**
+     * Seconds left, or -1 while there is none to show: the first 3 s of a pass, and a speed of 0.
+     */
+    static long etaSeconds(final long sizeBytes, final long doneBytes, final double bytesPerSecond,
+                           final long elapsedSeconds)
+    {
+        if (elapsedSeconds < ETA_AFTER_SECONDS || bytesPerSecond <= 0.0)
+        {
+            return -1L;
+        }
+        return (long) Math.ceil(Math.max(0L, sizeBytes - doneBytes) / bytesPerSecond);
+    }
+
+    /**
+     * The speed of a transfer: an exponential average of samples a second apart, the first taken as it is. A second
+     * with nothing is a sample of 0. One meter a pass: a resume starts a new one.
+     */
+    static final class RateMeter
+    {
+        private double rate = -1.0;
+
+        /** The speed after the bytes of one more second. */
+        double sample(final long bytesThisSecond)
+        {
+            rate = (rate < 0.0) ? bytesThisSecond : RATE_ALPHA * bytesThisSecond + (1.0 - RATE_ALPHA) * rate;
+            return rate;
+        }
+
+        /** The speed so far, 0 before the first sample. */
+        double rate()
+        {
+            return Math.max(0.0, rate);
+        }
+    }
+
+    /**
+     * When a group text whose hash a v2 BEGIN named is shown: -1 when it is hidden (its BEGIN came before it, or
+     * within 10 s after it), otherwise 10 s after it came. {@code beginAtMs} is -1 while no BEGIN came.
+     */
+    static long noticeShownAtMs(final long textAtMs, final long beginAtMs)
+    {
+        if (beginAtMs >= 0L && beginAtMs <= textAtMs + NOTICE_HOLD_MS)
+        {
+            return -1L;
+        }
+        return textAtMs + NOTICE_HOLD_MS;
+    }
+
+    /**
+     * The REQUESTs one receiver sends for one file: at most 24 in a window of 10 minutes that starts again at each
+     * progress, a missing chunk that came. Not for several threads.
+     */
+    static final class NackWindow
+    {
+        private final ArrayDeque<Long> sent = new ArrayDeque<>();
+        private long windowStartMs = 0L;
+
+        void progress(final long atMs)
+        {
+            windowStartMs = atMs;
+            sent.clear();
+        }
+
+        /** Whether a REQUEST may go now; one that may is counted. */
+        boolean request(final long atMs)
+        {
+            while (!sent.isEmpty() && (sent.peekFirst() < windowStartMs || sent.peekFirst() <= atMs - NACK_WINDOW_MS))
+            {
+                sent.pollFirst();
+            }
+            if (sent.size() >= NACK_REQUESTS)
+            {
+                return false;
+            }
+            sent.addLast(atMs);
+            return true;
+        }
+    }
+
+    /** The first 8 bytes of SHA-256 over the UTF-8 bytes of the notice, exactly as it is sent. */
+    static byte[] noticeHash(final String noticeText)
+    {
+        return Arrays.copyOf(sha256(noticeText.getBytes(StandardCharsets.UTF_8)), NOTICE_HASH_BYTES);
+    }
+
+    static byte[] sha256(final byte[] bytes)
+    {
+        try
+        {
+            return MessageDigest.getInstance("SHA-256").digest(bytes);
+        }
+        catch (NoSuchAlgorithmException e)
+        {
+            // Every Java has SHA-256 (java.security.MessageDigest).
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /**
+     * A v2 BEGIN (02 12): the layout of v1 with the hash of the whole file and the hash of the notice after it. The
+     * name is cut at 255 bytes, as v1 cuts it.
+     */
+    static byte[] beginV2(final byte[] msgId, final String name, final long sizeBytes, final byte[] fileSha256,
+                          final byte[] noticeHash, final int flags)
+    {
+        final ByteBuffer buf = ByteBuffer.allocate(BEGIN_V2_LENGTH).order(ByteOrder.BIG_ENDIAN);
+        buf.put(MAGIC);
+        buf.put(VERSION_V2);
+        buf.put(PKT_BEGIN);
+        buf.put(Arrays.copyOf(msgId, 32));
+        buf.putInt(flags);
+        final byte[] raw = name.getBytes(StandardCharsets.UTF_8);
+        buf.put(Arrays.copyOf(raw, NAME_FIELD));
+        buf.putLong(sizeBytes);
+        buf.putInt(CHUNK_PAYLOAD);
+        buf.putInt((int) chunks(sizeBytes));
+        buf.put(Arrays.copyOf(fileSha256, 32));
+        buf.put(Arrays.copyOf(noticeHash, NOTICE_HASH_BYTES));
+        return buf.array();
+    }
+
+    /** A v2 BEGIN as it came. */
+    static final class BeginV2
+    {
+        final byte[] msgId;
+        final int flags;
+        final String name;
+        final long sizeBytes;
+        final long chunks;
+        final byte[] fileSha256;
+        final byte[] noticeHash;
+
+        private BeginV2(final byte[] msgId, final int flags, final String name, final long sizeBytes,
+                        final long chunks, final byte[] fileSha256, final byte[] noticeHash)
+        {
+            this.msgId = msgId;
+            this.flags = flags;
+            this.name = name;
+            this.sizeBytes = sizeBytes;
+            this.chunks = chunks;
+            this.fileSha256 = fileSha256;
+            this.noticeHash = noticeHash;
+        }
+    }
+
+    /**
+     * A v2 BEGIN, or null for a packet that is not one or that the rules refuse: a size of 0 or over the cap, a chunk
+     * payload or a number of chunks that does not match its size. Bits of the flags not known are ignored.
+     */
+    @Nullable
+    static BeginV2 parseBeginV2(@Nullable final byte[] data)
+    {
+        if (data == null || data.length < BEGIN_V2_LENGTH)
+        {
+            return null;
+        }
+        for (int i = 0; i < MAGIC.length; i++)
+        {
+            if (data[i] != MAGIC[i])
+            {
+                return null;
+            }
+        }
+        if (data[6] != VERSION_V2 || data[7] != PKT_BEGIN)
+        {
+            return null;
+        }
+        final ByteBuffer buf = ByteBuffer.wrap(data).order(ByteOrder.BIG_ENDIAN);
+        buf.position(8);
+        final byte[] msgId = new byte[32];
+        buf.get(msgId);
+        final int flags = buf.getInt();
+        final byte[] nameField = new byte[NAME_FIELD];
+        buf.get(nameField);
+        final long size = buf.getLong();
+        final int chunkPayload = buf.getInt();
+        final long chunks = buf.getInt() & 0xffffffffL;
+        final byte[] fileSha256 = new byte[32];
+        buf.get(fileSha256);
+        final byte[] noticeHash = new byte[NOTICE_HASH_BYTES];
+        buf.get(noticeHash);
+        if (size <= 0L || size > CAP_BYTES || chunkPayload != CHUNK_PAYLOAD || chunks != chunks(size))
+        {
+            return null;
+        }
+        int end = 0;
+        while (end < NAME_FIELD && nameField[end] != 0)
+        {
+            end++;
+        }
+        return new BeginV2(msgId, flags, new String(nameField, 0, end, StandardCharsets.UTF_8), size, chunks,
+                           fileSha256, noticeHash);
+    }
+}

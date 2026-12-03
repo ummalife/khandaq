@@ -1780,7 +1780,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
         }
         sleep(2)
         app.buttons["air.you"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["air.you.qr"].waitForExistence(timeout: 5), "You did not open")
+        XCTAssertTrue(app.buttons["air.you.qrCard"].waitForExistence(timeout: 5), "My profile did not open")
         XCTAssertTrue(waitForScreen(dark: true), "the screen stayed light: no dark frame of You")
         capture("you.png")
         app.returnToAir()
@@ -2660,13 +2660,13 @@ final class SwipeAndLanguageUITests: XCTestCase {
         }
         openAir()
 
-        // 1. From the "you" block: the QR code of your ID, Share ID and Copy ID come first.
+        // 1. From the "you" block: who you are, the four actions and the card of your QR code (task 20).
         let you = app.buttons["air.you"]
         XCTAssertTrue(you.waitForExistence(timeout: 10), "no you block on the Air screen")
         you.tap()
         let share = app.buttons["air.you.share"]
-        XCTAssertTrue(share.waitForExistence(timeout: 5), "You did not open")
-        XCTAssertTrue(app.images["air.you.qr"].exists, "no QR code on You")
+        XCTAssertTrue(share.waitForExistence(timeout: 5), "My profile did not open")
+        XCTAssertTrue(app.buttons["air.you.qrCard"].exists, "no QR card on My profile")
         auditShot("y-top")
         app.buttons["air.you.copy"].tap()
         XCTAssertTrue(app.otherElements["air.toast"].waitForExistence(timeout: 3), "Copy ID says nothing")
@@ -2674,7 +2674,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
         waitUntilGone(app.otherElements["air.toast"])
 
         // 2. Name and status, edited where they stand; Done keeps an unchanged name.
-        let name = app.textFields["air.you.name"]
+        let name = app.textViews["air.you.name"]
         scrollUntilHittable(name)
         name.tap()
         // Stage 5: the field comes out from under the keyboard, also on a short phone and at the large
@@ -2687,17 +2687,17 @@ final class SwipeAndLanguageUITests: XCTestCase {
         auditShot("y-name-editing")
         name.typeText("\n")
 
-        // 3. Details: the ID in its three parts, and Change antispam, asked with what it does.
-        let antispam = app.buttons["air.you.antispam"]
-        scrollUntilHittable(antispam)
+        // 3. Reset link, the one change of the antispam (task 20, F2), asked with what it does.
+        let reset = app.buttons["air.you.resetLink"]
+        scrollUntilHittable(reset)
         auditShot("y-details")
-        antispam.tap()
+        reset.tap()
         // E21: the questions come from below.
-        let antispamQuestion = app.sheets.element(boundBy: 0)
-        XCTAssertTrue(antispamQuestion.waitForExistence(timeout: 5), "Change antispam does not ask")
+        let resetQuestion = app.sheets.element(boundBy: 0)
+        XCTAssertTrue(resetQuestion.waitForExistence(timeout: 5), "Reset link does not ask")
         auditShot("y-antispam-ask")
-        antispamQuestion.buttons.matching(NSPredicate(format: "NOT (label IN %@)", Self.cancelTitles)).element(boundBy: 0).tap()
-        XCTAssertTrue(app.otherElements["air.toast"].waitForExistence(timeout: 3), "a new antispam says nothing")
+        resetQuestion.buttons.matching(NSPredicate(format: "NOT (label IN %@)", Self.cancelTitles)).element(boundBy: 0).tap()
+        XCTAssertTrue(app.otherElements["air.toast"].waitForExistence(timeout: 3), "a new link says nothing")
         auditShot("y-antispam-done")
         waitUntilGone(app.otherElements["air.toast"])
 

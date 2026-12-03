@@ -1299,7 +1299,7 @@
 "air_call_switch_camera" = "Switch camera";
 
 /* Redesign stage 3, E17: You */
-"air_you_share" = "Share link";
+"air_you_share" = "Share profile";
 "air_you_copy" = "Copy ID";
 "air_you_copied" = "ID copied";
 "air_you_copy_link" = "Copy link";
@@ -1317,16 +1317,21 @@
 "air_you_part_key" = "Key";
 "air_you_part_antispam" = "Antispam";
 "air_you_part_check" = "Check";
-"air_you_antispam" = "Change antispam";
-"air_you_antispam_title" = "Change antispam?";
-"air_you_antispam_message" = "Your old ID will stop taking new requests. Contacts stay; the ID and the QR code change.";
-"air_you_antispam_action" = "Change";
-"air_you_antispam_done" = "Antispam changed: share the new ID";
 "air_you_reset_link" = "Reset link";
 "air_you_reset_link_title" = "Reset link?";
-"air_you_reset_link_message" = "Old links and QR codes will stop working. Your contacts stay.";
+"air_you_reset_link_message" = "Old links, QR codes and your old ID will stop taking new requests. Your contacts stay.";
 "air_you_reset_link_action" = "Reset";
 "air_you_reset_link_done" = "Link reset: share the new one";
+/* KHANDAQ (task 20, docs/DESIGN-my-profile.md section 6): My profile. */
+"air_you_page_title" = "My profile";
+"air_you_qr_scan" = "Scan to add me";
+"air_you_qr_opens" = "Opens the code full screen";
+"air_you_more" = "More";
+"air_you_edit_name" = "Edit name";
+"air_you_edit_status" = "Edit status";
+"air_you_change_photo" = "Change photo";
+"air_you_show_qr" = "Show QR code";
+"air_you_loading_id" = "Loading your ID";
 "link_share_text_format" = "Add me on Khandaq: %@";
 "link_error_damaged" = "The link is damaged or cut short. Ask for it to be sent again.";
 "link_error_update" = "This link needs a newer version of Khandaq. Update the app.";

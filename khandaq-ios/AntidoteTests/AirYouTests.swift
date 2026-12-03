@@ -94,6 +94,144 @@ class AirYouTests: XCTestCase {
         SessionAutoLogin.isLoggedOutByUser = false
         XCTAssertFalse(UserDefaultsManager().loggedOutByUser)
     }
+
+    // MARK: - The code (task 20, docs/DESIGN-my-profile.md section 4)
+
+    /// The fixed ID of the desktop's and Android's tests of the page: a key, the antispam 297A3343, its check 5908.
+    private static let fixedId = "DC43B11E32BDAFE763689CBFDC35F5A49DE19F8F68441D9FFFB8AEAE3A827951297A33435908"
+
+    /// D3, 4.4: the card's code, drawn as the page draws it at 2x and 3x, reads back as the link at level M; every
+    /// module is the same whole number of pixels, at least qr-module-min, with four modules of white round it.
+    func testTheCodeOnTheCardScansAtTwoAndThreeTimes() throws {
+        for name in [nil, String(repeating: "\u{0414}", count: 32)] {
+            let link = KhandaqLink.ownLink(address: AirYouTests.fixedId, name: name)
+            XCTAssertTrue(link.hasPrefix("https://khandaq.org/u#"), link)
+            XCTAssertEqual(link.utf8.count, name == nil ? 107 : 194)
+            let code = AirQRView()
+            code.text = link
+            code.side = KQSize.qrCompact
+            code.frame = CGRect(origin: .zero, size: code.intrinsicContentSize)
+            XCTAssertEqual(code.frame.width, KQSize.qrCompact)
+            for scale in [CGFloat(2), 3] {
+                let place = "\(name == nil ? "no name" : "long name") at \(scale)x"
+                let image = try XCTUnwrap(code.picture(scale: scale).cgImage, place)
+                XCTAssertEqual(image.width, Int(KQSize.qrCompact * scale), place)
+                let detector = try XCTUnwrap(CIDetector(ofType: CIDetectorTypeQRCode, context: nil,
+                                                         options: [CIDetectorAccuracy: CIDetectorAccuracyHigh]))
+                let found = detector.features(in: CIImage(cgImage: onWhite(image))).compactMap { $0 as? CIQRCodeFeature }
+                XCTAssertEqual(found.map { $0.messageString ?? "" }, [link], place)
+                XCTAssertEqual(found.first?.symbolDescriptor?.errorCorrectionLevel, .levelM, place)
+
+                let gray = grayPixels(image)
+                let modules = code.moduleCount
+                let dark = darkBounds(gray, side: image.width)
+                XCTAssertEqual(dark.width, dark.height, place)
+                XCTAssertEqual(dark.width % modules, 0, place)
+                let pitch = dark.width / modules
+                XCTAssertGreaterThanOrEqual(CGFloat(pitch), KQSize.qrModuleMin * scale, place)
+                let quiet = AirQRView.quietModules * pitch
+                XCTAssertGreaterThanOrEqual(dark.minX, quiet, place)
+                XCTAssertGreaterThanOrEqual(dark.minY, quiet, place)
+                XCTAssertGreaterThanOrEqual(image.width - dark.maxX, quiet, place)
+                XCTAssertGreaterThanOrEqual(image.height - dark.maxY, quiet, place)
+                // Every module one colour inside: none blurs into the next.
+                var whole = true
+                for my in 0..<modules {
+                    for mx in 0..<modules {
+                        let first = gray[(dark.minY + my * pitch) * image.width + dark.minX + mx * pitch] < 128
+                        for y in 0..<pitch {
+                            for x in 0..<pitch where (gray[(dark.minY + my * pitch + y) * image.width + dark.minX + mx * pitch + x] < 128) != first {
+                                whole = false
+                            }
+                        }
+                    }
+                }
+                XCTAssertTrue(whole, place)
+            }
+        }
+    }
+
+    /// F6: the symbol is CoreImage's at level M, as the page drew it before, without CI's own margin.
+    func testTheSymbolIsTheOneOfToday() throws {
+        let link = KhandaqLink.ownLink(address: AirYouTests.fixedId, name: nil)
+        let symbol = try XCTUnwrap(AirQRSymbol(text: link))
+        // 107 bytes at level M with CI's mixed segments: version 5 to 7.
+        XCTAssertTrue([37, 41, 45].contains(symbol.count), "\(symbol.count)")
+        // The finder pattern in the top left corner: a dark ring of 7, a light ring, a dark 3 x 3.
+        XCTAssertTrue(symbol.isDark(x: 0, y: 0))
+        XCTAssertTrue(symbol.isDark(x: 6, y: 6))
+        XCTAssertFalse(symbol.isDark(x: 1, y: 1))
+        XCTAssertTrue(symbol.isDark(x: 3, y: 3))
+        XCTAssertFalse(symbol.isDark(x: 7, y: 7))
+        XCTAssertNil(AirQRSymbol(text: ""))
+    }
+
+    /// 4.2, 4.3: whole modules; a code too large for its side grows instead of shrinking; the full-screen side is
+    /// whole modules up to qr-max and never under the compact side.
+    func testTheSidesAreWholeModules() {
+        XCTAssertEqual(AirQRView.side(for: 41, wanted: 160, least: 2), 160)
+        XCTAssertEqual(AirQRView.side(for: 177, wanted: 160, least: 2), CGFloat(177 + 8) * 2)
+        XCTAssertEqual(AirQRView.side(for: 0, wanted: 160, least: 2), 160)
+        XCTAssertEqual(AirQRView.modulePixels(modules: 45, sidePixels: 480), 9)
+        XCTAssertEqual(AirQRView.modulePixels(modules: 400, sidePixels: 160), 1)
+        // A 390 pt phone at 3x: 342 pt of room.
+        let side = AirQRView.fullSide(modules: 41, room: 342, max: KQSize.qrMax, least: KQSize.qrCompact, scale: 3)
+        XCTAssertEqual((side * 3).truncatingRemainder(dividingBy: 49), 0)
+        XCTAssertLessThanOrEqual(side, 342)
+        XCTAssertGreaterThan(side, 342 - 49.0 / 3)
+        XCTAssertLessThanOrEqual(AirQRView.fullSide(modules: 53, room: 1000, max: KQSize.qrMax, least: KQSize.qrCompact, scale: 2), KQSize.qrMax)
+        XCTAssertEqual(AirQRView.fullSide(modules: 53, room: 100, max: KQSize.qrMax, least: KQSize.qrCompact, scale: 2), KQSize.qrCompact)
+    }
+
+    /// 2.1 item 4: four tiles a row when every label stands, else two, else one.
+    func testTheTilesStandFourTwoOrOneARow() {
+        XCTAssertEqual(AirYouTiles.columns(width: 358, gap: 8) { $0 >= 80 }, 4)
+        XCTAssertEqual(AirYouTiles.columns(width: 358, gap: 8) { $0 >= 120 }, 2)
+        XCTAssertEqual(AirYouTiles.columns(width: 358, gap: 8) { $0 >= 300 }, 1)
+        let font = KQFont.font(.caption)
+        let word = ceil(("Поделиться" as NSString).size(withAttributes: [.font: font]).width)
+        XCTAssertFalse(AirYouTiles.labelFits("Поделиться профилем", font: font, width: word - 1, lines: 9))
+        XCTAssertTrue(AirYouTiles.labelFits("Поделиться профилем", font: font, width: word + 1, lines: 2))
+        XCTAssertFalse(AirYouTiles.labelFits("x", font: font, width: 0, lines: 2))
+    }
+
+    /// The picture on white, as a camera sees the card on the page.
+    private func onWhite(_ image: CGImage) -> CGImage {
+        let context = CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0,
+                                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        context?.setFillColor(UIColor.white.cgColor)
+        context?.fill(CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        context?.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        return context?.makeImage() ?? image
+    }
+
+    /// The gray of every pixel of the picture on white, the top row first.
+    private func grayPixels(_ image: CGImage) -> [UInt8] {
+        var pixels = [UInt8](repeating: 255, count: image.width * image.height)
+        pixels.withUnsafeMutableBytes { buffer in
+            let context = CGContext(data: buffer.baseAddress, width: image.width, height: image.height, bitsPerComponent: 8,
+                                    bytesPerRow: image.width, space: CGColorSpaceCreateDeviceGray(),
+                                    bitmapInfo: CGImageAlphaInfo.none.rawValue)
+            context?.setFillColor(UIColor.white.cgColor)
+            context?.fill(CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            context?.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        }
+        return pixels
+    }
+
+    /// The box of the dark pixels: (minX, minY) the first, (maxX, maxY) one past the last.
+    private func darkBounds(_ gray: [UInt8], side: Int) -> (minX: Int, minY: Int, maxX: Int, maxY: Int, width: Int, height: Int) {
+        var minX = Int.max, minY = Int.max, maxX = -1, maxY = -1
+        for y in 0..<side {
+            for x in 0..<side where gray[y * side + x] < 128 {
+                minX = min(minX, x)
+                minY = min(minY, y)
+                maxX = max(maxX, x + 1)
+                maxY = max(maxY, y + 1)
+            }
+        }
+        return (minX, minY, maxX, maxY, maxX - minX, maxY - minY)
+    }
 }
 
 /**

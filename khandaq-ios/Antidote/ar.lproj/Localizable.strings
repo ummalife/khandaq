@@ -1288,7 +1288,7 @@
 "air_call_switch_camera" = "تبديل الكاميرا";
 
 /* Redesign stage 3, E17: You */
-"air_you_share" = "مشاركة الرابط";
+"air_you_share" = "مشاركة الملف الشخصي";
 "air_you_copy" = "نسخ المعرّف";
 "air_you_copied" = "تم نسخ المعرّف";
 "air_you_copy_link" = "نسخ الرابط";
@@ -1306,16 +1306,21 @@
 "air_you_part_key" = "المفتاح";
 "air_you_part_antispam" = "مضاد الإزعاج";
 "air_you_part_check" = "التحقق";
-"air_you_antispam" = "تغيير مضاد الإزعاج";
-"air_you_antispam_title" = "تغيير مضاد الإزعاج؟";
-"air_you_antispam_message" = "سيتوقف معرّفك القديم عن استقبال طلبات جديدة. تبقى جهات اتصالك، ويتغيّر المعرّف ورمز QR.";
-"air_you_antispam_action" = "تغيير";
-"air_you_antispam_done" = "تم تغيير مضاد الإزعاج: شارك المعرّف الجديد";
 "air_you_reset_link" = "إعادة تعيين الرابط";
 "air_you_reset_link_title" = "إعادة تعيين الرابط؟";
-"air_you_reset_link_message" = "ستتوقف الروابط ورموز QR القديمة عن العمل. تبقى جهات اتصالك.";
+"air_you_reset_link_message" = "ستتوقف الروابط ورموز QR ومعرّفك القديم عن استقبال الطلبات الجديدة. تبقى جهات اتصالك.";
 "air_you_reset_link_action" = "إعادة تعيين";
 "air_you_reset_link_done" = "تمت إعادة تعيين الرابط: شارك الرابط الجديد";
+/* KHANDAQ (task 20, docs/DESIGN-my-profile.md section 6): My profile. */
+"air_you_page_title" = "ملفي الشخصي";
+"air_you_qr_scan" = "امسح الرمز لإضافتي";
+"air_you_qr_opens" = "يفتح الرمز بملء الشاشة";
+"air_you_more" = "المزيد";
+"air_you_edit_name" = "تعديل الاسم";
+"air_you_edit_status" = "تعديل الحالة";
+"air_you_change_photo" = "تغيير الصورة";
+"air_you_show_qr" = "عرض رمز QR";
+"air_you_loading_id" = "جاري تحميل معرفك";
 "link_share_text_format" = "أضفني على Khandaq: %@";
 "link_error_damaged" = "الرابط تالف أو مقطوع. اطلب إرساله مرة أخرى.";
 "link_error_update" = "هذا الرابط يتطلب إصدارًا أحدث من Khandaq. حدّث التطبيق.";

@@ -98,6 +98,44 @@ bool isDarkLegacyThemeColor(int themeColor)
 {
     return themeColor >= 5 && themeColor <= 9;
 }
+
+/** The mode khandaq.ini held for every profile before the appearance moved into each one. */
+Settings::ThemeMode legacyThemeModeOf(const QVariant& stored, int themeColor)
+{
+    if (stored.isValid()) {
+        return themeModeFromValue(stored.toInt());
+    }
+    // Before the theme mode existed, one list held the light and the dark themes. A dark one
+    // chosen by hand stays dark; everything else follows the system.
+    return isDarkLegacyThemeColor(themeColor) ? Settings::ThemeMode::Dark
+                                              : Settings::ThemeMode::System;
+}
+
+Settings::ThemeMode themeModeOf(AppearanceDocument::Mode mode)
+{
+    switch (mode) {
+    case AppearanceDocument::Mode::Light:
+        return Settings::ThemeMode::Light;
+    case AppearanceDocument::Mode::Dark:
+        return Settings::ThemeMode::Dark;
+    case AppearanceDocument::Mode::System:
+        break;
+    }
+    return Settings::ThemeMode::System;
+}
+
+AppearanceDocument::Mode documentModeOf(Settings::ThemeMode mode)
+{
+    switch (mode) {
+    case Settings::ThemeMode::Light:
+        return AppearanceDocument::Mode::Light;
+    case Settings::ThemeMode::Dark:
+        return AppearanceDocument::Mode::Dark;
+    case Settings::ThemeMode::System:
+        break;
+    }
+    return AppearanceDocument::Mode::System;
+}
 } // namespace
 
 Settings::Settings(IMessageBoxManager& messageBoxManager_)
@@ -280,13 +318,11 @@ void Settings::loadGlobal()
         showGroupJoinLeaveMessages = s.value("showGroupJoinLeaveMessages", false).toBool();
         spellCheckingEnabled = s.value("spellCheckingEnabled", true).toBool();
         themeColor = s.value("themeColor", 0).toInt();
-        if (s.contains("themeMode")) {
-            themeMode = themeModeFromValue(s.value("themeMode").toInt());
-        } else {
-            // Before the theme mode existed, one list held the light and the dark themes. A dark
-            // one chosen by hand stays dark; everything else now follows the system.
-            themeMode = isDarkLegacyThemeColor(themeColor) ? ThemeMode::Dark : ThemeMode::System;
-        }
+        // KHANDAQ (task 16): the mode belongs to each profile (loadPersonal). Until one opens, the
+        // app follows the system; the mode of before stays here for the profiles that take it
+        // when they first open.
+        legacyThemeMode = s.value("themeMode");
+        themeMode = ThemeMode::System;
         style = s.value("style", "").toString();
         if (style == "") // Default to Fusion if available, otherwise no style
         {
@@ -304,7 +340,9 @@ void Settings::loadGlobal()
 
     s.beginGroup("Chat");
     {
-        chatMessageFont = s.value("chatMessageFont", Style::getFont(Style::Font::Big)).value<QFont>();
+        // KHANDAQ (task 16): the message font belongs to each profile too, as the mode.
+        legacyChatMessageFont = s.value("chatMessageFont");
+        chatMessageFont = Style::getFont(Style::Font::Big);
     }
     s.endGroup();
 
@@ -349,18 +387,24 @@ void Settings::loadGlobal()
 
 void Settings::updateProfileData(Profile* profile, const QCommandLineParser* parser, bool newProfile)
 {
-    QMutexLocker locker{&bigLock};
+    const AppearanceInForce before = appearanceInForce();
+    {
+        QMutexLocker locker{&bigLock};
 
-    if (profile == nullptr) {
-        qWarning() << QString("Could not load new settings (profile change to nullptr)");
-        return;
+        if (profile == nullptr) {
+            qWarning() << QString("Could not load new settings (profile change to nullptr)");
+            return;
+        }
+        setCurrentProfile(profile->getName());
+        saveGlobal();
+        loadPersonal(*profile, newProfile);
+        if (parser) {
+            applyCommandLineOptions(*parser);
+        }
     }
-    setCurrentProfile(profile->getName());
-    saveGlobal();
-    loadPersonal(*profile, newProfile);
-    if (parser) {
-        applyCommandLineOptions(*parser);
-    }
+    // KHANDAQ (task 16): the profile's appearance takes over before the main window is made;
+    // told outside the lock, as AirStyle repaints the start window into it.
+    announceAppearance(before);
 }
 
 /**
@@ -551,18 +595,25 @@ void Settings::loadPersonal(const Profile& profile, bool newProfile)
     QMutexLocker locker{&bigLock};
 
     loadedProfile = &profile;
+    loadPersonal(profile.getName(), profile.getPasskey(), newProfile);
+}
+
+void Settings::loadPersonal(QString profileName, const ToxEncrypt* passkey, bool newProfile)
+{
+    QMutexLocker locker{&bigLock};
+
     QDir dir(paths.getSettingsDirPath());
     QString filePath = dir.filePath(globalSettingsFile);
 
     // load from a profile specific friend data list if possible
-    QString tmp = dir.filePath(profile.getName() + ".ini");
+    QString tmp = dir.filePath(profileName + ".ini");
     if (QFile(tmp).exists()) { // otherwise, filePath remains the global file
         filePath = tmp;
     }
 
     qDebug() << "Loading personal settings from" << filePath;
 
-    SettingsSerializer ps(filePath, profile.getPasskey());
+    SettingsSerializer ps(filePath, passkey);
     ps.load();
     friendLst.clear();
 
@@ -637,9 +688,10 @@ void Settings::loadPersonal(const Profile& profile, bool newProfile)
     }
     ps.endGroup();
 
+    bool compactBefore = true;
     ps.beginGroup("GUI");
     {
-        compactLayout = ps.value("compactLayout", true).toBool();
+        compactBefore = ps.value("compactLayout", true).toBool();
         // split() and removeAll() rather than Qt::SkipEmptyParts, which Qt 5.12 lacks.
         favoriteChats = ps.value("favoriteChats", QString()).toString().split('\n');
         favoriteChats.removeAll(QString());
@@ -649,6 +701,35 @@ void Settings::loadPersonal(const Profile& profile, bool newProfile)
         airLocalStore = ps.value("airLocalStore", QString()).toString().toUtf8();
         sortingMode = static_cast<FriendListSortingMode>(
             ps.value("friendSortingMethod", static_cast<int>(FriendListSortingMode::Name)).toInt());
+    }
+    ps.endGroup();
+
+    // KHANDAQ (task 16): the appearance of the profile (design/DESIGN.md, "One appearance
+    // document"). One that holds none yet shows what it showed before: the mode and the message
+    // font of khandaq.ini and the density of its own list; a new one the defaults.
+    ps.beginGroup("Appearance");
+    {
+        AppearanceDocument stored;
+        const bool kept = stored.read(ps.value("document").toString().toUtf8());
+        appearance = stored;
+        const QFont appFont = Style::getFont(Style::Font::Big);
+        if (kept) {
+            themeMode = themeModeOf(appearance.mode());
+            // Kept beside the document only when it is not the app's, until stage 4 turns it
+            // into the type of the document.
+            const QVariant font = ps.value("messageFont");
+            chatMessageFont = font.isValid() ? font.value<QFont>() : appFont;
+        } else if (newProfile) {
+            themeMode = ThemeMode::System;
+            chatMessageFont = appFont;
+        } else {
+            themeMode = legacyThemeModeOf(legacyThemeMode, themeColor);
+            chatMessageFont =
+                legacyChatMessageFont.isValid() ? legacyChatMessageFont.value<QFont>() : appFont;
+        }
+        const auto densityBefore = compactBefore ? AppearanceDocument::Density::Compact
+                                                 : AppearanceDocument::Density::Regular;
+        compactLayout = appearance.density(densityBefore) == AppearanceDocument::Density::Compact;
     }
     ps.endGroup();
 
@@ -696,9 +777,50 @@ void Settings::loadPersonal(const Profile& profile, bool newProfile)
  */
 void Settings::unloadPersonal(const Profile& profile)
 {
-    QMutexLocker locker{&bigLock};
-    if (loadedProfile == &profile) {
+    {
+        QMutexLocker locker{&bigLock};
+        if (loadedProfile != &profile) {
+            return;
+        }
         loadedProfile = nullptr;
+    }
+    leaveProfileAppearance();
+}
+
+/**
+ * @brief KHANDAQ (task 16): the start window and the choice of a profile follow the system in the
+ * app's font, whatever the profile that closed chose (design/DESIGN.md, "Before a profile is
+ * open"). The profile's own values are saved before it closes.
+ */
+void Settings::leaveProfileAppearance()
+{
+    const AppearanceInForce before = appearanceInForce();
+    {
+        QMutexLocker locker{&bigLock};
+        themeMode = ThemeMode::System;
+        chatMessageFont = Style::getFont(Style::Font::Big);
+        appearance = AppearanceDocument();
+    }
+    announceAppearance(before);
+}
+
+Settings::AppearanceInForce Settings::appearanceInForce() const
+{
+    QMutexLocker locker{&bigLock};
+    return AppearanceInForce{themeMode, chatMessageFont, compactLayout};
+}
+
+void Settings::announceAppearance(const AppearanceInForce& before)
+{
+    const AppearanceInForce now = appearanceInForce();
+    if (now.mode != before.mode) {
+        emit themeModeChanged(static_cast<int>(now.mode));
+    }
+    if (now.messageFont != before.messageFont) {
+        emit chatMessageFontChanged(now.messageFont);
+    }
+    if (now.compact != before.compact) {
+        emit compactLayoutChanged(now.compact);
     }
 }
 
@@ -825,7 +947,10 @@ void Settings::saveGlobal()
         s.setValue("lightTrayIcon", lightTrayIcon);
         s.setValue("useEmoticons", useEmoticons);
         s.setValue("themeColor", themeColor);
-        s.setValue("themeMode", static_cast<int>(themeMode));
+        // KHANDAQ (task 16): as it was read, for the profiles that have not opened since.
+        if (legacyThemeMode.isValid()) {
+            s.setValue("themeMode", legacyThemeMode);
+        }
         s.setValue("interfaceScale", interfaceScale);
         s.setValue("voiceSpeed", voiceSpeed);
         s.setValue("style", style);
@@ -838,7 +963,9 @@ void Settings::saveGlobal()
 
     s.beginGroup("Chat");
     {
-        s.setValue("chatMessageFont", chatMessageFont);
+        if (legacyChatMessageFont.isValid()) {
+            s.setValue("chatMessageFont", legacyChatMessageFont);
+        }
     }
     s.endGroup();
 
@@ -949,9 +1076,22 @@ void Settings::savePersonal(QString profileName, const ToxEncrypt* passkey)
     }
     ps.endGroup();
 
+    // KHANDAQ (task 16): the appearance of the profile, its document and the message font the
+    // desktop keeps beside it while it is not the app's.
+    ps.beginGroup("Appearance");
+    {
+        appearance.setMode(documentModeOf(themeMode));
+        appearance.setDensity(compactLayout ? AppearanceDocument::Density::Compact
+                                            : AppearanceDocument::Density::Regular);
+        ps.setValue("document", QString::fromUtf8(appearance.toJson()));
+        if (chatMessageFont != Style::getFont(Style::Font::Big)) {
+            ps.setValue("messageFont", chatMessageFont);
+        }
+    }
+    ps.endGroup();
+
     ps.beginGroup("GUI");
     {
-        ps.setValue("compactLayout", compactLayout);
         ps.setValue("favoriteChats", favoriteChats.join('\n'));
         ps.setValue("pinnedChats", pinnedChats.join('\n'));
         ps.setValue("savedUnpinned", savedUnpinned);

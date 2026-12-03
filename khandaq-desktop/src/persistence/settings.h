@@ -24,6 +24,7 @@
 #include "src/core/icoresettings.h"
 #include "src/core/toxencrypt.h"
 #include "src/core/toxfile.h"
+#include "src/persistence/appearancedocument.h"
 #include "src/persistence/paths.h"
 #include "src/persistence/ifriendsettings.h"
 #include "src/persistence/igroupsettings.h"
@@ -701,8 +702,20 @@ private:
     template <typename T>
     bool setVal(T& savedVal, T newVal);
 
+    /** KHANDAQ (task 16): the appearance in force, to tell what follows it what changed. */
+    struct AppearanceInForce
+    {
+        ThemeMode mode;
+        QFont messageFont;
+        bool compact;
+    };
+    AppearanceInForce appearanceInForce() const;
+    void announceAppearance(const AppearanceInForce& before);
+
 private slots:
     void savePersonal(QString profileName, const ToxEncrypt* passkey);
+    void loadPersonal(QString profileName, const ToxEncrypt* passkey, bool newProfile);
+    void leaveProfileAppearance();
 
 private:
     bool loaded;
@@ -847,6 +860,12 @@ private:
 
     int themeColor;
     ThemeMode themeMode = ThemeMode::System;
+    // KHANDAQ (task 16): the appearance of the open profile as its document; and the mode and
+    // the message font khandaq.ini held for every profile before, written back as they were read
+    // for the profiles that take them when they first open.
+    AppearanceDocument appearance;
+    QVariant legacyThemeMode;
+    QVariant legacyChatMessageFont;
     int interfaceScale = 100;
     int voiceSpeed = 100;
     QStringList favoriteChats;

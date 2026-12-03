@@ -20,12 +20,17 @@
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
 #include "src/persistence/settingsserializer.h"
+#include "src/widget/style.h"
 #include "src/widget/tool/imessageboxmanager.h"
 
 #include <QApplication>
 #include <QDir>
 #include <QFile>
+#include <QFont>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QSettings>
+#include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QtTest/QtTest>
@@ -75,10 +80,22 @@ private slots:
     void anUnknownSoundSetIsKept();
     void pinnedChatsAreKeptWithTheProfile();
     void theSpeedOfNotesIsKeptAndAnUnknownOneIsTheNormal();
+    void eachProfileKeepsAnAppearanceOfItsOwn();
+    void theAppearanceOfBeforeMovesIntoEveryProfile();
+    void beforeAProfileOpensTheSystemDecides();
+    void whatANewerVersionWroteIsKept();
+    void theInterfaceSizeStaysWithTheComputer();
 
 private:
     QString iniPath() const;
     void writeIni(const QString& group, const QString& key, const QVariant& value) const;
+    static QString personalPath(const QString& profile);
+    static void writePersonal(const QString& profile, const QString& group, const QString& key,
+                              const QVariant& value);
+    static QJsonObject storedAppearance(const QString& profile);
+    static bool openProfile(Settings& settings, const QString& profile, bool isNew);
+    static bool saveProfile(Settings& settings, const QString& profile);
+    static QFont chosenFont();
 
     const QString home;
     QuietMessages messages;
@@ -97,7 +114,11 @@ void TestSettings::initTestCase()
 
 void TestSettings::init()
 {
-    QFile::remove(iniPath());
+    // khandaq.ini and the files of the profiles of the tests before, all in the home of the test.
+    QDir folder(Paths().getSettingsDirPath());
+    for (const QString& file : folder.entryList({QStringLiteral("*.ini")}, QDir::Files)) {
+        QVERIFY(folder.remove(file));
+    }
 }
 
 QString TestSettings::iniPath() const
@@ -113,6 +134,59 @@ void TestSettings::writeIni(const QString& group, const QString& key, const QVar
     ini.setValue(group + QLatin1Char('/') + key, value);
     ini.sync();
     QCOMPARE(ini.status(), QSettings::NoError);
+}
+
+QString TestSettings::personalPath(const QString& profile)
+{
+    return QDir(Paths().getSettingsDirPath()).filePath(profile + QStringLiteral(".ini"));
+}
+
+/** Into the file of a profile without a password, as an older or a newer version left it. */
+void TestSettings::writePersonal(const QString& profile, const QString& group, const QString& key,
+                                 const QVariant& value)
+{
+    SettingsSerializer ini(personalPath(profile));
+    ini.load();
+    ini.beginGroup(QStringLiteral("Version"));
+    ini.setValue(QStringLiteral("settingsVersion"), 1);
+    ini.endGroup();
+    ini.beginGroup(group);
+    ini.setValue(key, value);
+    ini.endGroup();
+    ini.save();
+}
+
+QJsonObject TestSettings::storedAppearance(const QString& profile)
+{
+    SettingsSerializer ini(personalPath(profile));
+    ini.load();
+    ini.beginGroup(QStringLiteral("Appearance"));
+    const QByteArray json = ini.value(QStringLiteral("document")).toString().toUtf8();
+    ini.endGroup();
+    return QJsonDocument::fromJson(json).object();
+}
+
+/** Settings::loadPersonal as a profile without a password opens: Profile calls it so. */
+bool TestSettings::openProfile(Settings& settings, const QString& profile, bool isNew)
+{
+    return QMetaObject::invokeMethod(&settings, "loadPersonal", Qt::DirectConnection,
+                                     Q_ARG(QString, profile), Q_ARG(const ToxEncrypt*, nullptr),
+                                     Q_ARG(bool, isNew));
+}
+
+bool TestSettings::saveProfile(Settings& settings, const QString& profile)
+{
+    return QMetaObject::invokeMethod(&settings, "savePersonal", Qt::DirectConnection,
+                                     Q_ARG(QString, profile), Q_ARG(const ToxEncrypt*, nullptr));
+}
+
+/** A message font someone chose in the dialog: not the app's. */
+QFont TestSettings::chosenFont()
+{
+    QFont font = Style::getFont(Style::Font::Big);
+    font.setPixelSize(font.pixelSize() + 5);
+    font.setItalic(true);
+    return font;
 }
 
 void TestSettings::aNewSettingOpensNoWindowOnAMessage()
@@ -293,6 +367,188 @@ void TestSettings::theSpeedOfNotesIsKeptAndAnUnknownOneIsTheNormal()
     writeIni(QStringLiteral("GUI"), QStringLiteral("voiceSpeed"), 30);
     Settings stored(messages);
     QCOMPARE(stored.getVoiceSpeed(), 100);
+}
+
+/**
+ * KHANDAQ (task 16): the mode, the message font and the density of the chat list belong to the
+ * profile (design/DESIGN.md, "One appearance document"): two profiles on one computer keep two.
+ */
+void TestSettings::eachProfileKeepsAnAppearanceOfItsOwn()
+{
+    const QFont appFont = Style::getFont(Style::Font::Big);
+    {
+        Settings settings(messages);
+        QVERIFY(openProfile(settings, QStringLiteral("first"), true));
+        // A new profile: the system's mode, the app's font and the compact list.
+        QCOMPARE(settings.getThemeMode(), Settings::ThemeMode::System);
+        QCOMPARE(settings.getChatMessageFont(), appFont);
+        QVERIFY(settings.getCompactLayout());
+        settings.setThemeMode(Settings::ThemeMode::Dark);
+        settings.setChatMessageFont(chosenFont());
+        settings.setCompactLayout(false);
+        QVERIFY(saveProfile(settings, QStringLiteral("first")));
+
+        QVERIFY(openProfile(settings, QStringLiteral("second"), true));
+        QCOMPARE(settings.getThemeMode(), Settings::ThemeMode::System);
+        QCOMPARE(settings.getChatMessageFont(), appFont);
+        QVERIFY(settings.getCompactLayout());
+        settings.setThemeMode(Settings::ThemeMode::Light);
+        QVERIFY(saveProfile(settings, QStringLiteral("second")));
+        settings.saveGlobal();
+    }
+    {
+        // Nothing of either went into the file of the computer.
+        const QSettings ini(iniPath(), QSettings::IniFormat);
+        QVERIFY(!ini.contains(QStringLiteral("GUI/themeMode")));
+        QVERIFY(!ini.contains(QStringLiteral("Chat/chatMessageFont")));
+    }
+    QCOMPARE(storedAppearance(QStringLiteral("first")).value(QStringLiteral("format")).toString(),
+             QStringLiteral("khandaq-appearance"));
+    QCOMPARE(storedAppearance(QStringLiteral("first")).value(QStringLiteral("mode")).toString(),
+             QStringLiteral("dark"));
+    QCOMPARE(storedAppearance(QStringLiteral("first")).value(QStringLiteral("density")).toString(),
+             QStringLiteral("regular"));
+
+    // The next start.
+    Settings settings(messages);
+    QVERIFY(openProfile(settings, QStringLiteral("first"), false));
+    QCOMPARE(settings.getThemeMode(), Settings::ThemeMode::Dark);
+    QCOMPARE(settings.getChatMessageFont(), chosenFont());
+    QVERIFY(!settings.getCompactLayout());
+    QVERIFY(openProfile(settings, QStringLiteral("second"), false));
+    QCOMPARE(settings.getThemeMode(), Settings::ThemeMode::Light);
+    QCOMPARE(settings.getChatMessageFont(), appFont);
+    QVERIFY(settings.getCompactLayout());
+}
+
+/**
+ * KHANDAQ (task 16): khandaq.ini held the mode and the message font for every profile until
+ * 0.2.98. Each profile takes them when it first opens, with the density of its own list, so nothing
+ * it showed changes; khandaq.ini keeps them for the profiles still to open, and a new profile takes
+ * nothing of them.
+ */
+void TestSettings::theAppearanceOfBeforeMovesIntoEveryProfile()
+{
+    writeIni(QStringLiteral("GUI"), QStringLiteral("themeMode"),
+             static_cast<int>(Settings::ThemeMode::Dark));
+    writeIni(QStringLiteral("Chat"), QStringLiteral("chatMessageFont"), chosenFont());
+    writePersonal(QStringLiteral("old"), QStringLiteral("GUI"), QStringLiteral("compactLayout"),
+                  false);
+    {
+        Settings settings(messages);
+        QVERIFY(openProfile(settings, QStringLiteral("old"), false));
+        QCOMPARE(settings.getThemeMode(), Settings::ThemeMode::Dark);
+        QCOMPARE(settings.getChatMessageFont(), chosenFont());
+        QVERIFY(!settings.getCompactLayout());
+        settings.setThemeMode(Settings::ThemeMode::Light);
+        QVERIFY(saveProfile(settings, QStringLiteral("old")));
+        settings.saveGlobal();
+    }
+    {
+        const QSettings ini(iniPath(), QSettings::IniFormat);
+        QCOMPARE(ini.value(QStringLiteral("GUI/themeMode")).toInt(),
+                 static_cast<int>(Settings::ThemeMode::Dark));
+        QCOMPARE(ini.value(QStringLiteral("Chat/chatMessageFont")).value<QFont>(), chosenFont());
+    }
+    Settings settings(messages);
+    QVERIFY(openProfile(settings, QStringLiteral("other"), false));
+    QCOMPARE(settings.getThemeMode(), Settings::ThemeMode::Dark);
+    QCOMPARE(settings.getChatMessageFont(), chosenFont());
+    QVERIFY(openProfile(settings, QStringLiteral("old"), false));
+    QCOMPARE(settings.getThemeMode(), Settings::ThemeMode::Light);
+    QCOMPARE(settings.getChatMessageFont(), chosenFont());
+    QVERIFY(!settings.getCompactLayout());
+    QVERIFY(openProfile(settings, QStringLiteral("new"), true));
+    QCOMPARE(settings.getThemeMode(), Settings::ThemeMode::System);
+    QCOMPARE(settings.getChatMessageFont(), Style::getFont(Style::Font::Big));
+    QVERIFY(settings.getCompactLayout());
+
+    // A profile whose appearance cannot be read takes what it showed before, as one from before.
+    const QString document = QStringLiteral("document");
+    writePersonal(QStringLiteral("broken"), QStringLiteral("Appearance"), document,
+                  QStringLiteral("[\"dark\"]"));
+    QVERIFY(openProfile(settings, QStringLiteral("broken"), false));
+    QCOMPARE(settings.getThemeMode(), Settings::ThemeMode::Dark);
+}
+
+/**
+ * KHANDAQ (task 16): the sign-in and the choice of a profile follow the system in the app's font,
+ * whatever a profile chose, and tell nothing of the profile that was open (design/DESIGN.md,
+ * "Before a profile is open").
+ */
+void TestSettings::beforeAProfileOpensTheSystemDecides()
+{
+    writeIni(QStringLiteral("GUI"), QStringLiteral("themeMode"),
+             static_cast<int>(Settings::ThemeMode::Dark));
+    writeIni(QStringLiteral("Chat"), QStringLiteral("chatMessageFont"), chosenFont());
+    Settings settings(messages);
+    QCOMPARE(settings.getThemeMode(), Settings::ThemeMode::System);
+    QCOMPARE(settings.getChatMessageFont(), Style::getFont(Style::Font::Big));
+
+    QVERIFY(openProfile(settings, QStringLiteral("first"), true));
+    settings.setThemeMode(Settings::ThemeMode::Light);
+    settings.setChatMessageFont(chosenFont());
+    QSignalSpy mode(&settings, &Settings::themeModeChanged);
+    QSignalSpy font(&settings, &Settings::chatMessageFontChanged);
+    QVERIFY(QMetaObject::invokeMethod(&settings, "leaveProfileAppearance", Qt::DirectConnection));
+    QCOMPARE(settings.getThemeMode(), Settings::ThemeMode::System);
+    QCOMPARE(settings.getChatMessageFont(), Style::getFont(Style::Font::Big));
+    QCOMPARE(mode.count(), 1);
+    QCOMPARE(font.count(), 1);
+}
+
+/**
+ * KHANDAQ (task 16): a later version writes more into the appearance of a profile, or a value this
+ * one does not know. It reads as the default here and stays as it is until the person chooses.
+ */
+void TestSettings::whatANewerVersionWroteIsKept()
+{
+    writePersonal(QStringLiteral("newer"), QStringLiteral("Appearance"), QStringLiteral("document"),
+                  QStringLiteral("{\"format\": \"khandaq-appearance\", \"version\": 3, "
+                                 "\"mode\": \"dusk\", \"density\": \"cozy\", "
+                                 "\"theme\": \"sand\", "
+                                 "\"chats\": {\"0A1B\": {\"kind\": \"solid\"}}}"));
+    Settings settings(messages);
+    QVERIFY(openProfile(settings, QStringLiteral("newer"), false));
+    QCOMPARE(settings.getThemeMode(), Settings::ThemeMode::System);
+    QVERIFY(settings.getCompactLayout());
+    QVERIFY(saveProfile(settings, QStringLiteral("newer")));
+    QJsonObject stored = storedAppearance(QStringLiteral("newer"));
+    QCOMPARE(stored.value(QStringLiteral("version")).toInt(), 3);
+    QCOMPARE(stored.value(QStringLiteral("mode")).toString(), QStringLiteral("dusk"));
+    QCOMPARE(stored.value(QStringLiteral("density")).toString(), QStringLiteral("cozy"));
+    QCOMPARE(stored.value(QStringLiteral("theme")).toString(), QStringLiteral("sand"));
+    const QJsonObject chat =
+        stored.value(QStringLiteral("chats")).toObject().value(QStringLiteral("0A1B")).toObject();
+    QCOMPARE(chat.value(QStringLiteral("kind")).toString(), QStringLiteral("solid"));
+
+    settings.setThemeMode(Settings::ThemeMode::Dark);
+    settings.setCompactLayout(false);
+    QVERIFY(saveProfile(settings, QStringLiteral("newer")));
+    stored = storedAppearance(QStringLiteral("newer"));
+    QCOMPARE(stored.value(QStringLiteral("mode")).toString(), QStringLiteral("dark"));
+    QCOMPARE(stored.value(QStringLiteral("density")).toString(), QStringLiteral("regular"));
+    QCOMPARE(stored.value(QStringLiteral("theme")).toString(), QStringLiteral("sand"));
+}
+
+/**
+ * KHANDAQ (task 16): the interface size is read before a profile opens, even before the app
+ * starts (InterfaceScale), so that someone who needs it larger reads the sign-in too. It stays in
+ * khandaq.ini, for the computer.
+ */
+void TestSettings::theInterfaceSizeStaysWithTheComputer()
+{
+    {
+        Settings settings(messages);
+        QVERIFY(openProfile(settings, QStringLiteral("first"), true));
+        settings.setInterfaceScale(150);
+        QVERIFY(saveProfile(settings, QStringLiteral("first")));
+        settings.saveGlobal();
+    }
+    Settings settings(messages);
+    QCOMPARE(settings.getInterfaceScale(), 150);
+    QVERIFY(openProfile(settings, QStringLiteral("second"), true));
+    QCOMPARE(settings.getInterfaceScale(), 150);
 }
 
 int main(int argc, char* argv[])

@@ -539,6 +539,8 @@ set(${PROJECT_NAME}_SOURCES
   src/persistence/credentialstore.h
   src/persistence/serialize.cpp
   src/persistence/serialize.h
+  src/persistence/appearancedocument.cpp
+  src/persistence/appearancedocument.h
   src/persistence/settings.cpp
   src/persistence/settings.h
   src/persistence/settingsserializer.cpp

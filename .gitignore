@@ -149,6 +149,12 @@ docs/**
 # KHANDAQ (updates, task 15): how every client checks for a new version and what Update does, with
 # tools/updates/ (vectors and the reference) and the release scripts; it travels with the code.
 !docs/UPDATES.md
+# KHANDAQ (inbox #122, #123, #126, #127): forwarding to several chats, the place a chat opens at, topics inside a
+# group and the online dot with who sees it, the contracts every client implements; they travel with the code.
+!docs/DESIGN-forward-multi.md
+!docs/DESIGN-resume-position.md
+!docs/DESIGN-group-topics.md
+!docs/DESIGN-online-badge.md
 # KHANDAQ (large files, task 14): files up to 2 GB in every client, the v2 offer of a group file and what an old
 # client shows instead, with tools/large-files/ (vectors and the reference); it travels with the code.
 !docs/LARGE-FILES.md

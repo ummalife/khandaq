@@ -69,6 +69,31 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
      */
     @Nullable
     private String drawn_query = marked_query(MessageListFragment.search_messages_text);
+    /**
+     * KHANDAQ (inbox #67, 04.12.2026): the count of adds (add_item), and the rows they gave the list lately, as in a
+     * group (GroupMessagelistAdapter, inbox #68). A load of the log read off the UI thread replaces what the list shows
+     * (add_list_clear(List, long)), and a row the list was given after the load began to read may be missing from what
+     * it read: a message we sent while the chat read its log on coming back, or as the person came online or went
+     * away. The log took the row away from the list until the next load, and the chat showed nothing of the send.
+     */
+    private final java.util.concurrent.atomic.AtomicLong adds = new java.util.concurrent.atomic.AtomicLong();
+    private final java.util.ArrayDeque<AddedRow> added_rows = new java.util.ArrayDeque<>();
+    /** Far more adds than come while a log is read; the oldest is forgotten past it. */
+    private static final int ADDED_ROWS_KEPT = 256;
+
+    /** KHANDAQ (inbox #67): a row add_item gave the list, and the count of adds that it made. */
+    private static final class AddedRow
+    {
+        final Message row;
+        final long count;
+
+        AddedRow(final Message row, final long count)
+        {
+            this.row = row;
+            this.count = count;
+        }
+    }
+
     long getSectionText_message_object_ts = -1L;
     long getSectionText_message_object_ts2 = -1L;
     String getSectionText_message_object_ts_string = " ";
@@ -503,6 +528,77 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
         return null;
     }
 
+    /**
+     * KHANDAQ (inbox #67): the count of adds so far. A load of the log notes it before it reads, and gives it to
+     * add_list_clear(List, long) with what it read.
+     */
+    long adds_so_far()
+    {
+        return adds.get();
+    }
+
+    /**
+     * KHANDAQ (inbox #67, 04.12.2026): add_list_clear of a log read after adds_so_far() gave readAfter. A row the list
+     * was given since, and still shows, stays where the log does not hold it: it may have been written after the read
+     * began. It stands at its time, as the log orders its rows. A row given before is in the log, or was deleted, or is
+     * left out by what the log is (a search); a text that waits for the person while they are away goes to the tray.
+     */
+    public void add_list_clear(final List<com.zoffcc.applications.sorm.Message> new_items, final long readAfter)
+    {
+        List<com.zoffcc.applications.sorm.Message> shown = new_items;
+        try
+        {
+            for (final AddedRow added : added_rows)
+            {
+                if (added.count <= readAfter)
+                {
+                    continue;
+                }
+                // As the list has it now: changed since (update_item), or gone (remove_item).
+                final Message now = same_message_in(this.messagelistitems, added.row);
+                if ((now == null) || (same_message_in(shown, now) != null) || AirTranscript.isTrayRow(now))
+                {
+                    continue;
+                }
+                if (shown == new_items)
+                {
+                    shown = new java.util.ArrayList<>(new_items);
+                }
+                shown.add(sorted_insert_index(shown, now), now);
+            }
+            // Every load to come reads after this one did.
+            while (!added_rows.isEmpty() && (added_rows.peekFirst().count <= readAfter))
+            {
+                added_rows.pollFirst();
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "add_list_clear:kept:EE:" + e.getMessage());
+        }
+        add_list_clear(shown);
+    }
+
+    /** KHANDAQ (inbox #67): where row stands in rows ordered as the log reads them: by the time it was sent. */
+    static int sorted_insert_index(final List<com.zoffcc.applications.sorm.Message> rows, final Message row)
+    {
+        int at = rows.size();
+        while ((at > 0) && sent_after(rows.get(at - 1), row))
+        {
+            at--;
+        }
+        return at;
+    }
+
+    private static boolean sent_after(final Message one, final Message other)
+    {
+        if (one.sent_timestamp != other.sent_timestamp)
+        {
+            return one.sent_timestamp > other.sent_timestamp;
+        }
+        return one.sent_timestamp_ms > other.sent_timestamp_ms;
+    }
+
     public void add_list_clear(List<com.zoffcc.applications.sorm.Message> new_items)
     {
         // Log.i(TAG, "add_list_clear:" + new_items);
@@ -586,22 +682,32 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
 
     private boolean isDuplicateMessage(final Message candidate)
     {
-        if (candidate == null)
+        return same_message_in(messagelistitems, candidate) != null;
+    }
+
+    /**
+     * The row of items that is candidate: the same row (its id or its transfer), or the same message of the same person
+     * (its msgV2 or msgV3 hash); null when none is.
+     */
+    @Nullable
+    static Message same_message_in(final List<Message> items, final Message candidate)
+    {
+        if (candidate == null || items == null)
         {
-            return false;
+            return null;
         }
 
-        for (int i = 0; i < messagelistitems.size(); i++)
+        for (int i = 0; i < items.size(); i++)
         {
-            final Message existing = messagelistitems.get(i);
+            final Message existing = items.get(i);
             if (candidate.id > 0 && existing.id == candidate.id)
             {
-                return true;
+                return existing;
             }
 
             if (candidate.filetransfer_id > 0 && existing.filetransfer_id == candidate.filetransfer_id)
             {
-                return true;
+                return existing;
             }
 
             if (candidate.msg_id_hash != null && !candidate.msg_id_hash.isEmpty()
@@ -609,7 +715,7 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
                     && candidate.tox_friendpubkey != null
                     && candidate.tox_friendpubkey.equalsIgnoreCase(existing.tox_friendpubkey))
             {
-                return true;
+                return existing;
             }
 
             // KHANDAQ (dup fix): also dedupe by the msgV3 hash. The old check only used msg_id_hash (the
@@ -622,11 +728,11 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
                     && candidate.tox_friendpubkey.equalsIgnoreCase(existing.tox_friendpubkey)
                     && candidate.direction == existing.direction)
             {
-                return true;
+                return existing;
             }
         }
 
-        return false;
+        return null;
     }
 
     // KHANDAQ (#181): payload marker for byte-counter-only transfer updates (no full rebind)
@@ -789,6 +895,12 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
             }
 
             this.messagelistitems.add(new_item);
+            // KHANDAQ (inbox #67): a load reading the log now may not hold it (add_list_clear(List, long)).
+            added_rows.addLast(new AddedRow(new_item, adds.incrementAndGet()));
+            if (added_rows.size() > ADDED_ROWS_KEPT)
+            {
+                added_rows.pollFirst();
+            }
             // TODO: use "notifyItemInserted" !!
             this.notifyDataSetChanged();
             // Log.i(TAG, "add_item:002:" + this.messagelistitems.size());

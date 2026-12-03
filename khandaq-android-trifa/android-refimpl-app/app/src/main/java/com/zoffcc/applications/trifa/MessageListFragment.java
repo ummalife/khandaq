@@ -891,6 +891,10 @@ public class MessageListFragment extends Fragment
             @Override
             public void run()
             {
+                // KHANDAQ (inbox #67): a row the list is given from here on may be written after the read began; it
+                // stays when the log comes (MessagelistAdapter.add_list_clear(List, long)), as in a group (inbox #68).
+                final MessagelistAdapter shown = adapter;
+                final long readAfter = (shown != null) ? shown.adds_so_far() : 0L;
                 final List<com.zoffcc.applications.sorm.Message> ml;
                 try
                 {
@@ -921,7 +925,7 @@ public class MessageListFragment extends Fragment
                             final int number_of_items_old = data_values.size();
                             final int incoming_old = incoming_rows(data_values);
                             // no early clear — shared list, see add_list_clear unchanged-skip
-                            adapter.add_list_clear(ml);
+                            adapter.add_list_clear(ml, readAfter);
                             if (scroll_to_end_if_at_bottom && is_at_bottom && (listingsView != null)
                                 && (adapter.getItemCount() > 0))
                             {

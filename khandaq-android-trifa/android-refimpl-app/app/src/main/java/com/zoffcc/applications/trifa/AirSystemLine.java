@@ -23,7 +23,6 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.res.ResourcesCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.customview.widget.ExploreByTouchHelper;
@@ -86,8 +85,8 @@ final class AirSystemLine
             {
                 try
                 {
-                    return ResourcesCompat.getFont(context, hasArabic(name) ? R.font.ibm_plex_sans_arabic_medium
-                                                                            : R.font.ibm_plex_sans_medium);
+                    // The face of people's words, by the script of the name (task 16, KqType).
+                    return KqType.faceFor(context, KqType.MEDIUM, name);
                 }
                 catch (Exception e)
                 {
@@ -206,24 +205,6 @@ final class AirSystemLine
     {
         final Object tag = text.getTag(R.id.air_system_line_buttons);
         return tag instanceof NameButtons ? (NameButtons) tag : null;
-    }
-
-    static boolean hasArabic(@Nullable final String name)
-    {
-        if (name == null)
-        {
-            return false;
-        }
-        for (int i = 0; i < name.length(); )
-        {
-            final int c = name.codePointAt(i);
-            if (Character.UnicodeScript.of(c) == Character.UnicodeScript.ARABIC)
-            {
-                return true;
-            }
-            i += Character.charCount(c);
-        }
-        return false;
     }
 
     /** The chat's search in the line, as EmojiTextViewLinks marks it in the other entries; in a forwarded line too. */

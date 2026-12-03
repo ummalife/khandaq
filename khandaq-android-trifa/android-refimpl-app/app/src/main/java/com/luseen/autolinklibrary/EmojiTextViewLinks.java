@@ -20,14 +20,13 @@
 package com.luseen.autolinklibrary;
 
 
+import com.zoffcc.applications.trifa.KqType;
 import com.zoffcc.applications.trifa.WebAddress;
 
-import org.khandaq.messenger.R;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Color;
-import android.graphics.Typeface;
 import android.text.Selection;
 import android.text.Spannable;
 import android.text.SpannableString;
@@ -47,7 +46,6 @@ import java.util.regex.Pattern;
 import androidx.annotation.ColorInt;
 import androidx.annotation.FloatRange;
 import androidx.annotation.Nullable;
-import androidx.core.content.res.ResourcesCompat;
 import androidx.core.graphics.ColorUtils;
 
 import static com.zoffcc.applications.trifa.TRIFAGlobals.MESSAGE_LETTER_SPACING;
@@ -98,22 +96,9 @@ public class EmojiTextViewLinks extends com.vanniktech.emoji.EmojiTextView
 
     private void initChatTypography(Context context)
     {
-        try
-        {
-            Typeface typeface = ResourcesCompat.getFont(context, R.font.khandaq_chat);
-            if (typeface != null)
-            {
-                setTypeface(typeface);
-            }
-            else
-            {
-                setTypeface(Typeface.SANS_SERIF, Typeface.NORMAL);
-            }
-        }
-        catch (Exception ignored)
-        {
-            setTypeface(Typeface.SANS_SERIF, Typeface.NORMAL);
-        }
+        // KHANDAQ (task 16): the face of people's words from the app's own fonts, chosen by the script of the
+        // text (KqType); it asked the Google Fonts provider for Inter here, blocking up to 500 ms without a cache.
+        KqType.apply(this, KqType.REGULAR);
 
         setLineSpacing(0, MESSAGE_LINE_SPACING_MULTIPLIER);
         setLetterSpacing(MESSAGE_LETTER_SPACING);
@@ -279,7 +264,8 @@ public class EmojiTextViewLinks extends com.vanniktech.emoji.EmojiTextView
 
     private SpannableString makeSpannableString(String text)
     {
-        final SpannableString spannableString = new SpannableString(text);
+        // KHANDAQ (task 16): on Android 8 and 9 the runs another of our faces draws carry a span of it (KqType).
+        final SpannableString spannableString = new SpannableString(KqType.scripted(getContext(), text, KqType.REGULAR));
         List<AutoLinkItem> autoLinkItems = matchedRanges(text);
         lastTextHadLinks = !autoLinkItems.isEmpty();
 

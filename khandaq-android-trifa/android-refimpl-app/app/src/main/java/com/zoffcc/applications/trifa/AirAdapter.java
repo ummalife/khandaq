@@ -261,10 +261,10 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
         }
     }
 
+    /** The semibold face of people's words, by the script of the text (task 16, KqType). */
     static Typeface strongFace(final Context context)
     {
-        final boolean arabic = "ar".equals(AirUi.locale(context).getLanguage());
-        return ResourcesCompat.getFont(context, arabic ? R.font.ibm_plex_sans_arabic_semibold : R.font.ibm_plex_sans_semibold);
+        return KqType.face(context, KqType.SEMIBOLD);
     }
 
     // ---- holders ----

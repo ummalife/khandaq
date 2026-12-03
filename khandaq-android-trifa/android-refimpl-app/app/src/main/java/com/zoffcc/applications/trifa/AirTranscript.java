@@ -291,6 +291,7 @@ final class AirTranscript
         final Context context = text.getContext();
         final int ink = AirUi.color(context, R.color.kq_ink);
         TextViewCompat.setTextAppearance(text, R.style.TextAppearance_KQ_Body);
+        KqType.apply(text, KqType.REGULAR);
         text.setIncludeFontPadding(false);
         text.setPadding(0, 0, 0, 0);
         text.setLetterSpacing(0f);
@@ -321,10 +322,15 @@ final class AirTranscript
     {
         final Resources res = text.getResources();
         final float factor = textFactor();
-        text.setTextSize(TypedValue.COMPLEX_UNIT_PX, res.getDimension(size) * factor);
+        final float asked = res.getDimension(size) * factor;
+        // Never above tokens.json type-scale.message-max-px, whatever the system's text size (task 16); the line
+        // shrinks with it.
+        final float shown = KqType.messagePx(res, asked);
+        text.setTextSize(TypedValue.COMPLEX_UNIT_PX, shown);
         // setLineHeight keeps a spacing equal to the line it asks for, so the bubble's multiplier goes first.
         text.setLineSpacing(0f, 1f);
-        TextViewCompat.setLineHeight(text, Math.round(res.getDimension(line) * factor));
+        final float kept = asked > 0f ? shown / asked : 1f;
+        TextViewCompat.setLineHeight(text, Math.round(res.getDimension(line) * factor * kept));
     }
 
     // ---- whose it is ----
@@ -1298,7 +1304,9 @@ final class AirTranscript
         {
             return;
         }
-        author.setText(name);
+        // The face of people's words, by the script of the name (task 16, KqType).
+        KqType.apply(author, KqType.SEMIBOLD);
+        author.setText(KqType.scripted(author.getContext(), name, KqType.SEMIBOLD));
         author.setTextColor(color);
         // Two lines at most, whole at the accessibility sizes.
         author.setMaxLines(author.getResources().getConfiguration().fontScale >= TILE_COLUMN_FONT_SCALE
@@ -1604,9 +1612,9 @@ final class AirTranscript
         {
             TextViewCompat.setTextAppearance(name, R.style.TextAppearance_KQ_Air_LabelStrong);
             // The layout asks for bold, which AppCompat keeps across a text appearance: the semibold face
-            // is already the weight, so the synthetic bold on top of it goes.
-            final Typeface face = name.getTypeface();
-            name.setTypeface(face == null ? null : Typeface.create(face, Typeface.NORMAL), Typeface.NORMAL);
+            // is already the weight, so the synthetic bold on top of it goes. The face is that of people's
+            // words, by the script of the name (task 16, KqType).
+            name.setTypeface(KqType.face(context, KqType.SEMIBOLD), Typeface.NORMAL);
             TextViewCompat.setLineHeight(name, res.getDimensionPixelSize(R.dimen.kq_line_label));
             name.setTextColor(quotedColor(context, reply, fill));
         }
@@ -1614,6 +1622,7 @@ final class AirTranscript
         if (quoted != null)
         {
             TextViewCompat.setTextAppearance(quoted, R.style.TextAppearance_KQ_Caption);
+            KqType.apply(quoted, KqType.REGULAR);
             TextViewCompat.setLineHeight(quoted, res.getDimensionPixelSize(R.dimen.kq_line_caption));
             quoted.setTextColor(AirUi.color(context, fill.ink));
         }

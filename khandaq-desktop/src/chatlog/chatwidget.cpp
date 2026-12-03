@@ -3228,6 +3228,15 @@ void ChatWidget::setPersonOnline(bool online)
     refreshFileEntries();
 }
 
+void ChatWidget::setNetwork(Air::NetworkState state)
+{
+    if (network == state) {
+        return;
+    }
+    network = state;
+    refreshFileEntries();
+}
+
 void ChatWidget::setSeenUpTo(qint64 timeMs)
 {
     if (seenUpToMs == timeMs) {
@@ -3250,9 +3259,9 @@ void ChatWidget::refreshFileEntries()
 {
     for (const ChatLine::Ptr& line : *chatLineStorage) {
         if (FileTransferWidget* const entry = fileEntryOf(*line)) {
-            entry->setConversation(!personChat, personName, personOnline);
+            entry->setConversation(!personChat, personName, personOnline, network);
         } else if (AirAlbumGrid* const grid = albumGridOf(*line)) {
-            grid->setConversation(!personChat, personName, personOnline);
+            grid->setConversation(!personChat, personName, personOnline, network);
         }
     }
 }
@@ -3316,7 +3325,7 @@ void ChatWidget::renderFile(const ChatMessage::AirLook& look, ToxFile file, QDat
                                                              settings, style, messageBoxManager);
         FileTransferWidget* const entry = fileEntryOf(*chatMessage);
         assert(entry);
-        entry->setConversation(!personChat, personName, personOnline);
+        entry->setConversation(!personChat, personName, personOnline, network);
         const std::weak_ptr<ChatLine> weak = chatMessage;
         connect(entry, &FileTransferWidget::heightChanged, this, [this, weak] {
             resizedLines.push_back(weak);
@@ -4751,7 +4760,7 @@ bool ChatWidget::renderAlbum(ChatLogIdx idx, const ChatMessage::AirLook& look,
             auto* const entry = new FileTransferWidget(nullptr, *coreFile,
                                                        item.getContentAsFile().file, settings,
                                                        style, messageBoxManager);
-            entry->setConversation(!personChat, personName, personOnline);
+            entry->setConversation(!personChat, personName, personOnline, network);
             connect(entry, &FileTransferWidget::heightChanged, this, [this, weak] {
                 resizedLines.push_back(weak);
                 resizedLater->start();
@@ -4823,7 +4832,7 @@ bool ChatWidget::renderAlbum(ChatLogIdx idx, const ChatMessage::AirLook& look,
                 &ChatWidget::groupFileSendCancelled);
         connect(drawn, &AirAlbumGrid::groupFileSentAgain, this, &ChatWidget::groupFileSentAgain);
     }
-    drawn->setConversation(!personChat, personName, personOnline);
+    drawn->setConversation(!personChat, personName, personOnline, network);
     drawn->setAlbum(cells, caption);
     if (!chatMessage) {
         chatMessage = ChatMessage::createAlbumMessage(albumLook, drawn, item.getTimestamp(), merged,

@@ -38,6 +38,7 @@
 #include "src/persistence/settings.h"
 #include "src/persistence/smileypack.h"
 #include "src/widget/air/airmediaparts.h"
+#include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/style.h"
 #include "src/widget/tool/imessageboxmanager.h"
@@ -53,6 +54,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
+#include <QLabel>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -240,6 +242,7 @@ private slots:
     void aHeldFileOfCommunitySaysShowAndWaitsForATap();
     void anAlbumOfCommunityThatIsHereShowsAll();
     void ourFileThatGoesIntoAGroupStopsOnCancel();
+    void ourGroupFileSaysItWaitsForOurNode();
     void anAlbumOfOursThatGoesStopsFromItsMenu();
     void anAlbumDrawsEachItemAsACellOfItsGrid();
     void anAlbumSaysItsProgressAndSendsAgainWhatFailed();
@@ -670,6 +673,87 @@ void TestFileTransferWidget::anAlbumOfOursThatGoesStopsFromItsMenu()
     QVERIFY(grid->cancelAll());
     cancelled.sort();
     QCOMPARE(cancelled, (QStringList{QStringLiteral("trip 0.jpg"), QStringLiteral("trip 1.jpg")}));
+}
+
+/**
+ * @brief KHANDAQ (UX-1, 03.12.2026): an entry of ours that waits in a group, and each cell of an
+ * album of ours, says it waits for our own node while the node is not online, and for the members
+ * once it is (Air::FileFacts::network).
+ */
+void TestFileTransferWidget::ourGroupFileSaysItWaitsForOurNode()
+{
+    const QString offline = AirStrings::text(AirStrings::Text::ComposeHintSelfOffline);
+    const QString connecting = AirStrings::text(AirStrings::Text::ComposeHintSelfConnecting);
+    const QString members = AirStrings::text(AirStrings::Text::FileWaitsMembers);
+    const auto says = [](const QWidget& entry, const QString& words) {
+        for (const QLabel* const label : entry.findChildren<QLabel*>()) {
+            if (label->text() == words && !label->isHidden()) {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    ToxFile file(8, 0, QStringLiteral("minutes.pdf"), dir.filePath(QStringLiteral("minutes.pdf")),
+                 52000, ToxFile::SENDING);
+    file.status = ToxFile::PAUSED;
+    const ChatMessage::Ptr line = entryOf(file);
+    FileTransferWidget* const card = cardOf(*line);
+    if (!card) {
+        QFAIL("The file has no entry");
+    }
+    card->setConversation(true, QStringLiteral("Files test"), true, Air::NetworkState::Offline);
+    QVERIFY(says(*card, offline));
+    QVERIFY(!says(*card, members));
+    QCOMPARE(card->offeredActions(), QVector<Air::FileAction>{Air::FileAction::Cancel});
+    card->setConversation(true, QStringLiteral("Files test"), true, Air::NetworkState::Connecting);
+    QVERIFY(says(*card, connecting));
+    card->setConversation(true, QStringLiteral("Files test"), true, Air::NetworkState::Relay);
+    QVERIFY(says(*card, members));
+    QVERIFY(!says(*card, connecting));
+
+    // The cells of an album hear it from their grid.
+    Air::Album::Tag shape;
+    shape.albumId = QByteArray(Air::Album::albumIdBytes, '\x23');
+    shape.count = 2;
+    QVector<AirAlbumGrid::Cell> cells(2);
+    for (const int index : {0, 1}) {
+        Air::Album::Tag tag = shape;
+        tag.index = index;
+        ToxFile item(static_cast<uint32_t>(50 + index), 0, QStringLiteral("hall %1.jpg").arg(index),
+                     dir.filePath(QStringLiteral("hall %1.jpg").arg(index)), 64000,
+                     ToxFile::SENDING);
+        item.resumeFileId = Air::Album::makeTag(tag);
+        item.status = ToxFile::PAUSED;
+        cells[index].here = true;
+        cells[index].file = item;
+    }
+    auto* const grid = new AirAlbumGrid(*core->getCoreFile(), *settings, style, messages);
+    grid->setConversation(true, QStringLiteral("Files test"), true, Air::NetworkState::Offline);
+    grid->setAlbum(cells, QString());
+    const ChatMessage::Ptr album =
+        ChatMessage::createAlbumMessage(amina(), grid, fiveOClock, Air::EntryMarks{},
+                                        QString(), *documents, *smileys, *settings, style);
+    for (int column = 0; column < album->getColumnCount(); ++column) {
+        album->getContent(column)->visibilityChanged(true);
+    }
+    album->layout(560, QPointF(0, 0));
+    QCoreApplication::processEvents();
+    const QList<FileTransferWidget*> entries = grid->findChildren<FileTransferWidget*>();
+    QCOMPARE(entries.size(), 2);
+    for (const FileTransferWidget* const entry : entries) {
+        QVERIFY2(entry->accessibleName().endsWith(offline), qPrintable(entry->accessibleName()));
+    }
+    grid->setConversation(true, QStringLiteral("Files test"), true, Air::NetworkState::Direct);
+    for (const FileTransferWidget* const entry : entries) {
+        QVERIFY2(entry->accessibleName().endsWith(members), qPrintable(entry->accessibleName()));
+    }
+    grid->setConversation(true, QStringLiteral("Files test"), true, Air::NetworkState::Connecting);
+    for (const FileTransferWidget* const entry : entries) {
+        QVERIFY2(entry->accessibleName().endsWith(connecting), qPrintable(entry->accessibleName()));
+    }
 }
 
 /**

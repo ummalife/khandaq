@@ -2532,6 +2532,11 @@ QString fileNoteText(const Air::FileEntryState& state, const QString& person, co
                                 : text(Text::FileWaitsAccept).arg(Names::isolate(person));
     case Air::FileNote::WaitsMembers:
         return text(Text::FileWaitsMembers);
+    case Air::FileNote::WaitsOwnNode:
+        // KHANDAQ (UX-1, 03.12.2026): in the words of the line under the field of a person's chat
+        // (ComposeHint::Kind::SelfOffline, SelfConnecting).
+        return text(state.network == Air::NetworkState::Offline ? Text::ComposeHintSelfOffline
+                                                                : Text::ComposeHintSelfConnecting);
     case Air::FileNote::DownloadStopped:
         return text(Text::FileDownloadStopped);
     case Air::FileNote::CancelledThere:

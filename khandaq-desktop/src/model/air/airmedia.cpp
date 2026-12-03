@@ -387,7 +387,11 @@ FileEntryState fileEntryState(const FileFacts& facts)
         // Nobody pauses a group file: ours waits for a member to send it to, and stops on Cancel
         // (inbox #106).
         if (facts.group && !facts.incoming) {
-            state.note = FileNote::WaitsMembers;
+            // KHANDAQ (UX-1, 03.12.2026): while our own node is not online it waits for the node,
+            // in transit, as a text does; nothing is known of the members then.
+            state.note =
+                nodeOnline(facts.network) ? FileNote::WaitsMembers : FileNote::WaitsOwnNode;
+            state.network = facts.network;
             state.actions = {FileAction::Cancel};
             break;
         }

@@ -122,6 +122,7 @@ private slots:
     void aGroupFileHasNothingToAnswer();
     void aHeldGroupFileOffersShowAlone();
     void ourGroupFileWaitsForSomeoneToSendItTo();
+    void ourGroupFileWaitsForOurNodeWhileItIsNotOnline();
     void ourGroupFileThatGoesStopsOnCancel();
     void theMarkOfOurFileFollowsTheTransfer();
     void aFileWhoseFriendWentOfflineWaitsAndNeverFails();
@@ -542,6 +543,44 @@ void TestAirMedia::ourGroupFileWaitsForSomeoneToSendItTo()
     // A paused file of a person is still the one its side paused.
     ours.group = false;
     QCOMPARE(Air::fileEntryState(ours).note, FileNote::PausedThere);
+}
+
+/**
+ * @brief KHANDAQ (UX-1, 03.12.2026, head-and-field, "Our own node is off or connecting"): while our
+ * own node is not online, ours into a group waits for the node, in transit, in the words of the
+ * line under the field of a person's chat; nothing is known of the members then.
+ */
+void TestAirMedia::ourGroupFileWaitsForOurNodeWhileItIsNotOnline()
+{
+    Air::FileFacts ours = facts(ToxFile::PAUSED, false);
+    ours.group = true;
+    for (const Air::NetworkState network : {Air::NetworkState::Offline,
+                                            Air::NetworkState::Connecting,
+                                            Air::NetworkState::Restricted}) {
+        ours.network = network;
+        const Air::FileEntryState state = Air::fileEntryState(ours);
+        QCOMPARE(state.note, FileNote::WaitsOwnNode);
+        QCOMPARE(state.actions, QVector<FileAction>{FileAction::Cancel});
+        QVERIFY(!state.isProblem());
+        const QString words = AirStrings::fileNoteText(state, QString(), QLocale::c());
+        QCOMPARE(words, AirStrings::text(network == Air::NetworkState::Offline
+                                             ? AirStrings::Text::ComposeHintSelfOffline
+                                             : AirStrings::Text::ComposeHintSelfConnecting));
+        QVERIFY2(words.startsWith(QStringLiteral("Waits in transit: ")), qPrintable(words));
+    }
+    // Online again, by UDP or a relay: it waits for the members, as before.
+    for (const Air::NetworkState network : {Air::NetworkState::Direct, Air::NetworkState::Relay}) {
+        ours.network = network;
+        QCOMPARE(Air::fileEntryState(ours).note, FileNote::WaitsMembers);
+    }
+    // A file of a member, and a file of a person, keep their own notes.
+    ours.network = Air::NetworkState::Offline;
+    ours.group = false;
+    QCOMPARE(Air::fileEntryState(ours).note, FileNote::PausedThere);
+    Air::FileFacts theirs = facts(ToxFile::PAUSED, true);
+    theirs.group = true;
+    theirs.network = Air::NetworkState::Offline;
+    QVERIFY(Air::fileEntryState(theirs).note != FileNote::WaitsOwnNode);
 }
 
 /**

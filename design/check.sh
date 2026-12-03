@@ -494,6 +494,7 @@ CLIENT_FILES=(
   khandaq-ios/Antidote/AirSettingsScreens.swift
   khandaq-ios/Antidote/AirSignIn.swift
   khandaq-ios/Antidote/AirTranscriptCell.swift
+  khandaq-ios/Antidote/AirUpdateWindow.swift
   khandaq-ios/Antidote/AirViews.swift
   khandaq-ios/Antidote/AppCoordinator.swift
   khandaq-ios/Antidote/CallActiveController.swift

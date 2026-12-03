@@ -871,6 +871,8 @@ final class AirButton: UIControl {
 final class AirIconButton: UIControl {
     private let iconView = UIImageView()
     private var iconSide: Constraint?
+    /// The dot of setMark, made the first time it shows.
+    private var mark: UIView?
 
     init(icon: String, label: String) {
         super.init(frame: .zero)
@@ -958,6 +960,27 @@ final class AirIconButton: UIControl {
     func setIcon(image: UIImage?) {
         iconView.image = image
         largeContentImage = image
+    }
+
+    /// KHANDAQ (task 15): a still ink dot at the top trailing corner of the glyph, for something that waits behind the
+    /// button (a new version of the app, behind Settings). VoiceOver hears `words` as the button's value.
+    func setMark(_ shown: Bool, words: String? = nil) {
+        if shown && mark == nil {
+            let dot = UIView()
+            dot.isUserInteractionEnabled = false
+            dot.backgroundColor = KQColor.ink
+            dot.layer.cornerRadius = KQSize.dot / 2
+            dot.accessibilityIdentifier = "air.iconButton.mark"
+            addSubview(dot)
+            dot.snp.makeConstraints {
+                $0.size.equalTo(KQSize.dot)
+                $0.centerX.equalTo(iconView.snp.trailing)
+                $0.centerY.equalTo(iconView.snp.top)
+            }
+            mark = dot
+        }
+        mark?.isHidden = !shown
+        accessibilityValue = shown ? words : nil
     }
 
     override var isHighlighted: Bool {

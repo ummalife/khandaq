@@ -13,6 +13,8 @@ protocol SettingsAboutControllerDelegate: class {
 /// a value are read as text, not as buttons.
 class SettingsAboutController: AirScrollController {
     weak var delegate: SettingsAboutControllerDelegate?
+    /// KHANDAQ (task 15): Check for updates, its status under it; nil on a copy that never checks.
+    private var updateRow: AirSettingRow?
 
     init(theme: Theme) {
         super.init(nibName: nil, bundle: nil)
@@ -44,6 +46,8 @@ class SettingsAboutController: AirScrollController {
         }
         addSection(nil, rows: [version, build, website, credit])
 
+        addUpdateSection()
+
         addSection(nil, rows: [valueRow("settings_toxcore_version", value: OCTTox.version())])
 
         let licences = AirSettingRow(title: String(localized: "settings_acknowledgements"))
@@ -58,6 +62,35 @@ class SettingsAboutController: AirScrollController {
 }
 
 private extension SettingsAboutController {
+    /**
+     KHANDAQ (task 15, docs/UPDATES.md sections 6 and 8): Check for updates, which checks at once with the switch off
+     too and says under it how the last check went, and the switch of the automatic checks. Only on a copy that has a
+     channel: a debug, Simulator or Xcode build never checks.
+     */
+    func addUpdateSection() {
+        let flow = UpdateFlow.shared
+        guard flow.check.supported else {
+            return
+        }
+        let checkRow = AirSettingRow(title: String(localized: "update_check"), detail: flow.statusWords, opens: false)
+        checkRow.accessibilityIdentifier = "settings.about.updateCheck"
+        checkRow.onTap {
+            UpdateFlow.shared.checkByHand()
+        }
+        let autoRow = AirSettingRow.toggle(title: String(localized: "update_auto"), isOn: flow.check.auto,
+                                           identifier: "settings.about.updateAuto") { isOn in
+            UpdateFlow.shared.check.auto = isOn
+        }
+        addSection(nil, rows: [checkRow, autoRow])
+        updateRow = checkRow
+        NotificationCenter.default.addObserver(self, selector: #selector(updateDidChange), name: UpdateFlow.didChange,
+                                               object: nil)
+    }
+
+    @objc func updateDidChange() {
+        updateRow?.setDetail(UpdateFlow.shared.statusWords)
+    }
+
     /// A row that only says a value: no chevron, and VoiceOver reads it as text.
     func valueRow(_ titleKey: String, value: String?) -> AirSettingRow {
         let row = AirSettingRow(title: String(localized: titleKey), value: value, opens: false)

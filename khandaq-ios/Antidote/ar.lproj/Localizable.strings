@@ -1648,3 +1648,26 @@
 "own_name_not_saved" = "لم يُحفظ الاسم. حاول مرة أخرى.";
 "own_name_title" = "اسمك";
 "own_name_group_title" = "اسمك في المجموعة";
+
+/* KHANDAQ (task 15, docs/UPDATES.md section 8): the update window, the required screen and About. %@ is a version, "1.4.35 (143040)", or the name of a store. */
+"update_title" = "يتوفر تحديث جديد";
+"update_title_important" = "يتوفر تحديث مهم";
+"update_title_required" = "حدِّث Khandaq للمتابعة";
+"update_current" = "إصدارك: %@";
+"update_new" = "الإصدار الجديد: %@";
+"update_whats_new" = "ما الجديد";
+"update_more" = "المزيد على khandaq.org";
+"update_update" = "تحديث";
+"update_later" = "لاحقًا";
+"update_reason_security" = "في هذا الإصدار مشكلة أمنية خطيرة. حدِّث التطبيق لتبقى محادثاتك آمنة.";
+"update_reason_compatibility" = "لم يعد هذا الإصدار يعمل مع إصدارات Khandaq الحالية. حدِّث التطبيق لتبقى على تواصل.";
+"update_busy" = "يمكنك التحديث بعد انتهاء المكالمة أو التسجيل الصوتي أو نقل الملفات.";
+"update_store_failed" = "تعذّر فتح %@. افتحه بنفسك وحدِّث Khandaq من هناك.";
+"update_continue" = "المتابعة الآن";
+"update_check" = "التحقق من وجود تحديثات";
+"update_auto" = "التحقق من التحديثات تلقائيًا";
+"update_checking" = "جارٍ التحقق";
+"update_latest" = "لديك أحدث إصدار";
+"update_failed" = "تعذّر التحقق. حاول مرة أخرى لاحقًا.";
+"update_offline" = "لا توجد شبكة. تحقّق مرة أخرى عند الاتصال.";
+"update_available" = "الإصدار %@ متاح";

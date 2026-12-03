@@ -11,6 +11,50 @@ final class GroupVoiceMessageRecorder: NSObject, AVAudioRecorderDelegate {
     private var outputURL: URL?
     private var finishCompletion: ((URL?) -> Void)?
 
+    /// KHANDAQ (task 15): the recordings going on in the app, those of conversations (ChatInputViewManager) and of
+    /// groups (ChatGroupInputViewManager) alike, for UpdateBusy: one more for a recording that started, one less when
+    /// it ends (cancelled, finished, or its recorder gone), once each.
+    private static let recordingLock = NSLock()
+    private static var recordingCount = 0
+    /// This recorder's recording is in recordingCount.
+    private var counted = false
+
+    /// A voice note is being recorded somewhere in the app. Any thread.
+    static var isRecording: Bool {
+        recordingLock.lock()
+        defer {
+            recordingLock.unlock()
+        }
+        return recordingCount > 0
+    }
+
+    /// One recording more (started) or less in recordingCount. Any thread.
+    static func noteRecording(_ started: Bool) {
+        recordingLock.lock()
+        recordingCount = started ? recordingCount + 1 : max(0, recordingCount - 1)
+        recordingLock.unlock()
+    }
+
+    private func countStarted() {
+        guard !counted else {
+            return
+        }
+        counted = true
+        GroupVoiceMessageRecorder.noteRecording(true)
+    }
+
+    private func countEnded() {
+        guard counted else {
+            return
+        }
+        counted = false
+        GroupVoiceMessageRecorder.noteRecording(false)
+    }
+
+    deinit {
+        countEnded()
+    }
+
     /// KHANDAQ (#15): persistent staging dir for voice recordings. NSTemporaryDirectory() is purged
     /// by iOS, so a recording left there (e.g. if the move-to-uploads is skipped/edge-cased) becomes
     /// unplayable "after a while". Application Support survives restarts and isn't user-visible.
@@ -71,6 +115,7 @@ final class GroupVoiceMessageRecorder: NSObject, AVAudioRecorderDelegate {
 
         recorder = audioRecorder
         outputURL = url
+        countStarted()
     }
 
     /// KHANDAQ (#voice-iphone11): discard the in-progress recording synchronously (slide-to-cancel or
@@ -82,6 +127,7 @@ final class GroupVoiceMessageRecorder: NSObject, AVAudioRecorderDelegate {
             rec.stop()
         }
         recorder = nil
+        countEnded()
         try? AVAudioSession.sharedInstance().setActive(false)
         if let url = outputURL {
             try? FileManager.default.removeItem(at: url)
@@ -124,6 +170,7 @@ final class GroupVoiceMessageRecorder: NSObject, AVAudioRecorderDelegate {
         let url = outputURL
         outputURL = nil
         self.recorder = nil
+        countEnded()
         let completion = finishCompletion
         finishCompletion = nil
 

@@ -301,6 +301,20 @@ enum QaCommandHandler {
             }
             logDone(action, detail: "phase=\(AirNetworkNotice.shared.phase)")
 
+        case "update_window":
+            // Shell QA of task 15 (docs/UPDATES.md section 15): the window of a made-up version, or the required
+            // screen, for an injected receipt kind. kind=regular|important|required, channel=appstore|testflight,
+            // reason=security|compatibility. Nothing is fetched and nothing is kept.
+            let kind = param("kind") ?? UpdatePolicy.regular
+            let channel = param("channel") == UpdatePolicy.testFlight ? UpdatePolicy.testFlight : UpdatePolicy.appStore
+            let reason = param("reason") == "compatibility" ? "compatibility" : "security"
+            if UpdateFlow.shared.qaShow(kind: kind, channel: channel, reason: reason) {
+                logDone(action, detail: "kind=\(kind) channel=\(channel) reason=\(reason)")
+            }
+            else {
+                logFail(action, reason: "no_window")
+            }
+
         case "log_theme":
             logDone(action, detail: "dark=\(ThemeAppearance.isDarkMode ? 1 : 0)")
 

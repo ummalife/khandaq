@@ -1648,3 +1648,26 @@
 "own_name_not_saved" = "名字未保存，请重试。";
 "own_name_title" = "你的名字";
 "own_name_group_title" = "你在群组中的名字";
+
+/* KHANDAQ (task 15, docs/UPDATES.md section 8): the update window, the required screen and About. %@ is a version, "1.4.35 (143040)", or the name of a store. */
+"update_title" = "有新的更新可用";
+"update_title_important" = "有重要更新可用";
+"update_title_required" = "请更新 Khandaq 以继续使用";
+"update_current" = "当前版本：%@";
+"update_new" = "新版本：%@";
+"update_whats_new" = "更新内容";
+"update_more" = "在 khandaq.org 上了解更多";
+"update_update" = "更新";
+"update_later" = "稍后";
+"update_reason_security" = "此版本存在严重的安全问题。请更新，以确保您的对话安全。";
+"update_reason_compatibility" = "此版本已无法与当前版本的 Khandaq 配合使用。请更新以保持联系。";
+"update_busy" = "通话、语音录制或文件传输结束后即可更新。";
+"update_store_failed" = "无法打开 %@。请自行打开并在其中更新 Khandaq。";
+"update_continue" = "暂时继续";
+"update_check" = "检查更新";
+"update_auto" = "自动检查更新";
+"update_checking" = "正在检查";
+"update_latest" = "已是最新版本";
+"update_failed" = "无法检查，请稍后重试。";
+"update_offline" = "无网络。联网后请再次检查。";
+"update_available" = "版本 %@ 可用";

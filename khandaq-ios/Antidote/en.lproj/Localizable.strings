@@ -1659,3 +1659,26 @@
 "own_name_not_saved" = "The name was not saved. Try again.";
 "own_name_title" = "Your name";
 "own_name_group_title" = "Your name in the group";
+
+/* KHANDAQ (task 15, docs/UPDATES.md section 8): the update window, the required screen and About. %@ is a version, "1.4.35 (143040)", or the name of a store. */
+"update_title" = "A new update is available";
+"update_title_important" = "An important update is available";
+"update_title_required" = "Update Khandaq to continue";
+"update_current" = "Your version: %@";
+"update_new" = "New version: %@";
+"update_whats_new" = "What's new";
+"update_more" = "More on khandaq.org";
+"update_update" = "Update";
+"update_later" = "Later";
+"update_reason_security" = "This version has a serious security problem. Update to keep your conversations safe.";
+"update_reason_compatibility" = "This version no longer works with current versions of Khandaq. Update to stay in touch.";
+"update_busy" = "You can update when the call, the voice recording or the file transfer ends.";
+"update_store_failed" = "Could not open %@. Open it yourself and update Khandaq there.";
+"update_continue" = "Continue for now";
+"update_check" = "Check for updates";
+"update_auto" = "Check for updates automatically";
+"update_checking" = "Checking";
+"update_latest" = "You have the latest version";
+"update_failed" = "Could not check. Try again later.";
+"update_offline" = "No network. Check again when you are online.";
+"update_available" = "Version %@ is available";

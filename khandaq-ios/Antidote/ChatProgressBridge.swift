@@ -14,6 +14,8 @@ class ChatProgressBridge: NSObject, ChatProgressProtocol {
 
 extension ChatProgressBridge: OCTSubmanagerFilesProgressSubscriber {
     func submanagerFiles(onProgressUpdate progress: Float, message: OCTMessageAbstract) {
+        // KHANDAQ (task 15): a file that moves holds the update window and its action (UpdateBusy).
+        UpdateBusy.noteFileProgress()
         if let messageId = message.uniqueIdentifier {
             FileTransferStallWatcher.shared.progressReceived(for: messageId)
             // KHANDAQ (media albums, DESIGN-media-albums.md 2.6): an item of an album that moves keeps its album's
@@ -96,6 +98,8 @@ final class ChatGroupProgressBridge: NSObject, ChatProgressProtocol {
         guard lastTs > 0, bytesDone > lastBytes else {
             return 0
         }
+        // KHANDAQ (task 15): a group file that moves holds the update window and its action (UpdateBusy).
+        UpdateBusy.noteFileProgress()
 
         let delta = max(now - lastTs, 0.001)
         return OCTToxFileSize(Double(bytesDone - lastBytes) / delta)

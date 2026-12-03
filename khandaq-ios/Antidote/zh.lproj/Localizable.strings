@@ -1233,6 +1233,11 @@
 "air_size_mb_format" = "%@ MB";
 "air_size_gb_format" = "%@ GB";
 "air_group_file_limit_format" = "群组可接收不超过 %@ 的文件";
+"air_file_too_large_format" = "%1$@（%2$@）太大：可发送的文件最大为 %3$@。";
+"air_file_too_large_unnamed_format" = "文件太大：可发送的文件最大为 %@。";
+"air_video_not_small_enough_format" = "视频无法压缩到 %@ 以下。请发送更短的视频。";
+"air_media_not_taken_format" = "无法从图库获取 %@。如果文件在 iCloud 中，请检查网络连接后重试。";
+"air_media_no_room_format" = "此设备空间不足，无法容纳 %@。";
 "air_voice_listen" = "收听";
 "air_voice_pause" = "暂停";
 "air_voice_spoken" = "语音消息";

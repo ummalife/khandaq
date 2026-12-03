@@ -1233,6 +1233,11 @@
 "air_size_mb_format" = "%@ م.ب";
 "air_size_gb_format" = "%@ غ.ب";
 "air_group_file_limit_format" = "يمكن إرسال ملفات حتى %@ إلى المجموعة";
+"air_file_too_large_format" = "%1$@ (%2$@) كبير جدًا: يمكن إرسال ملف حتى %3$@.";
+"air_file_too_large_unnamed_format" = "الملف كبير جدًا: يمكن إرسال ملف حتى %@.";
+"air_video_not_small_enough_format" = "تعذّر تصغير الفيديو إلى أقل من %@. أرسل فيديو أقصر.";
+"air_media_not_taken_format" = "تعذّر أخذ %@ من المكتبة. إن كان الملف في iCloud، فتحقق من الاتصال وحاول مرة أخرى.";
+"air_media_no_room_format" = "لا توجد مساحة كافية على هذا الجهاز لـ %@.";
 "air_voice_listen" = "استماع";
 "air_voice_pause" = "إيقاف مؤقت";
 "air_voice_spoken" = "رسالة صوتية";

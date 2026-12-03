@@ -1246,6 +1246,11 @@
 "air_size_mb_format" = "%@ МБ";
 "air_size_gb_format" = "%@ ГБ";
 "air_group_file_limit_format" = "В группу можно отправить файл до %@";
+"air_file_too_large_format" = "%1$@ (%2$@) слишком большой: можно отправить файл до %3$@.";
+"air_file_too_large_unnamed_format" = "Файл слишком большой: можно отправить файл до %@.";
+"air_video_not_small_enough_format" = "Видео не удалось сжать до %@. Отправьте видео покороче.";
+"air_media_not_taken_format" = "Не удалось взять %@ из медиатеки. Если файл в iCloud, проверьте подключение и попробуйте снова.";
+"air_media_no_room_format" = "Не хватает места на устройстве для %@.";
 "air_voice_listen" = "Слушать";
 "air_voice_pause" = "Пауза";
 "air_voice_spoken" = "Голосовое сообщение";

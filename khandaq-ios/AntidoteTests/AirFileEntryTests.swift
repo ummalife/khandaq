@@ -241,6 +241,106 @@ class AirFileEntryTests: XCTestCase {
         use("ru")
         XCTAssertEqual(AirFileLimits.groupHint, "В группу можно отправить файл до 200 МБ")
     }
+
+    /// KHANDAQ (task 14): a cap is said as the other clients say it (Android OutgoingFileLimit.shownBytes, the
+    /// desktop Air::shownLimitBytes), and the group cap is objcTox's.
+    func testALimitInTheWordsFollowsTheCap() throws {
+        XCTAssertEqual(AirFileLimits.shownBytes(200 * 1024 * 1024), 200_000_000)
+        XCTAssertEqual(AirFileLimits.shownBytes(2 * 1024 * 1024 * 1024), 2_000_000_000)
+        XCTAssertEqual(AirFileLimits.shownBytes(1536 * 1024 * 1024), 1_536_000_000)
+        XCTAssertEqual(AirFileLimits.shownBytes(500 * 1024 * 1024), 500_000_000)
+        XCTAssertEqual(AirFileLimits.shownBytes(12_345), 12_345)
+        XCTAssertEqual(AirFileLimits.groupCapBytes, 209_715_200)
+        XCTAssertEqual(AirFileLimits.groupMaxMegabytes, 200)
+
+        // The cap of the core, in both places it is kept.
+        let root = URL(fileURLWithPath: "\(#filePath)").deletingLastPathComponent().deletingLastPathComponent()
+        for source in ["local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTNgcGroupFileTransfer.m",
+                       "local_pod_repo/objcTox/Classes/Private/Manager/Submanagers/OCTSubmanagerGroupsImpl.m"] {
+            let text = try String(contentsOf: root.appendingPathComponent(source), encoding: .utf8)
+            XCTAssertTrue(text.contains("kOCTNgcMaxFileTransferBytes = 200ULL * 1024ULL * 1024ULL;"), source)
+        }
+    }
+
+    /// KHANDAQ (task 14): a file over the limit is named with its size and the limit, in the four languages; a
+    /// name with "%@" in it stays a name.
+    func testAFileOverTheLimitSaysItsNameItsSizeAndTheLimit() {
+        let cap = AirFileLimits.groupCapBytes
+        XCTAssertEqual(AirFileLimits.tooLargeText(name: "video.mp4", bytes: 412_300_000, capBytes: cap),
+                       "\u{2068}video.mp4\u{2069} (\(AirByteSize.text(412_300_000))) is too large: a file can be up to 200 MB.")
+        XCTAssertEqual(AirFileLimits.tooLargeText(name: "50%@.mov", bytes: 300_000_000, capBytes: cap),
+                       "\u{2068}50%@.mov\u{2069} (300 MB) is too large: a file can be up to 200 MB.")
+        XCTAssertEqual(AirFileLimits.tooLargeText(name: nil, bytes: nil, capBytes: cap),
+                       "The file is too large: a file can be up to 200 MB.")
+
+        use("ru")
+        XCTAssertEqual(AirFileLimits.tooLargeText(name: "video.mp4", bytes: 412_300_000, capBytes: cap),
+                       "\u{2068}video.mp4\u{2069} (\(AirByteSize.text(412_300_000))) слишком большой: можно отправить файл до \(AirByteSize.text(200_000_000)).")
+        use("ar")
+        XCTAssertEqual(AirFileLimits.tooLargeText(name: "video.mp4", bytes: 412_300_000, capBytes: cap),
+                       "\u{2068}video.mp4\u{2069} (\(AirByteSize.text(412_300_000))) كبير جدًا: يمكن إرسال ملف حتى \(AirByteSize.text(200_000_000)).")
+        use("zh")
+        XCTAssertEqual(AirFileLimits.tooLargeText(name: "video.mp4", bytes: 412_300_000, capBytes: cap),
+                       "\u{2068}video.mp4\u{2069}（\(AirByteSize.text(412_300_000))）太大：可发送的文件最大为 \(AirByteSize.text(200_000_000))。")
+    }
+
+    /// KHANDAQ (task 14): why a video was not sent: which one and how large, and no Retry for what a second try
+    /// meets again; a library that gave nothing names what it did not give, a full device says so.
+    func testAVideoRefusalSaysWhichVideoAndWhy() {
+        let large = VideoSendError.fileTooLarge(name: "clip.mov", bytes: 612_000_000)
+        XCTAssertEqual(large.errorDescription, "\u{2068}clip.mov\u{2069} (612 MB) is too large: a file can be up to 500 MB.")
+        XCTAssertTrue(large.isFinal)
+        XCTAssertEqual(VideoSendError.notSmallEnough.errorDescription,
+                       "The video could not be made smaller than 200 MB. Send a shorter one.")
+        XCTAssertTrue(VideoSendError.notSmallEnough.isFinal)
+        XCTAssertTrue(VideoSendError.durationTooLong.isFinal)
+        XCTAssertFalse(VideoSendError.preparationFailed.isFinal)
+        XCTAssertFalse(VideoSendError.busy.isFinal)
+        XCTAssertFalse(VideoSendError.isCancellation(large))
+
+        XCTAssertEqual(VideoSendError.notTaken(names: ["a.mov", "b.jpg"]).errorDescription,
+                       "Couldn't take \u{2068}a.mov\u{2069}, \u{2068}b.jpg\u{2069} from the library. If a file is in iCloud, check the connection and try again.")
+        XCTAssertEqual(VideoSendError.notTaken(names: [""]).errorDescription, "Couldn't take the file")
+
+        let full = NSError(domain: NSCocoaErrorDomain, code: NSFileWriteOutOfSpaceError)
+        XCTAssertEqual(VideoSendError.picked(full, name: "clip.mov") as? VideoSendError, .noRoom(name: "clip.mov"))
+        XCTAssertEqual(VideoSendError.picked(NSError(domain: NSPOSIXErrorDomain, code: Int(ENOSPC)), name: nil) as? VideoSendError,
+                       .noRoom(name: nil))
+        XCTAssertEqual(VideoSendError.noRoom(name: "clip.mov").errorDescription,
+                       "Not enough space on this device for \u{2068}clip.mov\u{2069}.")
+        let other = NSError(domain: "PHPhotosErrorDomain", code: 3164)
+        XCTAssertEqual(VideoSendError.picked(other, name: "clip.mov") as? VideoSendError, .notTaken(names: ["clip.mov"]))
+        XCTAssertEqual(VideoSendError.picked(large, name: "other.mov") as? VideoSendError, large)
+
+        use("ru")
+        XCTAssertEqual(VideoSendError.notSmallEnough.errorDescription,
+                       "Видео не удалось сжать до \(AirByteSize.text(200_000_000)). Отправьте видео покороче.")
+    }
+
+    /// KHANDAQ (task 14): one bar for the whole preparation. A later preset goes on from the share the earlier
+    /// ones took; the bar started again at 0 with each.
+    func testTheProgressOfAPreparationGoesOnOverItsPresets() {
+        XCTAssertEqual(VideoSendPreprocessor.overallProgress(0, attempt: 0), 0)
+        XCTAssertEqual(VideoSendPreprocessor.overallProgress(0.4, attempt: 0), 0.4, accuracy: 0.0001)
+        XCTAssertEqual(VideoSendPreprocessor.overallProgress(0, attempt: 1), 0.5, accuracy: 0.0001)
+        XCTAssertEqual(VideoSendPreprocessor.overallProgress(0.5, attempt: 1), 0.75, accuracy: 0.0001)
+        XCTAssertEqual(VideoSendPreprocessor.overallProgress(0, attempt: 2), 2.0 / 3.0, accuracy: 0.0001)
+        XCTAssertEqual(VideoSendPreprocessor.overallProgress(1, attempt: 3), 1, accuracy: 0.0001)
+        XCTAssertEqual(VideoSendPreprocessor.overallProgress(-1, attempt: 0), 0)
+        XCTAssertEqual(VideoSendPreprocessor.overallProgress(2, attempt: 0), 1)
+    }
+
+    /// KHANDAQ (task 14): what was chosen and not taken is said: the copy's refusal first, then the names the
+    /// library gave nothing for; nothing when all came.
+    func testWhatWasNotTakenIsSaid() {
+        let none = PickedMediaLoader.Loaded(items: [], stagingError: nil)
+        XCTAssertNil(none.problem)
+        let missed = PickedMediaLoader.Loaded(items: [], stagingError: nil, notTaken: ["IMG_1.MOV"])
+        XCTAssertEqual(missed.problem as? VideoSendError, .notTaken(names: ["IMG_1.MOV"]))
+        let large = VideoSendError.fileTooLarge(name: "IMG_2.MOV", bytes: 600_000_000)
+        let both = PickedMediaLoader.Loaded(items: [], stagingError: large, notTaken: ["IMG_1.MOV"])
+        XCTAssertEqual(both.problem as? VideoSendError, large)
+    }
 }
 
 // MARK: - Fixtures

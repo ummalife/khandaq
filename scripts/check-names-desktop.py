@@ -127,8 +127,9 @@ TOOLTIPS_REVIEWED = {
         "the folder of this profile on this computer",
     ("src/widget/chatformheader.cpp", "text"): "setToolTipAndName: AirStrings at every caller",
     ("src/widget/chatformheader.cpp",
-     "dossierEnabled ? AirStrings::text(dossierOpen ? Text::DossierCloseHint : openHint) : QString()"):
-        "AirStrings",
+     "dossierEnabled ? AirStrings::appDigits(AirStrings::text( dossierOpen ? Text::DossierCloseHint : openHint)) "
+     ": QString()"):
+        "AirStrings, in the digits of the app's language (#544)",
     ("src/widget/emoticonswidget.cpp", "set.join(\" \")"): "the codes of an emoticon of the pack",
     ("src/widget/extensionstatus.cpp", "hoverText"): "tr()",
     ("src/widget/form/addfriendform.cpp",
@@ -587,7 +588,7 @@ def self_test() -> int:
 
     mutants = (
         ("the reply header shows the raw name of a contact",
-         mutant("src/widget/form/chatform.cpp", "Names::sanitizeIncomingName(f->rawNameForStorage())",
+         mutant("src/widget/form/chatform.cpp", "Names::cleanIncomingName(f->rawNameForStorage())",
                 "f->rawNameForStorage()"), "raw-read:"),
         ("the tooltip of a member is the raw name",
          mutant("src/widget/air/airgroupviews.cpp",

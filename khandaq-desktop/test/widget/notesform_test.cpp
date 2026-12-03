@@ -74,6 +74,7 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTranslator>
+#include <QWindow>
 #include <QtTest/QtTest>
 
 #include <memory>
@@ -862,7 +863,10 @@ void TestNotesForm::aShorterNameLeavesNoChevronBehindIt()
     QTest::qWait(200);
 
     const QRect place(title->mapTo(&column.window, QPoint(0, 0)), title->size());
-    const QImage shown = column.window.screen()
+    // The QWindow's screen: QWidget::screen() needs Qt 5.14, newer than the Windows build's Qt.
+    const QWindow* const handle = column.window.windowHandle();
+    QVERIFY(handle);
+    const QImage shown = handle->screen()
                              ->grabWindow(column.window.winId())
                              .toImage()
                              .convertToFormat(QImage::Format_RGB32);

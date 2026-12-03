@@ -567,9 +567,9 @@ void TestChatReplyCaption::initTestCase()
     documents.reset(new DocumentCache(*smileys, *settings));
     settings->setThemeMode(Settings::ThemeMode::Light);
     AirStyle::instance().follow(*settings, style, nullptr);
-    Friend* const contact = friendList.addFriend(0, maryam, *settings);
-    QVERIFY(contact);
-    contact->setName(QStringLiteral("Maryam"));
+    Friend* const listed = friendList.addFriend(0, maryam, *settings);
+    QVERIFY(listed);
+    listed->setName(QStringLiteral("Maryam"));
     // A core that is never started or told of a node: it stays off every network.
     core = Core::makeToxCore({}, coreSettings, noNodes);
 }
@@ -1045,7 +1045,8 @@ void TestChatReplyCaption::aReplyNamesThePictureAndSaysItsCaption()
     QTRY_VERIFY_WITH_TIMEOUT(picturesShown(), 15000);
     QTRY_COMPARE_WITH_TIMEOUT(shownBy(1), 0, 5000);
 
-    const auto says = [&](int place, const QString& words, const QString& given = QString()) {
+    // A lambda takes no default argument (-Wpedantic, fatal in the strict Windows build).
+    const auto saysGiven = [&](int place, const QString& words, const QString& given) {
         const ChatLogIdx idx(static_cast<size_t>(place));
         const ChatLogItem& item = log->at(idx);
         QVERIFY(form.replyTo(idx, given));
@@ -1056,6 +1057,7 @@ void TestChatReplyCaption::aReplyNamesThePictureAndSaysItsCaption()
         QCOMPARE(meta.authorKey, maryam.toString());
         bar->clearQuote();
     };
+    const auto says = [&](int place, const QString& words) { saysGiven(place, words, QString()); };
     const QString photoLabel = AirStrings::quotedFileWords(QStringLiteral("photo.png"));
     says(0, seaWords);
     says(1, seaWords);
@@ -1065,7 +1067,7 @@ void TestChatReplyCaption::aReplyNamesThePictureAndSaysItsCaption()
     says(7, photoLabel);
     says(8, QStringLiteral("Not here yet"));
     // The words its caller gives it: the label of an album without a caption.
-    says(4, QStringLiteral("Album: 2 photos"), QStringLiteral("Album: 2 photos"));
+    saysGiven(4, QStringLiteral("Album: 2 photos"), QStringLiteral("Album: 2 photos"));
     view = nullptr;
 }
 

@@ -14,6 +14,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.text.TextUtils;
@@ -339,41 +340,26 @@ final class AirMessagePopup
 
         list = listOf(held.row);
         scrim = new Scrim(AirUi.color(activity, R.color.kq_scrim));
-        root = new FrameLayout(activity);
-        root.setBackground(scrim);
-        root.setAlpha(0f);
-        root.setOnClickListener(v -> close());
-        root.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-
-        column = new LinearLayout(activity);
-        column.setOrientation(LinearLayout.VERTICAL);
-        column.setGravity(held.atEnd ? Gravity.END : Gravity.START);
-        column.setClickable(true);
-        ViewCompat.setAccessibilityPaneTitle(column, activity.getString(R.string.air_msg_menu_title));
         final int side = res.getDimensionPixelSize(R.dimen.kq_space_16);
-        final FrameLayout.LayoutParams columnParams = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.TOP | (held.atEnd ? Gravity.END : Gravity.START));
-        columnParams.setMarginStart(side);
-        columnParams.setMarginEnd(side);
-        root.addView(column, columnParams);
 
+        LinearLayout reactions = null;
+        LinearLayout.LayoutParams reactionParams = null;
         if (held.canReact)
         {
             final int target = res.getDimensionPixelSize(R.dimen.kq_size_target_android);
             final int padding = res.getDimensionPixelSize(R.dimen.kq_space_4);
-            final LinearLayout reactions = AirReactionBar.pill(activity,
-                                                               HelperMessageReaction.ownEmojiOf(held.group, held.reactedId()),
-                                                               this::react);
+            reactions = AirReactionBar.pill(activity, HelperMessageReaction.ownEmojiOf(held.group, held.reactedId()),
+                                            this::react);
             final int room = res.getDisplayMetrics().widthPixels - 2 * side;
-            final LinearLayout.LayoutParams reactionParams = new LinearLayout.LayoutParams(
+            reactionParams = new LinearLayout.LayoutParams(
                     AirReactionBar.width(HelperMessageReaction.QUICK_REACTIONS.length, target, padding, room),
                     target + 2 * padding);
             reactionParams.bottomMargin = res.getDimensionPixelSize(R.dimen.kq_space_8);
-            column.addView(reactions, reactionParams);
         }
-        column.addView(card(), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                                                             ViewGroup.LayoutParams.WRAP_CONTENT));
+        root = layers(activity, scrim, reactions, reactionParams, card(), held.atEnd, side,
+                      activity.getString(R.string.air_msg_menu_title), this::close);
+        root.setAlpha(0f);
+        column = (LinearLayout) root.getChildAt(0);
         column.setVisibility(View.INVISIBLE);
 
         window = new PopupWindow(root, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, true);
@@ -396,6 +382,52 @@ final class AirMessagePopup
                 dismissNow();
             }
         };
+    }
+
+    /**
+     * The screen of the menu: the scrim, whose tap closes the menu ({@code close}), and on it the column of the
+     * reactions ({@code reactions}, null when the message takes none) over the card of the items, at the side the
+     * message stands, {@code side} in from the edges.
+     * <p>
+     * KHANDAQ (inbox #135): only the reactions and the card keep a tap; the column that stacks them takes none of its
+     * own. It is as wide as the wider of the two, so the room beside the narrower one (beside the card, under the
+     * reactions: about 130dp on a phone and on a tablet alike) was the column's, and a tap there did nothing. It is the
+     * scrim's now, as everywhere else outside the menu.
+     */
+    static FrameLayout layers(final Context context, final Drawable scrim,
+                              @Nullable final View reactions, @Nullable final LinearLayout.LayoutParams reactionParams,
+                              final View card, final boolean atEnd, final int side, final CharSequence paneTitle,
+                              final Runnable close)
+    {
+        final FrameLayout root = new FrameLayout(context);
+        root.setBackground(scrim);
+        root.setOnClickListener(v -> close.run());
+        root.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+
+        final LinearLayout column = new LinearLayout(context);
+        column.setOrientation(LinearLayout.VERTICAL);
+        column.setGravity(atEnd ? Gravity.END : Gravity.START);
+        column.setClickable(false);
+        ViewCompat.setAccessibilityPaneTitle(column, paneTitle);
+        final FrameLayout.LayoutParams columnParams = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP | (atEnd ? Gravity.END : Gravity.START));
+        columnParams.setMarginStart(side);
+        columnParams.setMarginEnd(side);
+        root.addView(column, columnParams);
+
+        if (reactions != null)
+        {
+            // A tap between two faces, or on the pill's padding, keeps the menu.
+            reactions.setClickable(true);
+            column.addView(reactions, reactionParams != null ? reactionParams : new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        // A tap on the card's padding or its line keeps the menu; its rows take their own.
+        card.setClickable(true);
+        column.addView(card, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                                                           ViewGroup.LayoutParams.WRAP_CONTENT));
+        return root;
     }
 
     private void show()

@@ -752,3 +752,10 @@ release. Nothing is listed as tested without a run.
   whose log shows fewer rows or a search the table has not heard of (ChatRowGoneTests); red on the code before it, as a
   failure of the test, not an end of the run; nine mutants, each killed by a failing test, none ending the run; the
   whole suite once. Not used by hand: no phone.
+- The menu of a message on Android, a tap beside its card (inbox #135, 4 December): the reactions (344 dp) are wider
+  than the card (220 dp), and the column that stacks them took every tap in the room beside the card under them, on a
+  phone and a tablet alike, so the menu stayed. Only the reactions and the card keep a tap now; the room beside them is
+  the scrim's, which closes the menu. Checked by Robolectric tests of the menu's screen on a phone and on tablets of
+  sw600dp and sw720dp, with the message at either edge (AirMessagePopupLayersTest), red on the code before it, and by
+  the whole unit suite. Not used by hand: no tablet and no phone. iOS puts the reactions and the card straight on its
+  backdrop, which closes the menu: no such room. The desktop's popup has it (its own change).

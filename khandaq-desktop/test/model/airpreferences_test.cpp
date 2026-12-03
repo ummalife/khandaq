@@ -112,6 +112,7 @@ private slots:
     void hiddenKeysAreListedOnceInOrder();
     void showingAgainRemovesEveryEntryOfTheKey();
     void everyOfferedLanguageHasItsTranslation();
+    void theAppCarriesOnlyTheTranslationsItOffers();
     void offersTheLanguagesOfEveryClient();
     void theLanguageInEffectFollowsTheSystemUntilOneIsChosen();
     void languagesAreNamedInThemselves();
@@ -324,6 +325,19 @@ void TestAirPreferences::everyOfferedLanguageHasItsTranslation()
         QVERIFY2(QFile::exists(QStringLiteral(":translations/") + language + QStringLiteral(".qm")),
                  qPrintable(language));
     }
+}
+
+void TestAirPreferences::theAppCarriesOnlyTheTranslationsItOffers()
+{
+    // KHANDAQ (task 19C, SET-07): the 50 other translations of qTox are not built into the app.
+    Q_INIT_RESOURCE(translations);
+    QStringList carried = QDir(QStringLiteral(":translations")).entryList(QDir::Files, QDir::Name);
+    QStringList offered;
+    for (const QString& language : Air::interfaceLanguages()) {
+        offered.append(language + QStringLiteral(".qm"));
+    }
+    offered.sort();
+    QCOMPARE(carried, offered);
 }
 
 void TestAirPreferences::offersTheLanguagesOfEveryClient()

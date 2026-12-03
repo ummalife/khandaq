@@ -219,6 +219,11 @@ class ActiveSessionCoordinator: NSObject {
         notificationCoordinator.groupContactOffer = { [weak self] request in
             return self?.toxManager?.friends.groupContactOffer(for: request)
         }
+        notificationCoordinator.groupContactRequesterName = { [weak self] offer in
+            return AirGroupContactOffer.requesterName(of: offer,
+                                                      submanagerGroups: self?.toxManager?.groups,
+                                                      submanagerObjects: self?.toxManager?.objects)
+        }
 
         MessageDeliveryWatchdog.shared.bind(toxManager: toxManager)
         MessageDeliveryWatchdog.shared.start()

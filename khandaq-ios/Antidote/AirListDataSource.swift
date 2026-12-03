@@ -494,8 +494,10 @@ private extension AirListDataSource {
             var kind = AirRequestKind.contact
             if let offer = submanagerFriends?.groupContactOffer(for: request) {
                 let group = NameDisplay.text(offer.groupName) ?? String(localized: "group_chat_default_title")
-                let memberName = NameDisplay.memberCleanName(offer.memberName)
-                kind = .member(name: memberName.isEmpty ? String(localized: "air_group_author_unknown") : memberName,
+                // KHANDAQ (inbox #141): a name that came later, else the label of their key, not "Group member".
+                kind = .member(name: AirGroupContactOffer.requesterName(of: offer,
+                                                                        submanagerGroups: submanagerGroups,
+                                                                        submanagerObjects: submanagerObjects),
                                group: group)
             }
             airRequests.append(AirRequest(id: request.uniqueIdentifier,

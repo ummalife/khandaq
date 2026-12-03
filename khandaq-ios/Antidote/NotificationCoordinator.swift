@@ -152,6 +152,9 @@ class NotificationCoordinator: NSObject {
     var groupSelfIdentity: ((OCTChat) -> (key: String?, name: String?))?
     /// KHANDAQ (26.11.2026): the member of a group behind a contact request, when one asked from a group.
     var groupContactOffer: ((OCTFriendRequest) -> OCTGroupContactOffer?)?
+    /// KHANDAQ (inbox #141): the name of the member behind such a request, as its card says it
+    /// (AirGroupContactOffer.requesterName); the name they had when they asked while it is not set.
+    var groupContactRequesterName: ((OCTGroupContactOffer) -> String)?
 
     fileprivate let theme: Theme
     fileprivate let userDefaults = UserDefaultsManager()
@@ -977,7 +980,7 @@ private extension NotificationCoordinator {
         var body = request.message ?? ""
         // A member who asked from a group: their name there over the group it came from.
         if let offer = groupContactOffer?(request) {
-            let memberName = NameDisplay.memberCleanName(offer.memberName)
+            let memberName = groupContactRequesterName?(offer) ?? NameDisplay.memberCleanName(offer.memberName)
             if !memberName.isEmpty {
                 body = memberName + "\n" + body
             }

@@ -106,6 +106,7 @@ and `?`.
 | CNT-08 | Names: digits, hyphen, apostrophe | part | part | part | part | part | Written on all clients, in tests. |
 | CNT-09 | A name, a group's name or a quote put into our words stands between FSI and PDI, on the screen and to a screen reader, so that an Arabic one does not turn an English line, nor a Latin one an Arabic line (NAMES.md §6.2) | yes | yes | yes | yes | yes | Not swept yet on any client: the notifications of the phones and the call screens. |
 | CNT-10 | Our words write their times, dates, lengths, counts and sizes in the digits of the app's language, Arabic-Indic in Arabic and 0 to 9 in the others, never what people wrote, a name, a link, a key, an ID or a code (DESIGN.md: Bubbles, Digits) | yes | yes | yes | yes | yes | |
+| CNT-11 | A request a member sent from a group names them: by the name they had there when they asked, else by the one known for their key in the group now (its members, those kept, its history), else by the label of their key ("Member #A1B2C3") | part | yes | part | part | part | Inbox #141: iOS said "Group member" for good when the name was not known yet as the offer came. Android and the desktop name such a member by the label of their key; the name known later is next there. |
 | PRF-01 | Export and import a profile file | yes | yes | yes | yes | yes | |
 | PRF-02 | Encrypted backup of the whole profile | yes | no | no | no | no | Wave 3, with one format for all. Android makes it under Export profile and, since task 19C, restores it under Import profile in Settings, which tells it from a profile file by its first bytes and asks for its password (before, the restore was only on a maintenance screen that nothing opened). Not at the first start: a backup is restored over a running profile. |
 | PRF-03 | Password of the profile | yes | yes | yes | yes | yes | |
@@ -469,6 +470,9 @@ release. Nothing is listed as tested without a run.
   label of their key ("Member #A1B2C3") over their messages, as the list of chats and the notification name them; it
   said "A member" there. A unit test, no screen yet. By hand first: a message of such a member in the chat, in the
   list and in the notification, and a private message of ours to them.
+- CNT-11 on iOS (#141): the card of a request from a member of a group and its notification name the member by the
+  name known now, else by the label of their key, in unit tests on a simulator; no screen yet. By hand first: an
+  offer from a member who has just joined, before toxcore tells their name, then the card once they wrote.
 - MED-01 and MED-03 (#107): a click on a photo, a video or a cell of an album was used with a pointer on Linux (X in a
   container, light and dark, left to right and right to left). macOS and Windows: tests and builds, no pointer yet.
 - Albums of up to 20 on the desktop (MED-01, task 14): unit and widget tests offscreen, 2, 10, 15 and 20 items, mixed,

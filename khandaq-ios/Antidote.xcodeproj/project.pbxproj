@@ -398,6 +398,7 @@
 		B3C344289692860000000003 /* AirNetworkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344289692860000000002 /* AirNetworkTests.swift */; };
 		B3C344265463500000000005 /* SettingsScreensSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344265463500000000004 /* SettingsScreensSnapshotTest.swift */; };
 		B3C344265463500000000003 /* AirSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344265463500000000002 /* AirSettingsTests.swift */; };
+		KQI141RN0000000000000001 /* GroupContactRequestNameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI141RN0000000000000002 /* GroupContactRequestNameTests.swift */; };
 		B3C344226833130000000003 /* YouScreenSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344226833130000000002 /* YouScreenSnapshotTest.swift */; };
 		B3C344225361610000000003 /* AirYouTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344225361610000000002 /* AirYouTests.swift */; };
 		B3C344205657780000000003 /* CallScreenSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344205657780000000002 /* CallScreenSnapshotTest.swift */; };
@@ -1085,6 +1086,7 @@
 		B3C344289692860000000002 /* AirNetworkTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirNetworkTests.swift; sourceTree = "<group>"; };
 		B3C344265463500000000004 /* SettingsScreensSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SettingsScreensSnapshotTest.swift; sourceTree = "<group>"; };
 		B3C344265463500000000002 /* AirSettingsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirSettingsTests.swift; sourceTree = "<group>"; };
+		KQI141RN0000000000000002 /* GroupContactRequestNameTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupContactRequestNameTests.swift; sourceTree = "<group>"; };
 		B3C344226833130000000002 /* YouScreenSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = YouScreenSnapshotTest.swift; sourceTree = "<group>"; };
 		B3C344225361610000000002 /* AirYouTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirYouTests.swift; sourceTree = "<group>"; };
 		B3C344205657780000000002 /* CallScreenSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CallScreenSnapshotTest.swift; sourceTree = "<group>"; };
@@ -1383,6 +1385,7 @@
 				B3C344289692860000000002 /* AirNetworkTests.swift */,
 				B3C344265463500000000004 /* SettingsScreensSnapshotTest.swift */,
 				B3C344265463500000000002 /* AirSettingsTests.swift */,
+				KQI141RN0000000000000002 /* GroupContactRequestNameTests.swift */,
 				B3C344226833130000000002 /* YouScreenSnapshotTest.swift */,
 				B3C344225361610000000002 /* AirYouTests.swift */,
 				B4D4AC000000000000000007 /* AirProfileAccessTests.swift */,
@@ -3001,6 +3004,7 @@
 				B3C344289692860000000003 /* AirNetworkTests.swift in Sources */,
 				B3C344265463500000000005 /* SettingsScreensSnapshotTest.swift in Sources */,
 				B3C344265463500000000003 /* AirSettingsTests.swift in Sources */,
+				KQI141RN0000000000000001 /* GroupContactRequestNameTests.swift in Sources */,
 				B3C344226833130000000003 /* YouScreenSnapshotTest.swift in Sources */,
 				B3C344225361610000000003 /* AirYouTests.swift in Sources */,
 				B4D4AC000000000000000008 /* AirProfileAccessTests.swift in Sources */,

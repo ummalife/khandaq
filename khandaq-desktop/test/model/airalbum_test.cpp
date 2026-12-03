@@ -319,11 +319,72 @@ const GridTable gridTable[] = {
     {20, 750, {{0, 0, 150, 150}, {150, 0, 150, 150}, {300, 0, 150, 150}, {450, 0, 150, 150}, {0, 150, 150, 150}, {150, 150, 150, 150}, {300, 150, 150, 150}, {450, 150, 150, 150}, {0, 300, 150, 150}, {150, 300, 150, 150}, {300, 300, 150, 150}, {450, 300, 150, 150}, {0, 450, 150, 150}, {150, 450, 150, 150}, {300, 450, 150, 150}, {450, 450, 150, 150}, {0, 600, 150, 150}, {150, 600, 150, 150}, {300, 600, 150, 150}, {450, 600, 150, 150}}},
 };
 
+/** KHANDAQ (task 14, part 2, section 4.3): the shape q of a picture width by height. */
+struct ShapeVector
+{
+    const char* name;
+    int width;
+    int height;
+    int q;
+};
+
+/** The grid drawn at a width, of a shaped vector that has one. */
+struct ShapedDrawn
+{
+    /** 0: not drawn. */
+    int width;
+    bool mirrored;
+    int height;
+    std::vector<CellVector> cells;
+};
+
+/** The cells of items with these shapes on the canvas, and its height (section 4.3). */
+struct ShapedVector
+{
+    const char* name;
+    std::vector<int> shapes;
+    std::vector<CellVector> cells;
+    int height;
+    ShapedDrawn drawn;
+};
+
+// Copied from `python3 media_album_vectors.py --json` at the repository root; do not edit.
+const ShapeVector shapeVectors[] = {
+    {"photo-4-3", 4032, 3024, 1333},
+    {"photo-3-4", 3024, 4032, 750},
+    {"video-16-9", 1920, 1080, 1778},
+    {"video-9-16", 1080, 1920, 563},
+    {"held-wide", 3000, 1000, 2000},
+    {"held-tall", 1000, 3000, 500},
+    {"half-up", 2001, 2000, 1001},
+};
+const ShapedVector shapedVectors[] = {
+    {"two-portraits", {750, 750}, {{0, 0, 300, 400}, {300, 0, 300, 400}}, 400, {}},
+    {"landscape-portrait", {1333, 750}, {{0, 0, 384, 288}, {384, 0, 216, 288}}, 288, {}},
+    {"both-ends-held", {2000, 500}, {{0, 0, 480, 240}, {480, 0, 120, 240}}, 240, {}},
+    {"three-portrait-first", {563, 1333, 1333}, {{0, 0, 600, 600}, {0, 600, 300, 225}, {300, 600, 300, 225}}, 825, {}},
+    {"three-landscape-first", {1778, 750, 750}, {{0, 0, 600, 337}, {0, 337, 300, 400}, {300, 337, 300, 400}}, 737, {}},
+    {"five-mixed", {1333, 750, 1778, 563, 1000}, {{0, 0, 384, 288}, {384, 0, 216, 288}, {0, 288, 319, 180}, {319, 288, 101, 180}, {420, 288, 180, 180}}, 468, {}},
+    {"ten-mixed", {1333, 750, 1778, 563, 1000, 1333, 750, 1778, 563, 1000}, {{0, 0, 384, 288}, {384, 0, 216, 288}, {0, 288, 456, 256}, {456, 288, 144, 256}, {0, 544, 195, 195}, {195, 544, 259, 195}, {454, 544, 146, 195}, {0, 739, 319, 180}, {319, 739, 101, 180}, {420, 739, 180, 180}}, 919, {}},
+    {"twenty-mixed", {1333, 750, 1778, 563, 1000, 1333, 750, 1778, 563, 1000, 1333, 750, 1778, 563, 1000, 1333, 750, 1778, 563, 1000}, {{0, 0, 181, 136}, {181, 0, 102, 136}, {283, 0, 241, 136}, {524, 0, 76, 136}, {0, 136, 123, 123}, {123, 136, 165, 123}, {288, 136, 93, 123}, {381, 136, 219, 123}, {0, 259, 93, 165}, {93, 259, 164, 165}, {257, 259, 220, 165}, {477, 259, 123, 165}, {0, 424, 228, 128}, {228, 424, 73, 128}, {301, 424, 128, 128}, {429, 424, 171, 128}, {0, 552, 110, 147}, {110, 552, 261, 147}, {371, 552, 82, 147}, {453, 552, 147, 147}}, 699, {}},
+    {"five-mixed-drawn-mirrored", {1333, 750, 1778, 563, 1000}, {{0, 0, 384, 288}, {384, 0, 216, 288}, {0, 288, 319, 180}, {319, 288, 101, 180}, {420, 288, 180, 180}}, 468, {240, true, 187, {{87, 0, 153, 114}, {0, 0, 85, 114}, {113, 116, 127, 71}, {73, 116, 38, 71}, {0, 116, 71, 71}}}},
+};
+
 QVector<QRect> rects(const std::vector<CellVector>& cells)
 {
     QVector<QRect> out;
     for (const CellVector& cell : cells) {
         out.append(QRect(cell.x, cell.y, cell.w, cell.h));
+    }
+    return out;
+}
+
+/** The values in a QVector: Qt 5.12 of the Windows build has no constructor from a range. */
+QVector<int> ints(const std::vector<int>& values)
+{
+    QVector<int> out;
+    for (const int value : values) {
+        out.append(value);
     }
     return out;
 }
@@ -376,6 +437,7 @@ private slots:
     void aTagIsMadeAsTheVectorsHaveIt();
     void theGridIsTheTableOfTheContract();
     void cellsAreDrawnAsTheVectorsHaveThem();
+    void shapesLayTheGridOutAsTheVectorsHaveIt();
     void namesOfAnAlbumNeverRepeat();
     void notificationsSayWhatTheAlbumHolds();
     void theWordsOfAnAlbumAreRussianToo();
@@ -499,6 +561,60 @@ void TestAirAlbum::cellsAreDrawnAsTheVectorsHaveThem()
     // Half a point goes up: 257 * 300 / 600 is 128.5.
     QCOMPARE(Air::Album::edgeAt(300, 257), 129);
     QCOMPARE(Air::Album::edgeAt(200, 257), 86);
+}
+
+/**
+ * KHANDAQ (task 14, part 2, 03.12.2026, DESIGN-media-albums.md 4.3): the shape of a picture,
+ * held from 1:2 to 2:1, and the grid of items by their shapes: the rows of section 4.1, each as
+ * high as its shapes make it fill the width, the cell alone in its row never taller than wide.
+ */
+void TestAirAlbum::shapesLayTheGridOutAsTheVectorsHaveIt()
+{
+    for (const ShapeVector& vector : shapeVectors) {
+        QCOMPARE(Air::Album::shapeOf(vector.width, vector.height), vector.q);
+    }
+    QCOMPARE(Air::Album::shapeOf(0, 100), 0);
+    QCOMPARE(Air::Album::shapeOf(100, 0), 0);
+
+    for (const ShapedVector& vector : shapedVectors) {
+        const QVector<int> shapes = ints(vector.shapes);
+        int height = -1;
+        QCOMPARE(Air::Album::shapedCells(shapes, &height), rects(vector.cells));
+        QCOMPARE(height, vector.height);
+        if (vector.drawn.width > 0) {
+            int drawnHeight = -1;
+            QCOMPARE(Air::Album::drawnShapedCells(shapes, vector.drawn.width,
+                                                  vector.drawn.mirrored, &drawnHeight),
+                     rects(vector.drawn.cells));
+            QCOMPARE(drawnHeight, vector.drawn.height);
+        }
+    }
+
+    // The rows of section 4.1 for every count the tag reads, and none outside it.
+    QCOMPARE(Air::Album::rowsOf(2), (QVector<int>{2}));
+    QCOMPARE(Air::Album::rowsOf(3), (QVector<int>{1, 2}));
+    QCOMPARE(Air::Album::rowsOf(10), (QVector<int>{2, 2, 3, 3}));
+    QCOMPARE(Air::Album::rowsOf(15), (QVector<int>{3, 4, 4, 4}));
+    QCOMPARE(Air::Album::rowsOf(20), (QVector<int>{4, 4, 4, 4, 4}));
+    QVERIFY(Air::Album::rowsOf(1).isEmpty());
+    QVERIFY(Air::Album::rowsOf(21).isEmpty());
+    for (int n = Air::Album::minCount; n <= Air::Album::maxCount; ++n) {
+        const QVector<int> squares(n, 1000);
+        int height = -1;
+        const QVector<QRect> cells = Air::Album::shapedCells(squares, &height);
+        QCOMPARE(cells.size(), n);
+        // Squares lay out as the grid of section 4.1 does, but for 3, whose big square is a row.
+        if (n != 3) {
+            QCOMPARE(cells, Air::Album::gridCells(n));
+        }
+    }
+    // A shape not held to 1:2 to 2:1, or a count outside 2 to 20, lays nothing out.
+    int height = -1;
+    QVERIFY(Air::Album::shapedCells({1000, 0}, &height).isEmpty());
+    QCOMPARE(height, 0);
+    QVERIFY(Air::Album::shapedCells({2001, 1000}).isEmpty());
+    QVERIFY(Air::Album::shapedCells({1000}).isEmpty());
+    QVERIFY(Air::Album::shapedCells(QVector<int>(21, 1000)).isEmpty());
 }
 
 void TestAirAlbum::namesOfAnAlbumNeverRepeat()

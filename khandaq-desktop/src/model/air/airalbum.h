@@ -123,6 +123,37 @@ int edgeAt(int units, int width);
  */
 QVector<QRect> drawnCells(int n, int width, bool mirrored, int* height = nullptr);
 
+// ---- the shapes (section 4.3, task 14 part 2) ----
+
+/** The shape of a cell's picture is held from 1:2 to 2:1, in thousandths of its height. */
+constexpr int shapeMin = 500;
+constexpr int shapeMax = 2000;
+/** The cell alone in its row holds its shape to at least this: it is never taller than wide. */
+constexpr int shapeOneMin = 1000;
+
+/**
+ * The shape q of a picture width by height as it shows, upright: 1000 * width / height, half up,
+ * held to shapeMin to shapeMax; 0 for a picture of no size.
+ */
+int shapeOf(int width, int height);
+
+/**
+ * How many cells each row of n items holds, top to bottom: one row of two; one and two; rows of
+ * two, then three, up to 10; rows of three, then four, from 11. Empty for n outside 2 to 20.
+ */
+QVector<int> rowsOf(int n);
+
+/**
+ * The cells of items with these shapes in index order on the canvas of 600 units, and its height
+ * there (section 4.3): each row as high as its shapes make it fill the width. Empty for a number
+ * outside 2 to 20 or a shape outside shapeMin to shapeMax.
+ */
+QVector<QRect> shapedCells(const QVector<int>& shapes, int* canvasHeight = nullptr);
+
+/** As drawnCells, for the cells of items with these shapes (shapedCells). */
+QVector<QRect> drawnShapedCells(const QVector<int>& shapes, int width, bool mirrored,
+                                int* height = nullptr);
+
 // ---- sending (section 2.5) ----
 
 /**

@@ -109,6 +109,12 @@ public:
     QString progressText() const;
     /** The paths of the items that are here, in index order (Save all, the viewer). */
     QStringList pathsHere() const;
+    /**
+     * KHANDAQ (task 14, part 2, DESIGN-media-albums.md 4.3): the shapes the grid is laid out by,
+     * one per cell in index order, once every cell shows its picture; empty until then, and the
+     * grid is that of the number of its items (section 4.1).
+     */
+    QVector<int> cellShapes() const;
     QString caption() const;
 
     bool hasHeightForWidth() const override;
@@ -147,6 +153,11 @@ private:
     static int drawnWidth(int entryWidth);
     /** The cells at the width the entry has, at most gridWidth. */
     void drawCells();
+    /**
+     * KHANDAQ (task 14, part 2): the cells drawn at width, by the shapes of the pictures once all
+     * of them are here (cellShapes), else by the number of items; height takes the grid's.
+     */
+    QVector<QRect> layOut(int width, bool mirrored, int* height) const;
     /** KHANDAQ (task 14): what the progress of the whole album says, from its cells. */
     void tellProgress();
     /** Gives every cell what it stands on and what cuts it. */

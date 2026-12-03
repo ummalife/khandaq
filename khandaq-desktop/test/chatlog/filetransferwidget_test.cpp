@@ -243,6 +243,7 @@ private slots:
     void anAlbumOfOursThatGoesStopsFromItsMenu();
     void anAlbumDrawsEachItemAsACellOfItsGrid();
     void anAlbumSaysItsProgressAndSendsAgainWhatFailed();
+    void anAlbumIsLaidOutByShapesOnceEveryPictureIsHere();
     void anAudioFileThatIsHerePlaysUnderItsLine();
     void anAlbumCellNamesItsFileAsText();
     void aFileKeptUncleanedShowsItsNameCleaned();
@@ -853,6 +854,86 @@ void TestFileTransferWidget::anAlbumSaysItsProgressAndSendsAgainWhatFailed()
     coming[1].file.status = ToxFile::INITIALIZING;
     theirs->setAlbum(coming, QString());
     QVERIFY(theirs->progressText().isEmpty());
+}
+
+/**
+ * KHANDAQ (task 14, part 2, 03.12.2026, DESIGN-media-albums.md 4.3): while a cell has no picture
+ * yet the grid is that of the number of items; once the last picture is here it is laid out by
+ * the shapes of all of them, read from the pictures themselves, and the grid says its new height.
+ */
+void TestFileTransferWidget::anAlbumIsLaidOutByShapesOnceEveryPictureIsHere()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    Air::Album::Tag shape;
+    shape.albumId = QByteArray(Air::Album::albumIdBytes, '\x26');
+    shape.count = 3;
+    // The third is larger than the picture a cell reads of it, whose size would round its shape
+    // to 1000: the shape is that of the photo, 1001.
+    const QSize sizes[] = {QSize(300, 200), QSize(200, 300), QSize(2001, 2000)};
+    QVector<AirAlbumGrid::Cell> cells(3);
+    for (int index = 0; index < shape.count; ++index) {
+        const QString path = dir.filePath(QStringLiteral("dune %1.png").arg(index));
+        QVERIFY(writePhoto(path, sizes[index], QColor(0x30, 0x70, 0xb0)));
+        Air::Album::Tag tag = shape;
+        tag.index = index;
+        ToxFile file(static_cast<uint32_t>(60 + index), 0, QFileInfo(path).fileName(), path,
+                     static_cast<uint64_t>(QFileInfo(path).size()), ToxFile::RECEIVING);
+        file.status = ToxFile::FINISHED;
+        file.resumeFileId = Air::Album::makeTag(tag);
+        cells[index].file = file;
+        cells[index].here = index < 2;
+    }
+    AirAlbumGrid grid(*core->getCoreFile(), *settings, style, messages);
+    grid.setConversation(false, QStringLiteral("Amina"), true);
+    grid.setAlbum(cells, QString());
+    const int width = 400;
+    grid.resize(width, grid.heightForWidth(width));
+    grid.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&grid));
+    // What the entry of an item shows, nothing for none: no pointer that may be null is followed.
+    const auto cellAt = [&grid](int index, QSize* shown) -> QRect {
+        const QString name = QStringLiteral("dune %1.png").arg(index);
+        for (const FileTransferWidget* const entry : grid.findChildren<FileTransferWidget*>()) {
+            if (entry->file().fileName == name && entry->isVisibleTo(&grid)) {
+                if (shown) {
+                    *shown = entry->pictureShape();
+                }
+                return entry->geometry();
+            }
+        }
+        return QRect();
+    };
+    const auto shapeAt = [&cellAt](int index) -> QSize {
+        QSize shown;
+        cellAt(index, &shown);
+        return shown;
+    };
+
+    // Two of three pictures: the grid of three, a big square and two small ones.
+    QTRY_COMPARE(shapeAt(0), QSize(300, 200));
+    QTRY_COMPARE(shapeAt(1), QSize(200, 300));
+    QVERIFY(grid.cellShapes().isEmpty());
+    int height = 0;
+    const QVector<QRect> squares = Air::Album::drawnCells(3, width, false, &height);
+    QCOMPARE(cellAt(0, nullptr), squares.at(0));
+    QCOMPARE(cellAt(1, nullptr), squares.at(1));
+    QCOMPARE(grid.heightForWidth(width), height);
+
+    // The third came: one row of the landscape alone, then the portrait beside the square.
+    QSignalSpy grew(&grid, &AirAlbumGrid::heightChanged);
+    cells[2].here = true;
+    grid.setAlbum(cells, QString());
+    QTRY_COMPARE(grid.cellShapes(), (QVector<int>{1500, 667, 1001}));
+    const QVector<QRect> shaped =
+        Air::Album::drawnShapedCells({1500, 667, 1001}, width, false, &height);
+    for (int index = 0; index < shape.count; ++index) {
+        QCOMPARE(cellAt(index, nullptr), shaped.at(index));
+    }
+    QCOMPARE(shaped.at(0).width(), width);
+    QVERIFY(shaped.at(1).width() < shaped.at(2).width());
+    QCOMPARE(grid.heightForWidth(width), height);
+    QVERIFY(!grew.isEmpty());
 }
 
 /**

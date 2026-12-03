@@ -180,6 +180,8 @@ struct KeptPicture
     QImage picture;
     /** KHANDAQ (#102): the length of a video, in milliseconds; -1 for none known. */
     qint64 videoLengthMs = -1;
+    /** KHANDAQ (task 14, part 2): the size the picture stands for, upright (Look::shape). */
+    QSize shape;
 };
 
 /**
@@ -292,23 +294,28 @@ QImage squarePicture(const QString& path, int side)
 
 /**
  * KHANDAQ (0.2.91): the photo at path in the pixels of its box (boxFor), upright; null for none.
- * Off the main thread.
+ * shape takes the size of the photo, upright (task 14, part 2). Off the main thread.
  */
-QImage photoPicture(const QString& path, qreal ratio)
+QImage photoPicture(const QString& path, qreal ratio, QSize* shape)
 {
     QImageReader reader(path);
-    const QSize box = boxFor(uprightSize(reader));
+    const QSize upright = uprightSize(reader);
+    const QSize box = boxFor(upright);
     if (!box.isValid()) {
         return QImage();
     }
-    return readPicture(path, QSize(qRound(box.width() * ratio), qRound(box.height() * ratio)));
+    const QImage picture =
+        readPicture(path, QSize(qRound(box.width() * ratio), qRound(box.height() * ratio)));
+    *shape = picture.isNull() ? QSize() : upright;
+    return picture;
 }
 
 /**
  * KHANDAQ (parity 28.11.2026): the first picture of the video at path in the pixels of the box of a
- * photo of its shape; null for none. Off the main thread.
+ * photo of its shape; null for none. shape takes the size the video plays at, upright (task 14,
+ * part 2). Off the main thread.
  */
-QImage videoPicture(const QString& path, qreal ratio)
+QImage videoPicture(const QString& path, qreal ratio, QSize* shape)
 {
     const QSize most(qRound(previewMaxWidth * ratio), qRound(previewMaxHeight * ratio));
     const AirVideoFrame::Picture first = AirVideoFrame::firstPicture(path, most);
@@ -316,6 +323,7 @@ QImage videoPicture(const QString& path, qreal ratio)
     if (first.image.isNull() || !box.isValid()) {
         return QImage();
     }
+    *shape = first.shape;
     // The box of a photo of that shape, pixel for pixel.
     const QSize pixels(qRound(box.width() * ratio), qRound(box.height() * ratio));
     return first.image.size() == pixels
@@ -351,7 +359,8 @@ KeptPicture boxPicture(const QString& path, const QFileInfo& info, bool video, q
         && kept.modifiedMs == now.modifiedMs) {
         return kept;
     }
-    now.picture = video ? videoPicture(path, ratio) : photoPicture(path, ratio);
+    now.picture = video ? videoPicture(path, ratio, &now.shape)
+                        : photoPicture(path, ratio, &now.shape);
     now.videoLengthMs = video && !now.picture.isNull() ? videoLength(path) : -1;
     // Only a file that is there is kept: the picture of one that is not goes with its entry.
     if (now.bytes >= 0) {
@@ -381,6 +390,7 @@ FileEntryParts::Look readLook(const QString& path, Shows shows, bool incoming, b
             const KeptPicture found = boxPicture(path, info, shows == Shows::Video, ratio);
             look.picture = found.picture;
             look.videoLengthMs = found.videoLengthMs;
+            look.shape = found.shape;
         }
         break;
     case Shows::VoiceNote:
@@ -1413,6 +1423,7 @@ void FileTransferWidget::refresh()
     } else if (!picture && !video && !previewPath.isEmpty()) {
         previewPath.clear();
         preview->hide();
+        setPictureShape(QSize());
     }
 
     if (cellSize.isValid()) {
@@ -1801,9 +1812,10 @@ void FileTransferWidget::onFileRead()
     diskPath = fileInfo.filePath;
     fileOnDisk = look.onDisk;
     voiceLengthMs = look.voiceLengthMs;
-    if (!previewPath.isEmpty() && !showPicture(look.picture, look.videoLengthMs)) {
+    if (!previewPath.isEmpty() && !showPicture(look.picture, look.videoLengthMs, look.shape)) {
         // Not a picture after all, or not here: the entry goes back to its line.
         preview->hide();
+        setPictureShape(QSize());
     }
     // The line of the file goes or comes, the actions follow what was found, and the entry says
     // its new height.
@@ -1818,14 +1830,30 @@ void FileTransferWidget::showKeptPicture(bool video)
     preview->setPicture(QImage());
     preview->setPlayMark(video);
     KeptPicture kept;
-    if (keptPicture(pictureKey(previewPath, qMax<qreal>(1.0, devicePixelRatioF())), &kept)) {
+    if (keptPicture(pictureKey(previewPath, qMax<qreal>(1.0, devicePixelRatioF())), &kept)
+        && showPicture(kept.picture, kept.videoLengthMs, kept.shape)) {
         // Read before: it shows at once, and the read of the file checks that the file is still
         // the one it was read from (boxPicture).
-        showPicture(kept.picture, kept.videoLengthMs);
+        return;
     }
+    setPictureShape(QSize());
 }
 
-bool FileTransferWidget::showPicture(const QImage& image, qint64 videoLengthMs)
+QSize FileTransferWidget::pictureShape() const
+{
+    return shownShape;
+}
+
+void FileTransferWidget::setPictureShape(const QSize& shape)
+{
+    if (shape == shownShape) {
+        return;
+    }
+    shownShape = shape;
+    emit pictureShapeChanged();
+}
+
+bool FileTransferWidget::showPicture(const QImage& image, qint64 videoLengthMs, const QSize& shape)
 {
     if (image.isNull()) {
         return false;
@@ -1842,6 +1870,7 @@ bool FileTransferWidget::showPicture(const QImage& image, qint64 videoLengthMs)
                                          : QString());
     preview->setPicture(shown);
     preview->show();
+    setPictureShape(shape);
     return true;
 }
 

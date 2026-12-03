@@ -148,6 +148,7 @@ private slots:
     void aClickOnACellThatWaitsForShowShowsIt();
     void aCellOfAVideoSaysItsLength();
     void theViewerOfAnAlbumSavesTheItemShown();
+    void anAlbumIsLaidOutByTheShapesOfItsPictures();
 
 private:
     /** A chat of kind with the files in log between words of it. */
@@ -584,6 +585,59 @@ void TestChatPreviewClick::aCellOfAVideoSaysItsLength()
         return under.blue() > 100 && qGray(onPlate.rgb()) + 20 < qGray(under.rgb());
     };
     QTRY_VERIFY_WITH_TIMEOUT(darker(), 10000);
+}
+
+/**
+ * KHANDAQ (task 14, part 2, 03.12.2026, DESIGN-media-albums.md 4.3): once every cell of an album
+ * shows its picture, the grid is laid out by their shapes, a landscape beside a portrait wider
+ * than it and both as high, instead of two squares; the entry takes the height of that grid.
+ */
+void TestChatPreviewClick::anAlbumIsLaidOutByTheShapesOfItsPictures()
+{
+    Air::Album::Tag tag;
+    tag.albumId = QByteArray(Air::Album::albumIdBytes, '\x45');
+    tag.count = 2;
+    const QSize sizes[] = {QSize(300, 200), QSize(200, 300)};
+    for (int index = 0; index < tag.count; ++index) {
+        tag.index = index;
+        const QString name = QStringLiteral("shore %1.png").arg(index);
+        const QString path = files.filePath(name);
+        QImage picture(sizes[index], QImage::Format_RGB32);
+        picture.fill(QColor(0x20, 0x80, 0x40));
+        QVERIFY(picture.save(path, "PNG"));
+        receive(static_cast<uint32_t>(50 + index), name, path, Air::Album::makeTag(tag));
+    }
+    open();
+    QTRY_COMPARE(boxes().size(), 2);
+    AirAlbumGrid* grid = nullptr;
+    for (const ChatLine::Ptr& line : view->spokenLines()) {
+        const auto* const proxy =
+            line ? qobject_cast<ChatLineContentProxy*>(line->getContent(1)) : nullptr;
+        if (auto* const found = proxy ? qobject_cast<AirAlbumGrid*>(proxy->getWidget()) : nullptr) {
+            grid = found;
+        }
+    }
+    if (grid == nullptr) {
+        QFAIL("The album has no grid");
+    }
+    QTRY_COMPARE_WITH_TIMEOUT(grid->cellShapes(), (QVector<int>{1500, 667}), 10000);
+    settle();
+
+    const int width = qBound(1, grid->width(), AirAlbumGrid::gridWidth);
+    int height = 0;
+    const QVector<QRect> shaped =
+        Air::Album::drawnShapedCells({1500, 667}, width, false, &height);
+    const QList<FileTransferWidget*> entries = grid->findChildren<FileTransferWidget*>();
+    QCOMPARE(entries.size(), 2);
+    for (const FileTransferWidget* const entry : entries) {
+        const int index = entry->file().fileName == QStringLiteral("shore 0.png") ? 0 : 1;
+        QCOMPARE(entry->geometry(), shaped.at(index));
+    }
+    QVERIFY(shaped.at(0).width() > 2 * shaped.at(1).width());
+    QCOMPARE(shaped.at(0).height(), shaped.at(1).height());
+    QVERIFY(height < width / 2);
+    QCOMPARE(grid->heightForWidth(grid->width()), height);
+    QTRY_COMPARE(grid->height(), height);
 }
 
 /**

@@ -64,6 +64,12 @@ struct Look
     /** KHANDAQ (#102): the length of a video with a picture, in ms; -1 for none known. */
     qint64 videoLengthMs = -1;
     /**
+     * KHANDAQ (task 14, part 2): the size the photo or the video shows at, upright, whatever the
+     * size of its picture here; invalid with no picture. The grid of an album takes its shape
+     * from it (DESIGN-media-albums.md 4.3).
+     */
+    QSize shape;
+    /**
      * The length of a voice note from its header, in milliseconds; -1 when not known. KHANDAQ
      * (media seek, 30.11.2026): of an audio file that plays in its entry too.
      */
@@ -137,6 +143,11 @@ public:
     /** KHANDAQ (30.11.2026): the file of the entry as it stands now. */
     const ToxFile& file() const;
     /**
+     * KHANDAQ (task 14, part 2): the size the picture it shows stands for, upright (Look::shape);
+     * invalid while it shows none.
+     */
+    QSize pictureShape() const;
+    /**
      * KHANDAQ (30.11.2026): whether Accept would ask where the file goes; an album's Download all
      * asks once for all of its items (acceptInto).
      */
@@ -183,6 +194,8 @@ signals:
     void groupFileSentAgain(const ToxFile& file);
     /** KHANDAQ (30.11.2026): a cell of an album whose file is here was tapped (setCell). */
     void cellOpened();
+    /** KHANDAQ (task 14, part 2): a picture came or went, and with it pictureShape. */
+    void pictureShapeChanged();
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -237,7 +250,9 @@ private:
      * Shows the picture in the box, of a video with its length; false for none, and the entry stays
      * the line of a file.
      */
-    bool showPicture(const QImage& image, qint64 videoLengthMs);
+    bool showPicture(const QImage& image, qint64 videoLengthMs, const QSize& shape);
+    /** KHANDAQ (task 14, part 2): pictureShape is now shape; says so when it changed. */
+    void setPictureShape(const QSize& shape);
     Air::FileFacts facts() const;
     QString sizeText() const;
     void tellHeight();
@@ -299,6 +314,8 @@ private:
     bool playWhenHere = false;
     /** KHANDAQ (30.11.2026): the square of a cell of an album (setCell); invalid for an entry. */
     QSize cellSize;
+    /** KHANDAQ (task 14, part 2): what pictureShape gives. */
+    QSize shownShape;
 };
 
 /**

@@ -614,6 +614,16 @@ void GenericChatForm::markUnread(int count, const QDateTime& since)
     chatWidget->markUnread(count, since);
 }
 
+void GenericChatForm::setBadges(ChatBadgeBook* book, const QString& chatKey)
+{
+    chatWidget->setBadges(book, chatKey);
+}
+
+bool GenericChatForm::showFirstBadge()
+{
+    return chatWidget->showFirstBadge();
+}
+
 void GenericChatForm::setAttachLimit(const QString& words)
 {
     attachLimit = words;

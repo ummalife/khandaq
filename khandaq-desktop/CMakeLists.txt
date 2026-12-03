@@ -221,6 +221,7 @@ set(${PROJECT_NAME}_SOURCES
   src/chatlog/airtileitem.h
   src/chatlog/chatalbums.cpp
   src/chatlog/chatalbums.h
+  src/chatlog/chatbadgejump.cpp
   src/chatlog/chatlinecontent.cpp
   src/chatlog/chatlinecontent.h
   src/chatlog/chatlinecontentproxy.cpp
@@ -341,6 +342,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airalbum.h
   src/model/air/airattachments.cpp
   src/model/air/airattachments.h
+  src/model/air/airchatbadges.cpp
+  src/model/air/airchatbadges.h
   src/model/air/airautoaway.h
   src/model/air/aircallstage.cpp
   src/model/air/aircallstage.h
@@ -433,6 +436,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/links/linkrouter.h
   src/model/links/links.cpp
   src/model/links/links.h
+  src/model/chatbadgebook.cpp
+  src/model/chatbadgebook.h
   src/model/chathistory.cpp
   src/model/chathistory.h
   src/model/chatlogitem.cpp

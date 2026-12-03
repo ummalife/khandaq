@@ -1887,16 +1887,22 @@ void TestAirModel::aScreenReaderHearsWhatARowShows()
     entry.transitCount = 1;
     entry.unreadCount = 2;
     entry.mentioned = true;
+    // KHANDAQ (task 19 B, 03.12.2026): the marks after the unread part, with how many of each.
+    entry.mentionCount = 3;
+    entry.reactionCount = 1;
+    entry.reactionEmoji = QStringLiteral("❤️");
     QCOMPARE(AirStrings::spokenRow(entry),
-             QStringLiteral(
-                 "\u2068Марьям Хасанова\u2069, online, delivered, Напиши, когда освободишься, You were "
-                 "mentioned, 1 in transit, unread: 2, 12:05"));
+             QStringLiteral("\u2068Марьям Хасанова\u2069, online, delivered, Напиши, когда "
+                            "освободишься, 1 in transit, unread: 2, new reactions: 1, mentions of "
+                            "you: 3, 12:05"));
 
     // A draft has no mark in front of it.
     entry.previewStyle = PreviewStyle::Draft;
     entry.transitCount = 0;
     entry.unreadCount = 0;
     entry.mentioned = false;
+    entry.mentionCount = 0;
+    entry.reactionCount = 0;
     entry.timeText.clear();
     QCOMPARE(AirStrings::spokenRow(entry),
              QStringLiteral("\u2068Марьям Хасанова\u2069, online, Напиши, когда освободишься"));

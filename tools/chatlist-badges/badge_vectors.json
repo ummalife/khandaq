@@ -1703,10 +1703,108 @@
    }
   ]
  },
- "glue": [],
+ "glue": [
+  {
+   "name": "arrival",
+   "says": "Whatever brings a message or a reaction (live, a resend, a relay, the group's history sync, an edit, a deletion, a reaction to a message not loaded) reaches the marks through the client's own code, by key.",
+   "tests": {
+    "android": [],
+    "desktop": [
+     "aGroupKeepsTheMarksOfOurKeyUntilTheyAreSeen",
+     "aReactionToOurTextNotLoadedIsToldAndKeptInAGroup",
+     "aReactionToAMessageNotLoadedIsKeptBetweenTwoPeople"
+    ],
+    "ios": []
+   }
+  },
+  {
+   "name": "store",
+   "says": "The marks are written with the history of the device and read back at the start as they were; the step of the database adds an empty table, so nothing is backfilled.",
+   "tests": {
+    "android": [],
+    "desktop": [
+     "theMarksOfTheChatListComeBackAfterARestart",
+     "test16to17"
+    ],
+    "ios": []
+   }
+  },
+  {
+   "name": "row",
+   "says": "The row draws the marks in their order in both directions and says them with their counts.",
+   "tests": {
+    "android": [],
+    "desktop": [
+     "aNewReactionIsADiscBeforeTheMentionAndTheCount",
+     "aScreenReaderHearsWhatARowShows"
+    ],
+    "ios": []
+   }
+  },
+  {
+   "name": "seen",
+   "says": "An entry with a mark that stands seen on the screen leaves the marks; a conversation off the screen sees nothing.",
+   "tests": {
+    "android": [],
+    "desktop": [
+     "anEntrySeenOnTheScreenLeavesTheBookAndOneAboveStays",
+     "aConversationNotInFrontSeesNothing"
+    ],
+    "ios": []
+   }
+  },
+  {
+   "name": "buttons",
+   "says": "The jump buttons go to the first of their kind and count down, stand in their order, hide in Select, and Mark all as read takes one kind; a mark whose message is gone goes.",
+   "tests": {
+    "android": [],
+    "desktop": [
+     "theButtonsGoToTheFirstOfTheirKindAndCountDown",
+     "theReactionButtonStandsOverTheAtButtonAndBothHideInSelect",
+     "markAllReadTakesItsKindAlone",
+     "aMarkWhoseMessageIsGoneLeavesTheButton"
+    ],
+    "ios": []
+   }
+  },
+  {
+   "name": "open",
+   "says": "A chat opened from its row with nothing unread stands at its first mention, else at its first reaction.",
+   "tests": {
+    "android": [],
+    "desktop": [
+     "aChatOpenedWithNothingUnreadStandsAtItsFirstMention"
+    ],
+    "ios": []
+   }
+  },
+  {
+   "name": "performance",
+   "says": "A large group (10 000 messages, 500 unread mentions) counts from its marks alone, and the row reads its summary from memory.",
+   "tests": {
+    "android": [],
+    "desktop": [
+     "aLargeGroupCountsFromItsMarksAlone",
+     "theMarksOfTheChatListComeBackAfterARestart"
+    ],
+    "ios": []
+   }
+  }
+ ],
  "testFiles": {
-  "android": "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/ChatBadgesTest.java",
-  "desktop": "khandaq-desktop/test/model/chatbadges_test.cpp",
-  "ios": "khandaq-ios/AntidoteTests/ChatBadgesTests.swift"
+  "android": [
+   "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/ChatBadgesTest.java"
+  ],
+  "desktop": [
+   "khandaq-desktop/test/model/chatbadges_test.cpp",
+   "khandaq-desktop/test/model/chathistory_test.cpp",
+   "khandaq-desktop/test/model/airmodel_test.cpp",
+   "khandaq-desktop/test/persistence/dbschema_test.cpp",
+   "khandaq-desktop/test/widget/airlistview_test.cpp",
+   "khandaq-desktop/test/widget/chatbadgejump_test.cpp"
+  ],
+  "ios": [
+   "khandaq-ios/AntidoteTests/ChatBadgesTests.swift"
+  ]
  }
 }

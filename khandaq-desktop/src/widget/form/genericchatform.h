@@ -38,6 +38,7 @@
  */
 
 class AirComposer;
+class ChatBadgeBook;
 class ChatFormHeader;
 class ChatWidget;
 class ChatQuotePreview;
@@ -109,6 +110,17 @@ public:
      * (ChatWidget::markUnread).
      */
     void markUnread(int count, const QDateTime& since);
+    /**
+     * KHANDAQ (task 19 B, 03.12.2026): the new reactions and unread mentions of this chat, kept
+     * under chatKey (ChatWidget::setBadges).
+     */
+    void setBadges(ChatBadgeBook* book, const QString& chatKey);
+    /**
+     * KHANDAQ (task 19 B, 03.12.2026): opened from its row with nothing unread, the transcript goes
+     * to the first unread mention, or else to the first message with new reactions
+     * (ChatWidget::showFirstBadge, DESIGN-chatlist-badges.md §4).
+     */
+    bool showFirstBadge();
     /**
      * KHANDAQ (beta feedback 2026-11-22; every chat since 28.11.2026): puts the entry at idx into
      * the field to be edited (editableWords), under "Editing" and one line of its words as they

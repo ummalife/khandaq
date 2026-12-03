@@ -47,6 +47,7 @@ namespace DbUpgrader
     bool dbSchema13to14(RawDatabase& db);
     bool dbSchema14to15(RawDatabase& db);
     bool dbSchema15to16(RawDatabase& db);
+    bool dbSchema16to17(RawDatabase& db);
 
     struct BadEntry
     {

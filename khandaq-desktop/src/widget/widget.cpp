@@ -90,6 +90,7 @@
 #include "src/core/corefile.h"
 #include "src/friendlist.h"
 #include "src/grouplist.h"
+#include "src/model/chatbadgebook.h"
 #include "src/model/chathistory.h"
 #include "src/model/chatroom/friendchatroom.h"
 #include "src/model/chatroom/groupchatroom.h"
@@ -2116,6 +2117,14 @@ void Widget::addFriend(uint32_t friendId, const ToxPk& friendPk)
     connect(friendForm, &ChatForm::updateFriendActivity, this, &Widget::updateFriendActivity);
     connect(chatHistory.get(), &ChatHistory::entryGone, this,
             [this, friendPk](const QDateTime& time) { settleFriendActivity(friendPk, time); });
+    // KHANDAQ (task 19 B, 03.12.2026): the new reactions to our messages here.
+    const QString friendEntry = AirSource::friendEntryId(friendPk);
+    chatHistory->setBadgeBook(
+        badgeBook, [] { return ToxPk(); },
+        [this, friendEntry](qint64 timeMs) {
+            return airSource && airSource->unreadAt(friendEntry, timeMs);
+        });
+    friendForm->setBadges(badgeBook, friendPk.toString());
     // KHANDAQ (0.2.57): the form coming into view may start the reading (eventFilter).
     friendForm->installEventFilter(this);
 
@@ -2478,7 +2487,7 @@ void Widget::openDialog(GenericChatroomWidget* widget, bool newWindow)
     if ((chatFormIsSet || form->isVisible()) && !newWindow) {
         // Its window brought it to the front.
         if (!wasShown) {
-            form->markUnread(unread, unreadSince);
+            markUnreadOrBadge(form, unread, unreadSince);
         }
         return;
     }
@@ -2515,7 +2524,17 @@ void Widget::openDialog(GenericChatroomWidget* widget, bool newWindow)
         setWindowTitle(widget->getTitle());
     }
     if (!wasShown) {
-        form->markUnread(unread, unreadSince);
+        markUnreadOrBadge(form, unread, unreadSince);
+    }
+}
+
+void Widget::markUnreadOrBadge(GenericChatForm* form, int unread, const QDateTime& since)
+{
+    form->markUnread(unread, since);
+    // KHANDAQ (task 19 B, 03.12.2026): with nothing unread, at the first unread mention, or else at
+    // the first message with new reactions; the buttons in the chat lead on (§4).
+    if (unread <= 0) {
+        form->showFirstBadge();
     }
 }
 
@@ -3277,6 +3296,10 @@ void Widget::forgetFriend(const Friend& f, bool removeHistory)
     if (removeHistory && history) {
         history->removeChatHistory(f.getPersistentId());
     }
+    // KHANDAQ (task 19 B, 03.12.2026): the chat goes, and its marks with it (§2.3).
+    if (badgeBook) {
+        badgeBook->clear(f.getPersistentId().toString());
+    }
 
     // Nobody is left to send the queue to. Pending rows of a kept history join the queue again
     // if the person is added back, as they did before the queue was kept apart.
@@ -3305,6 +3328,10 @@ void Widget::blockFriend(const ToxPk& friendPk)
 {
     if (airLocal) {
         airLocal->block(friendPk);
+    }
+    // KHANDAQ (task 19 B, 03.12.2026): what the key brought goes, in every chat (§2.1).
+    if (badgeBook) {
+        badgeBook->dropActor(Air::LocalStore::hashedKey(friendPk.toString()));
     }
     removeConfirmedFriend(friendPk);
 }
@@ -5177,6 +5204,10 @@ void Widget::discardGroup(Group* g, bool fake, bool historyRemoved)
     if (const auto dispatcher = groupMessageDispatchers.value(groupId)) {
         dispatcher->dropWaiting(!fake && !historyRemoved);
     }
+    // KHANDAQ (task 19 B, 03.12.2026): a group left or deleted takes its marks along (§2.3).
+    if (!fake && badgeBook) {
+        badgeBook->clear(groupId.toString());
+    }
     auto widget = groupWidgetIt.value();
     widget->setAsInactiveChatroom();
     if (static_cast<GenericChatroomWidget*>(widget) == activeChatroomWidget) {
@@ -5361,6 +5392,19 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId)
     connect(&settings, &Settings::nameColorsChanged, form, &GenericChatForm::setColorizedNames);
     form->setColorizedNames(settings.getEnableGroupChatsColor());
     form->setAir(airLocal, airSource);
+    // KHANDAQ (task 19 B, 03.12.2026): the new reactions to our messages and the unread mentions
+    // of us here, by the key the group knows us by now.
+    const QString groupEntry = AirSource::groupEntryId(groupId);
+    chatHistory->setBadgeBook(
+        badgeBook,
+        [this, groupId] {
+            const Group* const known = groupList->findGroup(groupId);
+            return known ? core->getGroupSelfPublicKey(static_cast<int>(known->getId())) : ToxPk();
+        },
+        [this, groupEntry](qint64 timeMs) {
+            return airSource && airSource->unreadAt(groupEntry, timeMs);
+        });
+    form->setBadges(badgeBook, groupId.toString());
     // KHANDAQ (wave 1, 30.11.2026): Forward of its messages chooses the chat they go to.
     connect(form, &GenericChatForm::forwardRequested, this,
             [this, form](const QVector<Air::ForwardItem>& items, bool withFiles) {
@@ -6217,6 +6261,16 @@ void Widget::setupAir()
     airLocal = new AirLocal(settings, this);
     // Requests and invitations wait in the local store until they are answered (E12).
     airSource->setLocal(airLocal);
+    // KHANDAQ (task 19 B, 03.12.2026): the new reactions and unread mentions of every chat, kept
+    // with the history of this device, which the rows read from memory.
+    badgeBook = new ChatBadgeBook(profile.getHistory(), this);
+    airSource->setBadges(badgeBook);
+    // A key whose messages are hidden here takes back what it brought (§2.1, §2.2).
+    connect(&settings, &Settings::blackListChanged, badgeBook, [this](const QStringList& keys) {
+        for (const QString& key : keys) {
+            badgeBook->dropActor(Air::LocalStore::hashedKey(key));
+        }
+    });
     // KHANDAQ (29.11.2026, P0): the private messages members sent us lately, which a member may
     // relay to us again as the group's history (Core::handleSyncedGroupText), after a restart too.
     const qint64 privateSince = QDateTime::currentMSecsSinceEpoch() - Air::syncedTextKnownMs;

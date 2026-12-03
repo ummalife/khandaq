@@ -17,7 +17,7 @@ small heart at its end for a new reaction, and a group row with an `@` next to i
 
 **Status:** accepted on 03.12.2026 with the decisions of §11; the clients follow it one by one (desktop, Android,
 iOS), each with its PARITY rows. **Clients:** Android (`khandaq-android-trifa`), iOS
-(`khandaq-ios`), the desktop (`khandaq-desktop`: macOS, Windows, Linux). PARITY rows MSG-22 and GRP-15 (§10).
+(`khandaq-ios`), the desktop (`khandaq-desktop`: macOS, Windows, Linux). PARITY rows MSG-23 and GRP-15 (§10).
 
 | File | What |
 |---|---|
@@ -163,9 +163,10 @@ Decision D1. A tap on the row (a click, Enter on the desktop) opens the conversa
 4. otherwise the end, as today (`open_at()`, `o1`-`o4`).
 
 The message reached in 2 or 3 comes to the middle and takes the light of a found message (design/DESIGN.md, "The light":
-the selected fill for 1.2 s, standing still with reduced motion), and is then seen as soon as it is on the screen. On the
-desktop a click on the reaction disc or on the `@` itself opens the chat at that one's first target, whatever the row
-has; on the phones the row is one target, as a 20 pt mark is too small for a touch of its own.
+the selected fill for 1.2 s, standing still with reduced motion), and is then seen as soon as it is on the screen. The
+row is one target on every client: on the phones a 20 pt mark is too small for a touch of its own, and on the desktop
+the end of a row under the pointer holds its two actions (favourite and menu), which cover the marks (changed on
+03.12.2026 while building the desktop).
 
 ## 5. In the conversation: the jump buttons
 
@@ -273,7 +274,7 @@ Two rows, changed by each client's commit:
 
 | Id | Feature |
 |---|---|
-| MSG-22 | New reactions to our messages on the chat list: a mark at the end of the row until the message is seen, a tap to it, a button from one to the next in the chat (DESIGN-chatlist-badges.md) |
+| MSG-23 | New reactions to our messages on the chat list: a mark at the end of the row until the message is seen, a tap to it, a button from one to the next in the chat (DESIGN-chatlist-badges.md) |
 | GRP-15 | Unread mentions of us in a group, by our key: `@` next to the unread count until the message is seen, a tap to it, a button from one to the next in the chat (DESIGN-chatlist-badges.md) |
 
 ## 11. Decisions (taken on 03.12.2026)

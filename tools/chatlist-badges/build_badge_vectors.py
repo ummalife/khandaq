@@ -23,10 +23,15 @@ from pathlib import Path
 ME = "K_ME"
 ROOT = Path(__file__).resolve().parents[2]
 TEST_FILES = {
-    "android": "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/"
-               "ChatBadgesTest.java",
-    "desktop": "khandaq-desktop/test/model/chatbadges_test.cpp",
-    "ios": "khandaq-ios/AntidoteTests/ChatBadgesTests.swift",
+    "android": ["khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/"
+                "ChatBadgesTest.java"],
+    "desktop": ["khandaq-desktop/test/model/chatbadges_test.cpp",
+                "khandaq-desktop/test/model/chathistory_test.cpp",
+                "khandaq-desktop/test/model/airmodel_test.cpp",
+                "khandaq-desktop/test/persistence/dbschema_test.cpp",
+                "khandaq-desktop/test/widget/airlistview_test.cpp",
+                "khandaq-desktop/test/widget/chatbadgejump_test.cpp"],
+    "ios": ["khandaq-ios/AntidoteTests/ChatBadgesTests.swift"],
 }
 COUNT_CAP = 99
 FLAG_ORDER = ["transit", "reaction", "mention", "unread", "pin"]
@@ -435,8 +440,38 @@ def count_cases():
         yield {"count": count, "expect": count_text(count)}
 
 
+def glue(name, says, desktop=(), android=(), ios=()):
+    return {"name": name, "says": says,
+            "tests": {"android": list(android), "desktop": list(desktop), "ios": list(ios)}}
+
+
 def glues():
-    return []
+    return [
+        glue("arrival", "Whatever brings a message or a reaction (live, a resend, a relay, the group's history sync, an "
+             "edit, a deletion, a reaction to a message not loaded) reaches the marks through the client's own code, "
+             "by key.",
+             desktop=["aGroupKeepsTheMarksOfOurKeyUntilTheyAreSeen", "aReactionToOurTextNotLoadedIsToldAndKeptInAGroup",
+                      "aReactionToAMessageNotLoadedIsKeptBetweenTwoPeople"]),
+        glue("store", "The marks are written with the history of the device and read back at the start as they were; "
+             "the step of the database adds an empty table, so nothing is backfilled.",
+             desktop=["theMarksOfTheChatListComeBackAfterARestart", "test16to17"]),
+        glue("row", "The row draws the marks in their order in both directions and says them with their counts.",
+             desktop=["aNewReactionIsADiscBeforeTheMentionAndTheCount", "aScreenReaderHearsWhatARowShows"]),
+        glue("seen", "An entry with a mark that stands seen on the screen leaves the marks; a conversation off the "
+             "screen sees nothing.",
+             desktop=["anEntrySeenOnTheScreenLeavesTheBookAndOneAboveStays", "aConversationNotInFrontSeesNothing"]),
+        glue("buttons", "The jump buttons go to the first of their kind and count down, stand in their order, hide in "
+             "Select, and Mark all as read takes one kind; a mark whose message is gone goes.",
+             desktop=["theButtonsGoToTheFirstOfTheirKindAndCountDown",
+                      "theReactionButtonStandsOverTheAtButtonAndBothHideInSelect", "markAllReadTakesItsKindAlone",
+                      "aMarkWhoseMessageIsGoneLeavesTheButton"]),
+        glue("open", "A chat opened from its row with nothing unread stands at its first mention, else at its first "
+             "reaction.",
+             desktop=["aChatOpenedWithNothingUnreadStandsAtItsFirstMention"]),
+        glue("performance", "A large group (10 000 messages, 500 unread mentions) counts from its marks alone, and the "
+             "row reads its summary from memory.",
+             desktop=["aLargeGroupCountsFromItsMarksAlone", "theMarksOfTheChatListComeBackAfterARestart"]),
+    ]
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -463,13 +498,12 @@ def wrong_cases(all_cases):
 
 
 def missing_tests(all_glue):
-    for client, name in TEST_FILES.items():
-        path = ROOT / name
-        text = path.read_text(encoding="utf-8") if path.exists() else ""
+    for client, names in TEST_FILES.items():
+        text = "".join((ROOT / name).read_text(encoding="utf-8") for name in names if (ROOT / name).exists())
         for one in all_glue:
             for test in one["tests"][client]:
                 if "%s(" % test not in text:
-                    yield "%s: no test %s in %s" % (one["name"], test, name)
+                    yield "%s: no test %s in %s" % (one["name"], test, ", ".join(names))
 
 
 def main(argv):

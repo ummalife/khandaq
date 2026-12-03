@@ -1410,6 +1410,18 @@ button {
   line-height: 1;
 }
 
+/* Task 19 B (docs/DESIGN-chatlist-badges.md §3): a new reaction to a message of ours on the row. */
+.kq-react-flag {
+  display: inline-grid;
+  place-items: center;
+  width: var(--kq-size-badge);
+  height: var(--kq-size-badge);
+  border-radius: var(--kq-radius-round);
+  background: var(--kq-bubble-own);
+  font: var(--kq-type-caption);
+  line-height: 1;
+}
+
 .kq-tile {
   display: inline-grid;
   place-items: center;

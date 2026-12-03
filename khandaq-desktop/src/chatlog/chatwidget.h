@@ -39,10 +39,12 @@
 #include "chatmessage.h"
 #include "displayorder.h"
 #include "src/model/air/airabsence.h"
+#include "src/model/air/airchatbadges.h"
 #include "src/model/air/airreplyheads.h"
 #include "src/model/ichatlog.h"
 
 class AirAlbumGrid;
+class ChatBadgeBook;
 class AirMessagePopup;
 class ChatAlbums;
 namespace Air {
@@ -312,6 +314,27 @@ public:
      */
     static bool sentFromHere(const IChatLog& log, ChatLogIdx idx, ChatLogIdx knownEnd,
                              const ToxPk& self);
+
+    /**
+     * KHANDAQ (task 19 B, 03.12.2026): the new reactions to our messages and the unread mentions
+     * of us in this chat (docs/DESIGN-chatlist-badges.md): an entry seen here leaves them (§1), and
+     * a round button for each kind over the foot of the view goes to the first of its kind (§5).
+     * Null: none. Defined in chatbadgejump.cpp.
+     */
+    void setBadges(ChatBadgeBook* book, const QString& chatKey);
+    /**
+     * The chat opened from its row with nothing unread (§4): to its first unread mention, or else
+     * to its first message with new reactions, in the middle and lit. False when it has neither.
+     */
+    bool showFirstBadge();
+    /** What the button of kind does: the first of its kind in the log, in the middle and lit. */
+    bool showNextBadge(Air::BadgeKind kind);
+    /** Mark all as read of the menu of the button of kind: that kind leaves the chat. */
+    void markBadgesRead(Air::BadgeKind kind);
+    /** The round button of kind; null before setBadges. */
+    QAbstractButton* badgeButton(Air::BadgeKind kind) const;
+    /** How long the entries on the screen wait before they count as seen, at most (§8). */
+    static constexpr int badgeSeenDelayMs = 250;
 
     /** Whether the person of a conversation with one person is online now. */
     void setPersonOnline(bool online);
@@ -719,6 +742,31 @@ private:
     void updateTrailButton();
     /** Puts the round button, which stands in the viewport, at its bottom end corner. */
     void placeTrailButton();
+    /**
+     * KHANDAQ (task 19 B, 03.12.2026): whether the conversation is on the screen (§1): shown, its
+     * window in front and not minimized, nor away (noteAbsence).
+     */
+    bool badgesOnScreen() const;
+    /** Looks for the entries seen within badgeSeenDelayMs, once. */
+    void scheduleBadgeCheck();
+    /**
+     * Tells the book of the entries with a mark whose line stands seen in the view now (§1), in
+     * one batch; leaving, as the view goes off the screen, after it was on it.
+     */
+    void checkBadgesSeen(bool leaving = false);
+    /** The look itself: the lines with a mark seen in the view go to the book. */
+    void lookForSeenBadges();
+    /**
+     * Shows the round buttons of the kinds the chat has, with their counts, and hides the rest;
+     * with holdNew, one hidden stays so until the look due (checkBadgesSeen).
+     */
+    void updateBadgeButtons(bool holdNew = false);
+    /** Puts them over the round button back from a quote, or at its place. */
+    void placeBadgeButtons();
+    /** How much lower the transcript ends while they show (calculateSceneRect). */
+    int badgeButtonsRoom() const;
+    /** The menu of the button of kind: Mark all as read. */
+    void showBadgeMenu(Air::BadgeKind kind, const QPoint& globalPos);
     /** Whether the bar at position shows the end of the chat: its foot, the newest entry drawn. */
     bool atTheEnd(int position) const;
     /** Goes to the end of the chat, its newest entries drawn first when they are not. */
@@ -895,6 +943,12 @@ private:
     /** From a click on a quote until the way back is done or forgotten. */
     bool trailOpen = false;
     QAbstractButton* trailButton = nullptr;
+    /** KHANDAQ (task 19 B, 03.12.2026): setBadges, and the two round buttons. */
+    QPointer<ChatBadgeBook> badgeBook;
+    QString badgeChatKey;
+    QTimer* badgeTimer = nullptr;
+    QAbstractButton* mentionButton = nullptr;
+    QAbstractButton* reactionButton = nullptr;
     /**
      * KHANDAQ (29.11.2026, review): what quoteDeletedAt found for the head of a reply, KHANDAQ
      * (02.12.2026, inbox #115) and quotedAuthorAt; by the index of the reply.

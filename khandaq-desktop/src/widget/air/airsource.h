@@ -33,6 +33,7 @@
 
 class AirLocal;
 class Chat;
+class ChatBadgeBook;
 class ChatLogItem;
 class Core;
 class Friend;
@@ -91,6 +92,16 @@ public:
 
     /** Where the requests and invitations waiting for an answer are kept (E12). */
     void setLocal(AirLocal* local);
+    /**
+     * KHANDAQ (task 19 B, 03.12.2026): where the new reactions and the unread mentions of the chats
+     * are kept: the rows show them from its summaries, which cost no query (ChatBadgeBook).
+     */
+    void setBadges(ChatBadgeBook* book);
+    /**
+     * KHANDAQ (task 19 B, 03.12.2026): whether a message of the chat of entryId written at
+     * messageMs still counts as unread there: the chat has unread messages since it came.
+     */
+    bool unreadAt(const QString& entryId, qint64 messageMs) const;
     QVector<Air::Entry> entries();
     /**
      * KHANDAQ (inbox #81): the rows of these groups, in the order the list stands them (Air::build:
@@ -211,6 +222,8 @@ private:
     Air::Entry savedEntry(const QSet<QString>& favorites) const;
     /** A draft comes before what was said last; the person typing to us comes before it. */
     void showDraft(Air::Entry& entry) const;
+    /** KHANDAQ (task 19 B, 03.12.2026): the marks of the chat of chatKey on its row. */
+    void showBadges(Air::Entry& entry, const QString& chatKey) const;
     int unreadFor(const QString& entryId, bool hasEvent);
     /** KHANDAQ (parity 28.11.2026): the count of the conversation, as kept in the local store. */
     void restoreUnread(const QString& entryId);
@@ -234,6 +247,7 @@ private:
     FriendList& friendList;
     GroupList& groupList;
     QPointer<AirLocal> local;
+    QPointer<ChatBadgeBook> badges;
     /** The cards being answered: request ids. */
     QSet<QString> hiddenRequests;
 

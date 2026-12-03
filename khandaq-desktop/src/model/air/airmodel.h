@@ -267,8 +267,19 @@ struct Entry
      * pinned last; -1 when they did not pin it (Saved Messages and Khandaq Community included).
      */
     int pinIndex = -1;
-    /** Someone mentioned us in this group since we last looked. */
+    /**
+     * An unread mention of us stands in this group. KHANDAQ (task 19 B, 03.12.2026): by our key,
+     * until its message is seen (ChatBadgeBook, docs/DESIGN-chatlist-badges.md), mentionCount of
+     * them.
+     */
     bool mentioned = false;
+    int mentionCount = 0;
+    /**
+     * KHANDAQ (task 19 B, 03.12.2026): the new reactions to our messages here, until their message
+     * is seen, and the emoji of the newest, which the row shows.
+     */
+    int reactionCount = 0;
+    QString reactionEmoji;
     /** Whose photo the tile shows (a friend's public key), or empty for none. */
     QString photoKey;
     /** Tone index for the initials, from the friend's public key or the group's id. */

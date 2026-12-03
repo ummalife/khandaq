@@ -172,6 +172,11 @@ const Source sources[] = {
     {Text::UnreadCount, QT_TRANSLATE_NOOP3("Air", "unread: %1", "accessible text of the unread badge")},
     {Text::Mentioned, QT_TRANSLATE_NOOP3("Air", "You were mentioned", "accessible text of the @ flag")},
     {Text::MentionsYou, QT_TRANSLATE_NOOP3("Air", "Mentions you", "what a screen reader says of a group message that mentions you")},
+    {Text::NewReactionsCount, QT_TRANSLATE_NOOP3("Air", "new reactions: %1", "accessible text of the reaction mark of a chat row: how many reactions to your messages you have not seen; as air_badge_reactions on the phones")},
+    {Text::MentionsCount, QT_TRANSLATE_NOOP3("Air", "mentions of you: %1", "accessible text of the @ mark of a group row: how many mentions of you you have not seen; as air_badge_mentions on the phones")},
+    {Text::NextMention, QT_TRANSLATE_NOOP3("Air", "Next mention, %1", "the round @ button over the foot of a group chat: goes to the next mention of you not seen yet; %1 is how many are left; what a screen reader says for it, and its tooltip")},
+    {Text::NextReaction, QT_TRANSLATE_NOOP3("Air", "Next reaction, %1", "the round button with an emoji over the foot of a chat: goes to the next of your messages with reactions not seen yet; %1 is how many are left; what a screen reader says for it, and its tooltip")},
+    {Text::MarkAllRead, QT_TRANSLATE_NOOP3("Air", "Mark all as read", "the only item of the menu of the @ button and of the reaction button of a chat: clears that mark without going through the messages")},
     {Text::TranscriptName, QT_TRANSLATE_NOOP3("Air", "Messages", "what a screen reader calls the list of messages of a conversation")},
     {Text::TranscriptUnread, QT_TRANSLATE_NOOP3("Air", "Unread messages", "conversation: the line over the first message that came while it was not open; it opens there")},
     {Text::HintRequestSent, QT_TRANSLATE_NOOP3("Air", "request sent", "row hint of a contact who has not answered yet")},
@@ -2116,14 +2121,21 @@ QString spokenRow(const Air::Entry& entry)
         parts.append(deliveryText(entry.lastDelivery));
     }
     parts.append(entry.preview);
-    if (entry.mentioned) {
-        parts.append(text(Text::Mentioned));
-    }
     if (entry.transitCount > 0) {
         parts.append(text(Text::TransitFlag).arg(appNumber(entry.transitCount)));
     }
     if (entry.unreadCount > 0) {
         parts.append(text(Text::UnreadCount).arg(appNumber(entry.unreadCount)));
+    }
+    // KHANDAQ (task 19 B, 03.12.2026): after the unread part, how many of each mark
+    // (DESIGN-chatlist-badges.md §3); a mention known by no count is said as before.
+    if (entry.reactionCount > 0) {
+        parts.append(text(Text::NewReactionsCount).arg(appNumber(entry.reactionCount)));
+    }
+    if (entry.mentionCount > 0) {
+        parts.append(text(Text::MentionsCount).arg(appNumber(entry.mentionCount)));
+    } else if (entry.mentioned) {
+        parts.append(text(Text::Mentioned));
     }
     parts.append(entry.timeText);
     return spokenParts(parts);

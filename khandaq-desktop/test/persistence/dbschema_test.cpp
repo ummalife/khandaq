@@ -144,6 +144,7 @@ private slots:
     void test14to15();
     void test15to16();
     void aDatabaseOfSchema15IsUpgradedTo16();
+    void test16to17();
     // test suite
 
 private:
@@ -169,12 +170,12 @@ void TestDbSchema::testCreation()
     QVector<RawDatabase::Query> queries;
     auto db = std::shared_ptr<RawDatabase>{new RawDatabase{testDatabaseFile->fileName(), {}, {}}};
     QVERIFY(DbUpgrader::createCurrentSchema(*db));
-    DbUtility::verifyDb(db, DbUtility::schema16);
+    DbUtility::verifyDb(db, DbUtility::schema17);
     size_t entries = 0;
     QVERIFY(db->execNow(
         RawDatabase::Query("SELECT COUNT(*) FROM sqlite_master WHERE sql IS NOT NULL;",
                            [&](const QVector<QVariant>& row) { entries = row[0].toULongLong(); })));
-    QCOMPARE(entries, DbUtility::schema16.size());
+    QCOMPARE(entries, DbUtility::schema17.size());
 }
 
 void TestDbSchema::testIsNewDb()
@@ -768,12 +769,53 @@ void TestDbSchema::aDatabaseOfSchema15IsUpgradedTo16()
     MockMessageBoxManager messageBoxManager;
     QVERIFY(DbUpgrader::dbSchemaUpgrade(db, messageBoxManager));
     QCOMPARE(messageBoxManager.getErrorsShown(), 0);
-    verifyDb(db, DbUtility::schema16);
+    // KHANDAQ (task 19 B, 03.12.2026): and on to schema 17, as the build has it now.
+    verifyDb(db, DbUtility::schema17);
     verifyKeptFrom15(*db);
-    QCOMPARE(userVersion(*db), 16);
+    QCOMPARE(userVersion(*db), 17);
     // Opened again, nothing more to do.
     QVERIFY(DbUpgrader::dbSchemaUpgrade(db, messageBoxManager));
-    QCOMPARE(userVersion(*db), 16);
+    QCOMPARE(userVersion(*db), 17);
+}
+
+/**
+ * @brief KHANDAQ (task 19 B, 03.12.2026): a database of schema 16 gets the table of the marks of
+ * the chat list, empty (docs/DESIGN-chatlist-badges.md §6: nothing is backfilled); what it holds
+ * stays as it was. A mark is kept once by its chat, message, kind and key.
+ */
+void TestDbSchema::test16to17()
+{
+    auto db = std::shared_ptr<RawDatabase>{new RawDatabase{testDatabaseFile->fileName(), {}, {}}};
+    createSchemaAtVersion(db, DbUtility::schema16);
+    fillSchema15(*db);
+
+    QVERIFY(DbUpgrader::dbSchema16to17(*db));
+    verifyDb(db, DbUtility::schema17);
+    size_t entries = 0;
+    QVERIFY(db->execNow(
+        RawDatabase::Query("SELECT COUNT(*) FROM sqlite_master WHERE sql IS NOT NULL;",
+                           [&](const QVector<QVariant>& row) { entries = row[0].toULongLong(); })));
+    QCOMPARE(entries, DbUtility::schema17.size());
+    verifyKeptFrom15(*db);
+    int rows = -1;
+    QVERIFY(db->execNow(RawDatabase::Query("SELECT COUNT(*) FROM chat_badges;",
+                                           [&](const QVector<QVariant>& row) {
+                                               rows = row[0].toInt();
+                                           })));
+    QCOMPARE(rows, 0);
+
+    const auto mark = RawDatabase::Query(
+        "INSERT OR REPLACE INTO chat_badges (chat_key, entry_key, kind, actor, emoji, message_ms) "
+        "VALUES (?, ?, 1, ?, ?, 1795867200000);",
+        {QByteArray("chat"), QByteArray("entry"), QByteArray("actor"), QByteArray("\xe2\x9d\xa4")});
+    QVERIFY(db->execNow(mark));
+    QVERIFY(db->execNow(mark));
+    QVERIFY(db->execNow(RawDatabase::Query("SELECT COUNT(*) FROM chat_badges;",
+                                           [&](const QVector<QVariant>& row) {
+                                               rows = row[0].toInt();
+                                           })));
+    QCOMPARE(rows, 1);
+    QCOMPARE(userVersion(*db), 17);
 }
 
 QTEST_GUILESS_MAIN(TestDbSchema)

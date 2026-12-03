@@ -137,6 +137,13 @@ enum class Text
     UnreadCount,
     Mentioned,
     MentionsYou,
+    // KHANDAQ (task 19 B, 03.12.2026): the marks of new reactions and unread mentions, spoken, and
+    // the jump buttons of the conversation (docs/DESIGN-chatlist-badges.md §7).
+    NewReactionsCount,
+    MentionsCount,
+    NextMention,
+    NextReaction,
+    MarkAllRead,
     TranscriptName,
     TranscriptUnread,
     HintRequestSent,

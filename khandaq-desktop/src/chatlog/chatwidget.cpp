@@ -1948,6 +1948,8 @@ void ChatWidget::checkVisibility()
     if (lowerBound != upperBound) {
         emit firstVisibleLineChanged(lastLineBeforeVisible, *lowerBound);
     }
+    // KHANDAQ (task 19 B, 03.12.2026): what now stands on the screen may be seen.
+    scheduleBadgeCheck();
 }
 
 void ChatWidget::scrollContentsBy(int dx, int dy)
@@ -2095,6 +2097,8 @@ QRectF ChatWidget::calculateSceneRect() const
     if (trailOpen && trailButton) {
         bottom += trailButton->sizeHint().height() + AirTokens::Space::s16;
     }
+    // KHANDAQ (task 19 B, 03.12.2026): and so for the buttons to the next mention and reaction.
+    bottom += badgeButtonsRoom();
 
     return QRectF(-margins.left(), -margins.top(), useableWidth(),
                   bottom + margins.bottom() + margins.top());
@@ -2464,6 +2468,12 @@ void ChatWidget::handleMultiClickEvent()
 
 bool ChatWidget::event(QEvent* ev)
 {
+    // KHANDAQ (task 19 B, 03.12.2026): its window in front again, what it shows may be seen.
+    if (ev->type() == QEvent::WindowActivate) {
+        scheduleBadgeCheck();
+    } else if (ev->type() == QEvent::WindowDeactivate) {
+        checkBadgesSeen(true);
+    }
     if (ev->type() != QEvent::ContextMenu) {
         return QGraphicsView::event(ev);
     }
@@ -2588,6 +2598,7 @@ void ChatWidget::retranslateUi()
     selectAllAction->setText(tr("Select all"));
     // What a screen reader says when Tab brings the focus to the messages.
     setAccessibleName(AirStrings::text(AirStrings::Text::TranscriptName));
+    updateBadgeButtons();
 
     // A language written the other way turns the transcript around: the texts take the new start
     // edge and the lines are laid out again.
@@ -3864,6 +3875,8 @@ std::vector<ChatLine::Ptr> ChatWidget::linesShowing(ChatLogIdx idx) const
 void ChatWidget::showChoice(bool active, const std::vector<ChatLogIdx>& entries)
 {
     choosing = active;
+    // KHANDAQ (task 19 B, 03.12.2026): the buttons to the next mention and reaction hide in Select.
+    updateBadgeButtons();
     chosen = std::set<ChatLogIdx>(entries.begin(), entries.end());
     for (const ChatLogIdx idx : chatLineStorage->entries()) {
         if (const ChatLine::Ptr& line = (*chatLineStorage)[idx]) {
@@ -4110,6 +4123,7 @@ void ChatWidget::updateTrailButton()
         trailButton->setVisible(trailOpen);
         // The transcript ends lower while it shows (calculateSceneRect).
         updateSceneRect();
+        placeBadgeButtons();
     }
 }
 
@@ -4125,6 +4139,8 @@ void ChatWidget::placeTrailButton()
     const int x = isRightToLeft() ? area.left() + margin : area.right() + 1 - margin - size.width();
     const int y = area.bottom() + 1 - margin - size.height();
     trailButton->setGeometry(QRect(QPoint(x, y), size));
+    // KHANDAQ (task 19 B, 03.12.2026): the buttons to the next mention and reaction over it.
+    placeBadgeButtons();
 }
 
 bool ChatWidget::atTheEnd(int position) const
@@ -4454,6 +4470,8 @@ static_assert(Air::absenceSlackMs == qint64{1000} * ChatWidget::unreadSlackSecs,
 
 void ChatWidget::noteAbsence()
 {
+    // KHANDAQ (task 19 B, 03.12.2026): what stood seen on the screen until now still counts.
+    checkBadgesSeen(true);
     const bool isLeft = !isVisibleTo(window());
     if (away && !isLeft) {
         return;
@@ -4479,6 +4497,7 @@ void ChatWidget::endAbsence()
     absence.catchesUp = core.cutOff();
     absence.touched = false;
     markAbsence(absence.backMs);
+    scheduleBadgeCheck();
 }
 
 void ChatWidget::followExposure(bool told)

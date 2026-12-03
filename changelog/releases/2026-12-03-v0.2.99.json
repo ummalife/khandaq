@@ -1,0 +1,179 @@
+{
+  "version": "0.2.99",
+  "date": "2026-12-03",
+  "title": "Messages in bubbles on Android and the desktop; albums of up to 20 photos and videos; Attachments and Cancel on a file sent to a group on the desktop; a conversation that comes back at \"Unread messages\"; replies and forwards that name the right person",
+  "summary": "On Android and the desktop messages now stand in bubbles, as on the iPhone: yours at one edge, theirs at the other. An album takes up to 20 photos and videos, with a counter, the progress of the whole album and Send again for what was not sent. The desktop gets Attachments, the files, audio and voice messages of a conversation, and Cancel on a file of yours that goes into a group. A conversation you come back to opens at \"Unread messages\". Replies and forwards name the right person. Android gets one microphone gesture in every chat. While your own device is offline, the header says so. Android gets 0.2.99 and the desktop 0.2.99; the iPhone is at TestFlight build 143031 (1.4.34).",
+  "commits": [],
+  "changes": [
+    {
+      "severity": "important",
+      "title": "Messages stand in bubbles: yours at one edge, theirs at the other",
+      "description": "On Android and the desktop, messages now stand in bubbles, as on the iPhone: yours at the end edge in your colour, theirs at the start edge, with the name and the picture of a member in a group. The time and the marks sit inside the bubble. A quote, a forwarded line, reactions, files, voice messages, calls and albums take the side and the colours of their bubble. One to three emoji stand large without a bubble; a private message in a group keeps its bubble, its lock and its note. The message whose menu is open stands out over the dimmed chat (#525, #528, #545).",
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "important",
+      "title": "Albums of up to 20 photos and videos, with their progress and Send again",
+      "description": "An album now takes up to 20 photos and videos in any mix; it was 10. Before sending you see \"Chosen: 7 of 20\"; over an album of yours while it goes, \"Sending: 7 of 20, 43%\"; over one that comes, \"Received: 7 of 20\"; and \"Not sent: 2\" when items of yours failed. Those can be sent again, each under its own id. On Android, photos and videos shared from another app go as one album with one caption. On the desktop the grid is as wide as the chat, and the viewer of an album saves the item shown. Khandaq 0.2.98 and older, and the iPhone until its next build, show an album of 11 to 20 item by item (#565, #566, #568).",
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Desktop: Attachments, the files, audio and voice messages of a conversation",
+      "description": "The profile of a person (Files, Attachments) and the history of a group (Files) open a panel with the files, audio and voice messages of the conversation, the newest first, in the tabs Files, Audio and Voice. A file opens with a click or Enter, Show in folder opens the folder that holds it, and audio and voice messages play in the list. A file not downloaded yet, or no longer on the computer, is listed and says why it does not open (#535, #561).",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Desktop: Cancel on a file of yours that goes into a group",
+      "description": "A file of yours that goes into a group, or waits there for a member, stops on Cancel: nothing more of it goes, also to a member who asks for it later, after a restart too. An album of yours that still goes stops from its menu, Cancel sending (#539).",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "A conversation that was out of sight comes back at \"Unread messages\"",
+      "description": "When you come back to a conversation that was hidden (a minimized window, another window over it, another screen of the app on top), it opens at \"Unread messages\" over the first message that came meanwhile, instead of jumping to the end (#534).",
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Replies and forwards name the right person",
+      "description": "The line over a quote names its author as this device knows them, and says \"You\" only over a message that is yours. A forward names its author by their own name, not by a name you gave them, and the name of a group never goes to people. A reply to a photo or a video with a caption quotes the caption, and a tap on a quote lights the message it quotes (#530).",
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "While your own device is offline, the header says so",
+      "description": "While your device has no network or is still connecting, the header of a chat and of a group says \"No network\" or \"Connecting\" instead of who is online. On Android the line under the field says it first, and a message to a group waits on the phone until you are online, then goes by itself (#552, #553, #556).",
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Android: one microphone gesture in every chat",
+      "description": "A tap on the microphone records hands-free. Hold it to record and let go to send; a hold shorter than 0.7 seconds is dropped with a hint. Slide toward the start edge to cancel, or up to lock. The same in a chat with a person and in a group, mirrored in Arabic (#551).",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Copy Link in the menu of a message",
+      "description": "When a message holds a link, its menu offers Copy Link: the link you pressed, or the first one. On Android a web address followed by \"!\", a quotation mark or an ellipsis now opens whole (#517, #518, #524).",
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Desktop: a founder's group settings, a group's history cleared, a QR code read from a picture",
+      "description": "The founder of a group sets who can write, the topic lock, the password and the member limit in its profile; a member reads them whole, and under \"Your role\" is told who writes. A group can be joined with its password, and a wrong password is no longer tried again without end. The history of a group can be cleared. New contact and joining a group read a QR code from a picture, the clipboard or the screen (#524, #542).",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Desktop: less energy in the background, and two crashes of calls fixed",
+      "description": "With the window hidden, the desktop uses about a third less energy and hardly wakes the processor. Two crashes are fixed: choosing another sound output while a sound played, and quitting or leaving a profile during a call (#522).",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Groups count their members by one rule",
+      "description": "Android and the desktop count the members of a group by the same rule (docs/MEMBERS.md). A public group, such as Khandaq Community, says how many are online now rather than a total that differed from one device to another; a member who left without a word and came back is counted again (#536).",
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Android: the launch screen in the theme chosen in the app",
+      "description": "With Dark chosen in Khandaq on a light phone, or Light on a dark one, the launch screen no longer flashes in the other theme (Android 12 and later) (#531).",
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "A member who only reads a group is told so",
+      "description": "Under \"Your role\", a member of a group where only the moderators or the founder write reads exactly that, as the bar in place of the field says (#532, #542).",
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Names keep their order among words of another language",
+      "description": "An Arabic name among Russian or English words, or a Latin name in Arabic, keeps its place and its order on the screen and for TalkBack or a screen reader (#540, #541).",
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Desktop: numbers in the digits of the app's language",
+      "description": "In Arabic the desktop writes times, dates, counts and sizes in Arabic-Indic digits, as Android does; names, links and IDs keep theirs (#544).",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Desktop: a file of Khandaq Community that is here already says Show",
+      "description": "A file of Khandaq Community that is already on this computer says Show instead of Accept, and an album of them offers Show all (#537).",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Desktop: Ctrl+P held is talk in the voice chat of an old group",
+      "description": "Holding Ctrl+P (Command+P on macOS) keeps the microphone on without a stutter, and letting go leaves it as it was (#547).",
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "The plate of a pinned message has no stripe at its side",
+      "description": "The plate of a pinned message is drawn as on the iPhone, without the coloured stripe at its start edge (#549).",
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Android: a video's preview and player no longer stay broken after a full storage",
+      "description": "A copy out of the encrypted store is kept only when it is whole, so a preview or a player of a video cut short by a full storage no longer stays broken until the cache is cleared (#563).",
+      "platforms": [
+        "android"
+      ]
+    }
+  ]
+}

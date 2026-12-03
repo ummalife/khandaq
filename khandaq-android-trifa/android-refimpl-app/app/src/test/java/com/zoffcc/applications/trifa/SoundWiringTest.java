@@ -109,12 +109,15 @@ public class SoundWiringTest
         final String media = code("MediaSendPreviewHelper.java");
         final String dispatch = body(media, "public static void dispatchAttachments(");
         assertEquals(1, count(dispatch, SENT));
-        assertTrue(dispatch.indexOf(SENT) < dispatch.indexOf("for (Uri uri : uris)"));
+        // KHANDAQ (task 14): after the files over the limit are refused (OutgoingFileLimit), before any is queued.
+        assertTrue(dispatch.indexOf("OutgoingFileLimit.keepFitting(") < dispatch.indexOf(SENT));
+        assertTrue(dispatch.indexOf(SENT) < dispatch.indexOf("OutgoingAttachmentQueue.enqueueGroupUris("));
+        assertTrue(dispatch.indexOf(SENT) < dispatch.indexOf("MessageListActivity.add_attachment("));
         final String confirmed = body(media, "static void sendConfirmedMedia(");
         assertEquals(1, count(confirmed, SENT));
         assertTrue(confirmed.indexOf(SENT) < confirmed.indexOf("OutgoingAttachmentQueue.enqueueGroupUris("));
         // The contact's branch plays through dispatchAttachments, and its caption is a caption (with an album's plan).
-        assertTrue(confirmed.indexOf("dispatchAttachments(context, uris, target, friendnum, groupId, activityPeer, "
+        assertTrue(confirmed.indexOf("dispatchAttachments(context, sendable, target, friendnum, groupId, activityPeer, "
                                      + "album);")
                    > confirmed.indexOf("return;"));
 

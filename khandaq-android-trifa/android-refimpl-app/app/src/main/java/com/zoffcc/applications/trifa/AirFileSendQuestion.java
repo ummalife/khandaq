@@ -21,7 +21,8 @@ final class AirFileSendQuestion
 
     /**
      * Asks before {@code send} runs. Nothing is sent when the sheet cannot be shown (the activity is going)
-     * or when it is left any other way than Send.
+     * or when it is left any other way than Send. KHANDAQ (task 14): a file over the limit is not asked about: it
+     * is refused at once, with its size and the limit (OutgoingFileLimit), instead of a Send that cannot go.
      */
     static void ask(final Activity activity, final Uri uri, final Runnable send)
     {
@@ -31,6 +32,12 @@ final class AirFileSendQuestion
         }
         final String name = HelperFiletransfer.resolve_attachment_display_name(activity, uri, null);
         final long size = HelperFiletransfer.resolve_uri_file_size(activity, uri);
+        final boolean group = activity instanceof GroupMessageListActivity;
+        if (OutgoingFileLimit.tooLarge(size, group))
+        {
+            OutgoingFileLimit.tellOne(activity, name, size, group);
+            return;
+        }
         AirQuestion.ask(activity, activity.getString(R.string.air_file_send_title),
                         what(activity.getString(R.string.air_file_send_what_format), name,
                              size > 0 ? AirByteSize.text(activity, size) : null),

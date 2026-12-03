@@ -3144,12 +3144,16 @@ public class MessageListActivity extends AppCompatActivity
         }
         catch (Exception e)
         {
+            // KHANDAQ (task 14): no place for the copy (a full storage, a folder it may not write) is said, as for a
+            // group file: the sound of a send had played and nothing came into the chat.
             HelperGeneric.logI(TAG, "prepare_outgoing_file:claim:EE:" + e.getMessage());
+            AirComposerNotice.say(c.getString(R.string.air_file_prepare_failed), true);
             return -1L;
         }
         if (copy == null)
         {
             HelperGeneric.logI(TAG, "prepare_outgoing_file:no place for the copy");
+            AirComposerNotice.say(c.getString(R.string.air_file_prepare_failed), true);
             return -1L;
         }
 
@@ -3183,6 +3187,8 @@ public class MessageListActivity extends AppCompatActivity
     {
         OutgoingFilePreparation.Result result =
                 new OutgoingFilePreparation.Result(OutgoingFilePreparation.Outcome.FAILED, 0L);
+        long tooLarge = -1L;
+        boolean empty = false;
         try
         {
             if (job.isCancelled())
@@ -3191,7 +3197,10 @@ public class MessageListActivity extends AppCompatActivity
             }
             else
             {
-                try (java.io.InputStream in = HelperFiletransfer.open_outgoing_copy_source(filepath, filename))
+                // KHANDAQ (task 14): the bytes are counted, so that a file whose provider gave a size under the cap,
+                // or none, and that turns out over it says its size, as a group file does (GroupOutgoingCopy).
+                try (GroupOutgoingCopy.CountingInput in = GroupOutgoingCopy.CountingInput.of(
+                        HelperFiletransfer.open_outgoing_copy_source(filepath, filename)))
                 {
                     if (in != null)
                     {
@@ -3205,6 +3214,12 @@ public class MessageListActivity extends AppCompatActivity
                                         OUTGOING_FILE_MAIN.post(() -> redraw_prepared_outgoing_file(job.messageId));
                                     }
                                 });
+                        if ((result.outcome == OutgoingFilePreparation.Outcome.FAILED)
+                            && (in.count > FT_OUTGOING_FILESIZE_FRIEND_MAX_TOTAL))
+                        {
+                            tooLarge = in.sizeToEnd(job);
+                        }
+                        empty = in.ended && (in.count == 0L);
                     }
                 }
             }
@@ -3215,9 +3230,12 @@ public class MessageListActivity extends AppCompatActivity
             HelperGeneric.logI(TAG, "copy_prepared_outgoing_file:EE:" + t.getMessage());
         }
         HelperGeneric.logI(TAG, "copy_prepared_outgoing_file:mid=" + job.messageId + " " + result.outcome + " bytes="
-                                + result.bytes);
+                                + result.bytes + " over=" + tooLarge);
         final OutgoingFilePreparation.Result end = result;
-        OUTGOING_FILE_MAIN.post(() -> end_prepared_outgoing_file(app, job, copy, end, update_message_view,
+        final long tooLargeBytes = tooLarge;
+        final boolean emptyFile = empty;
+        OUTGOING_FILE_MAIN.post(() -> end_prepared_outgoing_file(app, job, copy, end, filename, tooLargeBytes,
+                                                                 emptyFile, update_message_view,
                                                                  startTransferImmediately));
     }
 
@@ -3228,7 +3246,8 @@ public class MessageListActivity extends AppCompatActivity
      */
     private static void end_prepared_outgoing_file(final Context app, final OutgoingFilePreparation.Job job,
                                                    final File copy, final OutgoingFilePreparation.Result result,
-                                                   final boolean update_message_view,
+                                                   final String filename, final long tooLargeBytes,
+                                                   final boolean emptyFile, final boolean update_message_view,
                                                    final boolean startTransferImmediately)
     {
         OutgoingFilePreparation.ACTIVE.end(job.messageId);
@@ -3255,7 +3274,17 @@ public class MessageListActivity extends AppCompatActivity
         {
             HelperFiletransfer.drop_outgoing_file_rows(m);
         }
-        if (wanted)
+        if (wanted && (tooLargeBytes > 0L))
+        {
+            // KHANDAQ (task 14): over the cap after all: its name, its real size and the limit, on the sheet.
+            OutgoingFileLimit.tellOne(app, filename, tooLargeBytes, false);
+        }
+        else if (wanted && emptyFile)
+        {
+            // Tox cannot send a file of no bytes (a size of 0 is a stream there); its provider gave no size.
+            AirComposerNotice.say(app.getString(R.string.chat_file_empty), false);
+        }
+        else if (wanted)
         {
             AirComposerNotice.say(app.getString(R.string.air_file_prepare_failed), true);
         }
@@ -3416,6 +3445,16 @@ public class MessageListActivity extends AppCompatActivity
             }
         }
 
+        if ((file_size < 1L) && (uri != null))
+        {
+            // KHANDAQ (task 14): a provider that gives no size (a row of the media store its scanner has not finished)
+            // is not an empty file: the copy counts it, stops at the cap with its real size, and an empty one is
+            // said to be empty at its end (end_prepared_outgoing_file).
+            HelperGeneric.logI(TAG, "add_outgoing_file:no size from the provider, the copy counts it");
+            return prepare_outgoing_file(c, friendnum, filepath, filename, 0L, update_message_view,
+                                         startTransferImmediately);
+        }
+
         if (file_size < 1)
         {
             HelperGeneric.logI(TAG, "file length 0 ?");
@@ -3431,7 +3470,8 @@ public class MessageListActivity extends AppCompatActivity
 
         if (file_size > FT_OUTGOING_FILESIZE_FRIEND_MAX_TOTAL)
         {
-            AirComposerNotice.say(c.getString(R.string.chat_file_too_large), false);
+            // KHANDAQ (task 14): the name, the size and the limit on a sheet (OutgoingFileLimit), not a grey line.
+            OutgoingFileLimit.tellOne(c, filename, file_size, false);
             HelperGeneric.logI(TAG, "add_outgoing_file:documentFile:file_size=File too large");
             return -1L;
         }

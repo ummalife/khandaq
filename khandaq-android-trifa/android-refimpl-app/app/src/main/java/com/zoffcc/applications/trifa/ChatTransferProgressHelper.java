@@ -241,6 +241,14 @@ final class ChatTransferProgressHelper
                 || isGroupVideoMessage(context, message)
                 || isGroupAudioMessage(context, message);
 
+        if (outgoing && GroupOutgoingCopy.ACTIVE.isRunning(message.id))
+        {
+            // KHANDAQ (task 14): its copy for sending is still made (GroupOutgoingCopy); the entry draws the copy's bar
+            // (AirFileEntry.applyGroupState). It waits: a file going or failed would have its send retried
+            // (schedule_auto_retry_group_file_send) from a copy not there yet.
+            return new Snapshot(Phase.PENDING, 0L, total, 0, 0f, true, media);
+        }
+
         if (outgoing)
         {
             // KHANDAQ (0.2.56): our file shows what its send says (NgcGroupFileTransfer), never a guess. It showed
@@ -454,7 +462,7 @@ final class ChatTransferProgressHelper
 
         apply(context, itemRoot, snap, groupCallbacks(context, message, outgoing));
 
-        if (snap.phase == Phase.PENDING && outgoing)
+        if (snap.phase == Phase.PENDING && outgoing && !GroupOutgoingCopy.ACTIVE.isRunning(message.id))
         {
             final TextView detail = itemRoot.findViewById(R.id.ft_transfer_progress_detail);
             if (detail != null)

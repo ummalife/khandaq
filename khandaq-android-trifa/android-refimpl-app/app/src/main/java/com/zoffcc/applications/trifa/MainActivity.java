@@ -12074,6 +12074,9 @@ public class MainActivity extends AppCompatActivity
                                         // HINT: real file (no storage framework) and correct directory, delete the file now
                                         try
                                         {
+                                            // KHANDAQ (task 14): a copy still being written for sending stops first;
+                                            // its end takes away what there is of it (GroupOutgoingCopy).
+                                            GroupOutgoingCopy.ACTIVE.cancel(m_to_delete.id);
                                             // KHANDAQ (QA live, F4): with the copy goes the folder of its own it lies in.
                                             HelperFiletransfer.delete_outgoing_copy(m_to_delete.filename_fullpath);
                                         }

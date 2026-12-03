@@ -1082,6 +1082,8 @@ public class TrifaToxService extends Service
                     set_all_filetransfers_inactive();
                     // KHANDAQ (0.2.56): copies for sending that the end of the last run cut short.
                     HelperFiletransfer.discard_unfinished_outgoing_copies();
+                    // KHANDAQ (task 14): and those of files to a group, with their rows.
+                    GroupOutgoingCopy.discardUnfinished();
                     MainActivity.init_tox_callbacks();
                     HelperGeneric.update_savedata_file_wrapper();
                 }

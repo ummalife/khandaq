@@ -1,0 +1,235 @@
+package com.zoffcc.applications.trifa;
+
+import org.junit.Test;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * KHANDAQ (task 14): a video of 300 to 500 MB picked to send got "no reaction": the sound of a send played, nothing
+ * came into the chat, and a grey line under the field said "File is too large." for six seconds, without the size or
+ * the limit. A file over the limit is now refused before the sound, on a sheet that names it, its size and the limit,
+ * on every way a file is picked; the limit in the words is worked out from the cap.
+ */
+public class OutgoingFileLimitTest
+{
+    private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
+    private static final String RES = "src/main/res/";
+    private static final long MIB = 1024L * 1024L;
+    private static final long GIB = 1024L * MIB;
+
+    @Test
+    public void the_cap_of_a_person_and_of_a_group_is_the_one_constant()
+    {
+        assertEquals(TRIFAGlobals.KHANDAQ_MAX_FILE_TRANSFER_BYTES, OutgoingFileLimit.capBytes(false));
+        assertEquals(TRIFAGlobals.KHANDAQ_MAX_FILE_TRANSFER_BYTES, OutgoingFileLimit.capBytes(true));
+    }
+
+    @Test
+    public void a_file_over_the_cap_is_too_large_and_one_of_unknown_size_is_left_to_the_send()
+    {
+        for (final boolean group : new boolean[]{false, true})
+        {
+            final long cap = OutgoingFileLimit.capBytes(group);
+            assertFalse(OutgoingFileLimit.tooLarge(cap, group));
+            assertTrue(OutgoingFileLimit.tooLarge(cap + 1L, group));
+            // The videos of the report: 300 and 500 MB.
+            assertTrue(OutgoingFileLimit.tooLarge(300L * 1_000_000L, group));
+            assertTrue(OutgoingFileLimit.tooLarge(500L * 1_000_000L, group));
+            assertFalse(OutgoingFileLimit.tooLarge(0L, group));
+            assertFalse(OutgoingFileLimit.tooLarge(-1L, group));
+        }
+    }
+
+    @Test
+    public void the_limit_in_the_words_follows_the_cap()
+    {
+        assertEquals(200_000_000L, OutgoingFileLimit.shownBytes(200L * MIB));
+        assertEquals(2_000_000_000L, OutgoingFileLimit.shownBytes(2L * GIB));
+        assertEquals(4_000_000_000L, OutgoingFileLimit.shownBytes(4L * GIB));
+        assertEquals(1_536_000_000L, OutgoingFileLimit.shownBytes(1536L * MIB));
+        assertEquals(12_345L, OutgoingFileLimit.shownBytes(12_345L));
+        // Never more than the cap: what the words allow goes.
+        for (final long cap : new long[]{200L * MIB, 1536L * MIB, 2L * GIB, 12_345L})
+        {
+            assertTrue(OutgoingFileLimit.shownBytes(cap) <= cap);
+        }
+        // The hint of a group says the same limit as its refusal.
+        assertEquals(OutgoingFileLimit.shownBytes(OutgoingFileLimit.capBytes(true)), AirByteSize.GROUP_LIMIT_BYTES);
+        assertEquals(200_000_000L, AirByteSize.GROUP_LIMIT_BYTES);
+    }
+
+    @Test
+    public void the_refusal_names_the_file_its_size_and_the_limit_in_all_four_languages()
+    {
+        final String[][] expected = {
+                {"values", "The file wasn\\'t sent", "\u2068video.mp4\u2069 (412.3 MB) is too large: a file can be up to 200 MB."},
+                {"values-ru", "Файл не отправлен", "\u2068video.mp4\u2069 (412.3 MB) слишком большой: можно отправить файл до 200 MB."},
+                {"values-ar", "لم يُرسَل الملف", "\u2068video.mp4\u2069 (412.3 MB) كبير جدًا: يمكن إرسال ملف حتى 200 MB."},
+                {"values-zh-rCN", "文件未发送", "\u2068video.mp4\u2069（412.3 MB）太大：可发送的文件最大为 200 MB。"},
+        };
+        for (final String[] language : expected)
+        {
+            final String files = read(RES + language[0] + "/strings_air_files.xml");
+            assertEquals(language[0], language[1], string(files, "air_file_not_sent_title", language[0]));
+            assertEquals(language[0], language[2],
+                         OutgoingFileLimit.refusal(string(files, "air_file_too_large_format", language[0]), "video.mp4",
+                                                   "412.3 MB", "200 MB"));
+        }
+        // A name with a percent sign is an argument, never a format.
+        assertEquals("\u2068100% done.mov\u2069 (1 GB) is too large: a file can be up to 200 MB.",
+                     OutgoingFileLimit.refusal("%1$s (%2$s) is too large: a file can be up to %3$s.", "100% done.mov",
+                                               "1 GB", "200 MB"));
+    }
+
+    @Test
+    public void the_sound_of_a_send_plays_only_for_the_files_that_fit()
+    {
+        final String helper = read(JAVA + "MediaSendPreviewHelper.java");
+
+        final String confirmed = body(helper, "static void sendConfirmedMedia(");
+        final int filter = confirmed.indexOf("OutgoingFileLimit.keepFitting(context, uris, TARGET_GROUP.equals(target));");
+        final int sound = confirmed.indexOf("KhandaqSounds.messageSent();");
+        assertTrue(confirmed, filter > 0 && sound > filter);
+        assertTrue(confirmed, confirmed.contains("new ArrayList<>(sendable)"));
+        assertTrue(confirmed, confirmed.contains("dispatchAttachments(context, sendable, target"));
+
+        final String dispatch = body(helper, "public static void dispatchAttachments(final Context context, final List<Uri> uris, final String target,");
+        final int dFilter = dispatch.indexOf("OutgoingFileLimit.keepFitting(context, uris, TARGET_GROUP.equals(target));");
+        final int dEmpty = dispatch.indexOf("if (sendable.isEmpty())");
+        final int dSound = dispatch.indexOf("KhandaqSounds.messageSent();");
+        assertTrue(dispatch, dFilter > 0 && dEmpty > dFilter && dSound > dEmpty);
+        assertFalse(dispatch, dispatch.contains("uris.get(index)"));
+    }
+
+    @Test
+    public void every_way_a_file_is_picked_refuses_with_the_sheet_not_the_grey_line()
+    {
+        // A document is refused before it is asked about.
+        final String question = read(JAVA + "AirFileSendQuestion.java");
+        final int refused = question.indexOf("OutgoingFileLimit.tellOne(activity, name, size, group);");
+        assertTrue(question, refused > 0 && question.indexOf("AirQuestion.ask(") > refused);
+
+        // A single file shared from another app is refused on the share screen, before it is attached.
+        final String share = read(JAVA + "ShareActivity.java");
+        final int shareRefused = share.indexOf("OutgoingFileLimit.tooLarge(size, group)");
+        assertTrue(share, shareRefused > 0 && share.indexOf("add_attachment(this, intent_fixup", shareRefused) > shareRefused);
+
+        // The checks of the send itself say it the same way.
+        assertTrue(read(JAVA + "MessageListActivity.java").contains("OutgoingFileLimit.tellOne(c, filename, file_size, false);"));
+        assertTrue(read(JAVA + "FavoritesChatHelper.java").contains("OutgoingFileLimit.tellOne(context, filename, fileSize, false);"));
+        final String group = read(JAVA + "GroupMessageListActivity.java");
+        assertTrue(group.contains("OutgoingFileLimit.tellOne(c, filename, file_size_hint, true);"));
+        // A file whose provider gave no size is found over the cap by its copy, which reads it to its end.
+        assertTrue(group.contains("OutgoingFileLimit.tellOne(c, filename, ended.tooLargeBytes, true);"));
+        for (final String name : new String[]{"MessageListActivity.java", "FavoritesChatHelper.java",
+                                              "GroupMessageListActivity.java"})
+        {
+            final String source = read(JAVA + name);
+            assertFalse(name, source.contains("R.string.chat_file_too_large"));
+            assertFalse(name, source.contains("R.string.group_file_too_large"));
+        }
+
+        // The sheet: "The file was not sent", the refusals, OK.
+        final String limit = read(JAVA + "OutgoingFileLimit.java");
+        assertTrue(limit.contains("AirSheet.tell(host, host.getString(R.string.air_file_not_sent_title), words)"));
+    }
+
+    /**
+     * Found by hand on an emulator: a video of 300 MB whose provider still gave the size of a half-written file
+     * (144 MB) passed the check of Send, and then nothing said why it did not go. The copy for a person stopped at the
+     * cap and said only "The file was not sent", and a copy that found no place said nothing at all.
+     */
+    @Test
+    public void a_file_to_a_person_found_over_the_cap_by_its_copy_says_its_size_and_no_place_is_said()
+    {
+        final String chat = read(JAVA + "MessageListActivity.java");
+        final String copy = body(chat, "private static void copy_prepared_outgoing_file(");
+        final int counted = copy.indexOf("GroupOutgoingCopy.CountingInput in = GroupOutgoingCopy.CountingInput.of(");
+        assertTrue(copy, counted > 0);
+        assertTrue(copy, copy.indexOf("open_outgoing_copy_source(filepath, filename)", counted) > counted);
+        assertTrue(copy, copy.contains("tooLarge = in.sizeToEnd(job);"));
+        final String end = body(chat, "private static void end_prepared_outgoing_file(");
+        final int refused = end.indexOf("OutgoingFileLimit.tellOne(app, filename, tooLargeBytes, false);");
+        assertTrue(end, refused > 0 && end.indexOf("R.string.air_file_prepare_failed") > refused);
+
+        final String prepare = body(chat, "private static long prepare_outgoing_file(");
+        final int noPlace = prepare.indexOf("if (copy == null)");
+        assertTrue(prepare, noPlace > 0);
+        final String said = "AirComposerNotice.say(c.getString(R.string.air_file_prepare_failed), true);";
+        assertTrue(prepare, prepare.indexOf(said) < noPlace && prepare.indexOf(said, noPlace) > noPlace);
+    }
+
+    /**
+     * Found by hand on an emulator too: a file whose provider gave no size yet (a row of the media store without its
+     * size) was called empty, "Cannot send an empty file.", whatever its size. Its copy counts it now: over the cap it
+     * says its real size, and only a file whose stream ends at once is empty.
+     */
+    @Test
+    public void a_file_to_a_person_without_a_size_is_counted_by_its_copy_not_called_empty()
+    {
+        final String chat = read(JAVA + "MessageListActivity.java");
+        final String add = body(chat, "static long add_outgoing_file(Context c, long friendnum, String filepath, "
+                                      + "String filename, Uri uri, long file_size_manual, boolean real_file_path, "
+                                      + "boolean update_message_view, boolean use_file_size_manual, "
+                                      + "final boolean startTransferImmediately)");
+        final int unknown = add.indexOf("if ((file_size < 1L) && (uri != null))");
+        assertTrue(add, unknown > 0);
+        final int counted = add.indexOf("return prepare_outgoing_file(c, friendnum, filepath, filename, 0L,", unknown);
+        assertTrue(add, counted > unknown);
+        assertTrue(add, add.indexOf("R.string.chat_file_empty") > counted);
+
+        final String copy = body(chat, "private static void copy_prepared_outgoing_file(");
+        assertTrue(copy, copy.contains("empty = in.ended && (in.count == 0L);"));
+        final String end = body(chat, "private static void end_prepared_outgoing_file(");
+        final int refused = end.indexOf("OutgoingFileLimit.tellOne(app, filename, tooLargeBytes, false);");
+        final int empty = end.indexOf("AirComposerNotice.say(app.getString(R.string.chat_file_empty), false);");
+        assertTrue(end, refused > 0 && empty > refused && end.indexOf("R.string.air_file_prepare_failed") > empty);
+    }
+
+    /** The body of the method that starts with {@code signature}. */
+    private static String body(final String source, final String signature)
+    {
+        final int start = source.indexOf(signature);
+        assertTrue(signature, start > 0);
+        final int end = source.indexOf("\n    }\n", start);
+        assertTrue(signature, end > start);
+        return source.substring(start, end);
+    }
+
+    private static String string(final String strings, final String name, final String language)
+    {
+        final Matcher found = Pattern.compile("<string name=\"" + name + "\">([^<]*)</string>").matcher(strings);
+        assertTrue(language + " has no " + name, found.find());
+        return found.group(1);
+    }
+
+    private static String read(final String name)
+    {
+        // Gradle runs unit tests from the module directory; an IDE may use the project root.
+        for (final String root : new String[]{"", "app/"})
+        {
+            final File f = new File(root + name);
+            if (f.isFile())
+            {
+                try
+                {
+                    return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8).replace("\r\n", "\n");
+                }
+                catch (IOException e)
+                {
+                    throw new AssertionError(name + ": " + e.getMessage());
+                }
+            }
+        }
+        throw new AssertionError(name + " not found from " + new File("").getAbsolutePath());
+    }
+}

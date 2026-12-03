@@ -41,4 +41,7 @@
     <!-- Testers' ideas (0.2.67): the speed pill of a voice note (1, 1.25, 1.5 or 2 in the app's digits); a Latin x, not a multiplication sign -->
     <string name="air_voice_speed_format">%1$sx</string>
     <string name="air_voice_speed_a11y">Скорость воспроизведения %1$s</string>
+    <!-- Task 14: a file over the limit, refused on a sheet from below before anything is sent: its name, its size and the limit -->
+    <string name="air_file_not_sent_title">Файл не отправлен</string>
+    <string name="air_file_too_large_format">%1$s (%2$s) слишком большой: можно отправить файл до %3$s.</string>
 </resources>

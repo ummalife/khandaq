@@ -321,6 +321,9 @@ public final class MediaSendPreviewHelper
                                    final boolean activityPeer, final boolean grouped)
     {
         final String captionText = (caption == null || caption.trim().isEmpty()) ? null : caption.trim();
+        // KHANDAQ (task 14): a file over the limit is refused here, named with its size and the limit, before the
+        // sound of a send: it played for it, and then a grey line under the field was all that said it did not go.
+        final List<Uri> sendable = OutgoingFileLimit.keepFitting(context, uris, TARGET_GROUP.equals(target));
 
         // KHANDAQ: GROUP captions must wait for the TRANSFER, not a fixed delay. An NGC receiver
         // only materializes the file bubble once the whole file has arrived, so a caption sent
@@ -329,18 +332,17 @@ public final class MediaSendPreviewHelper
         // batch's last transfer completes (or fails / times out).
         if (TARGET_GROUP.equals(target))
         {
-            final List<Uri> groupUris = new ArrayList<>(uris.size());
-            for (Uri uri : uris)
-            {
-                if (uri != null)
-                {
-                    groupUris.add(uri);
-                }
-            }
+            final List<Uri> groupUris = new ArrayList<>(sendable);
             // KHANDAQ (sounds, 29.11): the batch and its caption are one send: message_out, once.
             if (!groupUris.isEmpty())
             {
                 KhandaqSounds.messageSent();
+            }
+            else if (captionText != null)
+            {
+                // Every file was refused: the caption goes as a text, as it did when the group refused them later.
+                sendGroupCaption(context, groupId, captionText);
+                return;
             }
             // KHANDAQ (owner task 4): two to twenty photos and videos with "Group" on go as one album.
             OutgoingAttachmentQueue.enqueueGroupUris(context, groupUris, groupId, activityPeer, captionText,
@@ -356,10 +358,10 @@ public final class MediaSendPreviewHelper
         // KHANDAQ (0.2.56): the files picked here are one batch: the caption follows them (below).
         final OutgoingFilePreparation.Batch batch = OutgoingFilePreparation.ACTIVE.openBatch();
         // KHANDAQ (owner task 4): 2 to 20 photos and videos with "Group" on go as one album, the caption with its tag.
-        final MediaAlbum.Plan album = MediaAlbumSend.planFor(context, uris, captionText, grouped);
+        final MediaAlbum.Plan album = MediaAlbumSend.planFor(context, sendable, captionText, grouped);
         try
         {
-            dispatchAttachments(context, uris, target, friendnum, groupId, activityPeer, album);
+            dispatchAttachments(context, sendable, target, friendnum, groupId, activityPeer, album);
         }
         finally
         {
@@ -426,6 +428,12 @@ public final class MediaSendPreviewHelper
         {
             return;
         }
+        // KHANDAQ (task 14): those over the limit are refused here, before the sound, which is for those that go.
+        final List<Uri> sendable = OutgoingFileLimit.keepFitting(context, uris, TARGET_GROUP.equals(target));
+        if (sendable.isEmpty())
+        {
+            return;
+        }
         // KHANDAQ (sounds, 29.11): the files picked together are one send: message_out, once for all of them.
         KhandaqSounds.messageSent();
 
@@ -436,25 +444,13 @@ public final class MediaSendPreviewHelper
         // in-flight sibling, so only the LAST picked photo/video survived.
         if (TARGET_GROUP.equals(target))
         {
-            final List<Uri> groupUris = new ArrayList<>(uris.size());
-            for (Uri uri : uris)
-            {
-                if (uri != null)
-                {
-                    groupUris.add(uri);
-                }
-            }
-            OutgoingAttachmentQueue.enqueueGroupUris(context, groupUris, groupId, activityPeer);
+            OutgoingAttachmentQueue.enqueueGroupUris(context, sendable, groupId, activityPeer);
             return;
         }
 
-        for (int index = 0; index < uris.size(); index++)
+        for (int index = 0; index < sendable.size(); index++)
         {
-            final Uri uri = uris.get(index);
-            if (uri == null)
-            {
-                continue;
-            }
+            final Uri uri = sendable.get(index);
 
             final Intent single = new Intent();
             single.setData(uri);

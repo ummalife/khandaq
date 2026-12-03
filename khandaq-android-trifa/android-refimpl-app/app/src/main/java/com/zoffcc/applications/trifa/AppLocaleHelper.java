@@ -12,6 +12,8 @@ import android.os.LocaleList;
 import android.util.Log;
 
 import com.yariksoffice.lingver.Lingver;
+import com.yariksoffice.lingver.store.LocaleStore;
+import com.yariksoffice.lingver.store.PreferenceLocaleStore;
 
 import java.util.Collections;
 import java.util.Locale;
@@ -57,6 +59,28 @@ public final class AppLocaleHelper
             }
         }
         return 1;
+    }
+
+    /** Lingver's own store (PreferenceLocaleStore of Lingver 1.3.0): its file, and the key of a language it holds. */
+    static final String LINGVER_PREFERENCES = "lingver_preference";
+    static final String LINGVER_LANGUAGE_KEY = "language_key";
+
+    /**
+     * KHANDAQ (task 19C, SET-07): the store Lingver starts with. A new install follows the phone's language (Match
+     * system), so a later change of that language is followed too; it used to fix the phone's language of the first
+     * start. Lingver keeps the language in effect from its first start on, so a store that holds one is an install
+     * that ran before, and it keeps its choice: a language, or Match system. Before Lingver.init.
+     */
+    static LocaleStore startupStore(@NonNull final Context context, final Locale systemLocale)
+    {
+        final boolean ranBefore = context.getSharedPreferences(LINGVER_PREFERENCES, Context.MODE_PRIVATE)
+                                         .contains(LINGVER_LANGUAGE_KEY);
+        final PreferenceLocaleStore store = new PreferenceLocaleStore(context, startupLocaleFor(systemLocale));
+        if (!ranBefore)
+        {
+            store.setFollowSystemLocale(true);
+        }
+        return store;
     }
 
     /** Whether the app follows the phone's language (Lingver), false before Lingver is up. */

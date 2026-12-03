@@ -2891,6 +2891,7 @@ public class HelperFiletransfer
             // KHANDAQ (inbox #10, 27.11): a reply to it says it was deleted.
             HelperReply.rememberDeletedReplyTarget(m);
             orma.deleteFromMessage().idEq(m.id).execute();
+            ChatBadgeBook.friendMessageGone(m.tox_friendpubkey, m.id); // task 19 B: its marks go with it
         }
         catch (Exception e)
         {

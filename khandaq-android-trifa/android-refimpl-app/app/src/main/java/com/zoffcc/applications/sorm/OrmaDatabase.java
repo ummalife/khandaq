@@ -1137,6 +1137,89 @@ public class OrmaDatabase
         return long_result;
     }
 
+    /**
+     * KHANDAQ (task 19 B, 03.12.2026): one statement with its values bound, not spliced into the text (a table of the
+     * app's own, such as the marks of the chat list, ChatBadgeBook). It counts as no write of messages or groups: the
+     * counters above stay as they are. Returns the rows changed, -1 when it failed.
+     */
+    public static int run_update_with_args(final String sql, final Object... args)
+    {
+        orma_global_sqlfreehand_lock.lock();
+        try (PreparedStatement statement = sqldb.prepareStatement(sql))
+        {
+            statement.setQueryTimeout(10);
+            bind_args(statement, args);
+            return statement.executeUpdate();
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "ERR:UWA:001:" + e.getMessage());
+            return -1;
+        }
+        finally
+        {
+            orma_global_sqlfreehand_lock.unlock();
+        }
+    }
+
+    /**
+     * KHANDAQ (task 19 B, 03.12.2026): the rows of one query with its values bound, each as its {@code columns} first
+     * columns (Long, String or null). Empty when it failed.
+     */
+    public static java.util.List<Object[]> run_query_rows_with_args(final String sql, final int columns,
+                                                                  final Object... args)
+    {
+        final java.util.List<Object[]> rows = new java.util.ArrayList<>();
+        orma_global_sqlfreehand_lock.lock();
+        try (PreparedStatement statement = sqldb.prepareStatement(sql))
+        {
+            statement.setQueryTimeout(10);
+            bind_args(statement, args);
+            try (ResultSet rs = statement.executeQuery())
+            {
+                while (rs.next())
+                {
+                    final Object[] row = new Object[columns];
+                    for (int i = 0; i < columns; i++)
+                    {
+                        row[i] = rs.getObject(i + 1);
+                    }
+                    rows.add(row);
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "ERR:QRA:001:" + e.getMessage());
+            rows.clear();
+        }
+        finally
+        {
+            orma_global_sqlfreehand_lock.unlock();
+        }
+        return rows;
+    }
+
+    private static void bind_args(final PreparedStatement statement, final Object... args) throws SQLException
+    {
+        for (int i = 0; i < args.length; i++)
+        {
+            final Object value = args[i];
+            if (value == null)
+            {
+                statement.setNull(i + 1, Types.NULL);
+            }
+            else if (value instanceof Long || value instanceof Integer)
+            {
+                statement.setLong(i + 1, ((Number) value).longValue());
+            }
+            else
+            {
+                statement.setString(i + 1, value.toString());
+            }
+        }
+    }
+
     public static String now_datetime_utc()
     {
         return run_query_for_single_result("select datetime('now')");

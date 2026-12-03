@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    KHANDAQ (task 19 B, 03.12.2026): the jump buttons of a conversation (docs/DESIGN-chatlist-badges.md §5), over its down
+    button at the end edge: the newest emoji of the new reactions above, the "@" of the unread mentions under it, each
+    with the count of its kind over its top end corner. ChatBadgeJumps shows them and says what a tap does.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/air_badge_jumps"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:id="@+id/air_badge_jump_reaction"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/kq_space_8"
+        android:clipChildren="false"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/air_badge_jump_reaction_glyph"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="bottom|start"
+            android:layout_marginTop="@dimen/kq_space_10"
+            android:layout_marginEnd="@dimen/kq_space_10"
+            android:background="@drawable/air_bg_jump_button"
+            android:elevation="2dp"
+            android:gravity="center"
+            android:importantForAccessibility="no"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textAppearance="@style/TextAppearance.KQ.Air.BodyStrong"
+            android:textColor="@color/kq_ink" />
+
+        <TextView
+            android:id="@+id/air_badge_jump_reaction_count"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/kq_size_badge"
+            android:layout_gravity="top|end"
+            android:background="@drawable/air_bg_badge"
+            android:elevation="2dp"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center"
+            android:importantForAccessibility="no"
+            android:maxLines="1"
+            android:minWidth="@dimen/kq_size_badge"
+            android:paddingStart="@dimen/kq_space_6"
+            android:paddingEnd="@dimen/kq_space_6"
+            android:textAppearance="@style/TextAppearance.KQ.Air.CaptionStrong"
+            android:textColor="@color/kq_on_ink" />
+    </FrameLayout>
+
+    <FrameLayout
+        android:id="@+id/air_badge_jump_mention"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/kq_space_8"
+        android:clipChildren="false"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/air_badge_jump_mention_glyph"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="bottom|start"
+            android:layout_marginTop="@dimen/kq_space_10"
+            android:layout_marginEnd="@dimen/kq_space_10"
+            android:background="@drawable/air_bg_jump_button"
+            android:elevation="2dp"
+            android:gravity="center"
+            android:importantForAccessibility="no"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="@string/mention_glyph"
+            android:textAppearance="@style/TextAppearance.KQ.Air.BodyStrong"
+            android:textColor="@color/kq_ink_2" />
+
+        <TextView
+            android:id="@+id/air_badge_jump_mention_count"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/kq_size_badge"
+            android:layout_gravity="top|end"
+            android:background="@drawable/air_bg_badge"
+            android:elevation="2dp"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center"
+            android:importantForAccessibility="no"
+            android:maxLines="1"
+            android:minWidth="@dimen/kq_size_badge"
+            android:paddingStart="@dimen/kq_space_6"
+            android:paddingEnd="@dimen/kq_space_6"
+            android:textAppearance="@style/TextAppearance.KQ.Air.CaptionStrong"
+            android:textColor="@color/kq_on_ink" />
+    </FrameLayout>
+</LinearLayout>

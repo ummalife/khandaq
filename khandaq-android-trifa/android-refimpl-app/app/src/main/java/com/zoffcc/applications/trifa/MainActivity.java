@@ -354,7 +354,7 @@ public class MainActivity extends AppCompatActivity
     final static boolean NDK_STDOUT_LOGGING = false; // set "false" for release builds
     final static boolean DEBUG_BATTERY_OPTIMIZATION_LOGGING = false;  // set "false" for release builds
     final static boolean INSANE_TRACE_LOGGING = false; // set "false" for release builds
-    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10250; // increase for database schema changes
+    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10251; // increase for database schema changes
     final static boolean DB_ENCRYPT = true; // set "true" always!
     final static boolean VFS_ENCRYPT = true; // set "true" always!
     final static boolean AEC_DEBUG_DUMP = false; // set "false" for release builds
@@ -2904,6 +2904,12 @@ public class MainActivity extends AppCompatActivity
             run_multi_sql("ALTER TABLE FriendList ADD COLUMN chat_sound TEXT NOT NULL DEFAULT ''");
             run_multi_sql("ALTER TABLE GroupDB ADD COLUMN chat_sound TEXT NOT NULL DEFAULT ''");
             run_multi_sql("ALTER TABLE ConferenceDB ADD COLUMN chat_sound TEXT NOT NULL DEFAULT ''");
+        }
+        // KHANDAQ (task 19 B, 03.12.2026): the marks of the chat list, new reactions to our messages and unread
+        // mentions of us (docs/DESIGN-chatlist-badges.md, ChatBadgeBook). The table starts empty: what messages held
+        // before this version is not new.
+        if (new_version == 10251) {
+            run_multi_sql(ChatBadgeBook.SCHEMA_SQL);
         }
     }
 
@@ -11370,6 +11376,8 @@ public class MainActivity extends AppCompatActivity
                             // KHANDAQ (inbox #61): for me or for everyone, the chat list row is drawn again from
                             // the messages left, also when the list is on screen beside the chat.
                             AirRepository.onFriendMessageDeleted(m_to_delete.tox_friendpubkey);
+                            // KHANDAQ (task 19 B): its marks of the chat list go with it.
+                            ChatBadgeBook.friendMessageGone(m_to_delete.tox_friendpubkey, message_id_to_delete);
                         }
                         catch (Exception e)
                         {
@@ -12136,6 +12144,8 @@ public class MainActivity extends AppCompatActivity
                             // KHANDAQ (inbox #61): for me or for everyone, the chat list row is drawn again from
                             // the messages left, also when the list is on screen beside the chat.
                             AirRepository.onGroupMessageDeleted(m_to_delete.group_identifier);
+                            // KHANDAQ (task 19 B): its marks of the chat list go with it.
+                            ChatBadgeBook.groupMessageGone(m_to_delete.group_identifier, message_id_to_delete);
                         }
                         catch (Exception e)
                         {

@@ -611,4 +611,10 @@
     <string name="air_forward_deleted">لم تتم إعادة توجيه رسالة محذوفة</string>
     <string name="air_forward_read_only">للقراءة فقط</string>
     <string name="air_forward_files_away">لا يمكن إعادة توجيه ملفات ليست على هذا الجهاز بعد</string>
+    <!-- KHANDAQ (task 19 B): the marks of the chat list and the jump buttons (docs/DESIGN-chatlist-badges.md §7). -->
+    <string name="air_badge_reactions_a11y">تفاعلات جديدة: %1$d</string>
+    <string name="air_badge_mentions_a11y">إشارات إليك: %1$d</string>
+    <string name="air_badge_next_mention">الإشارة التالية، %1$d</string>
+    <string name="air_badge_next_reaction">التفاعل التالي، %1$d</string>
+    <string name="air_badge_mark_all_read">تعليم الكل كمقروء</string>
 </resources>

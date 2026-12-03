@@ -464,6 +464,9 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
         final TextView preview;
         final View transit;
         final TextView transitText;
+        /** KHANDAQ (task 19 B): the disc of a new reaction and the @ of an unread mention, before the count. */
+        final TextView reaction;
+        final TextView mention;
         final TextView unread;
         final ImageView pin;
         private AirModel.Entry entry;
@@ -481,6 +484,8 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             preview = view.findViewById(R.id.air_row_preview);
             transit = view.findViewById(R.id.air_row_transit);
             transitText = view.findViewById(R.id.air_row_transit_text);
+            reaction = view.findViewById(R.id.air_row_reaction);
+            mention = view.findViewById(R.id.air_row_mention);
             unread = view.findViewById(R.id.air_row_unread);
             pin = view.findViewById(R.id.air_row_pin);
             time.setFontFeatureSettings("tnum");
@@ -575,7 +580,21 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             {
                 transit.setVisibility(View.GONE);
             }
-            if (next.unreadCount > 0)
+            // KHANDAQ (task 19 B): transit, a new reaction, @, the unread count, the pin (ChatBadges.rowFlags); the
+            // layout holds them in that order and mirrors it right to left.
+            final java.util.List<ChatBadges.RowFlag> flags = next.flags();
+            if (flags.contains(ChatBadges.RowFlag.REACTION))
+            {
+                reaction.setVisibility(View.VISIBLE);
+                reaction.setText(next.reactionEmoji);
+            }
+            else
+            {
+                reaction.setVisibility(View.GONE);
+                reaction.setText("");
+            }
+            mention.setVisibility(flags.contains(ChatBadges.RowFlag.MENTION) ? View.VISIBLE : View.GONE);
+            if (flags.contains(ChatBadges.RowFlag.UNREAD))
             {
                 unread.setVisibility(View.VISIBLE);
                 unread.setText(AirUi.countText(context, next.unreadCount));
@@ -584,7 +603,8 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             {
                 unread.setVisibility(View.GONE);
             }
-            // KHANDAQ (wave 1, 30.11.2026): as in Telegram, the unread count takes the place of the pin.
+            // KHANDAQ (wave 1, 30.11.2026): as in Telegram, the unread count takes the place of the pin; since task
+            // 19 B a new reaction and an unread mention too (AirModel.Entry.pinMarkShows, the PIN of flags()).
             pin.setVisibility(next.pinMarkShows() ? View.VISIBLE : View.GONE);
 
             itemView.setContentDescription(AirUi.rowDescription(context, next));

@@ -411,6 +411,8 @@ public class HelperMessageEdit
             gm.edited = true;
             gm.edited_timestamp = editTs;
             updateGroupMessageInUi(gm);
+            // KHANDAQ (task 19 B): an edit may put our key into the message or take it out.
+            ChatBadgeBook.groupMessageEdited(gm);
         }
         catch (Exception e)
         {

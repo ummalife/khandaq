@@ -243,6 +243,7 @@ final class GroupOutgoingCopy
         try
         {
             orma.deleteFromGroupMessage().idEq(m.id).execute();
+            ChatBadgeBook.groupMessageGone(m.group_identifier, m.id); // task 19 B: its marks go with it
         }
         catch (Exception e)
         {

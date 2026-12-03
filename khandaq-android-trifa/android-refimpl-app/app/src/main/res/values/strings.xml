@@ -131,6 +131,8 @@
     <string name="chat_reply_target_missing">This message is not on this device</string>
     <string name="notification_app_title" translatable="false">Khandaq</string>
     <string name="notification_fgs_title" translatable="false">Khandaq</string>
+    <!-- KHANDAQ (task 19 B): the sign of a mention on a chat row and on its jump button, the same in every language. -->
+    <string name="mention_glyph" translatable="false">\@</string>
     <string name="notification_fgs_text">Running in background</string>
     <string name="notification_status_online">Online</string>
     <string name="network_diag_title">Network diagnostics</string>

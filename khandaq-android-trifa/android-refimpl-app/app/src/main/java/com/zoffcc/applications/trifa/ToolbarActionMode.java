@@ -86,6 +86,8 @@ public class ToolbarActionMode implements ActionMode.Callback
         action_active = false;
         hide_chat_toolbar();
         reaction_bar = new AirReactionBar(context);
+        // KHANDAQ (task 19 B): the jump buttons hide in Select (docs/DESIGN-chatlist-badges.md §5).
+        ChatBadgeJumps.setSelecting(true);
         return true;
     }
 
@@ -459,6 +461,7 @@ public class ToolbarActionMode implements ActionMode.Callback
     public void onDestroyActionMode(ActionMode mode)
     {
         show_chat_toolbar();
+        ChatBadgeJumps.setSelecting(false);
         if (reaction_bar != null)
         {
             reaction_bar.dismiss();

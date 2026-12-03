@@ -118,6 +118,11 @@ public class MessageListFragment extends Fragment
     FloatingActionButton unread_messages_notice_button = null;
     // KHANDAQ (testers' ideas, 0.2.67): "Unread messages" over the first message that came while the chat was closed.
     AirUnreadMark unread_mark = null;
+    // KHANDAQ (task 19 B): the jump button to the new reactions to our messages, and what is seen of them.
+    ChatBadgeJumps badge_jumps = null;
+    // KHANDAQ (task 19 B): the chat was opened and its first load is to come: with nothing unread it stands at its
+    // first new reaction (docs/DESIGN-chatlist-badges.md §4).
+    boolean badge_open_pending = true;
     // KHANDAQ (01.12.2026, #102): what arrives while the chat is open with its end in view comes in as the design says.
     AirArrival arrival = null;
     // KHANDAQ (inbox #46, under a search): a quote whose message the search left out waits here for the whole log.
@@ -520,6 +525,39 @@ public class MessageListFragment extends Fragment
         adapter.registerAdapterDataObserver(AirPinnedMessageBar.watcher(pinned_refresh));
         // KHANDAQ (inbox #114): a message that comes or goes under a search shows or hides Nothing found.
         adapter.registerAdapterDataObserver(AirPinnedMessageBar.watcher(nothing_found_refresh));
+        // KHANDAQ (task 19 B): the marks of the chat in its log (ChatBadgeJumps).
+        badge_open_pending = true;
+        badge_jumps = ChatBadgeJumps.attach(view, ChatBadgeBook.friendChat(query_friend_pubkey()), listingsView,
+                                            new ChatBadgeJumps.Rows()
+                                            {
+                                                @Override
+                                                public int count()
+                                                {
+                                                    return (adapter == null) ? 0 : adapter.getItemCount();
+                                                }
+
+                                                @Override
+                                                public String entryAt(final int position)
+                                                {
+                                                    final Message m = (adapter == null) ? null
+                                                                      : adapter.getMessageAtPosition(position);
+                                                    return (m == null) ? null : ChatBadgeBook.entryOf(m.id);
+                                                }
+                                            }, new ChatBadgeJumps.State()
+                                            {
+                                                @Override
+                                                public boolean onScreen()
+                                                {
+                                                    return isResumed() && (listingsView != null)
+                                                           && listingsView.isShown();
+                                                }
+
+                                                @Override
+                                                public boolean logWhole()
+                                                {
+                                                    return !show_only_files && !search_filters_log();
+                                                }
+                                            });
         // --------------
         // --------------
 
@@ -614,6 +652,18 @@ public class MessageListFragment extends Fragment
     }
 
     @Override
+    public void onDestroyView()
+    {
+        // KHANDAQ (task 19 B): the button of this log hears nothing more.
+        if (badge_jumps != null)
+        {
+            badge_jumps.detach();
+            badge_jumps = null;
+        }
+        super.onDestroyView();
+    }
+
+    @Override
     public void onActivityCreated(Bundle savedInstanceState)
     {
         super.onActivityCreated(savedInstanceState);
@@ -678,6 +728,11 @@ public class MessageListFragment extends Fragment
         }
         // KHANDAQ (#22): load off the UI thread so opening a busy chat doesn't freeze older phones.
         update_all_messages_async(true);
+        if (badge_jumps != null)
+        {
+            badge_jumps.schedule();
+            badge_jumps.update();
+        }
 
         if (!is_data_loaded)
         {
@@ -713,6 +768,11 @@ public class MessageListFragment extends Fragment
         if (unread_mark != null)
         {
             unread_mark.left(listingsView, !show_only_files && !search_filters_log(), is_at_bottom);
+        }
+        // KHANDAQ (task 19 B): what was on the screen until now is seen; nothing more until the chat is back.
+        if (badge_jumps != null)
+        {
+            badge_jumps.leaving();
         }
 
         global_showing_messageview = false;
@@ -938,14 +998,15 @@ public class MessageListFragment extends Fragment
                             }
                             // KHANDAQ (testers' ideas, 0.2.67): opened with unread messages, the chat opens at the
                             // first of them; the jump button turns ink, as for messages that came in under the view.
-                            if (unread_mark != null)
+                            if ((unread_mark != null) && unread_mark.place(listingsView, () -> {
+                                if (!is_at_bottom)
+                                {
+                                    tint_jump_button(true);
+                                }
+                            }))
                             {
-                                unread_mark.place(listingsView, () -> {
-                                    if (!is_at_bottom)
-                                    {
-                                        tint_jump_button(true);
-                                    }
-                                });
+                                // KHANDAQ (task 19 B): opened at its unread line, as before (decision D1).
+                                badge_open_pending = false;
                             }
 
                             if (from_resume_fragment && (number_of_items_old > 0) &&
@@ -1412,6 +1473,19 @@ public class MessageListFragment extends Fragment
      */
     void on_log_loaded()
     {
+        // KHANDAQ (task 19 B): opened with nothing unread, the chat stands at its first new reaction.
+        if (badge_open_pending && (adapter != null) && (adapter.getItemCount() > 0))
+        {
+            badge_open_pending = false;
+            if (badge_jumps != null)
+            {
+                badge_jumps.showFirst();
+            }
+        }
+        if (badge_jumps != null)
+        {
+            badge_jumps.loaded();
+        }
         reply_target_search.loaded(search_filters_log(), this::scrollToReplyTarget);
         // The pinned plate looks at the log loaded, on the main thread.
         AirPinnedMessageBar.soon(pinned_refresh);

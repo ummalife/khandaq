@@ -483,6 +483,15 @@ final class AirUi
         {
             append(text, context.getString(R.string.air_unread_a11y, entry.unreadCount));
         }
+        // KHANDAQ (task 19 B): what the marks of the row show, with their counts (docs/DESIGN-chatlist-badges.md §3).
+        if (entry.reactionCount > 0)
+        {
+            append(text, context.getString(R.string.air_badge_reactions_a11y, entry.reactionCount));
+        }
+        if (entry.mentionCount > 0)
+        {
+            append(text, context.getString(R.string.air_badge_mentions_a11y, entry.mentionCount));
+        }
         append(text, entry.timeText);
         return text.toString();
     }

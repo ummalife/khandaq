@@ -257,6 +257,7 @@ public class HelperMessageDelete
         try
         {
             orma.deleteFromMessage().idEq(m.id).execute();
+            ChatBadgeBook.friendMessageGone(m.tox_friendpubkey, m.id); // task 19 B: its marks go with it
         }
         catch (Exception e)
         {
@@ -602,6 +603,7 @@ public class HelperMessageDelete
             try
             {
                 orma.deleteFromGroupMessage().idEq(gm.id).execute();
+                ChatBadgeBook.groupMessageGone(gm.group_identifier, gm.id); // task 19 B: its marks go with it
             }
             catch (Exception e)
             {

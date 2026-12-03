@@ -453,6 +453,15 @@ final class AirModel
         static final int PIN_SAVED = 0;
         static final int PIN_PRODUCT = Integer.MAX_VALUE;
 
+        /**
+         * KHANDAQ (task 19 B, 03.12.2026): the marks of the row (docs/DESIGN-chatlist-badges.md §3), from the summary
+         * of its chat in memory (ChatBadgeBook): how many new reactions to our messages, the emoji of the newest ("" for
+         * none), and how many unread mentions of us.
+         */
+        final int reactionCount;
+        final String reactionEmoji;
+        final int mentionCount;
+
         Entry(final String id, final EntryKind kind, final String title, final Reach reach, final String preview,
               final PreviewStyle previewStyle, final Delivery lastDelivery, final String timeText,
               final long activity, final int transitCount, final int unreadCount, final boolean isFavorite,
@@ -469,13 +478,14 @@ final class AirModel
               final String photoKey, final int tone, final boolean pinned)
         {
             this(id, kind, title, reach, preview, previewStyle, lastDelivery, timeText, activity, transitCount,
-                 unreadCount, isFavorite, photoKey, tone, pinned ? PIN_PRODUCT : PIN_NONE);
+                 unreadCount, isFavorite, photoKey, tone, pinned ? PIN_PRODUCT : PIN_NONE, 0, "", 0);
         }
 
         private Entry(final String id, final EntryKind kind, final String title, final Reach reach,
                       final String preview, final PreviewStyle previewStyle, final Delivery lastDelivery,
                       final String timeText, final long activity, final int transitCount, final int unreadCount,
-                      final boolean isFavorite, final String photoKey, final int tone, final int pinRank)
+                      final boolean isFavorite, final String photoKey, final int tone, final int pinRank,
+                      final int reactionCount, final String reactionEmoji, final int mentionCount)
         {
             this.id = id;
             this.kind = kind;
@@ -493,6 +503,9 @@ final class AirModel
             this.tone = tone;
             this.pinRank = pinRank < 0 ? PIN_NONE : pinRank;
             this.pinned = this.pinRank != PIN_NONE;
+            this.reactionCount = Math.max(0, reactionCount);
+            this.reactionEmoji = (this.reactionCount > 0 && reactionEmoji != null) ? reactionEmoji : "";
+            this.mentionCount = Math.max(0, mentionCount);
         }
 
         /**
@@ -506,7 +519,29 @@ final class AirModel
                 return this;
             }
             return new Entry(id, kind, title, reach, preview, previewStyle, lastDelivery, timeText, activity,
-                             transitCount, unreadCount, isFavorite, photoKey, tone, rank);
+                             transitCount, unreadCount, isFavorite, photoKey, tone, rank, reactionCount, reactionEmoji,
+                             mentionCount);
+        }
+
+        /** KHANDAQ (task 19 B): the same row with the marks of its chat (ChatBadgeBook.summaryOf). */
+        Entry withBadges(final ChatBadges.Summary badges)
+        {
+            final int reactions = badges == null ? 0 : badges.reactions;
+            final String emoji = badges == null ? "" : badges.emoji;
+            final int mentions = badges == null ? 0 : badges.mentions;
+            if (reactions == reactionCount && mentions == mentionCount && emoji.equals(reactionEmoji))
+            {
+                return this;
+            }
+            return new Entry(id, kind, title, reach, preview, previewStyle, lastDelivery, timeText, activity,
+                             transitCount, unreadCount, isFavorite, photoKey, tone, pinRank, reactions, emoji,
+                             mentions);
+        }
+
+        /** KHANDAQ (task 19 B): the flags at the end of the row, in their order (ChatBadges.rowFlags). */
+        java.util.List<ChatBadges.RowFlag> flags()
+        {
+            return ChatBadges.rowFlags(transitCount, reactionCount, mentionCount, unreadCount, showsPin());
         }
 
         /**
@@ -518,10 +553,13 @@ final class AirModel
             return pinned && pinRank != PIN_PRODUCT;
         }
 
-        /** The pin drawn in the row: as in Telegram, the unread count takes its place. */
+        /**
+         * The pin drawn in the row: as in Telegram, the unread count takes its place. KHANDAQ (task 19 B): a new
+         * reaction and an unread mention too (docs/DESIGN-chatlist-badges.md §3).
+         */
         boolean pinMarkShows()
         {
-            return showsPin() && unreadCount == 0;
+            return showsPin() && unreadCount == 0 && reactionCount == 0 && mentionCount == 0;
         }
 
         SectionKind section()
@@ -563,7 +601,8 @@ final class AirModel
                 return this;
             }
             return new Entry(id, kind, title, shown, preview, previewStyle, lastDelivery, timeText, activity,
-                             transitCount, unreadCount, isFavorite, photoKey, tone, pinRank);
+                             transitCount, unreadCount, isFavorite, photoKey, tone, pinRank, reactionCount,
+                             reactionEmoji, mentionCount);
         }
 
         @Override
@@ -583,14 +622,17 @@ final class AirModel
                    && pinRank == that.pinRank && id.equals(that.id) && kind == that.kind && title.equals(that.title)
                    && reach.equals(that.reach) && preview.equals(that.preview)
                    && previewStyle == that.previewStyle && lastDelivery == that.lastDelivery
-                   && timeText.equals(that.timeText) && Objects.equals(photoKey, that.photoKey);
+                   && timeText.equals(that.timeText) && Objects.equals(photoKey, that.photoKey)
+                   && reactionCount == that.reactionCount && mentionCount == that.mentionCount
+                   && reactionEmoji.equals(that.reactionEmoji);
         }
 
         @Override
         public int hashCode()
         {
             return Objects.hash(id, kind, title, reach, preview, previewStyle, lastDelivery, timeText, activity,
-                                transitCount, unreadCount, isFavorite, photoKey, tone, pinRank);
+                                transitCount, unreadCount, isFavorite, photoKey, tone, pinRank, reactionCount,
+                                reactionEmoji, mentionCount);
         }
 
         @Override

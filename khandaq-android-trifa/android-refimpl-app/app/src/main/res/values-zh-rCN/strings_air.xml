@@ -556,4 +556,10 @@
     <string name="air_forward_deleted">已删除的消息未转发</string>
     <string name="air_forward_read_only">只读</string>
     <string name="air_forward_files_away">尚未下载到此设备的文件无法转发</string>
+    <!-- KHANDAQ (task 19 B): the marks of the chat list and the jump buttons (docs/DESIGN-chatlist-badges.md §7). -->
+    <string name="air_badge_reactions_a11y">新的表情回应：%1$d</string>
+    <string name="air_badge_mentions_a11y">提到你：%1$d</string>
+    <string name="air_badge_next_mention">下一个提及，%1$d</string>
+    <string name="air_badge_next_reaction">下一个表情回应，%1$d</string>
+    <string name="air_badge_mark_all_read">全部标为已读</string>
 </resources>

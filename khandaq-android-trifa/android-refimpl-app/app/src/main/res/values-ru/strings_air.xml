@@ -589,4 +589,10 @@
     <string name="air_forward_deleted">Удалённое сообщение не переслано</string>
     <string name="air_forward_read_only">Только чтение</string>
     <string name="air_forward_files_away">Файлы, которых ещё нет на этом устройстве, переслать нельзя</string>
+    <!-- KHANDAQ (task 19 B): the marks of the chat list and the jump buttons (docs/DESIGN-chatlist-badges.md §7). -->
+    <string name="air_badge_reactions_a11y">новых реакций: %1$d</string>
+    <string name="air_badge_mentions_a11y">упоминаний вас: %1$d</string>
+    <string name="air_badge_next_mention">Следующее упоминание, %1$d</string>
+    <string name="air_badge_next_reaction">Следующая реакция, %1$d</string>
+    <string name="air_badge_mark_all_read">Отметить все как прочитанные</string>
 </resources>

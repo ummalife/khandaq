@@ -1974,9 +1974,20 @@ backed up, so the clients cannot drift apart.
   id, upper case hex, as `docs/NAMES.md` keys them) to a background of its own.
 - Unknown keys are kept as they are, so a newer client's data survives an older one; a value out of range is
   clamped on reading, never refused.
-- Stored where each client keeps its settings (SharedPreferences, UserDefaults, the desktop's global ini), so it
-  survives every update. A migration reads the old keys once: `dark_mode_pref`, `ThemePreference`,
-  `Settings::ThemeMode`, `global_font_size`, `chatMessageFont`.
+- Stored in the profile, with the settings each client keeps for one Tox profile (Android: `TRIFADatabaseGlobalsNew`
+  in the encrypted database of the profile, `get_g_opts`/`set_g_opts`; iOS: `ProfileSettings` in the profile's
+  database; the desktop: the profile's own settings file, `Settings::savePersonal`), never in the shared
+  SharedPreferences, UserDefaults or `khandaq.ini` (03.12.2026). A second private space (task 18) is
+  another profile: it keeps an appearance of its own, and nothing of it, its photo least of all, is readable from
+  another space. It survives every update. The first commit of stage 2 moves the settings of today into the
+  profile: when a profile opens and holds no appearance yet, the old global keys are read once (`dark_mode_pref`,
+  `ThemePreference`, `Settings::ThemeMode`, `global_font_size`, `chatMessageFont`) and written into it, so nothing
+  a person sees changes. Each client tests that two profiles keep different values.
+- **Before a profile is open** (the password or PIN, the launch screen of SET-05, the choice of a profile on the
+  desktop, the shared lock screen of task 18) the app follows the system, light or dark, in the default palette
+  (Air), whatever a profile chose: these screens never tell which space was opened last, so no appearance of a
+  profile is kept outside it, not even its mode. Once the profile opens, its appearance takes over before the
+  first frame of the main screen where the platform allows it (iOS, Android), with no flash.
 
 ### Themes on tokens
 
@@ -2141,8 +2152,9 @@ tile once into a bitmap at the screen's scale with its own path API (Core Graphi
   and never moves with it.
 - **Your photo** comes through the system picker (no gallery permission on iOS and Android). The client scales it
   to the screen's longer side (at most 2560 px), applies the blur once, encodes it as JPEG at quality 85 and keeps
-  only that file in the app's private storage (Android: inside the encrypted store, like received media). The
-  original is not kept. It is excluded from system backups (iOS `isExcludedFromBackup`) and leaves the device only
+  only that file in the profile's private storage (Android: inside its encrypted store, like received media; iOS
+  and the desktop: in the profile's folder), never readable from another profile. The original is not kept. It
+  is excluded from system backups (iOS `isExcludedFromBackup`) and leaves the device only
   as "Sync" below says.
 
 ### Bubbles in a theme
@@ -2309,8 +2321,9 @@ tests first; the PARITY rows change in the same commit.
    message text at most 48. iOS: the cascade in `KQFont`, the 76 fonts of a fixed size on `KQFont`. Desktop:
    `AirLabel`'s line height a minimum. The vectors of `script_runs.json` in the unit tests of all three; the colour,
    size and font literals of a conversation and its menu become tokens.
-2. **Themes:** run-time palettes per client, black, the six authored themes, the cards with preview and restore,
-   then your own colours with automatic text and warnings.
+2. **Themes:** first the appearance in the profile, with the move of today's theme and sizes into it (One
+   appearance document above); then run-time palettes per client, black, the six authored themes, the cards with
+   preview and restore, then your own colours with automatic text and warnings.
 3. **Chat backgrounds:** solid, gradients, patterns, abstract, brand, then the photo; intensity, brightness, dim,
    blur; per chat; the readability rules.
 4. **Font settings:** message and interface size, weight, line spacing, the font per script (Naskh with it), the

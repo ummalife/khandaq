@@ -282,8 +282,12 @@ final class MediaAlbum
      */
     static Drawn drawnCells(final int n, final int width, final boolean mirrored)
     {
-        final int[][] units = gridCells(n);
-        final int canvasHeight = canvasHeight(n);
+        return draw(gridCells(n), canvasHeight(n), width, mirrored);
+    }
+
+    /** The cells on a canvas {@code canvasHeight} high drawn {@code width} pixels wide, as drawnCells draws them. */
+    private static Drawn draw(final int[][] units, final int canvasHeight, final int width, final boolean mirrored)
+    {
         final int[][] drawn = new int[units.length][];
         for (int i = 0; i < units.length; i++)
         {
@@ -313,6 +317,145 @@ final class MediaAlbum
             drawn[i] = new int[]{left, top, right - left, bottom - top};
         }
         return new Drawn(drawn, (units.length == 0) ? 0 : edgeAt(canvasHeight, width));
+    }
+
+    // ---- the shapes (section 4.3, task 14 part 2) ----
+
+    /** The shape of a cell's picture is held from 1:2 to 2:1, in thousandths of its height. */
+    static final int SHAPE_MIN = 500;
+    static final int SHAPE_MAX = 2000;
+    /** The cell alone in its row holds its shape to at least this: it is never taller than wide. */
+    static final int SHAPE_ONE_MIN = 1000;
+
+    /** a / b + 1/2, rounded down, in integers. */
+    private static long halfUp(final long a, final long b)
+    {
+        return (2 * a + b) / (2 * b);
+    }
+
+    /**
+     * The shape q of a picture {@code width} by {@code height} as it shows, upright: 1000 * width / height, half up,
+     * held to SHAPE_MIN to SHAPE_MAX; 0 for a picture of no size.
+     */
+    static int shapeOf(final int width, final int height)
+    {
+        if ((width <= 0) || (height <= 0))
+        {
+            return 0;
+        }
+        return (int) Math.max(SHAPE_MIN, Math.min(SHAPE_MAX, halfUp(1000L * width, height)));
+    }
+
+    /**
+     * How many cells each row of n items holds, top to bottom: one row of two; one and two; rows of two, then three,
+     * up to 10; rows of three, then four, from 11. Empty outside 2..20.
+     */
+    static int[] rowsOf(final int n)
+    {
+        if ((n < MIN_COUNT) || (n > MAX_COUNT))
+        {
+            return new int[0];
+        }
+        if (n == 2)
+        {
+            return new int[]{2};
+        }
+        if (n == 3)
+        {
+            return new int[]{1, 2};
+        }
+        final int most = (n < ROWS_OF_FOUR_FROM) ? 3 : 4;
+        final int rows = (n + most - 1) / most;
+        final int fewer = most * rows - n;
+        final int[] out = new int[rows];
+        for (int row = 0; row < rows; row++)
+        {
+            out[row] = (row < fewer) ? most - 1 : most;
+        }
+        return out;
+    }
+
+    /** The cells of items laid out by their shapes, on the 600-wide canvas, and its height. */
+    static final class Shaped
+    {
+        /** {x, y, w, h} each, in index order; empty when the shapes lay nothing out. */
+        final int[][] cells;
+        final int height;
+
+        Shaped(final int[][] cells, final int height)
+        {
+            this.cells = cells;
+            this.height = height;
+        }
+    }
+
+    /**
+     * The cells of items with these shapes in index order (section 4.3): the rows of section 4.1, each as high as its
+     * shapes make it fill the width. Empty for a number outside 2..20 or a shape outside SHAPE_MIN to SHAPE_MAX.
+     */
+    static Shaped shapedCells(final int[] shapes)
+    {
+        final int[] rows = rowsOf((shapes == null) ? 0 : shapes.length);
+        if (rows.length == 0)
+        {
+            return new Shaped(new int[0][], 0);
+        }
+        for (final int q : shapes)
+        {
+            if ((q < SHAPE_MIN) || (q > SHAPE_MAX))
+            {
+                return new Shaped(new int[0][], 0);
+            }
+        }
+        final int[][] cells = new int[shapes.length][];
+        int at = 0;
+        int y = 0;
+        for (final int across : rows)
+        {
+            long total = 0;
+            for (int i = 0; i < across; i++)
+            {
+                // Alone in its row, never taller than it is wide.
+                total += (across == 1) ? Math.max(SHAPE_ONE_MIN, shapes[at]) : shapes[at + i];
+            }
+            final int height = (int) halfUp(600_000L, total);
+            int left = 0;
+            long soFar = 0;
+            for (int i = 0; i < across; i++)
+            {
+                soFar += (across == 1) ? total : shapes[at + i];
+                final int right = (int) halfUp((long) CANVAS_WIDTH * soFar, total);
+                cells[at + i] = new int[]{left, y, right - left, height};
+                left = right;
+            }
+            at += across;
+            y += height;
+        }
+        return new Shaped(cells, y);
+    }
+
+    /** As drawnCells, for the cells of items with these shapes (shapedCells). */
+    static Drawn drawnShapedCells(final int[] shapes, final int width, final boolean mirrored)
+    {
+        final Shaped shaped = shapedCells(shapes);
+        return draw(shaped.cells, shaped.height, width, mirrored);
+    }
+
+    /**
+     * The grid of {@code count} cells as the album draws it (section 4.3): by {@code shapes} once there is one for
+     * every cell, else by the count alone (section 4.1), as while a picture has not come; {@code shapes} may be null.
+     */
+    static Drawn drawnFor(final int count, final int[] shapes, final int width, final boolean mirrored)
+    {
+        if ((shapes != null) && (shapes.length == count))
+        {
+            final Drawn shaped = drawnShapedCells(shapes, width, mirrored);
+            if (shaped.cells.length == count)
+            {
+                return shaped;
+            }
+        }
+        return drawnCells(count, width, mirrored);
     }
 
     // ---- sending (sections 2.5 and 6) ----

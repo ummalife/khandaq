@@ -1294,23 +1294,35 @@ final class AirFileEntry
     /** Width over height as the picture is shown, or 0 when the header cannot be read. */
     private static float readAspect(final Context context, final String path)
     {
+        final int[] size = uprightSize(context, path);
+        return (size == null) ? 0f : ((float) size[0]) / size[1];
+    }
+
+    /**
+     * The width and the height of the photo at {@code path} as it is shown, its EXIF turn applied, from its header;
+     * null when the header cannot be read. KHANDAQ (task 14, part 2): the shape of a cell of an album as well
+     * (MediaAlbumShapes). Reads the file: off the main thread.
+     */
+    @Nullable
+    static int[] uprightSize(final Context context, final String path)
+    {
         final BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
         try (InputStream in = open(context, path))
         {
             if (in == null)
             {
-                return 0f;
+                return null;
             }
             BitmapFactory.decodeStream(in, null, bounds);
         }
         catch (Exception | OutOfMemoryError e)
         {
-            return 0f;
+            return null;
         }
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0)
         {
-            return 0f;
+            return null;
         }
         int orientation = ExifInterface.ORIENTATION_NORMAL;
         try (InputStream in = open(context, path))
@@ -1329,9 +1341,7 @@ final class AirFileEntry
                                || orientation == ExifInterface.ORIENTATION_ROTATE_270
                                || orientation == ExifInterface.ORIENTATION_TRANSPOSE
                                || orientation == ExifInterface.ORIENTATION_TRANSVERSE;
-        final float width = turned ? bounds.outHeight : bounds.outWidth;
-        final float height = turned ? bounds.outWidth : bounds.outHeight;
-        return width / height;
+        return turned ? new int[]{bounds.outHeight, bounds.outWidth} : new int[]{bounds.outWidth, bounds.outHeight};
     }
 
     @Nullable

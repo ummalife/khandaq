@@ -731,7 +731,13 @@ take the shapes, and the grid reads them from the pictures it already loads for 
 desktop `Air::Album::shapedCells` and `drawnShapedCells` (`model/air/airalbum.h`), and
 `AirAlbumGrid::layOut` takes the shapes once every cell's `FileTransferWidget::pictureShape` is
 known: the size of the photo after its EXIF turn, or the size the video plays at, read with the
-picture of the cell, not the size of that smaller picture.
+picture of the cell, not the size of that smaller picture. On Android `MediaAlbum.shapedCells`,
+`drawnShapedCells` and `drawnFor`, and `MediaAlbumUi.AlbumGridView` lays its cells out by them
+once every `CellView` has its shape: `MediaAlbumShapes` reads a photo's size and EXIF turn from its
+file (`AirFileEntry.uprightSize`), and a video's size and rotation from its header with its first
+picture (`ChatMediaHelper.bindVideoPreview`). The desktop's video shape takes the sample aspect
+ratio into account; Android's reads the coded size: the same wherever pixels are square, as phone
+cameras record them.
 
 ## 9. Rollout
 

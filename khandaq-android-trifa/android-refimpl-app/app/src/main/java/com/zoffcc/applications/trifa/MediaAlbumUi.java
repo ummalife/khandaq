@@ -967,6 +967,9 @@ final class MediaAlbumUi
         private int drawnCount;
         private int drawnWidth;
         private boolean drawnMirrored;
+        /** KHANDAQ (task 14, part 2): the shapes the cells were laid out by; null for the grid of the count. */
+        @Nullable
+        private int[] drawnShapes;
         /** KHANDAQ (task 14): what the progress over its bottom says (section 1.2); null for nothing. */
         @Nullable
         private String progressText;
@@ -993,6 +996,35 @@ final class MediaAlbumUi
         String progressText()
         {
             return progressText;
+        }
+
+        /**
+         * KHANDAQ (task 14, part 2, DESIGN-media-albums.md 4.3): the shapes of the pictures of its cells in index
+         * order, once every cell has its picture; null until then, and the grid is that of the count (section 4.1).
+         */
+        @Nullable
+        int[] cellShapes()
+        {
+            final int count = getChildCount();
+            final int[] shapes = new int[count];
+            for (int i = 0; i < count; i++)
+            {
+                shapes[i] = ((CellView) getChildAt(i)).shape();
+                if (shapes[i] <= 0)
+                {
+                    return null;
+                }
+            }
+            return shapes;
+        }
+
+        /** KHANDAQ (task 14, part 2): a cell found the shape of its picture: the grid may be laid out by them now. */
+        void shapesChanged()
+        {
+            if (!java.util.Arrays.equals(cellShapes(), drawnShapes))
+            {
+                requestLayout();
+            }
         }
 
         void show(final Album album, final View itemView)
@@ -1034,6 +1066,8 @@ final class MediaAlbumUi
                 progressShare = share;
                 invalidate();
             }
+            // KHANDAQ (task 14, part 2): shapes known already at the bind lay the grid out by them at once.
+            shapesChanged();
         }
 
         @Override
@@ -1106,12 +1140,16 @@ final class MediaAlbumUi
         private void place(final int width, final boolean mirrored)
         {
             final int count = getChildCount();
-            if ((drawn == null) || (drawnCount != count) || (drawnWidth != width) || (drawnMirrored != mirrored))
+            final int[] shapes = cellShapes();
+            if ((drawn == null) || (drawnCount != count) || (drawnWidth != width) || (drawnMirrored != mirrored)
+                || !java.util.Arrays.equals(shapes, drawnShapes))
             {
-                drawn = (count == 0) ? null : MediaAlbum.drawnCells(count, width, mirrored);
+                // KHANDAQ (task 14, part 2): by the shapes of the pictures once all of them are here.
+                drawn = (count == 0) ? null : MediaAlbum.drawnFor(count, shapes, width, mirrored);
                 drawnCount = count;
                 drawnWidth = width;
                 drawnMirrored = mirrored;
+                drawnShapes = shapes;
             }
             for (int i = 0; i < count; i++)
             {
@@ -1135,6 +1173,8 @@ final class MediaAlbumUi
         final TextView length;
         /** What the picture shows now: the same again is not loaded again. */
         private String shown = null;
+        /** KHANDAQ (task 14, part 2): the shape q of the picture shown (section 4.3); 0 while it is not known. */
+        private int shape = 0;
 
         CellView(final Context context)
         {
@@ -1166,6 +1206,26 @@ final class MediaAlbumUi
                                                            Gravity.TOP | Gravity.START);
             lengthAt.setMargins(pad, pad, pad, pad);
             addView(length, lengthAt);
+        }
+
+        /** KHANDAQ (task 14, part 2): the shape q of the picture it shows; 0 while it is not known. */
+        int shape()
+        {
+            return shape;
+        }
+
+        /** The shape of the picture of {@code key} was found: its grid is told, if the cell still shows it. */
+        private void takeShape(final String key, final int q)
+        {
+            if (!key.equals(shown) || (q <= 0) || (q == shape))
+            {
+                return;
+            }
+            shape = q;
+            if (getParent() instanceof AlbumGridView)
+            {
+                ((AlbumGridView) getParent()).shapesChanged();
+            }
         }
 
         /** Shows the length of the video this cell shows, if it is still the one. */
@@ -1225,6 +1285,7 @@ final class MediaAlbumUi
 
         private void clearPicture(final Context context)
         {
+            shape = 0;
             if (shown != null)
             {
                 GlideApp.with(context).clear(picture);
@@ -1240,13 +1301,20 @@ final class MediaAlbumUi
             {
                 return;
             }
+            // Not the shape of the item this cell showed before.
+            shape = 0;
             try
             {
                 if (cell.video)
                 {
                     shown = key;
+                    shape = MediaAlbumShapes.known(cell.path);
+                    // KHANDAQ (task 14, part 2): its shape is read with its first picture and told with its length.
                     ChatMediaHelper.bindVideoPreview(context, cell.path, cell.id, cell.exportPath, picture,
-                                                     durationMs -> showLength(key, durationMs));
+                                                     durationMs -> {
+                                                         showLength(key, durationMs);
+                                                         takeShape(key, MediaAlbumShapes.known(cell.path));
+                                                     });
                     return;
                 }
                 final Object model = cell.model();
@@ -1257,6 +1325,12 @@ final class MediaAlbumUi
                 GlideApp.with(context).load(model).apply(new RequestOptions().centerCrop())
                         .diskCacheStrategy(DiskCacheStrategy.NONE).priority(Priority.LOW).into(picture);
                 shown = key;
+                // KHANDAQ (task 14, part 2): the shape of the photo, from its file, not from the picture loaded.
+                shape = MediaAlbumShapes.known(cell.path);
+                if (shape == 0)
+                {
+                    MediaAlbumShapes.findPhoto(context, cell.path, q -> takeShape(key, q));
+                }
             }
             catch (Exception e)
             {

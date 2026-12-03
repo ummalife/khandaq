@@ -101,6 +101,12 @@ public class GroupOwnOldTextsTest
     private Executor appWriter;
     private int appSelfConnection;
     private String group;
+    /** KHANDAQ (UX-1, NET-01): the waits of the groups' queues, on a clock of the test, their looks noted. */
+    private GroupResendSettle appSettle;
+    private java.util.function.LongSupplier appClock;
+    private java.util.function.BiConsumer<String, Long> appLook;
+    private final AtomicLong now = new AtomicLong(1_000_000L);
+    private final List<Long> looks = new CopyOnWriteArrayList<>();
 
     @Before
     public void setUp()
@@ -119,6 +125,12 @@ public class GroupOwnOldTextsTest
         // Our own node online, directly: a group text goes only then (HelperGroup.own_node_online_now).
         appSelfConnection = TRIFAGlobals.global_self_connection_status;
         TRIFAGlobals.global_self_connection_status = ToxVars.TOX_CONNECTION.TOX_CONNECTION_UDP.value;
+        appSettle = HelperGroup.group_resend_settle;
+        appClock = HelperGroup.group_resend_clock;
+        appLook = HelperGroup.group_resend_look;
+        HelperGroup.group_resend_settle = new GroupResendSettle();
+        HelperGroup.group_resend_clock = now::get;
+        HelperGroup.group_resend_look = (key, ms) -> looks.add(ms);
 
         final byte[] chatId = new byte[32];
         Arrays.fill(chatId, (byte) 0x7C);
@@ -138,6 +150,9 @@ public class GroupOwnOldTextsTest
         OwnSentLedger.forgetRead();
         OwnSentLedger.writer = appWriter;
         TRIFAGlobals.global_self_connection_status = appSelfConnection;
+        HelperGroup.group_resend_settle = appSettle;
+        HelperGroup.group_resend_clock = appClock;
+        HelperGroup.group_resend_look = appLook;
         TrifaToxService.orma = null;
         Tox.reset(new byte[32]);
     }
@@ -576,7 +591,8 @@ public class GroupOwnOldTextsTest
      * KHANDAQ (UX-1, 02.12.2026): Send waits while our own node is not online. toxcore counts the group connected, and
      * its members confirmed, for a while after the network goes, and took the text with a message id: it showed as
      * sent under "No network". It waits here now, as a text to a group with nobody else in it does, and the flush of
-     * the waiting texts sends it once our node is online again.
+     * the waiting texts sends it once our node is online again. KHANDAQ (UX-1, NET-01): and once the group's peers have
+     * confirmed again (GroupResendSettle): the count of the confirmed has not grown for 3 seconds.
      */
     @Test
     public void our_text_waits_here_while_our_own_node_is_not_online_and_goes_once_it_is()
@@ -598,6 +614,12 @@ public class GroupOwnOldTextsTest
 
             TRIFAGlobals.global_self_connection_status = ToxVars.TOX_CONNECTION.TOX_CONNECTION_UDP.value;
             HelperGroup.flush_pending_group_messages(group);
+            assertTrue("the peers of the group still confirm", Tox.texts().isEmpty());
+            assertEquals(Collections.singletonList(1_000L), looks);
+
+            now.addAndGet(GroupResendSettle.QUIET_MS);
+            HelperGroup.group_resend_settle.looked(group.toLowerCase(Locale.ENGLISH));
+            HelperGroup.flush_pending_group_messages(group);
         }
         finally
         {
@@ -607,6 +629,76 @@ public class GroupOwnOldTextsTest
         final List<GroupMessage> rows = rowsOfTheGroup();
         assertEquals(1, rows.size());
         assertNotEquals(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX, rows.get(0).message_id_tox);
+    }
+
+    /**
+     * KHANDAQ (UX-1, NET-01): once our own node is back, what waited for the group goes when the count of its confirmed
+     * peers has not grown for 3 seconds, and not before: toxcore sends a group text only to the peers it has confirmed
+     * at that moment, and a member who confirmed a second later never got it (2 December, the founder on our stand). The
+     * self connection of toxcore and the watchdog's tick tell the wait that our node came back; a text sent while the
+     * peers confirm waits with the others.
+     */
+    @Test
+    public void what_waited_goes_once_the_group_s_peers_have_confirmed_after_our_node_came_back() throws Exception
+    {
+        final String key = group.toLowerCase(Locale.ENGLISH);
+        TRIFAGlobals.global_self_connection_status = ToxVars.TOX_CONNECTION.TOX_CONNECTION_NONE.value;
+        MessageDeliveryWatchdog.tick();
+        assertEquals(HelperGroup.GROUP_SEND_QUEUE_WHEN_UNCONNECTED,
+                     HelperGroup.send_group_text_message_resilient(group, Tox.group, WORDS, false));
+        keep(WORDS, HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX);
+
+        final boolean appStarted = TrifaToxService.is_tox_started;
+        TrifaToxService.is_tox_started = true;
+        try
+        {
+            // toxcore connects again, and says so (MainActivity's self connection callback).
+            TRIFAGlobals.global_self_connection_status = ToxVars.TOX_CONNECTION.TOX_CONNECTION_UDP.value;
+            HelperGroup.observe_own_node(ToxVars.TOX_CONNECTION.TOX_CONNECTION_NONE.value);
+            HelperGroup.observe_own_node();
+            HelperGroup.flush_pending_group_messages(group);
+            assertTrue("sent before the peers confirmed", Tox.texts().isEmpty());
+            assertEquals(Collections.singletonList(1_000L), looks);
+
+            // A second later a third member confirms: the count grew. A text sent now waits with the first (written
+            // after it: the rows keep the order of the wall clock).
+            Thread.sleep(5L);
+            now.addAndGet(1_000L);
+            Tox.member(5L, key("B5"), "Zaynab");
+            HelperGroup.group_resend_settle.looked(key);
+            assertEquals(HelperGroup.GROUP_SEND_QUEUE_WHEN_UNCONNECTED,
+                         HelperGroup.send_group_text_message_resilient(group, Tox.group, OTHER_WORDS, false));
+            insertOwn(OTHER_WORDS, HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX);
+            assertTrue(Tox.texts().isEmpty());
+            assertEquals(Arrays.asList(1_000L, 1_000L), looks);
+            // The look set is not set again while it waits.
+            HelperGroup.flush_pending_group_messages(group);
+            assertEquals(2, looks.size());
+
+            // 2.9 seconds with the same count: still waiting.
+            now.addAndGet(2_900L);
+            HelperGroup.group_resend_settle.looked(key);
+            HelperGroup.flush_pending_group_messages(group);
+            assertTrue("sent before the count stood still for 3 seconds", Tox.texts().isEmpty());
+
+            // 3 seconds: both go, in the order they were written, to the three members.
+            now.addAndGet(100L);
+            HelperGroup.group_resend_settle.looked(key);
+            HelperGroup.flush_pending_group_messages(group);
+        }
+        finally
+        {
+            TrifaToxService.is_tox_started = appStarted;
+        }
+        assertEquals(Arrays.asList(WORDS, OTHER_WORDS), Tox.texts());
+        for (final GroupMessage row : rowsOfTheGroup())
+        {
+            assertNotEquals(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX, row.message_id_tox);
+        }
+
+        // Once a group's queue went, a text goes at once, until our node comes back the next time.
+        final long sent = HelperGroup.send_group_text_message_resilient(group, Tox.group, "And at six?", false);
+        assertTrue("sent: " + sent, sent > 0L);
     }
 
     /** A start of the app: what was read of the rows is read again. */
@@ -626,6 +718,13 @@ public class GroupOwnOldTextsTest
     /** The row the chat keeps for our text: under toxcore's message id, or under PENDING while it waits here. */
     private GroupMessage keep(final String text, final String messageIdTox)
     {
+        insertOwn(text, messageIdTox);
+        return only(messageIdTox);
+    }
+
+    /** Our own row of {@code text} in the group, as the chat writes it; other rows of its message id may be there. */
+    private void insertOwn(final String text, final String messageIdTox)
+    {
         final GroupMessage m = new GroupMessage();
         m.is_new = false;
         m.tox_group_peer_pubkey = Tox.self.toUpperCase(Locale.ROOT);
@@ -643,7 +742,6 @@ public class GroupOwnOldTextsTest
         m.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NONE.value;
         m.message_id_tox = messageIdTox;
         assertTrue(HelperGroup.insert_into_group_message_db(m, false) > 0L);
-        return only(m.message_id_tox);
     }
 
     /** What the chat sends for {@code body} (GroupMessageListActivity): the reply header, the mention block, body. */

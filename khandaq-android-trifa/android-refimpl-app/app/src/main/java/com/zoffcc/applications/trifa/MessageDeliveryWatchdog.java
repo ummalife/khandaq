@@ -43,6 +43,8 @@ final class MessageDeliveryWatchdog
 
     static void tick()
     {
+        // KHANDAQ (UX-1, NET-01): the waits of the groups' queues see our own node come back (GroupResendSettle).
+        HelperGroup.observe_own_node();
         if (!is_tox_started)
         {
             return;

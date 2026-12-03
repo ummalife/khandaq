@@ -378,8 +378,6 @@
         <item quantity="other">يستلمها الآن %1$d، والباقون عند اتصالهم</item>
     </plurals>
     <string name="air_group_hint_one_other">العضو الآخر متصل ويستلمها الآن</string>
-    <string name="air_group_get_now">يستلمونها الآن</string>
-    <string name="air_group_get_now_spoken_format">يستلمونها الآن: %1$s</string>
     <string name="air_group_dossier_hint">يفتح ملف المجموعة</string>
     <string name="air_group_read_only_observer">قراءة فقط. أنت مراقب: يمكن لمشرف أن يمنحك حق الكتابة.</string>
     <string name="air_group_read_only_moderators">قراءة فقط. يكتب هنا المشرفون والمؤسس فقط.</string>

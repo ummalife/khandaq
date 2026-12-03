@@ -161,8 +161,7 @@
         </LinearLayout>
     </androidx.appcompat.widget.Toolbar>
 
-    <!-- The band: how many are in the group and online now, then the tiles of who gets a message right
-         now. A tap anywhere opens the group dossier. -->
+    <!-- The band: how many are in the group and online now. A tap anywhere opens the group dossier. -->
     <LinearLayout
         android:id="@+id/air_group_band"
         android:layout_width="match_parent"
@@ -187,44 +186,6 @@
             android:textAlignment="viewStart"
             android:textAppearance="@style/TextAppearance.KQ.Caption"
             android:textColor="@color/kq_ink_2" />
-
-        <LinearLayout
-            android:id="@+id/air_group_reach_row"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/kq_space_6"
-            android:gravity="center_vertical"
-            android:importantForAccessibility="noHideDescendants"
-            android:orientation="horizontal"
-            android:visibility="gone">
-
-            <TextView
-                android:id="@+id/air_group_get_now"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:maxLines="1"
-                android:text="@string/air_group_get_now"
-                android:textAppearance="@style/TextAppearance.KQ.Caption"
-                android:textColor="@color/kq_ink_3" />
-
-            <HorizontalScrollView
-                android:id="@+id/air_group_tiles_scroll"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/kq_space_8"
-                android:layout_weight="1"
-                android:fillViewport="true"
-                android:overScrollMode="never"
-                android:scrollbars="none">
-
-                <LinearLayout
-                    android:id="@+id/air_group_tiles"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal" />
-            </HorizontalScrollView>
-        </LinearLayout>
     </LinearLayout>
 
     <View

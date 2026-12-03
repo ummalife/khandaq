@@ -10,7 +10,6 @@ import android.util.Log;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.ImageButton;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.appcompat.app.ActionBar;
@@ -32,15 +31,13 @@ import java.util.Map;
 /**
  * KHANDAQ (redesign, stage 3, E13): the group conversation's parts of the design, over the activity that
  * still runs the transcript, the composer's buttons and the calls. The header (the group's tile and name),
- * the band with "9 members, 4 online now" and the tiles of who gets a message right now, the line under
- * the field about who gets it with the length counter, and the bar in place of the field when you may only
- * read. The rules are AirGroupModel's; this only reads toxcore off the main thread and draws.
+ * the band with "9 members, 4 online now", the line under the field about who gets it with the length
+ * counter, and the bar in place of the field when you may only read. The rules are AirGroupModel's; this
+ * only reads toxcore off the main thread and draws.
  */
 final class AirGroupPanel
 {
     private static final String TAG = "trifa.AirGroupPanel";
-    /** From this text scale on, the tiles of who gets a message now take the phone size. */
-    private static final float LARGE_TEXT_SCALE = 1.3f;
 
     private final GroupMessageListActivity activity;
     private final View root;
@@ -50,8 +47,6 @@ final class AirGroupPanel
     private final TextView name;
     private final View band;
     private final TextView counts;
-    private final View reachRow;
-    private final LinearLayout tiles;
     private final View composer;
     private final EditText field;
     private final ImageButton micSend;
@@ -69,7 +64,6 @@ final class AirGroupPanel
     private final View replyBar;
 
     private Snapshot shown;
-    private int tileKeysHash;
 
     /**
      * KHANDAQ (inbox #5, 27.11): what the last groups opened here showed, by group, main thread only. A group
@@ -145,8 +139,6 @@ final class AirGroupPanel
         name.setSingleLine(true);
         band = activity.findViewById(R.id.air_group_band);
         counts = activity.findViewById(R.id.air_group_counts);
-        reachRow = activity.findViewById(R.id.air_group_reach_row);
-        tiles = activity.findViewById(R.id.air_group_tiles);
         composer = activity.findViewById(R.id.emoji_bar);
         field = activity.findViewById(R.id.ml_new_message);
         micSend = activity.findViewById(R.id.ml_button_recaudio);
@@ -191,10 +183,6 @@ final class AirGroupPanel
 
         AirUi.markAsButton(band);
         band.setOnClickListener(v -> activity.open_group_info_activity());
-        // The tiles lie in a scroll view, which takes a tap for itself: the strip spans its whole width
-        // and opens the dossier too. The band stays the one thing TalkBack offers.
-        tiles.setOnClickListener(v -> activity.open_group_info_activity());
-        tiles.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         AirUi.markAsButton(infoTap);
         AirUi.markAsButton(ask);
         ask.setOnClickListener(v -> askModerator());
@@ -470,28 +458,18 @@ final class AirGroupPanel
         bindTile(s.groupId, s.title);
 
         // KHANDAQ (UX-1, 02.12.2026): while our own node is not online, nothing of the members' presence is known:
-        // the line says the state of our node in the words of the Network screen, with no count, and no tile of who
-        // gets a message now (head-and-field, "Our own node is off or connecting"). toxcore keeps a group connected
-        // for a while after the network goes, so the counts of before stood there, "6 online now" with no network.
+        // the line says the state of our node in the words of the Network screen, with no count (head-and-field,
+        // "Our own node is off or connecting"). toxcore keeps a group connected for a while after the network goes,
+        // so the counts of before stood there, "6 online now" with no network.
         final AirModel.NetworkState own = AirNetworkActivity.stateNow();
         final boolean nodeOnline = AirConversationModel.nodeOnline(own);
         final String header = nodeOnline ? headerText(activity, s.reach)
                                          : activity.getString(AirNetworkActivity.titleOf(own));
         setText(counts, header);
         final boolean writes = s.right == AirGroupModel.ComposeRight.WRITE;
-        final List<AirGroupModel.Member> reachable = nodeOnline && s.reach.connected
-                                                     ? AirGroupModel.reachableNow(s.members)
-                                                     : new ArrayList<AirGroupModel.Member>();
-        showTiles(s.groupId, reachable);
-        final boolean showsReach = writes && !reachable.isEmpty();
-        reachRow.setVisibility(showsReach ? View.VISIBLE : View.GONE);
         // KHANDAQ (UX-1): the group's name stands isolated before our words (docs/NAMES.md §6.2).
         final StringBuilder spoken = new StringBuilder(NameRules.isolate(s.title));
         appendSentence(spoken, header);
-        if (showsReach)
-        {
-            appendSentence(spoken, getNowSpoken(activity, reachable));
-        }
         setDescription(band, spoken.toString());
         final StringBuilder title = new StringBuilder(NameRules.isolate(s.title));
         appendSentence(title, header);
@@ -672,48 +650,6 @@ final class AirGroupPanel
         hintDot.setVisibility(View.VISIBLE);
     }
 
-    /**
-     * The tiles of who gets a message now; rebuilt only when the people change. KHANDAQ (inbox #81): or the photo of
-     * the contact behind one of them (AirMemberContacts).
-     */
-    private void showTiles(final String groupId, final List<AirGroupModel.Member> reachable)
-    {
-        final StringBuilder keys = new StringBuilder();
-        final List<ChatBubbleUiHelper.AvatarMeta> photos = new ArrayList<>();
-        for (final AirGroupModel.Member member : reachable)
-        {
-            final ChatBubbleUiHelper.AvatarMeta photo =
-                    member.self ? null : AirMemberContacts.photoOf(groupId, member.publicKey);
-            photos.add(photo);
-            keys.append(member.toneKey()).append('|').append(member.name).append('|')
-                .append(ChatBubbleUiHelper.AvatarMeta.identity(photo)).append(';');
-        }
-        final int hash = keys.toString().hashCode();
-        if (hash == tileKeysHash && tiles.getChildCount() == reachable.size())
-        {
-            return;
-        }
-        tileKeysHash = hash;
-        tiles.removeAllViews();
-        final int side = activity.getResources().getDimensionPixelSize(
-                activity.getResources().getConfiguration().fontScale >= LARGE_TEXT_SCALE ? R.dimen.kq_size_tile_phone
-                                                                                          : R.dimen.kq_size_tile_desk);
-        final int gap = activity.getResources().getDimensionPixelSize(R.dimen.kq_space_4);
-        for (int i = 0; i < reachable.size(); i++)
-        {
-            final AirGroupModel.Member member = reachable.get(i);
-            final AirTileView view = new AirTileView(activity);
-            view.bind(AirTileView.Kind.PERSON, member.name, AirModel.Tone.index(member.toneKey()));
-            ChatBubbleUiHelper.show_member_photo(view, photos.get(i));
-            final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(side, side);
-            if (i > 0)
-            {
-                params.setMarginStart(gap);
-            }
-            tiles.addView(view, params);
-        }
-    }
-
     /** The bar in place of the field, and the role line of a member in the dossier (GRP-05). */
     static int readOnlyText(final AirGroupModel.ComposeRight right)
     {
@@ -863,17 +799,6 @@ final class AirGroupPanel
     static String askLine(final Context context, final AirGroupModel.Member member, final long nowMs)
     {
         return NameRules.isolate(member.name) + ", " + statusLine(context, member, nowMs);
-    }
-
-    /** KHANDAQ (UX-1): whom a message reaches now, as TalkBack says it, each name isolated (docs/NAMES.md §6.2). */
-    static String getNowSpoken(final Context context, final List<AirGroupModel.Member> reachable)
-    {
-        final List<String> names = new ArrayList<>();
-        for (final AirGroupModel.Member member : reachable)
-        {
-            names.add(NameRules.isolate(member.name));
-        }
-        return context.getString(R.string.air_group_get_now_spoken_format, TextUtils.join(", ", names));
     }
 
     /** The second line of a member: the role, then "online" or how long ago this device saw them. */

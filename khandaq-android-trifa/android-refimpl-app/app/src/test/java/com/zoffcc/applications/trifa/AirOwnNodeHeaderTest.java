@@ -23,8 +23,8 @@ import static org.junit.Assert.assertTrue;
 /**
  * KHANDAQ (UX-1, 02.12.2026): while our own node is offline, connecting or behind a restricted network, the status
  * line of a conversation's header says the state of our node in the words of the Network screen, in place of
- * presence: no "online", no time away and no count, no link mark, no tile of who gets a message now
- * (head-and-field, "Our own node is off or connecting"). toxcore keeps a group connected for a while after the
+ * presence: no "online", no time away and no count, no link mark (head-and-field, "Our own node is off or
+ * connecting"). toxcore keeps a group connected for a while after the
  * network goes, so a group said "6 online now" with no network. The panels need an activity, so their wiring is
  * read from the sources, as the other audit tests do; the unit tests run without the resources of the app, so the
  * words are read from the strings themselves. AirConversationModelTest covers the rule.
@@ -89,7 +89,7 @@ public class AirOwnNodeHeaderTest
     }
 
     @Test
-    public void a_group_s_header_has_no_count_and_no_tile_while_our_node_is_off()
+    public void a_group_s_header_has_no_count_while_our_node_is_off()
     {
         final String panel = read(JAVA + "AirGroupPanel.java");
         final String show = between(panel, "void show(final Snapshot s)", "static String headerText(");
@@ -97,10 +97,7 @@ public class AirOwnNodeHeaderTest
         assertTrue(own > 0);
         assertTrue(show.contains("nodeOnline ? headerText(activity, s.reach)"));
         assertTrue(show.contains(": activity.getString(AirNetworkActivity.titleOf(own));"));
-        assertTrue(show.contains("nodeOnline && s.reach.connected"));
         assertTrue(show.indexOf("setText(counts, header);") > own);
-        // The tiles of who gets a message now are drawn from that list only.
-        assertTrue(show.indexOf("showTiles(s.groupId, reachable);") > show.indexOf("nodeOnline && s.reach.connected"));
     }
 
     private static String between(final String source, final String from, final String to)

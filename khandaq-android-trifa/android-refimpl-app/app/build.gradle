@@ -503,6 +503,10 @@ dependencies {
     // KHANDAQ (links, task 11): the Play install referrer carries an invitation link through the install
     // (docs/LINKS.md §9.1); read once on the first start. No dependencies of its own; pinned in witness.gradle.
     implementation 'com.android.installreferrer:installreferrer:2.2'
+    // KHANDAQ (task 15, owner 3 December 2026): Play's own answer for this device and its in-app update flows
+    // (docs/UPDATES.md section 13). Pinned exactly; it brings com.google.android.play:core-common 2.0.3, and
+    // play-services-basement and play-services-tasks, which the app has already through Firebase.
+    implementation 'com.google.android.play:app-update:2.1.0'
     //noinspection GradleDependency
     implementation 'id.zelory:compressor:2.1.1'
     kapt 'com.github.zoff99:pkgs_hotchemiPermissionsdispatcher-processor:3.2.0'

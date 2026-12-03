@@ -1,6 +1,7 @@
 package com.zoffcc.applications.trifa;
 
 import android.app.Activity;
+import android.app.Dialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.provider.Settings;
@@ -9,6 +10,8 @@ import android.util.Log;
 import androidx.preference.PreferenceManager;
 
 import org.khandaq.messenger.R;
+
+import java.lang.ref.WeakReference;
 
 /**
  * KHANDAQ (redesign, stage 5): whether Khandaq may keep running in the background, asked once from below
@@ -25,6 +28,16 @@ final class AirBatteryQuestion
 
     private AirBatteryQuestion()
     {
+    }
+
+    /** The question as it was last asked, while it may still be up. */
+    private static WeakReference<Dialog> asked = new WeakReference<>(null);
+
+    /** KHANDAQ (task 15): the question is on the screen now. Main thread. */
+    static boolean showing()
+    {
+        final Dialog question = asked.get();
+        return question != null && question.isShowing();
     }
 
     /**
@@ -54,11 +67,14 @@ final class AirBatteryQuestion
                 prefs.edit().putBoolean(PREF_ASKED, true).apply();
                 return;
             }
-            if (AirQuestion.ask(activity, activity.getString(R.string.air_battery_question),
-                                activity.getString(R.string.air_battery_consequence),
-                                activity.getString(R.string.air_battery_open), false, () -> open(activity, intent))
-                != null)
+            final Dialog question = AirQuestion.ask(activity, activity.getString(R.string.air_battery_question),
+                                                    activity.getString(R.string.air_battery_consequence),
+                                                    activity.getString(R.string.air_battery_open), false,
+                                                    () -> open(activity, intent));
+            if (question != null)
             {
+                // KHANDAQ (task 15): the window of a new version waits until the question is gone (showing).
+                asked = new WeakReference<>(question);
                 // Once, whatever the answer, as the old dialog did.
                 prefs.edit().putBoolean(PREF_ASKED, true).commit();
             }

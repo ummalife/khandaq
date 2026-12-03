@@ -118,6 +118,8 @@ public final class NgcGroupFileTransfer
             new java.util.concurrent.atomic.AtomicLong();
     /** While incoming chunks arrive faster than this, suppress resend requests (transfer is healthy). */
     private static final long INCOMING_PROGRESS_STALL_MS = 8_000L;
+    /** KHANDAQ (task 15): when this device last sent a packet of a group file (spendPace); 0 for never. */
+    private static volatile long lastPacketSentMs = 0L;
 
     /** KHANDAQ (0.2.56): one pace for every group file packet this device sends (NgcUploadPace). */
     private static final NgcUploadPace PACE = new NgcUploadPace();
@@ -2973,7 +2975,18 @@ public final class NgcGroupFileTransfer
      */
     static void spendPace(final long packetBytes, final int members, final boolean overRelay)
     {
+        lastPacketSentMs = System.currentTimeMillis();
         NgcUploadPace.spend(PACE, RELAY_PACE, packetBytes, members, overRelay);
+    }
+
+    /**
+     * KHANDAQ (task 15): this device sent a packet of a group file within the stall window. An update waits for it
+     * (docs/UPDATES.md section 7); the chunks that land stamp global_last_activity_incoming_ft_ts. Any thread.
+     */
+    static boolean sending(final long nowMs)
+    {
+        final long sent = lastPacketSentMs;
+        return sent > 0 && nowMs - sent >= 0 && nowMs - sent < INCOMING_PROGRESS_STALL_MS;
     }
 
     /**

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- KHANDAQ (task 15): the window of a new version, the required screen and the rows in About, in the words of docs/UPDATES.md section 8 -->
+    <string name="air_update_title">A new update is available</string>
+    <string name="air_update_title_important">An important update is available</string>
+    <string name="air_update_title_required">Update Khandaq to continue</string>
+    <string name="air_update_current">Your version: %1$s</string>
+    <string name="air_update_new">New version: %1$s</string>
+    <string name="air_update_whats_new">What\'s new</string>
+    <string name="air_update_more">More on khandaq.org</string>
+    <string name="air_update_update">Update</string>
+    <string name="air_update_later">Later</string>
+    <string name="air_update_reason_security">This version has a serious security problem. Update to keep your conversations safe.</string>
+    <string name="air_update_reason_compatibility">This version no longer works with current versions of Khandaq. Update to stay in touch.</string>
+    <string name="air_update_busy">You can update when the call, the voice recording or the file transfer ends.</string>
+    <string name="air_update_store_failed">Could not open %1$s. Open it yourself and update Khandaq there.</string>
+    <string name="air_update_continue">Continue for now</string>
+    <string name="air_update_check">Check for updates</string>
+    <string name="air_update_auto">Check for updates automatically</string>
+    <string name="air_update_checking">Checking</string>
+    <string name="air_update_latest">You have the latest version</string>
+    <string name="air_update_failed">Could not check. Try again later.</string>
+    <string name="air_update_offline">No network. Check again when you are online.</string>
+    <string name="air_update_available">Version %1$s is available</string>
+</resources>

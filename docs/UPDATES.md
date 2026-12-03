@@ -292,8 +292,12 @@ the release manager must acknowledge with `--allow-minimum <platform>/<channel>`
 
 **Triggers.**
 
-- **Start:** 60 to 180 s after start, at random, as the desktop does today. Never on the startup
-  path.
+- **Start:** 60 to 180 s after start, at random. Never on the startup path.
+  - Desktop: every start, as it does today.
+  - Phones: only when due by the rule of a return to the foreground below (24 h since the last
+    successful check, or 6 h ± 30 % since a failed one). The system ends a phone's process in the
+    background often, and each start would otherwise be a request. Both times are kept on the
+    phone, so the wait after a failure holds across starts.
 - **Back in the foreground:** when 24 h have passed since the last successful check, or 6 h ± 30 %
   since a failed one. The check then runs 3 to 10 s after the return.
   - Android: the first `onActivityStarted` after being away (`AirBand.register`, which already
@@ -309,7 +313,8 @@ the release manager must acknowledge with `--allow-minimum <platform>/<channel>`
   phones as a row in the same About section. It is on by default. Off means only the manual check
   runs.
 - **Offline:** when the system says there is no network, the check is skipped and counts as
-  neither a success nor a failure.
+  neither a success nor a failure. A check by hand then says `offline` in About (section 8); an
+  automatic one says nothing. The phones only: the desktop does not ask the system first.
 
 **The request.** The rules of NETWORK.md rule 33 and the desktop's `UpdateNetwork::request`:
 
@@ -471,6 +476,7 @@ exist (`SettingsUpdateChecking`, `SettingsUpdateLatest`, `SettingsUpdateFailed`,
 | checking | Checking… | Проверяем… | جارٍ التحقق… | 正在检查… |
 | latest | You have the latest version | У вас последняя версия | لديك أحدث إصدار | 已是最新版本 |
 | failed | Could not check. Try again later. | Не удалось проверить. Попробуйте позже. | تعذّر التحقق. حاول مرة أخرى لاحقًا. | 无法检查，请稍后重试。 |
+| offline | No network. Check again when you are online. | Нет сети. Проверьте снова, когда появится подключение. | لا توجد شبكة. تحقّق مرة أخرى عند الاتصال. | 无网络。联网后请再次检查。 |
 | available | Version %1 is available | Доступна версия %1 | الإصدار %1 متاح | 版本 %1 可用 |
 
 `%1` is `%1$s` on Android, `%@` on iOS and `%1` in Qt. The store names "Google Play", "App Store"

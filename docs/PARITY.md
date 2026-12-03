@@ -33,7 +33,7 @@ and `?`.
 | Id | Feature | Android | iOS | macOS | Windows | Linux | Next step or reason |
 |---|---|---|---|---|---|---|---|
 | MSG-01 | Translate a message | yes | yes | no | no | no | Wave 1. The phones hand the text to the translator of the system. The desktop gets one of its own that works on the computer: the text of a message does not leave it, and only the language model is downloaded, by the person's own choice. |
-| MSG-02 | Reply, quote, go to the quoted message | yes | yes | yes | yes | yes | |
+| MSG-02 | Reply, quote, go to the quoted message | yes | yes | yes | yes | yes | Inbox #141: a tap on a quote whose message is not on this device (it never reached it) says "This message is not on this device", in the same words on every client; it said "The quoted message is not in this chat". |
 | MSG-03 | Edit a sent message | yes | yes | yes | yes | yes | |
 | MSG-04 | Delete for me, delete for everyone | yes | yes | yes | yes | yes | |
 | MSG-05 | Forward, Saved Messages | yes | yes | yes | yes | yes | |

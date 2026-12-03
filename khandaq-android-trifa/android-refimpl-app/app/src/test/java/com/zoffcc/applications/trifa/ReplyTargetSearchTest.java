@@ -71,7 +71,7 @@ public class ReplyTargetSearchTest
     private static final long MINUTE = 60_000L;
     private static final long DAY = 24L * 60L * MINUTE;
     /** The hint as values/strings.xml has it (chat_reply_target_missing). */
-    private static final String HINT = "The quoted message is not in this chat";
+    private static final String HINT = "This message is not on this device";
 
     private Context context;
     private Context standIns;
@@ -713,6 +713,46 @@ public class ReplyTargetSearchTest
         m.rcvd_timestamp = sent + 600;
         m.text = text;
         return m;
+    }
+
+    /**
+     * KHANDAQ (inbox #141): the hint says the message is not on this device, in the words of iOS and the desktop. Such a
+     * message mostly never reached it (a group's file sent while it was offline, history from before it joined): it is
+     * in the chat for the others, and "The quoted message is not in this chat" read as a fault.
+     */
+    @Test
+    public void the_hint_says_the_message_is_not_on_this_device_in_every_language()
+    {
+        assertEquals("This message is not on this device", resourceString("values", "chat_reply_target_missing"));
+        assertEquals("Этого сообщения нет на этом устройстве", resourceString("values-ru", "chat_reply_target_missing"));
+        assertEquals("هذه الرسالة غير موجودة على هذا الجهاز", resourceString("values-ar", "chat_reply_target_missing"));
+        assertEquals("此设备上没有这条消息", resourceString("values-zh-rCN", "chat_reply_target_missing"));
+    }
+
+    /** The words of string {@code name} in the strings.xml of {@code folder} (values, values-ru...), as written. */
+    private static String resourceString(final String folder, final String name)
+    {
+        // Gradle runs unit tests from the module directory; an IDE may use the project root.
+        for (final String root : new String[]{"src/main/res/", "app/src/main/res/"})
+        {
+            final File f = new File(root + folder + "/strings.xml");
+            if (f.isFile())
+            {
+                try
+                {
+                    final String strings = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
+                    final String open = "<string name=\"" + name + "\">";
+                    final int start = strings.indexOf(open);
+                    assertTrue(folder + " has no " + name, start >= 0);
+                    return strings.substring(start + open.length(), strings.indexOf("</string>", start));
+                }
+                catch (java.io.IOException e)
+                {
+                    throw new AssertionError(e);
+                }
+            }
+        }
+        throw new AssertionError(folder + "/strings.xml not found from " + new File("").getAbsolutePath());
     }
 
     private static String source(final String name)

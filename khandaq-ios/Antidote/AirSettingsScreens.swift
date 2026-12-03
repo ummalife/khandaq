@@ -40,7 +40,7 @@ final class AirAppearanceController: AirScrollController {
         addSection(String(localized: "settings_theme"), views: [themeControl])
 
         languageRow.accessibilityIdentifier = "settings.language"
-        languageRow.setValue(AppLanguage.nativeName(for: AppLanguage.current))
+        languageRow.setValue(AppLanguage.choiceName)
         languageRow.addTarget(self, action: #selector(languageTapped), for: .touchUpInside)
         addSection(nil, rows: [languageRow])
     }
@@ -60,32 +60,32 @@ final class AirAppearanceController: AirScrollController {
 
     @objc private func languageTapped() {
         AirLanguageSheet.present(from: self, row: languageRow) { [weak self] in
-            self?.languageRow.setValue(AppLanguage.nativeName(for: AppLanguage.current))
+            self?.languageRow.setValue(AppLanguage.choiceName)
         }
     }
 }
 
 /// The language sheet of Settings and of Settings > Appearance (ideas 1: the same sheet from both rows).
 /// KHANDAQ (#248): each language is written in its own language, and the whole interface is rebuilt right
-/// after, so the change shows without restarting the app.
+/// after, so the change shows without restarting the app. KHANDAQ (task 19C, SET-07): "Match system" comes first,
+/// as on Android and the desktop.
 enum AirLanguageSheet {
-    /// The sheet over `controller`, coming from `row` on the iPad. `chosen` runs once another language is
-    /// set, before the interface is rebuilt.
+    /// The sheet over `controller`, coming from `row` on the iPad. `chosen` runs once the choice changed, before
+    /// the interface is rebuilt for a language that changed.
     static func present(from controller: UIViewController, row: UIView, chosen: @escaping () -> Void) {
-        // The current language is named in the message rather than ticked: a check glyph in the title
+        // The current choice is named in the message rather than ticked: a check glyph in the title
         // is read aloud as part of the name and is one of the characters the product text avoids.
         let sheet = UIAlertController(title: String(localized: "settings_language_title"),
-                                      message: String(localized: "settings_choice_current",
-                                                      AppLanguage.nativeName(for: AppLanguage.current)),
+                                      message: String(localized: "settings_choice_current", AppLanguage.choiceName),
                                       preferredStyle: .actionSheet)
+        let system = UIAlertAction(title: String(localized: "settings_language_system"), style: .default) { [weak controller] _ in
+            pick(nil, window: controller?.view.window, chosen: chosen)
+        }
+        system.accessibilityIdentifier = "settings.language.system"
+        sheet.addAction(system)
         for code in AppLanguage.supportedCodes {
             sheet.addAction(UIAlertAction(title: AppLanguage.nativeName(for: code), style: .default) { [weak controller] _ in
-                guard code != AppLanguage.current else {
-                    return
-                }
-                AppLanguage.set(code)
-                chosen()
-                rebuildInterface(window: controller?.view.window)
+                pick(code, window: controller?.view.window, chosen: chosen)
             })
         }
         sheet.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
@@ -95,6 +95,25 @@ enum AirLanguageSheet {
             popover.sourceRect = row.bounds
         }
         controller.present(sheet, animated: true, completion: nil)
+    }
+
+    /// Takes `code`, or the phone's language for nil. A choice that keeps the language in effect (English picked
+    /// while following an English phone, or the reverse) is stored and named, and nothing is rebuilt.
+    static func pick(_ code: String?, window: UIWindow?, chosen: () -> Void) {
+        guard code == nil ? !AppLanguage.followsSystem : (AppLanguage.followsSystem || code != AppLanguage.current) else {
+            return
+        }
+        let before = AppLanguage.current
+        if let code = code {
+            AppLanguage.set(code)
+        }
+        else {
+            AppLanguage.followSystem()
+        }
+        chosen()
+        if AppLanguage.current != before {
+            rebuildInterface(window: window)
+        }
     }
 
     /// Titles, the bars and the layout direction are decided when views are made, so the whole session

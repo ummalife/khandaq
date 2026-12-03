@@ -827,6 +827,8 @@
 "chat_react_action" = "Реакция";
 "settings_language" = "Язык";
 "settings_language_title" = "Язык приложения";
+/* KHANDAQ (task 19C, SET-07): the first choice of the language, as on Android and the desktop. */
+"settings_language_system" = "Как в системе";
 "nav_edit_start" = "Править";
 "nav_edit_done" = "Готово";
 

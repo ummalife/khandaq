@@ -814,6 +814,8 @@
 "chat_react_action" = "回应";
 "settings_language" = "语言";
 "settings_language_title" = "应用语言";
+/* KHANDAQ (task 19C, SET-07): the first choice of the language, as on Android and the desktop. */
+"settings_language_system" = "跟随系统";
 "nav_edit_start" = "编辑";
 "nav_edit_done" = "完成";
 

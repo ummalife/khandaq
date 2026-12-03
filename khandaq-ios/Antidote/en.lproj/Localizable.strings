@@ -827,6 +827,8 @@
 "chat_react_action" = "React";
 "settings_language" = "Language";
 "settings_language_title" = "App language";
+/* KHANDAQ (task 19C, SET-07): the first choice of the language, as on Android and the desktop. */
+"settings_language_system" = "Match system";
 
 /* KHANDAQ (user request 17.08): the attachments screen, files / audio / voice notes */
 "attachments_title" = "Attachments";

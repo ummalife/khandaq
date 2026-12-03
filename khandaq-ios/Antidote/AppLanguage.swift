@@ -18,6 +18,9 @@ import UIKit
 
     static let storageKey = "khandaq_app_language"
 
+    /// The key of the system's list of languages; the app's own value of it overrides the phone's.
+    static let systemLanguagesKey = "AppleLanguages"
+
     /// The language in effect: the user's pick, or the phone's language when we speak it, English
     /// otherwise (matching the Android side).
     @objc static var current: String {
@@ -25,6 +28,20 @@ import UIKit
             return saved
         }
         return systemPreferred()
+    }
+
+    /// KHANDAQ (task 19C, SET-07): true while no language is picked in the app, so it follows the phone, as on Android
+    /// and the desktop: a new install, and a person who picked "Match system".
+    static var followsSystem: Bool {
+        guard let saved = UserDefaults.standard.string(forKey: storageKey) else {
+            return true
+        }
+        return !supportedCodes.contains(saved)
+    }
+
+    /// What the Language rows show: "Match system" while the app follows the phone, the language picked otherwise.
+    static var choiceName: String {
+        return followsSystem ? String(localized: "settings_language_system") : nativeName(for: current)
     }
 
     @objc static func nativeName(for code: String) -> String {
@@ -76,9 +93,12 @@ import UIKit
     /// The keyword of a locale identifier that names its digits.
     private static let numbersKeyword = "numbers"
 
-    /// Nearest shipped language for the phone's preferred languages, English if none match.
+    /// Nearest shipped language for the phone's preferred languages, English if none match. The list is read from the
+    /// defaults rather than Locale.preferredLanguages, which keeps the list the process started with: after
+    /// "Match system" the app's own list is gone and the phone's is there.
     private static func systemPreferred() -> String {
-        for tag in Locale.preferredLanguages {
+        let preferred = UserDefaults.standard.stringArray(forKey: systemLanguagesKey) ?? Locale.preferredLanguages
+        for tag in preferred {
             let base = tag.split(separator: "-").first.map(String.init) ?? tag
             if supportedCodes.contains(base) {
                 return base
@@ -98,9 +118,18 @@ import UIKit
         UserDefaults.standard.set(code, forKey: storageKey)
         // Keep the system list in sync too, so anything reading it directly (and the next cold
         // start, before our swizzle installs) agrees with us.
-        UserDefaults.standard.set([code], forKey: "AppleLanguages")
+        UserDefaults.standard.set([code], forKey: systemLanguagesKey)
         UserDefaults.standard.synchronize()
         apply(code)
+    }
+
+    /// KHANDAQ (task 19C, SET-07): forget the pick, and the app's own list of languages with it, so the app speaks
+    /// the phone's language from now on and follows it when it changes; in effect at once.
+    static func followSystem() {
+        UserDefaults.standard.removeObject(forKey: storageKey)
+        UserDefaults.standard.removeObject(forKey: systemLanguagesKey)
+        UserDefaults.standard.synchronize()
+        apply(current)
     }
 
     private static func apply(_ code: String) {

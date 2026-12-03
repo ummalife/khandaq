@@ -84,32 +84,90 @@ class AirSettingsTests: XCTestCase {
 
     /// KHANDAQ (ideas 1): the language on the first screen of Settings, the one in effect beside it, and
     /// the sheet of Appearance behind it: each language in its own words, the current one named.
+    /// KHANDAQ (task 19C, SET-07): "Match system" first, as on Android and the desktop, and named while the app follows
+    /// the phone.
     func testSettingsHasTheLanguageWithItsSheet() throws {
-        let settings = SettingsMainController(theme: ThemeAppearance.resolvedTheme(), submanagerObjects: nil)
-        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let window = UIWindow(windowScene: scene)
-        window.rootViewController = settings
-        window.isHidden = false
-        defer {
-            settings.presentedViewController?.dismiss(animated: false, completion: nil)
-            window.isHidden = true
-        }
-        settings.loadViewIfNeeded()
-        settings.viewWillAppear(false)
-        let row = try XCTUnwrap(settings.view.allSubviews.compactMap { $0 as? AirSettingRow }
-                                    .first { $0.accessibilityIdentifier == "settings.main.language" })
-        let current = AppLanguage.nativeName(for: AppLanguage.current)
-        XCTAssertEqual(row.accessibilityLabel, String(localized: "settings_language"))
-        XCTAssertEqual(row.accessibilityValue, current)
+        try withStoredLanguage {
+            UserDefaults.standard.removeObject(forKey: AppLanguage.storageKey)
+            let settings = SettingsMainController(theme: ThemeAppearance.resolvedTheme(), submanagerObjects: nil)
+            let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+            let window = UIWindow(windowScene: scene)
+            window.rootViewController = settings
+            window.isHidden = false
+            defer {
+                settings.presentedViewController?.dismiss(animated: false, completion: nil)
+                window.isHidden = true
+            }
+            settings.loadViewIfNeeded()
+            settings.viewWillAppear(false)
+            let row = try XCTUnwrap(settings.view.allSubviews.compactMap { $0 as? AirSettingRow }
+                                        .first { $0.accessibilityIdentifier == "settings.main.language" })
+            let system = String(localized: "settings_language_system")
+            XCTAssertEqual(row.accessibilityLabel, String(localized: "settings_language"))
+            XCTAssertEqual(row.accessibilityValue, system)
 
-        row.sendActions(for: .touchUpInside)
-        let sheet = try XCTUnwrap(settings.presentedViewController as? UIAlertController, "the row opened no sheet")
-        XCTAssertEqual(sheet.preferredStyle, .actionSheet)
-        XCTAssertEqual(sheet.title, String(localized: "settings_language_title"))
-        XCTAssertEqual(sheet.message, String(localized: "settings_choice_current", current))
-        XCTAssertEqual(sheet.actions.map { $0.title ?? "" },
-                       AppLanguage.supportedCodes.map { AppLanguage.nativeName(for: $0) } + [String(localized: "alert_cancel")])
-        XCTAssertEqual(sheet.actions.last?.style, .cancel)
+            row.sendActions(for: .touchUpInside)
+            let sheet = try XCTUnwrap(settings.presentedViewController as? UIAlertController, "the row opened no sheet")
+            XCTAssertEqual(sheet.preferredStyle, .actionSheet)
+            XCTAssertEqual(sheet.title, String(localized: "settings_language_title"))
+            XCTAssertEqual(sheet.message, String(localized: "settings_choice_current", system))
+            XCTAssertEqual(sheet.actions.map { $0.title ?? "" },
+                           [system] + AppLanguage.supportedCodes.map { AppLanguage.nativeName(for: $0) }
+                               + [String(localized: "alert_cancel")])
+            XCTAssertEqual(sheet.actions.last?.style, .cancel)
+            assertTranslated(["settings_language_system"])
+        }
+    }
+
+    /// KHANDAQ (task 19C, SET-07): a pick is kept and named; "Match system" forgets it and the app's own list of
+    /// languages, so the phone's language is in effect and followed. A stored language the app no longer speaks
+    /// follows the phone too. The phone of the tests speaks English, so no choice here rebuilds the interface.
+    func testMatchSystemForgetsThePickAndFollowsThePhone() throws {
+        try withStoredLanguage {
+            let domain = try XCTUnwrap(Bundle.main.bundleIdentifier)
+            func ownList() -> Any? {
+                return UserDefaults.standard.persistentDomain(forName: domain)?[AppLanguage.systemLanguagesKey]
+            }
+            UserDefaults.standard.removeObject(forKey: AppLanguage.storageKey)
+            XCTAssertTrue(AppLanguage.followsSystem)
+            XCTAssertEqual(AppLanguage.choiceName, String(localized: "settings_language_system"))
+            var chosen = 0
+
+            AirLanguageSheet.pick("en", window: nil) { chosen += 1 }
+            XCTAssertEqual(UserDefaults.standard.string(forKey: AppLanguage.storageKey), "en")
+            XCTAssertFalse(AppLanguage.followsSystem)
+            XCTAssertEqual(AppLanguage.choiceName, "English")
+            XCTAssertEqual(ownList() as? [String], ["en"])
+            XCTAssertEqual(chosen, 1)
+            AirLanguageSheet.pick("en", window: nil) { chosen += 1 }
+            XCTAssertEqual(chosen, 1, "the same pick again changes nothing")
+
+            AirLanguageSheet.pick(nil, window: nil) { chosen += 1 }
+            XCTAssertNil(UserDefaults.standard.object(forKey: AppLanguage.storageKey))
+            XCTAssertNil(ownList())
+            XCTAssertTrue(AppLanguage.followsSystem)
+            XCTAssertEqual(AppLanguage.current, "en")
+            XCTAssertEqual(chosen, 2)
+            AirLanguageSheet.pick(nil, window: nil) { chosen += 1 }
+            XCTAssertEqual(chosen, 2, "following already, Match system changes nothing")
+
+            UserDefaults.standard.set("de", forKey: AppLanguage.storageKey)
+            XCTAssertTrue(AppLanguage.followsSystem)
+            XCTAssertEqual(AppLanguage.current, "en")
+        }
+    }
+
+    /// Runs `body`, then puts back the stored language and the app's own list of languages, and their bundle.
+    private func withStoredLanguage(_ body: () throws -> Void) throws {
+        let domain = try XCTUnwrap(Bundle.main.bundleIdentifier)
+        let stored = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
+        let ownList = UserDefaults.standard.persistentDomain(forName: domain)?[AppLanguage.systemLanguagesKey]
+        defer {
+            UserDefaults.standard.set(stored, forKey: AppLanguage.storageKey)
+            UserDefaults.standard.set(ownList, forKey: AppLanguage.systemLanguagesKey)
+            AppLanguage.applyAtLaunch()
+        }
+        try body()
     }
 
     /// KHANDAQ (ideas 1): the app ships the tables of the languages it speaks, and its Info.plist names

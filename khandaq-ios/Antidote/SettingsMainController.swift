@@ -82,12 +82,12 @@ class SettingsMainController: AirScrollController {
         // The switch lives in the defaults; the database reads its own copy of it.
         submanagerObjects?.setGroupShowSystemMessages(userDefaults.groupShowSystemMessages)
         appearanceRow.setValue(ThemeAppearance.preference.localizedName)
-        languageRow.setValue(AppLanguage.nativeName(for: AppLanguage.current))
+        languageRow.setValue(AppLanguage.choiceName)
     }
 
     private func chooseLanguage() {
         AirLanguageSheet.present(from: self, row: languageRow) { [weak self] in
-            self?.languageRow.setValue(AppLanguage.nativeName(for: AppLanguage.current))
+            self?.languageRow.setValue(AppLanguage.choiceName)
         }
     }
 }

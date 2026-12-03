@@ -221,7 +221,9 @@ public class OutgoingFileLimitTest
 
         // The checks of the send itself say it the same way.
         assertTrue(read(JAVA + "MessageListActivity.java").contains("OutgoingFileLimit.tellOne(c, filename, file_size, false);"));
-        assertTrue(read(JAVA + "FavoritesChatHelper.java").contains("OutgoingFileLimit.tellOne(context, filename, fileSize, false);"));
+        // KHANDAQ (task 14): Saved Messages checks the size it resolved (FavoritesChatHelper.checkSize).
+        assertTrue(read(JAVA + "FavoritesChatHelper.java").contains(
+                "OutgoingFileLimit.tellOne(context, filename, size, false);"));
         final String group = read(JAVA + "GroupMessageListActivity.java");
         assertTrue(group.contains("OutgoingFileLimit.tellOne(c, filename, file_size_hint, true);"));
         // A file whose provider gave no size is found over the cap by its copy, which reads it to its end.

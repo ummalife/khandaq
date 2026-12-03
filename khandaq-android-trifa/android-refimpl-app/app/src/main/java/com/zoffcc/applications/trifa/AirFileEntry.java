@@ -533,7 +533,7 @@ final class AirFileEntry
                 break;
             case FAILED:
                 if (!outgoing && e.done <= 0L
-                    && !HelperGroup.ngc_incoming_download_allowed(m.group_identifier, m.msg_id_hash))
+                    && !HelperGroup.ngc_incoming_download_allowed(m))
                 {
                     // Automatic download is off: the file waits until it is accepted.
                     e.state = State.WAITING;

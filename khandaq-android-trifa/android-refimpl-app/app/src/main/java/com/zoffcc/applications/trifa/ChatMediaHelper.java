@@ -348,7 +348,7 @@ public final class ChatMediaHelper
         // off the fetch instead of silently doing nothing; progress then replaces the placeholder.
         if ((fresh != null) && (fresh.direction == 0)
                 && !HelperFiletransfer.isGroupMessageMediaReady(fresh, null)
-                && !HelperGroup.ngc_incoming_download_allowed(fresh.group_identifier, fresh.msg_id_hash))
+                && !HelperGroup.ngc_incoming_download_allowed(fresh))
         {
             HelperGroup.mark_ngc_manual_download_requested(fresh.group_identifier, fresh.msg_id_hash);
             HelperGroup.retry_group_incoming_file_download(fresh);

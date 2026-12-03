@@ -636,7 +636,7 @@ public class GroupMessageListHolder_file_incoming_state_cancel extends RecyclerV
         // spinner; the touch listener (openGroupMessageMedia) turns a tap into the explicit fetch.
         final boolean needs_manual_download = (message_.direction == 0) && (is_image || is_video || is_audio)
                 && !HelperFiletransfer.isGroupMessageMediaReady(message_, null)
-                && !HelperGroup.ngc_incoming_download_allowed(message_.group_identifier, message_.msg_id_hash);
+                && !HelperGroup.ngc_incoming_download_allowed(message_);
 
         if (needs_manual_download)
         {

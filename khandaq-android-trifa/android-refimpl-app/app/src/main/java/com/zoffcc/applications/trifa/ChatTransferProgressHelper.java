@@ -305,7 +305,7 @@ final class ChatTransferProgressHelper
             // render the manual download affordance instead (FAILED → retry button → onRetry).
             if (!isGroupMessageMediaReady(message, null)
                     && pct < 0
-                    && !HelperGroup.ngc_incoming_download_allowed(message.group_identifier, message.msg_id_hash))
+                    && !HelperGroup.ngc_incoming_download_allowed(message))
             {
                 return new Snapshot(Phase.FAILED, 0L, total, 0, 0f, false, media);
             }

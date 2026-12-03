@@ -2852,7 +2852,7 @@ public class HelperGroup
         // KHANDAQ (#120): respect the attachment-download policy for the auto-retry callers (peer-online
         // resume, stall watchdog, scheduler). The manual onRetry path sets the bypass marker before
         // calling, so a user-initiated download is never blocked here.
-        if (!ngc_incoming_download_allowed(message.group_identifier, message.msg_id_hash))
+        if (!ngc_incoming_download_allowed(message))
         {
             return;
         }
@@ -8762,10 +8762,34 @@ public class HelperGroup
     // KHANDAQ (0.2.57, SPEC-community item 6): in Khandaq Community, where strangers write, a file of another
     // member comes only on that tap, whatever the policy says: the pushed bytes are dropped as on "Never", and
     // nothing of it reaches the device's storage, the chat or the gallery before the tap fetches it again.
+    //
+    // KHANDAQ (task 14, docs/LARGE-FILES.md section 2): this is the mode alone, for a chunk that comes before its file
+    // is known (NgcGroupFileTransfer.handleIncomingChunk); a file known by its name and size asks the overloads
+    // below, which say the whole rule: a voice note up to 4 MiB comes under every mode.
     static boolean ngc_incoming_download_allowed(final String groupId, final String msgIdHash)
     {
         return KhandaqCommunity.fileComesByItself(groupId, HelperFiletransfer.attachment_auto_download_allowed())
                 || is_ngc_manual_download_requested(groupId, msgIdHash);
+    }
+
+    /**
+     * KHANDAQ (task 14, docs/LARGE-FILES.md section 2, automatic download): whether the group file {@code fileName} of
+     * {@code size} bytes comes now: by the rule (AutoDownloadPreference.comesByItself), never by itself in Khandaq
+     * Community, or because the person tapped it.
+     */
+    static boolean ngc_incoming_download_allowed(final String groupId, final String msgIdHash, final String fileName,
+                                                 final long size)
+    {
+        return KhandaqCommunity.fileComesByItself(groupId,
+                                                  HelperFiletransfer.attachment_comes_by_itself(fileName, size))
+               || is_ngc_manual_download_requested(groupId, msgIdHash);
+    }
+
+    /** The rule for the file of a group message, by its name and its size. */
+    static boolean ngc_incoming_download_allowed(final GroupMessage m)
+    {
+        return (m != null) && ngc_incoming_download_allowed(m.group_identifier, m.msg_id_hash, m.file_name,
+                                                            m.filesize);
     }
 
     static boolean is_ngc_manual_download_requested(final String groupId, final String msgIdHash)
@@ -8834,7 +8858,7 @@ public class HelperGroup
         }
         // KHANDAQ (#120): never auto-pull when the attachment-download policy forbids it; a manual tap
         // sets the bypass marker first, so explicit downloads still proceed.
-        if (!ngc_incoming_download_allowed(message.group_identifier, message.msg_id_hash))
+        if (!ngc_incoming_download_allowed(message))
         {
             return;
         }
@@ -12689,7 +12713,7 @@ public class HelperGroup
             // KHANDAQ (#120 / Figma "Загрузка вложений"): only auto-save the group file when policy allows
             // (Всегда, or Только Wi-Fi on Wi-Fi) OR the user explicitly tapped download for it. On Никогда
             // the message is still inserted (shown as not-downloaded) so a later manual tap re-fetches it.
-            if (ngc_incoming_download_allowed(group_id, m.msg_id_hash))
+            if (ngc_incoming_download_allowed(group_id, m.msg_id_hash, m.file_name, m.filesize))
             {
                 save_group_incoming_file(m.path_name, m.file_name, data, header, file_size);
             }
@@ -14156,7 +14180,8 @@ public class HelperGroup
         // anywhere to fetch later, so a "tap to download" entry would be permanently unfulfillable.
         // History sync is best-effort and re-offers rows on the next request, so a file refused now
         // arrives when the policy allows it.
-        if (!ngc_incoming_download_allowed(group_identifier, message_id_hash))
+        if (!ngc_incoming_download_allowed(group_identifier, message_id_hash, filename,
+                                           (file_byte_buf == null) ? 0L : file_byte_buf.length))
         {
             HelperGeneric.logI(TAG, "group_file_add_from_sync:attachment download not allowed -> dropping synced file");
             return;

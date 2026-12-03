@@ -126,10 +126,14 @@ public class AutoDownloadPreferenceTest
     }
 
     @Test
-    public void a_voice_note_keeps_its_exemption()
+    public void a_voice_note_keeps_its_exemption_up_to_4_mib()
     {
+        // KHANDAQ (task 14, docs/LARGE-FILES.md section 2): under every mode and on any network, up to 4 MiB.
         assertTrue(rule(0, false, false, false, false, MB, "audio/ogg", true));
         assertTrue(rule(1, false, false, false, false, MB, null, true));
+        assertTrue(rule(0, false, false, false, false, 4 * MB, null, true));
+        assertFalse("over 4 MiB, a file like any other", rule(0, false, true, true, true, 4 * MB + 1, null, true));
+        assertTrue("which the switches may take", rule(ALWAYS, false, false, false, true, 4 * MB + 1, null, true));
         assertFalse("not past the protocol's cap",
                     rule(ALWAYS, false, false, false, false, KHANDAQ_V1_FILE_TRANSFER_BYTES + 1, "audio/ogg", true));
     }

@@ -93,16 +93,11 @@ public final class MyGlideModule extends AppGlideModule
     {
         super.registerComponents(context, glide, registry);
         Log.i(TAG, "registerComponents");
-        //
-        // -- old: migrate away from this --
-        registry.prepend(info.guardianproject.iocipher.File.class, java.io.FileInputStream.class,
-                         new com.zoffcc.applications.trifa.FileLoader2.StreamFactory());
-        // -- old: migrate away from this --
-        //
-        // -- new --
+        // KHANDAQ (task 18, X1b): a file of the encrypted store is read as a stream of it, with no copy elsewhere.
+        registry.prepend(info.guardianproject.iocipher.File.class, java.io.InputStream.class,
+                         new VfsFileStreamLoader.Factory());
         registry.prepend(info.guardianproject.iocipher.FileInputStream.class, java.io.InputStream.class,
                          new GlideVFSLoader.Factory());
-        // -- new --
     }
 
     // Disable manifest parsing to avoid adding similar modules twice.

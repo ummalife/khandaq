@@ -28,7 +28,7 @@ because a matrix with no owner is a list, not an accountability.
 | `ACCESS_COARSE_LOCATION` | all | Same, when the user grants only approximate | `ShareLocationHelper` |
 | `READ_MEDIA_IMAGES` | 33+ | In-app media picker | `MediaSendPreviewHelper` |
 | `READ_MEDIA_VIDEO` | 33+ | In-app media picker | `MediaSendPreviewHelper` |
-| `WRITE_EXTERNAL_STORAGE` | ≤ 28 | Saving received media to the gallery, pre-scoped-storage | `FileLoader2` |
+| `WRITE_EXTERNAL_STORAGE` | ≤ 28 | Saving received media to the gallery, pre-scoped-storage | `HelperGeneric.export_stream_to_public_storage` |
 | `READ_EXTERNAL_STORAGE` | ≤ 32 | Reading a picked file, before `READ_MEDIA_*` existed | `MediaSendPreviewHelper` |
 
 ## The ones that look surprising

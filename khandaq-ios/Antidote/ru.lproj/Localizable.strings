@@ -306,6 +306,8 @@
 "settings_udp_restart_failed_message" = "Не удалось перезапустить сеть. Нажмите OK, чтобы попробовать снова.";
 /* Settings screen menu */
 "settings_restore_default" = "Сбросить настройки";
+/* KHANDAQ (task 19C, NET-06): Settings, Network: Restore default network settings, done. */
+"air_settings_network_restored" = "Настройки сети сброшены";
 /* Settings screen autodownload images option */
 "settings_never" = "Никогда";
 /* Settings screen autodownload images option */

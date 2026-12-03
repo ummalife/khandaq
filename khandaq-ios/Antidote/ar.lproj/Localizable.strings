@@ -227,6 +227,8 @@
 "settings_udp_enabled" = "استخدام UDP";
 /* Settings screen menu */
 "settings_restore_default" = "استعادة الإعدادات الافتراضية";
+/* KHANDAQ (task 19C, NET-06): Settings, Network: Restore default network settings, done. */
+"air_settings_network_restored" = "تمت استعادة إعدادات الشبكة";
 /* Settings screen autodownload images option */
 "settings_never" = "أبدًا";
 /* Settings screen autodownload images option */

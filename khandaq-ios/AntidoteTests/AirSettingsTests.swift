@@ -322,6 +322,58 @@ class AirSettingsTests: XCTestCase {
 
     /// Runs `body` over the stored download choice and the 0.2.57 marker as given (nil: nothing stored), then
     /// puts back what was stored.
+    /// KHANDAQ (task 19C, NET-06): Restore default network settings with UDP on, the default, changes nothing and
+    /// says so: no question, no restart, the switch stays on. It used to ask, restart the network and show it off.
+    func testRestoringTheNetworkWithUDPOnAsksNothingAndKeepsTheSwitchOn() throws {
+        try withNetworkScreen(udp: true) { controller, udpSwitch in
+            let restore = try XCTUnwrap(controller.view.allSubviews.compactMap { $0 as? AirSettingRow }
+                                            .first { $0.accessibilityIdentifier == "settings.restore" })
+            restore.sendActions(for: .touchUpInside)
+            XCTAssertNil(controller.presentedViewController, "nothing to restore, nothing to ask")
+            XCTAssertTrue(UserDefaultsManager().UDPEnabled)
+            XCTAssertTrue(udpSwitch.isOn)
+            let toast = try XCTUnwrap(controller.view.allSubviews.compactMap { $0 as? AirToast }.first)
+            XCTAssertTrue(toast.allSubviews.compactMap { ($0 as? UILabel)?.text }
+                              .contains(String(localized: "air_settings_network_restored")))
+        }
+        assertTranslated(["air_settings_network_restored"])
+    }
+
+    /// With UDP off it asks first: UDP turns on only with the restart that applies it. It used to turn UDP on
+    /// at once, with no restart, and leave the switch off.
+    func testRestoringTheNetworkWithUDPOffAsksBeforeTurningItOn() throws {
+        try withNetworkScreen(udp: false) { controller, udpSwitch in
+            let restore = try XCTUnwrap(controller.view.allSubviews.compactMap { $0 as? AirSettingRow }
+                                            .first { $0.accessibilityIdentifier == "settings.restore" })
+            restore.sendActions(for: .touchUpInside)
+            XCTAssertNotNil(controller.presentedViewController, "the restart is asked for")
+            XCTAssertFalse(UserDefaultsManager().UDPEnabled, "nothing changes before the answer")
+            XCTAssertFalse(udpSwitch.isOn)
+        }
+    }
+
+    /// Settings, Network in a window, with UDP stored as `udp`; the stored value is put back afterwards.
+    private func withNetworkScreen(udp: Bool, _ body: (SettingsAdvancedController, UISwitch) throws -> Void) throws {
+        let key = "user-info/udp-enabled"
+        let before = UserDefaults.standard.object(forKey: key)
+        UserDefaults.standard.set(udp, forKey: key)
+        let controller = SettingsAdvancedController(theme: ThemeAppearance.resolvedTheme())
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = controller
+        window.isHidden = false
+        defer {
+            controller.presentedViewController?.dismiss(animated: false, completion: nil)
+            window.isHidden = true
+            UserDefaults.standard.set(before, forKey: key)
+        }
+        controller.loadViewIfNeeded()
+        let udpSwitch = try XCTUnwrap(controller.view.allSubviews.compactMap { $0 as? UISwitch }
+                                          .first { $0.accessibilityIdentifier == "settings.udp" })
+        XCTAssertEqual(udpSwitch.isOn, udp)
+        try body(controller, udpSwitch)
+    }
+
     private func withStoredDownloads(attachments: String?, applied: Bool?, _ body: () throws -> Void) rethrows {
         let defaults = UserDefaults.standard
         let keys = [AirSettingsTests.attachmentsKey, AirSettingsTests.appliedKey]

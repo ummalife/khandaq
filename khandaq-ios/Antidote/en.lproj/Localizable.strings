@@ -307,6 +307,8 @@
 "settings_udp_restart_failed_message" = "Could not restart the network stack. Tap OK to try again.";
 /* Settings screen menu */
 "settings_restore_default" = "Restore default settings";
+/* KHANDAQ (task 19C, NET-06): Settings, Network: Restore default network settings, done. */
+"air_settings_network_restored" = "Network settings restored";
 /* Settings screen autodownload images option */
 "settings_never" = "Never";
 /* Settings screen autodownload images option */

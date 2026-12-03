@@ -135,9 +135,15 @@ private extension SettingsAdvancedController {
         present(sheet, animated: true, completion: nil)
     }
 
+    /// KHANDAQ (task 19C, NET-06): the network settings back to a new profile's: UDP on. The guard was written when
+    /// UDP was off by default, so with UDP on it asked, restarted the network for nothing and showed the switch off
+    /// while UDP stayed on; with UDP off it turned UDP on without the restart that applies it. Now UDP already on is
+    /// the default, said in a toast; UDP off asks, and turns on with the restart.
     @objc func restoreDefaultsSettings() {
-        guard userDefaults.UDPEnabled != false else {
+        guard !userDefaults.UDPEnabled else {
             userDefaults.resetUDPEnabled()
+            udpSwitch.setOn(true, animated: true)
+            AirToast.show(String(localized: "air_settings_network_restored"), in: view)
             return
         }
 
@@ -150,7 +156,7 @@ private extension SettingsAdvancedController {
                 return
             }
             self.userDefaults.resetUDPEnabled()
-            self.udpSwitch.setOn(false, animated: true)
+            self.udpSwitch.setOn(self.userDefaults.UDPEnabled, animated: true)
             ToxOptionsRestartScheduler.requestRestart(from: self, delegate: delegate)
         }
         present(sheet, animated: true, completion: nil)

@@ -117,7 +117,7 @@ and `?`.
 | SEC-07 | Auto-lock at once, after 1, 5, 15, 30 minutes or 1 hour, at screen off; a manual Lock | no | no | no | no | no | Task 18 S1. Android and iOS lock after an interval today, with the screen-only PIN of SEC-01. |
 | NET-01 | State of the network, diagnostics | yes | yes | yes | yes | yes | |
 | NET-02 | Proxy | yes | no | yes | yes | yes | iOS: wave 3. |
-| SET-01 | Language, theme | yes | yes | yes | yes | yes | Light, dark and the system's. Authored themes, black and your own colours: APP-01, APP-02. Task 16, stage 2: the theme belongs to the profile, with the message font and the density of the list; the screens before a profile opens follow the system. The desktop does it (`test_settings`); Android and iOS keep it for the device until their commits. |
+| SET-01 | Language, theme | yes | yes | yes | yes | yes | Light, dark and the system's. Authored themes, black and your own colours: APP-01, APP-02. Task 16, stage 2: the theme belongs to the profile, with the message font and the density of the list; the screens before a profile opens follow the system. The desktop does it (`test_settings`), iOS too (`AppearanceProfileTests`); Android keeps it for the device until its commit. Known gap on iOS: the PIN screen of a running session is drawn in the profile's theme, not the system's; it goes with the lock screen of task 18. |
 | SET-02 | Size of the text | yes | yes | yes | yes | yes | Presets, the interface size, weight, spacing and limits: APP-06. |
 | SET-03 | Hide emoji of living beings | yes | no | no | no | no | Wave 2. |
 | SET-04 | Download rules, service messages on or off | yes | yes | yes | yes | yes | |

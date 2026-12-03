@@ -325,9 +325,11 @@ class UserDefaultsManager {
         }
     }
 
-    /// The person's theme choice. Until they make one, the app follows the system. The old dark
-    /// switch is carried over once: a profile that had it on stays dark, everything else follows the
-    /// system (an "off" switch cannot be told apart from a switch nobody ever touched).
+    /// The theme this phone showed before the appearance moved into each profile (task 16): a profile
+    /// that opens without an appearance of its own takes it, and nothing writes it any more. Until a
+    /// choice was made, the app followed the system. The old dark switch is carried over: on stays
+    /// dark, everything else follows the system (an "off" switch cannot be told apart from a switch
+    /// nobody ever touched).
     var themePreference: ThemePreference {
         get {
             if let raw = stringForKey(Keys.ThemePreference), let value = ThemePreference(rawValue: raw) {
@@ -338,6 +340,13 @@ class UserDefaultsManager {
         set {
             setObject(newValue.rawValue as AnyObject, forKey: Keys.ThemePreference)
         }
+    }
+
+    /// A theme named at launch (`-user-info/theme-preference dark`, the store screenshots): it holds
+    /// for that run over the profile's own, which it does not change.
+    var launchThemePreference: ThemePreference? {
+        let arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+        return (arguments[Keys.ThemePreference] as? String).flatMap(ThemePreference.init(rawValue:))
     }
 
     var chatListFilterTab: ChatListFilterTab {

@@ -21,6 +21,11 @@ import androidx.annotation.StyleRes;
  * says which one. Nothing on screen changes by that, unlike with a night mode set for the whole app, which draws every
  * open screen a second time. "As in the system" gives the launch screen back to the manifest. An older Android draws
  * the manifest's theme whatever the app chose (docs/PARITY.md, SET-05).
+ * <p>
+ * KHANDAQ (task 16, stage 2): the theme is the profile's now, and the launch screen comes before any profile opens:
+ * it follows the system, as the sign-in does, so it never tells which profile was opened last (design/DESIGN.md,
+ * "Before a profile is open"). {@link #followSystem} takes back a theme the system was told before; the two launch
+ * themes stay, under their names, for a system that still keeps one of them until then.
  */
 final class LaunchTheme
 {
@@ -31,6 +36,12 @@ final class LaunchTheme
 
     private LaunchTheme()
     {
+    }
+
+    /** The next launch screen follows the system: a theme told before is taken back, once. */
+    static void followSystem(@NonNull final Activity activity)
+    {
+        tell(activity, "0");
     }
 
     /** {@code choice} (dark_mode_pref) is the theme of the app: the next launch screen comes in it. */

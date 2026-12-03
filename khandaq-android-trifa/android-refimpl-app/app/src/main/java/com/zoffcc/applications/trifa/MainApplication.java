@@ -99,7 +99,6 @@ public class MainApplication extends Application
             KhandaqVibration.load(sp);
             // KHANDAQ (task 19C): whether a message notifies, shows its text and rings, for every process too.
             NotificationPreference.load(sp);
-            updateTheme(sp);
             sp.registerOnSharedPreferenceChangeListener(sp_change_listener);
         }
         catch (Throwable ignored)
@@ -218,7 +217,9 @@ public class MainApplication extends Application
     {
         try
         {
-            applyDarkModeFromPref(PreferenceManager.getDefaultSharedPreferences(base).getString("dark_mode_pref", "0"));
+            // KHANDAQ (task 16, stage 2): no profile is open yet, so the app follows the system; a profile's mode
+            // comes in when its database opens (ProfileStore), and dark_mode_pref is read only by a profile from before.
+            applyDarkModeFromPref(ProfileAppearance.SYSTEM);
         }
         catch (Throwable ignored)
         {
@@ -600,11 +601,7 @@ public class MainApplication extends Application
 
     private final SharedPreferences.OnSharedPreferenceChangeListener sp_change_listener = (sharedPreferences, key) -> {
         // The key is null when the preferences are cleared (Android 11 and later).
-        if ("dark_mode_pref".equals(key))
-        {
-            updateTheme(sharedPreferences);
-        }
-        else if ("global_font_size".equals(key))
+        if ("global_font_size".equals(key))
         {
             // KHANDAQ (redesign stage 5): the text size of conversations counts from the next message drawn.
             // MainActivity reads it only in onCreate and onResume, and Advanced is shown inside MainActivity,
@@ -710,11 +707,6 @@ public class MainApplication extends Application
         channel.enableVibration(true);
         HelperMsgNotification.create_replacing_channel(context, nm, channel,
                                                        org.khandaq.messenger.KhandaqPush.LEGACY_FCM_WAKE_CHANNEL_ID);
-    }
-
-    private void updateTheme(SharedPreferences sharedPreferences)
-    {
-        applyDarkModeFromPref(sharedPreferences.getString("dark_mode_pref", "0"));
     }
 
     /** Apply AppCompat night mode and sync {@link MainActivity#PREF__dark_mode_pref}. */

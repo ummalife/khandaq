@@ -45,6 +45,10 @@ abstract class AirScreenActivity extends AppCompatActivity
     @Override
     protected void onCreate(@Nullable final Bundle savedInstanceState)
     {
+        if (beforeProfile())
+        {
+            ProfileAppearance.beforeProfile(this);
+        }
         super.onCreate(savedInstanceState);
         setContentView(screenLayout());
         // Edge to edge (targetSdk 35 and later): the header clears the status bar and the bottom bar
@@ -83,6 +87,15 @@ abstract class AirScreenActivity extends AppCompatActivity
     protected boolean headerRule()
     {
         return true;
+    }
+
+    /**
+     * KHANDAQ (task 16, stage 2): whether this page comes before a profile is open (the first launch, the sign-in):
+     * it then follows the system's light or dark whatever a profile chose (ProfileAppearance.beforeProfile).
+     */
+    protected boolean beforeProfile()
+    {
+        return false;
     }
 
     @Override

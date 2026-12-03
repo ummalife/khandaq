@@ -6,12 +6,10 @@ import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.app.Activity;
-import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.preference.PreferenceManager;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
@@ -40,15 +38,13 @@ final class ThemeTransitionHelper
     static void recreateWithThemeCrossfade(@NonNull final Activity activity, @NonNull final String darkModePrefValue)
     {
         captureSnapshot(activity);
-        final SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(activity);
-        settings.edit().putString("dark_mode_pref", darkModePrefValue).apply();
-        // KHANDAQ (inbox #108): and the next launch screen.
-        LaunchTheme.tell(activity, darkModePrefValue);
+        // KHANDAQ (task 16, stage 2): the choice is the open profile's (ProfileAppearance), and the launch screen
+        // follows the system whatever it is.
         // KHANDAQ: AppCompatDelegate.setDefaultNightMode() already recreates the started activity
         // (MainActivity does NOT handle uiMode in configChanges). The previous explicit
         // activity.recreate() ran a SECOND recreate → the slow/janky double-rebuild. Let night-mode
         // do the single recreate; scheduleCrossfadeAfterCreate() still plays the crossfade after it.
-        MainApplication.applyDarkModeFromPref(darkModePrefValue);
+        ProfileAppearance.choose(darkModePrefValue);
     }
 
     /**
@@ -78,9 +74,7 @@ final class ThemeTransitionHelper
             recreateWithThemeCrossfade(activity, darkModePrefValue);
             return;
         }
-        PreferenceManager.getDefaultSharedPreferences(activity).edit().putString("dark_mode_pref", darkModePrefValue).apply();
-        LaunchTheme.tell(activity, darkModePrefValue);
-        MainApplication.applyDarkModeFromPref(darkModePrefValue);
+        ProfileAppearance.choose(darkModePrefValue);
     }
 
     static void scheduleCrossfadeAfterCreate(@NonNull final Activity activity)

@@ -180,19 +180,28 @@ public class LaunchThemeTest
 
     // ---- who tells the system ----
 
+    /**
+     * KHANDAQ (task 16, stage 2): the theme is the profile's, and the launch screen comes before a profile opens: it
+     * follows the system (design/DESIGN.md, "Before a profile is open"). A theme told before is taken back once.
+     */
     @Test
-    public void a_choice_tells_the_system_and_so_does_the_main_screen() throws Exception
+    public void a_theme_told_before_is_taken_back_once()
     {
-        final String theme = bare(body(code("ThemeTransitionHelper.java"), "static void recreateWithThemeCrossfade("));
-        assertBefore(theme, "LaunchTheme.tell(activity,darkModePrefValue);",
-                     "MainApplication.applyDarkModeFromPref(darkModePrefValue);");
-        final String same = bare(body(code("ThemeTransitionHelper.java"), "static void applyThemeChoice("));
-        assertBefore(same, "LaunchTheme.tell(activity,darkModePrefValue);",
-                     "MainApplication.applyDarkModeFromPref(darkModePrefValue);");
+        prefs.edit().putString(LaunchTheme.PREF_TOLD, "1").commit();
+        LaunchTheme.followSystem(activity);
+        LaunchTheme.followSystem(activity);
+        assertEquals(Collections.singletonList(Resources.ID_NULL), Screen.told);
+        assertEquals("0", prefs.getString(LaunchTheme.PREF_TOLD, null));
+    }
+
+    @Test
+    public void the_launch_screen_follows_the_system_and_a_choice_tells_it_nothing() throws Exception
+    {
+        assertFalse(code("ThemeTransitionHelper.java").contains("LaunchTheme."));
         // The system looks the activity up, which an activity that is not created yet may not survive: once resumed.
         final String main = bare(body(code("MainActivity.java"), "protected void onResume()"));
-        assertBefore(main, "super.onResume();", "LaunchTheme.tell(this,PreferenceManager.getDefaultSharedPreferences"
-                                                + "(this).getString(\"dark_mode_pref\",\"0\"));");
+        assertBefore(main, "super.onResume();", "LaunchTheme.followSystem(this);");
+        assertFalse(main.contains("LaunchTheme.tell("));
     }
 
     /** The screen of a first launch, and of an Android that keeps no theme. */

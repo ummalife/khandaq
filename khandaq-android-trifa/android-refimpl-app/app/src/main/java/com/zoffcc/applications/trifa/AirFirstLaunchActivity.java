@@ -138,6 +138,12 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
     }
 
     @Override
+    protected boolean beforeProfile()
+    {
+        return true;
+    }
+
+    @Override
     protected void onCreate(@Nullable final Bundle savedInstanceState)
     {
         super.onCreate(savedInstanceState);
@@ -963,6 +969,8 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
                 autofill.commit();
             }
         }
+        // KHANDAQ (task 16, stage 2): a profile made or moved in here starts as in the system, before its main screen.
+        ProfileAppearance.startNewProfile();
         startActivity(new Intent(this, MainActivity.class));
         finish();
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);

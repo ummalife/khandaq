@@ -47,7 +47,7 @@ public class SettingsTabFragment extends Fragment
 {
     private static final String TAG = "trifa.SettingsTab";
 
-    /** The dark_mode_pref values in the order of the theme segment: as in system, light, dark. */
+    /** The choices of ProfileAppearance in the order of the theme segment: match system, light, dark. */
     private static final String[] THEME_VALUES = {"0", "2", "1"};
 
     /** KHANDAQ (task 19C, G-28): where the open section is kept while the activity is rebuilt. */
@@ -415,8 +415,7 @@ public class SettingsTabFragment extends Fragment
         {
             return;
         }
-        final String current = PreferenceManager.getDefaultSharedPreferences(context).getString("dark_mode_pref", "0");
-        appearanceRow.setValue(getString(themeWord(current)));
+        appearanceRow.setValue(getString(themeWord(ProfileAppearance.choice())));
     }
 
     /** The words of a dark_mode_pref value, as the theme segment says them. */
@@ -683,7 +682,7 @@ public class SettingsTabFragment extends Fragment
         title.setText(R.string.air_settings_theme);
         title.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         row.addView(title, AirScreenKit.matchWidth());
-        final String current = prefs.getString("dark_mode_pref", "0");
+        final String current = ProfileAppearance.choice();
         int selected = 0;
         for (int i = 0; i < THEME_VALUES.length; i++)
         {

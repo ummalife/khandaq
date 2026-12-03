@@ -52,6 +52,8 @@ public class StartMainActivityWrapper extends AppCompatActivity
     @Override
     protected void onCreate(Bundle savedInstanceState)
     {
+        // KHANDAQ (task 16, stage 2): before a profile is open, as the sign-in, whatever the last profile chose.
+        ProfileAppearance.beforeProfile(this);
         super.onCreate(savedInstanceState);
 
         Log.i(TAG, "onCreate");

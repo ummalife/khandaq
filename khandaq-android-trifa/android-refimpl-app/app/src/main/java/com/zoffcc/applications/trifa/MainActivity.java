@@ -815,7 +815,10 @@ public class MainActivity extends AppCompatActivity
 
 
         SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(this);
-        PREF__DB_secrect_key = DbSecretKeyStorage.resolveDbSecretKey(this);
+        // KHANDAQ (task 16, stage 2): the sign-in opened the profile's database and read its mode (ProfileStore): its key
+        // is taken with it, not resolved again, and the database is not opened again.
+        final String handedOver = ProfileStore.takeHandedOver();
+        PREF__DB_secrect_key = handedOver != null ? handedOver : DbSecretKeyStorage.resolveDbSecretKey(this);
 
         if (DB_ENCRYPT && TextUtils.isEmpty(PREF__DB_secrect_key))
         {
@@ -832,7 +835,7 @@ public class MainActivity extends AppCompatActivity
         TRIFAGlobals.CONFERENCE_CHAT_BG_CORNER_RADIUS_IN_PX = (int) HelperGeneric.dp2px(10);
         TRIFAGlobals.CONFERENCE_CHAT_DRAWER_ICON_CORNER_RADIUS_IN_PX = (int) HelperGeneric.dp2px(20);
 
-        if ((!TOX_SERVICE_STARTED) || (orma == null))
+        if (ProfileStore.mustOpen(handedOver, TOX_SERVICE_STARTED, orma != null))
         {
             HelperGeneric.logI(TAG, "M:STARTUP:init DB (background)");
 
@@ -846,21 +849,10 @@ public class MainActivity extends AppCompatActivity
                 @Override
                 public void run()
                 {
+                    final ProfileStore.Opened opened;
                     try
                     {
-                        String dbs_path = getDir("dbs", MODE_PRIVATE).getAbsolutePath() + "/" + MAIN_DB_NAME;
-                        File database_dir = new File(new File(dbs_path).getParent());
-                        database_dir.mkdirs();
-
-                        if (DB_ENCRYPT)
-                        {
-                            orma = OrmaDatabase_wrapper(dbs_path, PREF__DB_secrect_key, PREF__DB_wal_mode);
-                            DbSecretKeyStorage.persistLastWorkingDbSecretKey(MainActivity.this, PREF__DB_secrect_key);
-                        }
-                        else
-                        {
-                            orma = OrmaDatabase_wrapper(dbs_path, null, PREF__DB_wal_mode);
-                        }
+                        opened = ProfileStore.open(MainActivity.this, PREF__DB_secrect_key);
                     }
                     catch (Exception e)
                     {
@@ -888,6 +880,14 @@ public class MainActivity extends AppCompatActivity
                             if (isFinishing() || isDestroyed())
                             {
                                 HelperGeneric.logI(TAG, "M:STARTUP:onCreateContinue skipped (activity gone)");
+                                return;
+                            }
+                            // KHANDAQ (task 16, stage 2): the profile's mode before anything starts. When it draws
+                            // this window the other way, AppCompat makes the activity again and the new one takes the
+                            // database (a start the system made after the process died, a new profile after Log out).
+                            if (ProfileStore.applyRecreates(MainActivity.this, opened))
+                            {
+                                HelperGeneric.logI(TAG, "M:STARTUP:made again in the profile's mode");
                                 return;
                             }
                             onCreateContinue(savedInstanceState);
@@ -1804,7 +1804,7 @@ public class MainActivity extends AppCompatActivity
         HelperGeneric.logI(TAG, "M:STARTUP:-- DONE --");
     }
 
-    void upgrade_db_schema_do(int old_version, int new_version)
+    static void upgrade_db_schema_do(int old_version, int new_version)
     {
         if (new_version == 10015) {
             run_multi_sql("CREATE TABLE `BootstrapNodeEntryDB` (`num` INTEGER NOT NULL, `udp_node` BOOLEAN NOT NULL, `ip` TEXT NOT NULL, `port` INTEGER NOT NULL, `key_hex` TEXT NOT NULL, `id` INTEGER PRIMARY KEY AUTOINCREMENT)");
@@ -2932,7 +2932,13 @@ public class MainActivity extends AppCompatActivity
         }
     }
 
-    private OrmaDatabase OrmaDatabase_wrapper(String dbs_path, String pref__db_secrect_key, boolean pref__db_wal_mode)
+    /** KHANDAQ (task 16, stage 2): the profile's database into orma (ProfileStore.open, on its thread). */
+    static void open_profile_database(final String dbs_path, final String pref__db_secrect_key)
+    {
+        orma = OrmaDatabase_wrapper(dbs_path, pref__db_secrect_key, PREF__DB_wal_mode);
+    }
+
+    private static OrmaDatabase OrmaDatabase_wrapper(String dbs_path, String pref__db_secrect_key, boolean pref__db_wal_mode)
     {
         set_schema_upgrade_callback(new OrmaDatabase.schema_upgrade_callback()
         {
@@ -2963,6 +2969,9 @@ public class MainActivity extends AppCompatActivity
         // Fragment onResume / UI callback racing the async tox teardown sees it and skips native
         // tox_self_get_*() calls on the half-killed tox.
         TrifaToxService.manually_logged_out = true;
+        // KHANDAQ (task 16, stage 2): nothing reads the closing profile's mode any more; the night mode in force stays,
+        // so no screen of this session is drawn again, and the sign-in follows the system by itself.
+        ProfileAppearance.close();
         global_stop_tox();
         // KHANDAQ: do NOT reset TOX_SERVICE_STARTED here. Doing so made MainActivity.onCreate's
         // "if (!TOX_SERVICE_STARTED) tox_thread_start()" guard fire during logout and start a SECOND
@@ -3886,8 +3895,8 @@ public class MainActivity extends AppCompatActivity
         main_activity_resumed = true;
         main_activity_resumed_ts = System.currentTimeMillis();
         super.onResume();
-        // KHANDAQ (inbox #108): a theme chosen before this version.
-        LaunchTheme.tell(this, PreferenceManager.getDefaultSharedPreferences(this).getString("dark_mode_pref", "0"));
+        // KHANDAQ (task 16, stage 2): the launch screen follows the system; a theme it was told before is taken back.
+        LaunchTheme.followSystem(this);
         refreshFriendListFragmentReferences();
         // A filter Air restored with its state did not pass through applyFilter.
         updateMainBackCallback();
@@ -4368,16 +4377,22 @@ public class MainActivity extends AppCompatActivity
 
         HelperGeneric.applyGlobalVideoBitrateFromPrefs(this);
 
+        // KHANDAQ (task 16, stage 2): the mode of the open profile (ProfileAppearance), not the shared preferences. Before
+        // the profile opens it is left as it is: the profile's own comes in with its database.
+        final String themeChoice = ProfileAppearance.choice();
         try
         {
-            PREF__dark_mode_pref = Integer.parseInt(settings.getString("dark_mode_pref", "" + 0));
+            PREF__dark_mode_pref = Integer.parseInt(themeChoice);
         }
         catch (Exception e)
         {
             PREF__dark_mode_pref = 0;
         }
 
-        MainApplication.applyDarkModeFromPref(settings.getString("dark_mode_pref", "0"));
+        if (ProfileAppearance.isOpen())
+        {
+            MainApplication.applyDarkModeFromPref(themeChoice);
+        }
 
         if (PREF__dark_mode_pref == 0)
         {
@@ -10930,8 +10945,7 @@ public class MainActivity extends AppCompatActivity
 
     void toggleDarkModeFromToolbar()
     {
-        final SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(this);
-        final String currentValue = settings.getString("dark_mode_pref", "0");
+        final String currentValue = ProfileAppearance.choice();
         final String nextValue;
 
         if ("1".equals(currentValue) || ("0".equals(currentValue) && is_nightmode_active(this)))
@@ -11028,26 +11042,12 @@ public class MainActivity extends AppCompatActivity
      * of 0.2.45 left the deleted profile's file store and Tox save behind, so the next profile met exactly
      * this. Now the session is logged out and the failure is noted, so the next start shows the sign-in
      * page with the reason and Delete and create new instead of opening into the same failure. The process
-     * ends so that start is a fresh one, with nothing half-open; the start wrapper comes back by itself.
+     * ends so that start is a fresh one, with nothing half-open; the start wrapper comes back by itself. The sign-in,
+     * which opens the database since task 16, does the same through the same steps (ProfileStore.notOpened).
      */
     void show_profile_not_opened()
     {
-        Log.w(TAG, "profile not opened: back to sign-in");
-        CheckPasswordActivity.noteProfileNotOpened(this);
-        try
-        {
-            final Intent restart = new Intent(getApplicationContext(), StartMainActivityWrapper.class);
-            restart.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(restart);
-        }
-        catch (Exception e)
-        {
-            Log.i(TAG, "profile not opened: restart:EE:" + e.getMessage());
-            show_wrong_credentials();
-            finish();
-            return;
-        }
-        System.exit(0);
+        ProfileStore.notOpened(this);
     }
 
     @Override

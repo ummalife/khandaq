@@ -794,7 +794,8 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                     {
                         e.printStackTrace();
                     }
-                    return true;
+                    // KHANDAQ (task 16, stage 2): the choice is the profile's; the old shared key is never written.
+                    return false;
                 }
             });
 

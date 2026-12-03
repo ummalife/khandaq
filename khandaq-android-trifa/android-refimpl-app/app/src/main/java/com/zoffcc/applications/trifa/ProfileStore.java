@@ -1,0 +1,201 @@
+package com.zoffcc.applications.trifa;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.res.Resources;
+import android.preference.PreferenceManager;
+import android.text.TextUtils;
+import android.util.Log;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
+
+import java.io.File;
+
+/**
+ * KHANDAQ (task 16, stage 2): the profile's database is opened once per start, by whoever opens the profile, and the
+ * mode the profile chose is read with it, so it is in force before the main screen is made (design/DESIGN.md, "Before
+ * a profile is open"). The sign-in opens it and hands it to MainActivity, which then neither resolves the key nor opens
+ * the database again; MainActivity opens it itself only when no one did (a start the system made after the process
+ * had died, the first launch of a new profile).
+ */
+final class ProfileStore
+{
+    private static final String TAG = "trifa.ProfileStore";
+
+    /** Opens the database at {@code path} with {@code key} (null: not encrypted) into TrifaToxService.orma. */
+    interface Opener
+    {
+        void open(@NonNull String path, @Nullable String key) throws Exception;
+    }
+
+    /** What an open found: the key it took, whether the profile is new, and the profile's choice of mode. */
+    static final class Opened
+    {
+        @NonNull
+        final String key;
+        final boolean newProfile;
+        @NonNull
+        final String choice;
+
+        Opened(@NonNull final String key, final boolean newProfile, @NonNull final String choice)
+        {
+            this.key = key;
+            this.newProfile = newProfile;
+            this.choice = choice;
+        }
+    }
+
+    @VisibleForTesting
+    static Opener opener = MainActivity::open_profile_database;
+    @VisibleForTesting
+    static ProfileAppearance.Store appearance = null;
+
+    /** The key of a database opened and not yet taken by MainActivity; null when there is none. */
+    @Nullable
+    private static String handedOver = null;
+
+    private ProfileStore()
+    {
+    }
+
+    @NonNull
+    static String databasePath(@NonNull final Context context)
+    {
+        return context.getDir("dbs", Context.MODE_PRIVATE).getAbsolutePath() + "/" + MainActivity.MAIN_DB_NAME;
+    }
+
+    /**
+     * Opens the database with {@code key}, as MainActivity did on its thread, and reads the profile's mode. A database
+     * that was not there before this open is a new profile. Not on the main thread. Throws what the open throws.
+     */
+    @NonNull
+    static Opened open(@NonNull final Context context, @NonNull final String key) throws Exception
+    {
+        final String path = databasePath(context);
+        final File database = new File(path);
+        final boolean newProfile = !(database.isFile() && database.length() > 512);
+        final File dir = database.getParentFile();
+        if (dir != null)
+        {
+            dir.mkdirs();
+        }
+        if (MainActivity.DB_ENCRYPT)
+        {
+            opener.open(path, key);
+            DbSecretKeyStorage.persistLastWorkingDbSecretKey(context, key);
+        }
+        else
+        {
+            opener.open(path, null);
+        }
+        String choice = ProfileAppearance.SYSTEM;
+        try
+        {
+            final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+            choice = ProfileAppearance.open(appearance != null ? appearance : ProfileAppearance.profileDatabase(),
+                                            prefs.getString(ProfileAppearance.LEGACY_KEY, null), newProfile);
+        }
+        catch (RuntimeException e)
+        {
+            // The database is open: the profile opens as in the system rather than not at all.
+            Log.w(TAG, "appearance not read: " + e.getMessage());
+        }
+        return new Opened(key, newProfile, choice);
+    }
+
+    /**
+     * The sign-in opens the profile: the key MainActivity would resolve, then the database. Null when no key opens
+     * it: MainActivity is started as before and says so as before. Not on the main thread; throws what the open
+     * throws.
+     */
+    @Nullable
+    static Opened openForSignIn(@NonNull final Context context) throws Exception
+    {
+        final String key = DbSecretKeyStorage.resolveDbSecretKey(context);
+        if (MainActivity.DB_ENCRYPT && TextUtils.isEmpty(key))
+        {
+            return null;
+        }
+        return open(context, key == null ? "" : key);
+    }
+
+    /** The database opened with {@code key} is for the next MainActivity to take. */
+    static synchronized void handOver(@NonNull final String key)
+    {
+        handedOver = key;
+    }
+
+    /**
+     * The key of the database handed over, taken once; null when none is (MainActivity then resolves the key and opens
+     * the database itself).
+     */
+    @Nullable
+    static synchronized String takeHandedOver()
+    {
+        final String key = handedOver;
+        handedOver = null;
+        return TrifaToxService.orma != null ? key : null;
+    }
+
+    /**
+     * Whether MainActivity opens the database itself: not when it was handed one; otherwise, as before, when Tox is not
+     * running or no database is open (a running session made again, after a choice of theme, opens nothing).
+     */
+    static boolean mustOpen(@Nullable final String handedOver, final boolean toxServiceStarted, final boolean ormaOpen)
+    {
+        return handedOver == null && (!toxServiceStarted || !ormaOpen);
+    }
+
+    /** Whether the profile's choice draws a window that is now {@code nightNow} the other way. */
+    static boolean recreates(@NonNull final String choice, final boolean systemNight, final boolean nightNow)
+    {
+        return ProfileAppearance.nightOf(choice, systemNight) != nightNow;
+    }
+
+    /**
+     * After an open on the main thread: the profile's mode comes in. True when that draws the window of
+     * {@code activity} dark instead of light or the reverse: AppCompat then makes the activity again, and the database
+     * is handed over to the new one, so the main screen is made once, in the profile's mode, before anything starts.
+     */
+    static boolean applyRecreates(@NonNull final Activity activity, @NonNull final Opened opened)
+    {
+        final boolean systemNight = ProfileAppearance.nightOf(Resources.getSystem().getConfiguration());
+        final boolean nightNow = ProfileAppearance.nightOf(activity.getResources().getConfiguration());
+        final boolean recreates = recreates(opened.choice, systemNight, nightNow);
+        if (recreates)
+        {
+            handOver(opened.key);
+        }
+        ProfileAppearance.apply(opened.choice);
+        return recreates;
+    }
+
+    /**
+     * The database or the file store of this profile did not open with its key: the session is logged out and the
+     * failure noted, so the next start shows the sign-in page with the reason and Delete and create new. The process
+     * ends so that start is a fresh one, with nothing half-open; the start wrapper comes back by itself.
+     */
+    static void notOpened(@NonNull final Activity activity)
+    {
+        Log.w(TAG, "profile not opened: back to sign-in");
+        CheckPasswordActivity.noteProfileNotOpened(activity);
+        try
+        {
+            final Intent restart = new Intent(activity.getApplicationContext(), StartMainActivityWrapper.class);
+            restart.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            activity.startActivity(restart);
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "profile not opened: restart:EE:" + e.getMessage());
+            activity.startActivity(new Intent(activity, WrongCredentials.class));
+            activity.finish();
+            return;
+        }
+        System.exit(0);
+    }
+}

@@ -583,3 +583,10 @@ release. Nothing is listed as tested without a run.
   pieces of 64 KB, the stream closed by cleanup and not by cancel) and of its registration. Not measured: the time a
   picture takes to decode on a device, against the copy it was decoded from before; not used by hand: no emulator,
   no phone.
+- Task 18, X1c on Android (the picture of a video read straight from the encrypted store): Robolectric tests of the
+  preview (one setDataSource for the frame, the length and the shape of a video of the store or of a plain file; the
+  app's folders unchanged while it reads; the frame asked for no larger than the largest preview box or the video;
+  the fallbacks when there is no frame at 0; the cache of pictures counted in bytes) and of the data source over the
+  store (the bytes wherever they are asked, reads of 64 KB). Not tested: Android 8.0, where the frame is scaled
+  down after it is taken (the JVM tests have no Android 8.0, only the scaling itself is tested); not measured: the
+  time a picture takes on a device; not used by hand: no emulator, no phone.

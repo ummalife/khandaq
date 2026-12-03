@@ -116,15 +116,7 @@ final class MediaAlbumShapes
         {
             retriever = new MediaMetadataRetriever();
             retriever.setDataSource(localPath);
-            final int width = number(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));
-            final int height = number(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
-            final int rotation = number(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION));
-            final boolean turned = (rotation % 180) != 0;
-            final int q = turned ? MediaAlbum.shapeOf(height, width) : MediaAlbum.shapeOf(width, height);
-            if (q > 0)
-            {
-                SHAPES.put(path, q);
-            }
+            keepVideoFrom(path, retriever);
         }
         catch (Exception e)
         {
@@ -142,6 +134,27 @@ final class MediaAlbumShapes
             catch (Exception ignored)
             {
             }
+        }
+    }
+
+    /**
+     * KHANDAQ (task 18, X1c): as above, from a retriever already open on the video (VideoPreview), which reads its
+     * picture and length from the same one.
+     */
+    static void keepVideoFrom(@Nullable final String path, final MediaMetadataRetriever retriever)
+    {
+        if (path == null)
+        {
+            return;
+        }
+        final int width = number(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));
+        final int height = number(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
+        final int rotation = number(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION));
+        final boolean turned = (rotation % 180) != 0;
+        final int q = turned ? MediaAlbum.shapeOf(height, width) : MediaAlbum.shapeOf(width, height);
+        if (q > 0)
+        {
+            SHAPES.put(path, q);
         }
     }
 

@@ -5,7 +5,6 @@ import org.khandaq.messenger.R;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
-import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
@@ -647,8 +646,28 @@ public final class ChatMediaHelper
 
     // KHANDAQ (#172): composed video thumbnails (frame + play overlay) cached per
     // file, so a rebind reuses the ready bitmap instead of re-extracting the frame through a spinner.
+    // KHANDAQ (task 18, X1c): counted in bytes, an eighth of the heap and no more than 48 MB.
+    static final int VIDEO_THUMB_CACHE_BYTES = (int) Math.min(48L * 1024 * 1024, Runtime.getRuntime().maxMemory() / 8);
     private static final android.util.LruCache<String, Bitmap> video_thumb_cache =
-            new android.util.LruCache<>(24);
+            newVideoThumbCache(VIDEO_THUMB_CACHE_BYTES);
+
+    static android.util.LruCache<String, Bitmap> newVideoThumbCache(final int maxBytes)
+    {
+        return new android.util.LruCache<String, Bitmap>(maxBytes)
+        {
+            @Override
+            protected int sizeOf(String key, Bitmap value)
+            {
+                return value.getAllocationByteCount();
+            }
+        };
+    }
+
+    @androidx.annotation.VisibleForTesting
+    static android.util.LruCache<String, Bitmap> videoThumbCache()
+    {
+        return video_thumb_cache;
+    }
 
     /** Told the length of a video, on the main thread; -1 when it is not known. */
     interface VideoLengthShown
@@ -713,10 +732,12 @@ public final class ChatMediaHelper
                 Bitmap frame = null;
                 long durationMs = -1;
                 String localPath = exportPath;
+                String storePath = null;
                 try
                 {
                     if ((localPath == null) || localPath.isEmpty())
                     {
+                        localPath = null;
                         final java.io.File direct = new java.io.File(vfsPath);
                         if (direct.exists() && (direct.length() > 0))
                         {
@@ -724,16 +745,19 @@ public final class ChatMediaHelper
                         }
                         else if (VFS_ENCRYPT)
                         {
-                            localPath = resolveVfsToCachedPath(vfsPath, "_vthumb");
+                            // KHANDAQ (task 18, X1c): read from the encrypted store as it is, with no copy of it.
+                            storePath = vfsPath;
                         }
                     }
 
-                    if (localPath != null)
+                    if ((localPath != null) || (storePath != null))
                     {
-                        frame = extractVideoFrame(localPath);
-                        durationMs = extractVideoDurationMs(localPath);
-                        // KHANDAQ (task 14, part 2): its shape for the grid of an album, told with its length.
-                        MediaAlbumShapes.keepVideo(vfsPath, localPath);
+                        // Its frame, its length and (task 14, part 2) its shape for the grid of an album, from one
+                        // read of the file.
+                        final VideoPreview preview = VideoPreview.read(vfsPath, localPath, storePath,
+                                                                       videoThumbMaxSide(context));
+                        frame = preview.frame;
+                        durationMs = preview.durationMs;
                     }
                 }
                 catch (Exception e)
@@ -747,6 +771,10 @@ public final class ChatMediaHelper
                 if (frame != null)
                 {
                     composed = composeVideoThumb(frame);
+                    if (composed != frame)
+                    {
+                        frame.recycle();
+                    }
                     video_thumb_cache.put(cacheKey, composed);
                     video_length_cache.put(vfsPath, durationMs);
                 }
@@ -807,34 +835,14 @@ public final class ChatMediaHelper
                          durationMs -> AirFileEntry.showLength(previewImage, durationMs));
     }
 
-    static long extractVideoDurationMs(final String localPath)
+    /**
+     * KHANDAQ (task 18, X1c): the longest side of a video's frame: what the largest box of a preview shows, so that
+     * the frame at the video's own size is never made.
+     */
+    static int videoThumbMaxSide(final Context context)
     {
-        android.media.MediaMetadataRetriever retriever = null;
-        try
-        {
-            retriever = new android.media.MediaMetadataRetriever();
-            retriever.setDataSource(localPath);
-            final String d = retriever.extractMetadata(
-                    android.media.MediaMetadataRetriever.METADATA_KEY_DURATION);
-            return d != null ? Long.parseLong(d) : -1;
-        }
-        catch (Exception e)
-        {
-            return -1;
-        }
-        finally
-        {
-            try
-            {
-                if (retriever != null)
-                {
-                    retriever.release();
-                }
-            }
-            catch (Exception ignored)
-            {
-            }
-        }
+        return Math.max(1, Math.max(ChatBubbleUiHelper.media_thumb_max_w_px(context),
+                                    ChatBubbleUiHelper.media_thumb_max_h_px(context)));
     }
 
     /** Telegram-style video thumb: frame + centered play circle (#173). */
@@ -1205,38 +1213,6 @@ public final class ChatMediaHelper
         final Bitmap tile = Bitmap.createBitmap(640, 360, Bitmap.Config.ARGB_8888);
         tile.eraseColor(android.graphics.Color.parseColor("#FF2E3B38"));
         return tile;
-    }
-
-    private static Bitmap extractVideoFrame(String localPath)
-    {
-        MediaMetadataRetriever retriever = new MediaMetadataRetriever();
-        try
-        {
-            retriever.setDataSource(localPath);
-            final Bitmap first = retriever.getFrameAtTime(0);
-            if (first != null)
-            {
-                return first;
-            }
-            // Some encoders put no sync frame at 0 (screen recorders, trimmed clips): take the sync
-            // frame nearest to 1 s, then whatever frame the extractor considers representative.
-            final Bitmap nearSecond = retriever.getFrameAtTime(1_000_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
-            return (nearSecond != null) ? nearSecond : retriever.getFrameAtTime();
-        }
-        catch (Exception e)
-        {
-            return null;
-        }
-        finally
-        {
-            try
-            {
-                retriever.release();
-            }
-            catch (Exception ignored)
-            {
-            }
-        }
     }
 
     private static boolean ensureMessageMediaOpenable(final Context context, final Message message,

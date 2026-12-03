@@ -429,13 +429,14 @@ final class MediaAlbumNotificationTests: XCTestCase {
         XCTAssertEqual((fields["an"] as? NSNumber)?.intValue, 20)
         XCTAssertEqual((fields["av"] as? NSNumber)?.intValue, 7)
 
-        // Russian, Arabic and Chinese as Unicode scalars: 13 photos and 7 videos in the words of PushPreviewText.
+        // Russian, Arabic and Chinese as Unicode scalars: 13 photos and 7 videos in the words of PushPreviewText,
+        // the counts in Arabic-Indic digits in Arabic (CNT-10).
         let expected: [String: String] = ["en": "\u{1F4F7} Album: 13 photos, 7 videos",
                                           "ru": "\u{1F4F7} \u{410}\u{43B}\u{44C}\u{431}\u{43E}\u{43C}: "
                                               + "13 \u{444}\u{43E}\u{442}\u{43E}, 7 \u{432}\u{438}\u{434}\u{435}\u{43E}",
                                           "ar": "\u{1F4F7} \u{623}\u{644}\u{628}\u{648}\u{645}: "
-                                              + "13 \u{635}\u{648}\u{631}\u{629}\u{60C} "
-                                              + "7 \u{641}\u{64A}\u{62F}\u{64A}\u{648}\u{647}\u{627}\u{62A}",
+                                              + "\u{661}\u{663} \u{635}\u{648}\u{631}\u{629}\u{60C} "
+                                              + "\u{667} \u{641}\u{64A}\u{62F}\u{64A}\u{648}\u{647}\u{627}\u{62A}",
                                           "zh": "\u{1F4F7} \u{76F8}\u{518C}\u{FF1A}13 \u{5F20}\u{7167}\u{7247}\u{FF0C}"
                                               + "7 \u{4E2A}\u{89C6}\u{9891}"]
         for (language, body) in expected {

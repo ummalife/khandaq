@@ -15,9 +15,9 @@ extension DateFormatter {
     convenience init(type: FormatterType) {
         self.init()
 
-        if type != .time {
-            locale = AppLanguage.locale
-        }
+        // KHANDAQ (UX-1, CNT-10): the time too, so that its digits are those of the app's language; with the phone's
+        // locale an English Khandaq on an Arabic phone wrote "١٨:٠٥", and an Arabic one in some regions "18:05".
+        locale = AppLanguage.locale
 
         switch type {
             case .time:

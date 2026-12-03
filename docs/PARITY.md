@@ -90,7 +90,7 @@ and `?`.
 | CNT-07 | Select several chats | yes | yes | no | no | no | Wave 2. |
 | CNT-08 | Names: digits, hyphen, apostrophe | part | part | part | part | part | Written on all clients, in tests. |
 | CNT-09 | A name, a group's name or a quote put into our words stands between FSI and PDI, on the screen and to a screen reader, so that an Arabic one does not turn an English line, nor a Latin one an Arabic line (NAMES.md §6.2) | yes | yes | yes | yes | yes | Not swept yet on any client: the notifications of the phones and the call screens. |
-| CNT-10 | Our words write their times, dates, lengths, counts and sizes in the digits of the app's language, Arabic-Indic in Arabic and 0 to 9 in the others, never what people wrote, a name, a link, a key, an ID or a code (DESIGN.md: Bubbles, Digits) | yes | part | yes | yes | yes | iOS: the places of the desktop listed in the note below, in a pull request of its own. |
+| CNT-10 | Our words write their times, dates, lengths, counts and sizes in the digits of the app's language, Arabic-Indic in Arabic and 0 to 9 in the others, never what people wrote, a name, a link, a key, an ID or a code (DESIGN.md: Bubbles, Digits) | yes | yes | yes | yes | yes | |
 | PRF-01 | Export and import a profile file | yes | yes | yes | yes | yes | |
 | PRF-02 | Encrypted backup of the whole profile | yes | no | no | no | no | Wave 3, with one format for all. |
 | PRF-03 | Password of the profile | yes | yes | yes | yes | yes | |
@@ -389,7 +389,20 @@ release. Nothing is listed as tested without a run.
   logs. By hand first, on Windows in Arabic: the list, a chat with a voice message and a call, the day strip of a
   dossier, the header and the dossier of a group, and Settings. Linux was not built for this change. Android already
   wrote these digits (AirConversationModel.localDigits, AirByteSize): its code was read, not used by hand for this
-  row. iOS is next, in a pull request of its own.
+  row. iOS (3 December) writes them through one function, AppDigits: String(localized:) puts the numbers of our words,
+  and the digits the words hold ("24", "%d:00"), in the digits of the language and leaves a text put into them as it
+  is, and AppLanguage.locale takes Arabic with Arabic-Indic digits for dates, times, sizes and plurals, where it took
+  0 to 9 before; the calendar, the clock and the region of formats set on the phone stay. The words of an album count
+  in the same digits, in the app and in the push its extension words. Its places are those of the desktop that iOS
+  has: it has no count of nodes, no size of the interface, no band of an update and no "+3" over the faces of a group.
+  A member's stand-in name ("Peer 7") keeps 0 to 9. Checked on the simulator, each test twice: AppDigitsTests reads
+  each kind of number in Arabic, English and Russian with the language switched while the app runs, and with the
+  classes of the places, of the album and of the forwards 560 runs of 560 pass; the snapshots of an entry and a call
+  of the log, a row of the list and the day strip in Arabic, light and dark, pass with the other snapshot classes the
+  change reaches (347 tests, one skipped by its class); 15 mutants, Arabic kept at @numbers=latn among them, are all
+  killed. Not seen on a phone yet: by hand first, in Arabic, the list, a chat with a voice message, a video, an album
+  and a call, the push of an album, the day strip and the dossier, a group's header and dossier, the PIN screen, and
+  the same with VoiceOver.
 - Ctrl+P on the desktop (UX-1, 2 December): held, it is talk in a voice call of an old group (Command+P on macOS),
   as the held button of Android's call of an old group is: the mic is on while the keys are held, and as it was once
   they are let go. It used to turn the mic over at each press and each release, so the repeat of a held key made it

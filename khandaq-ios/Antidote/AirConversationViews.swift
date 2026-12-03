@@ -218,7 +218,8 @@ final class AirDayAxisView: UIView {
         for value in stride(from: 0, through: 24, by: 6) {
             let label = airLabel(.caption, color: KQColor.ink3)
             label.font = KQFont.tabular(KQFont.font(.caption))
-            label.text = "\(value)"
+            // In the digits of the app's language (UX-1, CNT-10).
+            label.text = AppDigits.number(value)
             addSubview(label)
             labels.append(label)
         }

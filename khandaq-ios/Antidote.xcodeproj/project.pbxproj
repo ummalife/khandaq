@@ -142,6 +142,8 @@
 		1160B67E1D5F9993002DF75B /* KeychainManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1160B67D1D5F9993002DF75B /* KeychainManager.swift */; };
 		1160B6821D5FC7CC002DF75B /* KeychainManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1160B6801D5FC7CC002DF75B /* KeychainManagerTests.swift */; };
 		KQOWNNODE000000000000001 /* OwnNodeSendTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQOWNNODE000000000000002 /* OwnNodeSendTests.swift */; };
+		KQAPPDIGITS0000000000001 /* AppDigitsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQAPPDIGITS0000000000002 /* AppDigitsTests.swift */; };
+		KQAPPDIGITS0000000000003 /* AirDigitsSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQAPPDIGITS0000000000004 /* AirDigitsSnapshotTest.swift */; };
 		KQCAPORDER00000000000001 /* OwnCaptionOrderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQCAPORDER00000000000002 /* OwnCaptionOrderTests.swift */; };
 		KQW1BATCHT00000000000001 /* GroupMediaBatchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQW1BATCHT00000000000002 /* GroupMediaBatchTests.swift */; };
 		KQALBUMTST00B00000000000 /* MediaAlbumVectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQALBUMTST00R00000000000 /* MediaAlbumVectorTests.swift */; };
@@ -787,6 +789,8 @@
 		1160B67D1D5F9993002DF75B /* KeychainManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KeychainManager.swift; sourceTree = "<group>"; };
 		1160B6801D5FC7CC002DF75B /* KeychainManagerTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KeychainManagerTests.swift; sourceTree = "<group>"; };
 		KQOWNNODE000000000000002 /* OwnNodeSendTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OwnNodeSendTests.swift; sourceTree = "<group>"; };
+		KQAPPDIGITS0000000000002 /* AppDigitsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppDigitsTests.swift; sourceTree = "<group>"; };
+		KQAPPDIGITS0000000000004 /* AirDigitsSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirDigitsSnapshotTest.swift; sourceTree = "<group>"; };
 		KQCAPORDER00000000000002 /* OwnCaptionOrderTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OwnCaptionOrderTests.swift; sourceTree = "<group>"; };
 		KQW1BATCHT00000000000002 /* GroupMediaBatchTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupMediaBatchTests.swift; sourceTree = "<group>"; };
 		KQALBUMTST00R00000000000 /* MediaAlbumVectorTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaAlbumVectorTests.swift; sourceTree = "<group>"; };
@@ -1544,6 +1548,8 @@
 				1160B6801D5FC7CC002DF75B /* KeychainManagerTests.swift */,
 				KQCAPORDER00000000000002 /* OwnCaptionOrderTests.swift */,
 				KQOWNNODE000000000000002 /* OwnNodeSendTests.swift */,
+				KQAPPDIGITS0000000000002 /* AppDigitsTests.swift */,
+				KQAPPDIGITS0000000000004 /* AirDigitsSnapshotTest.swift */,
 				KQW1BATCHT00000000000002 /* GroupMediaBatchTests.swift */,
 				KQALBUMTST00R00000000000 /* MediaAlbumVectorTests.swift */,
 				KQALBUMTST01R00000000000 /* MediaAlbumTests.swift */,
@@ -2815,6 +2821,8 @@
 				1160B6821D5FC7CC002DF75B /* KeychainManagerTests.swift in Sources */,
 				KQCAPORDER00000000000001 /* OwnCaptionOrderTests.swift in Sources */,
 				KQOWNNODE000000000000001 /* OwnNodeSendTests.swift in Sources */,
+				KQAPPDIGITS0000000000001 /* AppDigitsTests.swift in Sources */,
+				KQAPPDIGITS0000000000003 /* AirDigitsSnapshotTest.swift in Sources */,
 				KQW1BATCHT00000000000001 /* GroupMediaBatchTests.swift in Sources */,
 				KQALBUMTST00B00000000000 /* MediaAlbumVectorTests.swift in Sources */,
 				KQALBUMTST01B00000000000 /* MediaAlbumTests.swift in Sources */,

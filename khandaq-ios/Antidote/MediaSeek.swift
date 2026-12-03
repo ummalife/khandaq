@@ -74,16 +74,17 @@ enum MediaSeek {
         return position < duration - min(1, duration / 10)
     }
 
-    /// "0:42", or "1:02:03" from an hour on; a time that is not a number, or below 0, is "0:00".
+    /// "0:42", or "1:02:03" from an hour on; a time that is not a number, or below 0, is "0:00". In the digits of the
+    /// app's language (UX-1, CNT-10).
     static func timeText(_ seconds: TimeInterval) -> String {
         guard seconds.isFinite, seconds >= 0 else {
-            return "0:00"
+            return AppDigits.local("0:00")
         }
         let total = Int(seconds.rounded(.down))
         if total >= 3600 {
-            return String(format: "%d:%02d:%02d", total / 3600, total / 60 % 60, total % 60)
+            return AppDigits.local(String(format: "%d:%02d:%02d", total / 3600, total / 60 % 60, total % 60))
         }
-        return String(format: "%d:%02d", total / 60, total % 60)
+        return AppDigits.local(String(format: "%d:%02d", total / 60, total % 60))
     }
 
     /// Moves `target` to `fraction` of its length; it plays on if it played and waits if it waited. The time moved to;

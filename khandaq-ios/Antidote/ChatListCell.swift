@@ -100,7 +100,7 @@ class ChatListCell: BaseCell {
         let unread = chatModel.unreadCount
         if unread > 0 {
             unreadBadge.isHidden = false
-            unreadBadge.text = unread > 99 ? "99+" : "\(unread)"
+            unreadBadge.text = unread > 99 ? AppDigits.local("99+") : AppDigits.number(unread)
             unreadBadge.backgroundColor = theme.colorForType(.ChatListCellUnreadArrowBackground)
         } else {
             unreadBadge.isHidden = true

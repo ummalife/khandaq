@@ -983,7 +983,7 @@ extension ActiveSessionCoordinator: NotificationCoordinatorDelegate {
     }
 
     func notificationCoordinator(_ coordinator: NotificationCoordinator, updateFriendsBadge badge: Int) {
-        let text: String? = (badge > 0) ? "\(badge)" : nil
+        let text: String? = (badge > 0) ? AppDigits.number(badge) : nil
 
         switch InterfaceIdiom.current() {
             case .iPhone:

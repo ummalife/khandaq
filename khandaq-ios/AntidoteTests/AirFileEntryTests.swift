@@ -210,10 +210,11 @@ class AirFileEntryTests: XCTestCase {
         XCTAssertEqual(AirByteSize.text(1_260_000_000, locale: russian), "1,26 ГБ")
 
         use("ar")
-        // The locale the app takes for Arabic on an English iPhone: Western digits.
+        // The locale the app takes for Arabic on an English iPhone: Arabic-Indic digits and the Arabic decimal mark
+        // (UX-1, CNT-10).
         let arabic = AppLanguage.locale(forLanguage: "ar", system: english)
-        XCTAssertEqual(AirByteSize.text(1_260_000, locale: arabic), "1.3 م.ب")
-        XCTAssertEqual(AirByteSize.text(1_260_000_000, locale: arabic), "1.26 غ.ب")
+        XCTAssertEqual(AirByteSize.text(1_260_000, locale: arabic), "١٫٣ م.ب")
+        XCTAssertEqual(AirByteSize.text(1_260_000_000, locale: arabic), "١٫٢٦ غ.ب")
     }
 
     func testSizesSpeakTheAppLanguage() {
@@ -222,10 +223,12 @@ class AirFileEntryTests: XCTestCase {
         XCTAssertEqual(AirByteSize.text(512, locale: Locale(identifier: "ru_RU")), "512 Б")
 
         use("ar")
-        // Western digits, as everywhere else in the app.
-        let arabic = AirByteSize.text(12_600_000, locale: Locale(identifier: "ar@numbers=latn"))
-        XCTAssertTrue(arabic.contains("12"), arabic)
+        // Arabic-Indic digits and the Arabic decimal mark, as every number of ours in Arabic (UX-1, CNT-10).
+        let arabic = AirByteSize.text(12_600_000)
+        // Code point for code point: a plain search of a text that holds Arabic finds "١٢" where "12" stands.
+        XCTAssertNotNil(arabic.range(of: "١٢٫٦", options: .literal), arabic)
         XCTAssertFalse(arabic.contains("MB"), arabic)
+        XCTAssertNil(arabic.rangeOfCharacter(from: CharacterSet(charactersIn: "0123456789")), arabic)
 
         use("zh")
         XCTAssertEqual(AirByteSize.text(12_600_000, locale: Locale(identifier: "zh_CN")), "12.6 MB")
@@ -701,6 +704,25 @@ class ChatFileMediaLoaderTests: XCTestCase {
                        "the cached preview of a video has lost its length")
         XCTAssertEqual(preview(of: path)?.durationText, String(timeInterval: 3),
                        "a preview loaded again from the cache has lost its length")
+    }
+
+    /// KHANDAQ (UX-1, CNT-10): the cache keeps the length, not its words, so a switch of the language while the app runs
+    /// reaches a video bound again from it: its length in the digits of the language of now.
+    func testAVideoFromTheCacheSaysItsLengthInTheLanguageOfNow() throws {
+        let savedLanguage = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
+        let savedAppleLanguages = UserDefaults.standard.object(forKey: "AppleLanguages")
+        defer {
+            UserDefaults.standard.set(savedLanguage, forKey: AppLanguage.storageKey)
+            UserDefaults.standard.set(savedAppleLanguages, forKey: "AppleLanguages")
+            AppLanguage.applyAtLaunch()
+        }
+        AppLanguage.set("en")
+        let path = try video(seconds: 3)
+        XCTAssertEqual(preview(of: path)?.durationText, "00:03")
+        AppLanguage.set("ar")
+        XCTAssertEqual(ChatFileMediaLoader.cachedPreview(for: path)?.durationText, "٠٠:٠٣")
+        AppLanguage.set("en")
+        XCTAssertEqual(ChatFileMediaLoader.cachedPreview(for: path)?.durationText, "00:03")
     }
 }
 

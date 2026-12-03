@@ -638,7 +638,7 @@ enum PushPreviewText {
         switch language {
             case "ru":
                 // The Russian words for photo and video do not change with the number.
-                return "\(count) " + (video ? "видео" : "фото")
+                return number(count, language: language) + " " + (video ? "видео" : "фото")
             case "ar":
                 switch count {
                     case 1:
@@ -646,18 +646,34 @@ enum PushPreviewText {
                     case 2:
                         return video ? "فيديوهان" : "صورتان"
                     case 3...10:
-                        return "\(count) " + (video ? "فيديوهات" : "صور")
+                        return number(count, language: language) + " " + (video ? "فيديوهات" : "صور")
                     default:
-                        return "\(count) " + (video ? "فيديو" : "صورة")
+                        return number(count, language: language) + " " + (video ? "فيديو" : "صورة")
                 }
             case "zh":
-                return "\(count) " + (video ? "个视频" : "张照片")
+                return number(count, language: language) + " " + (video ? "个视频" : "张照片")
             default:
                 if count == 1 {
                     return "1 " + (video ? "video" : "photo")
                 }
-                return "\(count) " + (video ? "videos" : "photos")
+                return number(count, language: language) + " " + (video ? "videos" : "photos")
         }
+    }
+
+    /// KHANDAQ (UX-1, CNT-10; DESIGN.md, Digits): `count` in the digits of `language`, Arabic-Indic in Arabic and 0 to
+    /// 9 in the others, with no separator of thousands. The app writes its counts with AppDigits.number, which the
+    /// extension does not have; AppDigitsTests holds the two to the same digits.
+    static func number(_ count: Int, language: String) -> String {
+        let written = String(count)
+        guard language == "ar" else {
+            return written
+        }
+        var scalars = String.UnicodeScalarView()
+        for scalar in written.unicodeScalars {
+            let value = scalar.value
+            scalars.append(value >= 0x30 && value <= 0x39 ? Unicode.Scalar(value - 0x30 + 0x660) ?? scalar : scalar)
+        }
+        return String(scalars)
     }
 
     /// The line for a message of `kind`: the text itself, or what kind of file it is.

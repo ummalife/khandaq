@@ -1456,11 +1456,12 @@ class AirGroupModelTests: XCTestCase {
         XCTAssertNil(AirGroupSettingsText.peerLimit(from: "12a"))
         XCTAssertNil(AirGroupSettingsText.peerLimit(from: "1.5"))
         XCTAssertNil(AirGroupSettingsText.peerLimit(from: "99999999999999999999"))
-        // A count as the region writes it, with its grouping (the separator is the region's).
+        // A count as the region writes it, with its grouping (the separator is the region's), in the digits of the
+        // language (UX-1, CNT-10): Arabic-Indic in Arabic.
         for language in ["en", "ru", "ar"] {
             use(language)
             let written = AirGroupSettingsText.number(65535)
-            XCTAssertEqual(written.filter { $0.isNumber }, "65535", language)
+            XCTAssertEqual(written.filter { $0.isNumber }, AppDigits.local("65535", language: language), language)
             XCTAssertNotEqual(written, "65535", "no grouping in \(language)")
         }
     }

@@ -702,7 +702,7 @@ private extension ChatInputView {
         recordingTimerLabel = UILabel()
         recordingTimerLabel.font = KQFont.tabular(KQFont.font(.body))
         recordingTimerLabel.textColor = theme.colorForType(.NormalText)
-        recordingTimerLabel.text = "0:00"
+        recordingTimerLabel.text = AppDigits.local("0:00")
         recordingBar.addSubview(recordingTimerLabel)
 
         // KHANDAQ (#35): slide-to-cancel hint, centered in the recording bar during a hold.
@@ -958,7 +958,7 @@ private extension ChatInputView {
         recordingTimerLabel.alpha = 1.0
         updateSlideToCancelHint()
         recordingClock.start(at: Date())
-        recordingTimerLabel.text = "0:00"
+        recordingTimerLabel.text = AppDigits.local("0:00")
         recordingTimer?.invalidate()
         recordingTimer = ChatInputView.scheduleRecordingTimer(interval: 0.2) { [weak self] _ in
             self?.updateRecordingTimerLabel()
@@ -1010,7 +1010,8 @@ private extension ChatInputView {
     func updateRecordingTimerLabel() {
         guard let elapsed = recordingClock.elapsed(at: Date()) else { return }
         let total = Int(elapsed)
-        recordingTimerLabel.text = String(format: "%d:%02d", total / 60, total % 60)
+        // In the digits of the app's language (UX-1, CNT-10).
+        recordingTimerLabel.text = AppDigits.local(String(format: "%d:%02d", total / 60, total % 60))
     }
 }
 

@@ -391,7 +391,7 @@ class AirConversationModelTests: XCTestCase {
         XCTAssertEqual(AirPresenceLine.awayText(seconds: 5 * 86400), "не в сети 5 дней")
 
         use("ar")
-        XCTAssertEqual(AirPresenceLine.awayText(seconds: 2 * 60), "غير متصل منذ 2 دقيقتين")
+        XCTAssertEqual(AirPresenceLine.awayText(seconds: 2 * 60), "غير متصل منذ ٢ دقيقتين")
     }
 
     // MARK: - Under the field

@@ -301,9 +301,7 @@ final class AirPinKey: UIControl {
 
     /// The digit as the app's language writes it (Arabic-Indic digits in Arabic).
     static func numeral(_ digit: Int) -> String {
-        let formatter = NumberFormatter()
-        formatter.locale = Locale(identifier: AppLanguage.current)
-        return formatter.string(from: NSNumber(value: digit)) ?? String(digit)
+        return AppDigits.number(digit)
     }
 
     private func applyColors() {

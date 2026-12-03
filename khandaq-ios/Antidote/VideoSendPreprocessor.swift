@@ -697,7 +697,14 @@ enum ChatFileMediaLoader {
 
     struct Preview {
         let image: UIImage
-        let durationText: String?
+        /// The length of the video; nil when it is not known.
+        let seconds: TimeInterval?
+
+        /// The length in its corner, in the digits of the app's language as it is now (UX-1, CNT-10): the cache
+        /// outlives a switch of the language.
+        var durationText: String? {
+            return seconds.map { String(timeInterval: $0) }
+        }
     }
 
     /// A preview as NSCache holds it: an object.
@@ -828,8 +835,7 @@ enum ChatFileMediaLoader {
             }
 
             let seconds = CMTimeGetSeconds(asset.duration)
-            let durationText = seconds.isFinite && seconds > 0 ? String(timeInterval: seconds) : nil
-            let preview = Preview(image: image, durationText: durationText)
+            let preview = Preview(image: image, seconds: seconds.isFinite && seconds > 0 ? seconds : nil)
             previewCache.setObject(CachedPreview(preview), forKey: path as NSString)
 
             DispatchQueue.main.async {

@@ -7711,6 +7711,8 @@ public class MainActivity extends AppCompatActivity
         //}
         global_last_activity_for_battery_savings_ts = System.currentTimeMillis();
         global_last_activity_outgoung_ft_ts = System.currentTimeMillis();
+        // KHANDAQ (task 14, docs/LARGE-FILES.md section 5): the phone stays awake while the file goes.
+        TransferWakeLock.moved();
 
         // HelperGeneric.logI(TAG, "file_chunk_request:" + friend_number + ":" + file_number + ":" + position + ":" + length);
 
@@ -8543,6 +8545,8 @@ public class MainActivity extends AppCompatActivity
         //}
         global_last_activity_for_battery_savings_ts = System.currentTimeMillis();
         global_last_activity_incoming_ft_ts = System.currentTimeMillis();
+        // KHANDAQ (task 14, docs/LARGE-FILES.md section 5): the phone stays awake while the file comes.
+        TransferWakeLock.moved();
 
         //HelperGeneric.logI(TAG, "file_recv_chunk:" + friend_number + ":fn==" + file_number + ":position=" + position + ":length=" + length + ":data len=" + data.length + ":data=" + data);
         //HelperGeneric.logI(TAG, "file_recv_chunk:--START--");

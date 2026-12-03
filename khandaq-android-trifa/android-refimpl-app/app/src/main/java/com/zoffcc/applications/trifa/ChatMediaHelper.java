@@ -709,6 +709,8 @@ public final class ChatMediaHelper
                     {
                         frame = extractVideoFrame(localPath);
                         durationMs = extractVideoDurationMs(localPath);
+                        // KHANDAQ (task 14, part 2): its shape for the grid of an album, told with its length.
+                        MediaAlbumShapes.keepVideo(vfsPath, localPath);
                     }
                 }
                 catch (Exception e)

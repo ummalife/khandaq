@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Random;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
@@ -302,6 +303,33 @@ public class MediaAlbumTest
         assertEquals(6, MediaAlbum.countedUnread(6, true, Collections.<MediaAlbum.Row>emptyList()));
         // One item only: a photo with its caption, two messages.
         assertEquals(2, MediaAlbum.countedUnread(2, true, Arrays.asList(unread.get(0), unread.get(3))));
+    }
+
+    // ---- the shapes (task 14, part 2) ----
+
+    /**
+     * KHANDAQ (task 14, part 2, 03.12.2026, DESIGN-media-albums.md 4.3): the grid an album draws is that of its count
+     * while a cell has no picture, and that of the shapes once every cell has one; shapes that lay nothing out, or
+     * fewer of them than cells, leave the grid of the count.
+     */
+    @Test
+    public void an_album_is_drawn_by_its_shapes_once_every_cell_has_one()
+    {
+        final MediaAlbum.Drawn count = MediaAlbum.drawnCells(3, 400, false);
+        assertArrayEquals(count.cells, MediaAlbum.drawnFor(3, null, 400, false).cells);
+        assertArrayEquals(count.cells, MediaAlbum.drawnFor(3, new int[]{1500, 667}, 400, false).cells);
+        assertArrayEquals(count.cells, MediaAlbum.drawnFor(3, new int[]{1500, 0, 1001}, 400, false).cells);
+        final int[] shapes = {1500, 667, 1001};
+        final MediaAlbum.Drawn shaped = MediaAlbum.drawnFor(3, shapes, 400, false);
+        assertArrayEquals(MediaAlbum.drawnShapedCells(shapes, 400, false).cells, shaped.cells);
+        assertEquals(MediaAlbum.drawnShapedCells(shapes, 400, false).height, shaped.height);
+        // The landscape alone in its row, as wide as the grid; the portrait beside the square, narrower than it.
+        assertEquals(400, shaped.cells[0][2]);
+        assertTrue(shaped.cells[1][2] < shaped.cells[2][2]);
+        assertNotEquals(count.height, shaped.height);
+        // Mirrored for a language written from the right, as the grid of the count is.
+        final MediaAlbum.Drawn mirrored = MediaAlbum.drawnFor(3, shapes, 400, true);
+        assertEquals(400 - shaped.cells[1][0] - shaped.cells[1][2], mirrored.cells[1][0]);
     }
 
     // ---- the progress of the whole album (task 14) ----

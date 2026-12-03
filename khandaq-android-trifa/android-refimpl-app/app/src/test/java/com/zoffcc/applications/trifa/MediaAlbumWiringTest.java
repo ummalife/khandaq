@@ -160,13 +160,13 @@ public class MediaAlbumWiringTest
         // Read right to left, the grid is mirrored; it is as wide as its bubble has it (#102).
         assertInOrder(java("MediaAlbumUi.java"),
                       "place(width,getLayoutDirection()==View.LAYOUT_DIRECTION_RTL);",
-                      "MediaAlbum.drawnCells(count,width,mirrored);");
+                      "MediaAlbum.drawnFor(count,shapes,width,mirrored);");
         // QA 01.12: a video's cell shows its length over itself, at its start, inside it; its picture, cropped to
         // the cell, draws no badge (which lost its start or all of it). Since the bubbles (#102) a video on its own
         // shows its length the same way, and no picture has corners of its own: the bubble cuts it.
         final String ui = java("MediaAlbumUi.java");
         assertTrue(ui.contains("ChatMediaHelper.bindVideoPreview(context,cell.path,cell.id,cell.exportPath,picture,"
-                               + "durationMs->showLength(key,durationMs));"));
+                               + "durationMs->{showLength(key,durationMs);"));
         assertTrue(ui.contains("newLayoutParams(LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT,"
                                + "Gravity.TOP|Gravity.START);"));
         assertTrue(ui.contains("finalStringlabel=MediaAlbum.videoLength(durationMs);"));
@@ -338,6 +338,44 @@ public class MediaAlbumWiringTest
                       "MediaSendPreviewHelper.handlePreviewResult(this,data,MediaSendPreviewHelper.TARGET_FRIEND,");
         assertTrue(java("MediaSendPreviewHelper.java").contains(
                 "elseif(friendnum>=0&&(contextinstanceofMessageListActivity||contextinstanceofShareActivity))"));
+    }
+
+    /**
+     * KHANDAQ (task 14, part 2, 03.12.2026, DESIGN-media-albums.md 4.3): the grid is laid out by the shapes of the
+     * pictures of its cells once all of them are known, and again when a cell finds its shape; a photo's shape is read
+     * from its file with its EXIF turn, a video's with its first picture, from its header and its rotation.
+     */
+    @Test
+    public void the_grid_takes_the_shapes_of_its_pictures()
+    {
+        final String ui = java("MediaAlbumUi.java");
+        assertInOrder(ui, "int[]cellShapes(){", "shapes[i]=((CellView)getChildAt(i)).shape();",
+                      "if(shapes[i]<=0){returnnull;}");
+        assertInOrder(ui, "privatevoidplace(finalintwidth,finalbooleanmirrored)", "finalint[]shapes=cellShapes();",
+                      "||!java.util.Arrays.equals(shapes,drawnShapes)",
+                      "drawn=(count==0)?null:MediaAlbum.drawnFor(count,shapes,width,mirrored);");
+        assertInOrder(ui, "privatevoidtakeShape(finalStringkey,finalintq)", "shape=q;",
+                      "((AlbumGridView)getParent()).shapesChanged();");
+        assertInOrder(ui, "voidshapesChanged(){", "requestLayout();");
+        assertInOrder(ui, "voidshow(finalAlbumalbum,finalViewitemView)", "MediaAlbum.progressOf(ours,",
+                      "shapesChanged();}");
+        assertInOrder(ui, "privatevoidshowPicture(finalContextcontext,finalCellcell)", "if(key.equals(shown)){return;}",
+                      "shape=0;", "if(cell.video)");
+        assertInOrder(ui, "privatevoidclearPicture(finalContextcontext){shape=0;");
+        assertInOrder(ui, "shape=MediaAlbumShapes.known(cell.path);", "showLength(key,durationMs);",
+                      "takeShape(key,MediaAlbumShapes.known(cell.path));", "shape=MediaAlbumShapes.known(cell.path);",
+                      "MediaAlbumShapes.findPhoto(context,cell.path,q->takeShape(key,q));");
+        assertInOrder(java("ChatMediaHelper.java"), "durationMs=extractVideoDurationMs(localPath);",
+                      "MediaAlbumShapes.keepVideo(vfsPath,localPath);");
+        final String shapes = java("MediaAlbumShapes.java");
+        assertInOrder(shapes, "finalint[]size=AirFileEntry.uprightSize(app,path);",
+                      "q=(size==null)?0:MediaAlbum.shapeOf(size[0],size[1]);");
+        assertInOrder(shapes, "finalbooleanturned=(rotation%180)!=0;",
+                      "finalintq=turned?MediaAlbum.shapeOf(height,width):MediaAlbum.shapeOf(width,height);");
+        assertInOrder(java("AirFileEntry.java"), "staticint[]uprightSize(",
+                      "orientation==ExifInterface.ORIENTATION_ROTATE_90",
+                      "returnturned?newint[]{bounds.outHeight,bounds.outWidth}"
+                      + ":newint[]{bounds.outWidth,bounds.outHeight};");
     }
 
     @Test

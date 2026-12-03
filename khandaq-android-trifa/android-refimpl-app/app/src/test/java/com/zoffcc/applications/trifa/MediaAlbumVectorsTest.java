@@ -188,6 +188,83 @@ public class MediaAlbumVectorsTest
         assertEquals(45, checked);
     }
 
+    // ---- the shapes (section 4.3, task 14 part 2) ----
+
+    /**
+     * KHANDAQ (task 14, part 2, 03.12.2026): the shape of a picture, held from 1:2 to 2:1, and the grid of items by
+     * their shapes: the rows of section 4.1, each as high as its shapes make it fill the width, the cell alone in its
+     * row never taller than wide; drawn as the grid of section 4.1 is.
+     */
+    @Test
+    public void shapes_lay_the_grid_out_as_the_vectors_say()
+    {
+        int checked = 0;
+        for (final JsonElement e : vectors().getAsJsonArray("shapes"))
+        {
+            final JsonObject v = e.getAsJsonObject();
+            assertEquals(v.toString(), v.get("q").getAsInt(),
+                         MediaAlbum.shapeOf(v.get("width").getAsInt(), v.get("height").getAsInt()));
+            checked++;
+        }
+        assertEquals(7, checked);
+        assertEquals(0, MediaAlbum.shapeOf(0, 100));
+        assertEquals(0, MediaAlbum.shapeOf(100, 0));
+
+        checked = 0;
+        int drawnChecked = 0;
+        for (final JsonElement e : vectors().getAsJsonArray("shaped"))
+        {
+            final JsonObject v = e.getAsJsonObject();
+            final JsonArray qs = v.getAsJsonArray("shapes");
+            final int[] shapes = new int[qs.size()];
+            for (int i = 0; i < shapes.length; i++)
+            {
+                shapes[i] = qs.get(i).getAsInt();
+            }
+            final MediaAlbum.Shaped shaped = MediaAlbum.shapedCells(shapes);
+            assertArrayEquals(v.toString(), ints(v.getAsJsonArray("cells")), shaped.cells);
+            assertEquals(v.toString(), v.getAsJsonArray("canvas").get(1).getAsInt(), shaped.height);
+            if (v.has("width"))
+            {
+                final MediaAlbum.Drawn drawn = MediaAlbum.drawnShapedCells(shapes, v.get("width").getAsInt(),
+                                                                           v.get("mirrored").getAsBoolean());
+                assertArrayEquals(v.toString(), ints(v.getAsJsonArray("drawn")), drawn.cells);
+                assertEquals(v.toString(), v.get("height").getAsInt(), drawn.height);
+                drawnChecked++;
+            }
+            checked++;
+        }
+        assertEquals(9, checked);
+        assertEquals(1, drawnChecked);
+
+        // The rows of section 4.1 for every count the tag reads, and squares lay out as its grid does, but for 3.
+        assertArrayEquals(new int[]{2}, MediaAlbum.rowsOf(2));
+        assertArrayEquals(new int[]{1, 2}, MediaAlbum.rowsOf(3));
+        assertArrayEquals(new int[]{2, 2, 3, 3}, MediaAlbum.rowsOf(10));
+        assertArrayEquals(new int[]{3, 4, 4, 4}, MediaAlbum.rowsOf(15));
+        assertArrayEquals(new int[]{4, 4, 4, 4, 4}, MediaAlbum.rowsOf(20));
+        assertEquals(0, MediaAlbum.rowsOf(1).length);
+        assertEquals(0, MediaAlbum.rowsOf(21).length);
+        for (int n = MediaAlbum.MIN_COUNT; n <= MediaAlbum.MAX_COUNT; n++)
+        {
+            final int[] squares = new int[n];
+            java.util.Arrays.fill(squares, 1000);
+            final MediaAlbum.Shaped shaped = MediaAlbum.shapedCells(squares);
+            assertEquals(n, shaped.cells.length);
+            if (n != 3)
+            {
+                assertArrayEquals("n=" + n, MediaAlbum.gridCells(n), shaped.cells);
+                assertEquals("n=" + n, MediaAlbum.canvasHeight(n), shaped.height);
+            }
+        }
+        // A shape not held to 1:2 to 2:1, or a count outside 2..20, lays nothing out.
+        assertEquals(0, MediaAlbum.shapedCells(new int[]{1000, 0}).cells.length);
+        assertEquals(0, MediaAlbum.shapedCells(new int[]{2001, 1000}).cells.length);
+        assertEquals(0, MediaAlbum.shapedCells(new int[]{1000}).cells.length);
+        assertEquals(0, MediaAlbum.shapedCells(new int[21]).cells.length);
+        assertEquals(0, MediaAlbum.shapedCells(null).cells.length);
+    }
+
     // ---- names and words ----
 
     @Test

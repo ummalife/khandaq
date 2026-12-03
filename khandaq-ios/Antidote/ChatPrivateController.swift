@@ -72,6 +72,8 @@ class ChatPrivateController: PortraitChatController {
     // marks everything read) — its cell shows the "Непрочитанные сообщения" band and the chat opens
     // scrolled to it. Shared with groups since ideas 1 (AirUnreadBand).
     fileprivate var unreadBand = AirUnreadBand.none
+    /// KHANDAQ (02.12.2026, inbox #104): the band again once the conversation was off the screen and is back.
+    fileprivate lazy var absenceMark = AirAbsenceMark(host: self)
     // KHANDAQ: message search in 1:1 chats (parity with groups) — filters the list to matches.
     fileprivate var messageSearchQuery = ""
     fileprivate var messageSearchController: UISearchController?
@@ -371,6 +373,12 @@ class ChatPrivateController: PortraitChatController {
         replyController.restorePending(forChatId: chat.uniqueIdentifier, theme: theme)
         addMessagesNotification()
         updateEncryptionBannerVisibility()
+        // KHANDAQ (02.12.2026, inbox #104): made now, to hear the app go to the background; a touch anywhere in the
+        // conversation is the person at work in it.
+        let absenceMark = self.absenceMark
+        view.addGestureRecognizer(AirTouchWatch { [weak absenceMark] in
+            absenceMark?.touched()
+        })
 
         createNavigationViews()
         addFriendNotification()
@@ -576,6 +584,8 @@ class ChatPrivateController: PortraitChatController {
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        // KHANDAQ (02.12.2026, inbox #104): off the screen, while it still counts as in front.
+        absenceMark.left()
         isConversationOnScreen = false
 
         // KHANDAQ: mark read on EXIT too — viewWillAppear alone misses messages that arrived while the
@@ -611,6 +621,7 @@ class ChatPrivateController: PortraitChatController {
 
         isConversationOnScreen = true
         reportSeenIfVisible()
+        absenceMark.backIfShown()
     }
 
     /// KHANDAQ (Figma): on open, jump to the first unread incoming message (its cell carries the
@@ -2417,6 +2428,7 @@ private extension ChatPrivateController {
         chatInputView.useAirStyle()
         chatInputView.onTextChanged = { [weak self] _ in
             self?.updateComposeLimit()
+            self?.absenceMark.touched()
         }
         chatInputViewManager.onSendFailed = { [weak self] text, _ in
             guard let self = self, self.friend != nil, !self.chat.isSavedMessages else {
@@ -2576,6 +2588,11 @@ private extension ChatPrivateController {
                     }
                     self.reportSeenAfterThisChange()
                 case .update(_, let deletions, let insertions, let modifications):
+                    // KHANDAQ (02.12.2026, inbox #104): once the log is through with the change, what came while it
+                    // was off the screen, or comes while what was missed may, takes the line.
+                    defer {
+                        self.absenceMark.messagesChanged()
+                    }
                     // KHANDAQ (media albums): an album whose rows came, went or changed is drawn again.
                     self.noteAlbumMotion(insertions: insertions, modifications: modifications)
                     let albumsChanged = self.refreshAlbumLog()
@@ -3063,6 +3080,8 @@ private extension ChatPrivateController {
         if messages.count > 0, messages[0].isOutgoing() {
             // KHANDAQ (29.11.2026, the way back from a quote): a message sent ends the way back.
             replyReturns.clear()
+            // KHANDAQ (02.12.2026, inbox #104): and what was missed: from here on what comes is seen as it comes.
+            absenceMark.touched()
             toggleNewMessageView(show: false)
             scrollToNewestMessage()
             return
@@ -3621,6 +3640,7 @@ private extension ChatPrivateController {
 // KHANDAQ: 1:1 message search (mirrors the group implementation — filter the list to matches).
 extension ChatPrivateController: UISearchResultsUpdating {
     func updateSearchResults(for searchController: UISearchController) {
+        absenceMark.touched()
         let newQuery = searchController.searchBar.text ?? ""
         guard newQuery != messageSearchQuery else {
             return
@@ -3740,6 +3760,66 @@ extension ChatPrivateController: UISearchResultsUpdating {
         }
         tableView?.reloadData()
         return true
+    }
+}
+
+// MARK: - The conversation left and back (KHANDAQ, 02.12.2026, inbox #104)
+
+extension ChatPrivateController: AirAbsenceHost {
+    var absenceMessages: Results<OCTMessageAbstract> {
+        return messages
+    }
+
+    var absenceOnScreen: Bool {
+        return isConversationOnScreen
+    }
+
+    var absenceCovered: Bool {
+        return dossierView != nil || AirAbsenceMark.isCovered(self)
+    }
+
+    var absenceLogTakesLine: Bool {
+        return messageSearchQuery.isEmpty
+    }
+
+    var absenceAtEnd: Bool {
+        return tableView?.showsNewestRow({ isFoldedRow($0) }) ?? true
+    }
+
+    func absenceEntry(of message: OCTMessageAbstract) -> OCTMessageAbstract {
+        if let album = albumLog.album(containing: message) {
+            return album.anchor
+        }
+        if message.isCaption {
+            let index = messages.indexOfObject(message)
+            if index >= 0, isMergedCaptionRow(storageIndex: index), let file = messages.object(at: index + 1) {
+                return file
+            }
+        }
+        return message
+    }
+
+    /// The band moves there, the rows round it drawn again; at the return the view goes to it as the conversation
+    /// opens at its band (scrollToFirstUnreadIfNeeded).
+    func absencePut(over entry: OCTMessageAbstract, moves: Bool, returning: Bool) {
+        guard let tableView = tableView, let id = entry.uniqueIdentifier else {
+            return
+        }
+        let index = messages.indexOfObject(entry)
+        if !unreadBand.marks(id) {
+            unreadBand = AirUnreadBand(placedOver: id, jumpIndex: nil)
+            tableView.reloadData()
+        }
+        guard moves, index >= 0 else {
+            return
+        }
+        if returning {
+            unreadBand = AirUnreadBand(placedOver: id, jumpIndex: index)
+            scrollToFirstUnreadIfNeeded()
+        }
+        else if let row = displayIndex(forStorageIndex: index) {
+            tableView.keepTopInView(row: row)
+        }
     }
 }
 
@@ -4614,6 +4694,9 @@ extension ChatPrivateController {
         }
         view.layoutIfNeeded()
         dossierView = dossier
+        // KHANDAQ (02.12.2026, inbox #104): the dossier stands over the whole log, another screen over the
+        // conversation.
+        absenceMark.coverChanged()
         dossier.open()
         titleView.setExpanded(true, animated: true)
     }
@@ -4624,6 +4707,7 @@ extension ChatPrivateController {
             return
         }
         dossierView = nil
+        absenceMark.coverChanged()
         titleView.setExpanded(false, animated: true)
         dossier.close { [weak dossier] in
             dossier?.removeFromSuperview()
@@ -4868,6 +4952,7 @@ extension ChatPrivateController {
         airObservers.forEach { NotificationCenter.default.removeObserver($0) }
         airObservers = []
         NotificationCenter.default.removeObserver(self, name: NSNotification.Name.UIApplicationDidBecomeActive, object: nil)
+        absenceMark.stop()
         if isActiveLocationSharingChat {
             AppDelegate.location_sharing_contact_pubkey = "-1"
             stopLocationSharing()

@@ -199,6 +199,12 @@ struct AirUnreadBand {
         self.jumpIndex = jumpIndex
     }
 
+    /// KHANDAQ (02.12.2026, inbox #104): the band over the message with `messageId`, put there by an absence
+    /// (AirAbsenceMark), with the jump to the storage index `jumpIndex` when the view goes there.
+    init(placedOver messageId: String, jumpIndex: Int?) {
+        self.init(messageId: messageId, jumpIndex: jumpIndex)
+    }
+
     /// Over `count` messages, newest first: `arrival(i)` is when message i came to this device,
     /// `countsAsUnread(i)` whether it is one the unread count counts, `id(i)` its id.
     init(count: Int,

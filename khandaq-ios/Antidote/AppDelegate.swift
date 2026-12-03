@@ -112,7 +112,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     /// did before the scene lifecycle. Under scenes the URL and the notification of a cold launch
     /// arrive in the connection options, so they are handed to the same code paths as before.
     func attachWindow(to windowScene: UIWindowScene, connectionOptions: UIScene.ConnectionOptions) {
-        let window = UIWindow(windowScene: windowScene)
+        // KHANDAQ (02.12.2026, inbox #104): AirWindow tells a conversation of what is presented over it.
+        let window = AirWindow(windowScene: windowScene)
         window.backgroundColor = ThemeAppearance.placeholderBackgroundColor
         AppLanguage.applyDirection(to: window)
 

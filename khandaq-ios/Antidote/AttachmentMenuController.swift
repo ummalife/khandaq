@@ -7,7 +7,8 @@ import SnapKit
 
 /// KHANDAQ design (Figma): the chat "+" opens a small rounded popup anchored above it
 /// (Галерея / Камера / Аудио / Геолокация), instead of a native bottom action sheet.
-final class AttachmentMenuController: UIViewController {
+// KHANDAQ (02.12.2026, inbox #104): a menu over the conversation, which stays in front under it.
+final class AttachmentMenuController: UIViewController, AirPartCover {
     struct Item {
         let title: String
         let systemImage: String

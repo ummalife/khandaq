@@ -1028,7 +1028,12 @@
      "leaving_onlyTheWindowTheChatIsInCounts",
      "leaving_aCoveredWindowIsShownWhereItHidesNothing"
     ],
-    "ios": []
+    "ios": [
+     "testLeaving_theBackgroundOrAnotherScreenLeavesTheConversation",
+     "testWhatCameIsWhatWasNotInTheLogAndAnAlbumIsOne",
+     "testAChatWithAPersonIsBackAtTheFirstThatCame",
+     "testAGroupIsBackAtTheFirstThatCameAndWhatWeSendLeavesTheLine"
+    ]
    }
   },
   {
@@ -1044,7 +1049,11 @@
      "absenceA_whatFitsInTheViewStandsAtItsFoot",
      "aWindowShownMinimizedIsNotBackYet"
     ],
-    "ios": []
+    "ios": [
+     "testReturn_backInFrontWithNothingOverIt",
+     "testAChatWithAPersonIsBackAtTheFirstThatCame",
+     "testAGroupIsBackAtTheFirstThatCameAndWhatWeSendLeavesTheLine"
+    ]
    }
   },
   {
@@ -1057,7 +1066,9 @@
     "desktop": [
      "absenceC_aWindowOnlyInactiveDoesNotMove"
     ],
-    "ios": []
+    "ios": [
+     "testC_inactiveAloneStaysOnTheScreen"
+    ]
    }
   },
   {
@@ -1072,7 +1083,9 @@
      "absenceF_theViewStaysAsTheLineGoesFromAboveIt",
      "absenceB_thePersonWhoReadsFurtherUpStaysThere"
     ],
-    "ios": []
+    "ios": [
+     "testF_aSecondAbsenceTakesTheLine"
+    ]
    }
   },
   {
@@ -1085,7 +1098,9 @@
     "desktop": [
      "absenceG_whatWeSendTakesTheViewToTheEnd"
     ],
-    "ios": []
+    "ios": [
+     "testAGroupIsBackAtTheFirstThatCameAndWhatWeSendLeavesTheLine"
+    ]
    }
   },
   {
@@ -1098,7 +1113,9 @@
     "desktop": [
      "absenceI_aSearchOrAJumpKeepsTheView"
     ],
-    "ios": []
+    "ios": [
+     "testI_aSearchTakesNoLineAndAViewFurtherUpStays"
+    ]
    }
   },
   {
@@ -1112,7 +1129,9 @@
      "absenceJ_aChatOpenedFromTheListIsNoAbsence",
      "leaving_aChatHiddenInACoveredWindowIsNoAbsence"
     ],
-    "ios": []
+    "ios": [
+     "testJ_aConversationLeftForAnotherOneOpensByItsUnreadCount"
+    ]
    }
   },
   {
@@ -1127,7 +1146,9 @@
      "absenceH_nothingCame",
      "absenceD_oursFromAnotherDeviceMakeNoLine"
     ],
-    "ios": []
+    "ios": [
+     "testK_backTwiceWithNothingBetween"
+    ]
    }
   },
   {
@@ -1141,7 +1162,11 @@
      "absenceN_whatWasMissedTakesTheLineAsItComes",
      "absenceN_theLineOfTheReturnStaysInView"
     ],
-    "ios": []
+    "ios": [
+     "testN_whatWasMissedComesUnderTheLine",
+     "testTheAppStoppedWhereItsBeatsStopped",
+     "testAChatWithAPersonKeepsTheLineInViewWhileItCatchesUp"
+    ]
    }
   },
   {
@@ -1158,7 +1183,10 @@
      "absenceP_thePersonAtWorkSeesItAsItComes",
      "absenceP_theFirstTouchEndsTheRest"
     ],
-    "ios": []
+    "ios": [
+     "testP_theFirstTouchEndsIt",
+     "testAChatWithAPersonKeepsTheLineInViewWhileItCatchesUp"
+    ]
    }
   },
   {
@@ -1172,13 +1200,15 @@
      "absenceL_aRowDatedBeforeItCarriesNoLine",
      "absenceM_onlyRowsDatedBeforeItMakeNoLine"
     ],
-    "ios": []
+    "ios": [
+     "testR1_aRowOfTheHistoryIsDatedWhenItWasSent"
+    ]
    }
   }
  ],
  "testFiles": {
   "android": "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/AirUnreadMarkTest.java",
   "desktop": "khandaq-desktop/test/widget/chatdisplayorder_test.cpp",
-  "ios": null
+  "ios": "khandaq-ios/AntidoteTests/AirAbsenceTests.swift"
  }
 }

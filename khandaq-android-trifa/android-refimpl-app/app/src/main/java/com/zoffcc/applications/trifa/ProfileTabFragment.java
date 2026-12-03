@@ -38,13 +38,15 @@ public class ProfileTabFragment extends Fragment
     public void onHiddenChanged(boolean hidden)
     {
         super.onHiddenChanged(hidden);
-        if (!hidden)
+        final Fragment f = getChildFragmentManager().findFragmentById(R.id.profile_tab_container);
+        if (f instanceof ProfileContentFragment)
         {
-            final Fragment f = getChildFragmentManager().findFragmentById(R.id.profile_tab_container);
-            if (f instanceof ProfileContentFragment)
+            if (!hidden)
             {
                 ((ProfileContentFragment) f).reloadProfileFromTox();
             }
+            // KHANDAQ (task 20): Details closed, the state of our node followed and More shown only on this tab.
+            ((ProfileContentFragment) f).onYouTabShown(!hidden);
         }
     }
 }

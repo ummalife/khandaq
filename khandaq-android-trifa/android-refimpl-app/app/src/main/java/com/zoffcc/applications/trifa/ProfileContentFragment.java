@@ -45,6 +45,10 @@ import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.Log;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuInflater;
+import android.view.MenuItem;
+import android.view.SubMenu;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
@@ -64,13 +68,16 @@ import com.google.zxing.common.BitMatrix;
 import com.mikepenz.google_material_typeface_library.GoogleMaterial;
 import com.mikepenz.iconics.IconicsDrawable;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.text.PrecomputedTextCompat;
+import androidx.core.view.MenuProvider;
 import androidx.core.widget.TextViewCompat;
 import androidx.documentfile.provider.DocumentFile;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.Lifecycle;
 import de.hdodenhof.circleimageview.CircleImageView;
 
 import static android.graphics.Color.BLACK;
@@ -127,7 +134,6 @@ public class ProfileContentFragment extends Fragment
     CircleImageView profile_icon = null;
     FloatingActionButton profile_icon_edit = null;
     FloatingActionButton profile_icon_remove = null;
-    ImageView mytoxid_imageview = null;
     TextView mytoxid_textview = null;
     TextView my_toxcapabilities_textview = null;
     EditText mynick_edittext = null;
@@ -152,6 +158,20 @@ public class ProfileContentFragment extends Fragment
     // What the note under Log out was written for, and whether "Password and PIN" was opened since.
     private boolean youPasswordSet = false;
     private boolean youSecurityOpened = false;
+    /** KHANDAQ (task 20): the state of our node under the name, read as the Network screen reads it. */
+    private final Handler youNetworkHandler = new Handler(android.os.Looper.getMainLooper());
+    private final Runnable youNetworkPoll = new Runnable()
+    {
+        @Override
+        public void run()
+        {
+            if (you != null)
+            {
+                you.bindNetwork(AirNetworkActivity.stateNow());
+            }
+            youNetworkHandler.postDelayed(this, AirNetworkActivity.POLL_MS);
+        }
+    };
 
     static Handler profile_handler_s = null;
     private boolean stop_me_netconn = false;
@@ -195,7 +215,6 @@ public class ProfileContentFragment extends Fragment
         profile_icon = view.findViewById(R.id.profile_icon);
         profile_icon_edit = view.findViewById(R.id.profile_icon_edit);
         profile_icon_remove = view.findViewById(R.id.profile_icon_remove);
-        mytoxid_imageview = view.findViewById(R.id.mytoxid_imageview);
         mytoxid_textview = view.findViewById(R.id.mytoxid_textview);
         mynick_edittext = view.findViewById(R.id.mynick_edittext);
         mystatus_message_edittext = view.findViewById(R.id.mystatus_message_edittext);
@@ -479,13 +498,6 @@ public class ProfileContentFragment extends Fragment
             rowStatus.setOnClickListener(v -> openProfileFieldEditor(false));
         }
 
-        // KHANDAQ: "Показать QR-код" opens the MyID QR modal (Figma).
-        final View showQrButton = view.findViewById(R.id.show_qr_button);
-        if (showQrButton != null)
-        {
-            showQrButton.setOnClickListener(v -> showQrModal());
-        }
-
         // KHANDAQ: "Детали" (Figma) — PIN / смена пароля / удаление профиля.
         final View detailsRow = view.findViewById(R.id.profile_details_row);
         if (detailsRow != null)
@@ -549,6 +561,7 @@ public class ProfileContentFragment extends Fragment
         profile_handler_s = profile_handler;
         configureConsumerProfileUi(view);
         buildYouScreen(view);
+        requireActivity().addMenuProvider(youMenu, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
     }
 
     // select new avatar image
@@ -618,6 +631,95 @@ public class ProfileContentFragment extends Fragment
     }
 
     // ---- KHANDAQ (redesign, E17): the You screen (AirYouScreen) and what its controls ask for ----
+
+    /** Whether the profile tab is the one shown: the tab hides its fragment, not this one. */
+    private boolean youTabShown()
+    {
+        final Fragment tab = getParentFragment();
+        return isAdded() && !isHidden() && (tab == null || !tab.isHidden());
+    }
+
+    /**
+     * KHANDAQ (task 20): the tab was shown or hidden. Shown: Details closed, the state of our node followed, More in
+     * the toolbar; hidden: none of them.
+     */
+    void onYouTabShown(final boolean shown)
+    {
+        youNetworkHandler.removeCallbacks(youNetworkPoll);
+        if (shown && you != null)
+        {
+            you.closeDetails();
+        }
+        if (shown && isResumed())
+        {
+            youNetworkPoll.run();
+        }
+        final Activity activity = getActivity();
+        if (activity != null)
+        {
+            activity.invalidateOptionsMenu();
+        }
+    }
+
+    /**
+     * KHANDAQ (task 20, F3): More in the toolbar over My profile, on this tab only: Edit name, Edit status, Change
+     * photo, Show QR code and Log out, each also on the screen. The items answer their own taps: the activity takes
+     * every other item of the toolbar.
+     */
+    private final MenuProvider youMenu = new MenuProvider()
+    {
+        @Override
+        public void onCreateMenu(@NonNull final Menu menu, @NonNull final MenuInflater inflater)
+        {
+            if (!youTabShown() || you == null)
+            {
+                return;
+            }
+            final SubMenu more = menu.addSubMenu(Menu.NONE, R.id.air_you_more, Menu.NONE, R.string.air_you_more);
+            more.getItem().setIcon(R.drawable.kq_ic_more);
+            more.getItem().setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+            item(more, R.id.air_you_more_edit_name, R.string.air_you_edit_name, () -> you.editName());
+            item(more, R.id.air_you_more_edit_status, R.string.air_you_edit_status, () -> you.editStatus());
+            item(more, R.id.air_you_more_change_photo, R.string.air_you_change_photo,
+                 () -> youActions.changePhoto(you.hasPhoto()));
+            item(more, R.id.air_you_more_show_qr, R.string.profile_show_qr, () -> {
+                final String link = OwnLink.of(myIdNow(), global_my_name);
+                if (link != null)
+                {
+                    youActions.showQr(link, global_my_name);
+                }
+            });
+            item(more, R.id.air_you_more_logout, R.string.air_you_logout, youActions::logOut);
+        }
+
+        @Override
+        public void onPrepareMenu(@NonNull final Menu menu)
+        {
+            final MenuItem showQr = menu.findItem(R.id.air_you_more_show_qr);
+            if (showQr != null)
+            {
+                // KHANDAQ (task 20, F9): before the ID there is no code to show.
+                showQr.setEnabled(you != null && you.idReady());
+            }
+        }
+
+        @Override
+        public boolean onMenuItemSelected(@NonNull final MenuItem menuItem)
+        {
+            return false;
+        }
+
+        private void item(final SubMenu more, final int id, final int title, final Runnable action)
+        {
+            more.add(Menu.NONE, id, Menu.NONE, title).setOnMenuItemClickListener(item -> {
+                if (you != null)
+                {
+                    action.run();
+                }
+                return true;
+            });
+        }
+    };
 
     private void buildYouScreen(final View root)
     {
@@ -767,10 +869,20 @@ public class ProfileContentFragment extends Fragment
         }
 
         @Override
-        public void changeAntispam()
+        public void openNetwork()
         {
-            askNewAntispam(R.string.air_you_antispam_title, R.string.air_you_antispam_message,
-                           R.string.air_you_antispam_action, R.string.air_you_antispam_done);
+            AirNetworkActivity.open(requireContext());
+        }
+
+        @Override
+        public void showQr(final String link, @Nullable final String name)
+        {
+            // KHANDAQ (task 20, D2): the code full screen, the screen at full brightness while it is shown.
+            final Activity activity = getActivity();
+            if (activity != null && myIdNow() != null)
+            {
+                AirQrFullScreen.show(activity, link, name);
+            }
         }
 
         @Override
@@ -809,7 +921,10 @@ public class ProfileContentFragment extends Fragment
         }
     };
 
-    /** A new random antispam after the question: Change antispam and Reset link, in their own words. */
+    /**
+     * A new random antispam after the question. KHANDAQ (task 20, F2): Reset link is the one change of the antispam,
+     * and its question names the links, the QR codes and the old ID.
+     */
     private void askNewAntispam(final int title, final int message, final int verb, final int done)
     {
         // E21: asked from below, the verb on the button in the danger colour.
@@ -916,6 +1031,7 @@ public class ProfileContentFragment extends Fragment
         catch (Throwable ignored)
         {
         }
+        youNetworkHandler.removeCallbacks(youNetworkPoll);
         you = null;
         super.onDestroyView();
     }
@@ -948,6 +1064,10 @@ public class ProfileContentFragment extends Fragment
             }
         }
         reloadProfileFromTox();
+        if (youTabShown())
+        {
+            onYouTabShown(true);
+        }
 
         mytox_network_connections.setText("");
 
@@ -1483,36 +1603,16 @@ sayPhotoFailure(R.string.profile_avatar_error_generic);
                 {
                     mytoxid_textview.setText(R.string.myid_not_ready);
                 }
-                if (mytoxid_imageview != null)
-                {
-                    mytoxid_imageview.setImageBitmap(null);
-                }
                 return;
             }
 
-            mytoxid_imageview.setImageBitmap(encodeAsBitmap(OwnLink.of(my_tox_id_temp, global_my_name)));
-
+            // KHANDAQ (task 20): the hidden legacy block no longer gets a QR code of its own on every change of
+            // the ID; the You screen draws the only one.
             // KHANDAQ (Figma): MyID = uniform muted monospace (textColor @color/onboarding_desc),
             // no per-segment pkey/nospam/checksum coloring.
             if (mytoxid_textview != null)
             {
                 mytoxid_textview.setText(my_tox_id_temp);
-            }
-        }
-        catch (WriterException e)
-        {
-            e.printStackTrace();
-
-            // KHANDAQ (#245): the QR failed to render — still show the real ID as text, and leave no
-            // stale/placeholder QR behind that someone could scan.
-            if (mytoxid_imageview != null)
-            {
-                mytoxid_imageview.setImageBitmap(null);
-            }
-            if (mytoxid_textview != null)
-            {
-                final String id = MainActivity.get_my_toxid();
-                mytoxid_textview.setText(id != null ? id : getString(R.string.myid_not_ready));
             }
         }
         catch (Exception e3)
@@ -1643,24 +1743,6 @@ sayPhotoFailure(R.string.profile_avatar_error_generic);
         startActivityForResult(i, PROFILE_FIELD_EDIT_ID);
     }
 
-    // KHANDAQ: show the MyID QR in a modal card (Figma) instead of inline.
-    private void showQrModal()
-    {
-        try
-        {
-            final View content = getLayoutInflater().inflate(R.layout.dialog_my_qr, null);
-            final ImageView qr = content.findViewById(R.id.qr_modal_image);
-            qr.setImageBitmap(encodeAsBitmap(OwnLink.of(MainActivity.get_my_toxid(), global_my_name)));
-            new androidx.appcompat.app.AlertDialog.Builder(requireContext())
-                    .setView(content)
-                    .setPositiveButton(android.R.string.ok, null)
-                    .show();
-        }
-        catch (Exception ignored)
-        {
-        }
-    }
-
     private void refreshProfileValueRows()
     {
         showSavedProfile();
@@ -1787,6 +1869,7 @@ sayPhotoFailure(R.string.profile_avatar_error_generic);
     public void onPause()
     {
         super.onPause();
+        youNetworkHandler.removeCallbacks(youNetworkPoll);
         // A name or status being typed is kept when the screen goes, as when its field is left.
         if (you != null)
         {

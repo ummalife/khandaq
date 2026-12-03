@@ -29,7 +29,7 @@
     <string name="link_share_text_format">在 Khandaq 上加我：%1$s</string>
     <string name="link_reset">重置链接</string>
     <string name="link_reset_title">重置链接？</string>
-    <string name="link_reset_message">旧的链接和二维码将失效。联系人会保留。</string>
+    <string name="link_reset_message">旧的链接、二维码和旧 ID 将不再接收新的请求。联系人会保留。</string>
     <string name="link_reset_action">重置</string>
     <string name="link_reset_done">链接已重置：请分享新链接</string>
     <string name="link_paste_question">有邀请链接吗？</string>

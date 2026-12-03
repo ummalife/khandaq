@@ -10845,9 +10845,9 @@ public class MainActivity extends AppCompatActivity
         }
         else if (tabId == R.id.bottom_nav_profile)
         {
-            // KHANDAQ (redesign, E17): the profile tab is the You screen, titled as on iOS and as the
-            // "you" block that opens it.
-            tabTitleRes = R.string.air_you;
+            // KHANDAQ (redesign, E17; task 20, F4): the profile tab is My profile, titled as on iOS and the
+            // desktop; the "you" block that opens it keeps "You".
+            tabTitleRes = R.string.air_you_page_title;
         }
         else
         {

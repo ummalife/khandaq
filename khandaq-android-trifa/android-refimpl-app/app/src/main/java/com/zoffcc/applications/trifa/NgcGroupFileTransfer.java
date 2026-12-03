@@ -3313,6 +3313,18 @@ public final class NgcGroupFileTransfer
         }
     }
 
+    /**
+     * KHANDAQ (UX-1, NET-01): the rows of our files that wait are drawn again: their words follow our own node
+     * (AirFileEntry.groupWaitNote), which HelperGroup.observe_own_node saw change.
+     */
+    static void refreshWaitingRows()
+    {
+        for (final NgcOutgoingFileWaits.File f : WAITS.files())
+        {
+            HelperGroup.refresh_group_file_row(f.groupId, f.msgIdHash);
+        }
+    }
+
     /** KHANDAQ (0.2.56): our file waits for a member to send it to. */
     static boolean isOutgoingWaiting(final String groupId, final String msgIdHash)
     {

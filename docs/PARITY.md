@@ -642,9 +642,21 @@ release. Nothing is listed as tested without a run.
   file goes at the one after the tick that found the group ready, as for a member who came, so up to 8 seconds after the
   group's texts. A file going when our node goes has nobody to send to either: after the 5 seconds Android gives a
   member a moment away it waits, and goes again from its BEGIN; the desktop stops it at once. The files of an album or a
-  batch wait in their order. Not changed: the words of such a file say that it waits for the group, where the desktop
-  says it waits in transit for our node; a caption whose file did not move for 90 seconds goes as a text, which waits
+  batch wait in their order. Not changed: a caption whose file did not move for 90 seconds goes as a text, which waits
   for our node too. Checked by the unit tests on the JVM, run twice: a photo sent with no network and in the seconds
   after our node came back, the tick holding it while the group's peers confirm and letting it go after, and its one
   packet, with a stand-in toxcore (OwnNodeGroupFileTest); the wiring of the send of a larger file; red on the code
   before it; five mutants, each killed; the whole suite once. Not used by hand: no emulator, no phone.
+- NET-01 on Android, the words of a file into a group that waits for our own node (UX-1, 3 December; head-and-field,
+  "Our own node is off or connecting"; the words of the desktop): such a file said "Goes when the group is online",
+  though nothing is known of the members while our node is not online. It says now that it waits in transit, in the
+  words of the line under the field: "Waits in transit: this phone has no network. It will go on its own", or "Waits in
+  transit: the app is connecting. It will go on its own" while our node connects or the network is restricted, as the
+  desktop says it (FileNote::WaitsOwnNode); once our node is online, "Goes when the group is online" as before. No new
+  words: the two lines are there in English, Russian, Arabic and Chinese. The rows of the files that wait are drawn
+  again when our node changes, from the self connection of toxcore, Android's network and the delivery watchdog's tick.
+  iOS draws such a file as one that moves, with its bar at the start and the size left, and no words of our node (its
+  entry is Loading; read in the code, not run): a commit of its own gives it these words. Checked by the unit tests on
+  the JVM, run twice: the words for each state of our node, ours and theirs (OwnNodeGroupFileWordsTest), the list of the
+  files that wait, and the wiring of the entry and of the redraw; red on the code before it (the old line, among the
+  mutants); five mutants, each killed; the whole suite once. Not used by hand: no emulator, no phone, no TalkBack.

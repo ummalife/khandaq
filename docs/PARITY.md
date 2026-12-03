@@ -606,3 +606,17 @@ release. Nothing is listed as tested without a run.
   store (the bytes wherever they are asked, reads of 64 KB). Not tested: Android 8.0, where the frame is scaled
   down after it is taken (the JVM tests have no Android 8.0, only the scaling itself is tested); not measured: the
   time a picture takes on a device; not used by hand: no emulator, no phone.
+- NET-01 on Android, a person's Send while our own node is not online (UX-1, 3 December; head-and-field, "Our own
+  node is off or connecting": Send lets nothing go; the rule of iOS and of the desktop, after the chat list above):
+  Android gave a person's text to toxcore whatever our node was. toxcore keeps a friend's link for up to 32 seconds
+  after the network goes, took the text with a message id into a connection that was gone, and the row showed it as
+  sent under "No network"; a text whose receipt came due then went again into nothing, and three attempts spent so
+  made it "Not sent". While our node is not online a person's text waits on the phone now as one to a person who is
+  offline does, with no message id of toxcore, and a person who is offline is woken as before; no resend goes, and no
+  attempt is spent. Within a tick of the delivery watchdog (5 seconds) of our node coming back, the texts toxcore took
+  before go again, then the ones that waited on the phone, in the order they were written. Her row counts what waits
+  for her in transit, with the mark of waiting, and her chat keeps it in the tray, a text toxcore took too, as on
+  iOS; the chat says nobody online in a group either. Saved Messages are not touched. Checked by the unit tests on
+  the JVM, run twice: the send, the watchdog's ticks and the rounds of the queue and of the resends with a stand-in
+  toxcore that still counts her link, her row's mark and count and her chat's reach (OwnNodePersonSendTest), and the
+  wiring of the rest; thirteen mutants, each killed; the whole suite once. Not used by hand: no emulator, no phone.

@@ -529,13 +529,24 @@ final class AirRepository
             return AirModel.Reach.AWAY_LONG_AGO;
         }
         final long now = System.currentTimeMillis();
-        return friendReach(friend, friend.tox_public_key_string, now / 1000L, selfLinkSettling(now));
+        // KHANDAQ (UX-1, NET-01): as this device knows it: while our own node is not online the person's presence is
+        // not known, and the conversation keeps what waits for her in the tray, in transit (head-and-field, "Our own
+        // node is off or connecting"). toxcore keeps her link for a while after the network goes.
+        return friendReach(friend, friend.tox_public_key_string, now / 1000L, selfLinkSettling(now))
+                .known(AirNetworkActivity.stateNow());
     }
 
     private static Data build(final Context context, final long now)
     {
         final long nowSeconds = now / 1000L;
         final boolean selfLinkSettling = selfLinkSettling(now);
+        // KHANDAQ (UX-1, NET-01): our own node, read once for the whole list. While it is not online nothing of the
+        // others' presence is known: a row says nothing of it (head-and-field, "Our own node is off or connecting"),
+        // and what waits for a person counts in transit, with the mark of waiting.
+        final AirModel.NetworkState network = AirModel.NetworkState.from(TRIFAGlobals.global_self_connection_status,
+                                                                         TRIFAGlobals.HAVE_INTERNET_CONNECTIVITY,
+                                                                         NetworkConnectivityMonitor.defaultNetworkLost(),
+                                                                         RestrictedNetworkMode.MODE.restricted());
 
         final List<AirModel.Entry> entries = new ArrayList<>();
         final Map<String, ChatBubbleUiHelper.AvatarMeta> photos = new HashMap<>();
@@ -573,7 +584,7 @@ final class AirRepository
             friendKeys.add(publicKey.toUpperCase(Locale.ROOT));
             friendsByKey.put(publicKey.toUpperCase(Locale.ROOT), friend);
             final AirModel.Entry entry = friendEntry(context, friend, publicKey, now, nowSeconds, selfLinkSettling,
-                                                     count(directTransit, publicKey), photos, nameUses);
+                                                     network, count(directTransit, publicKey), photos, nameUses);
             entries.add(entry);
             sources.put(entry.id, new Source(friend, null, null));
         }
@@ -619,12 +630,6 @@ final class AirRepository
 
         entries.add(savedEntry(context));
         pinEntries(context, entries, sources);
-        // KHANDAQ (UX-1, NET-01): our own node, read once for the whole list. While it is not online nothing of the
-        // others' presence is known: a row says nothing of it (head-and-field, "Our own node is off or connecting").
-        final AirModel.NetworkState network = AirModel.NetworkState.from(TRIFAGlobals.global_self_connection_status,
-                                                                         TRIFAGlobals.HAVE_INTERNET_CONNECTIVITY,
-                                                                         NetworkConnectivityMonitor.defaultNetworkLost(),
-                                                                         RestrictedNetworkMode.MODE.restricted());
         for (int i = 0; i < entries.size(); i++)
         {
             entries.set(i, entries.get(i).known(network));
@@ -753,9 +758,14 @@ final class AirRepository
         return cleaned.isEmpty() ? HelperFriend.member_fallback_label(memberKey) : cleaned;
     }
 
+    /**
+     * KHANDAQ (UX-1, NET-01): {@code network}, our own node: while it is not online the person's presence is not known
+     * (AirModel.Reach#known), and the row's count in transit and the mark of its last text go by that, as the
+     * conversation's tray and marks do (friendReachNow).
+     */
     private static AirModel.Entry friendEntry(final Context context, final FriendList friend, final String publicKey,
                                               final long now, final long nowSeconds, final boolean selfLinkSettling,
-                                              final int transitCount,
+                                              final AirModel.NetworkState network, final int transitCount,
                                               final Map<String, ChatBubbleUiHelper.AvatarMeta> photos,
                                               final Map<String, Integer> nameUses)
     {
@@ -769,7 +779,7 @@ final class AirRepository
             title = sameNameTagged(title, publicKey, nameUses);
         }
 
-        final AirModel.Reach reach = friendReach(friend, publicKey, nowSeconds, selfLinkSettling);
+        final AirModel.Reach reach = friendReach(friend, publicKey, nowSeconds, selfLinkSettling).known(network);
         final Message last = lastDirectMessage(publicKey);
         final long activity = last == null ? 0L : effectiveTimeMs(last);
         final String draft = ChatDraftHelper.load_friend_draft(publicKey);

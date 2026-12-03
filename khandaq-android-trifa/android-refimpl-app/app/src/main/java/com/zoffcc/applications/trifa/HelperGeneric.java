@@ -3788,6 +3788,13 @@ public class HelperGeneric
 
     public static boolean tox_friend_resend_msgv3_wrapper(Message m)
     {
+        // KHANDAQ (UX-1, NET-01): nothing goes, and no attempt is spent, while our own node is not online
+        // (head-and-field, "Our own node is off or connecting"): toxcore keeps a friend's link for a while after the
+        // network goes, and took the text again for nobody. Its resend comes once our node is back.
+        if (!HelperGroup.own_node_online_now())
+        {
+            return false;
+        }
         if (m.msg_idv3_hash == null)
         {
             m.resend_count++;
@@ -3889,6 +3896,22 @@ public class HelperGeneric
             result.msg_hash_hex = "";
             result.msg_hash_v3_hex = bytebuffer_to_hexstring(hash_bytes, true);
             result.raw_message_buf_hex = "";
+            return result;
+        }
+
+        // KHANDAQ (UX-1, NET-01): our own node first (head-and-field, "Our own node is off or connecting": Send lets
+        // nothing go). toxcore keeps a friend's link for up to 32 s after the network goes, and took the text with a
+        // message id into a connection that was gone: it showed as sent under "No network". It waits as one to a
+        // friend who is offline does (-3: no message id, the wake as then), and goes once our node is back
+        // (MessageDeliveryWatchdog.tick), as on iOS and the desktop.
+        if (!HelperGroup.own_node_online_now())
+        {
+            final MainActivity.send_message_result result = new MainActivity.send_message_result();
+            result.msg_v2 = false;
+            result.msg_hash_hex = "";
+            result.msg_hash_v3_hex = "";
+            result.raw_message_buf_hex = "";
+            result.msg_num = -3L;
             return result;
         }
 

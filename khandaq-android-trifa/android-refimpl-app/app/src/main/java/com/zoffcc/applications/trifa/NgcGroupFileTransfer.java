@@ -1435,8 +1435,9 @@ public final class NgcGroupFileTransfer
         global_last_activity_incoming_ft_ts = System.currentTimeMillis();
 
         final String msgIdHex = bytebuffer_to_hexstring(ByteBuffer.wrap(msgId), true);
-        // KHANDAQ (0.2.56): a new chunk: the file is not silent (NgcFileNackBudget), its requests stay counted.
-        NACKS.heard(receiveDoneKey(asm.groupId, msgIdHex));
+        // KHANDAQ (0.2.56, task 14): a new chunk: the file is not silent, and the window of its requests starts again
+        // (NgcFileNackBudget.progress).
+        NACKS.progress(receiveDoneKey(asm.groupId, msgIdHex), nowMs());
         if ((chunkIndex & 127) == 0 || chunkIndex + 1 >= asm.totalChunks)
         {
             HelperGeneric.logI(TAG, "handleChunk:recv msg=" + msgIdHex.substring(0, 8) + " idx=" + chunkIndex
@@ -2787,17 +2788,18 @@ public final class NgcGroupFileTransfer
             return;
         }
 
-        // KHANDAQ (0.2.56): a file asks NgcFileNackBudget.MAX_REQUESTS times at most, MIN_GAP_MS (the 4 s this gap
-        // always was) apart. It asked every few seconds for as long as its sender was online, with no end.
+        // KHANDAQ (0.2.56, task 14): a file asks NgcFileNackBudget.MAX_REQUESTS times at most in 10 minutes without a
+        // missing chunk coming, MIN_GAP_MS (the 4 s this gap always was) apart. It asked every few seconds for as long
+        // as its sender was online, with no end.
         final String nackKey = receiveDoneKey(message.group_identifier, message.msg_id_hash);
         if (!NACKS.takeRequest(nackKey, nowMs()))
         {
             return;
         }
-        if (NACKS.requestsTaken(nackKey) >= NgcFileNackBudget.MAX_REQUESTS)
+        if ((NACKS.requestsTaken(nackKey) % NgcFileNackBudget.MAX_REQUESTS) == 0)
         {
-            HelperGeneric.logI(TAG, "sendFileResendRequest:last of " + NgcFileNackBudget.MAX_REQUESTS
-                    + " requests msg=" + message.msg_id_hash.substring(0, 8));
+            HelperGeneric.logI(TAG, "sendFileResendRequest:" + NACKS.requestsTaken(nackKey)
+                    + " requests so far msg=" + message.msg_id_hash.substring(0, 8));
         }
 
         try

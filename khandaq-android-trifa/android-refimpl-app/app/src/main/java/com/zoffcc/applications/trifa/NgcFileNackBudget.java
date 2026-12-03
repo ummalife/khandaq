@@ -9,12 +9,18 @@ import java.util.Map;
  *
  * <p>Android asked every 3.5 to 7 s for as long as the sender was online, with no end: QA saw one file asked for
  * during thirty minutes of a sender that never answered (the desktop does not answer such requests at all). Now one
- * file asks at most {@link #MAX_REQUESTS} times, {@link #MIN_GAP_MS} apart at the least, and a file that has been
- * silent for {@link #SILENCE_LIMIT_MS} in a row while its sender was online (no new chunk, no BEGIN) is given up: its
- * row says it did not come and offers to download it again. A chunk or a BEGIN ends the silence, not the count, so a
- * sender that paces its chunks for a big group (the desktop waits up to 40 s between two) keeps its file going, and a
- * sender that answers every request with a BEGIN alone does not get asked forever. Only the start of the file (a new
- * assembly) and a tap on "Download again" give its requests back.
+ * file asks at most {@link #MAX_REQUESTS} times in a window of 10 minutes, {@link #MIN_GAP_MS} apart at the least,
+ * and a file that has been silent for {@link #SILENCE_LIMIT_MS} in a row while its sender was online (no new chunk,
+ * no BEGIN) is given up: its row says it did not come and offers to download it again. A chunk or a BEGIN ends the
+ * silence, so a sender that paces its chunks for a big group (the desktop waits up to 40 s between two) keeps its
+ * file going.
+ *
+ * <p>KHANDAQ (task 14, docs/LARGE-FILES.md section 5): the window starts again at every chunk the file missed that
+ * came ({@link #progress}), so a file that makes progress never runs out of requests; a file of 2 GB that waits for
+ * its sender's last chunks asked 24 times in all and stopped. A BEGIN, or a chunk it has, gives no request back: a
+ * sender that answers every request with a BEGIN alone is asked 24 times in 10 minutes. The start of the file (a new
+ * assembly) and a tap on "Download again" give the window back at once (LargeFileRules.NackWindow, vectors
+ * {@code nack}).
  *
  * <p>Silence is counted in rounds of the receive watchdog (HelperGroup.arm_ngc_incoming_file_timeout), which runs
  * once the file got nothing for a few seconds. A round while the sender is away counts nothing, and the silence starts
@@ -24,8 +30,8 @@ import java.util.Map;
  */
 final class NgcFileNackBudget
 {
-    /** The most requests one file sends; as many as iOS sends. */
-    static final int MAX_REQUESTS = 24;
+    /** The most requests one file sends in a window of 10 minutes without progress; as many as iOS sends. */
+    static final int MAX_REQUESTS = LargeFileRules.NACK_REQUESTS;
     /** The least time between two requests of one file. */
     static final long MIN_GAP_MS = 4_000L;
     /** A file silent this long in a row is given up: 24 rounds of 2.5 s on iOS, its kOCTNgcAssemblyStaleTimeout. */
@@ -34,6 +40,7 @@ final class NgcFileNackBudget
     static final class Entry
     {
         int requests;
+        LargeFileRules.NackWindow window = new LargeFileRules.NackWindow();
         boolean asked;
         long lastRequestMs;
         /** The first silent round of the file's silence now, or -1 while it is heard. */
@@ -62,24 +69,37 @@ final class NgcFileNackBudget
         e.gaveUp = false;
     }
 
+    /**
+     * A chunk the file missed came at {@code nowMs}: it is not silent, a file given up goes on, and the window of its
+     * requests starts again.
+     */
+    synchronized void progress(final String key, final long nowMs)
+    {
+        final Entry e = entry(key);
+        e.silentSinceMs = -1L;
+        e.gaveUp = false;
+        e.window.progress(nowMs);
+    }
+
     /** The file starts over, with all its requests: its first BEGIN came, or the user asked for it again. */
     synchronized void restart(final String key)
     {
         final Entry e = entry(key);
         e.requests = 0;
+        e.window = new LargeFileRules.NackWindow();
         e.asked = false;
         e.silentSinceMs = -1L;
         e.gaveUp = false;
     }
 
     /**
-     * Takes one request when the file may ask at {@code nowMs}: false once it asked {@link #MAX_REQUESTS} times,
-     * asked less than {@link #MIN_GAP_MS} ago, or was given up.
+     * Takes one request when the file may ask at {@code nowMs}: false once it asked {@link #MAX_REQUESTS} times in
+     * its window, asked less than {@link #MIN_GAP_MS} ago, or was given up.
      */
     synchronized boolean takeRequest(final String key, final long nowMs)
     {
         final Entry e = entry(key);
-        if (e.gaveUp || e.requests >= MAX_REQUESTS || (e.asked && (nowMs - e.lastRequestMs) < MIN_GAP_MS))
+        if (e.gaveUp || (e.asked && (nowMs - e.lastRequestMs) < MIN_GAP_MS) || !e.window.request(nowMs))
         {
             return false;
         }
@@ -128,7 +148,7 @@ final class NgcFileNackBudget
         return (e != null) && e.gaveUp;
     }
 
-    /** The requests the file has taken since it started. */
+    /** The requests the file has taken since it started, in every window. */
     synchronized int requestsTaken(final String key)
     {
         final Entry e = entries.get(key);

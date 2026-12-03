@@ -63,17 +63,19 @@ public class NgcFileNackBudgetTest
     }
 
     @Test
-    public void a_file_that_keeps_coming_slowly_is_kept_and_asks_24_times_at_most()
+    public void a_file_that_keeps_coming_slowly_is_kept_and_never_runs_out_of_requests()
     {
         // iOS's testAGroupFileThatKeepsComingSlowlyIsNotDropped: a chunk, then two silent rounds, forty times.
         // A sender that paces its chunks for a big group (the desktop waits up to 40 s between two) is not silent.
+        // KHANDAQ (task 14): each chunk that was missing starts the window of requests again; a file of 2 GB asked 24
+        // times in all and then waited for chunks nobody asked for.
         final NgcFileNackBudget budget = new NgcFileNackBudget();
         budget.restart(FILE);
         long now = T0;
         int sent = 0;
         for (int chunk = 0; chunk < 40; chunk++)
         {
-            budget.heard(FILE);
+            budget.progress(FILE, now);
             for (int round = 0; round < 3; round++)
             {
                 now += MIN_GAP_MS;
@@ -85,8 +87,55 @@ public class NgcFileNackBudgetTest
             }
         }
         assertFalse(budget.gaveUp(FILE));
+        assertEquals(120, sent);
+        assertEquals(120, budget.requestsTaken(FILE));
+    }
+
+    @Test
+    public void without_a_missing_chunk_a_file_asks_24_times_in_10_minutes()
+    {
+        // The rule of docs/LARGE-FILES.md section 5 (vectors nack): the window is 10 minutes, it starts again at a
+        // chunk that was missing; a BEGIN that answers each request is no such chunk.
+        final NgcFileNackBudget budget = new NgcFileNackBudget();
+        budget.restart(FILE);
+        long now = T0;
+        int sent = 0;
+        for (int i = 0; i < 100; i++)
+        {
+            now += MIN_GAP_MS;
+            if (budget.takeRequest(FILE, now))
+            {
+                sent++;
+            }
+            budget.heard(FILE);
+        }
         assertEquals(MAX_REQUESTS, sent);
-        assertEquals(MAX_REQUESTS, budget.requestsTaken(FILE));
+        // Ten minutes after the first of them, the first goes out of the window, and one more may go.
+        assertFalse(budget.takeRequest(FILE, T0 + MIN_GAP_MS + LargeFileRules.NACK_WINDOW_MS - 1L));
+        assertTrue(budget.takeRequest(FILE, T0 + MIN_GAP_MS + LargeFileRules.NACK_WINDOW_MS + 1L));
+        assertEquals(MAX_REQUESTS + 1, budget.requestsTaken(FILE));
+    }
+
+    @Test
+    public void a_chunk_that_was_missing_gives_the_window_back()
+    {
+        final NgcFileNackBudget budget = new NgcFileNackBudget();
+        budget.restart(FILE);
+        long now = T0;
+        for (int i = 0; i < MAX_REQUESTS; i++)
+        {
+            now += MIN_GAP_MS;
+            assertTrue(budget.takeRequest(FILE, now));
+        }
+        now += MIN_GAP_MS;
+        assertFalse(budget.takeRequest(FILE, now));
+        budget.heard(FILE);
+        now += MIN_GAP_MS;
+        assertFalse("a BEGIN or a chunk it has", budget.takeRequest(FILE, now));
+        budget.progress(FILE, now);
+        now += MIN_GAP_MS;
+        assertTrue(budget.takeRequest(FILE, now));
+        assertEquals(MAX_REQUESTS + 1, budget.requestsTaken(FILE));
     }
 
     @Test
@@ -122,15 +171,15 @@ public class NgcFileNackBudgetTest
     }
 
     @Test
-    public void a_begin_or_a_chunk_ends_the_silence_but_gives_no_request_back()
+    public void a_begin_or_a_chunk_it_has_ends_the_silence_but_gives_no_request_back()
     {
         // An answer to each request starts with a BEGIN (sendGroupFileSelectiveOnWorker): it must not make the
-        // requests endless, as they were.
+        // requests endless, as they were. Within one window of 10 minutes.
         final NgcFileNackBudget budget = new NgcFileNackBudget();
         budget.restart(FILE);
         long now = T0;
         int sent = 0;
-        for (int i = 0; i < 200; i++)
+        for (int i = 0; i < 140; i++)
         {
             now += MIN_GAP_MS;
             if (budget.takeRequest(FILE, now))

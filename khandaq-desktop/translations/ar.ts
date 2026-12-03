@@ -3143,11 +3143,6 @@
         <translation>رمز QR لمعرّفك</translation>
     </message>
     <message>
-        <source>Scanned in New contact on a phone</source>
-        <comment>You: under the QR code</comment>
-        <translation>يُمسح من «جهة اتصال جديدة» على الهاتف</translation>
-    </message>
-    <message>
         <source>Copy ID</source>
         <comment>You: copies your whole ID</comment>
         <translation>نسخ المعرّف</translation>
@@ -3263,31 +3258,6 @@
         <translation>التحقق</translation>
     </message>
     <message>
-        <source>Change antispam</source>
-        <comment>You: button</comment>
-        <translation>تغيير مضاد الإزعاج</translation>
-    </message>
-    <message>
-        <source>Change antispam?</source>
-        <comment>You: question before changing the antispam</comment>
-        <translation>تغيير مضاد الإزعاج؟</translation>
-    </message>
-    <message>
-        <source>Your old ID will stop taking new requests. Contacts stay; the ID and the QR code change.</source>
-        <comment>You: consequence of changing the antispam</comment>
-        <translation>سيتوقف معرّفك القديم عن استقبال طلبات جديدة. تبقى جهات اتصالك، ويتغيّر المعرّف ورمز QR.</translation>
-    </message>
-    <message>
-        <source>Change</source>
-        <comment>You: the verb of the antispam question</comment>
-        <translation>تغيير</translation>
-    </message>
-    <message>
-        <source>Antispam changed: share the new ID</source>
-        <comment>You: toast after changing the antispam</comment>
-        <translation>تم تغيير مضاد الإزعاج: شارك المعرّف الجديد</translation>
-    </message>
-    <message>
         <source>Copy link</source>
         <comment>You: copies the link to your profile, https://khandaq.org/u#...</comment>
         <translation>نسخ الرابط</translation>
@@ -3328,9 +3298,9 @@
         <translation>إعادة تعيين رابطك؟</translation>
     </message>
     <message>
-        <source>Old links and QR codes will stop working. Your contacts stay.</source>
-        <comment>You: consequence of resetting the link</comment>
-        <translation>ستتوقف الروابط ورموز QR القديمة عن العمل. ستبقى جهات اتصالك.</translation>
+        <source>Old links, QR codes and your old ID will stop taking new requests. Your contacts stay.</source>
+        <comment>You: consequence of resetting the link, the one change of the antispam</comment>
+        <translation>ستتوقف الروابط ورموز QR ومعرّفك القديم عن استقبال الطلبات الجديدة. تبقى جهات اتصالك.</translation>
     </message>
     <message>
         <source>Reset</source>
@@ -3341,6 +3311,56 @@
         <source>Link reset: share the new one</source>
         <comment>You: toast after resetting the link</comment>
         <translation>تمت إعادة تعيين الرابط: شارك الرابط الجديد</translation>
+    </message>
+    <message>
+        <source>My profile</source>
+        <comment>My profile: the title of the page about yourself</comment>
+        <translation>ملفي الشخصي</translation>
+    </message>
+    <message>
+        <source>My QR code</source>
+        <comment>My profile: the title of the card of your QR code, and of the code full screen</comment>
+        <translation>رمز QR الخاص بي</translation>
+    </message>
+    <message>
+        <source>Scan to add me</source>
+        <comment>My profile: under the title of the card of your QR code</comment>
+        <translation>امسح الرمز لإضافتي</translation>
+    </message>
+    <message>
+        <source>Opens the code full screen</source>
+        <comment>My profile: what a screen reader says the card of your QR code does</comment>
+        <translation>يفتح الرمز بملء الشاشة</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <comment>My profile: the button with three dots and its menu</comment>
+        <translation>المزيد</translation>
+    </message>
+    <message>
+        <source>Edit name</source>
+        <comment>My profile: menu item and button that put the caret in your name</comment>
+        <translation>تعديل الاسم</translation>
+    </message>
+    <message>
+        <source>Edit status</source>
+        <comment>My profile: menu item and button that put the caret in your status</comment>
+        <translation>تعديل الحالة</translation>
+    </message>
+    <message>
+        <source>Change photo</source>
+        <comment>My profile: menu item that offers to change your photo</comment>
+        <translation>تغيير الصورة</translation>
+    </message>
+    <message>
+        <source>Show QR code</source>
+        <comment>My profile: menu item that opens your QR code full screen</comment>
+        <translation>عرض رمز QR</translation>
+    </message>
+    <message>
+        <source>Loading your ID</source>
+        <comment>My profile: on the card of the QR code before your ID exists</comment>
+        <translation>جاري تحميل معرفك</translation>
     </message>
     <message>
         <source>Invitation</source>

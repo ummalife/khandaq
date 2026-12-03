@@ -311,7 +311,7 @@ auto_test(widget airpushtotalk "" "")
 auto_test(widget airlocal "" "")
 auto_test(widget netcamview "${${PROJECT_NAME}_RESOURCES}" "") # the Plex faces, the icons, the contact
 auto_test(widget airvoicerecorder "" "")
-auto_test(widget airyoupage "" "")
+auto_test(widget airyoupage "res/air.qrc" "") # the Plex faces and the icons of the page
 auto_test(widget chatquotepreview "res/air.qrc" "") # the x icon
 auto_test(widget removechatdialog "" "mock_library")
 auto_test(widget chattextedit "" "")

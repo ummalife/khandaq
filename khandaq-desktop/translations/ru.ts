@@ -3079,11 +3079,6 @@
         <translation>QR-код вашего ID</translation>
     </message>
     <message>
-        <source>Scanned in New contact on a phone</source>
-        <comment>You: under the QR code</comment>
-        <translation>Его сканируют в «Новом контакте» на телефоне</translation>
-    </message>
-    <message>
         <source>Copy ID</source>
         <comment>You: copies your whole ID</comment>
         <translation>Копировать ID</translation>
@@ -3199,31 +3194,6 @@
         <translation>Проверка</translation>
     </message>
     <message>
-        <source>Change antispam</source>
-        <comment>You: button</comment>
-        <translation>Сменить антиспам</translation>
-    </message>
-    <message>
-        <source>Change antispam?</source>
-        <comment>You: question before changing the antispam</comment>
-        <translation>Сменить антиспам?</translation>
-    </message>
-    <message>
-        <source>Your old ID will stop taking new requests. Contacts stay; the ID and the QR code change.</source>
-        <comment>You: consequence of changing the antispam</comment>
-        <translation>Старый ID перестанет принимать новые запросы. Контакты останутся, ID и QR‑код сменятся.</translation>
-    </message>
-    <message>
-        <source>Change</source>
-        <comment>You: the verb of the antispam question</comment>
-        <translation>Сменить</translation>
-    </message>
-    <message>
-        <source>Antispam changed: share the new ID</source>
-        <comment>You: toast after changing the antispam</comment>
-        <translation>Антиспам сменён: делитесь новым ID</translation>
-    </message>
-    <message>
         <source>Copy link</source>
         <comment>You: copies the link to your profile, https://khandaq.org/u#...</comment>
         <translation>Скопировать ссылку</translation>
@@ -3264,9 +3234,9 @@
         <translation>Сбросить ссылку?</translation>
     </message>
     <message>
-        <source>Old links and QR codes will stop working. Your contacts stay.</source>
-        <comment>You: consequence of resetting the link</comment>
-        <translation>Старые ссылки и QR-коды перестанут работать. Контакты останутся.</translation>
+        <source>Old links, QR codes and your old ID will stop taking new requests. Your contacts stay.</source>
+        <comment>You: consequence of resetting the link, the one change of the antispam</comment>
+        <translation>Старые ссылки, QR-коды и прежний ID перестанут принимать новые запросы. Контакты останутся.</translation>
     </message>
     <message>
         <source>Reset</source>
@@ -3277,6 +3247,56 @@
         <source>Link reset: share the new one</source>
         <comment>You: toast after resetting the link</comment>
         <translation>Ссылка сброшена: делитесь новой</translation>
+    </message>
+    <message>
+        <source>My profile</source>
+        <comment>My profile: the title of the page about yourself</comment>
+        <translation>Мой профиль</translation>
+    </message>
+    <message>
+        <source>My QR code</source>
+        <comment>My profile: the title of the card of your QR code, and of the code full screen</comment>
+        <translation>Мой QR-код</translation>
+    </message>
+    <message>
+        <source>Scan to add me</source>
+        <comment>My profile: under the title of the card of your QR code</comment>
+        <translation>Отсканируйте, чтобы добавить меня</translation>
+    </message>
+    <message>
+        <source>Opens the code full screen</source>
+        <comment>My profile: what a screen reader says the card of your QR code does</comment>
+        <translation>Открывает код во весь экран</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <comment>My profile: the button with three dots and its menu</comment>
+        <translation>Ещё</translation>
+    </message>
+    <message>
+        <source>Edit name</source>
+        <comment>My profile: menu item and button that put the caret in your name</comment>
+        <translation>Изменить имя</translation>
+    </message>
+    <message>
+        <source>Edit status</source>
+        <comment>My profile: menu item and button that put the caret in your status</comment>
+        <translation>Изменить статус</translation>
+    </message>
+    <message>
+        <source>Change photo</source>
+        <comment>My profile: menu item that offers to change your photo</comment>
+        <translation>Изменить фото</translation>
+    </message>
+    <message>
+        <source>Show QR code</source>
+        <comment>My profile: menu item that opens your QR code full screen</comment>
+        <translation>Показать QR-код</translation>
+    </message>
+    <message>
+        <source>Loading your ID</source>
+        <comment>My profile: on the card of the QR code before your ID exists</comment>
+        <translation>Загружаем ваш ID</translation>
     </message>
     <message>
         <source>Invitation</source>

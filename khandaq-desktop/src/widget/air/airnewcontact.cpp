@@ -307,10 +307,53 @@ void AirTextField::setInvalid(bool invalid_)
     }
 }
 
+void AirTextField::setQuietAtRest(bool quiet)
+{
+    if (quietAtRest != quiet) {
+        quietAtRest = quiet;
+        update();
+    }
+}
+
+void AirTextField::setTextRole(TextRole role)
+{
+    textRole = static_cast<int>(role);
+    restyle();
+}
+
+void AirTextField::setHugsText(bool hugs)
+{
+    hugsText = hugs;
+    // An ID or a key always starts on the left; words start at the edge their direction gives.
+    const bool hex = kind == Kind::Id || kind == Kind::Key;
+    QTextOption option = field->document()->defaultTextOption();
+    option.setAlignment(hugs ? Qt::AlignHCenter
+                             : hex ? Qt::AlignLeft | Qt::AlignAbsolute : Qt::Alignment(Qt::AlignLeft));
+    field->document()->setDefaultTextOption(option);
+    QSizePolicy policy = sizePolicy();
+    policy.setHorizontalPolicy(hugs ? QSizePolicy::Preferred : QSizePolicy::Expanding);
+    setSizePolicy(policy);
+    remeasure();
+    update();
+}
+
+int AirTextField::textWidth() const
+{
+    const QFontMetrics metrics(field->font());
+    const QString shown = field->document()->isEmpty() ? placeholder : text();
+    int widest = 0;
+    for (const QString& line : shown.split(QLatin1Char('\n'))) {
+        widest = std::max(widest, metrics.horizontalAdvance(line));
+    }
+    // The caret at the end of the line needs its own room, or the last letter wraps.
+    return widest + Space::s4;
+}
+
 void AirTextField::restyle()
 {
-    field->setFont(
-        air().font(kind == Kind::Id || kind == Kind::Key ? TextRole::MonoEntry : TextRole::Body));
+    const TextRole kindRole =
+        kind == Kind::Id || kind == Kind::Key ? TextRole::MonoEntry : TextRole::Body;
+    field->setFont(air().font(textRole < 0 ? kindRole : static_cast<TextRole>(textRole)));
     const QColor ink = air().color(Color::Ink);
     const QColor selected = air().color(Color::Selected);
     QPalette palette = field->palette();
@@ -368,6 +411,10 @@ int AirTextField::heightForWidth(int width) const
 
 QSize AirTextField::sizeHint() const
 {
+    if (hugsText) {
+        const int width = std::max(Space::s64, textWidth() + 2 * Space::s12);
+        return QSize(width, heightForWidth(width));
+    }
     return QSize(Size::listColumn, heightForWidth(Size::listColumn));
 }
 
@@ -389,15 +436,26 @@ void AirTextField::paintEvent(QPaintEvent*)
     } else if (hovered) {
         border = air().color(Color::Ink3);
     }
-    AirPaint::box(painter, QRectF(rect()), Radius::field, air().color(Color::Surface), border);
+    if (quietAtRest && !invalid && !field->hasFocus()) {
+        // Text where it stands; under the pointer the ground says it can be edited.
+        if (hovered) {
+            AirPaint::box(painter, QRectF(rect()), Radius::field, air().color(Color::Sunken),
+                          QColor());
+        }
+    } else {
+        AirPaint::box(painter, QRectF(rect()), Radius::field, air().color(Color::Surface), border);
+    }
 
     if (field->document()->isEmpty() && !placeholder.isEmpty()) {
         // The placeholder is words of the interface: it stands at the start edge of the
-        // interface, also over the ID, which itself always starts on the left.
+        // interface, also over the ID, which itself always starts on the left; in the middle of a
+        // field that hugs its text.
         painter.setFont(field->font());
         painter.setPen(air().color(Color::Ink3));
         const int flags =
-            static_cast<int>(QStyle::visualAlignment(layoutDirection(), Qt::AlignLeft | Qt::AlignTop))
+            static_cast<int>(hugsText ? Qt::AlignHCenter | Qt::AlignTop
+                                      : QStyle::visualAlignment(layoutDirection(),
+                                                                Qt::AlignLeft | Qt::AlignTop))
             | Qt::TextWordWrap;
         painter.drawText(field->geometry(), flags, placeholder);
     }

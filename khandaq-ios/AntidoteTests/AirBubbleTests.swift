@@ -134,11 +134,13 @@ final class AirBubbleTests: XCTestCase {
         XCTAssertEqual(widest(0), 0)
     }
 
-    func testTheColumnIsCentredPastItsMeasure() {
-        XCTAssertEqual(AirBubbleMetrics.column(logWidth: 390).x, 0)
-        XCTAssertEqual(AirBubbleMetrics.column(logWidth: 390).width, 390)
-        XCTAssertEqual(AirBubbleMetrics.column(logWidth: 1024).x, 132)
-        XCTAssertEqual(AirBubbleMetrics.column(logWidth: 1024).width, 760)
+    /// The whole log at any width (inbox #138): a column of 760 in the middle of an iPad put both sides in the middle.
+    func testTheColumnIsTheWholeLog() {
+        for width: CGFloat in [390, 760, 844, 1024, 1366] {
+            XCTAssertEqual(AirBubbleMetrics.column(logWidth: width).x, 0)
+            XCTAssertEqual(AirBubbleMetrics.column(logWidth: width).width, width)
+        }
+        XCTAssertEqual(AirBubbleMetrics.column(logWidth: -1).width, 0)
     }
 
     private func row(_ width: CGFloat, _ side: AirBubbleSide, tile: Bool = false, rightToLeft: Bool = false, tablet: Bool = false,
@@ -151,8 +153,11 @@ final class AirBubbleTests: XCTestCase {
         XCTAssertEqual(row(390, .own).x(width: 100), 390 - 8 - 100)
         XCTAssertEqual(row(390, .other, rightToLeft: true).x(width: 100), 390 - 8 - 100)
         XCTAssertEqual(row(390, .own, rightToLeft: true).x(width: 100), 8)
-        XCTAssertEqual(row(1024, .other, tablet: true).x(width: 100), 132 + 16)
-        XCTAssertEqual(row(1024, .own, tablet: true).x(width: 100), 132 + 760 - 16 - 100)
+        // An iPad: at the edges of the log, as in Telegram, right to left too.
+        XCTAssertEqual(row(1024, .other, tablet: true).x(width: 100), 16)
+        XCTAssertEqual(row(1024, .own, tablet: true).x(width: 100), 1024 - 16 - 100)
+        XCTAssertEqual(row(1024, .other, rightToLeft: true, tablet: true).x(width: 100), 1024 - 16 - 100)
+        XCTAssertEqual(row(1024, .own, rightToLeft: true, tablet: true).x(width: 100), 16)
     }
 
     /// The tile of another member takes a column of its own at the start edge: 28 and 8 after the margin.

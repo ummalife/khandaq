@@ -214,10 +214,11 @@ enum AirBubbleMetrics {
         return min(between, min((column * widestShare).rounded(.down), measure(category).rounded(.down)))
     }
 
-    /// The column of a log `width` wide: at most `KQSize.textMeasure`, centred.
+    /// The column of a log `width` wide: the whole of it, at any width (inbox #138, owner 04.12.2026), so on an
+    /// iPad and a phone on its side ours stand at its end edge and theirs at its start edge, as in Telegram. It
+    /// stopped at `KQSize.textMeasure` in the middle of the log, and both sides stood in the middle there.
     static func column(logWidth width: CGFloat) -> (x: CGFloat, width: CGFloat) {
-        let column = min(max(0, width), KQSize.textMeasure)
-        return (x: ((width - column) / 2).rounded(.down), width: column)
+        return (x: 0, width: max(0, width))
     }
 }
 

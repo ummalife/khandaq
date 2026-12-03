@@ -326,6 +326,8 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                 "U_keep_nospam",
                 // create_tox (jni-c-toxcore.c) sets UDP and LAN discovery from the Tor choice alone.
                 "udp_enabled", "local_discovery_enabled"};
+        /** Start after a restart, drawn only where the system lets the app open itself (BootReceiver). */
+        private static final String START_ON_BOOT_KEY = "start_on_boot";
         /** The debug-only category of switches that weaken the profile: its rows read in the danger colour. */
         private static final String UNSAFE_CATEGORY = "cat_dev_unsafe";
         /** A SeekBarPreference, a class the SDK hides: its int is read and written as that preference does. */
@@ -875,6 +877,11 @@ public class SettingsActivity extends AppCompatPreferenceActivity
 
         private static boolean notDrawn(final String key)
         {
+            if (START_ON_BOOT_KEY.equals(key) && !BootReceiver.opensAfterRestart(Build.VERSION.SDK_INT))
+            {
+                // KHANDAQ (task 19C, SYS-03): the switch changed nothing from Android 10 on and still said On.
+                return true;
+            }
             for (final String hidden : NOT_DRAWN_KEYS)
             {
                 if (hidden.equals(key))

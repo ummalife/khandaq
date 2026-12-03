@@ -620,8 +620,7 @@ final class GroupCaptionAfterOfferTests: XCTestCase {
         let failed = try XCTUnwrap(fileRows().first)
         XCTAssertNil(try givenPath(of: failed, by: try XCTUnwrap(groups)), "a file that failed to go is given")
 
-        let file = try XCTUnwrap(failed.messageFile)
-        ChatGroupController.sendFileAgain(file, to: chat, groups: try groupsAPI())
+        ChatGroupController.sendFileAgain(failed, groups: try groupsAPI())
         try waitUntil("the file went again") {
             try self.fileRows().contains { $0.messageFile?.fileType == .ready }
         }
@@ -841,7 +840,101 @@ final class GroupCaptionAfterOfferTests: XCTestCase {
         XCTAssertEqual(tox.wire, texts)
     }
 
+    /// KHANDAQ (02.12.2026, MED-13): Send again on a photo called off once its offer went sends that same entry with the
+    /// same id, as Android does. The sender's feed keeps one entry, which goes at once and moves; the wire has one file,
+    /// offered again as it was; the send the cancel stopped goes no further; a member who asks for the file gets it
+    /// again. Before the fix Send again added an entry with a new id, and a member who had a part of the first kept
+    /// that part next to the whole second.
+    func testSendAgainSendsTheSameEntryWithTheSameId() throws {
+        let (screen, tox) = try start()
+        tox.heldFile = 1
+        tox.holdEndsWithText = false
+
+        screen.sendConfirmedPreviewItems([.image(try Self.noisePhoto(side: 400, seed: 12), fileName: nil)],
+                                         caption: Self.caption)
+        try waitUntil("the photo was offered") { tox.wire.contains("offer 1") }
+        let photo = try photoMessage()
+        let id = try XCTUnwrap(photo.messageFile?.groupMsgIdHashHex, "the photo has no id")
+        let path = try XCTUnwrap(photo.messageFile?.filePath(), "the photo has no file")
+        try groupsAPI().cancelGroupFileTransfer(forMessage: photo)
+        XCTAssertNil(try pathGivenToAMember(forFile: id), "a member gets the photo called off")
+        // Sent again while the stopped send still waits for the test, before its next packet.
+        ChatGroupController.sendFileAgain(photo, groups: try groupsAPI())
+        XCTAssertEqual(photo.messageFile?.fileType.rawValue, OCTMessageFileType.loading.rawValue,
+                       "the entry does not go at once")
+        // The entry as the screen reads it after each chunk sent again: on the main thread, behind what the chunks
+        // before it told it there.
+        let moved = expectation(description: "the entry moved while it went again")
+        moved.assertForOverFulfill = false
+        tox.chunkTaken = { [weak tox] in
+            guard let tox = tox, tox.wire.filter({ $0 == "offer 1" }).count == 2 else {
+                return
+            }
+            DispatchQueue.main.async {
+                let file = (try? self.photoMessage())?.messageFile
+                if file?.fileType == .loading, let progress = file?.groupTransferProgress, progress > 0, progress < 1 {
+                    moved.fulfill()
+                }
+            }
+        }
+        tox.endHold()
+
+        try waitUntil("the photo went whole again") { try self.photoMessage().messageFile?.fileType == .ready }
+        RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        tox.chunkTaken = nil
+
+        wait(for: [moved], timeout: 1)
+        XCTAssertEqual(try photoMessage().messageFile?.groupMsgIdHashHex, id, "the photo went again with another id")
+        let wire = tox.wire
+        XCTAssertEqual(wire.filter { $0.hasPrefix("offer") || $0.hasPrefix("file") }, ["offer 1", "offer 1"],
+                       "not the same file offered again: \(wire)")
+        let again = try XCTUnwrap(wire.lastIndex(of: "offer 1"))
+        XCTAssertLessThanOrEqual(wire[..<again].filter { $0 == "chunk 1" }.count, 1,
+                                 "the send the cancel stopped went on: \(wire)")
+        XCTAssertGreaterThan(wire[again...].filter { $0 == "chunk 1" }.count, 1, "the photo did not go again: \(wire)")
+        XCTAssertEqual(try pathGivenToAMember(forFile: id), path, "a member does not get the photo sent again")
+        try assertTheFeedShowsTheCaption(underPhotos: 1, photoType: .ready)
+    }
+
+    /// KHANDAQ (02.12.2026, MED-13): Cancel right after Send again, before the send the first cancel stopped has ended: the
+    /// photo stays called off and goes no more.
+    func testACancelRightAfterSendAgainStaysACancel() throws {
+        let (screen, tox) = try start()
+        tox.heldFile = 1
+        tox.holdEndsWithText = false
+
+        screen.sendConfirmedPreviewItems([.image(try Self.noisePhoto(side: 400, seed: 13), fileName: nil)],
+                                         caption: Self.caption)
+        try waitUntil("the photo was offered") { tox.wire.contains("offer 1") }
+        let photo = try photoMessage()
+        try groupsAPI().cancelGroupFileTransfer(forMessage: photo)
+        ChatGroupController.sendFileAgain(photo, groups: try groupsAPI())
+        try groupsAPI().cancelGroupFileTransfer(forMessage: photo)
+        finishUploads()
+        runUntil(timeout: 1) { tox.wire.filter { $0 == "offer 1" }.count > 1 }
+        finishUploads()
+
+        let wire = tox.wire
+        XCTAssertEqual(wire.filter { $0.hasPrefix("offer") || $0.hasPrefix("file") }, ["offer 1"],
+                       "the photo went again: \(wire)")
+        XCTAssertLessThanOrEqual(wire.filter { $0 == "chunk 1" }.count, 1, "the photo went on: \(wire)")
+        try assertTheFeedShowsTheCaption(underPhotos: 1, photoType: .canceled)
+    }
+
     // MARK: - Helpers
+
+    /// The path at which the transfer finds the file of ours `msgIdHex` for a member who asks for its chunks
+    /// (sentFileLookupBlock); nil when it gives the member nothing.
+    private func pathGivenToAMember(forFile msgIdHex: String) throws -> String? {
+        typealias Reply = @convention(block) (NSString?) -> Void
+        typealias Lookup = @convention(block) (UInt32, NSString, Reply) -> Void
+        let transfer = try XCTUnwrap(groups?.value(forKey: "fileTransfer") as? NSObject, "no transfer")
+        let block: AnyObject = try XCTUnwrap(transfer.value(forKey: "sentFileLookupBlock"), "no lookup") as AnyObject
+        let lookup = unsafeBitCast(block, to: Lookup.self)
+        var given: String?
+        lookup(UInt32(try XCTUnwrap(bed).chat.groupNumber), msgIdHex as NSString, { given = $0 as String? })
+        return given
+    }
 
     /// The input of the group's screen over objcTox's groups and objects submanagers, the member there unless not.
     private func start(memberThere: Bool = true) throws -> (ChatGroupInputViewManager, GroupSendWireTox) {
@@ -1073,6 +1166,8 @@ final class GroupSendWireTox: NSObject {
     var textSent: ((String) -> Void)?
     /// Told each offer as toxcore takes it, on the transfer's queue, before it shows in `wire` and the transfer goes on.
     var offerTaken: (() -> Void)?
+    /// Told each chunk as toxcore takes it, on the transfer's queue, after it shows in `wire`.
+    var chunkTaken: (() -> Void)?
 
     private let members: MembersTox
     private let lock = NSLock()
@@ -1204,6 +1299,7 @@ final class GroupSendWireTox: NSObject {
             locked {
                 sent.append(("chunk \(number)", Date()))
             }
+            chunkTaken?()
         default:
             break
         }

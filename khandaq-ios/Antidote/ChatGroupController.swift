@@ -1820,7 +1820,7 @@ private extension ChatGroupController {
                 guard let self = self else {
                     return
                 }
-                ChatGroupController.sendFileAgain(messageFile, to: self.chat, groups: self.submanagerGroups)
+                ChatGroupController.sendFileAgain(message, groups: self.submanagerGroups)
             }
         }
 
@@ -1979,20 +1979,16 @@ extension ChatGroupController {
         prepareGroupFileCell(cell, andModel: model, withMessage: message)
     }
 
-    /// "Send again" on a file of yours that was cancelled: the file goes once more, as a new message. KHANDAQ (review of
-    /// PR #283): with the reply it went as (its header, packet 0x45); the new row and msg_id went without the quote.
-    static func sendFileAgain(_ messageFile: OCTMessageFile, to chat: OCTChat, groups: OCTSubmanagerGroups) {
-        guard let path = messageFile.filePath() else {
-            return
+    /// "Send again" on a file of yours that was cancelled, or failed. KHANDAQ (02.12.2026, MED-13): the same entry goes
+    /// again with the same id, as on Android, with the reply it went as: a new row and msg_id left a member with a part
+    /// of the old file next to a whole new one.
+    static func sendFileAgain(_ message: OCTMessageAbstract, groups: OCTSubmanagerGroups) {
+        do {
+            try groups.sendGroupFileAgain(forMessage: message)
         }
-        groups.sendFile(atPath: path,
-                        to: chat,
-                        moveToUploads: false,
-                        replyHeader: messageFile.replyHeader,
-                        successBlock: nil,
-                        failureBlock: { error in
-            handleErrorWithType(.sendFileToFriend, error: error as NSError?)
-        })
+        catch let error as NSError {
+            handleErrorWithType(.sendFileToFriend, error: error)
+        }
     }
 }
 

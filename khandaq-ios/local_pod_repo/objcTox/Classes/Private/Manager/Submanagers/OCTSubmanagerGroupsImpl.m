@@ -2156,6 +2156,85 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     return YES;
 }
 
+- (BOOL)sendGroupFileAgainForMessage:(OCTMessageAbstract *)message error:(NSError **)error
+{
+    NSParameterAssert(message);
+
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    OCTMessageFile *messageFile = message.messageFile;
+    NSString *msgIdHex = messageFile.groupMsgIdHashHex;
+    NSString *filePath = [messageFile filePath];
+    OCTChat *chat = message.chatUniqueIdentifier.length > 0
+                    ? (OCTChat *)[realmManager objectWithUniqueIdentifier:message.chatUniqueIdentifier class:[OCTChat class]]
+                    : nil;
+    BOOL isDirectory = NO;
+
+    if (! messageFile || messageFile.fileType != OCTMessageFileTypeCanceled || ! [message isOutgoing] ||
+        msgIdHex.length == 0 || ! chat || ! chat.isGroup || chat.groupNumber < 0 || filePath.length == 0 ||
+        ! [[NSFileManager defaultManager] fileExistsAtPath:filePath isDirectory:&isDirectory] || isDirectory) {
+        if (error) {
+            *error = [NSError errorWithDomain:kOCTSubmanagerGroupsErrorDomain
+                                         code:0
+                                     userInfo:@{NSLocalizedDescriptionKey: @"No group file of ours to send again."}];
+        }
+        return NO;
+    }
+
+    if (! [self prepareChatForGroupActivity:chat peerName:[self defaultGroupPeerName] error:error] ||
+        ! [self precheckCanSendInChat:chat error:error]) {
+        return NO;
+    }
+
+    // It shows as going at once. It leaves no queue yet: the cancel is taken back first, below.
+    [realmManager updateObject:messageFile withBlock:^(OCTMessageFile *file) {
+        file.fileType = OCTMessageFileTypeLoading;
+        file.groupTransferProgress = 0.0f;
+    }];
+    [realmManager updateObject:message withBlock:^(OCTMessageAbstract *abstract) {
+        abstract.dateInterval = abstract.dateInterval;
+    }];
+
+    [self setupFileTransferIfNeeded];
+    OCTToxGroupNumber groupNumber = (OCTToxGroupNumber)chat.groupNumber;
+    __weak typeof(self) weakSelf = self;
+
+    [self.fileTransfer resumeSendForMsgIdHex:msgIdHex resumed:^{
+        __strong typeof(weakSelf) self = weakSelf;
+
+        if (! self || chat.isInvalidated || message.isInvalidated || messageFile.isInvalidated) {
+            return;
+        }
+
+        // The send the cancel stopped has ended. One that went whole all the same stays as it went.
+        if (messageFile.fileType == OCTMessageFileTypeReady || messageFile.isDelivered) {
+            return;
+        }
+
+        // Its end may have marked the file called off again: it goes, through the queue of files that wait for the
+        // group, as it was, with its id, its reply and its place in the conversation.
+        OCTRealmManager *realm = [self.dataSource managerGetRealmManager];
+        [realm updateObject:messageFile withBlock:^(OCTMessageFile *file) {
+            file.fileType = OCTMessageFileTypeLoading;
+            file.groupTransferProgress = 0.0f;
+        }];
+        [realm updateObject:message withBlock:^(OCTMessageAbstract *abstract) {
+            abstract.groupPendingSend = YES;
+            abstract.dateInterval = abstract.dateInterval;
+        }];
+
+        if ([self isGroupReadyToSendForChat:chat]) {
+            [self flushPendingGroupFileMessage:message chat:chat groupNumber:groupNumber];
+        }
+        else {
+            OCTLogInfo(@"NGC group file %@ sent again waits for the group chat=%@",
+                       [(msgIdHex.length > 8 ? [msgIdHex substringToIndex:8] : msgIdHex) lowercaseString],
+                       chat.uniqueIdentifier);
+        }
+    }];
+
+    return YES;
+}
+
 - (void)setGroupNotificationsSilent:(BOOL)silent forChat:(OCTChat *)chat
 {
     NSParameterAssert(chat);

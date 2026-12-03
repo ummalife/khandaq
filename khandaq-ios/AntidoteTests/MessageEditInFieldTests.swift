@@ -670,23 +670,19 @@ final class FileReplySendTests: XCTestCase {
         XCTAssertEqual(taken, 1)
     }
 
-    /// KHANDAQ (review of PR #283): "Send again" on a cancelled group file sends it as it went, answering the message it
-    /// answered; the new row and its msg_id went without the quote.
-    func testSendAgainOnACancelledGroupFileKeepsItsReply() throws {
-        let (chat, _) = try profileWithChat()
+    /// KHANDAQ (02.12.2026, MED-13): "Send again" on a cancelled group file sends that same entry again, with its id and
+    /// the reply it went as (review of PR #283), and no new file: a new row and msg_id went without the quote, and left
+    /// a member with a part of the old file next to a whole new one.
+    func testSendAgainOnACancelledGroupFileSendsItsOwnEntryAgain() throws {
         let groups = OCTSubmanagerGroupsMock()
         kept.append(groups)
-        let file = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
-        file.internalFilePath = "Documents/uploads/plan.txt"
-        file.replyHeader = replyHeader
-        let path = try XCTUnwrap(file.filePath())
+        let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
 
-        ChatGroupController.sendFileAgain(file, to: chat, groups: groups)
-        file.replyHeader = nil
-        ChatGroupController.sendFileAgain(file, to: chat, groups: groups)
+        ChatGroupController.sendFileAgain(message, groups: groups)
 
-        XCTAssertEqual(groups.sentFilePaths, [path, path])
-        XCTAssertEqual(groups.sentFileReplyHeaders, [replyHeader, nil], "the file went again without its reply")
+        XCTAssertEqual(groups.sentAgainMessages.count, 1)
+        XCTAssertTrue(groups.sentAgainMessages.first === message, "another entry went again")
+        XCTAssertEqual(groups.sentFilePaths, [], "the file went as a new one")
     }
 
     /// The send button saves the edit and sends no new message; the chat's draft is the one the field had before.

@@ -308,6 +308,9 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *completedAssemblyKeys;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSMutableArray<OCTNgcOrphanChunk *> *> *orphanChunks;
 @property (nonatomic, strong) NSMutableSet<NSString *> *cancelledMsgIdHexes;
+// KHANDAQ (02.12.2026, MED-13): the files of ours whose cancel waits on the upload queue to be taken back
+// (resumeSendForMsgIdHex:resumed:), in lower case. Guarded by the lock of `cancelledMsgIdHexes`.
+@property (nonatomic, strong) NSMutableSet<NSString *> *resumingMsgIdHexes;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, OCTNgcSentChunkedFile *> *sentChunkedFiles;
 // KHANDAQ (0.2.60): the files of ours looked up now or lately (sentFileLookupBlock), by msg id hex in lower case.
 // Guarded by the object.
@@ -358,6 +361,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     _completedAssemblyKeys = [NSMutableDictionary new];
     _orphanChunks = [NSMutableDictionary new];
     _cancelledMsgIdHexes = [NSMutableSet set];
+    _resumingMsgIdHexes = [NSMutableSet set];
     _sentChunkedFiles = [NSMutableDictionary new];
     _sentFileLookups = [NSMutableDictionary new];
     _sendQueue = dispatch_queue_create("ngc-group-file-send", DISPATCH_QUEUE_SERIAL);
@@ -468,9 +472,42 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     }
 
     // KHANDAQ (0.2.57): at once: the file may be waiting for the pace on another queue, and stops at its next packet.
+    // KHANDAQ (02.12.2026, MED-13): a Send again that waits to take the cancel back gives way to this one.
     @synchronized (self.cancelledMsgIdHexes) {
         [self.cancelledMsgIdHexes addObject:msgIdHex.lowercaseString];
+        [self.resumingMsgIdHexes removeObject:msgIdHex.lowercaseString];
     }
+}
+
+- (void)resumeSendForMsgIdHex:(NSString *)msgIdHex resumed:(void (^)(void))resumed
+{
+    NSParameterAssert(resumed);
+
+    if (msgIdHex.length == 0) {
+        return;
+    }
+
+    NSString *key = msgIdHex.lowercaseString;
+    @synchronized (self.cancelledMsgIdHexes) {
+        [self.resumingMsgIdHexes addObject:key];
+    }
+
+    // The upload queue runs one send at a time: this comes after the send the cancel stopped, which ends at its next
+    // packet, and before any send asked for after it. Taken back sooner, the cancel would let that send go on.
+    dispatch_async(self.uploadQueue, ^{
+        BOOL resumes = NO;
+        @synchronized (self.cancelledMsgIdHexes) {
+            resumes = [self.resumingMsgIdHexes containsObject:key];
+            if (resumes) {
+                [self.resumingMsgIdHexes removeObject:key];
+                [self.cancelledMsgIdHexes removeObject:key];
+            }
+        }
+
+        if (resumes) {
+            dispatch_async(dispatch_get_main_queue(), resumed);
+        }
+    });
 }
 
 - (BOOL)isSendCancelledForMsgIdHex:(NSString *)msgIdHex

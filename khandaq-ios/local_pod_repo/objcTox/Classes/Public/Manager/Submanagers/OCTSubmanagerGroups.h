@@ -285,6 +285,15 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
 
 - (BOOL)cancelGroupFileTransferForMessage:(OCTMessageAbstract *)message error:(NSError **)error;
 
+/**
+ * KHANDAQ (02.12.2026, MED-13): Send again on a file of ours in a group that did not go, cancelled or failed. The same
+ * entry goes again, with the same id: it shows as going at once, a member who has a part of it completes that one, and
+ * a member who asks for it later gets it. It waits for the group as a new file does when nobody there can get it now.
+ *
+ * @return NO, with `error`, when the message is no such file, its file is gone, or we may send nothing in its group.
+ */
+- (BOOL)sendGroupFileAgainForMessage:(OCTMessageAbstract *)message error:(NSError **)error;
+
 - (void)setGroupNotificationsSilent:(BOOL)silent forChat:(OCTChat *)chat;
 
 - (void)setPeerNotificationsSilent:(BOOL)silent peerId:(uint32_t)peerId forChat:(OCTChat *)chat;

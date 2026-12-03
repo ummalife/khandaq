@@ -150,6 +150,14 @@ typedef void (^OCTNgcGroupFileTransferIncomingDroppedBlock)(uint32_t groupNumber
 
 - (void)cancelSendForMsgIdHex:(NSString *)msgIdHex;
 
+/**
+ * KHANDAQ (02.12.2026, MED-13): takes back the cancel of the file of ours `msgIdHex`, for Send again on its entry. It is
+ * taken back on the upload queue, once the send the cancel stopped has ended there, so that send does not go on; and
+ * only if the file is not cancelled again before that. `resumed` comes then, on the main queue: a send of the file
+ * after it goes, and members that ask for its chunks get them again. Nothing comes when it was cancelled again.
+ */
+- (void)resumeSendForMsgIdHex:(NSString *)msgIdHex resumed:(void (^)(void))resumed;
+
 /// KHANDAQ (0.2.57): the paths of the incoming files being written now, two per chunked file under way: where it
 /// goes once complete, and its hidden file (partialPathForGroupFilePath:msgIdHex:). From any thread.
 - (NSSet<NSString *> *)incomingFilePathsInProgress;

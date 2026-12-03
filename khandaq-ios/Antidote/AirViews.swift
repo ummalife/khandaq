@@ -576,8 +576,93 @@ final class AirCountBadge: UIView {
     func setCount(_ count: Int, animated: Bool) {
         let previous = AppDigits.integer(label.text) ?? 0
         // In the digits of the app's language (UX-1, CNT-10).
-        label.setText(count > 99 ? AppDigits.local("99+") : AppDigits.number(count), animated: animated, upward: count > previous)
+        label.setText(AirCountBadge.countText(count), animated: animated, upward: count > previous)
         isHidden = count <= 0
+    }
+
+    /// The words of a count: "99+" above 99 (`count_text()` of tools/chatlist-badges), in the digits of the language.
+    static func countText(_ count: Int, language: String = AppLanguage.current) -> String {
+        return count > 99 ? AppDigits.local("99+", language: language) : AppDigits.number(count, language: language)
+    }
+}
+
+/// KHANDAQ (task 19 B, docs/DESIGN-chatlist-badges.md §3): the `@` of a chat with unread mentions of us, next to its
+/// unread count: a ring of `strong` in ink, badge by badge, no fill (`kq-at-flag` of the design system). No number.
+final class AirAtFlag: UIView {
+    private let label = UILabel()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isAccessibilityElement = false
+        label.text = "@"
+        label.font = KQFont.font(.caption, weight: 600)
+        label.textColor = KQColor.ink
+        label.textAlignment = .center
+        addSubview(label)
+        label.snp.makeConstraints {
+            $0.center.equalToSuperview()
+        }
+        snp.makeConstraints {
+            $0.size.equalTo(KQSize.badge)
+        }
+        layer.cornerRadius = KQSize.badge / 2
+        layer.borderWidth = KQStroke.strong
+        setContentHuggingPriority(.required, for: .horizontal)
+        setContentCompressionResistancePriority(.required, for: .horizontal)
+        applyColors()
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        applyColors()
+    }
+
+    private func applyColors() {
+        layer.borderColor = airCGColor(KQColor.ink)
+    }
+}
+
+/// KHANDAQ (task 19 B, docs/DESIGN-chatlist-badges.md §3, D3): the mark of new reactions to our messages: a disc of
+/// `bubble-own`, the tint that says "ours", badge by badge, with the emoji of the newest in its middle. No number.
+final class AirReactionDisc: UIView {
+    private let label = UILabel()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isAccessibilityElement = false
+        backgroundColor = KQColor.bubbleOwn
+        label.font = KQFont.font(.caption)
+        label.textAlignment = .center
+        label.adjustsFontSizeToFitWidth = true
+        label.minimumScaleFactor = 0.6
+        addSubview(label)
+        label.snp.makeConstraints {
+            $0.center.equalToSuperview()
+            $0.width.lessThanOrEqualToSuperview().offset(-KQSpace.x2)
+        }
+        snp.makeConstraints {
+            $0.size.equalTo(KQSize.badge)
+        }
+        layer.cornerRadius = KQSize.badge / 2
+        setContentHuggingPriority(.required, for: .horizontal)
+        setContentCompressionResistancePriority(.required, for: .horizontal)
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    var emoji: String? {
+        get {
+            return label.text
+        }
+        set {
+            label.text = newValue
+        }
     }
 }
 

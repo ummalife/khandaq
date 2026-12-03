@@ -885,6 +885,12 @@
 "air_delivery_seen" = "已读";
 "air_transit_format" = "%d 条传送中";
 "air_unread_a11y" = "未读：%d";
+/* KHANDAQ (task 19 B, docs/DESIGN-chatlist-badges.md §7): the marks of the chat list. */
+"air_badge_reactions_a11y" = "新的表情回应：%d";
+"air_badge_mentions_a11y" = "提到你：%d";
+"air_badge_next_mention" = "下一个提及，%d";
+"air_badge_next_reaction" = "下一个表情回应，%d";
+"air_badge_mark_all_read" = "全部标为已读";
 "air_hint_request_sent" = "请求已发送";
 "air_hint_saved" = "仅保存在此设备上";
 "air_hint_no_messages" = "暂无消息";

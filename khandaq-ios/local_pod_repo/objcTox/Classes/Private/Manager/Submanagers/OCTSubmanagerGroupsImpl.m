@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+#import "OCTChatBadgeRules.h"
 #import "OCTSubmanagerGroupsImpl.h"
 #import "OCTTox.h"
 #import "OCTTox+Private.h"
@@ -3817,6 +3818,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                        groupNumber:groupNumber
                                             peerId:peerId
                                               chat:chat];
+        // KHANDAQ (task 19 B): an unread mention of us, by our key (docs/DESIGN-chatlist-badges.md §2.2).
+        [self noteChatBadgeMentionInMessage:stored text:message authorHex:senderPubkeyHex chat:chat];
     }
     else {
         // KHANDAQ (inbox #72, K-01): a row of the history with this id and these words is always a duplicate here
@@ -4824,6 +4827,14 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
 
     NSString *ownGroupKeyHex = [tox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil];
     BOOL reactorIsUs = ownGroupKeyHex.length > 0 && [ownGroupKeyHex caseInsensitiveCompare:reactorHex] == NSOrderedSame;
+    // KHANDAQ (task 19 B): the mark of the chat list (docs/DESIGN-chatlist-badges.md §2.1): a new reaction of someone
+    // else to ours makes one, one taken back takes it; the same again changes nothing.
+    if (isNewReaction || ! add) {
+        BOOL counts = [OCTChatBadgeRules reactionCountsOnOurs:[found isOutgoing]
+                                                       fromUs:reactorIsUs || [self isOwnGroupKeyHex:reactorHex inChat:chat]
+                                                      blocked:[OCTChatBadgeRules isBlockedKey:reactorHex]];
+        [realmManager setChatBadgeReactionOnMessage:found actor:reactorHex emoji:(isNewReaction && counts) ? emoji : nil];
+    }
     // KHANDAQ (inbox #73): ours, not merely a row with no peer number: a text of the group's history whose author was
     // not listed when it came has none either, and it is the member's.
     if (isNewReaction && ! reactorIsUs && [found isOutgoing]) {
@@ -5606,6 +5617,79 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
 /// KHANDAQ (inbox #74): whether `keyHex` is one of the keys this profile has had in the group of `chat`, the one it has
 /// now among them: no member of the group but us. Read from the keys kept in memory; a chat that does not know its chat
 /// id has none.
+#pragma mark - KHANDAQ (task 19 B) unread mentions of us (docs/DESIGN-chatlist-badges.md §2.2)
+
+/// Our keys in the group: the one we have now and those we had before (inbox #74), upper case.
+- (NSArray<NSString *> *)chatBadgeOurKeysInChat:(OCTChat *)chat
+{
+    if (chat == nil || chat.isInvalidated) {
+        return @[];
+    }
+    NSMutableOrderedSet<NSString *> *keys = [NSMutableOrderedSet orderedSet];
+    NSString *current = [[self.dataSource managerGetTox] groupSelfPublicKeyHexForGroupNumber:chat.groupNumber error:nil];
+    if (current.length > 0) {
+        [keys addObject:current.uppercaseString];
+    }
+    for (NSString *key in [[self groupOwnKeys] keysForChatIdHex:chat.groupChatIdHex]) {
+        if (key.length > 0) {
+            [keys addObject:key.uppercaseString];
+        }
+    }
+    return keys.array;
+}
+
+- (BOOL)chatBadgeMessage:(NSString *)text byAuthorHex:(NSString *)authorHex mentionsUsInChat:(OCTChat *)chat
+{
+    NSArray<NSString *> *ourKeys = [self chatBadgeOurKeysInChat:chat];
+    BOOL ours = authorHex.length > 0 && [ourKeys containsObject:authorHex.uppercaseString];
+    // A member toxcore holds as an observer never gets here (isBlockedIncomingPeerId:), nor does a private text: it is
+    // stored apart. A key this device blocks is asked here.
+    return [OCTChatBadgeRules mentionsUsInGroup:YES
+                                           ours:ours
+                                      isPrivate:NO
+                                  authorBlocked:[OCTChatBadgeRules isBlockedKey:authorHex]
+                                        namesUs:[OCTChatBadgeRules text:text namesOneOf:ourKeys]];
+}
+
+- (void)noteChatBadgeMentionInMessage:(OCTMessageAbstract *)message
+                                 text:(NSString *)text
+                            authorHex:(NSString *)authorHex
+                                 chat:(OCTChat *)chat
+{
+    if (message == nil || message.isInvalidated || authorHex.length == 0) {
+        return;
+    }
+    if ([self chatBadgeMessage:text byAuthorHex:authorHex mentionsUsInChat:chat]) {
+        [[self.dataSource managerGetRealmManager] addChatBadgeMentionOnMessage:message author:authorHex];
+    }
+}
+
+- (void)noteChatBadgeMentionAfterEditOfMessage:(OCTMessageAbstract *)message
+                                          text:(NSString *)text
+                                     authorHex:(NSString *)authorHex
+                                          chat:(OCTChat *)chat
+{
+    if (message == nil || message.isInvalidated || chat == nil || chat.isInvalidated) {
+        return;
+    }
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    NSString *author = authorHex.length > 0 ? authorHex : message.messageText.groupSenderPubkey;
+    // Not seen yet: newer than what the chat was last read at, the nearest this device keeps (PARITY GRP-15).
+    BOOL unseen = message.dateInterval > chat.lastReadDateInterval;
+    switch ([OCTChatBadgeRules mentionAfterEditListed:[realmManager hasChatBadgeMentionOnMessage:message]
+                                               unseen:unseen
+                                        mentionsUsNow:[self chatBadgeMessage:text byAuthorHex:author mentionsUsInChat:chat]]) {
+        case OCTChatBadgeMentionEditAdd:
+            [realmManager addChatBadgeMentionOnMessage:message author:author ?: @""];
+            break;
+        case OCTChatBadgeMentionEditDrop:
+            [realmManager removeChatBadgeMentionOfMessage:message];
+            break;
+        case OCTChatBadgeMentionEditNone:
+            break;
+    }
+}
+
 - (BOOL)isOwnGroupKeyHex:(nullable NSString *)keyHex inChat:(OCTChat *)chat
 {
     NSString *chatIdHex = (chat == nil || chat.isInvalidated) ? nil : chat.groupChatIdHex;
@@ -6126,6 +6210,9 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         m.edited = YES;
         m.editedTimestamp = (NSTimeInterval)editTs;
     }];
+    // KHANDAQ (task 19 B): an edit that takes our key out takes the mention; one that puts it in makes one while the
+    // message is not read yet (§2.2.5).
+    [self noteChatBadgeMentionAfterEditOfMessage:found text:newText authorHex:senderPubkey chat:chat];
     return YES;
 }
 
@@ -8346,14 +8433,17 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             // KHANDAQ (names, docs/NAMES.md §9, finding X-4): and the row is frozen under the name the members list
             // gives the author's key; the packet's name, which anyone may write, only for an author it does not list.
             NSString *rosterName = [self groupRosterPeerNameForChat:chat pubkeyHex:senderPubkeyHex];
-            return [realmManager addGroupSyncedMessageWithText:text
-                                                          type:type
-                                                          chat:chat
-                                                        peerId:peerId
-                                                      peerName:rosterName ?: peerName
-                                               senderPubkeyHex:senderPubkeyHex
-                                                     messageId:messageId
-                                                  dateInterval:dateInterval];
+            OCTMessageAbstract *stored = [realmManager addGroupSyncedMessageWithText:text
+                                                                                type:type
+                                                                                chat:chat
+                                                                              peerId:peerId
+                                                                            peerName:rosterName ?: peerName
+                                                                     senderPubkeyHex:senderPubkeyHex
+                                                                           messageId:messageId
+                                                                        dateInterval:dateInterval];
+            // KHANDAQ (task 19 B): a mention of us the group's history brings is unread here as well (§2.2.4).
+            [self noteChatBadgeMentionInMessage:stored text:text authorHex:senderPubkeyHex chat:chat];
+            return stored;
         }
         insertSyncedFileBlock:^OCTMessageAbstract *(OCTChat *chat,
                                                     NSString *fileName,

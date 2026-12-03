@@ -11,6 +11,7 @@
 #import "OCTMessageAbstract.h"
 #import "OCTMessageFile.h"
 #import "OCTFileReplyPacket.h"
+#import "OCTChatBadge.h"
 #import "OCTGroupPeer.h"
 #import "OCTSettingsStorageObject.h"
 
@@ -104,6 +105,20 @@
 
 #pragma mark -  Private
 
+- (void)removeChatBadgesInChatWithUniqueIdentifier:(NSString *)chatUniqueIdentifier
+                          messageUniqueIdentifiers:(NSArray<NSString *> *)messageUniqueIdentifiers
+                                              kind:(NSInteger)kind
+{
+    [[self.dataSource managerGetRealmManager] removeChatBadgesInChatWithUniqueIdentifier:chatUniqueIdentifier
+                                                                messageUniqueIdentifiers:messageUniqueIdentifiers
+                                                                                    kind:kind];
+}
+
+- (void)removeChatBadgesOfActor:(NSString *)actor
+{
+    [[self.dataSource managerGetRealmManager] removeChatBadgesOfActor:actor];
+}
+
 - (Class)classForFetchRequestType:(OCTFetchRequestType)type
 {
     switch (type) {
@@ -119,6 +134,8 @@
             return [OCTMessageAbstract class];
         case OCTFetchRequestTypeGroupPeer:
             return [OCTGroupPeer class];
+        case OCTFetchRequestTypeChatBadge:
+            return [OCTChatBadge class];
     }
 }
 

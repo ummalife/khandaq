@@ -437,6 +437,14 @@ struct AirEntry: Equatable {
     /// Messages, then the chats the person pinned, the one pinned last first; nil when not pinned. Khandaq Community,
     /// pinned by the app (isPinned), has none and stands last of them.
     var pinOrder: Int?
+    /// KHANDAQ (task 19 B, docs/DESIGN-chatlist-badges.md): the marks of the chat from ChatBadgeBook's summary: its new
+    /// reactions to our messages (the disc shows the newest emoji) and its unread mentions of us (the `@`), with the
+    /// first message of each kind in the log, where the chat opens when nothing is unread (§4).
+    var reactionCount = 0
+    var reactionEmoji: String?
+    var reactionTarget: String?
+    var mentionCount = 0
+    var mentionTarget: String?
 
     /// KHANDAQ (0.2.60): Khandaq Community, the one group pinned, whose tile is the logo of the app.
     var isCommunity: Bool {

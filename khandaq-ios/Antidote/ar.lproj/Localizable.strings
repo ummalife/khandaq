@@ -885,6 +885,12 @@
 "air_delivery_seen" = "قُرئت";
 "air_transit_format" = "في الطريق: %d";
 "air_unread_a11y" = "غير مقروءة: %d";
+/* KHANDAQ (task 19 B, docs/DESIGN-chatlist-badges.md §7): the marks of the chat list. */
+"air_badge_reactions_a11y" = "تفاعلات جديدة: %d";
+"air_badge_mentions_a11y" = "إشارات إليك: %d";
+"air_badge_next_mention" = "الإشارة التالية، %d";
+"air_badge_next_reaction" = "التفاعل التالي، %d";
+"air_badge_mark_all_read" = "تعليم الكل كمقروء";
 "air_hint_request_sent" = "أُرسل الطلب";
 "air_hint_saved" = "على هذا الجهاز فقط";
 "air_hint_no_messages" = "لا رسائل بعد";

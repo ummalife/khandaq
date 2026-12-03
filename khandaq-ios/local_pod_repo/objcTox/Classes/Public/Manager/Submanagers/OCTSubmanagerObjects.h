@@ -71,6 +71,17 @@
  */
 - (void)changeChat:(OCTChat *)chat lastReadDateInterval:(NSTimeInterval)lastReadDateInterval;
 
+/**
+ * KHANDAQ (task 19 B): takes marks of the chat list (OCTChatBadge) away: those of the messages named in the chat (nil:
+ * of every message), of kind (OCTChatBadgeKind; 0: both). A message seen, Mark all as read, a message gone.
+ */
+- (void)removeChatBadgesInChatWithUniqueIdentifier:(NSString *)chatUniqueIdentifier
+                          messageUniqueIdentifiers:(nullable NSArray<NSString *> *)messageUniqueIdentifiers
+                                              kind:(NSInteger)kind;
+
+/// KHANDAQ (task 19 B): a key blocked takes its marks of the chat list in every chat.
+- (void)removeChatBadgesOfActor:(NSString *)actor;
+
 - (void)setGroupShowSystemMessages:(BOOL)enabled;
 
 #pragma mark -  Saved Messages (KHANDAQ)

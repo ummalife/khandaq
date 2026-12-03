@@ -37,6 +37,13 @@ class ChatListCell: BaseCell {
     fileprivate var pinLeadingConstraint: Constraint?
     // KHANDAQ (#30): numeric unread-count badge (Telegram-style pill) on the message row.
     fileprivate var unreadBadge: PaddedLabel!
+    /// KHANDAQ (task 19 B): the disc of new reactions and the `@` of unread mentions, before the unread count.
+    fileprivate let reactionDisc = AirReactionDisc()
+    fileprivate let atFlag = AirAtFlag()
+    fileprivate let marks = UIStackView()
+    fileprivate var marksBeforeCount: Constraint?
+    fileprivate var marksAtEnd: Constraint?
+    fileprivate var shownModel: ChatListCellModel?
     /// The pill of the unread count: 18 pt, taller once its figures grow with the person's text size.
     fileprivate var badgeHeight: CGFloat {
         return max(18, ceil(unreadBadge.font.lineHeight) + 2)
@@ -53,6 +60,7 @@ class ChatListCell: BaseCell {
         }
 
         separatorInset.left = CGFloat(Constants.AvatarLeftOffset + Constants.AvatarSize + Constants.AvatarRightOffset)
+        shownModel = chatModel
 
         avatarView.imageView.image = chatModel.avatar
         avatarView.userStatusView.isHidden = true
@@ -70,12 +78,21 @@ class ChatListCell: BaseCell {
         else {
             favoriteImageView.image = nil
         }
+        // KHANDAQ (task 19 B, D7): the flags of the iPhone row: the pin gives way to a mark or to the unread count.
+        let reactions = (chatModel.reactionEmoji ?? "").isEmpty ? 0 : chatModel.reactionCount
+        let flags = ChatBadgeRows.flags(transit: 0, reactions: reactions, mentions: chatModel.mentionCount,
+                                        unread: chatModel.unreadCount, pinned: chatModel.isPinned)
+        let showsPin = flags.contains(.pin)
         // KHANDAQ (wave 1, 30.11.2026): a pin after the name of a pinned chat (ChatPinsStore), in the secondary colour.
-        pinImageView.image = chatModel.isPinned ? AirIcon.image("pin", side: 14.0) : nil
+        pinImageView.image = showsPin ? AirIcon.image("pin", side: 14.0) : nil
         pinImageView.tintColor = KQColor.ink2
         // KHANDAQ (01.12.2026): without a pin its space goes too, so the name keeps the width it had before pins
         // (4 pt more cut "dolor..." to "dolo...").
-        pinLeadingConstraint?.update(offset: chatModel.isPinned ? Constants.PinLeadingOffset : 0.0)
+        pinLeadingConstraint?.update(offset: showsPin ? Constants.PinLeadingOffset : 0.0)
+        reactionDisc.emoji = chatModel.reactionEmoji
+        reactionDisc.isHidden = !flags.contains(.reaction)
+        atFlag.isHidden = !flags.contains(.mention)
+        marks.isHidden = reactionDisc.isHidden && atFlag.isHidden
 
         // KHANDAQ design (Figma): a chat row is exactly two lines — name + last message. The online /
         // last-seen presence is shown in Контакты, not here, so the presence line is always collapsed.
@@ -105,6 +122,15 @@ class ChatListCell: BaseCell {
         } else {
             unreadBadge.isHidden = true
             unreadBadge.text = nil
+        }
+        // The marks stand next to the count, or at the end without one.
+        if unreadBadge.isHidden {
+            marksBeforeCount?.deactivate()
+            marksAtEnd?.activate()
+        }
+        else {
+            marksAtEnd?.deactivate()
+            marksBeforeCount?.activate()
         }
     }
 
@@ -159,6 +185,14 @@ class ChatListCell: BaseCell {
         unreadBadge.isHidden = true
         unreadBadge.setContentCompressionResistancePriority(UILayoutPriority.required, for: .horizontal)
         contentView.addSubview(unreadBadge)
+
+        marks.axis = .horizontal
+        marks.alignment = .center
+        marks.spacing = KQSpace.x6
+        marks.addArrangedSubview(reactionDisc)
+        marks.addArrangedSubview(atFlag)
+        marks.isHidden = true
+        contentView.addSubview(marks)
     }
 
     override func installConstraints() {
@@ -221,6 +255,14 @@ class ChatListCell: BaseCell {
             $0.height.equalTo(badgeHeight)
             $0.width.greaterThanOrEqualTo(badgeHeight)
         }
+
+        // KHANDAQ (task 19 B): the marks before the count (setupWithTheme picks one of the two).
+        marks.snp.makeConstraints {
+            $0.centerY.equalTo(messageLabel)
+            marksBeforeCount = $0.trailing.equalTo(unreadBadge.snp.leading).offset(-KQSpace.x6).constraint
+            marksAtEnd = $0.trailing.equalTo(contentView).offset(Constants.RightOffset).constraint
+        }
+        marksAtEnd?.deactivate()
     }
 }
 
@@ -247,7 +289,15 @@ extension ChatListCell {
 
     override var accessibilityValue: String? {
         get {
-            return messageLabel.text! + ", " + dateLabel.text!
+            // KHANDAQ (task 19 B): the marks after the words, as the iPhone row says them.
+            var parts = [messageLabel.text ?? "", dateLabel.text ?? ""]
+            if !reactionDisc.isHidden, let model = shownModel {
+                parts.append(String(localized: "air_badge_reactions_a11y", model.reactionCount))
+            }
+            if !atFlag.isHidden, let model = shownModel {
+                parts.append(String(localized: "air_badge_mentions_a11y", model.mentionCount))
+            }
+            return parts.joined(separator: ", ")
         }
         set {}
     }

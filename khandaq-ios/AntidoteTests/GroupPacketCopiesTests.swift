@@ -397,6 +397,106 @@ final class GroupPacketCopiesTests: XCTestCase {
                        "another member's offer with that nonce is taken for answered")
     }
 
+    // MARK: - The marks of the chat list (task 19 B, docs/DESIGN-chatlist-badges.md)
+
+    /// A member's reaction to our text is a mark with its emoji; a change replaces it, the same again changes nothing, one
+    /// taken back takes it. A reaction to someone else's text, or our own reaction, makes none.
+    func testAReactionToOurTextIsMarkedUntilItIsTakenBack() throws {
+        let world = try copiesWorld()
+        let own = try storeOwnText(messageId: 0x00C0_FFEE, in: world)
+        _ = try storeLiveText(messageId: 0x00BE_EF00, peerId: Int32(yusufPeer), key: yusufKey, in: world)
+        let ownId = try XCTUnwrap(own.uniqueIdentifier)
+        let stamp = UInt32(Date().timeIntervalSince1970)
+
+        react(reaction(on: 0x00BE_EF00, author: yusufKey, emoji: heart, at: stamp), from: aminaPeer, in: world)
+        XCTAssertEqual(badgeMarks(in: world), [], "a reaction to their text was marked")
+
+        react(reaction(on: 0x00C0_FFEE, author: world.ownKey, emoji: thumbsUp, at: stamp), from: aminaPeer, in: world)
+        XCTAssertEqual(badgeMarks(in: world), ["1 \(ownId) \(aminaKey.uppercased()) \(thumbsUp)"])
+        react(reaction(on: 0x00C0_FFEE, author: world.ownKey, emoji: thumbsUp, at: stamp), from: aminaPeer, in: world)
+        react(reaction(on: 0x00C0_FFEE, author: world.ownKey, emoji: heart, at: stamp + 1), from: aminaPeer, in: world)
+        XCTAssertEqual(badgeMarks(in: world), ["1 \(ownId) \(aminaKey.uppercased()) \(heart)"])
+
+        react(reaction(on: 0x00C0_FFEE, author: world.ownKey, emoji: nil, at: stamp + 2), from: aminaPeer, in: world)
+        XCTAssertEqual(badgeMarks(in: world), [], "a reaction taken back kept its mark")
+    }
+
+    /// A member's live text that names our key in its mention block is a mention mark, one that names another member is
+    /// not; an edit that takes our key out takes the mark. A reply to our text counts, by the tail of our key, and so
+    /// does a mention the history of the group brings.
+    func testAMentionOfOurKeyIsMarkedLiveAndFromTheHistoryAndAnEditTakesItOut() throws {
+        ChatBadgeBook.installRules()
+        let world = try copiesWorld(others: [author(), member()])
+        sendLive(mention(of: world.ownKey) + "@AZ salam", id: 170, in: world)
+        sendLive(mention(of: memberKey) + "@Member salam", id: 171, in: world)
+        sendLive("AZ salam", id: 172, in: world)
+        XCTAssertEqual(badgeMarks(in: world).map { String($0.prefix(2)) }, ["2 "], "only the mention of our key is marked")
+
+        let edited = UInt32(Date().timeIntervalSince1970 + 60)
+        XCTAssertTrue(world.impl.handleIncomingGroupEditPacket(withGroupNumber: world.bed.group, peerId: authorPeer,
+                                                              data: editPacket(id: 170, at: edited, text: "salam")))
+        XCTAssertEqual(badgeMarks(in: world), [], "an edit that took our key out kept the mark")
+
+        var head = MessageReplyHelper.ReplyMeta()
+        head.localMessageId = 5
+        head.senderPubkeyTail = MessageReplyHelper.pubkeyTail(world.ownKey)
+        head.sortTimestampMs = 1
+        head.senderName = "AZ iOS"
+        head.previewText = "Salam"
+        sendLive(MessageReplyHelper.encode(head, bodyText: "wa alaykum"), id: 173, in: world)
+        XCTAssertEqual(badgeMarks(in: world).count, 1, "a reply to our text is no mention")
+
+        let sent = UInt32(Date().timeIntervalSince1970 - 600)
+        serve(historyPacket(id: 300, author: authorKey, at: sent, text: mention(of: world.ownKey) + "@AZ from the history"),
+              in: world)
+        XCTAssertEqual(badgeMarks(in: world).count, 2, "a mention the history brought is no mark")
+    }
+
+    /// A reaction to our text, or a mention of our key, from a key this device blocks makes no mark.
+    func testAReactionOrAMentionFromABlockedKeyMakesNoMark() throws {
+        ChatBadgeBook.installRules()
+        let blockedKey = ChatBadgeBook.blockedKey
+        let aminaKey = self.aminaKey
+        let authorKey = self.authorKey
+        ChatBadgeBook.blockedKey = { key in
+            return key.caseInsensitiveCompare(aminaKey) == .orderedSame || key.caseInsensitiveCompare(authorKey) == .orderedSame
+        }
+        defer {
+            ChatBadgeBook.blockedKey = blockedKey
+        }
+        let world = try copiesWorld(others: [author()])
+        _ = try storeOwnText(messageId: 0x00C0_FFEE, in: world)
+        react(reaction(on: 0x00C0_FFEE, author: world.ownKey, emoji: thumbsUp, at: UInt32(Date().timeIntervalSince1970)),
+              from: aminaPeer, in: world)
+        sendLive(mention(of: world.ownKey) + "@AZ salam", id: 180, in: world)
+        XCTAssertEqual(badgeMarks(in: world), [], "a blocked key made a mark")
+        react(reaction(on: 0x00C0_FFEE, author: world.ownKey, emoji: heart, at: UInt32(Date().timeIntervalSince1970) + 1),
+              from: yusufPeer, in: world)
+        XCTAssertEqual(badgeMarks(in: world).count, 1, "a key nobody blocked made no mark")
+    }
+
+    /// The mention block of one member, as the field writes it.
+    private func mention(of key: String) -> String {
+        var entry = GroupMentionHelper.MentionEntry()
+        entry.pubkey = key.uppercased()
+        entry.handle = "AZ"
+        return GroupMentionHelper.block(for: [entry])
+    }
+
+    /// The marks of the world's profile: "<kind> <message> <actor> <emoji>", sorted.
+    private func badgeMarks(in world: CopiesWorld) -> [String] {
+        guard let badgeClass = NSClassFromString("OCTChatBadge"),
+              let results = world.bed.realmManager.objects(with: badgeClass, predicate: nil) else {
+            XCTFail("no marks to read")
+            return []
+        }
+        return (0..<results.count).map { index -> String in
+            let row = results.object(at: index) as AnyObject as! NSObject
+            let fields = ["kind", "messageUniqueIdentifier", "actor", "emoji"].map { "\(row.value(forKey: $0) ?? "")" }
+            return fields.joined(separator: " ").trimmingCharacters(in: .whitespaces)
+        }.sorted()
+    }
+
     // MARK: - 0x02 history text
 
     /// A text that came live is no second row when the history brings its id again with other words. Another author's

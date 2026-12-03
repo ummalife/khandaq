@@ -48,6 +48,7 @@ class ChatListTableManager: NSObject {
     fileprivate var presenceRefreshTimer: Timer?
     fileprivate var groupConnectionObserver: NSObjectProtocol?
     fileprivate var groupPeersObserver: NSObjectProtocol?
+    fileprivate var badgesObserver: NSObjectProtocol?
 
     init(theme: Theme, tableView: UITableView, submanagerChats: OCTSubmanagerChats, submanagerGroups: OCTSubmanagerGroups, submanagerObjects: OCTSubmanagerObjects) {
         self.tableView = tableView
@@ -82,6 +83,9 @@ class ChatListTableManager: NSObject {
             NotificationCenter.default.removeObserver(observer)
         }
         if let observer = groupPeersObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        if let observer = badgesObserver {
             NotificationCenter.default.removeObserver(observer)
         }
     }
@@ -233,6 +237,7 @@ extension ChatListTableManager: UITableViewDataSource {
 
             model.isFavorite = ChatFavoritesStore.isFavorite(chat: chat)
             model.isPinned = ChatPinsStore.isPinned(chat: chat)
+            showBadges(on: model, of: chat)
 
             let cell = tableView.dequeueReusableCell(withIdentifier: ChatListCell.staticReuseIdentifier) as! ChatListCell
             cell.setupWithTheme(theme, model: model)
@@ -271,6 +276,7 @@ extension ChatListTableManager: UITableViewDataSource {
             model.unreadCount = unreadMessageCount(for: chat)   // KHANDAQ (#30): numeric badge
             model.isUnread = model.unreadCount > 0
             model.isPinned = ChatPinsStore.isPinned(chat: chat)
+            showBadges(on: model, of: chat)
             let cell = tableView.dequeueReusableCell(withIdentifier: ChatListCell.staticReuseIdentifier) as! ChatListCell
             cell.setupWithTheme(theme, model: model)
             return cell
@@ -316,6 +322,7 @@ extension ChatListTableManager: UITableViewDataSource {
         model.unreadCount = unreadMessageCount(for: chat)   // KHANDAQ (#30): numeric badge
         model.isFavorite = ChatFavoritesStore.isFavorite(chat: chat)
         model.isPinned = ChatPinsStore.isPinned(chat: chat)
+        showBadges(on: model, of: chat)
 
         let cell = tableView.dequeueReusableCell(withIdentifier: ChatListCell.staticReuseIdentifier) as! ChatListCell
         cell.setupWithTheme(theme, model: model)
@@ -648,7 +655,26 @@ private extension ChatListTableManager {
         return false
     }
 
+    /// KHANDAQ (task 19 B): the marks of the chat from the summary in memory, as the iPhone list shows them.
+    fileprivate func showBadges(on model: ChatListCellModel, of chat: OCTChat) {
+        guard let objects = submanagerObjects else {
+            return
+        }
+        let summary = ChatBadgeBook.of(objects).summary(of: chat.uniqueIdentifier)
+        model.reactionCount = summary.reactions
+        model.reactionEmoji = summary.reactionEmoji
+        model.mentionCount = summary.mentions
+    }
+
     func startGroupObservers() {
+        // KHANDAQ (task 19 B): a mark came or went (a reaction to an older message too): the rows redraw.
+        badgesObserver = NotificationCenter.default.addObserver(forName: ChatBadgeBook.didChange, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self, !self.shouldDeferListUpdates else {
+                return
+            }
+            self.tableView.reloadData()
+        }
+
         groupConnectionObserver = NotificationCenter.default.addObserver(
             forName: .octGroupConnectionStatusChange,
             object: nil,

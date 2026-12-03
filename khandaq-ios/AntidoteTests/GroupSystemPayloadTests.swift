@@ -148,7 +148,8 @@ final class GroupSystemPayloadTests: XCTestCase {
 
         let manager = try XCTUnwrap(GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
             .init(databaseFileURL: url, encryptionKey: nil))
-        XCTAssertEqual(manager.realm.configuration.schemaVersion, 48)
+        // 49 since the marks of the chat list (ChatBadgesTests), a new class that leaves these rows as they are.
+        XCTAssertEqual(manager.realm.configuration.schemaVersion, 49)
         let row = try XCTUnwrap(Self.systemRows(of: "chat-47", in: manager).first, "the system row of the profile of schema 47 is gone")
         XCTAssertEqual(row.messageText?.text, words)
         XCTAssertNil(row.messageText?.groupSystemPayload)

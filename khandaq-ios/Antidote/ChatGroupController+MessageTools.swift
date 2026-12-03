@@ -300,6 +300,8 @@ extension ChatGroupController {
         // KHANDAQ (TF 143033): what was picked goes with the editing it was picked in.
         forgetPickedMessages()
         tableView.airSetEditing(editing, animated: animated)
+        // KHANDAQ (task 19 B): Select hides the jump buttons of the marks.
+        badgeJumps?.refresh()
         editMessagesToolbar.isHidden = !editing
         // KHANDAQ (inbox #53, 29.11.2026): the bar of the picked messages takes the place of the steps of a search.
         if searchStepper.isOpen {

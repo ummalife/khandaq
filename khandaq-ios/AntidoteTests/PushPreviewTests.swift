@@ -751,6 +751,132 @@ final class PushPreviewTests: XCTestCase {
         XCTAssertNotEqual(after, before)
     }
 
+    // MARK: The extension's Keychain group (task 18, X2)
+
+    /// The keychain-access-groups of an entitlements file of the checkout the tests were built from.
+    private static func keychainGroups(_ relativePath: String) throws -> [String] {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()      // AntidoteTests
+            .deletingLastPathComponent()      // khandaq-ios
+            .appendingPathComponent(relativePath)
+        let data = try XCTUnwrap(FileManager.default.contents(atPath: url.path), "\(url.path) is not readable from here")
+        let plist = try XCTUnwrap(try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
+        return try XCTUnwrap(plist["keychain-access-groups"] as? [String], "no keychain-access-groups in \(relativePath)")
+    }
+
+    /// The groups the items of `service` and `account` are in, one entry per copy.
+    private static func groupsOfItems(service: String, account: String) -> [String] {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecReturnAttributes as String: true,
+            kSecMatchLimit as String: kSecMatchLimitAll,
+        ]
+        var found: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &found) == errSecSuccess,
+              let items = found as? [[String: Any]] else {
+            return []
+        }
+        return items.compactMap { $0[kSecAttrAccessGroup as String] as? String }
+    }
+
+    func testTheExtensionHasTheSharedKeychainGroupOnly() throws {
+        let shared = "$(AppIdentifierPrefix)" + PushKeychainGroup.sharedSuffix
+        let own = "$(AppIdentifierPrefix)" + PushKeychainGroup.appSuffix
+        XCTAssertEqual(try PushPreviewTests.keychainGroups("pushextension/pushextension.entitlements"), [shared])
+        // The app keeps its own group first, the default of everything it writes without naming a group.
+        XCTAssertEqual(try PushPreviewTests.keychainGroups("Antidote/Antidote.entitlements"), [own, shared])
+    }
+
+    func testThePreviewItemsGoToTheSharedGroupAndTheAppsOwnStayOut() throws {
+        guard KeychainTestHost.isUsable() else {
+            return
+        }
+        let shared = try XCTUnwrap(PushKeychainGroup.shared)
+        let own = try XCTUnwrap(PushKeychainGroup.app)
+        XCTAssertNotEqual(shared, own)
+        let everyPreviewItem: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: PushPreviewStore.service,
+        ]
+        OCTPushPreview.resetAll()
+        defer {
+            SecItemDelete(everyPreviewItem as CFDictionary)
+            OCTPushPreview.resetAll()
+        }
+
+        // objcTox's master key and list, and the settings the app mirrors.
+        XCTAssertNotNil(OCTPushPreview.masterKey())
+        XCTAssertTrue(OCTPushPreview.allowSenderPublicKey(publicKey))
+        PushPreviewStore.mirror(showContent: false, language: "ar")
+        for account in ["master", "allow", "show", "lang"] {
+            XCTAssertEqual(PushPreviewTests.groupsOfItems(service: PushPreviewStore.service, account: account), [shared],
+                           account)
+        }
+        XCTAssertNotNil(PushPreviewStore.masterKey())
+        XCTAssertFalse(PushPreviewStore.showsContent())
+        XCTAssertEqual(PushPreviewStore.language(), "ar")
+
+        // A key a contact sent stays in the app's own group.
+        OCTPushPreview.storePeerKey(contactKey, forFriendPublicKey: publicKey)
+        XCTAssertEqual(PushPreviewTests.groupsOfItems(service: "org.khandaq.push.preview.peer", account: publicKey), [own])
+
+        // So does what the app keeps for itself, the password of the profile among it.
+        let keychain = KeychainManager()
+        let before = keychain.toxPasswordForActiveAccount
+        defer { keychain.toxPasswordForActiveAccount = before }
+        keychain.toxPasswordForActiveAccount = "a password of the test"
+        // KeychainManager's service and account, which it keeps private.
+        let groups = PushPreviewTests.groupsOfItems(service: "org.khandaq.messenger.KeychainManager.ActiveAccountDataService",
+                                                    account: "toxPasswordForActiveAccount")
+        XCTAssertEqual(groups, [own])
+    }
+
+    func testItemsOfAnEarlierVersionMoveIntoTheSharedGroup() throws {
+        guard KeychainTestHost.isUsable() else {
+            return
+        }
+        let shared = try XCTUnwrap(PushKeychainGroup.shared)
+        let own = try XCTUnwrap(PushKeychainGroup.app)
+        OCTPushPreview.resetAll()
+        let base: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: PushPreviewStore.service,
+        ]
+        defer {
+            SecItemDelete(base as CFDictionary)
+            OCTPushPreview.resetAll()
+        }
+        SecItemDelete(base as CFDictionary)
+        func add(_ account: String, _ value: String, group: String) {
+            var item = base
+            item[kSecAttrAccount as String] = account
+            item[kSecAttrAccessGroup as String] = group
+            item[kSecValueData as String] = Data(value.utf8)
+            item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            XCTAssertEqual(SecItemAdd(item as CFDictionary, nil), errSecSuccess, "\(account) in \(group)")
+        }
+        // As an earlier version wrote them: in the app's own group.
+        add("show", "0", group: own)
+        add("lang", "ru", group: own)
+        // One the shared group has already is the newer: it stays.
+        add("lang", "zh", group: shared)
+
+        PushPreviewStore.moveIntoSharedGroup()
+
+        for account in ["show", "lang"] {
+            XCTAssertEqual(PushPreviewTests.groupsOfItems(service: PushPreviewStore.service, account: account), [shared],
+                           account)
+        }
+        XCTAssertFalse(PushPreviewStore.showsContent())
+        XCTAssertEqual(PushPreviewStore.language(), "zh")
+
+        // Nothing left to move: a second call changes nothing.
+        PushPreviewStore.moveIntoSharedGroup()
+        XCTAssertEqual(PushPreviewTests.groupsOfItems(service: PushPreviewStore.service, account: "show"), [shared])
+    }
+
     func testFileKindsAndTheirLines() {
         XCTAssertEqual(OCTPushPreview.kind(forFileName: "1763571600.file.m4a"), "voice")
         XCTAssertEqual(OCTPushPreview.kind(forFileName: "song.m4a"), "file")

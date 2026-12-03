@@ -15,6 +15,7 @@
 	<key>keychain-access-groups</key>
 	<array>
 		<string>$(AppIdentifierPrefix)org.khandaq.messenger</string>
+		<string>$(AppIdentifierPrefix)org.khandaq.messenger.push</string>
 	</array>
 </dict>
 </plist>

@@ -182,6 +182,8 @@ private:
                        const std::function<void(int)>& write, const Words& special = nullptr);
 
     void buildAppearance();
+    /** Language, a row of the list of sections after Appearance that opens its menu. */
+    void addLanguageEntry();
     void buildNotifications();
     void buildSounds();
     void buildPrivacy();
@@ -246,6 +248,8 @@ private:
     QWidget* navigation = nullptr;
     QLabel* navigationTitle = nullptr;
     QVBoxLayout* navigationColumn = nullptr;
+    /** Language, in the list of sections. */
+    QWidget* languageEntry = nullptr;
     QStackedWidget* stack = nullptr;
     std::vector<Page> pages;
     /** The form of the call devices, the old one: its fields get the focus ring of the page. */

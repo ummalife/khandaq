@@ -881,7 +881,7 @@ const Source sources[] = {
     {Text::SettingsFaq, QT_TRANSLATE_NOOP3("Air", "FAQ", "Settings, Help: opens the questions and answers on the website")},
     {Text::SettingsAbout, QT_TRANSLATE_NOOP3("Air", "About", "Settings: section of the versions and the license")},
     {Text::SettingsTheme, QT_TRANSLATE_NOOP3("Air", "Theme", "Settings, Appearance: row of Match system, Light and Dark")},
-    {Text::SettingsLanguage, QT_TRANSLATE_NOOP3("Air", "Language", "Settings, Appearance: language of the interface")},
+    {Text::SettingsLanguage, QT_TRANSLATE_NOOP3("Air", "Language", "Settings: the row of the language of the interface, in the list of sections after Appearance")},
     {Text::SettingsLanguageSystem, QT_TRANSLATE_NOOP3("Air", "Match system", "Settings, Appearance: language choice, the language of the system")},
     {Text::SettingsList, QT_TRANSLATE_NOOP3("Air", "Chat list", "Settings, Appearance: how close the rows of the chat list stand")},
     {Text::SettingsListRegular, QT_TRANSLATE_NOOP3("Air", "Regular", "Settings, Appearance: chat list choice")},

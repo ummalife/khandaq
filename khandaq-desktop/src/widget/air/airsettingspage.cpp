@@ -464,6 +464,82 @@ protected:
     }
 };
 
+/**
+ * KHANDAQ (task 19C, SET-06): a row of the list of sections that opens a menu rather than a
+ * section, with what it is set to at its end: the language, as the phones have it on the first
+ * screen of Settings. Its words are the text of the button; the value is also its accessible
+ * description.
+ */
+class NavMenuButton : public QAbstractButton
+{
+public:
+    explicit NavMenuButton(QWidget* parent)
+        : QAbstractButton(parent)
+    {
+        setCursor(Qt::PointingHandCursor);
+        setFocusPolicy(Qt::StrongFocus);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        setAttribute(Qt::WA_Hover);
+        AirPaint::followTheme(this);
+    }
+
+    void setValue(const QString& value)
+    {
+        shown = value;
+        setAccessibleDescription(value);
+        updateGeometry();
+        update();
+    }
+
+    QSize sizeHint() const override
+    {
+        const QFont font = air().font(TextRole::Label);
+        return QSize(textWidth(font, text()) + textWidth(font, shown) + 3 * Space::s12,
+                     Size::control);
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        const QRectF box(rect());
+        if (isDown() || underMouse()) {
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(air().color(Color::Sunken));
+            painter.drawRoundedRect(box, Radius::control, Radius::control);
+        }
+        painter.setFont(air().font(TextRole::Label));
+        const QFontMetrics metrics = painter.fontMetrics();
+        const QRect room = rect().adjusted(Space::s12, 0, -Space::s12, 0);
+        // The value keeps at most half the row; the words take the rest.
+        const int valueWidth = std::min(textWidth(painter.font(), shown), room.width() / 2);
+        const bool rtl = layoutDirection() == Qt::RightToLeft;
+        const QRect valueRoom = rtl ? QRect(room.left(), room.top(), valueWidth, room.height())
+                                    : QRect(room.right() - valueWidth + 1, room.top(), valueWidth,
+                                            room.height());
+        const QRect wordsRoom = rtl ? room.adjusted(valueWidth + Space::s12, 0, 0, 0)
+                                    : room.adjusted(0, 0, -valueWidth - Space::s12, 0);
+        const int start = static_cast<int>(
+            QStyle::visualAlignment(layoutDirection(), Qt::AlignLeft | Qt::AlignVCenter));
+        const int end = static_cast<int>(
+            QStyle::visualAlignment(layoutDirection(), Qt::AlignRight | Qt::AlignVCenter));
+        painter.setPen(air().color(Color::Ink2));
+        painter.drawText(wordsRoom, start,
+                         metrics.elidedText(text(), Qt::ElideRight, wordsRoom.width()));
+        painter.setPen(air().color(Color::Ink3));
+        // A language names itself in its own script: it keeps its own direction.
+        AirPaint::ownText(painter, valueRoom, end,
+                          metrics.elidedText(shown, Qt::ElideRight, valueRoom.width()));
+        if (AirPaint::keyboardFocus(this)) {
+            AirPaint::focusRing(painter, box, Radius::control);
+        }
+    }
+
+private:
+    QString shown;
+};
+
 /** The row that holds a segment: it tells the segment how much room it has. */
 class SegmentLine : public QWidget
 {
@@ -859,6 +935,7 @@ AirSettingsPage::AirSettingsPage(Settings& settings_, Profile* profile_, IProfil
     columns->addWidget(stack, 1);
 
     buildAppearance();
+    addLanguageEntry();
     buildNotifications();
     buildSounds();
     buildPrivacy();
@@ -1112,15 +1189,6 @@ void AirSettingsPage::buildAppearance()
             settings.setThemeMode(static_cast<Settings::ThemeMode>(index));
         });
     menuRow(
-        look, words(Text::SettingsLanguage),
-        [this] {
-            // KHANDAQ (task 19C, SET-07): Match system while the interface follows the system.
-            return Air::followsSystemLanguage(settings.getTranslationChoice())
-                       ? AirStrings::text(Text::SettingsLanguageSystem)
-                       : Air::languageName(settings.getTranslation());
-        },
-        [this](QWidget* anchor) { openLanguageMenu(anchor); });
-    menuRow(
         look, words(Text::SettingsInterfaceSize),
         [this] { return interfaceSizeName(settings.getInterfaceScale()); },
         [this](QWidget* anchor) { openInterfaceSizeMenu(anchor); },
@@ -1232,6 +1300,31 @@ QPoint AirSettingsPage::menuPoint(QWidget* anchor) const
     const QPoint start =
         layoutDirection() == Qt::RightToLeft ? field.bottomRight() : field.bottomLeft();
     return anchor->mapToGlobal(start + QPoint(0, Space::s4));
+}
+
+void AirSettingsPage::addLanguageEntry()
+{
+    // KHANDAQ (task 19C, SET-06): the language is a row of the list of sections, after
+    // Appearance, as on the phones and in Telegram, and stands in no section; its menu opens under
+    // it.
+    auto* const entry = new NavMenuButton(navigation);
+    entry->setObjectName(QStringLiteral("settingsLanguage"));
+    languageEntry = entry;
+    navigationColumn->addWidget(entry);
+    const auto value = [this] {
+        // KHANDAQ (task 19C, SET-07): Match system while the interface follows the system.
+        return Air::followsSystemLanguage(settings.getTranslationChoice())
+                   ? AirStrings::text(Text::SettingsLanguageSystem)
+                   : Air::languageName(settings.getTranslation());
+    };
+    readers.push_back([entry, value] { entry->setValue(value()); });
+    wordings.push_back([entry, value] {
+        const QString title = AirStrings::text(Text::SettingsLanguage);
+        entry->setText(title);
+        entry->setAccessibleName(title);
+        entry->setValue(value());
+    });
+    connect(entry, &QAbstractButton::clicked, this, [this, entry] { openLanguageMenu(entry); });
 }
 
 void AirSettingsPage::openLanguageMenu(QWidget* anchor)
@@ -2570,6 +2663,9 @@ void AirSettingsPage::arrangeNavigation()
     int widest = navigationTitle->sizeHint().width();
     for (const Page& page : pages) {
         widest = std::max(widest, page.button->sizeHint().width());
+    }
+    if (languageEntry) {
+        widest = std::max(widest, languageEntry->sizeHint().width());
     }
     const QMargins margins = navigationColumn->contentsMargins();
     const int width = std::min(std::max(widest + margins.left() + margins.right(), Space::s64 * 3),

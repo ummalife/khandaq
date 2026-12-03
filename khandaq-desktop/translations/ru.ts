@@ -3553,7 +3553,7 @@
     </message>
     <message>
         <source>Language</source>
-        <comment>Settings, Appearance: language of the interface</comment>
+        <comment>Settings: the row of the language of the interface, in the list of sections after Appearance</comment>
         <translation>Язык</translation>
     </message>
     <message>

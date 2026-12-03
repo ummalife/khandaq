@@ -38,6 +38,7 @@
 #include <QDir>
 #include <QImage>
 #include <QLabel>
+#include <QLayout>
 #include <QLocale>
 #include <QMenu>
 #include <QStandardPaths>
@@ -174,6 +175,7 @@ private slots:
     void eachSectionHoldsItsOwnRows();
     void statusChangesAreNoSettingAnyMore();
     void privacyListsReadReceiptsFirst();
+    void theLanguageIsARowOfTheListAfterAppearance();
     void theLanguageIsMatchSystemThenTheFourLanguages();
     void helpOpensTheQuestionsAndTheReport();
 
@@ -377,12 +379,43 @@ void TestAirSettingsPage::privacyListsReadReceiptsFirst()
 
 QAbstractButton* TestAirSettingsPage::languageRow() const
 {
-    for (QAbstractButton* const button : pane(QStringLiteral("appearance"))->findChildren<QAbstractButton*>()) {
-        if (button->accessibleName() == QStringLiteral("Language")) {
-            return button;
+    return page->findChild<QAbstractButton*>(QStringLiteral("settingsLanguage"));
+}
+
+void TestAirSettingsPage::theLanguageIsARowOfTheListAfterAppearance()
+{
+    // KHANDAQ (task 19C, SET-06): Language stands in the list of sections, right after
+    // Appearance, as on the phones and in Telegram, and in no section.
+    QWidget* const sections = page->findChild<QWidget*>(QStringLiteral("settingsSections"));
+    QVERIFY(sections);
+    QStringList order;
+    for (int index = 0; index < sections->layout()->count(); ++index) {
+        if (const QWidget* const widget = sections->layout()->itemAt(index)->widget()) {
+            if (!widget->objectName().isEmpty()) {
+                order.append(widget->objectName());
+            }
         }
     }
-    return nullptr;
+    QCOMPARE(order.mid(0, 3), (QStringList{QStringLiteral("settingsSection_appearance"),
+                                           QStringLiteral("settingsLanguage"),
+                                           QStringLiteral("settingsSection_notifications")}));
+    QAbstractButton* const row = languageRow();
+    QVERIFY(row);
+    QCOMPARE(row->text(), QStringLiteral("Language"));
+    QCOMPARE(row->accessibleName(), QStringLiteral("Language"));
+    // Opening its menu does not leave the section that is shown.
+    page->showSection(AirSettingsPage::Section::Privacy);
+    QCOMPARE(openLanguages(-1).size(), 5);
+    QCOMPARE(page->currentSection(), AirSettingsPage::Section::Privacy);
+    for (const QString& section : sectionNames) {
+        const auto buttons = pane(section)->findChildren<QAbstractButton*>();
+        for (const QAbstractButton* const button : buttons) {
+            QVERIFY2(button->accessibleName() != QStringLiteral("Language"), qPrintable(section));
+        }
+        QVERIFY2(!wordsIn(section).contains(QStringLiteral("Language")), qPrintable(section));
+    }
+    Translator::translate(QStringLiteral("ru"));
+    QCOMPARE(row->text(), QStringLiteral("Язык"));
 }
 
 QStringList TestAirSettingsPage::openLanguages(int pick)
@@ -416,7 +449,7 @@ void TestAirSettingsPage::theLanguageIsMatchSystemThenTheFourLanguages()
     QCOMPARE(settings->getTranslation(), systemLanguage);
     QAbstractButton* const row = languageRow();
     QVERIFY(row);
-    QCOMPARE(row->text(), QStringLiteral("Match system"));
+    QCOMPARE(row->accessibleDescription(), QStringLiteral("Match system"));
     const QString chinese = Air::languageName(QStringLiteral("zh_CN"));
     QCOMPARE(openLanguages(-1),
              (QStringList{QStringLiteral("Match system *"), QStringLiteral("English"),
@@ -426,7 +459,7 @@ void TestAirSettingsPage::theLanguageIsMatchSystemThenTheFourLanguages()
     openLanguages(2);
     QCOMPARE(settings->getTranslationChoice(), QStringLiteral("ru"));
     QCOMPARE(settings->getTranslation(), QStringLiteral("ru"));
-    QCOMPARE(row->text(), QStringLiteral("Русский"));
+    QCOMPARE(row->accessibleDescription(), QStringLiteral("Русский"));
     QCOMPARE(openLanguages(0).at(2), QStringLiteral("Русский *"));
     QVERIFY(settings->getTranslationChoice().isEmpty());
     QCOMPARE(settings->getTranslation(), systemLanguage);
@@ -436,7 +469,7 @@ void TestAirSettingsPage::theLanguageIsMatchSystemThenTheFourLanguages()
     settings->setTranslation(QStringLiteral("de"));
     page->refresh();
     QCOMPARE(settings->getTranslation(), systemLanguage);
-    QCOMPARE(row->text(), QStringLiteral("Match system"));
+    QCOMPARE(row->accessibleDescription(), QStringLiteral("Match system"));
     QCOMPARE(openLanguages(-1).first(), QStringLiteral("Match system *"));
 }
 

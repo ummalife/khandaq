@@ -282,6 +282,10 @@ public class SettingsActivity extends AppCompatPreferenceActivity
     @TargetApi(Build.VERSION_CODES.HONEYCOMB)
     public static class GeneralPreferenceFragment extends PreferenceFragment
     {
+        /** Work in the background: asks again for the battery exemption (AirBatteryQuestion.askAgain). */
+        private static final String BACKGROUND_WORK_KEY = "background_work";
+        /** Start after a restart, drawn only where the system lets the app open itself (BootReceiver). */
+        private static final String START_ON_BOOT_KEY = "start_on_boot";
         /**
          * The rows by task, as Settings sorts its own (DESIGN.md, "Settings on the phone"). A key not listed
          * keeps its category of pref_general.xml, so a preference added there later still shows.
@@ -305,7 +309,7 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                 {"udp_enabled", "force_udp_only", "local_discovery_enabled", "orbot_enabled",
                  SocksProxy.PREF_OWN_ENABLED, SocksProxy.PREF_OWN_HOST, SocksProxy.PREF_OWN_PORT,
                  "network_diagnostics"},
-                {"start_on_boot"}};
+                {"start_on_boot", BACKGROUND_WORK_KEY}};
         /**
          * Preferences that keep their key, default, listener and dependents but get no row here: the theme,
          * which Settings already sets, and switches that change nothing in this build, whose rows would
@@ -325,9 +329,10 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                 // only when the user asks (HelperFriend.add_friend_to_system).
                 "U_keep_nospam",
                 // create_tox (jni-c-toxcore.c) sets UDP and LAN discovery from the Tor choice alone.
-                "udp_enabled", "local_discovery_enabled"};
-        /** Start after a restart, drawn only where the system lets the app open itself (BootReceiver). */
-        private static final String START_ON_BOOT_KEY = "start_on_boot";
+                "udp_enabled", "local_discovery_enabled",
+                // MainActivity.onResume sets PREF__message_paging_num_msgs_per_page to 0 right after reading it:
+                // every chat shows its whole history (task 19C).
+                "message_paging_num_msgs_per_page"};
         /** The debug-only category of switches that weaken the profile: its rows read in the danger colour. */
         private static final String UNSAFE_CATEGORY = "cat_dev_unsafe";
         /** A SeekBarPreference, a class the SDK hides: its int is read and written as that preference does. */
@@ -367,6 +372,19 @@ public class SettingsActivity extends AppCompatPreferenceActivity
         {
             super.onCreate(savedInstanceState);
             addPreferencesFromResource(R.xml.pref_general);
+
+            final Preference backgroundWork = findPreference(BACKGROUND_WORK_KEY);
+            if (backgroundWork != null)
+            {
+                backgroundWork.setOnPreferenceClickListener(preference -> {
+                    final Activity activity = getActivity();
+                    if (activity != null)
+                    {
+                        AirBatteryQuestion.askAgain(activity);
+                    }
+                    return true;
+                });
+            }
 
             final Preference prefNetworkDiag = findPreference("network_diagnostics");
             if (prefNetworkDiag != null)
@@ -759,6 +777,14 @@ public class SettingsActivity extends AppCompatPreferenceActivity
         public void onResume()
         {
             super.onResume();
+            // Back from the battery settings: the row says what Android allows now.
+            final Preference backgroundWork = findPreference(BACKGROUND_WORK_KEY);
+            final Activity activity = getActivity();
+            if (backgroundWork != null && activity != null)
+            {
+                backgroundWork.setSummary(AirBatteryQuestion.allowed(activity) ? R.string.air_pref_background_work_on
+                                                                              : R.string.air_pref_background_work_off);
+            }
             refreshAirRows();
         }
 

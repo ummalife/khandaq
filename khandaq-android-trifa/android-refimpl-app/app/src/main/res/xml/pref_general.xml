@@ -15,6 +15,13 @@
             android:summary="@string/air_pref_start_after_restart_summary"
             android:title="@string/air_pref_start_after_restart_title" />
 
+        <!-- KHANDAQ (task 19C, SYS-04): asks again for the battery exemption the first start asks for once. -->
+        <Preference
+            android:key="background_work"
+            android:persistent="false"
+            android:summary="@string/air_pref_background_work_off"
+            android:title="@string/air_pref_background_work" />
+
         <SwitchPreference
             android:defaultValue="false"
             android:key="compact_friendlist"

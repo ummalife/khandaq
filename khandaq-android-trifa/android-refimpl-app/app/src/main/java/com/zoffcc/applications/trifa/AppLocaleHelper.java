@@ -34,6 +34,43 @@ public final class AppLocaleHelper
     /** KHANDAQ (#248): the languages we actually ship translations for (see resConfigs in build.gradle).
      *  Order is the order shown in the picker. */
     public static final String[] SUPPORTED_LANG_CODES = {"en", "ru", "ar", "zh-rCN"};
+    /** The code applyLocaleAndRestart takes for following the phone's language. */
+    static final String FOLLOW_SYSTEM = "_default_";
+    /**
+     * KHANDAQ (task 19C, SET-07): the choices of Settings, Language, in their order: Match system first, as on iOS
+     * and the desktop, then the four languages. Once a language was picked there was no way back to the phone's.
+     */
+    static final String[] CHOICE_CODES = {FOLLOW_SYSTEM, "en", "ru", "ar", "zh-rCN"};
+
+    /** The choice that stands for the language in effect: Match system while the app follows the phone. */
+    static int choiceIndex(final boolean followingSystem, final String langCode)
+    {
+        if (followingSystem)
+        {
+            return 0;
+        }
+        for (int i = 1; i < CHOICE_CODES.length; i++)
+        {
+            if (CHOICE_CODES[i].equals(langCode))
+            {
+                return i;
+            }
+        }
+        return 1;
+    }
+
+    /** Whether the app follows the phone's language (Lingver), false before Lingver is up. */
+    static boolean followsSystem()
+    {
+        try
+        {
+            return Lingver.getInstance().isFollowingSystemLocale();
+        }
+        catch (Exception e)
+        {
+            return false;
+        }
+    }
 
     private AppLocaleHelper()
     {

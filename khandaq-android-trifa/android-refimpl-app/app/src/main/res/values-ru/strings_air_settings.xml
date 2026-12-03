@@ -123,4 +123,6 @@
     <string name="air_privacy_read_receipts">Отправлять отчёты о прочтении</string>
     <string name="air_privacy_read_receipts_note">Если выключить, собеседники не увидят, что вы прочитали их сообщения.</string>
     <string name="air_privacy_typing">Показывать, что я печатаю</string>
+    <!-- KHANDAQ (task 19C, SET-07): Settings, Language, the first choice: the phone's language, in the theme's words. -->
+    <string name="air_settings_language_system">Как в системе</string>
 </resources>

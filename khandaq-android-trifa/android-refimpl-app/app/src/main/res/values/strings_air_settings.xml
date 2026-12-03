@@ -121,4 +121,6 @@
     <string name="air_privacy_read_receipts">Send read receipts</string>
     <string name="air_privacy_read_receipts_note">Turned off, others don\'t see that you have read their messages.</string>
     <string name="air_privacy_typing">Show that I\'m typing</string>
+    <!-- KHANDAQ (task 19C, SET-07): Settings, Language, the first choice: the phone's language, in the theme's words. -->
+    <string name="air_settings_language_system">Match system</string>
 </resources>

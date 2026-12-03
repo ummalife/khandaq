@@ -125,4 +125,6 @@
     <string name="air_privacy_read_receipts">إرسال إشعارات القراءة</string>
     <string name="air_privacy_read_receipts_note">عند الإيقاف لا يرى الآخرون أنك قرأت رسائلهم.</string>
     <string name="air_privacy_typing">إظهار أنني أكتب</string>
+    <!-- KHANDAQ (task 19C, SET-07): Settings, Language, the first choice: the phone's language, in the theme's words. -->
+    <string name="air_settings_language_system">حسب النظام</string>
 </resources>

@@ -120,4 +120,6 @@
     <string name="air_privacy_read_receipts">发送已读回执</string>
     <string name="air_privacy_read_receipts_note">关闭后，其他人不会看到你已读他们的消息。</string>
     <string name="air_privacy_typing">显示我正在输入</string>
+    <!-- KHANDAQ (task 19C, SET-07): Settings, Language, the first choice: the phone's language, in the theme's words. -->
+    <string name="air_settings_language_system">跟随系统</string>
 </resources>

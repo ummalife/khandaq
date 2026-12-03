@@ -175,7 +175,7 @@ the frame, is done; screen decisions are added here as each screen lands in the 
 | Requests and group invitations (E12) | Cards above the sections until answered; Decline is taken back from a toast, not asked about | in the iOS client; next Android, then desktop |
 | Groups (E13, E14, E15) | Who is online in the header, with how many are in an invite-only group (`docs/MEMBERS.md`), who gets a message now, a read-only bar for observers, the dossier with roles, New group as one sheet | in the iOS client; next Android, then desktop |
 | Files, voice and calls (E8, E9) | A file as an entry with its state in words, the voice player, files In transit, access asked before a call, the call screens with the controls in the thumb zone | in the iOS client; next Android, then desktop |
-| You (E17) | The QR card and Share ID first, name and status edited where they stand, the ID in its three parts, Log out that waits for the password, Delete set apart | in the iOS client; next Android, then desktop |
+| My profile (E17, task 20) | Who you are first (photo, name, the state of your node), the status, four actions, then a compact QR card that opens full screen; name and status edited where they stand, the ID in its three parts under Details, Log out that waits for the password, Delete set apart ([docs/DESIGN-my-profile.md](../docs/DESIGN-my-profile.md)) | task 20 on every client (PRF-04) |
 | Settings (E18) | Sections by task, each a screen of its own; the theme as a segment that follows the system by default; the profile file in its own section; the background mode's cost in one phrase | in the iOS client; next Android, then desktop |
 | Network state (E4) | A quiet line under your name that opens the Network screen in words; the hint under the field speaks for your node while it connects; a reconnect asked for every 15 s while offline with a network; the connection pill retired | in the iOS client; next Android, then desktop |
 | In-app notifications (E22) | A band under the safe area with the chat's tile, the sender and the text; a tap opens the chat, a swipe up puts it away; what was notified while away comes without a band | in the iOS client; next Android, then desktop |
@@ -898,24 +898,32 @@ Transfers stay Tox file transfers, and a voice note keeps the `.file.m4a` name t
   or off to VoiceOver. An incoming call comes down from the top like a shade (a fade with reduced
   motion); once answered the whole screen gives way to the call.
 
-### You on the phone
+### My profile, on every client
 
-Decided while building it in the iOS client (11.11.2026); Android and desktop follow the same rules.
+The page about yourself, titled You until task 20. The contract is
+[docs/DESIGN-my-profile.md](../docs/DESIGN-my-profile.md) (agreed 03.12.2026): the order, the widths, the QR sizes and
+the test that decodes the code the page draws. The owner's words: "You open it and half the page is a QR code."
 
-- **"You" opens from the "you" block** of the Air screen. Your tile flies to the head of the screen
-  and grows as it fades, while the QR card comes out of its place and grows to its own size: the ink
-  tile turns into the white card (transform and opacity only; with reduced motion the screen fades
-  in). Going back is the usual edge swipe.
-- **First the QR code** of your ID, dark modules on a white card in both themes (what cameras read
-  best), set off by its ground, as wide as the phone and at most 400 pt; then Share ID (the system
-  share menu) and Copy ID (a toast says the ID was copied).
-- **Photo, name and status are edited where they stand.** A tap on the photo offers the camera, the
-  library or removing it. The name and the status line are fields that save when editing ends (Done or
-  a tap elsewhere), within the bytes Tox carries; an emptied name takes the old one back.
-- **Details:** the ID in its three named parts (key, antispam, check) in groups of four, left to right
-  in every language, then Change antispam and Password and PIN. Change antispam asks first and says
-  what follows: "Your old ID will stop taking new requests. Contacts stay; the ID and the QR code
-  change."
+- **"My profile" opens from the "you" block** of the Air screen. On iOS your tile flies to the head of the page and
+  grows into your photo as it fades (transform and opacity only; with reduced motion the page fades in). Going back
+  is the usual edge swipe.
+- **Who you are first:** your photo at `avatar-large` with the dot of your node, the name in `display`, and a pill
+  with the state of your node in the words of the Network screen ("Online, direct"); the pill opens that screen,
+  as the line under your name on Air does. A tap on the photo offers a new one or removing it.
+- **Name and status are edited where they stand.** At rest they carry no frame, only the `edit` glyph; a tap puts
+  the caret in them and frames them. They save when editing ends (Done or a tap elsewhere), within the bytes Tox
+  carries; an emptied name takes the old one back; a name the rules refuse stays in its field with its error.
+- **Four actions** as tiles: Share profile, Copy link, Copy ID, Reset link. Reset link carries the `refresh` glyph in
+  `danger` on `danger-soft` and asks first: "Old links, QR codes and your old ID will stop taking new requests.
+  Your contacts stay." It is the one place that changes the antispam; Change antispam is no longer a second
+  button. Until the node has an ID the tiles are off and the QR card says "Loading your ID".
+- **The QR card** "My QR code" comes after them: "Scan to add me" beside the code at `qr-compact`, black on
+  `fixed-white` in every theme, whole device pixels to a module and never under `qr-module-min`. A tap shows the
+  code full screen up to `qr-max`; the phones turn the screen to full brightness while it is shown and give it back
+  when it closes or the app leaves the screen.
+- **More** (the `more` glyph) holds Edit name, Edit status, Change photo, Show QR code and Log out.
+- **Details** is closed when the page opens: the ID in its three named parts (key, antispam, check) in groups of
+  four, left to right in every language. Password and PIN is the row under it.
 - **Log out says what it means** under the button and again when asked: "The profile stays on this
   device; you can log in again with its password." From then on every start opens the login form until
   the password is typed; it used to log straight back in from the keychain. The keychain keeps the
@@ -924,6 +932,8 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
 - **Delete the profile from this device** stands apart at the very bottom in the danger style and is
   asked once with what it erases: "Samir: the profile, its contacts and history are erased from this
   phone. Without an exported copy they cannot be brought back."
+- **Where there is room** (at least 576 for the column), the QR card stands beside your photo, name and status;
+  the desktop, the iPad and Android tablets follow the same width rule.
 
 ### Settings on the phone
 
@@ -2694,6 +2704,10 @@ Overlays only, drawn in `shadow`; resting elements have no shadow.
 | `hour-cell` | 12 |
 | `hour-cell-tall` | 28 |
 | `skeleton-line` | 12 |
+| `avatar-large` | 96 |
+| `qr-compact` | 160 |
+| `qr-module-min` | 2 |
+| `qr-max` | 400 |
 
 | Breakpoint | max-width px |
 | --- | --- |

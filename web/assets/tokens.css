@@ -128,6 +128,10 @@
   --kq-size-hour-cell: 12px;
   --kq-size-hour-cell-tall: 28px;
   --kq-size-skeleton-line: 12px;
+  --kq-size-avatar-large: 96px;
+  --kq-size-qr-compact: 160px;
+  --kq-size-qr-module-min: 2px;
+  --kq-size-qr-max: 400px;
   --kq-elevation-lift: 0px 8px 24px var(--kq-shadow);
   --kq-elevation-toast: 0px 10px 30px var(--kq-shadow);
   --kq-elevation-dialog: 0px 24px 60px var(--kq-shadow);

@@ -218,6 +218,10 @@ enum KQSize {
     static let hourCell: CGFloat = 12
     static let hourCellTall: CGFloat = 28
     static let skeletonLine: CGFloat = 12
+    static let avatarLarge: CGFloat = 96
+    static let qrCompact: CGFloat = 160
+    static let qrModuleMin: CGFloat = 2
+    static let qrMax: CGFloat = 400
 }
 
 /// Shadows for overlays only, drawn in KQColor.shadow; resting elements have none.

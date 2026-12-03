@@ -3,8 +3,9 @@
 The page about yourself, today titled "You", on Android, iOS, macOS, Windows and Linux: who you are first, then what
 you do with your link, then a compact QR code that opens full screen.
 
-Status: **draft contract, 3 December 2026**, for the lead's answer. Nothing in it is built. It rests on the audit of
-the three clients on `origin/master` 9cb8ae202. The owner's words: "Can this page be changed somehow? You open it and
+Status: **contract, 3 December 2026.** The lead decided the forks F1 to F10 the same day (section 1). It rests on the
+audit of the three clients on `origin/master` 9cb8ae202. Where the clients stand is row PRF-04 of
+[PARITY.md](PARITY.md). The owner's words: "Can this page be changed somehow? You open it and
 half the page is a QR code." Today the QR card is the first element and as wide as the column: 358 pt on a 390 pt
 iPhone (at most 400 pt / 400 dp), 270 px on its plate on the desktop.
 
@@ -16,18 +17,23 @@ iPhone (at most 400 pt / 400 dp), 270 px on its plate on the desktop.
 | D2 | Full screen | A tap on the QR card opens the code full screen: black on white, the largest whole-module size up to 400, the screen at full brightness on the phones while it is shown, restored after. |
 | D3 | Scannable when small | Whole device pixels per module, at least 2 pt / dp / px a module, a quiet zone of at least 4 modules, the error correction each client uses today. A test decodes the image the page draws. |
 | D4 | Nothing is lost | Every element of today's page has a place (section 3). Name and status are still edited where they stand, with today's saving rules. |
-| D5 | Reset link | Keeps its name and its confirmation (F1). Its tile carries a danger glyph. |
+| D5 | Reset link | Keeps its name and its confirmation (F1), and is the one change of the antispam (F2). Its tile carries a danger glyph. |
 | D6 | Own state | The own node's state in the NET-01 title words, the dot of the "you" block. No new meaning. |
 | D7 | More (three dots) | A real menu of five actions, each one also on the page (F3). |
 | D8 | One structure | The same order on every client; where there is room the QR card stands beside the identity block. |
 | D9 | Tokens | Sizes, colours and type from `design/system/tokens.json`; four new size tokens (section 5), three new glyphs. |
 
-## 1. Forks for the lead
+## 1. Forks, decided by the lead on 3 December 2026
 
-| # | Question | Proposal | Why |
+Every proposal below was taken. F3: Log out is in the menu because it exists on every client with the same meaning
+and its own question (iOS `logoutTapped`, Android `logOut`, the desktop's `askLogout`), which the menu item asks
+too. F7: the brightness is raised only while the code is shown, and given back when it closes and when the app goes
+to the background.
+
+| # | Question | Decision | Why |
 |---|---|---|---|
 | F1 | The label of the fourth tile | Keep "Reset link" / "Сбросить ссылку" / "إعادة تعيين الرابط" / "重置链接", not "Новая ссылка" | It exists on all three clients in four languages and matches its question ("Reset link?") and its toast ("Link reset: share the new one"). "Reset" says the old one ends; "New link" reads like a second link next to the first, which undersells as much as "Update the QR code". The tile's glyph is drawn in `danger` on `danger-soft`, as the verb of its question already is on the phones. |
-| F2 | Change antispam and Reset link are one operation (a new nospam) under two names on every client; 19A calls it a duplicate | Keep one entry, Reset link, and give its question the whole truth: "Old links, QR codes and your old ID will stop taking new requests. Your contacts stay." Details keeps showing the antispam part. | Two buttons that do the same thing with different words make a person think they differ. If the lead says no, Change antispam stays in Details as today. |
+| F2 | Change antispam and Reset link are one operation (a new nospam) under two names on every client; 19A calls it a duplicate | Keep one entry, Reset link, and give its question the whole truth: "Old links, QR codes and your old ID will stop taking new requests. Your contacts stay." Details keeps showing the antispam part. | Two buttons that do the same thing with different words make a person think they differ. |
 | F3 | More (three dots) | It exists, with Edit name, Edit status, Change photo, Show QR code, Log out | The owner drew it in both mock-ups; each item works and has a test. The alternative is no button at all (task 19: no dead controls). |
 | F4 | The page title | "My profile" / "Мой профиль" / "ملفي الشخصي" / "我的资料"; the "you" block keeps "You" | The owner's mock-ups; "Opens your profile" is already the hint of the "you" block. |
 | F5 | The state pill | A tap opens the Network screen, as the line under your name on Air does | Same target, same words, so it cannot be a dead control. |
@@ -65,7 +71,7 @@ Top to bottom, in the page column (`space-16` margins, sections `space-24` apart
    `qr-compact` (160) a side, modules in `fixed-black`. When the words do not fit beside the code (large text), they
    stand above it and the code is centred. A tap opens the code full screen (section 4).
 6. **Details**, a disclosure row closed on every opening (`chevron-down` turns): opened, the ID in its three named
-   parts as today (left to right in every language), and Change antispam if F2 keeps it.
+   parts as today (left to right in every language).
 7. **Password and PIN**, the row of today.
 8. **Log out** with what it means, then **Delete the profile from this device** apart at the bottom, as today.
 
@@ -111,7 +117,7 @@ The same widths decide on the iPad's detail column and on an Android tablet: the
 | Status, heading and framed field | `air.you.status` | EditText | `youStatus` | Status card; More: Edit status |
 | none | | | | The state pill (NET-01 words); tap: Network screen |
 | Details: the ID in three parts | `air.you.id` | plate | `youId` | Details, closed; the same parts when opened |
-| Change antispam | `air.you.antispam` | row | `youAntispam` | Folded into Reset link (F2), or kept inside Details |
+| Change antispam | `air.you.antispam` | row | `youAntispam` | Gone: Reset link is the one change of the antispam (F2); its question names the old ID too |
 | Password and PIN | `air.you.security` | row | Password section | As today |
 | Profile file | | | `youFileName`, Rename, Export, Show in folder | As today (desktop) |
 | Copy QR code, Save QR code | | | Share menu | Share menu, and the full-screen dialog |
@@ -210,7 +216,7 @@ toast, Details, Password and PIN, Log out and Delete stay.
 | More: Change photo | Change photo | Изменить фото | تغيير الصورة | 更换头像 |
 | More: Show QR code | Show QR code | Показать QR-код | عرض رمز QR | 显示二维码 |
 | Before the ID exists (Android has it) | Loading your ID | Загружаем ваш ID | جاري تحميل معرفك | 正在加载你的 ID |
-| Reset link question, if F2 | Old links, QR codes and your old ID will stop taking new requests. Your contacts stay. | Старые ссылки, QR-коды и прежний ID перестанут принимать новые запросы. Контакты останутся. | ستتوقف الروابط ورموز QR ومعرّفك القديم عن استقبال الطلبات الجديدة. تبقى جهات اتصالك. | 旧的链接、二维码和旧 ID 将不再接收新的请求。联系人会保留。 |
+| Reset link question (F2) | Old links, QR codes and your old ID will stop taking new requests. Your contacts stay. | Старые ссылки, QR-коды и прежний ID перестанут принимать новые запросы. Контакты останутся. | ستتوقف الروابط ورموز QR ومعرّفك القديم عن استقبال الطلبات الجديدة. تبقى جهات اتصالك. | 旧的链接、二维码和旧 ID 将不再接收新的请求。联系人会保留。 |
 
 The pill takes the existing NET-01 titles: "Online, direct", "Online, via a relay", "Connecting", "No network", "No
 connection through this internet" (`air_network_title_*` on the phones, `AirStrings::networkTitle` on the desktop).

@@ -242,6 +242,7 @@ constexpr int tick = 2;
 } // namespace Radius
 
 namespace Size {
+constexpr int avatarLarge = 96;
 constexpr int badge = 20;
 constexpr int bar = 6;
 constexpr int bubbleMeasure = 520;
@@ -267,6 +268,9 @@ constexpr int linkMark = 30;
 constexpr int listColumn = 352;
 constexpr int mark = 18;
 constexpr int pinCell = 52;
+constexpr int qrCompact = 160;
+constexpr int qrMax = 400;
+constexpr int qrModuleMin = 2;
 constexpr int rowDesk = 56;
 constexpr int rowDeskCompact = 44;
 constexpr int rowPhone = 68;
@@ -386,14 +390,17 @@ constexpr const char* iconNames[] = {
     "link",
     "lock",
     "mic",
+    "more",
     "panel",
     "paperclip",
     "phone",
     "pin",
     "plus",
+    "refresh",
     "scan",
     "search",
     "settings",
+    "share",
     "smile",
     "trash",
     "user-plus",

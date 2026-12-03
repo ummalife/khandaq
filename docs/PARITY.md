@@ -99,6 +99,7 @@ and `?`.
 | PRF-01 | Export and import a profile file | yes | yes | yes | yes | yes | |
 | PRF-02 | Encrypted backup of the whole profile | yes | no | no | no | no | Wave 3, with one format for all. Android makes it under Export profile and, since task 19C, restores it under Import profile in Settings, which tells it from a profile file by its first bytes and asks for its password (before, the restore was only on a maintenance screen that nothing opened). Not at the first start: a backup is restored over a running profile. |
 | PRF-03 | Password of the profile | yes | yes | yes | yes | yes | |
+| PRF-04 | My profile: who you are first (photo, name, the state of your node, the status), four actions, then a compact QR card that opens full screen with the brightness up on the phones; Reset link the one change of the antispam, asked first | no | no | no | no | no | Task 20 ([DESIGN-my-profile.md](DESIGN-my-profile.md), 03.12.2026): the desktop first, then Android, then iOS, each in a commit of its own with its tests. |
 | NOT-01 | Sound sets, a sound per chat, mute for a time | yes | yes | yes | yes | yes | |
 | NOT-02 | Hide the text of a notification | yes | yes | yes | yes | yes | Android: since task 19C a change counts for the next notification the app makes at once, as push previews did; it used to wait until the main screen came back. |
 | NOT-03 | Wake the phone of someone offline | yes | yes | no | no | no | Wave 3, with a security review of its own. |

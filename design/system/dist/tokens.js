@@ -860,7 +860,11 @@ window.KQ_TOKENS = {
     "hours": 168,
     "hour-cell": 12,
     "hour-cell-tall": 28,
-    "skeleton-line": 12
+    "skeleton-line": 12,
+    "avatar-large": 96,
+    "qr-compact": 160,
+    "qr-module-min": 2,
+    "qr-max": 400
   },
   "font": {
     "family": {

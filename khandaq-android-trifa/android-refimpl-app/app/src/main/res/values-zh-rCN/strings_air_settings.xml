@@ -30,7 +30,7 @@
     <string name="air_pref_screenshots_summary">聊天列表、对话和通话不会出现在截屏和录屏中，在最近使用的应用里也显示为空白。</string>
     <string name="air_pref_page_size_title">每页消息数</string>
     <string name="air_pref_page_size_summary">对话每次显示这么多条消息，更早的消息点一下即可查看。0 表示一次全部显示，长对话可能因此变慢。</string>
-    <string name="air_pref_group_notes_title">显示成员进出</string>
+    <string name="air_pref_group_notes_title">群组系统消息</string>
     <string name="air_pref_group_notes_summary">在群组对话中，有人加入、离开或改名时会显示一行提示。</string>
     <string name="air_pref_accept_pictures_title">自动接收图片</string>
     <string name="air_pref_accept_pictures_summary">12 MB 以内的图片无需确认即自动下载。</string>
@@ -52,7 +52,7 @@
     <string name="air_pref_boost_lowers_summary">适用于声音过大的麦克风：上面的增强会让你的声音变小，而不是变大。</string>
     <string name="air_pref_noise_title">降低背景噪音</string>
     <string name="air_pref_noise_summary">在通话中滤除你声音里的背景噪音，比如车流声或风扇声。会多耗一点电。</string>
-    <string name="air_pref_call_quality_title">通话音质</string>
+    <string name="air_pref_call_quality_title">音频质量</string>
     <string name="air_pref_call_quality_summary">音质越高声音越清晰，流量也越多。从下一次通话起生效。</string>
     <string name="air_pref_swap_colours_title">交换摄像头颜色</string>
     <string name="air_pref_swap_colours_summary">如果你的视频颜色不对，比如肤色发蓝，请切换此项。</string>
@@ -103,9 +103,9 @@
         <item>最大</item>
     </string-array>
     <string-array name="air_pref_call_quality_entries">
-        <item>低</item>
-        <item>标准</item>
         <item>高</item>
+        <item>标准</item>
+        <item>低</item>
     </string-array>
     <string-array name="air_pref_picture_format_entries">
         <item>标准</item>
@@ -128,4 +128,6 @@
     <string name="air_settings_startup">启动</string>
     <string name="air_settings_help">帮助</string>
     <string name="air_settings_debug">调试</string>
+    <!-- KHANDAQ (task 19C, G-31): Settings, Notifications, under Show message text: what it shows, as on iOS and the desktop. -->
+    <string name="air_settings_preview_note">消息内容和文件名会显示在锁屏上。关闭后，通知只显示“新消息”。</string>
 </resources>

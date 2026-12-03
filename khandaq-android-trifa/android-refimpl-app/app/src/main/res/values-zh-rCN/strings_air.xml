@@ -215,7 +215,7 @@
     <string name="air_theme_light">浅色</string>
     <string name="air_theme_dark">深色</string>
     <string name="air_settings_notifications">通知</string>
-    <string name="air_settings_transfer">转移档案</string>
+    <string name="air_settings_transfer">迁移档案</string>
     <string name="air_settings_network">网络</string>
     <string name="air_settings_connection">连接</string>
     <string name="air_settings_about">关于</string>

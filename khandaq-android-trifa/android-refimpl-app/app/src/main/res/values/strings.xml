@@ -54,7 +54,7 @@
     <string name="settings_dark_theme">Dark theme</string>
     <string name="myid_not_ready">Loading your ID</string>
     <string name="settings_light_theme">Light theme</string>
-    <string name="settings_notif_preview">Notification preview</string>
+    <string name="settings_notif_preview">Show message text</string>
     <string name="settings_hide_living_emoji">Hide emoji of living beings</string>
     <string name="settings_hide_living_emoji_hint">Hides faces, people and animals from the emoji picker. Crosses, stars, zodiac signs, devils and LGBT imagery are always hidden.</string>
     <string name="settings_group_system">Group system messages</string>
@@ -353,9 +353,9 @@
         <item>high\n(64 kb/s)</item>
     </string-array>
     <string-array name="pref_higher_audio_quality_values">
-        <item>0</item>
-        <item>1</item>
         <item>2</item>
+        <item>1</item>
+        <item>0</item>
     </string-array>
 
     <string name="pref_title_udp_enabled">enable UDP</string>
@@ -765,7 +765,7 @@
         <item quantity="other">last seen %d minutes ago</item>
     </plurals>
     <string name="MainActivity_notification_new_message">new Message</string>
-    <string name="MainActivity_notification_new_message2">new Message</string>
+    <string name="MainActivity_notification_new_message2">New message</string>
     <string name="notification_media_file">📎 File</string>
     <string name="notification_media_photo">📷 Photo</string>
     <string name="notification_media_location">📍 Location</string>

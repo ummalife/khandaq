@@ -445,6 +445,8 @@ public class SettingsTabFragment extends Fragment
                           (button, checked) -> NotificationPreference.set(prefs, NotificationPreference.KEY_NOTIFY,
                                                                           checked));
         final AirSettingRow preview = new AirSettingRow(context, getString(R.string.settings_notif_preview), false);
+        // KHANDAQ (task 19C, G-31): Show message text, with what it shows, as on iOS and the desktop.
+        preview.detail(getString(R.string.air_settings_preview_note));
         // KHANDAQ (0.2.64): the switch shows the default the notifications use (on), not off.
         preview.withSwitch(MainActivity.PREF__notification_show_content,
                            (button, checked) -> NotificationPreference.set(prefs, NotificationPreference.KEY_SHOW_TEXT,

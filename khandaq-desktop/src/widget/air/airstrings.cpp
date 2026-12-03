@@ -634,7 +634,7 @@ const Source sources[] = {
     {Text::FileNotSentTitle, QT_TRANSLATE_NOOP3("Air", "The file wasn't sent", "title of the dialog when a file could not be sent")},
     {Text::FileAcceptFailedTitle, QT_TRANSLATE_NOOP3("Air", "Couldn't accept the file", "title of the dialog when a received file could not be saved")},
     {Text::FileOffline, QT_TRANSLATE_NOOP3("Air", "%1 is offline. A file goes only while you are both online.", "why a file was not sent: %1 is the person")},
-    {Text::FileTooLarge, QT_TRANSLATE_NOOP3("Air", "%1 is too large: a file can be up to %2.", "why a file was not sent: %1 the file name, %2 a size such as 200 MB")},
+    {Text::FileTooLarge, QT_TRANSLATE_NOOP3("Air", "%1 (%2) is too large: a file can be up to %3.", "why a file was not sent: %1 the file name, %2 its size, %3 the limit; sizes such as 200 MB")},
     {Text::FileEmpty, QT_TRANSLATE_NOOP3("Air", "%1 is empty: there is nothing to send.", "why a file was not sent: %1 the file name")},
     {Text::FileUnreadable, QT_TRANSLATE_NOOP3("Air", "%1 could not be read. Check that the file is still there and can be opened.", "why a file was not sent: %1 the file name")},
     {Text::FileNotWritable, QT_TRANSLATE_NOOP3("Air", "This folder cannot be written to. Choose another one.", "why a received file could not be saved")},
@@ -2569,6 +2569,14 @@ QString callEntryText(const Air::CallEntry& entry)
 QString groupFileLimitText(const QLocale& locale)
 {
     return text(Text::GroupFileLimit).arg(byteSizeText(Air::fileLimitShownBytes, locale));
+}
+
+QString fileTooLargeText(const QString& fileName, qint64 bytes, const QLocale& locale)
+{
+    // One arg() of three: a name with "%2" in it stays a name.
+    return text(Text::FileTooLarge)
+        .arg(Names::isolate(fileName), byteSizeText(bytes, locale),
+             byteSizeText(Air::fileLimitShownBytes, locale));
 }
 
 QString soundSetName(const QString& id)

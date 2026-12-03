@@ -1081,10 +1081,7 @@ void ChatForm::sendFilesAsChosen(const QStringList& paths, const QString& captio
             continue;
         }
         if (static_cast<quint64>(filesize) > KHANDAQ_MAX_FILE_TRANSFER_BYTES) {
-            refusals.append(
-                AirStrings::text(AirText::FileTooLarge)
-                    .arg(Names::isolate(fileName),
-                         AirStrings::byteSizeText(Air::fileLimitShownBytes, locale)));
+            refusals.append(AirStrings::fileTooLargeText(fileName, filesize, locale));
             continue;
         }
         if (!Status::isOnline(f->getStatus())) {

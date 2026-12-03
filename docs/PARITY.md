@@ -96,7 +96,7 @@ and `?`.
 | CNT-09 | A name, a group's name or a quote put into our words stands between FSI and PDI, on the screen and to a screen reader, so that an Arabic one does not turn an English line, nor a Latin one an Arabic line (NAMES.md §6.2) | yes | yes | yes | yes | yes | Not swept yet on any client: the notifications of the phones and the call screens. |
 | CNT-10 | Our words write their times, dates, lengths, counts and sizes in the digits of the app's language, Arabic-Indic in Arabic and 0 to 9 in the others, never what people wrote, a name, a link, a key, an ID or a code (DESIGN.md: Bubbles, Digits) | yes | yes | yes | yes | yes | |
 | PRF-01 | Export and import a profile file | yes | yes | yes | yes | yes | |
-| PRF-02 | Encrypted backup of the whole profile | yes | no | no | no | no | Wave 3, with one format for all. |
+| PRF-02 | Encrypted backup of the whole profile | yes | no | no | no | no | Wave 3, with one format for all. Android makes it under Export profile and, since task 19C, restores it under Import profile in Settings, which tells it from a profile file by its first bytes and asks for its password (before, the restore was only on a maintenance screen that nothing opened). Not at the first start: a backup is restored over a running profile. |
 | PRF-03 | Password of the profile | yes | yes | yes | yes | yes | |
 | NOT-01 | Sound sets, a sound per chat, mute for a time | yes | yes | yes | yes | yes | |
 | NOT-02 | Hide the text of a notification | yes | yes | yes | yes | yes | Android: since task 19C a change counts for the next notification the app makes at once, as push previews did; it used to wait until the main screen came back. |

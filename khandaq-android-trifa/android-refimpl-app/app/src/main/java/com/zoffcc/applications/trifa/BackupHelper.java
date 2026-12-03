@@ -293,6 +293,26 @@ public final class BackupHelper
     // ---------------------------------------------------------------------------------------------
 
     /**
+     * KHANDAQ (task 19C, PRF-02): whether a file starts as an encrypted backup does. Reads at most the length of
+     * {@link #MAGIC}, so Import profile can tell a backup from a profile file without copying it first.
+     */
+    static boolean isBackup(final InputStream in) throws IOException
+    {
+        final byte[] head = new byte[MAGIC.length];
+        int got = 0;
+        while (got < head.length)
+        {
+            final int n = in.read(head, got, head.length - got);
+            if (n < 0)
+            {
+                return false;
+            }
+            got += n;
+        }
+        return Arrays.equals(head, MAGIC);
+    }
+
+    /**
      * Read + authenticate the header, returning the decrypted {@link Manifest} (with {@code dbLen}
      * filled). The stream is left positioned at the start of the raw DB bytes; follow with
      * {@link #extractBlobs}.

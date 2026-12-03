@@ -3512,6 +3512,11 @@
         <translation>语言</translation>
     </message>
     <message>
+        <source>Match system</source>
+        <comment>Settings, Appearance: language choice, the language of the system</comment>
+        <translation>跟随系统</translation>
+    </message>
+    <message>
         <source>Chat list</source>
         <comment>Settings, Appearance: how close the rows of the chat list stand</comment>
         <translation>聊天列表</translation>

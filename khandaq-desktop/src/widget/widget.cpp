@@ -7430,7 +7430,7 @@ void Widget::runShotScript(const QString& path)
                 delay = 600;
             } else if (command == QStringLiteral("lang")) {
                 settings.setTranslation(rest);
-                Translator::translate(rest);
+                Translator::translate(settings.getTranslation());
                 delay = 600;
             } else if (command == QStringLiteral("filter")) {
                 airController->setFilter(Air::filterFromName(rest));

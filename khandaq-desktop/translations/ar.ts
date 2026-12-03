@@ -3612,6 +3612,11 @@
         <translation>اللغة</translation>
     </message>
     <message>
+        <source>Match system</source>
+        <comment>Settings, Appearance: language choice, the language of the system</comment>
+        <translation>حسب النظام</translation>
+    </message>
+    <message>
         <source>Chat list</source>
         <comment>Settings, Appearance: how close the rows of the chat list stand</comment>
         <translation>قائمة المحادثات</translation>

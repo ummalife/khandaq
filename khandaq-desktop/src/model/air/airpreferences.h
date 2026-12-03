@@ -115,8 +115,21 @@ QStringList hiddenKeys(const QStringList& blackList);
 /** The list with key shown again: every entry that holds it goes, however it was spaced. */
 QStringList withoutHiddenKey(const QStringList& blackList, const QString& key);
 
-/** The languages the interface offers, as locale names, in the order the list shows them. */
+/**
+ * The languages the interface offers, as locale names, in the order the list shows them after Match
+ * system: English, Russian, Arabic and Chinese, those every client is translated into (task 19C,
+ * SET-07).
+ */
 QStringList interfaceLanguages();
+/**
+ * KHANDAQ (task 19C, SET-07): the language the interface speaks for a choice. A language the list
+ * offers is itself; Match system (no choice) and a language the list no longer offers take the
+ * first of the system's languages, most wanted first, that the list has, and English when it has
+ * none of them.
+ */
+QString languageInEffect(const QString& choice, const QStringList& systemLanguages);
+/** Whether a choice follows the system: Match system, or a language the list no longer offers. */
+bool followsSystemLanguage(const QString& choice);
 /**
  * A language named in itself (Russian in Cyrillic, Arabic in Arabic), as the list shows it; no two
  * languages of the list read the same.

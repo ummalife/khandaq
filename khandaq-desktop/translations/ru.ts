@@ -3557,6 +3557,11 @@
         <translation>Язык</translation>
     </message>
     <message>
+        <source>Match system</source>
+        <comment>Settings, Appearance: language choice, the language of the system</comment>
+        <translation>Как в системе</translation>
+    </message>
+    <message>
         <source>Chat list</source>
         <comment>Settings, Appearance: how close the rows of the chat list stand</comment>
         <translation>Список чатов</translation>

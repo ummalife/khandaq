@@ -1113,7 +1113,12 @@ void AirSettingsPage::buildAppearance()
         });
     menuRow(
         look, words(Text::SettingsLanguage),
-        [this] { return Air::languageName(settings.getTranslation()); },
+        [this] {
+            // KHANDAQ (task 19C, SET-07): Match system while the interface follows the system.
+            return Air::followsSystemLanguage(settings.getTranslationChoice())
+                       ? AirStrings::text(Text::SettingsLanguageSystem)
+                       : Air::languageName(settings.getTranslation());
+        },
         [this](QWidget* anchor) { openLanguageMenu(anchor); });
     menuRow(
         look, words(Text::SettingsInterfaceSize),
@@ -1233,7 +1238,14 @@ void AirSettingsPage::openLanguageMenu(QWidget* anchor)
 {
     QMenu menu(anchor);
     QActionGroup* const choices = choiceGroup(menu);
-    const QString current = settings.getTranslation();
+    // KHANDAQ (task 19C, SET-07): Match system first, then the four languages, as on the phones.
+    // A language no longer offered reads as Match system.
+    const QString stored = settings.getTranslationChoice();
+    const QString current = Air::followsSystemLanguage(stored) ? QString() : stored;
+    QAction* const system = choices->addAction(AirStrings::text(Text::SettingsLanguageSystem));
+    system->setCheckable(true);
+    system->setChecked(current.isEmpty());
+    system->setData(QString());
     for (const QString& locale : Air::interfaceLanguages()) {
         QAction* const action = choices->addAction(Air::languageName(locale));
         action->setCheckable(true);
@@ -1246,14 +1258,21 @@ void AirSettingsPage::openLanguageMenu(QWidget* anchor)
     if (!self || !chosen) {
         return;
     }
-    const QString locale = chosen->data().toString();
-    if (locale == settings.getTranslation()) {
+    const QString choice = chosen->data().toString();
+    if (choice == current) {
+        return;
+    }
+    const QString before = settings.getTranslation();
+    settings.setTranslation(choice);
+    const QString locale = settings.getTranslation();
+    if (locale == before) {
+        // English chosen while the system speaks it, or the reverse: only the row changes.
+        refresh();
         return;
     }
     // Every screen takes the new language at once, and the direction of Arabic with it, under a
     // cross-fade of the window as a new theme comes (DESIGN.md, "Settings on the phone").
     AirStyle::instance().changeUnderCrossFade([this, locale] {
-        settings.setTranslation(locale);
         Translator::translate(locale);
         refresh();
     });

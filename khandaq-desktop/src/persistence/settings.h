@@ -291,7 +291,13 @@ public:
     uint32_t getCurrentProfileId() const;
     void setCurrentProfile(const QString& profile);
 
+    /**
+     * The language the interface speaks (KHANDAQ, task 19C, SET-07): the one chosen, or, for Match
+     * system and a language no longer offered, the system's (Air::languageInEffect).
+     */
     QString getTranslation() const;
+    /** The choice as stored: a language, or empty for Match system, the default. */
+    QString getTranslationChoice() const;
     void setTranslation(const QString& newValue);
 
     void setAutoSaveEnabled(bool newValue);

@@ -854,6 +854,7 @@ enum class Text
     SettingsAbout,
     SettingsTheme,
     SettingsLanguage,
+    SettingsLanguageSystem,
     SettingsList,
     SettingsListRegular,
     SettingsListCompact,

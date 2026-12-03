@@ -49,6 +49,7 @@
 #include <QFile>
 #include <QFont>
 #include <QList>
+#include <QLocale>
 #include <QMutexLocker>
 #include <QNetworkProxy>
 #include <QStandardPaths>
@@ -212,7 +213,9 @@ void Settings::loadGlobal()
 
     s.beginGroup("General");
     {
-        translation = s.value("translation", "en").toString();
+        // KHANDAQ (task 19C, SET-07): a new install follows the system's language; an older one
+        // keeps the language it holds.
+        translation = s.value("translation", QString()).toString();
         showSystemTray = s.value("showSystemTray", true).toBool();
         autostartInTray = s.value("autostartInTray", false).toBool();
         closeToTray = s.value("closeToTray", false).toBool();
@@ -1452,6 +1455,12 @@ void Settings::setGroupAlwaysNotify(bool newValue)
 }
 
 QString Settings::getTranslation() const
+{
+    QMutexLocker locker{&bigLock};
+    return Air::languageInEffect(translation, QLocale::system().uiLanguages());
+}
+
+QString Settings::getTranslationChoice() const
 {
     QMutexLocker locker{&bigLock};
     return translation;

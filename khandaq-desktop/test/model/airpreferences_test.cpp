@@ -26,6 +26,8 @@
 #include <QSet>
 #include <QtTest/QtTest>
 
+#include <initializer_list>
+
 namespace {
 const QString contactFolder = QStringLiteral("/files/from-maryam");
 const QString globalFolder = QStringLiteral("/files/chosen");
@@ -110,6 +112,8 @@ private slots:
     void hiddenKeysAreListedOnceInOrder();
     void showingAgainRemovesEveryEntryOfTheKey();
     void everyOfferedLanguageHasItsTranslation();
+    void offersTheLanguagesOfEveryClient();
+    void theLanguageInEffectFollowsTheSystemUntilOneIsChosen();
     void languagesAreNamedInThemselves();
     void noTwoLanguagesReadTheSame();
     void aNotificationNeedsBothSwitchesAndAnIcon();
@@ -320,6 +324,41 @@ void TestAirPreferences::everyOfferedLanguageHasItsTranslation()
         QVERIFY2(QFile::exists(QStringLiteral(":translations/") + language + QStringLiteral(".qm")),
                  qPrintable(language));
     }
+}
+
+void TestAirPreferences::offersTheLanguagesOfEveryClient()
+{
+    // KHANDAQ (task 19C, SET-07): the four of Android and iOS, in their order, after Match system.
+    QCOMPARE(Air::interfaceLanguages(), (QStringList{QStringLiteral("en"), QStringLiteral("ru"),
+                                                     QStringLiteral("ar"), QStringLiteral("zh_CN")}));
+    QVERIFY(Air::followsSystemLanguage(QString()));
+    QVERIFY(Air::followsSystemLanguage(QStringLiteral("de")));
+    QVERIFY(!Air::followsSystemLanguage(QStringLiteral("ar")));
+}
+
+void TestAirPreferences::theLanguageInEffectFollowsTheSystemUntilOneIsChosen()
+{
+    const auto system = [](std::initializer_list<const char*> tags) {
+        QStringList list;
+        for (const char* tag : tags) {
+            list.append(QLatin1String(tag));
+        }
+        return list;
+    };
+    // Match system: the first of the system's languages the app speaks, English for none.
+    QCOMPARE(Air::languageInEffect(QString(), system({"ru-RU", "en-US"})), QStringLiteral("ru"));
+    QCOMPARE(Air::languageInEffect(QString(), system({"de-DE", "ar-SA", "ru-RU"})),
+             QStringLiteral("ar"));
+    QCOMPARE(Air::languageInEffect(QString(), system({"zh-Hans-CN"})), QStringLiteral("zh_CN"));
+    QCOMPARE(Air::languageInEffect(QString(), system({"zh_TW"})), QStringLiteral("zh_CN"));
+    QCOMPARE(Air::languageInEffect(QString(), system({"EN-gb"})), QStringLiteral("en"));
+    QCOMPARE(Air::languageInEffect(QString(), system({"de-DE", "fr-FR"})), QStringLiteral("en"));
+    QCOMPARE(Air::languageInEffect(QString(), QStringList()), QStringLiteral("en"));
+    // A chosen language stays whatever the system says; one no longer offered follows the system.
+    QCOMPARE(Air::languageInEffect(QStringLiteral("ar"), system({"ru-RU"})), QStringLiteral("ar"));
+    QCOMPARE(Air::languageInEffect(QStringLiteral("en"), system({"ru-RU"})), QStringLiteral("en"));
+    QCOMPARE(Air::languageInEffect(QStringLiteral("de"), system({"ru-RU"})), QStringLiteral("ru"));
+    QCOMPARE(Air::languageInEffect(QStringLiteral("zh_TW"), system({"de-DE"})), QStringLiteral("en"));
 }
 
 void TestAirPreferences::languagesAreNamedInThemselves()

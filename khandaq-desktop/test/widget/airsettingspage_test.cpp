@@ -24,6 +24,7 @@
 #include "src/widget/air/airsettingspage.h"
 
 #include "src/core/toxid.h"
+#include "src/model/air/airpreferences.h"
 #include "src/model/profile/iprofileinfo.h"
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
@@ -37,8 +38,11 @@
 #include <QDir>
 #include <QImage>
 #include <QLabel>
+#include <QLocale>
+#include <QMenu>
 #include <QStandardPaths>
 #include <QTemporaryDir>
+#include <QTimer>
 #include <QUrl>
 #include <QtTest/QtTest>
 
@@ -170,10 +174,14 @@ private slots:
     void eachSectionHoldsItsOwnRows();
     void statusChangesAreNoSettingAnyMore();
     void privacyListsReadReceiptsFirst();
+    void theLanguageIsMatchSystemThenTheFourLanguages();
     void helpOpensTheQuestionsAndTheReport();
 
 private:
     QStringList shownSections() const;
+    QAbstractButton* languageRow() const;
+    /** The choices of Language, the checked one marked " *"; then pick, or close for -1. */
+    QStringList openLanguages(int pick);
     QStringList wordsIn(const QString& section) const;
     QWidget* pane(const QString& section) const;
 
@@ -365,6 +373,71 @@ void TestAirSettingsPage::privacyListsReadReceiptsFirst()
     QVERIFY(receipts >= 0);
     QVERIFY(typing >= 0);
     QVERIFY(receipts < typing);
+}
+
+QAbstractButton* TestAirSettingsPage::languageRow() const
+{
+    for (QAbstractButton* const button : pane(QStringLiteral("appearance"))->findChildren<QAbstractButton*>()) {
+        if (button->accessibleName() == QStringLiteral("Language")) {
+            return button;
+        }
+    }
+    return nullptr;
+}
+
+QStringList TestAirSettingsPage::openLanguages(int pick)
+{
+    QStringList texts;
+    QTimer::singleShot(0, [&texts, pick] {
+        auto* const menu = qobject_cast<QMenu*>(QApplication::activePopupWidget());
+        if (!menu) {
+            return;
+        }
+        for (const QAction* const action : menu->actions()) {
+            texts.append(action->text() + (action->isChecked() ? QStringLiteral(" *") : QString()));
+        }
+        if (pick < 0) {
+            menu->close();
+            return;
+        }
+        menu->setActiveAction(menu->actions().at(pick));
+        QTest::keyClick(menu, Qt::Key_Return);
+    });
+    languageRow()->click();
+    return texts;
+}
+
+void TestAirSettingsPage::theLanguageIsMatchSystemThenTheFourLanguages()
+{
+    // KHANDAQ (task 19C, SET-07): a new install follows the system's language, as the phones do.
+    const QString systemLanguage =
+        Air::languageInEffect(QString(), QLocale::system().uiLanguages());
+    QVERIFY(settings->getTranslationChoice().isEmpty());
+    QCOMPARE(settings->getTranslation(), systemLanguage);
+    QAbstractButton* const row = languageRow();
+    QVERIFY(row);
+    QCOMPARE(row->text(), QStringLiteral("Match system"));
+    const QString chinese = Air::languageName(QStringLiteral("zh_CN"));
+    QCOMPARE(openLanguages(-1),
+             (QStringList{QStringLiteral("Match system *"), QStringLiteral("English"),
+                          QStringLiteral("Русский"), QStringLiteral("العربية"), chinese}));
+
+    // Russian is kept and named; Match system again forgets it.
+    openLanguages(2);
+    QCOMPARE(settings->getTranslationChoice(), QStringLiteral("ru"));
+    QCOMPARE(settings->getTranslation(), QStringLiteral("ru"));
+    QCOMPARE(row->text(), QStringLiteral("Русский"));
+    QCOMPARE(openLanguages(0).at(2), QStringLiteral("Русский *"));
+    QVERIFY(settings->getTranslationChoice().isEmpty());
+    QCOMPARE(settings->getTranslation(), systemLanguage);
+
+    // A language the list no longer offers reads as Match system.
+    Translator::translate(QStringLiteral("en"));
+    settings->setTranslation(QStringLiteral("de"));
+    page->refresh();
+    QCOMPARE(settings->getTranslation(), systemLanguage);
+    QCOMPARE(row->text(), QStringLiteral("Match system"));
+    QCOMPARE(openLanguages(-1).first(), QStringLiteral("Match system *"));
 }
 
 void TestAirSettingsPage::helpOpensTheQuestionsAndTheReport()

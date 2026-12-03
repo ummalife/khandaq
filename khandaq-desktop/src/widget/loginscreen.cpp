@@ -1812,7 +1812,7 @@ void LoginScreen::runStartScript(const QString& path)
                 delay = 600;
             } else if (command == QStringLiteral("lang")) {
                 settings.setTranslation(rest);
-                Translator::translate(rest);
+                Translator::translate(settings.getTranslation());
                 delay = 600;
             } else if (command == QStringLiteral("focus")) {
                 QWidget* target = visibleChild(rest);

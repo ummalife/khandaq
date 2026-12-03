@@ -272,7 +272,6 @@ import info.guardianproject.iocipher.RandomAccessFile;
         }
         if (seekbarV.getVisibility() == VISIBLE && vaudiopath != null){
             seekbarV.setKnobListener(knobListener);
-            seekbarV.vupdateVisualizer(new info.guardianproject.iocipher.File(vaudiopath));
         }
 
         com.zoffcc.applications.trifa.ChatVoicePlaybackManager.attach(this);
@@ -573,13 +572,6 @@ import info.guardianproject.iocipher.RandomAccessFile;
         seekBar.invalidate();
         seekbarV.invalidate();
         this.invalidate();
-    }
-
-
-    public void refreshVisualizer() {
-        if (seekbarV.getVisibility() == VISIBLE){
-            seekbarV.vupdateVisualizer(new info.guardianproject.iocipher.File(vaudiopath));
-        }
     }
 
     public ProgressBar getPlayProgressbar(){

@@ -59,6 +59,8 @@ public class AirEntryMetaLayoutTest
     private static final int MARK_PX = 18;
     private static final int GAP_TO_TEXT = 8;
     private static final int GAP_IN_META = 4;
+    /** KHANDAQ (inbox #134): the widest a voice note gets, as on iOS (ChatVoiceMessageView.widest). */
+    private static final int VOICE_WIDEST = 240;
 
     private Context context;
 
@@ -737,15 +739,58 @@ public class AirEntryMetaLayoutTest
     }
 
     @Test
-    public void a_voice_note_takes_the_widest_bubble_and_leaves_the_meta_its_room()
+    public void a_voice_note_takes_the_widest_bubble_up_to_240_and_leaves_the_meta_its_room()
     {
         final View player = new View(context);
         player.setMinimumHeight(48);
         final Entry e = entry(player, false, false, true);
         e.frame.setElastic(true);
+        // A bubble that leaves it less than 240: all of it.
+        layOutInBubble(e, 280);
+        assertEquals(280, e.frame.getWidth());
+        assertEquals(280 - GAP_TO_TEXT - metaWidth(e), player.getWidth());
+        assertFalse(e.frame.isMetaOnOwnLine());
+        assertEquals(player.getBottom(), metaBottom(e));
+        // KHANDAQ (inbox #134): a wider one, 240 of it, as on iOS, and the bubble no wider than the note and its meta.
         layOutInBubble(e, WIDTH);
-        assertEquals(WIDTH, e.frame.getWidth());
-        assertEquals(WIDTH - GAP_TO_TEXT - metaWidth(e), player.getWidth());
+        assertEquals(VOICE_WIDEST, player.getWidth());
+        assertEquals(VOICE_WIDEST + GAP_TO_TEXT + metaWidth(e), e.frame.getWidth());
+        assertFalse(e.frame.isMetaOnOwnLine());
+        assertEquals(player.getBottom(), metaBottom(e));
+    }
+
+    /**
+     * KHANDAQ (inbox #134): on a tablet the widest bubble is up to 520 (kq_size_bubble_measure); a voice note took all
+     * of it, its wave stretched over the whole bubble. It is 240 wide there too, the meta beside it.
+     */
+    @Test
+    @Config(qualifiers = "sw600dp-w600dp-h960dp-port-mdpi")
+    public void on_a_tablet_sw600dp_a_voice_note_is_240_wide_not_the_widest_bubble()
+    {
+        assertVoiceNoteInTheWidestBubbleOfTheScreen();
+    }
+
+    @Test
+    @Config(qualifiers = "sw720dp-w1280dp-h720dp-land-mdpi")
+    public void on_a_tablet_sw720dp_a_voice_note_is_240_wide_not_the_widest_bubble()
+    {
+        assertVoiceNoteInTheWidestBubbleOfTheScreen();
+    }
+
+    /** A voice note in the widest bubble of this screen (dp are pixels here: mdpi), as AirBubbleWidth gives it. */
+    private void assertVoiceNoteInTheWidestBubbleOfTheScreen()
+    {
+        final int screen = context.getResources().getDisplayMetrics().widthPixels;
+        // air_bubble_margin is 16 on a tablet; no tile beside the bubble of a conversation; kq_size_text_measure 760.
+        final int widest = AirBubbleWidth.widest(AirBubbleWidth.column(screen, 760), 16, 0, 520, 1f);
+        final View player = new View(context);
+        player.setMinimumHeight(48);
+        final Entry e = entry(player, false, false, true);
+        e.frame.setElastic(true);
+        layOutInBubble(e, widest);
+        assertTrue("the widest bubble " + widest, widest > VOICE_WIDEST + GAP_TO_TEXT + metaWidth(e));
+        assertEquals(VOICE_WIDEST, player.getWidth());
+        assertEquals(VOICE_WIDEST + GAP_TO_TEXT + metaWidth(e), e.frame.getWidth());
         assertFalse(e.frame.isMetaOnOwnLine());
         assertEquals(player.getBottom(), metaBottom(e));
     }

@@ -3524,7 +3524,6 @@ public class HelperFiletransfer
         {
             player.setVisibility(View.VISIBLE);
             player.refreshPlayer(path);
-            player.refreshVisualizer();
         }
         catch (Exception ignored)
         {
@@ -3550,7 +3549,6 @@ public class HelperFiletransfer
         {
             player.setVisibility(View.VISIBLE);
             player.refreshPlayer(path);
-            player.refreshVisualizer();
         }
         catch (Exception ignored)
         {

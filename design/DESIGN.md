@@ -861,7 +861,11 @@ Transfers stay Tox file transfers, and a voice note keeps the `.file.m4a` name t
   sizes itself once; a caption sent with the photo stands under it in the same bubble.
 - **A voice note** is a player: a round Play button, Pause while it plays, as in Telegram (the screen
   reader says Listen and Pause), the wave, and the length in tabular figures (the time played while it
-  plays). One not fetched yet shows its size and waits for Accept like any file.
+  plays). One not fetched yet shows its size and waits for Accept like any file. The wave is the same
+  on every client: a note carries no samples of its sound, so it is a fixed pseudo-wave of 44 round
+  bars, 2 apart, in the middle of its height; a wave too narrow for all of them at 1.5 wide shows as
+  many as fit, the first ones. On the phones a note is at most 240 wide, as wide as a photo, however
+  wide its bubble may be (inbox #134: a tablet's bubble of 520 stretched it).
 - **Recording a voice note on the desktop** (0.2.60, users asked for it): the microphone follows the
   emoji in the row of the field. A click starts the note; the kq-progress bar takes the place of the
   field (the microphone glyph, "Recording a voice message", the time in tabular figures and the share

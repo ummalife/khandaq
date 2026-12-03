@@ -24,16 +24,12 @@
 #include "src/model/air/airgroupcontact.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/air/airsounds.h"
-#include "src/model/friend.h"
-#include "src/model/status.h"
 #include "src/persistence/settings.h"
 
 #include <QDebug>
 #include <QSet>
 
 namespace {
-/** An hour mark only changes when a new clock hour starts; a minute is close enough. */
-constexpr int tickMs = 60 * 1000;
 constexpr int saveDelayMs = 2000;
 
 /**
@@ -62,10 +58,6 @@ AirLocal::AirLocal(Settings& settings_, QObject* parent)
         save();
     }
 
-    ticker.setInterval(tickMs);
-    connect(&ticker, &QTimer::timeout, this, &AirLocal::markOnlineFriends);
-    ticker.start();
-
     saveLater.setSingleShot(true);
     saveLater.setInterval(saveDelayMs);
     connect(&saveLater, &QTimer::timeout, this, &AirLocal::save);
@@ -78,15 +70,6 @@ AirLocal::~AirLocal()
         saveLater.stop();
         settings.setAirLocalStore(store.save());
     }
-}
-
-void AirLocal::watchFriend(Friend& frnd)
-{
-    const QString key = frnd.getPublicKey().toString();
-    friends.insert(key, &frnd);
-    connect(&frnd, &Friend::statusChanged, this, [this, &frnd] { onStatus(frnd); });
-    connect(&frnd, &QObject::destroyed, this, [this, key] { friends.remove(key); });
-    onStatus(frnd);
 }
 
 void AirLocal::forget(const ToxPk& publicKey)
@@ -104,16 +87,6 @@ void AirLocal::forget(const ToxPk& publicKey)
         saveRequests();
     }
     noteChange(publicKey);
-}
-
-QSet<qint64> AirLocal::hours(const ToxPk& publicKey) const
-{
-    return store.hours(publicKey.toString());
-}
-
-QDateTime AirLocal::onlineSince(const ToxPk& publicKey) const
-{
-    return store.onlineSince(publicKey.toString());
 }
 
 bool AirLocal::isMuted(const ToxPk& publicKey) const
@@ -778,51 +751,6 @@ void AirLocal::dropPendingGroupEdit(const QString& groupKey, const QByteArray& w
 {
     if (store.dropPendingGroupEdit(groupKey, wireId)) {
         saveLater.start();
-    }
-}
-
-#ifdef KHANDAQ_SCREENSHOT_HOOK
-void AirLocal::markOnlineForShots(const ToxPk& publicKey, const QDateTime& at)
-{
-    if (store.markOnline(publicKey.toString(), at)) {
-        noteChange(publicKey);
-    }
-}
-#endif
-
-void AirLocal::onStatus(Friend& frnd)
-{
-    const ToxPk& publicKey = frnd.getPublicKey();
-    const QString key = publicKey.toString();
-    const QDateTime now = QDateTime::currentDateTime();
-    bool changed = false;
-    if (Status::isOnline(frnd.getStatus())) {
-        // The time this device saw them come online is kept in memory only.
-        changed = store.noteConnected(key, now);
-        if (store.markOnline(key, now)) {
-            changed = true;
-            saveLater.start();
-        }
-    } else {
-        changed = store.noteDisconnected(key);
-    }
-    if (changed) {
-        emit this->changed(publicKey);
-    }
-}
-
-void AirLocal::markOnlineFriends()
-{
-    const QDateTime now = QDateTime::currentDateTime();
-    if (store.pruneHours(now)) {
-        saveLater.start();
-    }
-    for (const QPointer<Friend>& frnd : friends) {
-        if (frnd && Status::isOnline(frnd->getStatus())
-            && store.markOnline(frnd->getPublicKey().toString(), now)) {
-            saveLater.start();
-            emit changed(frnd->getPublicKey());
-        }
     }
 }
 

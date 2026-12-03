@@ -377,6 +377,7 @@ constexpr const char* fontResources[] = {
 constexpr const char* iconNames[] = {
     "alert",
     "arrow-up",
+    "bell",
     "bell-off",
     "bookmark",
     "check",

@@ -178,7 +178,7 @@ the frame, is done; screen decisions are added here as each screen lands in the 
 | Block (contract for every client) | A local block list of public keys: Block in the dossier, the list in Settings > Privacy > Blocked | in the iOS client; next Android, then desktop |
 | New contact and the command line (E11, E3) | The ID ruler with a real check, Send request above the keyboard, the start of an ID in the command line | in the iOS client; next Android, then desktop |
 | Requests and group invitations (E12) | Cards above the sections until answered; Decline is taken back from a toast, not asked about | in the iOS client; next Android, then desktop |
-| Groups (E13, E14, E15) | Who is online in the header, with how many are in an invite-only group (`docs/MEMBERS.md`), who gets a message now, a read-only bar for observers, the dossier with roles, New group as one sheet | in the iOS client; next Android, then desktop |
+| Groups (E13, E14, E15) | Who is online in the header, with how many are in an invite-only group (`docs/MEMBERS.md`), who gets a message now in the dossier, a read-only bar for observers, the dossier with roles, New group as one sheet | in the iOS client; next Android, then desktop |
 | Files, voice and calls (E8, E9) | A file as an entry with its state in words, the voice player, files In transit, access asked before a call, the call screens with the controls in the thumb zone | in the iOS client; next Android, then desktop |
 | My profile (E17, task 20) | Who you are first (photo, name, the state of your node), the status, four actions, then a compact QR card that opens full screen; name and status edited where they stand, the ID in its three parts under Details, Log out that waits for the password, Delete set apart ([docs/DESIGN-my-profile.md](../docs/DESIGN-my-profile.md)) | task 20 on every client (PRF-04) |
 | Settings (E18) | Sections by task, each a screen of its own; the theme as a segment that follows the system by default; the profile file in its own section; the background mode's cost in one phrase | in the iOS client; next Android, then desktop |
@@ -533,12 +533,17 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   delivered, two in teal (`mark-seen`) when seen, red when the network refused it. Notes for yourself carry none.
 - **Header:** the name with a chevron opens the dossier; search, video and call sit beside it. While
   the person is offline a call says why it will not get through and offers to wait (see Files, voice
-  and calls). Attachments moved into the dossier. Under the bar a band
-  with the link mark, the presence line ("online since 9:40, direct link", "offline for 25 minutes")
-  and the day strip.
-- **Day strip:** 24 clock hours, each the latest time that hour came round. The marks are taken by
-  this device only, hourly, kept for seven days in `air-local.json` next to the profile (keys hashed,
-  outside the Realm schema). With no marks it says so; "usually" needs marks on two days at least.
+  and calls). Attachments moved into the dossier. The person's presence is said in one place, the
+  line under the name in the title (task 19A, 03.12.2026): "online", "typing", "offline for 25
+  minutes", "online in «Family»", "waiting for a reply to the request", or the state of our own node
+  while it is not online. Online is one word: no time they came online, no link mark and no ", direct
+  link" or ", via a relay"; how the link goes is the dossier's (Link). No band under the bar.
+- **No day strip** (task 19A): no strip of the last 24 hours and no "usually" anywhere, and no device
+  keeps the hours it saw a contact online any more. The hours an earlier version kept go from its
+  store at its next write; the rest of the store stays. Tox shows the connection to every contact
+  and group member anyway. Settings > Privacy > Who sees that I'm online asks the other Khandaq
+  apps not to show it, and says under the switch what it cannot hide
+  (docs/DESIGN-online-badge.md §5, §6).
 - **In transit tray,** between the log and the field on the `transit-tray` ground, no stripe: our
   texts that wait for a person who is offline. Folded it reads "3 in transit"; unfolded it adds the
   line about the wake signal and the entries (at most 28% of the screen, then it scrolls); while the
@@ -552,15 +557,20 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   sends them or the person cancels them: they come back after a restart, and removing or blocking
   the contact drops them. iOS keeps them in the sealed part of `air-local.json` (see Block).
 - **Composer:** a framed field with the paperclip, five lines at most, the ink send button as tall as
-  one line (44 pt), pressed at 0.97. The hint under it cross-fades without a jump: "Goes right away:
-  Amina is online" (live dot), "Waits in transit: Yusuf is offline. It will go on its own" (transit
-  dot), "The note stays only on this device" for yourself. The byte counter appears in the last
-  tenth of 1334 bytes, what one Tox message carries after the msgV3 header; Send stops past it.
+  one line (44 pt), pressed at 0.97. The hint under it cross-fades without a jump and says nothing of
+  the person's presence, which the line under the name says (task 19A): only what our own node does
+  to a message ("Waits in transit: the app is connecting. It will go on its own" or "Waits in transit:
+  this computer has no network. It will go on its own", transit dot), and "The note stays only on
+  this device" for yourself. Before task 19A it said "Goes right away: Amina is online" and "Waits
+  in transit: Yusuf is offline". The byte
+  counter appears in the last tenth of 1334 bytes, what one Tox message carries after the msgV3
+  header; Send stops past it.
 - **Dossier:** unfolds from the top under the bar in 440 ms while the conversation dims, the chevron
   turns; the same tap, a swipe up at its end, the dimmed area or the escape gesture close it.
-  Sections: name and status with Rename; Link (direct or through a relay, drawn as a path); Last day
-  (the strip with hours and "usually"); Notifications with Mute; Key verification; Key in groups of
-  four with Copy key and QR code; Files; then Block and Remove, both behind a confirmation.
+  Sections: name and status with Rename; Link (direct or through a relay, drawn as a path), the one
+  place of the link; Notifications with Mute; Key verification, which points to the key below it; Key
+  in groups of four with Copy key and QR code, the only place the key shows; Files; then Block and
+  Remove, both behind a confirmation. Last day (the strip and "usually") went with task 19A.
 - **Local only:** mute and the verification date stay on this device. Mute silences this device's
   alerts; the push relay still sends its wake signal, and from 0.2.64 a wake that carries a sealed
   preview shows it, since the notification extension cannot read the mute (docs/PUSH_PREVIEWS.md).
@@ -571,9 +581,8 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   the note stays on this device, and the header keeps search and files.
 - **At the accessibility text sizes** (stage 5) a bubble takes the whole width between its margins and
   the name in a group goes whole to the next lines (see Bubbles); a row of the tray puts its time on a
-  line above its text. The band keeps the presence line, whole, and leaves
-  the day strip and its hours to Last day in the dossier, a tap away (VoiceOver still reads them on
-  the band): beside the strip the hours were cut. The tray's title and the words of the link picture
+  line above its text. The band keeps the presence line, whole (the day strip it had is gone,
+  task 19A). The tray's title and the words of the link picture
   in the dossier wrap instead of being cut. The log keeps room to read in: the band folds away while
   the keyboard is up and wherever the log would keep less than a quarter of the screen with it, the
   tray folds away too while the keyboard is up, and the refused messages and the tray take at most
@@ -760,18 +769,21 @@ shows.
   and its reasons: `docs/MEMBERS.md`, the cases: `tools/members/member_vectors.json`). A group has no
   server, so how many ever joined nobody knows and every device remembers its own: one public group
   read 128, 194 and 225 on three devices. So an invite-only group says how many are in it and how many
-  are online: "9 members, 4 online now", "9 members, only you online now", "9 members, not connected to
-  the group"; its members are you, those toxcore lists and those this device saw within 30 days. A
-  public group, or one whose privacy is not known yet, says "52 online", "only you online now" or "not
-  connected to the group" and no total. Online counts the others. With none of them online the header
+  are online: "128 members, 37 online", "9 members, only you online", "9 members, not connected to
+  the group" (no "now" since task 19A), as the second line under the name; its members are you, those
+  toxcore lists and those this device saw within 30 days. A public group, or one whose privacy is not
+  known yet, says "52 online", "only you online" or "not connected to the group" and no total. Online counts the others. With none of them online the header
   says "only you", not "nobody": your own row in the member list says you are online (tester 26.11).
 - **No strip of who gets it now** (owner, 03.12.2026, task 17): no tiles of the members online under
-  that line, on any client. The line counts them, and the hint under the field says who gets a message.
-- **The hint under the field** counts the others in an invite-only group: "4 of 8 get it now, the rest
-  when they come online" (the plan's "of 9" counted you too), "All 4 get it now", "The other member is
-  online and gets it now", "Nobody is online", "Only you are in the group so far", or that messages
-  wait on this device while the group is not connected. In a public group it has no "of": "52 get it
-  now, the rest when they come online", and never "Only you are in the group so far": this device may
+  that line, on any client. The line counts them, and the dossier says who gets a message now.
+- **The hint under the field** says only what keeps a message from going now (task 19A, 03.12.2026):
+  "No connection to the group: you can send once it connects", "Only you are in the group so far",
+  "Nobody else is online: you can send once someone comes online", or our own node connecting or
+  without a network; Send waits for the first three. While someone gets a message it says nothing:
+  who gets it now ("Online now: 4 of 8, not counting you. The others get messages when they come
+  online.") is the note over the members in the group dossier. Before task 19A it also said "4 of 8
+  get it now, the rest when they come online", "All 4 get it now" and "The other member is online
+  and gets it now". A public group never says "Only you are in the group so far": this device may
   not have seen anybody yet.
 - **The field counts down** the last tenth of 1372 bytes (TOX_GROUP_MAX_MESSAGE_LENGTH, a quoted reply
   included) and Send waits over the limit: toxcore refuses a longer group message instead of cutting
@@ -1867,7 +1879,7 @@ no block, so it is local: the protocol does not change and the other side is not
   consequence in one sentence ("The contact and the conversation are removed from this device, and
   new requests from this key will not be shown.") and its button is the verb, Block.
 - **What it does,** in this order: the 64-character public key goes on this device's block list,
-  then the contact is removed through the same path as Remove, local marks included (day strip, mute,
+  then the contact is removed through the same path as Remove, local marks included (mute,
   verification date, refused messages, pin). With the key listed first, a request that lands in
   between is already dropped.
 - **Requests from a blocked key are never shown:** not in the list, the badge or a notification. The

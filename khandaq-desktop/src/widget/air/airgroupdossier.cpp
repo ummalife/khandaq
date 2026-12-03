@@ -615,8 +615,7 @@ void AirGroupDossier::refreshMembers()
         note = AirStrings::text(Text::GroupNobodyFound);
     } else if (writes) {
         note = presence ? AirStrings::groupMembersNote(info.reach)
-                        : AirStrings::groupHintText(Air::GroupHint::make(info.reach, info.network),
-                                                    info.reach);
+                        : AirStrings::groupHintText(Air::GroupHint::make(info.reach, info.network));
     }
     membersNote->setText(note);
     membersNote->setVisible(!note.isEmpty());

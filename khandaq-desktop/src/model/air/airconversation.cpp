@@ -29,12 +29,6 @@
 namespace Air {
 
 namespace {
-constexpr qint64 daySeconds = 86400;
-constexpr qint64 weekSeconds = 7 * daySeconds;
-constexpr int dayHours = 24;
-/** A run of best hours this long or longer says nothing the strip does not. */
-constexpr int bestHoursMaxLength = 20;
-
 /** time, in the time zone of like. */
 QDateTime inZoneOf(const QDateTime& time, const QDateTime& like)
 {
@@ -48,27 +42,6 @@ QDateTime inZoneOf(const QDateTime& time, const QDateTime& like)
         break;
     }
     return time.toTimeSpec(like.timeSpec());
-}
-
-/** The clock time hour:00 of date, in the time zone of like. */
-QDateTime atHour(const QDate& date, int hour, const QDateTime& like)
-{
-    const QTime time(hour, 0);
-    switch (like.timeSpec()) {
-    case Qt::TimeZone:
-        return QDateTime(date, time, like.timeZone());
-    case Qt::OffsetFromUTC:
-        return QDateTime(date, time, Qt::OffsetFromUTC, like.offsetFromUtc());
-    case Qt::UTC:
-    case Qt::LocalTime:
-        break;
-    }
-    return QDateTime(date, time, like.timeSpec());
-}
-
-QDateTime fromSeconds(qint64 seconds, const QDateTime& like)
-{
-    return inZoneOf(QDateTime::fromSecsSinceEpoch(seconds, Qt::UTC), like);
 }
 } // namespace
 
@@ -186,11 +159,6 @@ QString shortName(const QString& name)
     return trimmed.left(end);
 }
 
-QString hintName(const QString& name)
-{
-    return name.trimmed();
-}
-
 QString authorName(const QString& name, bool personChat)
 {
     return personChat ? shortName(name) : name.trimmed();
@@ -250,8 +218,7 @@ int groupSeenIn(const Reach& reach, const QVector<GroupSighting>& groups)
     return -1;
 }
 
-ComposeHint ComposeHint::make(bool isSaved, bool contactExists, const Reach& reach,
-                              NetworkState self, bool inGroup)
+ComposeHint ComposeHint::make(bool isSaved, bool contactExists, NetworkState self)
 {
     ComposeHint hint;
     if (isSaved) {
@@ -263,13 +230,9 @@ ComposeHint ComposeHint::make(bool isSaved, bool contactExists, const Reach& rea
         // A restricted network: the app keeps connecting, more slowly (C5).
         hint.kind = self == NetworkState::Offline ? Kind::SelfOffline : Kind::SelfConnecting;
         hint.dot = Dot::Transit;
-    } else if (reach.isLive()) {
-        hint.kind = Kind::Live;
-        hint.dot = Dot::Live;
-    } else {
-        hint.kind = inGroup ? Kind::WaitLink : Kind::Wait;
-        hint.dot = Dot::Transit;
     }
+    // KHANDAQ (task 19A, 03.12.2026): the person's presence is the line under the name's: the
+    // field says nothing of it ("Goes right away", "Waits in transit: Amina is offline").
     return hint;
 }
 
@@ -344,116 +307,6 @@ QString keyLines(const QString& key, int perLine)
         lines.append(groups.mid(start, perLine).join(QLatin1Char(' ')));
     }
     return lines.join(QLatin1Char('\n'));
-}
-
-bool DayStrip::hasMarks() const
-{
-    return online.contains(true);
-}
-
-QVector<QPair<int, int>> DayStrip::ranges() const
-{
-    QVector<QPair<int, int>> result;
-    int start = -1;
-    for (int hour = 0; hour <= dayHours; ++hour) {
-        const bool isOn = hour < online.size() && online.at(hour);
-        if (isOn && start < 0) {
-            start = hour;
-        } else if (!isOn && start >= 0) {
-            result.append(qMakePair(start, hour));
-            start = -1;
-        }
-    }
-    return result;
-}
-
-DayStrip DayStrip::make(const QSet<qint64>& hourStarts, const QDateTime& now)
-{
-    DayStrip strip;
-    strip.nowHour = now.time().hour();
-    strip.online = QVector<bool>(dayHours, false);
-    const QDate today = now.date();
-    for (int hour = 0; hour < dayHours; ++hour) {
-        const QDate day = hour <= strip.nowHour ? today : today.addDays(-1);
-        const QDateTime start = atHour(day, hour, now);
-        // A clock hour skipped by a daylight saving change has no start of its own.
-        if (start.time().hour() != hour) {
-            continue;
-        }
-        strip.online[hour] = hourStarts.contains(start.toSecsSinceEpoch());
-    }
-    return strip;
-}
-
-bool DayStrip::operator==(const DayStrip& other) const
-{
-    return online == other.online && nowHour == other.nowHour;
-}
-
-bool bestHours(const QSet<qint64>& hourStarts, const QDateTime& now, int* from, int* to)
-{
-    const qint64 weekAgo = now.toSecsSinceEpoch() - weekSeconds;
-    QVector<QSet<qint64>> daysPerHour(dayHours);
-    QSet<qint64> allDays;
-    for (const qint64 start : hourStarts) {
-        if (start < weekAgo) {
-            continue;
-        }
-        const QDateTime time = fromSeconds(start, now);
-        const qint64 day = atHour(time.date(), 0, now).toSecsSinceEpoch();
-        daysPerHour[time.time().hour()].insert(day);
-        allDays.insert(day);
-    }
-    if (allDays.size() < 2) {
-        return false;
-    }
-
-    int top = 0;
-    for (const QSet<qint64>& days : daysPerHour) {
-        top = std::max(top, days.size());
-    }
-    if (top < 2) {
-        return false;
-    }
-
-    int bestFrom = -1;
-    int bestLength = 0;
-    int start = -1;
-    for (int hour = 0; hour <= dayHours; ++hour) {
-        const bool isTop = hour < dayHours && daysPerHour.at(hour).size() == top;
-        if (isTop && start < 0) {
-            start = hour;
-        } else if (!isTop && start >= 0) {
-            if (hour - start > bestLength) {
-                bestFrom = start;
-                bestLength = hour - start;
-            }
-            start = -1;
-        }
-    }
-    if (bestFrom < 0 || bestLength >= bestHoursMaxLength) {
-        return false;
-    }
-    if (from) {
-        *from = bestFrom;
-    }
-    if (to) {
-        *to = bestFrom + bestLength;
-    }
-    return true;
-}
-
-DayHint dayHint(bool hasBest, const DayStrip& strip)
-{
-    if (hasBest) {
-        return DayHint::Best;
-    }
-    return strip.hasMarks() ? DayHint::Ranges : DayHint::Empty;
-}
-
-qint64 hourStart(const QDateTime& time)
-{
-    return atHour(time.date(), time.time().hour(), time).toSecsSinceEpoch();
 }
 
 TrayDetail trayDetail(bool personLive, bool hasPush)

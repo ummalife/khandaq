@@ -173,6 +173,7 @@ private slots:
     void aNameOfNothingShowsAndSaysTheLabelOfTheKey();
     void aNewLanguageKeepsTheNamesOpening();
     void theHeadOfAGroupHasNoStripOfWhoGetsItNow();
+    void aNewNameShowsOnlyWhileGroupSystemMessagesAreOn();
 
 private:
     /** The line of the row whose words are words, once the transcript shows it. */
@@ -690,6 +691,46 @@ void TestGroupSystemRows::theHeadOfAGroupHasNoStripOfWhoGetsItNow()
         }
     }
     QVERIFY2(!lines.isEmpty(), "the head of the group has no line under its name");
+}
+
+/**
+ * KHANDAQ (task 19A, 03.12.2026): a member's new name is a system message of the group, as their
+ * coming and going are: the switch "Group system messages" (who joined, left or changed their
+ * name) shows it or not.
+ */
+void TestGroupSystemRows::aNewNameShowsOnlyWhileGroupSystemMessagesAreOn()
+{
+    struct SwitchBack
+    {
+        Settings& settings;
+        ~SwitchBack()
+        {
+            settings.setShowGroupJoinLeaveMessages(true);
+        }
+    } switchBack{*settings};
+    const QString renamed = QStringLiteral("Amina is now known as Amina Yusuf");
+    const auto rowsSaying = [this](const QString& words) {
+        int rows = 0;
+        for (const ChatLine::Ptr& line : view->spokenLines()) {
+            const auto* const row = qobject_cast<const AirSystemLine*>(line->getContent(1));
+            if (row && row->getText() == words) {
+                ++rows;
+            }
+        }
+        return rows;
+    };
+
+    settings->setShowGroupJoinLeaveMessages(false);
+    emit group->peerNameChanged(amina, QStringLiteral("Amina"), QStringLiteral("Amina Yusuf"));
+    // A row after it, once the switch is on again: when it shows, the transcript has caught up.
+    settings->setShowGroupJoinLeaveMessages(true);
+    emit group->userJoined(bilal, bilalName);
+    QVERIFY(rowSaying(bilalName + QStringLiteral(" has joined the group")));
+    QCOMPARE(rowsSaying(renamed), 0);
+
+    emit group->peerNameChanged(amina, QStringLiteral("Amina"), QStringLiteral("Amina Yusuf"));
+    QVERIFY(rowSaying(renamed));
+    QCOMPARE(rowsSaying(renamed), 1);
 }
 
 int main(int argc, char* argv[])

@@ -305,6 +305,10 @@ auto_test(widget airpinnedbar "res/air.qrc" "") # the pin icon
 auto_test(widget airmessagepopup "res/air.qrc" "") # the icons of the actions
 # KHANDAQ (sounds v2, 30.11.2026): Mute notifications of a chat's menus.
 auto_test(widget airmutemenu "" "")
+# KHANDAQ (task 19A, 03.12.2026): the menu of a person's row offers what the app does.
+auto_test(widget friendwidgetmenu "${${PROJECT_NAME}_RESOURCES}" "")
+# KHANDAQ (task 19A, 03.12.2026): the Edit menu of macOS acts on the widget with the focus.
+auto_test(widget aireditmenu "" "")
 # KHANDAQ (UX-1, 02.12.2026): Ctrl+P held is talk in a voice call of an old group.
 auto_test(widget airpushtotalk "" "")
 # KHANDAQ (01.12.2026): the store of AirLocal, as the screens hear of it.

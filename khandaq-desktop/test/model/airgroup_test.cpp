@@ -67,6 +67,7 @@ private slots:
     void headerAndHintCountTheMembersAndTheOnesOnline();
     void everyoneOnlineNobodyOnlineAloneAndNotConnected();
     void countsNeverContradictEachOther();
+    void theHeaderCountsAndTheFieldSaysOnlyWhatHoldsAMessage();
     void aMemberIsRecentForAsLongAsTheRuleSays();
     void countsOfTheClients_data();
     void countsOfTheClients();
@@ -217,7 +218,7 @@ QString headerSaying(const QJsonObject& header)
         return QStringLiteral("not connected to the group");
     }
     if (kind == QStringLiteral("only_you")) {
-        return QStringLiteral("only you online now");
+        return QStringLiteral("only you online");
     }
     if (kind == QStringLiteral("online")) {
         return online + QStringLiteral(" online");
@@ -226,10 +227,10 @@ QString headerSaying(const QJsonObject& header)
         return members + QStringLiteral(", not connected to the group");
     }
     if (kind == QStringLiteral("members_only_you")) {
-        return members + QStringLiteral(", only you online now");
+        return members + QStringLiteral(", only you online");
     }
     return kind == QStringLiteral("members_online")
-               ? members + QStringLiteral(", ") + online + QStringLiteral(" online now")
+               ? members + QStringLiteral(", ") + online + QStringLiteral(" online")
                : kind;
 }
 
@@ -237,10 +238,6 @@ QString headerSaying(const QJsonObject& header)
 QString hintSaying(const QJsonObject& hint)
 {
     const QString kind = wordIn(hint, QStringLiteral("kind"));
-    const int count = numberIn(hint, QStringLiteral("online"));
-    const QString online = QString::number(count);
-    const QString get = count == 1 ? QStringLiteral(" gets it now, the rest when they come online")
-                                   : QStringLiteral(" get it now, the rest when they come online");
     if (kind == QStringLiteral("offline")) {
         return QStringLiteral("No connection to the group: you can send once it connects");
     }
@@ -251,19 +248,10 @@ QString hintSaying(const QJsonObject& hint)
     if (kind == QStringLiteral("nobody")) {
         return QStringLiteral("Nobody else is online: you can send once someone comes online");
     }
-    if (kind == QStringLiteral("one_other")) {
-        return QStringLiteral("The other member is online and gets it now");
-    }
-    if (kind == QStringLiteral("all")) {
-        return QStringLiteral("All ") + online + QStringLiteral(" get it now: everyone is online");
-    }
-    if (kind == QStringLiteral("open")) {
-        return online + get;
-    }
-    return kind == QStringLiteral("some")
-               ? online + QStringLiteral(" of ")
-                     + QString::number(numberIn(hint, QStringLiteral("of"))) + get
-               : kind;
+    // KHANDAQ (task 19A, 03.12.2026): someone gets it now: nothing under the field.
+    const QStringList live{QStringLiteral("one_other"), QStringLiteral("all"),
+                           QStringLiteral("open"), QStringLiteral("some")};
+    return live.contains(kind) ? QString() : kind;
 }
 } // namespace
 
@@ -567,25 +555,23 @@ void TestAirGroup::headerAndHintCountTheMembersAndTheOnesOnline()
     const Air::GroupReach reach = Air::GroupReach::make(9, 9, 4, true);
     QCOMPARE(reach.total, 9);
     QCOMPARE(reach.recipients(), 8);
-    QCOMPARE(AirStrings::groupHeaderText(reach), QStringLiteral("9 members, 4 online now"));
+    QCOMPARE(AirStrings::groupHeaderText(reach), QStringLiteral("9 members, 4 online"));
+    // KHANDAQ (task 19A, 03.12.2026): who gets it now is the dossier's; the field says nothing.
     const Air::GroupHint hint = Air::GroupHint::make(reach);
-    QCOMPARE(hint.dot, Air::ComposeHint::Dot::Live);
-    QCOMPARE(AirStrings::groupHintText(hint, reach),
-             QStringLiteral("4 of 8 get it now, the rest when they come online"));
-    const Air::GroupReach one = Air::GroupReach::make(9, 9, 1, true);
-    QCOMPARE(AirStrings::groupHintText(Air::GroupHint::make(one), one),
-             QStringLiteral("1 of 8 gets it now, the rest when they come online"));
+    QCOMPARE(hint.kind, Air::GroupHint::Kind::Some);
+    QCOMPARE(hint.dot, Air::ComposeHint::Dot::None);
+    QCOMPARE(AirStrings::groupHintText(hint), QString());
+    QCOMPARE(AirStrings::groupMembersNote(reach),
+             QStringLiteral("Online now: 4 of 8, not counting you. The others get messages when "
+                            "they come online."));
 
     use(QStringLiteral("ru"));
-    QCOMPARE(AirStrings::groupHeaderText(reach), QStringLiteral("9 участников, 4 в сети сейчас"));
-    QCOMPARE(AirStrings::groupHintText(hint, reach),
-             QStringLiteral("Сразу получат 4 из 8, остальные, когда появятся в сети"));
+    QCOMPARE(AirStrings::groupHeaderText(reach), QStringLiteral("9 участников, 4 в сети"));
+    QCOMPARE(AirStrings::groupHintText(hint), QString());
     const Air::GroupReach large = Air::GroupReach::make(31, 31, 21, true);
-    QCOMPARE(AirStrings::groupHeaderText(large), QStringLiteral("31 участник, 21 в сети сейчас"));
-    QCOMPARE(AirStrings::groupHintText(Air::GroupHint::make(large), large),
-             QStringLiteral("Сразу получит 21 из 30, остальные, когда появятся в сети"));
+    QCOMPARE(AirStrings::groupHeaderText(large), QStringLiteral("31 участник, 21 в сети"));
     QCOMPARE(AirStrings::groupHeaderText(Air::GroupReach::make(3, 3, 1, true)),
-             QStringLiteral("3 участника, 1 в сети сейчас"));
+             QStringLiteral("3 участника, 1 в сети"));
 }
 
 void TestAirGroup::everyoneOnlineNobodyOnlineAloneAndNotConnected()
@@ -593,28 +579,26 @@ void TestAirGroup::everyoneOnlineNobodyOnlineAloneAndNotConnected()
     using Kind = Air::GroupHint::Kind;
     const Air::GroupReach all = Air::GroupReach::make(5, 5, 4, true);
     QCOMPARE(Air::GroupHint::make(all).kind, Kind::All);
-    QCOMPARE(AirStrings::groupHintText(Air::GroupHint::make(all), all),
-             QStringLiteral("All 4 get it now: everyone is online"));
+    QCOMPARE(AirStrings::groupHintText(Air::GroupHint::make(all)), QString());
     const Air::GroupReach pair = Air::GroupReach::make(2, 2, 1, true);
     QCOMPARE(Air::GroupHint::make(pair).kind, Kind::OneOther);
-    QCOMPARE(AirStrings::groupHintText(Air::GroupHint::make(pair), pair),
-             QStringLiteral("The other member is online and gets it now"));
+    QCOMPARE(AirStrings::groupHintText(Air::GroupHint::make(pair)), QString());
 
     // NGC keeps no history and the desktop neither keeps group messages for later nor serves them
     // to members who come online (the phones do): with nobody to get it, Send waits and says so,
     // and no amber dot claims something is on its way.
     const Air::GroupReach nobody = Air::GroupReach::make(9, 9, 0, true);
-    QCOMPARE(AirStrings::groupHeaderText(nobody), QStringLiteral("9 members, only you online now"));
+    QCOMPARE(AirStrings::groupHeaderText(nobody), QStringLiteral("9 members, only you online"));
     QCOMPARE(Air::GroupHint::make(nobody).dot, Air::ComposeHint::Dot::None);
     QVERIFY(Air::GroupHint::make(nobody).sendWaits());
-    QCOMPARE(AirStrings::groupHintText(Air::GroupHint::make(nobody), nobody),
+    QCOMPARE(AirStrings::groupHintText(Air::GroupHint::make(nobody)),
              QStringLiteral("Nobody else is online: you can send once someone comes online"));
 
     const Air::GroupReach alone = Air::GroupReach::make(1, 1, 0, true);
-    QCOMPARE(AirStrings::groupHeaderText(alone), QStringLiteral("1 member, only you online now"));
+    QCOMPARE(AirStrings::groupHeaderText(alone), QStringLiteral("1 member, only you online"));
     QCOMPARE(Air::GroupHint::make(alone).dot, Air::ComposeHint::Dot::None);
     QVERIFY(Air::GroupHint::make(alone).sendWaits());
-    QCOMPARE(AirStrings::groupHintText(Air::GroupHint::make(alone), alone),
+    QCOMPARE(AirStrings::groupHintText(Air::GroupHint::make(alone)),
              QStringLiteral(
                  "Only you are in the group so far: invite people from the group dossier"));
 
@@ -626,7 +610,7 @@ void TestAirGroup::everyoneOnlineNobodyOnlineAloneAndNotConnected()
     QCOMPARE(Air::GroupHint::make(offline).kind, Kind::Offline);
     QCOMPARE(Air::GroupHint::make(offline).dot, Air::ComposeHint::Dot::None);
     QVERIFY(Air::GroupHint::make(offline).sendWaits());
-    QCOMPARE(AirStrings::groupHintText(Air::GroupHint::make(offline), offline),
+    QCOMPARE(AirStrings::groupHintText(Air::GroupHint::make(offline)),
              QStringLiteral("No connection to the group: you can send once it connects"));
     // Without a connection to the group, the line says when our own node is the reason.
     // KHANDAQ (UX-1, 03.12.2026): and what is sent then waits in transit, with the dot of waiting,
@@ -635,7 +619,7 @@ void TestAirGroup::everyoneOnlineNobodyOnlineAloneAndNotConnected()
     QCOMPARE(selfConnecting.kind, Kind::SelfConnecting);
     QCOMPARE(selfConnecting.dot, Air::ComposeHint::Dot::Transit);
     QVERIFY(!selfConnecting.sendWaits());
-    QCOMPARE(AirStrings::groupHintText(selfConnecting, offline),
+    QCOMPARE(AirStrings::groupHintText(selfConnecting),
              QStringLiteral("Waits in transit: the app is connecting. It will go on its own"));
     // KHANDAQ (28.11.2026, C5): on a restricted network the app keeps connecting, more slowly.
     const Air::GroupHint selfRestricted =
@@ -646,7 +630,7 @@ void TestAirGroup::everyoneOnlineNobodyOnlineAloneAndNotConnected()
     QCOMPARE(selfOffline.kind, Kind::SelfOffline);
     QCOMPARE(selfOffline.dot, Air::ComposeHint::Dot::Transit);
     QVERIFY(!selfOffline.sendWaits());
-    QCOMPARE(AirStrings::groupHintText(selfOffline, offline),
+    QCOMPARE(AirStrings::groupHintText(selfOffline),
              QStringLiteral("Waits in transit: this computer has no network. "
                             "It will go on its own"));
     QCOMPARE(Air::GroupHint::make(offline, Air::NetworkState::Relay).kind, Kind::Offline);
@@ -661,15 +645,13 @@ void TestAirGroup::everyoneOnlineNobodyOnlineAloneAndNotConnected()
     QVERIFY(!Air::GroupHint::make(all, Air::NetworkState::Offline).sendWaits());
     QVERIFY(!Air::GroupHint::make(all, Air::NetworkState::Connecting).sendWaits());
     const Air::GroupHint allOffline = Air::GroupHint::make(all, Air::NetworkState::Offline);
-    QCOMPARE(AirStrings::groupHintText(allOffline, all),
+    QCOMPARE(AirStrings::groupHintText(allOffline),
              QStringLiteral("Waits in transit: this computer has no network. "
                             "It will go on its own"));
     // The words of a person's chat, in every language.
-    QCOMPARE(AirStrings::groupHintText(allOffline, all),
+    QCOMPARE(AirStrings::groupHintText(allOffline),
              AirStrings::composeHintText(
-                 Air::ComposeHint::make(false, true, Air::Reach::direct(),
-                                        Air::NetworkState::Offline, false),
-                 QStringLiteral("Amina")));
+                 Air::ComposeHint::make(false, true, Air::NetworkState::Offline)));
     QCOMPARE(Air::GroupHint::make(all, Air::NetworkState::Relay).kind, Kind::All);
     QCOMPARE(Air::GroupHint::make(all, Air::NetworkState::Direct).kind, Kind::All);
     // Someone gets it now: Send goes.
@@ -680,21 +662,20 @@ void TestAirGroup::everyoneOnlineNobodyOnlineAloneAndNotConnected()
     use(QStringLiteral("ru"));
     // 21 takes the form of one in Russian; it is still not "the other member".
     const Air::GroupReach twentyOne = Air::GroupReach::make(22, 22, 21, true);
-    QCOMPARE(AirStrings::groupHintText(Air::GroupHint::make(twentyOne), twentyOne),
-             QStringLiteral("Сразу получат все 21: все в сети"));
-    QCOMPARE(AirStrings::groupHintText(Air::GroupHint::make(pair), pair),
-             QStringLiteral("Второй участник в сети и получит сразу"));
-    QCOMPARE(AirStrings::groupHintText(Air::GroupHint::make(nobody), nobody),
+    QCOMPARE(Air::GroupHint::make(twentyOne).kind, Kind::All);
+    QCOMPARE(AirStrings::groupHintText(Air::GroupHint::make(twentyOne)), QString());
+    QCOMPARE(AirStrings::groupHintText(Air::GroupHint::make(pair)), QString());
+    QCOMPARE(AirStrings::groupHintText(Air::GroupHint::make(nobody)),
              QStringLiteral(
                  "Больше никого нет в сети: отправить получится, когда кто-нибудь появится"));
-    QCOMPARE(AirStrings::groupHintText(Air::GroupHint::make(offline), offline),
+    QCOMPARE(AirStrings::groupHintText(Air::GroupHint::make(offline)),
              QStringLiteral("Нет связи с группой: отправить получится, когда связь появится"));
     // KHANDAQ (UX-1, 03.12.2026): what is sent waits in transit, in the words of a person's chat.
-    QCOMPARE(AirStrings::groupHintText(selfConnecting, offline),
+    QCOMPARE(AirStrings::groupHintText(selfConnecting),
              AirStrings::text(AirStrings::Text::ComposeHintSelfConnecting));
-    QCOMPARE(AirStrings::groupHintText(selfOffline, offline),
+    QCOMPARE(AirStrings::groupHintText(selfOffline),
              AirStrings::text(AirStrings::Text::ComposeHintSelfOffline));
-    QVERIFY(AirStrings::groupHintText(selfOffline, offline)
+    QVERIFY(AirStrings::groupHintText(selfOffline)
                 .startsWith(QStringLiteral("Подождёт в пути")));
 }
 
@@ -707,9 +688,86 @@ void TestAirGroup::countsNeverContradictEachOther()
     // More online than there are others is capped, so "5 of 3" cannot happen.
     const Air::GroupReach capped = Air::GroupReach::make(4, 4, 9, true);
     QCOMPARE(capped.online, 3);
-    QCOMPARE(AirStrings::groupHintText(Air::GroupHint::make(capped), capped),
-             QStringLiteral("All 3 get it now: everyone is online"));
+    QCOMPARE(Air::GroupHint::make(capped).kind, Air::GroupHint::Kind::All);
+    QCOMPARE(AirStrings::groupMembersNote(capped),
+             QStringLiteral("Online now: 3 of 3, not counting you. The others get messages when "
+                            "they come online."));
     QCOMPARE(Air::GroupReach::make(4, 4, -2, true).online, 0);
+}
+
+/**
+ * KHANDAQ (task 19A, 03.12.2026): the line under a group's name says how many members it has and
+ * how many of them are online, with no "now": "128 members, 37 online". Under the field only what
+ * holds a message back: no connection to the group, nobody else in it, nobody else online. Who gets
+ * a message now is the dossier's to say; the kinds stay, and so does whether Send waits.
+ */
+void TestAirGroup::theHeaderCountsAndTheFieldSaysOnlyWhatHoldsAMessage()
+{
+    using Air::GroupPrivacy;
+    const Air::GroupReach busy = Air::GroupReach::make(128, 128, 37, true);
+    const Air::GroupReach nobody = Air::GroupReach::make(128, 128, 0, true);
+    const Air::GroupReach openNobody =
+        Air::GroupReach::make(60, 120, 0, true, GroupPrivacy::Open, true);
+    QCOMPARE(AirStrings::groupHeaderText(busy), QStringLiteral("128 members, 37 online"));
+    QCOMPARE(AirStrings::groupHeaderText(nobody), QStringLiteral("128 members, only you online"));
+    QCOMPARE(AirStrings::groupHeaderText(openNobody), QStringLiteral("only you online"));
+    QCOMPARE(AirStrings::groupHeaderText(Air::GroupReach::make(128, 128, 37, false)),
+             QStringLiteral("128 members, not connected to the group"));
+    QCOMPARE(AirStrings::groupHeaderText(
+                 Air::GroupReach::make(60, 120, 52, true, GroupPrivacy::Open, true)),
+             QStringLiteral("52 online"));
+
+    // Someone gets it now: nothing under the field, and Send goes.
+    using Kind = Air::GroupHint::Kind;
+    const QVector<QPair<Air::GroupReach, Kind>> live{
+        {busy, Kind::Some},
+        {Air::GroupReach::make(9, 9, 8, true), Kind::All},
+        {Air::GroupReach::make(2, 2, 1, true), Kind::OneOther},
+        {Air::GroupReach::make(60, 120, 52, true, GroupPrivacy::Open, true), Kind::Open}};
+    for (const auto& reach : live) {
+        const Air::GroupHint hint = Air::GroupHint::make(reach.first);
+        QCOMPARE(hint.kind, reach.second);
+        QVERIFY(!hint.sendWaits());
+        QVERIFY2(AirStrings::groupHintText(hint).isEmpty(),
+                 qPrintable(AirStrings::groupHintText(hint)));
+    }
+    // What holds a message back says so, and Send waits.
+    const Air::GroupReach alone = Air::GroupReach::make(1, 1, 0, true);
+    const Air::GroupReach offline = Air::GroupReach::make(128, 128, 37, false);
+    const QVector<QPair<Air::GroupReach, QString>> waiting{
+        {nobody, QStringLiteral("Nobody else is online: you can send once someone comes online")},
+        {alone,
+         QStringLiteral("Only you are in the group so far: invite people from the group dossier")},
+        {offline, QStringLiteral("No connection to the group: you can send once it connects")}};
+    for (const auto& reach : waiting) {
+        const Air::GroupHint hint = Air::GroupHint::make(reach.first);
+        QVERIFY(hint.sendWaits());
+        QCOMPARE(AirStrings::groupHintText(hint), reach.second);
+    }
+    // Our own node not online: it waits in transit, as in a person's chat.
+    QCOMPARE(AirStrings::groupHintText(Air::GroupHint::make(busy, Air::NetworkState::Offline)),
+             QStringLiteral("Waits in transit: this computer has no network. It will go on its own"));
+
+    use(QStringLiteral("ru"));
+    QCOMPARE(AirStrings::groupHeaderText(busy),
+             QStringLiteral("128 \u0443\u0447\u0430\u0441\u0442\u043d\u0438\u043a\u043e\u0432, "
+                            "37 \u0432 \u0441\u0435\u0442\u0438"));
+    QCOMPARE(AirStrings::groupHeaderText(nobody),
+             QStringLiteral("128 \u0443\u0447\u0430\u0441\u0442\u043d\u0438\u043a\u043e\u0432, "
+                            "\u0432 \u0441\u0435\u0442\u0438 \u0442\u043e\u043b\u044c\u043a\u043e "
+                            "\u0432\u044b"));
+    QVERIFY(AirStrings::groupHintText(Air::GroupHint::make(busy)).isEmpty());
+    // Neither "now" in Arabic nor in Chinese.
+    use(QStringLiteral("ar"));
+    for (const Air::GroupReach& reach : {busy, nobody, openNobody}) {
+        const QString header = AirStrings::groupHeaderText(reach);
+        QVERIFY2(!header.contains(QStringLiteral("\u0627\u0644\u0622\u0646")), qPrintable(header));
+    }
+    use(QStringLiteral("zh_CN"));
+    for (const Air::GroupReach& reach : {busy, nobody, openNobody}) {
+        const QString header = AirStrings::groupHeaderText(reach);
+        QVERIFY2(!header.contains(QStringLiteral("\u5f53\u524d")), qPrintable(header));
+    }
 }
 
 void TestAirGroup::aMemberIsRecentForAsLongAsTheRuleSays()
@@ -799,7 +857,7 @@ void TestAirGroup::countsOfTheClients()
     QCOMPARE(AirStrings::groupHeaderText(reach),
              headerSaying(expect.value(QStringLiteral("header")).toObject()));
     const QJsonObject line = expect.value(QStringLiteral("hint")).toObject();
-    QCOMPARE(AirStrings::groupHintText(hint, reach), hintSaying(line));
+    QCOMPARE(AirStrings::groupHintText(hint), hintSaying(line));
     // Send waits while nobody would get the message, as before the rule.
     const QStringList waits{QStringLiteral("offline"), QStringLiteral("alone"),
                             QStringLiteral("nobody")};
@@ -848,17 +906,16 @@ void TestAirGroup::anOpenGroupSaysWhoIsOnlineAndNoTotal()
     const Air::GroupHint hint = Air::GroupHint::make(busy);
     QCOMPARE(AirStrings::groupHeaderText(busy), QStringLiteral("52 online"));
     QCOMPARE(hint.kind, Kind::Open);
-    QCOMPARE(hint.dot, Air::ComposeHint::Dot::Live);
+    QCOMPARE(hint.dot, Air::ComposeHint::Dot::None);
     QVERIFY(!hint.sendWaits());
-    QCOMPARE(AirStrings::groupHintText(hint, busy),
-             QStringLiteral("52 get it now, the rest when they come online"));
+    QCOMPARE(AirStrings::groupHintText(hint), QString());
     const Air::GroupReach one = open(1, true);
     QCOMPARE(AirStrings::groupHeaderText(one), QStringLiteral("1 online"));
-    QCOMPARE(AirStrings::groupHintText(Air::GroupHint::make(one), one),
-             QStringLiteral("1 gets it now, the rest when they come online"));
+    QCOMPARE(AirStrings::groupMembersNote(one),
+             AirStrings::text(AirStrings::Text::GroupWhoGetsNowOpenNote).arg(1));
 
     const Air::GroupReach nobody = open(0, true);
-    QCOMPARE(AirStrings::groupHeaderText(nobody), QStringLiteral("only you online now"));
+    QCOMPARE(AirStrings::groupHeaderText(nobody), QStringLiteral("only you online"));
     QCOMPARE(Air::GroupHint::make(nobody).kind, Kind::Nobody);
     QCOMPARE(Air::GroupHint::make(nobody).dot, Air::ComposeHint::Dot::None);
     const Air::GroupReach offline = open(52, false);
@@ -876,13 +933,9 @@ void TestAirGroup::anOpenGroupSaysWhoIsOnlineAndNoTotal()
 
     use(QStringLiteral("ru"));
     QCOMPARE(AirStrings::groupHeaderText(busy), QStringLiteral("52 в сети"));
-    QCOMPARE(AirStrings::groupHeaderText(nobody), QStringLiteral("сейчас в сети только вы"));
+    QCOMPARE(AirStrings::groupHeaderText(nobody), QStringLiteral("в сети только вы"));
     QCOMPARE(AirStrings::groupHeaderText(offline), QStringLiteral("нет связи с группой"));
-    QCOMPARE(AirStrings::groupHintText(hint, busy),
-             QStringLiteral("Сразу получат 52, остальные, когда появятся в сети"));
-    const Air::GroupReach twentyOne = open(21, true);
-    QCOMPARE(AirStrings::groupHintText(Air::GroupHint::make(twentyOne), twentyOne),
-             QStringLiteral("Сразу получит 21, остальные, когда появятся в сети"));
+    QCOMPARE(AirStrings::groupHintText(hint), QString());
     QCOMPARE(AirStrings::groupMembersTitle(busy, 194, true),
              QStringLiteral("Участники, которых видело это устройство: 194"));
     QCOMPARE(AirStrings::groupMembersNote(busy),

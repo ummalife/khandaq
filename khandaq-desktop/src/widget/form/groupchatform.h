@@ -60,8 +60,8 @@ class GroupList;
 
 /**
  * The conversation of a group (E13 to E15). Its head says how many are in the group and how many
- * are online now, with the members who get a message now under it; the line under the field says
- * the same for the next message, and the field counts down the last tenth of a group message. Who
+ * are online ("128 members, 37 online"); the line under the field says only why a message cannot go
+ * now (task 19A), and the field counts down the last tenth of a group message. Who
  * may not write gets a read-only bar with a way to write to a moderator. The title unfolds the
  * group dossier: the roles in words, the members and what the founder and the moderators may do to
  * them, the key, Invite and Leave.

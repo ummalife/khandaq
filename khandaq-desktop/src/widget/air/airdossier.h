@@ -29,7 +29,6 @@
 
 class AirAttachmentsPanel;
 class AirButton;
-class AirDayStrip;
 class AirPathPicture;
 class AirSwitch;
 class AirTile;
@@ -52,17 +51,12 @@ struct AirDossierInfo
      */
     QString address;
     Air::LinkState link = Air::LinkState::None;
-    Air::DayStrip strip;
-    bool liveNow = false;
     /**
      * KHANDAQ (UX-1, 03.12.2026): the state of our own node. While it is not online
-     * (Air::nodeOnline) nothing of the person's presence is known: the dossier shows no link and
-     * nobody online now on the day strip (head-and-field, "Our own node is off or connecting").
+     * (Air::nodeOnline) nothing of the person's presence is known: the dossier shows no link
+     * (head-and-field, "Our own node is off or connecting").
      */
     Air::NetworkState network = Air::NetworkState::Direct;
-    bool hasBest = false;
-    int bestFrom = 0;
-    int bestTo = 0;
     bool muted = false;
     /** The date the key was verified on, as the interface writes dates; empty while it is not. */
     QString verifiedDate;
@@ -72,7 +66,8 @@ struct AirDossierInfo
 
 /**
  * The dossier of a person (screen 10): a fold panel over the conversation column with its sections
- * in two columns.
+ * in two columns. KHANDAQ (task 19A, 03.12.2026): Link is the one place of how the person is
+ * reached; no Last 24 hours, and the key shows once, under Key, which the key check points to.
  */
 class AirDossier : public AirFoldPanel
 {
@@ -121,12 +116,6 @@ private:
     AirPathPicture* path = nullptr;
     QLabel* linkText = nullptr;
 
-    QLabel* dayTitle = nullptr;
-    AirDayStrip* strip = nullptr;
-    QWidget* axis = nullptr;
-    QLabel* bestText = nullptr;
-    QLabel* dayNote = nullptr;
-
     QLabel* notifyTitle = nullptr;
     QLabel* noWake = nullptr;
     QLabel* muteLabel = nullptr;
@@ -138,7 +127,6 @@ private:
     AirButton* verifyButton = nullptr;
     QWidget* verifyBox = nullptr;
     QLabel* verifyMessage = nullptr;
-    QLabel* verifyKey = nullptr;
     AirButton* matchButton = nullptr;
 
     QLabel* keyTitle = nullptr;

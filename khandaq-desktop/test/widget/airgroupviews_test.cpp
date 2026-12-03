@@ -1094,10 +1094,11 @@ void TestAirGroupViews::composerPausesAVoiceNoteAndLetsItGoOn()
 }
 
 /**
- * KHANDAQ (inbox #80): the line under the field names the person in full, so it may not fit the
- * narrowest chat column (beside the list, 775 - 352 px). It wraps, as on the phones, and breaks a
- * name without spaces too long for the line as well: a long name neither widens the composer nor
- * cuts off the words after it. One line, or none, keeps the height it had; more lift the field.
+ * KHANDAQ (inbox #80): the line under the field may not fit the narrowest chat column (beside the
+ * list, 775 - 352 px). It wraps, as on the phones, and breaks a word too long for the line as
+ * well: long words neither widen the composer nor cut off the words after them. One line, or none,
+ * keeps the height it had; more lift the field. (Since task 19A the line names nobody; a long line
+ * still comes, in a language with long words or with a long name of a group.)
  */
 void TestAirGroupViews::composerWrapsALongHintWithoutWideningTheColumn()
 {
@@ -1120,15 +1121,18 @@ void TestAirGroupViews::composerWrapsALongHintWithoutWideningTheColumn()
             QCoreApplication::processEvents();
         }
     };
-    const auto say = [&](const Air::ComposeHint& kind, const QString& name) {
-        composer->setHint(AirStrings::composeHintText(kind, Air::hintName(name)), kind.dot);
+    const auto say = [&](const QString& words) {
+        composer->setHint(words, Air::ComposeHint::Dot::Transit);
         settle();
     };
     const auto fieldTop = [&] { return field->mapTo(&host, QPoint()).y(); };
-    const Air::ComposeHint live = Air::ComposeHint::make(false, true, Air::Reach::direct());
-    const Air::ComposeHint waiting = Air::ComposeHint::make(false, true, Air::Reach::away(1500));
+    const QString oneLineHint = AirStrings::composeHintText(
+        Air::ComposeHint::make(false, true, Air::NetworkState::Connecting));
+    const auto waiting = [](const QString& words) {
+        return QStringLiteral("Waits in transit: ") + words + QStringLiteral(". It will go on its own");
+    };
 
-    say(live, QStringLiteral("Isa Windows"));
+    say(oneLineHint);
     const int oneLine = composer->height();
     const int top = fieldTop();
     const int narrowest = composer->minimumSizeHint().width();
@@ -1143,7 +1147,7 @@ void TestAirGroupViews::composerWrapsALongHintWithoutWideningTheColumn()
         QStringLiteral("IsaAbdurrahmanAlHashimiWindowsDesktopAtTheHomeOfficeNearTheDoors");
     QVERIFY(hint->fontMetrics().horizontalAdvance(oneWord) > hint->width());
     for (const QString& name : {spaced, oneWord}) {
-        say(waiting, name);
+        say(waiting(name));
         QVERIFY2(hint->text().contains(name), qPrintable(hint->text()));
         QVERIFY2(composer->height() > oneLine, qPrintable(name));
         // Every line shows, the words after the name too, and the column stays as wide.
@@ -1153,7 +1157,7 @@ void TestAirGroupViews::composerWrapsALongHintWithoutWideningTheColumn()
         QCOMPARE(fieldTop(), top - (composer->height() - oneLine));
     }
 
-    say(live, QStringLiteral("Isa MacOS"));
+    say(oneLineHint);
     QCOMPARE(composer->height(), oneLine);
     QCOMPARE(fieldTop(), top);
 }

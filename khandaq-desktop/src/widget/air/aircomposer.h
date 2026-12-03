@@ -35,8 +35,9 @@ class QVBoxLayout;
 
 /**
  * kq-composer: the framed field with the paperclip, the emoji and "Send" of the same height, and
- * one quiet line under it about what happens to a message sent now ("Goes right away: Amina is
- * online"), with the room left once a tenth of a message remains. The field itself is the form's
+ * one quiet line under it about what our own node does to a message sent now ("Waits in transit:
+ * the app is connecting") or, in a group, why it cannot go now, with the room left once a tenth of
+ * a message remains. The field itself is the form's
  * own text edit, which keeps its keys and its paste handling.
  */
 class AirComposer : public QWidget

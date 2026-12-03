@@ -505,9 +505,8 @@ void AirComposer::paintEvent(QPaintEvent*)
     AirPaint::box(painter, frameRect(), Radius::field, air().color(Color::Surface), border);
 
     if (dot->isVisible()) {
-        const QColor fill = dotKind == Air::ComposeHint::Dot::Live ? air().color(Color::Live)
-                            : dotKind == Air::ComposeHint::Dot::Transit ? air().color(Color::Transit)
-                                                                        : air().color(Color::Ink3);
+        const QColor fill = dotKind == Air::ComposeHint::Dot::Transit ? air().color(Color::Transit)
+                                                                      : air().color(Color::Ink3);
         painter.setPen(Qt::NoPen);
         painter.setBrush(fill);
         painter.drawEllipse(QRectF(dot->geometry().translated(writing->pos() + hintLine->pos())));

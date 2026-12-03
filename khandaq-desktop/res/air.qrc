@@ -3,6 +3,7 @@
     <qresource prefix="/img/air">
         <file alias="alert.svg">../img/air/alert.svg</file>
         <file alias="arrow-up.svg">../img/air/arrow-up.svg</file>
+        <file alias="bell.svg">../img/air/bell.svg</file>
         <file alias="bell-off.svg">../img/air/bell-off.svg</file>
         <file alias="bookmark.svg">../img/air/bookmark.svg</file>
         <file alias="check.svg">../img/air/check.svg</file>

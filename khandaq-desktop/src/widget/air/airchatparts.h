@@ -33,7 +33,7 @@ class QVariantAnimation;
 
 /**
  * Small painted pieces of the conversation screen (design/system/site/system.css): the tile of a
- * chat, the link mark, the day strip and the switch. Colours come from AirStyle at paint time, so a
+ * chat, the link mark and the switch. Colours come from AirStyle at paint time, so a
  * theme change only repaints them.
  */
 
@@ -141,31 +141,6 @@ private:
 
     Air::LinkState state = Air::LinkState::None;
     bool onDark = false;
-};
-
-/**
- * kq-cells: 24 hourly cells of the last day. The compact strip is 168 px wide with 12 px cells,
- * the big one of the dossier takes the whole width with 28 px cells. The current hour is outlined,
- * and filled green while the person is online.
- */
-class AirDayStrip : public QWidget
-{
-    Q_OBJECT
-public:
-    explicit AirDayStrip(bool big, QWidget* parent = nullptr);
-
-    void setStrip(const Air::DayStrip& strip, bool liveNow);
-
-    QSize sizeHint() const override;
-    QSize minimumSizeHint() const override;
-
-protected:
-    void paintEvent(QPaintEvent* event) override;
-
-private:
-    bool big;
-    Air::DayStrip strip;
-    bool liveNow = false;
 };
 
 /**

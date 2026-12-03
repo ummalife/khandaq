@@ -33,16 +33,13 @@ class MaskablePixmapWidget;
 class CircleWidget;
 class Settings;
 class Style;
-class IMessageBoxManager;
-class Profile;
 
 class FriendWidget : public GenericChatroomWidget, public IFriendListItem
 {
     Q_OBJECT
 public:
     FriendWidget(std::shared_ptr<FriendChatroom> chatroom, bool compact_,
-        Settings& settings, Style& style, IMessageBoxManager& messageBoxManager,
-        Profile& profile);
+        Settings& settings, Style& style);
 
     void contextMenuEvent(QContextMenuEvent* event) final;
     /**
@@ -85,7 +82,11 @@ signals:
     /** Rename from the menu of the list: the chat opens with its name being edited in its head. */
     void renameRequested(FriendWidget* widget);
     void contextMenuCalled(QContextMenuEvent* event);
-    void friendHistoryRemoved();
+    /**
+     * KHANDAQ (task 19A, 03.12.2026): Show details from the menu of the list: the chat opens with
+     * its dossier unfolded.
+     */
+    void detailsRequested(FriendWidget* widget);
     void updateFriendActivity(Friend& frnd);
 
 public slots:
@@ -103,19 +104,12 @@ protected:
 
 private slots:
     void removeChatWindow();
-    void moveToNewCircle();
-    void removeFromCircle();
-    void moveToCircle(int circleId);
     void changeAutoAccept(bool enable);
-    void showDetails();
 
 public:
     std::shared_ptr<FriendChatroom> chatroom;
     bool isDefaultAvatar;
     Settings& settings;
-    Style& style;
-    IMessageBoxManager& messageBoxManager;
-    Profile& profile;
 
 private:
     std::function<bool(const Group& group, const ToxPk& friendPk)> inGroup;

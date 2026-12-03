@@ -710,11 +710,12 @@ void GroupChatForm::refreshMembers()
                                        : AirStrings::networkTitle(selfNetwork));
     headWidget->updateCallButtons(true, inCall);
 
-    // While you may write: who gets it now, under the field.
+    // While you may write: why a message cannot go now, under the field; nothing while someone
+    // gets it (task 19A: who gets it is the dossier's).
     if (right == Air::ComposeRight::Write) {
         composer->setReadOnly(QString(), QString());
         const Air::GroupHint hint = Air::GroupHint::make(reach, selfNetwork);
-        composer->setHint(AirStrings::groupHintText(hint, reach), hint.dot);
+        composer->setHint(AirStrings::groupHintText(hint), hint.dot);
     } else {
         const bool founderOnly = right == Air::ComposeRight::FounderOnly;
         const bool nobody = Air::askable(members, founderOnly).isEmpty();
@@ -1516,8 +1517,12 @@ void GroupChatForm::onUserLeft(const ToxPk& user, const QString& name)
 
 void GroupChatForm::onPeerNameChanged(const ToxPk& peer, const QString& oldName, const QString& newName)
 {
-    addSystemInfoMessage(QDateTime::currentDateTime(), SystemMessageType::peerNameChanged,
-                         Air::withMemberKey({oldName, newName}, peer));
+    // KHANDAQ (task 19A, 03.12.2026): a new name is a system message of the group, as a join or a
+    // leave is: the same switch shows it or not.
+    if (settings.getShowGroupJoinLeaveMessages()) {
+        addSystemInfoMessage(QDateTime::currentDateTime(), SystemMessageType::peerNameChanged,
+                             Air::withMemberKey({oldName, newName}, peer));
+    }
     refreshLater.start();
 }
 
@@ -1897,7 +1902,7 @@ QString GroupChatForm::forwardRefusal() const
         return AirStrings::groupReadOnlyText(right);
     }
     const Air::GroupHint hint = Air::GroupHint::make(reach, selfNetwork);
-    return hint.sendWaits() ? AirStrings::groupHintText(hint, reach) : QString();
+    return hint.sendWaits() ? AirStrings::groupHintText(hint) : QString();
 }
 
 void GroupChatForm::showAuthorMenu(ChatLogIdx idx, const QPoint& globalPos)

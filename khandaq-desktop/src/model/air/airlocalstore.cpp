@@ -37,7 +37,6 @@ namespace {
 constexpr int storeVersion = 1;
 const QString versionField = QStringLiteral("version");
 const QString contactsField = QStringLiteral("contacts");
-const QString hoursField = QStringLiteral("hours");
 const QString mutedField = QStringLiteral("muted");
 // KHANDAQ (sounds v2, 30.11.2026): muted_until of docs/SOUNDS.md, rule 11. Optional: a contact of
 // version 1 has only "muted", and an older desktop skips it and reads "muted".
@@ -363,7 +362,6 @@ QJsonObject pinFields(const PinnedMessage& pin)
 
 // The initialisers in the class declare these; C++11 also wants a definition once a reference binds
 // to one, as QCOMPARE's does, or a build without inlining fails to link.
-constexpr qint64 LocalStore::keepSeconds;
 constexpr int LocalStore::privateLimit;
 constexpr int LocalStore::entryLimit;
 constexpr int LocalStore::wireLimit;
@@ -451,7 +449,7 @@ bool LocalStore::WaitingInvite::operator==(const WaitingInvite& other) const
 
 bool LocalStore::Contact::isEmpty() const
 {
-    return hours.isEmpty() && mutedUntil <= 0 && sound.isEmpty() && verifiedAt < 0 && askedAt < 0
+    return mutedUntil <= 0 && sound.isEmpty() && verifiedAt < 0 && askedAt < 0
            && seenUpTo < 0 && readAnchor.isEmpty() && pendingEdits.isEmpty() && unread <= 0
            && idTail.isEmpty() && delivered.isEmpty();
 }
@@ -466,7 +464,6 @@ QString LocalStore::hashedKey(const QString& publicKey)
 void LocalStore::load(const QByteArray& data, const QDateTime& now)
 {
     contacts.clear();
-    since.clear();
     blocked.clear();
     waitingRequests.clear();
     answeredOffers.clear();
@@ -511,10 +508,9 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
     const QJsonObject stored = root.value(contactsField).toObject();
     for (auto it = stored.constBegin(); it != stored.constEnd(); ++it) {
         const QJsonObject fields = it.value().toObject();
+        // KHANDAQ (task 19A, 03.12.2026): the "hours" of an earlier version are left unread, so a
+        // contact kept for them alone is not kept, and the next write leaves them out.
         Contact contact;
-        for (const QJsonValue hour : fields.value(hoursField).toArray()) {
-            contact.hours.append(static_cast<qint64>(hour.toDouble()));
-        }
         // The switch of version 1 was a mute for good; once mutedUntil is written it wins.
         const QJsonValue until = fields.value(mutedUntilField);
         if (until.isDouble()) {
@@ -774,7 +770,6 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
             pins.insert(chat, list);
         }
     }
-    pruneHours(now);
 }
 
 QByteArray LocalStore::save() const
@@ -782,11 +777,6 @@ QByteArray LocalStore::save() const
     QJsonObject stored;
     for (auto it = contacts.constBegin(); it != contacts.constEnd(); ++it) {
         QJsonObject fields;
-        QJsonArray hours;
-        for (const qint64 hour : it.value().hours) {
-            hours.append(static_cast<double>(hour));
-        }
-        fields.insert(hoursField, hours);
         // What a desktop of version 1 reads: muted for good, or not.
         fields.insert(mutedField, it.value().mutedUntil >= Sounds::mutedForever);
         if (it.value().mutedUntil > 0) {
@@ -1119,55 +1109,6 @@ void LocalStore::store(const QString& key, const Contact& contact)
     }
 }
 
-bool LocalStore::markOnline(const QString& publicKey, const QDateTime& at)
-{
-    const QString key = hashedKey(publicKey);
-    const qint64 start = hourStart(at);
-    Contact contact = contacts.value(key);
-    if (contact.hours.contains(start)) {
-        return false;
-    }
-    const qint64 oldest = at.toSecsSinceEpoch() - keepSeconds;
-    contact.hours.erase(std::remove_if(contact.hours.begin(), contact.hours.end(),
-                                       [oldest](qint64 hour) { return hour < oldest; }),
-                        contact.hours.end());
-    contact.hours.append(start);
-    store(key, contact);
-    return true;
-}
-
-QSet<qint64> LocalStore::hours(const QString& publicKey) const
-{
-    const QVector<qint64> list = contacts.value(hashedKey(publicKey)).hours;
-    // A loop rather than the range constructor, which Qt 5.12 lacks.
-    QSet<qint64> set;
-    set.reserve(list.size());
-    for (const qint64 hour : list) {
-        set.insert(hour);
-    }
-    return set;
-}
-
-bool LocalStore::noteConnected(const QString& publicKey, const QDateTime& at)
-{
-    const QString key = hashedKey(publicKey);
-    if (since.contains(key)) {
-        return false;
-    }
-    since.insert(key, at);
-    return true;
-}
-
-bool LocalStore::noteDisconnected(const QString& publicKey)
-{
-    return since.remove(hashedKey(publicKey)) > 0;
-}
-
-QDateTime LocalStore::onlineSince(const QString& publicKey) const
-{
-    return since.value(hashedKey(publicKey));
-}
-
 bool LocalStore::isMuted(const QString& publicKey) const
 {
     return mutedUntil(publicKey) >= Sounds::mutedForever;
@@ -1299,7 +1240,6 @@ bool LocalStore::keepContactAddress(const QString& address)
 bool LocalStore::forget(const QString& publicKey)
 {
     const QString key = hashedKey(publicKey);
-    since.remove(key);
     bool changed = contacts.remove(key) > 0;
     const QString inviter = normalizedKey(publicKey);
     const int before = waitingInvites.size();
@@ -1777,26 +1717,6 @@ void LocalStore::limitKnownMembers(const QString& keptGroup)
             knownGroups.remove(it.key());
         }
     }
-}
-
-bool LocalStore::pruneHours(const QDateTime& now)
-{
-    const qint64 oldest = now.toSecsSinceEpoch() - keepSeconds;
-    bool changed = false;
-    for (auto it = contacts.begin(); it != contacts.end();) {
-        QVector<qint64>& hours = it.value().hours;
-        const int before = hours.size();
-        hours.erase(std::remove_if(hours.begin(), hours.end(),
-                                   [oldest](qint64 hour) { return hour < oldest; }),
-                    hours.end());
-        changed = changed || hours.size() != before;
-        if (it.value().isEmpty()) {
-            it = contacts.erase(it);
-        } else {
-            ++it;
-        }
-    }
-    return changed;
 }
 
 QString LocalStore::normalizedKey(const QString& publicKey)

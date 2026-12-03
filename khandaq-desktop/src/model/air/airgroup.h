@@ -299,7 +299,11 @@ private:
  */
 bool groupPeerReachable(int peerConnection, int groupRelays);
 
-/** The line under the field of a group: who gets a message sent now. */
+/**
+ * Who gets a message of a group sent now. KHANDAQ (task 19A, 03.12.2026, docs/MEMBERS.md): the
+ * line under the field says only the kinds that keep it from going (Offline, Alone, Nobody) and our
+ * own node away; the kinds that someone gets it (OneOther, All, Some, Open) are said in the dossier.
+ */
 struct GroupHint
 {
     enum class Kind

@@ -490,7 +490,18 @@ final class AirFileEntry
         e.done = Math.max(0L, Math.min(snap.bytesDone, e.total));
         final ChatTransferProgressHelper.Callbacks calls = ChatTransferProgressHelper.groupCallbacks(context, m,
                                                                                                     outgoing);
-        switch (snap.phase)
+        // KHANDAQ (task 14): ours while its copy for sending is made (GroupOutgoingCopy), as a file to a person: the
+        // bar is the copy's, the bytes copied of the file's size, and Cancel stops the copy, which takes the row away.
+        final OutgoingFilePreparation.Job copy = outgoing ? GroupOutgoingCopy.ACTIVE.get(m.id) : null;
+        if (copy != null)
+        {
+            e.state = State.PREPARING;
+            e.note = context.getString(R.string.air_file_preparing);
+            e.done = Math.max(0L, Math.min(copy.copiedBytes(), e.total));
+            e.bar = e.total > 0;
+            e.cancel = view -> GroupOutgoingCopy.ACTIVE.cancel(m.id);
+        }
+        else switch (snap.phase)
         {
             case PENDING:
                 e.state = State.WAITING;

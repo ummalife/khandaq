@@ -128,7 +128,6 @@ import static com.zoffcc.applications.trifa.CallingActivity.audio_thread;
 import static com.zoffcc.applications.trifa.CallingActivity.initializeScreenshotSecurity;
 import static com.zoffcc.applications.trifa.CameraWrapper.YUV420rotate90;
 import static com.zoffcc.applications.trifa.GroupMessageListFragment.group_search_messages_text;
-import static com.zoffcc.applications.trifa.HelperFiletransfer.copy_outgoing_file_to_sdcard_dir;
 import static com.zoffcc.applications.trifa.HelperFiletransfer.resolve_uri_file_size;
 import static com.zoffcc.applications.trifa.HelperFriend.format_group_peer_list_display_name;
 import static com.zoffcc.applications.trifa.HelperFriend.tox_friend_by_public_key__wrapper;
@@ -5869,51 +5868,32 @@ public class GroupMessageListActivity extends AppCompatActivity
 
         if (file_size_hint > FT_OUTGOING_FILESIZE_NGC_MAX_TOTAL)
         {
-            AirComposerNotice.say(c.getString(R.string.group_file_too_large, AirByteSize.groupLimitText(c)), false);
+            // KHANDAQ (task 14): the name, the size and the limit on a sheet (OutgoingFileLimit), not a grey line.
+            OutgoingFileLimit.tellOne(c, filename, file_size_hint, true);
             HelperGeneric.logI(TAG, "add_outgoing_file:documentFile:file_size=File too large");
             return null;
         }
 
-        MessageListActivity.outgoing_file_wrapped ofw = copy_outgoing_file_to_sdcard_dir(filepath, filename,
-                file_size_hint > 0 ? file_size_hint : 1);
-
-        if (ofw == null)
+        // KHANDAQ (task 14): the row stands from Send on, as a file to a person does since 0.2.56, and the copy for
+        // sending follows it on this thread with a bar and a Cancel (GroupOutgoingCopy). The row was written only
+        // once the copy was complete: a video of 150 MB showed nothing in the chat for tens of seconds.
+        java.io.File copy = null;
+        try
+        {
+            copy = HelperFiletransfer.claim_outgoing_copy(MainActivity.SD_CARD_FILES_OUTGOING_WRAPPER_DIR,
+                                                          HelperFiletransfer.outgoing_copy_prefix(filepath), filename);
+        }
+        catch (Exception e)
+        {
+            HelperGeneric.logI(TAG, "add_outgoing_file:claim:EE:" + e.getMessage());
+        }
+        if (copy == null)
         {
             AirComposerNotice.say(c.getString(R.string.group_file_prepare_failed), true);
             return null;
         }
-
-        long file_size = ofw.file_size_wrapped;
-        if (file_size < 1)
-        {
-            HelperGeneric.logI(TAG, "file length 0 ?");
-            AirComposerNotice.say(c.getString(R.string.group_file_prepare_failed), true);
-            return null;
-        }
-
-        if (file_size > FT_OUTGOING_FILESIZE_NGC_MAX_TOTAL)
-        {
-            AirComposerNotice.say(c.getString(R.string.group_file_too_large, AirByteSize.groupLimitText(c)), false);
-            return null;
-        }
-
-        if (file_size > 50L * 1024L * 1024L && startTransferImmediately)
-        {
-            // It goes all the same: a note on the line under the field, not a question nobody can answer.
-            AirComposerNotice.say(c.getString(R.string.air_group_file_slow_format, AirByteSize.text(c, file_size)),
-                                  false);
-        }
-
-        if (file_size > TOX_MAX_NGC_FILESIZE)
-        {
-            HelperGeneric.logI(TAG, "add_outgoing_file:chunked:bytes=" + file_size);
-        }
-
-        if ((file_size < 1) || (file_size > TRIFAGlobals.KHANDAQ_MAX_FILE_TRANSFER_BYTES))
-        {
-            AirComposerNotice.say(c.getString(R.string.group_file_prepare_failed), true);
-            return null;
-        }
+        // The provider's size until the copy says what it is; unknown is 0.
+        final long size_at_send = Math.max(0L, file_size_hint);
 
         HelperGeneric.logI(TAG, "add_outgoing_file:001");
 
@@ -5931,21 +5911,16 @@ public class GroupMessageListActivity extends AppCompatActivity
         m.TRIFA_MESSAGE_TYPE = TRIFA_MSG_FILE.value;
         m.sent_timestamp = System.currentTimeMillis();
         m.rcvd_timestamp = System.currentTimeMillis(); // since we do not have anything better assume "now"
-        m.text = HelperFiletransfer.buildOutgoingFileMessageText(c, ofw.filename_wrapped, ofw.file_size_wrapped);
+        m.text = HelperFiletransfer.buildOutgoingFileMessageText(c, copy.getName(), size_at_send);
         m.was_synced = false;
         m.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NONE.value;
-        m.path_name = ofw.filepath_wrapped;
-        m.file_name = ofw.filename_wrapped;
-        m.filename_fullpath = new java.io.File(ofw.filepath_wrapped + "/" + ofw.filename_wrapped).getAbsolutePath();
+        // The copy's reserved place, empty until the copy is complete. The name as made safe for the copy
+        // (outgoing_copy_file_name): the copy lies under it and goes out with it.
+        m.path_name = copy.getParentFile().getAbsolutePath();
+        m.file_name = copy.getName();
+        m.filename_fullpath = copy.getAbsolutePath();
         m.storage_frame_work = false;
-        try
-        {
-            m.filesize = new java.io.File(ofw.filepath_wrapped + "/" + ofw.filename_wrapped).length();
-        }
-        catch (Exception ee)
-        {
-            m.filesize = 0;
-        }
+        m.filesize = size_at_send;
 
         // KHANDAQ (owner task 4): an album's item takes its tagged id (MediaAlbumSend), any other file a new one.
         final String album_item_id = MediaAlbumSend.writingItemId();
@@ -5961,10 +5936,53 @@ public class GroupMessageListActivity extends AppCompatActivity
         }
         m.message_id_tox = "";
         // KHANDAQ (owner, 28.11): the first file sent with the reply bar open answers what the bar quotes. Its send took
-        // the reply as it was confirmed: by now, after the copy, the chat may be left or the bar given to a text.
+        // the reply as it was confirmed: by now the chat may be left or the bar given to a text.
         m.reply_header = (reply == null) ? null : reply.take();
-        insert_into_group_message_db(m, true);
+        final long row_id = insert_into_group_message_db(m, true);
+        if (row_id <= 0L)
+        {
+            HelperGeneric.logI(TAG, "add_outgoing_file:no row");
+            HelperFiletransfer.delete_outgoing_copy(copy.getAbsolutePath());
+            AirComposerNotice.say(c.getString(R.string.group_file_prepare_failed), true);
+            return null;
+        }
+        m.id = row_id;
         HelperGeneric.logI(TAG, "add_outgoing_file:090");
+
+        final GroupOutgoingCopy.Ended ended = GroupOutgoingCopy.copy(m, filepath, filename, copy, size_at_send);
+        final OutgoingFilePreparation.Result copied = ended.result;
+        final boolean row_stands = GroupOutgoingCopy.rowStands(m.id);
+        if ((copied.outcome != OutgoingFilePreparation.Outcome.DONE) || !row_stands)
+        {
+            // Cancelled, deleted meanwhile, or the copy failed (the picked file gone, the storage full, over the cap
+            // for a file whose size the provider did not give): its row goes with what there is of the copy.
+            GroupOutgoingCopy.drop(m, copy.getAbsolutePath());
+            if (row_stands && (ended.tooLargeBytes > 0L))
+            {
+                OutgoingFileLimit.tellOne(c, filename, ended.tooLargeBytes, true);
+            }
+            else if (row_stands && (copied.outcome == OutgoingFilePreparation.Outcome.FAILED))
+            {
+                AirComposerNotice.say(c.getString(R.string.group_file_prepare_failed), true);
+            }
+            return null;
+        }
+
+        final long file_size = copied.bytes;
+        GroupOutgoingCopy.complete(m, file_size,
+                                   HelperFiletransfer.buildOutgoingFileMessageText(c, m.file_name, file_size));
+
+        if (file_size > 50L * 1024L * 1024L && startTransferImmediately)
+        {
+            // It goes all the same: a note on the line under the field, not a question nobody can answer.
+            AirComposerNotice.say(c.getString(R.string.air_group_file_slow_format, AirByteSize.text(c, file_size)),
+                                  false);
+        }
+
+        if (file_size > TOX_MAX_NGC_FILESIZE)
+        {
+            HelperGeneric.logI(TAG, "add_outgoing_file:chunked:bytes=" + file_size);
+        }
 
         if (startTransferImmediately)
         {

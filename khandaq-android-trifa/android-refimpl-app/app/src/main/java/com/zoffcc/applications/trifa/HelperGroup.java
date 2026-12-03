@@ -8828,6 +8828,19 @@ public class HelperGroup
         post_group_file_progress_refresh(groupId, msgIdHash);
     }
 
+    /**
+     * KHANDAQ (task 14): a step of the copy of our file to a group, made before its send while its row already
+     * stands (GroupOutgoingCopy): the bar of the row follows it, throttled as the steps of a transfer are.
+     */
+    static void notify_group_file_prepare_progress(final String groupId, final String msgIdHash)
+    {
+        if (groupId == null || msgIdHash == null)
+        {
+            return;
+        }
+        post_group_file_progress_refresh(groupId, msgIdHash, true);
+    }
+
     private static void post_group_file_progress_refresh(final String groupId, final String msgIdHash)
     {
         post_group_file_progress_refresh(groupId, msgIdHash, false);

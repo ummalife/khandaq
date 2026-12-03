@@ -1,0 +1,311 @@
+package com.zoffcc.applications.trifa;
+
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
+
+import com.zoffcc.applications.sorm.GroupMessage;
+import com.zoffcc.applications.sorm.TRIFADatabaseGlobalsNew;
+
+import java.io.File;
+import java.io.FilterInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.List;
+
+import static com.zoffcc.applications.trifa.TrifaToxService.orma;
+
+/**
+ * KHANDAQ (task 14): our file to a group stands in the chat from Send on, as a file to a person does since 0.2.56.
+ * Its row was written only once the picked file had been copied into the outgoing folder, so a video of 150 MB
+ * showed nothing in the chat for tens of seconds. Now the row is written first and drawn as preparing, with the
+ * bar of the copy and a Cancel (AirFileEntry.applyGroupState), and the copy follows it on the thread that stages
+ * the file (OutgoingAttachmentQueue). The copy is OutgoingFilePreparation's: a hidden part file, moved onto the
+ * row's path only once complete.
+ * <p>
+ * A row whose copy did not end, the app having stopped meanwhile, carries a mark in the key/value table (no schema
+ * change, as NgcGroupFileTransfer's pending sends) and is taken away at the next start with what there is of its
+ * copy: the picked file's address is not kept, so the copy cannot go on.
+ */
+final class GroupOutgoingCopy
+{
+    private static final String TAG = "GroupOutgoingCopy";
+
+    /** The copies running in this process, by the id of their group message row. */
+    static final OutgoingFilePreparation.Registry ACTIVE = new OutgoingFilePreparation.Registry();
+
+    /** g_opts key prefix ("kqngcprep_" + row id) of a row whose copy has not ended yet. */
+    static final String PREPARING_PREFIX = "kqngcprep_";
+    /** keyLike pattern of PREPARING_PREFIX: its "_" escaped, as LIKE reads it as any character. */
+    private static final String PREPARING_LIKE = "kqngcprep\\_%";
+
+    private GroupOutgoingCopy()
+    {
+    }
+
+    /** How a copy ended, and the size of a picked file found over the cap while it was copied (-1 when not). */
+    static final class Ended
+    {
+        final OutgoingFilePreparation.Result result;
+        final long tooLargeBytes;
+
+        Ended(final OutgoingFilePreparation.Result result, final long tooLargeBytes)
+        {
+            this.result = result;
+            this.tooLargeBytes = tooLargeBytes;
+        }
+    }
+
+    /**
+     * Copies the picked file onto {@code copy}, the path of the row {@code m} already written, while the row shows
+     * the copy; the copy is limited to the cap of a group file. Runs on the calling thread, the staging one. The
+     * row's mark is set for the copy and taken off at its end, whichever it is. A file whose provider gave no size
+     * and that is over the cap is read to its end, without being written, so that its refusal says its size.
+     */
+    static Ended copy(final GroupMessage m, final String filepath, final String filename, final File copy,
+                      final long expectedBytes)
+    {
+        final long cap = OutgoingFileLimit.capBytes(true);
+        final OutgoingFilePreparation.Job job = ACTIVE.begin(m.id, Math.max(0L, expectedBytes));
+        HelperGeneric.set_g_opts(PREPARING_PREFIX + m.id, "1");
+        OutgoingFilePreparation.Result result = new OutgoingFilePreparation.Result(OutgoingFilePreparation.Outcome.FAILED,
+                                                                                   0L);
+        long tooLarge = -1L;
+        try (CountingInput in = CountingInput.of(HelperFiletransfer.open_outgoing_copy_source(filepath, filename)))
+        {
+            if (in != null)
+            {
+                result = OutgoingFilePreparation.copy(in, OutgoingFilePreparation.partFileFor(copy, m.id), copy, cap,
+                                                      job, bytes -> HelperGroup.notify_group_file_prepare_progress(
+                                                              m.group_identifier, m.msg_id_hash));
+                if ((result.outcome == OutgoingFilePreparation.Outcome.FAILED) && (in.count > cap))
+                {
+                    tooLarge = in.sizeToEnd(job);
+                }
+            }
+        }
+        catch (Throwable t)
+        {
+            // Opening the picked file failed, or closing it after the copy: the result says which.
+            Log.i(TAG, "copy:EE:" + t.getMessage());
+        }
+        finally
+        {
+            // The mark goes before the copy leaves the registry, and came after it entered: a start that sees the
+            // mark and then no copy running (discardUnfinished) finds the mark gone when it looks again.
+            HelperGeneric.del_g_opts(PREPARING_PREFIX + m.id);
+            ACTIVE.end(m.id);
+        }
+        Log.i(TAG, "copy:id=" + m.id + " " + result.outcome + " bytes=" + result.bytes + " over=" + tooLarge);
+        return new Ended(result, tooLarge);
+    }
+
+    /** The picked file, its bytes counted as they are read. */
+    static final class CountingInput extends FilterInputStream
+    {
+        long count;
+        /** Its end was read: with no byte before it, the file is empty, not one that could not be read. */
+        boolean ended;
+
+        private CountingInput(final InputStream in)
+        {
+            super(in);
+        }
+
+        /** Null for no stream: a provider can give none (audit #21). */
+        static CountingInput of(final InputStream in)
+        {
+            return (in == null) ? null : new CountingInput(in);
+        }
+
+        @Override
+        public int read() throws IOException
+        {
+            final int b = super.read();
+            if (b >= 0)
+            {
+                count++;
+            }
+            else
+            {
+                ended = true;
+            }
+            return b;
+        }
+
+        @Override
+        public int read(final byte[] b, final int off, final int len) throws IOException
+        {
+            final int n = super.read(b, off, len);
+            if (n > 0)
+            {
+                count += n;
+            }
+            else if (n < 0)
+            {
+                ended = true;
+            }
+            return n;
+        }
+
+        @Override
+        public long skip(final long n) throws IOException
+        {
+            final long k = super.skip(n);
+            if (k > 0L)
+            {
+                count += k;
+            }
+            return k;
+        }
+
+        /** Reads on to the end and gives the bytes of the whole stream; -1 once the copy was cancelled. */
+        long sizeToEnd(final OutgoingFilePreparation.Job job) throws IOException
+        {
+            final byte[] buffer = new byte[OutgoingFilePreparation.CHUNK_BYTES];
+            while (read(buffer) != -1)
+            {
+                if (job.isCancelled())
+                {
+                    return -1L;
+                }
+            }
+            return count;
+        }
+    }
+
+    /** Whether the row of this id is still in the database: it may have been deleted while its copy ran. */
+    static boolean rowStands(final long id)
+    {
+        try
+        {
+            return orma.selectFromGroupMessage().idEq(id).count() > 0;
+        }
+        catch (Exception e)
+        {
+            return false;
+        }
+    }
+
+    /** A copy that did not end: what there is of it and its row go, and the row leaves the chat. Any thread. */
+    static void drop(final GroupMessage m, final String copyPath)
+    {
+        HelperFiletransfer.delete_unfinished_outgoing_copy(copyPath, m.id);
+        // A reply to it, written while it was copied, says it was deleted.
+        HelperReply.rememberDeletedReplyTarget(m);
+        try
+        {
+            orma.deleteFromGroupMessage().idEq(m.id).execute();
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "drop:EE:" + e.getMessage());
+        }
+        AirRepository.onGroupMessageDeleted(m.group_identifier);
+        onMain(() -> {
+            final GroupMessageListFragment fragment = MainActivity.group_message_list_fragment;
+            if ((fragment != null) && (fragment.adapter != null))
+            {
+                fragment.adapter.remove_item(m);
+            }
+        });
+    }
+
+    /**
+     * The copy is complete: its row is drawn again whole, with the picture of the file now there. When the copy's
+     * size is not the one the provider gave at Send, the row takes it first, and the row read back takes the place
+     * of the one shown. Any thread.
+     */
+    static void complete(final GroupMessage m, final long bytes, final String text)
+    {
+        if (bytes == m.filesize)
+        {
+            HelperGroup.refresh_group_file_row(m.group_identifier, m.msg_id_hash);
+            return;
+        }
+        m.filesize = bytes;
+        m.text = text;
+        try
+        {
+            orma.updateGroupMessage().idEq(m.id).filesize(bytes).text(text).execute();
+            final List<GroupMessage> rows = orma.selectFromGroupMessage().idEq(m.id).toList();
+            final GroupMessageListFragment fragment = MainActivity.group_message_list_fragment;
+            if ((rows != null) && !rows.isEmpty() && (fragment != null) && (m.group_identifier != null)
+                && m.group_identifier.equalsIgnoreCase(fragment.current_group_id))
+            {
+                fragment.modify_message(rows.get(0));
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "complete:EE:" + e.getMessage());
+        }
+    }
+
+    /**
+     * At start, the rows whose copy the end of the last run cut short, with what there is of their copies. A copy
+     * that runs now keeps its row.
+     */
+    static void discardUnfinished()
+    {
+        try
+        {
+            final List<TRIFADatabaseGlobalsNew> marks =
+                    orma.selectFromTRIFADatabaseGlobalsNew().keyLike(PREPARING_LIKE).toList();
+            if (marks == null)
+            {
+                return;
+            }
+            for (final TRIFADatabaseGlobalsNew mark : marks)
+            {
+                final long id = rowIdOf(mark == null ? null : mark.key);
+                if (id < 0L || ACTIVE.isRunning(id) || (HelperGeneric.get_g_opts(mark.key) == null))
+                {
+                    // A copy of this process runs, or it ended since the marks were read.
+                    continue;
+                }
+                final List<GroupMessage> rows = orma.selectFromGroupMessage().idEq(id).toList();
+                if ((rows != null) && !rows.isEmpty())
+                {
+                    Log.i(TAG, "discardUnfinished:id=" + id);
+                    drop(rows.get(0), rows.get(0).filename_fullpath);
+                }
+                HelperGeneric.del_g_opts(mark.key);
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "discardUnfinished:EE:" + e.getMessage());
+        }
+    }
+
+    /** The row id a mark names, -1 for a key that is not one. */
+    static long rowIdOf(final String key)
+    {
+        if ((key == null) || !key.startsWith(PREPARING_PREFIX))
+        {
+            return -1L;
+        }
+        try
+        {
+            final long id = Long.parseLong(key.substring(PREPARING_PREFIX.length()));
+            return (id > 0L) ? id : -1L;
+        }
+        catch (NumberFormatException e)
+        {
+            return -1L;
+        }
+    }
+
+    private static void onMain(final Runnable r)
+    {
+        if (Looper.myLooper() == Looper.getMainLooper())
+        {
+            r.run();
+            return;
+        }
+        final Handler handler = (MainActivity.main_handler_s != null) ? MainActivity.main_handler_s
+                                                                      : new Handler(Looper.getMainLooper());
+        handler.post(r);
+    }
+}

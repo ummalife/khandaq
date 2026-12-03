@@ -108,6 +108,8 @@ public class ReplyTargetDeletedWiringTest
         collect(root, new File(root, JAVA), found);
         final Map<String, Integer> expected = new TreeMap<>();
         expected.put("AirChatPanel.java", 1);
+        // KHANDAQ (task 14): the row of a group file whose copy for sending did not end.
+        expected.put("GroupOutgoingCopy.java", 1);
         expected.put("HelperFiletransfer.java", 1);
         expected.put("HelperMessageDelete.java", 2);
         expected.put("MainActivity.java", 2);

@@ -492,6 +492,16 @@ public class ShareActivity extends AppCompatActivity
         Uri imageUri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
         if (imageUri != null && !isUnsafeShareUri(imageUri))
         {
+            // KHANDAQ (task 14): a file over the limit is refused here, where its chat was chosen, with its size and
+            // the limit; this screen stays. It used to play the sound of a send and open the chat, which said nothing.
+            final boolean group = (type == 2);
+            final long size = HelperFiletransfer.resolve_uri_file_size(this, imageUri);
+            if (((type == 0) || group) && OutgoingFileLimit.tooLarge(size, group))
+            {
+                OutgoingFileLimit.tellOne(this, HelperFiletransfer.resolve_attachment_display_name(this, imageUri, null),
+                                          size, group);
+                return;
+            }
             Intent intent_fixup = new Intent();
             intent_fixup.setData(imageUri);
             if (type == 0)

@@ -329,8 +329,8 @@ final class FavoritesChatHelper
         {
             if (sayRefusal)
             {
-                // E21: the rule stands under the field, as for a file sent to a person.
-                AirComposerNotice.say(context.getString(R.string.chat_file_too_large), false);
+                // Task 14: the name, the size and the limit on a sheet, as for a file sent to a person.
+                OutgoingFileLimit.tellOne(context, filename, fileSize, false);
             }
             return -1L;
         }

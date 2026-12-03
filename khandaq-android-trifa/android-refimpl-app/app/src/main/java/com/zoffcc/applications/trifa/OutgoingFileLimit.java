@@ -1,0 +1,161 @@
+package com.zoffcc.applications.trifa;
+
+import android.app.Activity;
+import android.content.Context;
+import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+
+import androidx.annotation.Nullable;
+
+import org.khandaq.messenger.R;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * KHANDAQ (task 14): the largest file that goes, and how a file over it is refused. A file over the limit was
+ * refused by a grey line under the field for six seconds, without its size or the limit, after the "sent" sound
+ * had played, so the person heard the file go and saw nothing come of it. Now a file over the limit is refused
+ * before anything plays, on a sheet from below that names the file, its size and the limit, as the desktop says
+ * it in a dialog. The limit in the words is worked out from the cap, so a new cap changes them by itself.
+ */
+final class OutgoingFileLimit
+{
+    private static final long MIB = 1024L * 1024L;
+    private static final long GIB = 1024L * MIB;
+
+    private OutgoingFileLimit()
+    {
+    }
+
+    /** The cap of a file sent to a group (NGC custom packets) or to a person (Tox file transfer). */
+    static long capBytes(final boolean group)
+    {
+        return group ? TRIFAGlobals.FT_OUTGOING_FILESIZE_NGC_MAX_TOTAL
+                     : TRIFAGlobals.FT_OUTGOING_FILESIZE_FRIEND_MAX_TOTAL;
+    }
+
+    /**
+     * The limit as the words say it: the cap, counted in binary units, written in the decimal units sizes are shown
+     * in (200 MiB says "200 MB", 2 GiB "2 GB"). That is a little under the cap, so a file the words allow goes.
+     */
+    static long shownBytes(final long capBytes)
+    {
+        if (capBytes >= GIB && capBytes % GIB == 0L)
+        {
+            return capBytes / GIB * 1_000_000_000L;
+        }
+        if (capBytes >= MIB && capBytes % MIB == 0L)
+        {
+            return capBytes / MIB * 1_000_000L;
+        }
+        return capBytes;
+    }
+
+    /** Whether a file of this size is over the cap; an unknown size (0 or less) is left to the checks after it. */
+    static boolean tooLarge(final long sizeBytes, final boolean group)
+    {
+        return sizeBytes > capBytes(group);
+    }
+
+    /**
+     * "video.mp4 (412.3 MB) is too large: a file can be up to 200 MB." in {@code format}: the name isolated, as
+     * every name put into a sentence (NameRules.isolate), the size and the limit already words.
+     */
+    static String refusal(final String format, final String name, final String size, final String limit)
+    {
+        return String.format(Locale.ROOT, format, NameRules.isolate(name), size, limit);
+    }
+
+    /** The refusal of one file, in the app's language. */
+    static String refusal(final Context context, final String name, final long sizeBytes, final boolean group)
+    {
+        return refusal(context.getString(R.string.air_file_too_large_format), name,
+                       AirByteSize.text(context, sizeBytes), AirByteSize.text(context, shownBytes(capBytes(group))));
+    }
+
+    /**
+     * The uris of a Send that fit, in their order. Those over the limit are refused, all of them on one sheet; an
+     * empty list when none fits. Main thread: the sizes are the provider's, as the preview reads them.
+     */
+    static List<Uri> keepFitting(final Context context, final List<Uri> uris, final boolean group)
+    {
+        final List<Uri> fitting = new ArrayList<>(uris.size());
+        final List<String> refusals = new ArrayList<>();
+        for (final Uri uri : uris)
+        {
+            if (uri == null)
+            {
+                continue;
+            }
+            final long size = HelperFiletransfer.resolve_uri_file_size(context, uri);
+            if (tooLarge(size, group))
+            {
+                refusals.add(refusal(context, HelperFiletransfer.resolve_attachment_display_name(context, uri, null),
+                                     size, group));
+            }
+            else
+            {
+                fitting.add(uri);
+            }
+        }
+        tell(context, refusals, group);
+        return fitting;
+    }
+
+    /** One file refused by the checks of its send (any thread). */
+    static void tellOne(final Context context, final String name, final long sizeBytes, final boolean group)
+    {
+        final List<String> one = new ArrayList<>(1);
+        one.add(refusal(context, name, sizeBytes, group));
+        tell(context, one, group);
+    }
+
+    /**
+     * The refusals on a sheet from below, "The file was not sent" over them, one line each, with OK: over {@code
+     * context} when it is a screen still there, else over the conversation on screen. Any thread. With no screen at
+     * all they come as a toast, so that they still reach the person.
+     */
+    static void tell(final Context context, final List<String> refusals, final boolean group)
+    {
+        if (context == null || refusals == null || refusals.isEmpty())
+        {
+            return;
+        }
+        final String words = String.join("\n", refusals);
+        // Made here, not in a static field: the words and the limit are worked out on the JVM of the tests too.
+        new Handler(Looper.getMainLooper()).post(() -> {
+            final Activity host = host(context, group);
+            final Context app = context.getApplicationContext();
+            if (host != null && AirSheet.tell(host, host.getString(R.string.air_file_not_sent_title), words))
+            {
+                return;
+            }
+            HelperGeneric.display_toast_with_context(app != null ? app : context, words, true, 0);
+        });
+    }
+
+    /** The screen the sheet stands on: {@code context} itself, else the conversation of the send, else the other. */
+    @Nullable
+    private static Activity host(final Context context, final boolean group)
+    {
+        if (context instanceof Activity && isUp((Activity) context))
+        {
+            return (Activity) context;
+        }
+        final Activity first = group ? MainActivity.group_message_list_activity : MainActivity.message_list_activity;
+        final Activity second = group ? MainActivity.message_list_activity : MainActivity.group_message_list_activity;
+        if (isUp(first))
+        {
+            return first;
+        }
+        return isUp(second) ? second : null;
+    }
+
+    private static boolean isUp(@Nullable final Activity activity)
+    {
+        return activity != null && !activity.isFinishing() && !activity.isDestroyed();
+    }
+}

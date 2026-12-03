@@ -182,7 +182,7 @@ to the group."). The question offers sending it in a personal chat instead.
 - A copy out of the store is whole or deleted (Android `WholeFileCopy`).
 - A file whose provider gives no size, or a wrong one (a file the media scanner has not finished), is counted by its
   copy: the copy stops at the cap and the refusal says the real size. Part 1 does this on Android for a person and a
-  group; a file to a person whose provider gives no size is still called empty there, and part 2 counts it instead.
+  group. Only a file whose stream ends before its first byte is called empty.
 - Android takes a video's frame from a stream of the store, not from a whole copy. This is an assumption: it is to be
   measured with `MediaDataSource`.
 

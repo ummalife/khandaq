@@ -577,6 +577,11 @@ enum PickedMediaLoader {
         var configuration = PHPickerConfiguration()
         configuration.filter = .any(of: [.images, .videos])
         configuration.selectionLimit = selectionLimit
+        // KHANDAQ (task 14, DESIGN-media-albums.md 1.1): the picker numbers what is chosen, in the order the preview
+        // keeps; one pick at a time has nothing to number.
+        if selectionLimit != 1 {
+            configuration.selection = .ordered
+        }
         // KHANDAQ (large media): the file as it is in the library. With the default the system may
         // transcode a video before handing it over, a long wait for a big one, while the app
         // transcodes it anyway when it is large (VideoSendPreprocessor, to HEVC) and re-encodes

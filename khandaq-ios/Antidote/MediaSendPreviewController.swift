@@ -48,7 +48,8 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
     private let closeButton = UIButton(type: .system)
     /// KHANDAQ (tester 8265): more photos and videos for the same send, top right, where the crop button was.
     private let addButton = UIButton(type: .system)
-    private let counterLabel = UILabel()
+    /// KHANDAQ (task 14): "Chosen: 7 of 20" where the send offers an album, the page shown ("2 / 5") where it does not.
+    private let counterLabel = MediaSendCounterLabel()
     private let imageView = UIImageView()
     /// KHANDAQ (inbox #58, #83): plays the video shown in place, as the gallery does, so it can be watched before
     /// it is sent. The play mark over the first frame was a picture that took no tap.
@@ -183,6 +184,9 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
         counterLabel.backgroundColor = UIColor.black.withAlphaComponent(0.45)
         counterLabel.layer.cornerRadius = 12
         counterLabel.clipsToBounds = true
+        counterLabel.adjustsFontSizeToFitWidth = true
+        counterLabel.minimumScaleFactor = 0.7
+        counterLabel.accessibilityIdentifier = "media.preview.counter"
         counterLabel.isHidden = items.count <= 1
 
         captionField.backgroundColor = UIColor(white: 0.15, alpha: 1)
@@ -266,6 +270,8 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
             make.centerX.equalToSuperview()
             make.height.equalTo(24)
             make.width.greaterThanOrEqualTo(56)
+            // Clear of Close on one side and of Remove and Add on the other.
+            make.width.lessThanOrEqualToSuperview().offset(-224)
         }
 
         // The bar reaches the bottom of the screen, under the home indicator; with the keyboard up the rest of it is
@@ -496,9 +502,11 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
         let requestToken = UUID()
         previewRequestToken = requestToken
 
-        counterLabel.text = String(localized: "media_send_counter_format",
-                                   index + 1,
-                                   items.count)
+        // KHANDAQ (task 14, DESIGN-media-albums.md 1.1): where the send offers an album the counter says how many are
+        // chosen of how many one send takes; the ring in the strip shows the one on screen.
+        counterLabel.text = offersAlbum
+            ? String(localized: "media_send_chosen_format", items.count, maxItemCount)
+            : String(localized: "media_send_counter_format", index + 1, items.count)
         counterLabel.isHidden = items.count <= 1
         addButton.isHidden = items.count >= maxItemCount
         refreshAlbumControls()
@@ -880,6 +888,20 @@ extension MediaSendPreviewController: UICollectionViewDataSource, UICollectionVi
             }
             self.showItem(at: self.currentIndex)
         }
+    }
+}
+
+/// KHANDAQ (task 14): the counter over the preview, its words clear of its rounded ends.
+private final class MediaSendCounterLabel: UILabel {
+    private static let inset: CGFloat = 10
+
+    override func textRect(forBounds bounds: CGRect, limitedToNumberOfLines numberOfLines: Int) -> CGRect {
+        let text = super.textRect(forBounds: bounds.insetBy(dx: Self.inset, dy: 0), limitedToNumberOfLines: numberOfLines)
+        return text.insetBy(dx: -Self.inset, dy: 0)
+    }
+
+    override func drawText(in rect: CGRect) {
+        super.drawText(in: rect.insetBy(dx: Self.inset, dy: 0))
     }
 }
 

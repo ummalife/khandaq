@@ -999,6 +999,23 @@ final class AirIconButton: UIControl {
     }
 }
 
+/// KHANDAQ (TF 143033): a button of a navigation bar as a plain bar item: the glyph of the design system, 20 points,
+/// grey at rest, with the button's name as its title. From iOS 26 a navigation bar moves the items it has no room for
+/// into a menu behind "⋯", and a menu shows an item by its title and image and runs its action. The buttons of the
+/// conversations' headers were custom views (AirIconButton), which such a menu cannot show: on a phone that draws the
+/// iOS 26 bar the header of a group read "search, ⋯" and the "⋯" did nothing. The bar draws the glyph; the title is
+/// for that menu, VoiceOver and the Large Content Viewer, which the bar gives its own items.
+enum AirBarItem {
+    static func make(icon: String, label: String, identifier: String, target: AnyObject, action: Selector) -> UIBarButtonItem {
+        let item = UIBarButtonItem(image: AirIcon.image(icon, side: KQSize.icon), style: .plain, target: target, action: action)
+        item.title = label
+        item.accessibilityLabel = label
+        item.accessibilityIdentifier = identifier
+        item.tintColor = KQColor.ink2
+        return item
+    }
+}
+
 /// KHANDAQ (0.2.56, owner request): kq-play, the round button of a voice note, as in Telegram and as
 /// AirPlayButton on the desktop: a disc with a play triangle, or two bars while the note plays. Its
 /// words (Listen, Pause) are not drawn: they are its accessibility label. The disc is 36 points in a 44

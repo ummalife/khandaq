@@ -38,6 +38,7 @@ class PrimaryIpadController: UIViewController {
     var userName: String? {
         didSet {
             navigationView.label.text = userName
+            updateProfileMenuRepresentation()
         }
     }
 
@@ -53,6 +54,7 @@ class PrimaryIpadController: UIViewController {
     fileprivate weak var submanagerObjects: OCTSubmanagerObjects!
 
     fileprivate var navigationView: iPadNavigationView!
+    fileprivate var profileItem: UIBarButtonItem?
     fileprivate var friendsButton: iPadFriendsButton!
 
     fileprivate var tableManager: ChatListTableManager!
@@ -131,13 +133,35 @@ private extension PrimaryIpadController {
         // none for now
         navigationView = iPadNavigationView(theme: theme)
         navigationView.didTapHandler = profileButtonPressed
-        navigationItem.leftBarButtonItem = UIBarButtonItem(customView: navigationView)
+        let profile = UIBarButtonItem(customView: navigationView)
+        profileItem = profile
+        navigationItem.leftBarButtonItem = profile
+        updateProfileMenuRepresentation()
 
-        navigationItem.rightBarButtonItem = UIBarButtonItem(
+        // KHANDAQ (TF 143033): named, for the menu behind "⋯" of an iOS 26 bar and for VoiceOver.
+        let settings = UIBarButtonItem(
                 image: UIImage(named: "tab-bar-settings"),
                 style: .plain,
                 target: self,
                 action: #selector(PrimaryIpadController.settingsButtonPressed))
+        settings.title = String(localized: "settings_title")
+        settings.accessibilityLabel = settings.title
+        navigationItem.rightBarButtonItem = settings
+    }
+
+    /// KHANDAQ (TF 143033): the profile (photo, name, status) stays a view of its own in the bar; in the menu behind
+    /// "⋯" of an iOS 26 bar, which cannot show a custom view, it is your name, which opens the profile as a tap does.
+    func updateProfileMenuRepresentation() {
+        guard let item = profileItem else {
+            return
+        }
+        if #available(iOS 16.0, *) {
+            let name = userName ?? ""
+            item.menuRepresentation = UIAction(title: name.isEmpty ? String(localized: "profile_title") : name,
+                                               image: UIImage(systemName: "person.crop.circle")) { [weak self] _ in
+                self?.profileButtonPressed()
+            }
+        }
     }
 
     func setupButtons() {

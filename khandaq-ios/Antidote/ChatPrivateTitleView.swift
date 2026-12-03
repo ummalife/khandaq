@@ -20,6 +20,7 @@ final class ChatPrivateTitleView: UIControl {
             chevron.isHidden = !opensDossier
             isUserInteractionEnabled = opensDossier
             updateAccessibility()
+            updateMenuRepresentation()
             reportSizeIfChanged()
         }
     }
@@ -50,6 +51,12 @@ final class ChatPrivateTitleView: UIControl {
     private let chevron = UIImageView(image: AirIcon.image("chevron-down"))
     private var nameWidthConstraint: Constraint?
     private var lastReportedSize: CGSize = .zero
+    /// The bar item that shows this view (makeBarItem), whose menu representation follows the name and the tile.
+    private weak var barItem: UIBarButtonItem?
+    private var tileStyle: AirTileView.Style = .person(initials: "", tone: 0)
+    private var tilePhoto: UIImage?
+    /// The picture of the menu representation, made again when the tile changes.
+    private var menuImage: UIImage?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -122,12 +129,85 @@ final class ChatPrivateTitleView: UIControl {
     }
 
     func configure(name: String, style: AirTileView.Style, photo: UIImage?) {
+        let nameChanged = name != self.name
+        if style != tileStyle || photo !== tilePhoto {
+            menuImage = nil
+        }
         self.name = name
         nameLabel.text = name
         largeContentTitle = name
+        tileStyle = style
+        tilePhoto = photo
         tile.configure(style: style, photo: photo)
         updateAccessibility()
+        if nameChanged || menuImage == nil {
+            updateMenuRepresentation()
+        }
         reportSizeIfChanged()
+    }
+
+    /// KHANDAQ (TF 143033): the bar item of this view, next to the back button. From iOS 26 a navigation bar moves the
+    /// items it has no room for into a menu behind "⋯", which shows an item by its title and image and cannot show a
+    /// custom view. The title keeps its view in the bar, the tile and the name are what the chat is, and the item
+    /// stands in such a menu as its menu representation: the name with a picture of the tile, which opens the
+    /// dossier as a tap on the title does. Where there is no dossier ("For yourself", a removed contact, a member's
+    /// private messages) the name stands there dimmed and promises nothing.
+    func makeBarItem() -> UIBarButtonItem {
+        let item = UIBarButtonItem(customView: self)
+        barItem = item
+        updateMenuRepresentation()
+        return item
+    }
+
+    /// The tap on the title, for the menu representation and for the tests.
+    func openFromBar() {
+        guard opensDossier else {
+            return
+        }
+        sendActions(for: .touchUpInside)
+    }
+
+    private func updateMenuRepresentation() {
+        guard let item = barItem else {
+            return
+        }
+        if #available(iOS 16.0, *) {
+            let open = UIAction(title: name, image: menuPicture(), attributes: opensDossier ? [] : [.disabled]) { [weak self] _ in
+                self?.openFromBar()
+            }
+            item.menuRepresentation = open
+        }
+    }
+
+    /// The person's photo in a round 24 point picture, or the glyph of the tile: a person, a group, the bookmark of
+    /// "For yourself".
+    private func menuPicture() -> UIImage? {
+        if let made = menuImage {
+            return made
+        }
+        let picture: UIImage?
+        if let photo = tilePhoto {
+            let side = KQSize.icon + KQSpace.x4
+            let bounds = CGRect(x: 0, y: 0, width: side, height: side)
+            picture = UIGraphicsImageRenderer(bounds: bounds).image { _ in
+                UIBezierPath(ovalIn: bounds).addClip()
+                let scale = max(side / max(photo.size.width, 1), side / max(photo.size.height, 1))
+                let size = CGSize(width: photo.size.width * scale, height: photo.size.height * scale)
+                photo.draw(in: CGRect(x: (side - size.width) / 2, y: (side - size.height) / 2, width: size.width, height: size.height))
+            }.withRenderingMode(.alwaysOriginal)
+        }
+        else {
+            switch tileStyle {
+                case .group, .pendingGroup, .community:
+                    picture = AirIcon.image("users")
+                case .saved:
+                    picture = AirIcon.image("bookmark")
+                case .person, .pending, .me, .unconfirmed:
+                    picture = UIImage(systemName: "person.crop.circle")
+            }
+        }
+        menuImage = picture
+        return picture
     }
 
     /// The chevron turns over with the dossier, over the same 440 ms (a fade of 120 ms with Reduce Motion).

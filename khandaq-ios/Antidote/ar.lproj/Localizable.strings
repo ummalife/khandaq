@@ -900,6 +900,7 @@
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */
 "air_chat_back_to_reply" = "العودة إلى الرد";
+"air_back" = "رجوع";
 "air_chat_call" = "اتصال";
 "air_chat_dossier_hint" = "يفتح الملف: الاتصال وآخر 24 ساعة والمفتاح";
 "air_chat_jump_latest" = "إلى أحدث الرسائل";

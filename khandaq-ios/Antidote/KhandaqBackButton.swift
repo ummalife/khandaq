@@ -43,20 +43,17 @@ extension UIViewController {
             chevron = nil
         }
 
+        // Named as the system back button is, by the previous screen's title (VoiceOver, the Large Content Viewer, the
+        // menu behind "⋯" of an iOS 26 bar), "Back" when it has none; with the identifier the system back button has.
+        let previousTitle = nav.viewControllers.dropLast().last?.title ?? ""
         let item = ThemeChrome.makeCircleNavButton(
             theme: theme,
             image: chevron,
+            title: previousTitle.isEmpty ? String(localized: "air_back") : previousTitle,
             target: self,
             action: #selector(khandaqCircleBackTapped),
             tint: theme.colorForType(.NormalText))
-        // Mirror the system back button's a11y label (the previous screen's title). The item wraps a
-        // custom view, and VoiceOver and UI tests read that view, so it carries the label too, the name
-        // the bar shows in the Large Content Viewer, and the identifier the system back button has.
-        let previousTitle = nav.viewControllers.dropLast().last?.title
-        item.accessibilityLabel = previousTitle
-        item.customView?.accessibilityLabel = previousTitle
-        item.customView?.largeContentTitle = previousTitle
-        item.customView?.accessibilityIdentifier = "BackButton"
+        item.accessibilityIdentifier = "BackButton"
         navigationItem.leftBarButtonItem = item
         navigationItem.hidesBackButton = true
 

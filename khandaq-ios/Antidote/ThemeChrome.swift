@@ -25,6 +25,10 @@ enum ThemeChrome {
         let textColor = theme.colorForType(.NormalText)
 
         UIButton.appearance().tintColor = linkTextColor
+        // KHANDAQ (TF 143033): a navigation bar draws its items with buttons of its own, UIButtons too: with no tint of
+        // their own they take their item's (the grey glyphs of a conversation's header, the colour of live media), or
+        // the bar's, which is the link colour as well.
+        UIButton.appearance(whenContainedInInstancesOf: [UINavigationBar.self]).tintColor = nil
         // The link colour is ink, which turns near-white in the dark theme and swallows the white
         // knob; the switch token keeps the knob readable in both themes.
         UISwitch.appearance().onTintColor = KQColor.switchOn
@@ -200,42 +204,31 @@ enum ThemeChrome {
     // Liquid Glass look): a circle for icon buttons (e.g. "+") and a pill for text buttons (e.g.
     // "Править"). Applied selectively per screen, NOT globally, so back buttons stay plain as in
     // the design.
-    static func makeCircleNavButton(theme: Theme, image: UIImage?, target: Any?, action: Selector, tint: UIColor? = nil) -> UIBarButtonItem {
-        // KHANDAQ (#iOS nav polish): frameless nav button, NO grey circle (the tester found the circle/
-        // pill chrome cluttered the header). Just the tinted glyph, native/Telegram-clean, consistent
-        // across every screen that uses this helper (Contacts, back button, add-friend and so on).
-        let size: CGFloat = 32.0
-        let button = UIButton(type: .system)
-        button.backgroundColor = .clear
-        button.tintColor = tint ?? theme.colorForType(.LinkText)
-        button.layer.cornerRadius = size / 2.0
-        button.layer.masksToBounds = true
-        button.setImage(image, for: .normal)
-        button.imageView?.contentMode = .scaleAspectFit
-        // Keep the glyph clear of the circle edge regardless of the source image's natural size.
-        button.imageEdgeInsets = UIEdgeInsets(top: 8.0, left: 8.0, bottom: 8.0, right: 8.0)
-        button.addTarget(target, action: action, for: .touchUpInside)
-        button.translatesAutoresizingMaskIntoConstraints = false
-        button.widthAnchor.constraint(equalToConstant: size).isActive = true
-        button.heightAnchor.constraint(equalToConstant: size).isActive = true
-        // KHANDAQ (redesign stage 5): the glyph keeps its size while the text grows; at the accessibility
-        // text sizes the bar shows it large on a long press (the Large Content Viewer) from these, as it does
-        // for its own items. The screen that names the button sets its title (the back button takes the
-        // title of the screen it returns to).
-        button.showsLargeContentViewer = true
-        button.largeContentImage = image
-        button.scalesLargeContentImage = true
-        return UIBarButtonItem(customView: button)
+    // KHANDAQ (#iOS nav polish): frameless, NO grey circle (the tester found the circle/pill chrome cluttered the
+    // header): just the tinted glyph, consistent across every screen that uses this helper (the back button of the
+    // older screens, add contact).
+    // KHANDAQ (TF 143033): a plain bar item with its name as the title, no longer a button as a custom view. From iOS 26
+    // a navigation bar moves the items it has no room for into a menu behind "⋯", which shows an item by its title and
+    // image and cannot show a custom view; the bar gives its own items the Large Content Viewer from the same title
+    // and image.
+    static func makeCircleNavButton(theme: Theme, image: UIImage?, title: String, target: Any?, action: Selector,
+                                    tint: UIColor? = nil) -> UIBarButtonItem {
+        let item = UIBarButtonItem(image: image, style: .plain, target: target, action: action)
+        item.title = title
+        item.accessibilityLabel = title
+        item.tintColor = tint ?? theme.colorForType(.LinkText)
+        return item
     }
 
-    static func makeCircleNavButton(theme: Theme, systemImage: String, fallback: UIImage?, target: Any?, action: Selector) -> UIBarButtonItem {
+    static func makeCircleNavButton(theme: Theme, systemImage: String, fallback: UIImage?, title: String, target: Any?,
+                                    action: Selector) -> UIBarButtonItem {
         var image = fallback
         if #available(iOS 13.0, *) {
             // KHANDAQ (#G9): 17pt medium reads crisper/lighter than 16pt semibold in the soft circle.
             let config = UIImage.SymbolConfiguration(pointSize: 17.0, weight: .medium)
             image = UIImage(systemName: systemImage, withConfiguration: config) ?? fallback
         }
-        return makeCircleNavButton(theme: theme, image: image, target: target, action: action)
+        return makeCircleNavButton(theme: theme, image: image, title: title, target: target, action: action)
     }
 
     /// Resizable grey capsule used as a bar-button background image; lets a SYSTEM bar button (e.g.

@@ -913,6 +913,7 @@
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */
 "air_chat_back_to_reply" = "Назад к ответу";
+"air_back" = "Назад";
 "air_chat_call" = "Позвонить";
 "air_chat_dossier_hint" = "Открывает досье: связь, сутки, ключ";
 "air_chat_jump_latest" = "К последним сообщениям";

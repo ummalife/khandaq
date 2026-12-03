@@ -530,6 +530,16 @@ release. Nothing is listed as tested without a run.
   offscreen on macOS, with a mutant for each rule, and by a strict build for Windows. Not tried: macOS and Windows by
   hand, a phone on the other side, a screen reader, a restricted network; "the app is connecting" in a file's words
   (the stand has no network, so its node is either off or online) is checked by the unit tests alone.
+- NET-01, a group's queue once our own node is back, the rule of every client (UX-1, 3 December; head-and-field, "Our
+  own node is off or connecting"): what waited for a group goes when the count of the group's confirmed peers has not
+  gone above the most it was since our node came back for 3 seconds, and 15 seconds after our node came back at the
+  most. A member who left meanwhile and came back is no member who came, and puts nothing off; the first count after our
+  node came back is growth, as its peers confirm from then on. The desktop set the count against the one told last
+  (Air::NodeReturn), so a member whose link flickered put the queue off by 3 seconds each time it came back, up to the
+  15; it takes the most since our node came back now, as iOS (OCTSubmanagerGroupsImpl) and Android (GroupResendSettle)
+  do; on the desktop the rule holds the texts and the files of a group alike. Checked by the unit tests of the desktop,
+  run offscreen on macOS: a member who left and came back, red on the code before; four mutants, each killed; the whole
+  suite once; and by a strict build for Windows. Not used by hand; Linux was not built for this change.
 - Android only, a copy out of the encrypted store (task 14): a copy cut short by a full storage gave its name back as
   if it were whole, and the caches of a video's frame and of its player kept the half file for good; it is now whole
   or deleted. The size above which a file to send goes by the storage framework was 2,126,512,128 bytes for a typo

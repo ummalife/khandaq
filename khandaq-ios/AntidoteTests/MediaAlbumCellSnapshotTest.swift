@@ -21,6 +21,107 @@ final class MediaAlbumCellSnapshotTest: CellSnapshotTest {
         }
     }
 
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.2): the line of an album of a friend while it comes, and of one of ours
+    /// whose items failed.
+    func testTheProgressOfAnAlbumThatComesAndOfOneThatFailed() {
+        verifyAlbum {
+            albumEntry(states: [.done, .done, .loading, nil, nil], videos: [], incoming: true, caption: nil, progress: 0.4).0
+        }
+        for rightToLeft in [false, true] {
+            let cell = albumEntry(states: [.done, .cancelled, .done, .cancelled], videos: [], incoming: false, caption: "Trip to Alanya").0
+            verifyOnTheLog(cell, style: .light, identifier: rightToLeft ? "failed-right-to-left" : "failed", rightToLeft: rightToLeft)
+        }
+    }
+
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.2): an album of 20 on a narrow phone while it goes, its line at the top
+    /// start corner over the rings it hides, and one whose items of the top row failed, two of them videos: nothing of a
+    /// cell is drawn under the line.
+    func testAnAlbumOfTwentyOnANarrowPhone() {
+        for rightToLeft in [false, true] {
+            let going = albumEntry(states: Array(repeating: .loading, count: 20), videos: [], incoming: false, caption: nil,
+                                   progress: 0.4).0
+            verifyOnTheLog(going, style: .light, identifier: rightToLeft ? "sending-right-to-left" : "sending", width: 320,
+                           rightToLeft: rightToLeft)
+        }
+        let failed: [ChatGenericFileCellModel.State?] = (0..<20).map { $0 < 3 ? .cancelled : .done }
+        verifyOnTheLog(albumEntry(states: failed, videos: [1, 3], incoming: false, caption: nil).0, style: .light,
+                       identifier: "not-sent", width: 320)
+    }
+
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.2): for every count of 2 to 20, on a narrow phone and a usual one, from
+    /// the left and from the right, while an album of ours goes, one comes and one was not sent, each with photos and
+    /// videos in several states: the line stands at the grid's top start corner and covers neither the time nor anything
+    /// of a cell. What of a cell it stands over (the ring, the mark of Send again, Download or a video, the length of a
+    /// video) is hidden while it does, the rest shows, and all of it shows again once the line goes.
+    func testTheLineCoversNothingOfACellNorTheTime() throws {
+        typealias Item = (state: ChatGenericFileCellModel.State, video: Bool)
+        // Any two items next to each other keep the album going, coming or not sent.
+        let kinds: [(String, Bool, [Item])] = [
+            ("sending", false, [(.loading, true), (.done, true), (.loading, false), (.cancelled, false)]),
+            ("coming", true, [(.loading, true), (.done, true), (.loading, false), (.waitingConfirmation, false),
+                              (.waitingConnection, false), (.cancelled, false)]),
+            ("not sent", false, [(.cancelled, true), (.done, true), (.cancelled, false), (.done, false)]),
+        ]
+        let names = ["the ring", "the mark", "the length"]
+        var covered = Set<Int>()
+        for count in MediaAlbum.minCount...MediaAlbum.maxCount {
+            for width: CGFloat in [320, 390] {
+                for rightToLeft in [false, true] {
+                    for (kind, incoming, pattern) in kinds {
+                        let what = "\(kind), \(count) items, \(Int(width)) wide" + (rightToLeft ? ", from the right" : "")
+                        // Turned by the count, so that each item of the pattern comes to the top start corner.
+                        let items = (0..<count).map { pattern[($0 + count) % pattern.count] }
+                        let (cell, model) = albumEntry(states: items.map { $0.state },
+                                                       videos: Set(items.indices.filter { items[$0].video }),
+                                                       incoming: incoming, caption: nil, progress: 0.4)
+                        if rightToLeft {
+                            cell.forceRightToLeft()
+                        }
+                        layoutAsTheLogDoes(cell, width: width)
+                        let grid = cell.gridView
+                        let line = try XCTUnwrap(progressLine(in: grid), what)
+                        XCTAssertFalse(line.isHidden, "no line: \(what)")
+                        let lineFrame = line.convert(line.bounds, to: cell)
+                        let gridFrame = grid.convert(grid.bounds, to: cell)
+                        XCTAssertEqual(lineFrame.minY, gridFrame.minY + KQSpace.x6, accuracy: 0.5, "not at the top: \(what)")
+                        if rightToLeft {
+                            XCTAssertEqual(lineFrame.maxX, gridFrame.maxX - KQSpace.x6, accuracy: 0.5, "not at the start: \(what)")
+                        }
+                        else {
+                            XCTAssertEqual(lineFrame.minX, gridFrame.minX + KQSpace.x6, accuracy: 0.5, "not at the start: \(what)")
+                        }
+                        let times = views(AirEntryMeta.self, in: cell).filter { !$0.isHidden }
+                        XCTAssertEqual(times.count, 1, "the time: \(what)")
+                        for time in times {
+                            XCTAssertFalse(lineFrame.intersects(time.convert(time.bounds, to: cell)), "the line covers the time: \(what)")
+                        }
+                        let shownUnderLine = grid.tiles.map { $0.marks.map { !$0.isHidden } }
+
+                        grid.configure(model.tiles, count: 0, incoming: incoming)
+                        drawThumbnails(of: cell, model: model)
+                        grid.layoutIfNeeded()
+                        XCTAssertTrue(line.isHidden, "the line stays: \(what)")
+                        for (index, (tile, item)) in zip(grid.tiles, model.tiles).enumerated() where !tile.isHidden {
+                            let has = Self.marks(of: item)
+                            for (place, mark) in tile.marks.enumerated() {
+                                let name = "\(names[place]) of cell \(index): \(what)"
+                                XCTAssertEqual(!mark.isHidden, has[place], "once the line went, \(name)")
+                                let under = lineFrame.intersects(mark.convert(mark.bounds, to: cell))
+                                XCTAssertEqual(shownUnderLine[index][place], has[place] && !under,
+                                               under ? "the line covers \(names[place]) of cell \(index): \(what)"
+                                                     : "away from the line, hidden: \(name)")
+                                if has[place] && under {
+                                    covered.insert(place)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        XCTAssertTrue(covered.isSuperset(of: [0, 1]), "the line stood over no ring or no mark, so nothing was checked: \(covered)")
+    }
+
     func testSevenItemsWaitingForAccept() {
         verifyAlbum {
             albumEntry(states: Array(repeating: .waitingConfirmation, count: 7), videos: [6], incoming: true, caption: nil,
@@ -110,12 +211,16 @@ final class MediaAlbumCellSnapshotTest: CellSnapshotTest {
             tile.incoming = incoming
             tile.isVideo = videos.contains(index)
             tile.progress = progress
+            tile.bytes = 2_400_000
             tile.startLoadingHandle = {}
             tile.openHandle = {}
+            // As a conversation gives it: a cell that failed sends its item again.
+            tile.retryHandle = {}
             return tile
         }
         model.state = ChatAlbumCellModel.entryState(model.tiles.filter { !$0.isEmpty }.map { $0.state })
         model.holds = MediaAlbum.title(count: states.count, videos: videos.count, language: "en")
+        model.count = states.count
         model.caption = caption
         let cell = ChatAlbumCell()
         cell.setupWithTheme(theme, model: model)
@@ -123,6 +228,38 @@ final class MediaAlbumCellSnapshotTest: CellSnapshotTest {
             drawThumbnails(of: cell, model: model)
         }
         return (cell, model)
+    }
+
+    /// Which marks a cell of `tile` has, in the order of MediaAlbumTileView.marks: the ring, the mark in its middle, the
+    /// length of a video (drawThumbnails gives one to each video it draws).
+    private static func marks(of tile: MediaAlbumTileModel) -> [Bool] {
+        guard !tile.isEmpty else {
+            return [false, false, false]
+        }
+        let mark: Bool
+        switch tile.state {
+            case .waitingConfirmation:
+                mark = tile.incoming && tile.startLoadingHandle != nil
+            case .cancelled:
+                mark = tile.retryHandle != nil
+            case .done:
+                mark = tile.isVideo
+            case .paused:
+                mark = true
+            default:
+                mark = false
+        }
+        return [tile.state == .loading || tile.state == .waitingConnection, mark,
+                tile.isVideo && tile.state != .waitingConfirmation]
+    }
+
+    /// The line of the album's progress in `grid`.
+    private func progressLine(in grid: MediaAlbumGridView) -> UIView? {
+        return views(UILabel.self, in: grid).first { $0.accessibilityIdentifier == "media.album.progress" }?.superview
+    }
+
+    private func views<View: UIView>(_ type: View.Type, in view: UIView) -> [View] {
+        return ((view as? View).map { [$0] } ?? []) + view.subviews.flatMap { views(type, in: $0) }
     }
 
     /// Each cell's picture, of its own colour, and the length of a video.

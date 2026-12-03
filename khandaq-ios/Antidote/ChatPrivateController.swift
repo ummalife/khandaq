@@ -1055,6 +1055,7 @@ extension ChatPrivateController {
         model.tiles = album.cells.map { $0.map(albumTile(for:)) ?? .empty }
         model.state = ChatAlbumCellModel.entryState(model.tiles.filter { !$0.isEmpty }.map { $0.state })
         model.holds = MediaAlbum.title(count: album.grid.shape.count, videos: album.grid.shape.videos)
+        model.count = album.grid.shape.count
         model.caption = album.captionText
         model.reactionChips = MediaAlbum.mergedChips((album.itemsHere + (album.caption.map { [$0] } ?? [])).map { $0.reactionsJSON })
         if let friend = friend, !friend.isInvalidated {

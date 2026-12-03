@@ -501,10 +501,17 @@ release. Nothing is listed as tested without a run.
   back in 3 s and the member 63 s after it; the picture and the private message went as the member came back, the text
   after them (the grace of 2 s for a member who joins), and the other profile showed all three. Not changed: a file to
   a person who is offline is refused as before, the reason now the state of our node (the desktop keeps no queue of
-  files for a person offline); a picture into a group that waits says that it waits for someone to come online; a
-  private message that waits shows in the group's feed once it went. Checked by the unit tests too, run offscreen on
-  macOS, with a mutant for each rule, and by a strict build for Windows. Not tried: macOS and Windows by hand, a phone
-  on the other side, a screen reader, a restricted network.
+  files for a person offline); a private message that waits shows in the group's feed once it went. A file into a
+  group that waits says, while our node is not online, that it waits in transit, in the words of the line under the
+  field of a person's chat ("Waits in transit: this computer has no network. It will go on its own", or "the app is
+  connecting"), each cell of an album too, and that it waits for someone in the group to come online once the node
+  is back (a commit of its own after the first). Used by hand on Linux: a picture pasted into a private group with no
+  node to reach said "Waits in transit: this computer has no network. It will go on its own", with Cancel; the
+  bootstrap node started, it said "Waits for someone in the group to come online"; the other profile started, it went.
+  The same in Arabic, from right to left, in the words of the line under the field. Checked by the unit tests too, run
+  offscreen on macOS, with a mutant for each rule, and by a strict build for Windows. Not tried: macOS and Windows by
+  hand, a phone on the other side, a screen reader, a restricted network; "the app is connecting" in a file's words
+  (the stand has no network, so its node is either off or online) is checked by the unit tests alone.
 - Android only, a copy out of the encrypted store (task 14): a copy cut short by a full storage gave its name back as
   if it were whole, and the caches of a video's frame and of its player kept the half file for good; it is now whole
   or deleted. The size above which a file to send goes by the storage framework was 2,126,512,128 bytes for a typo

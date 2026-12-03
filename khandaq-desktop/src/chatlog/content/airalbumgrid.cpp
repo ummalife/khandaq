@@ -327,7 +327,7 @@ void AirAlbumGrid::setAlbum(const QVector<Cell>& albumCells, const QString& capt
         entry = new FileTransferWidget(this, coreFile, cell.file, settings, style,
                                        messageBoxManager);
         entry->setBubbleInks(inks);
-        entry->setConversation(group, personName, personOnline);
+        entry->setConversation(group, personName, personOnline, network);
         connect(entry, &FileTransferWidget::heldFileAccepted, this,
                 &AirAlbumGrid::heldFileAccepted);
         connect(entry, &FileTransferWidget::groupFileSendCancelled, this,
@@ -398,14 +398,16 @@ QString AirAlbumGrid::progressText() const
     return progress->words();
 }
 
-void AirAlbumGrid::setConversation(bool group_, const QString& personName_, bool personOnline_)
+void AirAlbumGrid::setConversation(bool group_, const QString& personName_, bool personOnline_,
+                                   Air::NetworkState network_)
 {
     group = group_;
     personName = personName_;
     personOnline = personOnline_;
+    network = network_;
     for (FileTransferWidget* const entry : entries) {
         if (entry) {
-            entry->setConversation(group, personName, personOnline);
+            entry->setConversation(group, personName, personOnline, network);
         }
     }
 }

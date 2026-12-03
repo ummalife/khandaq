@@ -666,6 +666,8 @@ void GroupChatForm::refreshMembers()
     // it now, and the edits that wait keep waiting.
     selfNetwork = airSource ? airSource->networkState() : Air::NetworkState::Direct;
     roster = Air::membersWhileOwnNode(roster, Air::nodeOnline(selfNetwork));
+    // Our files that wait say whether they wait for our node or for the members.
+    chatWidget->setNetwork(selfNetwork);
     // KHANDAQ (names, 30.11.2026): two members of one name are both listed, told apart by key.
     members = Air::sortedRoster(Air::withSharedNamesMarked(roster));
     // KHANDAQ (names, 30.11.2026, NAMES.md §4, §9): the mentions and the quotes of the transcript

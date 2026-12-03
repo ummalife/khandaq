@@ -315,6 +315,11 @@ public:
 
     /** Whether the person of a conversation with one person is online now. */
     void setPersonOnline(bool online);
+    /**
+     * KHANDAQ (UX-1, 03.12.2026): our own node, as the file entries say what waits for it
+     * (Air::FileFacts::network).
+     */
+    void setNetwork(Air::NetworkState state);
     /** The short name of that person, as the file entries say it ("Waits for Yusuf to accept it"). */
     void setPersonName(const QString& name);
     /**
@@ -899,6 +904,7 @@ private:
     std::weak_ptr<ChatLine> pressedSystemLine;
     int pressedSystemName = -1;
     bool personOnline = true;
+    Air::NetworkState network = Air::NetworkState::Direct;
     qint64 seenUpToMs = -1;
     QString personName;
     bool typingShown = false;

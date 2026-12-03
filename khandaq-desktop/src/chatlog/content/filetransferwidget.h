@@ -117,8 +117,10 @@ public:
     /**
      * Where the entry stands: a group file travels whole and has nothing to answer; personName is
      * the short name of the other person of a conversation, for "Waits for Yusuf to accept it".
+     * KHANDAQ (UX-1, 03.12.2026): network is our own node (Air::FileFacts::network).
      */
-    void setConversation(bool group, const QString& personName, bool personOnline);
+    void setConversation(bool group, const QString& personName, bool personOnline,
+                         Air::NetworkState network = Air::NetworkState::Direct);
 
     /** The mark of a file of ours, for the line around the entry. */
     Air::EntryStatus status() const;
@@ -267,6 +269,7 @@ private:
     bool group = false;
     QString personName;
     bool personOnline = true;
+    Air::NetworkState network = Air::NetworkState::Direct;
     /** Send again was pressed once: the new transfer is an entry of its own. */
     bool resent = false;
     QElapsedTimer lastProgress;

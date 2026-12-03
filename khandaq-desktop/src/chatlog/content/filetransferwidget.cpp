@@ -883,6 +883,7 @@ QString cellGlyphName(const Air::FileEntryState& state)
     case Air::FileNote::PausedThere:
     case Air::FileNote::WaitsAccept:
     case Air::FileNote::WaitsMembers:
+    case Air::FileNote::WaitsOwnNode:
     case Air::FileNote::WaitsConnection:
         return QStringLiteral("clock");
     case Air::FileNote::None:
@@ -1021,14 +1022,17 @@ void FileTransferWidget::onFileTransferUpdate(ToxFile file)
     refresh();
 }
 
-void FileTransferWidget::setConversation(bool group_, const QString& personName_, bool personOnline_)
+void FileTransferWidget::setConversation(bool group_, const QString& personName_,
+                                         bool personOnline_, Air::NetworkState network_)
 {
-    if (group == group_ && personName == personName_ && personOnline == personOnline_) {
+    if (group == group_ && personName == personName_ && personOnline == personOnline_
+        && network == network_) {
         return;
     }
     group = group_;
     personName = personName_;
     personOnline = personOnline_;
+    network = network_;
     refresh();
 }
 
@@ -1308,6 +1312,7 @@ Air::FileFacts FileTransferWidget::facts() const
     // every other group file is written as it comes, its path known from the start.
     result.held = group && result.incoming && fileInfo.status == ToxFile::INITIALIZING
                   && fileInfo.filePath.isEmpty();
+    result.network = network;
     return result;
 }
 

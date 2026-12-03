@@ -21,6 +21,7 @@
 
 #include "src/chatlog/airbubblebody.h"
 #include "src/core/toxfile.h"
+#include "src/model/air/airmodel.h"
 
 #include <QRect>
 #include <QString>
@@ -76,7 +77,8 @@ public:
     /** What the grid shows: its cells in index order, and the words of its caption, or none. */
     void setAlbum(const QVector<Cell>& cells, const QString& caption);
     /** As FileTransferWidget::setConversation, for every cell. */
-    void setConversation(bool group, const QString& personName, bool personOnline);
+    void setConversation(bool group, const QString& personName, bool personOnline,
+                         Air::NetworkState network = Air::NetworkState::Direct);
     /**
      * Accepts every item still offered (Download all): where they go is asked once, for all of
      * them. False when none waits.
@@ -177,6 +179,7 @@ private:
     bool group = false;
     QString personName;
     bool personOnline = true;
+    Air::NetworkState network = Air::NetworkState::Direct;
     /** KHANDAQ (#102): the inks of the bubble the album stands in, and its outline. */
     AirBubble::Inks inks = AirBubble::inksOf(AirBubble::Fill::Other);
     QRectF outlineBox;

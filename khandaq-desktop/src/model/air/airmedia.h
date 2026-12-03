@@ -186,6 +186,11 @@ enum class FileNote
     WaitsAccept,
     /** Ours, into a group that has nobody to send it to now. */
     WaitsMembers,
+    /**
+     * KHANDAQ (UX-1, 03.12.2026): ours, into a group, while our own node is not online: it waits
+     * in transit for the node, and nothing is known of the members (FileEntryState::network).
+     */
+    WaitsOwnNode,
     /** Theirs stopped before the end; Tox cannot ask for it again, only they can send it again. */
     DownloadStopped,
     /**
@@ -229,6 +234,11 @@ struct FileFacts
      * (Air::Community::HeldFiles); only Khandaq Community holds its files. Its action is Show.
      */
     bool held = false;
+    /**
+     * KHANDAQ (UX-1, 03.12.2026, head-and-field, "Our own node is off or connecting"): our own
+     * node. While it is not online, ours into a group waits for it, not for its members.
+     */
+    NetworkState network = NetworkState::Direct;
 };
 
 struct FileEntryState
@@ -238,6 +248,8 @@ struct FileEntryState
     FileNote note = FileNote::None;
     /** For FileNote::Left: what is still to come, in bytes. */
     qint64 bytesLeft = 0;
+    /** For FileNote::WaitsOwnNode: the state of our own node, which the words follow. */
+    NetworkState network = NetworkState::Direct;
     QVector<FileAction> actions;
 
     /** The note says that the transfer failed (in the danger colour) rather than how it goes. */

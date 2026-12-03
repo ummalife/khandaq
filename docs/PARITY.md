@@ -578,3 +578,8 @@ release. Nothing is listed as tested without a run.
   a device: an update installed over a version that holds preview items, and a push that arrives after the update
   before the app is opened; until it is opened once, such a push shows its text without a preview, as for a sender
   not yet known.
+- Task 18, X1b on Android (pictures read straight from the encrypted store): Robolectric tests of the loader Glide
+  uses for a file of the store (the bytes it gives, the app's folders unchanged while it reads, the store read in
+  pieces of 64 KB, the stream closed by cleanup and not by cancel) and of its registration. Not measured: the time a
+  picture takes to decode on a device, against the copy it was decoded from before; not used by hand: no emulator,
+  no phone.

@@ -12,6 +12,7 @@ import android.media.ExifInterface;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.text.TextUtils;
 import android.util.LruCache;
 import android.view.Gravity;
@@ -302,7 +303,7 @@ final class AirFileEntry
                 }
                 else
                 {
-                    sayLeft(context, e);
+                    sayLeft(context, e, directRateKey(m));
                 }
                 e.cancel = view -> calls.onCancel();
                 break;
@@ -337,6 +338,11 @@ final class AirFileEntry
         e.status = (!outgoing || FavoritesChatHelper.isFavoritesChat(m.tox_friendpubkey))
                    ? AirConversationModel.EntryStatus.NONE
                    : directStatus(e.state, online).seenIf(HelperMessageSeen.coveredBySeen(m));
+        if (!e.measured)
+        {
+            // Paused, waiting for its connection or an answer, failed or done: its next bytes start a new pass.
+            TransferRates.SHARED.stopped(directRateKey(m));
+        }
         render(context, new Views(itemRoot), e);
     }
 
@@ -513,7 +519,7 @@ final class AirFileEntry
                 break;
             case TRANSFERRING:
                 e.state = State.MOVING;
-                sayLeft(context, e);
+                sayLeft(context, e, groupRateKey(m));
                 if (outgoing)
                 {
                     e.cancel = view -> calls.onCancel();
@@ -542,6 +548,11 @@ final class AirFileEntry
                 break;
         }
         e.status = outgoing ? groupStatus(e.state) : AirConversationModel.EntryStatus.NONE;
+        if (!e.measured)
+        {
+            // Waiting for a member or its sender, failed or done: its next bytes start a new pass.
+            TransferRates.SHARED.stopped(groupRateKey(m));
+        }
         render(context, new Views(itemRoot), e);
     }
 
@@ -590,14 +601,55 @@ final class AirFileEntry
 
     // ---- words ----
 
-    private static void sayLeft(final Context context, final Entry e)
+    /**
+     * KHANDAQ (task 14, docs/LARGE-FILES.md section 6): the words under a file under way. With a time left (3 s into
+     * its pass, a speed above 0): "1.2 GB of 2.1 GB, 3.4 MB/s, 5 min left"; before it, what is left: "900 MB left".
+     * {@code rateKey}: the file's pass in TransferRates.
+     */
+    private static void sayLeft(final Context context, final Entry e, final String rateKey)
     {
-        if (e.total > 0)
+        if (e.total <= 0)
+        {
+            return;
+        }
+        e.bar = true;
+        e.measured = true;
+        final TransferRates.Figures figures = TransferRates.SHARED.moving(rateKey, SystemClock.elapsedRealtime(),
+                                                                          e.done, e.total);
+        if (figures.etaSeconds < 0L)
         {
             e.note = context.getString(R.string.air_file_left_format,
                                        AirByteSize.text(context, Math.max(0L, e.total - e.done)));
-            e.bar = true;
+            return;
         }
+        e.note = context.getString(R.string.air_file_progress_format, AirByteSize.text(context, e.done),
+                                   AirByteSize.text(context, e.total),
+                                   AirByteSize.text(context, Math.round(figures.bytesPerSecond)),
+                                   etaText(context, figures.etaSeconds));
+    }
+
+    /** The time left in words (section 6, words): "less than a minute", "5 min", "1 h 30 min", "more than a day". */
+    static String etaText(final Context context, final long seconds)
+    {
+        final Resources res = context.getResources();
+        return TransferRates.etaText(LargeFileRules.etaWords(seconds),
+                                     context.getString(R.string.air_file_eta_less_than_minute),
+                                     n -> res.getQuantityString(R.plurals.air_file_eta_minutes, n, n),
+                                     n -> res.getQuantityString(R.plurals.air_file_eta_hours, n, n),
+                                     context.getString(R.string.air_file_eta_hours_minutes_format),
+                                     context.getString(R.string.air_file_eta_more_than_day));
+    }
+
+    /** The pass of a person's file in TransferRates: one a message. */
+    static String directRateKey(final Message m)
+    {
+        return "m" + m.id;
+    }
+
+    /** The pass of a group's file in TransferRates: one a message, apart from a person's of the same row id. */
+    static String groupRateKey(final GroupMessage m)
+    {
+        return "g" + m.id;
     }
 
     private static void sayFailed(final Context context, final Entry e)
@@ -1450,6 +1502,8 @@ final class AirFileEntry
         CharSequence note;
         boolean noteDanger;
         boolean bar;
+        /** Under way, its speed measured (sayLeft): otherwise its pass in TransferRates ends. */
+        boolean measured;
         @Nullable
         View.OnClickListener accept;
         @Nullable

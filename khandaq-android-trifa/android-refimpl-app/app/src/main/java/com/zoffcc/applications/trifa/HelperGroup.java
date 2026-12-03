@@ -8871,6 +8871,11 @@ public class HelperGroup
 
     private static final ConcurrentHashMap<String, Long> ngc_progress_refresh_ts = new ConcurrentHashMap<>();
     private static final long PROGRESS_REFRESH_MIN_INTERVAL_MS = 300L;
+    /**
+     * KHANDAQ (task 14, docs/LARGE-FILES.md section 6): the progress steps of one file, its bytes, speed and time left,
+     * are drawn at most twice a second, as a person's file is (MainActivity.UPDATE_MESSAGES_NORMAL_MILLIS).
+     */
+    static final long PROGRESS_STEP_MIN_INTERVAL_MS = 500L;
     /** Appended to the key of a file in ngc_progress_refresh_ts for its progress steps (post_group_file_progress_refresh). */
     private static final String PROGRESS_STEP_KEY = "#step";
 
@@ -8925,7 +8930,8 @@ public class HelperGroup
         final String refreshKey = ngc_file_progress_key(groupId, msgIdHash) + (progressOnly ? PROGRESS_STEP_KEY : "");
         final long nowRefresh = System.currentTimeMillis();
         final Long lastRefresh = ngc_progress_refresh_ts.get(refreshKey);
-        if (lastRefresh != null && (nowRefresh - lastRefresh) < PROGRESS_REFRESH_MIN_INTERVAL_MS)
+        final long minInterval = progressOnly ? PROGRESS_STEP_MIN_INTERVAL_MS : PROGRESS_REFRESH_MIN_INTERVAL_MS;
+        if (lastRefresh != null && (nowRefresh - lastRefresh) < minInterval)
         {
             return;
         }

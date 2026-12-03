@@ -252,6 +252,10 @@ Sizes and speed are in decimal units ("1.2 MB/s"). The figures are redrawn at mo
 | About %1 to send to the group. | Отправка в группу займёт около %1. | سيستغرق الإرسال إلى المجموعة نحو %1. | 发送到群组大约需要 %1。 |
 | %1 of %2, %3/s, %4 left | %1 из %2, %3/с, осталось %4 | %1 من %2، %3/ث، المتبقي %4 | %1 / %2，%3/秒，剩余 %4 |
 | less than a minute | меньше минуты | أقل من دقيقة | 不到一分钟 |
+| %1 min | %1 мин | %1 دقيقة (two: %1 دقيقتان, 3 to 10: %1 دقائق) | %1 分钟 |
+| %1 h | %1 ч | %1 ساعة (two: %1 ساعتان, 3 to 10: %1 ساعات) | %1 小时 |
+| %1 %2 (hours, then minutes: "1 h 30 min") | %1 %2 | %1 و%2 | %1 %2 |
+| more than a day | больше суток | أكثر من يوم | 超过一天 |
 | Waiting for the connection | Ждём соединения | بانتظار الاتصال | 正在等待连接 |
 | Keep Khandaq open until the file is sent | Не закрывайте Khandaq, пока файл не отправится | أبقِ Khandaq مفتوحًا حتى يُرسَل الملف | 请保持 Khandaq 打开，直到文件发送完成 |
 

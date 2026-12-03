@@ -98,6 +98,12 @@ needs sections 2 and 3.
 
 ## 5. The desktop update manifest
 
+**Since task 15** a second manifest stands beside this one: `khandaq-update.json`, the manifest of every platform,
+signed by the same key in the namespace `khandaq-update`, which the Android, iOS and new desktop apps read. Its
+contract, release steps and checks are [UPDATES.md](UPDATES.md). Its desktop entries are copied from this file on
+every deploy, so the two never name different bytes. This file stays exactly as described below for the desktops
+that read it, and a key rotation now has to reach the phones too (UPDATES.md, section 2.3).
+
 KHANDAQ (0.2.66). The desktop app checks for a newer release by itself and installs one when the
 person presses Update. What it trusts is `https://khandaq.org/downloads/khandaq-desktop-update.json`,
 and only once the release key's signature over it, `khandaq-desktop-update.json.sig`, verifies with

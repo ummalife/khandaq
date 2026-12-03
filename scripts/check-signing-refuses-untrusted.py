@@ -165,6 +165,7 @@ def main() -> int:
         dl7, keydir7 = fresh(tmp, "update-manifest", key_from=keydir)
         manifest = dl7 / "khandaq-desktop-update.json"
         manifest.write_bytes(b'{"schema": "khandaq-desktop-update/1"}\n')
+        (dl7 / "khandaq-update.json").write_bytes(b'{"schema": "khandaq-update/2"}\n')
         r = run(dl7, keydir7)
 
         def verifies(path: Path, namespace: str) -> bool:
@@ -175,16 +176,20 @@ def main() -> int:
                     stdin=data, capture_output=True, timeout=60).returncode == 0
 
         installer = dl7 / "khandaq-windows-installer.exe"
-        if r.returncode != 0 or not (dl7 / "khandaq-desktop-update.json.sig").is_file():
-            failures.append(f"the update manifest was not signed: {(r.stderr or r.stdout).strip()[:200]}")
-        elif not verifies(manifest, "khandaq-desktop-update"):
-            failures.append("the update manifest is not signed in the namespace the app verifies")
-        elif verifies(manifest, "khandaq-release"):
-            failures.append("the update manifest's signature also passes as a download's")
-        elif verifies(installer, "khandaq-desktop-update"):
-            failures.append("a download's signature passes as the update manifest's")
+        # KHANDAQ (task 15): and the manifest of every platform, which all the apps verify, in its own.
+        every = dl7 / "khandaq-update.json"
+        namespaces = {installer: "khandaq-release", manifest: "khandaq-desktop-update", every: "khandaq-update"}
+        if r.returncode != 0 or not (dl7 / "khandaq-desktop-update.json.sig").is_file() \
+                or not (dl7 / "khandaq-update.json.sig").is_file():
+            failures.append(f"the update manifests were not signed: {(r.stderr or r.stdout).strip()[:200]}")
         else:
-            print("  ok: the update manifest is signed in its own namespace, and no signature crosses")
+            crossed = [f"{path.name} in {namespace}" for path in namespaces for namespace in namespaces.values()
+                       if verifies(path, namespace) != (namespace == namespaces[path])]
+            if crossed:
+                failures.append("a signature is missing from its own namespace or passes in another: "
+                                + ", ".join(crossed))
+            else:
+                print("  ok: each update manifest is signed in its own namespace, and no signature crosses")
 
         # --- 8. No key on this machine: stop, and make none. The signer used to make a new key
         # here, copy its public half over KHANDAQ-RELEASE-SIGNING.pub and sign with it: run on any

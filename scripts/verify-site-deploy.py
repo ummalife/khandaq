@@ -55,6 +55,7 @@ from pathlib import Path
 _sys.path.insert(0, str(Path(__file__).resolve().parent))
 import tls_probe  # noqa: E402
 import desktop_update_manifest as update_manifest  # noqa: E402
+import update_manifest as update_manifest_v2  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_BASE = "https://khandaq.org"
@@ -140,14 +141,14 @@ def checks_bump() -> None:
     checks += 1
 
 
-def get(url: str, *, method: str = "GET", allow_redirect: bool = False):
+def get(url: str, *, method: str = "GET", allow_redirect: bool = False, headers: dict | None = None):
     """Return (status, headers, body). Redirects are NOT followed unless asked."""
     class NoRedirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self, *a, **k):  # noqa: D102
             return None
 
     opener = urllib.request.build_opener() if allow_redirect else urllib.request.build_opener(NoRedirect)
-    req = urllib.request.Request(url, method=method, headers={"User-Agent": "khandaq-deploy-verify/1"})
+    req = urllib.request.Request(url, method=method, headers={"User-Agent": "khandaq-deploy-verify/1", **(headers or {})})
     try:
         with opener.open(req, timeout=30) as resp:
             return resp.status, {k.lower(): v for k, v in resp.headers.items()}, resp.read()
@@ -513,11 +514,101 @@ def check_update_manifest(base: str, sums_body: bytes | None, exact: bool, kept:
             fail("the served update manifest is not the one in this checkout")
 
 
+def check_update_manifest_v2(base: str, exact: bool, kept: bool = False) -> None:
+    """KHANDAQ (task 15): the update manifest of every platform (scripts/generate-update-manifest.py,
+    docs/UPDATES.md), as the apps get it. The release key's signature verifies with allowed_signers
+    from this repository in the namespace khandaq-update, and a copy with one bit flipped does not;
+    the apps read the whole of it; its desktop entries name the bytes the desktop manifest served
+    beside it names; and the server sends no ETag, sends the serial as Last-Modified and answers that
+    date in If-Modified-Since with 304, which is all an app sends to learn that nothing changed.
+    kept: the deploy left the live one as it was, so it need not be this checkout's."""
+    um = update_manifest_v2
+    downloads = ROOT / "web" / "downloads"
+    local = downloads / um.MANIFEST_NAME
+    url = f"{base}/downloads/{um.MANIFEST_NAME}"
+    status, headers, served = get(url)
+    if status == 404 and not local.is_file():
+        print("  note: no update manifest of every platform is published, and this checkout has none yet")
+        return
+    if status != 200 or not served:
+        fail(f"/downloads/{um.MANIFEST_NAME} returned {status} with {len(served)} bytes")
+        return
+    status, _, signature = get(f"{base}/downloads/{um.SIGNATURE_NAME}")
+    if status != 200:
+        fail(f"/downloads/{um.SIGNATURE_NAME} returned {status}: every app refuses an unsigned manifest")
+        return
+    tampered = bytearray(served)
+    tampered[len(tampered) // 2] ^= 0x01
+    try:
+        with tempfile.TemporaryDirectory(prefix="khandaq-update-manifest-v2-") as work:
+            signature_path = Path(work) / um.SIGNATURE_NAME
+            signature_path.write_bytes(signature)
+            good, detail = um.verify_signature(downloads / "allowed_signers", signature_path, served)
+            forged, _ = um.verify_signature(downloads / "allowed_signers", signature_path, bytes(tampered))
+    except (OSError, subprocess.SubprocessError) as exc:
+        fail(f"the signature of {um.MANIFEST_NAME} could not be checked ({exc})")
+        return
+    if not good:
+        fail(f"the signature of {um.MANIFEST_NAME} does not verify with the release key ({detail})")
+        return
+    if forged:
+        fail(f"a copy of {um.MANIFEST_NAME} with one bit flipped verified too: this check proves nothing")
+        return
+    ok(f"{um.MANIFEST_NAME}: the release key's signature verifies (namespace {um.NAMESPACE})")
+    try:
+        manifest = json.loads(served)
+    except ValueError as exc:
+        fail(f"{um.MANIFEST_NAME} does not parse ({exc})")
+        return
+    errors = um.validate(manifest)
+    if errors:
+        fail(f"{um.MANIFEST_NAME} would not reach the apps whole: " + "; ".join(errors))
+        return
+    status, _, v1_body = get(f"{base}/downloads/{update_manifest.MANIFEST_NAME}")
+    try:
+        v1 = json.loads(v1_body) if status == 200 else {}
+    except ValueError:
+        v1 = {}
+    differ = []
+    for (platform, channel), name in um.FROM_V1.items():
+        entry = manifest["platforms"].get(platform, {}).get("channels", {}).get(channel)
+        source = (v1.get("platforms") or {}).get(name)
+        if entry is not None and (source is None or any(entry[f] != source.get(f)
+                                                        for f in ("version", "file", "size", "sha256"))):
+            differ.append(f"{platform}/{channel}")
+    if differ:
+        fail(f"{um.MANIFEST_NAME}: the desktop entries {', '.join(differ)} do not name the bytes "
+             f"{update_manifest.MANIFEST_NAME} names")
+    else:
+        ok(f"{um.MANIFEST_NAME}: its desktop entries name the bytes of {update_manifest.MANIFEST_NAME}")
+    since = dt.datetime.fromtimestamp(manifest["serial"], dt.timezone.utc).strftime("%a, %d %b %Y %H:%M:%S GMT")
+    if "etag" in headers:
+        fail(f"{um.MANIFEST_NAME} is served with an ETag, a validator that could tell one app from another "
+             f"(etag off in its location)")
+    elif headers.get("last-modified") != since:
+        fail(f"{um.MANIFEST_NAME}: Last-Modified is {headers.get('last-modified')!r}, not its serial {since!r} "
+             f"(the deploy sets the file's mtime to it)")
+    else:
+        status, _, body = get(url, headers={"If-Modified-Since": since})
+        if status != 304 or body:
+            fail(f"{um.MANIFEST_NAME}: If-Modified-Since of its serial gave {status}, not 304 "
+                 f"(if_modified_since before in its location)")
+        else:
+            ok(f"{um.MANIFEST_NAME}: no ETag, Last-Modified is the serial, and an app that has it gets 304")
+    if exact and local.is_file() and local.read_bytes() != served:
+        if kept:
+            print(f"  note: the served {um.MANIFEST_NAME} is not the one in this checkout; this deploy left it")
+        else:
+            fail(f"the served {um.MANIFEST_NAME} is not the one in this checkout")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default=DEFAULT_BASE)
     ap.add_argument("--sha", default=None, help="ожидаемый git SHA (по умолчанию — HEAD этого checkout)")
     ap.add_argument("--skip-tls", action="store_true", help="пропустить проверку версий TLS")
+    ap.add_argument("--kept-update-v2", action="store_true",
+                    help="the deploy left the live khandaq-update.json as it was: it need not be this checkout's")
     ap.add_argument("--kept-update-manifest", action="store_true",
                     help="the deploy left the live desktop update manifest as it was (it staged no "
                          "desktop download, or it is a rollback): it need not be this checkout's")
@@ -724,6 +815,8 @@ def main() -> int:
     # 5a. the manifest the desktop app updates from
     print("-- desktop update manifest")
     check_update_manifest(base, sums_body, exact=expected_sha is not None, kept=args.kept_update_manifest)
+    print("-- update manifest of every platform")
+    check_update_manifest_v2(base, exact=expected_sha is not None, kept=args.kept_update_v2)
 
     # 5b. the push relay, from outside
     #

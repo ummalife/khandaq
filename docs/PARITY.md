@@ -107,7 +107,7 @@ and `?`.
 | SET-04 | Download rules, service messages on or off | yes | yes | yes | yes | yes | |
 | SET-05 | Launch screen in the theme chosen in the app | part | no | ? | ? | ? | Android 12 and later; an older one draws the launch screen itself, in the theme of the phone, and takes no other. iOS: 0.3.0. The desktop: the first frame of the window in the dark theme is to be looked at, on Windows first. |
 | SYS-01 | Share into Khandaq from another program | yes | yes | part | part | part | Wave 3. A computer takes dropped and pasted files. |
-| SYS-02 | Updates | n/a | n/a | yes | yes | yes | The stores update the phones. |
+| SYS-02 | Updates: a check, the window, Update by channel ([UPDATES.md](UPDATES.md)) | no | no | part | part | part | Task 15. The contract, its vectors (`tools/updates/`) and the release side of `khandaq-update.json` are in. The desktop checks and installs from its older manifest, with no window, Later, types or rollout; next the desktop reads `khandaq-update.json`, then Android (with Play Core) and iOS. The stores still update the phones by themselves. |
 | PWR-01 | Little work in the background | part | part | part | part | part | Android in tests, the desktop and iOS written. |
 
 ## Waves
@@ -137,6 +137,11 @@ release. Nothing is listed as tested without a run.
 
 ## Not tested
 
+- SYS-02, the release side of the update manifest of every platform (task 15): its generator, the store answers,
+  the signer's namespaces, the checksum list and the vectors ran on fake checkouts and throwaway keys on a Mac. Not
+  run: a deploy (`deploy-site.sh`), `verify-site-deploy.py` against the site, `nginx -t` on the new locations (CI
+  runs it), and `update-store-state.py` against Google Play and App Store Connect; the first deploy with it is the
+  lead's.
 - The matrix was made on 1 December 2026 by reading the code and the texts of the three clients at `007466de`. It was
   not made by running them, so a `yes` can still hide a defect on one platform.
 - Linux: the client is built and its tests run in a container. No run on a Linux desktop is recorded here yet.

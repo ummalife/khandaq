@@ -1,0 +1,38 @@
+{
+  "enabled": true,
+  "platforms": {
+    "android": {
+      "enabled": true,
+      "channels": {
+        "play": {"build": 10840, "kind": "regular", "rollout": 100, "remindHours": 72, "minimum": null}
+      }
+    },
+    "ios": {
+      "enabled": true,
+      "channels": {
+        "appstore": null,
+        "testflight": {"build": 143031, "kind": "regular", "rollout": 100, "remindHours": 72, "minimum": null}
+      }
+    },
+    "windows": {
+      "enabled": true,
+      "channels": {
+        "installer": {"kind": "regular", "rollout": 100, "remindHours": 72, "minimum": null},
+        "zip": {"kind": "regular", "rollout": 100, "remindHours": 72, "minimum": null}
+      }
+    },
+    "macos": {
+      "enabled": true,
+      "channels": {
+        "zip": {"kind": "regular", "rollout": 100, "remindHours": 72, "minimum": null}
+      }
+    },
+    "linux": {
+      "enabled": true,
+      "channels": {
+        "deb": {"kind": "regular", "rollout": 100, "remindHours": 72, "minimum": null},
+        "portable": {"kind": "regular", "rollout": 100, "remindHours": 72, "minimum": null}
+      }
+    }
+  }
+}

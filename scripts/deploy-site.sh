@@ -220,6 +220,30 @@ if [[ ${#UPDATE_STAGED[@]} -gt 0 ]]; then
   python3 "$ROOT/scripts/generate-desktop-update-manifest.py" "${UPDATE_STAGED[@]}"
 fi
 
+# KHANDAQ (task 15): the update manifest of every platform (docs/UPDATES.md), which the Android, iOS
+# and new desktop apps read. Written on every deploy, after the desktop one, whose entries it copies:
+# a change of config/updates/policy.json or a phone build its store now has is a release of its own.
+# A phone build comes in only with what the stores say (KHANDAQ_STORE_STATE: the file
+# scripts/update-store-state.py writes on this machine); without it every phone entry stays as the
+# manifest before has it. A new minimum, which blocks the apps below it, needs its channel named in
+# KHANDAQ_ALLOW_MINIMUM ("android/play ios/appstore"). Unchanged, the file keeps its serial, its bytes
+# and its signature; changed, it gets a higher serial and loses its old signature, and the signer
+# below signs it in the namespace khandaq-update.
+echo "==> Update manifest of every platform"
+UPDATE_V2=(python3 "$ROOT/scripts/generate-update-manifest.py")
+if [[ -n "${KHANDAQ_STORE_STATE:-}" ]]; then
+  UPDATE_V2+=(--store-state "$KHANDAQ_STORE_STATE")
+fi
+for allowed in ${KHANDAQ_ALLOW_MINIMUM:-}; do
+  UPDATE_V2+=(--allow-minimum "$allowed")
+done
+UPDATE_V2_BEFORE="$(shasum -a 256 "$DL/khandaq-update.json" 2>/dev/null || true)"
+"${UPDATE_V2[@]}"
+UPDATE_V2_WRITTEN=0
+if [[ "$(shasum -a 256 "$DL/khandaq-update.json" 2>/dev/null || true)" != "$UPDATE_V2_BEFORE" ]]; then
+  UPDATE_V2_WRITTEN=1
+fi
+
 # KHANDAQ (audit 2026-08-20): MERGE the checksum list, never blindly overwrite it.
 #
 # This used to be a plain `shasum -a 256 khandaq-* > SHA256SUMS.txt`, computed over whatever
@@ -246,6 +270,7 @@ merge_checksums() {
       for name in khandaq-*; do
         case "$name" in
           khandaq-desktop-update.json|khandaq-desktop-update.json.sig) continue ;;
+          khandaq-update.json|khandaq-update.json.sig) continue ;;
         esac
         [[ -f "$name" ]] && shasum -a 256 "$name"
       done 2>/dev/null | sort -u > "$fresh" || true
@@ -265,6 +290,7 @@ merge_checksums() {
             function fname(s) { sub(/^[0-9a-fA-F]+[ \t]+\*?/, "", s); return s }
             NR == FNR { republished[fname($0)] = 1; next }
             fname($0) ~ /^khandaq-desktop-update\.json/ { next }
+            fname($0) ~ /^khandaq-update\.json/ { next }
             !(fname($0) in republished)
           ' "$fresh" SHA256SUMS.txt >> "$fresh" || true
         fi
@@ -301,6 +327,8 @@ for name in $REMOTE_FILES; do
     # KHANDAQ (0.2.66): the update manifest is committed with its signature and written only from
     # artifacts built here; a copy from the server is never taken.
     khandaq-desktop-update.json) continue ;;
+    # KHANDAQ (task 15): nor of the manifest of every platform, written above.
+    khandaq-update.json) continue ;;
   esac
   if [[ ! -f "$DL/$name" ]]; then
     echo "    fetching $name"
@@ -343,6 +371,29 @@ if [[ ${#UPDATE_STAGED[@]} -gt 0 ]]; then
 else
   echo "==> Desktop update manifest: nothing staged from dist/, the live one stays as it is"
 fi
+
+# KHANDAQ (task 15): the manifest of every platform against the live one, copied over ssh for this
+# comparison and nothing else. It goes up when it differs from the live one and takes nothing back
+# from it: not the serial, and no channel's version or build. When the live one is newer and this run
+# changed nothing (a checkout from before the last release), the live one stays; when this run wrote
+# a manifest that would take something back, the deploy stops.
+echo "==> Update manifest of every platform against the live one"
+python3 "$ROOT/scripts/generate-update-manifest.py" --check
+LIVE_V2="$(mktemp -d "${TMPDIR:-/tmp}/khandaq-live-update-v2.XXXXXX")"
+ssh "$REMOTE" "if [ -e '$REMOTE_SITE_DIR/downloads/khandaq-update.json' ]; then cat '$REMOTE_SITE_DIR/downloads/khandaq-update.json'; fi" > "$LIVE_V2/live.json"
+UPDATE_V2_UPLOAD=0
+if cmp -s "$DL/khandaq-update.json" "$LIVE_V2/live.json"; then
+  echo "    the live one is this one"
+elif python3 "$ROOT/scripts/generate-update-manifest.py" --against-live "$LIVE_V2/live.json"; then
+  UPDATE_V2_UPLOAD=1
+elif [[ $UPDATE_V2_WRITTEN -eq 0 ]]; then
+  echo "    the live one is newer than this checkout's and this run changed nothing: it stays as it is"
+else
+  rm -rf "$LIVE_V2"
+  echo "ERROR: khandaq-update.json would take back what the live one gives (above); the deploy stops" >&2
+  exit 1
+fi
+rm -rf "$LIVE_V2"
 
 # KHANDAQ (re-audit 2026-08-22, K-05): sign what is about to be published, with a key that is not
 # this web server. A checksum list beside a download is an integrity check, not a trust anchor —
@@ -478,6 +529,7 @@ for f in "$DL"/*; do
   [[ -f "$f" ]] || continue
   case "$(basename "$f")" in
     khandaq-desktop-update.json|khandaq-desktop-update.json.sig) continue ;;
+    khandaq-update.json|khandaq-update.json.sig) continue ;;
   esac
   DOWNLOADS+=("$f")
 done
@@ -502,6 +554,22 @@ if [[ ${#UPDATE_STAGED[@]} -gt 0 ]]; then
     mv -f '$UPDATE_INCOMING/khandaq-desktop-update.json.sig' '$REMOTE_SITE_DIR/downloads/khandaq-desktop-update.json.sig'
     mv -f '$UPDATE_INCOMING/khandaq-desktop-update.json' '$REMOTE_SITE_DIR/downloads/khandaq-desktop-update.json'
     rm -rf '$UPDATE_INCOMING'"
+fi
+# KHANDAQ (task 15): the manifest of every platform the same way, after the desktop one whose bytes it
+# names. Its mtime is its serial: nginx sends it as Last-Modified and answers an app's
+# If-Modified-Since (the date of the serial it verified) with 304 while the file is the same
+# (infra/nginx/khandaq-static-site.locations.conf).
+if [[ $UPDATE_V2_UPLOAD -eq 1 ]]; then
+  echo "==> Update manifest of every platform, last"
+  UPDATE_V2_SERIAL="$(python3 -c 'import json, sys; print(int(json.load(open(sys.argv[1]))["serial"]))' "$DL/khandaq-update.json")"
+  UPDATE_V2_INCOMING="$REMOTE_SITE_DIR.incoming-update-v2"
+  ssh "$REMOTE" "rm -rf '$UPDATE_V2_INCOMING' && mkdir -p '$UPDATE_V2_INCOMING'"
+  scp -p "$DL/khandaq-update.json.sig" "$DL/khandaq-update.json" "$REMOTE:$UPDATE_V2_INCOMING/"
+  ssh "$REMOTE" "set -e
+    touch -m -d '@$UPDATE_V2_SERIAL' '$UPDATE_V2_INCOMING/khandaq-update.json'
+    mv -f '$UPDATE_V2_INCOMING/khandaq-update.json.sig' '$REMOTE_SITE_DIR/downloads/khandaq-update.json.sig'
+    mv -f '$UPDATE_V2_INCOMING/khandaq-update.json' '$REMOTE_SITE_DIR/downloads/khandaq-update.json'
+    rm -rf '$UPDATE_V2_INCOMING'"
 fi
 scp -p "$ROOT/infra/nginx/khandaq-static-site.locations.conf" "$REMOTE:/tmp/khandaq-static-site.locations.conf"
 
@@ -582,6 +650,9 @@ echo "==> Post-deploy verification over public HTTPS"
 VERIFY=(python3 "$ROOT/scripts/verify-site-deploy.py")
 if [[ ${#UPDATE_STAGED[@]} -eq 0 ]]; then
   VERIFY+=(--kept-update-manifest)
+fi
+if [[ $UPDATE_V2_UPLOAD -eq 0 ]]; then
+  VERIFY+=(--kept-update-v2)
 fi
 if ! "${VERIFY[@]}"; then
   echo "" >&2

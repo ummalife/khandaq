@@ -160,6 +160,16 @@ jobs:
           python3 scripts/check-desktop-update-key.py --self-test
           python3 scripts/generate-desktop-update-manifest.py --self-test
           python3 scripts/generate-desktop-update-manifest.py --check
+      # KHANDAQ (task 15): the update manifest of every platform (docs/UPDATES.md), which the Android,
+      # iOS and desktop apps read. The generator must refuse whatever an app would not read whole, a
+      # phone build its store does not have and a minimum nobody acknowledged; the policy and the
+      # committed manifest must be ones it takes; the store answers must be read as the stores give them.
+      - name: The update manifest of every platform must be one the apps read whole
+        run: |
+          set -euo pipefail
+          python3 scripts/generate-update-manifest.py --self-test
+          python3 scripts/generate-update-manifest.py --check
+          python3 scripts/update-store-state.py --self-test
 
   website:
     # KHANDAQ (re-audit 2026-08-22, W-01/W-03). The site's security posture used to live in a
@@ -252,6 +262,11 @@ jobs:
         run: python3 -I tools/forwards/build_forward_vectors.py --check
       - name: Web address vectors match their reference (docs/LINKS.md section 16)
         run: python3 -I tools/links/build_url_end_vectors.py --check
+      - name: Update vectors match their reference, and the signature vectors verify (docs/UPDATES.md)
+        run: |
+          set -euo pipefail
+          python3 -I tools/updates/build_update_vectors.py --check
+          python3 -I tools/updates/build_sshsig_vectors.py --check
 
   android-unit-tests:
     # KHANDAQ (re-audit 2026-08-22, S-01). The 172 JVM tests existed and ran only on a TAG, inside

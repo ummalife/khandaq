@@ -62,6 +62,7 @@ private slots:
     void memberRowSaysTheRoleAndThePresence();
     void membersSayNoPresenceWhileOurNodeIsNotOnline();
     void whatWaitedGoesOnceTheMembersStopComingBack();
+    void aMemberWhoLeftAndCameBackIsNoMemberWhoCame();
     void toneFollowsTheGroupKeyWhenKnown();
     void headerAndHintCountTheMembersAndTheOnesOnline();
     void everyoneOnlineNobodyOnlineAloneAndNotConnected();
@@ -510,6 +511,44 @@ void TestAirGroup::whatWaitedGoesOnceTheMembersStopComingBack()
     quick.setOnline(true, 100);
     QCOMPARE(quick.leftMs(100), qint64{40});
     QVERIFY(quick.settled(140));
+}
+
+/**
+ * KHANDAQ (UX-1, 03.12.2026, head-and-field, "Our own node is off or connecting"): a member who left
+ * after our own node came back, and came back again, is no member who came. The count is set
+ * against the most it was since the node came back, as on iOS and Android (GroupResendSettle), not
+ * against the count told last: a member whose link flickers would put the queue off to 15 s.
+ */
+void TestAirGroup::aMemberWhoLeftAndCameBackIsNoMemberWhoCame()
+{
+    Air::NodeReturn node;
+    node.setOnline(false, 0);
+    node.setOnline(true, 10000);
+    node.setMembers(3, 10000);
+    // One leaves at 11 s and is back at 12 s: three quiet seconds from 10 s all the same.
+    node.setMembers(2, 11000);
+    node.setMembers(3, 12000);
+    QCOMPARE(node.leftMs(12000), qint64{1000});
+    QVERIFY(!node.settled(12999));
+    QVERIFY(node.settled(13000));
+
+    // One more than the most is a member who came, though one left before.
+    node.setOnline(false, 20000);
+    node.setOnline(true, 30000);
+    node.setMembers(3, 30000);
+    node.setMembers(1, 31000);
+    node.setMembers(3, 32000);
+    QCOMPARE(node.leftMs(32000), qint64{1000});
+    node.setMembers(4, 32500);
+    QCOMPARE(node.leftMs(32500), qint64{3000});
+    QVERIFY(!node.settled(35499));
+    QVERIFY(node.settled(35500));
+
+    // The most goes with our node: after the next return the first count is growth again.
+    node.setOnline(false, 40000);
+    node.setOnline(true, 50000);
+    node.setMembers(2, 51000);
+    QCOMPARE(node.leftMs(51000), qint64{3000});
 }
 
 void TestAirGroup::toneFollowsTheGroupKeyWhenKnown()

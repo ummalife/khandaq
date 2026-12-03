@@ -302,7 +302,7 @@ void NodeReturn::setOnline(bool online_, qint64 nowMs)
     backMs = nowMs;
     grewMs = nowMs;
     // The members it confirms from here on are the ones that came back.
-    last = 0;
+    most = 0;
 }
 
 void NodeReturn::setMembers(int confirmed, qint64 nowMs)
@@ -310,10 +310,13 @@ void NodeReturn::setMembers(int confirmed, qint64 nowMs)
     if (settling && leftMs(nowMs) == 0) {
         settling = false;
     }
-    if (confirmed > last && settling) {
+    if (confirmed <= most) {
+        return;
+    }
+    if (settling) {
         grewMs = nowMs;
     }
-    last = confirmed;
+    most = confirmed;
 }
 
 bool NodeReturn::isOnline() const

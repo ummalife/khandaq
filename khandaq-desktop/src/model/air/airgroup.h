@@ -242,9 +242,11 @@ bool groupTakesText(int connection, quint32 peerCount);
  * online may go into a group. toxcore sends a group packet only to the members it has confirmed at
  * that moment, and they come back one by one once our node is: on Android a text went 2 s after the
  * node was back, most likely before the founder was among them, and the founder never got it.
- * What waits goes once the count of the confirmed members has not grown for quietMs, or longestMs
- * after the node came back, whichever comes first; a member who comes after that holds nothing
- * back. Times are milliseconds of a steady clock. Online, and settled, until told otherwise.
+ * What waits goes once the count of the confirmed members has not grown past the most it was since
+ * the node came back for quietMs, or longestMs after the node came back, whichever comes first: a
+ * member who left and came back is no member who came, as on iOS and Android. A member who comes
+ * after that holds nothing back. Times are milliseconds of a steady clock. Online, and settled,
+ * until told otherwise.
  */
 class NodeReturn
 {
@@ -280,8 +282,11 @@ private:
     bool settling = false;
     qint64 backMs = 0;
     qint64 grewMs = 0;
-    /** The count told last: one more than it is a member who came. */
-    int last = 0;
+    /**
+     * The most members confirmed since our node came back: one more than it is a member who came,
+     * one who left and came back is not.
+     */
+    int most = 0;
 };
 
 /**

@@ -65,29 +65,31 @@ public class TransferProgressWordsTest
     @Test
     public void the_time_left_comes_3_s_into_a_pass_and_a_stop_or_fewer_bytes_start_another()
     {
+        // 10 kB/s, over the speed that counts as 0 (TransferRates.STILL_BYTES_PER_SECOND).
         final TransferRates rates = new TransferRates();
-        rates.moving(FILE, 0L, 0L, 10_000L);
-        rates.moving(FILE, 1000L, 1000L, 10_000L);
-        assertEquals(-1L, rates.moving(FILE, 2000L, 2000L, 10_000L).etaSeconds);
-        assertEquals("ceil(7000 / 1000)", 7L, rates.moving(FILE, 3000L, 3000L, 10_000L).etaSeconds);
+        rates.moving(FILE, 0L, 0L, 100_000L);
+        rates.moving(FILE, 1000L, 10_000L, 100_000L);
+        assertEquals(-1L, rates.moving(FILE, 2000L, 20_000L, 100_000L).etaSeconds);
+        assertEquals("ceil(70000 / 10000)", 7L, rates.moving(FILE, 3000L, 30_000L, 100_000L).etaSeconds);
 
         // Paused, waiting or failed (the entry stops the pass): the speed and the time start again.
         rates.stopped(FILE);
-        final TransferRates.Figures resumed = rates.moving(FILE, 60_000L, 3000L, 10_000L);
+        final TransferRates.Figures resumed = rates.moving(FILE, 60_000L, 30_000L, 100_000L);
         assertEquals(0.0, resumed.bytesPerSecond, 0.0);
         assertEquals(-1L, resumed.etaSeconds);
-        assertEquals(-1L, rates.moving(FILE, 62_000L, 5000L, 10_000L).etaSeconds);
-        assertEquals("ceil(4000 / 1000)", 4L, rates.moving(FILE, 63_000L, 6000L, 10_000L).etaSeconds);
+        assertEquals(-1L, rates.moving(FILE, 62_000L, 50_000L, 100_000L).etaSeconds);
+        assertEquals("ceil(40000 / 10000)", 4L, rates.moving(FILE, 63_000L, 60_000L, 100_000L).etaSeconds);
 
         // A transfer offered again from its start.
-        assertEquals(-1L, rates.moving(FILE, 64_000L, 0L, 10_000L).etaSeconds);
+        assertEquals(-1L, rates.moving(FILE, 64_000L, 0L, 100_000L).etaSeconds);
         // A speed of 0 has no time left.
         final TransferRates still = new TransferRates();
         for (long t = 0L; t <= 5000L; t += 1000L)
         {
-            assertEquals(-1L, still.moving(FILE, t, 0L, 10_000L).etaSeconds);
+            assertEquals(-1L, still.moving(FILE, t, 0L, 100_000L).etaSeconds);
         }
     }
+
 
     @Test
     public void two_gib_at_the_pace_of_a_relay_take_about_nine_hours()

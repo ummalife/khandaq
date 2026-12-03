@@ -615,6 +615,15 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     NS_SWIFT_NAME(takeWaitingFileReply(for:friend:));
 @end
 
+// Task 14, step 0: the person's Pause and Resume of a file and the friend's, as PersonFileStateTests gives them to a file
+// that has ended; the queue holds the transfers under way.
+@interface OCTSubmanagerFilesImpl (PersonFileState)
+@property (strong, nonatomic, readonly) NSOperationQueue *queue;
+- (BOOL)pauseFileTransfer:(BOOL)pause message:(OCTMessageAbstract *)message error:(NSError **)error;
+- (void)tox:(OCTTox *)tox fileReceiveControl:(OCTToxFileControl)control friendNumber:(OCTToxFriendNumber)friendNumber
+    fileNumber:(OCTToxFileNumber)fileNumber;
+@end
+
 // KHANDAQ (msgV3 receipt shown as "_"): the 1:1 message receive path and the msgV3 receipt sender,
 // declared here so MsgV3ReceiptTests can check which message gets a receipt. cType is a
 // TOX_MESSAGE_TYPE (0 normal, 1 action, 2 receipt).

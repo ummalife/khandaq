@@ -1366,3 +1366,313 @@ class PickedFileConfirmationTests: XCTestCase {
         return unsafeBitCast(cls, to: type)
     }
 }
+
+
+/**
+ KHANDAQ (task 14, step 0): Pause and Resume are for a file on its way. A file that has ended, cancelled or here whole,
+ keeps its state whatever bits of pausedBy it carries: under the button of its row, in objcTox, and when the friend's
+ Pause or Resume comes late for it. A late Resume took the person's no to a file of theirs (pausedBy Connection on a
+ cancelled file) and showed the file as coming; a late Pause showed a file that ended as paused.
+ */
+final class PersonFileStateTests: XCTestCase {
+    private var directories: [URL] = []
+    private var kept: [AnyObject] = []
+    private var screens: [UIViewController] = []
+    private var queues: [OperationQueue] = []
+
+    override func tearDown() {
+        for queue in queues {
+            queue.cancelAllOperations()
+            queue.isSuspended = false
+        }
+        queues = []
+        // The screens go first, then what they hold weakly: the field's manager ends its typing as it goes, through the
+        // submanager of chats (ChatInputViewManager.deinit).
+        screens = []
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        kept = []
+        for directory in directories {
+            try? FileManager.default.removeItem(at: directory)
+        }
+        directories = []
+        super.tearDown()
+    }
+
+    /// The button under a file of ours: Resume of a file the person paused, Pause of one on its way or paused by the
+    /// friend, and nothing for one that has ended.
+    func testTheButtonOfAFileThatEndedNeitherPausesNorResumesIt() throws {
+        let cases: [(type: OCTMessageFileType, pausedBy: OCTMessageFilePausedBy, asked: [Bool])] = [
+            (.paused, .user, [false]),
+            (.paused, .friend, [true]),
+            (.loading, OCTMessageFilePausedBy.none, [true]),
+            (.canceled, .user, []),
+            (.canceled, .connection, []),
+            (.ready, .user, []),
+            (.ready, OCTMessageFilePausedBy.none, []),
+        ]
+        for entry in cases {
+            let (screen, files) = try screenWithFile(entry.type, pausedBy: entry.pausedBy)
+            let table = try XCTUnwrap(find(UITableView.self, in: screen.view))
+            let cell = try XCTUnwrap((0..<table.numberOfRows(inSection: 0)).lazy.compactMap {
+                screen.tableView(table, cellForRowAt: IndexPath(row: $0, section: 0)) as? ChatGenericFileCell
+            }.first, "\(entry.type.rawValue): the chat shows no file")
+            let handle = try XCTUnwrap(cell.pauseOrResumeHandle, "\(entry.type.rawValue): the file has no Pause")
+
+            handle()
+
+            XCTAssertEqual(files.pauses, entry.asked,
+                           "type \(entry.type.rawValue), paused by \(entry.pausedBy.rawValue): the wrong control was asked")
+        }
+    }
+
+    /// objcTox: the person's Resume and Pause of a file that has ended send no control and leave its state. Resume of a
+    /// file the person paused goes, so the bed would see one.
+    func testObjcToxNeitherPausesNorResumesAFileThatEnded() throws {
+        let bed = try objcTox()
+        let paused = try bed.store(.paused, pausedBy: .user, theirs: false, fileNumber: 1)
+        try bed.files.pauseFileTransfer(false, message: paused)
+        XCTAssertEqual(bed.tox.controls, ["resume 1"], "the bed sends no Resume")
+        XCTAssertEqual(paused.messageFile?.fileType, .loading)
+
+        var fileNumber: OCTToxFileNumber = 10
+        for type in [OCTMessageFileType.canceled, .ready] {
+            for (pause, pausedBy) in [(false, OCTMessageFilePausedBy.user), (true, .friend)] {
+                fileNumber += 1
+                let ended = try bed.store(type, pausedBy: pausedBy, theirs: false, fileNumber: fileNumber)
+
+                try bed.files.pauseFileTransfer(pause, message: ended)
+
+                let what = "\(pause ? "Pause" : "Resume") of a file of type \(type.rawValue)"
+                XCTAssertEqual(ended.messageFile?.fileType, type, "\(what) changed its type")
+                XCTAssertEqual(ended.messageFile?.pausedBy, pausedBy, "\(what) changed its pausedBy")
+            }
+        }
+        XCTAssertEqual(bed.tox.controls, ["resume 1"], "a file that ended was paused or resumed")
+    }
+
+    /// The friend's Pause or Resume that comes late, for a file that has ended, leaves it: the person's no to a file of
+    /// theirs stays, and nothing ended shows as paused or coming. Their Pause of a file on its way still pauses it.
+    func testTheFriendsLatePauseOrResumeLeavesAFileThatEnded() throws {
+        let bed = try objcTox()
+        let coming = try bed.store(.loading, pausedBy: OCTMessageFilePausedBy.none, theirs: true, fileNumber: 1)
+        bed.files.tox(nil, fileReceive: .pause, friendNumber: bed.friendNumber, fileNumber: 1)
+        XCTAssertEqual(coming.messageFile?.fileType, .paused, "the bed does not pause a file on its way")
+        XCTAssertEqual(coming.messageFile?.pausedBy, .friend)
+
+        let ended: [(type: OCTMessageFileType, pausedBy: OCTMessageFilePausedBy, theirs: Bool)] = [
+            (.canceled, .connection, true),
+            (.canceled, OCTMessageFilePausedBy.none, false),
+            (.ready, OCTMessageFilePausedBy.none, true),
+            (.ready, OCTMessageFilePausedBy.none, false),
+        ]
+        var fileNumber: OCTToxFileNumber = 10
+        for entry in ended {
+            for control in [OCTToxFileControl.pause, .resume] {
+                fileNumber += 1
+                let file = try bed.store(entry.type, pausedBy: entry.pausedBy, theirs: entry.theirs, fileNumber: fileNumber)
+
+                bed.files.tox(nil, fileReceive: control, friendNumber: bed.friendNumber, fileNumber: fileNumber)
+
+                let what = "the friend's \(control == .pause ? "Pause" : "Resume") of \(entry.theirs ? "their" : "our") file "
+                    + "of type \(entry.type.rawValue)"
+                XCTAssertEqual(file.messageFile?.fileType, entry.type, "\(what) changed its type")
+                XCTAssertEqual(file.messageFile?.pausedBy, entry.pausedBy, "\(what) changed its pausedBy")
+            }
+        }
+    }
+
+    // MARK: - Helpers
+
+    /// A chat with Amina that holds one file of ours, `plan.pdf`, of `type` and `pausedBy`; the files manager keeps the
+    /// controls the screen asks for.
+    private func screenWithFile(_ type: OCTMessageFileType,
+                                pausedBy: OCTMessageFilePausedBy) throws -> (ChatPrivateController, PauseRecordingFiles) {
+        let (realmManager, chat, _) = try profile()
+        let message = try store(type, pausedBy: pausedBy, sender: nil, fileNumber: 3, in: chat, realmManager)
+        kept.append(message)
+
+        let realm: RLMRealm = realmManager.realm
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let files = PauseRecordingFiles()
+        let user = OCTSubmanagerUserMock()
+        let delegate = FileScreenDelegate()
+        let screen = ChatPrivateController(theme: ThemeAppearance.resolvedTheme(),
+                                           chat: chat,
+                                           submanagerChats: chats,
+                                           submanagerObjects: objects,
+                                           submanagerFiles: files,
+                                           submanagerUser: user,
+                                           delegate: delegate)
+        kept += [realmManager, chats, objects, files, user, delegate]
+        screens.append(screen)
+        screen.loadViewIfNeeded()
+        screen.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        screen.view.layoutIfNeeded()
+        return (screen, files)
+    }
+
+    /// objcTox's files manager over a profile of its own, with a Tox that keeps the controls it is given.
+    private func objcTox() throws -> FilesBed {
+        let (realmManager, chat, friend) = try profile()
+        let tox = FileControlTox()
+        let dataSource = FileControlDataSource(tox: tox, realmManager: realmManager)
+        let made = try GroupTestBed.appClass("OCTSubmanagerFilesImpl", as: NSObject.Type.self).init()
+        made.setValue(dataSource, forKey: "dataSource")
+        // The app's copy of the class, which this bundle's Swift does not take for its own.
+        let files = unsafeBitCast(made, to: OCTSubmanagerFilesImpl.self)
+        files.queue.isSuspended = true
+        queues.append(files.queue)
+        kept += [realmManager, dataSource, made]
+        return FilesBed(files: files, tox: tox, friend: friend) { type, pausedBy, theirs, fileNumber in
+            let message = try self.store(type, pausedBy: pausedBy, sender: theirs ? friend : nil, fileNumber: fileNumber,
+                                         in: chat, realmManager)
+            // The transfer of the file, under way as far as the queue tells: it never runs.
+            files.queue.addOperation(HeldTransfer(fileNumber: fileNumber, friendNumber: friend.friendNumber,
+                                                  messageId: message.uniqueIdentifier))
+            return message
+        }
+    }
+
+    /// A profile with Amina, friend 5, and the chat with her.
+    private func profile() throws -> (OCTRealmManager, OCTChat, OCTFriend) {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ended-file-pause-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let realmManagerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                                encryptionKey: nil))
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.nickname = "Amina"
+        friend.publicKey = String(repeating: "1A5A", count: 16)
+        friend.capabilities2 = ""
+        friend.friendNumber = 5
+        realmManager.add(friend)
+        let chat = try XCTUnwrap(realmManager.getOrCreateChat(with: friend))
+        return (realmManager, chat, friend)
+    }
+
+    /// A file as objcTox stores one, ours (`sender` nil) or the friend's, with its bytes on disk.
+    private func store(_ type: OCTMessageFileType, pausedBy: OCTMessageFilePausedBy, sender: OCTFriend?,
+                       fileNumber: OCTToxFileNumber, in chat: OCTChat,
+                       _ realmManager: OCTRealmManager) throws -> OCTMessageAbstract {
+        let directory = try XCTUnwrap(directories.last)
+        let path = directory.appendingPathComponent("\(fileNumber)-plan.pdf").path
+        try Data(repeating: 0x25, count: 4_000).write(to: URL(fileURLWithPath: path))
+        let message = try XCTUnwrap(realmManager.addMessage(withFileNumber: fileNumber, fileType: type, fileSize: 4_000,
+                                                            fileName: "plan.pdf", filePath: path, fileUTI: "com.adobe.pdf",
+                                                            chat: chat, sender: sender))
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        message.messageFile?.pausedBy = pausedBy
+        try realm.commitWriteTransaction()
+        return message
+    }
+
+    private func find<T: UIView>(_ type: T.Type, in view: UIView) -> T? {
+        return (view as? T) ?? view.subviews.lazy.compactMap { self.find(type, in: $0) }.first
+    }
+}
+
+/// objcTox's files manager of a test, its Tox, and how a file of the test is stored with its transfer under way.
+private struct FilesBed {
+    let files: OCTSubmanagerFilesImpl
+    let tox: FileControlTox
+    let friend: OCTFriend
+    let storeFile: (OCTMessageFileType, OCTMessageFilePausedBy, Bool, OCTToxFileNumber) throws -> OCTMessageAbstract
+
+    init(files: OCTSubmanagerFilesImpl, tox: FileControlTox, friend: OCTFriend,
+         storeFile: @escaping (OCTMessageFileType, OCTMessageFilePausedBy, Bool, OCTToxFileNumber) throws -> OCTMessageAbstract) {
+        self.files = files
+        self.tox = tox
+        self.friend = friend
+        self.storeFile = storeFile
+    }
+
+    var friendNumber: OCTToxFriendNumber {
+        return friend.friendNumber
+    }
+
+    func store(_ type: OCTMessageFileType, pausedBy: OCTMessageFilePausedBy, theirs: Bool,
+               fileNumber: OCTToxFileNumber) throws -> OCTMessageAbstract {
+        return try storeFile(type, pausedBy, theirs, fileNumber)
+    }
+}
+
+/// The files manager of the demo world, keeping the Pause (true) and Resume (false) the screen asks for.
+private final class PauseRecordingFiles: OCTSubmanagerFilesMock {
+    private(set) var pauses: [Bool] = []
+
+    override func pauseFileTransfer(_ pause: Bool, message: OCTMessageAbstract) throws {
+        pauses.append(pause)
+    }
+
+    override func add(_ subscriber: OCTSubmanagerFilesProgressSubscriber, forFileTransfer message: OCTMessageAbstract) throws {
+        // No progress: the test asks for none.
+    }
+}
+
+/// The chat's coordinator, asked for nothing here.
+private final class FileScreenDelegate: ChatPrivateControllerDelegate {
+    func chatPrivateControllerWillAppear(_ controller: ChatPrivateController) {}
+    func chatPrivateControllerWillDisappear(_ controller: ChatPrivateController) {}
+    func chatPrivateControllerCallToChat(_ controller: ChatPrivateController, enableVideo: Bool) {}
+    func chatPrivateControllerShowQuickLookController(_ controller: ChatPrivateController,
+                                                      dataSource: QuickLookPreviewControllerDataSource,
+                                                      selectedIndex: Int) {}
+    func chatPrivateControllerShowFriendProfile(_ controller: ChatPrivateController, forFriend friend: OCTFriend) {}
+    func chatPrivateControllerShowAttachments(_ controller: ChatPrivateController, forChat chat: OCTChat) {}
+    func chatPrivateControllerRemoveContact(_ controller: ChatPrivateController, friend: OCTFriend) {}
+}
+
+/// Stands in for OCTTox: the controls of files it is given, as "pause 3".
+private final class FileControlTox: NSObject {
+    private(set) var controls: [String] = []
+
+    @objc(fileSendControlForFileNumber:friendNumber:control:error:)
+    func fileSendControl(fileNumber: OCTToxFileNumber, friendNumber: OCTToxFriendNumber, control: OCTToxFileControl,
+                         error: NSErrorPointer) -> Bool {
+        let name = control == .resume ? "resume" : control == .pause ? "pause" : "cancel"
+        controls.append("\(name) \(fileNumber)")
+        return true
+    }
+}
+
+/// What OCTSubmanagerFilesImpl asks of OCTManager while it pauses or resumes a file.
+private final class FileControlDataSource: NSObject {
+    private let tox: FileControlTox
+    private let realmManager: OCTRealmManager
+    private let notificationCenter = NotificationCenter()
+
+    init(tox: FileControlTox, realmManager: OCTRealmManager) {
+        self.tox = tox
+        self.realmManager = realmManager
+        super.init()
+    }
+
+    @objc func managerGetTox() -> NSObject {
+        return tox
+    }
+
+    @objc func managerGetRealmManager() -> OCTRealmManager {
+        return realmManager
+    }
+
+    @objc func managerGetNotificationCenter() -> NotificationCenter {
+        return notificationCenter
+    }
+}
+
+/// A transfer under way as OCTSubmanagerFilesImpl keeps one in its queue: its id and the message it carries. The queue
+/// of the test is held, so it never runs.
+private final class HeldTransfer: Operation {
+    @objc let operationId: String
+    @objc let userInfo: NSDictionary
+
+    init(fileNumber: OCTToxFileNumber, friendNumber: OCTToxFriendNumber, messageId: String) {
+        operationId = "\(fileNumber)-\(friendNumber)"
+        userInfo = ["kMessageIdentifierKey": messageId]
+        super.init()
+    }
+}

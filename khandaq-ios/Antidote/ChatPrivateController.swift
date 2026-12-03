@@ -3272,7 +3272,12 @@ private extension ChatPrivateController {
         }
 
         model.pauseOrResumeHandle = { [weak self] in
-            let isPaused = (message.messageFile!.pausedBy.rawValue & OCTMessageFilePausedBy.user.rawValue) != 0
+            // KHANDAQ (task 14): Pause and Resume are for a file on its way. One that has ended, cancelled or here
+            // whole, keeps its state whatever bits of pausedBy it carries (the person's no to a file of theirs).
+            guard let file = message.messageFile, file.fileType != .canceled && file.fileType != .ready else {
+                return
+            }
+            let isPaused = (file.pausedBy.rawValue & OCTMessageFilePausedBy.user.rawValue) != 0
 
             do {
                 try self?.submanagerFiles.pauseFileTransfer(!isPaused, message: message)

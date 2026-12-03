@@ -704,6 +704,14 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
     [self.queue addOperation:operation];
 }
 
+// KHANDAQ (task 14): a file that has ended, cancelled or here whole, neither pauses nor resumes, by the person or by
+// the friend: the bits of pausedBy it carries (the person's no to a file of theirs) are no pause, and a control that
+// comes late for it would show it paused or coming again.
+static BOOL OCTMessageFileHasEnded(OCTMessageFile *file)
+{
+    return file.fileType == OCTMessageFileTypeCanceled || file.fileType == OCTMessageFileTypeReady;
+}
+
 - (BOOL)pauseFileTransfer:(BOOL)pause message:(nonnull OCTMessageAbstract *)message error:(NSError **)error
 {
     if (! message.messageFile) {
@@ -712,6 +720,11 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
             *error = [NSError fileTransferErrorWrongMessage:message];
         }
         return NO;
+    }
+
+    if (OCTMessageFileHasEnded(message.messageFile)) {
+        OCTLogWarn(@"message has ended, no pause or resume %ld", (long)message.messageFile.fileType);
+        return YES;
     }
 
     OCTToxFileControl control;
@@ -868,6 +881,9 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
 
     switch (control) {
         case OCTToxFileControlResume: {
+            if (OCTMessageFileHasEnded(message.messageFile)) {
+                break;
+            }
             [self updateMessageFile:message withBlock:^(OCTMessageFile *file) {
                 // KHANDAQ (0.2.57): the friend took the file again: it no longer waits for the connection.
                 file.pausedBy &= ~(OCTMessageFilePausedByFriend | OCTMessageFilePausedByConnection);
@@ -877,6 +893,9 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
             break;
         }
         case OCTToxFileControlPause: {
+            if (OCTMessageFileHasEnded(message.messageFile)) {
+                break;
+            }
             [self updateMessageFile:message withBlock:^(OCTMessageFile *file) {
                 file.pausedBy |= OCTMessageFilePausedByFriend;
                 file.fileType = OCTMessageFileTypePaused;

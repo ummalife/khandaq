@@ -354,10 +354,10 @@ public class MediaAlbumWiringTest
         assertInOrder(actions, "staticvoidsaveOne(finalContextcontext,finalObjectrow){",
                       "save(context,Collections.singletonList(cell));}",
                       "privatestaticvoidsave(finalContextcontext,finalList<MediaAlbumUi.Cell>cells){",
-                      "if(!cell.here||cell.own){continue;}", "finalStringpath=savedTo(app,cell);");
+                      "if(!cell.here){continue;}", "finalStringpath=savedTo(app,cell);");
         // One way into the gallery: the export of Save all, in savedTo only.
         assertEquals(2, actions.split("HelperGeneric.export_vfs_file_to_public_storage\\(", -1).length - 1);
-        assertTrue(body(actions, "privatestaticStringsavedTo(").contains(
+        assertTrue(body(actions, "staticStringsavedTo(").contains(
                 "HelperGeneric.export_vfs_file_to_public_storage(context,g.path_name,g.file_name);"));
         assertTrue(java("MediaAlbumViewer.java").contains(
                 "returnsavable(row)?()->MediaAlbumActions.saveOne(activity,row):null;"));
@@ -382,6 +382,36 @@ public class MediaAlbumWiringTest
                 "openVideoViewer(context,mediaPath,fresh.id,true,"));
         assertTrue(java("MediaAlbumViewer.java").contains(
                 "finalObjectrow=(page!=null)?page.rows.get(page.at):rowOf(activity.getIntent());"));
+        // KHANDAQ (task 14, 03.12.2026): ours is saved everywhere theirs is, by the same savedTo: Save all and the
+        // viewer (above), the Save button of a finished file, a selection in a chat with a person. One of ours is read
+        // by its path (OwnFileExport); one gone is counted and said as gone.
+        assertTrue(actions.contains("facts.albumSavable|=cell.here;"));
+        assertInOrder(body(actions, "staticStringsavedTo(finalContextcontext,finalMediaAlbumUi.Cellcell)"),
+                      "if(cell.own){", "if((cell.message!=null)&&cell.message.ft_outgoing_preparing){returnnull;}",
+                      "returnOwnFileExport.export(context,cell.path,cell.storageFramework,",
+                      "(cell.message!=null)?cell.message.text:null);}", "catch(OwnFileExport.Missinggone){throwgone;}");
+        assertInOrder(body(actions, "privatestaticvoidsave(finalContextcontext,finalList<MediaAlbumUi.Cell>cells)"),
+                      "catch(OwnFileExport.Missinggone){missing++;}",
+                      "display_toast(words(app,said(saved,failed,missing),missing),false,0);");
+        final String entry = java("AirFileEntry.java");
+        assertEquals(2, entry.split("offerCopy\\(itemRoot,e,m\\);", -1).length - 1);
+        assertTrue(body(entry, "privatestaticvoidofferCopy(").startsWith(
+                "{if(e.voice){return;}if(e.outgoing){e.save=view->askExport(view,()->MediaAlbumActions.saveOne("
+                + "view.getContext(),row));return;}"));
+        final String chat = java("MessageListActivity.java");
+        assertEquals(2, chat.split("if\\(!HelperFiletransfer\\.isVoiceMessage\\(message_\\)\\)\\{"
+                                   + "selected_messages_incoming_file\\.add\\(message_\\.id\\);", -1).length - 1);
+        assertFalse(chat.contains("message_.direction==0&&!HelperFiletransfer.isVoiceMessage(message_)"));
+        final String selection = body(java("MainActivity.java"), "staticclasssave_selected_messages_asynchtask");
+        assertInOrder(selection,
+                      "finalStringsaved_to=MediaAlbumActions.savedTo(ctx,MediaAlbumUi.Cell.ofDirect(ctx,m));",
+                      "else{failed_count++;}", "catch(OwnFileExport.Missinggone){missing_count++;}",
+                      "MediaAlbumActions.said(saved_count,failed_count,missing_count);",
+                      "AirComposerNotice.say(MediaAlbumActions.words(c,said,missing_count),true);");
+        assertFalse(selection.contains("export_vfs_file_to_public_storage"));
+        // The photo of ours a holder of an outgoing file opens says its message, as the other openers do.
+        assertEquals(2, java("MessageListHolder_file_outgoing_state_resume.java").split(
+                "ChatMediaHelper\\.putMessage\\(intent,message\\.id,false\\);", -1).length - 1);
         // What saves is asked for once, at the tap of the More button, so after a throw it is the item shown then; a
         // PDF asks for none.
         final String share = java("ChatFileShare.java");
@@ -438,8 +468,8 @@ public class MediaAlbumWiringTest
     public void every_language_has_every_string_of_the_album()
     {
         final TreeSet<String> english = names(read(RES + "values/strings_album.xml"));
-        // KHANDAQ (task 14): 19, with the counter and the three words of the progress.
-        assertEquals(19, english.size());
+        // KHANDAQ (task 14): 19, with the counter and the three words of the progress; 20 with a file of ours gone.
+        assertEquals(20, english.size());
         for (final String locale : LOCALES)
         {
             final String xml = read(RES + locale + "/strings_album.xml");

@@ -1504,28 +1504,15 @@ public class HelperGeneric
         return new info.guardianproject.iocipher.File(path + src_file_name);
     }
 
-    private static void copy_vfs_file_to_output_stream(info.guardianproject.iocipher.File vfs_file, OutputStream os)
-            throws IOException
+    private static void copy_export_stream_to_output_stream(InputStream is, OutputStream os) throws IOException
     {
-        info.guardianproject.iocipher.FileInputStream is = null;
-        try
+        byte[] buffer = new byte[8192];
+        int length;
+        while ((length = is.read(buffer)) > 0)
         {
-            is = new info.guardianproject.iocipher.FileInputStream(vfs_file);
-            byte[] buffer = new byte[8192];
-            int length;
-            while ((length = is.read(buffer)) > 0)
-            {
-                os.write(buffer, 0, length);
-            }
-            os.flush();
+            os.write(buffer, 0, length);
         }
-        finally
-        {
-            if (is != null)
-            {
-                is.close();
-            }
-        }
+        os.flush();
     }
 
     private static String guess_mime_type_for_export(String raw_file_name)
@@ -1691,31 +1678,9 @@ public class HelperGeneric
                 Log.i(TAG, "export_vfs_file_to_public_storage:missing:" + vfs_file.getAbsolutePath());
                 return null;
             }
-
-            String display_name;
-            if ((preferred_display_name != null) && (!preferred_display_name.trim().isEmpty()))
+            try (InputStream in = new info.guardianproject.iocipher.FileInputStream(vfs_file))
             {
-                display_name = export_display_name_from_message_text(preferred_display_name, src_file_name);
-            }
-            else
-            {
-                display_name = unique_export_display_name(src_file_name);
-            }
-            display_name = copy_export_extension_from_filename(display_name, src_file_name);
-            String mime_type = guess_mime_type_for_export(display_name);
-            display_name = ensure_export_extension(display_name, mime_type);
-            mime_type = guess_mime_type_for_export(display_name);
-            final boolean is_image = mime_type.startsWith("image/");
-            final boolean is_video = mime_type.startsWith("video/");
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
-            {
-                return export_vfs_file_via_mediastore_q(context, vfs_file, display_name, mime_type, is_image, is_video);
-            }
-            else
-            {
-                return export_vfs_file_via_legacy_public_dir(context, vfs_file, display_name, mime_type, is_image,
-                        is_video);
+                return export_stream_to_public_storage(context, in, src_file_name, preferred_display_name);
             }
         }
         catch (Exception e)
@@ -1726,14 +1691,49 @@ public class HelperGeneric
         }
     }
 
+    /**
+     * KHANDAQ (task 14, 03.12.2026): the bytes of {@code in} into public storage visible in Gallery / Downloads, named
+     * as a file of the chat is (by its message's text, else {@code src_file_name}): what a file of theirs from the
+     * encrypted store and one of ours (OwnFileExport) go through alike. Worker thread; {@code in} stays the caller's.
+     * @return human-readable location, e.g. "Pictures/Khandaq/photo.jpg", or null on failure
+     */
+    static String export_stream_to_public_storage(Context context, InputStream in, String src_file_name,
+                                                  String preferred_display_name) throws IOException
+    {
+        String display_name;
+        if ((preferred_display_name != null) && (!preferred_display_name.trim().isEmpty()))
+        {
+            display_name = export_display_name_from_message_text(preferred_display_name, src_file_name);
+        }
+        else
+        {
+            display_name = unique_export_display_name(src_file_name);
+        }
+        display_name = copy_export_extension_from_filename(display_name, src_file_name);
+        String mime_type = guess_mime_type_for_export(display_name);
+        display_name = ensure_export_extension(display_name, mime_type);
+        mime_type = guess_mime_type_for_export(display_name);
+        final boolean is_image = mime_type.startsWith("image/");
+        final boolean is_video = mime_type.startsWith("video/");
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+        {
+            return export_stream_via_mediastore_q(context, in, display_name, mime_type, is_image, is_video);
+        }
+        else
+        {
+            return export_stream_via_legacy_public_dir(context, in, display_name, mime_type, is_image, is_video);
+        }
+    }
+
     static String export_display_name_for_message(String message_text, String fallback_file_name)
     {
         return export_display_name_from_message_text(message_text, fallback_file_name);
     }
 
-    private static String export_vfs_file_via_mediastore_q(Context context,
-                                                           info.guardianproject.iocipher.File vfs_file,
-                                                           String display_name,
+    private static String export_stream_via_mediastore_q(Context context,
+                                                         InputStream in,
+                                                         String display_name,
                                                            String mime_type,
                                                            boolean is_image,
                                                            boolean is_video) throws IOException
@@ -1778,7 +1778,7 @@ public class HelperGeneric
                 context.getContentResolver().delete(item_uri, null, null);
                 return null;
             }
-            copy_vfs_file_to_output_stream(vfs_file, os);
+            copy_export_stream_to_output_stream(in, os);
         }
         catch (Exception e)
         {
@@ -1800,9 +1800,9 @@ public class HelperGeneric
         return relative_path + "/" + display_name;
     }
 
-    private static String export_vfs_file_via_legacy_public_dir(Context context,
-                                                                info.guardianproject.iocipher.File vfs_file,
-                                                                String display_name,
+    private static String export_stream_via_legacy_public_dir(Context context,
+                                                              InputStream in,
+                                                              String display_name,
                                                                 String mime_type,
                                                                 boolean is_image,
                                                                 boolean is_video) throws IOException
@@ -1842,7 +1842,7 @@ public class HelperGeneric
         try
         {
             os = new FileOutputStream(dest);
-            copy_vfs_file_to_output_stream(vfs_file, os);
+            copy_export_stream_to_output_stream(in, os);
         }
         finally
         {

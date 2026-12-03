@@ -63,13 +63,16 @@ public class MediaAlbumUiTest
         assertEquals(Arrays.asList(REPLY, PIN, COPY_CAPTION, TRANSLATE, FORWARD, DOWNLOAD_ALL, SAVE_ALL, DELETE,
                                    SELECT), AirMessageMenu.items(came));
 
-        // Our own album: nothing to save into the gallery or to fetch; without a caption nothing to copy.
+        // Our own album: nothing to fetch; without a caption nothing to copy. KHANDAQ (task 14, 03.12.2026): what of
+        // it is here is saved into the gallery, as on iOS and the desktop.
         final AirMessageMenu.Facts sent = album(true, false, false);
         sent.albumHere = true;
-        assertEquals(Arrays.asList(REPLY, PIN, FORWARD, DELETE, SELECT), AirMessageMenu.items(sent));
+        sent.albumSavable = true;
+        assertEquals(Arrays.asList(REPLY, PIN, FORWARD, SAVE_ALL, DELETE, SELECT), AirMessageMenu.items(sent));
         // KHANDAQ (task 14): one of ours whose items failed sends them again, after Save all and before Delete.
         sent.albumFailed = true;
-        assertEquals(Arrays.asList(REPLY, PIN, FORWARD, SEND_AGAIN, DELETE, SELECT), AirMessageMenu.items(sent));
+        assertEquals(Arrays.asList(REPLY, PIN, FORWARD, SAVE_ALL, SEND_AGAIN, DELETE, SELECT),
+                     AirMessageMenu.items(sent));
         came.albumFailed = true;
         assertEquals(Arrays.asList(REPLY, PIN, COPY_CAPTION, TRANSLATE, FORWARD, DOWNLOAD_ALL, SAVE_ALL, SEND_AGAIN,
                                    DELETE, SELECT), AirMessageMenu.items(came));

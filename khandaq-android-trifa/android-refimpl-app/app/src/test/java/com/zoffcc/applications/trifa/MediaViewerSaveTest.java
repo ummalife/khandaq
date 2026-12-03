@@ -148,16 +148,17 @@ public class MediaViewerSaveTest
     }
 
     @Test
-    public void a_viewer_opened_on_one_photo_of_theirs_saves_it_and_on_one_of_ours_does_not()
+    public void a_viewer_opened_on_one_photo_saves_it_ours_or_theirs()
     {
         final long theirs = message(0);
         final long ours = message(1);
         final long theirsInAGroup = groupMessage(0);
         final long oursInAGroup = groupMessage(1);
         assertNotNull(MediaAlbumViewer.saveOf(viewer(opened(theirs, ChatMediaHelper.CHAT_PERSON))));
-        assertNull(MediaAlbumViewer.saveOf(viewer(opened(ours, ChatMediaHelper.CHAT_PERSON))));
+        // KHANDAQ (task 14, 03.12.2026): ours too, as on iOS and the desktop.
+        assertNotNull(MediaAlbumViewer.saveOf(viewer(opened(ours, ChatMediaHelper.CHAT_PERSON))));
         assertNotNull(MediaAlbumViewer.saveOf(viewer(opened(theirsInAGroup, ChatMediaHelper.CHAT_GROUP))));
-        assertNull(MediaAlbumViewer.saveOf(viewer(opened(oursInAGroup, ChatMediaHelper.CHAT_GROUP))));
+        assertNotNull(MediaAlbumViewer.saveOf(viewer(opened(oursInAGroup, ChatMediaHelper.CHAT_GROUP))));
         // Without the chat, as an opener of old leaves it: no Save.
         assertNull(MediaAlbumViewer.saveOf(viewer(opened(theirs, null))));
     }
@@ -167,8 +168,9 @@ public class MediaViewerSaveTest
         return Robolectric.buildActivity(Activity.class, intent).setup().get();
     }
 
+    /** KHANDAQ (task 14, 03.12.2026): an item of ours is saved as one of theirs, as Save all saves it now. */
     @Test
-    public void an_item_of_theirs_is_saved_and_one_of_ours_is_not_as_save_all_leaves_it_out()
+    public void an_item_ours_or_theirs_is_saved_as_save_all_saves_it()
     {
         final Message theirs = new Message();
         theirs.direction = 0;
@@ -179,9 +181,9 @@ public class MediaViewerSaveTest
         final GroupMessage oursInAGroup = new GroupMessage();
         oursInAGroup.direction = 1;
         assertTrue(MediaAlbumViewer.savable(theirs));
-        assertFalse(MediaAlbumViewer.savable(ours));
+        assertTrue(MediaAlbumViewer.savable(ours));
         assertTrue(MediaAlbumViewer.savable(theirsInAGroup));
-        assertFalse(MediaAlbumViewer.savable(oursInAGroup));
+        assertTrue(MediaAlbumViewer.savable(oursInAGroup));
         assertFalse(MediaAlbumViewer.savable(null));
         assertFalse(MediaAlbumViewer.savable("a row of no kind"));
     }

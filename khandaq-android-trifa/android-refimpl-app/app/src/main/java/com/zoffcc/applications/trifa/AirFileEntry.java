@@ -330,7 +330,7 @@ final class AirFileEntry
                 break;
             case DONE:
             default:
-                offerCopy(itemRoot, e);
+                offerCopy(itemRoot, e, m);
                 break;
         }
         // KHANDAQ (0.2.57): a file that arrived turns seen once their watermark covers it (HelperMessageSeen).
@@ -511,7 +511,7 @@ final class AirFileEntry
             case IDLE:
             default:
                 e.state = State.DONE;
-                offerCopy(itemRoot, e);
+                offerCopy(itemRoot, e, m);
                 break;
         }
         e.status = outgoing ? groupStatus(e.state) : AirConversationModel.EntryStatus.NONE;
@@ -579,11 +579,20 @@ final class AirFileEntry
         e.noteDanger = true;
     }
 
-    /** A finished file of theirs keeps its old Save and Share; a voice note is only listened to. */
-    private static void offerCopy(final View itemRoot, final Entry e)
+    /**
+     * A finished file of theirs keeps its old Save and Share; a voice note is only listened to. KHANDAQ (task 14,
+     * 03.12.2026): a finished file of ours ({@code row}, its Message or GroupMessage) has Save too, as on iOS and the
+     * desktop: asked first as theirs is, then put into the gallery by the way of Save all (MediaAlbumActions.saveOne).
+     */
+    private static void offerCopy(final View itemRoot, final Entry e, final Object row)
     {
-        if (e.outgoing || e.voice)
+        if (e.voice)
         {
+            return;
+        }
+        if (e.outgoing)
+        {
+            e.save = view -> askExport(view, () -> MediaAlbumActions.saveOne(view.getContext(), row));
             return;
         }
         final Object tag = itemRoot.getTag(R.id.air_file_copy_actions);

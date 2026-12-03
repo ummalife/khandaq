@@ -120,7 +120,7 @@ final class MediaAlbumViewer
     /**
      * KHANDAQ (task 14, 03.12.2026): what saves the item {@code activity} shows into the gallery, as Save all does
      * (MediaAlbumActions.saveOne): the item of an album it pages through, else the one photo or video it was opened on
-     * (rowOf); null when it knows neither, and for an item of ours, which Save all leaves out as well.
+     * (rowOf), ours or theirs; null when it knows neither.
      */
     @Nullable
     static Runnable saveOf(final Activity activity)
@@ -168,18 +168,13 @@ final class MediaAlbumViewer
         return null;
     }
 
-    /** Whether Save puts {@code row} into the gallery: an item of theirs; the viewer pages only what is here. */
+    /**
+     * Whether Save puts {@code row} into the gallery: a message of a chat, ours or theirs (KHANDAQ, task 14,
+     * 03.12.2026: ours too, as on iOS and the desktop); the viewer pages only what is here.
+     */
     static boolean savable(@Nullable final Object row)
     {
-        if (row instanceof Message)
-        {
-            return ((Message) row).direction != 1;
-        }
-        if (row instanceof GroupMessage)
-        {
-            return ((GroupMessage) row).direction != 1;
-        }
-        return false;
+        return (row instanceof Message) || (row instanceof GroupMessage);
     }
 
     /** The id of the message an image viewer shows, from its cache key ("path#id"); -1 when it has none. */

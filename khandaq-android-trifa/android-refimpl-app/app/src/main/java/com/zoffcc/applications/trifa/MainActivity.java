@@ -598,6 +598,8 @@ public class MainActivity extends AppCompatActivity
     private ClipData clip;
     static List<Long> selected_messages = new ArrayList<Long>();
     static List<Long> selected_messages_text_only = new ArrayList<Long>();
+    // KHANDAQ (task 14, 03.12.2026): the files of a selection that Save takes, ours and theirs (no voice note); the
+    // name is of the time it held theirs only.
     static List<Long> selected_messages_incoming_file = new ArrayList<Long>();
     static List<Long> selected_conference_messages = new ArrayList<Long>();
     static List<Long> selected_group_messages = new ArrayList<Long>();
@@ -11491,6 +11493,9 @@ public class MainActivity extends AppCompatActivity
          * with an empty path, because export_directory was only assigned inside a loop that never ran.
          */
         private int saved_count = 0;
+        /** KHANDAQ (task 14, 03.12.2026): the files not written, and of them the ones of ours no longer here. */
+        private int failed_count = 0;
+        private int missing_count = 0;
 
         @Override
         protected String doInBackground(Void... voids)
@@ -11503,25 +11508,33 @@ public class MainActivity extends AppCompatActivity
                 {
                     long mid = (Long) i.next();
                     Message m = (Message) orma.selectFromMessage().idEq(mid).get(0);
-                    FileDB file_ = (FileDB) orma.selectFromFileDB().idEq(m.filedb_id).get(0);
 
                     // KHANDAQ (user video 17.08): write where the user can actually FIND the file.
                     // This used to export into Android/data/<pkg>/files/vfs_export/<pubkey>/, which on
                     // Android 11+ no file manager will show — so even a "successful" save left nothing
                     // the user could open. The bubble's own download button has been doing it properly
                     // for a while (MediaStore → Pictures/Movies/Download + "/Khandaq"); use that.
+                    // KHANDAQ (task 14, 03.12.2026): by the way of Save all, which saves a file of ours too.
                     final Context ctx = weakContext.get();
-                    final String saved_to = HelperGeneric.export_vfs_file_to_public_storage(
-                            ctx, file_.path_name, file_.file_name, m.text);
+                    final String saved_to = MediaAlbumActions.savedTo(ctx, MediaAlbumUi.Cell.ofDirect(ctx, m));
 
                     if ((saved_to != null) && (!saved_to.trim().isEmpty()))
                     {
                         export_directory = saved_to;
                         saved_count++;
                     }
+                    else
+                    {
+                        failed_count++;
+                    }
+                }
+                catch (OwnFileExport.Missing gone)
+                {
+                    missing_count++;
                 }
                 catch (Exception e2)
                 {
+                    failed_count++;
                     e2.printStackTrace();
                     HelperGeneric.logI(TAG, "save_selected_messages_asynchtask:EE1:" + e2.getMessage());
                 }
@@ -11555,15 +11568,19 @@ public class MainActivity extends AppCompatActivity
                 Context c = weakContext.get();
                 // Tell the truth: only claim a save when a file was written, and only name a location
                 // when there is one. The old line printed "exported to:" with nothing after it.
-                if ((saved_count > 0) && (export_directory != null) && (!export_directory.trim().isEmpty()))
+                // KHANDAQ (task 14, 03.12.2026): as Save all says it; a file of ours gone says how many.
+                final MediaAlbumActions.Said said = MediaAlbumActions.said(saved_count, failed_count,
+                                                                           missing_count);
+                if (said == MediaAlbumActions.Said.SAVED)
                 {
+                    // A file written gave export_directory its place.
                     Toast.makeText(c, c.getString(R.string.files_exported_to, export_directory),
                                    Toast.LENGTH_SHORT).show();
                 }
                 else
                 {
                     // E21: a failure stands under the field of the conversation, as for one file.
-                    AirComposerNotice.say(c.getString(R.string.air_file_save_failed), true);
+                    AirComposerNotice.say(MediaAlbumActions.words(c, said, missing_count), true);
                 }
             }
             catch (Exception e4)

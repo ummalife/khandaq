@@ -840,6 +840,7 @@ const Source sources[] = {
     {Text::SignInForgotMessage, QT_TRANSLATE_NOOP3("Air", "There are no servers, and only you know the password. You can create a new profile with a new ID: this one stays on this device, in its file %1, and opens if you remember the password. Or delete this profile from this device.", "sign-in: what Forgot the password says; %1 is the name of the profile file")},
     {Text::SignInCreate, QT_TRANSLATE_NOOP3("Air", "Create a new profile", "sign-in: quiet button; also a choice of Forgot the password")},
     {Text::SignInDelete, QT_TRANSLATE_NOOP3("Air", "Delete this profile", "sign-in: a choice of Forgot the password")},
+    {Text::SignInEraseHold, QT_TRANSLATE_NOOP3("Air", "%1: the profile, its contacts and history are erased from this computer without its password. This cannot be undone. To erase it, hold Delete for 3 seconds.", "sign-in: Forgot the password, then Delete this profile; %1 is the name of the profile; Delete is the dialog button that deletes")},
     {Text::SignInWrongPassword, QT_TRANSLATE_NOOP3("Air", "Wrong password. Check the keyboard language and Caps Lock.", "sign-in: error under the password field")},
     {Text::SignInDamaged, QT_TRANSLATE_NOOP3("Air", "The profile file is damaged. If you have an exported copy, move the profile in from it.", "sign-in: error under the password field")},
     {Text::SignInNoAccess, QT_TRANSLATE_NOOP3("Air", "No access to the profile file. Check that it is still in its folder and that you may read it, then try again.", "sign-in: error under the password field")},

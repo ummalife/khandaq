@@ -5487,6 +5487,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>حذف هذا الملف الشخصي</translation>
     </message>
     <message>
+        <source>%1: the profile, its contacts and history are erased from this computer without its password. This cannot be undone. To erase it, hold Delete for 3 seconds.</source>
+        <comment>sign-in: Forgot the password, then Delete this profile; %1 is the name of the profile; Delete is the dialog button that deletes</comment>
+        <translation>%1: سيُمحى الملف الشخصي وجهات اتصاله وسجلّه من هذا الحاسوب دون كلمة المرور. لا يمكن التراجع عن ذلك. للمحو، اضغط مطولًا على «حذف» لمدة 3 ثوانٍ.</translation>
+    </message>
+    <message>
         <source>Wrong password. Check the keyboard language and Caps Lock.</source>
         <comment>sign-in: error under the password field</comment>
         <translation>كلمة المرور غير صحيحة. تحقّق من لغة لوحة المفاتيح والأحرف الكبيرة.</translation>

@@ -115,6 +115,9 @@ constexpr int qrSide = (37 + 2 * Air::qrQuietModules) * qrModulePixels;
 /** Pixels a module takes in the picture Copy QR code and Save QR code give, as on You. */
 constexpr int qrPictureModule = 12;
 
+/** KHANDAQ (task 18, X4): how long Delete is held to erase a profile without its password. */
+constexpr int eraseHoldMs = 3000;
+
 const char roleProperty[] = "airRole";
 const char colorProperty[] = "airColor";
 
@@ -1315,15 +1318,60 @@ void LoginScreen::askForgot()
                            words(Text::SignInCreate), AirDialog::Verb::Ink,
                            [this] { startFirstLaunch(false); });
     if (dialog) {
-        dialog->addChoice(words(Text::SignInDelete), [this, name] { askDelete(name); });
+        dialog->addChoice(words(Text::SignInDelete), [this, name] { askErase(name); });
     }
 }
 
 void LoginScreen::askDelete(const QString& name)
 {
-    AirDialog::confirm(this, words(Text::YouDeleteTitle), words(Text::YouDeleteMessage).arg(name),
-                       words(Text::Delete), AirDialog::Verb::Danger,
-                       [this, name] { deleteProfile(name); });
+    if (!Profile::isEncrypted(name, settings.getPaths())) {
+        AirDialog::confirm(this, words(Text::YouDeleteTitle), words(Text::YouDeleteMessage).arg(name),
+                           words(Text::Delete), AirDialog::Verb::Danger,
+                           [this, name] { deleteProfile(name); });
+        return;
+    }
+    auto* const field = new AirSecretField;
+    field->setObjectName(QStringLiteral("deletePasswordField"));
+    field->setPlaceholder(words(Text::StartPasswordPlaceholder));
+    const QPointer<AirSecretField> typed(field);
+    AirDialog* const dialog =
+        AirDialog::confirm(this, words(Text::YouDeleteTitle), words(Text::YouDeleteMessage).arg(name),
+                           words(Text::Delete), AirDialog::Verb::Danger, [this, name, typed] {
+                               if (AirSecretField* const shown = typed.data()) {
+                                   deleteWithPassword(name, shown->text());
+                               }
+                           });
+    if (!dialog) {
+        delete field;
+        return;
+    }
+    dialog->setContent(field);
+    dialog->setVerbEnabled(false);
+    connect(field, &AirSecretField::changed, dialog,
+            [dialog, field] { dialog->setVerbEnabled(!field->text().isEmpty()); });
+    connect(field, &AirSecretField::submitted, dialog, [dialog] { dialog->accept(); });
+    field->edit()->setFocus(Qt::OtherFocusReason);
+}
+
+void LoginScreen::deleteWithPassword(const QString& name, const QString& password)
+{
+    if (!Profile::passwordOpens(name, password, settings.getPaths())) {
+        // Nothing is touched: the profile stays as it was.
+        AirDialog::notice(this, words(Text::YouDeleteFailedTitle), words(Text::SignInWrongPassword));
+        return;
+    }
+    deleteProfile(name);
+}
+
+void LoginScreen::askErase(const QString& name)
+{
+    AirDialog* const dialog =
+        AirDialog::confirm(this, words(Text::YouDeleteTitle), words(Text::SignInEraseHold).arg(name),
+                           words(Text::Delete), AirDialog::Verb::Danger,
+                           [this, name] { deleteProfile(name); });
+    if (dialog) {
+        dialog->requireHold(eraseHoldMs, words(Text::YouDeleteTitle), words(Text::YouDeleteMessage).arg(name));
+    }
 }
 
 void LoginScreen::deleteProfile(const QString& name)

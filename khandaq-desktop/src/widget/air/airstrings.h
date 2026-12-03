@@ -810,6 +810,8 @@ enum class Text
     SignInForgotMessage,
     SignInCreate,
     SignInDelete,
+    // KHANDAQ (task 18, X4): the erase of a profile whose password is forgotten.
+    SignInEraseHold,
     SignInWrongPassword,
     SignInDamaged,
     SignInNoAccess,

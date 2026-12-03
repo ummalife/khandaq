@@ -88,7 +88,10 @@ public:
      * it when that is more than its words; the buttons are laid out again.
      */
     void setVerb(const QString& text, const QString& spoken = QString());
-    /** KHANDAQ (inbox #122): as a click on the verb, while it is on (a double click in a list). */
+    /**
+     * KHANDAQ (inbox #122): as a click on the verb, while it is on (a double click in a list, Enter in a field of the
+     * content). KHANDAQ (task 18, X4): a verb that has to be held asks once more.
+     */
     void accept();
     void setTitle(const QString& title);
     void contentChanged();
@@ -102,6 +105,13 @@ public:
      * leaves it up. A choice (addChoice) still closes it, and so does cancel().
      */
     void hold();
+    /**
+     * KHANDAQ (task 18, X4): an erase that has to be meant. The verb acts only once it is held down for ms: the
+     * mouse button, or Space or Enter, kept on it while a bar under the words fills. Let go sooner, or leave the
+     * window, and nothing happens. A press the verb gets without being held (the action of a screen reader) asks
+     * once more, in a dialog of its own with againTitle and againMessage, and acts when that one is confirmed.
+     */
+    void requireHold(int ms, const QString& againTitle, const QString& againMessage);
     /**
      * KHANDAQ (task 15): a dialog is up in some window, which another one must not cover; one that was
      * answered no longer counts, before Qt deletes it.
@@ -134,6 +144,11 @@ private:
     void showDetails();
     /** The buttons the keyboard goes through, in their order on screen. */
     QVector<AirButton*> focusOrder() const;
+    /** KHANDAQ (task 18, X4): what a press, a release and a click of the verb do once it has to be held. */
+    bool holdEvent(QEvent* event);
+    void startHold();
+    void stopHold();
+    void askAgain();
 
     Verb kind;
     QWidget* card = nullptr;
@@ -156,6 +171,12 @@ private:
     bool done = false;
     bool stacked = false;
     bool held = false;
+    /** KHANDAQ (task 18, X4): how long the verb is held before it acts; 0 when a click does. */
+    int holdMs = 0;
+    QString againTitle;
+    QString againMessage;
+    QWidget* holdBar = nullptr;
+    QPointer<QVariantAnimation> holding;
 };
 
 /**

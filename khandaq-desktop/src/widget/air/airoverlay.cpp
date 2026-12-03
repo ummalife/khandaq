@@ -158,6 +158,49 @@ protected:
 };
 
 const char toastProperty[] = "airToast";
+
+/** KHANDAQ (task 18, X4): how much of a hold has gone, as a line that fills from the start of the words. */
+class HoldBar : public QWidget
+{
+public:
+    explicit HoldBar(QWidget* parent)
+        : QWidget(parent)
+    {
+        setFixedHeight(Space::s4);
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+    }
+
+    void setShare(qreal value)
+    {
+        share = value;
+        update();
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setPen(Qt::NoPen);
+        const QRectF track(rect());
+        const qreal radius = track.height() / 2.0;
+        painter.setBrush(air().color(Color::Line));
+        painter.drawRoundedRect(track, radius, radius);
+        if (share <= 0) {
+            return;
+        }
+        QRectF fill = track;
+        fill.setWidth(track.width() * std::min<qreal>(share, 1.0));
+        if (layoutDirection() == Qt::RightToLeft) {
+            fill.moveRight(track.right());
+        }
+        painter.setBrush(air().color(Color::Danger));
+        painter.drawRoundedRect(fill, radius, radius);
+    }
+
+private:
+    qreal share = 0;
+};
 } // namespace
 
 // ---- AirDialog ----
@@ -265,8 +308,10 @@ void AirDialog::setVerb(const QString& text, const QString& spoken)
 
 void AirDialog::accept()
 {
-    if (verbButton->isEnabled()) {
-        finish(true);
+    // KHANDAQ (task 18, X4): as a click on the verb, so a verb that has to be held (requireHold) asks once more, and
+    // one of a held dialog (hold) acts and leaves it up.
+    if (!done && verbButton->isEnabled()) {
+        verbButton->click();
     }
 }
 
@@ -302,6 +347,114 @@ void AirDialog::hold()
 bool AirDialog::anyOpen()
 {
     return unansweredDialogs > 0;
+}
+
+void AirDialog::requireHold(int ms, const QString& againTitle_, const QString& againMessage_)
+{
+    holdMs = std::max(ms, 1);
+    againTitle = againTitle_;
+    againMessage = againMessage_;
+    if (!holdBar) {
+        holdBar = new HoldBar(card);
+        holdBar->setObjectName(QStringLiteral("dialogHoldBar"));
+        auto* const layout = static_cast<QVBoxLayout*>(card->layout());
+        // Right under the words that say to hold.
+        layout->insertWidget(layout->indexOf(messageLabel) + 1, holdBar);
+        holdBar->show();
+        verbButton->installEventFilter(this);
+    }
+    place();
+}
+
+bool AirDialog::holdEvent(QEvent* event)
+{
+    switch (event->type()) {
+    case QEvent::MouseButtonPress:
+    case QEvent::MouseButtonDblClick:
+        if (static_cast<QMouseEvent*>(event)->button() == Qt::LeftButton) {
+            startHold();
+        }
+        return true;
+    case QEvent::MouseButtonRelease:
+        stopHold();
+        return true;
+    case QEvent::KeyPress:
+    case QEvent::KeyRelease: {
+        auto* const key = static_cast<QKeyEvent*>(event);
+        if (key->key() != Qt::Key_Space && key->key() != Qt::Key_Return && key->key() != Qt::Key_Enter) {
+            return false;
+        }
+        // A key held down repeats its press: the hold goes on from the first one.
+        if (!key->isAutoRepeat()) {
+            if (event->type() == QEvent::KeyPress) {
+                startHold();
+            } else {
+                stopHold();
+            }
+        }
+        return true;
+    }
+    case QEvent::FocusOut:
+    case QEvent::Hide:
+        stopHold();
+        return false;
+    default:
+        return false;
+    }
+}
+
+void AirDialog::startHold()
+{
+    if (done || holding || !verbButton->isEnabled()) {
+        return;
+    }
+    auto* const animation = new QVariantAnimation(this);
+    animation->setStartValue(0.0);
+    animation->setEndValue(1.0);
+    animation->setDuration(holdMs);
+    connect(animation, &QVariantAnimation::valueChanged, this, [this](const QVariant& value) {
+        static_cast<HoldBar*>(holdBar)->setShare(value.toReal());
+    });
+    connect(animation, &QVariantAnimation::finished, this, [this] {
+        holding = nullptr;
+        verbButton->setDown(false);
+        finish(true);
+    });
+    holding = animation;
+    verbButton->setDown(true);
+    animation->start(QAbstractAnimation::DeleteWhenStopped);
+}
+
+void AirDialog::stopHold()
+{
+    QVariantAnimation* const animation = holding.data();
+    if (!animation) {
+        return;
+    }
+    holding = nullptr;
+    // Stopped short of its end it acts on nothing: the line empties and the verb waits again.
+    disconnect(animation, &QVariantAnimation::finished, this, nullptr);
+    animation->stop();
+    verbButton->setDown(false);
+    static_cast<HoldBar*>(holdBar)->setShare(0);
+}
+
+void AirDialog::askAgain()
+{
+    if (done) {
+        return;
+    }
+    const QPointer<AirDialog> self(this);
+    AirDialog* const again = confirm(this, againTitle, againMessage, verbButton->text(), Verb::Danger, [self] {
+        // Read once into a plain pointer: GCC's -Wnull-dereference, an error in strict builds, cannot tell that
+        // a QPointer checked is the one used.
+        if (AirDialog* const dialog = self.data()) {
+            dialog->finish(true);
+        }
+    });
+    if (again) {
+        again->setObjectName(QStringLiteral("dialogAgain"));
+    }
 }
 
 AirDialog::AirDialog(QWidget* window, Verb kind_)
@@ -360,7 +513,10 @@ AirDialog::AirDialog(QWidget* window, Verb kind_)
 
     connect(cancelButton, &AirButton::clicked, this, [this] { finish(false); });
     connect(verbButton, &AirButton::clicked, this, [this] {
-        if (!held) {
+        if (holdMs > 0) {
+            // Pressed without the hold, which takes the button's own presses and releases: a screen reader's action.
+            askAgain();
+        } else if (!held) {
             finish(true);
         } else if (onConfirm) {
             // Held up: the verb acts and the dialog stays, saying what came of it.
@@ -516,6 +672,12 @@ bool AirDialog::eventFilter(QObject* watched, QEvent* event)
 {
     if (watched == parentWidget() && event->type() == QEvent::Resize) {
         place();
+    }
+    if (watched == parentWidget() && event->type() == QEvent::WindowDeactivate) {
+        stopHold();
+    }
+    if (holdMs > 0 && watched == verbButton && holdEvent(event)) {
+        return true;
     }
     return QWidget::eventFilter(watched, event);
 }

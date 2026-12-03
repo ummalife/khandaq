@@ -934,3 +934,10 @@ release. Nothing is listed as tested without a run.
   opens with the new password, the avatars outlive a change and a removal; test_settings, test_profileremove,
   test_profilefile, test_airyoupage), and the whole app built for Windows with STRICT_OPTIONS. Not used by hand:
   changing and removing the password of a profile in the running app on macOS, Windows or Linux.
+- Task 18, X4 on the desktop (deleting a profile from the sign-in screen): tests on a Mac (test_profiledelete: Delete
+  of the profile menu asks for the password of a profile that has one and deletes nothing without it or with a wrong
+  one, Enter in the field deletes as the button does, a profile without a password is deleted as before; the erase
+  through Forgot the password acts only once Delete is held for 3 seconds, a click, a shorter press, a shorter Space
+  and Enter erase nothing, and the press of a screen reader is asked once more), the tests of AirDialog and of the
+  screens that use it, and the whole app built for Windows with STRICT_OPTIONS. Not used by hand: the hold with a
+  mouse and a keyboard, and VoiceOver, Narrator or Orca on the erase, on macOS, Windows or Linux.

@@ -99,6 +99,12 @@ public:
 
     static bool exists(QString name, Paths& paths);
     static bool isEncrypted(QString name, Paths& paths);
+    /**
+     * KHANDAQ (task 18, X4): whether password opens the file of the profile name. The file is decrypted
+     * and what came out is wiped at once; the profile is not loaded. False for a file without a password,
+     * one that cannot be read and a wrong password.
+     */
+    static bool passwordOpens(const QString& name, const QString& password, Paths& paths);
     static QString getDbPath(const QString& profileName, Paths& paths);
     /**
      * Deletes the files of a profile that is not open: name.tox, name.ini and name.db. Returns the

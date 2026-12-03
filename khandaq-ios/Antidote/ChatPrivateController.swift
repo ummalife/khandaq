@@ -1180,17 +1180,14 @@ extension ChatPrivateController: LocationSharingChat {
 extension ChatPrivateController: UITableViewDataSource {
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         tableReadMessageCount = messages.count
-        let entry = messageEntry(atDisplayIndex: indexPath.row)
+        guard let entry = messageEntryIfPresent(atDisplayIndex: indexPath.row) else {
+            return rowGoneFromTheSource(of: tableView)
+        }
         let message = entry.message
 
         // Telegram-style: a caption text merged into its file bubble has no row of its own.
         if messageSearchQuery.isEmpty, isMergedCaptionRow(storageIndex: entry.storageIndex) {
-            let blank = UITableViewCell()
-            blank.backgroundColor = .clear
-            blank.contentView.backgroundColor = .clear
-            blank.selectionStyle = .none
-            blank.isUserInteractionEnabled = false
-            return blank
+            return PortraitChatController.emptyRow()
         }
 
         // setting default values to avoid crash
@@ -1379,7 +1376,10 @@ extension ChatPrivateController: UITableViewDelegate {
 
     func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
         tableReadMessageCount = messages.count
-        let entry = messageEntry(atDisplayIndex: indexPath.row)
+        // KHANDAQ (TF 143032): a row the log no longer has takes no room until the table is told (cellForRowAt).
+        guard let entry = messageEntryIfPresent(atDisplayIndex: indexPath.row) else {
+            return 0.0
+        }
 
         // Merged caption rows are not shown on their own.
         if messageSearchQuery.isEmpty, isMergedCaptionRow(storageIndex: entry.storageIndex) {
@@ -1405,11 +1405,11 @@ extension ChatPrivateController: UITableViewDelegate {
 
         for cell in tableView.visibleCells {
             guard let fileCell = cell as? ChatGenericFileCell,
-                  let indexPath = tableView.indexPath(for: cell) else {
+                  let indexPath = tableView.indexPath(for: cell),
+                  let message = messageEntryIfPresent(atDisplayIndex: indexPath.row)?.message else {
                 continue
             }
 
-            let message = messageEntry(atDisplayIndex: indexPath.row).message
             guard message.uniqueIdentifier == messageId,
                   message.messageFile != nil else {
                 continue
@@ -1620,7 +1620,10 @@ extension ChatPrivateController: UITableViewDelegate {
         }
 
         // KHANDAQ (redesign stage 2): a message that just arrived or just left the tray rises into place.
-        arrivals.show(cell, in: tableView, flipped: true, id: messageEntry(atDisplayIndex: indexPath.row).message.uniqueIdentifier)
+        guard let entry = messageEntryIfPresent(atDisplayIndex: indexPath.row) else {
+            return
+        }
+        arrivals.show(cell, in: tableView, flipped: true, id: entry.message.uniqueIdentifier)
 
         maybeLoadImageForCellAtPath(cell, indexPath: indexPath)
     }
@@ -1694,7 +1697,11 @@ extension ChatPrivateController: UIScrollViewDelegate {
 
     /// KHANDAQ (media albums): the row stands for nothing of its own: an album's entry or a photo's draws it.
     fileprivate func isFoldedRow(_ row: Int) -> Bool {
-        return messageSearchQuery.isEmpty && isMergedCaptionRow(storageIndex: messageEntry(atDisplayIndex: row).storageIndex)
+        // KHANDAQ (TF 143032): the rows are the table's, which may be told of a change of the log a turn later.
+        guard let entry = messageEntryIfPresent(atDisplayIndex: row) else {
+            return false
+        }
+        return messageSearchQuery.isEmpty && isMergedCaptionRow(storageIndex: entry.storageIndex)
     }
 
     /// KHANDAQ (29.11.2026, the way back from a quote): the person scrolled to the newest message: nothing to go back to.
@@ -3382,10 +3389,9 @@ private extension ChatPrivateController {
 
     func maybeLoadImageForCellAtPath(_ cell: UITableViewCell, indexPath: IndexPath) {
         // KHANDAQ (media albums): the cells of an album's grid load their own pictures.
-        guard !(cell is ChatAlbumCell) else {
+        guard !(cell is ChatAlbumCell), let message = messageEntryIfPresent(atDisplayIndex: indexPath.row)?.message else {
             return
         }
-        let message = messageEntry(atDisplayIndex: indexPath.row).message
 
         guard let messageFile = message.messageFile else {
             return
@@ -3661,13 +3667,8 @@ extension ChatPrivateController: UISearchResultsUpdating {
     }
 
     func messageEntry(atDisplayIndex index: Int) -> (message: OCTMessageAbstract, storageIndex: Int) {
-        if let map = displayMap() {
-            if index >= 0, index < map.count, map[index] < messages.count {
-                return (messages[map[index]], map[index])
-            }
-        }
-        else if index >= 0, index < messages.count {
-            return (messages[index], index)
+        if let entry = messageEntryIfPresent(atDisplayIndex: index) {
+            return entry
         }
 
         // A row the table still holds after its message went (the chat was just emptied): an empty
@@ -3677,6 +3678,26 @@ extension ChatPrivateController: UISearchResultsUpdating {
         }
         let safeIndex = min(max(0, index), messages.count - 1)
         return (messages[safeIndex], safeIndex)
+    }
+
+    /// KHANDAQ (TF 143032): the entry at the row `index` as the table asks for it, nil where the log has no such row now.
+    /// The table may still hold rows its messages lost a turn of the loop ago (rowGoneFromTheSource(of:));
+    /// messageEntry(atDisplayIndex:) drew the nearest message at such a row, the oldest loaded one a second time. What the
+    /// table asks for as it lays out its rows reads them here.
+    func messageEntryIfPresent(atDisplayIndex index: Int) -> (message: OCTMessageAbstract, storageIndex: Int)? {
+        guard index >= 0 else {
+            return nil
+        }
+        if let map = displayMap() {
+            guard index < map.count, map[index] < messages.count else {
+                return nil
+            }
+            return (messages[map[index]], map[index])
+        }
+        guard index < min(visibleMessages, messages.count) else {
+            return nil
+        }
+        return (messages[index], index)
     }
 
     /// KHANDAQ (redesign stage 2): the storage index of every row of the log, newest first. The log

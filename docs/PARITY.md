@@ -712,3 +712,20 @@ release. Nothing is listed as tested without a run.
   SHA256SUMS.txt, Android ships the toxcore of 0.2.99. The marker in an iOS release binary is checked at the
   archive of the next TestFlight build (143032), before the upload. The guard that keeps a saved address has no
   marker of its own: the check holds it in every copy together with the change that has one.
+- TF 143032 on iOS, a row of the log whose message went before the table heard of it (3 December; found by a run of the
+  tests of NET-01, Khandaq-2026-12-03-211211.ips): the messages of a conversation are live Realm results, and a write of
+  the profile on the main thread is in them at once, while the table hears of it from their notification, a turn of the
+  loop or more later. Such writes: a message deleted here, for this device or for everyone, one or several picked, an
+  album; the history cleared; a retraction from the other side, a person's text or file or a member's message in a
+  group, and a copy of a retracted message served again by a member (OCTTox hands them all to the main queue). A pass of
+  the table's layout in between asked for every row it held: in a group Realm threw for the row past the new end and the
+  app ended; a person's chat drew the nearest message there, the oldest loaded one a second time. The cell, the height
+  and the display of a row, and the rows that load a picture or show a file's progress, now read only the rows the log
+  has: such a row is empty and takes no room, and the table is reloaded on the next turn of the loop; the notification
+  reloads it as before. iOS only: the other clients keep their messages in models of their own, not in Realm. Not
+  changed: the actions started by a touch on a row (the menu, a swipe, the picked rows) read the row as before. Checked
+  by the unit tests on the simulator, run twice: a group and a person's chat, a message deleted on the main thread and
+  the rows the table holds asked for and laid out before the notification, and the reload on the next turn of a group
+  whose log shows fewer rows or a search the table has not heard of (ChatRowGoneTests); red on the code before it, as a
+  failure of the test, not an end of the run; nine mutants, each killed by a failing test, none ending the run; the
+  whole suite once. Not used by hand: no phone.

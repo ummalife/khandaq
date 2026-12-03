@@ -8,12 +8,48 @@ import UIKit
 /// Landscape rotation corrupts that rendering (blurred / washed-out cells), so chat stays portrait until
 /// the message list is refactored without a table-level flip transform.
 class PortraitChatController: KeyboardNotificationController {
+    /// KHANDAQ (TF 143032): the log is to be reloaded on the next turn of the loop (rowGoneFromTheSource(of:)).
+    private var reloadForGoneRowPending = false
+
     override var shouldAutorotate: Bool {
         return false
     }
 
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
         return .portrait
+    }
+
+    /// KHANDAQ (TF 143032): the cell of a row the log's table still holds and its messages no longer have. The messages
+    /// are live Realm results: a write of the profile on the main thread (a message deleted here, the history cleared, a
+    /// retraction from the other side) is in them at once, and the table hears of it from their notification, a turn of
+    /// the loop or more later. A pass of its layout in between asks for the rows it holds, past the new end. The row is
+    /// empty, and the table is told again on the next turn of the loop; the notification tells it too, and a second
+    /// reload of the same rows does no harm.
+    func rowGoneFromTheSource(of tableView: UITableView) -> UITableViewCell {
+        if !reloadForGoneRowPending {
+            reloadForGoneRowPending = true
+            DispatchQueue.main.async { [weak self, weak tableView] in
+                guard let self = self else {
+                    return
+                }
+                self.reloadForGoneRowPending = false
+                guard self.isViewLoaded else {
+                    return
+                }
+                tableView?.reloadData()
+            }
+        }
+        return PortraitChatController.emptyRow()
+    }
+
+    /// A row of the log that draws nothing and takes no tap.
+    static func emptyRow() -> UITableViewCell {
+        let blank = UITableViewCell()
+        blank.backgroundColor = .clear
+        blank.contentView.backgroundColor = .clear
+        blank.selectionStyle = .none
+        blank.isUserInteractionEnabled = false
+        return blank
     }
 }
 

@@ -4283,3 +4283,213 @@ final class GroupAlbumLogReadTests: XCTestCase, GroupScreenTesting {
         return stored
     }
 }
+
+/**
+ KHANDAQ (TF 143032): the log of a conversation reads only the rows its messages have. They are live Realm results: a
+ write of the profile on the main thread (a message deleted here, the history cleared, a retraction from the other side,
+ which OCTTox hands to the main queue) is in them at once, and the table hears of it from their notification, a turn of
+ the loop or more later. A pass of its layout in between asked for every row it held. In a group Realm threw for the row
+ past the new end and the app ended (Khandaq-2026-12-03-211211.ips, from a run of the tests of NET-01); a person's chat
+ drew the nearest message there, the oldest loaded one a second time. Such a row is empty now, and the table is told
+ again on the next turn of the loop.
+ */
+final class ChatRowGoneTests: XCTestCase, GroupScreenTesting {
+    fileprivate let lastRead: TimeInterval = 1_800_000_000
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+    private var personScreen: ChatPrivateController?
+
+    override func tearDown() {
+        // A person's chat leaves its window and goes before the submanagers it holds weakly (ConversationHintNameTests).
+        window?.rootViewController = nil
+        personScreen = nil
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        closeGroupScreen()
+        super.tearDown()
+    }
+
+    func testAGroupDrawsARowWhoseMessageWentBeforeItsTableHeardAsEmpty() throws {
+        let (chat, realmManager) = try group()
+        let gone = try fill(chat, realmManager)
+        let screen = try open(chat, realmManager)
+        settle(for: 0.3)
+        try layOutTheRowsTheTableHolds(after: gone, of: realmManager, in: try XCTUnwrap(screen.tableView), screen: screen)
+    }
+
+    func testAPersonsChatDrawsARowWhoseMessageWentBeforeItsTableHeardAsEmpty() throws {
+        let (chat, realmManager) = try personChat()
+        let gone = try fill(chat, realmManager)
+        let screen = try openPersonChat(chat, realmManager)
+        settle(for: 0.3)
+        try layOutTheRowsTheTableHolds(after: gone, of: realmManager, in: try log(of: screen), screen: screen)
+    }
+
+    /// The screen tells the table on the next turn of the loop itself, before anything else may. Here the log shows fewer
+    /// rows than the table holds with no change of its messages, so no notification comes: fewer loaded, then a search.
+    /// Nothing in the app makes it so without a reload; the test does, to see that reload alone.
+    func testATableThatAskedForARowItsLogDoesNotHaveIsToldOnTheNextTurn() throws {
+        let (chat, realmManager) = try group()
+        try fill(chat, realmManager)
+        let screen = try open(chat, realmManager)
+        settle(for: 0.3)
+        let table = try XCTUnwrap(screen.tableView)
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 31)
+
+        screen.visibleMessages = 20
+        XCTAssertEqual(try rowsOnTheNextTurn(afterAskingFor: 25, of: screen), 20, "the table was not told")
+
+        screen.messageSearchQuery = "Text 1"
+        let matches = screen.displayableRowCount()
+        XCTAssertGreaterThan(matches, 0)
+        XCTAssertLessThan(matches, 15)
+        XCTAssertEqual(try rowsOnTheNextTurn(afterAskingFor: 15, of: screen), matches, "the table was not told of the search")
+    }
+
+    // MARK: - Helpers
+
+    /// Deletes `gone`, the newest of the 31 messages of the log on the screen, on this thread, and asks for the rows the
+    /// table holds before it hears of it, as a pass of its layout does, then has the table itself lay out the row past the
+    /// new end: that row is empty and takes no room. Once the loop has run, the table holds the rows of the log.
+    private func layOutTheRowsTheTableHolds(after gone: OCTMessageAbstract, of realmManager: OCTRealmManager,
+                                            in table: UITableView,
+                                            screen: UITableViewDataSource & UITableViewDelegate) throws {
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 31)
+        let realm: RLMRealm = realmManager.realm
+        try inOneWrite(realmManager) {
+            realm.delete(gone)
+        }
+        // The table has not heard of it yet: that is the moment this is about.
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 31)
+        XCTAssertEqual(screen.tableView(table, numberOfRowsInSection: 0), 30)
+
+        let pastTheEnd = IndexPath(row: 30, section: 0)
+        var height: CGFloat?
+        var cell: UITableViewCell?
+        let asked = try objcException {
+            height = screen.tableView?(table, heightForRowAt: pastTheEnd)
+            let drawn = screen.tableView(table, cellForRowAt: pastTheEnd)
+            screen.tableView?(table, willDisplay: drawn, forRowAt: pastTheEnd)
+            cell = drawn
+        }
+        XCTAssertNil(asked, "the log read past the end of its messages: \(asked?.reason ?? "")")
+        // Where the screen throws, the table's own layout would end the run: it is told at once, so that nothing after the
+        // test lays out the rows it held.
+        guard asked == nil else {
+            table.reloadData()
+            return
+        }
+        XCTAssertEqual(height, 0)
+        XCTAssertFalse(cell is ChatMovableDateCell, "the row past the end drew a message")
+        XCTAssertEqual(cell?.isUserInteractionEnabled, false)
+
+        table.scrollToRow(at: pastTheEnd, at: .top, animated: false)
+        table.layoutIfNeeded()
+
+        settle(for: 0.3)
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 30)
+        let oldest = IndexPath(row: 29, section: 0)
+        table.scrollToRow(at: oldest, at: .top, animated: false)
+        table.layoutIfNeeded()
+        XCTAssertTrue(table.cellForRow(at: oldest) is ChatMovableDateCell, "the oldest message is not drawn")
+    }
+
+    /// Asks the group's screen for the row `row` as the table does, and gives the rows the table holds on the next turn
+    /// of the loop: the row is past what the log has, and drawn empty.
+    private func rowsOnTheNextTurn(afterAskingFor row: Int, of screen: ChatGroupController) throws -> Int? {
+        let table = try XCTUnwrap(screen.tableView)
+        let cell = screen.tableView(table, cellForRowAt: IndexPath(row: row, section: 0))
+        XCTAssertFalse(cell is ChatMovableDateCell, "a row the log does not have drew a message")
+        var rows: Int?
+        let nextTurn = expectation(description: "the next turn of the loop")
+        DispatchQueue.main.async {
+            rows = table.numberOfRows(inSection: 0)
+            nextTurn.fulfill()
+        }
+        wait(for: [nextTurn], timeout: 30)
+        return rows
+    }
+
+    /// Thirty texts of ours a minute apart and a newer one, which is returned: more than the screen shows at once.
+    @discardableResult
+    private func fill(_ chat: OCTChat, _ realmManager: OCTRealmManager) throws -> OCTMessageAbstract {
+        var newest: OCTMessageAbstract?
+        try inOneWrite(realmManager) {
+            for index in 0..<30 {
+                try store("Text \(index)", at: lastRead - 3_600 + Double(index) * 60, in: chat, realmManager,
+                          messageId: OCTToxMessageId(100 + index))
+            }
+            newest = try store("Gone soon", at: lastRead - 60, in: chat, realmManager, messageId: 200)
+        }
+        return try XCTUnwrap(newest)
+    }
+
+    /// A chat with Amina in a profile of the test's own, made from the app's classes, as group() makes a group.
+    private func personChat() throws -> (OCTChat, OCTRealmManager) {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("row-gone-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let realmManagerClass = try appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                                encryptionKey: nil))
+        kept.append(realmManager)
+        let friend = try appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.nickname = "Amina"
+        friend.publicKey = String(repeating: "1A5A", count: 16)
+        friend.capabilities2 = ""
+        realmManager.add(friend)
+        return (try XCTUnwrap(realmManager.getOrCreateChat(with: friend)), realmManager)
+    }
+
+    /// The chat on a screen in a navigation stack, in a window of its own, as open(_:_:groups:) shows a group.
+    private func openPersonChat(_ chat: OCTChat, _ realmManager: OCTRealmManager) throws -> ChatPrivateController {
+        let realm: RLMRealm = realmManager.realm
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let files = OCTSubmanagerFilesMock()
+        let user = OCTSubmanagerUserMock()
+        let delegate = QuietConversationDelegate()
+        kept += [chats, objects, files, user, delegate]
+        let screen = ChatPrivateController(theme: ThemeAppearance.resolvedTheme(),
+                                           chat: chat,
+                                           submanagerChats: chats,
+                                           submanagerObjects: objects,
+                                           submanagerFiles: files,
+                                           submanagerUser: user,
+                                           delegate: delegate)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                  "the app has no scene")
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        window.rootViewController = UINavigationController(rootViewController: screen)
+        window.isHidden = false
+        window.layoutIfNeeded()
+        self.window = window
+        personScreen = screen
+        return screen
+    }
+
+    /// The log of a person's chat, which the screen keeps to itself.
+    private func log(of screen: UIViewController) throws -> UITableView {
+        func tables(in view: UIView) -> [UITableView] {
+            return [view as? UITableView].compactMap { $0 } + view.subviews.flatMap(tables)
+        }
+        return try XCTUnwrap(tables(in: screen.view).first, "the chat has no log")
+    }
+
+    /// The Objective-C exception `body` throws, nil if none: Realm throws one for a row past the end of its results. The
+    /// app's ExceptionHandling catches it, found at run time as the app's classes are (appClass), so that the test fails
+    /// where the run would end.
+    private func objcException(in body: @escaping () -> Void) throws -> NSException? {
+        typealias TryCatch = @convention(c) (AnyClass, Selector, @convention(block) () -> Void,
+                                             @convention(block) (NSException) -> Void) -> Void
+        let handling: AnyClass = try XCTUnwrap(NSClassFromString("ExceptionHandling"), "the app has no ExceptionHandling")
+        let selector = NSSelectorFromString("tryWithBlock:catch:")
+        let method = try XCTUnwrap(class_getClassMethod(handling, selector), "ExceptionHandling has no tryWithBlock:catch:")
+        var caught: NSException?
+        unsafeBitCast(method_getImplementation(method), to: TryCatch.self)(handling, selector, body, { caught = $0 })
+        return caught
+    }
+}

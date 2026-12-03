@@ -6,7 +6,8 @@ authored themes and of a person's own colours, which the tests of every client r
 
 A client's port passes when every colour it derives is within "tolerance" of the vector in each sRGB channel
 (the colour math runs in floating point, and a cube root may round differently), every contrast ratio within
-0.01, and its warnings carry the same code, seed, token and against, with a fix within the same tolerance.
+0.01, and its warnings carry the same code, seed, token and against, with a fix within the same tolerance. The tone
+of a key ("tone_index") and the colours of a tile without a photo ("tile") match exactly.
 """
 
 import json
@@ -31,6 +32,22 @@ CONTRAST = [
 AUTO_INK = ["#ffffff", "#000000", "#808080", "#777777", "#6b7686", "#017d65", "#2a9d4b", "#e0a030", "#c0392b",
             "#5a3fb4", "#1f4e79", "#f0ecfb", "#d4a373", "#3a86ff"]
 
+# The identity tone of a key (derive.tone_index): the cases every client tested by hand before, the people and groups
+# of the demo world (the keys of the store frames on iOS and Android), and names whose upper case is not one letter for
+# one: the sharp s, the dotless and the dotted i, a ligature, a titlecase digraph, a Greek letter that becomes three
+# code points, the micro sign, the long s, Cyrillic and Arabic (which has no case).
+TONE_KEYS = [
+    "", "A", "abc", "ABC", "group-chat-1", "56A1ADE4B65B86BCD51CC73E2CD4E542179F47959FE3E0E21B4B0ACDADE51855",
+    "7F3A91C05D2E8B4416A9C3E07D5F2B8164E0A3C9D7B25F1E8A4C6D0B3F9E2A71",
+    "2C8E5F1A9B3D7046E2A8C5F19D3B7E604A2F8C1D5E9B3A7046C2E8F1A5D9B3E7",
+    "9D1B7E3F5A2C8046B9E1D7F3A5C2084E6B1D9F7A3C5E2048D6B9F1E7A3C5D208",
+    "4E6A2C8F0B5D7193E4A6C8F2B0D5E7193A4C6E8F2D0B5A7193E6C4A8F2B0D5E7",
+    "B5D3F1A7C9E2064B8D5F3A1C7E9B2064D8F5A3C1E7B9D2046F8A5C3E1B7D9F20",
+    "%064x" % 0xD101, "%064x" % 0xD102,
+    "ß", "Straße", "ẞ", "ı", "i", "İstanbul", "ŉ", "ﬁ", "ǅ", "ΐ",
+    "µ", "ſ", "Амина", "أمينة",
+]
+
 # Colours through OKLCH and back: greys, the brand teal, out-of-gamut chroma.
 OKLCH = ["#ffffff", "#000000", "#808080", "#017d65", "#d9efea", "#bf3329", "#5a3fb4"]
 GAMUT = [(0.7, 0.4, 150.0), (0.5, 0.3, 30.0), (0.9, 0.2, 280.0)]
@@ -52,8 +69,30 @@ CUSTOM = [
 ]
 
 
+def tiles(model):
+    """A tile without a photo on either side of the Air palette (design/DESIGN.md "Colour"): the initials of a person or
+    a group in their tone on sunken inside a line, your own in on-ink on ink. Each tone stands at its contrast rule."""
+    tiles = []
+    for scheme in derive.SCHEMES:
+        palette = model.base[scheme]
+        ground = palette["sunken"]
+        tones = []
+        for number in range(1, derive.TONES + 1):
+            name = f"tone-{number}"
+            ratio = derive.contrast(palette[name], ground)
+            least = max(rule["min"] for rule in model.rules if rule["fg"] == name and "sunken" in rule["on"])
+            if ratio < least:
+                raise SystemExit(f"{name} on sunken ({scheme}) is {ratio:.2f}:1, under its rule of {least}")
+            tones.append({"tone": number, "ink": palette[name], "ratio": round(ratio, 4), "min": least})
+        own = {"ground": palette["ink"], "ink": palette["on-ink"],
+               "ratio": round(derive.contrast(palette["on-ink"], palette["ink"]), 4)}
+        tiles.append({"scheme": scheme, "ground": ground, "outline": palette["line"], "tones": tones, "own": own})
+    return tiles
+
+
 def build():
     model = derive.Model.load()
+    tone_index = [{"key": key, "upper": key.upper(), "index": derive.tone_index(key)} for key in TONE_KEYS]
     contrast = [{"fg": fg, "bg": bg, "ratio": round(derive.worst_contrast(fg, bg), 4)} for fg, bg in CONTRAST]
     auto_ink = [{"fill": fill, "dark": "#000000", "light": "#ffffff", "ink": derive.auto_ink(fill, "#000000", "#ffffff")}
                 for fill in AUTO_INK]
@@ -82,6 +121,8 @@ def build():
         "tolerance": 1,
         "contrast": contrast,
         "auto_ink": auto_ink,
+        "tone_index": tone_index,
+        "tile": tiles(model),
         "oklch": oklch,
         "gamut": gamut,
         "authored": authored,

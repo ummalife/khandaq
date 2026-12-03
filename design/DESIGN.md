@@ -35,9 +35,12 @@ brand teal. The teal itself, `mark-seen`, is the two checks of a message that wa
 
 Six `tone-*` colours tint author names in groups and the initials on tiles (on `sunken`). The tone is
 fixed by a key, the same on every client: FNV-1a over the key in upper case, UTF-8, modulo 6; the key
-is the person's public key, or the chat id for a group. Test vectors live in
-`khandaq-ios/AntidoteTests/AirListModelTests.swift`. Everything else is `ink` on `bg`, `surface` and
-`sunken`, and on the bubbles of a conversation.
+is the person's public key, or the chat id for a group. The upper case is the full Unicode mapping ("ß"
+is "SS"), as Swift, Java with `Locale.ROOT` and Qt make it. A tile without a photo is the initials in
+their tone on `sunken` inside a `line`; your own is `on-ink` on `ink`. The reference is
+`tools/appearance/derive.py` (`tone_index`), and its vectors `tone_index` and `tile` in
+`tools/appearance/theme_vectors.json` are checked by every client. Everything else is `ink` on `bg`,
+`surface` and `sunken`, and on the bubbles of a conversation.
 
 ### The owner's choice
 

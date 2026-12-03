@@ -142,10 +142,22 @@ public class SettingsTabFragment extends Fragment
                                 AirScreenKit.plateOf(context, themeRow(context, prefs), languageRow(context),
                                                      livingBeingEmojiRow(context, prefs)));
 
+        // KHANDAQ (task 19C, NOT-05): Notify about new messages and Sound, read since the first versions and without a
+        // row since the redesign, so a phone that had turned them off had no way to turn them on; the desktop's order.
+        final AirSettingRow notify = new AirSettingRow(context, getString(R.string.air_settings_notify), false);
+        notify.withSwitch(MainActivity.PREF__notification,
+                          (button, checked) -> NotificationPreference.set(prefs, NotificationPreference.KEY_NOTIFY,
+                                                                          checked));
         final AirSettingRow preview = new AirSettingRow(context, getString(R.string.settings_notif_preview), false);
         // KHANDAQ (0.2.64): the switch shows the default the notifications use (on), not off.
-        preview.withSwitch(prefs.getBoolean("notification_show_content", true),
-                           (button, checked) -> prefs.edit().putBoolean("notification_show_content", checked).apply());
+        preview.withSwitch(MainActivity.PREF__notification_show_content,
+                           (button, checked) -> NotificationPreference.set(prefs, NotificationPreference.KEY_SHOW_TEXT,
+                                                                           checked));
+        final AirSettingRow sound = new AirSettingRow(context, getString(R.string.air_settings_notification_sound),
+                                                      false);
+        sound.withSwitch(MainActivity.PREF__notification_sound,
+                         (button, checked) -> NotificationPreference.set(prefs, NotificationPreference.KEY_SOUND,
+                                                                         checked));
         // KHANDAQ (sounds, 29.11): message_in and message_out in the chat on screen (docs/SOUNDS.md, rule 7), on by
         // default. KHANDAQ (sounds v2, 30.11): it stands in Sounds, under Sound set (rule 9), with its stored key.
         final AirSettingRow chatSounds = new AirSettingRow(context, getString(R.string.air_settings_chat_sounds), false);
@@ -161,7 +173,7 @@ public class SettingsTabFragment extends Fragment
                                        this::openBackgroundNotificationSettings);
             background.detail(getString(R.string.air_settings_background_notification_note));
         }
-        notificationsPlate = AirScreenKit.plateOf(context, preview, background);
+        notificationsPlate = AirScreenKit.plateOf(context, notify, preview, sound, background);
         AirScreenKit.addSection(column, getString(R.string.air_settings_notifications), null, notificationsPlate);
 
         // KHANDAQ (sounds v2, 30.11): Sounds (docs/SOUNDS.md, rules 9 and 12): the set this device plays, the

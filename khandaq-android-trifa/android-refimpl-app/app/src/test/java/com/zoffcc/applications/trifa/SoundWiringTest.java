@@ -246,8 +246,9 @@ public class SoundWiringTest
         assertTrue(settings.contains("AirScreenKit.addSection(column, getString(R.string.air_settings_sounds), null, "
                                      + "AirScreenKit.plateOf(context, soundSetRow, vibrationRow(context, prefs), "
                                      + "chatSounds));"));
-        // Sounds in chat moved there: the notifications keep the rest.
-        assertTrue(settings.contains("notificationsPlate = AirScreenKit.plateOf(context, preview, background);"));
+        // Sounds in chat moved there: the notifications keep the rest (Notify and Sound since task 19C, NOT-05).
+        assertTrue(settings.contains(
+                "notificationsPlate = AirScreenKit.plateOf(context, notify, preview, sound, background);"));
         assertEquals(1, count(settings, "chatSounds)"));
         // The value follows a choice made on its screen.
         assertTrue(body(settings, "public void onResume()").contains(

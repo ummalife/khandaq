@@ -184,7 +184,7 @@ public class MediaSendPreviewActivity extends AppCompatActivity
             {
                 result.putExtra(MediaSendPreviewHelper.EXTRA_CAPTION, caption);
             }
-            // KHANDAQ (owner task 4): "Group" on sends two to ten as one album; off, each as a file of its own.
+            // KHANDAQ (owner task 4): "Group" on sends two to twenty as one album; off, each as a file of its own.
             result.putExtra(MediaSendPreviewHelper.EXTRA_GROUPED, groupSwitch.isChecked());
             setResult(Activity.RESULT_OK, result);
             finish();
@@ -323,7 +323,7 @@ public class MediaSendPreviewActivity extends AppCompatActivity
 
     // ---- the album (owner task 4) ----
 
-    /** Whether the items go as one album: 2 to 10 of them, with "Group" on. */
+    /** Whether the items go as one album: 2 to 20 of them, with "Group" on. */
     private boolean sendsAlbum()
     {
         final int n = (uris == null) ? 0 : uris.size();
@@ -351,7 +351,7 @@ public class MediaSendPreviewActivity extends AppCompatActivity
         sendButton.setAlpha(allowed ? 1f : 0.4f);
     }
 
-    /** The line over Send: "Album: 5 photos, 12.4 MB" (the size once read), or why more than 10 go one by one. */
+    /** The line over Send: "Album: 5 photos, 12.4 MB" (the size once read), or why more than 20 go one by one. */
     private void refreshAlbumBar()
     {
         if ((albumBar == null) || (uris == null))

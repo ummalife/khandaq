@@ -283,6 +283,19 @@ public class MediaAlbumUiTest
         final PushPreviewPayload videos = PushPreviewPayload.parse(wake(item(ALBUM, 0, 4, 4, false), null).toJson());
         assertEquals(PushPreviewPayload.KIND_VIDEO, videos.kind);
         assertEquals("🎬 Album: 4 videos", PushPreviewText.select(videos, null, true, NOW_S, words).body);
+        // KHANDAQ (task 14, 03.12.2026): an album of 20 is told so; one past it is told as a file of its own.
+        final String twenty =
+                new String(wake(item(ALBUM, 0, 20, 5, false), null).toJson(), StandardCharsets.UTF_8);
+        final PushPreviewPayload most = PushPreviewPayload.parse(twenty.getBytes(StandardCharsets.UTF_8));
+        assertEquals(ALBUM, most.albumId);
+        assertEquals(20, most.albumCount);
+        assertEquals("📷 Album: 15 photos, 5 videos", PushPreviewText.select(most, null, true, NOW_S, words).body);
+        assertTrue(twenty.contains(",\"an\":20,"));
+        final PushPreviewPayload past = PushPreviewPayload.parse(
+                twenty.replace(",\"an\":20,", ",\"an\":21,").getBytes(StandardCharsets.UTF_8));
+        assertNotNull(past);
+        assertNull(past.albumId);
+        assertEquals(0, past.albumCount);
 
         // The app shown the album's preview knows every row of it as told already.
         final PushPreviewSeen seen = new PushPreviewSeen();
@@ -315,7 +328,7 @@ public class MediaAlbumUiTest
         final String base = old.substring(0, old.length() - 1);
         for (final String fields : new String[]{",\"al\":\"0123456789abcde\",\"an\":3,\"av\":0",
                                                 ",\"al\":\"0123456789abcdeg\",\"an\":3,\"av\":0",
-                                                ",\"al\":\"" + ALBUM + "\",\"an\":11,\"av\":0",
+                                                ",\"al\":\"" + ALBUM + "\",\"an\":21,\"av\":0",
                                                 ",\"al\":\"" + ALBUM + "\",\"an\":1,\"av\":0",
                                                 ",\"al\":\"" + ALBUM + "\",\"an\":3,\"av\":4",
                                                 ",\"al\":\"" + ALBUM + "\",\"an\":\"3\",\"av\":0",
@@ -387,12 +400,14 @@ public class MediaAlbumUiTest
     }
 
     @Test
-    public void one_send_takes_at_most_ten_whatever_the_picker_takes()
+    public void one_send_takes_at_most_twenty_whatever_the_picker_takes()
     {
-        assertEquals(10, MediaSendPreviewHelper.sendItemLimit(0));
-        assertEquals(10, MediaSendPreviewHelper.sendItemLimit(100));
+        // KHANDAQ (task 14, 03.12.2026): 20, it was 10.
+        assertEquals(20, MediaSendPreviewHelper.sendItemLimit(0));
+        assertEquals(20, MediaSendPreviewHelper.sendItemLimit(100));
         assertEquals(5, MediaSendPreviewHelper.sendItemLimit(5));
-        assertEquals(9, MediaSendPreviewHelper.addMoreRoom(1, MediaSendPreviewHelper.sendItemLimit(100)));
-        assertEquals(0, MediaSendPreviewHelper.addMoreRoom(10, MediaSendPreviewHelper.sendItemLimit(0)));
+        assertEquals(19, MediaSendPreviewHelper.addMoreRoom(1, MediaSendPreviewHelper.sendItemLimit(100)));
+        assertEquals(10, MediaSendPreviewHelper.addMoreRoom(10, MediaSendPreviewHelper.sendItemLimit(0)));
+        assertEquals(0, MediaSendPreviewHelper.addMoreRoom(20, MediaSendPreviewHelper.sendItemLimit(0)));
     }
 }

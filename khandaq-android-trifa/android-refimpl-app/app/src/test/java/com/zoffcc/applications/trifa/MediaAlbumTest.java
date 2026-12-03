@@ -61,11 +61,24 @@ public class MediaAlbumTest
     // ---- what goes ----
 
     @Test
-    public void a_send_makes_an_album_of_two_to_ten_photos_and_videos_only()
+    public void a_send_makes_an_album_of_two_to_twenty_photos_and_videos_only()
     {
         final Random random = new Random(7);
         assertNull(MediaAlbum.plan(names(1), kinds(1, 0), null, random));
-        assertNull("the 11th goes one by one", MediaAlbum.plan(names(11), kinds(11, 0), null, random));
+        // KHANDAQ (task 14, 03.12.2026): 20 at most, it was 10.
+        assertNull("the 21st goes one by one", MediaAlbum.plan(names(21), kinds(21, 0), null, random));
+        for (final int count : new int[]{2, 11, 15, 20})
+        {
+            final MediaAlbum.Plan plan = MediaAlbum.plan(names(count), kinds(count, count / 3), "Trip", random);
+            assertNotNull("n=" + count, plan);
+            assertEquals(count, plan.itemIds.size());
+            final MediaAlbum.Tag last = MediaAlbum.readTag(plan.itemIds.get(count - 1), MediaAlbum.Where.FILE);
+            assertNotNull("n=" + count, last);
+            assertEquals(count - 1, last.index);
+            assertEquals(count, last.count);
+            assertEquals(count / 3, last.videos);
+            assertTrue(last.hasCaption);
+        }
         final List<Boolean> withDocument = kinds(3, 0);
         withDocument.set(1, null);
         assertNull("a document is never part of an album", MediaAlbum.plan(names(3), withDocument, null, random));
@@ -150,7 +163,9 @@ public class MediaAlbumTest
         assertEquals(2, five.cells[0][0] - (five.cells[1][0] + five.cells[1][2]));
         assertEquals(0, five.cells[1][0]);
         assertEquals(0, MediaAlbum.drawnCells(1, 300, true).cells.length);
-        assertEquals(0, MediaAlbum.drawnCells(11, 300, false).height);
+        // KHANDAQ (task 14): 20 at most, it was 10.
+        assertEquals(0, MediaAlbum.drawnCells(21, 300, false).height);
+        assertTrue(MediaAlbum.drawnCells(20, 300, false).height > 0);
     }
 
     // ---- receiving ----

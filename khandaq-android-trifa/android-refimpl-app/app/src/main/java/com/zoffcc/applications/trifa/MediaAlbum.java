@@ -21,7 +21,7 @@ import java.util.TreeMap;
 
 /**
  * KHANDAQ (owner task 4): media albums, the rules every client shares (DESIGN-media-albums.md, vectors in
- * media_album_vectors.py). Two to ten photos and videos go as one album: each item is an ordinary file whose 32-byte
+ * media_album_vectors.py). Two to twenty photos and videos go as one album: each item is an ordinary file whose 32-byte
  * id is the album tag (section 2.1), and its caption, to a person, an ordinary text whose msgV3 id is the caption tag.
  * Nothing new goes on the wire and nothing is stored: an old client shows the files one by one and the caption as a
  * text, and the album is read back from the ids the rows keep. Pure Java, the twin of the desktop's Air::Album.
@@ -30,7 +30,14 @@ final class MediaAlbum
 {
     static final int TAG_BYTES = 32;
     static final int MIN_COUNT = 2;
-    static final int MAX_COUNT = 10;
+    /**
+     * KHANDAQ (task 14, 03.12.2026): 20, it was 10. The tag stays version 1: an older client shows an album of 11 to 20
+     * one by one, as any item it cannot group (DESIGN-media-albums.md 2.1). The tag, the grid, a send and the picker
+     * share it.
+     */
+    static final int MAX_COUNT = 20;
+    /** From this many items the grid has rows of three and four squares (section 4.1). */
+    private static final int ROWS_OF_FOUR_FROM = 11;
     /** An album whose rows have not moved this long is drawn for the items that are here (section 2.6). */
     static final long QUIET_MS = 90_000L;
     /** A group caption: the author's first plain text this long after item count - 1 (section 2.3). */
@@ -201,7 +208,7 @@ final class MediaAlbum
 
     // ---- the grid (section 4.1) ----
 
-    /** The cells of n items on the 600-wide canvas, {x, y, w, h} each, in index order; empty outside 2..10. */
+    /** The cells of n items on the 600-wide canvas, {x, y, w, h} each, in index order; empty outside 2..20. */
     static int[][] gridCells(final int n)
     {
         if (n == 2)
@@ -217,15 +224,17 @@ final class MediaAlbum
         {
             return new int[0][];
         }
-        // r rows; the first 3r - n hold two cells, the others three.
-        final int rows = (n + 2) / 3;
-        final int ofTwo = 3 * rows - n;
+        // 4 to 10: r rows, the first 3r - n of two cells, the others of three. KHANDAQ (task 14): 11 to 20, r rows,
+        // the first 4r - n of three cells, the others of four.
+        final int most = (n < ROWS_OF_FOUR_FROM) ? 3 : 4;
+        final int rows = (n + most - 1) / most;
+        final int narrower = most * rows - n;
         final int[][] cells = new int[n][];
         int at = 0;
         int y = 0;
         for (int row = 0; row < rows; row++)
         {
-            final int across = (row < ofTwo) ? 2 : 3;
+            final int across = (row < narrower) ? most - 1 : most;
             final int side = CANVAS_WIDTH / across;
             for (int column = 0; column < across; column++)
             {
@@ -236,7 +245,7 @@ final class MediaAlbum
         return cells;
     }
 
-    /** The height of the canvas of n items; 0 outside 2..10. */
+    /** The height of the canvas of n items; 0 outside 2..20. */
     static int canvasHeight(final int n)
     {
         int height = 0;
@@ -362,7 +371,7 @@ final class MediaAlbum
     }
 
     /**
-     * The album of a send, or null when its items go as files of their own: fewer than 2 or more than 10, or not all
+     * The album of a send, or null when its items go as files of their own: fewer than 2 or more than 20, or not all
      * photos and videos ({@code kinds}: true for a video, false for a photo, null for anything else).
      */
     static Plan plan(final List<String> names, final List<Boolean> kinds, final String caption, final Random random)

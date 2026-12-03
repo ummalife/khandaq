@@ -33,7 +33,7 @@ public final class MediaSendPreviewHelper
     public static final String EXTRA_ACTIVITY_PEER = "media_send_activity_peer";
     public static final String EXTRA_URI_LIST = "media_send_uri_list";
     public static final String EXTRA_CAPTION = "media_send_caption";
-    /** KHANDAQ (owner task 4): the "Group" switch of the preview; on, two to ten photos and videos go as one album. */
+    /** KHANDAQ (owner task 4): the "Group" switch of the preview; on, 2 to 20 photos and videos go as one album. */
     public static final String EXTRA_GROUPED = "media_send_grouped";
 
     public static final String TARGET_FRIEND = "friend";
@@ -60,7 +60,7 @@ public final class MediaSendPreviewHelper
      */
     public static Intent buildMediaPickerIntent(final Context context)
     {
-        // KHANDAQ (owner task 4): the picker takes up to 10 photos and videos, an album's most.
+        // KHANDAQ (owner task 4): the picker takes up to 20 photos and videos, an album's most.
         return buildMediaPickerIntent(context, MediaAlbum.MAX_COUNT);
     }
 
@@ -123,11 +123,11 @@ public final class MediaSendPreviewHelper
             {
             }
         }
-        // KHANDAQ (owner task 4): and never past an album's 10 (DESIGN-media-albums.md 1.1).
+        // KHANDAQ (owner task 4): and never past an album's 20 (DESIGN-media-albums.md 1.1).
         return sendItemLimit(picker);
     }
 
-    /** One send's most: the picker's own limit (0 for none), at most an album's 10. */
+    /** One send's most: the picker's own limit (0 for none), at most an album's 20. */
     static int sendItemLimit(final int pickerLimit)
     {
         return (pickerLimit > 0) ? Math.min(pickerLimit, MediaAlbum.MAX_COUNT) : MediaAlbum.MAX_COUNT;
@@ -323,7 +323,7 @@ public final class MediaSendPreviewHelper
             {
                 KhandaqSounds.messageSent();
             }
-            // KHANDAQ (owner task 4): two to ten photos and videos with "Group" on go as one album.
+            // KHANDAQ (owner task 4): two to twenty photos and videos with "Group" on go as one album.
             OutgoingAttachmentQueue.enqueueGroupUris(context, groupUris, groupId, activityPeer, captionText,
                                                      MediaAlbumSend.planFor(context, groupUris, captionText, grouped));
             return;
@@ -336,7 +336,7 @@ public final class MediaSendPreviewHelper
         final HelperFileReply.SendReply reply = HelperFileReply.startDirectSend(pk);
         // KHANDAQ (0.2.56): the files picked here are one batch: the caption follows them (below).
         final OutgoingFilePreparation.Batch batch = OutgoingFilePreparation.ACTIVE.openBatch();
-        // KHANDAQ (owner task 4): two to ten photos and videos with "Group" on go as one album, the caption with its tag.
+        // KHANDAQ (owner task 4): 2 to 20 photos and videos with "Group" on go as one album, the caption with its tag.
         final MediaAlbum.Plan album = MediaAlbumSend.planFor(context, uris, captionText, grouped);
         try
         {

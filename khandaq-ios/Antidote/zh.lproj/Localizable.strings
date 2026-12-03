@@ -913,6 +913,8 @@
 "air_compose_send" = "发送";
 "air_compose_send_blocked" = "现在无法发送：输入框下方的说明给出了原因";
 "air_compose_voice" = "语音消息";
+"air_compose_voice_hint" = "按住录音，或点按开始录音，无需一直按住";
+"voice_recording_too_short" = "录音太短。请按住更久，或点按开始录音，无需一直按住。";
 "air_day_a11y_format" = "在线时段：%@";
 "air_day_a11y_none" = "没有记录";
 "air_day_best_format" = "通常在线 %d:00 至 %d:00";

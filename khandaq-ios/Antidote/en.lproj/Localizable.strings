@@ -924,6 +924,8 @@
 "air_compose_send" = "Send";
 "air_compose_send_blocked" = "It cannot be sent right now: the line under the field says why";
 "air_compose_voice" = "Voice message";
+"air_compose_voice_hint" = "Hold to record, or tap to record hands-free";
+"voice_recording_too_short" = "Too short. Hold longer, or tap to record hands-free.";
 "air_day_a11y_format" = "online %@";
 "air_day_a11y_none" = "no marks";
 "air_day_best_format" = "usually online %d:00 to %d:00";

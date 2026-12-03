@@ -529,6 +529,7 @@
 		KQHEADS02120000000000007 /* ForwardVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQHEADS02120000000000008 /* ForwardVectorsTests.swift */; };
 		KQMEMB02120000000000001 /* GroupMemberVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQMEMB02120000000000002 /* GroupMemberVectorsTests.swift */; };
 		KQNAMS02120000000000001 /* AirNamesIsolatedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQNAMS02120000000000002 /* AirNamesIsolatedTests.swift */; };
+		KQVOIC02120000000000001 /* AirVoiceHoldTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVOIC02120000000000002 /* AirVoiceHoldTests.swift */; };
 		KHREPLY031A1B2C3D4E5F601 /* MessageReplyHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHREPLY001A1B2C3D4E5F601 /* MessageReplyHelper.swift */; };
 		KHREPLY032A1B2C3D4E5F601 /* ChatReplyPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHREPLY002A1B2C3D4E5F601 /* ChatReplyPreviewView.swift */; };
 		KHREPLY033A1B2C3D4E5F601 /* ChatReplyQuoteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHREPLY003A1B2C3D4E5F601 /* ChatReplyQuoteView.swift */; };
@@ -1150,6 +1151,7 @@
 		KQHEADS02120000000000008 /* ForwardVectorsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForwardVectorsTests.swift; sourceTree = "<group>"; };
 		KQMEMB02120000000000002 /* GroupMemberVectorsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupMemberVectorsTests.swift; sourceTree = "<group>"; };
 		KQNAMS02120000000000002 /* AirNamesIsolatedTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AirNamesIsolatedTests.swift; sourceTree = "<group>"; };
+		KQVOIC02120000000000002 /* AirVoiceHoldTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AirVoiceHoldTests.swift; sourceTree = "<group>"; };
 		KHSHREXT002A1B2C3D4E5F6 /* shareextension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = shareextension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		KHSHREXT003A1B2C3D4E5F6 /* ShareViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
 		KHSHREXT006A1B2C3D4E5F6 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -1530,6 +1532,7 @@
 				KQHEADS02120000000000008 /* ForwardVectorsTests.swift */,
 				KQMEMB02120000000000002 /* GroupMemberVectorsTests.swift */,
 				KQNAMS02120000000000002 /* AirNamesIsolatedTests.swift */,
+				KQVOIC02120000000000002 /* AirVoiceHoldTests.swift */,
 				11F83BD31CAFB0F30074FE11 /* AntidoteTests-Bridging-Header.h */,
 				1173F05A1BC5D94400B88B7B /* Info.plist */,
 				9CDC09241C34083100DC0D63 /* FriendListDataSourceTest.swift */,
@@ -2789,6 +2792,7 @@
 				KQHEADS02120000000000007 /* ForwardVectorsTests.swift in Sources */,
 				KQMEMB02120000000000001 /* GroupMemberVectorsTests.swift in Sources */,
 				KQNAMS02120000000000001 /* AirNamesIsolatedTests.swift in Sources */,
+				KQVOIC02120000000000001 /* AirVoiceHoldTests.swift in Sources */,
 				113F031F1CAFE2130009ABE1 /* ChatOutgoingCallCellSnapshotTest.swift in Sources */,
 				113F03211CAFE2B50009ABE1 /* ChatOutgoingFileCellSnapshotTest.swift in Sources */,
 				113F03211CAFE2B50003BA2F /* ChatFileCellReactionsLayoutTest.swift in Sources */,

@@ -267,7 +267,17 @@ release. Nothing is listed as tested without a run.
   microphone, which stands at the left edge there, and the same slide on the locked bar. The first try build let the
   slide that cancels start the system's Back, which closed the chat; the button is kept from the system's gestures
   now. Not tried: a phone, TalkBack (its double tap is the click, a recording hands-free), navigation by three
-  buttons. iOS takes the same gesture in a pull request of its own; the desktop has no change here.
+  buttons. The desktop has no change here. iOS had the hold, the 0.7 s and both slides already, in both chats; a tap
+  on its microphone only said to hold it, a hold lifted too early said the same, and its cancel was a slide to the
+  left in every language. Now a tap records hands-free, locked, a hold too short is dropped with the words of Android
+  ("Too short. Hold longer, or tap to record hands-free."), the cancel goes toward the start edge, to the right in
+  Arabic, and VoiceOver hears both ways ("Hold to record, or tap to record hands-free", Android's words). The system's
+  swipe back, from the edge and on iOS 26 from anywhere on the content, waits for the hold of the microphone, so the
+  slide that cancels does not leave the chat. With the microphone not allowed, a recording begun by a tap goes from
+  the bar. iOS was checked by its unit tests on a simulator (AirVoiceHoldTests: a tap, a hold sent, one too short,
+  the cancel in both directions and taken back, the lock and the axis that wins, the swipe back, the words, both
+  chats). Not used by hand on iOS: by hand first, on an iPhone, in English and in Arabic, a tap, a short hold, the
+  slides to the start edge and up, and the swipe back started on the microphone; VoiceOver's double tap and hold.
 - MED-11 (#106): the desktop was checked by its unit tests, run offscreen on macOS (158 of 158 pass), and built
   strictly for Windows (no warning); it is seen on no screen yet. By hand first, on Windows: a photo, a video and an
   album from Khandaq Community, which say Show and show nothing of themselves before the click, then show at once; a

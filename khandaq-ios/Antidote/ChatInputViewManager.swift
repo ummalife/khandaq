@@ -283,10 +283,13 @@ extension ChatInputViewManager: ChatInputViewDelegate {
     // answer comes after the hold: the recording starts only while the hold is on (VoiceHoldGate).
     func chatInputViewVoiceRecordDidStart(_ view: ChatInputView) {
         let hold = voiceHold.begin()
-        MediaPermission.requestMicrophoneAccess(from: presentingViewController) { [weak self] granted in
+        MediaPermission.requestMicrophoneAccess(from: presentingViewController) { [weak self, weak view] granted in
             guard let self = self else { return }
             guard granted else {
                 VoiceDebugHUD.shared.log("✖︎ mic DENIED")
+                // KHANDAQ (UX-1, MED-05): a recording begun by a tap stays on the bar until it is ended; with the
+                // microphone not allowed nothing records, so the bar goes.
+                view?.abortActiveRecordingIfNeeded()
                 return
             }
             guard self.voiceHold.mayRecord(for: hold) else {
@@ -349,12 +352,6 @@ extension ChatInputViewManager: ChatInputViewDelegate {
 
     func chatInputViewVoiceRecordDidResume(_ view: ChatInputView) {
         voiceRecorder.resumeRecording()
-    }
-
-    func chatInputViewVoiceButtonTapped(_ view: ChatInputView) {
-        UIAlertController.showWithTitle("",
-                                        message: String(localized: "group_voice_hold_to_record"),
-                                        retryBlock: nil)
     }
 
     func requestMicrophoneAccess(completion: @escaping (Bool) -> Void) {

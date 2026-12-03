@@ -31,6 +31,9 @@ ETA_AFTER_S = 3
 SPACE_MARGIN_MIN = 100 * 1000 * 1000
 PHONE_AUTO_BYTES = V1_GROUP_CAP_BYTES  # the most a phone takes without a tap (section 2, automatic download)
 VOICE_AUTO_BYTES = 4 * MIB          # a voice note comes by itself up to this, under every choice
+LONG_SEND_ASK_BYTES = 500_000_000   # a group send with a file over this asks first, with its time (section 3)
+PACE_BYTES = 512 * KIB              # what a sender uploads of group files a second, a packet once a member
+RELAY_PACE_BYTES = 64 * KIB         # what goes over relays a second, a packet once whatever its members
 
 
 def shown_bytes(cap):
@@ -152,6 +155,15 @@ def auto_download(device, choice, on_wifi, size, voice=False, community=False, l
     return "auto" if size <= most else "tap"
 
 
+def long_send(size, largest, members, relayed):
+    """A send to a group of `size` bytes in all, its largest file `largest`: whether it asks first, and the seconds it
+    takes at the pace of the sender, to `members` members (at least 1), over a relay to one of them or not."""
+    seconds = -(-size * max(1, members) // PACE_BYTES)
+    if relayed:
+        seconds = max(seconds, -(-size // RELAY_PACE_BYTES))
+    return {"ask": largest > LONG_SEND_ASK_BYTES, "seconds": seconds, "words": eta_words(seconds)}
+
+
 def free_space_needed(size):
     return size + max(size * 5 // 100, SPACE_MARGIN_MIN)
 
@@ -168,7 +180,8 @@ def build():
                       "noticeHoldMs": NOTICE_HOLD_MS, "nackRequests": NACK_REQUESTS, "nackWindowMs": NACK_WINDOW_MS,
                       "nackIndices": NACK_INDICES, "rateAlpha": RATE_ALPHA, "etaAfterSeconds": ETA_AFTER_S,
                       "spaceMarginMinBytes": SPACE_MARGIN_MIN, "phoneAutoBytes": PHONE_AUTO_BYTES,
-                      "voiceAutoBytes": VOICE_AUTO_BYTES},
+                      "voiceAutoBytes": VOICE_AUTO_BYTES, "longSendAskBytes": LONG_SEND_ASK_BYTES,
+                      "paceBytesPerSecond": PACE_BYTES, "relayPaceBytesPerSecond": RELAY_PACE_BYTES},
         "shownBytes": [{"cap": c, "expect": shown_bytes(c)} for c in caps],
         "verdicts": [{"size": s, "expect": verdict(s)} for s in sizes],
         "chunks": [{"size": s, "expect": chunks(s)} for s in [1, CHUNK_PAYLOAD, CHUNK_PAYLOAD + 1, V1_GROUP_CAP_BYTES,
@@ -192,6 +205,8 @@ def build():
         "autoDownload": [{"device": d, "choice": c, "onWifi": w, "size": z, "voice": vo, "community": cm, "limit": lm,
                           "expect": auto_download(d, c, w, z, vo, cm, lm)}
                          for d, c, w, z, vo, cm, lm in AUTO_CASES],
+        "longSend": [{"size": z, "largest": lg, "members": m, "relayed": r, "expect": long_send(z, lg, m, r)}
+                     for z, lg, m, r in LONG_SEND_CASES],
         "beginV2": {"msgIdHex": msg_id.hex(), "name": "clip.mp4", "size": 1_200_000_000,
                     "sha256Hex": hashlib.sha256(b"clip").hexdigest(), "noticeText": text,
                     "expectLength": len(begin), "expectNoticeHashHex": notice_hash(text).hex(),
@@ -226,6 +241,20 @@ AUTO_CASES = [
 ]
 
 
+LONG_SEND_CASES = [
+    # bytes of the send, its largest file, members, over a relay
+    (500_000_000, 500_000_000, 1, False),
+    (500_000_001, 500_000_001, 1, False),
+    (1_000_000_000, 1_000_000_000, 3, False),
+    (CAP_BYTES, CAP_BYTES, 1, True),
+    (CAP_BYTES, CAP_BYTES, 9, True),
+    (CAP_BYTES, CAP_BYTES, 0, False),
+    (CAP_BYTES, CAP_BYTES, 30, False),
+    (900_000_000, 300_000_000, 5, False),
+    (1_300_000_000, 600_000_000, 2, False),
+]
+
+
 HAND = {
     "shownBytes": [200_000_000, 500_000_000, 1_536_000_000, 2_000_000_000, 12_345],
     "verdicts.group": ["empty", "v1", "v1", "v2", "v2", "v2", "v2", "v2", "v2", "tooLarge"],
@@ -240,6 +269,11 @@ HAND = {
     "beginLength": 6 + 2 + 32 + 4 + 255 + 8 + 4 + 4 + 32 + 8,
     "autoDownload": ["auto", "tap", "tap", "tap", "auto", "tap", "auto", "tap", "auto", "tap", "auto", "tap", "tap",
                      "refuse", "refuse", "auto", "tap", "auto", "auto", "tap", "auto", "tap"],
+    "longSend.ask": [False, True, True, True, True, True, True, False, True],
+    "longSend.seconds": [954, 954, 5_723, 32_768, 36_864, 4_096, 122_880, 8_584, 4_960],
+    "longSend.words": [["minutes", 16], ["minutes", 16], ["hoursMinutes", 1, 35], ["hoursMinutes", 9, 6],
+                       ["hoursMinutes", 10, 14], ["hoursMinutes", 1, 8], ["moreThanDay"], ["hoursMinutes", 2, 23],
+                       ["hoursMinutes", 1, 23]],
 }
 
 
@@ -257,6 +291,9 @@ def check_hand(v):
     same("nack.first", v["nack"][0]["expect"], HAND["nack.first"])
     same("beginLength", v["beginV2"]["expectLength"], HAND["beginLength"])
     same("autoDownload", [c["expect"] for c in v["autoDownload"]], HAND["autoDownload"])
+    same("longSend.ask", [c["expect"]["ask"] for c in v["longSend"]], HAND["longSend.ask"])
+    same("longSend.seconds", [c["expect"]["seconds"] for c in v["longSend"]], HAND["longSend.seconds"])
+    same("longSend.words", [c["expect"]["words"] for c in v["longSend"]], HAND["longSend.words"])
     return errors
 
 

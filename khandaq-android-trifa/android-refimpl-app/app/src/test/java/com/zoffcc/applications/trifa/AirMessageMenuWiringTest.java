@@ -35,8 +35,9 @@ public class AirMessageMenuWiringTest
     private static final String[] NEW_STRINGS = {
             "air_msg_menu_title", "air_msg_copy_text", "air_msg_copy_link", "air_msg_translate", "air_msg_forward",
             "air_msg_select",
-            "air_msg_pinned_title", "air_msg_pinned_not_loaded", "air_msg_read_today", "air_msg_read_yesterday",
-            "air_msg_read_on", "air_msg_delivered_today", "air_msg_delivered_yesterday", "air_msg_delivered_on",
+            "air_msg_pinned_title", "air_msg_pinned_count_format", "air_msg_pinned_not_loaded", "air_msg_read_today",
+            "air_msg_read_yesterday", "air_msg_read_on", "air_msg_delivered_today", "air_msg_delivered_yesterday",
+            "air_msg_delivered_on",
             "air_forward_title", "air_forward_search", "air_forward_none", "air_forward_done"};
 
     @Test
@@ -226,6 +227,11 @@ public class AirMessageMenuWiringTest
         assertTrue(popup.contains("held.chatKey=MessagePins.groupKey(m.group_identifier);"));
         assertTrue(popup.contains("casePIN:MessagePins.pin(MessagePins.prefs(activity),held.chatKey,held.id);end.run();"
                                   + "AirPinnedMessageBar.refreshShown();break;"));
+        // KHANDAQ (inbox #110): Unpin takes only the pin of the message held down.
+        assertTrue(popup.contains("caseUNPIN:MessagePins.unpin(MessagePins.prefs(activity),held.chatKey,held.id);"
+                                  + "end.run();AirPinnedMessageBar.refreshShown();break;"));
+        // The title of the plate counts the pins.
+        assertTrue(plate.contains("android:id=\"@+id/air_pinned_title\""));
     }
 
     @Test
@@ -257,6 +263,14 @@ public class AirMessageMenuWiringTest
         }
         final String ru = read(RES + "values-ru/strings_air.xml");
         assertTrue(ru.contains("<string name=\"air_msg_pinned_title\">Закреплённое сообщение</string>"));
+        // KHANDAQ (inbox #110): the words of the contract, the same on every client.
+        final String[] counted = {"Pinned Message %1$d of %2$d", "Закреплённое сообщение %1$d из %2$d",
+                                  "رسالة مثبتة %1$d من %2$d", "置顶消息 %1$d/%2$d"};
+        for (int i = 0; i < LOCALES.length; i++)
+        {
+            assertTrue(LOCALES[i], read(RES + LOCALES[i] + "/strings_air.xml").contains(
+                    "<string name=\"air_msg_pinned_count_format\">" + counted[i] + "</string>"));
+        }
         assertTrue(ru.contains("<string name=\"air_msg_read_today\">сегодня в %1$s</string>"));
         assertTrue(ru.contains("<string name=\"air_msg_delivered_today\">доставлено в %1$s</string>"));
         assertTrue(ru.contains("<string name=\"air_msg_copy_text\">Копировать текст</string>"));

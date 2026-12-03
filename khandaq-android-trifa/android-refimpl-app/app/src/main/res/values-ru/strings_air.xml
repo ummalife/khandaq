@@ -604,6 +604,7 @@
     <string name="air_msg_forward">Переслать</string>
     <string name="air_msg_select">Выделить</string>
     <string name="air_msg_pinned_title">Закреплённое сообщение</string>
+    <string name="air_msg_pinned_count_format">Закреплённое сообщение %1$d из %2$d</string>
     <string name="air_msg_pinned_not_loaded">Закреплённого сообщения нет в загруженной части чата</string>
     <string name="air_msg_read_today">сегодня в %1$s</string>
     <string name="air_msg_read_yesterday">вчера в %1$s</string>

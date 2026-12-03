@@ -632,6 +632,7 @@
     <string name="air_msg_forward">إعادة توجيه</string>
     <string name="air_msg_select">تحديد</string>
     <string name="air_msg_pinned_title">رسالة مثبتة</string>
+    <string name="air_msg_pinned_count_format">رسالة مثبتة %1$d من %2$d</string>
     <string name="air_msg_pinned_not_loaded">الرسالة المثبتة ليست في الجزء المحمّل من الدردشة</string>
     <string name="air_msg_read_today">اليوم في %1$s</string>
     <string name="air_msg_read_yesterday">أمس في %1$s</string>

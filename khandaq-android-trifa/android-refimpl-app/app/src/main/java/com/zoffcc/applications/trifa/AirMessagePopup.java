@@ -937,7 +937,8 @@ final class AirMessagePopup
                 AirPinnedMessageBar.refreshShown();
                 break;
             case UNPIN:
-                MessagePins.unpin(MessagePins.prefs(activity), held.chatKey);
+                // KHANDAQ (inbox #110): only this message's pin, of the several the chat may have.
+                MessagePins.unpin(MessagePins.prefs(activity), held.chatKey, held.id);
                 end.run();
                 AirPinnedMessageBar.refreshShown();
                 break;

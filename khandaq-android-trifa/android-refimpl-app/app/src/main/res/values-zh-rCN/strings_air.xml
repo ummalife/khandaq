@@ -562,6 +562,7 @@
     <string name="air_msg_forward">转发</string>
     <string name="air_msg_select">选择</string>
     <string name="air_msg_pinned_title">置顶消息</string>
+    <string name="air_msg_pinned_count_format">置顶消息 %1$d/%2$d</string>
     <string name="air_msg_pinned_not_loaded">置顶消息不在已加载的聊天记录中</string>
     <string name="air_msg_read_today">今天 %1$s</string>
     <string name="air_msg_read_yesterday">昨天 %1$s</string>

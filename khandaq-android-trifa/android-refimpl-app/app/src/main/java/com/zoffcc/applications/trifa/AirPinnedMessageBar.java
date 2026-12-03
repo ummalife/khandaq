@@ -12,12 +12,23 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import org.khandaq.messenger.R;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
 /**
  * KHANDAQ (wave 1, 30.11.2026): the plate "Pinned Message" over the log of a conversation or a group, with the start
  * of the message the chat has pinned (MessagePins). A tap brings the message to the middle of the log and makes it
  * glow, as a tap on a quote does (ReplyTargetJump); the cross unpins it. A message that is gone (deleted here or by
  * its author) unpins itself, and the plate goes: the log asks again after each load and after each change of its
  * rows ({@link #watcher}).
+ * <p>
+ * KHANDAQ (inbox #110, 04.12.2026): a chat has several pins (MessagePins), as in Telegram (design/DESIGN.md, "Pinned
+ * messages"). The plate shows one: the latest when the chat opens, a new one right after Pin. With several its title
+ * counts "Pinned Message N of M" in the order they were made; a tap goes to its message and the plate moves on to the
+ * pin before it, after the earliest to the latest; the cross unpins the one it shows, and the plate shows the one
+ * before.
  */
 final class AirPinnedMessageBar
 {
@@ -56,7 +67,66 @@ final class AirPinnedMessageBar
         }
     }
 
-    /** Shows the pinned message of {@code chatKey} on the plate of {@code screen}, or no plate. Main thread. */
+    /**
+     * The plate of the chat on screen in plain numbers: which of the chat's pins it shows. It asks {@link #look} each
+     * time the pins may have changed; a tap and the cross move it on.
+     */
+    static final class Plate
+    {
+        @Nullable
+        private String chatKey;
+        private long shown = MessagePins.NONE;
+        /** The pins it saw when it last looked; null before it looked at this chat. */
+        @Nullable
+        private List<Long> seen;
+
+        /**
+         * The pin it shows now that {@code chatKey} has {@code pins}: the latest when the chat has just opened; one
+         * made since it last looked (the latest of them: Pin shows its message at once); else the one it showed while
+         * it is pinned; else the latest. {@link MessagePins#NONE} for no pin.
+         */
+        long look(@Nullable final String chatKey, final List<Long> pins)
+        {
+            final boolean sameChat = chatKey != null && chatKey.equals(this.chatKey);
+            this.chatKey = chatKey;
+            shown = shownAfter(pins, sameChat ? seen : null, shown);
+            seen = new ArrayList<>(pins);
+            return shown;
+        }
+
+        /** A tap: the pin it showed is the one to go to; it shows the one before it, the latest after the earliest. */
+        long tap(final List<Long> pins)
+        {
+            final long tapped = shown;
+            shown = before(pins, tapped);
+            return tapped;
+        }
+
+        /** The cross: the pin it showed is the one to unpin; it shows the one before it, nothing after the last. */
+        long cross(final List<Long> pins)
+        {
+            final long crossed = shown;
+            final long next = before(pins, crossed);
+            shown = next == crossed ? MessagePins.NONE : next;
+            final List<Long> left = new ArrayList<>(pins);
+            left.remove(crossed);
+            seen = left;
+            return crossed;
+        }
+
+        long shown()
+        {
+            return shown;
+        }
+
+        /** N of "Pinned Message N of M": where the pin it shows stands in the order they were made, from 1. */
+        int number(final List<Long> pins)
+        {
+            return pins.indexOf(shown) + 1;
+        }
+    }
+
+    /** Shows a pinned message of {@code chatKey} on the plate of {@code screen}, or no plate. Main thread. */
     static void bind(@Nullable final View screen, @Nullable final RecyclerView list, @Nullable final String chatKey,
                      final Log log)
     {
@@ -67,19 +137,40 @@ final class AirPinnedMessageBar
         }
         final Context context = bar.getContext();
         final SharedPreferences prefs = MessagePins.prefs(context);
-        final String[] words = {null};
-        final long id = MessagePins.resolve(prefs, chatKey, pinned -> (words[0] = log.wordsOf(pinned)) != null);
-        if (id == MessagePins.NONE)
+        Object kept = bar.getTag(R.id.air_pinned_bar);
+        if (!(kept instanceof Plate))
+        {
+            kept = new Plate();
+            bar.setTag(R.id.air_pinned_bar, kept);
+        }
+        final Plate plate = (Plate) kept;
+        // The loaded rows answer for the pins they hold; the database for the others.
+        final Set<Long> loaded = new HashSet<>();
+        for (int i = 0; i < log.count(); i++)
+        {
+            loaded.add(log.idAt(i));
+        }
+        final List<Long> pins = MessagePins.resolve(prefs, chatKey,
+                                                    pinned -> loaded.contains(pinned) || log.wordsOf(pinned) != null);
+        final long id = plate.look(chatKey, pins);
+        final String words = id == MessagePins.NONE ? null : log.wordsOf(id);
+        if (words == null)
         {
             bar.setVisibility(View.GONE);
             return;
         }
-        final String line = oneLine(words[0]);
+        final String line = oneLine(words);
+        final String title = pins.size() <= 1
+                             ? context.getString(R.string.air_msg_pinned_title)
+                             : AirUi.localDigits(context, context.getString(R.string.air_msg_pinned_count_format,
+                                                                            plate.number(pins), pins.size()));
+        final TextView heading = bar.findViewById(R.id.air_pinned_title);
+        heading.setText(title);
         final TextView text = bar.findViewById(R.id.air_pinned_text);
         text.setText(line);
-        bar.setContentDescription(context.getString(R.string.air_msg_pinned_title) + ". " + line);
+        bar.setContentDescription(title + ". " + line);
         bar.setOnClickListener(v -> {
-            final int position = positionOf(log, id);
+            final int position = positionOf(log, plate.tap(pins));
             if (position >= 0)
             {
                 ReplyTargetJump.show(list, position);
@@ -89,13 +180,49 @@ final class AirPinnedMessageBar
                 // A search or the paged history leaves it out of the log for now.
                 AirComposerNotice.say(context.getString(R.string.air_msg_pinned_not_loaded), false);
             }
+            bind(screen, list, chatKey, log);
         });
         final View close = bar.findViewById(R.id.air_pinned_close);
         close.setOnClickListener(v -> {
-            MessagePins.unpin(prefs, chatKey);
+            MessagePins.unpin(prefs, chatKey, plate.cross(pins));
             bind(screen, list, chatKey, log);
         });
         bar.setVisibility(View.VISIBLE);
+    }
+
+    /** The pin a plate shows once the pins are {@code pins}: see {@link Plate#look}; {@code seen} null: just opened. */
+    static long shownAfter(final List<Long> pins, @Nullable final List<Long> seen, final long shown)
+    {
+        if (pins.isEmpty())
+        {
+            return MessagePins.NONE;
+        }
+        if (seen != null)
+        {
+            for (int i = pins.size() - 1; i >= 0; i--)
+            {
+                if (!seen.contains(pins.get(i)))
+                {
+                    return pins.get(i);
+                }
+            }
+            if (pins.contains(shown))
+            {
+                return shown;
+            }
+        }
+        return pins.get(pins.size() - 1);
+    }
+
+    /** The pin before {@code id} in the order they were made; the latest after the earliest. */
+    static long before(final List<Long> pins, final long id)
+    {
+        if (pins.isEmpty())
+        {
+            return MessagePins.NONE;
+        }
+        final int at = pins.indexOf(id);
+        return at > 0 ? pins.get(at - 1) : pins.get(pins.size() - 1);
     }
 
     /** Where the message {@code id} stands in the log, -1 when the log does not hold it. */

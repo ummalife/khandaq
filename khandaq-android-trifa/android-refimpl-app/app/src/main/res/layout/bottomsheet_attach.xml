@@ -74,6 +74,24 @@
             android:paddingBottom="64dp"
             android:visibility="gone" />
 
+        <!-- KHANDAQ (task 14, DESIGN-media-albums.md 1.1): how many are chosen, "Chosen: 7 of 20", at the start of the
+             row of Send while there is a choice, on the plate of what stands over a picture. -->
+        <TextView
+            android:id="@+id/attach_selected_count"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:layout_gravity="bottom|start"
+            android:layout_marginStart="14dp"
+            android:layout_marginBottom="32dp"
+            android:background="@drawable/air_bg_media_plate"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:textColor="@android:color/white"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
         <Button
             android:id="@+id/attach_send_selected"
             android:layout_width="wrap_content"

@@ -806,6 +806,8 @@ final class AirMessagePopup
             case DOWNLOAD_ALL:
             case SAVE_ALL:
                 return R.drawable.ic_msg_action_save;
+            case SEND_AGAIN:
+                return R.drawable.kq_ic_arrow_up;
             case DELETE:
                 return R.drawable.ic_msg_action_delete;
             case REPORT:
@@ -843,6 +845,8 @@ final class AirMessagePopup
                 return R.string.album_download_all;
             case SAVE_ALL:
                 return R.string.album_save_all;
+            case SEND_AGAIN:
+                return R.string.air_file_retry_outgoing;
             case DELETE:
                 return R.string.layout___delete;
             case REPORT:
@@ -925,6 +929,10 @@ final class AirMessagePopup
                 break;
             case SAVE_ALL:
                 MediaAlbumActions.saveAll(activity, held.album);
+                end.run();
+                break;
+            case SEND_AGAIN:
+                MediaAlbumActions.sendAgain(activity, held.album);
                 end.run();
                 break;
             case FORWARD:

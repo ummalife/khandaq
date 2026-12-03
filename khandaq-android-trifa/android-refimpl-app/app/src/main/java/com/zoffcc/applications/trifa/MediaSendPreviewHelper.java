@@ -127,6 +127,25 @@ public final class MediaSendPreviewHelper
         return sendItemLimit(picker);
     }
 
+    /**
+     * KHANDAQ (task 14, DESIGN-media-albums.md 1.1): the counter of what is chosen, "Chosen: 7 of 20", on the attach
+     * sheet and over the strip of the preview; gone with nothing chosen.
+     */
+    static void showChosen(final android.widget.TextView counter, final int chosen)
+    {
+        if (counter == null)
+        {
+            return;
+        }
+        if (chosen <= 0)
+        {
+            counter.setVisibility(android.view.View.GONE);
+            return;
+        }
+        counter.setText(counter.getContext().getString(R.string.album_chosen, chosen, MediaAlbum.MAX_COUNT));
+        counter.setVisibility(android.view.View.VISIBLE);
+    }
+
     /** One send's most: the picker's own limit (0 for none), at most an album's 20. */
     static int sendItemLimit(final int pickerLimit)
     {
@@ -535,8 +554,9 @@ public final class MediaSendPreviewHelper
         {
             pk = MainActivity.message_list_activity.get_friend_pubkey();
         }
-        else if (friendnum >= 0 && context instanceof MessageListActivity)
+        else if (friendnum >= 0 && (context instanceof MessageListActivity || context instanceof ShareActivity))
         {
+            // KHANDAQ (task 14): a share's preview names its person by number too, and its caption goes.
             pk = HelperFriend.tox_friend_get_public_key__wrapper(friendnum);
         }
         return (pk == null || pk.isEmpty()) ? null : pk;

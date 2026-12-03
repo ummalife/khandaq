@@ -80,6 +80,18 @@
         android:paddingEnd="8dp"
         android:paddingBottom="12dp">
 
+        <!-- KHANDAQ (task 14, DESIGN-media-albums.md 1.1): "Chosen: 7 of 20", over the strip while it shows. -->
+        <TextView
+            android:id="@+id/media_preview_counter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_marginBottom="6dp"
+            android:maxLines="1"
+            android:textColor="#CCFFFFFF"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/media_preview_thumbs"
             android:layout_width="match_parent"

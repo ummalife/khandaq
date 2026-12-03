@@ -40,4 +40,12 @@
     <string name="album_move_item">Перетащите, чтобы изменить порядок</string>
     <!-- After Save all: the items are in the gallery -->
     <string name="album_saved">Сохранено</string>
+    <!-- The attach sheet and the preview, over what is chosen: %1$d how many photos and videos are chosen, %2$d the most an album takes (task 14) -->
+    <string name="album_chosen">Выбрано: %1$d из %2$d</string>
+    <!-- Over the bottom of an album of ours while it goes: %1$d the items that went whole, %2$d how many it has, %3$d the share of its bytes that went, in percent -->
+    <string name="album_sending">Отправка: %1$d из %2$d, %3$d%%</string>
+    <!-- Over the bottom of an album that comes: %1$d the items here whole, %2$d how many it has -->
+    <string name="album_received">Получено: %1$d из %2$d</string>
+    <!-- Over the bottom of an album of ours: how many of its items were not sent; a tap on one sends it again -->
+    <string name="album_not_sent">Не отправлено: %1$d</string>
 </resources>

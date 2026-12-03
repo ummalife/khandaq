@@ -28,7 +28,7 @@ final class MediaAlbumActions
     {
     }
 
-    /** What the menu knows of an album: whether an item of it is here, is ours to save, or waits for Accept. */
+    /** What the menu knows of an album: whether an item of it is here, is ours to save, waits for Accept or failed. */
     static void putFacts(final Context context, final MediaAlbumUi.Album album, final AirMessageMenu.Facts facts)
     {
         if ((album == null) || (facts == null))
@@ -41,6 +41,34 @@ final class MediaAlbumActions
             facts.albumHere |= cell.here;
             facts.albumSavable |= cell.here && !cell.own;
             facts.albumWaiting |= cell.waiting;
+            facts.albumFailed |= cell.failedOurs();
+        }
+    }
+
+    /**
+     * KHANDAQ (task 14, DESIGN-media-albums.md 1.2): Send again of the album's menu: each item of ours that failed goes
+     * again alone, under its id, as a tap on its cell sends it; one that went is never sent again.
+     */
+    static void sendAgain(final Context context, final MediaAlbumUi.Album album)
+    {
+        if (album == null)
+        {
+            return;
+        }
+        for (final MediaAlbumUi.Cell cell : cells(context, album))
+        {
+            if (!cell.failedOurs())
+            {
+                continue;
+            }
+            try
+            {
+                cell.retry(context);
+            }
+            catch (Exception e)
+            {
+                android.util.Log.i(TAG, "sendAgain:EE:" + e.getMessage());
+            }
         }
     }
 

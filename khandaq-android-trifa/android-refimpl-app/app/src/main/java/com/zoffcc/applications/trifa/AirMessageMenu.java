@@ -36,6 +36,8 @@ final class AirMessageMenu
         DOWNLOAD_ALL,
         /** An album's: every item that is here into the gallery. */
         SAVE_ALL,
+        /** KHANDAQ (task 14): an album's: every item of ours that failed goes again, each alone in its cell. */
+        SEND_AGAIN,
         DELETE,
         REPORT,
         SELECT
@@ -72,6 +74,8 @@ final class AirMessageMenu
         boolean albumSavable;
         /** Of an album: an item of it is offered and not accepted. */
         boolean albumWaiting;
+        /** KHANDAQ (task 14): an item of ours of the album failed (Send again). */
+        boolean albumFailed;
 
         Facts()
         {
@@ -122,6 +126,10 @@ final class AirMessageMenu
         if (facts.album && facts.albumSavable)
         {
             items.add(Item.SAVE_ALL);
+        }
+        if (facts.album && facts.albumFailed)
+        {
+            items.add(Item.SEND_AGAIN);
         }
         items.add(Item.DELETE);
         if (facts.group && !facts.own && facts.canReport)

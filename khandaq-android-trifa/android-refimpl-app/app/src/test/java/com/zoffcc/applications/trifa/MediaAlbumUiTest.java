@@ -4,6 +4,7 @@ import org.junit.Test;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.List;
 
 import static com.zoffcc.applications.trifa.AirMessageMenu.Item.COPY_CAPTION;
 import static com.zoffcc.applications.trifa.AirMessageMenu.Item.DELETE;
@@ -14,6 +15,7 @@ import static com.zoffcc.applications.trifa.AirMessageMenu.Item.REPLY;
 import static com.zoffcc.applications.trifa.AirMessageMenu.Item.REPORT;
 import static com.zoffcc.applications.trifa.AirMessageMenu.Item.SAVE_ALL;
 import static com.zoffcc.applications.trifa.AirMessageMenu.Item.SELECT;
+import static com.zoffcc.applications.trifa.AirMessageMenu.Item.SEND_AGAIN;
 import static com.zoffcc.applications.trifa.AirMessageMenu.Item.TRANSLATE;
 import static com.zoffcc.applications.trifa.MediaAlbumTest.ALBUM;
 import static com.zoffcc.applications.trifa.MediaAlbumTest.caption;
@@ -65,6 +67,12 @@ public class MediaAlbumUiTest
         final AirMessageMenu.Facts sent = album(true, false, false);
         sent.albumHere = true;
         assertEquals(Arrays.asList(REPLY, PIN, FORWARD, DELETE, SELECT), AirMessageMenu.items(sent));
+        // KHANDAQ (task 14): one of ours whose items failed sends them again, after Save all and before Delete.
+        sent.albumFailed = true;
+        assertEquals(Arrays.asList(REPLY, PIN, FORWARD, SEND_AGAIN, DELETE, SELECT), AirMessageMenu.items(sent));
+        came.albumFailed = true;
+        assertEquals(Arrays.asList(REPLY, PIN, COPY_CAPTION, TRANSLATE, FORWARD, DOWNLOAD_ALL, SAVE_ALL, SEND_AGAIN,
+                                   DELETE, SELECT), AirMessageMenu.items(came));
 
         // Nothing of it here yet, in a group: Download all, no Forward; Report as for any message of a member.
         final AirMessageMenu.Facts offered = album(false, true, false);
@@ -79,6 +87,69 @@ public class MediaAlbumUiTest
         assertFalse(AirMessageMenu.items(photo).contains(COPY_CAPTION));
         assertFalse(AirMessageMenu.items(photo).contains(FORWARD));
         assertFalse(AirMessageMenu.items(photo).contains(SAVE_ALL));
+    }
+
+    // ---- the progress of the whole album (task 14) ----
+
+    private static MediaAlbumUi.Cell cell(final boolean own, final ChatTransferProgressHelper.Phase phase,
+                                          final long done, final long total)
+    {
+        final MediaAlbumUi.Cell cell = new MediaAlbumUi.Cell();
+        cell.own = own;
+        cell.snapshot = (phase == null) ? null
+                                        : new ChatTransferProgressHelper.Snapshot(phase, done, total, 0, 0f, own, true);
+        return cell;
+    }
+
+    /**
+     * KHANDAQ (task 14, 03.12.2026, DESIGN-media-albums.md 1.2): what a cell does, as the progress of its album counts
+     * it. Ours waits for its turn and fails; theirs that waits for Accept, waits or stopped moves nothing; Send again
+     * of the album's menu takes only ours that failed.
+     */
+    @Test
+    public void a_cell_says_what_it_does_to_the_progress_of_its_album()
+    {
+        MediaAlbum.ItemMove move = cell(true, ChatTransferProgressHelper.Phase.COMPLETE, 0, 1000).move();
+        assertEquals(MediaAlbum.Move.WHOLE, move.move);
+        assertEquals(1000L, move.size);
+        move = cell(false, ChatTransferProgressHelper.Phase.TRANSFERRING, 300, 1000).move();
+        assertEquals(MediaAlbum.Move.MOVES, move.move);
+        assertEquals(300L, move.moved);
+        assertEquals(MediaAlbum.Move.WAITS, cell(true, ChatTransferProgressHelper.Phase.PENDING, 0, 9).move().move);
+        assertEquals(MediaAlbum.Move.NOTHING, cell(false, ChatTransferProgressHelper.Phase.PENDING, 0, 9).move().move);
+
+        final MediaAlbumUi.Cell failedOurs = cell(true, ChatTransferProgressHelper.Phase.FAILED, 0, 9);
+        assertEquals(MediaAlbum.Move.FAILED, failedOurs.move().move);
+        assertTrue(failedOurs.failedOurs());
+        final MediaAlbumUi.Cell failedTheirs = cell(false, ChatTransferProgressHelper.Phase.FAILED, 0, 9);
+        assertEquals(MediaAlbum.Move.NOTHING, failedTheirs.move().move);
+        assertFalse(failedTheirs.failedOurs());
+        assertFalse(cell(true, ChatTransferProgressHelper.Phase.TRANSFERRING, 1, 9).failedOurs());
+        assertFalse(cell(true, null, 0, 0).failedOurs());
+
+        // Offered and not accepted: its snapshot says it transfers, and nothing of it moves.
+        final MediaAlbumUi.Cell offered = cell(false, ChatTransferProgressHelper.Phase.TRANSFERRING, 0, 9);
+        offered.waiting = true;
+        assertEquals(MediaAlbum.Move.NOTHING, offered.move().move);
+
+        // Nothing moves: theirs that is here is whole, ours or theirs not here is nothing yet.
+        final MediaAlbumUi.Cell here = cell(false, ChatTransferProgressHelper.Phase.IDLE, 0, 0);
+        here.here = true;
+        assertEquals(MediaAlbum.Move.WHOLE, here.move().move);
+        assertEquals(MediaAlbum.Move.NOTHING, cell(false, null, 0, 0).move().move);
+        assertEquals(MediaAlbum.Move.NOTHING, cell(true, ChatTransferProgressHelper.Phase.IDLE, 0, 0).move().move);
+
+        // A cell of each kind, counted as the album over them shows it.
+        final List<MediaAlbum.ItemMove> moves = Arrays.asList(
+                cell(true, ChatTransferProgressHelper.Phase.COMPLETE, 0, 1000).move(),
+                cell(true, ChatTransferProgressHelper.Phase.TRANSFERRING, 500, 1000).move(),
+                failedOurs.move());
+        final MediaAlbum.Progress progress = MediaAlbum.progressOf(true, 3, moves);
+        assertEquals(MediaAlbum.Progress.Says.SENDING, progress.says);
+        assertEquals(1, progress.whole);
+        assertEquals(1, progress.failed);
+        // 1000 + 500 of 1000 + 1000 + 9 bytes, rounded down.
+        assertEquals(74, progress.percent);
     }
 
     // ---- one notification (5.5) ----

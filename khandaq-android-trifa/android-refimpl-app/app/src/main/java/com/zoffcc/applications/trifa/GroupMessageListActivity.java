@@ -2711,6 +2711,7 @@ public class GroupMessageListActivity extends AppCompatActivity
 
         final androidx.recyclerview.widget.RecyclerView grid = content.findViewById(R.id.attach_media_grid);
         final android.widget.Button sendSelected = content.findViewById(R.id.attach_send_selected);
+        final android.widget.TextView chosenCount = content.findViewById(R.id.attach_selected_count);
         final java.util.ArrayList<Uri> recentMedia = MediaSendPreviewHelper.queryRecentMedia(this, 60);
         if (!recentMedia.isEmpty())
         {
@@ -2723,6 +2724,8 @@ public class GroupMessageListActivity extends AppCompatActivity
                     },
                     selectedList ->
                     {
+                        // KHANDAQ (task 14): how many are chosen of the most an album takes.
+                        MediaSendPreviewHelper.showChosen(chosenCount, selectedList.size());
                         if (selectedList.isEmpty())
                         {
                             sendSelected.setVisibility(View.GONE);

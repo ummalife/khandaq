@@ -563,7 +563,8 @@ jobs:
       # KHANDAQ (gc oob handshake): group members that reached each other only through a TCP relay never connected: after
       # a handshake request sent out of band, the requester numbered its acknowledgement 1, which the peer dropped as a
       # copy of the request. Every copy of toxcore (and the Android build) must number what goes after such a request
-      # from 2, and take an old requester's acknowledgement numbered 1; each check must catch the mutant made for it.
+      # from 2, take an old requester's acknowledgement numbered 1, and keep the saved address of a peer that came back
+      # without one; each check must catch the mutant made for it.
       - name: Every toxcore copy must connect group members that reach each other only through a TCP relay
         run: |
           set -euo pipefail

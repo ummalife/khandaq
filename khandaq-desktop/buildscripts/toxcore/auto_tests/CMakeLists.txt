@@ -66,6 +66,8 @@ auto_test(group_restored_founder)
 # KHANDAQ (0.2.60, group roaming): a peer whose address changes gets what is sent to it at its new address.
 auto_test(group_roaming)
 auto_test(group_save)
+# KHANDAQ (gc oob handshake, saved address): a member keeps the address it knew of a peer that came back without one.
+auto_test(group_saved_peer_address)
 auto_test(group_state)
 #auto_test(group_sync) # Does timeout.
 auto_test(group_tcp)

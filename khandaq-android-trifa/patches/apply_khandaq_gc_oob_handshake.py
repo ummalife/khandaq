@@ -23,6 +23,12 @@
 # A pair connects when either member has the change, whichever requests; two members both up to 0.2.99 do not, until
 # one of them is updated. Nothing new goes on the wire.
 #
+# A guard, so that a member restored from its save does not depend on the request out of band alone
+# (copy_gc_saved_peer): a peer that came back out of band has no address on its new connection, and the address saved
+# of it was overwritten with none. The address we had of it stays now; another peer's entry takes the new peer's
+# address, set or not, as before. After a restart the member asks the peer there, and through the peer's relay, as
+# before; khandaq-desktop/buildscripts/toxcore/auto_tests/group_saved_peer_address_test.c runs it.
+#
 # The desktop copy of toxcore (khandaq-desktop/buildscripts/toxcore, both amalgamations) and the iOS copy
 # (khandaq-ios/local_pod_repo/toxcore) carry the same text; scripts/check-gc-oob-handshake.py holds them together, and
 # khandaq-desktop/buildscripts/toxcore/auto_tests/group_oob_handshake_test.c runs it on a node and two members without
@@ -110,9 +116,26 @@ REPL_LOSSLESS = ("    // KHANDAQ (gc oob handshake): handled as in order, and ac
                  "    // KHANDAQ (0.2.60, group roaming): a peer that sends from another address now gets what we send it there.\n"
                  "    if (direct_conn) {\n")
 
+# --- group_chats.c: a saved peer keeps the address we had of it when it comes back without one ---
+ORIG_SAVED_ADDRESS = ("    addr->ip_port = gconn->addr.ip_port;\n"
+                      "    memcpy(addr->public_key, gconn->addr.public_key, ENC_PUBLIC_KEY_SIZE);\n"
+                      "}\n")
+
+REPL_SAVED_ADDRESS = ("    // KHANDAQ (gc oob handshake, saved address): a peer that came back out of band, through a TCP relay only, has\n"
+                      "    // no address on its new connection. The address we had of it stays: overwritten with none, after a restart we\n"
+                      "    // reached the peer only by a request out of band, which never connected before its message id was fixed\n"
+                      "    // (send_gc_oob_handshake_request()). Another peer's entry takes the new peer's address, set or not, as before.\n"
+                      "    if (ipport_isset(&gconn->addr.ip_port) || !pk_equal(addr->public_key, gconn->addr.public_key)) {\n"
+                      "        addr->ip_port = gconn->addr.ip_port;\n"
+                      "    }\n"
+                      "\n"
+                      "    memcpy(addr->public_key, gconn->addr.public_key, ENC_PUBLIC_KEY_SIZE);\n"
+                      "}\n")
+
 PATCHES = (
     ("group_chats.c", ((ORIG_FORWARD, REPL_FORWARD), (ORIG_OOB_REQUEST_HEAD, REPL_OOB_REQUEST_HEAD),
-                       (ORIG_OOB_REQUEST_SENT, REPL_OOB_REQUEST_SENT), (ORIG_LOSSLESS, REPL_LOSSLESS))),
+                       (ORIG_OOB_REQUEST_SENT, REPL_OOB_REQUEST_SENT), (ORIG_LOSSLESS, REPL_LOSSLESS),
+                       (ORIG_SAVED_ADDRESS, REPL_SAVED_ADDRESS))),
 )
 
 

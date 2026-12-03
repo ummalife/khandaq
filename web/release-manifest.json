@@ -15,7 +15,7 @@
     "releaseTag": "v0.2.99"
   },
   "ios": {
-    "buildNumber": "143031",
+    "buildNumber": "143032",
     "bundleId": "org.khandaq.messenger",
     "marketingVersion": "1.4.34"
   },

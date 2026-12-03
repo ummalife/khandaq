@@ -580,6 +580,7 @@
     <string name="air_msg_forward">Forward</string>
     <string name="air_msg_select">Select</string>
     <string name="air_msg_pinned_title">Pinned Message</string>
+    <string name="air_msg_pinned_count_format">Pinned Message %1$d of %2$d</string>
     <string name="air_msg_pinned_not_loaded">The pinned message is not in the loaded part of the chat</string>
     <string name="air_msg_read_today">today at %1$s</string>
     <string name="air_msg_read_yesterday">yesterday at %1$s</string>

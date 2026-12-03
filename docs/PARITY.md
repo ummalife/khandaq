@@ -39,7 +39,7 @@ and `?`.
 | MSG-05 | Forward, Saved Messages | yes | yes | yes | yes | yes | |
 | MSG-06 | Copy text, photo, link | part | yes | yes | yes | yes | Android: Copy Link is there, Copy Photo (iOS) is not. The desktop copies the link under the pointer, the one a press opens, or the first of a message pressed elsewhere; its bubble draws no Markdown, so a link in a label is its own. |
 | MSG-07 | Reactions | yes | yes | yes | yes | yes | |
-| MSG-08 | Pin a message | yes | yes | yes | yes | yes | |
+| MSG-08 | Pin messages, several in a chat, on this device (DESIGN.md: Pinned messages) | yes | yes | yes | yes | yes | |
 | MSG-09 | Select several messages | yes | yes | yes | yes | yes | |
 | MSG-10 | Report a message of a group | yes | yes | yes | yes | yes | |
 | MSG-11 | Read and delivered, with the time | yes | yes | yes | yes | yes | |
@@ -767,3 +767,9 @@ release. Nothing is listed as tested without a run.
   (PlayerVisualizerSeekbarTest), and the note in the widest bubble of a phone and of tablets of sw600dp and sw720dp
   (AirEntryMetaLayoutTest), red on the code before it, and the whole unit suite. Not used by hand: no tablet and no
   phone. iOS and the desktop already drew this wave, and a desktop note is as wide as its 44 bars: not changed.
+- MSG-08, several pinned messages in a chat (inbox #110, 4 December): the contract and its 14 cases are in DESIGN.md
+  ("Pinned messages"); each client's model passes them as unit tests. Android: MessagePinsTest (the cases, the old slot
+  of one pin read and written for an earlier version, damaged values) and the wiring of the menu and the plate, red on
+  the code before it; the whole unit suite. iOS and the desktop each in their own change, with the same cases. Not used
+  by hand on any platform: pin three messages, tap the plate round, the cross on the earliest, Unpin in the menu, a
+  deleted pin, Arabic digits in the title, and an update from 0.2.99 with one pin.

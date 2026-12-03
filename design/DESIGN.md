@@ -663,9 +663,40 @@ and Chinese. Only what differs from iOS, or is particular to Android, is listed 
   the wider reactions too (inbox #135). The press gives the system's own haptic. Message Info
   stays for a debug build with trace logging; the selection of a group offers no Export, each file
   has its own on its row.
-- **Pinned message** (wave 1). One per chat, on this device. A plate over the log says "Pinned
-  Message" with the start of the text; a tap brings the message to the middle of the log and makes it
-  glow as a tap on a quote does, the cross unpins it, and a deleted message takes its pin with it.
+- **Pinned messages** (wave 1; several in a chat since inbox #110, 04.12.2026). On this device only, as before:
+  nobody else learns of a pin.
+  - Pin adds the message to the pins of its chat, after the others. The menu of a pinned message offers Unpin in
+    place of Pin, which takes only that pin away. A chat keeps up to 100 pins: the 101st takes the place of the
+    pin made earliest.
+  - The pins are counted in the order they were made: 1 is the earliest, M the latest.
+  - The plate over the log shows one pin. It shows the latest when the chat opens and the new one right after Pin.
+    Its title is "Pinned Message" when the chat has one pin and "Pinned Message N of M" when it has several, the
+    numbers in the digits of the app's language (CNT-10); the words under it are the start of that message, as
+    before.
+  - A tap on the plate brings its message to the middle of the log and makes it glow, as before, and the plate
+    moves on to the pin before it (N - 1); after the earliest it shows the latest again. A message the log has not
+    loaded says so, as before, and the plate still moves on.
+  - The cross unpins the message the plate shows; the plate then shows the pin before it (the latest, when it was
+    the earliest), and goes with the last pin.
+  - Unpin in the menu of a message takes its pin away; the plate keeps the pin it showed, or shows the latest when
+    the one it showed was unpinned.
+  - A message that is deleted, here or by its author, takes its pin with it, and the count follows.
+  - Storage: each client keeps the list of a chat's pins in its local store, in the order they were made. An
+    earlier version of the app reads one pin, so each client also keeps the latest pin where it kept the one pin
+    before (Android: the `long` under the chat key in SharedPreferences `message_pins`; iOS: UserDefaults
+    `khandaq_pinned_msg_<chat id>`; desktop: the `pins` entry of the local store), and removes it there when no pin
+    is left. A pin found there that the list does not hold (made by an earlier version after a downgrade) joins
+    the list as the latest.
+  - The words of the title with a count: "Pinned Message %1$d of %2$d", "Закреплённое сообщение %1$d из %2$d",
+    "رسالة مثبتة %1$d من %2$d", "置顶消息 %1$d/%2$d".
+  - The cases every client's model passes, as unit tests: (1) none, Pin A: [A], plate A, the title of one pin.
+    (2) [A], Pin B: [A, B], plate B, 2 of 2. (3) [A, B], a tap goes to B and shows A (1 of 2), a tap goes to A and
+    shows B (2 of 2). (4) [A, B, C] showing C, the cross: [A, B] showing B. (5) [A, B, C] showing A, the cross:
+    [B, C] showing C. (6) [A, B, C] showing B, Unpin C in the menu: [A, B] showing B. (7) [A, B, C] showing B,
+    Unpin B in the menu: [A, C] showing C. (8) [A, B, C], C deleted: [A, B] showing B. (9) Pin A twice: [A].
+    (10) 100 pins and one more: the earliest goes. (11) the old slot holds A, no list: [A]. (12) [A, B] and C in
+    the old slot: [A, B, C], C in the slot. (13) after every change the old slot holds the latest pin, or nothing.
+    (14) the last pin unpinned: no plate, the old slot empty.
 
 Deferred on Android:
 

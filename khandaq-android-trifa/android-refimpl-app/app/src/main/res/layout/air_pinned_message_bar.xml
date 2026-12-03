@@ -4,6 +4,7 @@
     message (AirPinnedMessageBar). A tap goes to the message; the cross unpins it. Gone while the chat has none.
     KHANDAQ (UX-1, 02.12.2026): no stripe at its side, as iOS draws it (design/DESIGN.md: no coloured stripes on the
     start edge); the words begin at the padding of the plate.
+    KHANDAQ (inbox 110, 04.12.2026): a chat has several pins; the title counts them ("Pinned Message 2 of 3").
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/air_pinned_bar"
@@ -29,6 +30,7 @@
         android:paddingBottom="@dimen/kq_space_6">
 
         <TextView
+            android:id="@+id/air_pinned_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"

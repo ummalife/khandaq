@@ -9,7 +9,9 @@
   "nackIndices": 256,
   "rateAlpha": 0.3,
   "etaAfterSeconds": 3,
-  "spaceMarginMinBytes": 100000000
+  "spaceMarginMinBytes": 100000000,
+  "phoneAutoBytes": 209715200,
+  "voiceAutoBytes": 4194304
  },
  "shownBytes": [
   {
@@ -785,6 +787,228 @@
   {
    "size": 2147483648,
    "expect": 2254857830
+  }
+ ],
+ "autoDownload": [
+  {
+   "device": "phone",
+   "choice": "always",
+   "onWifi": false,
+   "size": 209715200,
+   "voice": false,
+   "community": false,
+   "limit": 0,
+   "expect": "auto"
+  },
+  {
+   "device": "phone",
+   "choice": "always",
+   "onWifi": true,
+   "size": 209715201,
+   "voice": false,
+   "community": false,
+   "limit": 0,
+   "expect": "tap"
+  },
+  {
+   "device": "phone",
+   "choice": "always",
+   "onWifi": true,
+   "size": 1000000000,
+   "voice": false,
+   "community": false,
+   "limit": 0,
+   "expect": "tap"
+  },
+  {
+   "device": "phone",
+   "choice": "always",
+   "onWifi": true,
+   "size": 2147483648,
+   "voice": false,
+   "community": false,
+   "limit": 0,
+   "expect": "tap"
+  },
+  {
+   "device": "phone",
+   "choice": "wifiOnly",
+   "onWifi": true,
+   "size": 100000000,
+   "voice": false,
+   "community": false,
+   "limit": 0,
+   "expect": "auto"
+  },
+  {
+   "device": "phone",
+   "choice": "wifiOnly",
+   "onWifi": false,
+   "size": 100000000,
+   "voice": false,
+   "community": false,
+   "limit": 0,
+   "expect": "tap"
+  },
+  {
+   "device": "phone",
+   "choice": "wifiOnly",
+   "onWifi": false,
+   "size": 1000000,
+   "voice": true,
+   "community": false,
+   "limit": 0,
+   "expect": "auto"
+  },
+  {
+   "device": "phone",
+   "choice": "never",
+   "onWifi": true,
+   "size": 1000000,
+   "voice": false,
+   "community": false,
+   "limit": 0,
+   "expect": "tap"
+  },
+  {
+   "device": "phone",
+   "choice": "never",
+   "onWifi": false,
+   "size": 4194304,
+   "voice": true,
+   "community": false,
+   "limit": 0,
+   "expect": "auto"
+  },
+  {
+   "device": "phone",
+   "choice": "never",
+   "onWifi": true,
+   "size": 4194305,
+   "voice": true,
+   "community": false,
+   "limit": 0,
+   "expect": "tap"
+  },
+  {
+   "device": "phone",
+   "choice": "always",
+   "onWifi": false,
+   "size": 4194305,
+   "voice": true,
+   "community": false,
+   "limit": 0,
+   "expect": "auto"
+  },
+  {
+   "device": "phone",
+   "choice": "always",
+   "onWifi": true,
+   "size": 1000000,
+   "voice": false,
+   "community": true,
+   "limit": 0,
+   "expect": "tap"
+  },
+  {
+   "device": "phone",
+   "choice": "always",
+   "onWifi": true,
+   "size": 100000,
+   "voice": true,
+   "community": true,
+   "limit": 0,
+   "expect": "tap"
+  },
+  {
+   "device": "phone",
+   "choice": "always",
+   "onWifi": true,
+   "size": 0,
+   "voice": false,
+   "community": false,
+   "limit": 0,
+   "expect": "refuse"
+  },
+  {
+   "device": "phone",
+   "choice": "always",
+   "onWifi": true,
+   "size": 2147483649,
+   "voice": false,
+   "community": false,
+   "limit": 0,
+   "expect": "refuse"
+  },
+  {
+   "device": "computer",
+   "choice": "small",
+   "onWifi": true,
+   "size": 200000000,
+   "voice": false,
+   "community": false,
+   "limit": 200000000,
+   "expect": "auto"
+  },
+  {
+   "device": "computer",
+   "choice": "small",
+   "onWifi": true,
+   "size": 200000001,
+   "voice": false,
+   "community": false,
+   "limit": 200000000,
+   "expect": "tap"
+  },
+  {
+   "device": "computer",
+   "choice": "small",
+   "onWifi": true,
+   "size": 2147483648,
+   "voice": false,
+   "community": false,
+   "limit": 4000000000,
+   "expect": "auto"
+  },
+  {
+   "device": "computer",
+   "choice": "always",
+   "onWifi": true,
+   "size": 2147483648,
+   "voice": false,
+   "community": false,
+   "limit": 0,
+   "expect": "auto"
+  },
+  {
+   "device": "computer",
+   "choice": "never",
+   "onWifi": true,
+   "size": 1000000,
+   "voice": false,
+   "community": false,
+   "limit": 200000000,
+   "expect": "tap"
+  },
+  {
+   "device": "computer",
+   "choice": "never",
+   "onWifi": true,
+   "size": 1000000,
+   "voice": true,
+   "community": false,
+   "limit": 200000000,
+   "expect": "auto"
+  },
+  {
+   "device": "computer",
+   "choice": "always",
+   "onWifi": true,
+   "size": 1000000,
+   "voice": false,
+   "community": true,
+   "limit": 0,
+   "expect": "tap"
   }
  ],
  "beginV2": {

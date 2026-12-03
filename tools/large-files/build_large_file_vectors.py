@@ -29,6 +29,8 @@ NACK_INDICES = 256
 RATE_ALPHA = 0.3
 ETA_AFTER_S = 3
 SPACE_MARGIN_MIN = 100 * 1000 * 1000
+PHONE_AUTO_BYTES = V1_GROUP_CAP_BYTES  # the most a phone takes without a tap (section 2, automatic download)
+VOICE_AUTO_BYTES = 4 * MIB          # a voice note comes by itself up to this, under every choice
 
 
 def shown_bytes(cap):
@@ -128,6 +130,28 @@ def begin_v2(msg_id, name, size, sha256, text, flags=0):
             + struct.pack(">QII", size, CHUNK_PAYLOAD, chunks(size)) + sha256 + notice_hash(text))
 
 
+def auto_download(device, choice, on_wifi, size, voice=False, community=False, limit=0):
+    """Whether a file of theirs, a person's or a group's, comes by itself ("auto"), waits for a tap ("tap"), or is
+    refused at its offer ("refuse": empty or over the cap). device: "phone" or "computer"; choice: "never",
+    "wifiOnly" or "always" on a phone, "never", "small" or "always" on a computer; limit: the size of "small" in bytes.
+    A computer has no metered network: on_wifi is true there."""
+    if size <= 0 or size > CAP_BYTES:
+        return "refuse"
+    if community:
+        return "tap"
+    if voice and size <= VOICE_AUTO_BYTES:
+        return "auto"
+    if choice == "never" or (choice == "wifiOnly" and not on_wifi):
+        return "tap"
+    if device == "phone":
+        most = PHONE_AUTO_BYTES
+    elif choice == "small":
+        most = min(limit, CAP_BYTES)
+    else:
+        most = CAP_BYTES
+    return "auto" if size <= most else "tap"
+
+
 def free_space_needed(size):
     return size + max(size * 5 // 100, SPACE_MARGIN_MIN)
 
@@ -143,7 +167,8 @@ def build():
         "constants": {"capBytes": CAP_BYTES, "v1GroupCapBytes": V1_GROUP_CAP_BYTES, "chunkPayload": CHUNK_PAYLOAD,
                       "noticeHoldMs": NOTICE_HOLD_MS, "nackRequests": NACK_REQUESTS, "nackWindowMs": NACK_WINDOW_MS,
                       "nackIndices": NACK_INDICES, "rateAlpha": RATE_ALPHA, "etaAfterSeconds": ETA_AFTER_S,
-                      "spaceMarginMinBytes": SPACE_MARGIN_MIN},
+                      "spaceMarginMinBytes": SPACE_MARGIN_MIN, "phoneAutoBytes": PHONE_AUTO_BYTES,
+                      "voiceAutoBytes": VOICE_AUTO_BYTES},
         "shownBytes": [{"cap": c, "expect": shown_bytes(c)} for c in caps],
         "verdicts": [{"size": s, "expect": verdict(s)} for s in sizes],
         "chunks": [{"size": s, "expect": chunks(s)} for s in [1, CHUNK_PAYLOAD, CHUNK_PAYLOAD + 1, V1_GROUP_CAP_BYTES,
@@ -164,11 +189,41 @@ def build():
             [[i * 1000, "request"] for i in range(24)] + [[24_000 + NACK_WINDOW_MS, "request"]],
         ]],
         "freeSpace": [{"size": s, "expect": free_space_needed(s)} for s in [1_000_000, 300_000_000, CAP_BYTES]],
+        "autoDownload": [{"device": d, "choice": c, "onWifi": w, "size": z, "voice": vo, "community": cm, "limit": lm,
+                          "expect": auto_download(d, c, w, z, vo, cm, lm)}
+                         for d, c, w, z, vo, cm, lm in AUTO_CASES],
         "beginV2": {"msgIdHex": msg_id.hex(), "name": "clip.mp4", "size": 1_200_000_000,
                     "sha256Hex": hashlib.sha256(b"clip").hexdigest(), "noticeText": text,
                     "expectLength": len(begin), "expectNoticeHashHex": notice_hash(text).hex(),
                     "expectHex": begin.hex()},
     }
+
+
+AUTO_CASES = [
+    # device, choice, on Wi-Fi, size, voice note, Khandaq Community, limit of "small"
+    ("phone", "always", False, PHONE_AUTO_BYTES, False, False, 0),
+    ("phone", "always", True, PHONE_AUTO_BYTES + 1, False, False, 0),
+    ("phone", "always", True, 1_000_000_000, False, False, 0),
+    ("phone", "always", True, CAP_BYTES, False, False, 0),
+    ("phone", "wifiOnly", True, 100_000_000, False, False, 0),
+    ("phone", "wifiOnly", False, 100_000_000, False, False, 0),
+    ("phone", "wifiOnly", False, 1_000_000, True, False, 0),
+    ("phone", "never", True, 1_000_000, False, False, 0),
+    ("phone", "never", False, VOICE_AUTO_BYTES, True, False, 0),
+    ("phone", "never", True, VOICE_AUTO_BYTES + 1, True, False, 0),
+    ("phone", "always", False, VOICE_AUTO_BYTES + 1, True, False, 0),
+    ("phone", "always", True, 1_000_000, False, True, 0),
+    ("phone", "always", True, 100_000, True, True, 0),
+    ("phone", "always", True, 0, False, False, 0),
+    ("phone", "always", True, CAP_BYTES + 1, False, False, 0),
+    ("computer", "small", True, 200_000_000, False, False, 200_000_000),
+    ("computer", "small", True, 200_000_001, False, False, 200_000_000),
+    ("computer", "small", True, CAP_BYTES, False, False, 4_000_000_000),
+    ("computer", "always", True, CAP_BYTES, False, False, 0),
+    ("computer", "never", True, 1_000_000, False, False, 200_000_000),
+    ("computer", "never", True, 1_000_000, True, False, 200_000_000),
+    ("computer", "always", True, 1_000_000, False, True, 0),
+]
 
 
 HAND = {
@@ -183,6 +238,8 @@ HAND = {
     "notice": [False, False, False, True, True],
     "nack.first": [True] * 24 + [False],
     "beginLength": 6 + 2 + 32 + 4 + 255 + 8 + 4 + 4 + 32 + 8,
+    "autoDownload": ["auto", "tap", "tap", "tap", "auto", "tap", "auto", "tap", "auto", "tap", "auto", "tap", "tap",
+                     "refuse", "refuse", "auto", "tap", "auto", "auto", "tap", "auto", "tap"],
 }
 
 
@@ -199,6 +256,7 @@ def check_hand(v):
     same("notice", [c["expect"]["shown"] for c in v["notice"]], HAND["notice"])
     same("nack.first", v["nack"][0]["expect"], HAND["nack.first"])
     same("beginLength", v["beginV2"]["expectLength"], HAND["beginLength"])
+    same("autoDownload", [c["expect"] for c in v["autoDownload"]], HAND["autoDownload"])
     return errors
 
 

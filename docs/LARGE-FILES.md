@@ -50,6 +50,12 @@ members. 2 GiB to one member takes about 68 minutes direct and about 9.1 hours r
   - Group chunks do not refresh the activity mark of the battery-saving mode.
   - An incoming video takes up to 3 times its size on disk (the store, `_vthumb`, `_play`).
   - The speed of the old view is counted from position 0, so it is wrong after a resume.
+  - The old progress overlay is never seen. `ChatTransferProgressHelper.bindMediaOverlay` and `formatProgressLine`
+    (binary MiB/s, the strings `file_transfer_progress_format` and `file_transfer_progress_with_speed`) still draw
+    it, but every file layout is an Air entry: in the same pass it hides `ft_transfer_overlay` (LEGACY) and writes its
+    own size and note over the row's. The overlay still costs an inflation, and `wrapPreviewWithOverlay` puts the
+    preview of a photo or a video under way in a frame of its own, which `AirFileEntry.boxOf` allows for. Taking it
+    out changes the frames of every media row, so it waits for a commit of its own, checked on screen.
   - An incoming group file has no Cancel.
   - Fixed already in part 1: a copy out of the store cut short by a full storage (`WholeFileCopy`), and
     `MiByte_BYTES = 1014 * 1024`.
@@ -94,7 +100,7 @@ URI and cannot be resumed. It goes: every file is copied in chunks (section 4).
 **Other limits:**
 - iOS video: originals of up to 2 GiB are made smaller to at most 200 MiB, and the 600 s length limit goes. Making a
   video smaller is a choice about size, no longer a gate.
-- Auto-accept stays at 12 / 200 / 200 / 5 MB. A file over that is never taken without a tap.
+- What comes without a tap: "Automatic download" below.
 
 **Free space.**
 - Before an accept, an outgoing copy or a transcode, the device needs size + max(5 %, 100 MB) free (vectors:
@@ -104,6 +110,47 @@ URI and cannot be resumed. It goes: every file is copied in chunks (section 4).
 
 **Verdicts.** Vectors: `verdicts`. A size of 0 is "empty"; over the cap is "tooLarge". Otherwise a person gets "send",
 and a group gets "v1" up to 200 MiB and "v2" above.
+
+### Automatic download
+
+One rule on every client, for a person's file and a group file alike. A file of theirs either comes by itself or waits
+for a tap on Download, which says its size. "By itself" means the receiver accepts a person's offer, or keeps the chunks
+of a group file and asks for the missing ones, with no tap. A tap takes any file up to the cap. The settings rows (their
+names, order and place) belong to the settings work (task 19C); this is what each choice means.
+
+| Choice | Comes by itself |
+|---|---|
+| Never | voice notes only |
+| Wi-Fi only (phones) | on Wi-Fi, up to the phone limit; elsewhere voice notes only |
+| Always (phones, the default) | up to the phone limit, on any network |
+| Small files (computer, the default) | up to the size set there (1 to 4000 MB, 200 MB at first), at most the cap |
+| Always (computer) | up to the cap |
+
+- **The phone limit** is 200 MiB (209,715,200 bytes), said "200 MB": the v1 cap of a group file. In a group, a file
+  every member can get (v1) comes by itself, and a v2 file waits for a tap on a phone. Constants: Android
+  `KHANDAQ_V1_FILE_TRANSFER_BYTES`; iOS `AutomationCoordinator.MaxFileSizeWiFi` and `MaxFileSizeWWAN`.
+- **A computer's limit is the person's.** A computer has the disk for it, and no metered network to guard, so it has no
+  Wi-Fi choice either. A size set over the cap counts as the cap. The field counts MB of 1,000,000 bytes, so its first
+  200 MB is 200,000,000 bytes, 9.7 MB under the phone limit; both are said "200 MB".
+- A file of exactly the limit comes; one byte more waits.
+- **A voice note** (a name ending in `.file.m4a`, up to 4 MiB) comes by itself under every choice and on any network,
+  in a person's chat and in a group. A larger one is a file like any other.
+- **Khandaq Community:** a file of another member comes only on a tap, under every choice, a voice note too
+  (SPEC-community, item 6).
+- A file that would come by itself needs the free space of this section too; without it, it waits with the words of
+  section 7.
+- Android's older switches (Advanced > Files: pictures up to 12 MiB, videos and all files up to 200 MiB) can only
+  narrow this for a person's file. Whether they stay is the settings work's.
+- A folder chosen for a contact on the desktop takes that contact's files by itself under every choice, up to the
+  computer's limit.
+
+Vectors: `autoDownload` (the phone limit and the voice note size are in `constants`).
+
+| Client | Today | Changes |
+|---|---|---|
+| Android | the rule for a person's file; a group file follows the choice only, and over 200 MiB (v2) waits for a tap | a voice note comes by itself up to 4 MiB, where any size up to 200 MiB did; in a group too |
+| iOS | the rule for a person's file; under Wi-Fi only no voice note comes off Wi-Fi; a group file comes whatever the choice, Khandaq Community's waits for Accept | a group file follows the choice and the limit, held as a file of Khandaq Community is; a voice note comes on any network |
+| Desktop | the rule for a person's file; a group file is saved as it comes whatever the choice, Khandaq Community's waits for Accept | a group file follows the choice and the limit |
 
 ## 3. Groups: the v2 offer
 

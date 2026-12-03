@@ -14,9 +14,12 @@ import Security
 /// The values every client agrees on are frozen in media_album_vectors.py at the repository root; MediaAlbumTests run
 /// them all against this file.
 enum MediaAlbum {
-    /// An album holds 2 to 10 items (section 6).
+    /// An album holds 2 to 20 items (section 6; 20 since 03.12.2026, the owner's task 14). The tag is read, an album is
+    /// laid out and one send takes up to this many: an album the grid could not lay out would lose cells.
     static let minCount = 2
-    static let maxCount = 10
+    static let maxCount = 20
+    /// Up to this many items the rows of the grid hold two and three cells; more, three and four (section 4.1).
+    static let rowsOfThreeUpTo = 10
     /// How long nothing of an album may move before it is drawn for the items that are here (section 2.6).
     static let quietMs: Int64 = 90_000
     /// A group caption comes 0 to 5 s after item count minus 1 (section 2.3).
@@ -66,7 +69,7 @@ enum MediaAlbum {
     }
 
     /// What `hex` says where it stands: an item of an album (a file), its caption (a text), or nil for an ordinary id.
-    /// "KQA", version 1, an album id that is not all zero, count 2 to 10, videos at most count, and an index below count
+    /// "KQA", version 1, an album id that is not all zero, count 2 to 20, videos at most count, and an index below count
     /// for a file or 0xFF for a text. Anything else, a tag of another version too, is an ordinary id.
     static func readTag(_ hex: String?, at place: Place) -> Tag? {
         guard let hex = hex, hex.utf8.count == tagBytes * 2, let bytes = bytes(fromHex: hex) else {
@@ -144,25 +147,38 @@ enum MediaAlbum {
         var h: Int
     }
 
+    /// How many cells each row of `n` items holds, top to bottom (sections 4.1 and 4.3): 2 one row of two, 3 one and then
+    /// two, 4 to 10 `ceil(n / 3)` rows of which the first `3r - n` hold two and the others three, 11 to 20 `ceil(n / 4)`
+    /// rows of which the first `4r - n` hold three and the others four. None for n outside 2 to 20.
+    static func rowsOf(_ n: Int) -> [Int] {
+        guard (minCount...maxCount).contains(n) else {
+            return []
+        }
+        if n == 2 {
+            return [2]
+        }
+        if n == 3 {
+            return [1, 2]
+        }
+        let across = n <= rowsOfThreeUpTo ? 3 : 4
+        let rows = (n + across - 1) / across
+        let fewer = across * rows - n
+        return Array(repeating: across - 1, count: fewer) + Array(repeating: across, count: rows - fewer)
+    }
+
     /// The cells of `n` items in index order on the canvas of 600 units, and its height there; none for n outside
-    /// 2 to 10. 2 side by side, 3 as one big and two small, then `ceil(n / 3)` rows, the first `3r - n` of two.
+    /// 2 to 20. 3 as one big and two small; any other count as square cells in the rows of `rowsOf`.
     static func gridCells(_ n: Int) -> (cells: [Cell], height: Int) {
         guard (minCount...maxCount).contains(n) else {
             return ([], 0)
-        }
-        if n == 2 {
-            return ([Cell(x: 0, y: 0, w: 300, h: 300), Cell(x: 300, y: 0, w: 300, h: 300)], 300)
         }
         if n == 3 {
             return ([Cell(x: 0, y: 0, w: 400, h: 400), Cell(x: 400, y: 0, w: 200, h: 200),
                      Cell(x: 400, y: 200, w: 200, h: 200)], 400)
         }
-        let rows = (n + 2) / 3
-        let ofTwo = 3 * rows - n
         var cells: [Cell] = []
         var y = 0
-        for row in 0..<rows {
-            let across = row < ofTwo ? 2 : 3
+        for across in rowsOf(n) {
             let side = canvasWidth / across
             for column in 0..<across {
                 cells.append(Cell(x: column * side, y: y, w: side, h: side))
@@ -244,7 +260,7 @@ enum MediaAlbum {
     }
 
     /// The album for `count` items of which `videos` are videos, with a caption or not; nil when they do not go as an
-    /// album (2 to 10 items), or no random bytes could be had.
+    /// album (2 to 20 items), or no random bytes could be had.
     static func plan(count: Int, videos: Int, hasCaption: Bool) -> Plan? {
         guard (minCount...maxCount).contains(count), (0...count).contains(videos), let album = newAlbumId() else {
             return nil

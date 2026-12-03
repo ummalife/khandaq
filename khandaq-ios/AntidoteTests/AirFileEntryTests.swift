@@ -944,6 +944,8 @@ class PickedFileConfirmationTests: XCTestCase {
     /// What the input managers hold weakly: their submanagers and their screen.
     private var kept: [AnyObject] = []
     private var window: UIWindow?
+    /// The input of the last group screen made.
+    private weak var groupInput: ChatInputView?
     private var savedLanguage: Any?
     private var savedAppleLanguages: Any?
 
@@ -1055,22 +1057,39 @@ class PickedFileConfirmationTests: XCTestCase {
         XCTAssertEqual(groups.sentFilePaths, [], "the video left before the preview")
     }
 
-    /// KHANDAQ (wave 1, 30.11.2026): a group's send preview takes ten photos and videos, as a chat with a person does
-    /// (owner: "only one photo at a time can be sent now"), and "Add" picks more up to that.
-    func testTheGroupPreviewTakesTenPhotosAndVideosAsAChatWithAPersonDoes() throws {
+    /// KHANDAQ (wave 1, 30.11.2026; task 14, 03.12.2026): a group's send preview takes twenty photos and videos, as a
+    /// chat with a person does (owner: "only one photo at a time can be sent now"), and "Add" picks more up to that.
+    func testTheGroupPreviewTakesTwentyPhotosAndVideosAsAChatWithAPersonDoes() throws {
         let (screen, _, presenter) = try groupScreen()
-        let photos = (0..<12).map { _ in MediaSendPreviewItem.image(UIImage(), fileName: nil) }
+        let photos = (0..<22).map { _ in MediaSendPreviewItem.image(UIImage(), fileName: nil) }
 
         screen.presentMediaPreview(items: photos)
 
         let preview = try XCTUnwrap(presenter.presentedViewController as? MediaSendPreviewController, "no preview")
-        XCTAssertEqual(ChatInputViewManager.mediaPerSendLimit, 10)
-        XCTAssertEqual(preview.maxItemCount, 10, "Add stops before ten in a group")
-        XCTAssertEqual(preview.items.count, 10, "the preview of a group took more than one send takes")
+        XCTAssertEqual(ChatInputViewManager.mediaPerSendLimit, 20)
+        XCTAssertEqual(preview.maxItemCount, 20, "Add stops before twenty in a group")
+        XCTAssertEqual(preview.items.count, 20, "the preview of a group took other than one send takes")
     }
 
-    /// KHANDAQ (wave 1, 30.11.2026): the library of a group picks up to ten photos and videos at once.
-    func testTheGroupLibraryPicksUpToTen() throws {
+    /// KHANDAQ (task 14, 03.12.2026): a paste of more than one send takes into a group says why, as the preview does for
+    /// a person's chat, instead of leaving the rest out without a word.
+    func testAPasteOfMoreThanTwentyIntoAGroupSaysWhy() throws {
+        let (_, _, presenter) = try groupScreen()
+        let input = try XCTUnwrap(groupInput, "no input of the group")
+
+        input.onPasteImages?((0..<22).map { _ in UIImage() })
+
+        runMainLoop { presenter.presentedViewController is MediaSendPreviewController }
+        let preview = try XCTUnwrap(presenter.presentedViewController as? MediaSendPreviewController, "no preview")
+        XCTAssertEqual(preview.items.count, 20)
+        let limit = String(localized: "media_album_limit")
+        runMainLoop { self.toastTexts(in: preview.view).contains(limit) }
+        XCTAssertTrue(toastTexts(in: preview.view).contains(limit), "the rest were left out without a word")
+    }
+
+    /// KHANDAQ (wave 1, 30.11.2026; task 14, 03.12.2026): the library of a group picks up to twenty photos and videos at
+    /// once.
+    func testTheGroupLibraryPicksUpToTwenty() throws {
         let (screen, _, presenter) = try groupScreen()
 
         screen.chatInputViewCameraButtonPressed(ChatInputView(theme: try defaultTheme()), cameraView: UIView())
@@ -1084,7 +1103,7 @@ class PickedFileConfirmationTests: XCTestCase {
         runMainLoop { presenter.presentedViewController is PHPickerViewController }
 
         let picker = try XCTUnwrap(presenter.presentedViewController as? PHPickerViewController, "no library")
-        XCTAssertEqual(picker.configuration.selectionLimit, 10)
+        XCTAssertEqual(picker.configuration.selectionLimit, 20)
         XCTAssertTrue(picker.delegate === screen, "the library answers somebody else")
     }
 
@@ -1102,6 +1121,25 @@ class PickedFileConfirmationTests: XCTestCase {
 
     private func documentPicker() -> UIDocumentPickerViewController {
         return UIDocumentPickerViewController(documentTypes: [kUTTypeItem as String], in: .import)
+    }
+
+    /// The words of the toasts shown in `root`.
+    private func toastTexts(in root: UIView) -> [String] {
+        var texts: [String] = []
+        var stack = [root]
+        while let view = stack.popLast() {
+            if view is AirToast {
+                var inner = [view]
+                while let part = inner.popLast() {
+                    if let label = part as? UILabel, let text = label.text {
+                        texts.append(text)
+                    }
+                    inner += part.subviews
+                }
+            }
+            stack += view.subviews
+        }
+        return texts
     }
 
     /// A screen in a window of its own, so that what it presents is shown.
@@ -1151,6 +1189,7 @@ class PickedFileConfirmationTests: XCTestCase {
         let objects = OCTSubmanagerObjectsMock(realm: realm)
         let presenter = self.presenter()
         kept += [input, groups, objects, presenter]
+        groupInput = input
         let screen = ChatGroupInputViewManager(inputView: input,
                                                chat: chat,
                                                submanagerGroups: groups,

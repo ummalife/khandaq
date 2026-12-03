@@ -120,11 +120,15 @@ enum PushPreviewCrypto {
                            album: album(fields, caption: text("ac", limit: 200)))
     }
 
-    /// KHANDAQ (media albums): `al`, `an` and `av` when all three say an album (16 hex, 2 to 10 items, at most as many
+    /// The most items an album holds (DESIGN-media-albums.md 5.6; 20 since 03.12.2026, the owner's task 14), as
+    /// MediaAlbum.maxCount of the app.
+    static let albumMaxCount = 20
+
+    /// KHANDAQ (media albums): `al`, `an` and `av` when all three say an album (16 hex, 2 to 20 items, at most as many
     /// videos); nil otherwise, and the preview reads as one without them.
     static func album(_ fields: [String: Any], caption: String?) -> PushPreview.Album? {
         guard let id = fields["al"] as? String, id.utf8.count == 16, data(fromHex: id) != nil,
-              let count = (fields["an"] as? NSNumber)?.intValue, (2...10).contains(count),
+              let count = (fields["an"] as? NSNumber)?.intValue, (2...albumMaxCount).contains(count),
               let videos = (fields["av"] as? NSNumber)?.intValue, (0...count).contains(videos) else {
             return nil
         }

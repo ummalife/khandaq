@@ -19,8 +19,6 @@ import org.khandaq.messenger.R;
 import com.zoffcc.applications.trifa.MediaSeek;
 import com.zoffcc.applications.trifa.ReplySwipeCallback;
 
-import java.io.File;
-
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 
@@ -44,21 +42,11 @@ public class PlayerVisualizerSeekbar extends androidx.appcompat.widget.AppCompat
         void onKnobDropped();
     }
 
-    /**
-     * constant value for Height of the bar
-     */
-    public static final int VISUALIZER_HEIGHT = 28;
-
     // KHANDAQ (29.11): what a touch on the wave is so far
     private static final int TOUCH_NONE = 0;
     private static final int TOUCH_WAVE = 1;
     private static final int TOUCH_KNOB = 2;
     private static final int TOUCH_HELD = 3;
-
-    /**
-     * bytes array converted from file.
-     */
-    private byte[] bytes;
 
     /**
      * Where the played part ends, in pixels: under the knob's centre.
@@ -119,8 +107,6 @@ public class PlayerVisualizerSeekbar extends androidx.appcompat.widget.AppCompat
         knobPaint.setColor(playedColor);
     }
     private void init() {
-        bytes = null;
-
         playedStatePainting.setStrokeWidth(1f);
         playedStatePainting.setAntiAlias(true);
         playedStatePainting.setColor(ContextCompat.getColor(getContext(), R.color.gray));
@@ -146,23 +132,6 @@ public class PlayerVisualizerSeekbar extends androidx.appcompat.widget.AppCompat
             public void onStopTrackingTouch(final SeekBar bar) {
             }
         });
-    }
-
-    /**
-     * update and redraw Visualizer view
-     */
-    public void updateVisualizer(File file) {
-
-        FileUtils.updateVisualizer(getContext(), file, this);
-    }
-
-    public void vupdateVisualizer(info.guardianproject.iocipher.File vfile) {
-
-        FileUtils.vupdateVisualizer(getContext(), vfile, this);
-    }
-
-    public void setBytes(byte[] bytes){
-        this.bytes = bytes;
     }
 
     /**
@@ -271,14 +240,7 @@ public class PlayerVisualizerSeekbar extends androidx.appcompat.widget.AppCompat
         // KHANDAQ (29.11): the played part ends under the knob, whose path keeps it whole at either end
         denseness = knobX(now);
 
-        if (bytes == null) {
-            float middle_vertical_top = (height / 2) - 1;
-            float middle_vertical_bottom = (height / 2) + 1;
-            canvas.drawRect(inset, middle_vertical_top, width - inset, middle_vertical_bottom, playedStatePainting);
-            canvas.drawRect(inset, middle_vertical_top, denseness, middle_vertical_bottom, notPlayedStatePainting);
-        } else {
-            drawWave(canvas, inset);
-        }
+        drawWave(canvas, inset);
 
         final float growth = VoiceKnob.growth(growFrom, growTo, growSinceMs, now);
         canvas.drawCircle(denseness, height / 2f, density() * VoiceKnob.diameterDp(growth) / 2f, knobPaint);
@@ -287,63 +249,30 @@ public class PlayerVisualizerSeekbar extends androidx.appcompat.widget.AppCompat
         }
     }
 
+    /**
+     * KHANDAQ (inbox #134): the shared pseudo-wave (VoiceWave) along the knob's path, as iOS and the desktop draw it:
+     * a bar is played once the knob has passed its middle, so the played colour ends at the knob.
+     */
     private void drawWave(final Canvas canvas, final float inset) {
-        float totalBarsCount = (width - 2 * inset) / dp(3);
-        if (totalBarsCount <= 0.1f) {
+        final float density = density();
+        final float track = Math.max(0f, width - 2f * inset);
+        final float gap = VoiceWave.GAP_DP * density;
+        final float thinnest = VoiceWave.THINNEST_DP * density;
+        final int count = VoiceWave.bars(track, thinnest, gap);
+        if (count == 0 || height <= 0) {
             return;
         }
-        byte value;
-        int samplesCount = (bytes.length * 8 / 5);
-        float samplesPerBar = samplesCount / totalBarsCount;
-        float barCounter = 0;
-        int nextBarNum = 0;
-
-        int y = (height - dp(VISUALIZER_HEIGHT));
-        int barNum = 0;
-        int lastBarNum;
-        int drawBarCount;
-
-        for (int a = 0; a < samplesCount; a++) {
-            if (a != nextBarNum) {
-                continue;
-            }
-            drawBarCount = 0;
-            lastBarNum = nextBarNum;
-            while (lastBarNum == nextBarNum) {
-                barCounter += samplesPerBar;
-                nextBarNum = (int) barCounter;
-                drawBarCount++;
-            }
-
-            int bitPointer = a * 5;
-            int byteNum = bitPointer / Byte.SIZE;
-            int byteBitOffset = bitPointer - byteNum * Byte.SIZE;
-            int currentByteCount = Byte.SIZE - byteBitOffset;
-            int nextByteRest = 5 - currentByteCount;
-            value = (byte) ((bytes[byteNum] >> byteBitOffset) & ((2 << (Math.min(5, currentByteCount) - 1)) - 1));
-            if (nextByteRest > 0) {
-                value <<= nextByteRest;
-                value |= bytes[byteNum + 1] & ((2 << (nextByteRest - 1)) - 1);
-            }
-
-            for (int b = 0; b < drawBarCount; b++) {
-                float x = inset + barNum * dp(3);
-                float left = x;
-                float top = y + dp(VISUALIZER_HEIGHT - Math.max(1, VISUALIZER_HEIGHT * value / 31.0f));
-                float right = x + dp(2);
-                float bottom = y + dp(VISUALIZER_HEIGHT);
-
-                if (x < denseness && x + dp(2) < denseness) {
-                    canvas.drawRect(left, top, right, bottom, notPlayedStatePainting);
-
-                } else {
-                    canvas.drawRect(left, top, right, bottom, playedStatePainting);
-                    if (x < denseness) {
-                        canvas.drawRect(left, top, right, bottom, notPlayedStatePainting);
-                    }
-                }
-                barNum++;
-            }
+        final float barWidth = VoiceWave.barWidth(track, count, thinnest, gap);
+        final float step = barWidth + gap;
+        final float lowest = VoiceWave.LOWEST_DP * density;
+        final float reached = denseness - inset;
+        for (int i = 0; i < count; i++) {
+            final float barHeight = Math.max(lowest, VoiceWave.height(i) * height);
+            final float left = inset + i * step;
+            final float top = (height - barHeight) / 2f;
+            // the paints keep the names they came with: setColors gives the played colour to notPlayedStatePainting
+            final Paint paint = (i * step + barWidth / 2f <= reached) ? notPlayedStatePainting : playedStatePainting;
+            canvas.drawRoundRect(left, top, left + barWidth, top + barHeight, barWidth / 2f, barWidth / 2f, paint);
         }
     }
 
@@ -561,12 +490,5 @@ public class PlayerVisualizerSeekbar extends androidx.appcompat.widget.AppCompat
 
     private float density() {
         return getContext().getResources().getDisplayMetrics().density;
-    }
-
-    public int dp(float value) {
-        if (value == 0) {
-            return 0;
-        }
-        return (int) Math.ceil(getContext().getResources().getDisplayMetrics().density * value);
     }
 }

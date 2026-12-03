@@ -61,6 +61,11 @@ public class AirEntryMetaLayout extends LinearLayout
     static final int SERVICE_PLATE_SIDE_DP = 10;
     static final int SERVICE_PLATE_VERTICAL_DP = 4;
     static final int SERVICE_PLATE_RADIUS_DP = 16;
+    /**
+     * KHANDAQ (inbox #134): the widest an elastic body (a voice note) gets, as on iOS (ChatVoiceMessageView.widest):
+     * as wide as a photo at most, so its wave is no longer than the thumb goes. A tablet's bubble of 520 stretched it.
+     */
+    static final int ELASTIC_WIDEST_DP = 240;
 
     /** Wider than any screen, for a measure without a limit. */
     private static final int NO_LIMIT = 1 << 24;
@@ -80,7 +85,7 @@ public class AirEntryMetaLayout extends LinearLayout
     private TextView tailText;
     private boolean textBody = true;
     private Place place = Place.BY_BODY;
-    /** The body takes all the width it can get (a voice note's wave): the meta keeps its room beside it. */
+    /** The body takes all the width it can get, up to {@link #ELASTIC_WIDEST_DP} (a voice note): the meta its room. */
     private boolean elastic;
     /** A picture from edge to edge at the start of the body, and the size it wants; null for none. */
     @Nullable
@@ -201,7 +206,7 @@ public class AirEntryMetaLayout extends LinearLayout
         }
     }
 
-    /** A body that takes all the width it can get leaves the meta its room beside it. */
+    /** A body that takes all the width it can get, up to {@link #ELASTIC_WIDEST_DP}, leaves the meta its room. */
     void setElastic(final boolean elastic)
     {
         if (this.elastic != elastic)
@@ -722,7 +727,7 @@ public class AirEntryMetaLayout extends LinearLayout
         rowMargins(0, 0);
         if (elastic)
         {
-            body.measure(width(Math.max(0, limit - room), true), unspecified());
+            body.measure(width(Math.min(dp(ELASTIC_WIDEST_DP), Math.max(0, limit - room)), true), unspecified());
         }
         else
         {

@@ -273,7 +273,6 @@ public class VoicePlayerView extends LinearLayout
         }
         if (seekbarV.getVisibility() == VISIBLE && path != null){
             seekbarV.setKnobListener(knobListener);
-            seekbarV.updateVisualizer(new File(path));
         }
 
         com.zoffcc.applications.trifa.ChatVoicePlaybackManager.attach(this);
@@ -621,13 +620,6 @@ public class VoicePlayerView extends LinearLayout
         seekBar.invalidate();
         seekbarV.invalidate();
         this.invalidate();
-    }
-
-
-    public void refreshVisualizer() {
-        if (seekbarV.getVisibility() == VISIBLE){
-            seekbarV.updateVisualizer(new File(path));
-        }
     }
 
     public ProgressBar getPlayProgressbar(){

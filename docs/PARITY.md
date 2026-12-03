@@ -759,3 +759,11 @@ release. Nothing is listed as tested without a run.
   sw600dp and sw720dp, with the message at either edge (AirMessagePopupLayersTest), red on the code before it, and by
   the whole unit suite. Not used by hand: no tablet and no phone. iOS puts the reactions and the card straight on its
   backdrop, which closes the menu: no such room. The desktop's popup has it (its own change).
+- The wave of a voice note on Android, on a tablet (inbox #134, 4 December): it was drawn from the first 100 KB of the
+  file, the header, the zeros and the compressed sound of an m4a, so it was noise with a flat stretch in it, and the
+  note took the whole widest bubble, 520 on a tablet. It is the pseudo-wave of iOS and the desktop now (VoiceWave: 44
+  round bars, the same heights), and the note is at most 240 wide, as on iOS; no file is read for it. Checked by
+  Robolectric tests: the bars, their heights, places and colours on a wide and a narrow wave
+  (PlayerVisualizerSeekbarTest), and the note in the widest bubble of a phone and of tablets of sw600dp and sw720dp
+  (AirEntryMetaLayoutTest), red on the code before it, and the whole unit suite. Not used by hand: no tablet and no
+  phone. iOS and the desktop already drew this wave, and a desktop note is as wide as its 44 bars: not changed.

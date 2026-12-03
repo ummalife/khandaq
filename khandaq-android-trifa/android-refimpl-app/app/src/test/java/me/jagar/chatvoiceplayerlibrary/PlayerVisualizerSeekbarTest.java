@@ -100,13 +100,16 @@ public class PlayerVisualizerSeekbarTest
         }
     }
 
-    /** A canvas that remembers the circles and the bars drawn on it. */
+    /** A canvas that remembers the circles, the rectangles and the round bars drawn on it. */
     static final class Drawn extends Canvas
     {
         final List<float[]> circles = new ArrayList<>();
         final List<Integer> circleColours = new ArrayList<>();
         final List<float[]> bars = new ArrayList<>();
         final List<Integer> barColours = new ArrayList<>();
+        /** left, top, right, bottom, radius across, radius up */
+        final List<float[]> rounds = new ArrayList<>();
+        final List<Integer> roundColours = new ArrayList<>();
 
         @Override
         public void drawCircle(final float cx, final float cy, final float radius, @NonNull final Paint paint)
@@ -121,6 +124,29 @@ public class PlayerVisualizerSeekbarTest
         {
             bars.add(new float[]{left, top, right, bottom});
             barColours.add(paint.getColor());
+        }
+
+        @Override
+        public void drawRoundRect(final float left, final float top, final float right, final float bottom,
+                                  final float rx, final float ry, @NonNull final Paint paint)
+        {
+            rounds.add(new float[]{left, top, right, bottom, rx, ry});
+            roundColours.add(paint.getColor());
+        }
+
+        /** The bars of the wave: the round ones in the colours of the note. */
+        List<float[]> wave()
+        {
+            final List<float[]> wave = new ArrayList<>();
+            for (int i = 0; i < rounds.size(); i++)
+            {
+                final int colour = roundColours.get(i);
+                if ((colour == PLAYED) || (colour == NOT_PLAYED))
+                {
+                    wave.add(rounds.get(i));
+                }
+            }
+            return wave;
         }
 
         float[] knob()
@@ -198,42 +224,98 @@ public class PlayerVisualizerSeekbarTest
     @Test
     public void the_wave_is_played_up_to_the_knob()
     {
-        final byte[] loud = new byte[40];
-        java.util.Arrays.fill(loud, (byte) 0xFF);
-        bar.setBytes(loud);
         bar.showPlayback(LENGTH_MS / 2, LENGTH_MS, false, 1f);
         final Drawn drawn = draw();
         final float knobX = drawn.knob()[0];
         int played = 0;
         int notPlayed = 0;
-        float first = Float.MAX_VALUE;
-        float last = 0f;
-        for (int i = 0; i < drawn.bars.size(); i++)
+        for (int i = 0; i < drawn.rounds.size(); i++)
         {
-            final float[] b = drawn.bars.get(i);
-            final int colour = drawn.barColours.get(i);
+            final float[] b = drawn.rounds.get(i);
+            final int colour = drawn.roundColours.get(i);
             if ((colour != PLAYED) && (colour != NOT_PLAYED))
             {
                 continue; // the seek bar's own track
             }
-            first = Math.min(first, b[0]);
-            last = Math.max(last, b[2]);
-            if (b[2] < knobX)
+            if ((b[0] + b[2]) / 2f < knobX)
             {
-                assertEquals("a bar before the knob is played", PLAYED, colour);
+                assertEquals("a bar whose middle is before the knob is played", PLAYED, colour);
                 played++;
             }
-            else if (b[0] > knobX)
+            else
             {
-                assertEquals("a bar after the knob is not", NOT_PLAYED, colour);
+                assertEquals("a bar whose middle is past the knob is not", NOT_PLAYED, colour);
                 notPlayed++;
             }
         }
-        assertTrue(played > 10);
-        assertTrue(notPlayed > 10);
-        // the wave runs along the knob's path
-        assertTrue(first >= INSET);
-        assertTrue(last <= WIDTH - INSET);
+        assertEquals(22, played);
+        assertEquals(22, notPlayed);
+        // nothing is played before the note is, all of it at its end
+        bar.showPlayback(0, LENGTH_MS, false, 1f);
+        Drawn whole = draw();
+        assertEquals(44, whole.wave().size());
+        assertFalse(whole.roundColours.contains(PLAYED));
+        bar.showPlayback(LENGTH_MS, LENGTH_MS, false, 1f);
+        whole = draw();
+        assertEquals(44, whole.wave().size());
+        assertFalse(whole.roundColours.contains(NOT_PLAYED));
+    }
+
+    /**
+     * KHANDAQ (inbox #134): the wave is the pseudo-wave iOS and the desktop draw, whatever the file holds: 44 round
+     * bars 2 dp apart along the knob's path, 0.25 to 0.95 of the wave's height, in the middle of it. It was drawn from
+     * the bytes of the file: noise, with a flat stretch where the file held zeros, over the whole width.
+     */
+    @Test
+    public void the_wave_is_the_pseudo_wave_of_ios_and_the_desktop_along_the_knobs_path()
+    {
+        final List<float[]> wave = draw().wave();
+        assertEquals(44, wave.size());
+        // The heights every client draws (iOS VoiceWaveformView.heights, desktop barHeight), the first eight.
+        final float[] shared = {0.4995f, 0.9274f, 0.6341f, 0.5552f, 0.8136f, 0.4379f, 0.4364f, 0.3058f};
+        final float thick = (PATH - 2f * DENSITY * 43) / 44f;
+        for (int i = 0; i < wave.size(); i++)
+        {
+            final float[] b = wave.get(i);
+            final double a = Math.sin(i * 1.3);
+            final double c = Math.sin(i * 0.7 + 1.1);
+            final float part = (float) (0.25 + 0.7 * Math.abs(a * 0.6 + c * 0.4));
+            if (i < shared.length)
+            {
+                assertEquals("bar " + i, shared[i], part, 0.0001f);
+            }
+            assertEquals("bar " + i + " height", part * HEIGHT, b[3] - b[1], 0.01f);
+            assertEquals("bar " + i + " in the middle", HEIGHT, b[1] + b[3], 0.01f);
+            assertEquals("bar " + i + " width", thick, b[2] - b[0], 0.01f);
+            assertEquals("bar " + i + " round", thick / 2f, b[4], 0.01f);
+            assertEquals("bar " + i + " place", INSET + i * (thick + 2f * DENSITY), b[0], 0.01f);
+        }
+        assertEquals(WIDTH - INSET, wave.get(43)[2], 0.01f);
+    }
+
+    @Test
+    public void a_narrow_wave_shows_as_many_bars_as_fit_at_their_thinnest_from_the_first()
+    {
+        // 120 px at xhdpi: a path of 84, which takes 12 bars of 1.5 dp and more, 2 dp apart
+        final PlayerVisualizerSeekbar narrow = knob(context);
+        narrow.setColors(PLAYED, NOT_PLAYED);
+        narrow.measure(View.MeasureSpec.makeMeasureSpec(120, View.MeasureSpec.EXACTLY),
+                       View.MeasureSpec.makeMeasureSpec(HEIGHT, View.MeasureSpec.EXACTLY));
+        narrow.layout(0, 0, 120, HEIGHT);
+        final Drawn drawn = new Drawn();
+        narrow.draw(drawn);
+        final List<float[]> wave = drawn.wave();
+        assertEquals(12, wave.size());
+        for (int i = 0; i < wave.size(); i++)
+        {
+            final float[] b = wave.get(i);
+            assertTrue("bar " + i + " no thinner than 1.5 dp", b[2] - b[0] >= 1.5f * DENSITY - 0.01f);
+            assertEquals("bar " + i, wave.get(i)[3] - wave.get(i)[1],
+                         (float) (0.25 + 0.7 * Math.abs(Math.sin(i * 1.3) * 0.6 + Math.sin(i * 0.7 + 1.1) * 0.4))
+                         * HEIGHT, 0.01f);
+        }
+        assertEquals(INSET, wave.get(0)[0], 0.01f);
+        assertEquals(120 - INSET, wave.get(11)[2], 0.01f);
     }
 
     @Test

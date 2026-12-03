@@ -429,15 +429,18 @@ extension ChatInputViewManager: PHPickerViewControllerDelegate {
 
 extension ChatInputViewManager {
     func endUserInteraction() {
+        inactivityTimer?.invalidate()
         // After the contact is removed from the conversation the chat is gone from Realm.
         guard !chat.isInvalidated else {
-            inactivityTimer?.invalidate()
             return
         }
-        try? submanagerChats.setIsTyping(false, in: chat)
-        inactivityTimer?.invalidate()
-
-        if let inputView = inputView {
+        // KHANDAQ (03.12.2026): the submanagers are held weakly, and this runs from deinit too: a screen that outlives
+        // its profile's manager (the profile closed or switched while the screen is still held) has nobody left to
+        // tell. Unwrapping one that had gone crashed the app as the screen went.
+        if let submanagerChats = submanagerChats {
+            try? submanagerChats.setIsTyping(false, in: chat)
+        }
+        if let submanagerObjects = submanagerObjects, let inputView = inputView {
             // KHANDAQ (28.11.2026): while the field holds an edit, the draft is what it held before.
             submanagerObjects.change(chat, enteredText: messageEditor?.draftWhileEditing ?? inputView.text)
         }

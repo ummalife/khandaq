@@ -33,7 +33,7 @@
     <string name="air_pref_screenshots_summary">Список чатов, чаты и звонки не попадают на снимки и записи экрана, а в недавних приложениях выглядят пустыми.</string>
     <string name="air_pref_page_size_title">Сообщений на странице</string>
     <string name="air_pref_page_size_summary">Чат показывает столько сообщений за раз, более ранние открываются касанием. 0 показывает все сразу, в длинном чате это может быть медленно.</string>
-    <string name="air_pref_group_notes_title">Кто входит и выходит</string>
+    <string name="air_pref_group_notes_title">Системные сообщения групп</string>
     <string name="air_pref_group_notes_summary">В групповом чате появляется строка, когда кто-то входит, выходит или меняет имя.</string>
     <string name="air_pref_accept_pictures_title">Автоприём изображений</string>
     <string name="air_pref_accept_pictures_summary">Изображения до 12 МБ загружаются без вопроса.</string>
@@ -55,7 +55,7 @@
     <string name="air_pref_boost_lowers_summary">Для слишком громкого микрофона: усиление выше тогда делает голос тише, а не громче.</string>
     <string name="air_pref_noise_title">Подавление шума</string>
     <string name="air_pref_noise_summary">Убирает из вашего голоса в звонках фоновый шум, например улицы или вентилятора. Немного больше расходует батарею.</string>
-    <string name="air_pref_call_quality_title">Качество звука в звонках</string>
+    <string name="air_pref_call_quality_title">Качество звука</string>
     <string name="air_pref_call_quality_summary">Чем выше качество, тем чище звук и больше трафик. Действует со следующего звонка.</string>
     <string name="air_pref_swap_colours_title">Поменять цвета камеры</string>
     <string name="air_pref_swap_colours_summary">Если ваше видео выходит в неправильных цветах, например с синей кожей, переключите это.</string>
@@ -106,9 +106,9 @@
         <item>Самый крупный</item>
     </string-array>
     <string-array name="air_pref_call_quality_entries">
-        <item>Низкое</item>
-        <item>Обычное</item>
         <item>Высокое</item>
+        <item>Обычное</item>
+        <item>Низкое</item>
     </string-array>
     <string-array name="air_pref_picture_format_entries">
         <item>Обычный</item>
@@ -125,4 +125,12 @@
     <string name="air_privacy_typing">Показывать, что я печатаю</string>
     <!-- KHANDAQ (task 19C, SET-07): Settings, Language, the first choice: the phone's language, in the theme's words. -->
     <string name="air_settings_language_system">Как в системе</string>
+    <!-- KHANDAQ (task 19C, G-28): sections of Settings that open a screen each (design/DESIGN.md); Debugging only in debug builds. -->
+    <string name="air_settings_data_storage">Данные и память</string>
+    <string name="air_settings_calls">Звонки</string>
+    <string name="air_settings_startup">Запуск</string>
+    <string name="air_settings_help">Помощь</string>
+    <string name="air_settings_debug">Отладка</string>
+    <!-- KHANDAQ (task 19C, G-31): Settings, Notifications, under Show message text: what it shows, as on iOS and the desktop. -->
+    <string name="air_settings_preview_note">Текст сообщений и имена файлов видны на заблокированном экране. Без них уведомление скажет только «Новое сообщение».</string>
 </resources>

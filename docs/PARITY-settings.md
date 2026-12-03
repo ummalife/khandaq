@@ -91,9 +91,9 @@ PARITY.md".
 
 | Id | Feature | Android | iOS | macOS | Windows | Linux | Next step or reason |
 |---|---|---|---|---|---|---|---|
-| SET-06 | Settings in one order, under the same names (the proposal above) | part | part | part | part | part | This document. Android: one page and Advanced; iOS: Sounds inside Notifications, calls and downloads under Network; desktop: no Chats, Data and storage or Help. |
-| SET-07 | Language: the four languages of the app, the system's language at the first start, and a way back to it | part | part | part | part | part | The phones start in the phone's language if it is one of the four and keep no way back to it once one is chosen. The desktop starts in English whatever the system says and offers 50 languages, of which only Russian, Arabic and Chinese have the interface of the redesign; the rest show it in English. |
-| SET-08 | Group system messages: one name, in Chats, off by default | part | part | part | part | part | All have the switch, off by default. Android calls it Show who joins and leaves, under Network > Advanced > Chats; iOS and the desktop under Appearance. |
+| SET-06 | Settings in one order, under the same names (the proposal above) | part | part | part | part | part | This document. Android: the twelve sections, a screen each, since task 19C (G-27, G-28); some names next; iOS: Sounds inside Notifications, calls and downloads under Network; desktop: no Chats, Data and storage or Help. |
+| SET-07 | Language: the four languages of the app, the system's language at the first start, and a way back to it | yes | part | part | part | part | Android: Match system first in the list, and a new install is in it (task 19C). iOS starts in the phone's language if it is one of the four and keeps no way back to it once one is chosen. The desktop starts in English whatever the system says and offers 50 languages, of which only Russian, Arabic and Chinese have the interface of the redesign; the rest show it in English. |
+| SET-08 | Group system messages: one name, in Chats, off by default | yes | part | part | part | part | All have the switch, off by default. Android: Group system messages, in Chats, since task 19C; iOS and the desktop under Appearance. |
 | SET-09 | Status changes of contacts as lines in a chat | no | no | yes | yes | yes | Comes with CNT-11, or stays on the desktop: a decision. |
 | SET-10 | Download attachments: one set of choices, one default and a size limit, for people and for groups | part | part | part | part | part | Android: three choices (the default downloads on any network) and, in Advanced, three older switches for pictures (up to 12 MB), videos and all files, forced on once, for people only. iOS: three choices, Always by default, for people only: group files do not follow it. Desktop: Always, Small files (the default, up to a limit of 1 to 4000 MB, 200 by default), Never. Wi-Fi is a choice of the phones only: a computer does not tell a metered network. The limit with task 14. |
 | SET-11 | Where received files are saved | n/a | n/a | yes | yes | yes | A phone keeps them in the app and saves one to the gallery or Files on a tap. |
@@ -171,11 +171,11 @@ the difference; anything else is a gap to close or a decision to take.
 | G-06 | Per-contact options only in the desktop's old window (files into a folder, calls, group invitations, notes) | all | a decision | L in all | CNT-13 |
 | G-07 | The desktop's dossier: a Mute switch where the phones open the menu | desktop | no | S | CNT-14 |
 | G-08 | The desktop's list menu: words of qTox, and Move to circle that nothing shows | desktop | no | S | SET-06 |
-| G-09 | Group system messages: Android's name and place; all of them to Chats | all | no | S per client | SET-08 |
+| G-09 | Group system messages: Android's name and place; all of them to Chats | all | no | S per client | SET-08; Android done in task 19C |
 | G-10 | Status changes as lines in a chat on the desktop only | Android, iOS | a decision, with G-03 | M per phone | SET-09 |
 | G-11 | Hide emoji of living beings on Android only | iOS, desktop | no | M per client | SET-03 |
 | G-12 | Download attachments: choices, order, default and reach differ; Android's three older switches; iOS leaves group files out | all | no, but Wi-Fi on a computer | M per client, the limit with task 14 | SET-10 |
-| G-13 | Download attachments and Save files to under Network: to Data and storage | all | no | S per client | SET-06 |
+| G-13 | Download attachments and Save files to under Network: to Data and storage | all | no | S per client | SET-06; Android done in task 19C |
 | G-14 | Call settings: one section, the same rows where the system allows | all | partly (devices, screen at the ear) | M per client | CALL-05 |
 | G-15 | Android stores Use UDP and the local network and uses neither; Direct connections only on Android only; IPv6 and the local network on the desktop only | Android, iOS | no | M Android, M iOS | NET-03, NET-04 |
 | G-16 | Tor on Android only | iOS, desktop | partly: Orbot is Android's | M desktop, iOS with NET-02 | NET-05 |
@@ -189,11 +189,11 @@ the difference; anything else is a gap to close or a decision to take.
 | G-24 | The battery question cannot be asked again | Android | no | S | SYS-04 |
 | G-25 | Start without the window works only after an automatic login; macOS autostart opens no profile | desktop | no | S | SYS-03, SYS-05 |
 | G-26 | Block screenshots: Android leaves the chat list after a cold start; none on Windows and macOS (iOS and Linux cannot) | Android, desktop | iOS and Linux yes | Android S, desktop M | SEC-02 |
-| G-27 | Android's Advanced: a dead row (Messages per page) and rows of eight topics under Network; to their sections, Advanced only in debug builds | Android | no | M | SET-06 |
-| G-28 | Android's Settings is one long page; iOS and the desktop show one section at a time | Android | a decision | M | SET-06 |
+| G-27 | Android's Advanced: a dead row (Messages per page) and rows of eight topics under Network; to their sections, Advanced only in debug builds | Android | no | M | SET-06, done in task 19C: Advanced is gone, its rows stand in their sections, the categories of debug builds in Debugging |
+| G-28 | Android's Settings is one long page; iOS and the desktop show one section at a time | Android | no | M | SET-06, done in task 19C: a screen per section, in the order of design/DESIGN.md |
 | G-29 | Sounds is a part of Notifications on iOS and a section of its own elsewhere | iOS | no | S | SET-06 |
 | G-30 | The desktop lists Show that I'm typing before Send read receipts | desktop | no | S | PRV-01 |
-| G-31 | Names that differ for the same thing (the table above) | all | no | S per client | SET-06 |
+| G-31 | Names that differ for the same thing (the table above) | all | no | S per client | SET-06; Android done in task 19C (Show message text with its note, Group system messages, Audio quality from High down, Вопросы и ответы, 迁移档案), but Download attachments and its choices, which task 14 holds (MED-17), and Licences, Leave the group and Remove contact |
 | G-32 | Screens nothing opens: Android's old notification settings, maintenance and export screens; iOS's status, old download and iPad tab code | Android, iOS | no | S, after G-01, G-03 and G-22 take what they hold | SET-06 |
 | G-33 | iOS: a background mode switched in a debug build stays in effect in a release build without a switch | iOS | no | S | SET-06 |
 | G-34 | Check spelling is built on Linux only | macOS, Windows | the build lacks the library there | M | SET-06 |

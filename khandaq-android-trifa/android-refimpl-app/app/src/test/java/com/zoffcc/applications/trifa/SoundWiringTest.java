@@ -243,7 +243,8 @@ public class SoundWiringTest
         final String settings = flat(code("SettingsTabFragment.java"));
         assertTrue(settings.contains("soundSetRow = navigationRow(context, R.string.air_sound_set, () -> "
                                      + "startActivity(new Intent(context, AirSoundSetActivity.class)));"));
-        assertTrue(settings.contains("AirScreenKit.addSection(column, getString(R.string.air_settings_sounds), null, "
+        // Sounds opens a screen of its own since task 19C (G-28), whose header names it.
+        assertTrue(settings.contains("AirScreenKit.addSection(sectionTop, null, null, "
                                      + "AirScreenKit.plateOf(context, soundSetRow, vibrationRow(context, prefs), "
                                      + "chatSounds));"));
         // Sounds in chat moved there: the notifications keep the rest (Notify and Sound since task 19C, NOT-05).

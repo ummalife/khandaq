@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    KHANDAQ (task 19C, G-28): the preferences of one section of Settings, drawn by
+    SettingsActivity.GeneralPreferenceFragment into the section's screen, which scrolls them together with
+    the rows Settings builds for that section. As in air_pref_screen.xml, android:id/list stays hidden: binding
+    the preferences to it is what connects each dependent to its dependency.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:id="@+id/air_pref_column"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+
+    <ListView
+        android:id="@android:id/list"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:visibility="gone" />
+
+</LinearLayout>

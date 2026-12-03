@@ -35,7 +35,7 @@
     <string name="air_pref_screenshots_summary">لا تظهر قائمة المحادثات والمحادثات والمكالمات في لقطات الشاشة وتسجيلاتها، وتبدو فارغة في التطبيقات الأخيرة.</string>
     <string name="air_pref_page_size_title">الرسائل في الصفحة</string>
     <string name="air_pref_page_size_summary">تعرض المحادثة هذا العدد من الرسائل في كل مرة، والأقدم منها بلمسة. القيمة 0 تعرضها كلها دفعة واحدة، وقد يبطئ ذلك المحادثات الطويلة.</string>
-    <string name="air_pref_group_notes_title">إظهار الانضمام والمغادرة</string>
+    <string name="air_pref_group_notes_title">رسائل النظام في المجموعات</string>
     <string name="air_pref_group_notes_summary">في محادثات المجموعات يظهر سطر عندما ينضم أحد أو يغادر أو يغيّر اسمه.</string>
     <string name="air_pref_accept_pictures_title">قبول الصور تلقائيًا</string>
     <string name="air_pref_accept_pictures_summary">تُنزَّل الصور حتى 12 م.ب دون سؤال.</string>
@@ -57,7 +57,7 @@
     <string name="air_pref_boost_lowers_summary">لميكروفون عالٍ جدًا: تجعل التقوية أعلاه صوتك أخفض بدل أن ترفعه.</string>
     <string name="air_pref_noise_title">تقليل ضوضاء الخلفية</string>
     <string name="air_pref_noise_summary">يزيل من صوتك في المكالمات ضوضاء الخلفية مثل حركة المرور أو المروحة. يستهلك البطارية أكثر قليلًا.</string>
-    <string name="air_pref_call_quality_title">جودة صوت المكالمات</string>
+    <string name="air_pref_call_quality_title">جودة الصوت</string>
     <string name="air_pref_call_quality_summary">الجودة الأعلى أوضح صوتًا وتستهلك بيانات أكثر. تسري من المكالمة التالية.</string>
     <string name="air_pref_swap_colours_title">تبديل ألوان الكاميرا</string>
     <string name="air_pref_swap_colours_summary">إذا ظهر الفيديو منك بألوان خاطئة، كبشرة زرقاء، فبدّل هذا الخيار.</string>
@@ -108,9 +108,9 @@
         <item>الأكبر</item>
     </string-array>
     <string-array name="air_pref_call_quality_entries">
-        <item>منخفضة</item>
-        <item>عادية</item>
         <item>عالية</item>
+        <item>عادية</item>
+        <item>منخفضة</item>
     </string-array>
     <string-array name="air_pref_picture_format_entries">
         <item>القياسي</item>
@@ -127,4 +127,12 @@
     <string name="air_privacy_typing">إظهار أنني أكتب</string>
     <!-- KHANDAQ (task 19C, SET-07): Settings, Language, the first choice: the phone's language, in the theme's words. -->
     <string name="air_settings_language_system">حسب النظام</string>
+    <!-- KHANDAQ (task 19C, G-28): sections of Settings that open a screen each (design/DESIGN.md); Debugging only in debug builds. -->
+    <string name="air_settings_data_storage">البيانات والتخزين</string>
+    <string name="air_settings_calls">المكالمات</string>
+    <string name="air_settings_startup">التشغيل</string>
+    <string name="air_settings_help">المساعدة</string>
+    <string name="air_settings_debug">تصحيح الأخطاء</string>
+    <!-- KHANDAQ (task 19C, G-31): Settings, Notifications, under Show message text: what it shows, as on iOS and the desktop. -->
+    <string name="air_settings_preview_note">يظهر نص الرسائل وأسماء الملفات على شاشة القفل. عند الإيقاف يقول الإشعار «رسالة جديدة» فقط.</string>
 </resources>

@@ -31,7 +31,7 @@
     <string name="air_pref_screenshots_summary">The chat list, conversations and calls stay out of screenshots and screen recordings, and recent apps show them blank.</string>
     <string name="air_pref_page_size_title">Messages per page</string>
     <string name="air_pref_page_size_summary">A conversation shows this many messages at a time, and earlier ones are a tap away. 0 shows them all at once, which can be slow in a long conversation.</string>
-    <string name="air_pref_group_notes_title">Show who joins and leaves</string>
+    <string name="air_pref_group_notes_title">Group system messages</string>
     <string name="air_pref_group_notes_summary">In group conversations, a line says when someone joins, leaves or changes their name.</string>
     <string name="air_pref_accept_pictures_title">Accept pictures automatically</string>
     <string name="air_pref_accept_pictures_summary">Pictures up to 12 MB download without asking.</string>
@@ -53,7 +53,7 @@
     <string name="air_pref_boost_lowers_summary">For a microphone that is too loud: the boost above then makes your voice quieter instead of louder.</string>
     <string name="air_pref_noise_title">Reduce background noise</string>
     <string name="air_pref_noise_summary">Filters background noise, such as traffic or a fan, out of your voice in calls. Uses a little more battery.</string>
-    <string name="air_pref_call_quality_title">Call sound quality</string>
+    <string name="air_pref_call_quality_title">Audio quality</string>
     <string name="air_pref_call_quality_summary">Higher quality sounds clearer and uses more data. Applies from the next call.</string>
     <string name="air_pref_swap_colours_title">Swap camera colours</string>
     <string name="air_pref_swap_colours_summary">If your video comes out in the wrong colours, such as blue skin, switch this the other way.</string>
@@ -104,9 +104,9 @@
         <item>Largest</item>
     </string-array>
     <string-array name="air_pref_call_quality_entries">
-        <item>Low</item>
-        <item>Normal</item>
         <item>High</item>
+        <item>Normal</item>
+        <item>Low</item>
     </string-array>
     <string-array name="air_pref_picture_format_entries">
         <item>Standard</item>
@@ -123,4 +123,12 @@
     <string name="air_privacy_typing">Show that I\'m typing</string>
     <!-- KHANDAQ (task 19C, SET-07): Settings, Language, the first choice: the phone's language, in the theme's words. -->
     <string name="air_settings_language_system">Match system</string>
+    <!-- KHANDAQ (task 19C, G-28): sections of Settings that open a screen each (design/DESIGN.md); Debugging only in debug builds. -->
+    <string name="air_settings_data_storage">Data and storage</string>
+    <string name="air_settings_calls">Calls</string>
+    <string name="air_settings_startup">Startup</string>
+    <string name="air_settings_help">Help</string>
+    <string name="air_settings_debug">Debugging</string>
+    <!-- KHANDAQ (task 19C, G-31): Settings, Notifications, under Show message text: what it shows, as on iOS and the desktop. -->
+    <string name="air_settings_preview_note">Message text and file names show on the lock screen. Turned off, a notification says only “New message”.</string>
 </resources>

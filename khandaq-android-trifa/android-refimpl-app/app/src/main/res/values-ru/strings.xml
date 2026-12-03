@@ -54,7 +54,7 @@
     <string name="settings_dark_theme">Тёмная тема</string>
     <string name="myid_not_ready">Загружаем ваш ID</string>
     <string name="settings_light_theme">Светлая тема</string>
-    <string name="settings_notif_preview">Превью уведомлений</string>
+    <string name="settings_notif_preview">Показывать текст сообщений</string>
     <string name="settings_hide_living_emoji">Скрыть эмодзи с изображением живого</string>
     <string name="settings_hide_living_emoji_hint">Убирает из набора лица, людей и животных. Кресты, звёзды, знаки зодиака, черти и ЛГБТ-символика скрыты всегда.</string>
     <string name="settings_group_system">Системные сообщения групп</string>
@@ -100,7 +100,7 @@
     <string name="profile_edit_status_hint">Ваш статус</string>
     <string name="profile_qr_modal_title">Ваш ID</string>
     <string name="profile_qr_modal_desc">Друзья могут написать вам, отсканировав ваш QR-код.</string>
-    <string name="settings_faq">FAQ</string>
+    <string name="settings_faq">Вопросы и ответы</string>
     <string name="settings_about_app">О приложении</string>
     <string name="settings_attachment_download">Загрузка вложений</string>
     <string name="settings_dl_never">Никогда</string>
@@ -527,7 +527,7 @@
         <item quantity="other">был(а) %d минут назад</item>
     </plurals>
     <string name="MainActivity_notification_new_message">новое сообщение</string>
-    <string name="MainActivity_notification_new_message2">новое сообщение</string>
+    <string name="MainActivity_notification_new_message2">Новое сообщение</string>
     <string name="notification_media_file">📎 Файл</string>
     <string name="notification_media_photo">📷 Фото</string>
     <string name="notification_media_location">📍 Геопозиция</string>

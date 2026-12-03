@@ -113,10 +113,10 @@ public class MainApplication extends Application
             // working"; the app now declares supportsRtl=true and the chat surface is start/end-based,
             // so Arabic/Farsi users get a native right-to-left UI. Only ar/fa users are affected —
             // every other locale keeps the exact LTR behaviour it had before.
-            // KHANDAQ (#248): on a fresh install start in the phone's language if we ship it
-            // (English, Russian, Arabic, Chinese) and in English otherwise. Lingver only uses this
-            // default until the user picks a language, after which its stored choice wins.
-            Lingver.init(this, AppLocaleHelper.startupLocaleFor(Locale.getDefault()));
+            // KHANDAQ (task 19C, SET-07): a new install follows the phone's language (Match system); an install that
+            // ran before keeps its choice. KHANDAQ (#248): the phone's language if we ship it (English, Russian,
+            // Arabic, Chinese) and English otherwise stays the default of the store.
+            Lingver.init(this, AppLocaleHelper.startupStore(this, Locale.getDefault()));
             // KHANDAQ (redesign stage 5): a language set for Khandaq in the phone's settings since the
             // last start wins over Lingver's stored one, as it does while the app runs (onConfigurationChanged).
             AppLocaleHelper.adoptPhoneAppLanguage(this);

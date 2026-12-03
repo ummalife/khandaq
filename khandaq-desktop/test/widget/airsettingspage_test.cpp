@@ -42,9 +42,11 @@
 #include <QLocale>
 #include <QMenu>
 #include <QStandardPaths>
+#include <QSysInfo>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QUrl>
+#include <QUrlQuery>
 #include <QtTest/QtTest>
 
 #include <memory>
@@ -486,12 +488,40 @@ void TestAirSettingsPage::helpOpensTheQuestionsAndTheReport()
     QCOMPARE(faq->text(), QStringLiteral("FAQ"));
     QCOMPARE(report->text(), QStringLiteral("Report a problem"));
     faq->click();
-    report->click();
     QDesktopServices::unsetUrlHandler(QStringLiteral("https"));
-    QCOMPARE(opened.links.size(), 2);
-    QCOMPARE(opened.links.at(0), QUrl(QStringLiteral("https://khandaq.org/#questions")));
-    QCOMPARE(opened.links.at(1).host(), QStringLiteral("khandaq.org"));
-    QVERIFY(opened.links.at(1).query(QUrl::FullyDecoded).contains(QStringLiteral("Khandaq version: ")));
+    QCOMPARE(opened.links, QList<QUrl>{QUrl(QStringLiteral("https://khandaq.org/#questions"))});
+
+    // KHANDAQ (task 19C, G-20): Report a problem is a mail to support with the system and the
+    // versions (Air::SupportMail); here a mail app takes it.
+    QList<QUrl> mails;
+    QStringList copied;
+    page->openMail = [&mails](const QUrl& url) {
+        mails.append(url);
+        return true;
+    };
+    page->copyText = [&copied](const QString& text) { copied.append(text); };
+    report->click();
+    QCOMPARE(mails.size(), 1);
+    QCOMPARE(mails.at(0).scheme(), QStringLiteral("mailto"));
+    QCOMPARE(mails.at(0).path(), QStringLiteral("support@khandaq.org"));
+    const QUrlQuery query(mails.at(0));
+    QVERIFY(query.queryItemValue(QStringLiteral("subject"), QUrl::FullyDecoded)
+                .startsWith(QStringLiteral("Khandaq ")));
+    QVERIFY(query.queryItemValue(QStringLiteral("body"), QUrl::FullyDecoded)
+                .startsWith(QStringLiteral("OS: ") + QSysInfo::prettyProductName()
+                            + QStringLiteral("\r\nKhandaq version: ")));
+    QVERIFY(copied.isEmpty());
+
+    // No mail app takes it: the address and the lines of the mail go to the clipboard.
+    page->openMail = [&mails](const QUrl& url) {
+        mails.append(url);
+        return false;
+    };
+    report->click();
+    QCOMPARE(mails.size(), 2);
+    QCOMPARE(copied.size(), 1);
+    QVERIFY(copied.at(0).startsWith(QStringLiteral("support@khandaq.org\n\nOS: ")));
+    QVERIFY(copied.at(0).contains(QStringLiteral("\ntoxcore: ")));
 }
 
 void TestAirSettingsPage::theLicencesAreLicensesInEveryLanguage()

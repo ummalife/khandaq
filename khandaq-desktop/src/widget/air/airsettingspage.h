@@ -40,6 +40,7 @@ class QAbstractButton;
 class QLabel;
 class QScrollArea;
 class QStackedWidget;
+class QUrl;
 class QVBoxLayout;
 class QVariantAnimation;
 class Settings;
@@ -116,6 +117,13 @@ public:
      * the node while it is on screen.
      */
     void setNode(AirSource* source, std::function<void()> reconnect);
+
+    /**
+     * KHANDAQ (task 19C, G-20): how Report a problem hands its mail over, true when an app took
+     * it, and where its words go when none did: the system's, or a test's own.
+     */
+    std::function<bool(const QUrl&)> openMail;
+    std::function<void(const QString&)> copyText;
 
 signals:
     /** The light or dark tray icon was chosen: the icons are drawn again. */

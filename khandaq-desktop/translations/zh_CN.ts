@@ -4233,8 +4233,13 @@
     </message>
     <message>
         <source>Report a problem</source>
-        <comment>Settings, About: opens the website with a report that names the versions</comment>
+        <comment>Settings, Help: a mail to support that names the system and the versions</comment>
         <translation>报告问题</translation>
+    </message>
+    <message>
+        <source>No mail app is set up. The address of support and the details are copied.</source>
+        <comment>toast: Report a problem found no mail app, so the address and the lines of the mail went to the clipboard</comment>
+        <translation>未设置邮件应用。已复制支持邮箱地址和详细信息。</translation>
     </message>
     <message>
         <source>Licenses</source>

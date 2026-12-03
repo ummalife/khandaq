@@ -20,6 +20,7 @@
 #include "airsettingspage.h"
 
 #include "src/core/core.h"
+#include "src/model/air/aircommunity.h"
 #include "src/model/air/airpreferences.h"
 #include "src/model/air/airsounds.h"
 #include "src/model/profile/iprofileinfo.h"
@@ -915,6 +916,10 @@ AirSettingsPage::AirSettingsPage(Settings& settings_, Profile* profile_, IProfil
     , airLocal{airLocal_}
 {
     setObjectName(QStringLiteral("settingsPage"));
+    openMail = [](const QUrl& url) { return QDesktopServices::openUrl(url); };
+    copyText = [](const QString& text) {
+        QApplication::clipboard()->setText(text, QClipboard::Clipboard);
+    };
     auto* const columns = new QHBoxLayout(this);
     columns->setContentsMargins(0, 0, 0, 0);
     columns->setSpacing(0);
@@ -2259,29 +2264,22 @@ void AirSettingsPage::buildHelp()
     connect(faq, &AirButton::clicked, faq,
             [] { QDesktopServices::openUrl(QUrl(QString::fromLatin1(faqUrl))); });
 
-    // A report starts with what support asks first: the system and the versions.
+    // KHANDAQ (task 19C, G-20): Report a problem is a mail to support with the system and the
+    // versions, the same mail the phones write (Air::SupportMail). Without a mail app the address
+    // and those lines go to the clipboard, and a toast says so.
     auto* const report = new AirButton(AirButton::Kind::Plain, page.content);
     report->setObjectName(QStringLiteral("settingsReport"));
     help->addWidget(report, 0, Qt::AlignLeading);
     wordings.push_back([report] { report->setText(AirStrings::text(Text::SettingsReport)); });
     const QString toxcore = toxcoreVersion();
-    connect(report, &AirButton::clicked, this, [toxcore] {
-        const QString body =
-            QStringLiteral("##### Brief Description\n\n"
-                           "OS: %1\n"
-                           "Khandaq version: %2\n"
-                           "Commit hash: %3\n"
-                           "toxcore: %4\n"
-                           "Qt: %5\n\n"
-                           "##### Steps to reproduce\n\n"
-                           "1. \n2. \n3. \n\n"
-                           "##### Observed Behavior\n\n\n"
-                           "##### Expected Behavior\n\n")
-                .arg(QSysInfo::prettyProductName(), QStringLiteral(GIT_DESCRIBE),
-                     QStringLiteral(GIT_VERSION), toxcore, QStringLiteral(QT_VERSION_STR));
-        QUrl url(QStringLiteral("https://khandaq.org"));
-        url.setQuery(QStringLiteral("body=") + QString::fromUtf8(QUrl::toPercentEncoding(body)));
-        QDesktopServices::openUrl(url);
+    connect(report, &AirButton::clicked, this, [this, toxcore] {
+        const Air::SupportMail mail{QSysInfo::prettyProductName(), QStringLiteral(GIT_DESCRIBE),
+                                    QStringLiteral(GIT_VERSION), toxcore};
+        if (!openMail(mail.url())) {
+            qWarning() << "Report a problem: no mail app took the mail";
+            copyText(mail.copied());
+            say(AirStrings::text(Text::SettingsReportCopied));
+        }
     });
     page.column->addStretch(1);
 }

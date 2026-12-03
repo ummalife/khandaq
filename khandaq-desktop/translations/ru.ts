@@ -4278,8 +4278,13 @@
     </message>
     <message>
         <source>Report a problem</source>
-        <comment>Settings, About: opens the website with a report that names the versions</comment>
+        <comment>Settings, Help: a mail to support that names the system and the versions</comment>
         <translation>Сообщить о проблеме</translation>
+    </message>
+    <message>
+        <source>No mail app is set up. The address of support and the details are copied.</source>
+        <comment>toast: Report a problem found no mail app, so the address and the lines of the mail went to the clipboard</comment>
+        <translation>Почтовое приложение не настроено. Адрес поддержки и сведения скопированы.</translation>
     </message>
     <message>
         <source>Licenses</source>

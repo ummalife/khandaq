@@ -67,6 +67,7 @@ private slots:
     void leavingForgetsTheMuteButNotTheMarks();
     void aStoreOfBeforeHasNeverJoinedIt();
     void aReportIsAMailToSupportWithTheMessage();
+    void reportAProblemIsAMailToSupportWithTheVersions();
     void aReportNamesNoAuthorNobodyVouchesFor();
     void aRelayedFileIsKnownSoInALaterLaunch();
     void theNewestRelayedFilesOfEachGroupAreKept();
@@ -459,6 +460,27 @@ void TestAirCommunity::aReportIsAMailToSupportWithTheMessage()
                         "&body=Group%3A%20Khandaq%20Community%0D%0AAuthor%3A%200A1B2C3D%0D%0A"
                         "Time%3A%202026-11-16T12%3A04%3A05Z%0D%0AMessage%3A%0D%0A"
                         "Buy%20followers%20now"));
+}
+
+void TestAirCommunity::reportAProblemIsAMailToSupportWithTheVersions()
+{
+    // KHANDAQ (task 19C, G-20): Settings > Help > Report a problem, the mail the phones write too:
+    // the system and the versions, nothing of the person.
+    const SupportMail mail{QStringLiteral("macOS 15.3"), QStringLiteral("v0.2.98"),
+                           QStringLiteral("abc123"), QStringLiteral("0.2.21")};
+    QCOMPARE(mail.subject(), QStringLiteral("Khandaq v0.2.98 (macOS 15.3)"));
+    QCOMPARE(mail.body(), QStringLiteral("OS: macOS 15.3\nKhandaq version: v0.2.98 (abc123)\n"
+                                         "toxcore: 0.2.21\n\n"));
+    const QUrl url = mail.url();
+    QVERIFY(url.isValid());
+    QCOMPARE(url.scheme(), QStringLiteral("mailto"));
+    QCOMPARE(url.path(), QStringLiteral("support@khandaq.org"));
+    QCOMPARE(decodedPart(url, QStringLiteral("subject")), mail.subject());
+    QCOMPARE(decodedPart(url, QStringLiteral("body")),
+             QStringLiteral("OS: macOS 15.3\r\nKhandaq version: v0.2.98 (abc123)\r\n"
+                            "toxcore: 0.2.21\r\n\r\n"));
+    QVERIFY(url.toEncoded().startsWith("mailto:support@khandaq.org?subject=Khandaq%20v0.2.98%20"));
+    QCOMPARE(mail.copied(), QStringLiteral("support@khandaq.org\n\n") + mail.body());
 }
 
 void TestAirCommunity::aReportNamesNoAuthorNobodyVouchesFor()

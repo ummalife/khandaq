@@ -1026,6 +1026,8 @@ enum class Text
     SettingsWebsite,
     SettingsContributors,
     SettingsReport,
+    // KHANDAQ (task 19C, G-20): no mail app took the mail of Report a problem.
+    SettingsReportCopied,
     SettingsLicense,
     // Notifications and the band in the window (E22).
     NotifyNewMessage,

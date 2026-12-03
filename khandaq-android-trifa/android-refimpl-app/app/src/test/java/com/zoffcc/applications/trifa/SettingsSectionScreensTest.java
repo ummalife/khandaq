@@ -139,7 +139,8 @@ public class SettingsSectionScreensTest
     @Test
     public void each_section_builds_its_own_rows()
     {
-        assertTrue(caseOf("APPEARANCE").contains("themeRow(context, prefs), languageRow(context)"));
+        assertTrue(caseOf("APPEARANCE").contains(
+                "AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, themeRow(context, prefs)));"));
         assertTrue(caseOf("NOTIFICATIONS").contains("addNotificationRows(context, prefs);"));
         assertTrue(body(tab(), "private void addNotificationRows(").contains(
                 "notificationsPlate = AirScreenKit.plateOf(context, notify, preview, sound, background); "
@@ -157,7 +158,7 @@ public class SettingsSectionScreensTest
         assertTrue(caseOf("DATA_AND_STORAGE").contains("attachmentDownloadRow(context, prefs)"));
         assertTrue(caseOf("PROFILE_TRANSFER").contains("addTransferRows(context);"));
         assertTrue(caseOf("NETWORK").contains("addNetworkRows(context);"));
-        assertTrue(caseOf("HELP").contains("navigationRow(context, R.string.settings_faq, this::openFaq)"));
+        assertTrue(caseOf("HELP").contains("addHelpRows(context);"));
 
         final String open = body(tab(), "void openSection(final SettingsSection section)");
         assertTrue(open.contains("final boolean preferences = SettingsActivity.GeneralPreferenceFragment.platesIn(section)"
@@ -172,6 +173,20 @@ public class SettingsSectionScreensTest
         {
             assertTrue(field, drop.contains(field));
         }
+    }
+
+    @Test
+    public void the_language_is_a_row_of_the_list_after_appearance_and_of_no_section()
+    {
+        final String view = body(tab(), "public void onViewCreated(View view, @Nullable Bundle savedInstanceState)");
+        assertTrue(view.contains("if (section == SettingsSection.APPEARANCE) { appearanceRow = row; "
+                                 + "tasks.add(languageRow(context)); }"));
+        // Appearance goes into the list before its language row.
+        assertTrue(view.indexOf("tasks.add(row);") < view.indexOf("tasks.add(languageRow(context));"));
+        // The list builds the only language row: no section has one.
+        final String code = tab();
+        assertEquals(code.indexOf("languageRow(context)"), code.lastIndexOf("languageRow(context)"));
+        assertFalse(body(code, "void openSection(final SettingsSection section)").contains("languageRow"));
     }
 
     @Test
@@ -266,16 +281,19 @@ public class SettingsSectionScreensTest
     }
 
     @Test
-    public void a_rebuilt_activity_and_a_new_language_come_back_on_their_section()
+    public void a_rebuilt_activity_comes_back_on_its_section_and_a_new_language_on_the_list()
     {
         assertTrue(body(tab(), "public void onSaveInstanceState(@NonNull final Bundle outState)").contains(
                 "if (shownSection != null) { outState.putString(STATE_SECTION, shownSection.name()); }"));
         final String view = body(tab(), "public void onViewCreated(View view, @Nullable Bundle savedInstanceState)");
         final int saved = view.indexOf("reopen = SettingsSection.named(savedInstanceState.getString(STATE_SECTION));");
-        final int language = view.indexOf(
-                "getActivity().getIntent().getBooleanExtra(MainActivity.EXTRA_OPEN_SETTINGS, false)) "
-                + "{ reopen = SettingsSection.APPEARANCE; }");
-        assertTrue(saved > 0 && language > saved);
+        assertTrue(saved > 0);
+        // A new language opens Settings (MainActivity) on the list, where its row is: no section is asked for.
+        assertFalse(view.contains("EXTRA_OPEN_SETTINGS"));
+        assertFalse(view.contains("reopen = SettingsSection.APPEARANCE;"));
+        assertTrue(java("MainActivity.java").contains("if (savedInstanceState == null && getIntent() != null && "
+                                                      + "getIntent().getBooleanExtra(EXTRA_OPEN_SETTINGS, false)) "
+                                                      + "{ currentMainTab = R.id.bottom_nav_settings; }"));
         // The preferences an activity brings back from before it was rebuilt stand in no screen: they go first.
         assertTrue(view.indexOf("showSectionPreferences(null);") < saved);
         final String place = body(tab(), "private void showSectionPreferences(");

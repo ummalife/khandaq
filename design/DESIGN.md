@@ -949,13 +949,15 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
   19, 03.12.2026); a section a platform cannot have is left out there. Each opens a screen of its own
   with the usual slide. The Appearance row shows the theme in use. Debugging is a row only in debug
   builds, never a hidden gesture.
+- **Language** is a row of the list itself, right after Appearance, with the language in use as its
+  value, and stands in no section (04.12.2026, as Telegram has it): Match system first, then each
+  language named in itself. A new language rebuilds the interface and comes back to the list.
 - **Appearance:** the theme as a segment, Match system, Light and Dark, in this order and under these
-  names on every client (Android said "As in system" until 03.12.2026), the system by default; the
-  language, each language named in itself; then the rows of task 16 above a live preview of a
-  conversation: the message size, on the desktop the interface size and the message font, the chat
-  list Regular or Compact ("Font settings" below); later the themes and the background. A new theme or
-  language rebuilds the interface under a cross-fade of the whole window and comes back to Appearance,
-  not to the start of Settings.
+  names on every client (Android said "As in system" until 03.12.2026), the system by default; then
+  the rows of task 16 above a live preview of a conversation: the message size, on the desktop the
+  interface size and the message font, the chat list Regular or Compact ("Font settings" below); later
+  the themes and the background. A new theme rebuilds the interface under a cross-fade of the whole
+  window and comes back to Appearance, not to the start of Settings.
 - **Chats:** group system messages, "Who joined, left or changed their name"; Hide emoji of living
   beings; text formatting, Plain, Keep the marks or Hide the marks; colored names in groups. On the
   desktop also smileys as pictures, their set and their size: a phone always draws colour emoji, so

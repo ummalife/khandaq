@@ -106,6 +106,22 @@ public class SettingsNamesTest
         }
     }
 
+    /**
+     * SET-14: the licences are Licenses on every client, in the words of the four languages; Android said Open source
+     * licenses, iOS Acknowledgements and the desktop License.
+     */
+    @Test
+    public void the_licences_are_licenses_in_every_language()
+    {
+        final String[] words = {"Licenses", "Лицензии", "التراخيص", "许可证"};
+        for (int i = 0; i < LANGUAGES.length; i++)
+        {
+            assertEquals(LANGUAGES[i][0], words[i], string(LANGUAGES[i][0], "Aboutpage_opensource"));
+        }
+        assertTrue(body(java("Aboutpage.java"), "private void addLegalSection()").contains(
+                "new AirSettingRow(this, getString(R.string.Aboutpage_opensource), true);"));
+    }
+
     @Test
     public void audio_quality_lists_high_first_and_keeps_the_stored_values()
     {

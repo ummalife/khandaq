@@ -217,7 +217,7 @@
     <string name="MainActivity_notification_new_message4">رسالة جديدة</string>
     <string name="MainActivity_notification_new_message5">رسالة جديدة</string>
     <string name="Aboutpage_0">Khandaq سجل الأعطال</string>
-    <string name="Aboutpage_2">إرسال تقرير العطل</string>
+    <string name="Aboutpage_2">إرسال السجل بالبريد</string>
     <string name="Aboutpage_4">جاري قراءة تقرير العطل</string>
     <string name="Aboutpage_5a">Khandaq Messenger</string>
     <string name="Aboutpage_5b">الإصدار:</string>
@@ -946,7 +946,7 @@
     <string name="Aboutpage_protocol">البروتوكول: Tox</string>
     <string name="Aboutpage_license">الترخيص: GNU GPL v2+</string>
     <string name="Aboutpage_website">الموقع الإلكتروني</string>
-    <string name="Aboutpage_opensource">تراخيص المصادر المفتوحة</string>
+    <string name="Aboutpage_opensource">التراخيص</string>
     <string name="Aboutpage_upstream">مبني على TRIfA (ToxAndroidRefImpl)</string>
     <string name="about_version_format">الإصدار %1$s، البناء %2$s</string>
     <string name="about_section_support">الدعم</string>
@@ -956,8 +956,9 @@
     <string name="about_copy_diagnostics">نسخ معلومات التشخيص</string>
     <string name="about_copy_diagnostics_subtitle">معلومات الإصدار والجهاز والبروتوكول</string>
     <string name="about_copy_diagnostics_done">تم نسخ معلومات التشخيص</string>
-    <string name="about_send_feedback">إرسال ملاحظات</string>
-    <string name="about_feedback_subject">ملاحظات حول Khandaq</string>
+    <!-- KHANDAQ (task 19C, G-20): a mail to support with the system and the versions; without a mail app the address and those lines are copied. -->
+    <string name="air_settings_report_problem">الإبلاغ عن مشكلة</string>
+    <string name="air_report_no_mail_app">لا يوجد تطبيق بريد مُعدّ. نُسخ عنوان الدعم والتفاصيل.</string>
     <string name="about_crash_report_unavailable">تعذّر إرسال تقرير العطل. أعد المحاولة.</string>
     <string name="about_upstream_commit">commit مشروع TRIfA الأصلي</string>
     <string name="about_jni_commit">commit الخاص بـ JNI</string>

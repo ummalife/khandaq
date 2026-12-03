@@ -25,6 +25,10 @@ import com.zoffcc.applications.sorm.Message;
 
 import org.khandaq.messenger.R;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -35,7 +39,8 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TOXURL_PATTERN;
  * by Read more under the entry. The text is read from the database by the message's id, off the main thread, so
  * the screen also comes back after the system has ended the app behind it. It is laid out in pieces in a list,
  * which lays out only the pieces on the screen, however long the text. Links open as in the conversation; Copy
- * takes the whole text.
+ * takes the whole text. KHANDAQ (task 19C, SET-14): it also shows the licences of the software the app is made with,
+ * from its own assets, so Settings > About > Licenses works offline, as on iOS.
  */
 public final class AirLongTextActivity extends AirScreenActivity
 {
@@ -47,6 +52,9 @@ public final class AirLongTextActivity extends AirScreenActivity
     static final int KIND_DIRECT = 1;
     /** A message of a group: a GroupMessage row. */
     static final int KIND_GROUP = 2;
+    /** The licences of the software the app is made with: the asset LICENSES_ASSET. */
+    static final int KIND_LICENSES = 3;
+    static final String LICENSES_ASSET = "licenses.txt";
 
     private final Pieces pieces = new Pieces();
     private TextView copy;
@@ -61,10 +69,17 @@ public final class AirLongTextActivity extends AirScreenActivity
         context.startActivity(intent);
     }
 
+    /** Settings > About > Licenses. */
+    static void openLicenses(final Context context)
+    {
+        open(context, KIND_LICENSES, 0L);
+    }
+
     @Override
     protected int screenTitle()
     {
-        return R.string.air_long_text_title;
+        return getIntent().getIntExtra(EXTRA_KIND, 0) == KIND_LICENSES ? R.string.Aboutpage_opensource
+                                                                        : R.string.air_long_text_title;
     }
 
     @Override
@@ -116,10 +131,17 @@ public final class AirLongTextActivity extends AirScreenActivity
         copy.setEnabled(true);
     }
 
-    /** The text the entry of the message shows the start of, or null when the message cannot be read. */
+    /**
+     * The text the entry of the message shows the start of, or the licences; null when the message or the asset
+     * cannot be read.
+     */
     @Nullable
     private static String readText(final Context context, final int kind, final long messageId)
     {
+        if (kind == KIND_LICENSES)
+        {
+            return readAsset(context, LICENSES_ASSET);
+        }
         if (TrifaToxService.orma == null || messageId < 0)
         {
             return null;
@@ -151,6 +173,28 @@ public final class AirLongTextActivity extends AirScreenActivity
             Log.w(TAG, "readText:EE:" + e.getMessage());
         }
         return null;
+    }
+
+    /** A text asset of the app in UTF-8, or null when it cannot be read. */
+    @Nullable
+    private static String readAsset(final Context context, final String name)
+    {
+        try (InputStream in = context.getAssets().open(name))
+        {
+            final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            final byte[] buffer = new byte[16 * 1024];
+            int read;
+            while ((read = in.read(buffer)) != -1)
+            {
+                bytes.write(buffer, 0, read);
+            }
+            return new String(bytes.toByteArray(), StandardCharsets.UTF_8);
+        }
+        catch (IOException e)
+        {
+            Log.w(TAG, "readAsset:EE:" + e.getMessage());
+            return null;
+        }
     }
 
     private void copyText()

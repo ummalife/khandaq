@@ -502,7 +502,9 @@ signed:
     columns on `GroupMessage`; iOS two new properties on `OCTMessageText`, Realm schema 48) and 84
     bytes to a text on the wire.
 40. Privacy: the last 130 minutes go to anyone in a public group, as today; older rows only to a
-    member who was in the group before them, the member they were written for.
+    member who was in the group before them, the member they were written for. The one exception is a
+    group whose founder made its history visible to new members (docs/DESIGN-history-new-members.md):
+    a new member there gets up to 500 rows of the last 7 days from one member online.
 
 **Files.** Android: `MainActivity.java` (the long request, `02 51` in the public packet callback),
 `HelperGroup.java` (`sync_group_message_history` and the request), `NgcHistoryRequestPolicy.java`,

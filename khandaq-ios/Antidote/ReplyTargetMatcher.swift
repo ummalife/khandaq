@@ -115,6 +115,20 @@ enum ReplyTargetMatcher {
         }
     }
 
+    /// KHANDAQ (inbox #109, MSG-20, tools/replies): a message as a quote names it, a picture with the words of the
+    /// caption the log shows under it (`captionOf`), as a reply to it quotes them; any other message as `row` makes it.
+    /// Two photos with the same caption are then told apart by their time, and a photo dated far from where another
+    /// device dates it is named by its caption.
+    static func pictureRow(_ message: OCTMessageAbstract, authors: Authors,
+                           captionOf: ((OCTMessageAbstract) -> OCTMessageAbstract?)?) -> Row {
+        let own = row(message, authors: authors)
+        guard message.messageFile != nil, let caption = captionOf?(message), !caption.isInvalidated else {
+            return own
+        }
+        return Row(rowId: own.rowId, sentMs: own.sentMs, receivedMs: own.receivedMs, authorTail: own.authorTail,
+                   words: row(caption, authors: authors).words)
+    }
+
     /// The index in `rows` of the message the quote names, nil when the chat holds none.
     static func find(_ rows: [Row?]?, meta: MessageReplyHelper.ReplyMeta?) -> Int? {
         guard let rows = rows else {
@@ -174,10 +188,12 @@ enum ReplyTargetMatcher {
     /// The index in `messages`, a chat's messages in the order of its log (the newest first), of the message the quote
     /// names; nil when the chat holds none. The whole history counts (#100), from the oldest message on, as Android
     /// goes through its list; only the messages dated within `sameWordsMs` of the quoted time are read, and a quote
-    /// without a time names a message by its row id alone.
+    /// without a time names a message by its row id alone. KHANDAQ (inbox #109, MSG-20): `captionOf` gives the caption
+    /// the log shows under a picture, whose words the picture says (pictureRow).
     static func find(_ meta: MessageReplyHelper.ReplyMeta,
                      in messages: Results<OCTMessageAbstract>,
-                     authors: Authors) -> Int? {
+                     authors: Authors,
+                     captionOf: ((OCTMessageAbstract) -> OCTMessageAbstract?)? = nil) -> Int? {
         guard meta.sortTimestampMs > 0 else {
             guard meta.localMessageId > 0 else {
                 return nil
@@ -198,7 +214,8 @@ enum ReplyTargetMatcher {
             }
             return message
         }
-        guard let position = find(count: count, meta: meta, row: { oldestFirst($0).map { row($0, authors: authors) } }),
+        guard let position = find(count: count, meta: meta,
+                                  row: { oldestFirst($0).map { pictureRow($0, authors: authors, captionOf: captionOf) } }),
               let message = oldestFirst(position) else {
             return nil
         }

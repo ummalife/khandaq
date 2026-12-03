@@ -430,6 +430,7 @@
 		B3C343706707940000000003 /* AirNewContactModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C343706707940000000002 /* AirNewContactModelTests.swift */; };
 		KQLINKS0000000000000E003 /* KhandaqLinkVectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQLINKS0000000000000E002 /* KhandaqLinkVectorTests.swift */; };
 		KQLINKS0000000000000F003 /* KhandaqLinkRouterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQLINKS0000000000000F002 /* KhandaqLinkRouterTests.swift */; };
+		KQI109RC0000000000000001 /* ReplyCaptionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI109RC0000000000000002 /* ReplyCaptionTests.swift */; };
 		KQLINKS0000000000000G003 /* link_vectors.json in Resources */ = {isa = PBXBuildFile; fileRef = KQLINKS0000000000000G002 /* link_vectors.json */; };
 		B3C343693019790000000003 /* AirLocalStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C343693019790000000002 /* AirLocalStoreTests.swift */; };
 		KQKCHOST0000000000000001 /* KeychainTestHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQKCHOST0000000000000002 /* KeychainTestHost.swift */; };
@@ -1104,6 +1105,7 @@
 		B3C343706707940000000002 /* AirNewContactModelTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirNewContactModelTests.swift; sourceTree = "<group>"; };
 		KQLINKS0000000000000E002 /* KhandaqLinkVectorTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KhandaqLinkVectorTests.swift; sourceTree = "<group>"; };
 		KQLINKS0000000000000F002 /* KhandaqLinkRouterTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KhandaqLinkRouterTests.swift; sourceTree = "<group>"; };
+		KQI109RC0000000000000002 /* ReplyCaptionTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReplyCaptionTests.swift; sourceTree = "<group>"; };
 		KQLINKS0000000000000G002 /* link_vectors.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = link_vectors.json; sourceTree = "<group>"; };
 		B3C343693019790000000002 /* AirLocalStoreTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirLocalStoreTests.swift; sourceTree = "<group>"; };
 		KQKCHOST0000000000000002 /* KeychainTestHost.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KeychainTestHost.swift; sourceTree = "<group>"; };
@@ -1393,6 +1395,7 @@
 				B3C343706707940000000002 /* AirNewContactModelTests.swift */,
 				KQLINKS0000000000000E002 /* KhandaqLinkVectorTests.swift */,
 				KQLINKS0000000000000F002 /* KhandaqLinkRouterTests.swift */,
+				KQI109RC0000000000000002 /* ReplyCaptionTests.swift */,
 				KQLINKS0000000000000G002 /* link_vectors.json */,
 				KQUPD00000000000000F0013 /* update_vectors.json */,
 				KQUPD00000000000000F0014 /* sshsig_vectors.json */,
@@ -2984,6 +2987,7 @@
 				B3C343706707940000000003 /* AirNewContactModelTests.swift in Sources */,
 				KQLINKS0000000000000E003 /* KhandaqLinkVectorTests.swift in Sources */,
 				KQLINKS0000000000000F003 /* KhandaqLinkRouterTests.swift in Sources */,
+				KQI109RC0000000000000001 /* ReplyCaptionTests.swift in Sources */,
 				B3C343693019790000000003 /* AirLocalStoreTests.swift in Sources */,
 				KQKCHOST0000000000000001 /* KeychainTestHost.swift in Sources */,
 				KQCFILET0000000000000001 /* KhandaqCommunityFilesTests.swift in Sources */,

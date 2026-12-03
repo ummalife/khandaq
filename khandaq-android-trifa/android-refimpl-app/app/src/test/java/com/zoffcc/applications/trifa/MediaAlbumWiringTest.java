@@ -365,6 +365,23 @@ public class MediaAlbumWiringTest
         {
             assertTrue(name, java(name).contains("()->MediaAlbumViewer.saveOf(this));"));
         }
+        // One photo or video of no album: every opener of its viewer says the chat of its message, a person's or a
+        // group's, and its id; the viewer reads the row by them, never by the path.
+        final String media = java("ChatMediaHelper.java");
+        final String images = body(media, "publicstaticvoidopenImageViewer(");
+        final int intents = images.split("newIntent\\(context,ImageviewerActivity_SD\\.class\\);", -1).length - 1;
+        assertEquals(5, intents);
+        assertEquals(intents, images.split("putMessage\\(intent,(message\\.id|msg_id),false\\);", -1).length - 1);
+        assertTrue(body(media, "privatestaticvoidlaunchGroupImageViewerSd(").contains(
+                "putMessage(intent,messageId,true);"));
+        assertTrue(body(media, "staticvoidopenVideoViewer(finalContextcontext,finalStringvfsPath,").contains(
+                "putMessage(intent,messageId,group);"));
+        assertTrue(body(media, "publicstaticvoidopenMessageMedia(").contains(
+                "openVideoViewer(context,message.filename_fullpath,message.id,false,"));
+        assertTrue(body(media, "publicstaticvoidopenGroupMessageMedia(").contains(
+                "openVideoViewer(context,mediaPath,fresh.id,true,"));
+        assertTrue(java("MediaAlbumViewer.java").contains(
+                "finalObjectrow=(page!=null)?page.rows.get(page.at):rowOf(activity.getIntent());"));
         // What saves is asked for once, at the tap of the More button, so after a throw it is the item shown then; a
         // PDF asks for none.
         final String share = java("ChatFileShare.java");

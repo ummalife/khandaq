@@ -256,7 +256,7 @@ Sizes and speed are in decimal units ("1.2 MB/s"). The figures are redrawn at mo
 | %1 h | %1 ч | %1 ساعة (two: %1 ساعتان, 3 to 10: %1 ساعات) | %1 小时 |
 | %1 %2 (hours, then minutes: "1 h 30 min") | %1 %2 | %1 و%2 | %1 %2 |
 | more than a day | больше суток | أكثر من يوم | 超过一天 |
-| Waiting for the connection | Ждём соединения | بانتظار الاتصال | 正在等待连接 |
+| Waiting for the connection | Ждёт связи | بانتظار الاتصال | 等待连接 |
 | Keep Khandaq open until the file is sent | Не закрывайте Khandaq, пока файл не отправится | أبقِ Khandaq مفتوحًا حتى يُرسَل الملف | 请保持 Khandaq 打开，直到文件发送完成 |
 
 - Names are isolated (U+2068 and U+2069). A name that holds `%2` stays a name.

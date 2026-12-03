@@ -30,6 +30,10 @@ import android.media.MediaExtractor;
 import android.media.MediaFormat;
 import android.media.MediaMuxer;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.Looper;
+import android.os.Process;
 import android.os.SystemClock;
 import android.text.TextUtils;
 import android.util.Log;
@@ -8089,6 +8093,30 @@ public class HelperGroup
     // send says how its file stands now (NgcGroupFileTransfer).
     private static final ConcurrentHashMap<String, Runnable> ngc_incoming_file_timeout_tasks = new ConcurrentHashMap<>();
 
+    /**
+     * KHANDAQ (task 14, docs/LARGE-FILES.md section 5): the thread of the receive watchdog of group files
+     * (arm_ngc_incoming_file_timeout). It ran on the main thread, where each round of each file read the group's
+     * message from the database, wrote the file's progress to disk and sent its requests, every 3.5 s for as long as
+     * the file came: a file of 2 GB comes for an hour or more. Started at the first file that comes.
+     */
+    private static final class NgcWatchdog
+    {
+        static final Handler HANDLER = start();
+
+        private static Handler start()
+        {
+            final HandlerThread thread = new HandlerThread("kq-ngc-watchdog", Process.THREAD_PRIORITY_BACKGROUND);
+            thread.start();
+            return new Handler(thread.getLooper());
+        }
+    }
+
+    /** The looper of the receive watchdog, for the tests. */
+    static Looper ngc_watchdog_looper()
+    {
+        return NgcWatchdog.HANDLER.getLooper();
+    }
+
     private static final long NGC_INCOMING_FILE_TIMEOUT_MS = 30_000L;
     private static final long NGC_TRANSFER_STALL_MS = 30_000L;
     // KHANDAQ: how often the receiver re-checks an in-flight chunked transfer and (if it has stalled)
@@ -8568,7 +8596,7 @@ public class HelperGroup
 
     static void arm_ngc_incoming_file_timeout(final String groupId, final String msgIdHash)
     {
-        if (main_handler_s == null || groupId == null || msgIdHash == null)
+        if (groupId == null || msgIdHash == null)
         {
             return;
         }
@@ -8632,7 +8660,7 @@ public class HelperGroup
         };
 
         ngc_incoming_file_timeout_tasks.put(key, timeoutTask);
-        main_handler_s.postDelayed(timeoutTask, NGC_NACK_RETRY_MS);
+        NgcWatchdog.HANDLER.postDelayed(timeoutTask, NGC_NACK_RETRY_MS);
     }
 
     // True when no chunk has advanced this transfer's progress for at least windowMs.
@@ -8651,7 +8679,7 @@ public class HelperGroup
 
     static void disarm_ngc_incoming_file_timeout(final String groupId, final String msgIdHash)
     {
-        if (main_handler_s == null || groupId == null || msgIdHash == null)
+        if (groupId == null || msgIdHash == null)
         {
             return;
         }
@@ -8660,7 +8688,7 @@ public class HelperGroup
         final Runnable timeoutTask = ngc_incoming_file_timeout_tasks.remove(key);
         if (timeoutTask != null)
         {
-            main_handler_s.removeCallbacks(timeoutTask);
+            NgcWatchdog.HANDLER.removeCallbacks(timeoutTask);
         }
     }
 

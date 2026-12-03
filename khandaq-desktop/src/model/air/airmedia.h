@@ -411,6 +411,14 @@ OfferPlan offerPlan(const OfferFacts& facts);
  */
 qint64 mp4DurationMs(QIODevice& device);
 
+/**
+ * KHANDAQ (01.12.2026, #102): the length of the video at path from its header, in milliseconds; -1
+ * for a file that does not open or a format whose header is not read (mp4DurationMs). The box of a
+ * video and the viewer of an album say it (task 14). Reads the file: off the main thread where it
+ * can be.
+ */
+qint64 videoLengthMs(const QString& path);
+
 /** "0:42", "12:05", "1:02:09": the length of a voice note or a call, in Latin digits. */
 QString clockText(qint64 seconds);
 

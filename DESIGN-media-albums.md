@@ -147,7 +147,10 @@ display hint (`OCTMessageAbstract.isCaption`, never sent). When the caption goes
 
 A tap on a cell opens the full-screen viewer on that item. It pages through the album's items in
 their order, with "2 of 5" over it and the caption under it. A video plays in place. iOS keeps paging
-through the chat's other media past the album's ends, as it does now.
+through the chat's other media past the album's ends, as it does now. The desktop, which has no
+player of its own (PARITY MED-04), shows a video's first picture with the mark of a video in the
+middle and its length at the top start corner, as its cell does and in the same words, and a click
+on the middle plays it in the system's player (task 14, 03.12.2026).
 
 ### 1.4 Actions
 

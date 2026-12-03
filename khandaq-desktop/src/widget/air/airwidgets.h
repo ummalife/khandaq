@@ -84,6 +84,23 @@ void scrollWhenLong(QMenu& menu);
 void rollingText(QPainter& painter, const QRect& rect, int flags, const QString& previous,
                  const QString& current, qreal progress);
 
+/**
+ * The mark of a video as the phones draw it over its picture (Android ChatMediaHelper
+ * composeVideoThumb): a dark disc in the middle of area and a white triangle in it, a little past
+ * the centre so that it looks centred. The same in both themes, as it lies on the picture, and
+ * never mirrored, as media controls are not. KHANDAQ (task 14): the box of a video, a cell of an
+ * album and the viewer of an album draw it.
+ */
+void playMark(QPainter& painter, const QRectF& area);
+
+/**
+ * KHANDAQ (#102): the length of a video on the plate of the meta over a picture, at the top start
+ * corner of area as direction reads; nothing in an area too small for it. The box of a video, a
+ * cell of an album and the viewer of an album (task 14) draw it.
+ */
+void mediaLength(QPainter& painter, const QRectF& area, const QString& length,
+                 Qt::LayoutDirection direction);
+
 /** The counter text: "99+" above 99. */
 QString countText(int count);
 

@@ -596,6 +596,12 @@ qint64 mp4DurationMs(QIODevice& device)
     return -1;
 }
 
+qint64 videoLengthMs(const QString& path)
+{
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? mp4DurationMs(file) : -1;
+}
+
 QString clockText(qint64 seconds)
 {
     const qint64 total = qMax<qint64>(0, seconds);

@@ -100,16 +100,35 @@ if [ "${1:-}" = "--verify" ]; then
   exit $?
 fi
 
-if [ ! -f "$KEY" ]; then
-  # Created here rather than left as a manual step, because a signing scheme nobody has set up is a
-  # signing scheme that does not exist. It lives OUTSIDE the repository and is never committed.
-  mkdir -p "$KEY_DIR"
-  chmod 700 "$KEY_DIR"
-  echo "==> Ключа подписи нет — создаю $KEY"
-  echo "    Приватная половина остаётся здесь и НИКОГДА не попадает в репозиторий."
-  echo "    Сделайте её резервную копию: потеря ключа означает смену публичного ключа у всех."
-  ssh-keygen -t ed25519 -f "$KEY" -N "" -C "khandaq-release-signing" >/dev/null
-  chmod 600 "$KEY"
+# KHANDAQ (task 15): the key is never made here. This script used to make one when it found none,
+# publish its public half over KHANDAQ-RELEASE-SIGNING.pub and sign with it: run on any machine but
+# the release one, it replaced the key every desktop app trusts, and every app in the field would
+# have refused the next manifest. The key was made once, by hand, on the release machine; a new
+# one is made by hand too, and only for a rotation (docs/DESKTOP-SIGNING.md, section 1).
+if [ ! -f "$KEY" ] || [ ! -f "$KEY.pub" ]; then
+  echo "ERROR: no release signing key at $KEY (and $KEY.pub)." >&2
+  echo "       Releases are signed on the release machine only, and this script never makes a key." >&2
+  echo "       To rotate the key, make the new one by hand and run with --rotate" >&2
+  echo "       (docs/DESKTOP-SIGNING.md, section 1)." >&2
+  exit 1
+fi
+
+# The key on this machine must be the one the repository publishes, which is the one the apps
+# trust. Only a rotation, which says so with --rotate, publishes another. The comment after the key
+# is not part of it.
+key_of() {
+  awk 'NR == 1 { print $1 " " $2 }' "$1"
+}
+machine_key="$(key_of "$KEY.pub")"
+published_key=""
+if [ -f "$PUB_IN_REPO" ]; then
+  published_key="$(key_of "$PUB_IN_REPO")"
+fi
+if [ "$machine_key" != "$published_key" ] && [ "$ROTATE" != "1" ]; then
+  echo "ERROR: the key at $KEY is not the published release key ($PUB_IN_REPO)." >&2
+  echo "       Signing with it would replace the key every app trusts. Sign on the release machine," >&2
+  echo "       or, for a rotation, run with --rotate (docs/DESKTOP-SIGNING.md, section 1)." >&2
+  exit 1
 fi
 
 # Publish the public half in the repository, which is a different distribution channel from the

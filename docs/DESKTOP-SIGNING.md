@@ -31,10 +31,18 @@ ssh-keygen -Y verify -f allowed_signers -I releases@khandaq.org -n khandaq-relea
 **Back up that private key.** Losing it does not break anything already published, but it forces a
 new public key onto every user who has learned the old one.
 
-To rotate: delete the key, re-run the signing script (it mints a new one), commit the new public
-half, and re-sign. Announce it — a public key that changes without notice is indistinguishable from
-an attack. Since the desktop app updates itself (section 5), the app trusts this key too, so a
-rotation takes two releases; see "Rotating the key" there before deleting anything.
+The signing script never makes a key. With no key on the machine it stops, and so it does with a
+key that is not the published `KHANDAQ-RELEASE-SIGNING.pub`, unless `--rotate` says this is a
+rotation: anywhere but the release machine it would otherwise publish a key of its own and sign
+with it, and every app in the field would refuse the next manifest.
+
+To rotate: move the old key aside, make the new one by hand
+(`ssh-keygen -t ed25519 -N "" -C khandaq-release-signing -f ~/.khandaq/release-signing/khandaq-release-ed25519`),
+run the signing script with `--rotate`, which re-signs everything and publishes the new public
+half, and commit that half. Announce it — a public key that changes without notice is
+indistinguishable from an attack. Since the desktop app updates itself (section 5), the app trusts
+this key too, so a rotation takes two releases; see "Rotating the key" there before deleting
+anything.
 
 ## 2. Windows Authenticode — NEEDS A CERTIFICATE
 

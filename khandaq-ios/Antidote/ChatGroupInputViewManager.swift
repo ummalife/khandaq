@@ -345,6 +345,22 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
         }
     }
 
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.1): photos and videos shared to this chat from another app open the
+    /// send preview, as from the attach sheet, once nothing stands over the chat.
+    func presentHandedMedia() {
+        guard let chat = chat, !chat.isInvalidated, let chatId = chat.uniqueIdentifier else {
+            return
+        }
+        SharedMediaHandoff.shared.deliver(toChat: chatId, over: presentingViewController) { [weak self] handed in
+            // A shared video over the limit is refused as a picked one is (MED-14): named over the preview, or alone.
+            guard !handed.items.isEmpty else {
+                PickedMediaLoader.showProblem(handed.problem)
+                return
+            }
+            self?.presentMediaPreview(items: handed.items, problem: handed.problem)
+        }
+    }
+
     /// `problem`: what of the choice was not taken, said over the preview once it is up (task 14).
     func presentMediaPreview(items: [MediaSendPreviewItem], problem: Error? = nil) {
         presentingViewController.view.endEditing(true)
@@ -697,12 +713,8 @@ private extension ChatGroupInputViewManager {
         // KHANDAQ (task 14): a file over the cap of a group is refused here, named and weighed, on every way it comes
         // (File, a share, a forward): the core moved it out of its place first, then refused it as "File is too large
         // (max 200 MB).".
-        if let bytes = AirFileLimits.byteCount(atPath: filePath), bytes > AirFileLimits.groupCapBytes {
-            UIAlertController.showWithTitle(String(localized: "error_failed_send_file"),
-                                            message: AirFileLimits.tooLargeText(name: (filePath as NSString).lastPathComponent,
-                                                                                bytes: bytes,
-                                                                                capBytes: AirFileLimits.groupCapBytes),
-                                            retryBlock: nil)
+        if let refusal = AirFileLimits.groupRefusal(forFileAt: filePath) {
+            UIAlertController.showWithTitle(String(localized: "error_failed_send_file"), message: refusal, retryBlock: nil)
             settled?()
             return false
         }

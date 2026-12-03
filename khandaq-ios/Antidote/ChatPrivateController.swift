@@ -258,6 +258,12 @@ class ChatPrivateController: PortraitChatController {
                 selector: #selector(ChatPrivateController.lockScreenDidHide),
                 name: .khandaqLockScreenDidHide,
                 object: nil)
+        // KHANDAQ (task 14): photos and videos shared to this chat from another app open its send preview.
+        NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(ChatPrivateController.sharedMediaHanded),
+                name: SharedMediaHandoff.didChange,
+                object: nil)
 
         NotificationCenter.default.addObserver(
                 self,
@@ -622,6 +628,13 @@ class ChatPrivateController: PortraitChatController {
         isConversationOnScreen = true
         reportSeenIfVisible()
         absenceMark.backIfShown()
+        sharedMediaHanded()
+    }
+
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.1): what was shared to this chat from another app opens its send
+    /// preview.
+    @objc fileprivate func sharedMediaHanded() {
+        chatInputViewManager?.presentHandedMedia()
     }
 
     /// KHANDAQ (Figma): on open, jump to the first unread incoming message (its cell carries the

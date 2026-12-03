@@ -837,9 +837,39 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
     }
 
     private func deliverShare(_ payload: ShareInboxPayload, to chat: OCTChat) {
-        sendSharePayload(payload, to: chat)
-        finishShare(payload)
+        // KHANDAQ (task 14, DESIGN-media-albums.md 1.1): the photos and videos shared to a person or a group go through
+        // the chat's send preview, as from the attach sheet, and from there as one album; the rest goes as before.
+        // Saved Messages keeps every file as it came.
+        let toPreview = ShareInboxStorage.throughPreview(payload.items, toSavedMessages: chat.isSavedMessages,
+                                                         at: ShareInboxStorage.absolutePath(for:))
+        // A chat with no id (none is stored so) sends everything as files, as before.
+        guard toPreview.contains(true), let chatId = chat.uniqueIdentifier else {
+            sendSharePayload(payload, to: chat)
+            finishShare(payload)
+            showChat(chat)
+            return
+        }
+        var rest = payload
+        rest.items = zip(payload.items, toPreview).filter { !$0.1 }.map { $0.0 }
+        let media = zip(payload.items, toPreview).filter { $0.1 }.map { $0.0 }
+        sendSharePayload(rest, to: chat)
         showChat(chat)
+        // The photos are read off the main queue; the inbox is cleared once they were.
+        DispatchQueue.global(qos: .userInitiated).async {
+            let read = SharedMediaHandoff.previewItems(of: media, at: ShareInboxStorage.absolutePath(for:))
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else {
+                    return
+                }
+                SharedMediaHandoff.shared.hand(read.items, problem: read.refusal, toChat: chatId)
+                if !read.unread.isEmpty, let chat = self.toxManager.objects.object(withUniqueIdentifier: chatId, for: .chat) as? OCTChat {
+                    var unread = payload
+                    unread.items = read.unread
+                    self.sendSharePayload(unread, to: chat)
+                }
+                self.finishShare(payload)
+            }
+        }
     }
 
     /// The question is answered: what it was about leaves the inbox, and a share that came in while it
@@ -1679,6 +1709,7 @@ private extension ActiveSessionCoordinator {
     func sendSharePayload(_ payload: ShareInboxPayload, to chat: OCTChat) {
         // KHANDAQ (sounds, 29.11.2026): one message_out for what was shared, however many items it holds.
         var handed = false
+        var refusals: [String] = []
         for item in payload.items {
             switch item.type {
                 case .text:
@@ -1709,6 +1740,13 @@ private extension ActiveSessionCoordinator {
                     guard let filePath = path else {
                         continue
                     }
+                    // KHANDAQ (task 14, MED-14): a file over the cap of a group is refused before the core takes it,
+                    // named, as one from File is; it went to the core, which moved it out of the inbox and refused it.
+                    if chat.isGroup, !chat.isSavedMessages,
+                       let refusal = AirFileLimits.groupRefusal(forFileAt: filePath, name: item.fileName) {
+                        refusals.append(refusal)
+                        continue
+                    }
                     handed = true
 
                     if chat.isSavedMessages {
@@ -1736,6 +1774,10 @@ private extension ActiveSessionCoordinator {
         pendingOpenInFilePath = nil
         if handed {
             AlertAudioPlayer.shared.playMessageSent()
+        }
+        if !refusals.isEmpty {
+            UIAlertController.showWithTitle(String(localized: "error_failed_send_file"), message: refusals.joined(separator: "\n"),
+                                            retryBlock: nil)
         }
     }
 

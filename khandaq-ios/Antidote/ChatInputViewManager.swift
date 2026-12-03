@@ -447,6 +447,22 @@ extension ChatInputViewManager {
             submanagerObjects.change(chat, enteredText: messageEditor?.draftWhileEditing ?? inputView.text)
         }
     }
+
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.1): photos and videos shared to this chat from another app open the
+    /// send preview, as from the attach sheet, once nothing stands over the chat.
+    func presentHandedMedia() {
+        guard let chat = chat, !chat.isInvalidated, let chatId = chat.uniqueIdentifier else {
+            return
+        }
+        SharedMediaHandoff.shared.deliver(toChat: chatId, over: presentingViewController) { [weak self] handed in
+            // A shared video over the limit is refused as a picked one is (MED-14): named over the preview, or alone.
+            guard !handed.items.isEmpty else {
+                PickedMediaLoader.showProblem(handed.problem)
+                return
+            }
+            self?.presentMediaPreview(items: handed.items, problem: handed.problem)
+        }
+    }
 }
 
 extension ChatInputViewManager: UIDocumentPickerDelegate {

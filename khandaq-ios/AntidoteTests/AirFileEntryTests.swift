@@ -320,6 +320,33 @@ class AirFileEntryTests: XCTestCase {
                        "\u{2068}video.mp4\u{2069}（\(AirByteSize.text(412_300_000))）太大：可发送的文件最大为 \(AirByteSize.text(200_000_000))。")
     }
 
+    /// KHANDAQ (task 14, MED-14): a file over the cap of a group is refused before the core takes it, on every way it
+    /// comes (a share too): named by the name it was shared under, else its own, and weighed; one at the cap is not.
+    func testAFileOverTheGroupCapIsRefusedByItsName() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("cap-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: nil)
+        defer {
+            try? FileManager.default.removeItem(at: folder)
+        }
+        // Of that length without its bytes: sparse files.
+        func file(_ name: String, bytes: Int64) throws -> String {
+            let url = folder.appendingPathComponent(name)
+            XCTAssertTrue(FileManager.default.createFile(atPath: url.path, contents: nil))
+            let handle = try FileHandle(forWritingTo: url)
+            try handle.truncate(atOffset: UInt64(bytes))
+            try handle.close()
+            return url.path
+        }
+        let cap = AirFileLimits.groupCapBytes
+        let over = try file("inbox-1.zip", bytes: cap + 1)
+        XCTAssertEqual(AirFileLimits.groupRefusal(forFileAt: over, name: "Archive.zip"),
+                       AirFileLimits.tooLargeText(name: "Archive.zip", bytes: cap + 1, capBytes: cap))
+        XCTAssertEqual(AirFileLimits.groupRefusal(forFileAt: over),
+                       AirFileLimits.tooLargeText(name: "inbox-1.zip", bytes: cap + 1, capBytes: cap))
+        XCTAssertNil(AirFileLimits.groupRefusal(forFileAt: try file("at-the-cap.zip", bytes: cap)), "a file at the cap refused")
+        XCTAssertNil(AirFileLimits.groupRefusal(forFileAt: folder.appendingPathComponent("gone.zip").path), "a file not there")
+    }
+
     /// KHANDAQ (task 14): why a video was not sent: which one and how large, and no Retry for what a second try
     /// meets again; a library that gave nothing names what it did not give, a full device says so.
     func testAVideoRefusalSaysWhichVideoAndWhy() {
@@ -1238,6 +1265,8 @@ class PickedFileConfirmationTests: XCTestCase {
     private var window: UIWindow?
     /// The input of the last group screen made.
     private weak var groupInput: ChatInputView?
+    /// The chat of the last screen made.
+    private var lastChat: OCTChat?
     private var savedLanguage: Any?
     private var savedAppleLanguages: Any?
 
@@ -1379,6 +1408,43 @@ class PickedFileConfirmationTests: XCTestCase {
         XCTAssertTrue(toastTexts(in: preview.view).contains(limit), "the rest were left out without a word")
     }
 
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.1): photos and videos shared from another app to a chat open its send
+    /// preview, as the attach sheet does: twenty go as one album and the 21st is refused with a word; in a group and in a
+    /// chat with a person alike, once nothing stands over the chat.
+    func testPhotosSharedToAChatOpenItsPreview() throws {
+        let (group, _, groupPresenter) = try groupScreen()
+        let groupChat = try XCTUnwrap(lastChat?.uniqueIdentifier)
+        SharedMediaHandoff.shared.hand((0..<21).map { .image(UIImage(), fileName: "IMG_\($0).jpg") }, toChat: groupChat)
+
+        group.presentHandedMedia()
+
+        let preview = try XCTUnwrap(groupPresenter.presentedViewController as? MediaSendPreviewController, "no preview in the group")
+        XCTAssertEqual(preview.items.count, 20)
+        XCTAssertTrue(preview.offersAlbum)
+        let limit = String(localized: "media_album_limit")
+        runMainLoop { self.toastTexts(in: preview.view).contains(limit) }
+        XCTAssertTrue(toastTexts(in: preview.view).contains(limit), "the 21st shared was left out without a word")
+        XCTAssertNil(SharedMediaHandoff.shared.take(forChat: groupChat), "the share waits for the group again")
+
+        let (person, _, personPresenter) = try chatScreen()
+        let personChat = try XCTUnwrap(lastChat?.uniqueIdentifier)
+        let sheet = UIViewController()
+        personPresenter.present(sheet, animated: false, completion: nil)
+        SharedMediaHandoff.shared.hand([.image(UIImage(), fileName: "a.jpg"), .image(UIImage(), fileName: "b.jpg")], toChat: personChat)
+        person.presentHandedMedia()
+        XCTAssertTrue(personPresenter.presentedViewController === sheet, "the preview went over what stands over the chat")
+
+        personPresenter.dismiss(animated: false, completion: nil)
+        runMainLoop { personPresenter.presentedViewController == nil }
+        person.presentHandedMedia()
+
+        let personPreview = try XCTUnwrap(personPresenter.presentedViewController as? MediaSendPreviewController,
+                                          "no preview in the chat with a person")
+        XCTAssertEqual(personPreview.items.count, 2)
+        XCTAssertTrue(personPreview.sendsAsAlbum, "two shared photos do not go as one album")
+        XCTAssertNil(SharedMediaHandoff.shared.take(forChat: personChat))
+    }
+
     /// KHANDAQ (wave 1, 30.11.2026; task 14, 03.12.2026): the library of a group picks up to twenty photos and videos at
     /// once.
     func testTheGroupLibraryPicksUpToTwenty() throws {
@@ -1503,6 +1569,7 @@ class PickedFileConfirmationTests: XCTestCase {
         let chat = try appClass("OCTChat", as: OCTChat.Type.self).init()
         realmManager.add(chat)
         kept.append(realmManager)
+        lastChat = chat
         return (chat, realmManager.realm)
     }
 

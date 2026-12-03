@@ -480,6 +480,13 @@ class ChatGroupController: PortraitChatController {
             self?.handleVoicePlayerStateChange(notification)
         }
 
+        // KHANDAQ (task 14, DESIGN-media-albums.md 1.1): photos and videos shared to this group from another app open its
+        // send preview.
+        groupAirObservers.append(NotificationCenter.default.addObserver(forName: SharedMediaHandoff.didChange, object: nil,
+                                                                        queue: .main) { [weak self] _ in
+            self?.inputViewManager?.presentHandedMedia()
+        })
+
         // KHANDAQ (audit#2 finding 1): a signature arrives a moment AFTER the row it proves, and the
         // verdict lives outside the message object — no Realm notification fires for it. Without this
         // the "sender not verified" note would sit there, now wrong, until the chat was reopened.
@@ -540,6 +547,7 @@ class ChatGroupController: PortraitChatController {
         refreshPinnedBanner()   // KHANDAQ (#G5): restore the pinned-message banner if any.
         isConversationOnScreen = true
         absenceMark.backIfShown()
+        inputViewManager?.presentHandedMedia()
     }
 
     /// KHANDAQ (ideas 1): on open, the log stands at the first unread message, the one under the band, as in

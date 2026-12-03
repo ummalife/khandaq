@@ -6,11 +6,10 @@ import Foundation
 import WebKit
 import SnapKit
 
-private struct Constants {
-    static let FAQURL = "https://khandaq.org"
-}
-
 class FAQController: UIViewController {
+    /// KHANDAQ (task 19C, G-20): the questions of the site, as Android and the desktop open them.
+    static let url = URL(string: "https://khandaq.org/#questions")!
+
     fileprivate let theme: Theme
 
     fileprivate var webView: WKWebView!
@@ -39,7 +38,7 @@ class FAQController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        let request = URLRequest(url: URL(string: Constants.FAQURL)!)
+        let request = URLRequest(url: FAQController.url)
         webView.load(request)
     }
 }

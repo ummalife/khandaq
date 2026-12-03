@@ -91,8 +91,13 @@ class AirSettingsTests: XCTestCase {
                           "air_settings_restore_network", "air_settings_calls", "air_settings_sounds"])
     }
 
+    /// KHANDAQ (task 19C, G-20): Help > FAQ opens the questions of the site, as Android and the desktop do.
+    func testTheFaqOpensTheQuestionsOfTheSite() {
+        XCTAssertEqual(FAQController.url.absoluteString, "https://khandaq.org/#questions")
+    }
+
     /// KHANDAQ (ideas 1): the language on the first screen of Settings, the one in effect beside it, and
-    /// the sheet of Appearance behind it: each language in its own words, the current one named.
+    /// the sheet behind it: each language in its own words, the current one named.
     /// KHANDAQ (task 19C, SET-07): "Match system" first, as on Android and the desktop, and named while the app follows
     /// the phone.
     func testSettingsHasTheLanguageWithItsSheet() throws {

@@ -30731,7 +30731,7 @@ static bool send_gc_sync_response(const GC_Chat *chat, GC_Connection *gconn, con
 non_null() static bool send_gc_peer_exchange(const GC_Chat *chat, GC_Connection *gconn);
 non_null() static bool send_gc_handshake_packet(const GC_Chat *chat, GC_Connection *gconn, uint8_t handshake_type,
         uint8_t request_type, uint8_t join_type);
-non_null() static bool send_gc_oob_handshake_request(const GC_Chat *chat, const GC_Connection *gconn);
+non_null() static bool send_gc_oob_handshake_request(const GC_Chat *chat, GC_Connection *gconn);
 
 /** @brief Unpacks a sync announce.
  *
@@ -35013,7 +35013,7 @@ static bool send_gc_handshake_packet(const GC_Chat *chat, GC_Connection *gconn, 
  *
  * Return true on success.
  */
-static bool send_gc_oob_handshake_request(const GC_Chat *chat, const GC_Connection *gconn)
+static bool send_gc_oob_handshake_request(const GC_Chat *chat, GC_Connection *gconn)
 {
     if (gconn == nullptr) {
         return false;
@@ -35036,8 +35036,36 @@ static bool send_gc_oob_handshake_request(const GC_Chat *chat, const GC_Connecti
         return false;
     }
 
-    return tcp_send_oob_packet_using_relay(chat->tcp_conn, gconn->oob_relay_pk, gconn->addr.public_key,
-                                           packet, (uint16_t)length) == 0;
+    if (tcp_send_oob_packet_using_relay(chat->tcp_conn, gconn->oob_relay_pk, gconn->addr.public_key,
+                                        packet, (uint16_t)length) != 0) {
+        return false;
+    }
+
+    // KHANDAQ (gc oob handshake): the request is message 1 of the session, as in send_gc_handshake_packet(): the peer
+    // takes it so (handle_gc_handshake_request()), and what we send next starts at 2. Left at 1, our acknowledgement of
+    // the peer's response came as message 1, the peer dropped it as a copy of the request and never took us as
+    // handshaked, and the invite request after it went unanswered: a member that reached a peer only out of band (saved
+    // without an address, found by an announce without one, or on a client without UDP) never connected, and timed the
+    // peer out every 12 s. Set, not counted: a request sent again leaves it at 2.
+    gcc_set_send_message_id(gconn, 2);
+
+    return true;
+}
+
+/** @brief KHANDAQ (gc oob handshake): returns true if a lossless packet of type `packet_type` and id `message_id`
+ * from the peer of `gconn` is the acknowledgement of our handshake response from a client up to 0.2.99 that sent its
+ * request out of band.
+ *
+ * Such a client numbered what it sent after that request from 1 (see send_gc_oob_handshake_request()): its
+ * acknowledgement comes as message 1, which we would drop as a copy of the request, and its invite request as
+ * message 2. No other peer sends a message 1 after a handshake, and only before we take it as handshaked: the
+ * acknowledgement is taken without moving the message id, so the invite request comes in order after it.
+ */
+non_null()
+static bool is_ack_of_old_oob_request(const GC_Connection *gconn, uint8_t packet_type, uint64_t message_id)
+{
+    return packet_type == GP_HS_RESPONSE_ACK && message_id == 1 && !gconn->handshaked
+           && gconn->is_pending_handshake_response && gconn->received_message_id == 1;
 }
 
 // KHANDAQ (gc held broadcasts, inbox #78): defined below, next to keep_unsent_broadcasts().
@@ -35967,6 +35995,21 @@ static bool handle_gc_lossless_packet(const GC_Session *c, GC_Chat *chat, const 
         LOGGER_DEBUG(chat->log, "Missed handshake packet, type: 0x%02x", packet_type);
         free(data);
         return false;
+    }
+
+    // KHANDAQ (gc oob handshake): handled as in order, and acknowledged, while message 2 stays the next one.
+    if (is_ack_of_old_oob_request(gconn, packet_type, message_id)) {
+        LOGGER_DEBUG(chat->log, "Took a handshake response ack numbered 1 after an out-of-band request");
+        const bool handled = handle_gc_lossless_helper(c, chat, peer_number, data, (uint16_t)len, packet_type,
+                             userdata);
+        free(data);
+
+        if (!handled) {
+            return false;
+        }
+
+        gconn = get_gc_connection(chat, get_peer_number_of_enc_pk(chat, sender_pk, false));
+        return gconn == nullptr || gc_send_message_ack(chat, gconn, message_id, GR_ACK_RECV);
     }
 
     // KHANDAQ (0.2.60, group roaming): a peer that sends from another address now gets what we send it there.

@@ -52,6 +52,8 @@ auto_test(group_message)
 # peer, private or to the group.
 auto_test(group_message_length)
 auto_test(group_moderation)
+# KHANDAQ (gc oob handshake): members that reach each other only through a TCP relay connect, after a restart too.
+auto_test(group_oob_handshake)
 # KHANDAQ (gc held broadcasts): a private message sent to a member around a new handshake reaches it, once.
 auto_test(group_private_window)
 # KHANDAQ (0.2.59, group files): a peer behind a gap catches up; what it already holds is not sent to it again.

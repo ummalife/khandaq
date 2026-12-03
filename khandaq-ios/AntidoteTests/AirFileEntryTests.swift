@@ -933,6 +933,138 @@ class VideoSendOwnershipTests: XCTestCase {
 }
 
 /**
+ KHANDAQ (03.12.2026): a chat's screen that outlives its profile's manager, as when the profile is closed or switched
+ while the screen is still held, goes without a crash. The manager of its field ends the typing and keeps the draft as
+ it goes (ChatInputViewManager.deinit), through submanagers it holds weakly: one that had gone was unwrapped, and the
+ app crashed.
+ */
+final class ChatScreenOutlivesItsSubmanagersTests: XCTestCase {
+    private var directories: [URL] = []
+
+    override func tearDown() {
+        directories.forEach { try? FileManager.default.removeItem(at: $0) }
+        directories = []
+        super.tearDown()
+    }
+
+    func testAChatScreenFreedAfterItsSubmanagersGoesWithoutACrash() throws {
+        let (realmManager, chat) = try profile()
+        let realm: RLMRealm = realmManager.realm
+        var chats: OCTSubmanagerChatsMock? = OCTSubmanagerChatsMock(realm: realm)
+        var objects: OCTSubmanagerObjectsMock? = OCTSubmanagerObjectsMock(realm: realm)
+        var files: OCTSubmanagerFilesMock? = OCTSubmanagerFilesMock()
+        var user: OCTSubmanagerUserMock? = OCTSubmanagerUserMock()
+        let delegate = QuietChatScreen()
+        weak var goneChats: OCTSubmanagerChatsMock? = chats
+        weak var goneObjects: OCTSubmanagerObjectsMock? = objects
+        weak var goneScreen: ChatPrivateController?
+        // In a pool of its own: what UIKit autoreleases as the screen loads lets it go at the end of the pool, not at the
+        // end of the test.
+        try autoreleasepool {
+            let screen = ChatPrivateController(theme: ThemeAppearance.resolvedTheme(),
+                                               chat: chat,
+                                               submanagerChats: try XCTUnwrap(chats),
+                                               submanagerObjects: try XCTUnwrap(objects),
+                                               submanagerFiles: try XCTUnwrap(files),
+                                               submanagerUser: try XCTUnwrap(user),
+                                               delegate: delegate)
+            goneScreen = screen
+            screen.loadViewIfNeeded()
+            screen.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+            screen.view.layoutIfNeeded()
+
+            // The profile's manager goes first, its submanagers with it.
+            chats = nil
+            objects = nil
+            files = nil
+            user = nil
+            XCTAssertNil(goneChats, "something else holds the submanager of chats")
+            XCTAssertNil(goneObjects, "something else holds the submanager of objects")
+        }
+        // What UIKit lets go later goes on the main loop: up to 5 seconds, for a loaded machine. A screen still here
+        // then is held by something, which is a leak of the app's, not a slow test.
+        let deadline = Date(timeIntervalSinceNow: 5)
+        while goneScreen != nil && Date() < deadline {
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        }
+
+        XCTAssertNil(goneScreen, "the screen did not go within 5 seconds")
+        withExtendedLifetime((realmManager, delegate)) {}
+    }
+
+    /// Each submanager is asked on its own: the draft is kept while the submanager of objects is here, though the one
+    /// of chats has gone.
+    func testTheFieldKeepsItsDraftWhenTheSubmanagerOfChatsWentFirst() throws {
+        let (realmManager, chat) = try profile()
+        let realm: RLMRealm = realmManager.realm
+        let theme = ThemeAppearance.resolvedTheme()
+        let input = ChatInputView(theme: theme)
+        var chats: OCTSubmanagerChatsMock? = OCTSubmanagerChatsMock(realm: realm)
+        let objects = DraftRecordingObjects(realm: realm)
+        let files = OCTSubmanagerFilesMock()
+        let presenter = UIViewController()
+        presenter.loadViewIfNeeded()
+        weak var goneManager: ChatInputViewManager?
+        do {
+            let manager = ChatInputViewManager(inputView: input,
+                                               theme: theme,
+                                               chat: chat,
+                                               submanagerChats: try XCTUnwrap(chats),
+                                               submanagerFiles: files,
+                                               submanagerObjects: objects,
+                                               presentingViewController: presenter)
+            goneManager = manager
+            input.text = "A draft"
+            chats = nil
+        }
+
+        XCTAssertNil(goneManager, "the field's manager did not go")
+        XCTAssertEqual(objects.drafts, ["A draft"], "the draft was not kept")
+        withExtendedLifetime((realmManager, input, files, presenter)) {}
+    }
+
+    /// A profile of its own with Amina and the chat with her, made from the app's classes.
+    private func profile() throws -> (OCTRealmManager, OCTChat) {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("screen-outlives-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let realmManagerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                                encryptionKey: nil))
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.nickname = "Amina"
+        friend.publicKey = String(repeating: "2B6B", count: 16)
+        friend.capabilities2 = ""
+        realmManager.add(friend)
+        let chat = try XCTUnwrap(realmManager.getOrCreateChat(with: friend))
+        return (realmManager, chat)
+    }
+}
+
+/// The objects of the mock profile, keeping the drafts the field leaves.
+private final class DraftRecordingObjects: OCTSubmanagerObjectsMock {
+    private(set) var drafts: [String] = []
+
+    override func change(_ chat: OCTChat!, enteredText: String!) {
+        drafts.append(enteredText ?? "")
+    }
+}
+
+/// The chat's coordinator, asked for nothing here.
+private final class QuietChatScreen: ChatPrivateControllerDelegate {
+    func chatPrivateControllerWillAppear(_ controller: ChatPrivateController) {}
+    func chatPrivateControllerWillDisappear(_ controller: ChatPrivateController) {}
+    func chatPrivateControllerCallToChat(_ controller: ChatPrivateController, enableVideo: Bool) {}
+    func chatPrivateControllerShowQuickLookController(_ controller: ChatPrivateController,
+                                                      dataSource: QuickLookPreviewControllerDataSource,
+                                                      selectedIndex: Int) {}
+    func chatPrivateControllerShowFriendProfile(_ controller: ChatPrivateController, forFriend friend: OCTFriend) {}
+    func chatPrivateControllerShowAttachments(_ controller: ChatPrivateController, forChat chat: OCTChat) {}
+    func chatPrivateControllerRemoveContact(_ controller: ChatPrivateController, friend: OCTFriend) {}
+}
+
+/**
  KHANDAQ (ideas 1): no file leaves by mistake. A file picked with File or Audio leaves only on Send under
  its name and size; a group's camera video goes to the preview as in a chat with one person, copied into
  the app's storage first.

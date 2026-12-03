@@ -93,7 +93,7 @@ extension FullscreenPicker: UIPickerViewDelegate {
         label.text = stringsArray[row]
         label.textColor = theme.colorForType(.NormalText)
         label.textAlignment = .center
-        label.font = UIFont.systemFont(ofSize: 21.0)
+        label.font = KQFont.unscaled(.display, weight: 400)
         label.backgroundColor = .clear
         return label
     }

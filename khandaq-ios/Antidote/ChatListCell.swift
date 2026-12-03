@@ -37,6 +37,10 @@ class ChatListCell: BaseCell {
     fileprivate var pinLeadingConstraint: Constraint?
     // KHANDAQ (#30): numeric unread-count badge (Telegram-style pill) on the message row.
     fileprivate var unreadBadge: PaddedLabel!
+    /// The pill of the unread count: 18 pt, taller once its figures grow with the person's text size.
+    fileprivate var badgeHeight: CGFloat {
+        return max(18, ceil(unreadBadge.font.lineHeight) + 2)
+    }
     // KHANDAQ design: collapses to 0 height for chat rows (name + message only).
     fileprivate var presenceHeightConstraint: Constraint?
 
@@ -111,19 +115,19 @@ class ChatListCell: BaseCell {
         contentView.addSubview(avatarView)
 
         nicknameLabel = UILabel()
-        nicknameLabel.font = UIFont.systemFont(ofSize: 16.0, weight: .semibold)
+        nicknameLabel.font = KQFont.font(.body, weight: 600)
         contentView.addSubview(nicknameLabel)
 
         presenceLabel = UILabel()
-        presenceLabel.font = UIFont.systemFont(ofSize: 14.0)
+        presenceLabel.font = KQFont.font(.label, weight: 400)
         contentView.addSubview(presenceLabel)
 
         messageLabel = UILabel()
-        messageLabel.font = UIFont.systemFont(ofSize: 14.0)
+        messageLabel.font = KQFont.font(.label, weight: 400)
         contentView.addSubview(messageLabel)
 
         dateLabel = UILabel()
-        dateLabel.font = UIFont.systemFont(ofSize: 12.0)
+        dateLabel.font = KQFont.font(.caption)
         contentView.addSubview(dateLabel)
 
         // KHANDAQ (#iOS favorite-marker): small star after the name for favorited chats. No explicit width,
@@ -147,11 +151,11 @@ class ChatListCell: BaseCell {
         contentView.addSubview(arrowImageView)
 
         unreadBadge = PaddedLabel()
-        unreadBadge.font = UIFont.systemFont(ofSize: 12.0, weight: .semibold)
+        unreadBadge.font = KQFont.font(.caption, weight: 600)
         unreadBadge.textColor = .white
         unreadBadge.textAlignment = .center
         unreadBadge.layer.masksToBounds = true
-        unreadBadge.layer.cornerRadius = 9.0
+        unreadBadge.layer.cornerRadius = badgeHeight / 2
         unreadBadge.isHidden = true
         unreadBadge.setContentCompressionResistancePriority(UILayoutPriority.required, for: .horizontal)
         contentView.addSubview(unreadBadge)
@@ -169,7 +173,8 @@ class ChatListCell: BaseCell {
         nicknameLabel.snp.makeConstraints {
             $0.leading.equalTo(avatarView.snp.trailing).offset(Constants.AvatarRightOffset)
             $0.top.equalTo(contentView).offset(Constants.VerticalOffset)
-            $0.height.equalTo(Constants.NicknameLabelHeight)
+            // At least: a taller face (Arabic, the person's text size) makes the row taller.
+            $0.height.greaterThanOrEqualTo(Constants.NicknameLabelHeight)
         }
 
         messageLabel.snp.makeConstraints {
@@ -177,7 +182,7 @@ class ChatListCell: BaseCell {
             $0.trailing.equalTo(contentView).offset(Constants.RightOffset)
             $0.top.equalTo(presenceLabel.snp.bottom).offset(4.0)
             $0.bottom.equalTo(contentView).offset(-Constants.VerticalOffset)
-            $0.height.equalTo(Constants.MessageLabelHeight)
+            $0.height.greaterThanOrEqualTo(Constants.MessageLabelHeight)
         }
 
         presenceLabel.snp.makeConstraints {
@@ -213,8 +218,8 @@ class ChatListCell: BaseCell {
         unreadBadge.snp.makeConstraints {
             $0.trailing.equalTo(contentView).offset(Constants.RightOffset)
             $0.centerY.equalTo(messageLabel)
-            $0.height.equalTo(18)
-            $0.width.greaterThanOrEqualTo(18)
+            $0.height.equalTo(badgeHeight)
+            $0.width.greaterThanOrEqualTo(badgeHeight)
         }
     }
 }

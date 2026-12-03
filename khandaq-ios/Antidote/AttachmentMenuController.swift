@@ -98,7 +98,11 @@ final class AttachmentMenuController: UIViewController, AirPartCover {
         // KHANDAQ design (Figma): attachment-menu glyphs are neutral dark, not accent green.
         row.tintColor = theme.colorForType(.NormalText)
         row.contentHorizontalAlignment = .left
-        row.snp.makeConstraints { $0.height.equalTo(52.0) }
+        // 52 pt, taller once its words grow with the person's text size.
+        row.snp.makeConstraints {
+            $0.height.greaterThanOrEqualTo(52.0)
+            $0.height.equalTo(52.0).priority(.low)
+        }
         // KHANDAQ (accessibility): the row is a button without a title (its words are a label inside),
         // so it had no accessibility label of its own. The row is one button element named by its item;
         // the icon and the label inside are not read on their own.
@@ -122,7 +126,7 @@ final class AttachmentMenuController: UIViewController, AirPartCover {
         label.isUserInteractionEnabled = false
         label.isAccessibilityElement = false
         label.text = item.title
-        label.font = UIFont.systemFont(ofSize: 16.0)
+        label.font = KQFont.font(.body)
         label.textColor = theme.colorForType(.NormalText)
         row.addSubview(label)
 
@@ -135,6 +139,7 @@ final class AttachmentMenuController: UIViewController, AirPartCover {
             $0.leading.equalTo(iconView.snp.trailing).offset(14.0)
             $0.trailing.equalTo(row).offset(-16.0)
             $0.centerY.equalTo(row)
+            $0.top.greaterThanOrEqualTo(row).offset(KQSpace.x8)
         }
 
         row.addTarget(self, action: #selector(rowTapped(_:)), for: .touchUpInside)

@@ -178,7 +178,7 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
         addButton.isHidden = true
 
         counterLabel.textColor = .white
-        counterLabel.font = .systemFont(ofSize: 14, weight: .medium)
+        counterLabel.font = KQFont.unscaled(.label)
         counterLabel.textAlignment = .center
         counterLabel.backgroundColor = UIColor.black.withAlphaComponent(0.45)
         counterLabel.layer.cornerRadius = 12
@@ -187,7 +187,7 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
 
         captionField.backgroundColor = UIColor(white: 0.15, alpha: 1)
         captionField.textColor = .white
-        captionField.font = .systemFont(ofSize: 16)
+        captionField.font = KQFont.font(.body)
         captionField.layer.cornerRadius = 10
         captionField.textContainerInset = UIEdgeInsets(top: 10, left: 8, bottom: 10, right: 8)
         captionField.isScrollEnabled = true
@@ -661,12 +661,12 @@ extension MediaSendPreviewController: UICollectionViewDataSource, UICollectionVi
             make.height.equalTo(52)
         }
 
-        summaryLabel.font = .systemFont(ofSize: 13, weight: .medium)
+        summaryLabel.font = KQFont.font(.label)
         summaryLabel.textColor = UIColor.white.withAlphaComponent(0.8)
         summaryLabel.adjustsFontSizeToFitWidth = true
         summaryLabel.minimumScaleFactor = 0.8
         groupLabel.text = String(localized: "media_album_group_switch")
-        groupLabel.font = .systemFont(ofSize: 14, weight: .medium)
+        groupLabel.font = KQFont.font(.label)
         groupLabel.textColor = .white
         groupLabel.isAccessibilityElement = false
         groupSwitch.isOn = true

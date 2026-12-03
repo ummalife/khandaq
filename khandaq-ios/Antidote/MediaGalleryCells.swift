@@ -111,7 +111,7 @@ final class MediaPageCell: UICollectionViewCell, UIScrollViewDelegate {
 
         unavailableLabel.text = String(localized: "media_file_unavailable")
         unavailableLabel.textColor = UIColor.white.withAlphaComponent(0.6)
-        unavailableLabel.font = .systemFont(ofSize: 15)
+        unavailableLabel.font = KQFont.font(.body)
         unavailableLabel.textAlignment = .center
         unavailableLabel.numberOfLines = 0
         unavailableLabel.isHidden = true

@@ -153,7 +153,7 @@ class ChatMovableDateCell: BaseCell {
         contentView.addSubview(movableContentView)
 
         dateLabel = UILabel()
-        dateLabel.font = UIFont.khandaqFontWithSize(11.0, weight: .medium)
+        dateLabel.font = KQFont.font(.caption, weight: 500)
         movableContentView.addSubview(dateLabel)
 
         // KHANDAQ (0.2.56): swipe toward the start edge to answer, as in Telegram. It replaces the swipe to

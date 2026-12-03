@@ -85,7 +85,10 @@ Rules on top of the generated palette below:
 - The face of a character is chosen by its script, not by the interface language (Appearance, the font cascade).
 - Weights 400, 500, 600. Normal case everywhere, no italics for emphasis.
 - iOS scales every role with the person's text size (`UIFontMetrics`, see `KQFont` in
-  `DesignTokens.swift`); the system face stands in until the Plex files are in the app bundle.
+  `DesignTokens.swift`); the system face stands in until the Plex files are in the app bundle. The words of
+  a bar or a frame of fixed height (a header, the bars of the composer, a menu card, a picker row, the
+  words over a file being loaded) keep the role's default size (`KQFont.unscaled`), as its glyphs do; a
+  row, a field or a button whose words grow grows with them.
 - At the accessibility text sizes on iOS nothing is cut: a button's words wrap whole and the button
   grows taller, a note takes as many lines as its words need, and a bubble takes the whole width between
   its margins (see Bubbles).

@@ -88,9 +88,9 @@ class LoadingImageView: UIView {
             $0.top.equalTo(self.snp.centerY).offset(1)
         }
 
-        topLabel.font = UIFont.systemFont(ofSize: 14.0, weight: .semibold)
+        topLabel.font = KQFont.unscaled(.label, weight: 600)
         topLabel.lineBreakMode = .byTruncatingMiddle
-        bottomLabel.font = UIFont.systemFont(ofSize: 12.0)
+        bottomLabel.font = KQFont.unscaled(.caption)
     }
 
     private func applyPreviewLayout() {
@@ -120,9 +120,9 @@ class LoadingImageView: UIView {
             $0.bottom.equalTo(self).offset(Constants.LabelBottomOffset)
         }
 
-        topLabel.font = UIFont.systemFont(ofSize: 14.0)
+        topLabel.font = KQFont.unscaled(.label, weight: 400)
         topLabel.lineBreakMode = .byTruncatingTail
-        bottomLabel.font = UIFont.systemFont(ofSize: 14.0)
+        bottomLabel.font = KQFont.unscaled(.label, weight: 400)
     }
 
     static func previewBox(for imageSize: CGSize) -> CGSize {
@@ -185,11 +185,11 @@ private extension LoadingImageView {
         addSubview(progressView)
 
         topLabel = UILabel()
-        topLabel.font = UIFont.systemFont(ofSize: 14.0)
+        topLabel.font = KQFont.unscaled(.label, weight: 400)
         addSubview(topLabel)
 
         bottomLabel = UILabel()
-        bottomLabel.font = UIFont.systemFont(ofSize: 14.0)
+        bottomLabel.font = KQFont.unscaled(.label, weight: 400)
         addSubview(bottomLabel)
     }
 

@@ -34,7 +34,7 @@ class RoundedButton: UIButton {
         }
 
         setTitleColor(titleColor, for:UIControlState())
-        titleLabel?.font = UIFont.systemFont(ofSize: 18.0)
+        titleLabel?.font = KQFont.font(.body)
         // KHANDAQ design (Figma Buttons page): primary buttons are fully-rounded pills.
         layer.masksToBounds = true
 
@@ -47,7 +47,8 @@ class RoundedButton: UIButton {
     }
 
     override var intrinsicContentSize : CGSize {
-        return CGSize(width: 0.0, height: Constants.Height)
+        // The words grow with the person's text size and the button with them.
+        return CGSize(width: 0.0, height: max(Constants.Height, ceil(titleLabel?.font.lineHeight ?? 0) + 2 * KQSpace.x8))
     }
 
     override func layoutSubviews() {

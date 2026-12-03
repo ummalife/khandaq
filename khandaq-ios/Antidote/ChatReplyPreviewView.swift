@@ -22,10 +22,10 @@ final class ChatReplyPreviewView: UIView {
         accentBar.layer.cornerRadius = 1.5
         accentBar.clipsToBounds = true
 
-        headerLabel.font = UIFont.systemFont(ofSize: 13, weight: .semibold)
+        headerLabel.font = KQFont.font(.label, weight: 600)
         headerLabel.numberOfLines = 1
 
-        previewLabel.font = UIFont.systemFont(ofSize: 13)
+        previewLabel.font = KQFont.font(.label, weight: 400)
         previewLabel.numberOfLines = 2
 
         if #available(iOS 13.0, *) {

@@ -56,14 +56,14 @@ private extension iPadFriendsButton {
         badgeLabel.textColor = theme.colorForType(.TabBadgeText)
         badgeLabel.textAlignment = .center
         badgeLabel.backgroundColor = .clear
-        badgeLabel.font = UIFont.khandaqFontWithSize(14.0, weight: .light)
+        badgeLabel.font = KQFont.unscaled(.label, weight: 400)
         badgeContainer.addSubview(badgeLabel)
 
         button = UIButton(type: .system)
         button.contentHorizontalAlignment = .left
         button.contentEdgeInsets.left = 20.0
         button.titleEdgeInsets.left = 20.0
-        button.titleLabel?.font = UIFont.systemFont(ofSize: 18.0)
+        button.titleLabel?.font = KQFont.unscaled(.body)
         button.setTitle(String(localized: "contacts_title"), for: UIControlState())
         button.setImage(UIImage(named: "tab-bar-friends"), for: UIControlState())
         button.addTarget(self, action: #selector(iPadFriendsButton.buttonPressed), for: .touchUpInside)

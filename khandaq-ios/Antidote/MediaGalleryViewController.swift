@@ -208,10 +208,10 @@ final class MediaGalleryViewController: UIViewController {
         }
 
         titleLabel.textColor = .white
-        titleLabel.font = .systemFont(ofSize: 15, weight: .semibold)
+        titleLabel.font = KQFont.unscaled(.body, weight: 600)
         titleLabel.textAlignment = .center
         dateLabel.textColor = UIColor.white.withAlphaComponent(0.8)
-        dateLabel.font = .systemFont(ofSize: 12)
+        dateLabel.font = KQFont.unscaled(.caption)
         dateLabel.textAlignment = .center
 
         titleStack.axis = .vertical
@@ -220,7 +220,7 @@ final class MediaGalleryViewController: UIViewController {
         titleStack.addArrangedSubview(titleLabel)
         titleStack.addArrangedSubview(dateLabel)
         albumCounterLabel.textColor = UIColor.white.withAlphaComponent(0.8)
-        albumCounterLabel.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+        albumCounterLabel.font = KQFont.tabular(KQFont.unscaled(.caption, weight: 500))
         albumCounterLabel.textAlignment = .center
         albumCounterLabel.accessibilityIdentifier = "media.gallery.album.counter"
         albumCounterLabel.isHidden = true
@@ -310,7 +310,7 @@ final class MediaGalleryViewController: UIViewController {
             make.bottom.equalTo(thumbsCollection.snp.top).offset(-10)
         }
         albumCaptionLabel.textColor = .white
-        albumCaptionLabel.font = .preferredFont(forTextStyle: .subheadline)
+        albumCaptionLabel.font = KQFont.font(.label, weight: 400)
         albumCaptionLabel.adjustsFontForContentSizeCategory = true
         albumCaptionLabel.numberOfLines = 4
         albumCaptionLabel.textAlignment = .natural

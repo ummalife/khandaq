@@ -173,7 +173,7 @@ final class ChatPreviewController: UIViewController {
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
         titleLabel.text = titleText
         titleLabel.textColor = theme.colorForType(.NormalText)
-        titleLabel.font = UIFont.systemFont(ofSize: 17.0, weight: .semibold)
+        titleLabel.font = KQFont.unscaled(.heading)
         container.addSubview(titleLabel)
 
         let separator = UIView()

@@ -656,7 +656,7 @@ private extension ChatInputView {
 
         textView = ChatInputTextView()
         textView.delegate = self
-        textView.font = UIFont.systemFont(ofSize: 16.0)
+        textView.font = KQFont.font(.body)
         textView.backgroundColor = theme.colorForType(.NormalBackground)
         // KHANDAQ: bind the input text + caret colors to the theme. Without an explicit textColor the
         // UITextView used the default system .label color, which on the dark theme's dark input field
@@ -680,7 +680,7 @@ private extension ChatInputView {
             sendButton.setImage(UIImage(systemName: "paperplane.circle.fill", withConfiguration: config), for: .normal)
         } else {
             sendButton.setTitle(String(localized: "chat_send_button"), for: UIControlState())
-            sendButton.titleLabel?.font = UIFont.khandaqFontWithSize(16.0, weight: .bold)
+            sendButton.titleLabel?.font = KQFont.font(.body, weight: 600)
         }
         sendButton.tintColor = theme.colorForType(.LinkText)
         sendButton.accessibilityLabel = String(localized: "chat_send_button")
@@ -700,14 +700,14 @@ private extension ChatInputView {
         recordingBar.addSubview(recordingDot)
 
         recordingTimerLabel = UILabel()
-        recordingTimerLabel.font = UIFont.monospacedDigitSystemFont(ofSize: 16.0, weight: .regular)
+        recordingTimerLabel.font = KQFont.tabular(KQFont.font(.body))
         recordingTimerLabel.textColor = theme.colorForType(.NormalText)
         recordingTimerLabel.text = "0:00"
         recordingBar.addSubview(recordingTimerLabel)
 
         // KHANDAQ (#35): slide-to-cancel hint, centered in the recording bar during a hold.
         slideHintLabel = UILabel()
-        slideHintLabel.font = UIFont.systemFont(ofSize: 15.0)
+        slideHintLabel.font = KQFont.font(.body)
         slideHintLabel.textColor = theme.colorForType(.ChatInformationText)
         slideHintLabel.textAlignment = .center
         slideHintLabel.text = String(localized: "voice_recording_slide_hint")
@@ -716,7 +716,7 @@ private extension ChatInputView {
         recordingCancelButton = UIButton(type: .system)
         recordingCancelButton.setTitle(String(localized: "voice_recording_cancel"), for: .normal)
         recordingCancelButton.setTitleColor(theme.colorForType(.LinkText), for: .normal)
-        recordingCancelButton.titleLabel?.font = UIFont.systemFont(ofSize: 16.0)
+        recordingCancelButton.titleLabel?.font = KQFont.font(.body)
         recordingCancelButton.accessibilityIdentifier = "air.chat.recording.cancel"
         recordingCancelButton.addTarget(self, action: #selector(ChatInputView.recordingCancelTapped), for: .touchUpInside)
         recordingBar.addSubview(recordingCancelButton)
@@ -1331,7 +1331,7 @@ final class EmojiKeyboardView: UIView {
         addSubview(bottomBar)
 
         abcButton.setTitle("ABC", for: .normal)
-        abcButton.titleLabel?.font = UIFont.systemFont(ofSize: 15, weight: .semibold)
+        abcButton.titleLabel?.font = KQFont.unscaled(.body, weight: 600)
         abcButton.tintColor = theme.colorForType(.LinkText)
         abcButton.addTarget(self, action: #selector(abcTapped), for: .touchUpInside)
         bottomBar.addSubview(abcButton)

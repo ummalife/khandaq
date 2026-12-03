@@ -1636,7 +1636,7 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
             let tint = action.destructive ? ChatReactionPopup.dangerColor(dark: dark) : (dark ? UIColor.white : UIColor.black)
             let label = UILabel()
             label.text = action.title
-            label.font = UIFont.systemFont(ofSize: 16)
+            label.font = KQFont.unscaled(.body)
             label.textColor = tint
             label.isAccessibilityElement = false
 
@@ -1695,7 +1695,7 @@ final class ChatReactionPopup: NSObject, UITextFieldDelegate {
         mark.contentMode = .scaleAspectFit
         let label = UILabel()
         label.text = footer.text
-        label.font = KQFont.font(.caption)
+        label.font = KQFont.unscaled(.caption)
         label.textColor = tint
         label.adjustsFontSizeToFitWidth = true
         label.minimumScaleFactor = 0.8

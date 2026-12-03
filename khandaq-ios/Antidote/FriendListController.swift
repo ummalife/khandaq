@@ -283,7 +283,7 @@ private extension FriendListController {
         let text = NSMutableAttributedString(string: "\(top)\(bottom)")
         let fullRange = NSRange(location: 0, length: text.length)
         text.addAttribute(NSAttributedStringKey.foregroundColor, value: theme.colorForType(.EmptyScreenPlaceholderText), range: fullRange)
-        text.addAttribute(NSAttributedStringKey.font, value: UIFont.systemFont(ofSize: 15.0), range: fullRange)
+        text.addAttribute(NSAttributedStringKey.font, value: KQFont.font(.body), range: fullRange)
 
         placeholderView = UITextView()
         placeholderView.delegate = self
@@ -335,7 +335,7 @@ private extension FriendListController {
         label.isUserInteractionEnabled = false
         label.isAccessibilityElement = false
         label.text = title
-        label.font = UIFont.systemFont(ofSize: 15.0)
+        label.font = KQFont.font(.body)
         label.textColor = theme.colorForType(.NormalText)
         label.textAlignment = .center
         // KHANDAQ (#132/#133): a wide title ("Копировать MyID" / "Показать QR-код") didn't fit one line

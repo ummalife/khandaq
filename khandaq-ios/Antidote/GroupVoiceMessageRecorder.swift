@@ -252,7 +252,7 @@ final class VoiceDebugHUD {
     private lazy var titleLabel: UILabel = {
         let l = UILabel()
         l.text = "KHQVoice diag — tap to copy"
-        l.font = UIFont.boldSystemFont(ofSize: 10)
+        l.font = KQFont.font(.caption, weight: 600)
         l.textColor = UIColor(red: 0.2, green: 0.85, blue: 0.4, alpha: 1)
         l.translatesAutoresizingMaskIntoConstraints = false
         return l
@@ -261,7 +261,7 @@ final class VoiceDebugHUD {
     private lazy var label: UILabel = {
         let l = UILabel()
         l.numberOfLines = 0
-        l.font = UIFont(name: "Menlo", size: 11) ?? UIFont.systemFont(ofSize: 11, weight: .medium)
+        l.font = KQFont.font(.mono)
         l.textColor = .white
         l.translatesAutoresizingMaskIntoConstraints = false
         return l

@@ -275,7 +275,9 @@ enum KQFont {
     }
 
     /// The font for a role, scaled with the person's text size: IBM Plex from the app bundle, or the
-    /// system face of the same weight if a file is ever missing, so layouts never break.
+    /// system face of the same weight if a file is ever missing, so layouts never break. A character
+    /// is drawn by the first face of the chain that has it (task 16, `chain`): the script of the text
+    /// picks the face, not the language of the interface.
     static func font(_ role: KQFontRole) -> UIFont {
         let spec = spec(role)
         let base = bundled(spec) ?? system(spec)
@@ -288,6 +290,24 @@ enum KQFont {
         let base = spec(role)
         let variant = Spec(family: base.family, weight: weight, size: base.size, lineHeight: base.lineHeight, style: base.style)
         let font = bundled(variant) ?? system(variant)
+        return UIFontMetrics(forTextStyle: variant.style).scaledFont(for: font)
+    }
+
+    /// A role at its default size whatever the person's text size, with the cascade of the others: the words
+    /// of a bar or a frame of fixed height (a header, the bars of the composer, a menu card, a picker row)
+    /// keep their size as its glyphs do (design/DESIGN.md, Typography).
+    static func unscaled(_ role: KQFontRole, weight: Int? = nil) -> UIFont {
+        let base = spec(role)
+        let variant = Spec(family: base.family, weight: weight ?? base.weight, size: base.size, lineHeight: base.lineHeight, style: base.style)
+        return bundled(variant) ?? system(variant)
+    }
+
+    /// A role at a weight for an interface language and a choice for Arabic ("plex", "naskh" or
+    /// "system"), whatever the app's own language is: the tests of the cascade read it.
+    static func font(_ role: KQFontRole, weight: Int, language: String, arabic: String) -> UIFont {
+        let base = spec(role)
+        let variant = Spec(family: base.family, weight: weight, size: base.size, lineHeight: base.lineHeight, style: base.style)
+        let font = bundled(variant, language: language, arabic: arabic) ?? system(variant)
         return UIFontMetrics(forTextStyle: variant.style).scaledFont(for: font)
     }
 
@@ -307,12 +327,48 @@ enum KQFont {
         return UIFont(descriptor: descriptor, size: 0)
     }
 
-    private static func bundled(_ spec: Spec) -> UIFont? {
-        let family = spec.family == "text" && AppLanguage.current == "ar" ? "arabic" : spec.family
-        guard let name = postScriptName(family: family, weight: spec.weight) else {
+    /// tokens.json cascade.arabic-first: an interface in one of these languages puts the Arabic face first.
+    static let arabicFirst: Set<String> = ["ar", "fa", "ur"]
+
+    /// The faces of people's words in order, the system's last (tokens.json cascade.chains): the person's
+    /// choice for Arabic (plex, naskh, system), ordered by the interface language.
+    static func chain(arabic: String, language: String) -> [String] {
+        let first = arabicFirst.contains(language)
+        switch arabic {
+            case "naskh": return first ? ["naskh", "arabic", "text", "system"] : ["text", "naskh", "arabic", "system"]
+            case "system": return first ? ["text", "system"] : ["text", "system"]
+            default: return first ? ["arabic", "text", "system"] : ["text", "arabic", "system"]
+        }
+    }
+
+    private static let cascadeLock = NSLock()
+    private static var cascades: [String: UIFontDescriptor] = [:]
+
+    /// A bundled face; for text, the first face of the chain the app carries with the others after it
+    /// in its cascade list, then the system's. The descriptor is built once per chain and weight.
+    private static func bundled(_ spec: Spec, language: String = AppLanguage.current, arabic: String = "plex") -> UIFont? {
+        guard spec.family == "text" else {
+            return postScriptName(family: spec.family, weight: spec.weight).flatMap { UIFont(name: $0, size: spec.size) }
+        }
+        let key = "\(arabic)/\(arabicFirst.contains(language))/\(spec.weight)"
+        cascadeLock.lock()
+        defer { cascadeLock.unlock() }
+        if let descriptor = cascades[key] {
+            return UIFont(descriptor: descriptor, size: spec.size)
+        }
+        let names = chain(arabic: arabic, language: language).compactMap { face -> String? in
+            guard let name = postScriptName(family: face, weight: spec.weight), UIFont(name: name, size: spec.size) != nil else {
+                return nil
+            }
+            return name
+        }
+        guard let first = names.first else {
             return nil
         }
-        return UIFont(name: name, size: spec.size)
+        let fallbacks = names.dropFirst().map { UIFontDescriptor(fontAttributes: [.name: $0]) }
+        let descriptor = UIFontDescriptor(fontAttributes: [.name: first, .cascadeList: Array(fallbacks)])
+        cascades[key] = descriptor
+        return UIFont(descriptor: descriptor, size: spec.size)
     }
 
     /// PostScript names read from the font files by build.py: Plex abbreviates its weights (Medm, SmBld).

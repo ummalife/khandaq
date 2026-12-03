@@ -75,7 +75,7 @@ class StaticTableAvatarCell: StaticTableBaseCell {
         customContentView.addSubview(cameraBadge)
 
         nameLabel = UILabel()
-        nameLabel.font = UIFont.systemFont(ofSize: 22.0, weight: .bold)
+        nameLabel.font = KQFont.font(.display)
         nameLabel.textAlignment = .center
         nameLabel.isHidden = true
         customContentView.addSubview(nameLabel)

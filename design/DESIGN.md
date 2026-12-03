@@ -39,8 +39,11 @@ is the person's public key, or the chat id for a group. The upper case is the fu
 is "SS"), as Swift, Java with `Locale.ROOT` and Qt make it. A tile without a photo is the initials in
 their tone on `sunken` inside a `line`; your own is `on-ink` on `ink`. The reference is
 `tools/appearance/derive.py` (`tone_index`), and its vectors `tone_index` and `tile` in
-`tools/appearance/theme_vectors.json` are checked by every client. Everything else is `ink` on `bg`,
-`surface` and `sunken`, and on the bubbles of a conversation.
+`tools/appearance/theme_vectors.json` are checked by every client. The older screens of Android (the
+profile of a contact, the global search, the pick of one contact, the drawer of members, the older
+lists) draw these colours in a circle, as their photos are circles; the square comes with their move
+to Air (PARITY APP-08). Everything else is `ink` on `bg`, `surface` and `sunken`, and on the bubbles
+of a conversation.
 
 ### The owner's choice
 

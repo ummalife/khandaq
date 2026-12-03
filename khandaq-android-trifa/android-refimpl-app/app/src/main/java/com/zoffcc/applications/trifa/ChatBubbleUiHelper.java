@@ -4,7 +4,9 @@ import org.khandaq.messenger.R;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.os.Build;
 import android.text.Spannable;
 import android.text.style.ForegroundColorSpan;
@@ -17,6 +19,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.annotation.ColorInt;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
@@ -37,7 +40,6 @@ import de.hdodenhof.circleimageview.CircleImageView;
 
 import static com.zoffcc.applications.trifa.HelperGeneric.dp2px;
 import static com.zoffcc.applications.trifa.HelperGeneric.hash_to_bucket;
-import static com.zoffcc.applications.trifa.HelperGeneric.isColorDarkBrightness;
 import static com.zoffcc.applications.trifa.HelperGeneric.normalize_chat_input_text;
 import static com.zoffcc.applications.trifa.MainActivity.VFS_ENCRYPT;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.FRIEND_AVATAR_FILENAME;
@@ -892,15 +894,9 @@ final class ChatBubbleUiHelper
         icon.setScaleType(ImageView.ScaleType.CENTER_CROP);
         GlideApp.with(context).clear(icon);
 
-        final int bgColor = peer_name_color(context, peerPubkey);
-        final int textColor = isColorDarkBrightness(bgColor) ? Color.WHITE : Color.BLACK;
         final int fontPx = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 48f,
                 context.getResources().getDisplayMetrics());
-        final TextDrawable placeholder = TextDrawable.builder().beginConfig().width(size).height(size)
-                .textColor(textColor).bold().fontSize(fontPx).endConfig()
-                .buildRound(peer_initials(peerName, peerPubkey), bgColor);
-        placeholder.setBounds(0, 0, size, size);
-        icon.setImageDrawable(placeholder);
+        icon.setImageDrawable(placeholder_drawable(context, peerPubkey, peerName, size, fontPx, false));
         icon.invalidate();
 
         if (!VFS_ENCRYPT || peerPubkey == null || peerPubkey.compareTo("-1") == 0)
@@ -952,11 +948,12 @@ final class ChatBubbleUiHelper
         final ViewGroup.LayoutParams params = avatar.getLayoutParams();
         if (params != null && params.width > 0 && params.height > 0)
         {
-            fill_peer_avatar(context, peerPubkey, peerName, avatar, Math.min(params.width, params.height), 16, false);
+            fill_peer_avatar(context, peerPubkey, peerName, avatar, Math.min(params.width, params.height), 16, false,
+                             true);
         }
         else
         {
-            fill_peer_avatar(context, peerPubkey, peerName, avatar, size, 16, false);
+            fill_peer_avatar(context, peerPubkey, peerName, avatar, size, 16, false, true);
         }
 
         if (!VFS_ENCRYPT)
@@ -1148,6 +1145,13 @@ final class ChatBubbleUiHelper
                                         final CircleImageView avatar, final int sizePx, final int fontSp,
                                         final boolean resizeLayout)
     {
+        fill_peer_avatar(context, peerPubkey, peerName, avatar, sizePx, fontSp, resizeLayout, false);
+    }
+
+    private static void fill_peer_avatar(final Context context, final String peerPubkey, final String peerName,
+                                        final CircleImageView avatar, final int sizePx, final int fontSp,
+                                        final boolean resizeLayout, final boolean own)
+    {
         if (resizeLayout)
         {
             final ViewGroup.LayoutParams params = avatar.getLayoutParams();
@@ -1161,7 +1165,7 @@ final class ChatBubbleUiHelper
         }
 
         GlideApp.with(context).clear(avatar);
-        set_peer_placeholder(avatar, context, peerPubkey, peerName, sizePx, fontSp);
+        set_peer_placeholder(avatar, context, peerPubkey, peerName, sizePx, fontSp, own);
 
         if (!VFS_ENCRYPT || peerPubkey == null || peerPubkey.compareTo("-1") == 0)
         {
@@ -1192,17 +1196,11 @@ final class ChatBubbleUiHelper
 
     private static void set_peer_placeholder(final CircleImageView avatar, final Context context,
                                              final String peerPubkey, final String peerName, final int sizePx,
-                                             final int fontSp)
+                                             final int fontSp, final boolean own)
     {
-        final int bgColor = peer_name_color(context, peerPubkey);
-        final int textColor = isColorDarkBrightness(bgColor) ? Color.WHITE : Color.BLACK;
         final int fontPx = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, fontSp,
                 context.getResources().getDisplayMetrics());
-        final TextDrawable placeholder = TextDrawable.builder().beginConfig().width(sizePx).height(sizePx)
-                .textColor(textColor).bold().fontSize(fontPx).endConfig()
-                .buildRound(peer_initials(peerName, peerPubkey), bgColor);
-        placeholder.setBounds(0, 0, sizePx, sizePx);
-        avatar.setImageDrawable(placeholder);
+        avatar.setImageDrawable(placeholder_drawable(context, peerPubkey, peerName, sizePx, fontPx, own));
         avatar.invalidate();
     }
 
@@ -1267,15 +1265,9 @@ final class ChatBubbleUiHelper
         icon.setScaleType(ImageView.ScaleType.CENTER_CROP);
         GlideApp.with(context).clear(icon);
 
-        final int bgColor = peer_name_color(context, peerPubkey);
-        final int textColor = isColorDarkBrightness(bgColor) ? Color.WHITE : Color.BLACK;
         final int fontPx = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 16,
                 context.getResources().getDisplayMetrics());
-        final TextDrawable placeholder = TextDrawable.builder().beginConfig().width(size).height(size)
-                .textColor(textColor).bold().fontSize(fontPx).endConfig()
-                .buildRound(peer_initials(peerName, peerPubkey), bgColor);
-        placeholder.setBounds(0, 0, size, size);
-        icon.setImageDrawable(placeholder);
+        icon.setImageDrawable(placeholder_drawable(context, peerPubkey, peerName, size, fontPx, isSelf));
         icon.invalidate();
 
         if (!VFS_ENCRYPT || avatarLookupPubkey == null || avatarLookupPubkey.compareTo("-1") == 0)
@@ -1424,6 +1416,78 @@ final class ChatBubbleUiHelper
         {
             quoteBlock.setOnClickListener(null);
         }
+    }
+
+    /** The colours of a placeholder picture: its ground, the initials, and the line around it unless it is yours. */
+    static final class PlaceholderColors
+    {
+        @ColorInt
+        final int ground;
+        @ColorInt
+        final int ink;
+        final boolean outlined;
+        @ColorInt
+        final int outline;
+
+        PlaceholderColors(@ColorInt final int ground, @ColorInt final int ink, final boolean outlined,
+                          @ColorInt final int outline)
+        {
+            this.ground = ground;
+            this.ink = ink;
+            this.outlined = outlined;
+            this.outline = outline;
+        }
+    }
+
+    /**
+     * KHANDAQ (task 16, design/DESIGN.md "Colour"): a placeholder picture of the older screens is a tile without a
+     * photo, as on iOS, the desktop and the Air screens (the "tile" vectors of tools/appearance/theme_vectors.json):
+     * the initials in the tone of the key (AirModel.Tone) on sunken inside a line, yours on-ink on ink. One without a
+     * key takes the tone of the name, as an author of a group does.
+     */
+    static PlaceholderColors placeholder_colors(final Context context, @Nullable final String peerPubkey,
+                                                @Nullable final String peerName, final boolean own)
+    {
+        if (own)
+        {
+            return new PlaceholderColors(AirUi.color(context, R.color.kq_ink), AirUi.color(context, R.color.kq_on_ink),
+                                         false, 0);
+        }
+        final boolean keyless = peerPubkey == null || peerPubkey.isEmpty() || peerPubkey.equals("-1");
+        final String toneKey = keyless ? (peerName == null ? "" : peerName) : peerPubkey;
+        return new PlaceholderColors(AirUi.color(context, R.color.kq_sunken),
+                                     AirUi.toneColor(context, AirModel.Tone.index(toneKey)), true,
+                                     AirUi.color(context, R.color.kq_line));
+    }
+
+    /**
+     * The placeholder picture itself: the initials on a disc of the tile's colours with its hairline over it. These
+     * screens keep their circle, as the photos beside it are circles; the square tile comes with their move to Air.
+     */
+    private static Drawable placeholder_drawable(final Context context, @Nullable final String peerPubkey,
+                                                 @Nullable final String peerName, final int sizePx, final int fontPx,
+                                                 final boolean own)
+    {
+        final PlaceholderColors colors = placeholder_colors(context, peerPubkey, peerName, own);
+        final TextDrawable initials = TextDrawable.builder().beginConfig().width(sizePx).height(sizePx)
+                .textColor(colors.ink).bold().fontSize(fontPx).endConfig()
+                .buildRound(peer_initials(peerName, peerPubkey), colors.ground);
+        final Drawable placeholder;
+        if (colors.outlined)
+        {
+            final GradientDrawable line = new GradientDrawable();
+            line.setShape(GradientDrawable.OVAL);
+            line.setColor(Color.TRANSPARENT);
+            line.setStroke(Math.max(1, Math.round(context.getResources().getDimension(R.dimen.kq_stroke_hairline))),
+                           colors.outline);
+            placeholder = new LayerDrawable(new Drawable[]{initials, line});
+        }
+        else
+        {
+            placeholder = initials;
+        }
+        placeholder.setBounds(0, 0, sizePx, sizePx);
+        return placeholder;
     }
 
     private static String peer_initials(final String peerName, final String peerPubkey)

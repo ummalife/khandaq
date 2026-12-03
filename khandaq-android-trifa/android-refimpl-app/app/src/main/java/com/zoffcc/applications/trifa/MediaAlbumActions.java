@@ -10,6 +10,7 @@ import com.zoffcc.applications.sorm.Message;
 import org.khandaq.messenger.R;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import static com.zoffcc.applications.trifa.HelperGeneric.display_toast;
@@ -166,8 +167,38 @@ final class MediaAlbumActions
         {
             return;
         }
+        save(context, cells(context, album));
+    }
+
+    /**
+     * KHANDAQ (task 14, 03.12.2026): Save of the item a viewer of an album shows ({@code row}, a Message or a
+     * GroupMessage), put into the gallery the way Save all puts each item there, on every version of Android.
+     */
+    static void saveOne(final Context context, final Object row)
+    {
+        final MediaAlbumUi.Cell cell;
+        if (row instanceof Message)
+        {
+            cell = MediaAlbumUi.Cell.ofDirect(context, (Message) row);
+        }
+        else if (row instanceof GroupMessage)
+        {
+            cell = MediaAlbumUi.Cell.ofGroup(context, (GroupMessage) row);
+        }
+        else
+        {
+            return;
+        }
+        save(context, Collections.singletonList(cell));
+    }
+
+    /**
+     * Save all and Save of one item: what of {@code cells} came and is here goes into the gallery, off the main
+     * thread.
+     */
+    private static void save(final Context context, final List<MediaAlbumUi.Cell> cells)
+    {
         final Context app = context.getApplicationContext();
-        final List<MediaAlbumUi.Cell> cells = cells(context, album);
         new Thread(() -> {
             int saved = 0;
             int failed = 0;

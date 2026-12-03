@@ -14,6 +14,8 @@ import android.widget.FrameLayout;
 import android.widget.RelativeLayout;
 import android.widget.TextView;
 
+import androidx.annotation.Nullable;
+
 import com.github.chrisbanes.photoview.PhotoView;
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.Message;
@@ -107,6 +109,37 @@ final class MediaAlbumViewer
         {
             ChatMediaHelper.openGroupMessageMedia(context, (GroupMessage) row, null);
         }
+    }
+
+    /**
+     * KHANDAQ (task 14, 03.12.2026): what saves the item of an album {@code activity} shows into the gallery, as Save
+     * all does (MediaAlbumActions.saveOne); null for a viewer of no album, and for an item of ours, which Save all
+     * leaves out as well.
+     */
+    @Nullable
+    static Runnable saveOf(final Activity activity)
+    {
+        final Pages page = SHOWN.get(activity);
+        if (page == null)
+        {
+            return null;
+        }
+        final Object row = page.rows.get(page.at);
+        return savable(row) ? () -> MediaAlbumActions.saveOne(activity, row) : null;
+    }
+
+    /** Whether Save puts {@code row} into the gallery: an item of theirs; the viewer pages only what is here. */
+    static boolean savable(@Nullable final Object row)
+    {
+        if (row instanceof Message)
+        {
+            return ((Message) row).direction != 1;
+        }
+        if (row instanceof GroupMessage)
+        {
+            return ((GroupMessage) row).direction != 1;
+        }
+        return false;
     }
 
     /** The id of the message an image viewer shows, from its cache key ("path#id"); -1 when it has none. */

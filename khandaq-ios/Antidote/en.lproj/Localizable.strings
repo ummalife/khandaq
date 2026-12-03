@@ -280,7 +280,7 @@
 /* About screen menu */
 "settings_toxcore_version" = "Toxcore Version";
 /* About screen menu */
-"settings_acknowledgements" = "Acknowledgements";
+"settings_acknowledgements" = "Licenses";
 /* Settings screen menu */
 "settings_autodownload_images" = "Download attachments";
 /* Settings screen menu */

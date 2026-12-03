@@ -91,6 +91,23 @@ class AirSettingsTests: XCTestCase {
                           "air_settings_restore_network", "air_settings_calls", "air_settings_sounds"])
     }
 
+    /// KHANDAQ (task 19C, SET-14): the licences are Licenses on every client, in the words of the four languages;
+    /// iOS said Acknowledgements, Android Open source licenses and the desktop License.
+    func testTheLicencesAreLicensesInEveryLanguage() throws {
+        let expected = ["en": "Licenses", "ru": "Лицензии", "ar": "التراخيص", "zh": "许可证"]
+        for language in AppLanguage.supportedCodes {
+            let path = try XCTUnwrap(Bundle.main.path(forResource: "Localizable", ofType: "strings", inDirectory: nil,
+                                                      forLocalization: language), language)
+            let table = try XCTUnwrap(NSDictionary(contentsOfFile: path) as? [String: String], language)
+            XCTAssertEqual(table["settings_acknowledgements"], expected[language], language)
+        }
+        let about = SettingsAboutController(theme: ThemeAppearance.resolvedTheme())
+        about.loadViewIfNeeded()
+        let licences = try XCTUnwrap(about.view.allSubviews.compactMap { $0 as? AirSettingRow }
+                                         .first { $0.accessibilityIdentifier == "settings.about.licences" })
+        XCTAssertEqual(licences.titleLabel.text, String(localized: "settings_acknowledgements"))
+    }
+
     /// KHANDAQ (task 19C, G-20): Help > FAQ opens the questions of the site, as Android and the desktop do.
     func testTheFaqOpensTheQuestionsOfTheSite() {
         XCTAssertEqual(FAQController.url.absoluteString, "https://khandaq.org/#questions")

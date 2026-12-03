@@ -20,6 +20,14 @@ class ChatOutgoingFileCellSnapshotTest: CellSnapshotTest {
         verifyFileCell(ChatOutgoingFileCell(), model: model)
     }
 
+    /// KHANDAQ (UX-1, NET-01): ours into a group that waits on this device for our own node, with no network: no bar, and
+    /// the words of the line under the field.
+    func testWaitingInAGroupForOurOwnNode() {
+        let model = fileEntry(ChatOutgoingFileCellModel(), state: .loading)
+        ChatGroupController.waitForOwnNode(model, ownNode: .offline)
+        verifyFileCell(ChatOutgoingFileCell(), model: model)
+    }
+
     func testLoading() {
         verify(.loading, progress: 0.43)
     }

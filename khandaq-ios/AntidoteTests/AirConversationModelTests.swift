@@ -3019,6 +3019,144 @@ final class GroupOwnNodeHeaderTests: XCTestCase, GroupScreenTesting {
 }
 
 /**
+ KHANDAQ (UX-1, NET-01): our file that waits on this device for the group says the state of our own node while it is not
+ online, in the words of the line under the field, as on Android and the desktop, and follows our node on the screen as
+ it is; once our node is online it shows its bar and the size left, as before. Ours that moves says nothing of our node.
+ */
+final class GroupOwnNodeFileTests: XCTestCase, GroupScreenTesting {
+    fileprivate let lastRead: TimeInterval = 1_800_000_000
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+    private var ownNode: AirNetworkState = .connecting
+    private let offline = "Waits in transit: this phone has no network. It will go on its own"
+    private let connecting = "Waits in transit: the app is connecting. It will go on its own"
+
+    override func setUp() {
+        super.setUp()
+        ownNode = AirSelfNetwork.state
+        AirSelfNetwork.update(.direct)
+    }
+
+    override func tearDown() {
+        closeGroupScreen()
+        AirSelfNetwork.update(ownNode)
+        super.tearDown()
+    }
+
+    func testOurFileThatWaitsHereSaysOurOwnNodeUntilItIsBack() throws {
+        let (chat, realmManager) = try group()
+        let waiting = try storeOurFile("route-plan.pdf", at: lastRead - 60, waitsHere: true, in: chat, realmManager)
+        let moving = try storeOurFile("minutes.pdf", at: lastRead - 30, waitsHere: false, in: chat, realmManager)
+        let screen = try open(chat, realmManager)
+        settle(for: 0.1)
+        let left = AirByteSize.text(1_260_000) + " left"
+        XCTAssertTrue(try wordsOnScreen(of: waiting, in: screen).contains(left), "with our node online")
+
+        for (own, words) in [(AirNetworkState.offline, offline), (.connecting, connecting), (.restricted, connecting)] {
+            AirSelfNetwork.update(own)
+            settle(for: 0.1)
+            let shown = try wordsOnScreen(of: waiting, in: screen)
+            XCTAssertTrue(shown.contains(words), "\(own): \(shown)")
+            XCTAssertFalse(shown.contains(left), "\(own): \(shown)")
+            let theOther = try wordsOnScreen(of: moving, in: screen)
+            XCTAssertFalse(theOther.contains(words), "\(own), ours that moves: \(theOther)")
+        }
+
+        AirSelfNetwork.update(.direct)
+        settle(for: 0.1)
+        let back = try wordsOnScreen(of: waiting, in: screen)
+        XCTAssertTrue(back.contains(left), "our node back: \(back)")
+        XCTAssertFalse(back.contains(offline) || back.contains(connecting), "our node back: \(back)")
+    }
+
+    /// A screen that outlived its profile, with a file of ours that waits on it, leaves a change of our own node alone:
+    /// its entries are drawn with the submanagers, which it holds weakly, and drawing one again crashed on the nil.
+    func testAScreenWithoutItsSubmanagersLeavesItsWaitingFileAlone() throws {
+        let (chat, realmManager) = try group()
+        let waiting = try storeOurFile("route-plan.pdf", at: lastRead - 60, waitsHere: true, in: chat, realmManager)
+        let screen = try open(chat, realmManager)
+        settle(for: 0.1)
+        XCTAssertFalse(try wordsOnScreen(of: waiting, in: screen).isEmpty, "the file is not on the screen")
+        let groups: OCTSubmanagerGroups? = screen.submanagerGroups
+        // As once the profile has gone: the screen's weak hold on the groups is empty.
+        screen.submanagerGroups = nil
+        AirSelfNetwork.update(.offline)
+        AirSelfNetwork.update(.direct)
+        screen.submanagerGroups = groups
+        XCTAssertEqual(AirSelfNetwork.state, .direct)
+    }
+
+    /// A message gone from the profile on this thread is gone from the screen's source at once, and the table hears of it
+    /// on a later turn of the loop: a change of our own node in between leaves the rows alone, and once the table is told
+    /// the file says our node. The rows were reloaded at the places the table had, one of them past the end of the source.
+    /// The table is told here before the loop runs, as its update does (handleMessagesChange): a pass of its layout in
+    /// that window reads the source at the old places as well, which is no matter of this reload.
+    func testAChangeOfOurOwnNodeBeforeTheTableHearsOfAGoneMessageWaitsForIt() throws {
+        let (chat, realmManager) = try group()
+        let waiting = try storeOurFile("route-plan.pdf", at: lastRead - 60, waitsHere: true, in: chat, realmManager)
+        let newer = try store("Salaam", at: lastRead - 30, in: chat, realmManager)
+        let screen = try open(chat, realmManager)
+        settle(for: 0.1)
+        let table = try XCTUnwrap(screen.tableView)
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 2)
+
+        let realm: RLMRealm = realmManager.realm
+        try inOneWrite(realmManager) {
+            realm.delete(newer)
+        }
+        // The table has not heard of it yet: that is the moment this is about.
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 2)
+        XCTAssertEqual(screen.tableView(table, numberOfRowsInSection: 0), 1)
+        AirSelfNetwork.update(.offline)
+        table.reloadData()
+
+        settle(for: 0.1)
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 1)
+        let shown = try wordsOnScreen(of: waiting, in: screen)
+        XCTAssertTrue(shown.contains(offline), "\(shown)")
+    }
+
+    /// A file of ours as objcTox stores it as it is sent: moving, or kept here (groupPendingSend) until the group can get
+    /// it.
+    private func storeOurFile(_ name: String, at date: TimeInterval, waitsHere: Bool, in chat: OCTChat,
+                              _ realmManager: OCTRealmManager) throws -> OCTMessageAbstract {
+        let file = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file.fileName = name
+        file.fileSize = 1_260_000
+        file.internalFilePath = "Documents/own-node-tests/\(name)"
+        file.fileType = .loading
+        file.groupMsgIdHashHex = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+        let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = chat.uniqueIdentifier
+        message.dateInterval = date
+        message.sortTimestamp = date
+        message.groupPendingSend = waitsHere
+        message.messageFile = file
+        realmManager.add(message)
+        return message
+    }
+
+    /// The words of the labels of `message`'s entry as the screen shows it now: the cell on the screen, not one made
+    /// again for the test.
+    private func wordsOnScreen(of message: OCTMessageAbstract, in screen: ChatGroupController) throws -> [String] {
+        let table = try XCTUnwrap(screen.tableView)
+        let display = try XCTUnwrap((0..<table.numberOfRows(inSection: 0)).first {
+            screen.messageEntry(atDisplayIndex: $0).message.uniqueIdentifier == message.uniqueIdentifier
+        }, "the feed has no such entry")
+        let cell = try XCTUnwrap(table.cellForRow(at: IndexPath(row: display, section: 0)), "the entry is not on the screen")
+        func words(_ view: UIView) -> [String] {
+            guard !view.isHidden else {
+                return []
+            }
+            return [(view as? UILabel)?.text].compactMap { $0 } + view.subviews.flatMap(words)
+        }
+        return words(cell)
+    }
+}
+
+/**
  KHANDAQ (30.11.2026): a group screen that outlived its profile leaves a change of our own node alone. The screen holds
  its submanagers weakly; one an earlier test had left crashed on the nil when a later test switched our node online.
  */

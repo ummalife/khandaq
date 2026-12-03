@@ -671,8 +671,25 @@ release. Nothing is listed as tested without a run.
   desktop says it (FileNote::WaitsOwnNode); once our node is online, "Goes when the group is online" as before. No new
   words: the two lines are there in English, Russian, Arabic and Chinese. The rows of the files that wait are drawn
   again when our node changes, from the self connection of toxcore, Android's network and the delivery watchdog's tick.
-  iOS draws such a file as one that moves, with its bar at the start and the size left, and no words of our node (its
-  entry is Loading; read in the code, not run): a commit of its own gives it these words. Checked by the unit tests on
-  the JVM, run twice: the words for each state of our node, ours and theirs (OwnNodeGroupFileWordsTest), the list of the
+  iOS says the same since the next note: the same on all three. Checked by the unit tests on the JVM, run twice: the words for each state of our node, ours and theirs (OwnNodeGroupFileWordsTest), the list of the
   files that wait, and the wiring of the entry and of the redraw; red on the code before it (the old line, among the
   mutants); five mutants, each killed; the whole suite once. Not used by hand: no emulator, no phone, no TalkBack.
+- NET-01 on iOS, the words of a file into a group that waits for our own node (UX-1, 3 December; head-and-field, "Our
+  own node is off or connecting"; the words of the desktop and of Android): such a file, kept on the phone until the
+  group can get it (groupPendingSend), was drawn as one that moves, with its bar at the start and the size left, though
+  nothing moves and nothing is known of the members while our node is not online. It has no bar now and says that it
+  waits in transit, in the words of the line under the field: "Waits in transit: this phone has no network. It will go
+  on its own", or "Waits in transit: the app is connecting. It will go on its own" while our node connects or the
+  network is restricted; once our node is online it is drawn as before. No new strings: the two lines are there in
+  English, Russian, Arabic and Chinese. The same on all three. The visible entries of such files are drawn again when
+  our node changes, but not on a screen that outlived its profile (it crashed on the submanagers it holds weakly, in a
+  run of the tests), and not while the table has not heard of a change of its source (a write on this thread is in the
+  source at once and told to the table on a later turn of the loop; the change reloads the table then). Not changed: an
+  item of an album that waits keeps its tile; once our node is online such a file shows its bar and the size left,
+  where Android says "Goes when the group is online" and the desktop "Waits for someone in the group to come online".
+  Checked by the unit tests on the simulator, run twice: the words for each state of our node in four languages
+  (AirFileEntryTests); a group's screen with a file that waits and one that moves following our node, a screen without
+  its submanagers, and a message gone before the table heard of it (GroupOwnNodeFileTests); the entry in the light, in
+  the dark and from the right (ChatOutgoingFileCellSnapshotTest); red on the code before it; ten mutants, each killed
+  (the one without the guard of a screen that outlived its profile by the crash it guards against); the whole suite
+  once. Not used by hand: no phone, no VoiceOver.

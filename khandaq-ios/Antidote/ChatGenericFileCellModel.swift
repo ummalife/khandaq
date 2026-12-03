@@ -58,6 +58,9 @@ class ChatGenericFileCellModel: ChatMovableDateCellModel {
     /// in a group.
     var personName: String?
     var personOnline = true
+    /// KHANDAQ (UX-1, NET-01): the state of our own node while our file into a group waits on this device for it
+    /// (ChatGroupController.waitForOwnNode): the entry says it in the words of the line under the field. Nil otherwise.
+    var ownNodeWait: AirNetworkState?
     /// The share already moved, for the bar before the first progress report (a group keeps it).
     var transferProgress: Float = 0
 

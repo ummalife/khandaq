@@ -31,6 +31,7 @@ class ChatGenericFileCell: ChatMovableDateCell {
     private var fileModel: ChatGenericFileCellModel?
     private var personName: String?
     private var personOnline = true
+    private var ownNodeWait: AirNetworkState?
 
     /// The way the file goes; ChatOutgoingFileCell says false.
     var isIncoming: Bool {
@@ -151,6 +152,7 @@ class ChatGenericFileCell: ChatMovableDateCell {
         openHandle = fileModel.openHandle
         personName = fileModel.personName
         personOnline = fileModel.personOnline
+        ownNodeWait = fileModel.ownNodeWait
 
         let isVoice = fileModel.isVoiceMessage
         // KHANDAQ (tester 8263): a voice note, or an audio file, which keeps its name row under the player.
@@ -504,7 +506,8 @@ private extension ChatGenericFileCell {
                                      progress: progress,
                                      available: availableActions(),
                                      personName: personName,
-                                     personOnline: personOnline)
+                                     personOnline: personOnline,
+                                     ownNodeWait: ownNodeWait)
     }
 
     func entryStatus() -> AirEntryStatus {

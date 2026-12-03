@@ -174,7 +174,8 @@ public class Aboutpage extends AirScreenActivity
     private void addLegalSection()
     {
         final AirSettingRow licences = new AirSettingRow(this, getString(R.string.Aboutpage_opensource), true);
-        licences.setOnClickListener(v -> openUrl(KhandaqSupport.LICENSES_URL));
+        // KHANDAQ (task 19C, SET-14): the licences are read in the app, offline, as on iOS; no page of the site.
+        licences.setOnClickListener(v -> AirLongTextActivity.openLicenses(this));
         final AirSettingRow tox = new AirSettingRow(this, getString(R.string.Aboutpage_6), true);
         tox.setOnClickListener(v -> openUrl(KhandaqSupport.TOX_INFO_URL));
         AirScreenKit.addSection(column, getString(R.string.about_section_legal), getString(R.string.Aboutpage_license),

@@ -49,6 +49,10 @@ Full SPDX: `khandaq-desktop/LICENSES/`
 | SQLCipher | BSD-style |
 | WebRTC (native-audio) | BSD-style | `LICENSE_THIRD_PARTY` |
 
+The app shows every library of its build, the native ones and the texts of their licences in Settings > About >
+Licenses, from `app/src/main/assets/licenses.txt`; a unit test (`SettingsLicensesTest`) fails when `build.gradle`
+takes a library that list does not name.
+
 ---
 
 ## Android aTox (khandaq-android) — upstream snapshot, not primary

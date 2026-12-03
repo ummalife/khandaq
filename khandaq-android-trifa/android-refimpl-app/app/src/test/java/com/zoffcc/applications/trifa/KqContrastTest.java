@@ -23,9 +23,9 @@ public class KqContrastTest
 {
     private static final String VECTORS = "../../../tools/appearance/theme_vectors.json";
     /** build_theme_vectors.py: a client's ratio passes within 0.01 of the vector's. */
-    private static final double RATIO_TOLERANCE = 0.01;
+    static final double RATIO_TOLERANCE = 0.01;
 
-    private static JsonObject vectors() throws IOException
+    static JsonObject vectors() throws IOException
     {
         final File file = new File(VECTORS);
         assertTrue("read from the repository: " + file.getAbsolutePath(), file.isFile());
@@ -34,7 +34,7 @@ public class KqContrastTest
     }
 
     /** #rrggbb or #rrggbbaa as derive.py parses it, to an ARGB int. */
-    private static int argb(final String hex)
+    static int argb(final String hex)
     {
         final String digits = hex.substring(1);
         final int rgb = Integer.parseInt(digits.substring(0, 6), 16);

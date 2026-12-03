@@ -873,21 +873,6 @@ public class TrifaToxService extends Service
 
                 final int new_privacy_state = tox_group_get_privacy_state(group_numbers[conf_]);
                 update_group_in_db_privacy_state(group_identifier, new_privacy_state);
-
-                try
-                {
-                    if (group_message_list_activity != null)
-                    {
-                        if (group_message_list_activity.get_current_group_id().equals(group_identifier))
-                        {
-                            group_message_list_activity.set_group_connection_status_icon();
-                        }
-                    }
-                }
-                catch (Exception e)
-                {
-                    e.printStackTrace();
-                }
             }
         }
 
@@ -1898,10 +1883,6 @@ public class TrifaToxService extends Service
         {
             check_outbox();
         }
-
-        // KHANDAQ (redesign, stage 2): the hours each contact is online, for the chat's day strip. Throttled
-        // inside to one pass every five minutes.
-        AirContactMarks.tick();
     }
 
     private void start_queued_filetransfers()

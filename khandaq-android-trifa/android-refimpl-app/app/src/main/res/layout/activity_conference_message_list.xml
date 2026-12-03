@@ -89,18 +89,6 @@
                     android:text=""
                     android:visibility="gone"></TextView>
 
-                <ImageButton
-                    android:id="@+id/ml_phone_icon"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:layout_gravity="center_vertical"
-                    android:layout_margin="7dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:clickable="true"
-                    android:onClick="start_call_to_friend"
-                    android:padding="7dp"
-                    android:scaleType="centerInside"
-                    android:src="@drawable/circle_orange" />
 
 
             </LinearLayout>

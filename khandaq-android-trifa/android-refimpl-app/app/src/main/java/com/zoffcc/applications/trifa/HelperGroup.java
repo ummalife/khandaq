@@ -195,21 +195,6 @@ public class HelperGroup
             //HelperGeneric.logI(TAG, "add_conference_wrapper:error=" + conference_num + " joining conference");
         }
 
-        try
-        {
-            if (group_message_list_activity != null)
-            {
-                if (group_message_list_activity.get_current_group_id().equalsIgnoreCase(group_identifier))
-                {
-                    group_message_list_activity.set_group_connection_status_icon();
-                }
-            }
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-        }
-
         // save tox savedate file
         HelperGeneric.update_savedata_file_wrapper();
         // KHANDAQ (0.2.64): a group joined or created: friends online learn our presence in it (190/02).

@@ -15,16 +15,13 @@ import java.util.Set;
 import java.util.TimeZone;
 
 import static com.zoffcc.applications.trifa.AirConversationModel.ComposeHint;
-import static com.zoffcc.applications.trifa.AirConversationModel.DayHint;
 import static com.zoffcc.applications.trifa.AirConversationModel.DayKind;
-import static com.zoffcc.applications.trifa.AirConversationModel.DayStrip;
 import static com.zoffcc.applications.trifa.AirConversationModel.EntryStatus;
 import static com.zoffcc.applications.trifa.AirConversationModel.GroupSighting;
 import static com.zoffcc.applications.trifa.AirConversationModel.LinkState;
 import static com.zoffcc.applications.trifa.AirConversationModel.PresenceLine;
 import static com.zoffcc.applications.trifa.AirConversationModel.RunKey;
 import static com.zoffcc.applications.trifa.AirModel.Reach;
-import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
@@ -38,7 +35,6 @@ import static org.junit.Assert.assertTrue;
 public class AirConversationModelTest
 {
     private static final TimeZone UTC = TimeZone.getTimeZone("UTC");
-    private static final TimeZone KOLKATA = TimeZone.getTimeZone("Asia/Kolkata");
 
     private static long at(final TimeZone zone, final int year, final int month, final int day, final int hour,
                            final int minute, final int second)
@@ -52,11 +48,6 @@ public class AirConversationModelTest
     private static long utc(final int year, final int month, final int day, final int hour, final int minute)
     {
         return at(UTC, year, month, day, hour, minute, 0);
-    }
-
-    private static long hourStart(final int year, final int month, final int day, final int hour)
-    {
-        return utc(year, month, day, hour, 0) / 1000L;
     }
 
     // ---- entry status ----
@@ -152,19 +143,6 @@ public class AirConversationModelTest
         assertEquals("بلال", AirConversationModel.shortName("بلال الحبشي"));
     }
 
-    /** Inbox #80: one person as two contacts, "Isa Windows" and "Isa MacOS", told apart under the field. */
-    @Test
-    public void hint_name_is_the_whole_name()
-    {
-        assertEquals("Isa Windows", AirConversationModel.hintName("Isa Windows"));
-        assertEquals("Isa MacOS", AirConversationModel.hintName("  Isa MacOS \n"));
-        assertEquals("Amina", AirConversationModel.hintName("Amina"));
-        assertEquals("بلال الحبشي", AirConversationModel.hintName(" بلال الحبشي "));
-        assertEquals("", AirConversationModel.hintName("   "));
-        assertEquals("", AirConversationModel.hintName(""));
-        assertEquals("", AirConversationModel.hintName(null));
-    }
-
     // ---- day marks ----
 
     @Test
@@ -203,24 +181,19 @@ public class AirConversationModelTest
     @Test
     public void presence_line_cases()
     {
-        final long since = utc(2026, 11, 11, 9, 40);
-
-        assertEquals(PresenceLine.Kind.TYPING, PresenceLine.of(Reach.DIRECT, since, true).kind);
-        assertEquals(PresenceLine.Kind.TYPING, PresenceLine.of(Reach.RELAY, null, true).kind);
+        assertEquals(PresenceLine.Kind.TYPING, PresenceLine.of(Reach.DIRECT, true).kind);
+        assertEquals(PresenceLine.Kind.TYPING, PresenceLine.of(Reach.RELAY, true).kind);
         // Typing from someone who is not linked is stale: the line says when they were seen.
-        assertEquals(PresenceLine.Kind.AWAY, PresenceLine.of(Reach.away(1500), null, true).kind);
+        assertEquals(PresenceLine.Kind.AWAY, PresenceLine.of(Reach.away(1500), true).kind);
 
-        final PresenceLine direct = PresenceLine.of(Reach.DIRECT, since, false);
-        assertEquals(PresenceLine.Kind.DIRECT_SINCE, direct.kind);
-        assertEquals(since, direct.sinceMs);
-        assertEquals(PresenceLine.Kind.DIRECT, PresenceLine.of(Reach.DIRECT, null, false).kind);
-        assertEquals(PresenceLine.Kind.RELAY_SINCE, PresenceLine.of(Reach.RELAY, since, false).kind);
-        assertEquals(PresenceLine.Kind.RELAY, PresenceLine.of(Reach.RELAY, null, false).kind);
-        assertEquals(PresenceLine.Kind.PENDING, PresenceLine.of(Reach.PENDING, since, false).kind);
-        assertEquals(PresenceLine.Kind.CONNECTING, PresenceLine.of(Reach.CONNECTING, null, false).kind);
-        assertEquals(PresenceLine.Kind.EMPTY, PresenceLine.of(Reach.group(4), null, false).kind);
-        assertEquals(PresenceLine.Kind.EMPTY, PresenceLine.of(Reach.LOCAL, null, true).kind);
-        assertEquals(PresenceLine.Kind.EMPTY, PresenceLine.of(null, null, false).kind);
+        // KHANDAQ (task 19A, MSG-22): plain "online", with no "since" and nothing of the link.
+        assertEquals(PresenceLine.Kind.ONLINE, PresenceLine.of(Reach.DIRECT, false).kind);
+        assertEquals(PresenceLine.Kind.ONLINE, PresenceLine.of(Reach.RELAY, false).kind);
+        assertEquals(PresenceLine.Kind.PENDING, PresenceLine.of(Reach.PENDING, false).kind);
+        assertEquals(PresenceLine.Kind.CONNECTING, PresenceLine.of(Reach.CONNECTING, false).kind);
+        assertEquals(PresenceLine.Kind.EMPTY, PresenceLine.of(Reach.group(4), false).kind);
+        assertEquals(PresenceLine.Kind.EMPTY, PresenceLine.of(Reach.LOCAL, true).kind);
+        assertEquals(PresenceLine.Kind.EMPTY, PresenceLine.of(null, false).kind);
 
         // awayText thresholds, as AirPresenceLine.awayText on iOS.
         assertAway(0, AirModel.AwayWords.Unit.JUST_NOW, 0);
@@ -233,12 +206,12 @@ public class AirConversationModelTest
         assertAway(86400, AirModel.AwayWords.Unit.DAYS, 1);
         assertAway(86400 * 7 - 1, AirModel.AwayWords.Unit.DAYS, 6);
         assertAway(86400 * 7, AirModel.AwayWords.Unit.LONG_AGO, 0);
-        assertEquals(AirModel.AwayWords.Unit.LONG_AGO, PresenceLine.of(Reach.AWAY_LONG_AGO, null, false).away.unit);
+        assertEquals(AirModel.AwayWords.Unit.LONG_AGO, PresenceLine.of(Reach.AWAY_LONG_AGO, false).away.unit);
     }
 
     private static void assertAway(final long seconds, final AirModel.AwayWords.Unit unit, final long amount)
     {
-        final PresenceLine line = PresenceLine.of(Reach.away(seconds), null, false);
+        final PresenceLine line = PresenceLine.of(Reach.away(seconds), false);
         assertEquals(PresenceLine.Kind.AWAY, line.kind);
         assertEquals(seconds + " s", unit, line.away.unit);
         assertEquals(seconds + " s", amount, line.away.amount);
@@ -249,16 +222,11 @@ public class AirConversationModelTest
     @Test
     public void compose_hint_cases()
     {
-        assertHint(ComposeHint.Kind.SAVED, ComposeHint.Dot.NONE, ComposeHint.make(true, true, Reach.LOCAL));
-        assertHint(ComposeHint.Kind.SAVED, ComposeHint.Dot.NONE, ComposeHint.make(true, false, Reach.DIRECT));
-        assertHint(ComposeHint.Kind.EMPTY, ComposeHint.Dot.NONE, ComposeHint.make(false, false, Reach.DIRECT));
-        assertHint(ComposeHint.Kind.LIVE, ComposeHint.Dot.LIVE, ComposeHint.make(false, true, Reach.DIRECT));
-        assertHint(ComposeHint.Kind.LIVE, ComposeHint.Dot.LIVE, ComposeHint.make(false, true, Reach.RELAY));
-        assertHint(ComposeHint.Kind.WAIT, ComposeHint.Dot.TRANSIT, ComposeHint.make(false, true, Reach.away(90)));
-        assertHint(ComposeHint.Kind.WAIT, ComposeHint.Dot.TRANSIT, ComposeHint.make(false, true, Reach.PENDING));
-        assertHint(ComposeHint.Kind.WAIT, ComposeHint.Dot.TRANSIT, ComposeHint.make(false, true, Reach.CONNECTING));
-        assertEquals(ComposeHint.make(false, true, Reach.DIRECT), ComposeHint.make(false, true, Reach.RELAY));
-        assertFalse(ComposeHint.make(false, true, Reach.DIRECT).equals(ComposeHint.make(false, true, Reach.PENDING)));
+        assertHint(ComposeHint.Kind.SAVED, ComposeHint.Dot.NONE, ComposeHint.make(true));
+        // KHANDAQ (task 19A, MSG-22): nothing about the person under the field: the line under the name says it.
+        assertHint(ComposeHint.Kind.EMPTY, ComposeHint.Dot.NONE, ComposeHint.make(false));
+        assertEquals(ComposeHint.make(false), ComposeHint.make(false));
+        assertFalse(ComposeHint.make(true).equals(ComposeHint.make(false)));
     }
 
     /**
@@ -281,8 +249,7 @@ public class AirConversationModelTest
         // A state added later is decided here too.
         assertEquals(5, AirModel.NetworkState.values().length);
         // The line of our node is not one of the person's.
-        assertFalse(ComposeHint.ownNode(AirModel.NetworkState.CONNECTING)
-                               .equals(ComposeHint.make(false, true, Reach.CONNECTING)));
+        assertFalse(ComposeHint.ownNode(AirModel.NetworkState.CONNECTING).equals(ComposeHint.make(false)));
         assertFalse(ComposeHint.ownNode(AirModel.NetworkState.OFFLINE)
                                .equals(ComposeHint.ownNode(AirModel.NetworkState.CONNECTING)));
     }
@@ -333,30 +300,18 @@ public class AirConversationModelTest
         assertEquals(-1, AirConversationModel.groupSeenIn(Reach.away(600), Collections.<GroupSighting>emptyList()));
         assertEquals(-1, AirConversationModel.groupSeenIn(Reach.away(600), null));
 
-        // The line under the field: the message waits for the direct link, with the dot of waiting.
-        assertHint(ComposeHint.Kind.WAIT_LINK, ComposeHint.Dot.TRANSIT,
-                   ComposeHint.make(false, true, Reach.away(600), true));
-        assertHint(ComposeHint.Kind.WAIT_LINK, ComposeHint.Dot.TRANSIT,
-                   ComposeHint.make(false, true, Reach.PENDING, true));
-        assertHint(ComposeHint.Kind.WAIT, ComposeHint.Dot.TRANSIT,
-                   ComposeHint.make(false, true, Reach.away(600), false));
-        // A link of their own, a removed contact, notes: as before.
-        assertHint(ComposeHint.Kind.LIVE, ComposeHint.Dot.LIVE, ComposeHint.make(false, true, Reach.DIRECT, true));
-        assertHint(ComposeHint.Kind.EMPTY, ComposeHint.Dot.NONE, ComposeHint.make(false, false, Reach.away(600), true));
-        assertHint(ComposeHint.Kind.SAVED, ComposeHint.Dot.NONE, ComposeHint.make(true, true, Reach.LOCAL, true));
-
         // The header: "online in «Family»" while not linked; as before once linked, or with no group.
-        final PresenceLine inGroup = PresenceLine.of(Reach.away(600), null, false, "Family");
+        final PresenceLine inGroup = PresenceLine.of(Reach.away(600), false, "Family");
         assertEquals(PresenceLine.Kind.IN_GROUP, inGroup.kind);
         assertEquals("Family", inGroup.group);
-        assertEquals(PresenceLine.Kind.IN_GROUP, PresenceLine.of(Reach.PENDING, null, false, "Family").kind);
-        assertEquals(PresenceLine.Kind.IN_GROUP, PresenceLine.of(Reach.CONNECTING, null, true, "Family").kind);
-        assertEquals(PresenceLine.Kind.DIRECT_SINCE, PresenceLine.of(Reach.DIRECT, 1000L, false, "Family").kind);
-        assertEquals(PresenceLine.Kind.TYPING, PresenceLine.of(Reach.RELAY, null, true, "Family").kind);
-        assertEquals(PresenceLine.Kind.AWAY, PresenceLine.of(Reach.away(600), null, false, "").kind);
-        assertEquals(PresenceLine.Kind.AWAY, PresenceLine.of(Reach.away(600), null, false).kind);
-        assertEquals(PresenceLine.Kind.EMPTY, PresenceLine.of(Reach.LOCAL, null, false, "Family").kind);
-        assertEquals("", PresenceLine.of(Reach.away(600), null, false).group);
+        assertEquals(PresenceLine.Kind.IN_GROUP, PresenceLine.of(Reach.PENDING, false, "Family").kind);
+        assertEquals(PresenceLine.Kind.IN_GROUP, PresenceLine.of(Reach.CONNECTING, true, "Family").kind);
+        assertEquals(PresenceLine.Kind.ONLINE, PresenceLine.of(Reach.DIRECT, false, "Family").kind);
+        assertEquals(PresenceLine.Kind.TYPING, PresenceLine.of(Reach.RELAY, true, "Family").kind);
+        assertEquals(PresenceLine.Kind.AWAY, PresenceLine.of(Reach.away(600), false, "").kind);
+        assertEquals(PresenceLine.Kind.AWAY, PresenceLine.of(Reach.away(600), false).kind);
+        assertEquals(PresenceLine.Kind.EMPTY, PresenceLine.of(Reach.LOCAL, false, "Family").kind);
+        assertEquals("", PresenceLine.of(Reach.away(600), false).group);
     }
 
     @Test
@@ -481,137 +436,12 @@ public class AirConversationModelTest
         assertEquals("", AirConversationModel.keyLines("", 4));
     }
 
-    // ---- the day strip ----
-
-    @Test
-    public void day_strip_shows_the_last_time_each_hour_came_round()
-    {
-        final long now = utc(2026, 11, 11, 10, 30);
-        final Set<Long> hours = new HashSet<>(Arrays.asList(
-                hourStart(2026, 11, 11, 9),
-                hourStart(2026, 11, 11, 10),
-                // Yesterday's 22 is still on the strip: 22 o'clock has not come round today yet.
-                hourStart(2026, 11, 10, 22),
-                // Yesterday's 8 is not: that cell already shows today's 8.
-                hourStart(2026, 11, 10, 8),
-                // Two days ago.
-                hourStart(2026, 11, 9, 23)));
-        final DayStrip strip = DayStrip.make(hours, now, UTC);
-
-        assertEquals(10, strip.nowHour);
-        assertTrue(strip.online[9]);
-        assertTrue(strip.online[10]);
-        assertTrue(strip.online[22]);
-        assertFalse(strip.online[8]);
-        assertFalse(strip.online[23]);
-        assertTrue(strip.hasMarks());
-        assertRanges(strip.ranges(), new int[]{9, 11}, new int[]{22, 23});
-
-        final DayStrip lateRun = DayStrip.make(new HashSet<>(Arrays.asList(hourStart(2026, 11, 10, 22),
-                                                                           hourStart(2026, 11, 10, 23),
-                                                                           hourStart(2026, 11, 11, 0))), now, UTC);
-        assertRanges(lateRun.ranges(), new int[]{0, 1}, new int[]{22, 24});
-
-        final DayStrip empty = DayStrip.make(Collections.<Long>emptySet(), now, UTC);
-        assertFalse(empty.hasMarks());
-        assertTrue(empty.ranges().isEmpty());
-        assertFalse(DayStrip.make(null, now, UTC).hasMarks());
-    }
-
-    @Test
-    public void hours_are_filed_by_the_start_of_the_local_clock_hour()
-    {
-        final long ms = at(KOLKATA, 2026, 11, 11, 10, 47, 12);
-        final long start = AirConversationModel.hourStartSeconds(ms, KOLKATA);
-        assertEquals(at(KOLKATA, 2026, 11, 11, 10, 0, 0) / 1000L, start);
-        // Half an hour off UTC: the start is not a multiple of 3600.
-        assertEquals(1800L, start % 3600L);
-        assertTrue(DayStrip.make(Collections.singleton(start), ms, KOLKATA).online[10]);
-        assertEquals(hourStart(2026, 11, 11, 10), AirConversationModel.hourStartSeconds(utc(2026, 11, 11, 10, 59), UTC));
-    }
-
-    // ---- best hours ----
-
-    @Test
-    public void best_hours_need_two_days_and_take_the_longest_top_run()
-    {
-        final long now = utc(2026, 11, 11, 18, 0);
-
-        // One day only: the strip already says it.
-        assertNull(AirConversationModel.bestHours(set(hourStart(2026, 11, 11, 9), hourStart(2026, 11, 11, 10)), now, UTC));
-        // Two days, but no hour on both.
-        assertNull(AirConversationModel.bestHours(set(hourStart(2026, 11, 10, 9), hourStart(2026, 11, 11, 15)), now, UTC));
-        assertNull(AirConversationModel.bestHours(Collections.<Long>emptySet(), now, UTC));
-        assertNull(AirConversationModel.bestHours(null, now, UTC));
-
-        assertArrayEquals(new int[]{9, 11}, AirConversationModel.bestHours(set(
-                hourStart(2026, 11, 10, 9), hourStart(2026, 11, 10, 10),
-                hourStart(2026, 11, 11, 9), hourStart(2026, 11, 11, 10), hourStart(2026, 11, 11, 15)), now, UTC));
-
-        // The longest run of the top count wins; between equal runs, the first.
-        assertArrayEquals(new int[]{20, 23}, AirConversationModel.bestHours(set(
-                hourStart(2026, 11, 9, 7), hourStart(2026, 11, 10, 7),
-                hourStart(2026, 11, 9, 20), hourStart(2026, 11, 9, 21), hourStart(2026, 11, 9, 22),
-                hourStart(2026, 11, 10, 20), hourStart(2026, 11, 10, 21), hourStart(2026, 11, 10, 22)), now, UTC));
-        assertArrayEquals(new int[]{7, 8}, AirConversationModel.bestHours(set(
-                hourStart(2026, 11, 9, 7), hourStart(2026, 11, 10, 7),
-                hourStart(2026, 11, 9, 20), hourStart(2026, 11, 10, 20)), now, UTC));
-
-        // Counted in days, not marks: three days at 6 beat two days at 9 and 10.
-        assertArrayEquals(new int[]{6, 7}, AirConversationModel.bestHours(set(
-                hourStart(2026, 11, 8, 6), hourStart(2026, 11, 9, 6), hourStart(2026, 11, 10, 6),
-                hourStart(2026, 11, 9, 9), hourStart(2026, 11, 10, 9),
-                hourStart(2026, 11, 9, 10), hourStart(2026, 11, 10, 10)), now, UTC));
-
-        // Marks older than a week do not count.
-        assertNull(AirConversationModel.bestHours(set(hourStart(2026, 11, 3, 9), hourStart(2026, 11, 11, 9)), now, UTC));
-        assertArrayEquals(new int[]{9, 10}, AirConversationModel.bestHours(set(
-                hourStart(2026, 11, 4, 18), hourStart(2026, 11, 11, 9), hourStart(2026, 11, 10, 9)), now, UTC));
-
-        // Online around the clock: no best time.
-        final Set<Long> always = new HashSet<>();
-        for (int hour = 0; hour < 24; hour++)
-        {
-            always.add(hourStart(2026, 11, 9, hour));
-            always.add(hourStart(2026, 11, 10, hour));
-        }
-        assertNull(AirConversationModel.bestHours(always, now, UTC));
-        // Nineteen hours is still a best time; twenty is not.
-        final Set<Long> nineteen = new HashSet<>();
-        final Set<Long> twenty = new HashSet<>();
-        for (int hour = 0; hour < 20; hour++)
-        {
-            if (hour < 19)
-            {
-                nineteen.add(hourStart(2026, 11, 9, hour));
-                nineteen.add(hourStart(2026, 11, 10, hour));
-            }
-            twenty.add(hourStart(2026, 11, 9, hour));
-            twenty.add(hourStart(2026, 11, 10, hour));
-        }
-        assertArrayEquals(new int[]{0, 19}, AirConversationModel.bestHours(nineteen, now, UTC));
-        assertNull(AirConversationModel.bestHours(twenty, now, UTC));
-    }
-
-    @Test
-    public void day_hint_says_the_best_hours_then_the_ranges_then_nothing_yet()
-    {
-        final long now = utc(2026, 11, 11, 10, 30);
-        final DayStrip marked = DayStrip.make(set(hourStart(2026, 11, 11, 9)), now, UTC);
-        final DayStrip blank = DayStrip.make(Collections.<Long>emptySet(), now, UTC);
-        assertEquals(DayHint.BEST, DayHint.of(new int[]{7, 9}, marked));
-        assertEquals(DayHint.BEST, DayHint.of(new int[]{7, 9}, blank));
-        assertEquals(DayHint.RANGES, DayHint.of(null, marked));
-        assertEquals(DayHint.EMPTY, DayHint.of(null, blank));
-        assertEquals(DayHint.EMPTY, DayHint.of(null, null));
-    }
-
     @Test
     public void digits_follow_the_language_of_the_numbers_around_them()
     {
         final char arabicZero = '٠';
-        // "Last 24 hours: from 18:00 to 20:00" as Arabic formats it: the hours in Arabic-Indic digits from
-        // "%d", the "24" of the translation and the ":00" after each hour in 0 to 9.
+        // A line as Arabic formats it: the hours in Arabic-Indic digits from "%d", the "24" of the translation and
+        // the ":00" after each hour in 0 to 9.
         final String mixed = "آخر 24 ساعة: من ١٨:00";
         assertEquals("آخر ٢٤ ساعة: من ١٨:٠٠",
                      AirConversationModel.localDigits(mixed, arabicZero));
@@ -633,14 +463,5 @@ public class AirConversationModelTest
     private static Set<Long> set(final Long... values)
     {
         return new HashSet<>(Arrays.asList(values));
-    }
-
-    private static void assertRanges(final List<int[]> ranges, final int[]... expected)
-    {
-        assertEquals(expected.length, ranges.size());
-        for (int i = 0; i < expected.length; i++)
-        {
-            assertArrayEquals("range " + i, expected[i], ranges.get(i));
-        }
     }
 }

@@ -107,7 +107,7 @@ public class AirOwnNodeListTest
         assertTrue(own > 0);
         assertTrue(content.indexOf("final AirModel.NetworkState own = AirNetworkActivity.stateNow();") < own);
         assertTrue(content.contains("AirConversationModel.LinkState.of(reach);"));
-        assertTrue(content.contains("final boolean live = reach.isLive();"));
+        // KHANDAQ (task 19A, MSG-22): "online now" went with the day strip; the link is all the dossier says of it.
         assertFalse(content.contains("s.reach.isLive()"));
         assertFalse(content.contains("LinkState.of(s.reach)"));
 

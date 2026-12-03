@@ -237,7 +237,6 @@
     <string name="AddFriendActivity_4">Pas de ID</string>
     <string name="CallingActivity_0">Délai vidéo :</string>
     <string name="CallingActivity_23">Délai vidéo :</string>
-    <string name="ConferenceAudioActivity_10">Liste d\'utilisateur</string>
     <string name="ConferenceAudioActivity_17">Appuyer pour parler</string>
     <string name="ConferenceAudioActivity_18">parlant ...</string>
     <string name="GroupActivityActive">Actifs :</string>
@@ -454,7 +453,6 @@
     <string name="layout___ipaddress">IP :</string>
     <string name="MainActivity_manually_logged_out_true">activer</string>
     <string name="MainActivity_manually_logged_out_false">déconnexion</string>
-    <string name="MessageListActivity_longpress_to_record_audiomsg">Maintenir la touche appuyée pour enregistrer un message audio</string>
     <string name="pref_title_gainprocessing_active">gain du microphone</string>
     <string name="layout___report_issue">signaler un bogue ou un problème</string>
     <string name="title_activity_export">Exporter</string>

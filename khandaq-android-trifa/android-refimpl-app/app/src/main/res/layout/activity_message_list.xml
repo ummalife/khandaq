@@ -2,10 +2,11 @@
 <!--
     KHANDAQ (redesign, stage 2): the conversation with one person (design/redesign/02-plan.md, screens 5,
     6, 7, 10 and 16). From the top: the header (the person's tile, name and a chevron for the dossier, the
-    call button and the overflow menu), the presence band (the link mark, the presence line and the day
-    strip), the transcript, the "In transit" tray, the composer and the one-line hint under it. The
-    dossier drops over everything below the band. Every id and onClick handler of the old layout is
-    kept, so the activity and its helpers find the views they always did.
+    presence line under the name, the call button and the overflow menu), the transcript, the "In
+    transit" tray, the composer and the one-line hint under it. The dossier drops over everything below
+    the header. KHANDAQ (task 19A, MSG-22): no band under the bar; the presence is said in the title only.
+    Every id and onClick handler of the old layout is kept, so the activity and its helpers find the views
+    they always did.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -109,11 +110,15 @@
                             app:tint="@color/kq_ink_3" />
                     </LinearLayout>
 
+                    <!-- KHANDAQ (task 19A, MSG-22): the person's presence, the one place it is said
+                         ("online", "typing", "offline for 25 minutes"); the title reads it with the name. -->
                     <TextView
                         android:id="@+id/ml_presence_status"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
+                        android:fontFeatureSettings="tnum"
+                        android:importantForAccessibility="no"
                         android:maxLines="1"
                         android:text=""
                         android:textAlignment="viewStart"
@@ -183,73 +188,6 @@
                 android:visibility="gone" />
         </LinearLayout>
     </androidx.appcompat.widget.Toolbar>
-
-    <!-- The presence band: tapping it opens the dossier, like the name does. -->
-    <LinearLayout
-        android:id="@+id/air_chat_band"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@drawable/air_bg_band"
-        android:clickable="true"
-        android:focusable="true"
-        android:orientation="vertical"
-        android:paddingStart="@dimen/kq_space_16"
-        android:paddingTop="@dimen/kq_space_6"
-        android:paddingEnd="@dimen/kq_space_16"
-        android:paddingBottom="@dimen/kq_space_10"
-        android:visibility="gone">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <com.zoffcc.applications.trifa.AirLinkMarkView
-                android:id="@+id/air_chat_link"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
-
-            <TextView
-                android:id="@+id/air_chat_presence"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/kq_space_8"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:fontFeatureSettings="tnum"
-                android:maxLines="2"
-                android:textAlignment="viewStart"
-                android:textAppearance="@style/TextAppearance.KQ.Caption"
-                android:textColor="@color/kq_ink_2" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/kq_space_6"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <com.zoffcc.applications.trifa.AirDayStripView
-                android:id="@+id/air_chat_strip"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
-
-            <TextView
-                android:id="@+id/air_chat_strip_hint"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/kq_space_10"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:fontFeatureSettings="tnum"
-                android:maxLines="2"
-                android:textAlignment="viewStart"
-                android:textAppearance="@style/TextAppearance.KQ.Caption"
-                android:textColor="@color/kq_ink_3" />
-        </LinearLayout>
-    </LinearLayout>
 
     <View
         android:id="@+id/air_chat_rule"

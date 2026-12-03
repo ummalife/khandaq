@@ -99,10 +99,6 @@
     <!-- The conversation with one person (02-plan.md, screens 5, 6, 7, 10 and 16). Keys and wording
          as on iOS where the screen is the same. -->
     <string name="air_presence_typing">печатает</string>
-    <string name="air_presence_direct">в сети, связь напрямую</string>
-    <string name="air_presence_direct_since_format">в сети с %1$s, связь напрямую</string>
-    <string name="air_presence_relay">в сети, через ретранслятор</string>
-    <string name="air_presence_relay_since_format">в сети с %1$s, через ретранслятор</string>
     <string name="air_presence_pending">ждёт ответа на запрос</string>
     <string name="air_presence_in_group_format">в сети в группе «%1$s»</string>
     <string name="air_presence_away_just_now">не в сети меньше минуты</string>
@@ -125,27 +121,12 @@
         <item quantity="other">не в сети %1$d дня</item>
     </plurals>
     <string name="air_presence_away_long">не в сети больше недели</string>
-    <string name="air_link_direct">связь напрямую</string>
-    <string name="air_link_relay">связь через ретранслятор</string>
-    <string name="air_link_none">связи нет</string>
     <string name="air_path_relay">ретранслятор</string>
-    <string name="air_day_title">Сутки</string>
     <string name="air_day_today">Сегодня</string>
     <string name="air_day_yesterday">Вчера</string>
-    <string name="air_day_range_format">с %1$d до %2$d</string>
-    <string name="air_day_a11y_format">в сети %1$s</string>
-    <string name="air_day_a11y_none">отметок нет</string>
-    <string name="air_day_now_online">Сейчас в сети</string>
-    <string name="air_day_best_format">обычно в сети с %1$d до %2$d</string>
-    <string name="air_day_empty">отметок пока нет</string>
-    <string name="air_day_hint_ranges_format">в сети за сутки: %1$s</string>
-    <string name="air_day_note">Отметки ставит этот телефон, когда видит человека в сети. Они хранятся только здесь, семь дней.</string>
     <string name="air_delivery_sending">отправляется</string>
     <string name="air_delivery_failed">не отправлено</string>
     <string name="air_compose_placeholder">Сообщение</string>
-    <string name="air_compose_hint_live_format">Уйдёт сразу: %1$s в сети</string>
-    <string name="air_compose_hint_wait_format">Подождёт в пути: %1$s не в сети. Уйдёт само</string>
-    <string name="air_compose_hint_wait_link_format">Подождёт в пути: личная связь с %1$s ещё не установлена. Уйдёт само</string>
     <string name="air_compose_hint_self_connecting">Подождёт в пути: приложение подключается. Уйдёт само</string>
     <string name="air_compose_hint_self_offline">Подождёт в пути: у телефона нет сети. Уйдёт само</string>
     <string name="air_compose_hint_saved">Заметка останется только на этом устройстве</string>
@@ -193,14 +174,12 @@
     <string name="air_entry_read_more">Читать полностью</string>
     <string name="air_entry_read_more_hint">Открывает сообщение целиком</string>
     <string name="air_long_text_title">Сообщение</string>
-    <string name="air_chat_dossier_hint">Открывает досье: связь, сутки, ключ</string>
+    <string name="air_chat_dossier_hint">Открывает досье: связь, ключ</string>
     <string name="air_dossier_close_hint">Закрывает досье</string>
     <string name="air_dossier_link_title">Связь</string>
     <string name="air_dossier_link_direct">Напрямую, без ретранслятора.</string>
     <string name="air_dossier_link_relay">Через ретранслятор. Он передаёт зашифрованные сообщения и не видит, что в них.</string>
     <string name="air_dossier_link_none">Связи сейчас нет. Сообщения подождут в пути и уйдут сами.</string>
-    <string name="air_dossier_day_title">Последние сутки</string>
-    <string name="air_dossier_best_format">Лучше писать с %1$d до %2$d: в эти часы человек чаще всего в сети.</string>
     <string name="air_dossier_notifications_title">Уведомления</string>
     <string name="air_dossier_push_on_format">Доходят. Когда %1$s не в сети, телефон получает сигнал без текста и сам забирает сообщения.</string>
     <string name="air_dossier_push_off">Уведомлений не будет: приложение собеседника их не подключило. Сообщения дойдут, когда собеседник откроет Khandaq.</string>
@@ -329,34 +308,15 @@
         <item quantity="many">%1$d участников</item>
         <item quantity="other">%1$d участника</item>
     </plurals>
-    <string name="air_group_header_format">%1$s, %2$d в сети сейчас</string>
-    <string name="air_group_header_none_format">%1$s, сейчас в сети только вы</string>
+    <string name="air_group_header_format">%1$s, %2$d в сети</string>
+    <string name="air_group_header_none_format">%1$s, в сети только вы</string>
     <string name="air_group_header_offline_format">%1$s, нет связи с группой</string>
     <!-- KHANDAQ (inbox #105): a public group says no total; with somebody online it says air_reach_group_online -->
-    <string name="air_group_header_open_none">сейчас в сети только вы</string>
+    <string name="air_group_header_open_none">в сети только вы</string>
     <string name="air_group_header_open_offline">нет связи с группой</string>
     <string name="air_group_hint_offline">Нет связи с группой: сообщения подождут на этом устройстве и уйдут, когда связь появится</string>
     <string name="air_group_hint_alone">В группе пока только вы: пригласите людей из досье группы</string>
     <string name="air_group_hint_none">Сейчас никого нет в сети: участники получат сообщение, когда появятся</string>
-    <plurals name="air_group_hint_all_format">
-        <item quantity="one">Сразу получат все %1$d: все в сети</item>
-        <item quantity="few">Сразу получат все %1$d: все в сети</item>
-        <item quantity="many">Сразу получат все %1$d: все в сети</item>
-        <item quantity="other">Сразу получат все %1$d: все в сети</item>
-    </plurals>
-    <plurals name="air_group_hint_format">
-        <item quantity="one">Сразу получит %1$d из %2$d, остальные, когда появятся в сети</item>
-        <item quantity="few">Сразу получат %1$d из %2$d, остальные, когда появятся в сети</item>
-        <item quantity="many">Сразу получат %1$d из %2$d, остальные, когда появятся в сети</item>
-        <item quantity="other">Сразу получат %1$d из %2$d, остальные, когда появятся в сети</item>
-    </plurals>
-    <plurals name="air_group_hint_open_format">
-        <item quantity="one">Сразу получит %1$d, остальные, когда появятся в сети</item>
-        <item quantity="few">Сразу получат %1$d, остальные, когда появятся в сети</item>
-        <item quantity="many">Сразу получат %1$d, остальные, когда появятся в сети</item>
-        <item quantity="other">Сразу получат %1$d, остальные, когда появятся в сети</item>
-    </plurals>
-    <string name="air_group_hint_one_other">Второй участник в сети и получит сразу</string>
     <string name="air_group_dossier_hint">Открывает досье группы</string>
     <string name="air_group_read_only_observer">Только чтение. Вы наблюдатель: право писать может дать модератор.</string>
     <string name="air_group_read_only_moderators">Только чтение. Здесь пишут только модераторы и основатель.</string>

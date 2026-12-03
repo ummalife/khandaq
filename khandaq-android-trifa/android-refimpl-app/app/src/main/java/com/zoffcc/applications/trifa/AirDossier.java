@@ -69,11 +69,6 @@ final class AirDossier
         final AirConversationModel.LinkState link;
         final String initials;
         final String linkText;
-        final AirConversationModel.DayStrip strip;
-        final boolean nowOnline;
-        final String stripSpoken;
-        /** Empty when there is no best time yet. */
-        final String best;
         final String notifications;
         /** KHANDAQ (sounds v2, 30.11): the contact's muted_until. */
         final long mutedUntil;
@@ -88,9 +83,8 @@ final class AirDossier
         final boolean idLater;
 
         Content(final String name, final String statusLines, final int tone, final ChatBubbleUiHelper.AvatarMeta photo,
-                final AirConversationModel.LinkState link, final String linkText,
-                final AirConversationModel.DayStrip strip, final boolean nowOnline, final String stripSpoken,
-                final String best, final String notifications, final long mutedUntil,
+                final AirConversationModel.LinkState link, final String linkText, final String notifications,
+                final long mutedUntil,
                 final String chatSound, final String verification,
                 final boolean verified, final String key, final String copyLabel, final boolean idLater)
         {
@@ -101,10 +95,6 @@ final class AirDossier
             this.link = link;
             this.initials = AirModel.Initials.from(this.name);
             this.linkText = linkText;
-            this.strip = strip;
-            this.nowOnline = nowOnline;
-            this.stripSpoken = stripSpoken;
-            this.best = best == null ? "" : best;
             this.notifications = notifications;
             this.mutedUntil = mutedUntil;
             this.chatSound = ChatSound.of(chatSound);
@@ -138,8 +128,6 @@ final class AirDossier
     private final LinearLayout names;
     private final AirPathView path;
     private final TextView linkText;
-    private final AirDayStripView strip;
-    private final TextView best;
     private final TextView push;
     /** KHANDAQ (sounds v2, 30.11): the value of the row Notifications, and its row. */
     private final TextView mute;
@@ -190,8 +178,6 @@ final class AirDossier
         rename = activity.findViewById(R.id.air_dossier_rename);
         path = activity.findViewById(R.id.air_dossier_path);
         linkText = activity.findViewById(R.id.air_dossier_link_text);
-        strip = activity.findViewById(R.id.air_dossier_strip);
-        best = activity.findViewById(R.id.air_dossier_best);
         push = activity.findViewById(R.id.air_dossier_push);
         mute = activity.findViewById(R.id.air_dossier_mute);
         muteRow = activity.findViewById(R.id.air_dossier_mute_row);
@@ -208,9 +194,6 @@ final class AirDossier
         block = activity.findViewById(R.id.air_dossier_block);
         remove = activity.findViewById(R.id.air_dossier_remove);
         easeOut = AnimationUtils.loadInterpolator(activity, R.interpolator.kq_ease_out);
-        // The "24" of the heading in the digits of the axis under it.
-        final TextView dayTitle = activity.findViewById(R.id.air_dossier_day_title);
-        dayTitle.setText(AirUi.localDigits(activity, activity.getString(R.string.air_dossier_day_title)));
 
         for (final View button : new View[]{rename, verify, unverify, copy, qr,
                                             activity.findViewById(R.id.air_dossier_files), block, remove})
@@ -289,12 +272,6 @@ final class AirDossier
 
         path.configure(content.link, content.initials, content.name);
         linkText.setText(content.linkText);
-
-        strip.setStrip(content.strip, content.nowOnline);
-        strip.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
-        strip.setContentDescription(context.getString(R.string.air_day_title) + ": " + content.stripSpoken);
-        best.setText(content.best);
-        best.setVisibility(content.best.isEmpty() ? View.GONE : View.VISIBLE);
 
         push.setText(content.notifications);
         shownMutedUntil = content.mutedUntil;
@@ -632,7 +609,7 @@ final class AirDossier
         }
     }
 
-    /** The header and the band announce what a tap on them does now. */
+    /** The header announces what a tap on it does now. */
     static void describeToggle(final View view, final boolean isOpen)
     {
         ViewCompat.replaceAccessibilityAction(view, AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,

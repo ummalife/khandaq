@@ -30,10 +30,11 @@ import java.util.Map;
 
 /**
  * KHANDAQ (redesign, stage 3, E13): the group conversation's parts of the design, over the activity that
- * still runs the transcript, the composer's buttons and the calls. The header (the group's tile and name),
- * the band with "9 members, 4 online now", the line under the field about who gets it with the length
- * counter, and the bar in place of the field when you may only read. The rules are AirGroupModel's; this
- * only reads toxcore off the main thread and draws.
+ * still runs the transcript, the composer's buttons and the calls. The header (the group's tile and name,
+ * with "9 members, 4 online" under the name), the line under the field with what keeps a message from going
+ * and the length counter, and the bar in place of the field when you may only read. The rules are
+ * AirGroupModel's; this only reads toxcore off the main thread and draws. KHANDAQ (task 19A, GRP-14): no
+ * band under the bar; under the field only no connection, alone, or nobody online.
  */
 final class AirGroupPanel
 {
@@ -45,7 +46,7 @@ final class AirGroupPanel
     private final View infoTap;
     private final AirTileView tile;
     private final TextView name;
-    private final View band;
+    /** The line under the group's name: "128 members, 37 online". */
     private final TextView counts;
     private final View composer;
     private final EditText field;
@@ -137,7 +138,6 @@ final class AirGroupPanel
         name = activity.findViewById(R.id.ml_maintext);
         // One line that ends in an ellipsis (AirChatPanel says why).
         name.setSingleLine(true);
-        band = activity.findViewById(R.id.air_group_band);
         counts = activity.findViewById(R.id.air_group_counts);
         composer = activity.findViewById(R.id.emoji_bar);
         field = activity.findViewById(R.id.ml_new_message);
@@ -171,7 +171,7 @@ final class AirGroupPanel
         AirChatPanel.styleReplyBar(activity);
         AirChatPanel.styleVoiceBar(activity, GroupMessageListActivity.voiceRecordingUiHelper);
 
-        // The band and the line under the field each read as one sentence.
+        // The title and the line under the field each read as one sentence.
         counts.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         hint.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         counter.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -181,8 +181,6 @@ final class AirGroupPanel
         // as the iOS line does (AirComposeHintView).
         hint.setMaxLines(Integer.MAX_VALUE);
 
-        AirUi.markAsButton(band);
-        band.setOnClickListener(v -> activity.open_group_info_activity());
         AirUi.markAsButton(infoTap);
         AirUi.markAsButton(ask);
         ask.setOnClickListener(v -> askModerator());
@@ -460,7 +458,7 @@ final class AirGroupPanel
         // KHANDAQ (UX-1, 02.12.2026): while our own node is not online, nothing of the members' presence is known:
         // the line says the state of our node in the words of the Network screen, with no count (head-and-field,
         // "Our own node is off or connecting"). toxcore keeps a group connected for a while after the network goes,
-        // so the counts of before stood there, "6 online now" with no network.
+        // so the counts of before stood there, "6 online" with no network.
         final AirModel.NetworkState own = AirNetworkActivity.stateNow();
         final boolean nodeOnline = AirConversationModel.nodeOnline(own);
         final String header = nodeOnline ? headerText(activity, s.reach)
@@ -468,9 +466,6 @@ final class AirGroupPanel
         setText(counts, header);
         final boolean writes = s.right == AirGroupModel.ComposeRight.WRITE;
         // KHANDAQ (UX-1): the group's name stands isolated before our words (docs/NAMES.md §6.2).
-        final StringBuilder spoken = new StringBuilder(NameRules.isolate(s.title));
-        appendSentence(spoken, header);
-        setDescription(band, spoken.toString());
         final StringBuilder title = new StringBuilder(NameRules.isolate(s.title));
         appendSentence(title, header);
         setDescription(infoTap, title.toString());
@@ -518,8 +513,8 @@ final class AirGroupPanel
     }
 
     /**
-     * "9 members, 4 online now", or "52 online" in a public group: the line under the group's name, in the conversation
-     * and its dossier.
+     * "9 members, 4 online", or "52 online" in a public group: the line under the group's name, in the conversation and
+     * its dossier.
      */
     static String headerText(final Context context, final AirGroupModel.Reach reach)
     {
@@ -543,7 +538,11 @@ final class AirGroupPanel
         }
     }
 
-    /** The line under the field: who gets a message now (also the group dossier's note). */
+    /**
+     * The line under the field: what keeps a message from going now (also the group dossier's note); empty while it
+     * goes. KHANDAQ (task 19A, GRP-14): only the waiting kinds have words (docs/MEMBERS.md); who gets a message is
+     * the header's count and the dossier's.
+     */
     static String hintText(final Context context, final AirGroupModel.Reach reach)
     {
         switch (reach.hint())
@@ -555,17 +554,11 @@ final class AirGroupPanel
             case NOBODY:
                 return context.getString(R.string.air_group_hint_none);
             case ONE_OTHER:
-                return context.getString(R.string.air_group_hint_one_other);
             case ALL:
-                return context.getResources().getQuantityString(R.plurals.air_group_hint_all_format, reach.online,
-                                                                reach.online);
             case OPEN:
-                return context.getResources().getQuantityString(R.plurals.air_group_hint_open_format, reach.online,
-                                                                reach.online);
             case SOME:
             default:
-                return context.getResources().getQuantityString(R.plurals.air_group_hint_format, reach.online,
-                                                                reach.online, reach.recipients());
+                return "";
         }
     }
 
@@ -627,8 +620,9 @@ final class AirGroupPanel
             updateHintRow();
             return;
         }
-        setText(hint, hintText(activity, reach));
-        switch (reach.dot())
+        final String words = hintText(activity, reach);
+        setText(hint, words);
+        switch (words.isEmpty() ? AirConversationModel.ComposeHint.Dot.NONE : reach.dot())
         {
             case LIVE:
                 showDot(R.color.kq_live);

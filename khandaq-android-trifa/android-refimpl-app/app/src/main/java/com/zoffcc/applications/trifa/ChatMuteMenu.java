@@ -70,6 +70,30 @@ final class ChatMuteMenu
 
     static SoundWriter soundWriter = ChatMuteStore::setSoundAsync;
 
+    /** Where "Choose sound" and "Until a date and time" open their pickers. */
+    interface Pickers
+    {
+        void sound(Context context, Chat chat, Runnable changed);
+
+        void date(Context context, Chat chat, Runnable changed);
+    }
+
+    /** The phone's dialogs; KHANDAQ (task 19A): a test of a menu counts the pickers it opens. */
+    static Pickers pickers = new Pickers()
+    {
+        @Override
+        public void sound(final Context context, final Chat chat, final Runnable changed)
+        {
+            pickSound(context, chat, changed);
+        }
+
+        @Override
+        public void date(final Context context, final Chat chat, final Runnable changed)
+        {
+            pickDate(context, chat, changed);
+        }
+    };
+
     /** The fixed times' words, in the order of ChatMute.FOR_SECONDS. */
     @StringRes
     static final int[] FOR_WORDS = {R.string.air_mute_for_1h, R.string.air_mute_for_8h, R.string.air_mute_for_12h,
@@ -135,7 +159,7 @@ final class ChatMuteMenu
         {
             item(menu, ID_UNMUTE, order++, R.string.air_mute_unmute, () -> set(chat, 0L, changed));
         }
-        item(menu, ID_CHOOSE_SOUND, order++, R.string.air_chat_sound_choose, () -> pickSound(context, chat, changed));
+        item(menu, ID_CHOOSE_SOUND, order++, R.string.air_chat_sound_choose, () -> pickers.sound(context, chat, changed));
         final boolean off = ChatSound.NONE.equals(chat.chatSound);
         item(menu, ID_SOUND_OFF, order++, off ? R.string.air_chat_sound_on : R.string.air_chat_sound_off,
              () -> setSound(chat, off ? ChatSound.DEFAULT : ChatSound.NONE, changed));
@@ -149,7 +173,7 @@ final class ChatMuteMenu
             item(menu, ID_FOR + i, order++, FOR_WORDS[i],
                  () -> set(chat, ChatMute.forTime(seconds, ChatMute.nowSec()), changed));
         }
-        item(menu, ID_UNTIL_DATE, order++, R.string.air_mute_until_date, () -> pickDate(context, chat, changed));
+        item(menu, ID_UNTIL_DATE, order++, R.string.air_mute_until_date, () -> pickers.date(context, chat, changed));
         item(menu, ID_FOREVER, order, R.string.air_mute_forever, () -> set(chat, ChatMute.FOREVER, changed));
     }
 

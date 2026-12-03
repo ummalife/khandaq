@@ -227,7 +227,6 @@
     <string name="AddFriendActivity_4">Nessun ID</string>
     <string name="CallingActivity_0">Ritardo video:</string>
     <string name="CallingActivity_23">Ritardo video:</string>
-    <string name="ConferenceAudioActivity_10">Lista degli utenti</string>
     <string name="ConferenceAudioActivity_17">Premi per parlare</string>
     <string name="ConferenceAudioActivity_18">parlando ...</string>
     <string name="GroupActivityActive">Attivo:</string>
@@ -438,7 +437,6 @@
     <string name="layout___ipaddress">IP:</string>
     <string name="MainActivity_manually_logged_out_true">attivare</string>
     <string name="MainActivity_manually_logged_out_false">Disconnettersi</string>
-    <string name="MessageListActivity_longpress_to_record_audiomsg">Tenere premuto per registrare un messaggio audio</string>
     <string name="title_activity_export">Esportare</string>
     <string name="pref_title_gainprocessing_active">Guadagno dal microfono</string>
     <string name="pref_description_gainprocessing_active">regola automaticamente il guadagno del microfono per rendere il suono più forte.\nSe si verificano problemi durante le chiamate, provare a disattivare questa opzione</string>

@@ -219,7 +219,6 @@
     <string name="AddFriendActivity_4">Keine ID</string>
     <string name="CallingActivity_0">Videoverzögerung:</string>
     <string name="CallingActivity_23">Videoverzögerung:</string>
-    <string name="ConferenceAudioActivity_10">Benutzerliste</string>
     <string name="ConferenceAudioActivity_17">Drücken, um zu sprechen</string>
     <string name="ConferenceAudioActivity_18">reden ...</string>
     <string name="GroupActivityActive">Aktiv:</string>
@@ -426,7 +425,6 @@
     <string name="layout___group_peerlimit2">Teilnehmerlimit:</string>
     <string name="layout___group_peerlimit">Teilnehmerlimit</string>
     <string name="pref_title_notification_show_content">Inhalt der Benachrichtigung anzeigen</string>
-    <string name="MessageListActivity_longpress_to_record_audiomsg">langes Drücken, um eine Audio-Nachricht aufzunehmen</string>
     <string name="pref_description_notification_show_content">Anzeige des Nachrichtentextes und des Absenders in Benachrichtigungen</string>
     <string name="layout___ipaddress">IP:</string>
     <string name="MainActivity_manually_logged_out_true">aktivieren</string>

@@ -3,7 +3,6 @@ package com.zoffcc.applications.trifa;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -14,15 +13,13 @@ import java.util.TimeZone;
  * The conversation with one person (design/redesign/02-plan.md, screens 5, 6, 7, 10 and 16) as plain
  * values: the same rules as AirConversationModel.swift on iOS, case for case. Nothing here touches the
  * database or a view, so the rules (which state a message is in, where a run of one author starts, what
- * the header, the hint under the field and the day strip say) can be tested on their own. The chat
+ * the header and the hint under the field say) can be tested on their own. The chat
  * screen turns the values into words with its string resources.
  */
 final class AirConversationModel
 {
     /** Two messages of one author this far apart start a new run; less than it, they are of one. */
     static final long RUN_GAP_SECONDS = 300L;
-    /** How long the day strip and the best hours remember an hour: the last seven days. */
-    static final long KEEP_SECONDS = 7L * 86400L;
 
     private AirConversationModel()
     {
@@ -231,16 +228,6 @@ final class AirConversationModel
         return first.isEmpty() ? trimmed : first;
     }
 
-    /**
-     * KHANDAQ (inbox #80): the person in the line under the field, while they are online and while a message
-     * waits for them: the whole name, as the header shows it. One person may be two contacts ("Isa Windows",
-     * "Isa MacOS"), which the first word could not tell apart; the other lines keep the first word (shortName).
-     */
-    static String hintName(final String name)
-    {
-        return name == null ? "" : trimSpace(name);
-    }
-
     // ---- a contact seen in a group ----
 
     /**
@@ -266,8 +253,7 @@ final class AirConversationModel
      * KHANDAQ (inbox #81): where a contact with no link of their own is online. {@code groups} come in the order
      * of the chat list; the index of the first one we are connected to in which the member behind the contact is
      * online, -1 while the contact is linked to us ({@code reach.isLive()}) or when no group shows them. The header
-     * then says "online in «name»", the line under the field that the message waits for the direct link
-     * ({@link ComposeHint.Kind#WAIT_LINK}).
+     * then says "online in «name»".
      */
     static int groupSeenIn(final AirModel.Reach reach, final List<GroupSighting> groups)
     {
@@ -357,7 +343,7 @@ final class AirConversationModel
 
     // ---- the link and the presence line ----
 
-    /** How the link to the person looks right now: the mark beside the presence line, the dossier's path. */
+    /** How the link to the person looks right now: the dossier's path and its words, and the call screen's mark. */
     enum LinkState
     {
         DIRECT,
@@ -383,18 +369,16 @@ final class AirConversationModel
     }
 
     /**
-     * The quiet line under the name: "online since 9:40, direct", "offline for 25 minutes", "typing".
-     * {@code sinceMs} is when this device saw the person come online; without it the time is left out.
+     * The quiet line under the name in the title: "online", "offline for 25 minutes", "typing". KHANDAQ (task 19A,
+     * MSG-22): one plain "online", with no time since and no link: the link is the dossier's.
      */
     static final class PresenceLine
     {
         enum Kind
         {
             TYPING,
-            DIRECT,
-            DIRECT_SINCE,
-            RELAY,
-            RELAY_SINCE,
+            /** Linked to us, directly or through a relay. */
+            ONLINE,
             PENDING,
             CONNECTING,
             AWAY,
@@ -408,70 +392,64 @@ final class AirConversationModel
         }
 
         final Kind kind;
-        final long sinceMs;
         /** For {@link Kind#AWAY}: the unit and the number, at the thresholds of the list rows. */
         final AirModel.AwayWords away;
         /** For {@link Kind#IN_GROUP}: the group's name; empty otherwise. */
         final String group;
 
-        private PresenceLine(final Kind kind, final long sinceMs, final AirModel.AwayWords away)
+        private PresenceLine(final Kind kind, final AirModel.AwayWords away)
         {
-            this(kind, sinceMs, away, "");
+            this(kind, away, "");
         }
 
-        private PresenceLine(final Kind kind, final long sinceMs, final AirModel.AwayWords away, final String group)
+        private PresenceLine(final Kind kind, final AirModel.AwayWords away, final String group)
         {
             this.kind = kind;
-            this.sinceMs = sinceMs;
             this.away = away;
             this.group = group;
         }
 
-        static PresenceLine of(final AirModel.Reach reach, final Long onlineSinceMs, final boolean isTyping)
+        static PresenceLine of(final AirModel.Reach reach, final boolean isTyping)
         {
-            return of(reach, onlineSinceMs, isTyping, "");
+            return of(reach, isTyping, "");
         }
 
         /**
          * {@code groupName} (inbox #81): the group the person is online in while not linked to us
          * ({@link AirConversationModel#groupSeenIn}); empty when there is none.
          */
-        static PresenceLine of(final AirModel.Reach reach, final Long onlineSinceMs, final boolean isTyping,
-                               final String groupName)
+        static PresenceLine of(final AirModel.Reach reach, final boolean isTyping, final String groupName)
         {
             if (reach == null)
             {
-                return new PresenceLine(Kind.EMPTY, 0L, null);
+                return new PresenceLine(Kind.EMPTY, null);
             }
             if (isTyping && reach.isLive())
             {
-                return new PresenceLine(Kind.TYPING, 0L, null);
+                return new PresenceLine(Kind.TYPING, null);
             }
             // A person not linked to us: away, not answered yet, or still connecting.
             if (groupName != null && !groupName.isEmpty()
                 && (reach.kind == AirModel.Reach.Kind.AWAY || reach.kind == AirModel.Reach.Kind.PENDING
                     || reach.kind == AirModel.Reach.Kind.CONNECTING))
             {
-                return new PresenceLine(Kind.IN_GROUP, 0L, null, groupName);
+                return new PresenceLine(Kind.IN_GROUP, null, groupName);
             }
             switch (reach.kind)
             {
                 case DIRECT:
-                    return onlineSinceMs != null ? new PresenceLine(Kind.DIRECT_SINCE, onlineSinceMs, null)
-                                                 : new PresenceLine(Kind.DIRECT, 0L, null);
                 case RELAY:
-                    return onlineSinceMs != null ? new PresenceLine(Kind.RELAY_SINCE, onlineSinceMs, null)
-                                                 : new PresenceLine(Kind.RELAY, 0L, null);
+                    return new PresenceLine(Kind.ONLINE, null);
                 case PENDING:
-                    return new PresenceLine(Kind.PENDING, 0L, null);
+                    return new PresenceLine(Kind.PENDING, null);
                 case CONNECTING:
-                    return new PresenceLine(Kind.CONNECTING, 0L, null);
+                    return new PresenceLine(Kind.CONNECTING, null);
                 case AWAY:
-                    return new PresenceLine(Kind.AWAY, 0L, AirModel.AwayWords.of(reach.secondsAgo));
+                    return new PresenceLine(Kind.AWAY, AirModel.AwayWords.of(reach.secondsAgo));
                 case GROUP:
                 case LOCAL:
                 default:
-                    return new PresenceLine(Kind.EMPTY, 0L, null);
+                    return new PresenceLine(Kind.EMPTY, null);
             }
         }
     }
@@ -490,22 +468,16 @@ final class AirConversationModel
 
     // ---- the line under the field ----
 
-    /** The line under the message field: what happens to a message sent now. */
+    /**
+     * The line under the message field. KHANDAQ (task 19A, MSG-22): nothing of the person's presence, which the title
+     * says; only our own node while it is not online, and the note of Saved Messages.
+     */
     static final class ComposeHint
     {
         enum Kind
         {
             /** "The note stays on this device only." */
             SAVED,
-            /** "Goes out now: Amina is online." */
-            LIVE,
-            /** "Waits in transit: Yusuf is offline. It will go on its own". */
-            WAIT,
-            /**
-             * KHANDAQ (inbox #81): "Waits in transit: the direct link with Yusuf is not up yet. It will go on its
-             * own": no link of their own yet, but online in one of our groups.
-             */
-            WAIT_LINK,
             /**
              * KHANDAQ (UX-1, 02.12.2026): "Waits in transit: the app is connecting. It will go on its own": our own
              * node has a network and looks for the others, or a network lets nothing through (restricted).
@@ -513,10 +485,11 @@ final class AirConversationModel
             SELF_CONNECTING,
             /** KHANDAQ (UX-1): "Waits in transit: this phone has no network. It will go on its own". */
             SELF_OFFLINE,
-            /** The contact was removed: no line. */
+            /** A person's chat with our node online, and a contact that was removed: no line. */
             EMPTY
         }
 
+        /** The dot before the words; LIVE is a group's (AirGroupModel.Reach.dot). */
         enum Dot
         {
             LIVE,
@@ -533,32 +506,10 @@ final class AirConversationModel
             this.dot = dot;
         }
 
-        /** {@code contactExists} is false once the contact was removed. */
-        static ComposeHint make(final boolean isSaved, final boolean contactExists, final AirModel.Reach reach)
+        /** The line of a chat while our own node is online ({@link #ownNode} says it otherwise). */
+        static ComposeHint make(final boolean isSaved)
         {
-            return make(isSaved, contactExists, reach, false);
-        }
-
-        /**
-         * {@code inGroup} (inbox #81): the person, not linked to us, is online in one of our groups
-         * ({@link AirConversationModel#groupSeenIn}).
-         */
-        static ComposeHint make(final boolean isSaved, final boolean contactExists, final AirModel.Reach reach,
-                                final boolean inGroup)
-        {
-            if (isSaved)
-            {
-                return new ComposeHint(Kind.SAVED, Dot.NONE);
-            }
-            if (!contactExists)
-            {
-                return new ComposeHint(Kind.EMPTY, Dot.NONE);
-            }
-            if (reach != null && reach.isLive())
-            {
-                return new ComposeHint(Kind.LIVE, Dot.LIVE);
-            }
-            return new ComposeHint(inGroup ? Kind.WAIT_LINK : Kind.WAIT, Dot.TRANSIT);
+            return new ComposeHint(isSaved ? Kind.SAVED : Kind.EMPTY, Dot.NONE);
         }
 
         /**
@@ -745,184 +696,6 @@ final class AirConversationModel
         return lines.toString();
     }
 
-    // ---- the day strip ----
-
-    /**
-     * The 24 cells of the day strip. Each cell is a clock hour; it shows the most recent time that hour
-     * came round, so the hours after now belong to yesterday and the strip always covers the last day.
-     */
-    static final class DayStrip
-    {
-        /** Index 0 is the hour from midnight to one o'clock. */
-        final boolean[] online;
-        /** The current clock hour, outlined on the strip. */
-        final int nowHour;
-
-        private DayStrip(final boolean[] online, final int nowHour)
-        {
-            this.online = online;
-            this.nowHour = nowHour;
-        }
-
-        boolean hasMarks()
-        {
-            for (boolean on : online)
-            {
-                if (on)
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        /** {@code hours} holds the start of every hour the person was seen online, in seconds since 1970. */
-        static DayStrip make(final Set<Long> hours, final long nowMs, final TimeZone zone)
-        {
-            final Calendar now = calendar(zone, nowMs);
-            final int nowHour = now.get(Calendar.HOUR_OF_DAY);
-            final boolean[] online = new boolean[24];
-            for (int hour = 0; hour < 24; hour++)
-            {
-                final Calendar start = calendar(zone, nowMs);
-                if (hour > nowHour)
-                {
-                    start.add(Calendar.DAY_OF_MONTH, -1);
-                }
-                start.set(Calendar.HOUR_OF_DAY, hour);
-                start.set(Calendar.MINUTE, 0);
-                start.set(Calendar.SECOND, 0);
-                start.set(Calendar.MILLISECOND, 0);
-                online[hour] = hours != null && hours.contains(start.getTimeInMillis() / 1000L);
-            }
-            return new DayStrip(online, nowHour);
-        }
-
-        /** Runs of online hours as {from, to} on the clock: 7 to 9 is the hours 7 and 8. */
-        List<int[]> ranges()
-        {
-            final List<int[]> result = new ArrayList<>();
-            int start = -1;
-            for (int hour = 0; hour <= 24; hour++)
-            {
-                final boolean isOn = hour < 24 && online[hour];
-                if (isOn && start < 0)
-                {
-                    start = hour;
-                }
-                else if (!isOn && start >= 0)
-                {
-                    result.add(new int[]{start, hour});
-                    start = -1;
-                }
-            }
-            return result;
-        }
-    }
-
-    /**
-     * When the person is usually online, from the last week of hourly marks: the longest run of clock
-     * hours seen on the most days, as {from, to}. Needs marks on at least two different days, or it would
-     * only repeat the strip; null when there is no such time.
-     */
-    static int[] bestHours(final Set<Long> hours, final long nowMs, final TimeZone zone)
-    {
-        if (hours == null || hours.isEmpty())
-        {
-            return null;
-        }
-        final double weekAgo = nowMs / 1000.0 - KEEP_SECONDS;
-        final List<Set<Long>> daysPerHour = new ArrayList<>(24);
-        for (int i = 0; i < 24; i++)
-        {
-            daysPerHour.add(new HashSet<Long>());
-        }
-        final Set<Long> allDays = new HashSet<>();
-        for (Long start : hours)
-        {
-            if (start == null || (double) start < weekAgo)
-            {
-                continue;
-            }
-            final Calendar date = calendar(zone, start * 1000L);
-            final int hour = date.get(Calendar.HOUR_OF_DAY);
-            final long day = startOfDayMs(zone, start * 1000L) / 1000L;
-            daysPerHour.get(hour).add(day);
-            allDays.add(day);
-        }
-        if (allDays.size() < 2)
-        {
-            return null;
-        }
-        final int[] counts = new int[24];
-        int top = 0;
-        for (int hour = 0; hour < 24; hour++)
-        {
-            counts[hour] = daysPerHour.get(hour).size();
-            top = Math.max(top, counts[hour]);
-        }
-        if (top < 2)
-        {
-            return null;
-        }
-        int[] best = null;
-        int bestLength = 0;
-        int start = -1;
-        for (int hour = 0; hour <= 24; hour++)
-        {
-            final boolean isTop = hour < 24 && counts[hour] == top;
-            if (isTop && start < 0)
-            {
-                start = hour;
-            }
-            else if (!isTop && start >= 0)
-            {
-                if (hour - start > bestLength)
-                {
-                    best = new int[]{start, hour};
-                    bestLength = hour - start;
-                }
-                start = -1;
-            }
-        }
-        // A person online almost all day has no "best time"; the strip says enough.
-        if (best == null || bestLength >= 20)
-        {
-            return null;
-        }
-        return best;
-    }
-
-    /** What the words beside the day strip say, in the order iOS tries them (dayStripHint). */
-    enum DayHint
-    {
-        /** "usually 7:00 to 9:00". */
-        BEST,
-        /** "past day: 7:00 to 9:00, 21:00 to 22:00". */
-        RANGES,
-        /** "no marks yet". */
-        EMPTY;
-
-        static DayHint of(final int[] best, final DayStrip strip)
-        {
-            if (best != null)
-            {
-                return BEST;
-            }
-            return strip != null && strip.hasMarks() ? RANGES : EMPTY;
-        }
-    }
-
-    /** The start of the clock hour holding {@code ms}, in seconds since 1970: how the day strip files it. */
-    static long hourStartSeconds(final long ms, final TimeZone zone)
-    {
-        final Calendar start = calendar(zone, ms);
-        start.set(Calendar.MINUTE, 0);
-        start.set(Calendar.SECOND, 0);
-        start.set(Calendar.MILLISECOND, 0);
-        return start.getTimeInMillis() / 1000L;
-    }
-
     // ---- helpers ----
 
     private static Calendar calendar(final TimeZone zone, final long ms)
@@ -930,16 +703,6 @@ final class AirConversationModel
         final Calendar calendar = Calendar.getInstance(zone == null ? TimeZone.getDefault() : zone, Locale.ROOT);
         calendar.setTimeInMillis(ms);
         return calendar;
-    }
-
-    private static long startOfDayMs(final TimeZone zone, final long ms)
-    {
-        final Calendar start = calendar(zone, ms);
-        start.set(Calendar.HOUR_OF_DAY, 0);
-        start.set(Calendar.MINUTE, 0);
-        start.set(Calendar.SECOND, 0);
-        start.set(Calendar.MILLISECOND, 0);
-        return start.getTimeInMillis();
     }
 
     /** Unicode white space, as Swift's whitespacesAndNewlines: the Z categories, tab to carriage return, NEL. */

@@ -511,7 +511,7 @@ page's: it has the phone's 8 and 12 and 36 (`control`) now; the desktop keeps th
 | Menu, choice, light | `ChatReactionPopup` in `BubbleView.swift`; the choice: `multipleSelectionBackgroundView` and the check mark in `ChatMovableDateCell.swift`, `ChatGroupController+MessageTools.swift`; the light: `ReplyTargetGlow` in `ChatReplyController.swift` (a quote and the way back, `ReplyReturnStack`), new after a tap on `AirPinnedStripView`, which scrolls without it | `AirMessageMenu`, `AirMessagePopup`, and the bubble under an open menu marked by `AirMenuHighlightUi` (`AirBubbleLayout.setMenuOpen`); the choice: the selected fill of the bubble (`AirBubbleLayout.setChosen`, `AirBubbleDrawable`), which `AirBubbles` sets for `MessageListActivity` and `GroupMessageListActivity`; the light: `ReplyTargetJump` (`FLASH_MS`) lights the bubble (`AirBubbleLayout.light`), called by `MessageListFragment`, `GroupMessageListFragment` (the way back of `ReplyReturn` too) and `AirPinnedMessageBar` | `widget/air/airmessagepopup`; the choice: `AirSelectionGutter` in `widget/air/airpinnedbar`, `chatwidget.cpp`; the light in `chatwidget.cpp` and `chatline.cpp` |
 | Private message, mention | `BubbleView.swift` (`bindPrivateNote`), `ChatGroupController.swift` (the grounds of `contentView`) | `AirTranscript` (`air_bg_entry_private`), `GroupMentionHelper` | `AirPrivateNote` in `airlabel`, the ground in `chatline.cpp`, the mention in `themes/default/chatArea/innerStyle.css` and `themes/dark/chatArea/innerStyle.css` |
 | Motion | `AirEntryTextCell.animateArrival` in `ChatPrivateController`; new in a group and for the other cells | `AirTranscript` (`applyArrival`) | new here, in `chatwidget.cpp` |
-| Stays | the tray and its rows (`AirTrayView`), the refused messages above it, the header, the band, the field and its hint, the plate of a reply over the field (`ChatReplyPreviewView`); typing is a word of the presence line, the old `ChatTypingHeaderView` stays hidden | the tray (`AirChatPanel`), a refused message in the log, the header, the band, the field; typing is a word of the presence line; the old conference screen takes the fills and the radius only | the tray (`airtray.cpp`), the header, the field and its hint; the typing line (`createTypingNotification`, an 18 icon) and "Reformatting text" (`createBusyNotification`) stay as they are, without a bubble |
+| Stays | the tray and its rows (`AirTrayView`), the refused messages above it, the header, the band, the field and its hint, the plate of a reply over the field (`ChatReplyPreviewView`); typing is a word of the presence line, the old `ChatTypingHeaderView` stays hidden | the tray (`AirChatPanel`), a refused message in the log, the header with the presence line under the name (task 19A), the field; typing is a word of the presence line; the old conference screen takes the fills and the radius only | the tray (`airtray.cpp`), the header, the field and its hint; the typing line (`createTypingNotification`, an 18 icon) and "Reformatting text" (`createBusyNotification`) stay as they are, without a bubble |
 
 Tests that pin the old drawing change with it: on iOS `AirEntryTextCellSnapshotTest`,
 `AirSystemLineCellSnapshotTest`, `ChatMovableDateCellSnapshotTest`, `ChatPreviewSnapshotTest`, the snapshot
@@ -614,14 +614,15 @@ Deferred, with the screens they belong to:
 ### Android stage 2: the conversation
 
 Built in the Android client on 11.11.2026 to the rules above, with the same string keys
-(`air_delivery_*`, `air_presence_*`, `air_compose_hint_*`, `air_day_*`) in English, Russian, Arabic
-and Chinese. Only what differs from iOS, or is particular to Android, is listed here.
+(`air_delivery_*`, `air_presence_*`, `air_compose_hint_*`) in English, Russian, Arabic and Chinese. Only
+what differs from iOS, or is particular to Android, is listed here.
 
 - **Where it lives.** `MessageListActivity` keeps the old log and everything on it: replies, edits,
-  reactions, forwarding, files, voice, location, calls, search. `AirChatPanel` adds the band under the
-  bar, the tray, the hint and counter under the field and the dossier; `AirTranscript` draws the
-  entries of the log (as a transcript then, as bubbles since 01.12.2026); `AirConversationModel` and
-  `AirContactMarks` are ports of the iOS model and marks, with the same unit cases.
+  reactions, forwarding, files, voice, location, calls, search. `AirChatPanel` adds the presence line
+  under the name in the bar (`ml_presence_status`; the band under the bar until task 19A), the tray,
+  the hint and counter under the field and the dossier; `AirTranscript` draws the entries of the log (as
+  a transcript then, as bubbles since 01.12.2026); `AirConversationModel` and `AirContactMarks` are
+  ports of the iOS model and marks, with the same unit cases.
 - **Header** (stage 3): search and call are icons, as on iOS, and video is one too from 400 dp of
   width. Below that, at 360 dp, video stays in the overflow menu so that the name keeps ten
   characters ("Khandaq De..." at 360x640); the overflow keeps the log filters and "All messages". The
@@ -633,15 +634,16 @@ and Chinese. Only what differs from iOS, or is particular to Android, is listed 
   for the system text size and the digits of the language so that "23:59" stays whole, at most twice
   as wide; at the accessibility text sizes on iOS a row of the tray puts its time on a line above its
   text, which then takes the whole width, so no word breaks inside a narrow column.
-- **Digits** follow the app's language, as the counts of the list do: the time of an entry, the tray, "online
-  since", the hours of the day hints, the axis of the day strip and the "24" of its heading are written
-  in the language's digits (Arabic-Indic in Arabic). The strings keep "24" and "%d:00" as on iOS;
-  without this one Arabic line read "١٨:00" next to "24".
+- **Digits** follow the app's language, as the counts of the list do: the time of an entry and the tray
+  are written in the language's digits (Arabic-Indic in Arabic), whatever digits the strings keep
+  (`AirConversationModel.localDigits`).
 - **Mute switch** is `kq-switch`: a white knob in both states and both themes on a `line-strong`
   track, `switch-on` when on. A knob in the surface colour vanished on the dark theme.
-- **Day strip and verification date** are kept by `AirContactMarks` in the encrypted globals table
-  of the profile, one JSON value under a hash of the contact's key, seven days of marks; nothing goes
-  over the wire. Mute is the existing `FriendList.notification_silent`, so no schema changes.
+- **Verification date** is kept by `AirContactMarks` in the encrypted globals table of the profile,
+  one JSON value under a hash of the contact's key; nothing goes over the wire. Mute is the existing
+  `FriendList.notification_silent`, so no schema changes. Since task 19A (MSG-22) no hours online are
+  kept: the hours that older versions marked for the day strip are dropped when the value is next
+  written.
 - **In transit tray.** A row is a text of ours to a person who is offline that has not been
   delivered. A text that never left the phone is rewritten in place when edited, so the person gets
   the edited text as a new message; a text that left once and came back to the queue is corrected
@@ -660,8 +662,8 @@ and Chinese. Only what differs from iOS, or is particular to Android, is listed 
   log back. Block follows the contract below (stage 3).
   Dialogs keep their buttons in normal case. A dialog with a field (Rename, editing a tray entry)
   takes its keyboard down as it closes and is not closed by a tap outside, as an alert on iOS.
-- **For yourself:** no band, no tray, no dossier and no marks; the hint says the note stays on this
-  device.
+- **For yourself:** no presence line, no tray, no dossier and no marks; the hint says the note stays on
+  this device.
 - **Menu of a message** (wave 1, 30.11.2026). A long press opens a menu beside the message, under it
   or above it where there is no room, as in Telegram: the seven quick reactions on top, then the
   items with their icons on a `raised` card of radius `sheet` with the `lift` shadow, Delete in
@@ -1200,8 +1202,12 @@ particular to Android, is listed here.
   app's language with the verb on the button ("Leave QA roles?" with Leave the group; Delete). Since
   3b the conversation is drawn as the one with a person: the time at the end of each entry (a time
   column until 28.11.2026), the sender's name in the accent, no wallpaper; bubbles since
-  01.12.2026. The header says who is here and the line under the field who gets the message now ("1 of
-  2 gets it now, the rest when they come online"), by `docs/MEMBERS.md`. The group dossier
+  01.12.2026. The line under the group's name says who is here ("128 members, 37 online"; a band under
+  the bar until task 19A) and the line under the field only what keeps a message from going (no
+  connection, alone, nobody online), by `docs/MEMBERS.md` (GRP-14). The overflow menu has the four
+  filters and Mute notifications, with Search and video when the header has no room for them
+  (`GroupChatOverflow`, APP-09); Information in a group's menu in the list opens the group dossier.
+  The group dossier
   (`AirGroupDossierActivity`) is drawn as the dossier of a person: the members with presence and roles
   (your own row without the old "(you)" suffix),
   the group key with Copy, Invite and its QR code, notifications, Clear history (this device only),
@@ -1454,7 +1460,7 @@ Done in the Android client on 12.11.2026.
   scrolls between the name and Cancel. The private message (also "Write to a moderator"), the bot note
   and the questions are sheets too; only the choice of a moderator under a read-only group, when there
   are several, is still a list dialog (AirGroupPanel). The member's own screen (GroupPeerInfoActivity,
-  opened also from an author or a mention in the conversation and from the old member drawer) is an Air
+  opened also from an author or a mention in the conversation) is an Air
   screen: the name, then the role, presence and "muted" in one line as their row in the dossier says it
   (no role while the group is not connected); a private message with Send; the direct chat or adding
   them, Mute in this group as a switch, the changes of role, and Remove last in the danger colour, only

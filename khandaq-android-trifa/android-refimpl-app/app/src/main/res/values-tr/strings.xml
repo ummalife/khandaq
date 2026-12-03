@@ -228,7 +228,6 @@
     <string name="AddFriendActivity_4">ID yok</string>
     <string name="CallingActivity_0">Video Gecikmesi:</string>
     <string name="CallingActivity_23">Video Gecikmesi:</string>
-    <string name="ConferenceAudioActivity_10">Kullanıcı listesi</string>
     <string name="ConferenceAudioActivity_17">Konuşmak için bas</string>
     <string name="ConferenceAudioActivity_18">konuşuyor ...</string>
     <string name="GroupActivityActive">Etkin:</string>
@@ -444,7 +443,6 @@
     <string name="pref_title_notification_show_content">Bildirim İçeriğini Göster</string>
     <string name="MainActivity_manually_logged_out_true">etkinleştir</string>
     <string name="MainActivity_manually_logged_out_false">oturumu kapat</string>
-    <string name="MessageListActivity_longpress_to_record_audiomsg">Sesli mesaj kaydetmek için uzun basın</string>
     <string name="group_video_join_title">Grup videosuna katıl?</string>
     <string name="group_video_join_message">Videonuzu ve sesinizi gruptaki herkese gönder?</string>
     <string name="group_video_join_confirm">Evet, videoyu başlat</string>

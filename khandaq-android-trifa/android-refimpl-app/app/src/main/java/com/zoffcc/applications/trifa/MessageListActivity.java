@@ -213,7 +213,7 @@ public class MessageListActivity extends AppCompatActivity
     final static int TYPING_FLAG_DEACTIVATE_DELAY_IN_MILLIS = 1000; // 1 second
     static boolean attachemnt_instead_of_send = true;
     static boolean friend_is_typing = false;
-    // KHANDAQ (redesign, stage 2): the header band, the tray, the line under the field and the dossier.
+    // KHANDAQ (redesign, stage 2): the header, the tray, the line under the field and the dossier.
     AirChatPanel airPanel = null;
     /** KHANDAQ (redesign, E10): the chat opens with its dossier unfolded (Information in a row's menu). */
     static final String EXTRA_OPEN_DOSSIER = "open_dossier";
@@ -1080,7 +1080,7 @@ public class MessageListActivity extends AppCompatActivity
         });
 
         // KHANDAQ (redesign, stage 2): once the activity's own helpers are bound, the panel styles them and
-        // reads the first look of the band, the tray and the line under the field.
+        // reads the first look of the header, the tray and the line under the field.
         if (airPanel != null)
         {
             airPanel.start();
@@ -1674,7 +1674,7 @@ public class MessageListActivity extends AppCompatActivity
     {
         if (airPanel != null)
         {
-            // KHANDAQ (redesign, stage 2): the band under the header says it; the old subtitle stays hidden.
+            // KHANDAQ (task 19A, MSG-22): the panel says it, in the line under the name.
             if (FavoritesChatHelper.isFavoritesChat(get_friend_pubkey()))
             {
                 if (ml_phone_icon != null)

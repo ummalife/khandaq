@@ -2,9 +2,10 @@
 <!--
     KHANDAQ (redesign, stage 2): the contact dossier (02-plan.md, screen 10), as AirDossierView on iOS. It
     unfolds from the chat header over the conversation, which dims under it: the person, the link, the
-    last day, the notifications, the key check and the key, the files, then "Block" and "Remove". One
-    column that scrolls once it is taller than the screen allows; a grip at the foot folds it back up.
-    Push addresses and the relay's own settings are not shown.
+    notifications, the key check and the key, the files, then "Block" and "Remove". One column that
+    scrolls once it is taller than the screen allows; a grip at the foot folds it back up. Push addresses
+    and the relay's own settings are not shown. KHANDAQ (task 19A, MSG-22): no "Last 24 hours"; the link
+    is the only place that says how the person is reached.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -109,29 +110,6 @@
             <TextView
                 android:id="@+id/air_dossier_link_text"
                 style="@style/Widget.KQ.Air.DossierBody" />
-
-            <!-- The last day: 24 hours on the tall strip, when to write, and what the marks are. -->
-            <TextView
-                android:id="@+id/air_dossier_day_title"
-                style="@style/Widget.KQ.Air.DossierHeading"
-                android:text="@string/air_dossier_day_title" />
-
-            <com.zoffcc.applications.trifa.AirDayStripView
-                android:id="@+id/air_dossier_strip"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/kq_space_8"
-                android:tag="tall" />
-
-            <TextView
-                android:id="@+id/air_dossier_best"
-                style="@style/Widget.KQ.Air.DossierBody"
-                android:fontFeatureSettings="tnum"
-                android:visibility="gone" />
-
-            <TextView
-                style="@style/Widget.KQ.Air.DossierNote"
-                android:text="@string/air_day_note" />
 
             <!-- Notifications: whether they reach the person and why, and this contact's own sound. -->
             <TextView

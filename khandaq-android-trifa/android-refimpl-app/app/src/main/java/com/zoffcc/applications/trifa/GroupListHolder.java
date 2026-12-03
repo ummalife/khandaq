@@ -358,11 +358,13 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
                 switch (id)
                 {
                     case R.id.item_info:
-                        // show group info page -----------------
-                        Intent intent = new Intent(v.getContext(), GroupInfoActivity.class);
+                        // KHANDAQ (task 19A, APP-09): as a contact's, Information of a group opens its conversation
+                        // with the group dossier over it; the old info screen is the dossier's "Group settings".
+                        Intent intent = new Intent(v.getContext(), GroupMessageListActivity.class);
+                        intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
                         intent.putExtra("group_id", f2.group_identifier);
+                        intent.putExtra(MessageListActivity.EXTRA_OPEN_DOSSIER, true);
                         v.getContext().startActivity(intent);
-                        // show group info page -----------------
                         break;
                     case R.id.item_leave:
                         // leave group -----------------

@@ -6587,12 +6587,6 @@ public class MainActivity extends AppCompatActivity
         if (f != null)
         {
             ConnectionHealthMonitor.onFriendConnectionChanged(friend_number, a_TOX_CONNECTION);
-            // KHANDAQ (redesign, stage 2): the hours this contact is online, for the chat's day strip.
-            if (!is_any_relay(f.tox_public_key_string))
-            {
-                AirContactMarks.onConnectionChanged(f.tox_public_key_string,
-                                                    a_TOX_CONNECTION != TOX_CONNECTION_NONE.value);
-            }
 
             if (f.TOX_CONNECTION_real != a_TOX_CONNECTION)
             {
@@ -9874,21 +9868,6 @@ public class MainActivity extends AppCompatActivity
             update_group_in_groupmessagelist(conn_group_identifier, true);
             // KHANDAQ (inbox #81): the open conversation with a contact online only in this group says so no more.
             AirRepository.requestChatRefresh();
-        }
-
-        try
-        {
-            if (group_message_list_activity != null)
-            {
-                if (group_message_list_activity.get_current_group_id().equals(tox_group_by_groupnum__wrapper(group_number)))
-                {
-                    group_message_list_activity.set_group_connection_status_icon();
-                }
-            }
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
         }
 
         update_savedata_file_wrapper();

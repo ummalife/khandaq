@@ -50,7 +50,7 @@ public class AirOwnNodeHintTest
         final String panel = read(JAVA + "AirChatPanel.java");
         final String bind = between(panel, "private void bindComposeHint(", "static int ownNodeText(");
         final int own = bind.indexOf(OWN_NODE);
-        final int person = bind.indexOf("AirConversationModel.ComposeHint.make(saved, s.exists, s.reach,");
+        final int person = bind.indexOf("AirConversationModel.ComposeHint.make(saved);");
         assertTrue(own > 0);
         assertTrue(person > own);
         // Saved Messages never leave the phone, and nothing goes to a removed contact.

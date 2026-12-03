@@ -1406,8 +1406,9 @@ public class AirFragment extends Fragment
                 requests.add(request);
             }
         }
+        // KHANDAQ (UX-1, NET-01): while our own node is not online the rows stand in one section, Chats.
         final AirModel.Snapshot snapshot = AirModel.ListBuilder.build(current.entries, requests, visibleHits,
-                                                                      filter, needle);
+                                                                      filter, needle, current.network);
         final Map<String, AirModel.Entry> byId = new HashMap<>();
         for (final AirModel.Entry entry : current.entries)
         {

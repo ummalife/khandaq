@@ -372,6 +372,9 @@ final class AirUi
                                         : context.getString(R.string.air_reach_group_none);
             case AWAY:
                 return awayText(context, reach.secondsAgo);
+            case OWN_NODE:
+                // KHANDAQ (UX-1, NET-01): nothing of presence is known while our own node is not online; the line of
+                // our node over the list says why.
             case LOCAL:
             default:
                 return "";

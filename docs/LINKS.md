@@ -406,7 +406,10 @@ A link holds the nospam. All three clients already change it with a confirmation
 `ProfileContentFragment.changeAntispam` :771; iOS `ProfileMainController.antispamTapped` :214) and
 send the new ID to online contacts. The share menu gets the same action as «Сбросить ссылку» /
 “Reset link”: «Старые ссылки и QR-коды перестанут работать. Контакты останутся.» / “Old links and QR
-codes will stop working. Your contacts stay.”
+codes will stop working. Your contacts stay.” Since task 20 ([DESIGN-my-profile.md](DESIGN-my-profile.md), F2) Reset
+link is the only button that changes it, and its question names the old ID too: «Старые ссылки, QR-коды и прежний ID
+перестанут принимать новые запросы. Контакты останутся.» / “Old links, QR codes and your old ID will stop taking new
+requests. Your contacts stay.”
 
 Limit: Tox drops a request with a wrong nospam silently, so whoever opens an old link sees
 "request sent" for ever. Nothing in a P2P network can tell them otherwise.

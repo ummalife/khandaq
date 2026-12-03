@@ -161,6 +161,9 @@ docs/**
 # KHANDAQ (lock and spaces, task 18): the app lock, the lock vault and the second space every client implements,
 # with tools/spaces/ (vectors and the reference); it travels with the code, like the update contract.
 !docs/DESIGN-spaces.md
+# KHANDAQ (my profile, task 20): the order, the QR sizes and the decode test of the page about yourself that every
+# client implements; it travels with the code, like the lock contract.
+!docs/DESIGN-my-profile.md
 !docs/release-evidence/
 !docs/release-evidence/*.json
 

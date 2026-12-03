@@ -674,12 +674,13 @@ final class AirSectionHeaderView: UITableViewHeaderFooterView {
     }
 
     func configure(kind: AirSectionKind, title: String, count: Int, animated: Bool) {
-        let previous = Int(countLabel.text) ?? 0
+        let previous = AppDigits.integer(countLabel.text) ?? 0
         let sameSection = self.kind == kind
         self.kind = kind
         titleLabel.text = title
-        countLabel.setText("\(count)", animated: animated && sameSection, upward: count > previous)
-        accessibilityLabel = "\(title), \(count)"
+        // In the digits of the app's language (UX-1, CNT-10).
+        countLabel.setText(AppDigits.number(count), animated: animated && sameSection, upward: count > previous)
+        accessibilityLabel = "\(title), \(AppDigits.number(count))"
         accessibilityIdentifier = "air.section." + AirSectionHeaderView.name(of: kind)
     }
 

@@ -198,9 +198,11 @@ final class VoicePlaybackSpeedTests: XCTestCase {
         XCTAssertEqual(VoicePlaybackSpeed.text(for: 1.5, locale: Locale(identifier: "en_US")), "1.5x")
         XCTAssertEqual(VoicePlaybackSpeed.text(for: 2, locale: Locale(identifier: "en_US")), "2x")
         XCTAssertEqual(VoicePlaybackSpeed.text(for: 1.5, locale: Locale(identifier: "ru_RU")), "1,5x")
-        // Western digits in Arabic, as everywhere else in the app (AppLanguage.locale).
+        // Arabic-Indic digits and the Arabic decimal mark in Arabic, as every number of ours there (AppLanguage.locale;
+        // UX-1, CNT-10).
         let arabic = VoicePlaybackSpeed.text(for: 1.5, locale: AppLanguage.locale(forLanguage: "ar", system: Locale(identifier: "en_US")))
-        XCTAssertTrue(arabic.hasPrefix("1") && arabic.hasSuffix("5x"), arabic)
+        // Code point for code point: a plain search of a text that holds Arabic finds "١" where "1" stands.
+        XCTAssertNotNil(arabic.range(of: "١٫٥", options: .literal), arabic)
     }
 
     func testTheWordsAreInEveryLanguage() {

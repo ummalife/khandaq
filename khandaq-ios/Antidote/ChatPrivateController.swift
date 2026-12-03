@@ -3588,7 +3588,7 @@ private extension ChatPrivateController {
                                          showFromItem barButtonItem: UIBarButtonItem,
                                          deleteClosure: @escaping () -> Void) {
         let deleteButtonText = messagesCount > 1 ?
-            String(localized: "delete_multiple_messages") + " (\(messagesCount))" :
+            String(localized: "delete_multiple_messages") + " (\(AppDigits.number(messagesCount)))" :
             String(localized: "delete_single_message")
 
         let alert = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
@@ -3630,7 +3630,7 @@ private extension ChatPrivateController {
             })
         } else {
             let title = messagesCount > 1 ?
-                String(localized: "delete_multiple_messages") + " (\(messagesCount))" :
+                String(localized: "delete_multiple_messages") + " (\(AppDigits.number(messagesCount)))" :
                 String(localized: "delete_single_message")
             alert.addAction(UIAlertAction(title: title, style: .destructive) { _ in
                 deleteForMe()

@@ -46,13 +46,14 @@ class LocalizationTest: XCTestCase {
         XCTAssertEqual(String(localized: "group_member_count_format", 22), "22 участника")
     }
 
+    /// KHANDAQ (UX-1, CNT-10): in Arabic-Indic digits, as every number of ours in Arabic.
     func testArabicMemberCountAgreesWithTheNumber() {
         use("ar")
-        XCTAssertEqual(String(localized: "group_member_count_format", 1), "1 عضو")
-        XCTAssertEqual(String(localized: "group_member_count_format", 2), "2 عضوان")
-        XCTAssertEqual(String(localized: "group_member_count_format", 3), "3 أعضاء")
-        XCTAssertEqual(String(localized: "group_member_count_format", 11), "11 عضوًا")
-        XCTAssertEqual(String(localized: "group_member_count_format", 100), "100 عضو")
+        XCTAssertEqual(String(localized: "group_member_count_format", 1), "١ عضو")
+        XCTAssertEqual(String(localized: "group_member_count_format", 2), "٢ عضوان")
+        XCTAssertEqual(String(localized: "group_member_count_format", 3), "٣ أعضاء")
+        XCTAssertEqual(String(localized: "group_member_count_format", 11), "١١ عضوًا")
+        XCTAssertEqual(String(localized: "group_member_count_format", 100), "١٠٠ عضو")
     }
 
     func testEnglishSingularIsNotPlural() {
@@ -67,7 +68,7 @@ class LocalizationTest: XCTestCase {
         XCTAssertEqual(String(localized: "group_member_online_count_format", 3, 1), "3 участника, 1 в сети")
         XCTAssertEqual(String(localized: "group_member_online_count_format", 5, 2), "5 участников, 2 в сети")
         use("ar")
-        XCTAssertEqual(String(localized: "group_member_online_count_format", 5, 2), "5 أعضاء، 2 متصل")
+        XCTAssertEqual(String(localized: "group_member_online_count_format", 5, 2), "٥ أعضاء، ٢ متصل")
     }
 
     func testPluralInsideASentence() {
@@ -75,7 +76,7 @@ class LocalizationTest: XCTestCase {
         XCTAssertEqual(String(localized: "group_danger_footer_with_system_format", 2),
                        "Очистка истории удаляет сообщения локально. Можно отдельно удалить 2 системных сообщения.")
         use("ar")
-        XCTAssertEqual(String(localized: "status_last_seen_minutes_ago", 5), "آخر اتصال قبل 5 دقائق")
+        XCTAssertEqual(String(localized: "status_last_seen_minutes_ago", 5), "آخر اتصال قبل ٥ دقائق")
     }
 
     func testChineseStillReadsThePlainStrings() {
@@ -124,11 +125,37 @@ class LocalizationTest: XCTestCase {
         XCTAssertEqual(AppLanguage.locale(forLanguage: "en", system: phone), phone)
     }
 
-    func testArabicDatesUseWesternDigits() {
-        let formatter = DateFormatter()
-        formatter.locale = AppLanguage.locale(forLanguage: "ar", system: Locale(identifier: "en_US"))
-        formatter.dateFormat = "yyyy"
-        XCTAssertEqual(formatter.string(from: Date(timeIntervalSince1970: 1_790_000_000)), "2026")
+    /// KHANDAQ (UX-1, CNT-10; DESIGN.md, Digits): Arabic writes its dates in Arabic-Indic digits whatever the phone and
+    /// its region, and the other languages in 0 to 9, on an Arabic phone too.
+    func testArabicDatesUseArabicIndicDigits() {
+        let year = Date(timeIntervalSince1970: 1_790_000_000)
+        func written(_ language: String, on phone: String) -> String {
+            let formatter = DateFormatter()
+            formatter.locale = AppLanguage.locale(forLanguage: language, system: Locale(identifier: phone))
+            formatter.timeZone = TimeZone(identifier: "UTC")
+            formatter.dateFormat = "yyyy"
+            return formatter.string(from: year)
+        }
+        // An English phone; an Arabic one on the Gregorian calendar, in its own digits and set to 0 to 9; and Arabic ones
+        // whose region writes 0 to 9.
+        for phone in ["en_US", "ar_SA@calendar=gregorian", "ar_SA@calendar=gregorian;numbers=latn", "ar_MA", "ar_AE",
+                      "ar_EG@numbers=latn"] {
+            XCTAssertEqual(written("ar", on: phone), "٢٠٢٦", phone)
+            XCTAssertEqual(written("en", on: phone), "2026", phone)
+            XCTAssertEqual(written("ru", on: phone), "2026", phone)
+        }
+        // The phone's settings stay: its region, its calendar and its clock; only the digits are the language's.
+        XCTAssertEqual(AppLanguage.locale(forLanguage: "ar", system: Locale(identifier: "en_US")).regionCode, "US")
+        let phone = Locale(identifier: "ar_SA@calendar=islamic-umalqura;hours=h12;numbers=latn")
+        for language in ["ar", "en"] {
+            let locale = AppLanguage.locale(forLanguage: language, system: phone)
+            let components = NSLocale.components(fromLocaleIdentifier: locale.identifier)
+            XCTAssertEqual(locale.regionCode, "SA", language)
+            XCTAssertEqual(locale.calendar.identifier, .islamicUmmAlQura, language)
+            XCTAssertEqual(components["hours"], "h12", language)
+            XCTAssertEqual(components["numbers"], language == "ar" ? "arab" : nil, language)
+        }
+        XCTAssertEqual(AppLanguage.locale(forLanguage: "ru", system: Locale(identifier: "en_US")).identifier, "ru_US")
     }
 
     // KHANDAQ (0.2.57, SPEC-community item 5): Report is in every language the actions of a message are in.
@@ -144,7 +171,7 @@ class LocalizationTest: XCTestCase {
     // KHANDAQ (inbox #53, 29.11.2026): the counter of the steps of a search and the names of their buttons are in every
     // language of the app.
     func testTheStepsOfASearchAreInEveryLanguage() {
-        let expected = ["en": "2 of 12", "ru": "2 из 12", "ar": "2 من 12", "zh": "第 2 条，共 12 条"]
+        let expected = ["en": "2 of 12", "ru": "2 из 12", "ar": "٢ من ١٢", "zh": "第 2 条，共 12 条"]
         for (language, counter) in expected {
             use(language)
             XCTAssertEqual(ChatSearchSteps(count: 12, current: 1, mayFindOlder: false).counterText, counter, language)

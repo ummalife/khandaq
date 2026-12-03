@@ -574,8 +574,9 @@ final class AirCountBadge: UIView {
     }
 
     func setCount(_ count: Int, animated: Bool) {
-        let previous = Int(label.text) ?? 0
-        label.setText(count > 99 ? "99+" : "\(count)", animated: animated, upward: count > previous)
+        let previous = AppDigits.integer(label.text) ?? 0
+        // In the digits of the app's language (UX-1, CNT-10).
+        label.setText(count > 99 ? AppDigits.local("99+") : AppDigits.number(count), animated: animated, upward: count > previous)
         isHidden = count <= 0
     }
 }
@@ -683,7 +684,7 @@ final class AirPillButton: UIControl {
 
     private func updateAccessibility() {
         accessibilityLabel = titleLabel.text
-        accessibilityValue = count > 0 ? "\(count)" : nil
+        accessibilityValue = count > 0 ? AppDigits.number(count) : nil
         if isSelected {
             accessibilityTraits = UIAccessibilityTraitButton | UIAccessibilityTraitSelected
         }

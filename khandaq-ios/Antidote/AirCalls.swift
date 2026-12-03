@@ -14,19 +14,20 @@ import UIKit
 
 /// What the call screens and the transcript say about a call.
 enum AirCallText {
-    /// The length of a call: "0:42", "12:05", "1:02:09"; shown in tabular figures.
+    /// The length of a call: "0:42", "12:05", "1:02:09"; shown in tabular figures, in the digits of the app's language
+    /// (UX-1, CNT-10).
     static func duration(_ seconds: TimeInterval) -> String {
         guard seconds.isFinite, seconds > 0 else {
-            return "0:00"
+            return AppDigits.local("0:00")
         }
         let total = Int(seconds.rounded(.down))
         let hours = total / 3600
         let minutes = (total % 3600) / 60
         let rest = total % 60
         if hours > 0 {
-            return String(format: "%d:%02d:%02d", hours, minutes, rest)
+            return AppDigits.local(String(format: "%d:%02d:%02d", hours, minutes, rest))
         }
-        return String(format: "%d:%02d", minutes, rest)
+        return AppDigits.local(String(format: "%d:%02d", minutes, rest))
     }
 
     /// A call in the transcript: "Call, 4:12"; theirs that nobody answered is missed, ours had no answer.

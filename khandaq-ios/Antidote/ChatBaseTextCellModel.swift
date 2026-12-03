@@ -64,9 +64,10 @@ struct AirReactionChip: Equatable {
     let count: Int
     let own: Bool
 
-    /// What the chip says: the emoji, with the count once more than one person chose it.
+    /// What the chip says: the emoji, with the count once more than one person chose it, in the digits of the app's
+    /// language (UX-1, CNT-10).
     var text: String {
-        return count > 1 ? "\(emoji) \(count)" : emoji
+        return count > 1 ? "\(emoji) \(AppDigits.number(count))" : emoji
     }
 }
 

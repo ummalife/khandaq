@@ -306,7 +306,7 @@ private extension PinAuthorizationCoordinator {
             return nil
         }
 
-        return String(localized: "pin_failed_attempts", "\(attemptsInBatch)")
+        return String(localized: "pin_failed_attempts", AppDigits.number(attemptsInBatch))
     }
 
     /// KHANDAQ (audit #11): interval to block the pin screen for after `failedAttempts` wrong pins.

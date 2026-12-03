@@ -99,7 +99,8 @@ enum NameDisplay {
             return KhandaqNames.fallbackLabel(publicKey: key, role: .member, language: language)
         }
         if let peerId = peerId, peerId != UInt32.max {
-            return String(localized: "group_peer_fallback_format", Int(peerId))
+            // A name: its number stays in 0 to 9 in every language (UX-1, CNT-10).
+            return String(localizedKeepingDigits: "group_peer_fallback_format", Int(peerId))
         }
         return String(localized: "air_group_author_unknown")
     }

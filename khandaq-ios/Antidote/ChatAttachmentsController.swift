@@ -203,7 +203,8 @@ private extension ChatAttachmentsController {
         guard let file = message.messageFile else {
             return ""
         }
-        let size = ByteCountFormatter.string(fromByteCount: Int64(file.fileSize), countStyle: .file)
+        // In the app's language and its digits (UX-1, CNT-10), which ByteCountFormatter ignores.
+        let size = AirByteSize.text(file.fileSize)
         let formatter = DateFormatter()
         formatter.locale = AppLanguage.locale
         formatter.dateStyle = .medium

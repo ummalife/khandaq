@@ -36,29 +36,45 @@ import UIKit
         return current == "ar"
     }
 
-    /// Locale for formatting what the user reads: dates ("Today", "Yesterday", month names) and the
-    /// plural forms in Localizable.stringsdict. Foundation takes both from the phone's locale and the
+    /// Locale for formatting what the user reads: dates ("Today", "Yesterday", month names), times, sizes and the
+    /// plural forms in Localizable.stringsdict. Foundation takes them from the phone's locale and the
     /// process language — not ours when the language was picked in the app (until the next launch) or
-    /// when the phone's language is one we don't ship. Keeps the phone's region, and Western digits for
-    /// Arabic, as everywhere else in the app.
+    /// when the phone's language is one we don't ship. Keeps the phone's region. KHANDAQ (UX-1, CNT-10; DESIGN.md,
+    /// Digits): its digits are those of the app's language (AppDigits), Arabic-Indic in Arabic whatever the region,
+    /// 0 to 9 in the others; Western digits in Arabic before.
     static var locale: Locale {
         return locale(forLanguage: current, system: Locale.current)
     }
 
     static func locale(forLanguage language: String, system: Locale) -> Locale {
         let components = NSLocale.components(fromLocaleIdentifier: system.identifier)
-        if components[NSLocale.Key.languageCode.rawValue] == language {
+        // The phone's own locale, with the settings of its owner, when it speaks the language in its digits. The
+        // digits of an Arabic phone depend on its region and its settings: one that writes 0 to 9 gives way to
+        // Arabic with its region and Arabic-Indic digits.
+        if components[NSLocale.Key.languageCode.rawValue] == language,
+           AppDigits.zero(of: system) == AppDigits.zero(forLanguage: language) {
             return system
         }
         var identifier = language
         if let region = components[NSLocale.Key.countryCode.rawValue] {
             identifier += "_" + region
         }
+        // The phone's own settings stay (its calendar, its clock, the region of its formats); the digits are the
+        // language's. Without them an Arabic phone set to the Gregorian calendar and to 0 to 9 wrote its dates in the
+        // calendar of its region once the digits were Arabic-Indic.
+        let named = [NSLocale.Key.languageCode, .countryCode, .scriptCode, .variantCode].map { $0.rawValue }
+        var keywords = components.filter { !named.contains($0.key) && $0.key != numbersKeyword }.map { "\($0.key)=\($0.value)" }
         if language == "ar" {
-            identifier += "@numbers=latn"
+            keywords.append(numbersKeyword + "=arab")
+        }
+        if !keywords.isEmpty {
+            identifier += "@" + keywords.sorted().joined(separator: ";")
         }
         return Locale(identifier: identifier)
     }
+
+    /// The keyword of a locale identifier that names its digits.
+    private static let numbersKeyword = "numbers"
 
     /// Nearest shipped language for the phone's preferred languages, English if none match.
     private static func systemPreferred() -> String {
@@ -127,6 +143,118 @@ import UIKit
             window.traitOverrides.layoutDirection = isRightToLeft ? .rightToLeft : .leftToRight
         }
     }
+}
+
+/// KHANDAQ (UX-1, CNT-10; design/DESIGN.md, Digits): the digits of the app's language for what the app itself writes:
+/// times, dates, lengths, counts and sizes; Arabic-Indic in Arabic and 0 to 9 in the other languages Khandaq ships.
+/// Never for what people wrote, a name, a link, a key, an ID or a code, a version, coordinates, a field that takes a
+/// number, or what is copied, exported or logged. The one place that knows the digits: String(localized:) writes
+/// its numbers through it, AppLanguage.locale has them, and a number the app writes by itself goes through
+/// `number(_:)` or `local(_:)`.
+enum AppDigits {
+    static let latinZero: Unicode.Scalar = "0"
+    static let arabicIndicZero: Unicode.Scalar = "\u{0660}"
+    static let extendedArabicIndicZero: Unicode.Scalar = "\u{06F0}"
+
+    /// The zero of the digits `language` writes.
+    static func zero(forLanguage language: String) -> Unicode.Scalar {
+        return language == "ar" ? arabicIndicZero : latinZero
+    }
+
+    /// The zero of the digits `locale` formats numbers with; kept by the locale's identifier, as AppLanguage.locale
+    /// asks for it with every plural.
+    static func zero(of locale: Locale) -> Unicode.Scalar {
+        zeroLock.lock()
+        defer {
+            zeroLock.unlock()
+        }
+        if let known = zeros[locale.identifier] {
+            return known
+        }
+        let formatter = NumberFormatter()
+        formatter.locale = locale
+        let written = formatter.string(from: NSNumber(value: 0)) ?? "0"
+        let zero = written.unicodeScalars.first(where: { digitValue(of: $0) != nil }) ?? latinZero
+        zeros[locale.identifier] = zero
+        return zero
+    }
+
+    private static let zeroLock = NSLock()
+    private static var zeros: [String: Unicode.Scalar] = [:]
+
+    /// `text` with each digit, 0 to 9, Arabic-Indic or Extended Arabic-Indic, written in the digits of `language`:
+    /// "18:05" is "١٨:٠٥" in Arabic, and 0 to 9 again after a switch to another language.
+    static func local(_ text: String, language: String = AppLanguage.current) -> String {
+        let target = zero(forLanguage: language)
+        var scalars = String.UnicodeScalarView()
+        var changed = false
+        for scalar in text.unicodeScalars {
+            if let value = digitValue(of: scalar), let wanted = Unicode.Scalar(target.value + value), wanted != scalar {
+                scalars.append(wanted)
+                changed = true
+            }
+            else {
+                scalars.append(scalar)
+            }
+        }
+        return changed ? String(scalars) : text
+    }
+
+    /// A count in the digits of the app's language, with no separator of thousands: "6", "٦".
+    static func number(_ value: Int, language: String = AppLanguage.current) -> String {
+        return local(String(value), language: language)
+    }
+
+    /// The count `number(_:language:)` wrote, in whichever digits; nil for anything else ("99+").
+    static func integer(_ text: String?) -> Int? {
+        return text.flatMap { Int(local($0, language: "en")) }
+    }
+
+    /// The value of a digit of the three systems `local(_:language:)` writes, nil for anything else.
+    static func digitValue(of scalar: Unicode.Scalar) -> UInt32? {
+        for zero in [latinZero, arabicIndicZero, extendedArabicIndicZero] where scalar.value >= zero.value
+            && scalar.value <= zero.value + 9 {
+            return scalar.value - zero.value
+        }
+        return nil
+    }
+
+    /// A text from `format` and `arguments` in the words of the app (String(localized:)), its numbers in the digits
+    /// of `language`: the numbers of the arguments and the digits the words hold ("24", "%d:00"), while what
+    /// comes as text (a name, a key, an ID, another of our texts) stays as it is.
+    static func format(_ format: String, locale: Locale?, arguments: [CVarArg],
+                       language: String = AppLanguage.current) -> String {
+        guard zero(forLanguage: language) != latinZero else {
+            return String(format: format, locale: locale, arguments: arguments)
+        }
+        // A text argument goes in as a mark of the private use area, which has no digit, and comes back after.
+        var texts: [String] = []
+        let marked: [CVarArg] = arguments.map { argument -> CVarArg in
+            guard let text = argument as? String, let mark = Unicode.Scalar(textMarkBase + UInt32(texts.count)) else {
+                return argument
+            }
+            texts.append(text)
+            return String(Character(mark)) as NSString
+        }
+        let written = local(String(format: format, locale: locale, arguments: marked), language: language)
+        guard !texts.isEmpty else {
+            return written
+        }
+        var result = ""
+        for scalar in written.unicodeScalars {
+            if scalar.value >= textMarkBase, scalar.value < textMarkBase + UInt32(texts.count) {
+                result += texts[Int(scalar.value - textMarkBase)]
+            }
+            else {
+                result.unicodeScalars.append(scalar)
+            }
+        }
+        return result
+    }
+
+    /// The first scalar of the Supplementary Private Use Area-A: no text of ours holds one, and a text argument is
+    /// out of the text while it is written.
+    private static let textMarkBase: UInt32 = 0xF0000
 }
 
 private var languageBundleKey: UInt8 = 0

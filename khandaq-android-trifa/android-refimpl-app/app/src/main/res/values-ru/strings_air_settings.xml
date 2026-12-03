@@ -96,6 +96,10 @@
     <string name="air_pref_proxy_direct_only_on">Включён режим «Только прямые соединения». Через прокси Khandaq соединяется только через ретрансляторы, не напрямую: сначала выключите этот режим.</string>
     <string name="air_pref_start_after_restart_title">Запуск после перезагрузки</string>
     <string name="air_pref_start_after_restart_summary">Открывает Khandaq после перезагрузки телефона на Android 9 и более ранних. Android 10 и новее этого не разрешают: после перезагрузки откройте Khandaq один раз.</string>
+    <!-- KHANDAQ (task 19C, SYS-04): Advanced > System, the battery exemption asked for again. -->
+    <string name="air_pref_background_work">Работа в фоне</string>
+    <string name="air_pref_background_work_on">Разрешена: новые сообщения приходят сразу.</string>
+    <string name="air_pref_background_work_off">Android может приостанавливать Khandaq, чтобы беречь батарею, и тогда новые сообщения приходят позже.</string>
     <!-- The shown choices of the Advanced lists; their stored values stay the arrays of strings.xml -->
     <string-array name="air_pref_font_size_entries">
         <item>Самый мелкий</item>

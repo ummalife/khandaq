@@ -97,6 +97,8 @@ public class MainApplication extends Application
             SoundSet.load(sp);
             // KHANDAQ (sounds v2, 30.11): the vibration, for every process, made once from the old switch.
             KhandaqVibration.load(sp);
+            // KHANDAQ (task 19C): whether a message notifies, shows its text and rings, for every process too.
+            NotificationPreference.load(sp);
             updateTheme(sp);
             sp.registerOnSharedPreferenceChangeListener(sp_change_listener);
         }
@@ -637,6 +639,12 @@ public class MainApplication extends Application
         if (KhandaqVibration.concerns(key))
         {
             KhandaqVibration.load(sharedPreferences);
+        }
+        // KHANDAQ (task 19C, NOT-02): Show message text counted for the notifications the app makes only once the
+        // main screen came back, as MainActivity read it in onCreate and onResume alone; push previews read it live.
+        if (NotificationPreference.concerns(key))
+        {
+            NotificationPreference.load(sharedPreferences);
         }
     };
 

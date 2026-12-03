@@ -98,6 +98,10 @@
     <string name="air_pref_proxy_direct_only_on">تم تفعيل «اتصالات مباشرة فقط». عبر الوكيل يتصل Khandaq عبر خادم وسيط فقط، لا مباشرة: أوقف هذا الخيار أولًا.</string>
     <string name="air_pref_start_after_restart_title">البدء بعد إعادة تشغيل الهاتف</string>
     <string name="air_pref_start_after_restart_summary">يفتح Khandaq بعد إعادة تشغيل الهاتف على Android 9 والإصدارات الأقدم. لا يسمح Android 10 والإصدارات الأحدث بذلك: افتح Khandaq مرة بعد إعادة التشغيل.</string>
+    <!-- KHANDAQ (task 19C, SYS-04): Advanced > System, the battery exemption asked for again. -->
+    <string name="air_pref_background_work">العمل في الخلفية</string>
+    <string name="air_pref_background_work_on">مسموح: تصل الرسائل الجديدة فورًا.</string>
+    <string name="air_pref_background_work_off">قد يوقف Android تطبيق Khandaq مؤقتًا لتوفير البطارية، فتصل الرسائل الجديدة متأخرة.</string>
     <!-- The shown choices of the Advanced lists; their stored values stay the arrays of strings.xml -->
     <string-array name="air_pref_font_size_entries">
         <item>الأصغر</item>

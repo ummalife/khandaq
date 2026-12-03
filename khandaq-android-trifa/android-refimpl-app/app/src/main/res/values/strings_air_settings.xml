@@ -94,6 +94,10 @@
     <string name="air_pref_proxy_direct_only_on">“Direct connections only” is on. Through a proxy Khandaq connects only through a relay, never directly: turn it off first.</string>
     <string name="air_pref_start_after_restart_title">Start after a restart</string>
     <string name="air_pref_start_after_restart_summary">Opens Khandaq after the phone restarts, on Android 9 and earlier. Android 10 and later do not allow it: open Khandaq once after a restart.</string>
+    <!-- KHANDAQ (task 19C, SYS-04): Advanced > System, the battery exemption asked for again. -->
+    <string name="air_pref_background_work">Work in the background</string>
+    <string name="air_pref_background_work_on">Allowed: new messages come in at once.</string>
+    <string name="air_pref_background_work_off">Android may pause Khandaq to save battery, and new messages then come in later.</string>
     <!-- The shown choices of the Advanced lists; their stored values stay the arrays of strings.xml -->
     <string-array name="air_pref_font_size_entries">
         <item>Smallest</item>

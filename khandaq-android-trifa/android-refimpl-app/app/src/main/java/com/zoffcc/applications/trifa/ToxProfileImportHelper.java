@@ -345,6 +345,16 @@ public final class ToxProfileImportHelper
 
         ensureStoragePathsInitialized(activity);
 
+        // KHANDAQ (task 19C, PRF-02): Export profile makes an encrypted backup first, and its restore was only on the
+        // maintenance screen, which nothing opens. Import profile in Settings takes the backup as well: it asks for
+        // the backup's password and restores the whole profile, as that screen did. The import was confirmed already.
+        if ((mode == ImportMode.REPLACE_EXISTING) && isEncryptedBackup(activity, uri))
+        {
+            PasswordBackupHelper.promptPassphraseForRestore(activity, passphrase ->
+                    PasswordBackupHelper.performRestore(activity, uri, passphrase));
+            return;
+        }
+
         final File importStaging = new File(activity.getCacheDir(), "import_savedata.tox");
         // KHANDAQ (audit #15): true once import_toxsave_file_unsecure() has taken ownership of the
         // staging file — it copies and then deletes it on its own background thread, so deleting it
@@ -401,6 +411,20 @@ public final class ToxProfileImportHelper
                 //noinspection ResultOfMethodCallIgnored
                 importStaging.delete();
             }
+        }
+    }
+
+    /** Whether the picked file is an encrypted backup (BackupHelper.MAGIC); one that cannot be read is not. */
+    static boolean isEncryptedBackup(@NonNull final Context context, @NonNull final Uri uri)
+    {
+        try (InputStream in = context.getContentResolver().openInputStream(uri))
+        {
+            return (in != null) && BackupHelper.isBackup(in);
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "isEncryptedBackup:EE:" + e.getMessage());
+            return false;
         }
     }
 

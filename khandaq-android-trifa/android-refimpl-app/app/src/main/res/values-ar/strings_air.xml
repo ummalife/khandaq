@@ -549,6 +549,9 @@
     <!-- Testers' ideas (0.2.67): over the first message that came while the chat was closed (AirUnreadMark); iOS unread_messages_separator -->
     <string name="air_unread_mark">رسائل غير مقروءة</string>
     <!-- KHANDAQ (testers' ideas, 0.2.67): Settings, Notifications: the row that opens the phone's settings of the background channel, where its notification can be hidden. -->
+    <!-- KHANDAQ (task 19C, NOT-05): the switches of Settings > Notifications, as the desktop names them. -->
+    <string name="air_settings_notify">التنبيه بالرسائل الجديدة</string>
+    <string name="air_settings_notification_sound">الصوت</string>
     <string name="air_settings_background_notification">إشعار الخلفية</string>
     <string name="air_settings_background_notification_note">يعمل Khandaq في الخلفية لاستقبال الرسائل. يمكنك إخفاء هذا الإشعار، وسيواصل التطبيق العمل.</string>
     <string name="air_settings_background_notification_failed">لم يفتح الهاتف إعدادات الإشعارات. تجدها في إعدادات الهاتف: «التطبيقات» ثم «Khandaq» ثم «الإشعارات».</string>

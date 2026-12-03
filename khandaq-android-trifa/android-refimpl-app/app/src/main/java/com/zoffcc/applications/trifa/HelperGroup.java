@@ -1823,6 +1823,69 @@ public class HelperGroup
         return AirConversationModel.nodeOnline(AirNetworkActivity.stateNow());
     }
 
+    /**
+     * KHANDAQ (UX-1, NET-01): what waits for a group goes once our own node is back and the group's peers have confirmed
+     * again (GroupResendSettle). A test takes the clock and the looks.
+     */
+    static GroupResendSettle group_resend_settle = new GroupResendSettle();
+    static java.util.function.LongSupplier group_resend_clock = System::currentTimeMillis;
+    static java.util.function.BiConsumer<String, Long> group_resend_look = HelperGroup::look_at_group_queue_later;
+
+    /**
+     * Our own node as it is now, for the waits of the groups' queues: the self connection of toxcore and the delivery
+     * watchdog's tick tell it, so that our node coming back is seen with or without a text waiting.
+     */
+    static void observe_own_node()
+    {
+        group_resend_settle.observe(own_node_online_now(), group_resend_clock.getAsLong());
+    }
+
+    /**
+     * Our own node as it was with toxcore's self connection {@code tox_connection}, before the one toxcore reports now:
+     * a start of the app sees it offline first, so the first connection waits for the groups' peers too.
+     */
+    static void observe_own_node(final int tox_connection)
+    {
+        group_resend_settle.observe(AirConversationModel.nodeOnline(
+                AirModel.NetworkState.from(tox_connection, TRIFAGlobals.HAVE_INTERNET_CONNECTIVITY,
+                                           NetworkConnectivityMonitor.defaultNetworkLost(),
+                                           RestrictedNetworkMode.MODE.restricted())), group_resend_clock.getAsLong());
+    }
+
+    /**
+     * How long a text for the group waits still as far as our own node goes (GroupResendSettle.waitMs): while the group's
+     * peers still confirm after our node came back, its queue is looked at again then.
+     */
+    static long own_node_group_wait_ms(@NonNull final String group_identifier, final long group_num)
+    {
+        final boolean online = own_node_online_now();
+        final long peers = (online && (group_num >= 0)) ? tox_group_peer_count(group_num) : -1L;
+        final String key = group_identifier.toLowerCase(Locale.ENGLISH);
+        final long wait = group_resend_settle.waitMs(key, online, peers, group_resend_clock.getAsLong());
+        if (wait > 0L)
+        {
+            group_resend_look.accept(key, wait);
+        }
+        return wait;
+    }
+
+    /** The queue of the group {@code key} is flushed again in {@code delay_ms}, when it may have settled. */
+    private static void look_at_group_queue_later(@NonNull final String key, final long delay_ms)
+    {
+        try
+        {
+            pending_group_flush_delay_exec.schedule(() -> {
+                group_resend_settle.looked(key);
+                schedule_pending_group_message_flush(key);
+            }, delay_ms, java.util.concurrent.TimeUnit.MILLISECONDS);
+        }
+        catch (Throwable e)
+        {
+            group_resend_settle.looked(key);
+            Log.w(TAG, "look_at_group_queue_later:EE:" + e.getMessage());
+        }
+    }
+
     static long send_group_text_message_resilient(@NonNull final String group_identifier, final long group_number,
                                                 @NonNull final String message)
     {
@@ -1857,10 +1920,14 @@ public class HelperGroup
             // a while after the network goes, and took the text with a message id: it showed as sent under "No
             // network", and whether it got anywhere was up to toxcore's timeouts. It waits on this device as a text to
             // nobody does, without retries, and the delivery watchdog's flush sends it once our node is online again.
-            if (!own_node_online_now())
+            // KHANDAQ (UX-1, NET-01): once our node is back, not before the group's peers have confirmed again
+            // (GroupResendSettle): toxcore sends a group text only to the peers it has confirmed at that moment.
+            final long own_node_wait = own_node_group_wait_ms(group_identifier, group_num);
+            if (own_node_wait != GroupResendSettle.GOES)
             {
-                HelperGeneric.logI(TAG, "send_group_text_message_resilient:own_node_offline id="
-                        + group_identifier_short(group_identifier, false) + " -> waits");
+                HelperGeneric.logI(TAG, "send_group_text_message_resilient:"
+                        + (own_node_wait == GroupResendSettle.NODE_NOT_ONLINE ? "own_node_offline" : "peers_confirm")
+                        + " id=" + group_identifier_short(group_identifier, false) + " -> waits");
                 return GROUP_SEND_QUEUE_WHEN_UNCONNECTED;
             }
 

@@ -95,8 +95,10 @@ public class GroupTextSendReadyTest
         final String body = helper.substring(tries, end);
 
         // First in every attempt: before the group is looked up in toxcore, asked whether it is connected, sent to.
-        final int own = body.indexOf("if (!own_node_online_now())");
+        // KHANDAQ (UX-1, NET-01): our own node online, and once it came back, the group's peers confirmed again.
+        final int own = body.indexOf("final long own_node_wait = own_node_group_wait_ms(group_identifier, group_num);");
         assertTrue(own > 0);
+        assertTrue(body.indexOf("if (own_node_wait != GroupResendSettle.GOES)", own) > own);
         assertTrue(body.indexOf("ensure_group_in_tox(group_identifier)") > own);
         assertTrue(body.indexOf("tox_group_is_connected(group_num)") > own);
         assertTrue(body.indexOf("tox_group_send_message(group_num, 0, message)") > own);
@@ -105,6 +107,26 @@ public class GroupTextSendReadyTest
         assertFalse(waits.contains("Thread.sleep("));
         assertFalse(waits.contains("schedule_group_auto_reconnect("));
         assertFalse(waits.contains("tox_group_"));
+
+        // toxcore's count of the group's confirmed peers is read only while our node is online; while the peers still
+        // confirm, the group's queue is looked at again (a flush), and the watchdog's flush stays.
+        final int wait = helper.indexOf("static long own_node_group_wait_ms(");
+        assertTrue(wait > 0);
+        final String waitBody = helper.substring(wait, helper.indexOf("private static void look_at_group_queue_later(",
+                                                                       wait));
+        assertTrue(waitBody.contains("final boolean online = own_node_online_now();"));
+        assertTrue(waitBody.contains("(online && (group_num >= 0)) ? tox_group_peer_count(group_num) : -1L;"));
+        assertTrue(waitBody.contains("group_resend_settle.waitMs(key, online, peers, group_resend_clock.getAsLong());"));
+        assertTrue(waitBody.contains("group_resend_look.accept(key, wait);"));
+        final int later = helper.indexOf("private static void look_at_group_queue_later(");
+        final String look = helper.substring(later, helper.indexOf("static long send_group_text_message_resilient(",
+                                                                   later));
+        // The look, when it comes, lets the next one be set, then flushes the group's queue.
+        final int scheduled = look.indexOf("pending_group_flush_delay_exec.schedule(() -> {");
+        assertTrue(scheduled > 0);
+        final int looked = look.indexOf("group_resend_settle.looked(key);", scheduled);
+        assertTrue(looked > scheduled);
+        assertTrue(look.indexOf("schedule_pending_group_message_flush(key);", scheduled) > looked);
 
         // Our node as the Network screen and the header say it: online only directly or through a relay.
         final int online = helper.indexOf("static boolean own_node_online_now()");
@@ -127,6 +149,32 @@ public class GroupTextSendReadyTest
         assertTrue(AntispamOnRequestTest.code(source("TrifaToxService.java")).contains("MessageDeliveryWatchdog.tick();"));
         assertTrue(AntispamOnRequestTest.code(source("DeliveryRestoreCoordinator.java"))
                            .contains("MessageDeliveryWatchdog.tick();"));
+
+        // KHANDAQ (UX-1, NET-01): the waits of the groups' queues see our node come back: each tick, before anything
+        // else, and toxcore's self connection, as it was and as it is.
+        final int observe = watchdog.indexOf("HelperGroup.observe_own_node();", tick);
+        assertTrue(observe > tick);
+        assertTrue(observe < watchdog.indexOf("if (!is_tox_started)", tick));
+        final String main = AntispamOnRequestTest.code(source("MainActivity.java"));
+        final int callback = main.indexOf("static void android_tox_callback_self_connection_status_cb_method(");
+        assertTrue(callback > 0);
+        final int set = main.indexOf("global_self_connection_status = a_TOX_CONNECTION;", callback);
+        final int before = main.indexOf("HelperGroup.observe_own_node(connection_status_prev);", callback);
+        final int after = main.indexOf("HelperGroup.observe_own_node();", callback);
+        assertTrue(set > callback);
+        assertTrue(before > set);
+        assertTrue(after > before);
+        assertTrue(after < main.indexOf("DeliveryRestoreCoordinator.onConnectionRestored();", callback));
+        // And Android's network going and coming back, which our node's state reads too.
+        final String monitor = AntispamOnRequestTest.code(source("NetworkConnectivityMonitor.java"));
+        for (final String callbackName : new String[]{"public void onAvailable(", "public void onLost("})
+        {
+            final int at = monitor.indexOf(callbackName);
+            assertTrue(callbackName, at > 0);
+            final int next = monitor.indexOf("@Override", at);
+            final int observed = monitor.indexOf("HelperGroup.observe_own_node();", at);
+            assertTrue(callbackName, observed > at && (next < 0 || observed < next));
+        }
     }
 
     @Test

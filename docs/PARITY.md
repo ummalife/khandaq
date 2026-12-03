@@ -534,6 +534,22 @@ release. Nothing is listed as tested without a run.
   or deleted. The size above which a file to send goes by the storage framework was 2,126,512,128 bytes for a typo
   (a MiB of 1014 KiB) and is 2 GiB. Unit tests on the JVM; not used by hand: filling the storage of an emulator was
   not tried. iOS and the desktop keep no such store; their unchecked writes are in the contract of task 14.
+- NET-01 on Android, a group's queue once our own node is back (UX-1, 3 December; head-and-field, "Our own node is off
+  or connecting"; the rule of iOS, below): a text that waited for our node went at the delivery watchdog's next tick
+  once our node was online, 2 seconds after it in the try of Send in a group above, before the founder was among the
+  peers toxcore had confirmed again, and the founder never got it. What waits for a group goes now when the count of the
+  group's confirmed peers has not grown for 3 seconds, and 15 seconds after our node came back at the most
+  (GroupResendSettle); a text written meanwhile waits with the others, in their order, and the group is looked at again
+  every second until then: the desktop hears the count change from toxcore, Android asks, so a queue here may go up to a
+  second after the desktop's would. Our node coming back is seen in toxcore's self connection, as it was and as it is,
+  in Android's network going and coming back, in the delivery watchdog's tick and in each send; the first connection
+  after a start of the app counts too. Once a group's queue went, a text goes at once, until our node comes back the
+  next time. The delivery watchdog stays as it was. Not changed: a file into a group does not wait for our node on
+  Android, where iOS and the desktop hold it with the texts. Checked by the unit tests on the JVM, run twice: the rule
+  on a clock of the test (GroupResendSettleTest), the send and the flush of a group with a stand-in toxcore whose third
+  member confirms a second after our node came back (GroupOwnOldTextsTest), and the wiring of the self connection, the
+  network and the watchdog (GroupTextSendReadyTest); fourteen mutants, the code before it among them, each killed; the
+  whole suite once. Not used by hand: no emulator on a stand, no phone.
 - NET-01 on iOS, our own node off, connecting or on a restricted network (UX-1, 3 December; head-and-field, "Our own
   node is off or connecting"): iOS takes the whole row at once, wherever presence shows and Send. The status line of
   a person's chat says the state of our node in the words of the Network screen ("No network", "Connecting", "No

@@ -170,6 +170,8 @@ final class NetworkConnectivityMonitor
                     // Tox's own state speaks again: connecting until it finds the network.
                     defaultNetworkLost = false;
                     AirRepository.requestRefresh();
+                    // KHANDAQ (UX-1, NET-01): our node may be back: the groups' queues wait for their peers.
+                    HelperGroup.observe_own_node();
                 }
                 final boolean networkChanged = updateNetworkHandle(network);
                 handleNetworkEvent(appContext, "available", networkChanged);
@@ -189,6 +191,7 @@ final class NetworkConnectivityMonitor
                 defaultNetworkLost = true;
                 AirNoNetworkBand.networkChanged(false);
                 AirRepository.requestRefresh();
+                HelperGroup.observe_own_node();
                 globalIpv6 = false;
                 ipv6Only = false;
                 sync_have_internet_connectivity(appContext);

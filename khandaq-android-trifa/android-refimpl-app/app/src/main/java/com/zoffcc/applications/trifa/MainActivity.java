@@ -6484,6 +6484,10 @@ public class MainActivity extends AppCompatActivity
         HelperGeneric.logI(TAG, "self_connection_status:" + a_TOX_CONNECTION);
         global_self_connection_status = a_TOX_CONNECTION;
         TrifaToxService.write_debug_file("CB_SELF_CONN_STATUS__cstatus:" + a_TOX_CONNECTION + "_b:" + bootstrapping);
+        // KHANDAQ (UX-1, NET-01): what waits for a group goes once our node is back and the group's peers have confirmed
+        // again (GroupResendSettle): it sees our node as it was, then as it is.
+        HelperGroup.observe_own_node(connection_status_prev);
+        HelperGroup.observe_own_node();
 
         if ((connection_status_prev == TOX_CONNECTION_NONE.value) && (a_TOX_CONNECTION != TOX_CONNECTION_NONE.value))
         {

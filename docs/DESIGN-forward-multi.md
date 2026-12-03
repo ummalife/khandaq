@@ -1,0 +1,242 @@
+# Forward to several chats at once (v1)
+
+Inbox #122 (testers' ideas, iOS, 01.12.2026; taken by the owner on 03.12.2026): when a message is forwarded, the
+chats it can go to must be seen, as in Telegram, the person chooses where it goes, and may choose more than one chat;
+one Send for all of them.
+
+**Status:** contract for every client, ready to build; its choices were decided on 04.12.2026 (§10). The owner may
+change any of them later, so each lives in one place of each client. **Clients:** Android (`khandaq-android-trifa`),
+iOS (`khandaq-ios`), the desktop (`khandaq-desktop`: macOS, Windows, Linux). **PARITY:** a new row MSG-24, and MSG-05
+corrected (§9).
+
+Paths below are short: Android under
+`khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/`, iOS under
+`khandaq-ios/Antidote/`, the desktop under `khandaq-desktop/src/`. Line numbers are those of master `d3dd3f2d9`.
+
+## 0. What the clients do today
+
+| | Android | iOS | Desktop |
+|---|---|---|---|
+| Where Forward starts | the message menu, only for a text or an album with an item on the device (`AirMessageMenu.java:118-121`); a photo with a caption has none; the Select bar (`ToolbarActionMode.java:257-275`) | the menu of a message and of an album, 1:1 (`ChatPrivateController.swift:1831-1837`, `:1145-1146`) and group (`ChatGroupController+MessageTools.swift:744-751`); the Select bar of a 1:1 chat (`ChatPrivateController.swift:931-942`, `:2472-2487`) | the menu of a message (`widget/form/genericchatformmenu.cpp:423-426`) and of an album (`:832-835`); the Select bar (`widget/air/airpinnedbar.cpp:239-276`, `chatlog/chatselection.cpp:115-117`) |
+| The picker | a bottom sheet with a search (`AirForwardPicker.java:181-195`) | an action sheet of names only, without tiles or a search (`ChatMovableDateCell.swift:703-735`, two more copies at `:755-796` and `MediaAlbumActions.swift:88-124`) | a dialog "Forward to" with a search and Send (`widget/air/airchatpicker.cpp:155-157`, `widget/widget.cpp:6891-6936`) |
+| What it lists | Saved Messages, people, groups; not old conferences, groups left, relay friends (`AirForwardPicker.java:93-101`, `:149`) | Saved Messages, then the first 25 chats by activity, so at most 24 others; contacts without a chat are missing | Saved Messages, people (with or without a chat), groups (`model/air/airmessagemenu.cpp:158-181`); Saved Messages left out when a file goes |
+| Order | Saved, pinned, then online before away, by activity (`AirForwardPicker.java:108-146`, `AirModel.java:1152-1168`) | Saved, then by activity | Saved, then by activity, then by name |
+| Choice | one; a tap sends at once, a toast and a sound, the chat stays (`AirForwardPicker.java:201`, `:263-304`) | one; a tap sends at once, a sound, no toast, the chat stays | one, the first row chosen already (`airchatpicker.cpp:172-173`, `:196-198`); Send opens the target, then sends (`widget.cpp:6926-6927`) |
+| Several messages | joined, oldest first, into one message (`FavoritesChatHelper.java:498-527`) | one by one, oldest first (`ChatMovableDateCell.swift:766-779`) | one by one, in the order of the log (`genericchatformmenu.cpp:557-609`) |
+| Files, photos, voice | never to a person or a group: only a copy into Saved Messages (`FavoritesChatHelper.java:831-851`); the Select bar drops them without a word, and with only files does nothing (`AirForwardPicker.java:168`) | a new transfer of the same bytes under the same name (`ChatMovableDateCell.swift:933-945`) | a new transfer (`genericchatformmenu.cpp:265-268`) |
+| An album | always into Saved Messages, never the picker (`MediaAlbumActions.java:327-378`) | a new album (`MediaAlbumActions.swift:158`) | its items and its caption one by one: no album at the other end |
+| Refusals | none said: a person offline or a group not connected queue the text | none said: every failure block is empty (`ChatMovableDateCell.swift:918`, `:941`), an observer's forward fails and still plays the sound | a group where we may not write or whose Send waits says why in a toast (`widget/form/groupchatform.cpp:1888-1895`); a file to a person offline is refused in a dialog (`widget/form/chatform.cpp:1087-1098`) |
+| Share from another app | its own screen without a search, one choice, groups left still listed (`ShareActivity.java:131-137`, `FriendSelectSingleActivity.java:141-196`) | the same 25-chat sheet (`ActiveSessionCoordinator.swift:784-812`) | n/a: a file is dropped on an open chat |
+| Tests | `AirForwardPickerTest`, `AirForwardTest`, `ForwardOriginTest`, `ForwardVectorsTest` | `MessageForwarderTest`, `ForwardVectorsTests`; nothing on the picker | `airmessagemenu_test.cpp`, `airforward_test.cpp`, `chatselection_test.cpp`; nothing on the picker |
+
+The header a forward writes over a text is one contract already (`tools/forwards/forward_vectors.json`, design/DESIGN.md
+"A forwarded message") and does not change here.
+
+**Gaps found on the way**, each to be closed by the commit of its client (the parity rule):
+
+| | Gap | Clients |
+|---|---|---|
+| G1 | A file, a photo, a voice note or an album is not forwarded to a person or a group; the Select bar drops files without a word | Android |
+| G2 | Several messages go as one message | Android |
+| G3 | A group's Select bar has no Forward | iOS |
+| G4 | A forward that fails says nothing, and the sent sound plays | iOS |
+| G5 | An album arrives as separate files and a text | desktop |
+| G6 | Saved Messages takes no file | desktop |
+| G7 | The share picker lists groups that were left | Android |
+
+So MSG-05 ("Forward, Saved Messages") says `yes` where every client has a part of it (§9).
+
+## 1. What the others do
+
+- **Telegram:** Forward opens the list of chats with a search at the top, the latest first. On the phones a tap on one
+  chat sends there and opens it; several chats are chosen with a long press (or Select), then sent together under one
+  optional comment, which goes first. Options hide the author's name or the captions. A group with topics asks for the
+  topic.
+- **WhatsApp:** a tap marks a chat and nothing goes until Send; the chosen stand in a bar at the bottom with the Send
+  arrow. At most five chats at a time; a message forwarded many times goes to one chat only
+  ([help page](https://faq.whatsapp.com/1053543185312573)).
+- **Signal:** a list with a search; a tap marks a chat, the chosen stand in a bar with an optional message and Send.
+
+The testers asked for the list and for more than one chat; the WhatsApp and Signal way gives both with one gesture,
+and nothing goes by accident (§10, F1).
+
+## 2. Words
+
+- **The picker:** the screen (a phone) or the dialog (the desktop) where the chats are chosen.
+- **Chosen:** a chat marked in the picker. **The bar:** the strip under the list that names the chosen, holds the
+  comment and Send.
+- **Goes now:** what the composer of that chat would do with a text now: send it, or keep it in transit for a person
+  offline, or wait in the group's queue. A chat whose Send is disabled now (a group where we may only read, a group
+  whose hint stops Send, design/DESIGN.md "The hint under the field") does not take a forward now.
+
+## 3. Where Forward starts
+
+On every client, for every kind of message: a text, a photo, a video, a file, a voice note, a location, an album, and
+a choice of several of them in Select, in a chat with a person, a group and Saved Messages; from the menu of a message,
+the menu of an album, the viewer where it has the action, and the Select bar of a person's chat and of a group (G3).
+
+- Forward is offered when the content of every message chosen is on this device. A file still coming, one not
+  accepted, one deleted from the disk, or a file of Khandaq Community waiting for its tap (MED-11) takes it away; in
+  Select the bar's Forward is disabled and says why when pressed: "Files that are not on this device yet can't be
+  forwarded."
+- A private message of the group feed may be forwarded; its own group is not listed for it (iOS does this today,
+  `ChatMovableDateCell.swift:699-701`), since there it would show private words to every member
+  (DESIGN-group-contacts-private-mentions.md §2).
+
+## 4. The picker
+
+One picker for Forward and, on the phones, for sharing from another app (§7).
+
+- **Phone:** a sheet of the full height with a grab handle, the title "Forward to", Cancel, and the search field under
+  the title; the keyboard does not come up by itself, so the list is seen at once. **Desktop:** the dialog of today
+  (`AirDialog`), as tall as 8 rows (6 today, `airchatpicker.cpp:51`), with the search focused, so typing filters
+  at once.
+- **A row** is the row of the chat list in its compact form: the tile (with the online dot once DESIGN-online-badge.md
+  lands), the title, one line under it, and at the end edge a round check (`badge` by `badge`, a ring of `strong` in
+  `line`; chosen: filled `ink` with an `on-ink` check). Height `row-desk-compact` on the desktop, 56 on a phone.
+- **Listed:** Saved Messages; every contact, those without a conversation too, and those who have not accepted our
+  request yet (a text waits for them in transit, as from their chat); every group we are in, Khandaq Community
+  included. **Not listed:** blocked keys (they are no contacts), groups left, old conferences, Android's relay friends,
+  requests we have not accepted, and, for a private message of a group, that group.
+- **Order:** Saved Messages, then the chats pinned in the list (the one pinned last first), then all others by their
+  latest message, the newest first, then contacts without a conversation by name; ties by title, then by key. Never
+  by presence: the rows must not move while a person chooses (Android sorts by it today). The order is taken when the
+  picker opens and stays while it is open.
+- **A row that does not take a forward now** stays in the list, dimmed (`ink-3`), with a line that says why, the words
+  of that chat's own hint ("Read only", "No connection to the group", "Nobody else is online"), and does not take a
+  mark. A person offline does take one: their texts wait in transit as from their chat.
+- **Search** filters by title as the command line does: any part of the title, case and diacritics folded, any
+  script; Saved Messages answers to its title in the app's language. Chosen rows stay chosen while the search hides
+  them, and the bar still counts them. No match: "No chat by that name" (Android's words today).
+- **Keyboard (desktop):** Up and Down move, Space marks, Enter sends once something is chosen, Esc closes. A click on
+  a row marks it; a double click marks it and sends (a quick way to one chat).
+
+## 5. Choosing and sending
+
+- **A tap marks a row**, a second tap unmarks it. Nothing goes until Send (F1).
+- **At most 20 chats** (F2). The 21st tap changes nothing and says "You can choose up to 20 chats".
+- **The bar** comes up with the first mark: the titles of the chosen, isolated (NAMES.md §6.2), joined by the list
+  separator of the language and cut at the end with "…"; a comment field "Add a comment" (one line, growing to five,
+  the byte counter of the composer); and Send, which reads "Send (3)". With no mark the bar is gone.
+- **Send** goes through the chosen chats in the order they were marked, and in each:
+  1. the comment, if one was written, as a text of the composer of that chat (a long one in parts ended between
+     words, as the composer cuts it);
+  2. the messages, in the order they stand in the log, oldest first, **each as a message of its own** (G2):
+     - a text with one forward header by `tools/forwards` (`to`: `saved` for Saved Messages, `people` for a person
+       and for a group), cut into parts as the composer cuts a long text when the header makes it longer than a
+       message;
+     - a photo, a video, a file or a voice note as a new transfer of the same bytes under the same name, without a
+       header (as iOS and the desktop do today; G1), or into Saved Messages as a copy kept on this device (G6);
+     - an album as one album with a new album id and its caption, by DESIGN-media-albums.md (G5); into Saved
+       Messages as an album too;
+     - a location as its text.
+- Each chat goes on its own: one that fails does not stop the others. A file is read from the disk once and sent to
+  every chat from that copy (iOS copies it per send today).
+- Every message that goes is the same as one sent from that chat: the tray of messages in transit, the marks, the
+  push wake, the drafts untouched.
+
+## 6. After Send
+
+- **One chat chosen:** that chat opens, at its end (the desktop does so today, Telegram too) (F3).
+- **Several:** the picker closes, the chat the person was in stays, and a toast says "Forwarded to chats: 3".
+- **Something was not sent:** the toast names each chat that got nothing, with the reason in its own words: "Not sent
+  to «Lessons»: Read only." It stays until it is closed. A message that went into transit is sent,
+  not failed.
+- The sent sound plays once, and only when something went (G4). Select ends.
+
+## 7. Sharing from another app (phones)
+
+iOS already asks with the choice of Forward (`ActiveSessionCoordinator.swift:784-812`); it gets this picker and its
+many chats. Android's share screen (`FriendSelectSingleActivity`) gives way to this picker (G7). One chat chosen: it
+opens as each client opens it today (iOS sends through that chat's composer, Android puts the text in the field).
+Several: the shared text, link or files go to each as in §5, with the comment first. The desktop takes a file dropped
+on a chat and has no such picker.
+
+## 8. Edge cases
+
+- **The source changes while the picker is open:** what goes is read at Send. A message deleted since is left out and
+  the toast says "A deleted message was not forwarded". A file deleted from the disk since is the same.
+- **A chosen chat goes** (a contact removed or blocked, a group left) while the picker is open: its row goes and its
+  mark with it; the bar counts again.
+- **Our node offline:** texts wait in transit as from each chat; a group follows its own hint (§2).
+- **The same chat** the message is in may be chosen, as in Telegram.
+- **A message near the limit:** the header and the comment never make a message longer than its limit (1334 bytes to
+  a person after the msgV3 header, 1372 in a group); the words go in parts instead.
+- **Twenty chats and a large file:** twenty transfers, each as today; MED-14 refuses a file over the limit of a chat
+  before anything goes, and the toast names that chat.
+- **Right to left:** the check stands at the end edge, the bar mirrors, the names are isolated.
+- **Screen readers:** a row says its title, "selected" or not (the system's own trait on the phones,
+  `AirAccessible` on the desktop) and, when dimmed, why; Send says "Send to 3 chats".
+- **Topics** (DESIGN-group-topics.md, later): a group with topics opens its topics in the picker, General first; until
+  that lands, a forward goes into the group's one feed.
+
+## 9. Strings, tests, PARITY, order
+
+### Strings
+
+The same words on every client, in its own store (Android `strings_air.xml`, iOS `Localizable.strings`, the desktop
+`AirStrings` and `translations/*.ts`). Counts take the form "label: N", so no plural rules are needed. Kept as they are:
+Forward, "Forward to", "Search chats", "No chat by that name", "Forwarded to %1".
+
+| What | en | ru | ar | zh-Hans |
+|---|---|---|---|---|
+| comment field | Add a comment | Добавить комментарий | أضف تعليقًا | 添加评论 |
+| Send with the count | Send (%d) | Отправить (%d) | إرسال (%d) | 发送（%d） |
+| Send, spoken | Send to chats: %d | Отправить в чаты: %d | إرسال إلى الدردشات: %d | 发送到聊天：%d |
+| the 21st mark | You can choose up to 20 chats | Можно выбрать не больше 20 чатов | يمكنك اختيار 20 دردشة كحد أقصى | 最多可选择 20 个聊天 |
+| toast, several | Forwarded to chats: %d | Переслано в чаты: %d | تمت إعادة التوجيه إلى الدردشات: %d | 已转发到聊天：%d |
+| toast, a chat that got nothing | Not sent to %1: %2 | Не отправлено в %1: %2 | لم يُرسل إلى %1: %2 | 未发送到 %1：%2 |
+| toast, a message deleted meanwhile | A deleted message was not forwarded | Удалённое сообщение не переслано | لم تتم إعادة توجيه رسالة محذوفة | 已删除的消息未转发 |
+| a dimmed row of a read-only group | Read only | Только чтение | للقراءة فقط | 只读 |
+| Select bar, files not here | Files that are not on this device yet can't be forwarded | Файлы, которых ещё нет на этом устройстве, переслать нельзя | لا يمكن إعادة توجيه ملفات ليست على هذا الجهاز بعد | 尚未下载到此设备的文件无法转发 |
+
+The cap is written into the words, not passed as a number: "20 чатов" and "20 دردشة" are right for 20 and wrong for many
+other numbers; a change of the cap changes the four strings.
+
+### Tests
+
+One rule, three ports: `tools/forward-targets/build_forward_target_vectors.py` writes `forward_target_vectors.json`
+with the first client commit, beside `tools/forwards/` (whose header rule it calls). Pure functions and cases:
+
+| Section | The function | Cases |
+|---|---|---|
+| `rows` | the chats (kind, title, pinned, latest message, may write now and why, left, blocked, request), the messages forwarded (a private one of a group or not), a search | the order of §4; dimmed rows and their reason; a group left, a blocked key, a request of ours and its own group for a private message not listed; a search in Arabic and Chinese, with diacritics; chosen rows kept while hidden |
+| `choose` | taps on rows | marks, unmarks, the 21st refused, a dimmed row refused |
+| `plan` | the chosen in the order marked, the messages, a comment | per chat: the comment, then each message as its kind (`text` with its header target, `file`, `album`, `location`), Saved Messages copies, the parts of a long text |
+| `result` | the outcome per chat | one chat: open it; several: the count; failures named with their reason; nothing sent: no sound |
+
+Each client runs every case through its own code, not a copy of the reference. The glue, named in the vectors as
+`tools/forwards` names it: the picker lists and orders (a test that builds it from a store of 30 chats), a Forward to
+three chats sends to three (a fake send path counts the calls, Saved Messages included), a failed chat is named, and
+the Select bar of a group offers Forward (iOS, G3). iOS snapshots of the picker (light, dark, Arabic right to left);
+the desktop's offscreen render; Android's Robolectric render, labelled as not a device.
+
+### PARITY
+
+| Id | Feature | Android | iOS | macOS | Windows | Linux |
+|---|---|---|---|---|---|---|
+| MSG-24 | Forward like Telegram: one picker of chats with a search, several chats at once with one Send and an optional comment, every kind of message to a person, a group and Saved Messages, the result said (DESIGN-forward-multi.md) | no | no | no | no | no |
+| MSG-05 | Forward, Saved Messages (corrected) | part (G1, G2) | part (G3, G4) | part (G5, G6) | part | part |
+
+The rows go into `docs/PARITY.md` with the first client commit; each client's commit turns its marks. The ids MSG-21 to
+MSG-23 are left free: the branches of task 19 claim MSG-21 twice already.
+
+### Order
+
+One commit per client, each with its PARITY marks, its strings in four languages and its tests red on the code before:
+iOS first (the request came from it, and its picker is the furthest from the contract), then Android (G1, G2, G7),
+then the desktop (G5, G6). The reference and its vectors come with the iOS commit.
+
+## 10. Decisions (04.12.2026)
+
+Decided by the lead on 04.12.2026; the owner may change any of them later. Each is kept in one place of each client, so
+that a change is one constant or one branch and its strings: the cap (`FORWARD_MAX_CHATS`, 20, and the four strings
+that write it), what a tap does (the picker's tap handler), what follows Send (one branch after the result).
+
+| | Question | Decided | Other way |
+|---|---|---|---|
+| F1 | What a tap on a chat does | marks it; one Send sends (WhatsApp, Signal) | Telegram's phones: a tap sends to that one chat at once, a long press starts choosing several; two gestures, and the long press is hidden |
+| F2 | How many chats at once | up to 20 | 5 as WhatsApp (against chains of forwards), or no cap |
+| F3 | After Send | one chat: it opens; several: the person stays where they were, with "Forwarded to chats: N" | stay in every case, as the phones do today |
+| F4 | A comment with the forward | yes, it goes first | no field |
+| F5 | Forward without the author's name (Telegram's option) | not in this task: it changes the header contract of `tools/forwards` | an option in the bar, with a case set of its own |

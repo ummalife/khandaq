@@ -3135,6 +3135,11 @@ public class MessageListActivity extends AppCompatActivity
                                               final boolean update_message_view,
                                               final boolean startTransferImmediately)
     {
+        // KHANDAQ (task 14, docs/LARGE-FILES.md section 2): no room for the copy is said before anything is written.
+        if (OutgoingFileLimit.tellIfNoSpace(c, filename, file_size, SD_CARD_FILES_OUTGOING_WRAPPER_DIR, false))
+        {
+            return -1L;
+        }
         final File copy;
         try
         {
@@ -3476,6 +3481,15 @@ public class MessageListActivity extends AppCompatActivity
             return -1L;
         }
 
+        if (uri != null)
+        {
+            // KHANDAQ (task 14, docs/LARGE-FILES.md section 2): every picked file, up to the cap of 2 GiB, is copied in
+            // chunks with its entry from Send on. A file of exactly 2 GiB reached the storage framework path below,
+            // which reads the content uri as a path and cannot resume.
+            return prepare_outgoing_file(c, friendnum, filepath, filename, file_size, update_message_view,
+                                         startTransferImmediately);
+        }
+
         if (file_size < FT_OUTGOING_FILESIZE_BYTE_USE_STORAGE_FRAMEWORK) // less than xxx Bytes filesize
         {
             HelperGeneric.logI(TAG, "add_outgoing_file:documentFile:0001");
@@ -3487,12 +3501,6 @@ public class MessageListActivity extends AppCompatActivity
             // transfer starts before the copy is complete, by the row's flag, not by its age.
             // Real-file sources (uri == null, e.g. voice notes) stay SYNCHRONOUS: the caller deletes the
             // source file right after this returns, so the copy must read it before we return.
-            if (uri != null)
-            {
-                return prepare_outgoing_file(c, friendnum, filepath, filename, file_size, update_message_view,
-                                             startTransferImmediately);
-            }
-
             outgoing_file_wrapped ofw = copy_outgoing_file_to_sdcard_dir(filepath, filename, file_size);
             if (ofw == null)
             {

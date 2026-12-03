@@ -842,6 +842,9 @@ public class HelperFiletransfer
                         try_start_next_queued_outgoing_file(f.tox_public_key_string);
                         return;
                     }
+                    // KHANDAQ (task 14): an earlier Android cancels a file of 200 MB or more at its offer; the entry
+                    // said "cancelled" as if the person had said no.
+                    say_if_cancelled_by_their_limit(f);
                     long ft_id = get_filetransfer_id_from_friendnum_and_filenum(friend_number, file_number);
                     long msg_id = HelperMessage.get_message_id_from_filetransfer_id_and_friendnum(ft_id, friend_number);
                     // set state for FT in message
@@ -1792,6 +1795,27 @@ public class HelperFiletransfer
      * means its app started again while toxcore kept our FTV2 transfer, and its new toxcore answered our next data
      * with a kill (FileResume.LOST_TRANSFER_WINDOW_MS): the file goes back to the queue and is offered again, once.
      */
+    /** KHANDAQ (task 14, docs/LARGE-FILES.md section 8): "Their Khandaq takes files up to 200 MB." in their chat. */
+    private static void say_if_cancelled_by_their_limit(final Filetransfer f)
+    {
+        try
+        {
+            final Long offered = outgoing_offered_at.get(message_id_of_filetransfer(f));
+            if (!OutgoingFileLimit.cancelledByTheirLimit(f.filesize, f.ft_accepted, f.current_position,
+                                                         (offered == null) ? 0L : offered, System.currentTimeMillis()))
+            {
+                return;
+            }
+            HelperGeneric.logI(TAG, "cancel_filetransfer:their limit size=" + f.filesize);
+            AirComposerNotice.sayInChat(f.tox_public_key_string, OutgoingFileLimit.theirLimit(MainActivity.context_s),
+                                        false);
+        }
+        catch (Exception e)
+        {
+            Log.w(TAG, "say_if_cancelled_by_their_limit:EE:" + e.getMessage());
+        }
+    }
+
     private static boolean outgoing_kill_means_lost_transfer(final Filetransfer f)
     {
         final long mid = message_id_of_filetransfer(f);

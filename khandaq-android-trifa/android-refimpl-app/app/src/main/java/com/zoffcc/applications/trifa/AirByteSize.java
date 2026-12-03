@@ -19,7 +19,7 @@ import java.util.Locale;
 final class AirByteSize
 {
     /**
-     * A group file travels in NGC custom packets, capped at 200 MiB (KHANDAQ_MAX_FILE_TRANSFER_BYTES). The
+     * A group file travels in NGC custom packets, capped at 200 MiB (KHANDAQ_V1_FILE_TRANSFER_BYTES). The
      * hint and the refusal both say 200 MB, the safe side of that cap, as iOS does. KHANDAQ (task 14): worked out
      * from the cap (OutgoingFileLimit.shownBytes), so a new cap changes the words by itself.
      */

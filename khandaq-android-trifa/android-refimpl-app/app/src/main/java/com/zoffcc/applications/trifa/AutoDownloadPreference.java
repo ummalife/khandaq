@@ -5,7 +5,7 @@ import android.content.SharedPreferences;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.AUTO_ACCEPT_FT_MAX_ANYKIND_SIZE_IN_MB;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.AUTO_ACCEPT_FT_MAX_IMAGE_SIZE_IN_MB;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.AUTO_ACCEPT_FT_MAX_VIDEO_SIZE_IN_MB;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.KHANDAQ_MAX_FILE_TRANSFER_BYTES;
+import static com.zoffcc.applications.trifa.TRIFAGlobals.KHANDAQ_V1_FILE_TRANSFER_BYTES;
 
 /**
  * KHANDAQ (0.2.57, SPEC-network part 3): a 1:1 file up to 200 MB downloads by itself, and the person can turn
@@ -63,7 +63,9 @@ final class AutoDownloadPreference
                           final boolean allFiles, final long size, final String mime, final boolean voice,
                           final long pictureCap, final long videoCap, final long anyCap)
     {
-        if ((size <= 0) || (size > KHANDAQ_MAX_FILE_TRANSFER_BYTES))
+        // KHANDAQ (task 14, docs/LARGE-FILES.md section 2): a file over 200 MiB, which a person may send now up to
+        // 2 GiB, never comes without a tap, a voice note neither.
+        if ((size <= 0) || (size > KHANDAQ_V1_FILE_TRANSFER_BYTES))
         {
             return false;
         }

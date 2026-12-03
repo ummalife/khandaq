@@ -7,7 +7,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
-import static com.zoffcc.applications.trifa.TRIFAGlobals.KHANDAQ_MAX_FILE_TRANSFER_BYTES;
+import static com.zoffcc.applications.trifa.TRIFAGlobals.KHANDAQ_V1_FILE_TRANSFER_BYTES;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -79,14 +79,14 @@ public class AutoDownloadPreferenceTest
     @Test
     public void the_default_rule_takes_every_file_up_to_200_mb()
     {
-        assertEquals(200L * MB, KHANDAQ_MAX_FILE_TRANSFER_BYTES);
+        assertEquals(200L * MB, KHANDAQ_V1_FILE_TRANSFER_BYTES);
         for (final String mime : new String[]{"application/pdf", "image/png", "video/mp4", "application/zip", null})
         {
             assertTrue(String.valueOf(mime), on(1L, mime));
             assertTrue(String.valueOf(mime), on(150L * MB, mime));
-            assertTrue(String.valueOf(mime), on(KHANDAQ_MAX_FILE_TRANSFER_BYTES, mime));
+            assertTrue(String.valueOf(mime), on(KHANDAQ_V1_FILE_TRANSFER_BYTES, mime));
             // A bigger one waits for a tap.
-            assertFalse(String.valueOf(mime), on(KHANDAQ_MAX_FILE_TRANSFER_BYTES + 1, mime));
+            assertFalse(String.valueOf(mime), on(KHANDAQ_V1_FILE_TRANSFER_BYTES + 1, mime));
         }
         assertFalse(on(0L, "image/png"));
     }
@@ -131,7 +131,7 @@ public class AutoDownloadPreferenceTest
         assertTrue(rule(0, false, false, false, false, MB, "audio/ogg", true));
         assertTrue(rule(1, false, false, false, false, MB, null, true));
         assertFalse("not past the protocol's cap",
-                    rule(ALWAYS, false, false, false, false, KHANDAQ_MAX_FILE_TRANSFER_BYTES + 1, "audio/ogg", true));
+                    rule(ALWAYS, false, false, false, false, KHANDAQ_V1_FILE_TRANSFER_BYTES + 1, "audio/ogg", true));
     }
 
     @Test

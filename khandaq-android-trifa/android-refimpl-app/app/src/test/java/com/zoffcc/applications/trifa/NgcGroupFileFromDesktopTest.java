@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import static com.zoffcc.applications.trifa.TRIFAGlobals.KHANDAQ_MAX_FILE_TRANSFER_BYTES;
+import static com.zoffcc.applications.trifa.TRIFAGlobals.KHANDAQ_V1_FILE_TRANSFER_BYTES;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_MAX_FILENAME_LENGTH;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_MAX_NGC_FILE_AND_HEADER_SIZE;
 import static org.junit.Assert.assertArrayEquals;
@@ -123,7 +123,7 @@ public class NgcGroupFileFromDesktopTest
         final int chunkPayload = (Integer) reader("readU32Be", int.class).invoke(null, begin, 307);
         final int totalChunks = (Integer) reader("readU32Be", int.class).invoke(null, begin, 311);
         assertEquals(PHOTO.length, totalSize);
-        assertTrue(totalSize <= KHANDAQ_MAX_FILE_TRANSFER_BYTES);
+        assertTrue(totalSize <= KHANDAQ_V1_FILE_TRANSFER_BYTES);
         assertEquals(NgcGroupFileTransfer.CHUNK_PAYLOAD_MAX, chunkPayload);
         assertEquals(2, totalChunks);
         assertEquals((totalSize + chunkPayload - 1L) / chunkPayload, totalChunks);

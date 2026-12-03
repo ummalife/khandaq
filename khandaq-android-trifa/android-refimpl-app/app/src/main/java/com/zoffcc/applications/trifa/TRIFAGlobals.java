@@ -77,8 +77,17 @@ public class TRIFAGlobals
     static int AUTO_ACCEPT_FT_MAX_ANYKIND_SIZE_IN_MB = 200;
     static int AUTO_ACCEPT_FT_SMALL_FILE_MAX_SIZE_IN_MB = 5;
 
-    /** Max file/media transfer size (private chat + NGC groups). */
-    public static final long KHANDAQ_MAX_FILE_TRANSFER_BYTES = 200L * 1024L * 1024L;
+    /**
+     * KHANDAQ (task 14, docs/LARGE-FILES.md section 2): the largest file, to a person and to a group, both ways: 2 GiB.
+     * A file of exactly this size goes; one byte more is refused.
+     */
+    public static final long KHANDAQ_MAX_FILE_TRANSFER_BYTES = 2L * 1024L * 1024L * 1024L;
+    /**
+     * KHANDAQ (task 14): 200 MiB, the cap of every client before 2 GiB. A group file up to it goes in the packets every
+     * member takes (v1); an Android before it cancels a file of this size or more from a person at the offer; nothing
+     * over it downloads by itself.
+     */
+    public static final long KHANDAQ_V1_FILE_TRANSFER_BYTES = 200L * 1024L * 1024L;
 
     public static final String MY_PACKAGE_NAME = "com.zoffcc.applications.trifa";
     public static final int CONFERENCE_COOKIE_LENGTH = 35;
@@ -140,7 +149,8 @@ public class TRIFAGlobals
 
     final static long FT_OUTGOING_FILESIZE_BYTE_USE_STORAGE_FRAMEWORK =
             2 * 1024 * MiByte_BYTES; // above this size we need Storage Framework for outgoing FTs
-    final static long FT_OUTGOING_FILESIZE_NGC_MAX_TOTAL = KHANDAQ_MAX_FILE_TRANSFER_BYTES;
+    // KHANDAQ (task 14): a group file goes in v1 packets only, so up to 200 MiB.
+    final static long FT_OUTGOING_FILESIZE_NGC_MAX_TOTAL = KHANDAQ_V1_FILE_TRANSFER_BYTES;
     final static long FT_OUTGOING_FILESIZE_FRIEND_MAX_TOTAL = KHANDAQ_MAX_FILE_TRANSFER_BYTES;
 
     static boolean orbot_is_really_running = false;

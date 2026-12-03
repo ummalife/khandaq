@@ -35,7 +35,7 @@ import static com.zoffcc.applications.trifa.MainActivity.tox_group_send_custom_p
 import static com.zoffcc.applications.trifa.MainActivity.tox_group_send_custom_private_packet;
 import static com.zoffcc.applications.trifa.MainActivity.tox_group_peer_by_public_key;
 import static com.zoffcc.applications.trifa.MainActivity.tox_group_peer_get_connection_status;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.KHANDAQ_MAX_FILE_TRANSFER_BYTES;
+import static com.zoffcc.applications.trifa.TRIFAGlobals.KHANDAQ_V1_FILE_TRANSFER_BYTES;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TOX_GROUP_CONNECTION_STATUS;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.VFS_FILE_DIR;
@@ -74,7 +74,7 @@ public final class NgcGroupFileTransfer
      * = 5676 chunks, so an honest 200 MB file still transfers.
      */
     private static final long MAX_LEGIT_CHUNKS =
-            (KHANDAQ_MAX_FILE_TRANSFER_BYTES + CHUNK_PAYLOAD_MAX - 1) / CHUNK_PAYLOAD_MAX;
+            (KHANDAQ_V1_FILE_TRANSFER_BYTES + CHUNK_PAYLOAD_MAX - 1) / CHUNK_PAYLOAD_MAX;
     /**
      * KHANDAQ (audit B): distinct msg_ids we buffer pre-BEGIN chunks for. The legitimate chunk-before-BEGIN
      * race is one transfer racing its own BEGIN by milliseconds; without a cap any peer grows the map by a
@@ -747,7 +747,7 @@ public final class NgcGroupFileTransfer
     private static void sendChunkedFrom(final GroupMessage g, final long targetPeerId, final boolean ownSend,
                                         final InputStream in, final long fileSize) throws IOException
     {
-        if (fileSize > KHANDAQ_MAX_FILE_TRANSFER_BYTES)
+        if (fileSize > KHANDAQ_V1_FILE_TRANSFER_BYTES)
         {
             HelperGeneric.logI(TAG, "send:file too large " + fileSize);
             failOwnSend(g, ownSend);
@@ -943,7 +943,7 @@ public final class NgcGroupFileTransfer
             final int totalChunks = readU32Be(data, 311);
 
             // Validate the scalars BEFORE deriving anything from them — chunkPayload is the divisor below.
-            if (totalSize < 1 || totalSize > KHANDAQ_MAX_FILE_TRANSFER_BYTES || totalChunks < 1
+            if (totalSize < 1 || totalSize > KHANDAQ_V1_FILE_TRANSFER_BYTES || totalChunks < 1
                     || chunkPayload < 1 || chunkPayload > CHUNK_PAYLOAD_MAX)
             {
                 HelperGeneric.logI(TAG, "handleBegin:reject totalSize=" + totalSize + " chunks="
@@ -1808,8 +1808,8 @@ public final class NgcGroupFileTransfer
                                                                final byte[] msgId, final GroupMessage message)
     {
         // KHANDAQ (audit A): the stored filesize sizes received[] exactly like the BEGIN does, so bound it
-        // the same way — the send path never produces a group file above KHANDAQ_MAX_FILE_TRANSFER_BYTES.
-        if (message == null || message.filesize < 1 || message.filesize > KHANDAQ_MAX_FILE_TRANSFER_BYTES)
+        // the same way — the send path never produces a v1 group file above KHANDAQ_V1_FILE_TRANSFER_BYTES.
+        if (message == null || message.filesize < 1 || message.filesize > KHANDAQ_V1_FILE_TRANSFER_BYTES)
         {
             return null;
         }

@@ -119,13 +119,21 @@ public class WholeFileCopyTest
     }
 
     @Test
-    public void the_size_for_the_storage_framework_is_counted_in_mib()
+    public void the_size_for_the_storage_framework_is_counted_in_mib() throws Exception
     {
         assertEquals(1024L * 1024L, TRIFAGlobals.MiByte_BYTES);
         assertEquals(2L * 1024L * 1024L * 1024L, TRIFAGlobals.FT_OUTGOING_FILESIZE_BYTE_USE_STORAGE_FRAMEWORK);
-        // Every file the cap lets go is copied, as before.
-        assertTrue(TRIFAGlobals.FT_OUTGOING_FILESIZE_BYTE_USE_STORAGE_FRAMEWORK
-                   > TRIFAGlobals.KHANDAQ_MAX_FILE_TRANSFER_BYTES);
+        // KHANDAQ (task 14): the cap is 2 GiB too, so a picked file of exactly the cap is copied all the same: every
+        // picked file goes to its copy before the size of the storage framework is read.
+        assertEquals(TRIFAGlobals.FT_OUTGOING_FILESIZE_BYTE_USE_STORAGE_FRAMEWORK,
+                     TRIFAGlobals.KHANDAQ_MAX_FILE_TRANSFER_BYTES);
+        final String add = read("src/main/java/com/zoffcc/applications/trifa/MessageListActivity.java");
+        final int start = add.indexOf("boolean use_file_size_manual, final boolean startTransferImmediately)");
+        final int copied = add.indexOf(
+                "if (uri != null)\n        {\n            // KHANDAQ (task 14, docs/LARGE-FILES.md", start);
+        final int framework = add.indexOf("if (file_size < FT_OUTGOING_FILESIZE_BYTE_USE_STORAGE_FRAMEWORK)", start);
+        assertTrue(start > 0 && copied > start && framework > copied);
+        assertTrue(add.indexOf("return prepare_outgoing_file(", copied) < framework);
     }
 
     private static String read(final String name) throws IOException

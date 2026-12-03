@@ -8167,7 +8167,8 @@ public class MainActivity extends AppCompatActivity
         FileTransferDebug.logFileRecv(friend_number, file_number, file_size, filename);
         // HINT: ~~IOCipher can only handle files up to 2GBytes in size~~
         //         ^^^ this is no longer true!!
-        if (file_size >= MAX_ALLOWED_INCOMING_FILESIZE_BYTES)
+        // KHANDAQ (task 14, docs/LARGE-FILES.md section 2): a file of exactly the cap comes, as it goes; it was >=.
+        if (file_size > MAX_ALLOWED_INCOMING_FILESIZE_BYTES)
         {
             try
             {
@@ -8186,7 +8187,8 @@ public class MainActivity extends AppCompatActivity
                                             context_s.getString(R.string.air_incoming_file_over_limit_format,
                                                                 AirByteSize.text(context_s, file_size),
                                                                 AirByteSize.text(context_s,
-                                                                                 MAX_ALLOWED_INCOMING_FILESIZE_BYTES)),
+                                                                                 OutgoingFileLimit.shownBytes(
+                                                                                         MAX_ALLOWED_INCOMING_FILESIZE_BYTES))),
                                             false);
             }
             catch (Exception e)

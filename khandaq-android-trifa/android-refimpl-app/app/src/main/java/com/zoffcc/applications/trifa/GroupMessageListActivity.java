@@ -5873,6 +5873,12 @@ public class GroupMessageListActivity extends AppCompatActivity
             HelperGeneric.logI(TAG, "add_outgoing_file:documentFile:file_size=File too large");
             return null;
         }
+        // KHANDAQ (task 14, docs/LARGE-FILES.md section 2): no room for the copy is said before anything is written.
+        if (OutgoingFileLimit.tellIfNoSpace(c, filename, file_size_hint, MainActivity.SD_CARD_FILES_OUTGOING_WRAPPER_DIR,
+                                            true))
+        {
+            return null;
+        }
 
         // KHANDAQ (task 14): the row stands from Send on, as a file to a person does since 0.2.56, and the copy for
         // sending follows it on this thread with a bar and a Cancel (GroupOutgoingCopy). The row was written only

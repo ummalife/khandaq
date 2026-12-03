@@ -1983,7 +1983,9 @@ backed up, so the clients cannot drift apart.
 A theme is not a list of colours. It is a few seeds; everything else is derived from them and then fitted to the
 contrast rules, by `tools/appearance/derive.py`. Authored themes are derived when the tokens are built
 (`build.py` fails on any broken rule); a person's own colours run the same steps on the device. Every client ports
-the reference and tests itself against `tools/appearance/theme_vectors.json`.
+the reference and tests itself against `tools/appearance/theme_vectors.json`. Its `auto_ink` vectors fix black or
+white on a fill of any colour (rule 6 below, before the fit); Android has the port (`KqContrast`), not yet used
+on screen. The initials of a placeholder picture move to this rule on all three clients at once.
 
 | Seed | Set by | Drives |
 | --- | --- | --- |

@@ -26,6 +26,11 @@ CONTRAST = [
     ("#4a6560", "#d9efea"), ("#10b98f", "#163836"), ("#777777", "#ffffff"), ("#ffffff", "#0a0c1042"),
 ]
 
+# The automatic ink of a fill (derive.auto_ink) between black and white: the ends, the greys and tones on either
+# side of the turn, where a guess by brightness and WCAG part ways.
+AUTO_INK = ["#ffffff", "#000000", "#808080", "#777777", "#6b7686", "#017d65", "#2a9d4b", "#e0a030", "#c0392b",
+            "#5a3fb4", "#1f4e79", "#f0ecfb", "#d4a373", "#3a86ff"]
+
 # Colours through OKLCH and back: greys, the brand teal, out-of-gamut chroma.
 OKLCH = ["#ffffff", "#000000", "#808080", "#017d65", "#d9efea", "#bf3329", "#5a3fb4"]
 GAMUT = [(0.7, 0.4, 150.0), (0.5, 0.3, 30.0), (0.9, 0.2, 280.0)]
@@ -50,6 +55,8 @@ CUSTOM = [
 def build():
     model = derive.Model.load()
     contrast = [{"fg": fg, "bg": bg, "ratio": round(derive.worst_contrast(fg, bg), 4)} for fg, bg in CONTRAST]
+    auto_ink = [{"fill": fill, "dark": "#000000", "light": "#ffffff", "ink": derive.auto_ink(fill, "#000000", "#ffffff")}
+                for fill in AUTO_INK]
     oklch = []
     for value in OKLCH:
         L, C, H = derive.to_oklch(value)
@@ -74,6 +81,7 @@ def build():
                  "design/system/tokens.json. Do not edit by hand.",
         "tolerance": 1,
         "contrast": contrast,
+        "auto_ink": auto_ink,
         "oklch": oklch,
         "gamut": gamut,
         "authored": authored,

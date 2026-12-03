@@ -456,6 +456,9 @@
 "media_album_limit" = "Up to 20 photos and videos at once";
 "media_album_caption_too_long" = "The caption is too long: shorten it";
 "media_album_counter_format" = "%1$d of %2$d";
+"media_album_sending_format" = "Sending: %1$d of %2$d, %3$d%%";
+"media_album_received_format" = "Received: %1$d of %2$d";
+"media_album_not_sent_format" = "Not sent: %1$d";
 "media_album_copy_caption" = "Copy caption";
 "media_album_save_all" = "Save all";
 "media_album_download_all" = "Download all";

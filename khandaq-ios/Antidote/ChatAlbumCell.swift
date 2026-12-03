@@ -16,6 +16,8 @@ struct MediaAlbumTileModel {
     var incoming = true
     /// The share already moved.
     var progress: Float = 0
+    /// KHANDAQ (task 14): the bytes of the item's file, what its share of the album's progress weighs.
+    var bytes: Int64 = 0
     /// Its live progress while it moves; the tile follows it.
     var progressObject: ChatProgressProtocol?
     var startLoadingHandle: (() -> Void)?
@@ -40,6 +42,7 @@ struct MediaAlbumTileModel {
         self.state = model.state
         self.incoming = incoming
         self.progress = model.transferProgress
+        self.bytes = model.fileSizeBytes
         self.startLoadingHandle = model.startLoadingHandle
         self.showsOnTap = model.showsOnTap
         self.retryHandle = model.retryHandle
@@ -47,6 +50,65 @@ struct MediaAlbumTileModel {
     }
 
     init() {}
+}
+
+/// KHANDAQ (task 14, DESIGN-media-albums.md 1.2): the progress of the whole album, at its grid's top start corner, besides each
+/// cell's own.
+enum MediaAlbumProgress: Equatable {
+    /// An album of ours while an item of it goes: the items that went whole of all of them, and the bytes that went of
+    /// the bytes of all its items in percent, rounded down.
+    case sending(sent: Int, count: Int, percent: Int)
+    /// An album that comes while anything of it moves: the items here whole of all of them.
+    case receiving(here: Int, count: Int)
+    /// Items of ours that failed, once nothing else of the album goes; until they are sent again or deleted.
+    case notSent(Int)
+
+    /// The line of the cells of an album of `count` items as they are now; nil once every item went, came or stopped.
+    static func of(_ tiles: [MediaAlbumTileModel], count: Int, incoming: Bool) -> MediaAlbumProgress? {
+        let items = tiles.filter { !$0.isEmpty }
+        let whole = items.filter { $0.state == .done }.count
+        if incoming {
+            // An empty cell is an item still to come (section 2.6).
+            let moves = items.count < tiles.count || items.contains { $0.state == .loading || $0.state == .waitingConnection }
+            return moves ? .receiving(here: whole, count: count) : nil
+        }
+        let failed = items.filter { $0.state == .cancelled }.count
+        guard items.contains(where: { $0.state != .done && $0.state != .cancelled }) else {
+            return failed > 0 ? .notSent(failed) : nil
+        }
+        let total = items.reduce(Int64(0)) { $0 + max(0, $1.bytes) }
+        let went = items.reduce(Int64(0)) { sum, item in
+            switch item.state {
+                case .done:
+                    return sum + max(0, item.bytes)
+                case .cancelled:
+                    // Send again sends it from its start.
+                    return sum
+                default:
+                    return sum + Int64(Double(max(0, item.bytes)) * Double(max(0, min(1, item.progress))))
+            }
+        }
+        return .sending(sent: whole, count: count, percent: total > 0 ? Int(min(100, went * 100 / total)) : 0)
+    }
+
+    var text: String {
+        switch self {
+            case .sending(let sent, let count, let percent):
+                return String(localized: "media_album_sending_format", sent, count, percent)
+            case .receiving(let here, let count):
+                return String(localized: "media_album_received_format", here, count)
+            case .notSent(let failed):
+                return String(localized: "media_album_not_sent_format", failed)
+        }
+    }
+
+    /// The share of its bar: only an album of ours that goes has one.
+    var fraction: Float? {
+        if case .sending(_, _, let percent) = self {
+            return Float(percent) / 100
+        }
+        return nil
+    }
 }
 
 /// One cell of the grid: the photo cropped to it, or a video's first frame with the play mark and its length; the bar
@@ -72,6 +134,21 @@ final class MediaAlbumTileView: UIControl {
 
     /// "2 of 5", for VoiceOver.
     var place = ""
+    /// KHANDAQ (task 14): the bar of the tile moved; the grid's line of the whole album follows.
+    var onProgress: (() -> Void)?
+    /// KHANDAQ (task 14): the line of the whole album, in this cell's own space, while it shows. Nothing of the cell is
+    /// drawn under it (its ring, its mark, the length of its video): the line says what they would; a tap on the cell and
+    /// VoiceOver still do what they do.
+    var lineFrame: CGRect? {
+        didSet {
+            if lineFrame != oldValue {
+                refreshMarks()
+                setNeedsLayout()
+            }
+        }
+    }
+    /// The cell's item moves: its ring shows.
+    private var moves = false
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -142,10 +219,8 @@ final class MediaAlbumTileView: UIControl {
         glyphView.image = glyph.flatMap {
             UIImage(systemName: $0, withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold))
         }
-        glyphView.isHidden = glyphView.image == nil
-
-        let moves = model.state == .loading || model.state == .waitingConnection
-        progressView.isHidden = !moves
+        moves = model.state == .loading || model.state == .waitingConnection
+        refreshMarks()
         progressView.progress = CGFloat(max(0, min(1, model.progress)))
 
         loadThumbnail()
@@ -159,6 +234,23 @@ final class MediaAlbumTileView: UIControl {
         }
         model.progress = progress
         progressView.progress = CGFloat(max(0, min(1, progress)))
+        onProgress?()
+    }
+
+    /// The marks drawn over the picture: the ring, the mark in its middle, the length of a video.
+    var marks: [UIView] {
+        return [progressView, glyphView, badge]
+    }
+
+    /// Each mark shows while the cell has it and the line of the album does not stand over it.
+    private func refreshMarks() {
+        progressView.isHidden = !moves || isUnderLine(progressView.frame)
+        glyphView.isHidden = glyphView.image == nil || isUnderLine(glyphView.frame)
+        badge.isHidden = (badgeLabel.text ?? "").isEmpty || isUnderLine(badge.frame)
+    }
+
+    private func isUnderLine(_ frame: CGRect) -> Bool {
+        return lineFrame?.intersects(frame) ?? false
     }
 
     override func layoutSubviews() {
@@ -175,6 +267,7 @@ final class MediaAlbumTileView: UIControl {
             ? bounds.width - KQSpace.x6 - size.width : KQSpace.x6
         badge.frame = CGRect(origin: CGPoint(x: leading, y: bounds.height - KQSpace.x6 - size.height), size: size)
         badgeLabel.frame = badge.bounds.insetBy(dx: KQSpace.x6, dy: KQSpace.x2)
+        refreshMarks()
     }
 
     @objc private func tapped() {
@@ -194,7 +287,7 @@ final class MediaAlbumTileView: UIControl {
     func setThumbnail(_ image: UIImage?, duration: String?) {
         imageView.image = image
         badgeLabel.text = duration
-        badge.isHidden = (duration ?? "").isEmpty
+        refreshMarks()
         setNeedsLayout()
     }
 
@@ -262,6 +355,20 @@ final class MediaAlbumTileView: UIControl {
         }
         accessibilityValue = note
         accessibilityTraits = model.isEmpty ? UIAccessibilityTraitNone : UIAccessibilityTraitButton
+        // Its mark of Send again may stand under the line of the album; VoiceOver offers it all the same.
+        if model.state == .cancelled, model.retryHandle != nil {
+            let title = AirFileEntryText.title(for: .retry, incoming: model.incoming)
+            accessibilityCustomActions = [UIAccessibilityCustomAction(name: title) { [weak self] _ in
+                guard let retry = self?.model.retryHandle else {
+                    return false
+                }
+                retry()
+                return true
+            }]
+        }
+        else {
+            accessibilityCustomActions = nil
+        }
     }
 }
 
@@ -274,20 +381,55 @@ final class MediaAlbumGridView: UIView {
 
     private(set) var tiles: [MediaAlbumTileView] = []
 
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.2): the line of the whole album at the grid's top start corner, with
+    /// one bar under its words while an album of ours goes; the time of an entry without a caption keeps the bottom end
+    /// corner, and the ring of a cell the line stands over is hidden while it does.
+    private(set) var progress: MediaAlbumProgress?
+    private static let progressBarHeight: CGFloat = 3
+    private let progressPill = UIView()
+    private let progressLabel = UILabel()
+    private let progressTrack = UIView()
+    private let progressFill = UIView()
+    /// How many items the album holds (0: no line) and whose it is.
+    private var progressCount = 0
+    private var progressIncoming = true
+
     override init(frame: CGRect) {
         super.init(frame: frame)
         // A bubble narrower than the grid shows its start; the cells never stand out of it.
         clipsToBounds = true
+
+        progressPill.backgroundColor = KQColor.mediaShade
+        progressPill.layer.cornerRadius = KQRadius.small
+        progressPill.isUserInteractionEnabled = false
+        progressPill.isHidden = true
+        progressLabel.font = KQFont.tabular(KQFont.font(.caption))
+        progressLabel.textColor = KQColor.fixedWhite
+        progressLabel.adjustsFontSizeToFitWidth = true
+        progressLabel.minimumScaleFactor = 0.6
+        progressLabel.accessibilityIdentifier = "media.album.progress"
+        progressTrack.backgroundColor = KQColor.mediaControl
+        progressTrack.layer.cornerRadius = Self.progressBarHeight / 2
+        progressTrack.clipsToBounds = true
+        progressFill.backgroundColor = KQColor.fixedWhite
+        progressTrack.addSubview(progressFill)
+        progressPill.addSubview(progressLabel)
+        progressPill.addSubview(progressTrack)
+        addSubview(progressPill)
     }
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
 
-    func configure(_ models: [MediaAlbumTileModel]) {
+    /// `count`: how many items the album holds, from its tag, for the line of its progress; 0 shows none.
+    func configure(_ models: [MediaAlbumTileModel], count: Int = 0, incoming: Bool = true) {
         while tiles.count < models.count {
             let tile = MediaAlbumTileView()
-            addSubview(tile)
+            insertSubview(tile, belowSubview: progressPill)
+            tile.onProgress = { [weak self] in
+                self?.refreshProgress()
+            }
             tiles.append(tile)
         }
         for (index, tile) in tiles.enumerated() {
@@ -297,8 +439,55 @@ final class MediaAlbumGridView: UIView {
                 tile.configure(models[index])
             }
         }
+        progressCount = count
+        progressIncoming = incoming
+        refreshProgress()
         invalidateIntrinsicContentSize()
         setNeedsLayout()
+    }
+
+    /// The line read out after the cells, while it shows.
+    var progressElements: [Any] {
+        return progressPill.isHidden ? [] : [progressLabel]
+    }
+
+    private func refreshProgress() {
+        let models = tiles.filter { !$0.isHidden }.map { $0.model }
+        progress = progressCount > 0 ? MediaAlbumProgress.of(models, count: progressCount, incoming: progressIncoming) : nil
+        progressLabel.text = progress?.text
+        progressPill.isHidden = progress == nil
+        progressTrack.isHidden = progress?.fraction == nil
+        setNeedsLayout()
+    }
+
+    private func layoutProgress(mirrored: Bool) {
+        guard let progress = progress else {
+            for tile in tiles {
+                tile.lineFrame = nil
+            }
+            return
+        }
+        let inset = KQSpace.x6
+        let widest = max(0, bounds.width - 2 * inset - 2 * KQSpace.x6)
+        let text = progressLabel.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude))
+        let width = min(ceil(text.width), widest)
+        let bar = progress.fraction == nil ? 0 : KQSpace.x2 + Self.progressBarHeight
+        let height = ceil(text.height) + 2 * KQSpace.x2 + bar
+        let pillWidth = width + 2 * KQSpace.x6
+        progressPill.frame = CGRect(x: mirrored ? bounds.width - inset - pillWidth : inset, y: inset,
+                                    width: pillWidth, height: height)
+        progressLabel.frame = CGRect(x: KQSpace.x6, y: KQSpace.x2, width: width, height: ceil(text.height))
+        // In the top row of 6 items and more a cell is too small for both: what of it the line stands over is hidden.
+        for tile in tiles {
+            tile.lineFrame = tile.isHidden ? nil : progressPill.convert(progressPill.bounds, to: tile)
+        }
+        guard let fraction = progress.fraction else {
+            return
+        }
+        progressTrack.frame = CGRect(x: KQSpace.x6, y: progressLabel.frame.maxY + KQSpace.x2, width: width,
+                                     height: Self.progressBarHeight)
+        let filled = width * CGFloat(max(0, min(1, fraction)))
+        progressFill.frame = CGRect(x: mirrored ? width - filled : 0, y: 0, width: filled, height: Self.progressBarHeight)
     }
 
     var cellCount: Int {
@@ -330,6 +519,7 @@ final class MediaAlbumGridView: UIView {
         for (index, cell) in drawn.cells.enumerated() where index < tiles.count {
             tiles[index].frame = CGRect(x: cell.x, y: cell.y, width: cell.w, height: cell.h)
         }
+        layoutProgress(mirrored: mirrored)
     }
 }
 
@@ -343,6 +533,8 @@ final class ChatAlbumCellModel: ChatOutgoingFileCellModel {
     var tiles: [MediaAlbumTileModel] = []
     /// What the album holds, from its tag ("Album: 5 photos"): what VoiceOver says of the grid.
     var holds = ""
+    /// KHANDAQ (task 14): how many items the album holds, from its tag: what the line of its progress counts to.
+    var count = 0
 
     /// The state of the whole entry, for its mark: failed when an item failed, on its way while one moves or waits,
     /// here once every item that is here is.
@@ -378,7 +570,7 @@ final class ChatAlbumCell: ChatGenericFileCell {
         if let album = model as? ChatAlbumCellModel {
             incoming = album.incoming
             holds = album.holds
-            gridView.configure(album.tiles)
+            gridView.configure(album.tiles, count: album.count, incoming: album.incoming)
         }
         super.setupWithTheme(theme, model: model)
     }
@@ -395,7 +587,7 @@ final class ChatAlbumCell: ChatGenericFileCell {
     override var accessibilityElements: [Any]? {
         get {
             let tiles = gridView.tiles.filter { !$0.isHidden }
-            return (super.accessibilityElements ?? []) + tiles
+            return (super.accessibilityElements ?? []) + tiles + gridView.progressElements
         }
         set {}
     }

@@ -3129,6 +3129,20 @@ final class GroupAlbumScreenTests: XCTestCase, GroupScreenTesting {
         XCTAssertEqual(pasteboard.string, "https://example.com/old")
     }
 
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.2): the line of an album that comes counts to the items of its tag.
+    func testAnAlbumThatComesSaysHowManyOfItsItemsAreHere() throws {
+        let (chat, realmManager) = try group()
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 3, videos: 0, hasCaption: false))
+        for (index, id) in plan.itemIds.enumerated() {
+            try storeItem(id, at: lastRead - 20 + TimeInterval(index), in: chat, realmManager, peer: 7)
+        }
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        let (table, row) = try albumRow(in: screen)
+        let cell = try XCTUnwrap(screen.tableView(table, cellForRowAt: IndexPath(row: row, section: 0)) as? ChatAlbumCell)
+        XCTAssertEqual(cell.gridView.progress, .receiving(here: 0, count: 3))
+    }
+
     /// An album is one entry, so picking it picks all of it: Delete took the row the entry stands at alone, one photo.
     func testAnAlbumPickedIsDeletedAndCopiedWhole() throws {
         let (chat, realmManager) = try group()
@@ -3253,6 +3267,18 @@ final class PersonAlbumPickTests: XCTestCase {
         super.tearDown()
     }
 
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.2): the line of an album that comes counts to the items of its tag.
+    func testAnAlbumThatComesSaysHowManyOfItsItemsAreHere() throws {
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 3, videos: 0, hasCaption: true))
+        let captionId = try XCTUnwrap(plan.captionId)
+        let (screen, _) = try conversation(itemIds: plan.itemIds, captionId: captionId, words: "The garden", loading: 1)
+        let table = try XCTUnwrap(find(UITableView.self, in: screen.view))
+        let cell = try XCTUnwrap((0..<table.numberOfRows(inSection: 0)).lazy.compactMap {
+            screen.tableView(table, cellForRowAt: IndexPath(row: $0, section: 0)) as? ChatAlbumCell
+        }.first, "the chat has no album")
+        XCTAssertEqual(cell.gridView.progress, .receiving(here: 0, count: 3))
+    }
+
     func testAnAlbumPickedIsTakenWhole() throws {
         let plan = try XCTUnwrap(MediaAlbum.plan(count: 3, videos: 0, hasCaption: true))
         let captionId = try XCTUnwrap(plan.captionId)
@@ -3279,7 +3305,9 @@ final class PersonAlbumPickTests: XCTestCase {
     }
 
     /// A chat with Amina: an album of hers with its caption, then a text of hers; the rows of the album.
-    private func conversation(itemIds: [String], captionId: String, words: String) throws -> (ChatPrivateController, [String]) {
+    /// `loading`: the index of an item on its way.
+    private func conversation(itemIds: [String], captionId: String, words: String,
+                              loading: Int? = nil) throws -> (ChatPrivateController, [String]) {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("person-album-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
@@ -3311,6 +3339,9 @@ final class PersonAlbumPickTests: XCTestCase {
             let file = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
             file.fileName = "photo_\(index).jpg"
             file.fileIdHex = id
+            if index == loading {
+                file.fileType = .loading
+            }
             rows.append(try add(at: start + TimeInterval(index), file: file))
         }
         let caption = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()

@@ -569,7 +569,8 @@ final class MediaAlbumMenuTests: XCTestCase {
     func testTheItemsOfTheAlbumAreWordedInEachLanguage() throws {
         let keys = ["media_album_copy_caption", "media_album_save_all", "media_album_download_all", "media_album_counter_format",
                     "media_album_group_switch", "media_album_limit", "media_album_caption_too_long", "media_send_remove",
-                    "media_send_reorder_hint", "media_send_summary_format", "media_send_chosen_format"]
+                    "media_send_reorder_hint", "media_send_summary_format", "media_send_chosen_format",
+                    "media_album_sending_format", "media_album_received_format", "media_album_not_sent_format"]
         let english = try strings("en")
         for language in ["en", "ru", "ar", "zh"] {
             let table = try strings(language)
@@ -613,6 +614,32 @@ final class MediaAlbumMenuTests: XCTestCase {
             "zh": "\u{5DF2}\u{9009}\u{FF1A}%1$d / %2$d"]
         for (language, words) in expected {
             XCTAssertEqual(try strings(language)["media_send_chosen_format"], words, language)
+        }
+    }
+
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.5): the progress of an album in each language. Russian, Arabic and
+    /// Chinese as Unicode scalars.
+    func testTheProgressIsWordedInEachLanguage() throws {
+        let expected: [String: [String: String]] = [
+            "media_album_sending_format": [
+                "en": "Sending: %1$d of %2$d, %3$d%%",
+                "ru": "\u{41E}\u{442}\u{43F}\u{440}\u{430}\u{432}\u{43A}\u{430}: %1$d \u{438}\u{437} %2$d, %3$d%%",
+                "ar": "\u{62C}\u{627}\u{631}\u{64D} \u{627}\u{644}\u{625}\u{631}\u{633}\u{627}\u{644}: %1$d \u{645}\u{646} %2$d\u{60C} %3$d%%",
+                "zh": "\u{6B63}\u{5728}\u{53D1}\u{9001}\u{FF1A}%1$d / %2$d\u{FF0C}%3$d%%"],
+            "media_album_received_format": [
+                "en": "Received: %1$d of %2$d",
+                "ru": "\u{41F}\u{43E}\u{43B}\u{443}\u{447}\u{435}\u{43D}\u{43E}: %1$d \u{438}\u{437} %2$d",
+                "ar": "\u{62A}\u{645} \u{627}\u{644}\u{627}\u{633}\u{62A}\u{644}\u{627}\u{645}: %1$d \u{645}\u{646} %2$d",
+                "zh": "\u{5DF2}\u{63A5}\u{6536}\u{FF1A}%1$d / %2$d"],
+            "media_album_not_sent_format": [
+                "en": "Not sent: %1$d",
+                "ru": "\u{41D}\u{435} \u{43E}\u{442}\u{43F}\u{440}\u{430}\u{432}\u{43B}\u{435}\u{43D}\u{43E}: %1$d",
+                "ar": "\u{644}\u{645} \u{64A}\u{64F}\u{631}\u{633}\u{644}: %1$d",
+                "zh": "\u{672A}\u{53D1}\u{9001}\u{FF1A}%1$d"]]
+        for (key, languages) in expected {
+            for (language, words) in languages {
+                XCTAssertEqual(try strings(language)[key], words, "\(language): \(key)")
+            }
         }
     }
 
@@ -941,6 +968,32 @@ final class MediaAlbumViewerTests: XCTestCase {
 /// KHANDAQ (media albums, DESIGN-media-albums.md 1.2): VoiceOver says an album whole, its author and its time, what it
 /// holds and its caption, then each cell; never only its first photo.
 final class MediaAlbumVoiceOverTests: XCTestCase {
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.2): while an album moves, VoiceOver reads its line after the cells.
+    func testVoiceOverReadsTheLineOfTheAlbumAfterItsCells() throws {
+        let model = ChatAlbumCellModel()
+        model.incoming = false
+        model.state = .loading
+        model.timeText = "9:41"
+        model.holds = MediaAlbum.title(count: 3, videos: 0, language: "en")
+        model.count = 3
+        let states: [ChatGenericFileCellModel.State] = [.done, .loading, .waitingConnection]
+        model.tiles = states.enumerated().map { index, state in
+            var tile = MediaAlbumTileModel()
+            tile.messageId = "item-\(index)"
+            tile.state = state
+            tile.incoming = false
+            tile.progress = state == .loading ? 0.5 : 0
+            tile.bytes = 1_000
+            return tile
+        }
+        let cell = ChatAlbumCell()
+        cell.setupWithTheme(try defaultTheme(), model: model)
+        let elements = try XCTUnwrap(cell.accessibilityElements)
+        let line = try XCTUnwrap(elements.last as? UILabel, "VoiceOver does not read the line of the album")
+        XCTAssertEqual(line.text, "Sending: 1 of 3, 50%")
+        XCTAssertTrue(elements.dropLast().last is MediaAlbumTileView, "the line is not read after the cells")
+    }
+
     func testVoiceOverSaysTheAlbumWholeThenEachOfItsItems() throws {
         let holds = MediaAlbum.title(count: 5, videos: 1, language: "en")
         let model = ChatAlbumCellModel()
@@ -1220,5 +1273,189 @@ final class MediaAlbumPreviewTests: XCTestCase {
             return button
         }
         return view.subviews.lazy.compactMap { self.button(identifier, in: $0) }.first
+    }
+}
+
+// MARK: - The progress of an album
+
+/// KHANDAQ (task 14, DESIGN-media-albums.md 1.2): the progress of the whole album over its grid: what of ours went, what
+/// of theirs came, what of ours failed.
+final class MediaAlbumProgressTests: XCTestCase {
+    func testAnAlbumOfOursSaysHowManyWentAndHowMuch() {
+        // 7 of 20 went whole; three go, at three quarters, three quarters and an eighth; ten wait: 8625 of 20000 bytes.
+        let tiles = Array(repeating: tile(.done), count: 7) + [tile(.loading, 0.75), tile(.loading, 0.75), tile(.loading, 0.125)]
+            + Array(repeating: tile(.waitingConnection), count: 10)
+        let progress = MediaAlbumProgress.of(tiles, count: 20, incoming: false)
+        XCTAssertEqual(progress, .sending(sent: 7, count: 20, percent: 43))
+        XCTAssertEqual(progress?.text, "Sending: 7 of 20, 43%")
+        XCTAssertEqual(progress?.fraction, 0.43)
+    }
+
+    /// 1996 bytes of 2000 are 99%: never 100% while an item still goes.
+    func testTheShareThatWentIsRoundedDown() {
+        XCTAssertEqual(MediaAlbumProgress.of([tile(.done), tile(.loading, 0.99609375)], count: 2, incoming: false),
+                       .sending(sent: 1, count: 2, percent: 99))
+    }
+
+    func testItemsOfOursThatFailedAreSaidOnceNothingElseGoes() {
+        let failed = [tile(.done), tile(.cancelled), tile(.done), tile(.cancelled)]
+        let progress = MediaAlbumProgress.of(failed, count: 4, incoming: false)
+        XCTAssertEqual(progress, .notSent(2))
+        XCTAssertEqual(progress?.text, "Not sent: 2")
+        XCTAssertNil(progress?.fraction, "a bar under what failed")
+        // While another item goes the album still goes; a failed item went none of its bytes.
+        XCTAssertEqual(MediaAlbumProgress.of(failed + [tile(.loading, 0.5)], count: 5, incoming: false),
+                       .sending(sent: 2, count: 5, percent: 50))
+        XCTAssertNil(MediaAlbumProgress.of([tile(.done), tile(.done)], count: 2, incoming: false), "a line under an album that went")
+        XCTAssertEqual(MediaAlbumProgress.of([tile(.done), tile(.waitingConnection)], count: 2, incoming: false),
+                       .sending(sent: 1, count: 2, percent: 50), "an item that waits for the connection still goes")
+    }
+
+    func testAnAlbumThatComesSaysHowManyAreHere() {
+        // 7 here, 2 on their way, 3 wait for Accept, 8 not here yet.
+        let tiles = Array(repeating: tile(.done, incoming: true), count: 7)
+            + [tile(.loading, 0.5, incoming: true), tile(.waitingConnection, incoming: true)]
+            + Array(repeating: tile(.waitingConfirmation, incoming: true), count: 3)
+            + Array(repeating: MediaAlbumTileModel.empty, count: 8)
+        let progress = MediaAlbumProgress.of(tiles, count: 20, incoming: true)
+        XCTAssertEqual(progress, .receiving(here: 7, count: 20))
+        XCTAssertEqual(progress?.text, "Received: 7 of 20")
+        XCTAssertNil(progress?.fraction)
+        XCTAssertEqual(MediaAlbumProgress.of([tile(.done, incoming: true), .empty], count: 2, incoming: true),
+                       .receiving(here: 1, count: 2), "an item still to come")
+        XCTAssertEqual(MediaAlbumProgress.of([tile(.done, incoming: true), tile(.waitingConnection, incoming: true)], count: 2,
+                                             incoming: true),
+                       .receiving(here: 1, count: 2), "an item that waits for the connection")
+        // Nothing moves: every item came, waits for Accept or stopped, or the grid was drawn for the items here.
+        XCTAssertNil(MediaAlbumProgress.of(Array(repeating: tile(.done, incoming: true), count: 3), count: 3, incoming: true))
+        XCTAssertNil(MediaAlbumProgress.of([tile(.done, incoming: true), tile(.waitingConfirmation, incoming: true),
+                                            tile(.cancelled, incoming: true)], count: 5, incoming: true))
+    }
+
+    /// The line stands at the grid's top start corner (the time keeps the bottom end corner), follows each cell's bar as
+    /// it moves and goes once every item went.
+    func testTheGridShowsTheProgressAndFollowsItsCells() throws {
+        for rightToLeft in [false, true] {
+            let grid = MediaAlbumGridView(frame: CGRect(x: 0, y: 0, width: 240, height: 240))
+            grid.semanticContentAttribute = rightToLeft ? .forceRightToLeft : .forceLeftToRight
+            let bar = MockedChatProgressProtocol()
+            var going = tile(.loading, 0)
+            going.progressObject = bar
+            grid.configure([tile(.done), going, tile(.loading, 0), tile(.waitingConnection)], count: 4, incoming: false)
+            grid.layoutIfNeeded()
+            let label = try XCTUnwrap(progressLabel(in: grid), "no line over the grid")
+            let pill = try XCTUnwrap(label.superview)
+            XCTAssertFalse(pill.isHidden)
+            XCTAssertEqual(label.text, "Sending: 1 of 4, 25%")
+            bar.updateProgress?(0.5)
+            XCTAssertEqual(label.text, "Sending: 1 of 4, 37%", "the line does not follow the bar of a cell")
+            grid.layoutIfNeeded()
+            XCTAssertEqual(pill.frame.minY, KQSpace.x6, accuracy: 0.5, "the line is not at the grid's top")
+            if rightToLeft {
+                XCTAssertEqual(pill.frame.maxX, grid.bounds.width - KQSpace.x6, accuracy: 0.5)
+            }
+            else {
+                XCTAssertEqual(pill.frame.minX, KQSpace.x6, accuracy: 0.5)
+            }
+            XCTAssertTrue(grid.subviews.last === pill, "a cell stands over the line")
+
+            grid.configure(Array(repeating: tile(.done), count: 4), count: 4, incoming: false)
+            XCTAssertTrue(pill.isHidden, "the line stays after every item went")
+            grid.configure([tile(.done), tile(.loading, 0.5)])
+            XCTAssertTrue(pill.isHidden, "a grid told no count has a line")
+        }
+    }
+
+    /// On a narrow grid the line keeps inside it: its words shrink instead.
+    func testTheLineStaysInsideANarrowGrid() throws {
+        let grid = MediaAlbumGridView(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
+        grid.semanticContentAttribute = .forceLeftToRight
+        grid.configure([tile(.done), tile(.loading, 0.5)], count: 2, incoming: false)
+        grid.layoutIfNeeded()
+        let pill = try XCTUnwrap(progressLabel(in: grid)?.superview, "no line over the grid")
+        XCTAssertFalse(pill.isHidden)
+        XCTAssertLessThanOrEqual(pill.frame.maxX, grid.bounds.width - KQSpace.x6)
+    }
+
+    /// Nothing of a cell is drawn under the line of the album: its ring, its mark and the length of its video hide while
+    /// the line stands over them, not while it stands by, and show again once it goes. A cell of ours that failed under
+    /// the line still sends its item again on a tap, says it was not sent and offers Send again to VoiceOver.
+    func testNothingOfACellIsDrawnUnderTheLine() throws {
+        var going = tile(.loading, 0.5)
+        going.isVideo = true
+        var sentAgain = 0
+        var failed = tile(.cancelled)
+        failed.isVideo = true
+        failed.retryHandle = { sentAgain += 1 }
+        for model in [going, failed] {
+            let cell = MediaAlbumTileView(frame: CGRect(x: 0, y: 0, width: 60, height: 60))
+            cell.configure(model)
+            cell.setThumbnail(UIImage(), duration: "0:12")
+            cell.layoutIfNeeded()
+            let shown = cell.marks.filter { !$0.isHidden }
+            XCTAssertEqual(shown.count, 2, "the marks of a cell \(model.state)")
+            cell.lineFrame = CGRect(x: 0, y: 0, width: 60, height: 4)
+            cell.layoutIfNeeded()
+            XCTAssertEqual(cell.marks.filter { !$0.isHidden }, shown, "hidden by a line that stands by: \(model.state)")
+            cell.lineFrame = cell.bounds
+            cell.layoutIfNeeded()
+            XCTAssertEqual(cell.marks.filter { !$0.isHidden }, [], "drawn under the line: \(model.state)")
+            if model.state == .cancelled {
+                cell.sendActions(for: .touchUpInside)
+                XCTAssertEqual(sentAgain, 1, "a tap under the line does not send the item again")
+                XCTAssertEqual(cell.accessibilityValue, String(localized: "air_file_failed_outgoing"))
+                XCTAssertNotEqual(cell.accessibilityTraits & UIAccessibilityTraitButton, 0, "not read as a button")
+                let action = try XCTUnwrap(cell.accessibilityCustomActions?.first, "VoiceOver is offered no Send again")
+                XCTAssertEqual(action.name, String(localized: "air_file_retry_outgoing"))
+                XCTAssertEqual(action.actionHandler?(action), true)
+                XCTAssertEqual(sentAgain, 2, "Send again of VoiceOver does not send the item again")
+            }
+            else {
+                XCTAssertEqual(cell.accessibilityCustomActions ?? [], [], "Send again for an item that goes")
+            }
+            cell.lineFrame = nil
+            cell.layoutIfNeeded()
+            XCTAssertEqual(cell.marks.filter { !$0.isHidden }, shown, "the marks stay hidden once the line went: \(model.state)")
+        }
+    }
+
+    /// The line takes no tap: one on it reaches the cell under it, which sends its own item again, and no other.
+    func testACellThatFailedUnderTheLineSendsItsItemAgainOnATap() throws {
+        let grid = MediaAlbumGridView(frame: CGRect(x: 0, y: 0, width: 240, height: 240))
+        grid.semanticContentAttribute = .forceLeftToRight
+        var sentAgain: [Int] = []
+        let tiles = (0..<20).map { index -> MediaAlbumTileModel in
+            var model = tile(index < 3 ? .cancelled : .done)
+            model.retryHandle = { sentAgain.append(index) }
+            return model
+        }
+        grid.configure(tiles, count: 20, incoming: false)
+        grid.layoutIfNeeded()
+        let pill = try XCTUnwrap(progressLabel(in: grid)?.superview, "no line over the grid")
+        XCTAssertFalse(pill.isHidden)
+        let first = grid.tiles[0]
+        let both = pill.frame.intersection(first.frame)
+        XCTAssertFalse(both.isEmpty, "the line stands over no cell")
+        let touched = grid.hitTest(CGPoint(x: both.midX, y: both.midY), with: nil)
+        XCTAssertTrue(touched === first, "a tap on the line reaches \(String(describing: touched)), not the cell under it")
+        first.sendActions(for: .touchUpInside)
+        XCTAssertEqual(sentAgain, [0])
+    }
+
+    private func tile(_ state: ChatGenericFileCellModel.State, _ progress: Float = 0, incoming: Bool = false) -> MediaAlbumTileModel {
+        var tile = MediaAlbumTileModel()
+        tile.messageId = UUID().uuidString
+        tile.state = state
+        tile.incoming = incoming
+        tile.progress = progress
+        tile.bytes = 1_000
+        return tile
+    }
+
+    private func progressLabel(in view: UIView) -> UILabel? {
+        if let label = view as? UILabel, label.accessibilityIdentifier == "media.album.progress" {
+            return label
+        }
+        return view.subviews.lazy.compactMap { self.progressLabel(in: $0) }.first
     }
 }

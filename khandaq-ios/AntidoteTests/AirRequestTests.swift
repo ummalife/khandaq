@@ -896,6 +896,133 @@ class ShareInboxTests: XCTestCase {
         XCTAssertNil(ShareInboxStorage.loadPendingShare(), "the share stayed after it was taken")
     }
 
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.1): the photos and videos of a share go through the preview of the
+    /// chat it goes to; a document, an animation, a voice note and a text go as before.
+    func testThePhotosAndVideosOfAShareGoThroughThePreview() {
+        func file(_ name: String) -> ShareInboxItem {
+            return ShareInboxItem(type: .file, text: nil, fileName: name, relativePath: "inbox/" + name)
+        }
+        for name in ["IMG_1.jpg", "IMG_2.HEIC", "shot.png", "clip.mov", "clip.mp4"] {
+            XCTAssertTrue(ShareInboxStorage.isPhotoOrVideo(file(name)), name)
+        }
+        for name in ["paper.pdf", "notes.txt", "smile.gif", "voice.m4a", "archive.zip", "noext"] {
+            XCTAssertFalse(ShareInboxStorage.isPhotoOrVideo(file(name)), name)
+        }
+        XCTAssertFalse(ShareInboxStorage.isPhotoOrVideo(ShareInboxItem(type: .text, text: "IMG_1.jpg", fileName: "IMG_1.jpg",
+                                                                       relativePath: nil)))
+    }
+
+    /// Saved Messages keeps every file as it came; a photo or a video that is not in the inbox goes as before.
+    func testOnlyThePhotosAndVideosInTheInboxGoThroughThePreviewOfAChat() {
+        let items = ["IMG_1.jpg", "paper.pdf", "clip.mov"].map {
+            ShareInboxItem(type: .file, text: nil, fileName: $0, relativePath: "inbox/" + $0)
+        } + [ShareInboxItem(type: .file, text: nil, fileName: "gone.jpg", relativePath: nil)]
+        let inbox: (ShareInboxItem) -> String? = { $0.relativePath.map { "/inbox/" + $0 } }
+        XCTAssertEqual(ShareInboxStorage.throughPreview(items, toSavedMessages: false, at: inbox), [true, false, true, false])
+        XCTAssertEqual(ShareInboxStorage.throughPreview(items, toSavedMessages: true, at: inbox), [false, false, false, false])
+    }
+
+    /// The items of the preview are read out of the inbox before it is cleared: a photo's bytes, a video copied to a file
+    /// of its own (the preview removes the copy of an item it drops); one that cannot be read goes as a file, as before.
+    func testTheItemsOfThePreviewOutliveTheInbox() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("share-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: nil)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let picture = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 3), format: format).image { context in
+            UIColor.systemTeal.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 4, height: 3))
+        }
+        try XCTUnwrap(UIImageJPEGRepresentation(picture, 0.9)).write(to: folder.appendingPathComponent("IMG_1.jpg"))
+        try Data([0, 0, 0, 20]).write(to: folder.appendingPathComponent("clip.mov"))
+        try Data([1, 2, 3]).write(to: folder.appendingPathComponent("broken.jpg"))
+        let shared = ["IMG_1.jpg", "clip.mov", "broken.jpg"].map {
+            ShareInboxItem(type: .file, text: nil, fileName: $0, relativePath: $0)
+        }
+
+        let read = SharedMediaHandoff.previewItems(of: shared) { folder.appendingPathComponent($0.relativePath ?? "").path }
+        try FileManager.default.removeItem(at: folder)
+
+        XCTAssertEqual(read.items.count, 2)
+        XCTAssertEqual(read.unread.map { $0.fileName }, ["broken.jpg"], "a photo that cannot be read is lost")
+        guard case .image(let photo, let photoName)? = read.items.first else {
+            return XCTFail("no photo")
+        }
+        XCTAssertEqual(photoName, "IMG_1.jpg")
+        XCTAssertEqual(photo.size, CGSize(width: 4, height: 3))
+        guard case .video(let copy, let clipName) = read.items[1] else {
+            return XCTFail("no video")
+        }
+        XCTAssertEqual(clipName, "clip.mov")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: copy.path), "the video went with the inbox")
+        try? FileManager.default.removeItem(at: copy)
+    }
+
+    /// KHANDAQ (task 14, MED-14): a shared video over the limit is weighed as a picked one is and refused before the
+    /// preview, named, rather than sent as a file or made smaller after Send; one under it still goes to the preview.
+    func testASharedVideoOverTheLimitIsRefusedAsAPickedOne() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("share-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: nil)
+        defer {
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let bytes = VideoSendPreprocessor.maxInputBytes + 1
+        // Of that length without its bytes: a sparse file.
+        for name in ["big.mov", "huge.mp4"] {
+            let url = folder.appendingPathComponent(name)
+            XCTAssertTrue(FileManager.default.createFile(atPath: url.path, contents: nil))
+            let handle = try FileHandle(forWritingTo: url)
+            try handle.truncate(atOffset: UInt64(bytes))
+            try handle.close()
+        }
+        try Data([0, 0, 0, 20]).write(to: folder.appendingPathComponent("clip.mov"))
+        let shared = ["big.mov", "clip.mov", "huge.mp4"].map {
+            ShareInboxItem(type: .file, text: nil, fileName: $0, relativePath: $0)
+        }
+
+        let read = SharedMediaHandoff.previewItems(of: shared) { folder.appendingPathComponent($0.relativePath ?? "").path }
+
+        XCTAssertEqual(read.refusal, .fileTooLarge(name: "big.mov", bytes: bytes), "the first video over the limit is not named")
+        XCTAssertEqual(read.unread.map { $0.fileName }, [], "a video over the limit goes as a file")
+        XCTAssertEqual(read.items.count, 1)
+        guard case .video(let copy, let name)? = read.items.first else {
+            return XCTFail("the video under the limit did not go to the preview")
+        }
+        XCTAssertEqual(name, "clip.mov")
+        try? FileManager.default.removeItem(at: copy)
+    }
+
+    /// What waits for a chat keeps why a shared video was refused, the first one, and a refusal alone waits too: the chat
+    /// says it once it is on screen.
+    func testTheHandoffKeepsWhyAVideoWasRefused() throws {
+        let handoff = SharedMediaHandoff()
+        let tooLarge = VideoSendError.fileTooLarge(name: "big.mov", bytes: 600_000_000)
+        handoff.hand([], toChat: "nothing")
+        XCTAssertNil(handoff.take(forChat: "nothing"), "nothing to say waits")
+        handoff.hand([], problem: tooLarge, toChat: "alone")
+        let alone = try XCTUnwrap(handoff.take(forChat: "alone"), "a refusal alone does not wait")
+        XCTAssertEqual(alone.items.count, 0)
+        XCTAssertEqual(alone.problem as? VideoSendError, tooLarge)
+        handoff.hand([.image(UIImage(), fileName: "a.jpg")], problem: tooLarge, toChat: "both")
+        handoff.hand([.image(UIImage(), fileName: "b.jpg")], problem: VideoSendError.noRoom(name: "c.mov"), toChat: "both")
+        let both = try XCTUnwrap(handoff.take(forChat: "both"))
+        XCTAssertEqual(both.items.count, 2)
+        XCTAssertEqual(both.problem as? VideoSendError, tooLarge, "a later refusal took the place of the first")
+    }
+
+    /// The share extension takes twenty photos, videos and files at once, as the attach sheet does.
+    func testTheShareExtensionTakesTwenty() throws {
+        let plugIns = try XCTUnwrap(Bundle.main.builtInPlugInsURL)
+        let info = try XCTUnwrap(NSDictionary(contentsOf: plugIns.appendingPathComponent("shareextension.appex/Info.plist")),
+                                 "no share extension in the app")
+        let attributes = (info["NSExtension"] as? [String: Any])?["NSExtensionAttributes"] as? [String: Any]
+        let rule = try XCTUnwrap(attributes?["NSExtensionActivationRule"] as? [String: Any])
+        for key in ["NSExtensionActivationSupportsImageWithMaxCount", "NSExtensionActivationSupportsMovieWithMaxCount",
+                    "NSExtensionActivationSupportsFileWithMaxCount"] {
+            XCTAssertEqual(rule[key] as? Int, 20, key)
+        }
+    }
+
     /// Texts, a page link, a file that answers under a text type (a .txt from Files) and a picture as
     /// plain data: all of them, in the order they were given, the texts that follow one another as one.
     /// The file's link travels as a property list on iOS: read as plain data it gave no file at all.

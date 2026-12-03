@@ -11,6 +11,7 @@ import QuickLook
 import SnapKit
 import TOCropViewController
 import UIKit
+import UniformTypeIdentifiers
 
 enum MediaSendPreviewItem {
     case image(UIImage, fileName: String?)
@@ -18,6 +19,99 @@ enum MediaSendPreviewItem {
     // PHAssetResource.originalFilename): the staged URL is a UUID temp, so lastPathComponent
     // would surface a UUID in Saved Messages instead of the real filename.
     case video(URL, fileName: String?)
+}
+
+/// KHANDAQ (task 14, DESIGN-media-albums.md 1.1): photos and videos shared from another app on their way to the send
+/// preview of the chat they were shared to, as from the attach sheet: the chat takes them as it comes on screen, or at
+/// once when it is there already. Main queue only.
+final class SharedMediaHandoff {
+    static let shared = SharedMediaHandoff()
+    static let didChange = Notification.Name("KhandaqSharedMediaHandoffDidChange")
+
+    /// What waits for a chat: the items of its preview, and why a shared video was refused (MED-14), said over the
+    /// preview, or alone when nothing else came.
+    struct Handed {
+        var items: [MediaSendPreviewItem]
+        var problem: Error?
+    }
+
+    private var waiting: [String: Handed] = [:]
+
+    /// `problem`: the first refusal of what was shared; one that waits already stays.
+    func hand(_ items: [MediaSendPreviewItem], problem: Error? = nil, toChat chatId: String) {
+        guard !items.isEmpty || problem != nil else {
+            return
+        }
+        var handed = waiting[chatId] ?? Handed(items: [], problem: nil)
+        handed.items += items
+        handed.problem = handed.problem ?? problem
+        waiting[chatId] = handed
+        NotificationCenter.default.post(name: Self.didChange, object: self)
+    }
+
+    func take(forChat chatId: String) -> Handed? {
+        return waiting.removeValue(forKey: chatId)
+    }
+
+    /// Hands what waits for `chatId` to `open` once `host` is on screen with nothing over it; a question still going
+    /// away (the share's own) lets it come after.
+    func deliver(toChat chatId: String, over host: UIViewController?, open: @escaping (Handed) -> Void) {
+        guard waiting[chatId] != nil, let host = host, host.isViewLoaded, host.view.window != nil else {
+            return
+        }
+        if let presented = host.presentedViewController {
+            if presented.isBeingDismissed, let transition = presented.transitionCoordinator {
+                transition.animate(alongsideTransition: nil) { [weak self, weak host] _ in
+                    self?.deliver(toChat: chatId, over: host, open: open)
+                }
+            }
+            return
+        }
+        if let handed = take(forChat: chatId) {
+            open(handed)
+        }
+    }
+
+    /// The items of the preview, read out of the share's inbox before it is cleared: a photo's bytes (the image would
+    /// read its file again later), a video copied to a file of its own, which the preview removes with an item it
+    /// drops. `unread`: what could not be read, which goes as a file, as before. `refusal`: the first video over the
+    /// limit, weighed as a picked one is (MED-14) and so refused before Send; it is not sent at all.
+    static func previewItems(of shared: [ShareInboxItem], at path: (ShareInboxItem) -> String?)
+        -> (items: [MediaSendPreviewItem], unread: [ShareInboxItem], refusal: VideoSendError?) {
+        var items: [MediaSendPreviewItem] = []
+        var unread: [ShareInboxItem] = []
+        var refusal: VideoSendError?
+        for item in shared {
+            guard let source = path(item) else {
+                unread.append(item)
+                continue
+            }
+            let url = URL(fileURLWithPath: source)
+            let name = item.fileName ?? url.lastPathComponent
+            if let type = UTType(filenameExtension: url.pathExtension), type.conforms(to: .movie) {
+                if let tooLarge = VideoSendPreprocessor.shared.refusal(forPickedVideoAt: url, name: name) {
+                    refusal = refusal ?? tooLarge
+                    continue
+                }
+                let copy = FileManager.default.temporaryDirectory
+                    .appendingPathComponent("shared-\(UUID().uuidString)").appendingPathExtension(url.pathExtension)
+                if (try? FileManager.default.copyItem(at: url, to: copy)) != nil {
+                    items.append(.video(copy, fileName: name))
+                }
+                else {
+                    unread.append(item)
+                }
+                continue
+            }
+            if let data = try? Data(contentsOf: url), let image = UIImage(data: data) {
+                items.append(.image(image, fileName: name))
+            }
+            else {
+                unread.append(item)
+            }
+        }
+        return (items, unread, refusal)
+    }
 }
 
 protocol MediaSendPreviewControllerDelegate: AnyObject {

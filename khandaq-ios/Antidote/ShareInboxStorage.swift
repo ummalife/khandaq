@@ -191,6 +191,25 @@ enum ShareInboxStorage {
         }
     }
 
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.1): a photo or a video, which goes through the send preview of the chat
+    /// it is shared to, as from the attach sheet. An animation keeps its frames as a file, as before.
+    static func isPhotoOrVideo(_ item: ShareInboxItem) -> Bool {
+        guard item.type == .file,
+              let name = item.fileName ?? item.relativePath,
+              let type = UTType(filenameExtension: (name as NSString).pathExtension) else {
+            return false
+        }
+        return (type.conforms(to: .image) && !type.conforms(to: .gif)) || type.conforms(to: .movie)
+    }
+
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.1): which of `items` go through the send preview of the chat they are
+    /// shared to: the photos and videos in the inbox (`path`), to anyone but Saved Messages, which keeps every file as it
+    /// came.
+    static func throughPreview(_ items: [ShareInboxItem], toSavedMessages: Bool,
+                               at path: (ShareInboxItem) -> String?) -> [Bool] {
+        return items.map { !toSavedMessages && isPhotoOrVideo($0) && path($0) != nil }
+    }
+
     static func absolutePath(for item: ShareInboxItem) -> String? {
         guard item.type == .file,
               let relativePath = item.relativePath,

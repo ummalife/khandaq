@@ -5874,7 +5874,40 @@ public class HelperGroup
         }
     }
 
-    static void notify_group_peer_name_changed(final long group_number, final long peer_id)
+    /**
+     * KHANDAQ (inbox #138, 04.12.2026): whether the name toxcore gives a member renames them: it shows otherwise than
+     * the name the group kept for them. toxcore tells of a member's name each time the member sends it, the same name
+     * again too (handle_gc_nick: a client sends its name at each join of a group and each save of its profile), and
+     * each of those wrote "X changed their name". A name kept as no name (none yet, a label of the key) to a name is a
+     * rename, as before.
+     */
+    static boolean is_group_peer_rename(@Nullable final String kept_raw, @Nullable final String new_raw,
+                                        @Nullable final String peer_pubkey)
+    {
+        return !clean_group_peer_name(kept_raw, peer_pubkey).equals(clean_group_peer_name(new_raw, peer_pubkey));
+    }
+
+    /** KHANDAQ (inbox #138): the name the group keeps for the member of that key, as it arrived; null for none. */
+    @Nullable
+    static String group_peer_kept_raw_name(@Nullable final String group_identifier, @Nullable final String peer_pubkey)
+    {
+        try
+        {
+            final GroupPeerDB kept = lookup_group_peer_by_pubkey(group_identifier, peer_pubkey);
+            return kept != null ? kept.peer_name : null;
+        }
+        catch (Exception e)
+        {
+            return null;
+        }
+    }
+
+    /**
+     * @param kept_raw the name the group kept for the member before toxcore told of this one
+     *                 ({@link #group_peer_kept_raw_name}, read before the row takes the new name)
+     */
+    static void notify_group_peer_name_changed(final long group_number, final long peer_id,
+                                               @Nullable final String kept_raw)
     {
         try
         {
@@ -5898,6 +5931,11 @@ public class HelperGroup
             if (peer_name != null)
             {
                 refresh_group_messages_peer_name(group_identifier, peer_pubkey, peer_name);
+                // KHANDAQ (inbox #138): the same name sent again is no rename.
+                if (!is_group_peer_rename(kept_raw, peer_name, peer_pubkey))
+                {
+                    return;
+                }
             }
 
             if (isGroupPeerReconnectSuppressed(group_identifier, peer_id))

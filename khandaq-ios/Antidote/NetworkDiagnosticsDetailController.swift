@@ -27,7 +27,7 @@ final class NetworkDiagnosticsDetailController: UIViewController {
         super.viewDidLoad()
         view.backgroundColor = theme.colorForType(.NormalBackground)
 
-        statusLabel.font = UIFont.preferredFont(forTextStyle: .footnote)
+        statusLabel.font = KQFont.font(.label, weight: 400)
         statusLabel.textColor = theme.colorForType(.FriendCellStatus)
         statusLabel.textAlignment = .center
         statusLabel.numberOfLines = 0

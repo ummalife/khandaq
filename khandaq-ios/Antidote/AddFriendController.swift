@@ -296,7 +296,7 @@ private extension AddFriendController {
         // KHANDAQ design (Figma): a "MyID пользователя" label above the field.
         myIdLabel = UILabel()
         myIdLabel.text = String(localized: "add_contact_myid_label")
-        myIdLabel.font = UIFont.systemFont(ofSize: 13.0)
+        myIdLabel.font = KQFont.font(.label, weight: 400)
         myIdLabel.textColor = theme.colorForType(.FriendCellStatus)
         view.addSubview(myIdLabel)
 
@@ -304,11 +304,7 @@ private extension AddFriendController {
         idTextField = UITextField()
         idTextField.placeholder = String(localized: "add_contact_tox_id_placeholder")
         idTextField.delegate = self
-        if #available(iOS 13.0, *) {
-            idTextField.font = UIFont.monospacedSystemFont(ofSize: 14, weight: .regular)
-        } else {
-            idTextField.font = UIFont(name: "Menlo-Regular", size: 14) ?? UIFont.systemFont(ofSize: 14)
-        }
+        idTextField.font = KQFont.font(.monoEntry)
         idTextField.textColor = theme.colorForType(.NormalText)
         // KHANDAQ design (Figma): filled grey rounded field.
         idTextField.backgroundColor = theme.colorForType(.ChatInputBackground)
@@ -331,7 +327,7 @@ private extension AddFriendController {
         // it yields to the clear button once the field has text (see updatePasteIconVisibility).
         let pasteIcon = UIButton(type: .system)
         pasteIcon.setTitle(String(localized: "add_contact_paste_short"), for: .normal)
-        pasteIcon.titleLabel?.font = UIFont.systemFont(ofSize: 15.0, weight: .semibold)
+        pasteIcon.titleLabel?.font = KQFont.font(.body, weight: 600)
         pasteIcon.setTitleColor(theme.colorForType(.LinkText), for: .normal)
         pasteIcon.contentEdgeInsets = UIEdgeInsets(top: 8, left: 10, bottom: 8, right: 12)
         pasteIcon.sizeToFit()
@@ -345,7 +341,7 @@ private extension AddFriendController {
         // a QR glyph. The gallery-scan row is kept (extra feature) in the same style.
         orLabel = UILabel()
         orLabel.text = String(localized: "add_contact_or_label")
-        orLabel.font = UIFont.systemFont(ofSize: 13.0)
+        orLabel.font = KQFont.font(.label, weight: 400)
         orLabel.textColor = theme.colorForType(.FriendCellStatus)
         orLabel.textAlignment = .center
         view.addSubview(orLabel)
@@ -361,7 +357,7 @@ private extension AddFriendController {
     func makeQrRow(title: String, systemImage: String, action: Selector) -> UIButton {
         let button = UIButton(type: .system)
         button.setTitle("  " + title, for: UIControlState())
-        button.titleLabel?.font = UIFont.systemFont(ofSize: 16.0, weight: .medium)
+        button.titleLabel?.font = KQFont.font(.body, weight: 500)
         button.setTitleColor(theme.colorForType(.NormalText), for: UIControlState())
         button.tintColor = theme.colorForType(.NormalText)
         button.contentHorizontalAlignment = .left
@@ -390,7 +386,7 @@ private extension AddFriendController {
             $0.top.equalTo(myIdLabel.snp.bottom).offset(8)
             $0.leading.equalTo(myIdLabel)
             $0.trailing.equalTo(myIdLabel)
-            $0.height.equalTo(52)
+            $0.height.greaterThanOrEqualTo(52)
         }
 
         orLabel.snp.makeConstraints {

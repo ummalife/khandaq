@@ -41,7 +41,7 @@ final class GroupMembersDrawerView: UIView {
         layer.shadowRadius = 8
         layer.shadowOffset = CGSize(width: 2, height: 0)
 
-        titleLabel.font = UIFont.preferredFont(forTextStyle: .headline)
+        titleLabel.font = KQFont.font(.heading)
         titleLabel.textColor = theme.colorForType(.NormalText)
         titleLabel.text = drawerTitle()
 
@@ -128,12 +128,12 @@ final class GroupMembersDrawerView: UIView {
     private func configureCell(_ cell: UITableViewCell, peer: OCTGroupPeer) {
         let peerName = peer.displayName
         cell.textLabel?.text = peerName
-        cell.textLabel?.font = UIFont.preferredFont(forTextStyle: .body)
+        cell.textLabel?.font = KQFont.font(.body)
         cell.textLabel?.numberOfLines = 1
 
         let status = GroupMemberStatusFormatter.onlineStatusLine(for: peer, chat: chat, submanagerGroups: submanagerGroups)
         cell.detailTextLabel?.text = status
-        cell.detailTextLabel?.font = UIFont.preferredFont(forTextStyle: .caption1)
+        cell.detailTextLabel?.font = KQFont.font(.caption)
         cell.detailTextLabel?.numberOfLines = 2
 
         if UInt32(peer.peerId) == selfPeerId && selfPeerId > 0 {

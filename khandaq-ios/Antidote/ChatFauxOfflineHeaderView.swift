@@ -45,7 +45,7 @@ private extension ChatFauxOfflineHeaderView {
         label = UILabel()
         label.text = String(localized: "chat_pending_faux_offline_messages")
         // Smaller + light weight so it reads as a low-key hint, not a headline.
-        label.font = UIFont.khandaqFontWithSize(12.0, weight: .light)
+        label.font = KQFont.font(.caption)
         label.textAlignment = .center
         label.textColor = UIColor(white: 1.0, alpha: 0.9)
         label.numberOfLines = 0

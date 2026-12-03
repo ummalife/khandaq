@@ -153,7 +153,7 @@ private extension TextEditController {
         // KHANDAQ design (Figma): grey caption above the field (the screen title).
         captionLabel = UILabel()
         captionLabel.text = title
-        captionLabel.font = UIFont.systemFont(ofSize: 13.0)
+        captionLabel.font = KQFont.font(.label, weight: 400)
         captionLabel.textColor = theme.colorForType(.ChatListCellMessage)
         view.addSubview(captionLabel)
 
@@ -161,7 +161,7 @@ private extension TextEditController {
             // KHANDAQ (#93): multi-line editor. Return inserts a newline; "Готово" finishes.
             textView = UITextView()
             textView.text = defaultValue
-            textView.font = UIFont.systemFont(ofSize: 17.0)
+            textView.font = KQFont.font(.body)
             textView.backgroundColor = theme.colorForType(.ChatInputBackground)
             textView.textColor = theme.colorForType(.NormalText)
             textView.tintColor = theme.colorForType(.LinkText)
@@ -191,7 +191,7 @@ private extension TextEditController {
 
         if validatesName {
             let note = UILabel()
-            note.font = UIFont.systemFont(ofSize: 13.0)
+            note.font = KQFont.font(.label, weight: 400)
             note.textColor = theme.colorForType(.ChatListCellMessage)
             note.numberOfLines = 0
             note.accessibilityIdentifier = "text.edit.name.note"

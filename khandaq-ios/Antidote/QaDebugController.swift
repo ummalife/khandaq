@@ -31,7 +31,7 @@ final class QaDebugController: UITableViewController {
 
         statusLabel = UILabel()
         statusLabel.numberOfLines = 0
-        statusLabel.font = UIFont.systemFont(ofSize: 12)
+        statusLabel.font = KQFont.font(.caption)
         statusLabel.textColor = theme.colorForType(.NormalText)
         statusLabel.text = "Commands run in background. Check Xcode console for qa_ios: logs."
         statusLabel.frame = CGRect(x: 16, y: 0, width: view.bounds.width - 32, height: 60)

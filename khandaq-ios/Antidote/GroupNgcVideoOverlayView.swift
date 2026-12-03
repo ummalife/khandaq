@@ -59,7 +59,7 @@ final class GroupNgcVideoOverlayView: UIView {
         addSubview(qualityButton)
         updateQualityButtonTitle()
 
-        streamInfoLabel.font = UIFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+        streamInfoLabel.font = KQFont.tabular(KQFont.unscaled(.caption, weight: 500))
         streamInfoLabel.textColor = UIColor.white.withAlphaComponent(0.85)
         streamInfoLabel.numberOfLines = 2
         streamInfoLabel.textAlignment = .center

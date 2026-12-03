@@ -25,7 +25,7 @@ class LaunchPlaceholderController: UIViewController {
         spinner.translatesAutoresizingMaskIntoConstraints = false
         statusLabel.translatesAutoresizingMaskIntoConstraints = false
         statusLabel.text = String(localized: "launch_loading")
-        statusLabel.font = UIFont.preferredFont(forTextStyle: .subheadline)
+        statusLabel.font = KQFont.font(.label, weight: 400)
         statusLabel.textColor = ThemeAppearance.placeholderSecondaryTextColor
         statusLabel.textAlignment = .center
 

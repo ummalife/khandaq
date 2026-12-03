@@ -16,11 +16,11 @@
   "ios": {
     "UIColor from numbers": 59,
     "named UIKit colour": 97,
-    "system semantic colour": 127,
+    "system semantic colour": 96,
     "legacy theme role": 215,
-    "font of a fixed size": 76,
-    "font by name": 3,
-    "radius": 41
+    "font of a fixed size": 9,
+    "font by name": 0,
+    "radius": 40
   },
   "desktop": {
     "colour in code": 47,

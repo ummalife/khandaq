@@ -441,7 +441,7 @@ final class VideoSendProgressOverlay {
             let messageLabel = UILabel()
             messageLabel.text = message
             messageLabel.textColor = .white
-            messageLabel.font = UIFont.preferredFont(forTextStyle: .subheadline)
+            messageLabel.font = KQFont.font(.label, weight: 400)
             messageLabel.numberOfLines = 2
             messageLabel.translatesAutoresizingMaskIntoConstraints = false
 
@@ -453,7 +453,7 @@ final class VideoSendProgressOverlay {
             let cancelButton = UIButton(type: .system)
             cancelButton.setTitle(String(localized: "video_send_cancel"), for: .normal)
             cancelButton.setTitleColor(.white, for: .normal)
-            cancelButton.titleLabel?.font = UIFont.preferredFont(forTextStyle: .subheadline)
+            cancelButton.titleLabel?.font = KQFont.font(.label, weight: 400)
             cancelButton.translatesAutoresizingMaskIntoConstraints = false
             cancelButton.addTarget(self, action: #selector(VideoSendProgressOverlay.cancelTapped), for: .touchUpInside)
 

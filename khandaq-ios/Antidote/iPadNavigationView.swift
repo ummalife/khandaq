@@ -44,7 +44,7 @@ private extension iPadNavigationView {
         addSubview(avatarView)
 
         label = UILabel()
-        label.font = UIFont.systemFont(ofSize: 22.0)
+        label.font = KQFont.unscaled(.display, weight: 400)
         addSubview(label)
 
         button = UIButton()

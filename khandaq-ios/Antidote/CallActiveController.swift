@@ -630,7 +630,7 @@ private extension CallActiveController {
     func createDebugLabel() {
         debugLabel = UILabel()
         debugLabel.isHidden = true
-        debugLabel.font = UIFont.monospacedDigitSystemFont(ofSize: 11.0, weight: .medium)
+        debugLabel.font = KQFont.tabular(KQFont.unscaled(.caption, weight: 500))
         debugLabel.textColor = .systemYellow
         debugLabel.textAlignment = .center
         debugLabel.numberOfLines = 0

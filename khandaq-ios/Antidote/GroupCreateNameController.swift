@@ -75,7 +75,7 @@ private extension GroupCreateNameController {
 
     func buildFields() {
         let hint = UILabel()
-        hint.font = UIFont.preferredFont(forTextStyle: .footnote)
+        hint.font = KQFont.font(.label, weight: 400)
         hint.textColor = theme.colorForType(.NormalText)
         hint.numberOfLines = 0
         hint.text = isPrivate ? String(localized: "group_create_private_hint") : nil

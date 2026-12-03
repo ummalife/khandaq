@@ -83,7 +83,7 @@ def kinds():
              r"UIColor\.(?:white|black|red|green|blue|gray|grey|lightGray|darkGray|yellow|orange|purple|brown|cyan|magenta)\b"
              r"|[=(,:]\s*\.(?:white|black|red|green|blue|gray|lightGray|darkGray|yellow|orange)\b(?!\s*\()"),
             ("system semantic colour", ios_code,
-             r"\.(?:systemBackground|secondarySystemBackground|tertiarySystemBackground|systemGroupedBackground|label|secondaryLabel"
+             r"(?<!font\()(?<!unscaled\()\.(?:systemBackground|secondarySystemBackground|tertiarySystemBackground|systemGroupedBackground|label|secondaryLabel"
              r"|tertiaryLabel|systemGray\d?|systemBlue|systemRed|systemGreen|systemOrange|systemTeal|separator|opaqueSeparator|systemFill"
              r"|tertiarySystemFill)\b"),
             ("legacy theme role", ios_code, r"colorForType\("),

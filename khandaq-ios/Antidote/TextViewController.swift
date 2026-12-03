@@ -75,11 +75,7 @@ private extension TextViewController {
 
     func loadPlainText() {
         textView.text = plainText
-        if #available(iOS 13.0, *) {
-            textView.font = UIFont.monospacedSystemFont(ofSize: 12, weight: .regular)
-        } else {
-            textView.font = UIFont(name: "Menlo-Regular", size: 12) ?? UIFont.systemFont(ofSize: 12)
-        }
+        textView.font = KQFont.font(.mono, weight: 400)
         textView.textColor = textColor
     }
 

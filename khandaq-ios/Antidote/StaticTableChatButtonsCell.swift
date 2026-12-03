@@ -144,7 +144,7 @@ private extension StaticTableChatButtonsCell {
     func makeColumn(button: UIButton, title: String) -> UIStackView {
         let label = UILabel()
         label.text = title
-        label.font = UIFont.systemFont(ofSize: 12.0)
+        label.font = KQFont.font(.caption)
         label.textAlignment = .center
         label.adjustsFontSizeToFitWidth = true
         label.minimumScaleFactor = 0.8

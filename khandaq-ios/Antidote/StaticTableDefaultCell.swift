@@ -150,13 +150,13 @@ class StaticTableDefaultCell: StaticTableBaseCell {
         customContentView.addSubview(userStatusView)
 
         titleLabel = UILabel()
-        titleLabel.font = UIFont.khandaqFontWithSize(17.0, weight: .light)
+        titleLabel.font = KQFont.font(.body)
         titleLabel.backgroundColor = UIColor.clear
         customContentView.addSubview(titleLabel)
 
         valueLabel = CopyLabel()
         valueLabel.numberOfLines = 0
-        valueLabel.font = UIFont.systemFont(ofSize: 17.0)
+        valueLabel.font = KQFont.font(.body)
         valueLabel.backgroundColor = UIColor.clear
         customContentView.addSubview(valueLabel)
 
@@ -186,7 +186,7 @@ class StaticTableDefaultCell: StaticTableBaseCell {
 
         titleLabel.snp.makeConstraints {
             $0.top.equalTo(customContentView).offset(Constants.EdgesVerticalOffset)
-            titleHeightConstraint = $0.height.equalTo(Constants.TitleHeight).constraint
+            titleHeightConstraint = $0.height.greaterThanOrEqualTo(Constants.TitleHeight).constraint
 
             userStatusViewVisibleConstraint = $0.leading.equalTo(userStatusView.snp.trailing).offset(Constants.TitleToUserStatusOffset).constraint
         }

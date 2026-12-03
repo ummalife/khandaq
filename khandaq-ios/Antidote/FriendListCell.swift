@@ -62,11 +62,11 @@ class FriendListCell: BaseCell {
 
         topLabel = UILabel()
         // KHANDAQ design (Figma): contact name is regular weight (the chat list uses semibold).
-        topLabel.font = UIFont.systemFont(ofSize: 16.0)
+        topLabel.font = KQFont.font(.body)
         contentView.addSubview(topLabel)
 
         bottomLabel = UILabel()
-        bottomLabel.font = UIFont.systemFont(ofSize: 14.0)
+        bottomLabel.font = KQFont.font(.label, weight: 400)
         contentView.addSubview(bottomLabel)
 
         let image = UIImage(named: "right-arrow")!.flippedToCorrectLayout()
@@ -88,7 +88,8 @@ class FriendListCell: BaseCell {
             $0.leading.equalTo(avatarView.snp.trailing).offset(Constants.AvatarRightOffset)
             $0.trailing.equalTo(contentView).offset(Constants.RightOffset)
             $0.top.equalTo(contentView).offset(Constants.VerticalOffset)
-            $0.height.equalTo(Constants.TopLabelHeight)
+            // At least: a taller face (Arabic, the person's text size) makes the row taller.
+            $0.height.greaterThanOrEqualTo(Constants.TopLabelHeight)
         }
 
         bottomLabel.snp.makeConstraints {

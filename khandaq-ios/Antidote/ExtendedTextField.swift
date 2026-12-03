@@ -211,13 +211,13 @@ private extension ExtendedTextField {
         titleLabel = UILabel()
         titleLabel.textColor = textColor
         // KHANDAQ design: compact field label above the input.
-        titleLabel.font = UIFont.systemFont(ofSize: 15.0, weight: .medium)
+        titleLabel.font = KQFont.font(.body, weight: 500)
         titleLabel.backgroundColor = .clear
         addSubview(titleLabel)
 
         hintLabel = UILabel()
         hintLabel.textColor = theme.colorForType(.FriendCellStatus)
-        hintLabel.font = UIFont.systemFont(ofSize: 13.0)
+        hintLabel.font = KQFont.font(.label, weight: 400)
         hintLabel.numberOfLines = 0
         hintLabel.backgroundColor = .clear
         addSubview(hintLabel)

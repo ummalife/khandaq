@@ -92,13 +92,13 @@ private extension QRViewerController {
         // KHANDAQ design (Figma): "MyID вашего аккаунта" heading + subtitle above the QR.
         headingLabel = UILabel()
         headingLabel.text = heading ?? String(localized: "qr_my_id_heading")
-        headingLabel.font = UIFont.systemFont(ofSize: 17.0, weight: .semibold)
+        headingLabel.font = KQFont.font(.heading)
         headingLabel.textColor = theme.colorForType(.NormalText)
         view.addSubview(headingLabel)
 
         subtitleLabel = UILabel()
         subtitleLabel.text = subtitle ?? String(localized: "qr_my_id_subtitle")
-        subtitleLabel.font = UIFont.systemFont(ofSize: 14.0)
+        subtitleLabel.font = KQFont.font(.label, weight: 400)
         subtitleLabel.textColor = theme.colorForType(.ChatListCellMessage)
         subtitleLabel.numberOfLines = 0
         view.addSubview(subtitleLabel)

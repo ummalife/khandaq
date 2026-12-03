@@ -37,6 +37,13 @@ final class MessageDeliveryWatchdog
     private static final int MAX_DIRECT_RETRIES_PER_TICK = 12;
     private static final int MAX_GROUP_RESYNC_PER_TICK = 6;
 
+    /**
+     * KHANDAQ (UX-1, NET-01): our own node was seen not online since the texts that waited for it last went
+     * ({@link #own_node_seen}): the first tick with it online sends them.
+     */
+    private static final java.util.concurrent.atomic.AtomicBoolean own_node_was_away =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+
     private MessageDeliveryWatchdog()
     {
     }
@@ -50,9 +57,38 @@ final class MessageDeliveryWatchdog
             return;
         }
 
-        watch_undelivered_direct_messages();
+        // KHANDAQ (UX-1, NET-01): a person's texts go only while our own node is online (head-and-field, "Our own
+        // node is off or connecting"): toxcore keeps her link for a while after the network goes, and a text whose
+        // receipt was due then went again into nothing and spent an attempt, three of them a "not sent". Once our node
+        // is back, the texts toxcore took before go again (their receipts are due by then), and after them, in their
+        // order, the ones that waited on this device, within a tick: her link may never have dropped for toxcore,
+        // and nothing else would send them before resend_unsent_text_messages' own round.
+        if (HelperGroup.own_node_online_now())
+        {
+            watch_undelivered_direct_messages();
+            if (own_node_was_away.getAndSet(false))
+            {
+                TrifaToxService.resend_unsent_text_messages();
+            }
+        }
         watch_undelivered_group_messages();
         flush_all_pending_group_messages();
+    }
+
+    /**
+     * KHANDAQ (UX-1, NET-01): our own node seen online or not, by the ticks, toxcore's self connection and Android's
+     * network (HelperGroup.observe_own_node). Seen again after it was away, the outbox's passes run at once.
+     */
+    static void own_node_seen(final boolean online)
+    {
+        if (!online)
+        {
+            own_node_was_away.set(true);
+        }
+        else if (own_node_was_away.get())
+        {
+            TrifaToxService.outbox_gate.wake();
+        }
     }
 
     private static void flush_all_pending_group_messages()

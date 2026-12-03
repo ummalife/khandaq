@@ -847,8 +847,10 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
      */
     private static String readGroupSeen(final Context context, final String key, final AirModel.Reach reach)
     {
-        // The profile closed: toxcore has no groups to ask (the screen goes with it).
-        if (reach.isLive() || !TrifaToxService.is_tox_started || TrifaToxService.orma == null)
+        // The profile closed: toxcore has no groups to ask (the screen goes with it). KHANDAQ (UX-1, NET-01): our own
+        // node not online, nobody is known to be online in a group either.
+        if (reach.isLive() || reach.kind == AirModel.Reach.Kind.OWN_NODE || !TrifaToxService.is_tox_started
+            || TrifaToxService.orma == null)
         {
             return "";
         }

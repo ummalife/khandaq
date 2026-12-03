@@ -58,10 +58,24 @@ public class AirOwnNodeListTest
     public void the_list_reads_our_node_once_and_every_row_takes_it()
     {
         final String repository = read(JAVA + "AirRepository.java");
-        final String load = between(repository, "pinEntries(context, entries, sources);",
-                                    "return new Data(entries, requests, network,");
-        assertTrue(load.contains("final AirModel.NetworkState network = AirModel.NetworkState.from("));
+        final String build = between(repository, "private static Data build(final Context context, final long now)",
+                                     "return new Data(entries, requests, network,");
+        final int network = build.indexOf("final AirModel.NetworkState network = AirModel.NetworkState.from(");
+        assertTrue(network > 0);
+        assertEquals(build.indexOf("AirModel.NetworkState.from("), build.lastIndexOf("AirModel.NetworkState.from("));
+        final String load = between(build, "pinEntries(context, entries, sources);", "AirRequestStore.forget(");
         assertTrue(load.contains("entries.set(i, entries.get(i).known(network));"));
+        // KHANDAQ (NET-01): a person's row takes it before its mark and its count in transit are made.
+        final int row = build.indexOf("friendEntry(context, friend, publicKey, now, nowSeconds, selfLinkSettling,");
+        assertTrue(row > network);
+        assertTrue(build.contains("network, count(directTransit, publicKey), photos, nameUses);"));
+        final String entry = between(repository, "private static AirModel.Entry friendEntry(",
+                                     "private static AirModel.Reach friendReach(");
+        final int known = entry.indexOf(
+                "final AirModel.Reach reach = friendReach(friend, publicKey, nowSeconds, selfLinkSettling).known(network);");
+        assertTrue(known > 0);
+        assertTrue(entry.indexOf("directDelivery(last, reach.isLive())") > known);
+        assertTrue(entry.indexOf("reach.messagesInTransit(transitCount)") > known);
         // The line of our node over the list and the rows read the same state.
         assertTrue(repository.contains("return new Data(entries, requests, network, name,"));
 

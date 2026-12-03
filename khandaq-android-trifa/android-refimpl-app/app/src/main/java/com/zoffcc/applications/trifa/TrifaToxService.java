@@ -2792,6 +2792,11 @@ public class TrifaToxService extends Service
 
     static void resend_v2_messages(boolean at_relay)
     {
+        // KHANDAQ (UX-1, NET-01): nothing goes while our own node is not online; the resend comes once it is back.
+        if (!HelperGroup.own_node_online_now())
+        {
+            return;
+        }
         // loop through all pending outgoing 1-on-1 text messages V2 (resend) --------------
         try
         {
@@ -2956,6 +2961,9 @@ public class TrifaToxService extends Service
 
             int sent_this_round = 0;
             final int max_per_round = 10;
+            // KHANDAQ (UX-1, NET-01): while our own node is not online every friend counts as offline here: nothing
+            // goes (head-and-field, "Our own node is off or connecting"), and a friend is woken as then.
+            final boolean own_node_online = HelperGroup.own_node_online_now();
             // KHANDAQ (0.2.56): the friends woken in this round. The relay counts every wake (120 a minute
             // from one address), and the parts of a long text that waits here would each ask at once.
             final java.util.Set<String> woken_this_round = new java.util.HashSet<>();
@@ -2965,7 +2973,8 @@ public class TrifaToxService extends Service
             {
                 Message m_unsent = (Message) ii.next();
 
-                if (is_friend_online_real(tox_friend_by_public_key__wrapper(m_unsent.tox_friendpubkey)) == 0)
+                if (!own_node_online
+                    || is_friend_online_real(tox_friend_by_public_key__wrapper(m_unsent.tox_friendpubkey)) == 0)
                 {
                     // KHANDAQ (redesign, stage 2): messages now queue while our own node is offline too.
                     // The one push per message waits until we are online, or it is spent on a dead link.

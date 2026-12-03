@@ -1832,12 +1832,15 @@ public class HelperGroup
     static java.util.function.BiConsumer<String, Long> group_resend_look = HelperGroup::look_at_group_queue_later;
 
     /**
-     * Our own node as it is now, for the waits of the groups' queues: the self connection of toxcore and the delivery
-     * watchdog's tick tell it, so that our node coming back is seen with or without a text waiting.
+     * Our own node as it is now, for the waits of the groups' queues and of a person's texts
+     * (MessageDeliveryWatchdog.own_node_seen): the self connection of toxcore and the delivery watchdog's tick tell
+     * it, so that our node coming back is seen with or without a text waiting.
      */
     static void observe_own_node()
     {
-        group_resend_settle.observe(own_node_online_now(), group_resend_clock.getAsLong());
+        final boolean online = own_node_online_now();
+        group_resend_settle.observe(online, group_resend_clock.getAsLong());
+        MessageDeliveryWatchdog.own_node_seen(online);
     }
 
     /**
@@ -1846,10 +1849,12 @@ public class HelperGroup
      */
     static void observe_own_node(final int tox_connection)
     {
-        group_resend_settle.observe(AirConversationModel.nodeOnline(
+        final boolean online = AirConversationModel.nodeOnline(
                 AirModel.NetworkState.from(tox_connection, TRIFAGlobals.HAVE_INTERNET_CONNECTIVITY,
                                            NetworkConnectivityMonitor.defaultNetworkLost(),
-                                           RestrictedNetworkMode.MODE.restricted())), group_resend_clock.getAsLong());
+                                           RestrictedNetworkMode.MODE.restricted()));
+        group_resend_settle.observe(online, group_resend_clock.getAsLong());
+        MessageDeliveryWatchdog.own_node_seen(online);
     }
 
     /**

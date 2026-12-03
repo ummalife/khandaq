@@ -71,8 +71,9 @@ public class AirMemberContactsWiringTest
         assertTrue(bare(body(panel, "private void readOnWorker()")).contains(
                 "next=saved||!look.exists?look:look.seenIn(readGroupSeen(activity,publicKey,look.reach));"));
         final String seen = bare(body(panel, "private static String readGroupSeen("));
-        // Nothing is asked of toxcore once the profile closed it.
-        assertTrue(seen.startsWith("if(reach.isLive()||!TrifaToxService.is_tox_started||TrifaToxService.orma==null)"));
+        // Nothing is asked of toxcore once the profile closed it, nor while our own node is not online (NET-01).
+        assertTrue(seen.startsWith("if(reach.isLive()||reach.kind==AirModel.Reach.Kind.OWN_NODE"
+                                   + "||!TrifaToxService.is_tox_started||TrifaToxService.orma==null)"));
         assertTrue(seen.contains("GroupContactExchange.membersOfContact(key)"));
         assertTrue(seen.contains("AirConversationModel.inListOrder(groups,sightings);"));
         assertTrue(seen.contains("AirConversationModel.groupSeenIn(reach,inOrder);"));

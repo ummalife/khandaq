@@ -29830,7 +29830,14 @@ static void copy_gc_saved_peer(const Random *rng, const GC_Connection *gconn, GC
         };
     }
 
-    addr->ip_port = gconn->addr.ip_port;
+    // KHANDAQ (gc oob handshake, saved address): a peer that came back out of band, through a TCP relay only, has
+    // no address on its new connection. The address we had of it stays: overwritten with none, after a restart we
+    // reached the peer only by a request out of band, which never connected before its message id was fixed
+    // (send_gc_oob_handshake_request()). Another peer's entry takes the new peer's address, set or not, as before.
+    if (ipport_isset(&gconn->addr.ip_port) || !pk_equal(addr->public_key, gconn->addr.public_key)) {
+        addr->ip_port = gconn->addr.ip_port;
+    }
+
     memcpy(addr->public_key, gconn->addr.public_key, ENC_PUBLIC_KEY_SIZE);
 }
 

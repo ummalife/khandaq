@@ -16,6 +16,11 @@ took the peer as handshaked, without moving the message id: that is how a client
 band numbers it, and its invite request, numbered 2, comes in order after it. A pair connects when either member has
 the change; two members both up to 0.2.99 do not, until one of them is updated. Nothing new goes on the wire.
 
+A guard, so that a member restored from its save does not depend on the request out of band alone: a peer that came
+back out of band has no address on its new connection, and the address saved of it was overwritten with none. A copy
+of toxcore keeps the address it had of that peer now (copy_gc_saved_peer); another peer's entry takes the new peer's
+address, set or not, as before.
+
 Every client is in groups, so every client has to carry the change:
 - desktop: buildscripts/toxcore/toxcore/group_chats.c and both amalgamations;
 - iOS: local_pod_repo/toxcore (group_chats.m);
@@ -26,8 +31,9 @@ Every client is in groups, so every client has to carry the change:
 
 This check holds the text of the change, as the Android script carries it, in every copy, and the lines that make it
 work; proves that the Android script turns the desktop file without the change into exactly the desktop file; and
-keeps the toxcore test of two members without UDP that restart (auto_tests/group_oob_handshake_test.c) in the desktop
-build, and the name of the change in the version the macOS build stamps its toxcore with.
+keeps the toxcore tests in the desktop build (auto_tests/group_oob_handshake_test.c: two members without UDP that
+restart; auto_tests/group_saved_peer_address_test.c: a member that keeps the address of a peer that came back without
+one), and the names of the change in the version the macOS build stamps its toxcore with.
 
     scripts/check-gc-oob-handshake.py
     scripts/check-gc-oob-handshake.py --self-test    # every check must catch the mutant made for it (CI)
@@ -66,13 +72,15 @@ PREVIOUS_RUN = "python3 /root/work/patches/apply_khandaq_gc_deferred_invite.py t
 NATIVE_WORKFLOW = ".github/workflows/android-native-so.yml"
 NATIVE_WIRING = "grep -c apply_khandaq_gc_oob_handshake.py /root/work/circle_scripts/deps.sh"
 NATIVE_LOOK = f"grep -q '{MARKER}' \"$tree/toxcore/group_chats.c\""
+NATIVE_LOOK_SAVED = "grep -q 'KHANDAQ (gc oob handshake, saved address)' \"$tree/toxcore/group_chats.c\""
 
 MACOS_DEPS = "scripts/build-macos-deps.sh"
-MACOS_STAMP = "gc-oob-handshake"
+MACOS_STAMPS = ("gc-oob-handshake", "gc-oob-saved-address")
 
 TEST_DIR = "khandaq-desktop/buildscripts/toxcore/auto_tests"
 TEST_LIST = f"{TEST_DIR}/CMakeLists.txt"
-TESTS = ((f"{TEST_DIR}/group_oob_handshake_test.c", "auto_test(group_oob_handshake)"),)
+TESTS = ((f"{TEST_DIR}/group_oob_handshake_test.c", "auto_test(group_oob_handshake)"),
+         (f"{TEST_DIR}/group_saved_peer_address_test.c", "auto_test(group_saved_peer_address)"))
 
 # The edits of the Android script, by file: (what, constant of the original text, constant of the changed text).
 EDITS = (
@@ -81,6 +89,7 @@ EDITS = (
     ("group_chats.c", "the message id after a request out of band, and is_ack_of_old_oob_request",
      "ORIG_OOB_REQUEST_SENT", "REPL_OOB_REQUEST_SENT"),
     ("group_chats.c", "an old requester's acknowledgement taken", "ORIG_LOSSLESS", "REPL_LOSSLESS"),
+    ("group_chats.c", "a saved peer keeps its address", "ORIG_SAVED_ADDRESS", "REPL_SAVED_ADDRESS"),
 )
 
 # The lines the change works by, each once in every copy: were the Android script ever cut from a desktop file
@@ -100,6 +109,8 @@ ESSENTIALS = (
      "    if (is_ack_of_old_oob_request(gconn, packet_type, message_id)) {\n"),
     ("and acknowledged, without moving the message id",
      "        return gconn == nullptr || gc_send_message_ack(chat, gconn, message_id, GR_ACK_RECV);\n"),
+    ("a saved peer keeps the address we had of it, and only that peer",
+     "    if (ipport_isset(&gconn->addr.ip_port) || !pk_equal(addr->public_key, gconn->addr.public_key)) {\n"),
 )
 
 Read = Callable[[str], "str | None"]
@@ -178,7 +189,7 @@ def check_wiring(read: Read) -> list[str]:
         problems.append(f"Android: {ANDROID_DEPS} runs the out-of-band handshake patch before the deferred invite "
                         "patch of its ABI")
     workflow = read(NATIVE_WORKFLOW) or ""
-    if NATIVE_WIRING not in workflow or NATIVE_LOOK not in workflow:
+    if NATIVE_WIRING not in workflow or NATIVE_LOOK not in workflow or NATIVE_LOOK_SAVED not in workflow:
         problems.append(f"Android: {NATIVE_WORKFLOW} does not count the out-of-band handshake patch in deps.sh and look "
                         "for it in the patched trees")
     return problems
@@ -192,10 +203,8 @@ def check_macos_stamp(read: Read) -> list[str]:
     versions = re.findall(r'"toxcore ([^" ]+)"', deps)
     if len(versions) != 1:
         return [f"macOS: {MACOS_DEPS} names toxcore {len(versions)} time(s), expected once"]
-    if MACOS_STAMP not in versions[0].split("+"):
-        return [f"macOS: the toxcore version in {MACOS_DEPS} ({versions[0]}) does not name {MACOS_STAMP}, so a Mac "
-                "built on a kept prefix keeps its old toxcore"]
-    return []
+    return [f"macOS: the toxcore version in {MACOS_DEPS} ({versions[0]}) does not name {stamp}, so a Mac built on a "
+            "kept prefix keeps its old toxcore" for stamp in MACOS_STAMPS if stamp not in versions[0].split("+")]
 
 
 def check_tests(read: Read) -> list[str]:
@@ -302,10 +311,24 @@ def self_test() -> int:
          moved_run(ANDROID_DEPS), "Android:"),
         ("the native build looks for the patch in no patched tree",
          mutant(NATIVE_WORKFLOW, NATIVE_LOOK, "true"), "Android:"),
+        ("iOS overwrites a saved peer's address with none, as before",
+         mutant(f"{IOS_DIR}/group_chats.m",
+                "    if (ipport_isset(&gconn->addr.ip_port) || !pk_equal(addr->public_key, gconn->addr.public_key)) {\n",
+                "    if (true) {\n"), "iOS:"),
+        ("the desktop keeps the address of another peer for a new one",
+         mutant(DESKTOP_FILES["group_chats.c"],
+                "    if (ipport_isset(&gconn->addr.ip_port) || !pk_equal(addr->public_key, gconn->addr.public_key)) {\n",
+                "    if (ipport_isset(&gconn->addr.ip_port)) {\n"), "desktop:"),
+        ("the native build does not look for the saved address in the patched trees",
+         mutant(NATIVE_WORKFLOW, NATIVE_LOOK_SAVED, "true"), "Android:"),
         ("the macOS build keeps a toxcore without the change",
-         mutant(MACOS_DEPS, f"+{MACOS_STAMP}", ""), "macOS:"),
+         mutant(MACOS_DEPS, f"+{MACOS_STAMPS[0]}", ""), "macOS:"),
+        ("the macOS build keeps a toxcore without the guard",
+         mutant(MACOS_DEPS, f"+{MACOS_STAMPS[1]}", ""), "macOS:"),
         ("the desktop build drops the out-of-band handshake test",
          mutant(TEST_LIST, TESTS[0][1], ""), "toxcore test:"),
+        ("the desktop build drops the saved address test",
+         mutant(TEST_LIST, TESTS[1][1], ""), "toxcore test:"),
     )
     failed = []
     for name, mutant_read, expected in mutants:
@@ -333,8 +356,9 @@ def main() -> int:
             print(f"  - {problem}")
         return 1
     print(f"gc oob handshake: {len(COPIES)} toxcore copies number what goes after a request out of band from 2, and "
-          f"take an old requester's acknowledgement numbered 1, as does the Android build ({ANDROID_ABIS} ABIs, after "
-          f"the deferred invite patch); the toxcore test is in, and macOS rebuilds a kept toxcore ({MACOS_STAMP})")
+          f"take an old requester's acknowledgement numbered 1, and keep the saved address of a peer that came back "
+          f"without one, as does the Android build ({ANDROID_ABIS} ABIs, after the deferred invite patch); the toxcore "
+          f"tests are in, and macOS rebuilds a kept toxcore ({'+'.join(MACOS_STAMPS)})")
     return 0
 
 

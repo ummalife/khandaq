@@ -991,13 +991,15 @@ extension MediaSendPreviewController: PHPickerViewControllerDelegate {
                 }
                 return
             }
+            // KHANDAQ (task 14): what was not taken is named, why too, also when others came.
             if loaded.items.isEmpty {
-                UIAlertController.showWithTitle(String(localized: "error_failed_pick_media"),
-                                                message: String(localized: "error_try_again_message"),
-                                                retryBlock: nil)
+                PickedMediaLoader.showProblem(loaded.problem)
                 return
             }
             self.appendItems(loaded.items)
+            if let problem = loaded.problem {
+                PickedMediaLoader.showProblem(problem)
+            }
         }
     }
 }

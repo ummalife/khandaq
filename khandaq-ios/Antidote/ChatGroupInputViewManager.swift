@@ -274,7 +274,20 @@ extension ChatGroupInputViewManager: UIDocumentPickerDelegate {
 
         // KHANDAQ (28.11.2026): with the reply bar open the file answers that message.
         let replyHeader = fileReplyHeaderTaker?()
-        if isVideoFileURL(url) {
+        // KHANDAQ (task 14): a file over what goes is refused here, with its name, its size and the limit, and
+        // without the sound: a video over what is prepared was refused after the sound, a file over the cap of
+        // a group by the core after it had been moved out of its place, as "File is too large (max 200 MB).".
+        let bytes = AirFileLimits.byteCount(atPath: url.path)
+        let video = isVideoFileURL(url)
+        let cap = video ? VideoSendPreprocessor.maxInputBytes : AirFileLimits.groupCapBytes
+        if let bytes = bytes, bytes > cap {
+            UIAlertController.showWithTitle(String(localized: "error_failed_send_file"),
+                                            message: AirFileLimits.tooLargeText(name: url.lastPathComponent, bytes: bytes, capBytes: cap),
+                                            retryBlock: nil)
+            return
+        }
+
+        if video {
             // As the preview's videos: the sound goes as the send does, before the video is prepared.
             AlertAudioPlayer.shared.playMessageSent()
             enqueueVideoSend(from: url, replyHeader: replyHeader)
@@ -307,11 +320,12 @@ extension ChatGroupInputViewManager: PHPickerViewControllerDelegate {
             guard let self = self else {
                 return
             }
+            // KHANDAQ (task 14): what was not taken is named, why too; nothing taken and no reason said nothing.
             if !loaded.items.isEmpty {
-                self.presentMediaPreview(items: loaded.items)
+                self.presentMediaPreview(items: loaded.items, problem: loaded.problem)
             }
-            else if let error = loaded.stagingError {
-                self.showVideoSendError(error, retryURL: nil)
+            else {
+                PickedMediaLoader.showProblem(loaded.problem)
             }
         }
     }
@@ -331,7 +345,8 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
         }
     }
 
-    func presentMediaPreview(items: [MediaSendPreviewItem]) {
+    /// `problem`: what of the choice was not taken, said over the preview once it is up (task 14).
+    func presentMediaPreview(items: [MediaSendPreviewItem], problem: Error? = nil) {
         presentingViewController.view.endEditing(true)
         // KHANDAQ (wave 1, 30.11.2026): the send preview of the group takes as many photos and videos as a chat with
         // a person does, and "Add" picks more up to that. KHANDAQ (media albums): it refuses the 21st with a word, and
@@ -343,7 +358,11 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
             GroupImagePreparer.jpegDataForGroupUpload(from: image).map { Int64($0.count) }
         }
         controller.delegate = self
-        presentingViewController.present(controller, animated: true, completion: nil)
+        presentingViewController.present(controller, animated: true) {
+            if let problem = problem {
+                PickedMediaLoader.showProblem(problem)
+            }
+        }
     }
 
     /// KHANDAQ (wave 1, 30.11.2026): the items go one after another in their order, with one message_out and the
@@ -555,13 +574,24 @@ private extension ChatGroupInputViewManager {
         let originalName = resource.originalFilename
 
         PHAssetResourceManager.default().writeData(for: resource, toFile: tempURL, options: nil) { [weak self] error in
+            // KHANDAQ (task 14): weighed as a picked video is (stagePickerVideo), before the preview and Send.
+            let refusal: Error?
+            if let error = error {
+                refusal = VideoSendError.picked(error, name: originalName)
+            }
+            else {
+                refusal = VideoSendPreprocessor.shared.refusal(forPickedVideoAt: tempURL, name: originalName)
+            }
+            if refusal != nil {
+                try? FileManager.default.removeItem(at: tempURL)
+            }
             DispatchQueue.main.async {
                 guard let self = self else {
                     return
                 }
 
-                if let error = error {
-                    self.showVideoSendError(error, retryURL: nil)
+                if let refusal = refusal {
+                    self.showVideoSendError(refusal, retryURL: nil)
                     return
                 }
 
@@ -645,6 +675,11 @@ private extension ChatGroupInputViewManager {
     /// `replyHeader`: the reply of the video, which goes with it again on Retry.
     func showVideoSendError(_ error: Error, retryURL: URL?, replyHeader: String? = nil) {
         let message = (error as? LocalizedError)?.errorDescription ?? String(localized: "video_send_preparation_failed")
+        // KHANDAQ (task 14): a refusal a second try meets again says why under "The file wasn't sent", without Retry.
+        if let videoError = error as? VideoSendError, videoError.isFinal {
+            UIAlertController.showWithTitle(String(localized: "error_failed_send_file"), message: message, retryBlock: nil)
+            return
+        }
         let retryBlock: (() -> Void)? = retryURL.map { url in
             { [weak self] in
                 self?.enqueueVideoSend(from: url, replyHeader: replyHeader)
@@ -659,6 +694,18 @@ private extension ChatGroupInputViewManager {
     /// it failed.
     @discardableResult
     func sendFileAtPath(_ filePath: String, replyHeader: String? = nil, msgIdHex: String? = nil, settled: (() -> Void)? = nil) -> Bool {
+        // KHANDAQ (task 14): a file over the cap of a group is refused here, named and weighed, on every way it comes
+        // (File, a share, a forward): the core moved it out of its place first, then refused it as "File is too large
+        // (max 200 MB).".
+        if let bytes = AirFileLimits.byteCount(atPath: filePath), bytes > AirFileLimits.groupCapBytes {
+            UIAlertController.showWithTitle(String(localized: "error_failed_send_file"),
+                                            message: AirFileLimits.tooLargeText(name: (filePath as NSString).lastPathComponent,
+                                                                                bytes: bytes,
+                                                                                capBytes: AirFileLimits.groupCapBytes),
+                                            retryBlock: nil)
+            settled?()
+            return false
+        }
         var refused = false
         // KHANDAQ (inbox #77): a caption goes right after the file's offer, as from Android and the desktop: a member
         // takes a text of the file's author 0 to 5 s after the offer for its caption, and once the whole file had gone,

@@ -1244,6 +1244,11 @@
 "air_size_mb_format" = "%@ MB";
 "air_size_gb_format" = "%@ GB";
 "air_group_file_limit_format" = "A group takes files up to %@";
+"air_file_too_large_format" = "%1$@ (%2$@) is too large: a file can be up to %3$@.";
+"air_file_too_large_unnamed_format" = "The file is too large: a file can be up to %@.";
+"air_video_not_small_enough_format" = "The video could not be made smaller than %@. Send a shorter one.";
+"air_media_not_taken_format" = "Couldn't take %@ from the library. If a file is in iCloud, check the connection and try again.";
+"air_media_no_room_format" = "Not enough space on this device for %@.";
 "air_voice_listen" = "Listen";
 "air_voice_pause" = "Pause";
 "air_voice_spoken" = "Voice message";

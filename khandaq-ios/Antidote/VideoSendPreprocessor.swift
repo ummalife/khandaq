@@ -8,8 +8,19 @@ import MobileCoreServices
 import PhotosUI
 import UIKit
 
-enum VideoSendError: LocalizedError {
-    case fileTooLarge
+enum VideoSendError: LocalizedError, Equatable {
+    /// KHANDAQ (task 14): a video over `VideoSendPreprocessor.maxInputBytes`, with its name and size for
+    /// the words ("clip.mov (612 MB) is too large: a file can be up to 500 MB."). It said "Video is too
+    /// large (max 500 MB)." without naming which one or how large it was.
+    case fileTooLarge(name: String?, bytes: Int64?)
+    /// KHANDAQ (task 14): every preset left the video over `VideoSendPreprocessor.maxOutputBytes`. The
+    /// last one's file was handed over to be sent anyway, and refused further on, or by the receiver.
+    case notSmallEnough
+    /// KHANDAQ (task 14): the library gave no file for what was chosen (most often one still in iCloud
+    /// that did not download); the names of the ones not taken. It said "Couldn't take the file", or nothing.
+    case notTaken(names: [String])
+    /// KHANDAQ (task 14): no room on the device for the copy of a chosen video.
+    case noRoom(name: String?)
     case preparationFailed
     case busy
     case durationTooLong
@@ -18,8 +29,20 @@ enum VideoSendError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .fileTooLarge:
-            return String(localized: "video_send_too_large")
+        case .fileTooLarge(let name, let bytes):
+            return AirFileLimits.tooLargeText(name: name, bytes: bytes, capBytes: VideoSendPreprocessor.maxInputBytes)
+        case .notSmallEnough:
+            return String(localized: "air_video_not_small_enough_format",
+                          AirByteSize.text(AirFileLimits.shownBytes(VideoSendPreprocessor.maxOutputBytes)))
+        case .notTaken(let names):
+            let shown = names.map { NameDisplay.fileName($0) }.filter { !$0.isEmpty }
+            guard !shown.isEmpty else {
+                return String(localized: "error_failed_pick_media")
+            }
+            return String(localized: "air_media_not_taken_format", shown.map { NameDisplay.isolate($0) }.joined(separator: ", "))
+        case .noRoom(let name):
+            let shown = NameDisplay.fileName(name)
+            return String(localized: "air_media_no_room_format", shown.isEmpty ? "" : NameDisplay.isolate(shown))
         case .preparationFailed:
             return String(localized: "video_send_preparation_failed")
         case .busy:
@@ -33,6 +56,38 @@ enum VideoSendError: LocalizedError {
 
     static func isCancellation(_ error: Error) -> Bool {
         return (error as? VideoSendError) == .cancelled
+    }
+
+    /// KHANDAQ (task 14): a refusal that a second try would meet again: no Retry for it.
+    var isFinal: Bool {
+        switch self {
+        case .fileTooLarge, .notSmallEnough, .durationTooLong:
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// KHANDAQ (task 14): a copy that failed for want of room says so, with the name; any other error as it is.
+    static func staging(_ error: Error, name: String?) -> Error {
+        let ns = error as NSError
+        if ns.domain == NSCocoaErrorDomain, ns.code == NSFileWriteOutOfSpaceError {
+            return VideoSendError.noRoom(name: name)
+        }
+        if ns.domain == NSPOSIXErrorDomain, ns.code == Int(ENOSPC) {
+            return VideoSendError.noRoom(name: name)
+        }
+        return error
+    }
+
+    /// KHANDAQ (task 14): why a chosen video did not come: our own refusal as it is, no room as such, and
+    /// anything else as not taken from the library, with its name.
+    static func picked(_ error: Error, name: String?) -> Error {
+        if error is VideoSendError {
+            return error
+        }
+        let staged = staging(error, name: name)
+        return staged is VideoSendError ? staged : VideoSendError.notTaken(names: [name ?? ""])
     }
 }
 
@@ -130,6 +185,16 @@ final class VideoSendPreprocessor {
         }
     }
 
+    /// KHANDAQ (task 14): a picked video over `maxInputBytes`, known before the preview and so before Send
+    /// and its sound; nil when it is not over. Its length is weighed when it is prepared, as Saved Messages
+    /// keeps a video of any length.
+    func refusal(forPickedVideoAt url: URL, name: String?) -> VideoSendError? {
+        if let bytes = fileByteCount(at: url), bytes > Self.maxInputBytes {
+            return .fileTooLarge(name: name ?? url.lastPathComponent, bytes: bytes)
+        }
+        return nil
+    }
+
     /// Copy a picker-owned temporary URL into app-controlled storage before preview/send.
     func stagePickerVideo(at sourceURL: URL) throws -> URL {
         let accessing = sourceURL.startAccessingSecurityScopedResource()
@@ -139,17 +204,24 @@ final class VideoSendPreprocessor {
             }
         }
 
-        if let fileSize = fileByteCount(at: sourceURL), fileSize > Self.maxInputBytes {
-            throw VideoSendError.fileTooLarge
+        if let refusal = refusal(forPickedVideoAt: sourceURL, name: sourceURL.lastPathComponent) {
+            throw refusal
         }
 
         let ext = sourceURL.pathExtension.isEmpty ? "mov" : sourceURL.pathExtension
         let stagedURL = temporaryOutputURL(extension: ext)
 
-        if FileManager.default.fileExists(atPath: stagedURL.path) {
-            try FileManager.default.removeItem(at: stagedURL)
+        do {
+            if FileManager.default.fileExists(atPath: stagedURL.path) {
+                try FileManager.default.removeItem(at: stagedURL)
+            }
+            try FileManager.default.copyItem(at: sourceURL, to: stagedURL)
         }
-        try FileManager.default.copyItem(at: sourceURL, to: stagedURL)
+        catch {
+            // A copy cut short by a full storage is not left behind.
+            try? FileManager.default.removeItem(at: stagedURL)
+            throw VideoSendError.staging(error, name: sourceURL.lastPathComponent)
+        }
         return stagedURL
     }
 
@@ -169,7 +241,7 @@ final class VideoSendPreprocessor {
         }
 
         if inputBytes > Self.maxInputBytes {
-            completion(.failure(VideoSendError.fileTooLarge))
+            completion(.failure(VideoSendError.fileTooLarge(name: sourceURL.lastPathComponent, bytes: inputBytes)))
             return
         }
 
@@ -198,9 +270,18 @@ final class VideoSendPreprocessor {
                   completion: completion)
     }
 
+    /// KHANDAQ (task 14): the progress of the export number `attempt` (0 for the first) as one bar for the
+    /// whole preparation: a later preset goes on from the share the earlier ones took instead of starting
+    /// again at 0 (the second runs over the upper half, the third over the upper third, ...).
+    static func overallProgress(_ value: Float, attempt: Int) -> Float {
+        let clamped = min(max(value, 0), 1)
+        return (Float(attempt) + clamped) / Float(attempt + 1)
+    }
+
     private func tryExport(asset: AVURLAsset,
                            presets: [String],
                            sourceURL: URL,
+                           attempt: Int = 0,
                            progress: @escaping (Float) -> Void,
                            completion: @escaping (Result<URL, Error>) -> Void) {
         guard let preset = presets.first else {
@@ -220,21 +301,63 @@ final class VideoSendPreprocessor {
             tryExport(asset: asset,
                       presets: remainingPresets,
                       sourceURL: sourceURL,
+                      attempt: attempt,
                       progress: progress,
                       completion: completion)
             return
         }
+        export.outputFileType = .mp4
+
+        // KHANDAQ (task 14): a preset whose output the session expects over the cap is passed over before
+        // it runs, while another is left: a long video was exported whole once or twice for nothing, each
+        // time with its bar from 0. The last one runs whatever is expected; its file is weighed after it.
+        guard !remainingPresets.isEmpty else {
+            runExport(export, asset: asset, remainingPresets: remainingPresets, sourceURL: sourceURL,
+                      attempt: attempt, progress: progress, completion: completion)
+            return
+        }
+        export.estimateOutputFileLength { [weak self] estimate, _ in
+            self?.processingQueue.async {
+                guard let self = self else {
+                    return
+                }
+                if self.isCancelled {
+                    completion(.failure(VideoSendError.cancelled))
+                    return
+                }
+                if estimate > Self.maxOutputBytes {
+                    self.tryExport(asset: asset,
+                                   presets: remainingPresets,
+                                   sourceURL: sourceURL,
+                                   attempt: attempt,
+                                   progress: progress,
+                                   completion: completion)
+                    return
+                }
+                self.runExport(export, asset: asset, remainingPresets: remainingPresets, sourceURL: sourceURL,
+                               attempt: attempt, progress: progress, completion: completion)
+            }
+        }
+    }
+
+    /// One export with its preset, its progress shown as a share of the whole preparation.
+    private func runExport(_ export: AVAssetExportSession,
+                           asset: AVURLAsset,
+                           remainingPresets: [String],
+                           sourceURL: URL,
+                           attempt: Int,
+                           progress: @escaping (Float) -> Void,
+                           completion: @escaping (Result<URL, Error>) -> Void) {
 
         let outputURL = temporaryOutputURL(extension: "mp4")
         export.outputURL = outputURL
-        export.outputFileType = .mp4
         export.shouldOptimizeForNetworkUse = true
         activeExportSession = export
 
         let progressTimer = DispatchSource.makeTimerSource(queue: processingQueue)
         progressTimer.schedule(deadline: .now(), repeating: .milliseconds(200))
         progressTimer.setEventHandler {
-            let value = export.progress
+            let value = Self.overallProgress(export.progress, attempt: attempt)
             DispatchQueue.main.async {
                 progress(value)
             }
@@ -250,6 +373,7 @@ final class VideoSendPreprocessor {
                                      asset: asset,
                                      remainingPresets: remainingPresets,
                                      sourceURL: sourceURL,
+                                     attempt: attempt,
                                      progress: progress,
                                      completion: completion)
             }
@@ -263,6 +387,7 @@ final class VideoSendPreprocessor {
                                 asset: AVURLAsset,
                                 remainingPresets: [String],
                                 sourceURL: URL,
+                                attempt: Int,
                                 progress: @escaping (Float) -> Void,
                                 completion: @escaping (Result<URL, Error>) -> Void) {
         activeExportSession = nil
@@ -274,13 +399,18 @@ final class VideoSendPreprocessor {
         }
 
         if export.status == .completed {
-            if let outputBytes = fileByteCount(at: outputURL),
-               outputBytes > Self.maxOutputBytes,
-               !remainingPresets.isEmpty {
+            if let outputBytes = fileByteCount(at: outputURL), outputBytes > Self.maxOutputBytes {
                 try? FileManager.default.removeItem(at: outputURL)
+                guard !remainingPresets.isEmpty else {
+                    // KHANDAQ (task 14): the last preset over the cap too. Its file was handed over to be
+                    // sent, and refused further on, or by the receiver, without a word here.
+                    completion(.failure(VideoSendError.notSmallEnough))
+                    return
+                }
                 tryExport(asset: asset,
                           presets: remainingPresets,
                           sourceURL: sourceURL,
+                          attempt: attempt + 1,
                           progress: progress,
                           completion: completion)
                 return
@@ -299,6 +429,7 @@ final class VideoSendPreprocessor {
             tryExport(asset: asset,
                       presets: remainingPresets,
                       sourceURL: sourceURL,
+                      attempt: attempt + 1,
                       progress: progress,
                       completion: completion)
             return
@@ -548,6 +679,31 @@ enum PickedMediaLoader {
         let items: [MediaSendPreviewItem]
         /// Why the copy of a chosen video failed (too large, no room), for the first one that did.
         let stagingError: Error?
+        /// KHANDAQ (task 14): the names of the chosen items the library gave nothing for (most often
+        /// one in iCloud that did not download). They were left out without a word.
+        var notTaken: [String] = []
+
+        /// What to say about the items left out: the copy's error first, then the ones not taken; nil
+        /// when every item came.
+        var problem: Error? {
+            if let stagingError = stagingError {
+                return stagingError
+            }
+            return notTaken.isEmpty ? nil : VideoSendError.notTaken(names: notTaken)
+        }
+    }
+
+    /// KHANDAQ (task 14): what was chosen and not taken, said over whatever is on screen: a file over the
+    /// limit as a file not sent, anything else as a file not taken. `problem` nil says it in general.
+    static func showProblem(_ problem: Error?) {
+        let words = (problem as? LocalizedError)?.errorDescription
+        var title = String(localized: "error_failed_pick_media")
+        if let videoError = problem as? VideoSendError, videoError.isFinal {
+            title = String(localized: "error_failed_send_file")
+        }
+        UIAlertController.showWithTitle(title,
+                                        message: words ?? String(localized: "error_try_again_message"),
+                                        retryBlock: nil)
     }
 
     /// How long loading goes on before the banner comes up: a photo on the phone is there before that.
@@ -604,6 +760,7 @@ enum PickedMediaLoader {
         let count = results.count
         var slots = [MediaSendPreviewItem?](repeating: nil, count: count)
         var stagingError: Error?
+        var notTaken = [String?](repeating: nil, count: count)
         let lock = NSLock()
         let group = DispatchGroup()
         let progress = Progress(totalUnitCount: Int64(max(count, 1)))
@@ -617,6 +774,12 @@ enum PickedMediaLoader {
             lock.unlock()
         }
 
+        func missed(_ name: String?, at index: Int) {
+            lock.lock()
+            notTaken[index] = name ?? ""
+            lock.unlock()
+        }
+
         for (index, result) in results.enumerated() {
             let provider = result.itemProvider
             if let movieType = movieTypes.first(where: { provider.hasItemConformingToTypeIdentifier($0) }) {
@@ -624,6 +787,7 @@ enum PickedMediaLoader {
                 let loading = provider.loadFileRepresentation(forTypeIdentifier: movieType) { url, _ in
                     defer { group.leave() }
                     guard let url = url else {
+                        missed(provider.suggestedName, at: index)
                         return
                     }
                     do {
@@ -632,7 +796,7 @@ enum PickedMediaLoader {
                               at: index)
                     }
                     catch {
-                        store(nil, at: index, error: error)
+                        store(nil, at: index, error: VideoSendError.picked(error, name: provider.suggestedName))
                     }
                 }
                 progress.addChild(loading, withPendingUnitCount: 1)
@@ -643,6 +807,9 @@ enum PickedMediaLoader {
                     defer { group.leave() }
                     if let image = object as? UIImage {
                         store(.image(image, fileName: nil), at: index)
+                    }
+                    else {
+                        missed(provider.suggestedName, at: index)
                     }
                 }
                 progress.addChild(loading, withPendingUnitCount: 1)
@@ -686,7 +853,8 @@ enum PickedMediaLoader {
                 }
                 return
             }
-            completion(Loaded(items: items, stagingError: stagingError))
+            // After Cancel nothing was missed: the loads were stopped.
+            completion(Loaded(items: items, stagingError: stagingError, notTaken: notTaken.compactMap { $0 }))
         }
     }
 }

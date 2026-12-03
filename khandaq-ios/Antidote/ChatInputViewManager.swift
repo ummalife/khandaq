@@ -386,12 +386,12 @@ extension ChatInputViewManager: UIImagePickerControllerDelegate {
             return
         }
 
-        loadPreviewItems(fromImagePickerInfo: info, mediaType: type) { [weak self] items in
+        loadPreviewItems(fromImagePickerInfo: info, mediaType: type) { [weak self] items, error in
             guard let self = self else {
                 return
             }
             if items.isEmpty {
-                self.showMediaPickFailed()
+                PickedMediaLoader.showProblem(error)
                 return
             }
             self.presentMediaPreview(items: items)
@@ -414,15 +414,17 @@ extension ChatInputViewManager: PHPickerViewControllerDelegate {
             return
         }
 
-        loadPreviewItems(fromPickerResults: results) { [weak self] items in
+        loadPreviewItems(fromPickerResults: results) { [weak self] loaded in
             guard let self = self else {
                 return
             }
-            if items.isEmpty {
-                self.showMediaPickFailed()
+            // KHANDAQ (task 14): what was not taken is named, why too: a video over the limit, one that
+            // did not come from iCloud. It said "Couldn't take the file", or nothing when others came.
+            if loaded.items.isEmpty {
+                PickedMediaLoader.showProblem(loaded.problem)
                 return
             }
-            self.presentMediaPreview(items: items)
+            self.presentMediaPreview(items: loaded.items, problem: loaded.problem)
         }
     }
 }
@@ -754,6 +756,11 @@ fileprivate extension ChatInputViewManager {
     /// `replyHeader`: the reply of the video, which goes with it again on Retry.
     func showVideoSendError(_ error: Error, retryURL: URL?, replyHeader: String? = nil) {
         let message = (error as? LocalizedError)?.errorDescription ?? String(localized: "video_send_preparation_failed")
+        // KHANDAQ (task 14): a refusal a second try meets again says why under "The file wasn't sent", without Retry.
+        if let videoError = error as? VideoSendError, videoError.isFinal {
+            UIAlertController.showWithTitle(String(localized: "error_failed_send_file"), message: message, retryBlock: nil)
+            return
+        }
         let retryBlock: (() -> Void)? = retryURL.map { url in
             { [weak self] in
                 self?.enqueueVideoSend(from: url, replyHeader: replyHeader)
@@ -1009,7 +1016,8 @@ fileprivate extension ChatInputViewManager {
                                         retryBlock: nil)
     }
 
-    func presentMediaPreview(items: [MediaSendPreviewItem]) {
+    /// `problem`: what of the choice was not taken, said over the preview once it is up (task 14).
+    func presentMediaPreview(items: [MediaSendPreviewItem], problem: Error? = nil) {
         // KHANDAQ: dismiss the chat input keyboard before showing the media-send preview. Otherwise the
         // still-active keyboard overlapped the preview / caption editor when sending video with a caption.
         presentingViewController.view.endEditing(true)
@@ -1018,29 +1026,32 @@ fileprivate extension ChatInputViewManager {
         let controller = MediaSendPreviewController(items: items, maxItemCount: Self.mediaPerSendLimit,
                                                     offersAlbum: !chat.isSavedMessages)
         controller.delegate = self
-        presentingViewController.present(controller, animated: true, completion: nil)
+        presentingViewController.present(controller, animated: true) {
+            if let problem = problem {
+                PickedMediaLoader.showProblem(problem)
+            }
+        }
     }
 
     /// KHANDAQ (large media): the banner while the items load (unless a video is being prepared and its
     /// banner is up), in the order they were chosen. The providers answer on queues of their own, and
     /// all of them appended to one array here. Not called back after Cancel on the banner.
     @available(iOS 14.0, *)
-    func loadPreviewItems(fromPickerResults results: [PHPickerResult], completion: @escaping ([MediaSendPreviewItem]) -> Void) {
+    func loadPreviewItems(fromPickerResults results: [PHPickerResult], completion: @escaping (PickedMediaLoader.Loaded) -> Void) {
         PickedMediaLoader.load(results,
                                movieTypes: movieTypeIdentifiers(),
                                bannerHost: isVideoSendInProgress ? nil : presentingViewController,
-                               message: String(localized: "media_pick_loading")) { loaded in
-            completion(loaded.items)
-        }
+                               message: String(localized: "media_pick_loading"),
+                               completion: completion)
     }
 
-    func loadPreviewItems(fromImagePickerInfo info: [String: Any], mediaType: String, completion: @escaping ([MediaSendPreviewItem]) -> Void) {
+    func loadPreviewItems(fromImagePickerInfo info: [String: Any], mediaType: String, completion: @escaping ([MediaSendPreviewItem], Error?) -> Void) {
         var items: [MediaSendPreviewItem] = []
 
         if isImageMediaType(mediaType) {
             if let image = (info[UIImagePickerControllerEditedImage] ?? info[UIImagePickerControllerOriginalImage]) as? UIImage {
                 items.append(.image(image, fileName: fileNameFromImageInfo(info)))
-                completion(items)
+                completion(items, nil)
                 return
             }
 
@@ -1054,7 +1065,7 @@ fileprivate extension ChatInputViewManager {
 
                 if let image = UIImage(contentsOfFile: imageURL.path) {
                     items.append(.image(image, fileName: imageURL.lastPathComponent))
-                    completion(items)
+                    completion(items, nil)
                     return
                 }
             }
@@ -1069,16 +1080,16 @@ fileprivate extension ChatInputViewManager {
                                                       options: options) { image, _ in
                     DispatchQueue.main.async {
                         if let image = image {
-                            completion([.image(image, fileName: self.fileNameFromImageInfo(info))])
+                            completion([.image(image, fileName: self.fileNameFromImageInfo(info))], nil)
                         } else {
-                            completion([])
+                            completion([], nil)
                         }
                     }
                 }
                 return
             }
 
-            completion([])
+            completion([], nil)
             return
         }
 
@@ -1088,9 +1099,10 @@ fileprivate extension ChatInputViewManager {
                 stageVideoURL(url) { result in
                     switch result {
                     case .success(let staged):
-                        completion([.video(staged, fileName: originalName)])
-                    case .failure:
-                        completion([])
+                        completion([.video(staged, fileName: originalName)], nil)
+                    case .failure(let error):
+                        // KHANDAQ (task 14): why, with the name: too large, too long, no room.
+                        completion([], error)
                     }
                 }
                 return
@@ -1098,7 +1110,7 @@ fileprivate extension ChatInputViewManager {
 
             if let asset = info[UIImagePickerControllerPHAsset] as? PHAsset, asset.mediaType == .video {
                 guard let resource = PHAssetResource.assetResources(for: asset).first(where: { $0.type == .video || $0.type == .fullSizeVideo }) else {
-                    completion([])
+                    completion([], nil)
                     return
                 }
 
@@ -1109,12 +1121,29 @@ fileprivate extension ChatInputViewManager {
 
                 let options = PHAssetResourceRequestOptions()
                 options.isNetworkAccessAllowed = true
+                // Saved Messages keeps a video of any size (#204-A); read here, on the main queue, for Realm.
+                let weighed = !chat.isSavedMessages
                 PHAssetResourceManager.default().writeData(for: resource, toFile: tempURL, options: options) { error in
+                    // KHANDAQ (task 14): the copy is weighed as a picked one is (stagePickerVideo): a video over
+                    // the cap was refused only after Send and its sound. A copy that failed names the video.
+                    let refusal: Error?
+                    if let error = error {
+                        try? FileManager.default.removeItem(at: tempURL)
+                        refusal = VideoSendError.picked(error, name: resource.originalFilename)
+                    }
+                    else {
+                        refusal = weighed
+                            ? VideoSendPreprocessor.shared.refusal(forPickedVideoAt: tempURL, name: resource.originalFilename)
+                            : nil
+                        if refusal != nil {
+                            try? FileManager.default.removeItem(at: tempURL)
+                        }
+                    }
                     DispatchQueue.main.async {
-                        if error == nil {
-                            completion([.video(tempURL, fileName: resource.originalFilename)])
+                        if let refusal = refusal {
+                            completion([], refusal)
                         } else {
-                            completion([])
+                            completion([.video(tempURL, fileName: resource.originalFilename)], nil)
                         }
                     }
                 }
@@ -1122,7 +1151,7 @@ fileprivate extension ChatInputViewManager {
             }
         }
 
-        completion([])
+        completion([], nil)
     }
 }
 

@@ -186,9 +186,49 @@ enum AirByteSize {
 
 /// How large a file the transport takes, said before the file is chosen.
 enum AirFileLimits {
-    /// A group file travels in NGC custom packets, capped at 200 MiB (kOCTNgcMaxFileTransferBytes in
-    /// objcTox's OCTNgcGroupFileTransfer.m); a larger one is refused before it leaves.
-    static let groupMaxMegabytes: Int64 = 200
+    /// KHANDAQ (task 14): a group file travels in NGC custom packets, capped at 200 MiB
+    /// (kOCTNgcMaxFileTransferBytes in objcTox's OCTNgcGroupFileTransfer.m and OCTSubmanagerGroupsImpl.m);
+    /// a larger one is refused here before it is moved or sent.
+    static let groupCapBytes: Int64 = 200 * 1024 * 1024
+
+    /// The group cap in the words, in MB: 200.
+    static let groupMaxMegabytes: Int64 = shownBytes(groupCapBytes) / 1_000_000
+
+    /// KHANDAQ (task 14): a cap as the words say it, as Android (OutgoingFileLimit.shownBytes) and the
+    /// desktop (Air::shownLimitBytes) do: counted in binary units, written in the decimal units every size
+    /// is shown in (200 MiB says "200 MB", 2 GiB "2 GB"). That is a little under the cap, so no file the
+    /// words allow is refused. A cap of no whole unit is said as it is.
+    static func shownBytes(_ capBytes: Int64) -> Int64 {
+        let gib: Int64 = 1 << 30
+        let mib: Int64 = 1 << 20
+        if capBytes >= gib, capBytes % gib == 0 {
+            return capBytes / gib * 1_000_000_000
+        }
+        if capBytes >= mib, capBytes % mib == 0 {
+            return capBytes / mib * 1_000_000
+        }
+        return capBytes
+    }
+
+    /// KHANDAQ (task 14): why a file over the limit was not sent, as the other clients say it: "video.mp4
+    /// (412.3 MB) is too large: a file can be up to 200 MB.", the name isolated. `capBytes` is the cap
+    /// that refused it; a size not known says the limit alone.
+    static func tooLargeText(name: String?, bytes: Int64?, capBytes: Int64) -> String {
+        let limit = AirByteSize.text(shownBytes(capBytes))
+        let shownName = NameDisplay.fileName(name)
+        guard !shownName.isEmpty, let bytes = bytes, bytes > 0 else {
+            return String(localized: "air_file_too_large_unnamed_format", limit)
+        }
+        return String(localized: "air_file_too_large_format", NameDisplay.isolate(shownName), AirByteSize.text(bytes), limit)
+    }
+
+    /// The size of the file at `path`, or nil when it cannot be read.
+    static func byteCount(atPath path: String) -> Int64? {
+        guard let size = (try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? NSNumber else {
+            return nil
+        }
+        return size.int64Value
+    }
 
     /// "A group takes files up to 200 MB", next to the choice of a file.
     static var groupHint: String {

@@ -933,12 +933,24 @@ public class SettingsTabFragment extends Fragment
     }
 
     /**
-     * Help: the questions of the site, then the support rows that stood in About until task 19C (G-20): the crash
-     * report and the mail hand over to another app and carry the chevron, copying stays here and has none.
+     * Help: the questions of the site, then the support rows that stood in About until task 19C (G-20), each named by
+     * what it does, as on every client. Report a problem is a mail to support with the versions, which Send feedback
+     * was without them; the address stands under it. The report and the logs hand over to another app and carry the
+     * chevron, copying stays here and has none.
      */
     private void addHelpRows(final Context context)
     {
         final AirSettingRow faq = navigationRow(context, R.string.settings_faq, this::openFaq);
+        final AirSettingRow report = new AirSettingRow(context, getString(R.string.air_settings_report_problem), true)
+                .detail(BidiFormatter.getInstance().unicodeWrap(KhandaqSupport.SUPPORT_EMAIL,
+                                                                TextDirectionHeuristicsCompat.LTR));
+        report.setOnClickListener(v -> {
+            final Activity activity = getActivity();
+            if (activity != null)
+            {
+                SupportActions.reportProblem(activity);
+            }
+        });
         final AirSettingRow crash = new AirSettingRow(context, getString(R.string.Aboutpage_2), true)
                 .detail(getString(R.string.about_crash_report_subtitle));
         crash.setOnClickListener(v -> {
@@ -951,17 +963,7 @@ public class SettingsTabFragment extends Fragment
         final AirSettingRow diagnostics = new AirSettingRow(context, getString(R.string.about_copy_diagnostics), false)
                 .detail(getString(R.string.about_copy_diagnostics_subtitle));
         diagnostics.setOnClickListener(v -> SupportActions.copyDiagnostics(v.getContext()));
-        final AirSettingRow feedback = new AirSettingRow(context, getString(R.string.about_send_feedback), true)
-                .detail(BidiFormatter.getInstance().unicodeWrap(KhandaqSupport.FEEDBACK_EMAIL,
-                                                                TextDirectionHeuristicsCompat.LTR));
-        feedback.setOnClickListener(v -> {
-            final Activity activity = getActivity();
-            if (activity != null)
-            {
-                SupportActions.sendFeedback(activity);
-            }
-        });
-        AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, faq, crash, diagnostics, feedback));
+        AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, faq, report, crash, diagnostics));
     }
 
     private void openFaq()

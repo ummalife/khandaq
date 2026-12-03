@@ -6,7 +6,8 @@ public final class KhandaqSupport
     {
     }
 
-    public static final String FEEDBACK_EMAIL = "feedback@khandaq.org";
+    // KHANDAQ (task 19C, G-20): one address of support on every client and the site; it answers.
+    public static final String SUPPORT_EMAIL = "support@khandaq.org";
     public static final String WEBSITE_URL = "https://khandaq.org";
     // KHANDAQ (task 19C, G-20): Settings > Help > FAQ opens the questions of the site, as on iOS and the desktop.
     public static final String FAQ_URL = "https://khandaq.org/#questions";

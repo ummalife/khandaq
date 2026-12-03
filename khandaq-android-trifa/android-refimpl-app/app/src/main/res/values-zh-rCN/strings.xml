@@ -233,7 +233,7 @@
     <string name="MainActivity_notification_new_message4">新消息</string>
     <string name="MainActivity_notification_new_message5">新消息</string>
     <string name="Aboutpage_0">Khandaq 崩溃日志</string>
-    <string name="Aboutpage_2">发送崩溃报告</string>
+    <string name="Aboutpage_2">通过邮件发送日志</string>
     <string name="Aboutpage_4">正在读取崩溃报告</string>
     <string name="Aboutpage_5a">Khandaq Messenger</string>
     <string name="Aboutpage_5b">版本：</string>
@@ -952,8 +952,9 @@
     <string name="about_copy_diagnostics">复制诊断信息</string>
     <string name="about_copy_diagnostics_subtitle">版本、设备和协议信息</string>
     <string name="about_copy_diagnostics_done">诊断信息已复制</string>
-    <string name="about_send_feedback">发送反馈</string>
-    <string name="about_feedback_subject">Khandaq 意见反馈</string>
+    <!-- KHANDAQ (task 19C, G-20): a mail to support with the system and the versions; without a mail app the address and those lines are copied. -->
+    <string name="air_settings_report_problem">报告问题</string>
+    <string name="air_report_no_mail_app">未设置邮件应用。已复制支持邮箱地址和详细信息。</string>
     <string name="about_crash_report_unavailable">无法发送崩溃报告，请重试。</string>
     <string name="about_upstream_commit">上游 TRIfA commit</string>
     <string name="about_jni_commit">JNI commit</string>

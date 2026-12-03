@@ -6,6 +6,7 @@ import org.khandaq.messenger.R;
 
 import android.app.Activity;
 import android.app.ProgressDialog;
+import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -30,9 +31,9 @@ import static com.zoffcc.applications.trifa.HelperGeneric.display_toast_with_con
 import static com.zoffcc.applications.trifa.HelperGeneric.get_trifa_build_str;
 
 /**
- * KHANDAQ (task 19C, G-20): what the support rows of Settings > Help do: send a crash report, copy the diagnostics and
- * write to the feedback address. They stood in About until task 19C; the build details of a debug build there still
- * show the diagnostics with the commits.
+ * KHANDAQ (task 19C, G-20): what the support rows of Settings > Help do: write a report to support, send the logs
+ * there by mail and copy the diagnostics. They stood in About until task 19C; the build details of a debug build
+ * there still show the diagnostics with the commits.
  */
 final class SupportActions
 {
@@ -42,19 +43,89 @@ final class SupportActions
     {
     }
 
-    /** A mail to the feedback address, its subject filled in. */
-    static void sendFeedback(final Activity activity)
+    /**
+     * Report a problem: a mail to support, the same from every client (the desktop's Help, iOS's SupportMail): the
+     * subject "Khandaq <version> (<system>)", the body the system, the version and toxcore's version, nothing of the
+     * person. For the mail apps that read the extras rather than the link, both go, as in GroupReportMail's mail.
+     * Without a mail app the address and those lines go to the clipboard, and a toast says so.
+     */
+    static void reportProblem(final Activity activity)
+    {
+        final String system = "Android " + Build.VERSION.RELEASE + ", API " + Build.VERSION.SDK_INT;
+        final String toxcore = toxcoreVersion();
+        final String subject = reportSubject(BuildConfig.VERSION_NAME, system);
+        final String body = reportBody(system, BuildConfig.VERSION_NAME + " (" + get_trifa_build_str() + ")",
+                                       toxcore == null ? "?" : toxcore);
+        final Intent mail = new Intent(Intent.ACTION_SENDTO, Uri.parse(reportMailto(subject, body)));
+        mail.putExtra(Intent.EXTRA_SUBJECT, subject);
+        mail.putExtra(Intent.EXTRA_TEXT, body);
+        try
+        {
+            activity.startActivity(mail);
+        }
+        catch (ActivityNotFoundException e)
+        {
+            Log.i(TAG, "reportProblem: no mail app");
+            copyReport(activity, body);
+        }
+    }
+
+    static String reportSubject(final String version, final String system)
+    {
+        return "Khandaq " + version + " (" + system + ")";
+    }
+
+    /** The lines of the mail, ended with CRLF, then an empty line for the person's words. */
+    static String reportBody(final String system, final String version, final String toxcore)
+    {
+        return GroupReportMail.mailLines("OS: " + system + "\nKhandaq version: " + version + "\ntoxcore: " + toxcore
+                                         + "\n\n");
+    }
+
+    /** The mailto: link, its subject and body percent-encoded as UTF-8 (RFC 6068). */
+    static String reportMailto(final String subject, final String body)
+    {
+        return "mailto:" + KhandaqSupport.SUPPORT_EMAIL + "?subject=" + GroupReportMail.percentEncoded(subject)
+               + "&body=" + GroupReportMail.percentEncoded(body);
+    }
+
+    /** What goes to the clipboard without a mail app: the address, then the lines of the mail. */
+    static String reportCopy(final String body)
+    {
+        return KhandaqSupport.SUPPORT_EMAIL + "\n\n" + body.replace("\r\n", "\n");
+    }
+
+    private static void copyReport(final Activity activity, final String body)
     {
         try
         {
-            final Intent email = new Intent(Intent.ACTION_SENDTO,
-                                            Uri.fromParts("mailto", KhandaqSupport.FEEDBACK_EMAIL, null));
-            email.putExtra(Intent.EXTRA_SUBJECT, activity.getString(R.string.about_feedback_subject));
-            activity.startActivity(Intent.createChooser(email, activity.getString(R.string.about_send_feedback)));
+            final ClipboardManager clipboard = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (clipboard == null)
+            {
+                return;
+            }
+            clipboard.setPrimaryClip(ClipData.newPlainText("Khandaq", reportCopy(body)));
+            display_toast_with_context(activity, activity.getString(R.string.air_report_no_mail_app), true, 0);
         }
         catch (Exception e)
         {
-            Log.i(TAG, "sendFeedback:EE1:" + e.getMessage());
+            Log.i(TAG, "copyReport:EE1:" + e.getMessage());
+        }
+    }
+
+    /** toxcore's version, or null when the native library does not answer. */
+    @Nullable
+    static String toxcoreVersion()
+    {
+        try
+        {
+            return AirAboutText.toxcoreVersion(MainActivity.tox_version_major(), MainActivity.tox_version_minor(),
+                                               MainActivity.tox_version_patch());
+        }
+        catch (Throwable e)
+        {
+            Log.i(TAG, "toxcoreVersion:EE1:" + e.getMessage());
+            return null;
         }
     }
 
@@ -211,7 +282,7 @@ final class SupportActions
         }
 
         /**
-         * Hands the report to the app the person picks: mail, with the feedback address filled in, or a messenger.
+         * Hands the report to the app the person picks: mail, with the address of support filled in, or a messenger.
          * The files go as content: links of the app's FileProvider that only the picked app may read; the device
          * and the version go in the text too, for an app that drops the files.
          */
@@ -228,7 +299,7 @@ final class SupportActions
                 }
                 final Intent send = new Intent(uris.size() > 1 ? Intent.ACTION_SEND_MULTIPLE : Intent.ACTION_SEND);
                 send.setType("text/plain");
-                send.putExtra(Intent.EXTRA_EMAIL, new String[]{KhandaqSupport.FEEDBACK_EMAIL});
+                send.putExtra(Intent.EXTRA_EMAIL, new String[]{KhandaqSupport.SUPPORT_EMAIL});
                 send.putExtra(Intent.EXTRA_SUBJECT,
                               activity.getString(R.string.Aboutpage_0) + " (a:" + Build.VERSION.SDK_INT + ")");
                 send.putExtra(Intent.EXTRA_TEXT, diagnosticsText(activity, true));

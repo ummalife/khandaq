@@ -558,7 +558,7 @@
     <string name="MainActivity_notification_new_message4">новое сообщение</string>
     <string name="MainActivity_notification_new_message5">новое сообщение</string>
     <string name="Aboutpage_0">Журнал сбоев Khandaq</string>
-    <string name="Aboutpage_2">Отправить отчёт о сбое</string>
+    <string name="Aboutpage_2">Отправить журнал на почту</string>
     <string name="Aboutpage_4">Читаем отчёт о сбое</string>
     <string name="Aboutpage_5a">Khandaq Messenger</string>
     <string name="Aboutpage_5b">Версия:</string>
@@ -576,8 +576,9 @@
     <string name="about_copy_diagnostics">Скопировать диагностику</string>
     <string name="about_copy_diagnostics_subtitle">Версия, устройство, протокол</string>
     <string name="about_copy_diagnostics_done">Диагностика скопирована</string>
-    <string name="about_send_feedback">Написать в поддержку</string>
-    <string name="about_feedback_subject">Обратная связь Khandaq</string>
+    <!-- KHANDAQ (task 19C, G-20): a mail to support with the system and the versions; without a mail app the address and those lines are copied. -->
+    <string name="air_settings_report_problem">Сообщить о проблеме</string>
+    <string name="air_report_no_mail_app">Почтовое приложение не настроено. Адрес поддержки и сведения скопированы.</string>
     <string name="about_crash_report_unavailable">Не удалось передать отчёт о сбое. Попробуйте ещё раз.</string>
     <string name="about_upstream_commit">Коммит upstream TRIfA</string>
     <string name="about_jni_commit">Коммит JNI</string>

@@ -337,7 +337,7 @@ public class CrashActivity extends AppCompatActivity implements Logging.AsyncRes
         try
         {
             Log.i(TAG, "processFinish:MainActivity.main_activity_s=" + MainActivity.main_activity_s);
-            MainActivity.main_activity_s.sendEmailWithAttachment(this, KhandaqSupport.FEEDBACK_EMAIL,
+            MainActivity.main_activity_s.sendEmailWithAttachment(this, KhandaqSupport.SUPPORT_EMAIL,
                                                                  getString(R.string.Aboutpage_0) + " (a:" + android.os.Build.VERSION.SDK_INT +
                                                                  ")", feedback_text, full_file_name,
                                                                  full_file_name_suppl);

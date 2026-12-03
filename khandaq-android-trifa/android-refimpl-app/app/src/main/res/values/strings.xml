@@ -925,7 +925,7 @@
     <string name="profile_qr_content_description">QR code for your ID</string>
 
     <string name="Aboutpage_0">Khandaq Crashlog</string>
-    <string name="Aboutpage_2">Send crash report</string>
+    <string name="Aboutpage_2">Send logs by mail</string>
     <string name="Aboutpage_4">Reading the crash report</string>
     <string name="Aboutpage_5a">Khandaq Messenger</string>
     <string name="Aboutpage_5b">Version:</string>
@@ -943,8 +943,9 @@
     <string name="about_copy_diagnostics">Copy diagnostics</string>
     <string name="about_copy_diagnostics_subtitle">Version, device, and protocol info</string>
     <string name="about_copy_diagnostics_done">Diagnostics copied</string>
-    <string name="about_send_feedback">Send feedback</string>
-    <string name="about_feedback_subject">Khandaq feedback</string>
+    <!-- KHANDAQ (task 19C, G-20): a mail to support with the system and the versions; without a mail app the address and those lines are copied. -->
+    <string name="air_settings_report_problem">Report a problem</string>
+    <string name="air_report_no_mail_app">No mail app is set up. The address of support and the details are copied.</string>
     <string name="about_crash_report_unavailable">The crash report could not be handed over. Try again.</string>
     <string name="about_upstream_commit">Upstream TRIfA commit</string>
     <string name="about_jni_commit">JNI commit</string>

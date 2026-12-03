@@ -6,6 +6,7 @@ import org.khandaq.messenger.KhandaqSupport;
 import static com.zoffcc.applications.trifa.SettingsParitySource.LANGUAGES;
 import static com.zoffcc.applications.trifa.SettingsParitySource.body;
 import static com.zoffcc.applications.trifa.SettingsParitySource.java;
+import static com.zoffcc.applications.trifa.SettingsParitySource.read;
 import static com.zoffcc.applications.trifa.SettingsParitySource.string;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -37,13 +38,61 @@ public class SettingsHelpTest
         assertTrue(help.contains("navigationRow(context, R.string.settings_faq, this::openFaq);"));
         assertTrue(help.contains("SupportActions.sendCrashReport(activity, crash);"));
         assertTrue(help.contains("SupportActions.copyDiagnostics(v.getContext())"));
-        assertTrue(help.contains("SupportActions.sendFeedback(activity);"));
         assertTrue(help.contains("AirScreenKit.addSection(sectionTop, null, null, "
-                                 + "AirScreenKit.plateOf(context, faq, crash, diagnostics, feedback));"));
-        // The crash report and the mail hand over to another app; copying stays here.
+                                 + "AirScreenKit.plateOf(context, faq, report, crash, diagnostics));"));
+        assertTrue(help.contains("SupportActions.reportProblem(activity);"));
+        // Report a problem is the mail Send feedback was, with the versions: one row, the address under it.
+        assertFalse(help.contains("about_send_feedback"));
+        assertTrue(help.contains("new AirSettingRow(context, getString(R.string.air_settings_report_problem), true) "
+                                 + ".detail(BidiFormatter.getInstance().unicodeWrap(KhandaqSupport.SUPPORT_EMAIL,"));
+        // The report and the logs hand over to another app; copying stays here.
         assertTrue(help.contains("new AirSettingRow(context, getString(R.string.Aboutpage_2), true)"));
         assertTrue(help.contains("new AirSettingRow(context, getString(R.string.about_copy_diagnostics), false)"));
-        assertTrue(help.contains("new AirSettingRow(context, getString(R.string.about_send_feedback), true)"));
+    }
+
+    /**
+     * Each row is named by what it does, the same on every client: Report a problem writes to support; Send logs by
+     * mail is the report with the logs, which only Android can attach.
+     */
+    @Test
+    public void the_rows_are_named_by_what_they_do()
+    {
+        final String[][] words = {{"Report a problem", "Send logs by mail"},
+                                  {"Сообщить о проблеме", "Отправить журнал на почту"},
+                                  {"الإبلاغ عن مشكلة", "إرسال السجل بالبريد"},
+                                  {"报告问题", "通过邮件发送日志"}};
+        for (int i = 0; i < LANGUAGES.length; i++)
+        {
+            assertEquals(LANGUAGES[i], words[i][0], string(LANGUAGES[i], "air_settings_report_problem"));
+            assertEquals(LANGUAGES[i], words[i][1], string(LANGUAGES[i], "Aboutpage_2"));
+        }
+    }
+
+    /**
+     * Report a problem is a mail to support, the same from every client: the subject "Khandaq <version> (<system>)",
+     * the system, the version and toxcore's version in the body, nothing of the person. Without a mail app the
+     * address and those lines are copied, and a toast says so. One address, support's, everywhere.
+     */
+    @Test
+    public void report_a_problem_is_a_mail_to_support_with_the_versions()
+    {
+        assertEquals("support@khandaq.org", KhandaqSupport.SUPPORT_EMAIL);
+        final String subject = SupportActions.reportSubject("0.2.99", "Android 14, API 34");
+        assertEquals("Khandaq 0.2.99 (Android 14, API 34)", subject);
+        final String body = SupportActions.reportBody("Android 14, API 34", "0.2.99 (1a2b)", "0.2.21");
+        assertEquals("OS: Android 14, API 34\r\nKhandaq version: 0.2.99 (1a2b)\r\ntoxcore: 0.2.21\r\n\r\n", body);
+        assertEquals("mailto:support@khandaq.org?subject=Khandaq%200.2.99%20%28Android%2014%2C%20API%2034%29"
+                     + "&body=OS%3A%20Android%2014%2C%20API%2034%0D%0AKhandaq%20version%3A%200.2.99%20%281a2b%29"
+                     + "%0D%0Atoxcore%3A%200.2.21%0D%0A%0D%0A", SupportActions.reportMailto(subject, body));
+        assertEquals("support@khandaq.org\n\nOS: Android 14, API 34\nKhandaq version: 0.2.99 (1a2b)\n"
+                     + "toxcore: 0.2.21\n\n", SupportActions.reportCopy(body));
+
+        final String report = body(java("SupportActions.java"), "static void reportProblem(final Activity activity)");
+        assertTrue(report, report.contains("new Intent(Intent.ACTION_SENDTO, Uri.parse(reportMailto(subject, body)))"));
+        assertTrue(report, report.contains("catch (ActivityNotFoundException e) { Log.i(TAG, "
+                                           + "\"reportProblem: no mail app\"); copyReport(activity, body); }"));
+        assertTrue(java("SupportActions.java").contains("activity.getString(R.string.air_report_no_mail_app)"));
+        assertFalse(java("SupportActions.java").contains("sendFeedback"));
     }
 
     @Test
@@ -60,12 +109,13 @@ public class SettingsHelpTest
     }
 
     @Test
-    public void the_crash_report_goes_to_the_feedback_address_with_the_newest_crash()
+    public void the_crash_report_goes_to_support_with_the_newest_crash()
     {
         final String support = java("SupportActions.java");
         assertTrue(support.contains("Logging.delegate = new CrashReport(activity, row, progress);"));
         assertTrue(support.contains("final File crash = CrashReportFiles.newestCrash(CrashReportFiles.dirs(activity));"));
-        assertTrue(support.contains("send.putExtra(Intent.EXTRA_EMAIL, new String[]{KhandaqSupport.FEEDBACK_EMAIL});"));
+        assertTrue(support.contains("send.putExtra(Intent.EXTRA_EMAIL, new String[]{KhandaqSupport.SUPPORT_EMAIL});"));
+        assertFalse(read("src/main/java/org/khandaq/messenger/KhandaqSupport.java").contains("feedback@"));
         assertTrue(support.contains("FileProvider.getUriForFile(activity, KhandaqProviders.STD_FILE_PROVIDER, file)"));
         // A refusal stands under the row that was tapped, a toast only without it.
         assertTrue(support.contains("if (!AirUi.sayUnder(row, words, false))"));
@@ -80,8 +130,8 @@ public class SettingsHelpTest
         {
             for (final String name : new String[]{"settings_faq", "Aboutpage_2", "about_crash_report_subtitle",
                                                   "about_copy_diagnostics", "about_copy_diagnostics_subtitle",
-                                                  "about_send_feedback", "about_copy_diagnostics_done",
-                                                  "about_crash_report_unavailable", "about_feedback_subject"})
+                                                  "air_settings_report_problem", "about_copy_diagnostics_done",
+                                                  "about_crash_report_unavailable", "air_report_no_mail_app"})
             {
                 final String words = string(folder, name);
                 assertNotNull(folder + " " + name, words);

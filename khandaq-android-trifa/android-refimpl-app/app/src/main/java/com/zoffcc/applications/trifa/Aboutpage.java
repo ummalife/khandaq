@@ -85,7 +85,7 @@ public class Aboutpage extends AirScreenActivity
         AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, version, buildRow, website, credit));
         addUpdateSection();
 
-        final String toxcore = toxcoreVersion();
+        final String toxcore = SupportActions.toxcoreVersion();
         if (toxcore != null)
         {
             AirScreenKit.addSection(column, null, null,
@@ -233,22 +233,6 @@ public class Aboutpage extends AirScreenActivity
     private static String ltr(final String value)
     {
         return BidiFormatter.getInstance().unicodeWrap(value == null ? "" : value, TextDirectionHeuristicsCompat.LTR);
-    }
-
-    /** toxcore's version, or null when the native library does not answer. */
-    @Nullable
-    private static String toxcoreVersion()
-    {
-        try
-        {
-            return AirAboutText.toxcoreVersion(MainActivity.tox_version_major(), MainActivity.tox_version_minor(),
-                                               MainActivity.tox_version_patch());
-        }
-        catch (Throwable e)
-        {
-            Log.i(TAG, "toxcoreVersion:EE1:" + e.getMessage());
-            return null;
-        }
     }
 
     private void openUrl(String url)

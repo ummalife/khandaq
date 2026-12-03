@@ -88,6 +88,11 @@ static const NSTimeInterval kOCTGroupForegroundReconnectMinIntervalSec = 5.0;
 // KHANDAQ (group connection): what waits for a group is sent this long after a peer joins, once the
 // peer has confirmed us too and the sync response that follows the join has come.
 static const NSTimeInterval kOCTGroupPendingFlushAfterJoinSec = 3.0;
+// KHANDAQ (UX-1, NET-01): once our own node is back, what waits for a group goes when the count of the group's confirmed
+// peers has not grown for this long (-ownNodeLetsGroupGoForChat:), ...
+static const NSTimeInterval kOCTGroupResendSettleQuietSec = 3.0;
+// ... and this long after our node came back at the most, whoever is still to confirm.
+static const NSTimeInterval kOCTGroupResendSettleLimitSec = 15.0;
 
 /**
  * KHANDAQ (group connection): whether a message sent to the group now reaches somebody, for the status
@@ -205,6 +210,16 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 // and those keys, the message reacted on last at the end (-nextGroupReactionTimeForMessageKey:now:).
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *groupReactionsSentAt;
 @property (nonatomic, strong) NSMutableArray<NSString *> *groupReactionsSentOrder;
+// KHANDAQ (UX-1, NET-01): when our own node last came online (kOCTSelfConnectionBecameOnlineNotification); nil until it
+// first does here. Of each group since then, by its chat's identifier: the count of its confirmed peers seen last, when
+// that count last grew, and whether what waits for it went already (-ownNodeLetsGroupGoForChat:).
+@property (nonatomic, strong, nullable) NSDate *ownNodeOnlineSince;
+@property (nonatomic, strong) NSMutableDictionary<NSString *, NSArray<NSNumber *> *> *groupResendSettles;
+// The groups whose look again is scheduled while their peers confirm.
+@property (nonatomic, strong) NSMutableSet<NSString *> *groupResendSettleChecks;
+// kOCTGroupResendSettleQuietSec and kOCTGroupResendSettleLimitSec; a test shortens them.
+@property (nonatomic, assign) NSTimeInterval groupResendSettleQuiet;
+@property (nonatomic, assign) NSTimeInterval groupResendSettleLimit;
 #if TARGET_OS_IPHONE
 // KHANDAQ (QA live, F11): held while a leave is pending, so that the app is not suspended before it is done.
 @property (nonatomic, assign) UIBackgroundTaskIdentifier pendingGroupLeaveBackgroundTask;
@@ -268,6 +283,10 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     _groupFileRepliesWaiting = [OCTFileReplyWaitingStore new];
     _groupContactOffersSeenAt = [NSMutableDictionary dictionary];
     _groupInviteMemberSentAt = [NSMutableDictionary dictionary];
+    _groupResendSettles = [NSMutableDictionary dictionary];
+    _groupResendSettleChecks = [NSMutableSet set];
+    _groupResendSettleQuiet = kOCTGroupResendSettleQuietSec;
+    _groupResendSettleLimit = kOCTGroupResendSettleLimitSec;
 #if TARGET_OS_IPHONE
     _pendingGroupLeaveBackgroundTask = UIBackgroundTaskInvalid;
 #endif
@@ -1278,11 +1297,16 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     OCTToxGroupNumber groupNumber = (OCTToxGroupNumber)chat.groupNumber;
     __block BOOL sent = NO;
     BOOL waitsForConnection = NO;
+
+    // KHANDAQ (UX-1, NET-01): our own node first (head-and-field, "Our own node is off or connecting": Send lets nothing
+    // go). While it is not online, or its group peers still confirm after it came back, the text waits on this device at
+    // once, as one to a group with nobody in it does: no retries and no reconnect, toxcore takes nothing.
+    BOOL ownNodeLets = [self ownNodeLetsGroupGoForChat:chat];
     // KHANDAQ (inbox #74): our key in the group and its chat id as toxcore took the text, for the ledger of what we sent.
     __block NSString *sentSelfKeyHex = nil;
     __block NSString *sentChatIdHex = nil;
 
-    for (NSUInteger attempt = 0; attempt < 4; attempt++) {
+    for (NSUInteger attempt = 0; ownNodeLets && attempt < 4; attempt++) {
         if (attempt > 0) {
             [self prepareChatForGroupActivity:chat peerName:peerName error:nil];
             groupNumber = (OCTToxGroupNumber)chat.groupNumber;
@@ -1345,6 +1369,10 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
             error.code != OCTToxErrorGroupSendMessageFailSend) {
             break;
         }
+    }
+
+    if (! ownNodeLets) {
+        waitsForConnection = YES;
     }
 
     if (! sent) {
@@ -3543,6 +3571,9 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 
 - (void)selfConnectionBecameOnline:(NSNotification *)notification
 {
+    // KHANDAQ (UX-1, NET-01): what waits for a group goes once its peers have confirmed again (-ownNodeLetsGroupGoForChat:).
+    self.ownNodeOnlineSince = [NSDate date];
+    [self.groupResendSettles removeAllObjects];
     [self scheduleGroupsSyncIfNeeded];
 }
 
@@ -8631,6 +8662,11 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
         return NO;
     }
 
+    // KHANDAQ (UX-1, NET-01): our own node first, for a file and for what waits as for a text.
+    if (! [self ownNodeLetsGroupGoForChat:chat]) {
+        return NO;
+    }
+
     OCTToxGroupNumber groupNumber = (OCTToxGroupNumber)chat.groupNumber;
     __block BOOL ready = NO;
 
@@ -8640,6 +8676,69 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     }];
 
     return ready;
+}
+
+/**
+ * KHANDAQ (UX-1, NET-01): whether what is sent to the group may go now as far as our own node goes (head-and-field, "Our
+ * own node is off or connecting": Send lets nothing go). Not while our node is not online: toxcore counts a group
+ * connected, and its members confirmed, for a while after the network goes, and took a text that reached nobody. Once
+ * our node is back, not before the count of the group's confirmed peers has not grown for groupResendSettleQuiet
+ * seconds, and groupResendSettleLimit seconds after our node came back at the most: toxcore sends a group text only to
+ * the peers it has confirmed at that moment, and a member who confirmed a second later never got it (Android, 2
+ * December: the text went 2 seconds after our node was back). Once a group's queue may go it goes, until our node comes
+ * back the next time. While it may not, with our node online, the group is looked at again shortly and its queue goes
+ * when it may. The first look at a group counts as growth: its peers confirm from when our node came back.
+ */
+- (BOOL)ownNodeLetsGroupGoForChat:(OCTChat *)chat
+{
+    if (! [self.dataSource managerIsToxConnected]) {
+        return NO;
+    }
+
+    NSDate *since = self.ownNodeOnlineSince;
+
+    if (! since || ! chat || chat.isInvalidated || chat.groupNumber < 0) {
+        return YES;
+    }
+
+    NSString *key = chat.uniqueIdentifier;
+    NSArray<NSNumber *> *settle = self.groupResendSettles[key];
+
+    if (settle.count == 3 && settle[2].boolValue) {
+        return YES;
+    }
+
+    NSDate *now = [NSDate date];
+    NSTimeInterval limitLeft = self.groupResendSettleLimit - [now timeIntervalSinceDate:since];
+
+    OCTToxGroupNumber groupNumber = (OCTToxGroupNumber)chat.groupNumber;
+    __block uint32_t peerCount = 0;
+
+    [self performSyncOnToxQueue:^(OCTTox *tox) {
+        peerCount = [tox groupPeerCountForGroupNumber:groupNumber error:nil];
+    }];
+
+    NSTimeInterval grewAt = now.timeIntervalSince1970;
+
+    if (settle.count == 3 && peerCount <= settle[0].unsignedIntValue) {
+        grewAt = settle[1].doubleValue;
+    }
+
+    NSTimeInterval quietLeft = self.groupResendSettleQuiet - (now.timeIntervalSince1970 - grewAt);
+    BOOL lets = limitLeft <= 0 || quietLeft <= 0;
+
+    self.groupResendSettles[key] = @[ @(MAX(peerCount, settle.count == 3 ? settle[0].unsignedIntValue : 0)),
+                                      @(grewAt),
+                                      @(lets) ];
+
+    if (! lets && ! [self.groupResendSettleChecks containsObject:key]) {
+        // A look at the count about three times in the quiet time, to see it grow, and once the time is up at the latest.
+        [self.groupResendSettleChecks addObject:key];
+        NSTimeInterval look = MIN(self.groupResendSettleQuiet / 3.0, MIN(quietLeft, limitLeft));
+        [self schedulePendingGroupMessagesFlushForChatUniqueIdentifier:key after:MAX(look, 0.05)];
+    }
+
+    return lets;
 }
 
 /**
@@ -8691,18 +8790,24 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
 
 - (void)schedulePendingGroupMessagesFlushForChatUniqueIdentifier:(NSString *)chatUniqueIdentifier
 {
+    [self schedulePendingGroupMessagesFlushForChatUniqueIdentifier:chatUniqueIdentifier after:kOCTGroupPendingFlushAfterJoinSec];
+}
+
+- (void)schedulePendingGroupMessagesFlushForChatUniqueIdentifier:(NSString *)chatUniqueIdentifier after:(NSTimeInterval)delay
+{
     if (chatUniqueIdentifier.length == 0) {
         return;
     }
 
     __weak typeof(self) weakSelf = self;
 
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kOCTGroupPendingFlushAfterJoinSec * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         __strong typeof(weakSelf) self = weakSelf;
 
         if (! self) {
             return;
         }
+        [self.groupResendSettleChecks removeObject:chatUniqueIdentifier];
 
         // The chat may have been left in the meantime.
         OCTChat *chat = [[self.dataSource managerGetRealmManager] objectWithUniqueIdentifier:chatUniqueIdentifier

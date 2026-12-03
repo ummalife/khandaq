@@ -3835,12 +3835,15 @@ extension ChatPrivateController {
         return friend.displayName
     }
 
+    /// KHANDAQ (UX-1, NET-01): while our own node is not online nothing of the person's presence is known (AirReach.known):
+    /// the band says the state of our node, the marks of our messages wait in transit and the dossier shows no link.
     fileprivate func currentReach(for friend: OCTFriend) -> AirReach {
         return AirReach.friend(connection: friend.connectionStatus,
                                lastSeenOnlineInterval: friend.lastSeenOnlineInterval,
                                now: Date().timeIntervalSince1970,
                                selfLinkSettling: SelfConnectionTracker.friendLinksMayStillBeConnecting,
                                askedAt: AirLocalStore.shared.askedAt(publicKey: friend.publicKey))
+            .known(ownNode: AirSelfNetwork.state)
     }
 
     /// A message sent now would arrive now.
@@ -3950,9 +3953,9 @@ extension ChatPrivateController {
             self.refreshFailedSends(animated: true)
         })
         airObservers.append(center.addObserver(forName: AirSelfNetwork.didChange, object: nil, queue: .main) { [weak self] _ in
-            // Our own node went off or came back (E4): the hint under the field says which.
-            self?.onlineInGroupMayHaveChanged()
-            self?.refreshComposeState(animated: true)
+            // Our own node went off or came back (E4): the hint under the field says which. KHANDAQ (UX-1, NET-01): and
+            // the band, the marks of our messages and the dossier lose the person's presence, or have it back at once.
+            self?.ownNodeChanged()
         })
         // KHANDAQ (inbox #81): where the person is online while their own link is down follows the members of the groups
         // and their links.
@@ -4109,14 +4112,24 @@ extension ChatPrivateController {
     /// KHANDAQ (inbox #81): reads again where the person is online while their own link is down; true when that changed.
     @discardableResult
     fileprivate func refreshOnlineInGroup() -> Bool {
-        let name = friend.flatMap {
+        // KHANDAQ (UX-1, NET-01): with our own node not online nobody is known to be online in a group either.
+        let name = AirSelfNetwork.state.isOnline ? friend.flatMap {
             AirContactInGroup.groupName(for: $0, submanagerGroups: submanagerGroups, submanagerObjects: submanagerObjects)
-        }
+        } : nil
         guard name != onlineInGroupName else {
             return false
         }
         onlineInGroupName = name
         return true
+    }
+
+    /// KHANDAQ (UX-1, NET-01): our own node went off or came back, while the person's link may still read as it was.
+    fileprivate func ownNodeChanged() {
+        refreshOnlineInGroup()
+        if let friend = friend, !friend.isInvalidated {
+            updatePresenceBand(for: friend)
+        }
+        friendReachabilityChanged()
     }
 
     /// A group's members or its link changed, or our own node did: the band and the line under the field say where the

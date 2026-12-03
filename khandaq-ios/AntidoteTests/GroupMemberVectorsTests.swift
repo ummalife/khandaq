@@ -172,6 +172,9 @@ final class GroupMemberVectorsTests: XCTestCase {
                 return ["kind": "members_only_you", "members": members]
             case .membersOffline(let members):
                 return ["kind": "members_offline", "members": members]
+            case .ownNode(let state):
+                // KHANDAQ (UX-1, NET-01): no case of the vectors has our own node off; it would not match one that does.
+                return ["kind": "own_node", "state": "\(state)"]
         }
     }
 

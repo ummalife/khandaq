@@ -38,6 +38,14 @@ final class GroupPrivateScreenRecipientTests: XCTestCase {
     private var kept: [AnyObject] = []
     private var realmManager: OCTRealmManager?
     private var screen: GroupPeerPrivateController?
+    private var ownNode: AirNetworkState = .connecting
+
+    override func setUp() {
+        super.setUp()
+        // A private message goes only while our own node is online (UX-1, NET-01); the test host has no session.
+        ownNode = AirSelfNetwork.state
+        AirSelfNetwork.update(.direct)
+    }
 
     override func tearDown() {
         screen = nil
@@ -45,6 +53,7 @@ final class GroupPrivateScreenRecipientTests: XCTestCase {
         kept = []
         directories.forEach { try? FileManager.default.removeItem(at: $0) }
         directories = []
+        AirSelfNetwork.update(ownNode)
         super.tearDown()
     }
 
@@ -105,6 +114,37 @@ final class GroupPrivateScreenRecipientTests: XCTestCase {
         XCTAssertEqual(stored.count, 1)
         XCTAssertEqual(stored.first?.value(forKey: "groupPrivatePeerPubkey") as? String, borisKey.lowercased(), "the entry names someone else")
         XCTAssertEqual(stored.first?.value(forKey: "groupPrivatePeerId") as? Int32, 5)
+    }
+
+    /// KHANDAQ (UX-1, NET-01): while our own node is not online the line under the member's name says its state in the
+    /// words of the Network screen, though toxcore still lists them online, and Send lets nothing go: the text stays in
+    /// the field. With our node back the line is theirs again, at once, and the text goes.
+    func testOurOwnNodeNotOnlineTakesTheMembersPresenceAndSendWaits() throws {
+        let (chat, realm, groups) = try group()
+        let boris = try addMember(peerId: 3, key: borisKey, name: "Boris", to: chat, realm)
+        groups.onlinePeers[groupNumber] = [3]
+        let screen = try open(chat, peer: boris, realm, groups)
+        let field = try inputView(of: screen)
+        let online = try XCTUnwrap(band(of: screen).accessibilityLabel)
+        XCTAssertNotEqual(online, "No network")
+
+        AirSelfNetwork.update(.offline)
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
+        XCTAssertEqual(try band(of: screen).accessibilityLabel, "No network")
+        field.text = "Salam"
+        screen.chatInputViewSendButtonPressed(field)
+        XCTAssertTrue(groups.privateSends.isEmpty, "a private message went while our own node was not online")
+        XCTAssertEqual(field.text, "Salam", "the text left the field")
+
+        AirSelfNetwork.update(.connecting)
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
+        XCTAssertEqual(try band(of: screen).accessibilityLabel, "Connecting")
+
+        AirSelfNetwork.update(.direct)
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
+        XCTAssertEqual(try band(of: screen).accessibilityLabel, online)
+        screen.chatInputViewSendButtonPressed(field)
+        XCTAssertEqual(groups.privateSends.map { $0.text }, ["Salam"])
     }
 
     /// KHANDAQ (inbox #80): the line under the field names the member whole, as the header does, in each of its

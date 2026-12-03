@@ -291,6 +291,10 @@ private extension AirListDataSource {
         observers.append(center.addObserver(forName: .airGroupInvitesDidChange, object: nil, queue: .main) { [weak self] _ in
             self?.setNeedsRebuild()
         })
+        // KHANDAQ (UX-1, NET-01): our own node went off or came back: presence goes from the rows, or comes back at once.
+        observers.append(center.addObserver(forName: AirSelfNetwork.didChange, object: nil, queue: .main) { [weak self] _ in
+            self?.setNeedsRebuild()
+        })
 
         // "3 min ago" has to age, and group peers only report when asked.
         presenceTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
@@ -338,16 +342,20 @@ private extension AirListDataSource {
         }
         pendingRebuild = false
 
-        let (entries, airRequests) = makeEntries()
+        // KHANDAQ (UX-1, NET-01): our own node, read at every build: the list follows it (AirSelfNetwork.didChange).
+        let ownNode = AirSelfNetwork.state
+        let (entries, airRequests) = makeEntries(ownNode: ownNode)
         let next = AirListBuilder.build(entries: entries,
                                         requests: airRequests,
                                         messageHits: messageHits,
                                         filter: filter,
-                                        query: query)
+                                        query: query,
+                                        ownNode: ownNode)
         apply(next, animated: animated)
     }
 
-    func makeEntries() -> ([AirEntry], [AirRequest]) {
+    /// `ownNode`: our own node now; while it is not online the rows say nothing of presence (NET-01).
+    func makeEntries(ownNode: AirNetworkState) -> ([AirEntry], [AirRequest]) {
         let now = Date().timeIntervalSince1970
         let favoriteKeys = UserDefaultsManager().favoriteChatKeys
         let pins = ChatPinsStore.current
@@ -376,7 +384,7 @@ private extension AirListDataSource {
                 entry = savedEntry(for: chat, isFavorite: favorite)
             }
             else if chat.isGroup {
-                entry = groupEntry(for: chat, transitCount: transit[chat.uniqueIdentifier] ?? 0, isFavorite: favorite)
+                entry = groupEntry(for: chat, ownNode: ownNode, transitCount: transit[chat.uniqueIdentifier] ?? 0, isFavorite: favorite)
             }
             else {
                 let friend = chat.friends.lastObject() as? OCTFriend
@@ -389,7 +397,8 @@ private extension AirListDataSource {
                                     transitCount: transit[chat.uniqueIdentifier] ?? 0,
                                     isFavorite: favorite,
                                     now: now,
-                                    linkSettling: linkSettling)
+                                    linkSettling: linkSettling,
+                                    ownNode: ownNode)
             }
             entry.pinOrder = pins.order(of: chat)
             entries.append(entry)
@@ -407,6 +416,7 @@ private extension AirListDataSource {
                                         now: now,
                                         selfLinkSettling: linkSettling,
                                         askedAt: AirLocalStore.shared.askedAt(publicKey: friend.publicKey))
+                .known(ownNode: ownNode)
             entries.append(AirEntry(id: friend.publicKey,
                                     kind: .contact,
                                     title: names[friend.publicKey] ?? friend.displayName,
@@ -513,7 +523,8 @@ private extension AirListDataSource {
                      transitCount: Int,
                      isFavorite: Bool,
                      now: TimeInterval,
-                     linkSettling: Bool) -> AirEntry {
+                     linkSettling: Bool,
+                     ownNode: AirNetworkState) -> AirEntry {
         let reach: AirReach
         let title: String
         if let friend = friend {
@@ -522,6 +533,7 @@ private extension AirListDataSource {
                                     now: now,
                                     selfLinkSettling: linkSettling,
                                     askedAt: AirLocalStore.shared.askedAt(publicKey: friend.publicKey))
+                .known(ownNode: ownNode)
             title = names[friend.publicKey] ?? friend.displayName
         }
         else {
@@ -552,13 +564,13 @@ private extension AirListDataSource {
                         tone: AirTone.index(for: friend?.publicKey ?? chat.uniqueIdentifier))
     }
 
-    func groupEntry(for chat: OCTChat, transitCount: Int, isFavorite: Bool) -> AirEntry {
+    func groupEntry(for chat: OCTChat, ownNode: AirNetworkState, transitCount: Int, isFavorite: Bool) -> AirEntry {
         let online = submanagerGroups.isGroupConnected(for: chat) ? Int(submanagerGroups.onlineGroupPeerCount(for: chat)) : 0
         let (preview, style) = previewLine(for: chat, friend: nil)
         return AirEntry(id: chat.uniqueIdentifier,
                         kind: .group,
                         title: ChatListContent.groupTitle(for: chat),
-                        reach: .group(online: max(0, online)),
+                        reach: AirReach.group(online: max(0, online)).known(ownNode: ownNode),
                         preview: preview,
                         previewStyle: style,
                         lastDelivery: delivery(of: chat.lastMessage, isGroup: true, personOnline: false),
@@ -851,6 +863,8 @@ private extension AirListDataSource {
                 return String(localized: "air_section_live")
             case .away:
                 return String(localized: "air_section_away")
+            case .chats:
+                return String(localized: "chats_title")
             case .saved:
                 return String(localized: "air_section_saved")
             case .messages:

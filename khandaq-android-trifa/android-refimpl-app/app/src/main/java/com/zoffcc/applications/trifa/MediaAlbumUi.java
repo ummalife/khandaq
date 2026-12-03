@@ -1383,7 +1383,7 @@ final class MediaAlbumUi
             c.here = HelperFiletransfer.isGroupMessageMediaReady(g, null);
             c.snapshot = ChatTransferProgressHelper.snapshotFromGroupMessage(context, g, c.own);
             c.waiting = !c.own && !c.here
-                        && !HelperGroup.ngc_incoming_download_allowed(g.group_identifier, g.msg_id_hash);
+                        && !HelperGroup.ngc_incoming_download_allowed(g);
             return c;
         }
 

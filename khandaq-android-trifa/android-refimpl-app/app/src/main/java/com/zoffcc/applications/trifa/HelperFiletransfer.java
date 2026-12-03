@@ -135,6 +135,18 @@ public class HelperFiletransfer
         return true;
     }
 
+    /**
+     * KHANDAQ (task 14, docs/LARGE-FILES.md section 2): whether a group file of {@code name} and {@code size} comes by
+     * itself under the attachment download mode (AutoDownloadPreference.comesByItself): up to 200 MiB by the mode, a
+     * voice note up to 4 MiB under every mode. Khandaq Community and a tap are HelperGroup's.
+     */
+    static boolean attachment_comes_by_itself(final String name, final long size)
+    {
+        final int mode = MainActivity.PREF__attachment_download_mode;
+        return AutoDownloadPreference.comesByItself(mode, (mode == 1) && is_on_wifi(), size,
+                                                    AutoDownloadPreference.isVoiceNoteName(name), false);
+    }
+
     private static boolean is_on_wifi()
     {
         try
@@ -201,7 +213,9 @@ public class HelperFiletransfer
         }
         final String name = get_filetransfer_filename_from_id(message.filetransfer_id);
         final String mime = (name == null) ? null : guess_mime_type_from_filename(name.toLowerCase(Locale.ROOT));
-        final boolean voice = isVoiceMessagePath(name) || ((mime != null) && mime.startsWith("audio/"));
+        // KHANDAQ (task 14, docs/LARGE-FILES.md section 2): a voice note is one by its name, as on every client; any
+        // other sound is a file like any other.
+        final boolean voice = AutoDownloadPreference.isVoiceNoteName(name);
         final int mode = MainActivity.PREF__attachment_download_mode;
         return AutoDownloadPreference.allows(mode, (mode == 1) && is_on_wifi(), PREF__auto_accept_image,
                                              PREF__auto_accept_video, PREF__auto_accept_all_upto,

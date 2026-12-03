@@ -1146,8 +1146,9 @@ public final class NgcGroupFileTransfer
             // file), record a not-downloaded message so it shows with a download affordance, but do NOT
             // create an assembly — the pushed chunks then have no target and are dropped. A later manual
             // tap sets the bypass marker and re-requests the file (sender re-emits BEGIN), which downloads.
-            // KHANDAQ (task 14, docs/LARGE-FILES.md section 2): a file over 200 MiB is never taken without a tap.
-            if (!HelperGroup.ngc_incoming_download_allowed(groupId, msgIdHex)
+            // KHANDAQ (task 14, docs/LARGE-FILES.md section 2): a file over 200 MiB is never taken without a tap; a
+            // voice note up to 4 MiB comes under every mode (the rule by its name and its size).
+            if (!HelperGroup.ngc_incoming_download_allowed(groupId, msgIdHex, displayFilename, totalSize)
                 || ((v2 != null) && !wantedV2(groupId, msgIdHex)))
             {
                 if (dbMessage == null)
@@ -1253,6 +1254,8 @@ public final class NgcGroupFileTransfer
                     // KHANDAQ (#120): drop pushed chunks for files the user has not opted to download
                     // (policy = Никогда / Wi-Fi-only off Wi-Fi). Do NOT restore an assembly from the DB
                     // record here, or the broadcast would silently resume the download.
+                    // KHANDAQ (task 14, docs/LARGE-FILES.md section 2): before its file is known, by the mode alone:
+                    // a voice note that the mode does not take comes with its BEGIN, which the retries ask for.
                     if (!HelperGroup.ngc_incoming_download_allowed(groupId, msgIdHex)
                         || ((data[6] == VERSION_V2) && !wantedV2(groupId, msgIdHex)))
                     {

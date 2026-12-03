@@ -435,10 +435,13 @@ public class KhandaqCommunityTest
         final String group = read(JAVA + "HelperGroup.java");
         final String synced = bare(method(group, "private static void group_file_add_from_sync("));
         assertTrue(synced.contains("{booleando_notification=true;booleando_badge_update=true;"));
-        final int gate = synced.indexOf("if(!ngc_incoming_download_allowed(group_identifier,message_id_hash)){");
+        // KHANDAQ (task 14, docs/LARGE-FILES.md section 2): the gate knows the file by its name and size.
+        final String asked = "if(!ngc_incoming_download_allowed(group_identifier,message_id_hash,filename,"
+                             + "(file_byte_buf==null)?0L:file_byte_buf.length)){";
+        final int gate = synced.indexOf(asked);
         assertTrue(gate > 0);
         // (bare() takes the spaces out of the log text too.)
-        assertTrue(synced.substring(gate).startsWith("if(!ngc_incoming_download_allowed(group_identifier,message_id_hash)){"
+        assertTrue(synced.substring(gate).startsWith(asked
                                                      + "HelperGeneric.logI(TAG,\"group_file_add_from_sync:attachment"
                                                      + "downloadnotallowed->droppingsyncedfile\");return;}"));
         final String beforeGate = synced.substring(0, gate);
@@ -448,9 +451,16 @@ public class KhandaqCommunityTest
 
         // The live paths ask the same gate: a small file keeps its row and waits for a tap, a chunked one too.
         final String small = bare(method(group, "static void handle_incoming_group_file("));
-        assertTrue(small.contains("if(ngc_incoming_download_allowed(group_id,m.msg_id_hash)){save_group_incoming_file("));
+        assertTrue(small.contains("if(ngc_incoming_download_allowed(group_id,m.msg_id_hash,m.file_name,m.filesize)){"
+                                  + "save_group_incoming_file("));
         final String chunked = read(JAVA + "NgcGroupFileTransfer.java");
-        assertTrue(count(chunked, "HelperGroup.ngc_incoming_download_allowed(groupId, msgIdHex)") >= 2);
+        assertEquals("its offer", 1, count(chunked, "HelperGroup.ngc_incoming_download_allowed(groupId, msgIdHex,"
+                                                    + " displayFilename, totalSize)"));
+        assertEquals("a chunk before it", 1, count(chunked, "HelperGroup.ngc_incoming_download_allowed(groupId, msgIdHex)"));
+        // Every gate of a group file goes through KhandaqCommunity.fileComesByItself.
+        assertTrue(bare(group).contains("returnKhandaqCommunity.fileComesByItself(groupId,"
+                                        + "HelperFiletransfer.attachment_comes_by_itself(fileName,size))"
+                                        + "||is_ngc_manual_download_requested(groupId,msgIdHash);"));
     }
 
     @Test

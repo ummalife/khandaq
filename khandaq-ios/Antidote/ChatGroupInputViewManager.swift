@@ -73,8 +73,14 @@ extension ChatGroupInputViewManager: ChatInputViewDelegate {
         // offers Settings, as a call does (E9, E21). The first hold asks iOS, and the answer comes after
         // the hold: the recording starts only while the hold is on (VoiceHoldGate).
         let hold = voiceHold.begin()
-        MediaPermission.requestMicrophoneAccess(from: presentingViewController) { [weak self] granted in
-            guard granted, let self = self, self.voiceHold.mayRecord(for: hold) else {
+        MediaPermission.requestMicrophoneAccess(from: presentingViewController) { [weak self, weak view] granted in
+            guard granted else {
+                // KHANDAQ (UX-1, MED-05): a recording begun by a tap stays on the bar until it is ended; with the
+                // microphone not allowed nothing records, so the bar goes.
+                view?.abortActiveRecordingIfNeeded()
+                return
+            }
+            guard let self = self, self.voiceHold.mayRecord(for: hold) else {
                 return
             }
 
@@ -112,12 +118,6 @@ extension ChatGroupInputViewManager: ChatInputViewDelegate {
 
     func chatInputViewVoiceRecordDidResume(_ view: ChatInputView) {
         voiceRecorder.resumeRecording()
-    }
-
-    func chatInputViewVoiceButtonTapped(_ view: ChatInputView) {
-        UIAlertController.showWithTitle("",
-                                        message: String(localized: "group_voice_hold_to_record"),
-                                        retryBlock: nil)
     }
 
     func chatInputViewCameraButtonPressed(_ view: ChatInputView, cameraView: UIView) {

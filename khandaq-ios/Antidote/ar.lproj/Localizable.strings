@@ -913,6 +913,8 @@
 "air_compose_send" = "إرسال";
 "air_compose_send_blocked" = "لا يمكن إرسالها الآن: السطر تحت الحقل يوضح السبب";
 "air_compose_voice" = "رسالة صوتية";
+"air_compose_voice_hint" = "اضغط مطولًا للتسجيل، أو اضغط مرة واحدة للتسجيل دون إمساك الزر";
+"voice_recording_too_short" = "قصير جدًا. اضغط مع الاستمرار لمدة أطول، أو اضغط مرة واحدة للتسجيل دون إمساك الزر.";
 "air_day_a11y_format" = "متصل %@";
 "air_day_a11y_none" = "لا توجد علامات";
 "air_day_best_format" = "متصل عادةً من %d:00 إلى %d:00";

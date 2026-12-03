@@ -23,7 +23,6 @@ protocol ChatInputViewDelegate: class {
     func chatInputViewTextDidChange(_ view: ChatInputView)
     func chatInputViewVoiceRecordDidStart(_ view: ChatInputView)
     func chatInputViewVoiceRecordDidEnd(_ view: ChatInputView, cancelled: Bool)
-    func chatInputViewVoiceButtonTapped(_ view: ChatInputView)
     func chatInputViewVoiceRecordDidPause(_ view: ChatInputView)
     func chatInputViewVoiceRecordDidResume(_ view: ChatInputView)
 }
@@ -31,9 +30,50 @@ protocol ChatInputViewDelegate: class {
 extension ChatInputViewDelegate {
     func chatInputViewVoiceRecordDidStart(_ view: ChatInputView) {}
     func chatInputViewVoiceRecordDidEnd(_ view: ChatInputView, cancelled: Bool) {}
-    func chatInputViewVoiceButtonTapped(_ view: ChatInputView) {}
     func chatInputViewVoiceRecordDidPause(_ view: ChatInputView) {}
     func chatInputViewVoiceRecordDidResume(_ view: ChatInputView) {}
+}
+
+/// KHANDAQ (UX-1, MED-05): the numbers of the microphone's gesture, one gesture in a person's and in a group's
+/// conversation on every client (design/DESIGN.md, "Recording"; Android's AirVoiceHold has the same). The long press
+/// begins at 0.25 s: a press lifted sooner is a tap, which records hands-free, locked. Held and lifted, the recording
+/// is sent, or dropped with a hint when it is shorter than 0.7 s. Slid 90 points toward the start edge, the left one
+/// or, in a right-to-left interface, the right one, it is armed to cancel, and lifting the finger then drops it; slid
+/// 80 points up, it is locked, the axis the finger went further along winning.
+enum VoiceHoldGeometry {
+    /// A press shorter than this is a tap; the hold begins here.
+    static let tapDuration: TimeInterval = 0.25
+    /// A held recording shorter than this is dropped, with the hint.
+    static let shortest: TimeInterval = 0.7
+    /// The slide toward the start edge that cancels, in points.
+    static let cancelDistance: CGFloat = 90.0
+    /// The slide up that locks, in points.
+    static let lockDistance: CGFloat = 80.0
+
+    /// What a slide does while the microphone is held.
+    enum Step {
+        /// Nothing: the finger holds where it went down, or near.
+        case hold
+        /// Toward the start edge: lifting the finger drops the recording.
+        case cancel
+        /// Up: the recording goes on hands-free.
+        case lock
+    }
+
+    /// What a slide of `dx`, `dy` points from where the finger went down does, right and down positive.
+    static func slide(dx: CGFloat, dy: CGFloat, isRightToLeft: Bool) -> Step {
+        let up = -dy
+        if up > lockDistance, up > abs(dx) {
+            return .lock
+        }
+        return cancels(dx: dx, isRightToLeft: isRightToLeft) ? .cancel : .hold
+    }
+
+    /// Whether `dx` points went past the threshold toward the start edge.
+    static func cancels(dx: CGFloat, isRightToLeft: Bool) -> Bool {
+        let towardStart = isRightToLeft ? dx : -dx
+        return towardStart > cancelDistance
+    }
 }
 
 /// KHANDAQ (0.2.60): the field of a message takes a photo pasted into it (users pasted photos, as in other
@@ -165,22 +205,21 @@ class ChatInputView: UIView {
     fileprivate var recordingClock = VoiceRecordingClock()
     fileprivate var isVoiceRecording = false
     fileprivate var recordingEndedByControl = false
-    // KHANDAQ (#35): Telegram-style slide-to-cancel. While holding the mic, drag left past the
-    // threshold to arm cancellation; releasing then discards instead of sending.
+    // KHANDAQ (#35): Telegram-style slide-to-cancel. While holding the mic, drag toward the start edge past
+    // the threshold to arm cancellation; releasing then discards instead of sending (VoiceHoldGeometry).
     fileprivate var slideHintLabel: UILabel!
     fileprivate var recordingTouchStartX: CGFloat = 0
     fileprivate var recordingWillCancel = false
-    fileprivate static let slideCancelThreshold: CGFloat = 90.0
-    // KHANDAQ (#G7): a release faster than this is an accidental tap, not a real note — discard it
-    // (Telegram behaviour) and show the "hold to record" hint instead of sending a 0.x s clip.
+    // KHANDAQ (#G7): a hold released sooner than VoiceHoldGeometry.shortest is dropped with a hint, not sent
+    // as a 0.x s clip. Nil for a recording begun hands-free.
     fileprivate var recordingStartTime: Date?
-    fileprivate static let minRecordingDuration: TimeInterval = 0.7
+    /// The time a hold is measured by; a test sets its own.
+    var holdClock: () -> Date = { Date() }
     // KHANDAQ (#G7-lock): Telegram-style slide-UP-to-lock. While holding the mic, drag up past the
     // threshold to lock hands-free — the finger can lift and recording continues; the bar's send/cancel
-    // buttons then finish it. Coexists with slide-LEFT-to-cancel (#35): the dominant axis wins.
+    // buttons then finish it. Coexists with the slide that cancels: the dominant axis wins.
     fileprivate var recordingTouchStartY: CGFloat = 0
     fileprivate var recordingLocked = false
-    fileprivate static let slideLockThreshold: CGFloat = 80.0
     fileprivate var myHeight: Constraint!
     fileprivate var didconstraint = 0
     fileprivate var isEmojiActive = false
@@ -359,8 +398,10 @@ extension ChatInputView {
         updateTextviewHeight(textView)
     }
 
+    /// KHANDAQ (UX-1, MED-05): a tap on the microphone, shorter than the hold, records hands-free, as a slide up
+    /// does: the bar's Send, Pause and Cancel finish it. It used to say only that the button is to be held.
     @objc func voiceButtonTapped() {
-        delegate?.chatInputViewVoiceButtonTapped(self)
+        beginLockedRecording()
     }
 
     @objc func voiceLongPress(_ gesture: UILongPressGestureRecognizer) {
@@ -371,7 +412,7 @@ extension ChatInputView {
                 recordingEndedByControl = false
                 recordingWillCancel = false
                 recordingLocked = false
-                recordingStartTime = Date()
+                recordingStartTime = holdClock()
                 recordingTouchStartX = gesture.location(in: self).x
                 recordingTouchStartY = gesture.location(in: self).y
                 showRecordingBar(showControls: false)
@@ -380,13 +421,16 @@ extension ChatInputView {
                 guard isVoiceRecording, !recordingEndedByControl, !recordingLocked else { return }
                 let dx = gesture.location(in: self).x - recordingTouchStartX
                 let dy = gesture.location(in: self).y - recordingTouchStartY
-                // KHANDAQ (#G7-lock): dragging UP past the threshold (vertical dominant) locks hands-free.
-                if dy < -ChatInputView.slideLockThreshold, abs(dy) > abs(dx) {
+                // KHANDAQ (UX-1, MED-05): up locks hands-free; toward the start edge arms the cancel, to the right in
+                // a right-to-left interface, where the microphone stands at the left edge. It was to the left in
+                // every language.
+                let step = VoiceHoldGeometry.slide(dx: dx, dy: dy,
+                                                   isRightToLeft: effectiveUserInterfaceLayoutDirection == .rightToLeft)
+                if step == .lock {
                     lockRecording()
                     return
                 }
-                // Drag left from the press origin to arm cancellation (Telegram slide-to-cancel).
-                let willCancel = dx < -ChatInputView.slideCancelThreshold
+                let willCancel = step == .cancel
                 if willCancel != recordingWillCancel {
                     recordingWillCancel = willCancel
                     updateSlideToCancelHint()
@@ -503,10 +547,17 @@ extension ChatInputView {
     /// KHANDAQ design (Figma): start a voice recording from the "+" attachment menu (tap to start;
     /// the recording bar's send/cancel controls finish it — no hold required).
     func beginVoiceRecordingFromMenu() {
+        beginLockedRecording()
+    }
+
+    /// A recording hands-free: the bar's Send, Pause and Cancel finish it, and no hold measures it.
+    func beginLockedRecording() {
         guard !isVoiceRecording else { return }
         isVoiceRecording = true
         recordingEndedByControl = false
         recordingWillCancel = false
+        recordingLocked = true
+        recordingStartTime = nil
         showRecordingBar(showControls: true)
         delegate?.chatInputViewVoiceRecordDidStart(self)
     }
@@ -598,7 +649,7 @@ private extension ChatInputView {
         voiceButton.addTarget(self, action: #selector(ChatInputView.voiceButtonTapped), for: .touchUpInside)
         voiceButton.setContentCompressionResistancePriority(UILayoutPriority.required, for: .horizontal)
         let longPress = UILongPressGestureRecognizer(target: self, action: #selector(ChatInputView.voiceLongPress(_:)))
-        longPress.minimumPressDuration = 0.25
+        longPress.minimumPressDuration = VoiceHoldGeometry.tapDuration
         voiceButton.addGestureRecognizer(longPress)
         voiceHold = longPress
         addSubview(voiceButton)
@@ -666,12 +717,14 @@ private extension ChatInputView {
         recordingCancelButton.setTitle(String(localized: "voice_recording_cancel"), for: .normal)
         recordingCancelButton.setTitleColor(theme.colorForType(.LinkText), for: .normal)
         recordingCancelButton.titleLabel?.font = UIFont.systemFont(ofSize: 16.0)
+        recordingCancelButton.accessibilityIdentifier = "air.chat.recording.cancel"
         recordingCancelButton.addTarget(self, action: #selector(ChatInputView.recordingCancelTapped), for: .touchUpInside)
         recordingBar.addSubview(recordingCancelButton)
 
         recordingPauseButton = UIButton(type: .system)
         recordingPauseButton.tintColor = theme.colorForType(.LinkText)
         recordingPauseButton.isHidden = true
+        recordingPauseButton.accessibilityIdentifier = "air.chat.recording.pause"
         recordingPauseButton.addTarget(self, action: #selector(ChatInputView.recordingPauseTapped), for: .touchUpInside)
         recordingBar.addSubview(recordingPauseButton)
         updateRecordingPauseButton()
@@ -687,6 +740,7 @@ private extension ChatInputView {
         } else {
             recordingSendButton.setTitle("↑", for: .normal)
         }
+        recordingSendButton.accessibilityIdentifier = "air.chat.recording.send"
         recordingSendButton.addTarget(self, action: #selector(ChatInputView.recordingSendTapped), for: .touchUpInside)
         recordingBar.addSubview(recordingSendButton)
     }
@@ -931,18 +985,26 @@ private extension ChatInputView {
         recordingLocked = false
         hideRecordingBar()
 
-        // KHANDAQ (#G7): a hold released quicker than minRecordingDuration is an accidental tap —
-        // discard instead of firing a 0.x s note, and nudge with the "hold to record" hint. Only
-        // applies to the hold gesture (recordingStartTime set); the menu path (nil) is unaffected.
+        // KHANDAQ (#G7; UX-1, MED-05): a hold released sooner than VoiceHoldGeometry.shortest is dropped
+        // instead of sending a 0.x s note, and a hint says how to record: hold longer, or tap. Only the hold
+        // is measured (recordingStartTime set); a recording begun hands-free is not.
         var effectiveCancel = cancelled
         if !cancelled, let start = recordingStartTime,
-           Date().timeIntervalSince(start) < ChatInputView.minRecordingDuration {
+           holdClock().timeIntervalSince(start) < VoiceHoldGeometry.shortest {
             effectiveCancel = true
-            delegate?.chatInputViewVoiceButtonTapped(self)
+            showTooShortHint()
         }
         recordingStartTime = nil
 
         delegate?.chatInputViewVoiceRecordDidEnd(self, cancelled: effectiveCancel)
+    }
+
+    /// The hint over the field after a hold too short to send, in the words every client has.
+    private func showTooShortHint() {
+        guard let host = superview else {
+            return
+        }
+        AirToast.show(String(localized: "voice_recording_too_short"), in: host, above: self)
     }
 
     func updateRecordingTimerLabel() {
@@ -1021,7 +1083,9 @@ extension ChatInputView {
         voiceButton.tintColor = KQColor.ink2
         voiceButton.layer.cornerRadius = KQRadius.control
         voiceButton.accessibilityLabel = String(localized: "air_compose_voice")
-        voiceButton.accessibilityHint = String(localized: "group_voice_hold_to_record")
+        // KHANDAQ (UX-1, MED-05): both ways, as Android says them: a hold records and sends when lifted, a tap
+        // records hands-free.
+        voiceButton.accessibilityHint = String(localized: "air_compose_voice_hint")
         voiceButton.accessibilityIdentifier = "air.chat.voice"
         voiceButton.addTarget(self, action: #selector(ChatInputView.airPressDown(_:)), for: [.touchDown, .touchDragEnter])
         voiceButton.addTarget(self, action: #selector(ChatInputView.airPressUp(_:)), for: [.touchUpInside, .touchUpOutside, .touchCancel, .touchDragExit])
@@ -1348,7 +1412,7 @@ private final class EmojiCell: UICollectionViewCell {
 /// The microphone records while it is held, and the Large Content Viewer opens on a long press of the same
 /// button: the two run together, so at the accessibility text sizes the microphone shows large while it
 /// records, and the hold is never taken away by the viewer. Lifting the finger ends the recording, so the
-/// viewer does not act on the button as well: its tap only asks to hold the button.
+/// viewer does not act on the button as well: its tap would start another recording, hands-free.
 final class AirHoldWithLargeContent: NSObject, UIGestureRecognizerDelegate, UILargeContentViewerInteractionDelegate {
     weak var interaction: UILargeContentViewerInteraction?
 
@@ -1358,6 +1422,32 @@ final class AirHoldWithLargeContent: NSObject, UIGestureRecognizerDelegate, UILa
             return true
         }
         return otherGestureRecognizer.view === gestureRecognizer.view
+    }
+
+    /// KHANDAQ (UX-1, MED-05): the system's swipe back, from the edge and, on iOS 26 and later, from anywhere on
+    /// the content, waits for the hold of the microphone, and once the hold records it does not start: the slide
+    /// that cancels the recording, or the one back over the button that takes the cancel back, never leaves the
+    /// conversation. On Android the system's Back took that slide and closed the chat.
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+        return AirHoldWithLargeContent.isSwipeBack(otherGestureRecognizer, over: gestureRecognizer.view)
+    }
+
+    /// Whether `recognizer` is a swipe back of a navigation controller that holds `view`.
+    static func isSwipeBack(_ recognizer: UIGestureRecognizer, over view: UIView?) -> Bool {
+        var responder: UIResponder? = view
+        while let current = responder {
+            if let navigation = current as? UINavigationController {
+                if recognizer === navigation.interactivePopGestureRecognizer {
+                    return true
+                }
+                if #available(iOS 26.0, *), recognizer === navigation.interactiveContentPopGestureRecognizer {
+                    return true
+                }
+            }
+            responder = current.next
+        }
+        return false
     }
 
     func largeContentViewerInteraction(_ interaction: UILargeContentViewerInteraction,

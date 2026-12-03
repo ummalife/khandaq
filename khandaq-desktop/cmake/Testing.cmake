@@ -96,6 +96,12 @@ auto_test(chatlog airbubble "${${PROJECT_NAME}_RESOURCES}" "")
 auto_test(chatlog chatalbums "" "")
 auto_test(chatlog chatlinecontentproxy "" "")
 auto_test(chatlog airentrynotes "res/air.qrc" "") # the Plex faces
+# KHANDAQ (task 16): the font cascade by script and the line of a label, against the vectors every client reads,
+# where the repository keeps them (design/DESIGN.md "Appearance").
+auto_test(chatlog airfontcascade "res/air.qrc" "")
+target_compile_definitions(test_airfontcascade PRIVATE
+  KHANDAQ_SCRIPT_RUNS="${CMAKE_SOURCE_DIR}/../tools/appearance/script_runs.json"
+  KHANDAQ_DESIGN_TOKENS="${CMAKE_SOURCE_DIR}/../design/system/tokens.json")
 # KHANDAQ (owner, 28.11.2026): the compact transcript; the Plex faces, the themes, and the files of
 # a core that never goes online for a file entry. KHANDAQ (parity 28.11.2026): and the videos whose
 # first pictures the entries show.

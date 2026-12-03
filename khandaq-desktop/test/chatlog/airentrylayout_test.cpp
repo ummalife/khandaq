@@ -74,6 +74,7 @@
 #include <QApplication>
 #include <QDir>
 #include <QFile>
+#include <QFontMetricsF>
 #include <QGraphicsScene>
 #include <QImage>
 #include <QPainter>
@@ -3781,6 +3782,15 @@ void TestAirEntryLayout::daysTheUnreadMarkAndServiceLinesStandOnPlates()
     };
     const std::vector<Plated> marks = {{day.get(), 0}, {unread.get(), 0}, {info.get(), 1}};
     const qreal caption = AirStyle::instance().lineHeight(AirTokens::TextRole::Caption);
+    // KHANDAQ (task 16, design/DESIGN.md "Appearance"): a role's line is a minimum. In a right-to-left interface Plex
+    // Sans Arabic leads and draws the words, and its natural line is taller than the caption's.
+    QFont arabicCaption = AirStyle::instance().font(AirTokens::TextRole::Caption);
+    arabicCaption.setFamily(QString::fromLatin1(AirTokens::arabicFamily));
+#if QT_VERSION >= QT_VERSION_CHECK(5, 13, 0)
+    arabicCaption.setFamilies({QString::fromLatin1(AirTokens::arabicFamily)});
+#endif
+    const QFontMetricsF arabicMetrics(arabicCaption);
+    const qreal arabicLine = std::max(caption, std::ceil(arabicMetrics.ascent() + arabicMetrics.descent()));
     for (const bool rightToLeft : {false, true}) {
         QGuiApplication::setLayoutDirection(rightToLeft ? Qt::RightToLeft : Qt::LeftToRight);
         for (const qreal width : {600.0, 601.0, 1200.0, 160.0}) {
@@ -3808,7 +3818,7 @@ void TestAirEntryLayout::daysTheUnreadMarkAndServiceLinesStandOnPlates()
                     QCOMPARE(mark.line->getContent(part)->isVisible(), part == mark.column);
                 }
             }
-            QCOMPARE(day->plateItem()->box().height(), caption + 2 * Space::s4);
+            QCOMPARE(day->plateItem()->box().height(), (rightToLeft ? arabicLine : caption) + 2 * Space::s4);
         }
     }
     QGuiApplication::setLayoutDirection(Qt::LeftToRight);

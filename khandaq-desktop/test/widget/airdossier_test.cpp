@@ -18,7 +18,9 @@
 */
 
 #include "src/widget/air/airdossier.h"
+#include "src/model/air/airattachments.h"
 #include "src/model/names/namerules.h"
+#include "src/widget/air/airattachmentspanel.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airwidgets.h"
 
@@ -36,15 +38,30 @@
 
 namespace {
 
-/** The button of the "Files" section for the file called name: its label is "name (size)". */
-AirButton* fileButton(const AirDossier& dossier, const QString& name)
+/** The row of Attachments for the file called name: a screen reader hears its name first. */
+QAbstractButton* fileRow(const AirAttachmentsPanel& panel, const QString& name)
 {
-    for (AirButton* const button : dossier.findChildren<AirButton*>()) {
-        if (button->text().startsWith(Names::isolate(name) + QLatin1String(" ("))) {
-            return button;
+    for (QAbstractButton* const row :
+         panel.findChildren<QAbstractButton*>(QStringLiteral("attachmentFile"))) {
+        if (row->isVisible() && row->accessibleName().startsWith(Names::isolate(name) + QLatin1String(", "))) {
+            return row;
         }
     }
     return nullptr;
+}
+
+/** The files given as a conversation gives them, the newest first. */
+Air::AttachmentList::Read sourceOf(const QVector<Air::Attachment>& files)
+{
+    return [files](const Air::AttachmentPlace& place, int count) {
+        QVector<Air::Attachment> page;
+        for (const Air::Attachment& file : files) {
+            if (page.size() < count && Air::standsBefore(file, place, false)) {
+                page.append(file);
+            }
+        }
+        return page;
+    };
 }
 
 /** What widget paints of itself, on white. */
@@ -56,13 +73,27 @@ QImage drawing(QWidget& widget)
     return image;
 }
 
-AirDossierFile dossierFile(const QString& name, const QString& path, qint64 size)
+Air::Attachment attachment(qint64 order, const QString& name, const QString& path, qint64 size)
 {
-    AirDossierFile file;
+    Air::Attachment file;
+    file.order = order;
+    file.timeMs = 1795867200000 + order * 60000;
     file.name = name;
     file.path = path;
     file.size = size;
     return file;
+}
+
+/** The dossier of Omar, open, with the files given, in a window of its own. */
+void openWith(QWidget& host, AirDossier& dossier, const QVector<Air::Attachment>& files)
+{
+    AirDossierInfo info;
+    info.name = QStringLiteral("Omar");
+    dossier.setInfo(info);
+    dossier.attachments()->setSource(sourceOf(files));
+    host.resize(900, 700);
+    host.show();
+    dossier.open();
 }
 
 } // namespace
@@ -119,9 +150,10 @@ void TestAirDossier::cleanupTestCase()
 }
 
 /**
- * A file of the "Files" section came from someone else: the dossier hands its path to the chat,
- * which opens it as the file list does and asks before an executable. Clicking it must not open
- * the file straight away.
+ * A file in Attachments came from someone else: the dossier hands its path to the chat, which
+ * opens it as the transcript does and asks before an executable. Clicking it must not open the
+ * file straight away. KHANDAQ (parity MSG-14, 02.12.2026): the "Files" section of the dossier
+ * listed the latest files itself; its one button "Attachments" opens all of them now, as on iOS.
  */
 void TestAirDossier::receivedFileIsHandedToTheChat()
 {
@@ -135,17 +167,18 @@ void TestAirDossier::receivedFileIsHandedToTheChat()
 
     QWidget host;
     AirDossier dossier(&host);
-    AirDossierInfo info;
-    info.name = QStringLiteral("Omar");
-    info.files.append(dossierFile(QStringLiteral("setup.command"), path, 7));
-    dossier.setInfo(info);
-
-    AirButton* const button = fileButton(dossier, QStringLiteral("setup.command"));
+    openWith(host, dossier, {attachment(1, QStringLiteral("setup.command"), path, 7)});
+    auto* const button = dossier.findChild<AirButton*>(QStringLiteral("dossierAttachments"));
     QVERIFY(button != nullptr);
-    QVERIFY(button->isEnabled());
-
-    QSignalSpy requests(&dossier, &AirDossier::fileOpenRequested);
+    QCOMPARE(button->text(), AirStrings::text(AirStrings::Text::AttachmentsTitle));
     button->click();
+    QVERIFY(dossier.attachments()->isOpen());
+
+    QAbstractButton* const row = fileRow(*dossier.attachments(), QStringLiteral("setup.command"));
+    QVERIFY(row != nullptr);
+    QVERIFY(row->isEnabled());
+    QSignalSpy requests(&dossier, &AirDossier::fileOpenRequested);
+    row->click();
     QCOMPARE(requests.count(), 1);
     QCOMPARE(requests.at(0).at(0).toString(), path);
     QVERIFY(directOpens.urls.isEmpty());
@@ -159,19 +192,18 @@ void TestAirDossier::fileThatIsNotHereCannotBeOpened()
 
     QWidget host;
     AirDossier dossier(&host);
-    AirDossierInfo info;
-    info.name = QStringLiteral("Omar");
-    info.files.append(
-        dossierFile(QStringLiteral("moved.pdf"), dir.filePath(QStringLiteral("moved.pdf")), 10));
-    info.files.append(dossierFile(QStringLiteral("incoming.pdf"), QString(), 10));
-    dossier.setInfo(info);
+    openWith(host, dossier,
+             {attachment(2, QStringLiteral("moved.pdf"), dir.filePath(QStringLiteral("moved.pdf")), 10),
+              attachment(1, QStringLiteral("incoming.pdf"), QString(), 10)});
+    dossier.findChild<AirButton*>(QStringLiteral("dossierAttachments"))->click();
 
     QSignalSpy requests(&dossier, &AirDossier::fileOpenRequested);
     for (const QString& name : {QStringLiteral("moved.pdf"), QStringLiteral("incoming.pdf")}) {
-        AirButton* const button = fileButton(dossier, name);
-        QVERIFY2(button != nullptr, qPrintable(name));
-        QVERIFY2(!button->isEnabled(), qPrintable(name));
-        button->click();
+        QAbstractButton* const row = fileRow(*dossier.attachments(), name);
+        QVERIFY2(row != nullptr, qPrintable(name));
+        // Whether a file is here is read off the main thread.
+        QTRY_VERIFY2(!row->isEnabled(), qPrintable(name));
+        row->click();
     }
     QCOMPARE(requests.count(), 0);
     QVERIFY(directOpens.urls.isEmpty());

@@ -1183,6 +1183,190 @@ void AirSelfButton::paintEvent(QPaintEvent*)
     }
 }
 
+// ---- AirSegment ----
+
+namespace {
+
+/** One choice of a segment: the chosen one raised on the track. */
+class SegmentChoice : public QAbstractButton
+{
+public:
+    explicit SegmentChoice(QWidget* parent)
+        : QAbstractButton(parent)
+    {
+        setCheckable(true);
+        setCursor(Qt::PointingHandCursor);
+        setFocusPolicy(Qt::StrongFocus);
+        setAttribute(Qt::WA_Hover);
+    }
+
+    QSize sizeHint() const override
+    {
+        // Rounded up: a width rounded down leaves the words a fraction of a pixel short.
+        const int words =
+            qCeil(QFontMetricsF(air().font(TextRole::Label)).horizontalAdvance(text()));
+        return QSize(words + 2 * Space::s12, Size::control - 2 * Space::s2);
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        const qreal radius = Radius::field - Space::s2;
+        const QRectF box = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
+        if (isChecked()) {
+            AirPaint::box(painter, box, radius, air().color(Color::Raised),
+                          air().color(Color::LineStrong));
+        }
+        painter.setFont(air().font(TextRole::Label));
+        painter.setPen(air().color(isChecked() || underMouse() ? Color::Ink : Color::Ink2));
+        painter.drawText(rect(), Qt::AlignCenter, text());
+        if (AirPaint::keyboardFocus(this)) {
+            AirPaint::focusRing(painter, box, radius);
+        }
+    }
+
+    void nextCheckState() override
+    {
+        // A chosen option stays chosen: another choice moves it.
+        setChecked(true);
+    }
+};
+
+} // namespace
+
+AirSegment::AirSegment(QWidget* parent)
+    : QWidget(parent)
+{
+    track = new QBoxLayout(QBoxLayout::LeftToRight, this);
+    track->setContentsMargins(Space::s2, Space::s2, Space::s2, Space::s2);
+    track->setSpacing(0);
+    setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
+    AirPaint::followTheme(this);
+}
+
+void AirSegment::setChoices(int count, const std::function<void(int)>& chosen_)
+{
+    chosen = chosen_;
+    for (int index = 0; index < count; ++index) {
+        auto* const choice = new SegmentChoice(this);
+        choice->setObjectName(QStringLiteral("choice%1").arg(index));
+        choice->installEventFilter(this);
+        connect(choice, &QAbstractButton::clicked, this, [this, index] { take(index); });
+        track->addWidget(choice);
+        choices.append(choice);
+    }
+}
+
+void AirSegment::setTexts(const QStringList& texts)
+{
+    for (int index = 0; index < choices.size() && index < texts.size(); ++index) {
+        choices[index]->setText(texts[index]);
+        choices[index]->updateGeometry();
+    }
+    restack();
+}
+
+void AirSegment::setCurrent(int index)
+{
+    for (int at = 0; at < choices.size(); ++at) {
+        choices[at]->setChecked(at == index);
+    }
+}
+
+int AirSegment::current() const
+{
+    for (int at = 0; at < choices.size(); ++at) {
+        if (choices[at]->isChecked()) {
+            return at;
+        }
+    }
+    return -1;
+}
+
+QAbstractButton* AirSegment::choice(int index) const
+{
+    return index >= 0 && index < choices.size() ? choices[index] : nullptr;
+}
+
+int AirSegment::lineWidth() const
+{
+    int width = 2 * Space::s2;
+    for (const QAbstractButton* const choice : choices) {
+        width += choice->sizeHint().width();
+    }
+    return width;
+}
+
+void AirSegment::fitInto(int room)
+{
+    const bool stack = room > 0 && lineWidth() > room;
+    if (stack == stacked) {
+        return;
+    }
+    stacked = stack;
+    restack();
+}
+
+void AirSegment::paintEvent(QPaintEvent*)
+{
+    QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(air().color(Color::Sunken));
+    painter.drawRoundedRect(QRectF(rect()), Radius::field, Radius::field);
+}
+
+bool AirSegment::eventFilter(QObject* watched, QEvent* event)
+{
+    if (event->type() == QEvent::KeyPress) {
+        const int at = choices.indexOf(qobject_cast<QAbstractButton*>(watched));
+        const auto* const key = static_cast<QKeyEvent*>(event);
+        // Side by side the arrows go the way the choices stand; one under another, up and down.
+        int step = 0;
+        if (key->key() == Qt::Key_Right || key->key() == Qt::Key_Left) {
+            step = (key->key() == Qt::Key_Right) == (layoutDirection() == Qt::LeftToRight) ? 1 : -1;
+        } else if (stacked && (key->key() == Qt::Key_Down || key->key() == Qt::Key_Up)) {
+            step = key->key() == Qt::Key_Down ? 1 : -1;
+        }
+        const int next = at + step;
+        if (at >= 0 && step != 0 && key->modifiers() == Qt::NoModifier) {
+            if (next >= 0 && next < choices.size()) {
+                choices[next]->setFocus(Qt::TabFocusReason);
+                take(next);
+            }
+            return true;
+        }
+    }
+    return QWidget::eventFilter(watched, event);
+}
+
+void AirSegment::take(int index)
+{
+    setCurrent(index);
+    if (chosen) {
+        chosen(index);
+    }
+}
+
+void AirSegment::restack()
+{
+    track->setDirection(stacked ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight);
+    setSizePolicy(stacked ? QSizePolicy::Expanding : QSizePolicy::Maximum, QSizePolicy::Fixed);
+    for (QAbstractButton* const choice : choices) {
+        choice->setSizePolicy(stacked ? QSizePolicy::Expanding : QSizePolicy::Preferred,
+                              QSizePolicy::Fixed);
+    }
+    // At full width the segment takes the row; side by side it keeps to its start edge.
+    if (QWidget* const holder = parentWidget()) {
+        if (QLayout* const layout = holder->layout()) {
+            layout->setAlignment(this, stacked ? Qt::Alignment() : Qt::AlignLeading);
+        }
+    }
+    updateGeometry();
+}
+
 // ---- AirCommandField ----
 
 namespace {

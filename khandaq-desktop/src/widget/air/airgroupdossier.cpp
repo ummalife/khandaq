@@ -24,6 +24,7 @@
 #include "src/model/air/airmodel.h"
 #include "src/model/air/airyou.h"
 #include "src/model/names/namerules.h"
+#include "src/widget/air/airattachmentspanel.h"
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/airgroupviews.h"
 #include "src/widget/air/airnewcontact.h"
@@ -260,8 +261,13 @@ AirGroupDossier::AirGroupDossier(QWidget* parent)
     mutedNote = makeLabel(TextRole::Caption, Color::Ink2, pageWidget);
     body->addWidget(mutedNote);
 
-    // KHANDAQ (parity GRP-06): the history on this device, as on Android and iOS.
+    // KHANDAQ (parity GRP-06): the history on this device, as on Android and iOS. KHANDAQ (parity
+    // MSG-14, 02.12.2026): its files first, as the iOS row "Files" opens them.
     body = section(right, &historyTitle);
+    filesButton = new AirButton(AirButton::Kind::Plain, pageWidget);
+    filesButton->setObjectName(QStringLiteral("groupFiles"));
+    body->addWidget(filesButton, 0, Qt::AlignLeading);
+    attachmentsPanel = new AirAttachmentsPanel(this);
     systemButton = new AirButton(AirButton::Kind::Plain, pageWidget);
     systemButton->setObjectName(QStringLiteral("groupRemoveSystem"));
     body->addWidget(systemButton, 0, Qt::AlignLeading);
@@ -375,6 +381,9 @@ AirGroupDossier::AirGroupDossier(QWidget* parent)
         mutedNote->setText(AirStrings::text(muted ? Text::GroupMutedNote : Text::GroupUnmutedNote));
         emit muteChanged(muted);
     });
+    connect(filesButton, &AirButton::clicked, attachmentsPanel, &AirAttachmentsPanel::openOnFiles);
+    connect(attachmentsPanel, &AirAttachmentsPanel::fileOpenRequested, this,
+            &AirGroupDossier::fileOpenRequested);
     connect(systemButton, &AirButton::clicked, this, [this] {
         AirDialog::confirm(this, AirStrings::text(Text::GroupRemoveSystemTitle),
                            AirStrings::text(Text::GroupRemoveSystemMessage),
@@ -429,6 +438,11 @@ QVBoxLayout* AirGroupDossier::section(QBoxLayout* column, QLabel** title)
 const AirGroupInfo& AirGroupDossier::groupInfo() const
 {
     return info;
+}
+
+AirAttachmentsPanel* AirGroupDossier::attachments() const
+{
+    return attachmentsPanel;
 }
 
 void AirGroupDossier::setInfo(const AirGroupInfo& info_)
@@ -511,6 +525,7 @@ void AirGroupDossier::retranslate()
     cancelInvites->setText(AirStrings::text(Text::Cancel));
     notifyTitle->setText(AirStrings::text(Text::DossierNotificationsTitle));
     historyTitle->setText(AirStrings::text(Text::GroupHistory));
+    filesButton->setText(AirStrings::text(Text::DossierFilesTitle));
     clearButton->setText(AirStrings::text(Text::GroupClearHistory));
     historyNote->setText(AirStrings::text(Text::GroupHistoryNote));
     muteLabel->setText(AirStrings::text(Text::DossierMute));

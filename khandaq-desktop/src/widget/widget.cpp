@@ -139,6 +139,7 @@
 #include "src/widget/air/airnewgroup.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airownname.h"
+#include "src/widget/air/airpanels.h"
 #include "src/widget/air/airsettingspage.h"
 #include "src/widget/air/airsource.h"
 #include "src/widget/air/airupdateband.h"
@@ -5869,6 +5870,11 @@ void Widget::retranslateUi()
 
 void Widget::focusChatInput()
 {
+    // KHANDAQ (parity MSG-14, 03.12.2026): an open dossier or Attachments keeps its focus when the
+    // window comes back or a click lands on its body; the composer is under it.
+    if (AirFoldPanel::holdsFocus(focusWidget())) {
+        return;
+    }
     if (activeChatroomWidget) {
         if (const Friend* f = activeChatroomWidget->getFriend()) {
             chatForms[f->getPublicKey()]->focusInput();

@@ -1277,6 +1277,51 @@
         <translation>Файлы</translation>
     </message>
     <message>
+        <source>Attachments</source>
+        <comment>dossier button and the title of the panel that lists the files, the audio and the voice messages of this conversation</comment>
+        <translation>Вложения</translation>
+    </message>
+    <message>
+        <source>Files</source>
+        <comment>Attachments: the tab of the files that are neither audio nor voice messages</comment>
+        <translation>Файлы</translation>
+    </message>
+    <message>
+        <source>Audio</source>
+        <comment>Attachments: the tab of the audio files</comment>
+        <translation>Аудио</translation>
+    </message>
+    <message>
+        <source>Voice</source>
+        <comment>Attachments: the tab of the voice messages</comment>
+        <translation>Голосовые</translation>
+    </message>
+    <message>
+        <source>Nothing here yet</source>
+        <comment>Attachments: a tab with no files in it</comment>
+        <translation>Здесь пока пусто</translation>
+    </message>
+    <message>
+        <source>This file has not been downloaded yet.</source>
+        <comment>Attachments: under a file of theirs that has not come whole</comment>
+        <translation>Этот файл ещё не загружен.</translation>
+    </message>
+    <message>
+        <source>This file is no longer on this computer.</source>
+        <comment>Attachments: under a file that was moved or deleted from where it was kept</comment>
+        <translation>Этого файла больше нет на этом компьютере.</translation>
+    </message>
+    <message>
+        <source>%1, %2 at %3</source>
+        <comment>Attachments: the line under a file; %1 its size, %2 the date it came, %3 the time</comment>
+        <translation>%1, %2 в %3</translation>
+    </message>
+    <message>
+        <source>Show %1 in folder</source>
+        <comment>Attachments, for a screen reader: the button beside a file; %1 is the file name</comment>
+        <translation>Показать %1 в папке</translation>
+    </message>
+    <message>
         <source>Block</source>
         <comment>dossier button</comment>
         <translation>Заблокировать</translation>

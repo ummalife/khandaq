@@ -45,6 +45,7 @@
 #include "src/persistence/settings.h"
 #include "src/platform/mediaaccess.h"
 #include "src/video/netcamview.h"
+#include "src/widget/air/airattachmentspanel.h"
 #include "src/widget/air/aircomposer.h"
 #include "src/widget/air/airdossier.h"
 #include "src/widget/air/airlocal.h"
@@ -99,8 +100,6 @@ constexpr int TYPING_NOTIFICATION_DURATION = 3000;
 constexpr int HEAD_TICK_MS = 30 * 1000;
 /** The tray takes at most this share of the column, so the transcript stays in view. */
 constexpr qreal TRAY_SHARE = 0.28;
-/** The dossier lists the files of this many latest items of the conversation. */
-constexpr size_t DOSSIER_FILE_WINDOW = 300;
 
 QString clockText(const QDateTime& time)
 {
@@ -278,6 +277,9 @@ ChatForm::ChatForm(Profile& profile_, Friend* chatFriend, IChatLog& chatLog_,
     connect(dossier, &AirDossier::fileOpenRequested, this, [messageBoxes](const QString& path) {
         messageBoxes->confirmExecutableOpen(QFileInfo(path));
     });
+    // KHANDAQ (parity MSG-14, 02.12.2026): Attachments lists the files of this conversation in the
+    // order of its transcript, and a file that comes while it is open.
+    dossier->attachments()->follow(chatLog, false);
     // The photo goes to the head and, when open, the dossier: both exist from here on.
     refreshPhoto();
 
@@ -606,6 +608,7 @@ void ChatForm::toggleDossier()
         return;
     }
     dossier->setInfo(dossierInfo());
+    dossier->attachments()->setTimeFormat(settings.getTimestampFormat());
     dossier->open();
 }
 
@@ -643,24 +646,6 @@ AirDossierInfo ChatForm::dossierInfo() const
         const QString date =
             info.locale.toString(verified.toLocalTime().date(), QLocale::LongFormat);
         info.verifiedDate = AirStrings::localDigits(date, info.locale);
-    }
-
-    // The files of the latest part of the conversation, newest first.
-    const size_t first = chatLog.getFirstIdx().get();
-    const size_t next = chatLog.getNextIdx().get();
-    const size_t start = std::max(first, next > DOSSIER_FILE_WINDOW ? next - DOSSIER_FILE_WINDOW : 0);
-    for (size_t index = next; index-- > start;) {
-        const ChatLogItem& item = chatLog.at(ChatLogIdx(index));
-        if (item.getContentType() != ChatLogItem::ContentType::fileTransfer) {
-            continue;
-        }
-        const ToxFile& file = item.getContentAsFile().file;
-        AirDossierFile entry;
-        entry.name = file.fileName;
-        // Only a finished file is on this computer to open.
-        entry.path = file.status == ToxFile::FINISHED ? file.filePath : QString();
-        entry.size = static_cast<qint64>(file.progress.getFileSize());
-        info.files.append(entry);
     }
     return info;
 }

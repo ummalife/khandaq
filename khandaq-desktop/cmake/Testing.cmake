@@ -255,6 +255,8 @@ auto_test(model exiftransform "" "")
 auto_test(model notificationgenerator "" "mock_library")
 auto_test(widget filesform "" "")
 auto_test(widget airdossier "" "")
+# KHANDAQ (parity MSG-14, 02.12.2026): Attachments over the dossiers, with the translations.
+auto_test(widget airattachmentspanel "" "")
 auto_test(widget airlistview "res/air.qrc" "") # the Plex faces
 auto_test(widget airnewcontact "" "")
 # KHANDAQ (links, task 11): the card a link opens; nothing without a tap.
@@ -299,6 +301,9 @@ auto_test(widget groupsystemrows "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(widget chatquotejump "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (voice knob, 29.11.2026): the knob of a voice note in the transcript drags, not selects.
 auto_test(widget chatvoiceknob "${${PROJECT_NAME}_RESOURCES}" "mock_library")
+# KHANDAQ (parity MSG-14, 02.12.2026): Attachments over a transcript: one player, and a file that
+# comes while it is open.
+auto_test(widget chatattachments "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (01.12.2026, inbox #107): a click on the picture of a photo, a video or a cell of an album.
 auto_test(widget chatpreviewclick "${${PROJECT_NAME}_RESOURCES};test/model/fixtures/videos.qrc"
           "mock_library")

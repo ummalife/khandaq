@@ -38,6 +38,7 @@
 #include "src/model/air/airreplyheads.h"
 #include "src/model/air/airsystemrow.h"
 #include "src/model/groupmessagedispatcher.h"
+#include "src/widget/air/airattachmentspanel.h"
 #include "src/widget/air/aircomposer.h"
 #include "src/widget/air/airgroupdossier.h"
 #include "src/widget/air/airgroupviews.h"
@@ -52,6 +53,7 @@
 #include "src/widget/groupwidget.h"
 #include "src/widget/style.h"
 #include "src/widget/tool/chatquotepreview.h"
+#include "src/widget/tool/imessageboxmanager.h"
 #include "src/widget/translator.h"
 #include "src/persistence/igroupsettings.h"
 #include "src/persistence/settings.h"
@@ -203,6 +205,15 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
     msgEdit->setObjectName("group");
 
     dossier = new AirGroupDossier(this);
+    // KHANDAQ (parity MSG-14, 02.12.2026): Attachments lists the files of the group in the order of
+    // its transcript, by time, and a file that comes while it is open; one opens as from the
+    // transcript, an executable after a question.
+    dossier->attachments()->follow(chatLog, true);
+    IMessageBoxManager* const messageBoxes = &messageBoxManager;
+    connect(dossier, &AirGroupDossier::fileOpenRequested, this,
+            [messageBoxes](const QString& path) {
+                messageBoxes->confirmExecutableOpen(QFileInfo(path));
+            });
     privateThread = new AirPrivateThread(this);
     connect(headWidget, &ChatFormHeader::dossierToggled, this, &GroupChatForm::toggleDossier);
     connect(dossier, &AirGroupDossier::openChanged, headWidget, &ChatFormHeader::setDossierOpen);
@@ -768,6 +779,7 @@ void GroupChatForm::toggleDossier()
     }
     privateThread->close();
     dossier->setInfo(dossierInfo());
+    dossier->attachments()->setTimeFormat(settings.getTimestampFormat());
     dossier->open();
 }
 

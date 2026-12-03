@@ -571,6 +571,8 @@ set(${PROJECT_NAME}_SOURCES
   src/video/videosurface.h
   src/widget/about/aboutfriendform.cpp
   src/widget/about/aboutfriendform.h
+  src/widget/air/airattachmentspanel.cpp
+  src/widget/air/airattachmentspanel.h
   src/widget/air/airband.cpp
   src/widget/air/airband.h
   src/widget/air/aircallparts.cpp

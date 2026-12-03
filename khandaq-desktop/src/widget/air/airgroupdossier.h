@@ -29,6 +29,7 @@
 #include <QSet>
 #include <QVector>
 
+class AirAttachmentsPanel;
 class AirButton;
 class AirInviteList;
 class AirNameCheck;
@@ -113,6 +114,11 @@ public:
     void setInfo(const AirGroupInfo& info);
     const AirGroupInfo& groupInfo() const;
     /**
+     * KHANDAQ (parity MSG-14, 02.12.2026): the panel "Files" of the history section opens over the
+     * dossier, as on iOS; the chat tells it where its files come from.
+     */
+    AirAttachmentsPanel* attachments() const;
+    /**
      * The menu of one member at globalPos: under their row here, and under their name in the
      * transcript (KHANDAQ 0.2.58). Write privately; Add to contacts, or Open the conversation and
      * Copy ID for a member who is a contact (KHANDAQ 26.11.2026: their key in the group adds
@@ -162,6 +168,8 @@ signals:
     /** KHANDAQ (parity GRP-06): each asked once; clearing folds the dossier. */
     void clearHistoryRequested();
     void removeSystemMessagesRequested();
+    /** KHANDAQ (parity MSG-14): a file of Attachments was opened, as from the transcript. */
+    void fileOpenRequested(const QString& path);
     /**
      * KHANDAQ (beta feedback 2026-11-22): a new name of ours in this group was typed, trimmed and
      * never empty; the field shows the one setInfo brings next. KHANDAQ (names, 30.11.2026): a name
@@ -267,6 +275,8 @@ private:
     QLabel* inviteWhy = nullptr;
 
     QLabel* historyTitle = nullptr;
+    AirButton* filesButton = nullptr;
+    AirAttachmentsPanel* attachmentsPanel = nullptr;
     AirButton* systemButton = nullptr;
     AirButton* clearButton = nullptr;
     QLabel* historyNote = nullptr;

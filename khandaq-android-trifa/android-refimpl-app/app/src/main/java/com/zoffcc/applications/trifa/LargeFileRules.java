@@ -26,6 +26,14 @@ final class LargeFileRules
     static final long V1_GROUP_CAP_BYTES = TRIFAGlobals.KHANDAQ_V1_FILE_TRANSFER_BYTES;
     /** TOX_MAX_NGC_FILE_AND_HEADER_SIZE 37000, less the header of a chunk (48). */
     static final int CHUNK_PAYLOAD = 36_952;
+    /**
+     * Whether this build sends a group file over 200 MiB, as the v2 offer. Off until the desktop and iOS take v2:
+     * section 3 has v2 go and come in one release. A build takes v2 either way. A constant of the build, not a setting;
+     * the last commit of the series turns it on.
+     */
+    static final boolean GROUP_V2_SEND = false;
+    /** The largest group file this build sends (groupSendCap): a constant, so TRIFAGlobals can copy it. */
+    static final long GROUP_SEND_CAP_BYTES = GROUP_V2_SEND ? CAP_BYTES : V1_GROUP_CAP_BYTES;
     static final long NOTICE_HOLD_MS = 10_000L;
     static final int NACK_REQUESTS = 24;
     static final long NACK_WINDOW_MS = 10L * 60L * 1000L;
@@ -83,6 +91,12 @@ final class LargeFileRules
     }
 
     /** The chunks of a group file of {@code sizeBytes}: 58,116 for 2 GiB. */
+    /** The largest group file a build sends: 2 GiB with v2 sending on, 200 MiB, the v1 cap, with it off. */
+    static long groupSendCap(final boolean v2Send)
+    {
+        return v2Send ? CAP_BYTES : V1_GROUP_CAP_BYTES;
+    }
+
     static long chunks(final long sizeBytes)
     {
         return (sizeBytes + CHUNK_PAYLOAD - 1L) / CHUNK_PAYLOAD;

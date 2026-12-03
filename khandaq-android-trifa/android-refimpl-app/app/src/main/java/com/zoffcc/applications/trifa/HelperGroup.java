@@ -6515,6 +6515,43 @@ public class HelperGroup
                 + group_identifier_short(group_identifier, false) + " gn=" + group_num);
     }
 
+    /**
+     * KHANDAQ (task 14, docs/LARGE-FILES.md section 3): a text that reads like the notice of a file over 200 MiB, whose
+     * BEGIN has not come, waits 10 s from when it came, and its notification with it. Then it is hidden when the BEGIN
+     * came meanwhile, and otherwise given to the receive path again, which takes it as any text (takeReleased), under
+     * the peer number its sender has then (LargeFileNotices.peerAtRelease).
+     */
+    private static void hold_large_file_notice(final long group_number, final long peer_id, final int message_type,
+                                               final String message_orig, final long length, final long message_id,
+                                               final String group_id, final String sender_pubkey,
+                                               final long came_at_ms)
+    {
+        final Runnable release = () -> TrifaToxService.tox_thread_tasks.run("ngc_notice_release", () -> {
+            if (LargeFileNotices.SHARED.release(group_id, sender_pubkey, message_orig, came_at_ms)
+                == LargeFileNotices.Fate.HIDE)
+            {
+                HelperGeneric.logI(TAG, "group_message_cb: held notice of a file we get, not shown gn=" + group_number);
+                return;
+            }
+            final long sender_now = LargeFileNotices.peerAtRelease(
+                    sender_pubkey, peer_id, tox_group_peer_get_public_key__wrapper(group_number, peer_id),
+                    () -> get_group_peernum_from_peer_pubkey(group_id, sender_pubkey));
+            if (sender_now < 0)
+            {
+                HelperGeneric.logI(TAG, "group_message_cb: held notice of a member who left, not shown gn="
+                                        + group_number);
+                return;
+            }
+            LargeFileNotices.SHARED.markReleased(group_number, sender_now, message_id, message_orig);
+            android_tox_callback_group_message_cb_method_wrapper(group_number, sender_now, message_type,
+                                                                 message_orig, length, message_id, false);
+        });
+        if ((main_handler_s == null) || !main_handler_s.postDelayed(release, LargeFileRules.NOTICE_HOLD_MS))
+        {
+            release.run();
+        }
+    }
+
     static void android_tox_callback_group_message_cb_method_wrapper(long group_number, long peer_id, int a_TOX_MESSAGE_TYPE, String message_orig, long length, long message_id, boolean is_private_message)
     {
         // HelperGeneric.logI(TAG, "android_tox_callback_group_message_cb_method_wrapper:gn=" + group_number + " peerid=" + peer_id +
@@ -6560,6 +6597,29 @@ public class HelperGroup
         {
             message_id_ = fourbytes_of_long_to_hex(message_id);
             check_group_message_sequence_gap(group_number, message_id);
+        }
+
+        // KHANDAQ (task 14, docs/LARGE-FILES.md section 3): the text that tells an old member to update Khandaq for a
+        // file over 200 MiB is hidden here, where the file comes, and waits 10 s for its BEGIN when that has not come.
+        if (!is_private_message && LargeFileNotices.looksLikeNotice(message_)
+            && !LargeFileNotices.SHARED.takeReleased(group_number, peer_id, message_id, message_))
+        {
+            final String notice_group_id = tox_group_by_groupnum__wrapper(group_number);
+            final long came_at_ms = System.currentTimeMillis();
+            final LargeFileNotices.Fate fate = LargeFileNotices.SHARED.textCame(notice_group_id,
+                                                                                sender_pubkey_for_echo, message_,
+                                                                                came_at_ms);
+            if (fate == LargeFileNotices.Fate.HIDE)
+            {
+                HelperGeneric.logI(TAG, "group_message_cb: notice of a file we get, not shown gn=" + group_number);
+                return;
+            }
+            if (fate == LargeFileNotices.Fate.HOLD)
+            {
+                hold_large_file_notice(group_number, peer_id, a_TOX_MESSAGE_TYPE, message_orig, length, message_id,
+                                       notice_group_id, sender_pubkey_for_echo, came_at_ms);
+                return;
+            }
         }
 
         boolean do_notification = true;
@@ -13571,6 +13631,15 @@ public class HelperGroup
                 byte[] text_byte_buf = Arrays.copyOfRange(data, header, (int)length);
                 String message_str = new String(text_byte_buf, StandardCharsets.UTF_8);
                 // HelperGeneric.logI(TAG,"handle_incoming_sync_group_message:message str=" + message_str);
+
+                // KHANDAQ (task 14, docs/LARGE-FILES.md section 3): nor the notice of a file over 200 MiB whose BEGIN
+                // came here at any time; history brings no BEGIN later, so such a text is not held.
+                if (LargeFileNotices.SHARED.syncedTextCame(group_identifier, original_sender_peerpubkey, message_str)
+                    == LargeFileNotices.Fate.HIDE)
+                {
+                    HelperGeneric.logI(TAG, "handle_incoming_sync_group_message: notice of a file we get, not kept");
+                    return;
+                }
 
                 // KHANDAQ (inbox #74): a text under a key we had in this group before the one we have now is ours, as
                 // the ledger of what we sent proves it, or nobody's; never a member's. Above the gate of K-01: neither

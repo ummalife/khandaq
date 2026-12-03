@@ -149,8 +149,9 @@ public class TRIFAGlobals
 
     final static long FT_OUTGOING_FILESIZE_BYTE_USE_STORAGE_FRAMEWORK =
             2 * 1024 * MiByte_BYTES; // above this size we need Storage Framework for outgoing FTs
-    // KHANDAQ (task 14): a group file goes in v1 packets only, so up to 200 MiB.
-    final static long FT_OUTGOING_FILESIZE_NGC_MAX_TOTAL = KHANDAQ_V1_FILE_TRANSFER_BYTES;
+    // KHANDAQ (task 14): a group file goes up to 200 MiB, in the packets every member takes, until this build sends the
+    // v2 offer of a larger one (LargeFileRules.GROUP_V2_SEND); then up to 2 GiB.
+    final static long FT_OUTGOING_FILESIZE_NGC_MAX_TOTAL = LargeFileRules.GROUP_SEND_CAP_BYTES;
     final static long FT_OUTGOING_FILESIZE_FRIEND_MAX_TOTAL = KHANDAQ_MAX_FILE_TRANSFER_BYTES;
 
     static boolean orbot_is_really_running = false;

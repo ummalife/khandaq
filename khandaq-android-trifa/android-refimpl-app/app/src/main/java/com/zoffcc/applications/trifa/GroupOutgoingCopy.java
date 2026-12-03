@@ -75,12 +75,23 @@ final class GroupOutgoingCopy
         {
             if (in != null)
             {
+                if (hashesWhileCopied(expectedBytes, LargeFileRules.GROUP_V2_SEND))
+                {
+                    in.hashing();
+                }
                 result = OutgoingFilePreparation.copy(in, OutgoingFilePreparation.partFileFor(copy, m.id), copy, cap,
                                                       job, bytes -> HelperGroup.notify_group_file_prepare_progress(
                                                               m.group_identifier, m.msg_id_hash));
                 if ((result.outcome == OutgoingFilePreparation.Outcome.FAILED) && (in.count > cap))
                 {
                     tooLarge = in.sizeToEnd(job);
+                }
+                if ((result.outcome == OutgoingFilePreparation.Outcome.DONE) && in.ended && (in.digest != null)
+                    && (NgcGroupFileTransfer.versionOf(result.bytes) == NgcGroupFileTransfer.VERSION_V2))
+                {
+                    // KHANDAQ (task 14): the hash its v2 offer names, taken from the bytes copied, not read again.
+                    GroupFileHashes.put(GroupFileHashes.G_OPTS, m.group_identifier, m.msg_id_hash,
+                                        new GroupFileHashes.Pair(in.digest.digest(), LargeFileOffer.NO_NOTICE));
                 }
             }
         }
@@ -100,12 +111,26 @@ final class GroupOutgoingCopy
         return new Ended(result, tooLarge);
     }
 
+    /**
+     * KHANDAQ (task 14): whether the copy of a file of {@code expectedBytes} takes its SHA-256 as it goes: with v2
+     * sending on ({@code v2Send}, LargeFileRules.GROUP_V2_SEND), a file that may be over 200 MiB, which goes as the v2
+     * offer with its hash (docs/LARGE-FILES.md section 3), and one whose size the provider did not give. A smaller one,
+     * and any with v2 sending off, costs no hash.
+     */
+    static boolean hashesWhileCopied(final long expectedBytes, final boolean v2Send)
+    {
+        return v2Send && ((expectedBytes <= 0L) || (NgcGroupFileTransfer.versionOf(expectedBytes)
+                                                    == NgcGroupFileTransfer.VERSION_V2));
+    }
+
     /** The picked file, its bytes counted as they are read. */
     static final class CountingInput extends FilterInputStream
     {
         long count;
         /** Its end was read: with no byte before it, the file is empty, not one that could not be read. */
         boolean ended;
+        /** The SHA-256 of the bytes read so far, once {@link #hashing} asked for it. */
+        java.security.MessageDigest digest;
 
         private CountingInput(final InputStream in)
         {
@@ -118,6 +143,13 @@ final class GroupOutgoingCopy
             return (in == null) ? null : new CountingInput(in);
         }
 
+        /** From now on the bytes read go into {@link #digest} too. */
+        CountingInput hashing()
+        {
+            digest = GroupFileHashes.sha256();
+            return this;
+        }
+
         @Override
         public int read() throws IOException
         {
@@ -125,6 +157,10 @@ final class GroupOutgoingCopy
             if (b >= 0)
             {
                 count++;
+                if (digest != null)
+                {
+                    digest.update((byte) b);
+                }
             }
             else
             {
@@ -140,6 +176,10 @@ final class GroupOutgoingCopy
             if (n > 0)
             {
                 count += n;
+                if (digest != null)
+                {
+                    digest.update(b, off, n);
+                }
             }
             else if (n < 0)
             {
@@ -151,6 +191,13 @@ final class GroupOutgoingCopy
         @Override
         public long skip(final long n) throws IOException
         {
+            if (digest != null)
+            {
+                // A hash needs every byte: skipped ones are read.
+                final byte[] buffer = new byte[(int) Math.min(OutgoingFilePreparation.CHUNK_BYTES, Math.max(1L, n))];
+                final int k = read(buffer, 0, (int) Math.min(buffer.length, Math.max(0L, n)));
+                return Math.max(0, k);
+            }
             final long k = super.skip(n);
             if (k > 0L)
             {

@@ -85,14 +85,14 @@ final class ChatBubbleUiHelper
         if (outgoing)
         {
             shape.setCornerRadii(new float[]{radius, radius, radius, radius, tail, tail, radius, radius});
-            shape.setColor(ContextCompat.getColor(context, R.color.tg_bubble_outgoing));
+            shape.setColor(ContextCompat.getColor(context, R.color.kq_bubble_own));
         }
         else
         {
             shape.setCornerRadii(new float[]{radius, radius, radius, radius, radius, radius, tail, tail});
-            shape.setColor(ContextCompat.getColor(context, R.color.tg_bubble_incoming));
-            final int stroke = ContextCompat.getColor(context, R.color.tg_bubble_incoming_stroke);
-            if (Color.alpha(stroke) > 0 && stroke != ContextCompat.getColor(context, R.color.tg_bubble_incoming))
+            shape.setColor(ContextCompat.getColor(context, R.color.kq_bubble_other));
+            final int stroke = ContextCompat.getColor(context, R.color.kq_line);
+            if (Color.alpha(stroke) > 0 && stroke != ContextCompat.getColor(context, R.color.kq_bubble_other))
             {
                 shape.setStroke((int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 1f,
                         context.getResources().getDisplayMetrics()), stroke);
@@ -346,12 +346,14 @@ final class ChatBubbleUiHelper
             return;
         }
         final Context context = textView.getContext();
-        final int textColor = ContextCompat.getColor(context, R.color.tg_bubble_text);
+        final int textColor = ContextCompat.getColor(context,
+                outgoing ? R.color.kq_bubble_own_ink : R.color.kq_bubble_other_ink);
         textView.setTextSize(TypedValue.COMPLEX_UNIT_PX,
                 context.getResources().getDimension(R.dimen.tg_bubble_text_size));
         textView.setTextColor(textColor);
         force_spannable_text_color(textView, textColor);
-        final int linkColor = ContextCompat.getColor(context, R.color.tg_bubble_link);
+        final int linkColor = ContextCompat.getColor(context,
+                outgoing ? R.color.kq_bubble_own_link : R.color.kq_bubble_other_link);
         textView.setMentionModeColor(linkColor);
         textView.setHashtagModeColor(linkColor);
         textView.setUrlModeColor(linkColor);
@@ -505,7 +507,7 @@ final class ChatBubbleUiHelper
     {
         if (peerPubkey == null || peerPubkey.compareTo("-1") == 0)
         {
-            return context.getResources().getColor(R.color.tg_chat_preview);
+            return ContextCompat.getColor(context, R.color.kq_ink_2);
         }
         return ChatColors.get_shade(
                 ChatColors.PeerAvatarColors[hash_to_bucket(peerPubkey, ChatColors.get_size())],
@@ -591,7 +593,7 @@ final class ChatBubbleUiHelper
         timeView.setTextSize(TypedValue.COMPLEX_UNIT_PX,
                 context.getResources().getDimension(R.dimen.tg_bubble_time_size));
         timeView.setTextColor(ContextCompat.getColor(context,
-                outgoing ? R.color.tg_bubble_time_outgoing : R.color.tg_bubble_time_incoming));
+                outgoing ? R.color.kq_bubble_own_meta : R.color.kq_bubble_other_meta));
         if (inlineInBubble)
         {
             final int timePadStart = (int) context.getResources().getDimension(R.dimen.tg_bubble_time_pad_start);
@@ -616,7 +618,7 @@ final class ChatBubbleUiHelper
         {
             return;
         }
-        emojiBar.setBackgroundColor(ContextCompat.getColor(emojiBar.getContext(), R.color.tg_chat_input_bar_bg));
+        emojiBar.setBackgroundColor(ContextCompat.getColor(emojiBar.getContext(), R.color.kq_surface));
     }
 
     static void apply_chat_input_field_theme(final TextView field)
@@ -626,8 +628,8 @@ final class ChatBubbleUiHelper
             return;
         }
         final Context context = field.getContext();
-        field.setTextColor(ContextCompat.getColor(context, R.color.tg_chat_input_text));
-        field.setHintTextColor(ContextCompat.getColor(context, R.color.tg_chat_input_hint));
+        field.setTextColor(ContextCompat.getColor(context, R.color.kq_ink));
+        field.setHintTextColor(ContextCompat.getColor(context, R.color.kq_ink_3));
         field.setBackgroundResource(android.R.color.transparent);
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP)
         {
@@ -651,9 +653,10 @@ final class ChatBubbleUiHelper
             return;
         }
 
-        final int bg = ContextCompat.getColor(context, R.color.tg_chat_header_bg);
-        final int titleColor = ContextCompat.getColor(context, R.color.tg_chat_header_title);
-        final int iconColor = ContextCompat.getColor(context, R.color.tg_chat_header_icon);
+        // Task 16: the roles of the Air header (AirChatPanel.styleHeader), not the green bar of before.
+        final int bg = ContextCompat.getColor(context, R.color.kq_surface);
+        final int titleColor = ContextCompat.getColor(context, R.color.kq_ink);
+        final int iconColor = ContextCompat.getColor(context, R.color.kq_ink);
 
         if (toolbar != null)
         {
@@ -1391,16 +1394,16 @@ final class ChatBubbleUiHelper
         quoteBlock.setVisibility(View.VISIBLE);
         if (quoteBar != null)
         {
-            quoteBar.setBackgroundColor(ContextCompat.getColor(context, R.color.tg_reply_quote_accent));
+            quoteBar.setBackgroundColor(ContextCompat.getColor(context, R.color.kq_line_strong));
         }
         // Task 16: on Android 8 and 9 the runs another of our faces draws carry a span of it (KqType).
         quoteName.setText(KqType.scripted(context, MessageReplyHelper.shownAuthor(context, replyMeta), KqType.SEMIBOLD));
-        quoteName.setTextColor(ContextCompat.getColor(context, R.color.tg_reply_quote_name));
+        quoteName.setTextColor(ContextCompat.getColor(context, R.color.kq_ink));
         // KHANDAQ (inbox #10, 27.11): the quote of a message deleted here says so, not what the message said.
         quoteText.setText(replyMeta.targetDeleted ? context.getString(R.string.chat_reply_deleted)
                           : KqType.scripted(context, MessageReplyHelper.quoteForDisplay(context, replyMeta.previewText, 160),
                                             KqType.REGULAR));
-        quoteText.setTextColor(ContextCompat.getColor(context, R.color.tg_reply_quote_text));
+        quoteText.setTextColor(ContextCompat.getColor(context, R.color.kq_ink_2));
         quoteBlock.setBackground(ContextCompat.getDrawable(context, R.drawable.bg_chat_reply_quote));
         if (replyMeta.targetDeleted)
         {

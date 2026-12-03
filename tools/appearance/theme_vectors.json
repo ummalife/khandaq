@@ -43,6 +43,92 @@
    "ratio": 1.818
   }
  ],
+ "auto_ink": [
+  {
+   "fill": "#ffffff",
+   "dark": "#000000",
+   "light": "#ffffff",
+   "ink": "#000000"
+  },
+  {
+   "fill": "#000000",
+   "dark": "#000000",
+   "light": "#ffffff",
+   "ink": "#ffffff"
+  },
+  {
+   "fill": "#808080",
+   "dark": "#000000",
+   "light": "#ffffff",
+   "ink": "#000000"
+  },
+  {
+   "fill": "#777777",
+   "dark": "#000000",
+   "light": "#ffffff",
+   "ink": "#000000"
+  },
+  {
+   "fill": "#6b7686",
+   "dark": "#000000",
+   "light": "#ffffff",
+   "ink": "#ffffff"
+  },
+  {
+   "fill": "#017d65",
+   "dark": "#000000",
+   "light": "#ffffff",
+   "ink": "#ffffff"
+  },
+  {
+   "fill": "#2a9d4b",
+   "dark": "#000000",
+   "light": "#ffffff",
+   "ink": "#000000"
+  },
+  {
+   "fill": "#e0a030",
+   "dark": "#000000",
+   "light": "#ffffff",
+   "ink": "#000000"
+  },
+  {
+   "fill": "#c0392b",
+   "dark": "#000000",
+   "light": "#ffffff",
+   "ink": "#ffffff"
+  },
+  {
+   "fill": "#5a3fb4",
+   "dark": "#000000",
+   "light": "#ffffff",
+   "ink": "#ffffff"
+  },
+  {
+   "fill": "#1f4e79",
+   "dark": "#000000",
+   "light": "#ffffff",
+   "ink": "#ffffff"
+  },
+  {
+   "fill": "#f0ecfb",
+   "dark": "#000000",
+   "light": "#ffffff",
+   "ink": "#000000"
+  },
+  {
+   "fill": "#d4a373",
+   "dark": "#000000",
+   "light": "#ffffff",
+   "ink": "#000000"
+  },
+  {
+   "fill": "#3a86ff",
+   "dark": "#000000",
+   "light": "#ffffff",
+   "ink": "#000000"
+  }
+ ],
  "oklch": [
   {
    "hex": "#ffffff",

@@ -32535,6 +32535,11 @@ static bool send_gc_oob_handshake_request(const GC_Chat *chat, GC_Connection *gc
     // peer out every 12 s. Set, not counted: a request sent again leaves it at 2.
     gcc_set_send_message_id(gconn, 2);
 
+    // KHANDAQ (gc oob handshake): the text by which scripts/check-gc-oob-handshake.py --binary tells a library
+    // built with this change. It does nothing at run time; the read keeps every linker from dropping it.
+    __attribute__((used)) static const char kq_gc_oob_send_id_marker[] = "khandaq-gc-oob-send-id-2";
+    (void)*(const volatile char *)kq_gc_oob_send_id_marker;
+
     return true;
 }
 

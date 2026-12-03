@@ -35,8 +35,18 @@ keeps the toxcore tests in the desktop build (auto_tests/group_oob_handshake_tes
 restart; auto_tests/group_saved_peer_address_test.c: a member that keeps the address of a peer that came back without
 one), and the names of the change in the version the macOS build stamps its toxcore with.
 
+A built library is checked with --binary. A release build drops toxcore's debug lines, so no log text tells the change;
+every copy holds a static text instead (kq_gc_oob_send_id_marker, BINARY_MARKER), which does nothing at run time and is
+read once where the message id is set after a request out of band, so that no linker drops it (--gc-sections,
+-dead_strip). A library built from a tree with the change holds it, and one built without it does not. The files to
+give it: libtoxcore.2.dylib in Khandaq.app/Contents/Frameworks (macOS), libtoxcore.so.2 in lib/ of the portable bundle
+and the .deb (Linux), libtoxcore.dll beside khandaq.exe (Windows), each slice of libjni-c-toxcore.so (Android), and the
+executable of the app in the archive or the .ipa, which links toxcore in (iOS; a Debug build puts it in
+Khandaq.debug.dylib).
+
     scripts/check-gc-oob-handshake.py
     scripts/check-gc-oob-handshake.py --self-test    # every check must catch the mutant made for it (CI)
+    scripts/check-gc-oob-handshake.py --binary FILE...
 """
 from __future__ import annotations
 
@@ -74,6 +84,9 @@ NATIVE_WIRING = "grep -c apply_khandaq_gc_oob_handshake.py /root/work/circle_scr
 NATIVE_LOOK = f"grep -q '{MARKER}' \"$tree/toxcore/group_chats.c\""
 NATIVE_LOOK_SAVED = "grep -q 'KHANDAQ (gc oob handshake, saved address)' \"$tree/toxcore/group_chats.c\""
 
+# The text of the marker: in every copy once, and in every library built from one.
+BINARY_MARKER = "khandaq-gc-oob-send-id-2"
+
 MACOS_DEPS = "scripts/build-macos-deps.sh"
 MACOS_STAMPS = ("gc-oob-handshake", "gc-oob-saved-address")
 
@@ -97,6 +110,12 @@ EDITS = (
 ESSENTIALS = (
     ("what goes after a request out of band starts at 2, set and not counted",
      "    gcc_set_send_message_id(gconn, 2);\n"
+     "\n"
+     "    // KHANDAQ (gc oob handshake): the text by which"),
+    ("the text that tells a library built with the change (--binary)",
+     f"    __attribute__((used)) static const char kq_gc_oob_send_id_marker[] = \"{BINARY_MARKER}\";\n"),
+    ("read where the message id is set, so that no linker drops the text",
+     "    (void)*(const volatile char *)kq_gc_oob_send_id_marker;\n"
      "\n"
      "    return true;\n"),
     ("a request out of band that did not go leaves the message id",
@@ -253,6 +272,29 @@ def problems_of(read: Read) -> tuple[list[str], list[tuple[str, str, str, str]],
     return problems + check_wiring(read) + check_macos_stamp(read) + check_tests(read), edits, desktop_ok
 
 
+def check_binaries(paths: list[str]) -> int:
+    """Whether each built library or executable holds the text of the marker, that is, was built with the change."""
+    marker = BINARY_MARKER.encode("ascii")
+    missing = 0
+    for name in paths:
+        path = Path(name)
+        if not path.is_file():
+            print(f"  - {name}: no such file")
+            missing += 1
+            continue
+        count = path.read_bytes().count(marker)
+        if count:
+            print(f"WITH the change: {name}")
+        else:
+            print(f"WITHOUT the change: {name}")
+            missing += 1
+    if missing:
+        print(f"{missing} of {len(paths)} file(s) were not built with the gc oob handshake change")
+        return 1
+    print(f"gc oob handshake: all {len(paths)} file(s) were built with the change")
+    return 0
+
+
 def self_test() -> int:
     """Each check must catch the mutant made for it, and the files as they are must pass."""
     read = read_from(ROOT)
@@ -278,13 +320,14 @@ def self_test() -> int:
         changed = without.replace(PREVIOUS_RUN, RUN + " ; " + PREVIOUS_RUN, 1)
         return lambda path: changed if path == rel else read(path)
 
-    set_id = "    gcc_set_send_message_id(gconn, 2);\n\n    return true;\n"
+    after_set = "    // KHANDAQ (gc oob handshake): the text by which"
+    set_id = "    gcc_set_send_message_id(gconn, 2);\n\n" + after_set
     mutants = (
         ("iOS leaves the message id at 1 after a request out of band",
-         mutant(f"{IOS_DIR}/group_chats.m", set_id, "    return true;\n"), "iOS:"),
+         mutant(f"{IOS_DIR}/group_chats.m", set_id, after_set), "iOS:"),
         ("iOS counts the message id up with every request out of band",
          mutant(f"{IOS_DIR}/group_chats.m", set_id,
-                "    gcc_set_send_message_id(gconn, gconn->send_message_id + 1);\n\n    return true;\n"), "iOS:"),
+                "    gcc_set_send_message_id(gconn, gconn->send_message_id + 1);\n\n" + after_set), "iOS:"),
         ("the amalgamation drops an old requester's acknowledgement, as before",
          mutant(f"{AMALGAMATION_DIR}/toxcore_amalgamation.c",
                 "    if (is_ack_of_old_oob_request(gconn, packet_type, message_id)) {\n", "    if (false) {\n"),
@@ -299,6 +342,12 @@ def self_test() -> int:
                 "                                        packet, (uint16_t)length) != 0) {\n        return false;\n",
                 "                                        packet, (uint16_t)length) != 0) {\n"),
          "desktop:"),
+        ("the desktop does not read the marker, so a linker may drop it",
+         mutant(DESKTOP_FILES["group_chats.c"], "    (void)*(const volatile char *)kq_gc_oob_send_id_marker;\n", ""),
+         "desktop:"),
+        ("the amalgamation without toxav names another marker",
+         mutant(f"{AMALGAMATION_DIR}/toxcore_amalgamation_no_toxav.c", f"\"{BINARY_MARKER}\";",
+                "\"khandaq-gc-oob\";"), "desktop amalgamation (no toxav):"),
         ("the desktop moves the message id past an old requester's acknowledgement",
          mutant(DESKTOP_FILES["group_chats.c"],
                 "        return gconn == nullptr || gc_send_message_ack(chat, gconn, message_id, GR_ACK_RECV);\n",
@@ -336,12 +385,30 @@ def self_test() -> int:
         if not any(problem.startswith(expected) for problem in found):
             failed.append(f"{name}: not caught (got {found or 'no problem'})")
 
+    # --binary: a file with the text passes, one without it and a missing one do not.
+    with tempfile.TemporaryDirectory() as tmp:
+        built = Path(tmp) / "with"
+        built.write_bytes(b"\0ELF\0" + BINARY_MARKER.encode("ascii") + b"\0")
+        old = Path(tmp) / "without"
+        old.write_bytes(b"\0ELF\0" + BINARY_MARKER[:-1].encode("ascii") + b"\0")
+        with open(Path(tmp) / "out", "w", encoding="utf-8") as out:
+            saved, sys.stdout = sys.stdout, out
+            try:
+                results = (check_binaries([str(built)]), check_binaries([str(built), str(old)]),
+                           check_binaries([str(Path(tmp) / "none")]))
+            finally:
+                sys.stdout = saved
+        if results != (0, 1, 1):
+            failed.append(f"--binary: a file with the text, one without it and a missing one gave {results}, "
+                          "expected (0, 1, 1)")
+
     if failed:
         print("FAIL: check-gc-oob-handshake.py self-test:", file=sys.stderr)
         for line in failed:
             print(f"  - {line}", file=sys.stderr)
         return 1
-    print(f"ok: check-gc-oob-handshake.py self-test, {len(mutants)} mutants caught")
+    print(f"ok: check-gc-oob-handshake.py self-test, {len(mutants)} mutants caught, --binary tells a file without "
+          "the change")
     return 0
 
 
@@ -365,7 +432,9 @@ def main() -> int:
 if __name__ == "__main__":
     if sys.argv[1:] == ["--self-test"]:
         sys.exit(self_test())
+    if sys.argv[1:2] == ["--binary"] and sys.argv[2:]:
+        sys.exit(check_binaries(sys.argv[2:]))
     if sys.argv[1:]:
-        print("usage: check-gc-oob-handshake.py [--self-test]", file=sys.stderr)
+        print("usage: check-gc-oob-handshake.py [--self-test | --binary FILE...]", file=sys.stderr)
         sys.exit(2)
     sys.exit(main())

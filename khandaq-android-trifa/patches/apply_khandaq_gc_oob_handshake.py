@@ -21,7 +21,9 @@
 #   it is handled and acknowledged without moving the message id, so that client's invite request, numbered 2, comes in
 #   order after it. No other peer sends a message 1 after a handshake.
 # A pair connects when either member has the change, whichever requests; two members both up to 0.2.99 do not, until
-# one of them is updated. Nothing new goes on the wire.
+# one of them is updated. Nothing new goes on the wire. A static text with no effect at run time
+# (kq_gc_oob_send_id_marker, read where the message id is set, so that no linker drops it) lets
+# scripts/check-gc-oob-handshake.py --binary tell each slice of libjni-c-toxcore.so built with the change.
 #
 # A guard, so that a member restored from its save does not depend on the request out of band alone
 # (copy_gc_saved_peer): a peer that came back out of band has no address on its new connection, and the address saved
@@ -73,6 +75,11 @@ REPL_OOB_REQUEST_SENT = ("    if (tcp_send_oob_packet_using_relay(chat->tcp_conn
                          "    // without an address, found by an announce without one, or on a client without UDP) never connected, and timed the\n"
                          "    // peer out every 12 s. Set, not counted: a request sent again leaves it at 2.\n"
                          "    gcc_set_send_message_id(gconn, 2);\n"
+                         "\n"
+                         "    // KHANDAQ (gc oob handshake): the text by which scripts/check-gc-oob-handshake.py --binary tells a library\n"
+                         "    // built with this change. It does nothing at run time; the read keeps every linker from dropping it.\n"
+                         "    __attribute__((used)) static const char kq_gc_oob_send_id_marker[] = \"khandaq-gc-oob-send-id-2\";\n"
+                         "    (void)*(const volatile char *)kq_gc_oob_send_id_marker;\n"
                          "\n"
                          "    return true;\n"
                          "}\n"

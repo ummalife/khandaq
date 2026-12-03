@@ -367,7 +367,7 @@ constexpr qint64 LocalStore::knownSeenStepMs;
 bool LocalStore::PrivateLine::operator==(const PrivateLine& other) const
 {
     return groupKey == other.groupKey && peerKey == other.peerKey && ours == other.ours
-           && text == other.text && date == other.date;
+           && text == other.text && date == other.date && waiting == other.waiting;
 }
 
 bool LocalStore::WaitingRequest::fromGroup() const
@@ -623,6 +623,7 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
         line.ours = fields.value(oursField).toBool();
         line.text = fields.value(textField).toString();
         line.date = static_cast<qint64>(fields.value(dateField).toDouble());
+        line.waiting = line.ours && fields.value(waitingField).toBool();
         addPrivateLine(line);
     }
     // Oldest first, through setEntryMarks: what is not a key or not marks stays out, and so does
@@ -896,6 +897,10 @@ QByteArray LocalStore::save() const
             fields.insert(oursField, line.ours);
             fields.insert(textField, line.text);
             fields.insert(dateField, static_cast<double>(line.date));
+            // KHANDAQ (UX-1, 03.12.2026, #110): only on one that waits; a build before it skips it.
+            if (line.waiting) {
+                fields.insert(waitingField, true);
+            }
             lines.append(fields);
         }
         root.insert(privateField, lines);
@@ -2300,6 +2305,7 @@ bool LocalStore::addPrivateLine(const PrivateLine& line)
     PrivateLine kept = line;
     kept.groupKey = normalizedKey(line.groupKey);
     kept.peerKey = normalizedKey(line.peerKey);
+    kept.waiting = line.ours && line.waiting;
     if (!isPublicKey(kept.groupKey) || !isPublicKey(kept.peerKey) || kept.text.isEmpty()) {
         return false;
     }
@@ -2318,6 +2324,33 @@ bool LocalStore::addPrivateLine(const PrivateLine& line)
         }
     }
     return true;
+}
+
+QVector<LocalStore::PrivateLine> LocalStore::waitingPrivateLines(const QString& groupKey) const
+{
+    const QString group = normalizedKey(groupKey);
+    QVector<PrivateLine> lines;
+    for (const PrivateLine& line : privateMessages) {
+        if (line.waiting && line.groupKey == group) {
+            lines.append(line);
+        }
+    }
+    return lines;
+}
+
+bool LocalStore::privateLineWent(const PrivateLine& line)
+{
+    PrivateLine wanted = line;
+    wanted.groupKey = normalizedKey(line.groupKey);
+    wanted.peerKey = normalizedKey(line.peerKey);
+    wanted.waiting = true;
+    for (PrivateLine& kept : privateMessages) {
+        if (kept == wanted) {
+            kept.waiting = false;
+            return true;
+        }
+    }
+    return false;
 }
 
 bool LocalStore::forgetGroup(const QString& groupKey)

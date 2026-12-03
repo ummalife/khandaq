@@ -184,6 +184,9 @@ private slots:
     void whatWaitsFailsWhenTheGroupIsLeft();
     void aMemberWhoJoinsInTheGraceHasItInFull();
     void aStreamOfJoinsDoesNotHoldWhatWaitsForGood();
+    void aTextWaitsWhileOurNodeIsNotOnline();
+    void whatWaitedGoesOnceTheMembersStopComingBack();
+    void aStreamOfMembersHoldsWhatWaitedNoLongerThanTheLongestTime();
     void aCaptionWaitsForTheOfferOfItsFile();
     void otherTextsDoNotWaitForACaption();
     void aCaptionGoesWhenItsFileEndsWithoutAnOffer();
@@ -936,6 +939,125 @@ void TestGroupMessageDispatcher::aStreamOfJoinsDoesNotHoldWhatWaitsForGood()
     }
     QCOMPARE(messageSender->sentTexts, texts({"Hello"}));
     QVERIFY(outgoingMessages.empty());
+}
+
+/**
+ * @brief KHANDAQ (UX-1, 03.12.2026): toxcore counts the group connected, and its members confirmed,
+ * for up to 58 s after our own node lost the network, and takes a text for nobody. While the node
+ * is not online every text waits here, shown and pending, and a member who joins sends nothing;
+ * once it is back they go in order, when the members stopped coming.
+ */
+void TestGroupMessageDispatcher::aTextWaitsWhileOurNodeIsNotOnline()
+{
+    constexpr int quietMs = 150;
+    GroupMessageDispatcher dispatcher(*g, *messageProcessor, *coreIdHandler, *messageSender,
+                                      *groupSettings, testGraceMs,
+                                      GroupMessageDispatcher::captionStillMs,
+                                      GroupMessageDispatcher::captionLongestMs, quietMs, 60 * 1000);
+    int shown = 0;
+    int complete = 0;
+    connect(&dispatcher, &GroupMessageDispatcher::messageSent, this, [&shown] { ++shown; });
+    connect(&dispatcher, &GroupMessageDispatcher::messageComplete, this,
+            [&complete] { ++complete; });
+    QVERIFY(messageSender->ready);
+
+    dispatcher.setSelfOnline(false);
+    dispatcher.sendMessage(false, "Salam");
+    dispatcher.sendMessage(true, "waves");
+    QVERIFY(messageSender->sentTexts.empty());
+    QCOMPARE(shown, 2);
+    QCOMPARE(complete, 0);
+    memberJoins(*groupQuery, *g, *messageSender);
+    groupQuery->setOthers(3);
+    g->regeneratePeerList();
+    QTest::qWait(testGraceMs * 4);
+    QVERIFY(messageSender->sentTexts.empty());
+    dispatcher.sendMessage(false, "Again");
+    QVERIFY(messageSender->sentTexts.empty());
+    QCOMPARE(messageSender->numSentActions, size_t{0});
+
+    QElapsedTimer back;
+    back.start();
+    qint64 wentMs = -1;
+    connect(&dispatcher, &GroupMessageDispatcher::messageComplete, this,
+            [&back, &wentMs] { wentMs = back.elapsed(); });
+    dispatcher.setSelfOnline(true);
+    QVERIFY(messageSender->sentTexts.empty());
+    QTRY_COMPARE_WITH_TIMEOUT(messageSender->sentTexts, texts({"Salam", "Again"}), waitMs);
+    QCOMPARE(messageSender->numSentActions, size_t{1});
+    QCOMPARE(complete, 3);
+    // A coarse QTimer may fire up to 5 % early.
+    QVERIFY2(wentMs >= quietMs * 9 / 10, qPrintable(QString::number(wentMs)));
+
+    // Settled: a text goes at once again.
+    dispatcher.sendMessage(false, "Now");
+    QCOMPARE(messageSender->sentTexts.back(), QStringLiteral("Now"));
+}
+
+/**
+ * @brief KHANDAQ (UX-1, 03.12.2026, #109): a member who comes back after our own node puts what
+ * waited off by the quiet time from when they came: toxcore sends it to the members it confirmed
+ * by then only.
+ */
+void TestGroupMessageDispatcher::whatWaitedGoesOnceTheMembersStopComingBack()
+{
+    constexpr int quietMs = 300;
+    GroupMessageDispatcher dispatcher(*g, *messageProcessor, *coreIdHandler, *messageSender,
+                                      *groupSettings, testGraceMs,
+                                      GroupMessageDispatcher::captionStillMs,
+                                      GroupMessageDispatcher::captionLongestMs, quietMs, 60 * 1000);
+    dispatcher.setSelfOnline(false);
+    dispatcher.sendMessage(false, "Hello");
+    groupQuery->setAsEmptyGroup();
+    g->regeneratePeerList();
+
+    QElapsedTimer sinceLast;
+    qint64 wentMs = -1;
+    connect(&dispatcher, &GroupMessageDispatcher::messageComplete, this,
+            [&sinceLast, &wentMs] { wentMs = sinceLast.elapsed(); });
+    dispatcher.setSelfOnline(true);
+    QTest::qWait(quietMs / 3);
+    memberJoins(*groupQuery, *g, *messageSender);
+    QTest::qWait(quietMs / 3);
+    groupQuery->setOthers(2);
+    g->regeneratePeerList();
+    sinceLast.start();
+    QVERIFY(messageSender->sentTexts.empty());
+
+    QTRY_COMPARE_WITH_TIMEOUT(messageSender->sentTexts, texts({"Hello"}), waitMs);
+    QVERIFY2(wentMs >= quietMs * 9 / 10, qPrintable(QString::number(wentMs)));
+}
+
+/**
+ * @brief KHANDAQ (UX-1, 03.12.2026, #109): members who keep coming back hold what waited no longer
+ * than the longest time after our own node came back.
+ */
+void TestGroupMessageDispatcher::aStreamOfMembersHoldsWhatWaitedNoLongerThanTheLongestTime()
+{
+    constexpr int quietMs = 400;
+    constexpr int longestMs = 1000;
+    GroupMessageDispatcher dispatcher(*g, *messageProcessor, *coreIdHandler, *messageSender,
+                                      *groupSettings, testGraceMs,
+                                      GroupMessageDispatcher::captionStillMs,
+                                      GroupMessageDispatcher::captionLongestMs, quietMs, longestMs);
+    dispatcher.setSelfOnline(false);
+    dispatcher.sendMessage(false, "Hello");
+
+    QElapsedTimer back;
+    back.start();
+    qint64 wentMs = -1;
+    connect(&dispatcher, &GroupMessageDispatcher::messageComplete, this,
+            [&back, &wentMs] { wentMs = back.elapsed(); });
+    dispatcher.setSelfOnline(true);
+    // One more member each quarter of the quiet time: never quiet for long enough.
+    for (uint32_t others = 2; messageSender->sentTexts.empty() && back.elapsed() < waitMs;
+         ++others) {
+        groupQuery->setOthers(others);
+        g->regeneratePeerList();
+        QTest::qWait(quietMs / 4);
+    }
+    QCOMPARE(messageSender->sentTexts, texts({"Hello"}));
+    QVERIFY2(wentMs >= longestMs * 9 / 10, qPrintable(QString::number(wentMs)));
 }
 
 /**

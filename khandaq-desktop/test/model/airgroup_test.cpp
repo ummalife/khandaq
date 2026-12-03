@@ -60,6 +60,8 @@ private slots:
     void searchByNameIgnoresCaseAndMarks();
     void authorOfAnEntryIsFoundByTheirKey();
     void memberRowSaysTheRoleAndThePresence();
+    void membersSayNoPresenceWhileOurNodeIsNotOnline();
+    void whatWaitedGoesOnceTheMembersStopComingBack();
     void toneFollowsTheGroupKeyWhenKnown();
     void headerAndHintCountTheMembersAndTheOnesOnline();
     void everyoneOnlineNobodyOnlineAloneAndNotConnected();
@@ -85,6 +87,7 @@ private slots:
     void aPrivateMessageHoldsOneByteLessThanAGroupMessage();
     void groupKeyIsCleanedLikeAnIdOfItsOwnLength();
     void privateMessagesStayOnThisDeviceUntilTheGroupIsLeft();
+    void aPrivateMessageThatWaitsIsKeptUntilItGoes();
     void membersKnownFromBeforeAreShownOfflineAfterAStart();
     void membersKnownInAGroupStayOnThisDeviceUntilTheyOrYouLeave();
     void aKnownMemberIsNamedByTheirKeyInTheirGroupOnly();
@@ -420,6 +423,98 @@ void TestAirGroup::memberRowSaysTheRoleAndThePresence()
              QStringLiteral("участник, не в сети"));
 }
 
+/**
+ * KHANDAQ (UX-1, 03.12.2026, head-and-field, "Our own node is off or connecting"): toxcore counts
+ * the members online for a while after the network goes. While our own node is not online nobody
+ * but us is online, the members stand by role and name, and a row says the role alone.
+ */
+void TestAirGroup::membersSayNoPresenceWhileOurNodeIsNotOnline()
+{
+    using Air::GroupRole;
+    const QVector<Air::GroupMember> roster{
+        member(1, QStringLiteral("Zaid"), GroupRole::Member, true),
+        member(2, QStringLiteral("Amina"), GroupRole::Member),
+        member(3, QStringLiteral("You"), GroupRole::Moderator, true, true),
+        member(4, QStringLiteral("Bilal"), GroupRole::Founder, true),
+    };
+    QCOMPARE(Air::membersWhileOwnNode(roster, true), roster);
+    const QVector<Air::GroupMember> unknown = Air::membersWhileOwnNode(roster, false);
+    QCOMPARE(unknown.size(), roster.size());
+    for (const Air::GroupMember& one : unknown) {
+        QCOMPARE(one.online, one.isSelf);
+    }
+    QCOMPARE(names(Air::sortedRoster(unknown)),
+             (QStringList{"Bilal", "You", "Amina", "Zaid"}));
+    QVERIFY(Air::reachableNow(unknown).isEmpty());
+
+    QCOMPARE(AirStrings::groupMemberStatusText(unknown.at(0), false), QStringLiteral("member"));
+    QCOMPARE(AirStrings::groupMemberStatusText(roster.at(3), false), QStringLiteral("founder"));
+    QCOMPARE(AirStrings::groupMemberStatusText(roster.at(3)), QStringLiteral("founder, online"));
+    use(QStringLiteral("ru"));
+    QCOMPARE(AirStrings::groupMemberStatusText(roster.at(3), false), QStringLiteral("основатель"));
+}
+
+/**
+ * KHANDAQ (UX-1, 03.12.2026, #109): toxcore sends a group packet only to the members it confirms
+ * at that moment, and they come back one by one after our own node does. What waited goes once
+ * their count has not grown for 3 s, or 15 s after the node came back; a member who comes after
+ * that holds nothing back, and one who goes is no member who came.
+ */
+void TestAirGroup::whatWaitedGoesOnceTheMembersStopComingBack()
+{
+    QCOMPARE(Air::NodeReturn::quietMs, qint64{3000});
+    QCOMPARE(Air::NodeReturn::longestMs, qint64{15000});
+
+    Air::NodeReturn node;
+    // Online until told otherwise.
+    QVERIFY(node.isOnline());
+    QVERIFY(node.settled(0));
+    node.setOnline(false, 1000);
+    QVERIFY(!node.isOnline());
+    QVERIFY(!node.settled(1000));
+    QCOMPARE(node.leftMs(100000), qint64{-1});
+    node.setMembers(5, 2000);
+    QVERIFY(!node.settled(60000));
+
+    // Back at 10 s: three quiet seconds, the first count telling of those already there.
+    node.setOnline(true, 10000);
+    QCOMPARE(node.leftMs(10000), qint64{3000});
+    node.setMembers(2, 10000);
+    QVERIFY(!node.settled(12999));
+    // One more at 12 s, and one fewer at 14 s: only the one who came puts it off.
+    node.setMembers(3, 12000);
+    QCOMPARE(node.leftMs(12000), qint64{3000});
+    node.setMembers(2, 14000);
+    QCOMPARE(node.leftMs(14000), qint64{1000});
+    QVERIFY(!node.settled(14999));
+    QVERIFY(node.settled(15000));
+    QCOMPARE(node.leftMs(15000), qint64{0});
+    // Settled: a member who comes now holds nothing back.
+    node.setMembers(3, 15500);
+    QVERIFY(node.settled(15500));
+    // The same state again changes nothing.
+    node.setOnline(true, 16000);
+    QVERIFY(node.settled(16000));
+
+    // A stream of members after the next return: 15 s at the most.
+    node.setOnline(false, 20000);
+    node.setOnline(true, 30000);
+    for (int i = 1; i <= 7; ++i) {
+        node.setMembers(i, 30000 + i * 2000);
+        QVERIFY(!node.settled(30000 + i * 2000));
+    }
+    QCOMPARE(node.leftMs(44000), qint64{1000});
+    QVERIFY(!node.settled(44999));
+    QVERIFY(node.settled(45000));
+
+    // The times the tests of the dispatchers take.
+    Air::NodeReturn quick(40, 200);
+    quick.setOnline(false, 0);
+    quick.setOnline(true, 100);
+    QCOMPARE(quick.leftMs(100), qint64{40});
+    QVERIFY(quick.settled(140));
+}
+
 void TestAirGroup::toneFollowsTheGroupKeyWhenKnown()
 {
     QCOMPARE(member(1, QStringLiteral("Amina"), Air::GroupRole::Member, false, false,
@@ -497,27 +592,27 @@ void TestAirGroup::everyoneOnlineNobodyOnlineAloneAndNotConnected()
     QVERIFY(Air::GroupHint::make(offline).sendWaits());
     QCOMPARE(AirStrings::groupHintText(Air::GroupHint::make(offline), offline),
              QStringLiteral("No connection to the group: you can send once it connects"));
-    // Without a connection to the group, the line says when our own node is the reason; Send
-    // waits all the same.
+    // Without a connection to the group, the line says when our own node is the reason.
+    // KHANDAQ (UX-1, 03.12.2026): and what is sent then waits in transit, with the dot of waiting,
+    // as in a person's chat: Send lets it go into the wait (GroupMessageDispatcher::setSelfOnline).
     const Air::GroupHint selfConnecting = Air::GroupHint::make(offline, Air::NetworkState::Connecting);
     QCOMPARE(selfConnecting.kind, Kind::SelfConnecting);
-    QCOMPARE(selfConnecting.dot, Air::ComposeHint::Dot::None);
-    QVERIFY(selfConnecting.sendWaits());
-    QCOMPARE(
-        AirStrings::groupHintText(selfConnecting, offline),
-        QStringLiteral(
-            "No connection to the group: the app is connecting. You can send once it connects"));
+    QCOMPARE(selfConnecting.dot, Air::ComposeHint::Dot::Transit);
+    QVERIFY(!selfConnecting.sendWaits());
+    QCOMPARE(AirStrings::groupHintText(selfConnecting, offline),
+             QStringLiteral("Waits in transit: the app is connecting. It will go on its own"));
     // KHANDAQ (28.11.2026, C5): on a restricted network the app keeps connecting, more slowly.
     const Air::GroupHint selfRestricted =
         Air::GroupHint::make(offline, Air::NetworkState::Restricted);
     QCOMPARE(selfRestricted.kind, Kind::SelfConnecting);
-    QVERIFY(selfRestricted.sendWaits());
+    QVERIFY(!selfRestricted.sendWaits());
     const Air::GroupHint selfOffline = Air::GroupHint::make(offline, Air::NetworkState::Offline);
     QCOMPARE(selfOffline.kind, Kind::SelfOffline);
-    QVERIFY(selfOffline.sendWaits());
+    QCOMPARE(selfOffline.dot, Air::ComposeHint::Dot::Transit);
+    QVERIFY(!selfOffline.sendWaits());
     QCOMPARE(AirStrings::groupHintText(selfOffline, offline),
-             QStringLiteral("No connection to the group: this computer has no network. You can "
-                            "send once it is back"));
+             QStringLiteral("Waits in transit: this computer has no network. "
+                            "It will go on its own"));
     QCOMPARE(Air::GroupHint::make(offline, Air::NetworkState::Relay).kind, Kind::Offline);
     // KHANDAQ (UX-1, 02.12.2026): our own node first. toxcore counts a group connected, and its
     // members online, for a while after the network goes: the line said "All 6 get it now" and
@@ -526,12 +621,19 @@ void TestAirGroup::everyoneOnlineNobodyOnlineAloneAndNotConnected()
     QCOMPARE(Air::GroupHint::make(all, Air::NetworkState::Connecting).kind, Kind::SelfConnecting);
     QCOMPARE(Air::GroupHint::make(all, Air::NetworkState::Restricted).kind, Kind::SelfConnecting);
     QCOMPARE(Air::GroupHint::make(all, Air::NetworkState::Offline).dot,
-             Air::ComposeHint::Dot::None);
-    QVERIFY(Air::GroupHint::make(all, Air::NetworkState::Offline).sendWaits());
-    QVERIFY(Air::GroupHint::make(all, Air::NetworkState::Connecting).sendWaits());
-    QCOMPARE(AirStrings::groupHintText(Air::GroupHint::make(all, Air::NetworkState::Offline), all),
-             QStringLiteral("No connection to the group: this computer has no network. You can "
-                            "send once it is back"));
+             Air::ComposeHint::Dot::Transit);
+    QVERIFY(!Air::GroupHint::make(all, Air::NetworkState::Offline).sendWaits());
+    QVERIFY(!Air::GroupHint::make(all, Air::NetworkState::Connecting).sendWaits());
+    const Air::GroupHint allOffline = Air::GroupHint::make(all, Air::NetworkState::Offline);
+    QCOMPARE(AirStrings::groupHintText(allOffline, all),
+             QStringLiteral("Waits in transit: this computer has no network. "
+                            "It will go on its own"));
+    // The words of a person's chat, in every language.
+    QCOMPARE(AirStrings::groupHintText(allOffline, all),
+             AirStrings::composeHintText(
+                 Air::ComposeHint::make(false, true, Air::Reach::direct(),
+                                        Air::NetworkState::Offline, false),
+                 QStringLiteral("Amina")));
     QCOMPARE(Air::GroupHint::make(all, Air::NetworkState::Relay).kind, Kind::All);
     QCOMPARE(Air::GroupHint::make(all, Air::NetworkState::Direct).kind, Kind::All);
     // Someone gets it now: Send goes.
@@ -551,13 +653,13 @@ void TestAirGroup::everyoneOnlineNobodyOnlineAloneAndNotConnected()
                  "Больше никого нет в сети: отправить получится, когда кто-нибудь появится"));
     QCOMPARE(AirStrings::groupHintText(Air::GroupHint::make(offline), offline),
              QStringLiteral("Нет связи с группой: отправить получится, когда связь появится"));
+    // KHANDAQ (UX-1, 03.12.2026): what is sent waits in transit, in the words of a person's chat.
     QCOMPARE(AirStrings::groupHintText(selfConnecting, offline),
-             QStringLiteral("Нет связи с группой: приложение подключается. Отправить получится, "
-                            "когда связь появится"));
-    QCOMPARE(
-        AirStrings::groupHintText(selfOffline, offline),
-        QStringLiteral(
-            "Нет связи с группой: у компьютера нет сети. Отправить получится, когда она появится"));
+             AirStrings::text(AirStrings::Text::ComposeHintSelfConnecting));
+    QCOMPARE(AirStrings::groupHintText(selfOffline, offline),
+             AirStrings::text(AirStrings::Text::ComposeHintSelfOffline));
+    QVERIFY(AirStrings::groupHintText(selfOffline, offline)
+                .startsWith(QStringLiteral("Подождёт в пути")));
 }
 
 void TestAirGroup::countsNeverContradictEachOther()
@@ -1245,6 +1347,70 @@ void TestAirGroup::groupKeyIsCleanedLikeAnIdOfItsOwnLength()
     const Air::IdFieldState whole =
         Air::IdFieldState::regroup(groupKey + QStringLiteral("FFFF"), 68, Air::toxKeyHexLength);
     QCOMPARE(whole.text, Air::keyGroups(groupKey).join(QLatin1Char(' ')));
+}
+
+/**
+ * KHANDAQ (UX-1, 03.12.2026, #110): a private message of ours sent while our own node is not
+ * online waits on this device, after a restart too, and goes in the order written; one that went
+ * waits no more. Only ours wait, and a build before this one reads the line as any other.
+ */
+void TestAirGroup::aPrivateMessageThatWaitsIsKeptUntilItGoes()
+{
+    using Air::LocalStore;
+    const QDateTime now = QDateTime::fromMSecsSinceEpoch(1800000000000);
+    LocalStore store;
+    LocalStore::PrivateLine first;
+    first.groupKey = groupKey.toLower();
+    first.peerKey = peerKey;
+    first.ours = true;
+    first.text = QStringLiteral("Salam, shall we meet after Asr?");
+    first.date = now.toMSecsSinceEpoch();
+    first.waiting = true;
+    QVERIFY(store.addPrivateLine(first));
+    LocalStore::PrivateLine second = first;
+    second.peerKey = otherPeerKey;
+    second.text = QStringLiteral("And you?");
+    second.date += 1000;
+    QVERIFY(store.addPrivateLine(second));
+    LocalStore::PrivateLine theirs = first;
+    theirs.ours = false;
+    theirs.text = QStringLiteral("Theirs never waits");
+    theirs.date += 2000;
+    QVERIFY(store.addPrivateLine(theirs));
+    LocalStore::PrivateLine went = first;
+    went.waiting = false;
+    went.text = QStringLiteral("Went at once");
+    went.date += 3000;
+    QVERIFY(store.addPrivateLine(went));
+
+    LocalStore reloaded;
+    reloaded.load(store.save(), now);
+    QVector<LocalStore::PrivateLine> waiting = reloaded.waitingPrivateLines(groupKey);
+    QCOMPARE(waiting.size(), 2);
+    QCOMPARE(waiting.at(0).text, first.text);
+    QCOMPARE(waiting.at(0).groupKey, groupKey);
+    QCOMPARE(waiting.at(1).text, second.text);
+    QVERIFY(reloaded.waitingPrivateLines(otherPeerKey).isEmpty());
+    const QVector<LocalStore::PrivateLine> lines = reloaded.privateLines(groupKey, peerKey);
+    QCOMPARE(lines.size(), 3);
+    QVERIFY(lines.at(0).waiting);
+    QVERIFY(!lines.at(1).waiting);
+    QVERIFY(!lines.at(2).waiting);
+    // Written only on the lines that wait.
+    QCOMPARE(store.save().count("\"waiting\""), 2);
+
+    QVERIFY(reloaded.privateLineWent(waiting.at(0)));
+    QVERIFY(!reloaded.privateLineWent(waiting.at(0)));
+    waiting = reloaded.waitingPrivateLines(groupKey);
+    QCOMPARE(waiting.size(), 1);
+    QCOMPARE(waiting.at(0).text, second.text);
+    LocalStore again;
+    again.load(reloaded.save(), now);
+    QCOMPARE(again.waitingPrivateLines(groupKey).size(), 1);
+    QVERIFY(!again.privateLines(groupKey, peerKey).at(0).waiting);
+    // Leaving the group takes them along.
+    QVERIFY(again.forgetGroup(groupKey));
+    QVERIFY(again.waitingPrivateLines(groupKey).isEmpty());
 }
 
 void TestAirGroup::privateMessagesStayOnThisDeviceUntilTheGroupIsLeft()

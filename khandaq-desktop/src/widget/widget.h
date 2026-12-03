@@ -717,6 +717,12 @@ private:
      */
     void joinCommunity();
     /**
+     * KHANDAQ (UX-1, 03.12.2026): our own node came online or went (Core::connected,
+     * Core::disconnected): every conversation's messages wait while it is not
+     * (FriendMessageDispatcher::setSelfOnline, GroupMessageDispatcher::setSelfOnline).
+     */
+    void setOwnNodeOnline(bool online);
+    /**
      * KHANDAQ (0.2.60): sends the invitations kept for contacts who were offline, to those online
      * now (AirLocal::outgoingInvites): when one comes online, and every outgoingInviteRetryMs.
      */
@@ -895,6 +901,8 @@ private:
 
     QMap<GroupId, GroupWidget*> groupWidgets;
     QMap<GroupId, std::shared_ptr<GroupMessageDispatcher>> groupMessageDispatchers;
+    /** KHANDAQ (UX-1, 03.12.2026): whether our own node is online, as Core said it last. */
+    bool ownNodeOnline = false;
 
     // Stop gap method of linking our group messages back to a group id.
     // Eventual goal is to have a notification manager that works on

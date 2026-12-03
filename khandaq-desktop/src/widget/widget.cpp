@@ -1196,6 +1196,7 @@ void Widget::onCoreChanged(Core& core_)
 
 void Widget::onConnected()
 {
+    setOwnNodeOnline(true);
     ui->statusButton->setEnabled(true);
     emit core->statusSet(core->getStatus());
     joinCommunity();
@@ -1225,8 +1226,20 @@ void Widget::joinCommunity()
 
 void Widget::onDisconnected()
 {
+    setOwnNodeOnline(false);
     ui->statusButton->setEnabled(false);
     emit core->statusSet(Status::Status::Offline);
+}
+
+void Widget::setOwnNodeOnline(bool online)
+{
+    ownNodeOnline = online;
+    for (const auto& dispatcher : friendMessageDispatchers) {
+        dispatcher->setSelfOnline(online);
+    }
+    for (const auto& dispatcher : groupMessageDispatchers) {
+        dispatcher->setSelfOnline(online);
+    }
 }
 
 void Widget::onStatusSet(Status::Status status)
@@ -2023,6 +2036,8 @@ void Widget::addFriend(uint32_t friendId, const ToxPk& friendPk)
     auto messageProcessor = MessageProcessor(*sharedMessageProcessorParams);
     auto friendMessageDispatcher =
         std::make_shared<FriendMessageDispatcher>(*newfriend, std::move(messageProcessor), *core, *core->getExt());
+    // KHANDAQ (UX-1, 03.12.2026): before the history sends what waited (ChatHistory).
+    friendMessageDispatcher->setSelfOnline(ownNodeOnline);
 
     // Note: We do not have to connect the message dispatcher signals since
     // ChatHistory hooks them up in a very specific order
@@ -5221,6 +5236,8 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId)
     auto messageDispatcher =
         std::make_shared<GroupMessageDispatcher>(*newgroup, std::move(messageProcessor), *core,
                                                  *core, settings);
+    // KHANDAQ (UX-1, 03.12.2026): before the history sends what waited (ChatHistory).
+    messageDispatcher->setSelfOnline(ownNodeOnline);
 
     auto history = profile.getHistory();
     // Note: We do not have to connect the message dispatcher signals since

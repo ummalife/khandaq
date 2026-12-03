@@ -223,11 +223,32 @@ void FriendMessageDispatcher::onExtReceiptReceived(uint64_t receiptId)
 void FriendMessageDispatcher::onFriendOnlineOfflineChanged(const ToxPk& friendPk, bool isOnline)
 {
     std::ignore = friendPk;
-    if (isOnline) {
-        auto messagesToResend = offlineMsgEngine.removeAllMessages();
-        for (auto const& message : messagesToResend) {
-            sendProcessedMessage(message.message, message.callback, message.tag);
-        }
+    if (isOnline && selfOnline) {
+        resendWaiting();
+    }
+}
+
+void FriendMessageDispatcher::setSelfOnline(bool online)
+{
+    const bool back = online && !selfOnline;
+    selfOnline = online;
+    if (back && Status::isOnline(f.getStatus())) {
+        // The friend stayed online for toxcore while our node was away: no reconnect of theirs
+        // sends what waited.
+        resendWaiting();
+    }
+}
+
+bool FriendMessageDispatcher::reachable() const
+{
+    return selfOnline && Status::isOnline(f.getStatus());
+}
+
+void FriendMessageDispatcher::resendWaiting()
+{
+    auto messagesToResend = offlineMsgEngine.removeAllMessages();
+    for (auto const& message : messagesToResend) {
+        sendProcessedMessage(message.message, message.callback, message.tag);
     }
 }
 
@@ -244,7 +265,7 @@ void FriendMessageDispatcher::sendProcessedMessage(Message const& message,
         return;
     }
 
-    if (!Status::isOnline(f.getStatus())) {
+    if (!reachable()) {
         offlineMsgEngine.addUnsentMessage(message, onOfflineMsgComplete, tag);
         return;
     }
@@ -360,7 +381,7 @@ OfflineMsgEngine::CompletionFn FriendMessageDispatcher::wrapWithReceiptTimeout(
                                return;
                            }
 
-                           if (!Status::isOnline(f.getStatus())) {
+                           if (!reachable()) {
                                // The engine keeps waiting for this receipt; the reconnect sends
                                // the message again under a new receipt, with a wait of its own.
                                return;

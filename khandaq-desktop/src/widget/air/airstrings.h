@@ -386,8 +386,6 @@ enum class Text
     GroupHeaderOpenNone,
     GroupHeaderOpenOffline,
     GroupHintOffline,
-    GroupHintSelfConnecting,
-    GroupHintSelfOffline,
     GroupHintAlone,
     GroupHintNobody,
     GroupHintOneOther,
@@ -1462,8 +1460,11 @@ QString groupAskUnavailableText(Air::ComposeRight right, bool nobodyToAsk);
  * over the limit. The field of the group itself counts with composeCounterText.
  */
 QString groupCounterText(int left);
-/** The second line of a member row: the role, then online or offline. */
-QString groupMemberStatusText(const Air::GroupMember& member);
+/**
+ * The second line of a member row: the role, then online or offline. KHANDAQ (UX-1, 03.12.2026):
+ * the role alone with presenceKnown false, while our own node is not online.
+ */
+QString groupMemberStatusText(const Air::GroupMember& member, bool presenceKnown = true);
 /** The verb of an action on a member, as the menu and the confirmation button say it. */
 QString memberActionText(Air::MemberAction action);
 /** The question before it, starting with the name so no language has to decline it. */

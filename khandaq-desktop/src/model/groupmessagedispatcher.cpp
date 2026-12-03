@@ -36,15 +36,22 @@ GroupMessageDispatcher::GroupMessageDispatcher(Group& g_, MessageProcessor proce
                                                ICoreIdHandler& idHandler_,
                                                ICoreGroupMessageSender& messageSender_,
                                                const IGroupSettings& groupSettings_, int graceMs,
-                                               int stillMs, int longestMs)
+                                               int stillMs, int longestMs, int settleQuietMs,
+                                               int settleLongestMs)
     : group(g_)
     , processor(processor_)
     , idHandler(idHandler_)
     , messageSender(messageSender_)
     , groupSettings(groupSettings_)
     , captionLongest(longestMs)
+    , nodeReturn(settleQuietMs, settleLongestMs)
 {
     processor.enableMentions();
+    clock.start();
+    settleTimer.setSingleShot(true);
+    connect(&settleTimer, &QTimer::timeout, this, &GroupMessageDispatcher::settleOrWait);
+    // KHANDAQ (UX-1, 03.12.2026): the members toxcore confirms, as they come back after our node.
+    connect(&group, &Group::numPeersChanged, this, &GroupMessageDispatcher::followMembers);
     graceTimer.setSingleShot(true);
     graceTimer.setInterval(graceMs);
     connect(&graceTimer, &QTimer::timeout, this, &GroupMessageDispatcher::sendWaiting);
@@ -121,8 +128,48 @@ GroupMessageDispatcher::sendMessage(bool isAction, QString const& content)
     return std::make_pair(firstMessageId, lastMessageId);
 }
 
+void GroupMessageDispatcher::setSelfOnline(bool online)
+{
+    nodeReturn.setOnline(online, clock.elapsed());
+    if (!online) {
+        settleTimer.stop();
+        return;
+    }
+    followMembers();
+    settleOrWait();
+}
+
+void GroupMessageDispatcher::followMembers()
+{
+    nodeReturn.setMembers(group.getPeersCount(), clock.elapsed());
+    if (settleTimer.isActive()) {
+        settleTimer.start(static_cast<int>(nodeReturn.leftMs(clock.elapsed())));
+    }
+}
+
+void GroupMessageDispatcher::settleOrWait()
+{
+    const qint64 left = nodeReturn.leftMs(clock.elapsed());
+    if (left < 0) {
+        return;
+    }
+    if (left > 0) {
+        settleTimer.start(static_cast<int>(left));
+        return;
+    }
+    // A member who just joined keeps the grace, whose end sends them.
+    if (!waiting.empty() && !graceTimer.isActive()) {
+        sendWaiting();
+    }
+}
+
 ICoreGroupMessageSender::SendResult GroupMessageDispatcher::send(Message& message)
 {
+    // KHANDAQ (UX-1, 03.12.2026): nothing goes while our own node is not online, or before the
+    // members came back after it (settleOrWait sends then).
+    if (!nodeReturn.settled(clock.elapsed())) {
+        return ICoreGroupMessageSender::SendResult::NotReady;
+    }
     const int groupId = static_cast<int>(group.getId());
     uint32_t wireId = 0;
     const ICoreGroupMessageSender::SendResult result =

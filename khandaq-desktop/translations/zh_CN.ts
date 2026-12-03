@@ -4353,16 +4353,6 @@
         <translation>将在传送中等待：这台电脑没有网络，之后会自动发出</translation>
     </message>
     <message>
-        <source>No connection to the group: the app is connecting. You can send once it connects</source>
-        <comment>line under the field of a group while our own node looks for the network: Send waits</comment>
-        <translation>未连接到群组：应用正在连接，连接后才能发送</translation>
-    </message>
-    <message>
-        <source>No connection to the group: this computer has no network. You can send once it is back</source>
-        <comment>line under the field of a group while the computer has no network: Send waits</comment>
-        <translation>未连接到群组：这台电脑没有网络，网络恢复后才能发送</translation>
-    </message>
-    <message>
         <source>Technical details of the app and its connection, if support asks for them.</source>
         <comment>Settings, Network: under the buttons of the log</comment>
         <translation>应用及其连接的技术细节，客服需要时可查看。</translation>

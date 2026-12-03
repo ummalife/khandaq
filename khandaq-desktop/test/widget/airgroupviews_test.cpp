@@ -49,6 +49,8 @@
 #include <QVBoxLayout>
 #include <QtTest/QtTest>
 
+#include <algorithm>
+
 #include <functional>
 #include <limits>
 #include <memory>
@@ -374,6 +376,8 @@ private slots:
     void aGroupByInvitationOnlySharesNoKeyAndItsFounderOpensIt();
     void privateThreadTellsAnObserverWhyItCannotAnswer();
     void privateThreadSendsAtMost1371Bytes();
+    void aPrivateMessageThatWaitsSaysItIsInTransit();
+    void theDossierSaysNoPresenceWhileOurNodeIsNotOnline();
     void getNowBandShowsWhoFitsAndCountsTheRest();
     void aMemberWithAContactWearsTheirPhotoOnEveryTile();
     void mentionListTakesTheKeysOfTheFieldWhileItShows();
@@ -2196,6 +2200,112 @@ void TestAirGroupViews::privateThreadTellsAnObserverWhyItCannotAnswer()
     QTest::keyClick(field->edit(), Qt::Key_Return);
     QCOMPARE(sends.count(), 1);
     QCOMPARE(sends.at(0).at(1).toString(), QStringLiteral("Salam"));
+}
+
+/**
+ * KHANDAQ (UX-1, 03.12.2026, #110): a private message sent while our own node is not online waits
+ * on this computer: its line says it is in transit, in the colour of waiting, until it goes.
+ */
+void TestAirGroupViews::aPrivateMessageThatWaitsSaysItIsInTransit()
+{
+    QWidget host;
+    host.resize(1100, 800);
+    auto* const thread = new AirPrivateThread(&host);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    const QString peerKey(64, QLatin1Char('A'));
+    Air::LocalStore::PrivateLine line;
+    line.groupKey = groupKey;
+    line.peerKey = peerKey;
+    line.ours = true;
+    line.text = QStringLiteral("Salam, shall we meet after Asr?");
+    line.date = QDateTime::currentMSecsSinceEpoch();
+    line.waiting = true;
+    thread->showMember(QStringLiteral("Mariam"), peerKey);
+    thread->setLines({line});
+    thread->open();
+
+    const QString transit = AirStrings::deliveryText(Air::Delivery::Transit);
+    auto* const mark = thread->findChild<QLabel*>(QStringLiteral("privateLineTransit"));
+    QVERIFY(mark);
+    QCOMPARE(mark->text(), transit);
+    QVERIFY(mark->isVisibleTo(thread));
+    QVERIFY(showsText(thread, line.text));
+    const QList<QWidget*> parts = thread->findChildren<QWidget*>();
+    QVERIFY(std::any_of(parts.cbegin(), parts.cend(), [&transit](const QWidget* part) {
+        return part->accessibleName().endsWith(transit);
+    }));
+
+    // It went: the time alone again.
+    line.waiting = false;
+    thread->setLines({line});
+    QVERIFY(!thread->findChild<QLabel*>(QStringLiteral("privateLineTransit")));
+    // The layout shows the new line a turn of the event loop later.
+    QTRY_VERIFY(showsText(thread, line.text));
+}
+
+/**
+ * KHANDAQ (UX-1, 03.12.2026, head-and-field, "Our own node is off or connecting"): toxcore counts
+ * a group connected, and its members online, for a while after the network goes. While our own
+ * node is not online the head of the dossier says its state, as the header does, with no count;
+ * nobody gets a message now, and the line under the members says the message waits; a member's
+ * row says the role alone, with no dot. The same members say their presence again once it is back.
+ */
+void TestAirGroupViews::theDossierSaysNoPresenceWhileOurNodeIsNotOnline()
+{
+    QWidget host;
+    host.resize(1100, 800);
+    auto* const dossier = new AirGroupDossier(&host);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    AirGroupInfo info;
+    info.name = QStringLiteral("Study circle");
+    info.groupKey = groupKey;
+    info.selfRole = Air::GroupRole::Founder;
+    info.privacy = Air::GroupPrivacy::InviteOnly;
+    // As GroupChatForm gives them then (Air::membersWhileOwnNode): nobody online but us.
+    info.members = Air::sortedRoster(Air::membersWhileOwnNode(
+        {member(1, QStringLiteral("Amina"), Air::GroupRole::Founder, true, true),
+         member(2, QStringLiteral("Mariam"), Air::GroupRole::Moderator, true),
+         member(3, QStringLiteral("Li Wei"), Air::GroupRole::Member, false)},
+        false));
+    info.reach = Air::GroupReach::make(3, 3, 0, true, info.privacy);
+    info.network = Air::NetworkState::Offline;
+    dossier->setInfo(info);
+    dossier->open();
+
+    QVERIFY(showsText(dossier, AirStrings::networkTitle(Air::NetworkState::Offline)));
+    QVERIFY(!showsText(dossier, AirStrings::groupHeaderText(info.reach)));
+    QVERIFY(showsText(dossier, AirStrings::text(Text::GroupMembers)));
+    QVERIFY(!showsText(dossier, AirStrings::text(Text::GroupWhoGetsNow)));
+    QVERIFY(showsText(dossier, AirStrings::text(Text::ComposeHintSelfOffline)));
+    QList<QAbstractButton*> rows =
+        dossier->findChildren<QAbstractButton*>(QStringLiteral("groupMember"));
+    QCOMPARE(rows.size(), 2);
+    QCOMPARE(rows.first()->accessibleName(),
+             AirStrings::text(Text::GroupMemberStatus)
+                 .arg(QStringLiteral("\u2068Mariam\u2069"),
+                      AirStrings::groupRoleText(Air::GroupRole::Moderator)));
+    for (QAbstractButton* row : rows) {
+        QVERIFY(!row->accessibleName().contains(AirStrings::text(Text::GroupMemberOffline)));
+    }
+    info.network = Air::NetworkState::Connecting;
+    dossier->setInfo(info);
+    QVERIFY(showsText(dossier, AirStrings::networkTitle(Air::NetworkState::Connecting)));
+    QVERIFY(showsText(dossier, AirStrings::text(Text::ComposeHintSelfConnecting)));
+
+    // Back, with the same members: their presence again, and who gets a message now.
+    info.network = Air::NetworkState::Direct;
+    dossier->setInfo(info);
+    QVERIFY(showsText(dossier, AirStrings::groupHeaderText(info.reach)));
+    QVERIFY(showsText(dossier, AirStrings::text(Text::GroupWhoGetsNow)));
+    rows = dossier->findChildren<QAbstractButton*>(QStringLiteral("groupMember"));
+    QCOMPARE(rows.size(), 2);
+    QCOMPARE(rows.first()->accessibleName(),
+             AirStrings::text(Text::GroupMemberStatus)
+                 .arg(QStringLiteral("\u2068Mariam\u2069"),
+                      AirStrings::groupMemberStatusText(info.members.at(1))));
+    QVERIFY(rows.first()->accessibleName().contains(AirStrings::text(Text::GroupMemberOffline)));
 }
 
 /**

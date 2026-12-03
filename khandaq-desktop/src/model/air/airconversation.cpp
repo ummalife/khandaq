@@ -231,6 +231,7 @@ LinkState linkState(const Reach& reach)
     case Reach::Kind::Connecting:
     case Reach::Kind::Group:
     case Reach::Kind::Local:
+    case Reach::Kind::Unknown:
         break;
     }
     return LinkState::None;

@@ -36,6 +36,8 @@
 #include <QUrl>
 #include <QtTest/QtTest>
 
+#include <algorithm>
+
 namespace {
 
 /** The row of Attachments for the file called name: a screen reader hears its name first. */
@@ -124,6 +126,7 @@ private slots:
     void aLongStatusShowsInFull_data();
     void aLongStatusShowsInFull();
     void copyIsTheWholeIdOnceItIsKnown();
+    void noLinkAndNobodyOnlineNowWhileOurNodeIsNotOnline();
 
 private:
     DirectOpens directOpens;
@@ -326,6 +329,55 @@ void TestAirDossier::copyIsTheWholeIdOnceItIsKnown()
     dossier.setInfo(info);
     QCOMPARE(copy->text(), AirStrings::text(Text::DossierCopyKey));
     QVERIFY(!later->isHidden());
+}
+
+/**
+ * KHANDAQ (UX-1, 03.12.2026, head-and-field, "Our own node is off or connecting"): toxcore counts a
+ * contact online for a while after the network goes. While our own node is not online the dossier
+ * says no link and nobody online now on the day strip, as the header says no presence.
+ */
+void TestAirDossier::noLinkAndNobodyOnlineNowWhileOurNodeIsNotOnline()
+{
+    using AirStrings::Text;
+    QWidget host;
+    AirDossier dossier(&host);
+    AirDossierInfo info;
+    info.name = QStringLiteral("Omar");
+    info.publicKey = QString(64, QLatin1Char('5'));
+    info.link = Air::LinkState::Direct;
+    info.liveNow = true;
+    info.locale = QLocale(QLocale::English);
+    info.strip = Air::DayStrip::make({}, QDateTime::currentDateTime());
+    const auto says = [&dossier](const QString& text) {
+        const QList<QLabel*> labels = dossier.findChildren<QLabel*>();
+        return std::any_of(labels.cbegin(), labels.cend(),
+                           [&text](const QLabel* label) { return label->text() == text; });
+    };
+    const auto spoken = [&dossier](const QString& name) {
+        const QList<QWidget*> parts = dossier.findChildren<QWidget*>();
+        return std::any_of(parts.cbegin(), parts.cend(),
+                           [&name](const QWidget* part) { return part->accessibleName() == name; });
+    };
+    const QString liveStrip = AirStrings::dayStripSpokenText(info.strip, info.locale, true);
+    const QString stillStrip = AirStrings::dayStripSpokenText(info.strip, info.locale, false);
+    QVERIFY(liveStrip != stillStrip);
+
+    dossier.setInfo(info);
+    QVERIFY(says(AirStrings::text(Text::DossierLinkDirect)));
+    QVERIFY(spoken(liveStrip));
+    for (const Air::NetworkState self : {Air::NetworkState::Offline, Air::NetworkState::Connecting,
+                                         Air::NetworkState::Restricted}) {
+        info.network = self;
+        dossier.setInfo(info);
+        QVERIFY(says(AirStrings::text(Text::DossierLinkNone)));
+        QVERIFY(!says(AirStrings::text(Text::DossierLinkDirect)));
+        QVERIFY(spoken(stillStrip));
+        QVERIFY(!spoken(liveStrip));
+    }
+    info.network = Air::NetworkState::Relay;
+    dossier.setInfo(info);
+    QVERIFY(says(AirStrings::text(Text::DossierLinkDirect)));
+    QVERIFY(spoken(liveStrip));
 }
 
 int main(int argc, char* argv[])

@@ -4404,16 +4404,6 @@
         <translation>Подождёт в пути: у компьютера нет сети. Уйдёт само</translation>
     </message>
     <message>
-        <source>No connection to the group: the app is connecting. You can send once it connects</source>
-        <comment>line under the field of a group while our own node looks for the network: Send waits</comment>
-        <translation>Нет связи с группой: приложение подключается. Отправить получится, когда связь появится</translation>
-    </message>
-    <message>
-        <source>No connection to the group: this computer has no network. You can send once it is back</source>
-        <comment>line under the field of a group while the computer has no network: Send waits</comment>
-        <translation>Нет связи с группой: у компьютера нет сети. Отправить получится, когда она появится</translation>
-    </message>
-    <message>
         <source>Technical details of the app and its connection, if support asks for them.</source>
         <comment>Settings, Network: under the buttons of the log</comment>
         <translation>Технические подробности приложения и подключения, если о них спросит поддержка.</translation>

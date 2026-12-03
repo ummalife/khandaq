@@ -386,9 +386,10 @@ void AirGetNowBand::resizeEvent(QResizeEvent* event)
 
 // ---- AirMemberRow ----
 
-AirMemberRow::AirMemberRow(const Air::GroupMember& member, QWidget* parent)
+AirMemberRow::AirMemberRow(const Air::GroupMember& member, bool presenceKnown_, QWidget* parent)
     : QAbstractButton(parent)
     , shown{member}
+    , presenceKnown{presenceKnown_}
 {
     setObjectName(member.isSelf ? QStringLiteral("groupMemberSelf") : QStringLiteral("groupMember"));
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
@@ -396,7 +397,7 @@ AirMemberRow::AirMemberRow(const Air::GroupMember& member, QWidget* parent)
     tile->setAttribute(Qt::WA_TransparentForMouseEvents);
     tile->setPerson(member.name, Air::toneIndex(member.toneKey()));
     dot = new LiveDot([this] { return ground(); }, this);
-    dot->setVisible(member.online);
+    dot->setVisible(presenceKnown && member.online);
     if (member.isSelf) {
         // Your own row only says who you are.
         setFocusPolicy(Qt::NoFocus);
@@ -438,7 +439,7 @@ QString AirMemberRow::nameText() const
 
 QString AirMemberRow::statusText() const
 {
-    return AirStrings::groupMemberStatusText(shown);
+    return AirStrings::groupMemberStatusText(shown, presenceKnown);
 }
 
 QSize AirMemberRow::sizeHint() const

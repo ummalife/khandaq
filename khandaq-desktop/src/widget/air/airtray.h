@@ -100,9 +100,12 @@ public:
 
     /**
      * personName is the short name the detail line uses. Emptying the tray while the person is
-     * live plays the departure; otherwise the tray just hides.
+     * live plays the departure; otherwise the tray just hides. KHANDAQ (UX-1, 03.12.2026): while
+     * our own node is not online (nodeOnline false) the person's presence is not known, and the
+     * detail line says the messages wait for our node instead.
      */
-    void setItems(const QVector<AirQueueItem>& items, const QString& personName, bool personLive);
+    void setItems(const QVector<AirQueueItem>& items, const QString& personName, bool personLive,
+                  bool nodeOnline = true);
     /** The most the list of messages may take, so the transcript stays in view. */
     void setMaximumItemsHeight(int height);
     /**

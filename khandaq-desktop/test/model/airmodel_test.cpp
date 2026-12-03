@@ -379,6 +379,8 @@ private slots:
     void onlyAWorkingLinkCountsAsLive();
     void networkStateFromTheToxLinkAndTheDevice();
     void ourNodeIsOnlineOnlyDirectlyOrThroughARelay();
+    void presenceIsUnknownWhileOurNodeIsNotOnline();
+    void theSectionsByPresenceGiveWayToChatsWhileOurNodeIsNotOnline();
     void awayWordsChangeUnitAtTheSameSecondsAsOnIos();
     void toneIsTheSameOnEveryLaunchAndEveryClient();
     void tonesSpreadOverAllSix();
@@ -1628,6 +1630,94 @@ void TestAirModel::ourNodeIsOnlineOnlyDirectlyOrThroughARelay()
     QCOMPARE(AirStrings::networkTitle(NetworkState::Connecting), QStringLiteral("Connecting"));
     QCOMPARE(AirStrings::networkTitle(NetworkState::Restricted),
              QStringLiteral("No connection through this internet"));
+}
+
+/**
+ * KHANDAQ (UX-1, 03.12.2026, head-and-field, "Our own node is off or connecting"): toxcore counts a
+ * contact and a group online for a while after the network goes. While our node is not online a
+ * row says nothing of anyone's presence: no "online", no count, no link, no time away; what is not
+ * delivered waits in transit. A request not answered and Saved Messages stay what they are.
+ */
+void TestAirModel::presenceIsUnknownWhileOurNodeIsNotOnline()
+{
+    const QVector<Reach> known{Reach::direct(),     Reach::relay(),    Reach::away(120),
+                               Reach::awayLongAgo(), Reach::connecting(), Reach::group(6),
+                               Reach::group(0)};
+    for (const Reach& reach : known) {
+        QCOMPARE(reach.whileOwnNode(true), reach);
+        const Reach unknown = reach.whileOwnNode(false);
+        QCOMPARE(unknown, Reach::unknown());
+        QCOMPARE(unknown.kind, Reach::Kind::Unknown);
+        QVERIFY(!unknown.isLive());
+        QCOMPARE(unknown.messagesInTransit(3), 3);
+        QCOMPARE(AirStrings::reachText(unknown), QString());
+        QCOMPARE(AirStrings::presenceText(unknown, QStringLiteral("10:00"), true, QString()),
+                 QString());
+        QCOMPARE(linkState(unknown), LinkState::None);
+    }
+    QCOMPARE(Reach::pending().whileOwnNode(false), Reach::pending());
+    QCOMPARE(Reach::local().whileOwnNode(false), Reach::local());
+    // What a screen reader hears of the row: no "online" either.
+    Entry row = entry(QStringLiteral("Amina"), Reach::direct().whileOwnNode(false), 5);
+    row.preview = QStringLiteral("Salam");
+    QVERIFY(!AirStrings::spokenRow(row).contains(AirStrings::reachText(Reach::direct())));
+    QVERIFY(!AirStrings::spokenRow(row).contains(
+        AirStrings::text(AirStrings::Text::PresenceRelay)));
+}
+
+/**
+ * KHANDAQ (UX-1, 03.12.2026): with nobody known online or offline, the sections by presence give
+ * way to one, Chats, in the usual order of the rows; the pinned rows, the requests and Saved
+ * Messages stay as they are. Its title is the word the list of chats has already.
+ */
+void TestAirModel::theSectionsByPresenceGiveWayToChatsWhileOurNodeIsNotOnline()
+{
+    QVector<Entry> entries{
+        pinnedBy("pinned", 0, Reach::direct(), 5),
+        entry("away-old", Reach::away(7200), 10),
+        entry("live-new", Reach::direct(), 300),
+        entry("relay", Reach::relay(), 200),
+        titled("group-live", "group-live", EntryKind::Group, Reach::group(2), 100),
+        titled("group-empty", "group-empty", EntryKind::Group, Reach::group(0), 50),
+        entry("linking", Reach::connecting(), 20),
+        entry("pending", Reach::pending()),
+        unpinnedSaved(),
+    };
+    const QVector<Request> requests{request("older", 1), request("newer", 2)};
+
+    const Snapshot known = build(entries, requests, {}, Filter::All, QString(), true);
+    QCOMPARE(kinds(known),
+             (QVector<SectionKind>{SectionKind::Pinned, SectionKind::Requests, SectionKind::Live,
+                                   SectionKind::Away, SectionKind::Saved}));
+    QCOMPARE(kinds(known), kinds(buildAll(entries, requests)));
+
+    // As AirSource gives the rows then.
+    for (Entry& row : entries) {
+        row.reach = row.reach.whileOwnNode(false);
+    }
+    const Snapshot unknown = build(entries, requests, {}, Filter::All, QString(), false);
+    QCOMPARE(kinds(unknown), (QVector<SectionKind>{SectionKind::Pinned, SectionKind::Requests,
+                                                   SectionKind::Chats, SectionKind::Saved}));
+    QCOMPARE(ids(unknown, SectionKind::Pinned), (QStringList{"pinned"}));
+    QCOMPARE(ids(unknown, SectionKind::Requests), (QStringList{"newer", "older"}));
+    QCOMPARE(ids(unknown, SectionKind::Chats),
+             (QStringList{"live-new", "relay", "group-live", "group-empty", "linking", "away-old",
+                          "pending"}));
+    QCOMPARE(ids(unknown, SectionKind::Saved), (QStringList{"saved"}));
+    QCOMPARE(unknown.itemCount(), known.itemCount());
+    // A filter and the search keep it so.
+    QCOMPARE(kinds(build(entries, requests, {}, Filter::All, QStringLiteral("e"), false)),
+             (QVector<SectionKind>{SectionKind::Pinned, SectionKind::Chats, SectionKind::Saved}));
+
+    QCOMPARE(sectionOf(entry("live", Reach::direct()), false), SectionKind::Chats);
+    QCOMPARE(sectionOf(entry("away", Reach::away(1)), false), SectionKind::Chats);
+    QCOMPARE(sectionOf(entry("live", Reach::direct()), true), SectionKind::Live);
+    QCOMPARE(sectionOf(pinnedBy("pinned", 0), false), SectionKind::Pinned);
+    QCOMPARE(sectionOf(unpinnedSaved(), false), SectionKind::Saved);
+    QCOMPARE(sectionName(SectionKind::Chats), QStringLiteral("chats"));
+    QCOMPARE(AirStrings::sectionTitle(SectionKind::Chats),
+             AirStrings::text(AirStrings::Text::ChatList));
+    QCOMPARE(AirStrings::sectionTitle(SectionKind::Chats), QStringLiteral("Chats"));
 }
 
 void TestAirModel::awayWordsChangeUnitAtTheSameSecondsAsOnIos()

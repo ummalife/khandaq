@@ -181,13 +181,16 @@ void AirController::refreshNow()
 
 void AirController::rebuild()
 {
+    const Air::NetworkState network = source.networkState();
     const QVector<Air::Entry> entries = source.entries();
     const QVector<Air::MessageHit> hits =
         query.isEmpty() ? QVector<Air::MessageHit>{} : source.search(query);
-    const Air::Snapshot snapshot = Air::build(entries, source.requests(), hits, filter, query);
+    // KHANDAQ (UX-1, 03.12.2026): no sections by presence while our own node is not online.
+    const Air::Snapshot snapshot =
+        Air::build(entries, source.requests(), hits, filter, query, Air::nodeOnline(network));
     list.setSnapshot(snapshot, query);
     band.setCounts(snapshot.counts);
-    band.setNetwork(source.networkState());
+    band.setNetwork(network);
 
     // The rows that say "connecting" right after we come online change back when that ends.
     const int settling = source.settlingLeft();

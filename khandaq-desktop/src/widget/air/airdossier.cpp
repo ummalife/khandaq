@@ -408,8 +408,11 @@ void AirDossier::setInfo(const AirDossierInfo& info_)
     statusLabel->setText(info.statusMessage);
     statusLabel->setVisible(!info.statusMessage.isEmpty());
 
-    path->setPerson(info.name, Air::initials(info.name), info.link);
-    switch (info.link) {
+    const bool presenceKnown = Air::nodeOnline(info.network);
+    const Air::LinkState link = presenceKnown ? info.link : Air::LinkState::None;
+    const bool liveNow = presenceKnown && info.liveNow;
+    path->setPerson(info.name, Air::initials(info.name), link);
+    switch (link) {
     case Air::LinkState::Direct:
         linkText->setText(AirStrings::text(Text::DossierLinkDirect));
         break;
@@ -421,8 +424,8 @@ void AirDossier::setInfo(const AirDossierInfo& info_)
         break;
     }
 
-    strip->setStrip(info.strip, info.liveNow);
-    strip->setAccessibleName(AirStrings::dayStripSpokenText(info.strip, info.locale, info.liveNow));
+    strip->setStrip(info.strip, liveNow);
+    strip->setAccessibleName(AirStrings::dayStripSpokenText(info.strip, info.locale, liveNow));
     bestText->setText(info.hasBest ? AirStrings::appDigits(AirStrings::text(Text::DossierBest)
                                                                .arg(info.bestFrom)
                                                                .arg(info.bestTo))

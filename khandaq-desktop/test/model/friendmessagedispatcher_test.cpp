@@ -167,6 +167,8 @@ private slots:
     void testReceiptAfterRetryCompletes();
     void testReconnectKeepsOneRetryChain();
     void testReceiptTimeoutWhileOffline();
+    void testATextWaitsWhileOurNodeIsNotOnline();
+    void testAReceiptDueWhileOurNodeIsNotOnlineWaitsForIt();
     void testCancelledMessagesAreNotSentAgain();
     void testTextsGoWithMsgV3IdsOfTheirOwn();
     void testPartsOfALongTextGoASecondApart();
@@ -556,6 +558,73 @@ void TestFriendMessageDispatcher::testReceiptTimeoutWhileOffline()
 
     f->setStatus(Status::Status::Online);
     f->onNegotiationComplete();
+    QCOMPARE(messageSender->numSentMessages, size_t(2));
+    QCOMPARE(outgoingMessages.size(), size_t(1));
+}
+
+/**
+ * @brief KHANDAQ (UX-1, 03.12.2026): toxcore counts the friend online for up to 32 s after our own
+ * node lost the network. While the node is not online a text waits on this computer, as for a
+ * friend who is offline, and goes once it is back, the friend still online for toxcore.
+ */
+void TestFriendMessageDispatcher::testATextWaitsWhileOurNodeIsNotOnline()
+{
+    QVERIFY(Status::isOnline(f->getStatus()));
+    friendMessageDispatcher->setSelfOnline(false);
+    friendMessageDispatcher->sendMessage(false, "test");
+    friendMessageDispatcher->sendMessage(true, "test2");
+    QCOMPARE(messageSender->numSentMessages, size_t(0));
+    QCOMPARE(messageSender->numSentActions, size_t(0));
+    QCOMPARE(outgoingMessages.size(), size_t(2));
+
+    // The same state again sends nothing.
+    friendMessageDispatcher->setSelfOnline(false);
+    QCOMPARE(messageSender->numSentMessages, size_t(0));
+    // Neither does the friend coming back while our node is away.
+    f->setStatus(Status::Status::Offline);
+    f->setStatus(Status::Status::Online);
+    f->onNegotiationComplete();
+    QCOMPARE(messageSender->numSentMessages, size_t(0));
+
+    friendMessageDispatcher->setSelfOnline(true);
+    QCOMPARE(messageSender->numSentMessages, size_t(1));
+    QCOMPARE(messageSender->numSentActions, size_t(1));
+    friendMessageDispatcher->setSelfOnline(true);
+    QCOMPARE(messageSender->numSentMessages, size_t(1));
+
+    for (auto i = ReceiptNum(0); i < messageSender->receiptNum; ++i.get()) {
+        friendMessageDispatcher->onReceiptReceived(i);
+    }
+    QCOMPARE(outgoingMessages.size(), size_t(0));
+
+    // Back with the friend offline: it waits for them, as before.
+    friendMessageDispatcher->setSelfOnline(false);
+    f->setStatus(Status::Status::Offline);
+    friendMessageDispatcher->sendMessage(false, "test3");
+    friendMessageDispatcher->setSelfOnline(true);
+    QCOMPARE(messageSender->numSentMessages, size_t(1));
+    f->setStatus(Status::Status::Online);
+    f->onNegotiationComplete();
+    QCOMPARE(messageSender->numSentMessages, size_t(2));
+}
+
+/**
+ * @brief KHANDAQ (UX-1, 03.12.2026): a receipt due while our own node is not online neither sends
+ * the text again nor fails it; the node's return sends it again.
+ */
+void TestFriendMessageDispatcher::testAReceiptDueWhileOurNodeIsNotOnlineWaitsForIt()
+{
+    recreateDispatcher(fastRetryPolicy(30));
+
+    friendMessageDispatcher->sendMessage(false, "test");
+    QCOMPARE(messageSender->numSentMessages, size_t(1));
+    friendMessageDispatcher->setSelfOnline(false);
+
+    QTest::qWait(200);
+    QCOMPARE(messageSender->numSentMessages, size_t(1));
+    QVERIFY(brokenMessages.empty());
+
+    friendMessageDispatcher->setSelfOnline(true);
     QCOMPARE(messageSender->numSentMessages, size_t(2));
     QCOMPARE(outgoingMessages.size(), size_t(1));
 }

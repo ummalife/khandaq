@@ -148,9 +148,16 @@ public:
                                                        const QString& peerKey) const;
     /** KHANDAQ (29.11.2026): those of every group written or come at sinceMs or later. */
     QVector<Air::LocalStore::PrivateLine> privateLinesSince(qint64 sinceMs) const;
-    /** Keeps a private message, written by us or come from the member, and writes it at once. */
+    /**
+     * Keeps a private message, written by us or come from the member, and writes it at once.
+     * KHANDAQ (UX-1, 03.12.2026, #110): waiting, one of ours that has not gone yet.
+     */
     void addPrivateLine(const QString& groupKey, const QString& peerKey, bool ours,
-                        const QString& text);
+                        const QString& text, bool waiting = false);
+    /** KHANDAQ (UX-1, 03.12.2026, #110): ours in the group that wait to go, oldest first. */
+    QVector<Air::LocalStore::PrivateLine> waitingPrivateLines(const QString& groupKey) const;
+    /** KHANDAQ (UX-1, 03.12.2026, #110): one of those went; written at once. */
+    void privateLineWent(const Air::LocalStore::PrivateLine& line);
     /**
      * The group was left: its mute, its private messages, the members known in it and our
      * invitations to it go.

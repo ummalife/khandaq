@@ -327,8 +327,6 @@
         <item quantity="other">%1$d get it now, the rest when they come online</item>
     </plurals>
     <string name="air_group_hint_one_other">The other member is online and gets it now</string>
-    <string name="air_group_get_now">Get it now</string>
-    <string name="air_group_get_now_spoken_format">Get it now: %1$s</string>
     <string name="air_group_dossier_hint">Opens the group dossier</string>
     <string name="air_group_read_only_observer">Read only. You are an observer: a moderator can give you the right to write.</string>
     <string name="air_group_read_only_moderators">Read only. Here only the moderators and the founder write.</string>

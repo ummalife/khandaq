@@ -129,7 +129,7 @@ public class AirGroupModelTest
     }
 
     @Test
-    public void who_gets_it_now_is_everyone_online_but_you_and_moderators_exclude_you()
+    public void the_moderators_exclude_you()
     {
         final List<AirGroupModel.Member> members = new ArrayList<>();
         members.add(selfMember("Bilal", ROLE_MODERATOR));
@@ -137,7 +137,6 @@ public class AirGroupModelTest
         members.add(member("A3", "Huda", ROLE_MODERATOR, false, 10));
         members.add(member("A4", "Yusuf", ROLE_FOUNDER, true, 0));
         members.add(member("A5", "Omar", ROLE_OBSERVER, false, 0));
-        assertEquals(Arrays.asList("Yusuf", "Amina"), names(AirGroupModel.reachableNow(members)));
         assertEquals(Arrays.asList("Yusuf", "Huda"), names(AirGroupModel.moderators(members)));
     }
 
@@ -151,8 +150,6 @@ public class AirGroupModelTest
         // Not connected: neither you nor a member seen a moment ago, as the header counts nobody online.
         assertFalse(AirGroupModel.shownOnline(false, true, true));
         assertFalse(AirGroupModel.shownOnline(false, false, true));
-        assertTrue(AirGroupModel.reachableNow(Arrays.asList(
-                member("A2", "Amina", ROLE_USER, AirGroupModel.shownOnline(false, false, true), 0))).isEmpty());
     }
 
     @Test

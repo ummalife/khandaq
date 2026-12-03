@@ -30,13 +30,10 @@ public class AirMemberContactsWiringTest
         assertTrue(adapter.contains(
                 "AirTranscript.bindAuthorPhoto(holder.itemView.findViewById(R.id.air_file_tile),m);"));
 
-        // Who gets a message now, the member list and the old side panel.
+        // The member list and the old side panel; the group's screen reads the links before its first look.
         final String panel = code("AirGroupPanel.java");
         assertTrue(bare(body(panel, "static Snapshot read(final String groupId)")).contains(
                 "AirMemberContacts.readNow(groupId);"));
-        final String tiles = bare(body(panel, "private void showTiles("));
-        assertTrue(tiles.contains("AirMemberContacts.photoOf(groupId,member.publicKey)"));
-        assertTrue(tiles.contains("ChatBubbleUiHelper.show_member_photo(view,photos.get(i));"));
         final String dossier = bare(code("AirGroupDossierActivity.java"));
         assertTrue(dossier.contains("AirMemberContacts.photoOf(groupId,member.publicKey)"));
         assertTrue(dossier.contains("ChatBubbleUiHelper.show_member_photo(tile,photo);"));

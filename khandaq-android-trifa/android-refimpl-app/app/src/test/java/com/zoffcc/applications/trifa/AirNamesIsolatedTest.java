@@ -18,7 +18,6 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -148,20 +147,6 @@ public class AirNamesIsolatedTest
         }
     }
 
-    @Test
-    public void whom_a_message_reaches_now_is_said_with_each_name_isolated()
-    {
-        for (final String[] c : CASES)
-        {
-            final Map<String, String> words = strings(c[0]);
-            assertEquals(c[0], String.format(words.get("air_group_get_now_spoken_format"),
-                                             NameRules.isolate(c[1]) + ", " + NameRules.isolate(c[2])),
-                         AirGroupPanel.getNowSpoken(language(c[0]),
-                                                    Arrays.asList(member(c[1], AirGroupModel.ROLE_USER),
-                                                                  member(c[2], AirGroupModel.ROLE_USER))));
-        }
-    }
-
     /** The band says the group's name isolated; one that ends a sentence of its own still takes no second stop. */
     @Test
     public void an_isolated_group_name_that_ends_a_sentence_takes_no_second_stop()
@@ -214,7 +199,6 @@ public class AirNamesIsolatedTest
         final String group = source("AirGroupPanel.java");
         assertTrue(group.contains("finalStringBuilderspoken=newStringBuilder(NameRules.isolate(s.title));"));
         assertTrue(group.contains("finalStringBuildertitle=newStringBuilder(NameRules.isolate(s.title));"));
-        assertTrue(group.contains("appendSentence(spoken,getNowSpoken(activity,reachable));"));
         assertTrue(group.contains("items[i]=askLine(activity,moderators.get(i),now);"));
         final String mentions = source("GroupMentionInputController.java");
         assertTrue(mentions.contains("holder.itemView.setContentDescription(spokenMember(displayName,handle));"));

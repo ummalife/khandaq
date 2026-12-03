@@ -352,8 +352,6 @@
         <item quantity="other">Сразу получат %1$d, остальные, когда появятся в сети</item>
     </plurals>
     <string name="air_group_hint_one_other">Второй участник в сети и получит сразу</string>
-    <string name="air_group_get_now">Получат сразу</string>
-    <string name="air_group_get_now_spoken_format">Получат сразу: %1$s</string>
     <string name="air_group_dossier_hint">Открывает досье группы</string>
     <string name="air_group_read_only_observer">Только чтение. Вы наблюдатель: право писать может дать модератор.</string>
     <string name="air_group_read_only_moderators">Только чтение. Здесь пишут только модераторы и основатель.</string>

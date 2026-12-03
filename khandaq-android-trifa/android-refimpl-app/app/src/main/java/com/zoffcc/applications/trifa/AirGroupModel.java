@@ -273,20 +273,6 @@ final class AirGroupModel
         return result;
     }
 
-    /** Who gets a message the moment it is sent: everyone online but you, in the order of the strip. */
-    static List<Member> reachableNow(final List<Member> members)
-    {
-        final List<Member> result = new ArrayList<>();
-        for (final Member member : members)
-        {
-            if (member.online && !member.self)
-            {
-                result.add(member);
-            }
-        }
-        return sorted(result);
-    }
-
     /** The people an observer can ask for the right to write: moderators and the founder, online first. */
     static List<Member> moderators(final List<Member> members)
     {

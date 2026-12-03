@@ -290,12 +290,14 @@ public class MessageListHolder_file_outgoing_state_resume extends RecyclerView.V
                                 Intent intent = new Intent(v.getContext(), ImageviewerActivity_SD.class);
                                 intent.putExtra("image_filename", uri.toString());
                                 intent.putExtra("storage_frame_work", "1");
+                                ChatMediaHelper.putMessage(intent, message.id, false);
                                 v.getContext().startActivity(intent);
                             }
                             else
                             {
                                 Intent intent = new Intent(v.getContext(), ImageviewerActivity_SD.class);
                                 intent.putExtra("image_filename", message.filename_fullpath);
+                                ChatMediaHelper.putMessage(intent, message.id, false);
                                 v.getContext().startActivity(intent);
                             }
                         }

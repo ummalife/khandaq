@@ -48,4 +48,6 @@
     <string name="album_received">Получено: %1$d из %2$d</string>
     <!-- Over the bottom of an album of ours: how many of its items were not sent; a tap on one sends it again -->
     <string name="album_not_sent">Не отправлено: %1$d</string>
+    <!-- Save to the phone of a file of ours, alone or in an album (task 14): how many were not saved because the file is no longer on this phone -->
+    <string name="album_save_gone">Больше нет на телефоне, не сохранено: %1$d</string>
 </resources>

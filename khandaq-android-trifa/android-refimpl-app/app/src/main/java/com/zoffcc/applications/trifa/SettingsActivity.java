@@ -298,8 +298,7 @@ public class SettingsActivity extends AppCompatPreferenceActivity
         private static final String[][] SECTION_KEYS = {
                 {"dark_mode_pref", "global_font_size", "compact_friendlist"},
                 {"use_incognito_keyboard", "window_security"},
-                {"message_paging_num_msgs_per_page", "conference_show_system_messages", "toxirc_muted_peers_01",
-                 "toxirc_muted_peers_02", "toxirc_muted_peers_03"},
+                {"message_paging_num_msgs_per_page", "conference_show_system_messages"},
                 {"auto_accept_image", "auto_accept_video", "auto_accept_all_upto",
                  "allow_file_sharing_to_trifa_via_intent", "allow_open_encrypted_file_via_intent"},
                 {"speakerphone_tweak", "allow_screen_off_in_audio_call", "gainprocessing_active", "mic_gain_factor",

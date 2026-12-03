@@ -33,11 +33,6 @@
     <string name="air_pref_page_size_summary">A conversation shows this many messages at a time, and earlier ones are a tap away. 0 shows them all at once, which can be slow in a long conversation.</string>
     <string name="air_pref_group_notes_title">Show who joins and leaves</string>
     <string name="air_pref_group_notes_summary">In group conversations, a line says when someone joins, leaves or changes their name.</string>
-    <string name="air_pref_irc_name_1_title">First hidden IRC name</string>
-    <string name="air_pref_irc_name_2_title">Second hidden IRC name</string>
-    <string name="air_pref_irc_name_3_title">Third hidden IRC name</string>
-    <string name="air_pref_irc_name_1_summary">In a group with an IRC bridge, the messages it relays from this name are hidden. Leave empty if you do not use one.</string>
-    <string name="air_pref_irc_name_more_summary">Another name to hide, or leave empty.</string>
     <string name="air_pref_accept_pictures_title">Accept pictures automatically</string>
     <string name="air_pref_accept_pictures_summary">Pictures up to 12 MB download without asking.</string>
     <string name="air_pref_accept_videos_title">Accept videos automatically</string>

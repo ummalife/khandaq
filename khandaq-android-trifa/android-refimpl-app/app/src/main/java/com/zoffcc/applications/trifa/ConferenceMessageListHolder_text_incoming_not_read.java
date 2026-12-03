@@ -55,11 +55,9 @@ import static com.zoffcc.applications.trifa.HelperGeneric.hash_to_bucket;
 import static com.zoffcc.applications.trifa.HelperGeneric.isColorDarkBrightness;
 import static com.zoffcc.applications.trifa.HelperGeneric.lightenColor;
 import static com.zoffcc.applications.trifa.HelperGeneric.long_date_time_format;
-import static com.zoffcc.applications.trifa.HelperGeneric.string_is_in_list;
 import static com.zoffcc.applications.trifa.Identicon.bytesToHex;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__compact_chatlist;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__global_font_size;
-import static com.zoffcc.applications.trifa.MainActivity.PREF__toxirc_muted_peers;
 import static com.zoffcc.applications.trifa.MainActivity.VFS_ENCRYPT;
 import static com.zoffcc.applications.trifa.MainActivity.selected_conference_messages;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.MESSAGES_TIMEDELTA_NO_TIMESTAMP_MS;
@@ -770,14 +768,7 @@ public class ConferenceMessageListHolder_text_incoming_not_read extends Recycler
 
                                 ret.tox_peername = peer_name_corrected;
 
-                                if (string_is_in_list(peer_name_corrected, PREF__toxirc_muted_peers))
-                                {
-                                    ret.text = context.getString(R.string.air_irc_message_hidden);
-                                }
-                                else
-                                {
-                                    ret.text = m.text.substring(end_pos + 2);
-                                }
+                                ret.text = m.text.substring(end_pos + 2);
 
                                 String new_fake_pubkey = bytesToHex(TrifaSetPatternActivity.sha256(
                                         TrifaSetPatternActivity.StringToBytes2(

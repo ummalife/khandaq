@@ -258,30 +258,6 @@
             android:summary="@string/air_pref_direct_only_summary"
             android:title="@string/air_pref_direct_only_title" />
 
-        <EditTextPreference
-            android:defaultValue=""
-            android:key="toxirc_muted_peers_01"
-            android:maxLength="100"
-            android:singleLine="true"
-            android:summary="@string/air_pref_irc_name_1_summary"
-            android:title="@string/air_pref_irc_name_1_title" />
-
-        <EditTextPreference
-            android:defaultValue=""
-            android:key="toxirc_muted_peers_02"
-            android:maxLength="100"
-            android:singleLine="true"
-            android:summary="@string/air_pref_irc_name_more_summary"
-            android:title="@string/air_pref_irc_name_2_title" />
-
-        <EditTextPreference
-            android:defaultValue=""
-            android:key="toxirc_muted_peers_03"
-            android:maxLength="100"
-            android:singleLine="true"
-            android:summary="@string/air_pref_irc_name_more_summary"
-            android:title="@string/air_pref_irc_name_3_title" />
-
     </PreferenceCategory>
 
     <PreferenceCategory android:key="cat_dev_network" android:title="network">

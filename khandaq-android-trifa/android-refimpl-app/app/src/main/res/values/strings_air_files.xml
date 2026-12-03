@@ -63,4 +63,11 @@
     <!-- Hours, then minutes: "1 h 30 min" -->
     <string name="air_file_eta_hours_minutes_format">%1$s %2$s</string>
     <string name="air_file_eta_more_than_day">more than a day</string>
+    <!-- Task 14 (docs/LARGE-FILES.md section 3): a send to a group with a file over 500 MB asks first, with the time it takes at the pace of the sender (an estimate), and offers a personal chat instead -->
+    <string name="air_file_long_send_title">Send to the group?</string>
+    <string name="air_file_long_send_time_format">About %1$s to send to the group.</string>
+    <string name="air_file_long_send_more_than_day">More than a day to send to the group.</string>
+    <string name="air_file_long_send_personal">Send in a personal chat</string>
+    <string name="air_file_long_send_personal_limit_format">A personal chat takes files up to %1$s.</string>
+    <string name="air_file_long_send_blocked_format">%1$s is blocked on this device: the files were not sent.</string>
 </resources>

@@ -17,6 +17,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.widget.TextViewCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -31,6 +32,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 import static com.zoffcc.applications.trifa.HelperGeneric.display_toast;
 
@@ -92,12 +95,23 @@ final class AirForwardPicker
     /** Whether the row is a chat a forward goes to: Saved Messages, a person, a group of today's kind. */
     static boolean takesForward(final AirModel.Entry entry, final Set<String> excluded)
     {
-        if (entry == null || excluded.contains(entry.id))
-        {
-            return false;
-        }
+        return (entry != null) && !excluded.contains(entry.id) && isForwardChat(entry);
+    }
+
+    private static boolean isForwardChat(final AirModel.Entry entry)
+    {
         return AirRepository.SAVED_ID.equals(entry.id) || entry.id.startsWith(AirRepository.FRIEND_PREFIX)
                || entry.id.startsWith(AirRepository.GROUP_PREFIX);
+    }
+
+    /**
+     * KHANDAQ (task 14, docs/LARGE-FILES.md section 3): whether the row is a person's chat, and nothing else: no
+     * group, so no Khandaq Community, and no Saved Messages. The files of a long send to a group go there instead.
+     */
+    static boolean isPerson(final AirModel.Entry entry)
+    {
+        return (entry != null) && (entry.id != null) && entry.id.startsWith(AirRepository.FRIEND_PREFIX)
+               && (entry.id.length() > AirRepository.FRIEND_PREFIX.length());
     }
 
     /**
@@ -108,10 +122,17 @@ final class AirForwardPicker
     static List<AirModel.Entry> candidates(final List<AirModel.Entry> entries, final Set<String> excluded,
                                            final String query)
     {
+        return candidates(entries, excluded, query, AirForwardPicker::isForwardChat);
+    }
+
+    /** As above, of the chats {@code kind} takes (KHANDAQ, task 14: people only, {@link #isPerson}). */
+    static List<AirModel.Entry> candidates(final List<AirModel.Entry> entries, final Set<String> excluded,
+                                           final String query, final Predicate<AirModel.Entry> kind)
+    {
         final List<AirModel.Entry> chats = new ArrayList<>();
         for (final AirModel.Entry entry : entries)
         {
-            if (takesForward(entry, excluded))
+            if ((entry != null) && !excluded.contains(entry.id) && kind.test(entry))
             {
                 chats.add(entry);
             }
@@ -169,9 +190,26 @@ final class AirForwardPicker
         {
             return;
         }
-        final AirSheet sheet = AirSheet.create(context, context.getString(R.string.air_forward_title), null);
+        choose(context, context.getString(R.string.air_forward_title), AirForwardPicker::isForwardChat,
+               chosen -> deliver(context, chosen, text), null);
+    }
+
+    /**
+     * KHANDAQ (task 14): the choice of one of the chats {@code kind} takes, under {@code title}, with the search over
+     * their names; the groups left are never among them. {@code then} gets the chat chosen once the sheet closed;
+     * {@code left} runs when it closes without one (Cancel, Back, a tap outside), or when it cannot be shown. Main
+     * thread.
+     */
+    static void choose(final Context context, final CharSequence title, final Predicate<AirModel.Entry> kind,
+                       final Consumer<AirModel.Entry> then, @Nullable final Runnable left)
+    {
+        final AirSheet sheet = AirSheet.create(context, title, null);
         if (sheet == null)
         {
+            if (left != null)
+            {
+                left.run();
+            }
             return;
         }
         final Context themed = sheet.context;
@@ -198,7 +236,7 @@ final class AirForwardPicker
         none.setVisibility(View.GONE);
         sheet.add(none, R.dimen.kq_space_12);
 
-        final Rows rows = new Rows(chosen -> sheet.dismissThen(() -> deliver(context, chosen, text)));
+        final Rows rows = new Rows(chosen -> sheet.dismissThen(() -> then.accept(chosen)));
         final RecyclerView list = new RecyclerView(themed);
         list.setLayoutManager(new LinearLayoutManager(themed));
         list.setAdapter(rows);
@@ -207,13 +245,18 @@ final class AirForwardPicker
         listParams.height = Math.round(res.getDisplayMetrics().heightPixels * 0.55f);
         listParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_8);
         sheet.add(list, R.dimen.kq_space_8).setLayoutParams(listParams);
-        sheet.cancel(null);
+        sheet.cancel(left);
+        if (left != null)
+        {
+            // Back and a tap outside leave it too; a chat chosen or Cancel puts its own listener in place first.
+            sheet.dialog.setOnDismissListener(d -> left.run());
+        }
 
         final List<AirModel.Entry> all = new ArrayList<>();
         final Set<String> excluded = new HashSet<>();
         final boolean[] loaded = {false};
         final Runnable filter = () -> {
-            final List<AirModel.Entry> shown = candidates(all, excluded, search.getText().toString());
+            final List<AirModel.Entry> shown = candidates(all, excluded, search.getText().toString(), kind);
             rows.set(shown);
             none.setVisibility(shown.isEmpty() && loaded[0] ? View.VISIBLE : View.GONE);
         };
@@ -256,7 +299,10 @@ final class AirForwardPicker
                 fill.run();
             });
         }
-        sheet.show();
+        if (!sheet.show() && (left != null))
+        {
+            left.run();
+        }
     }
 
     /** The text goes to the chosen chat, with the sound of a message sent and a word that it went. */

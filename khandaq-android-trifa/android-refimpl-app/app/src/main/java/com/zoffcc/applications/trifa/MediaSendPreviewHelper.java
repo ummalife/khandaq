@@ -16,6 +16,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
+import androidx.annotation.Nullable;
 import androidx.documentfile.provider.DocumentFile;
 
 /**
@@ -298,22 +299,69 @@ public final class MediaSendPreviewHelper
                                            final String target, final long friendnum,
                                            final String groupId, final boolean activityPeer)
     {
-        if (data == null)
-        {
-            return;
-        }
+        handlePreviewResult(activity, data, target, friendnum, groupId, activityPeer, null, null);
+    }
 
-        final ArrayList<Uri> uris = data.getParcelableArrayListExtra(EXTRA_URI_LIST);
+    /**
+     * As above. KHANDAQ (task 14, docs/LARGE-FILES.md section 3): a send to a group with a file over 500 MB asks
+     * first (GroupLongSend), and may go to a person instead, with its caption, whose chat opens; {@code afterGroup}
+     * runs once it went to the group, {@code done} after any answer, Cancel too. Without a question both run at once.
+     */
+    static void handlePreviewResult(final Activity activity, final Intent data, final String target,
+                                    final long friendnum, final String groupId, final boolean activityPeer,
+                                    @Nullable final Runnable afterGroup, @Nullable final Runnable done)
+    {
+        final ArrayList<Uri> uris = (data == null) ? null : data.getParcelableArrayListExtra(EXTRA_URI_LIST);
         if (uris == null || uris.isEmpty())
         {
+            if (done != null)
+            {
+                done.run();
+            }
             return;
         }
 
         persistUriPermissions(activity, uris);
 
         final String caption = data.getStringExtra(EXTRA_CAPTION);
-        sendConfirmedMedia(activity, uris, caption, target, friendnum, groupId, activityPeer,
-                           data.getBooleanExtra(EXTRA_GROUPED, true));
+        final boolean grouped = data.getBooleanExtra(EXTRA_GROUPED, true);
+        if (!TARGET_GROUP.equals(target))
+        {
+            sendConfirmedMedia(activity, uris, caption, target, friendnum, groupId, activityPeer, grouped);
+            if (done != null)
+            {
+                done.run();
+            }
+            return;
+        }
+        GroupLongSend.sendOrAsk(activity, groupId, uris, new GroupLongSend.Sends()
+        {
+            @Override
+            public void toGroup()
+            {
+                sendConfirmedMedia(activity, uris, caption, target, friendnum, groupId, activityPeer, grouped);
+                if (afterGroup != null)
+                {
+                    afterGroup.run();
+                }
+            }
+
+            @Override
+            public void toPerson(final String publicKey, final long friendNumber)
+            {
+                sendConfirmedMedia(activity, uris, caption, TARGET_FRIEND, friendNumber, null, false, grouped);
+                MessageListActivity.show_messagelist_for_friend(activity, publicKey, null);
+            }
+
+            @Override
+            public void done()
+            {
+                if (done != null)
+                {
+                    done.run();
+                }
+            }
+        });
     }
 
     static void sendConfirmedMedia(final Context context, final List<Uri> uris, final String caption,

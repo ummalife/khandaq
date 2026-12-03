@@ -333,8 +333,11 @@ public class MediaAlbumWiringTest
         assertInOrder(share,
                       "if(requestCode==MediaSendPreviewHelper.REQUEST_PREVIEW){onPreviewResult(resultCode,data);",
                       "privatevoidonPreviewResult(", "previewChatId=null;if((id!=null)&&(resultCode==RESULT_OK))",
+                      // KHANDAQ (task 14, docs/LARGE-FILES.md section 3): to a group, a long send asks first, and the
+                      // share waits for the answer before it opens the group and goes.
                       "MediaSendPreviewHelper.handlePreviewResult(this,data,MediaSendPreviewHelper.TARGET_GROUP,-1,id,"
-                      + "false);",
+                      + "false,()->GroupMessageListActivity.show_messagelist_for_id(this,id,null),"
+                      + "this::finishUnlessNewerShare);",
                       "MediaSendPreviewHelper.handlePreviewResult(this,data,MediaSendPreviewHelper.TARGET_FRIEND,");
         assertTrue(java("MediaSendPreviewHelper.java").contains(
                 "elseif(friendnum>=0&&(contextinstanceofMessageListActivity||contextinstanceofShareActivity))"));

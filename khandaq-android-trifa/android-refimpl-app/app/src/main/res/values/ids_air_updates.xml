@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- KHANDAQ (task 15): the tags of the update dot on the Settings button (UpdateFlow.markSettings) -->
+    <item name="air_update_dot" type="id" />
+    <item name="air_update_dot_layout" type="id" />
+</resources>

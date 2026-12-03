@@ -101,6 +101,8 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirToast.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirTranscript.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirUi.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirUpdateRequiredActivity.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirUpdateWindow.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirUtf8Limit.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirYouScreen.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/CallAudioService.java
@@ -256,6 +258,7 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-ar/strings_air_security.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-ar/strings_air_settings.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-ar/strings_air_start.xml
+  khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-ar/strings_air_updates.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-ar/strings_s5_f1.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-ar/strings_s5_f3.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-ar/strings_s5_f4.xml
@@ -272,6 +275,7 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-ru/strings_air_security.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-ru/strings_air_settings.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-ru/strings_air_start.xml
+  khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-ru/strings_air_updates.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-ru/strings_s5_f1.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-ru/strings_s5_f3.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-ru/strings_s5_f4.xml
@@ -288,6 +292,7 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-zh-rCN/strings_air_security.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-zh-rCN/strings_air_settings.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-zh-rCN/strings_air_start.xml
+  khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-zh-rCN/strings_air_updates.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-zh-rCN/strings_s5_f1.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-zh-rCN/strings_s5_f3.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-zh-rCN/strings_s5_f4.xml
@@ -316,6 +321,7 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values/strings_air_security.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values/strings_air_settings.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values/strings_air_start.xml
+  khandaq-android-trifa/android-refimpl-app/app/src/main/res/values/strings_air_updates.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values/strings_s5_f1.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values/strings_s5_f3.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values/strings_s5_f4.xml

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- KHANDAQ (task 15): the window of a new version, the required screen and the rows in About, in the words of docs/UPDATES.md section 8 -->
+    <string name="air_update_title">يتوفر تحديث جديد</string>
+    <string name="air_update_title_important">يتوفر تحديث مهم</string>
+    <string name="air_update_title_required">حدِّث Khandaq للمتابعة</string>
+    <string name="air_update_current">إصدارك: %1$s</string>
+    <string name="air_update_new">الإصدار الجديد: %1$s</string>
+    <string name="air_update_whats_new">ما الجديد</string>
+    <string name="air_update_more">المزيد على khandaq.org</string>
+    <string name="air_update_update">تحديث</string>
+    <string name="air_update_later">لاحقًا</string>
+    <string name="air_update_reason_security">في هذا الإصدار مشكلة أمنية خطيرة. حدِّث التطبيق لتبقى محادثاتك آمنة.</string>
+    <string name="air_update_reason_compatibility">لم يعد هذا الإصدار يعمل مع إصدارات Khandaq الحالية. حدِّث التطبيق لتبقى على تواصل.</string>
+    <string name="air_update_busy">يمكنك التحديث بعد انتهاء المكالمة أو التسجيل الصوتي أو نقل الملفات.</string>
+    <string name="air_update_store_failed">تعذّر فتح %1$s. افتحه بنفسك وحدِّث Khandaq من هناك.</string>
+    <string name="air_update_continue">المتابعة الآن</string>
+    <string name="air_update_check">التحقق من وجود تحديثات</string>
+    <string name="air_update_auto">التحقق من التحديثات تلقائيًا</string>
+    <string name="air_update_checking">جارٍ التحقق</string>
+    <string name="air_update_latest">لديك أحدث إصدار</string>
+    <string name="air_update_failed">تعذّر التحقق. حاول مرة أخرى لاحقًا.</string>
+    <string name="air_update_offline">لا توجد شبكة. تحقّق مرة أخرى عند الاتصال.</string>
+    <string name="air_update_available">الإصدار %1$s متاح</string>
+</resources>

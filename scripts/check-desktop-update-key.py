@@ -18,7 +18,10 @@ desktop. So this holds, on every pull request:
     UPDATE_CHECK_QA=OFF): a QA build follows another manifest and trusts the test key;
   * task 15: the signer signs the update manifest of every platform (khandaq-update.json) in the
     namespace the release scripts and the shared vectors use (scripts/update_manifest.py,
-    tools/updates/), and the throwaway key of the signature vectors is not the release key.
+    tools/updates/), and the throwaway key of the signature vectors is not the release key;
+  * task 15: the Android app trusts the release key alone (UpdateCheck.RELEASE_KEY) and asks the
+    manifest and signature the release publishes, with the schema and namespace they are written in
+    (UpdatePolicy); neither throwaway key is in its sources.
 
     scripts/check-desktop-update-key.py
     scripts/check-desktop-update-key.py --self-test   # every check must catch the mutant made for it
@@ -47,6 +50,9 @@ BUILD_SCRIPTS = ("scripts/build-macos.sh", "scripts/build-linux.sh", "scripts/bu
                  "khandaq-desktop/windows/cross-compile/build.sh")
 APP_SOURCES = "khandaq-desktop/src"
 SSHSIG_VECTORS = "tools/updates/sshsig_vectors.json"
+ANDROID_SOURCES = "khandaq-android-trifa/android-refimpl-app/app/src/main/java"
+ANDROID_CHECK = ANDROID_SOURCES + "/com/zoffcc/applications/trifa/UpdateCheck.java"
+ANDROID_POLICY = ANDROID_SOURCES + "/com/zoffcc/applications/trifa/UpdatePolicy.java"
 
 
 def constant(text: str, name: str, where: str, errors: list[str]) -> str | None:
@@ -56,6 +62,30 @@ def constant(text: str, name: str, where: str, errors: list[str]) -> str | None:
                       f"has drifted from the code, and a vacuous pass is worse than none")
         return None
     return found[0]
+
+
+def java_constant(text: str, name: str, where: str, errors: list[str]) -> str | None:
+    """A `static final String` of a Java source: a literal, or another constant of it plus a literal."""
+    found = re.findall(r"static\s+final\s+String\s+" + re.escape(name) + r"\s*=\s*([^;]+);", text)
+    if len(found) != 1:
+        errors.append(f"{where}: {name} is not defined exactly once ({len(found)} found): the check "
+                      f"has drifted from the code, and a vacuous pass is worse than none")
+        return None
+    value = ""
+    for part in found[0].split("+"):
+        part = part.strip()
+        literal = re.fullmatch(r"\"([^\"\\]*)\"", part)
+        if literal:
+            value += literal.group(1)
+        elif re.fullmatch(r"[A-Z_]+", part) and part != name:
+            inner = java_constant(text, part, where, errors)
+            if inner is None:
+                return None
+            value += inner
+        else:
+            errors.append(f"{where}: {name} is not a literal the check can read: {found[0]}")
+            return None
+    return value
 
 
 def ed25519_blob(blob: str, where: str, errors: list[str]) -> bytes | None:
@@ -136,6 +166,28 @@ def problems(files: dict[str, str]) -> list[str]:
         errors.append(f"{SSHSIG_VECTORS}: no publicKey")
     if vectors_key is not None and (vectors_key == pub_key or vectors_key == app_key):
         errors.append(f"{SSHSIG_VECTORS}: the vectors must be signed by a throwaway key, not the release key")
+    if vectors_key is not None and any(vectors_key in text for path, text in files.items()
+                                       if path.startswith(ANDROID_SOURCES + "/")):
+        errors.append(f"{ANDROID_SOURCES}: the key of the signature vectors is in the Android app's sources")
+
+    # The Android app (task 15).
+    android_key = java_constant(files[ANDROID_CHECK], "RELEASE_KEY", ANDROID_CHECK, errors)
+    if android_key is not None:
+        ed25519_blob(android_key, ANDROID_CHECK, errors)
+        if android_key != pub_key:
+            errors.append(f"{ANDROID_CHECK}: the Android app trusts a key that is not {PUB}; every phone "
+                          f"would refuse the manifests signed with it")
+    if test_key is not None and any(test_key in text for path, text in files.items()
+                                    if path.startswith(ANDROID_SOURCES + "/")):
+        errors.append(f"{ANDROID_SOURCES}: the desktop test key is in the Android app's sources")
+    policy = files[ANDROID_POLICY]
+    for name, want in (("MANIFEST_URL", f"https://khandaq.org/downloads/{um.MANIFEST_NAME}"),
+                       ("SIGNATURE_URL", f"https://khandaq.org/downloads/{um.SIGNATURE_NAME}"),
+                       ("SCHEMA", um.SCHEMA), ("NAMESPACE", um.NAMESPACE)):
+        got = java_constant(policy, name, ANDROID_POLICY, errors)
+        if got is not None and got != want:
+            errors.append(f"{ANDROID_POLICY}: {name} is {got!r}, the release publishes {want!r}")
+
     app_files = dict(re.findall(r"\{QStringLiteral\(\"([a-z0-9_-]+)\"\),\s*QStringLiteral\(\"([^\"]+)\"\)\}", app))
     if app_files != dum.PLATFORM_FILES:
         errors.append(f"{APP}: the platforms and files the app knows {app_files} are not the ones the "
@@ -162,6 +214,9 @@ def read_files() -> dict[str, str]:
         files[path] = (ROOT / path).read_text(encoding="utf-8")
     for source in sorted((ROOT / APP_SOURCES).rglob("*")):
         if source.suffix in (".cpp", ".h", ".mm", ".c") and source.is_file():
+            files.setdefault(source.relative_to(ROOT).as_posix(), source.read_text(encoding="utf-8", errors="replace"))
+    for source in sorted((ROOT / ANDROID_SOURCES).rglob("*")):
+        if source.suffix in (".java", ".kt") and source.is_file():
             files.setdefault(source.relative_to(ROOT).as_posix(), source.read_text(encoding="utf-8", errors="replace"))
     return files
 
@@ -198,6 +253,15 @@ def self_test() -> int:
         ("the QA mode in a release build", "scripts/build-macos.sh", "-DUPDATE_CHECK_QA=OFF", "-DUPDATE_CHECK_QA=ON"),
         ("no update in a release build", "khandaq-desktop/windows/cross-compile/build.sh",
          "-DUPDATE_CHECK=ON", "-DUPDATE_CHECK=OFF"),
+        ("another key in the Android app", ANDROID_CHECK, app_key, other),
+        ("the vectors' key in the Android app", ANDROID_CHECK, app_key, vectors_key),
+        ("the desktop test key in the Android app", ANDROID_CHECK, app_key, test_key),
+        ("another manifest address on Android", ANDROID_POLICY, "downloads/khandaq-update.json\"",
+         "downloads/update.json\""),
+        ("another signature address on Android", ANDROID_POLICY, 'MANIFEST_URL + ".sig"', 'MANIFEST_URL + ".asc"'),
+        ("another schema on Android", ANDROID_POLICY, '"khandaq-update/2"', '"khandaq-update/3"'),
+        ("another namespace on Android", ANDROID_POLICY, 'NAMESPACE = "khandaq-update"',
+         'NAMESPACE = "khandaq-release"'),
     ]
     survived = []
     for name, path, old, new in mutants:
@@ -228,7 +292,7 @@ def main() -> int:
         for error in errors:
             print(f"::error::{error}", file=sys.stderr)
         return 1
-    print("ok: the desktop app trusts the release key alone, and agrees with the release scripts")
+    print("ok: the desktop and Android apps trust the release key alone, and agree with the release scripts")
     return 0
 
 

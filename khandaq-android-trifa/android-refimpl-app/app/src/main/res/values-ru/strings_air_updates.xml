@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- KHANDAQ (task 15): the window of a new version, the required screen and the rows in About, in the words of docs/UPDATES.md section 8 -->
+    <string name="air_update_title">Доступно новое обновление</string>
+    <string name="air_update_title_important">Доступно важное обновление</string>
+    <string name="air_update_title_required">Обновите Khandaq, чтобы продолжить</string>
+    <string name="air_update_current">Ваша версия: %1$s</string>
+    <string name="air_update_new">Новая версия: %1$s</string>
+    <string name="air_update_whats_new">Что нового</string>
+    <string name="air_update_more">Подробнее на khandaq.org</string>
+    <string name="air_update_update">Обновить</string>
+    <string name="air_update_later">Позже</string>
+    <string name="air_update_reason_security">В этой версии серьёзная уязвимость. Обновите приложение, чтобы ваши переписки оставались защищёнными.</string>
+    <string name="air_update_reason_compatibility">Эта версия больше не работает с текущими версиями Khandaq. Обновите приложение, чтобы оставаться на связи.</string>
+    <string name="air_update_busy">Обновить можно будет, когда закончится звонок, запись голосового или передача файлов.</string>
+    <string name="air_update_store_failed">Не удалось открыть %1$s. Откройте его сами и обновите Khandaq там.</string>
+    <string name="air_update_continue">Пока продолжить</string>
+    <string name="air_update_check">Проверить обновления</string>
+    <string name="air_update_auto">Проверять обновления автоматически</string>
+    <string name="air_update_checking">Проверяем</string>
+    <string name="air_update_latest">У вас последняя версия</string>
+    <string name="air_update_failed">Не удалось проверить. Попробуйте позже.</string>
+    <string name="air_update_offline">Нет сети. Проверьте снова, когда появится подключение.</string>
+    <string name="air_update_available">Доступна версия %1$s</string>
+</resources>

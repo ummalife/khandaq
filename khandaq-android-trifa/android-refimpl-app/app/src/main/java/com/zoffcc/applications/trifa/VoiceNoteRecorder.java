@@ -6,6 +6,7 @@ import android.os.Build;
 import android.util.Log;
 
 import java.io.File;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * KHANDAQ (Khandaq Testers 8249): the recorder of one voice note, which can pause and go on into the same
@@ -25,6 +26,8 @@ final class VoiceNoteRecorder
     static final int BIT_RATE_BPS = 64000;
     /** How long AudioRecorder let a running note go on after it was asked to stop. */
     private static final long STOP_DELAY_MS = 300L;
+    /** KHANDAQ (task 15): the notes started and not stopped yet, in every conversation (active()). */
+    private static final AtomicInteger RUNNING = new AtomicInteger();
 
     private final VoiceRecordingClock clock = new VoiceRecordingClock();
     private MediaRecorder recorder = null;
@@ -60,8 +63,18 @@ final class VoiceNoteRecorder
             return false;
         }
         recorder = r;
+        RUNNING.incrementAndGet();
         clock.start();
         return true;
+    }
+
+    /**
+     * KHANDAQ (task 15): a voice note is being recorded now, running or paused, in any conversation. An update
+     * waits for it (docs/UPDATES.md section 7). Any thread.
+     */
+    static boolean active()
+    {
+        return RUNNING.get() > 0;
     }
 
     /** Pauses a running note: the microphone and the clock stop. True when the note is paused now. */
@@ -169,6 +182,7 @@ final class VoiceNoteRecorder
             {
                 return -1;
             }
+            RUNNING.decrementAndGet();
             int seconds = -1;
             try
             {

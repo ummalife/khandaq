@@ -3884,6 +3884,8 @@ public class MainActivity extends AppCompatActivity
                     final boolean linkCard = !idPageNext && LinkRouter.deliverPending(MainActivity.this);
                     // KHANDAQ (redesign stage 5): the battery question, once, never over the first launch.
                     AirBatteryQuestion.askOnceIfDue(MainActivity.this, idPageNext || linkCard, commandWanted);
+                    // KHANDAQ (task 15): the window of a new version, never over any of these.
+                    UpdateFlow.mainReady(MainActivity.this, idPageNext || linkCard || AirBatteryQuestion.showing());
                     if (is_tox_started)
                     {
                         resume_stalled_incoming_filetransfers();

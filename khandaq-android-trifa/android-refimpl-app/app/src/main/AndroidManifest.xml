@@ -446,6 +446,13 @@
             android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden"
             android:exported="false"
             android:theme="@style/AppTheme" />
+        <!-- KHANDAQ (task 15): "Update Khandaq to continue", over the app (docs/UPDATES.md section 4). -->
+        <activity
+            android:name="com.zoffcc.applications.trifa.AirUpdateRequiredActivity"
+            android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@style/AppTheme" />
         <activity
             android:name="com.zoffcc.applications.trifa.FriendSelectSingleActivity"
             android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden">

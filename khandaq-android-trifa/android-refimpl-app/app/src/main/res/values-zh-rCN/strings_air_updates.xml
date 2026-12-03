@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- KHANDAQ (task 15): the window of a new version, the required screen and the rows in About, in the words of docs/UPDATES.md section 8 -->
+    <string name="air_update_title">有新的更新可用</string>
+    <string name="air_update_title_important">有重要更新可用</string>
+    <string name="air_update_title_required">请更新 Khandaq 以继续使用</string>
+    <string name="air_update_current">当前版本：%1$s</string>
+    <string name="air_update_new">新版本：%1$s</string>
+    <string name="air_update_whats_new">更新内容</string>
+    <string name="air_update_more">在 khandaq.org 上了解更多</string>
+    <string name="air_update_update">更新</string>
+    <string name="air_update_later">稍后</string>
+    <string name="air_update_reason_security">此版本存在严重的安全问题。请更新，以确保您的对话安全。</string>
+    <string name="air_update_reason_compatibility">此版本已无法与当前版本的 Khandaq 配合使用。请更新以保持联系。</string>
+    <string name="air_update_busy">通话、语音录制或文件传输结束后即可更新。</string>
+    <string name="air_update_store_failed">无法打开 %1$s。请自行打开并在其中更新 Khandaq。</string>
+    <string name="air_update_continue">暂时继续</string>
+    <string name="air_update_check">检查更新</string>
+    <string name="air_update_auto">自动检查更新</string>
+    <string name="air_update_checking">正在检查</string>
+    <string name="air_update_latest">已是最新版本</string>
+    <string name="air_update_failed">无法检查，请稍后重试。</string>
+    <string name="air_update_offline">无网络。联网后请再次检查。</string>
+    <string name="air_update_available">版本 %1$s 可用</string>
+</resources>

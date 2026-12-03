@@ -1,9 +1,7 @@
 package com.zoffcc.applications.trifa;
 
-import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
-import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -357,20 +355,8 @@ public final class LinkCardActivity extends AirScreenActivity
 
     private void openStorePage()
     {
-        try
-        {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + KhandaqLink.ANDROID_PACKAGE)));
-        }
-        catch (ActivityNotFoundException e)
-        {
-            try
-            {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(KhandaqLink.PLAY_DETAILS_URL)));
-            }
-            catch (ActivityNotFoundException ignored)
-            {
-            }
-        }
+        // KHANDAQ (task 15): the one helper the update window opens the Play page with.
+        StorePage.openPlay(this);
     }
 
     private final LinkCardModel.Actions appActions = new LinkCardModel.Actions()

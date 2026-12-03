@@ -57,6 +57,10 @@ public class Aboutpage extends AirScreenActivity implements Logging.AsyncRespons
     ProgressDialog progressDialog2 = null;
     /** Send crash report: a refusal stands under it. */
     private AirSettingRow crashRow;
+    /** KHANDAQ (task 15): Check for updates, with what the last check found under it. */
+    @Nullable
+    private AirSettingRow updateRow;
+    private final UpdateCheck.Listener updateListener = manualConcluded -> showUpdateStatus();
 
     @Override
     protected int screenTitle()
@@ -99,6 +103,7 @@ public class Aboutpage extends AirScreenActivity implements Logging.AsyncRespons
         credit.setOnClickListener(v -> openUrl(KhandaqSupport.DEVELOPER_URL));
 
         AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, version, buildRow, website, credit));
+        addUpdateSection();
 
         final String toxcore = toxcoreVersion();
         if (toxcore != null)
@@ -107,6 +112,82 @@ public class Aboutpage extends AirScreenActivity implements Logging.AsyncRespons
                                     AirScreenKit.plateOf(this, valueRow(R.string.air_about_toxcore_version, toxcore,
                                                                         toxcore)));
         }
+    }
+
+    /**
+     * KHANDAQ (task 15): Check for updates, which checks at once with the switch off too and opens the window of a
+     * version on offer, and the switch of the automatic checks (docs/UPDATES.md section 6). A debug build has no
+     * channel and never checks, so it has neither.
+     */
+    private void addUpdateSection()
+    {
+        final UpdateCheck check = UpdateFlow.check(this);
+        if (!check.supported())
+        {
+            return;
+        }
+        updateRow = new AirSettingRow(this, getString(R.string.air_update_check), false);
+        updateRow.setOnClickListener(v -> UpdateFlow.checkByHand(this));
+        final AirSettingRow auto = new AirSettingRow(this, getString(R.string.air_update_auto), false);
+        auto.withSwitch(check.auto(), (button, on) -> check.setAuto(on));
+        AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, updateRow, auto));
+    }
+
+    @Override
+    protected void onResume()
+    {
+        super.onResume();
+        if (updateRow != null)
+        {
+            final UpdateCheck check = UpdateFlow.check(this);
+            check.addListener(updateListener);
+            // The kept manifest is read once the app is in front; About may be the first screen to ask.
+            check.restore();
+            showUpdateStatus();
+        }
+    }
+
+    @Override
+    protected void onPause()
+    {
+        if (updateRow != null)
+        {
+            UpdateFlow.check(this).removeListener(updateListener);
+        }
+        super.onPause();
+    }
+
+    /** What the last check found: checking, the latest version, a failure, or the version on offer. */
+    private void showUpdateStatus()
+    {
+        if (updateRow == null)
+        {
+            return;
+        }
+        final UpdateCheck check = UpdateFlow.check(this);
+        final UpdatePolicy.Entry entry = check.entry();
+        final CharSequence detail;
+        switch (check.status())
+        {
+            case CHECKING:
+                detail = getString(R.string.air_update_checking);
+                break;
+            case FAILED:
+                detail = getString(R.string.air_update_failed);
+                break;
+            case OFFLINE:
+                detail = getString(R.string.air_update_offline);
+                break;
+            case LATEST:
+                detail = getString(R.string.air_update_latest);
+                break;
+            default:
+                detail = entry != null && check.hasOffer() ? getString(R.string.air_update_available, ltr(entry.version))
+                                                           : null;
+                break;
+        }
+        updateRow.detail(detail);
+        updateRow.setEnabled(!check.checking());
     }
 
     /** The licences and what Tox is, with the licence of Khandaq itself under them. */

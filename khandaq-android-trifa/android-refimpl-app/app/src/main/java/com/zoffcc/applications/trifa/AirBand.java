@@ -168,6 +168,9 @@ final class AirBand
             {
                 resumed = new WeakReference<>(a);
                 contentInFront = screenOf(a) == AirBandRule.Screen.CONTENT;
+                // KHANDAQ (task 15): a check that is due when the app came to the front, and the required screen of
+                // an update over any screen with content.
+                UpdateFlow.resumed(a);
             }
 
             @Override
@@ -178,6 +181,7 @@ final class AirBand
                     resumed = new WeakReference<>(null);
                     contentInFront = false;
                 }
+                UpdateFlow.paused(a);
                 // The band belongs to the window of its screen: it goes with it, at once.
                 if (bandHost == a)
                 {

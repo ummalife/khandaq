@@ -446,6 +446,7 @@
 "media_send_button" = "Send";
 "media_send_caption_hint" = "Add a caption...";
 "media_send_counter_format" = "%1$d / %2$d";
+"media_send_chosen_format" = "Chosen: %1$d of %2$d";
 /* KHANDAQ (tester 8264/8265): the send preview: more items, and the pencil's menu for a photo */
 "media_send_add_more" = "Add photos or videos";
 "media_edit_crop" = "Crop and rotate";

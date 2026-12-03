@@ -557,6 +557,7 @@
 "media_send_button" = "إرسال";
 "media_send_caption_hint" = "أضف تعليقا...";
 "media_send_counter_format" = "%1$d / %2$d";
+"media_send_chosen_format" = "المحدد: %1$d من %2$d";
 /* KHANDAQ (tester 8264/8265): the send preview: more items, and the pencil's menu for a photo */
 "media_send_add_more" = "إضافة صور أو فيديوهات";
 "media_edit_crop" = "قص وتدوير";

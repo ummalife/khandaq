@@ -1258,6 +1258,7 @@ class PickedFileConfirmationTests: XCTestCase {
 
         let picker = try XCTUnwrap(presenter.presentedViewController as? PHPickerViewController, "no library")
         XCTAssertEqual(picker.configuration.selectionLimit, 20)
+        XCTAssertEqual(picker.configuration.selection, .ordered, "the library does not number what is chosen")
         XCTAssertTrue(picker.delegate === screen, "the library answers somebody else")
     }
 

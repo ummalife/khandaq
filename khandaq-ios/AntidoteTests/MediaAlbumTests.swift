@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import PhotosUI
 import UserNotifications
 import XCTest
 @testable import Antidote
@@ -568,7 +569,7 @@ final class MediaAlbumMenuTests: XCTestCase {
     func testTheItemsOfTheAlbumAreWordedInEachLanguage() throws {
         let keys = ["media_album_copy_caption", "media_album_save_all", "media_album_download_all", "media_album_counter_format",
                     "media_album_group_switch", "media_album_limit", "media_album_caption_too_long", "media_send_remove",
-                    "media_send_reorder_hint", "media_send_summary_format"]
+                    "media_send_reorder_hint", "media_send_summary_format", "media_send_chosen_format"]
         let english = try strings("en")
         for language in ["en", "ru", "ar", "zh"] {
             let table = try strings(language)
@@ -599,6 +600,19 @@ final class MediaAlbumMenuTests: XCTestCase {
                 + "\u{5F20}\u{7167}\u{7247}\u{548C}\u{89C6}\u{9891}"]
         for (language, words) in expected {
             XCTAssertEqual(try strings(language)["media_album_limit"], words, language)
+        }
+    }
+
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.5): the counter of the preview in each language. Russian, Arabic and
+    /// Chinese as Unicode scalars.
+    func testTheCounterIsWordedInEachLanguage() throws {
+        let expected: [String: String] = [
+            "en": "Chosen: %1$d of %2$d",
+            "ru": "\u{412}\u{44B}\u{431}\u{440}\u{430}\u{43D}\u{43E}: %1$d \u{438}\u{437} %2$d",
+            "ar": "\u{627}\u{644}\u{645}\u{62D}\u{62F}\u{62F}: %1$d \u{645}\u{646} %2$d",
+            "zh": "\u{5DF2}\u{9009}\u{FF1A}%1$d / %2$d"]
+        for (language, words) in expected {
+            XCTAssertEqual(try strings(language)["media_send_chosen_format"], words, language)
         }
     }
 
@@ -1046,6 +1060,60 @@ final class MediaAlbumPreviewTests: XCTestCase {
         XCTAssertFalse(saved.sendsAsAlbum, "Saved Messages offered an album")
     }
 
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.1): over the preview of an album the counter says how many are chosen
+    /// of the twenty one send takes, as items go and come; a send that offers no album keeps the page it shows.
+    func testTheCounterSaysHowManyAreChosenOfTwenty() throws {
+        let preview = MediaSendPreviewController(items: (0..<7).map { .image(photo(), fileName: "\($0).jpg") },
+                                                 maxItemCount: ChatInputViewManager.mediaPerSendLimit, offersAlbum: true)
+        preview.imageByteCount = { _ in 1_000 }
+        preview.loadViewIfNeeded()
+        let counter = try XCTUnwrap(label("media.preview.counter", in: preview.view), "no counter")
+        XCTAssertFalse(counter.isHidden)
+        XCTAssertEqual(counter.text, "Chosen: 7 of 20")
+        preview.removeItem(at: 0)
+        XCTAssertEqual(counter.text, "Chosen: 6 of 20")
+        preview.appendItems((0..<15).map { .image(photo(), fileName: "more-\($0).jpg") })
+        XCTAssertEqual(counter.text, "Chosen: 20 of 20")
+        preview.moveItem(from: 0, to: 5)
+        XCTAssertEqual(counter.text, "Chosen: 20 of 20")
+        for _ in 0..<19 {
+            preview.removeItem(at: 0)
+        }
+        XCTAssertTrue(counter.isHidden, "a counter over one item")
+
+        let saved = MediaSendPreviewController(items: [.image(photo(), fileName: "a"), .image(photo(), fileName: "b")],
+                                               maxItemCount: ChatInputViewManager.mediaPerSendLimit, offersAlbum: false)
+        saved.loadViewIfNeeded()
+        XCTAssertEqual(label("media.preview.counter", in: saved.view)?.text, "1 / 2")
+    }
+
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.1): the counter's words keep clear of its rounded ends, and on a narrow
+    /// screen the counter keeps clear of Close on one side and of Remove and Add on the other.
+    func testTheCounterKeepsClearOfItsEndsAndOfTheButtons() throws {
+        let width: CGFloat = 300
+        let preview = MediaSendPreviewController(items: (0..<20).map { .image(photo(), fileName: "\($0).jpg") },
+                                                 maxItemCount: ChatInputViewManager.mediaPerSendLimit, offersAlbum: true)
+        preview.imageByteCount = { _ in 1_000 }
+        preview.loadViewIfNeeded()
+        preview.view.frame = CGRect(x: 0, y: 0, width: width, height: 640)
+        preview.view.layoutIfNeeded()
+        let counter = try XCTUnwrap(label("media.preview.counter", in: preview.view), "no counter")
+        let words = try XCTUnwrap(counter.text) as NSString
+        let font = try XCTUnwrap(counter.font)
+        let wordsWidth = ceil(words.size(withAttributes: [.font: font]).width)
+        XCTAssertGreaterThanOrEqual(counter.intrinsicContentSize.width, wordsWidth + 19, "the words reach the rounded ends")
+        XCTAssertLessThanOrEqual(counter.frame.width, width - 224, "the counter runs under the buttons")
+    }
+
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.1): the system picker numbers what is chosen, in the order it goes;
+    /// one pick at a time has nothing to number.
+    func testThePickerNumbersWhatIsChosen() {
+        let delegate = PickerDelegate()
+        XCTAssertEqual(PickedMediaLoader.libraryPicker(selectionLimit: 20, delegate: delegate).configuration.selection, .ordered)
+        XCTAssertEqual(PickedMediaLoader.libraryPicker(selectionLimit: 3, delegate: delegate).configuration.selection, .ordered)
+        XCTAssertEqual(PickedMediaLoader.libraryPicker(selectionLimit: 1, delegate: delegate).configuration.selection, .default)
+    }
+
     func testTheItemsCanBeMovedAndRemoved() {
         let preview = make(["a", "b", "c"])
         preview.moveItem(from: 0, to: 2)
@@ -1134,6 +1202,17 @@ final class MediaAlbumPreviewTests: XCTestCase {
             return field
         }
         return view.subviews.lazy.compactMap { self.textView(in: $0) }.first
+    }
+
+    private func label(_ identifier: String, in view: UIView) -> UILabel? {
+        if let label = view as? UILabel, label.accessibilityIdentifier == identifier {
+            return label
+        }
+        return view.subviews.lazy.compactMap { self.label(identifier, in: $0) }.first
+    }
+
+    private final class PickerDelegate: NSObject, PHPickerViewControllerDelegate {
+        func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {}
     }
 
     private func button(_ identifier: String, in view: UIView) -> UIButton? {

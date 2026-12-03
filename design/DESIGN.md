@@ -2014,8 +2014,17 @@ backed up, so the clients cannot drift apart.
   another space. It survives every update. The first commit of stage 2 moves the settings of today into the
   profile: when a profile opens and holds no appearance yet, the old global keys are read once (`dark_mode_pref`,
   `ThemePreference`, `Settings::ThemeMode`, `global_font_size`, `chatMessageFont`, `compactLayout`) and written
-  into it, so nothing
-  a person sees changes. Each client tests that two profiles keep different values.
+  into it, so nothing a person sees changes. Each client tests that two profiles keep different values.
+- **The desktop** (stage 2, 03.12.2026): the document is `Appearance/document` of `<profile>.ini`; beside it
+  `Appearance/messageFont`, the font chosen in the system's dialog, only while it is not the app's, until stage 4
+  makes it the document's `type`. `khandaq.ini` keeps the mode and the message font it held for every profile
+  before (`GUI/themeMode`, `Chat/chatMessageFont`), written back as they were read and never changed again: each
+  profile from before takes them when it first opens, a new one takes nothing of them. The start window and the
+  choice of a profile follow the system's light or dark in the app's font, at the first start as after Log out,
+  whatever the profile that was open chose. The interface size (`GUI/interfaceScale`, 100 to 200 %) stays a
+  setting of the computer in `khandaq.ini`: the app reads it before a profile opens, before its first window, so
+  that someone who needs larger type reads the sign-in too; one number for the whole app tells nothing of the
+  profiles.
 - **Before a profile is open** (the password or PIN, the launch screen of SET-05, the choice of a profile on the
   desktop, the shared lock screen of task 18) the app follows the system, light or dark, in the default palette
   (Air), whatever a profile chose: these screens never tell which space was opened last, so no appearance of a

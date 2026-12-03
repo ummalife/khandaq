@@ -317,9 +317,11 @@ public class GroupFileSendWiringTest
     {
         // QA 0.2.57: an iPhone dropped Android's bitmap request (55 bytes for 86 chunks).
         final String request = body(code("NgcGroupFileTransfer.java"), "static void sendFileResendRequest(");
-        assertTrue(request.contains("buildListedFileRequestPackets(msgId, missing)"));
+        // Task 14: in the version of its file, v2 over 200 MiB (versionOf).
+        assertTrue(request.contains("final byte version = versionOf(message.filesize);"));
+        assertTrue(request.contains("buildListedFileRequestPackets(msgId, missing, version)"));
         // Without an assembly yet it asks for the whole file, as before.
-        assertTrue(request.contains("buildFileRequestPacket(msgId, totalChunks, null)"));
+        assertTrue(request.contains("buildFileRequestPacket(msgId, totalChunks, null, version)"));
         assertFalse(code("NgcGroupFileTransfer.java").contains("buildMissingChunkBitmap"));
     }
 

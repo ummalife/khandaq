@@ -9951,7 +9951,10 @@ public class MainActivity extends AppCompatActivity
         update_savedata_file_wrapper();
     }
 
-    /** Routes chunked NGC file transfer packets (0x12 begin / 0x13 chunk / 0x14 request). */
+    /**
+     * Routes chunked NGC file transfer packets (0x12 begin / 0x13 chunk / 0x14 request). KHANDAQ (task 14,
+     * docs/LARGE-FILES.md section 3): of version 0x01, and of version 0x02 for a file over 200 MiB.
+     */
     private static boolean routeNgcChunkedFileTransferPacket(final long group_number, final long peer_id,
                                                              final byte[] data, final long length)
     {
@@ -9962,7 +9965,7 @@ public class MainActivity extends AppCompatActivity
         }
         if (data[0] != (byte) 0x66 || data[1] != (byte) 0x77 || data[2] != (byte) 0x88
                 || data[3] != (byte) 0x11 || data[4] != (byte) 0x34 || data[5] != (byte) 0x35
-                || data[6] != (byte) 0x1)
+                || (data[6] != NgcGroupFileTransfer.VERSION_V1 && data[6] != NgcGroupFileTransfer.VERSION_V2))
         {
             return false;
         }

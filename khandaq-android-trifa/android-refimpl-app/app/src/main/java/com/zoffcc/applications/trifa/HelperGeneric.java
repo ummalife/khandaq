@@ -1406,8 +1406,6 @@ public class HelperGeneric
                 File f2 = new File(dst_path_name + "/" + uniq_temp_filename);
                 File dst_dir = new File(dst_path_name + "/");
                 dst_dir.mkdirs();
-                info.guardianproject.iocipher.FileInputStream is = null;
-                java.io.FileOutputStream os = null;
 
                 if (!f_real.exists())
                 {
@@ -1416,22 +1414,13 @@ public class HelperGeneric
                     return null;
                 }
 
-                try
+                // KHANDAQ (task 14): whole or not at all. A copy cut short by a full storage kept this name, and the
+                // caches of a video's frame and of its player took the half file for good (WholeFileCopy).
+                if (!WholeFileCopy.copy(new info.guardianproject.iocipher.FileInputStream(f_real), f2,
+                                        f_real.length()))
                 {
-                    is = new info.guardianproject.iocipher.FileInputStream(f_real);
-                    os = new java.io.FileOutputStream(f2);
-                    byte[] buffer = new byte[8192];
-                    int length;
-
-                    while ((length = is.read(buffer)) > 0)
-                    {
-                        os.write(buffer, 0, length);
-                    }
-                }
-                finally
-                {
-                    is.close();
-                    os.close();
+                    Log.i(TAG, "copy_vfs_file_to_real_file:not whole");
+                    return null;
                 }
             }
         }
@@ -1439,6 +1428,7 @@ public class HelperGeneric
         {
             Log.i(TAG, "copy_vfs_file_to_real_file:EE:"); // + e.getMessage());
             // e.printStackTrace();
+            return null;
         }
 
         return uniq_temp_filename;

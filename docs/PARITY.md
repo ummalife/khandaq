@@ -397,3 +397,8 @@ release. Nothing is listed as tested without a run.
   founder was among them. That is so of any text sent while members reconnect, and is not changed here; the stand
   takes no history sync. The desktop waits since the header change above; iOS is next. Not tried: a phone, TalkBack,
   a restricted network, a link through TCP relays only.
+- Android only, a copy out of the encrypted store (task 14): a copy cut short by a full storage gave its name back as
+  if it were whole, and the caches of a video's frame and of its player kept the half file for good; it is now whole
+  or deleted. The size above which a file to send goes by the storage framework was 2,126,512,128 bytes for a typo
+  (a MiB of 1014 KiB) and is 2 GiB. Unit tests on the JVM; not used by hand: filling the storage of an emulator was
+  not tried. iOS and the desktop keep no such store; their unchecked writes are in the contract of task 14.

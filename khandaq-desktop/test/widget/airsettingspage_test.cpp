@@ -168,6 +168,7 @@ private slots:
     void listsTheSectionsOfEveryClientInTheirOrder();
     void namesTheSectionsAsThePhonesDoInEveryLanguage();
     void eachSectionHoldsItsOwnRows();
+    void statusChangesAreNoSettingAnyMore();
     void helpOpensTheQuestionsAndTheReport();
 
 private:
@@ -341,6 +342,17 @@ void TestAirSettingsPage::eachSectionHoldsItsOwnRows()
     QVERIFY(about);
     QVERIFY(!about->findChild<QWidget*>(QStringLiteral("settingsReport")));
     QVERIFY(about->findChild<QWidget*>(QStringLiteral("settingsVersion")));
+}
+
+void TestAirSettingsPage::statusChangesAreNoSettingAnyMore()
+{
+    // KHANDAQ (task 19C, SET-09): a status shows in the head of the chat and in the list, as on the
+    // phones; no line goes into the chat for it, and nothing is left to switch.
+    for (const QString& section : sectionNames) {
+        QVERIFY2(!wordsIn(section).contains(QStringLiteral("Status changes in chats")),
+                 qPrintable(section));
+    }
+    QCOMPARE(Settings::staticMetaObject.indexOfProperty("statusChangeNotificationEnabled"), -1);
 }
 
 void TestAirSettingsPage::helpOpensTheQuestionsAndTheReport()

@@ -3627,11 +3627,6 @@
         <translation>谁加入、离开或改了名字</translation>
     </message>
     <message>
-        <source>Status changes in chats</source>
-        <comment>Settings, Appearance: a line in the chat when the contact goes online, away or busy</comment>
-        <translation>聊天中的状态变化</translation>
-    </message>
-    <message>
         <source>Check spelling</source>
         <comment>Settings, Appearance: in the message field</comment>
         <translation>检查拼写</translation>

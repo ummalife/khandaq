@@ -1467,6 +1467,8 @@ void ChatForm::onFriendStatusChanged(const ToxPk& friendPk, Status::Status statu
     // Disable call buttons if friend is offline
     assert(friendPk == f->getPublicKey());
     std::ignore = friendPk;
+    // The friend holds the new status too.
+    std::ignore = status;
 
     const bool online = Status::isOnline(f->getStatus());
     if (!online) {
@@ -1493,15 +1495,8 @@ void ChatForm::onFriendStatusChanged(const ToxPk& friendPk, Status::Status statu
         callBand->setPhase(AirCallBand::Phase::None);
         placeCall(waitingVideo);
     }
-
-    if (settings.getStatusChangeNotificationEnabled()) {
-        QString fStatus = Status::getTitle(status);
-        // KHANDAQ (30.11.2026, owner task 9): with the contact's key, as a row of a group keeps
-        // its member's.
-        addSystemInfoMessage(QDateTime::currentDateTime(), SystemMessageType::peerStateChange,
-                             Air::withMemberKey({f->getDisplayedName(), fStatus},
-                                                f->getPublicKey()));
-    }
+    // KHANDAQ (task 19C, SET-09): a status change says itself in the head of the chat and in the
+    // list, as on the phones; the chat gets no line for it any more.
 }
 
 void ChatForm::onFriendTypingChanged(quint32 friendId, bool isTyping_)

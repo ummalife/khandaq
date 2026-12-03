@@ -1160,10 +1160,6 @@ void AirSettingsPage::buildChats()
         chats, words(Text::SettingsGroupEvents), words(Text::SettingsGroupEventsDetail),
         [this] { return settings.getShowGroupJoinLeaveMessages(); },
         [this](bool on) { settings.setShowGroupJoinLeaveMessages(on); });
-    switchRow(
-        chats, words(Text::SettingsStatusChanges), nullptr,
-        [this] { return settings.getStatusChangeNotificationEnabled(); },
-        [this](bool on) { settings.setStatusChangeNotificationEnabled(on); });
     segmentRow(
         chats, words(Text::SettingsFormatting),
         {words(Text::SettingsFormattingPlain), words(Text::SettingsFormattingMarks),

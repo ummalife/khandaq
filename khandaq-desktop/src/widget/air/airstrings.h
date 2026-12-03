@@ -877,7 +877,6 @@ enum class Text
     SettingsNameColors,
     SettingsGroupEvents,
     SettingsGroupEventsDetail,
-    SettingsStatusChanges,
     SettingsSpelling,
     SettingsNotify,
     SettingsPreview,

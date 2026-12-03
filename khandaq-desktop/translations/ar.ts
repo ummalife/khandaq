@@ -3727,11 +3727,6 @@
         <translation>من انضم أو غادر أو غيّر اسمه</translation>
     </message>
     <message>
-        <source>Status changes in chats</source>
-        <comment>Settings, Appearance: a line in the chat when the contact goes online, away or busy</comment>
-        <translation>تغييرات الحالة في المحادثات</translation>
-    </message>
-    <message>
         <source>Check spelling</source>
         <comment>Settings, Appearance: in the message field</comment>
         <translation>التدقيق الإملائي</translation>

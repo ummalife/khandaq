@@ -3672,11 +3672,6 @@
         <translation>Кто вошёл(а), вышел(а) и сменил(а) имя</translation>
     </message>
     <message>
-        <source>Status changes in chats</source>
-        <comment>Settings, Appearance: a line in the chat when the contact goes online, away or busy</comment>
-        <translation>Смена статуса в чатах</translation>
-    </message>
-    <message>
         <source>Check spelling</source>
         <comment>Settings, Appearance: in the message field</comment>
         <translation>Проверять орфографию</translation>

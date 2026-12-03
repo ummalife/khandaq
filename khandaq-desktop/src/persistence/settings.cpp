@@ -314,7 +314,6 @@ void Settings::loadGlobal()
         minimizeToTray = s.value("minimizeToTray", false).toBool();
         lightTrayIcon = s.value("lightTrayIcon", false).toBool();
         useEmoticons = s.value("useEmoticons", true).toBool();
-        statusChangeNotificationEnabled = s.value("statusChangeNotificationEnabled", false).toBool();
         showGroupJoinLeaveMessages = s.value("showGroupJoinLeaveMessages", false).toBool();
         spellCheckingEnabled = s.value("spellCheckingEnabled", true).toBool();
         themeColor = s.value("themeColor", 0).toInt();
@@ -955,7 +954,6 @@ void Settings::saveGlobal()
         s.setValue("voiceSpeed", voiceSpeed);
         s.setValue("style", style);
         s.setValue("nameColors", nameColors);
-        s.setValue("statusChangeNotificationEnabled", statusChangeNotificationEnabled);
         s.setValue("showGroupJoinLeaveMessages", showGroupJoinLeaveMessages);
         s.setValue("spellCheckingEnabled", spellCheckingEnabled);
     }
@@ -1346,19 +1344,6 @@ void Settings::setLightTrayIcon(bool newValue)
 {
     if (setVal(lightTrayIcon, newValue)) {
         emit lightTrayIconChanged(newValue);
-    }
-}
-
-bool Settings::getStatusChangeNotificationEnabled() const
-{
-    QMutexLocker locker{&bigLock};
-    return statusChangeNotificationEnabled;
-}
-
-void Settings::setStatusChangeNotificationEnabled(bool newValue)
-{
-    if (setVal(statusChangeNotificationEnabled, newValue)) {
-        emit statusChangeNotificationEnabledChanged(newValue);
     }
 }
 

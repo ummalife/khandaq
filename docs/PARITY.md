@@ -102,7 +102,7 @@ and `?`.
 | CNT-04 | Key check, block, rename | yes | yes | yes | yes | yes | |
 | CNT-05 | Change antispam, reset the link | yes | yes | yes | yes | yes | |
 | CNT-06 | Pinned chats, favourites, requests, folders by kind | yes | yes | yes | yes | yes | |
-| CNT-07 | Select several chats | yes | yes | no | no | no | Wave 2. |
+| CNT-07 | Select several chats | no | yes | no | no | no | Wave 2. Android: the chat list of the redesign (AirListView) has no select mode; the selection of many on Android is of messages in a chat (task 19C, checked in the code). |
 | CNT-08 | Names: digits, hyphen, apostrophe | part | part | part | part | part | Written on all clients, in tests. |
 | CNT-09 | A name, a group's name or a quote put into our words stands between FSI and PDI, on the screen and to a screen reader, so that an Arabic one does not turn an English line, nor a Latin one an Arabic line (NAMES.md §6.2) | yes | yes | yes | yes | yes | Not swept yet on any client: the notifications of the phones and the call screens. |
 | CNT-10 | Our words write their times, dates, lengths, counts and sizes in the digits of the app's language, Arabic-Indic in Arabic and 0 to 9 in the others, never what people wrote, a name, a link, a key, an ID or a code (DESIGN.md: Bubbles, Digits) | yes | yes | yes | yes | yes | |

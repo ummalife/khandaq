@@ -132,7 +132,7 @@ What the inventories found against rows that are there now; each goes into PARIT
 
 - **PRF-02** (encrypted backup), Android `yes` is `part`: Settings writes the `.kbk` backup, but its restore is only
   in a maintenance screen that nothing opens, and Import profile takes a `.tox` file only.
-- **CNT-07** (select several chats), Android `yes` is `no` by the code: the list of the redesign has no select mode.
+- **CNT-07** (select several chats), Android `yes` is `no` by the code: the list of the redesign has no select mode. Done in PARITY.md.
   iOS selects to Delete only. To be checked on a device first.
 - **SET-04** (download rules, service messages), `yes` everywhere is `part`: see SET-08 and SET-10.
 - **NOT-02** (hide the text of a notification), Android: a change reaches the notifications the app makes itself only

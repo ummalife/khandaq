@@ -1,0 +1,800 @@
+{
+ "constants": {
+  "capBytes": 2147483648,
+  "v1GroupCapBytes": 209715200,
+  "chunkPayload": 36952,
+  "noticeHoldMs": 10000,
+  "nackRequests": 24,
+  "nackWindowMs": 600000,
+  "nackIndices": 256,
+  "rateAlpha": 0.3,
+  "etaAfterSeconds": 3,
+  "spaceMarginMinBytes": 100000000
+ },
+ "shownBytes": [
+  {
+   "cap": 209715200,
+   "expect": 200000000
+  },
+  {
+   "cap": 524288000,
+   "expect": 500000000
+  },
+  {
+   "cap": 1610612736,
+   "expect": 1536000000
+  },
+  {
+   "cap": 2147483648,
+   "expect": 2000000000
+  },
+  {
+   "cap": 12345,
+   "expect": 12345
+  }
+ ],
+ "verdicts": [
+  {
+   "size": 0,
+   "expect": {
+    "person": "empty",
+    "group": "empty"
+   }
+  },
+  {
+   "size": 1,
+   "expect": {
+    "person": "send",
+    "group": "v1"
+   }
+  },
+  {
+   "size": 209715200,
+   "expect": {
+    "person": "send",
+    "group": "v1"
+   }
+  },
+  {
+   "size": 209715201,
+   "expect": {
+    "person": "send",
+    "group": "v2"
+   }
+  },
+  {
+   "size": 300000000,
+   "expect": {
+    "person": "send",
+    "group": "v2"
+   }
+  },
+  {
+   "size": 500000000,
+   "expect": {
+    "person": "send",
+    "group": "v2"
+   }
+  },
+  {
+   "size": 1000000000,
+   "expect": {
+    "person": "send",
+    "group": "v2"
+   }
+  },
+  {
+   "size": 2147483647,
+   "expect": {
+    "person": "send",
+    "group": "v2"
+   }
+  },
+  {
+   "size": 2147483648,
+   "expect": {
+    "person": "send",
+    "group": "v2"
+   }
+  },
+  {
+   "size": 2147483649,
+   "expect": {
+    "person": "tooLarge",
+    "group": "tooLarge"
+   }
+  }
+ ],
+ "chunks": [
+  {
+   "size": 1,
+   "expect": 1
+  },
+  {
+   "size": 36952,
+   "expect": 1
+  },
+  {
+   "size": 36953,
+   "expect": 2
+  },
+  {
+   "size": 209715200,
+   "expect": 5676
+  },
+  {
+   "size": 2147483648,
+   "expect": 58116
+  }
+ ],
+ "etaWords": [
+  {
+   "seconds": 0,
+   "expect": [
+    "lessThanMinute"
+   ]
+  },
+  {
+   "seconds": 44,
+   "expect": [
+    "lessThanMinute"
+   ]
+  },
+  {
+   "seconds": 45,
+   "expect": [
+    "lessThanMinute"
+   ]
+  },
+  {
+   "seconds": 46,
+   "expect": [
+    "minutes",
+    1
+   ]
+  },
+  {
+   "seconds": 89,
+   "expect": [
+    "minutes",
+    1
+   ]
+  },
+  {
+   "seconds": 90,
+   "expect": [
+    "minutes",
+    2
+   ]
+  },
+  {
+   "seconds": 3569,
+   "expect": [
+    "minutes",
+    59
+   ]
+  },
+  {
+   "seconds": 3570,
+   "expect": [
+    "hoursMinutes",
+    1,
+    0
+   ]
+  },
+  {
+   "seconds": 3599,
+   "expect": [
+    "hoursMinutes",
+    1,
+    0
+   ]
+  },
+  {
+   "seconds": 3600,
+   "expect": [
+    "hoursMinutes",
+    1,
+    0
+   ]
+  },
+  {
+   "seconds": 5399,
+   "expect": [
+    "hoursMinutes",
+    1,
+    30
+   ]
+  },
+  {
+   "seconds": 86369,
+   "expect": [
+    "hoursMinutes",
+    23,
+    59
+   ]
+  },
+  {
+   "seconds": 86370,
+   "expect": [
+    "moreThanDay"
+   ]
+  },
+  {
+   "seconds": 90000,
+   "expect": [
+    "moreThanDay"
+   ]
+  }
+ ],
+ "percent": [
+  {
+   "done": 0,
+   "size": 100,
+   "expect": 0
+  },
+  {
+   "done": 1,
+   "size": 100,
+   "expect": 1
+  },
+  {
+   "done": 99,
+   "size": 100,
+   "expect": 99
+  },
+  {
+   "done": 999,
+   "size": 1000,
+   "expect": 99
+  },
+  {
+   "done": 1000,
+   "size": 1000,
+   "expect": 100
+  },
+  {
+   "done": 2147483647,
+   "size": 2147483648,
+   "expect": 99
+  },
+  {
+   "done": 5,
+   "size": 0,
+   "expect": 0
+  }
+ ],
+ "rates": [
+  {
+   "samples": [
+    1000
+   ],
+   "expect": [
+    1000.0
+   ]
+  },
+  {
+   "samples": [
+    1000,
+    0,
+    0
+   ],
+   "expect": [
+    1000.0,
+    700.0,
+    490.0
+   ]
+  },
+  {
+   "samples": [
+    524288,
+    524288,
+    65536
+   ],
+   "expect": [
+    524288.0,
+    524288.0,
+    386662.4
+   ]
+  }
+ ],
+ "eta": [
+  {
+   "size": 1000,
+   "done": 0,
+   "rate": 100,
+   "elapsedSeconds": 2,
+   "expect": null
+  },
+  {
+   "size": 1000,
+   "done": 0,
+   "rate": 100,
+   "elapsedSeconds": 3,
+   "expect": 10
+  },
+  {
+   "size": 1000,
+   "done": 0,
+   "rate": 0,
+   "elapsedSeconds": 10,
+   "expect": null
+  },
+  {
+   "size": 1000,
+   "done": 999,
+   "rate": 100,
+   "elapsedSeconds": 10,
+   "expect": 1
+  },
+  {
+   "size": 2147483648,
+   "done": 0,
+   "rate": 65536,
+   "elapsedSeconds": 5,
+   "expect": 32768
+  }
+ ],
+ "notice": [
+  {
+   "textAtMs": 1000,
+   "beginAtMs": 500,
+   "expect": {
+    "shown": false
+   }
+  },
+  {
+   "textAtMs": 1000,
+   "beginAtMs": 1000,
+   "expect": {
+    "shown": false
+   }
+  },
+  {
+   "textAtMs": 1000,
+   "beginAtMs": 11000,
+   "expect": {
+    "shown": false
+   }
+  },
+  {
+   "textAtMs": 1000,
+   "beginAtMs": 11001,
+   "expect": {
+    "shown": true,
+    "atMs": 11000
+   }
+  },
+  {
+   "textAtMs": 1000,
+   "beginAtMs": null,
+   "expect": {
+    "shown": true,
+    "atMs": 11000
+   }
+  }
+ ],
+ "nack": [
+  {
+   "events": [
+    [
+     0,
+     "request"
+    ],
+    [
+     1000,
+     "request"
+    ],
+    [
+     2000,
+     "request"
+    ],
+    [
+     3000,
+     "request"
+    ],
+    [
+     4000,
+     "request"
+    ],
+    [
+     5000,
+     "request"
+    ],
+    [
+     6000,
+     "request"
+    ],
+    [
+     7000,
+     "request"
+    ],
+    [
+     8000,
+     "request"
+    ],
+    [
+     9000,
+     "request"
+    ],
+    [
+     10000,
+     "request"
+    ],
+    [
+     11000,
+     "request"
+    ],
+    [
+     12000,
+     "request"
+    ],
+    [
+     13000,
+     "request"
+    ],
+    [
+     14000,
+     "request"
+    ],
+    [
+     15000,
+     "request"
+    ],
+    [
+     16000,
+     "request"
+    ],
+    [
+     17000,
+     "request"
+    ],
+    [
+     18000,
+     "request"
+    ],
+    [
+     19000,
+     "request"
+    ],
+    [
+     20000,
+     "request"
+    ],
+    [
+     21000,
+     "request"
+    ],
+    [
+     22000,
+     "request"
+    ],
+    [
+     23000,
+     "request"
+    ],
+    [
+     24000,
+     "request"
+    ]
+   ],
+   "expect": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "events": [
+    [
+     0,
+     "request"
+    ],
+    [
+     1000,
+     "request"
+    ],
+    [
+     2000,
+     "request"
+    ],
+    [
+     3000,
+     "request"
+    ],
+    [
+     4000,
+     "request"
+    ],
+    [
+     5000,
+     "request"
+    ],
+    [
+     6000,
+     "request"
+    ],
+    [
+     7000,
+     "request"
+    ],
+    [
+     8000,
+     "request"
+    ],
+    [
+     9000,
+     "request"
+    ],
+    [
+     10000,
+     "request"
+    ],
+    [
+     11000,
+     "request"
+    ],
+    [
+     12000,
+     "request"
+    ],
+    [
+     13000,
+     "request"
+    ],
+    [
+     14000,
+     "request"
+    ],
+    [
+     15000,
+     "request"
+    ],
+    [
+     16000,
+     "request"
+    ],
+    [
+     17000,
+     "request"
+    ],
+    [
+     18000,
+     "request"
+    ],
+    [
+     19000,
+     "request"
+    ],
+    [
+     20000,
+     "request"
+    ],
+    [
+     21000,
+     "request"
+    ],
+    [
+     22000,
+     "request"
+    ],
+    [
+     23000,
+     "request"
+    ],
+    [
+     30000,
+     "progress"
+    ],
+    [
+     31000,
+     "request"
+    ]
+   ],
+   "expect": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "events": [
+    [
+     0,
+     "request"
+    ],
+    [
+     1000,
+     "request"
+    ],
+    [
+     2000,
+     "request"
+    ],
+    [
+     3000,
+     "request"
+    ],
+    [
+     4000,
+     "request"
+    ],
+    [
+     5000,
+     "request"
+    ],
+    [
+     6000,
+     "request"
+    ],
+    [
+     7000,
+     "request"
+    ],
+    [
+     8000,
+     "request"
+    ],
+    [
+     9000,
+     "request"
+    ],
+    [
+     10000,
+     "request"
+    ],
+    [
+     11000,
+     "request"
+    ],
+    [
+     12000,
+     "request"
+    ],
+    [
+     13000,
+     "request"
+    ],
+    [
+     14000,
+     "request"
+    ],
+    [
+     15000,
+     "request"
+    ],
+    [
+     16000,
+     "request"
+    ],
+    [
+     17000,
+     "request"
+    ],
+    [
+     18000,
+     "request"
+    ],
+    [
+     19000,
+     "request"
+    ],
+    [
+     20000,
+     "request"
+    ],
+    [
+     21000,
+     "request"
+    ],
+    [
+     22000,
+     "request"
+    ],
+    [
+     23000,
+     "request"
+    ],
+    [
+     624000,
+     "request"
+    ]
+   ],
+   "expect": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  }
+ ],
+ "freeSpace": [
+  {
+   "size": 1000000,
+   "expect": 101000000
+  },
+  {
+   "size": 300000000,
+   "expect": 400000000
+  },
+  {
+   "size": 2147483648,
+   "expect": 2254857830
+  }
+ ],
+ "beginV2": {
+  "msgIdHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+  "name": "clip.mp4",
+  "size": 1200000000,
+  "sha256Hex": "67905ad3cc2dd52b1f5f6a6d2814de0396618b29b4238b9af5207aeb69936e6d",
+  "noticeText": "⁨clip.mp4⁩ (1.2 GB): update Khandaq to get this file.",
+  "expectLength": 355,
+  "expectNoticeHashHex": "46672422f50f9ea2",
+  "expectHex": "6677881134350212000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f00000000636c69702e6d7034000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000047868c000000905800007edb67905ad3cc2dd52b1f5f6a6d2814de0396618b29b4238b9af5207aeb69936e6d46672422f50f9ea2"
+ }
+}

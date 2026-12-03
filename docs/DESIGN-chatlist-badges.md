@@ -1,4 +1,4 @@
-# New reactions and unread mentions on the chat list (v1, draft)
+# New reactions and unread mentions on the chat list (v1)
 
 The owner's task 19, part B (03.12.2026), for every client, with two Telegram pictures for reference: a row with a
 small heart at its end for a new reaction, and a group row with an `@` next to its unread count.
@@ -15,7 +15,8 @@ small heart at its end for a new reaction, and a group row with an `@` next to i
 >
 > Reactions, mentions and the count must sit together compactly, without clutter.
 
-**Status:** contract and vectors only; no client has it. **Clients:** Android (`khandaq-android-trifa`), iOS
+**Status:** accepted on 03.12.2026 with the decisions of §11; the clients follow it one by one (desktop, Android,
+iOS), each with its PARITY rows. **Clients:** Android (`khandaq-android-trifa`), iOS
 (`khandaq-ios`), the desktop (`khandaq-desktop`: macOS, Windows, Linux). PARITY rows MSG-22 and GRP-15 (§10).
 
 | File | What |
@@ -102,9 +103,10 @@ An **unread mention** is a message of someone else in a group that lists **our k
 (`DESIGN-group-contacts-private-mentions.md` §3), from the moment it comes until it is seen.
 
 1. Only the key counts: an `@word` in the text, our name or our handle without our key in the block is no mention here
-   (`m2`). (The ground of such a message stays as each client draws it today; only the count and the jump go by key.)
-2. A reply to a message of ours counts as a mention, as in Telegram (`m5`; decision D2): the reply head carries the key
-   of the author it quotes (MSG-18).
+   (`m2`). The highlight of such a message stays as each client draws it today (Android and iOS still match a message
+   without keys by our name for it); only the mark, the count and the jump go by key.
+2. A reply to a message of ours counts as a mention, as in Telegram (`m5`; decision D2): it is found by the key of the
+   quoted message's author that the reply head carries (MSG-18), never by the quoted words.
 3. Our own message, a private message to us in the group (it is ours anyway, `DESIGN-group-contacts-private-mentions.md`
    §2), and a message of a blocked or hidden member are no mention (`m4`). Between two people nothing is a mention
    (`m9`).
@@ -274,22 +276,24 @@ Two rows, changed by each client's commit:
 | MSG-22 | New reactions to our messages on the chat list: a mark at the end of the row until the message is seen, a tap to it, a button from one to the next in the chat (DESIGN-chatlist-badges.md) |
 | GRP-15 | Unread mentions of us in a group, by our key: `@` next to the unread count until the message is seen, a tap to it, a button from one to the next in the chat (DESIGN-chatlist-badges.md) |
 
-## 11. Decisions to take before the code
+## 11. Decisions (taken on 03.12.2026)
 
-| | Question | Proposed | Other way |
+The proposed way was taken for each, D5 with an addendum (below).
+
+| | Question | Taken | Other way |
 |---|---|---|---|
 | D1 | Where a tap on a row with unread messages and a mark opens | the unread line, as today; the jump buttons lead on (§4) | the first mark's message, skipping the unread line |
 | D2 | A reply to our message counts as a mention | yes, as Telegram does; it is found by key (MSG-18) | `@` only |
 | D3 | The reaction mark | the newest emoji on `bubble-own` | one fixed heart glyph for every emoji |
 | D4 | Mark all as read on a long press or right click of a jump button | yes | no menu |
-| D5 | Group reactions made while the device was offline (lost today on every client, §0) | stated as a limit; a change of the wire (the history sync carrying reactions) is a task of its own | in this task |
-| D6 | The desktop resolves reactions to messages not loaded (lost today) | in this task's desktop commit: without it the mark misses reactions to older messages | later |
+| D5 | Group reactions made while the device was offline (lost today on every client, §0) | the marks first, with the limit stated in the PARITY rows; then, in this task, an addendum to this contract (with its vectors, agreed before code) that carries the reactions of a group through its existing history sync, so that an older client ignores them and nothing breaks for it | a task of its own |
+| D6 | The desktop resolves reactions to messages not loaded (lost today) | in this task, a desktop commit of its own before the marks, with a test that fails on the old code | later |
 | D7 | iOS moves its pin to the end of the flags, hidden under a mark | yes, one rule for three clients | iOS keeps its pin at the start, shown with a mark |
 
 ## 12. Not in this task
 
-- Reactions of a group sent while a member is offline, and the desktop's pending reactions to a person kept in memory
-  only (lost when the sender restarts): the wire and the sender's side, not the list.
+- The desktop's pending reactions to a person kept in memory only (lost when the sender restarts): the sender's side,
+  not the list. Reactions of a group sent while a member is offline come with the D5 addendum (§11).
 - A notification of a reaction that opens the reacted message (today it opens the chat).
 - The count of the app icon, the dock and the tab: they count unread messages as today.
 - A look for muted chats.

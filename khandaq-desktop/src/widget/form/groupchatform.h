@@ -130,6 +130,11 @@ signals:
     /** KHANDAQ (inbox #106): Cancel on a file of ours that goes into the group: the window stops it. */
     void groupFileSendCancelled(const GroupId& groupId, const ToxFile& file);
     /**
+     * KHANDAQ (task 14): Send again on a file of ours that failed in the group: the window queues
+     * it again.
+     */
+    void groupFileSentAgain(const GroupId& groupId, const ToxFile& file);
+    /**
      * KHANDAQ (26.11.2026): "Add to contacts" on a member who is not a contact: the main window
      * offers them our ID over the group.
      */

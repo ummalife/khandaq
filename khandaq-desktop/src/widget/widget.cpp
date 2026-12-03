@@ -4728,11 +4728,52 @@ void Widget::cancelGroupFileSend(const GroupId& groupId, const ToxFile& entry)
     }
 }
 
+void Widget::sendGroupFileAgain(const GroupId& groupId, const ToxFile& entry)
+{
+    const Group* const group = groupList->findGroup(groupId);
+    const QByteArray fileId = entry.resumeFileId;
+    // One that goes already, a second click before its start among them, is not queued twice.
+    if (group == nullptr || fileId.isEmpty() || groupFileSends.contains(fileId)
+        || resentGroupFiles.contains(fileId)) {
+        return;
+    }
+    // The file that went, by the rule a member's request for it again follows
+    // (onSentGroupFileWanted): where it went from, as long, and not changed since.
+    bool same = false;
+    if (History* const history = profile.getHistory()) {
+        const History::SentFile sent = history->sentFile(groupId, fileId);
+        const QFileInfo file(entry.filePath);
+        same = !sent.filePath.isEmpty() && sent.filePath == entry.filePath
+               && Air::sentFileServable(file.isFile(), file.size(),
+                                        file.lastModified().toMSecsSinceEpoch(), sent.size,
+                                        sent.sentMs);
+    }
+    const int number = static_cast<int>(group->getId());
+    bool queued = false;
+    if (same) {
+        resentGroupFiles.insert(fileId);
+        queued = core->queueGroupAlbumItem(number, entry.fileName, entry.filePath,
+                                           entry.replyHeader, fileId);
+        if (!queued) {
+            resentGroupFiles.remove(fileId);
+        }
+    } else {
+        queued = core->sendGroupFileFromPath(number, entry.fileName, entry.filePath,
+                                             entry.replyHeader);
+    }
+    if (!queued) {
+        AirDialog::notice(this, AirStrings::text(AirStrings::Text::FileNotSentTitle),
+                          AirStrings::text(AirStrings::Text::FileGroupNotConnected));
+    }
+}
+
 void Widget::onGroupFileSendStarted(int groupnumber, const QString& fileName,
                                     const QString& localPath, qint64 fileSize,
                                     const QByteArray& fileId, const QString& replyHeader)
 {
     const GroupId& groupId = groupList->id2Key(groupnumber);
+    // KHANDAQ (task 14): one sent again goes on in its entry of before (sendGroupFileAgain).
+    const bool resent = resentGroupFiles.remove(fileId);
     if (!groupList->findGroup(groupId)) {
         return;
     }
@@ -4743,9 +4784,12 @@ void Widget::onGroupFileSendStarted(int groupnumber, const QString& fileName,
     file.resumeFileId = fileId;
     // KHANDAQ (28.11.2026): the quote of the reply it goes as, which the history keeps for it.
     file.replyHeader = replyHeader;
-    // INITIALIZING creates the history record; TRANSMITTING shows the bar, which the chunks move.
+    // INITIALIZING creates the history record, or opens that of before again for one sent again;
+    // TRANSMITTING shows the bar, which the chunks move.
     file.status = ToxFile::INITIALIZING;
+    file.continued = resent;
     updateGroupFileInChatLog(groupId, core->getSelfPublicKey(), file);
+    file.continued = false;
     file.status = ToxFile::TRANSMITTING;
     file.progress.addSample(0, QTime::currentTime());
     updateGroupFileInChatLog(groupId, core->getSelfPublicKey(), file);
@@ -5244,6 +5288,7 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId)
                 groupFiles->then([=]() { saveHeldGroupFile(heldIn, entry); });
             });
     connect(form, &GroupChatForm::groupFileSendCancelled, this, &Widget::cancelGroupFileSend);
+    connect(form, &GroupChatForm::groupFileSentAgain, this, &Widget::sendGroupFileAgain);
     // KHANDAQ (26.11.2026): a member to contacts, and our private messages in the feed.
     connect(form, &GroupChatForm::contactOfferRequested, this,
             [this, form](const GroupId& offerGroup, const ToxPk& member) {

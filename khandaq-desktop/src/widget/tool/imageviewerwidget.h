@@ -8,10 +8,12 @@
 
 #include <QDialog>
 #include <QElapsedTimer>
+#include <QFuture>
 #include <QPixmap>
 #include <QStringList>
 
 class QLabel;
+class QPushButton;
 
 class ImageViewerWidget : public QDialog
 {
@@ -30,6 +32,15 @@ public:
 
     static bool isImagePath(const QString& path);
 
+    /** KHANDAQ (task 14, 03.12.2026): the path of the item of an album shown; empty for none. */
+    QString shownPath() const;
+    /**
+     * KHANDAQ (task 14, 03.12.2026, DESIGN-media-albums.md 1.4): Save in the viewer of an album
+     * copies the item shown to target, which the person chose (a file of that name is replaced, as
+     * the question of the system asked), off the window's thread. Its result: whether it did.
+     */
+    QFuture<bool> saveShownAs(const QString& target) const;
+
 protected:
     void wheelEvent(QWheelEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
@@ -42,6 +53,10 @@ private:
     void showItem(int index);
     /** Pages to the item step away (-1 or +1), as far as the album goes. */
     void page(int step);
+    /** KHANDAQ (task 14): asks where the item shown goes, then saves it there (saveShownAs). */
+    void saveShown();
+    /** KHANDAQ (task 14): Save at the top end corner, as the language reads. */
+    void placeSave();
     bool isVideo() const;
 
     /**
@@ -57,4 +72,5 @@ private:
     int current = 0;
     QLabel* counter = nullptr;
     QLabel* words = nullptr;
+    QPushButton* save = nullptr;
 };

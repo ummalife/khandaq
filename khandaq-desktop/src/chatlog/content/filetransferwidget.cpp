@@ -736,7 +736,9 @@ protected:
             if (playMark && glyph.isNull()) {
                 paintPlayMark(painter);
             }
-            if (!cell && !length.isEmpty()) {
+            // KHANDAQ (task 14, 03.12.2026): a cell of an album says the length of its video too
+            // (DESIGN-media-albums.md 1.2).
+            if (!length.isEmpty()) {
                 paintLength(painter);
             }
         }
@@ -745,7 +747,10 @@ protected:
         }
     }
 
-    /** KHANDAQ (#102): the length of a video on the plate of the meta over a picture. */
+    /**
+     * KHANDAQ (#102): the length of a video on the plate of the meta over a picture; none in a cell
+     * too small for it.
+     */
     void paintLength(QPainter& painter) const
     {
         const QFont caption = air().font(TextRole::Caption);
@@ -753,6 +758,9 @@ protected:
                            air().lineHeight(TextRole::Caption));
         QRectF plate(QPointF(Space::s6, Space::s6),
                      words + QSizeF(2 * Space::s6, 2 * Space::s2));
+        if (plate.right() + Space::s6 > width() || plate.bottom() + Space::s6 > height()) {
+            return;
+        }
         if (layoutDirection() == Qt::RightToLeft) {
             plate.moveRight(width() - Space::s6);
         }
@@ -1341,7 +1349,10 @@ Air::FileFacts FileTransferWidget::facts() const
     const bool onDisk = !fileInfo.filePath.isEmpty()
                         && (diskPath != fileInfo.filePath || fileOnDisk);
     result.here = fileInfo.status == ToxFile::FINISHED && onDisk;
-    result.canSendAgain = !result.incoming && !group && !resent && personOnline && onDisk;
+    // KHANDAQ (task 14, 03.12.2026): in a group too, for a file that failed; one the person
+    // cancelled stays given to nobody (inbox #106), and the group says whether it takes it.
+    result.canSendAgain = !result.incoming && !resent && onDisk
+                          && (group ? fileInfo.status == ToxFile::BROKEN : personOnline);
     result.waitsConnection = fileInfo.connectionLost;
     result.cancelledThere = fileInfo.cancelledThere;
     // KHANDAQ (0.2.57): a group file that is not on this computer yet came and waits for Accept;
@@ -1676,6 +1687,13 @@ void FileTransferWidget::sendAgain()
         AirDialog::notice(this, AirStrings::text(Text::FileNotSentTitle),
                           AirStrings::text(Text::FileUnreadable)
                               .arg(Names::isolate(fileInfo.fileName)));
+        return;
+    }
+    if (group) {
+        // KHANDAQ (task 14, 03.12.2026): the main window queues it into the group, or says why the
+        // group does not take it now (Widget::sendGroupFileAgain); its entry moves again once it
+        // goes, which ends the offer, and one that goes already is not queued twice.
+        emit groupFileSentAgain(fileInfo);
         return;
     }
     if (!personOnline) {
@@ -2050,6 +2068,12 @@ OutgoingAlbum::OutgoingAlbum(const QStringList& paths_, QWidget* parent)
     column->setContentsMargins(0, 0, 0, 0);
     column->setSpacing(Space::s8);
 
+    // KHANDAQ (task 14, DESIGN-media-albums.md 1.1): how many are chosen, of the most an album
+    // takes.
+    counter = new QLabel(this);
+    counter->setTextFormat(Qt::PlainText);
+    column->addWidget(counter);
+
     strip = new QWidget(this);
     strip->installEventFilter(this);
     column->addWidget(strip);
@@ -2197,9 +2221,16 @@ QString OutgoingAlbum::summaryText() const
              AirStrings::byteSizeText(bytes, Translator::locale()));
 }
 
+QString OutgoingAlbum::counterText() const
+{
+    return AirStrings::text(Text::AlbumChosen)
+        .arg(AirStrings::appNumber(static_cast<int>(tiles.size())),
+             AirStrings::appNumber(Air::Album::maxCount));
+}
+
 QString OutgoingAlbum::spokenText() const
 {
-    QStringList said;
+    QStringList said{counterText()};
     const QString what = summaryText();
     if (!what.isEmpty()) {
         said.append(what);
@@ -2374,7 +2405,7 @@ void OutgoingAlbum::refresh()
     const int count = static_cast<int>(tiles.size());
     const bool fits = count >= Air::Album::minCount && count <= Air::Album::maxCount;
     groupRow->setVisible(count >= Air::Album::minCount);
-    // More than 10 go one by one: the switch is off and says why; at 10 it is on again, as each
+    // More than 20 go one by one: the switch is off and says why; at 20 it is on again, as each
     // time the dialog opens.
     if (!fits && group->isChecked()) {
         const QSignalBlocker quiet(group);
@@ -2386,6 +2417,7 @@ void OutgoingAlbum::refresh()
         groupHeldOff = false;
     }
     group->setEnabled(fits);
+    counter->setText(counterText());
     tooMany->setVisible(count > Air::Album::maxCount);
     tooLong->setVisible(!Air::Album::captionFits(caption()));
     const QString what = summaryText();
@@ -2399,7 +2431,7 @@ void OutgoingAlbum::restyle()
 {
     groupLabel->setFont(air().font(TextRole::Body));
     AirPaint::textColor(groupLabel, air().color(Color::Ink));
-    for (QLabel* const note : {tooMany, summary}) {
+    for (QLabel* const note : {counter, tooMany, summary}) {
         note->setFont(air().font(TextRole::Caption));
         AirPaint::textColor(note, air().color(Color::Ink2));
     }

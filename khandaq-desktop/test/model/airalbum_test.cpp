@@ -114,7 +114,9 @@ const TagVector tagVectors[] = {
     {"lowercase", "4b514101010203040506070800030101a0a1a2a3a4a5a6a7a8a9aaabacadaeaf", false, true, "0102030405060708", 0, 3, 1, true},
     {"index-equals-count", "4B514101010203040506070803030101A0A1A2A3A4A5A6A7A8A9AAABACADAEAF", false, false, "", 0, 0, 0, false},
     {"count-one", "4B514101010203040506070800010001A0A1A2A3A4A5A6A7A8A9AAABACADAEAF", false, false, "", 0, 0, 0, false},
-    {"count-eleven", "4B5141010102030405060708000B0101A0A1A2A3A4A5A6A7A8A9AAABACADAEAF", false, false, "", 0, 0, 0, false},
+    {"count-twenty", "4B51410120202020202020201314070100000000000000000000000000000000", false, true, "2020202020202020", 19, 20, 7, true},
+    {"count-eleven", "4B5141010102030405060708000B0101A0A1A2A3A4A5A6A7A8A9AAABACADAEAF", false, true, "0102030405060708", 0, 11, 1, true},
+    {"count-twenty-one", "4B514101010203040506070800150101A0A1A2A3A4A5A6A7A8A9AAABACADAEAF", false, false, "", 0, 0, 0, false},
     {"videos-over-count", "4B514101010203040506070800030401A0A1A2A3A4A5A6A7A8A9AAABACADAEAF", false, false, "", 0, 0, 0, false},
     {"zero-album", "4B514101000000000000000000030101A0A1A2A3A4A5A6A7A8A9AAABACADAEAF", false, false, "", 0, 0, 0, false},
     {"version-two", "4B514102010203040506070800030101A0A1A2A3A4A5A6A7A8A9AAABACADAEAF", false, false, "", 0, 0, 0, false},
@@ -133,6 +135,16 @@ const DrawnVector drawnVectors[] = {
     {8, 240, false, 280, {{0, 0, 119, 119}, {121, 0, 119, 119}, {0, 121, 79, 78}, {81, 121, 78, 78}, {161, 121, 79, 78}, {0, 201, 79, 79}, {81, 201, 78, 79}, {161, 201, 79, 79}}},
     {9, 240, false, 240, {{0, 0, 79, 79}, {81, 0, 78, 79}, {161, 0, 79, 79}, {0, 81, 79, 78}, {81, 81, 78, 78}, {161, 81, 79, 78}, {0, 161, 79, 79}, {81, 161, 78, 79}, {161, 161, 79, 79}}},
     {10, 240, false, 400, {{0, 0, 119, 119}, {121, 0, 119, 119}, {0, 121, 119, 118}, {121, 121, 119, 118}, {0, 241, 79, 78}, {81, 241, 78, 78}, {161, 241, 79, 78}, {0, 321, 79, 79}, {81, 321, 78, 79}, {161, 321, 79, 79}}},
+    {11, 240, false, 200, {{0, 0, 79, 79}, {81, 0, 78, 79}, {161, 0, 79, 79}, {0, 81, 59, 58}, {61, 81, 58, 58}, {121, 81, 58, 58}, {181, 81, 59, 58}, {0, 141, 59, 59}, {61, 141, 58, 59}, {121, 141, 58, 59}, {181, 141, 59, 59}}},
+    {12, 240, false, 180, {{0, 0, 59, 59}, {61, 0, 58, 59}, {121, 0, 58, 59}, {181, 0, 59, 59}, {0, 61, 59, 58}, {61, 61, 58, 58}, {121, 61, 58, 58}, {181, 61, 59, 58}, {0, 121, 59, 59}, {61, 121, 58, 59}, {121, 121, 58, 59}, {181, 121, 59, 59}}},
+    {13, 240, false, 300, {{0, 0, 79, 79}, {81, 0, 78, 79}, {161, 0, 79, 79}, {0, 81, 79, 78}, {81, 81, 78, 78}, {161, 81, 79, 78}, {0, 161, 79, 78}, {81, 161, 78, 78}, {161, 161, 79, 78}, {0, 241, 59, 59}, {61, 241, 58, 59}, {121, 241, 58, 59}, {181, 241, 59, 59}}},
+    {14, 240, false, 280, {{0, 0, 79, 79}, {81, 0, 78, 79}, {161, 0, 79, 79}, {0, 81, 79, 78}, {81, 81, 78, 78}, {161, 81, 79, 78}, {0, 161, 59, 58}, {61, 161, 58, 58}, {121, 161, 58, 58}, {181, 161, 59, 58}, {0, 221, 59, 59}, {61, 221, 58, 59}, {121, 221, 58, 59}, {181, 221, 59, 59}}},
+    {15, 240, false, 260, {{0, 0, 79, 79}, {81, 0, 78, 79}, {161, 0, 79, 79}, {0, 81, 59, 58}, {61, 81, 58, 58}, {121, 81, 58, 58}, {181, 81, 59, 58}, {0, 141, 59, 58}, {61, 141, 58, 58}, {121, 141, 58, 58}, {181, 141, 59, 58}, {0, 201, 59, 59}, {61, 201, 58, 59}, {121, 201, 58, 59}, {181, 201, 59, 59}}},
+    {16, 240, false, 240, {{0, 0, 59, 59}, {61, 0, 58, 59}, {121, 0, 58, 59}, {181, 0, 59, 59}, {0, 61, 59, 58}, {61, 61, 58, 58}, {121, 61, 58, 58}, {181, 61, 59, 58}, {0, 121, 59, 58}, {61, 121, 58, 58}, {121, 121, 58, 58}, {181, 121, 59, 58}, {0, 181, 59, 59}, {61, 181, 58, 59}, {121, 181, 58, 59}, {181, 181, 59, 59}}},
+    {17, 240, false, 360, {{0, 0, 79, 79}, {81, 0, 78, 79}, {161, 0, 79, 79}, {0, 81, 79, 78}, {81, 81, 78, 78}, {161, 81, 79, 78}, {0, 161, 79, 78}, {81, 161, 78, 78}, {161, 161, 79, 78}, {0, 241, 59, 58}, {61, 241, 58, 58}, {121, 241, 58, 58}, {181, 241, 59, 58}, {0, 301, 59, 59}, {61, 301, 58, 59}, {121, 301, 58, 59}, {181, 301, 59, 59}}},
+    {18, 240, false, 340, {{0, 0, 79, 79}, {81, 0, 78, 79}, {161, 0, 79, 79}, {0, 81, 79, 78}, {81, 81, 78, 78}, {161, 81, 79, 78}, {0, 161, 59, 58}, {61, 161, 58, 58}, {121, 161, 58, 58}, {181, 161, 59, 58}, {0, 221, 59, 58}, {61, 221, 58, 58}, {121, 221, 58, 58}, {181, 221, 59, 58}, {0, 281, 59, 59}, {61, 281, 58, 59}, {121, 281, 58, 59}, {181, 281, 59, 59}}},
+    {19, 240, false, 320, {{0, 0, 79, 79}, {81, 0, 78, 79}, {161, 0, 79, 79}, {0, 81, 59, 58}, {61, 81, 58, 58}, {121, 81, 58, 58}, {181, 81, 59, 58}, {0, 141, 59, 58}, {61, 141, 58, 58}, {121, 141, 58, 58}, {181, 141, 59, 58}, {0, 201, 59, 58}, {61, 201, 58, 58}, {121, 201, 58, 58}, {181, 201, 59, 58}, {0, 261, 59, 59}, {61, 261, 58, 59}, {121, 261, 58, 59}, {181, 261, 59, 59}}},
+    {20, 240, false, 300, {{0, 0, 59, 59}, {61, 0, 58, 59}, {121, 0, 58, 59}, {181, 0, 59, 59}, {0, 61, 59, 58}, {61, 61, 58, 58}, {121, 61, 58, 58}, {181, 61, 59, 58}, {0, 121, 59, 58}, {61, 121, 58, 58}, {121, 121, 58, 58}, {181, 121, 59, 58}, {0, 181, 59, 58}, {61, 181, 58, 58}, {121, 181, 58, 58}, {181, 181, 59, 58}, {0, 241, 59, 59}, {61, 241, 58, 59}, {121, 241, 58, 59}, {181, 241, 59, 59}}},
     {2, 257, false, 129, {{0, 0, 128, 129}, {130, 0, 127, 129}}},
     {3, 257, false, 171, {{0, 0, 170, 171}, {172, 0, 85, 85}, {172, 87, 85, 84}}},
     {4, 257, false, 257, {{0, 0, 128, 128}, {130, 0, 127, 128}, {0, 130, 128, 127}, {130, 130, 127, 127}}},
@@ -142,10 +154,23 @@ const DrawnVector drawnVectors[] = {
     {8, 257, false, 300, {{0, 0, 128, 128}, {130, 0, 127, 128}, {0, 130, 85, 83}, {87, 130, 83, 83}, {172, 130, 85, 83}, {0, 215, 85, 85}, {87, 215, 83, 85}, {172, 215, 85, 85}}},
     {9, 257, false, 257, {{0, 0, 85, 85}, {87, 0, 83, 85}, {172, 0, 85, 85}, {0, 87, 85, 83}, {87, 87, 83, 83}, {172, 87, 85, 83}, {0, 172, 85, 85}, {87, 172, 83, 85}, {172, 172, 85, 85}}},
     {10, 257, false, 428, {{0, 0, 128, 128}, {130, 0, 127, 128}, {0, 130, 128, 126}, {130, 130, 127, 126}, {0, 258, 85, 84}, {87, 258, 83, 84}, {172, 258, 85, 84}, {0, 344, 85, 84}, {87, 344, 83, 84}, {172, 344, 85, 84}}},
+    {11, 257, false, 214, {{0, 0, 85, 85}, {87, 0, 83, 85}, {172, 0, 85, 85}, {0, 87, 63, 62}, {65, 87, 63, 62}, {130, 87, 62, 62}, {194, 87, 63, 62}, {0, 151, 63, 63}, {65, 151, 63, 63}, {130, 151, 62, 63}, {194, 151, 63, 63}}},
+    {12, 257, false, 193, {{0, 0, 63, 63}, {65, 0, 63, 63}, {130, 0, 62, 63}, {194, 0, 63, 63}, {0, 65, 63, 63}, {65, 65, 63, 63}, {130, 65, 62, 63}, {194, 65, 63, 63}, {0, 130, 63, 63}, {65, 130, 63, 63}, {130, 130, 62, 63}, {194, 130, 63, 63}}},
+    {13, 257, false, 321, {{0, 0, 85, 85}, {87, 0, 83, 85}, {172, 0, 85, 85}, {0, 87, 85, 83}, {87, 87, 83, 83}, {172, 87, 85, 83}, {0, 172, 85, 84}, {87, 172, 83, 84}, {172, 172, 85, 84}, {0, 258, 63, 63}, {65, 258, 63, 63}, {130, 258, 62, 63}, {194, 258, 63, 63}}},
+    {14, 257, false, 300, {{0, 0, 85, 85}, {87, 0, 83, 85}, {172, 0, 85, 85}, {0, 87, 85, 83}, {87, 87, 83, 83}, {172, 87, 85, 83}, {0, 172, 63, 63}, {65, 172, 63, 63}, {130, 172, 62, 63}, {194, 172, 63, 63}, {0, 237, 63, 63}, {65, 237, 63, 63}, {130, 237, 62, 63}, {194, 237, 63, 63}}},
+    {15, 257, false, 278, {{0, 0, 85, 85}, {87, 0, 83, 85}, {172, 0, 85, 85}, {0, 87, 63, 62}, {65, 87, 63, 62}, {130, 87, 62, 62}, {194, 87, 63, 62}, {0, 151, 63, 62}, {65, 151, 63, 62}, {130, 151, 62, 62}, {194, 151, 63, 62}, {0, 215, 63, 63}, {65, 215, 63, 63}, {130, 215, 62, 63}, {194, 215, 63, 63}}},
+    {16, 257, false, 257, {{0, 0, 63, 63}, {65, 0, 63, 63}, {130, 0, 62, 63}, {194, 0, 63, 63}, {0, 65, 63, 63}, {65, 65, 63, 63}, {130, 65, 62, 63}, {194, 65, 63, 63}, {0, 130, 63, 62}, {65, 130, 63, 62}, {130, 130, 62, 62}, {194, 130, 63, 62}, {0, 194, 63, 63}, {65, 194, 63, 63}, {130, 194, 62, 63}, {194, 194, 63, 63}}},
+    {17, 257, false, 386, {{0, 0, 85, 85}, {87, 0, 83, 85}, {172, 0, 85, 85}, {0, 87, 85, 83}, {87, 87, 83, 83}, {172, 87, 85, 83}, {0, 172, 85, 84}, {87, 172, 83, 84}, {172, 172, 85, 84}, {0, 258, 63, 62}, {65, 258, 63, 62}, {130, 258, 62, 62}, {194, 258, 63, 62}, {0, 322, 63, 64}, {65, 322, 63, 64}, {130, 322, 62, 64}, {194, 322, 63, 64}}},
+    {18, 257, false, 364, {{0, 0, 85, 85}, {87, 0, 83, 85}, {172, 0, 85, 85}, {0, 87, 85, 83}, {87, 87, 83, 83}, {172, 87, 85, 83}, {0, 172, 63, 63}, {65, 172, 63, 63}, {130, 172, 62, 63}, {194, 172, 63, 63}, {0, 237, 63, 62}, {65, 237, 63, 62}, {130, 237, 62, 62}, {194, 237, 63, 62}, {0, 301, 63, 63}, {65, 301, 63, 63}, {130, 301, 62, 63}, {194, 301, 63, 63}}},
+    {19, 257, false, 343, {{0, 0, 85, 85}, {87, 0, 83, 85}, {172, 0, 85, 85}, {0, 87, 63, 62}, {65, 87, 63, 62}, {130, 87, 62, 62}, {194, 87, 63, 62}, {0, 151, 63, 62}, {65, 151, 63, 62}, {130, 151, 62, 62}, {194, 151, 63, 62}, {0, 215, 63, 62}, {65, 215, 63, 62}, {130, 215, 62, 62}, {194, 215, 63, 62}, {0, 279, 63, 64}, {65, 279, 63, 64}, {130, 279, 62, 64}, {194, 279, 63, 64}}},
+    {20, 257, false, 321, {{0, 0, 63, 63}, {65, 0, 63, 63}, {130, 0, 62, 63}, {194, 0, 63, 63}, {0, 65, 63, 63}, {65, 65, 63, 63}, {130, 65, 62, 63}, {194, 65, 63, 63}, {0, 130, 63, 62}, {65, 130, 63, 62}, {130, 130, 62, 62}, {194, 130, 63, 62}, {0, 194, 63, 62}, {65, 194, 63, 62}, {130, 194, 62, 62}, {194, 194, 63, 62}, {0, 258, 63, 63}, {65, 258, 63, 63}, {130, 258, 62, 63}, {194, 258, 63, 63}}},
     {3, 240, true, 160, {{81, 0, 159, 160}, {0, 0, 79, 79}, {0, 81, 79, 79}}},
     {5, 240, true, 200, {{121, 0, 119, 119}, {0, 0, 119, 119}, {161, 121, 79, 79}, {81, 121, 78, 79}, {0, 121, 79, 79}}},
+    {13, 240, true, 300, {{161, 0, 79, 79}, {81, 0, 78, 79}, {0, 0, 79, 79}, {161, 81, 79, 78}, {81, 81, 78, 78}, {0, 81, 79, 78}, {161, 161, 79, 78}, {81, 161, 78, 78}, {0, 161, 79, 78}, {181, 241, 59, 59}, {121, 241, 58, 59}, {61, 241, 58, 59}, {0, 241, 59, 59}}},
     {3, 257, true, 171, {{87, 0, 170, 171}, {0, 0, 85, 85}, {0, 87, 85, 84}}},
     {5, 257, true, 214, {{130, 0, 127, 128}, {0, 0, 128, 128}, {172, 130, 85, 84}, {87, 130, 83, 84}, {0, 130, 85, 84}}},
+    {13, 257, true, 321, {{172, 0, 85, 85}, {87, 0, 83, 85}, {0, 0, 85, 85}, {172, 87, 85, 83}, {87, 87, 83, 83}, {0, 87, 85, 83}, {172, 172, 85, 84}, {87, 172, 83, 84}, {0, 172, 85, 84}, {194, 258, 63, 63}, {130, 258, 62, 63}, {65, 258, 63, 63}, {0, 258, 63, 63}}},
+    {20, 480, false, 600, {{0, 0, 119, 119}, {121, 0, 118, 119}, {241, 0, 118, 119}, {361, 0, 119, 119}, {0, 121, 119, 118}, {121, 121, 118, 118}, {241, 121, 118, 118}, {361, 121, 119, 118}, {0, 241, 119, 118}, {121, 241, 118, 118}, {241, 241, 118, 118}, {361, 241, 119, 118}, {0, 361, 119, 118}, {121, 361, 118, 118}, {241, 361, 118, 118}, {361, 361, 119, 118}, {0, 481, 119, 119}, {121, 481, 118, 119}, {241, 481, 118, 119}, {361, 481, 119, 119}}},
 };
 const NameVector nameVectors[] = {
     {{"a.jpg", "a.jpg", "a.jpg"}, {"a.jpg", "a_2.jpg", "a_3.jpg"}},
@@ -231,9 +256,20 @@ const AssemblyVector assemblyVectors[] = {
      {{0, true, "m2", "4B5141010A0A0A0A0A0A0A0A0002000100000000000000000000000000000000", 1764500000000LL, false, -1LL}, {1, true, "m1", "4B5141010A0A0A0A0A0A0A0A0002000100000000000000000000000000000000", 1764500000100LL, false, -1LL}, {2, true, "m1", "4B5141010A0A0A0A0A0A0A0A0102000100000000000000000000000000000001", 1764500000200LL, false, -1LL}, {3, true, "m2", "4B5141010A0A0A0A0A0A0A0A0102000100000000000000000000000000000001", 1764500000300LL, false, -1LL}},
      {{0, {0, 3}, -1}, {1, {1, 2}, -1}},
      {2, 3}},
+    {"fifteen-to-a-person", true, 1764500060000LL,
+     {{0, true, "them", "4B5141010A0A0A0A0A0A0A0A0E0F00010000000000000000000000000000000E", 1764500000000LL, false, -1LL}, {1, true, "them", "4B5141010A0A0A0A0A0A0A0A000F000100000000000000000000000000000000", 1764500000100LL, false, -1LL}, {2, true, "them", "4B5141010A0A0A0A0A0A0A0A010F000100000000000000000000000000000001", 1764500000200LL, false, -1LL}, {3, true, "them", "4B5141010A0A0A0A0A0A0A0A020F000100000000000000000000000000000002", 1764500000300LL, false, -1LL}, {4, true, "them", "4B5141010A0A0A0A0A0A0A0A030F000100000000000000000000000000000003", 1764500000400LL, false, -1LL}, {5, true, "them", "4B5141010A0A0A0A0A0A0A0A040F000100000000000000000000000000000004", 1764500000500LL, false, -1LL}, {6, true, "them", "4B5141010A0A0A0A0A0A0A0A050F000100000000000000000000000000000005", 1764500000600LL, false, -1LL}, {7, true, "them", "4B5141010A0A0A0A0A0A0A0A060F000100000000000000000000000000000006", 1764500000700LL, false, -1LL}, {8, true, "them", "4B5141010A0A0A0A0A0A0A0A070F000100000000000000000000000000000007", 1764500000800LL, false, -1LL}, {9, true, "them", "4B5141010A0A0A0A0A0A0A0A080F000100000000000000000000000000000008", 1764500000900LL, false, -1LL}, {10, true, "them", "4B5141010A0A0A0A0A0A0A0A090F000100000000000000000000000000000009", 1764500001000LL, false, -1LL}, {11, true, "them", "4B5141010A0A0A0A0A0A0A0A0A0F00010000000000000000000000000000000A", 1764500001100LL, false, -1LL}, {12, true, "them", "4B5141010A0A0A0A0A0A0A0A0B0F00010000000000000000000000000000000B", 1764500001200LL, false, -1LL}, {13, true, "them", "4B5141010A0A0A0A0A0A0A0A0C0F00010000000000000000000000000000000C", 1764500001300LL, false, -1LL}, {14, true, "them", "4B5141010A0A0A0A0A0A0A0A0D0F00010000000000000000000000000000000D", 1764500001400LL, false, -1LL}, {15, false, "them", "4B5141010A0A0A0A0A0A0A0AFF0F0001CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC", 1764500002000LL, true, -1LL}},
+     {{0, {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 0}, 15}},
+     {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}},
+    {"twenty-in-a-group", false, 1764500060000LL,
+     {{0, true, "m1", "4B5141010B0B0B0B0B0B0B0B0014070100000000000000000000000000000000", 1764500000000LL, false, -1LL}, {1, true, "m1", "4B5141010B0B0B0B0B0B0B0B0114070100000000000000000000000000000001", 1764500001000LL, false, -1LL}, {2, true, "m1", "4B5141010B0B0B0B0B0B0B0B0214070100000000000000000000000000000002", 1764500002000LL, false, -1LL}, {3, true, "m1", "4B5141010B0B0B0B0B0B0B0B0314070100000000000000000000000000000003", 1764500003000LL, false, -1LL}, {4, true, "m1", "4B5141010B0B0B0B0B0B0B0B0414070100000000000000000000000000000004", 1764500004000LL, false, -1LL}, {5, false, "m2", "", 1764500004500LL, true, -1LL}, {6, true, "m1", "4B5141010B0B0B0B0B0B0B0B0514070100000000000000000000000000000005", 1764500005000LL, false, -1LL}, {7, true, "m1", "4B5141010B0B0B0B0B0B0B0B0614070100000000000000000000000000000006", 1764500006000LL, false, -1LL}, {8, true, "m1", "4B5141010B0B0B0B0B0B0B0B0714070100000000000000000000000000000007", 1764500007000LL, false, -1LL}, {9, true, "m1", "4B5141010B0B0B0B0B0B0B0B0814070100000000000000000000000000000008", 1764500008000LL, false, -1LL}, {10, true, "m1", "4B5141010B0B0B0B0B0B0B0B0914070100000000000000000000000000000009", 1764500009000LL, false, -1LL}, {11, true, "m1", "4B5141010B0B0B0B0B0B0B0B0A1407010000000000000000000000000000000A", 1764500010000LL, false, -1LL}, {12, true, "m1", "4B5141010B0B0B0B0B0B0B0B0B1407010000000000000000000000000000000B", 1764500011000LL, false, -1LL}, {13, true, "m1", "4B5141010B0B0B0B0B0B0B0B0C1407010000000000000000000000000000000C", 1764500012000LL, false, -1LL}, {14, true, "m1", "4B5141010B0B0B0B0B0B0B0B0D1407010000000000000000000000000000000D", 1764500013000LL, false, -1LL}, {15, true, "m1", "4B5141010B0B0B0B0B0B0B0B0E1407010000000000000000000000000000000E", 1764500014000LL, false, -1LL}, {16, true, "m1", "4B5141010B0B0B0B0B0B0B0B0F1407010000000000000000000000000000000F", 1764500015000LL, false, -1LL}, {17, true, "m1", "4B5141010B0B0B0B0B0B0B0B1014070100000000000000000000000000000010", 1764500016000LL, false, -1LL}, {18, true, "m1", "4B5141010B0B0B0B0B0B0B0B1114070100000000000000000000000000000011", 1764500017000LL, false, -1LL}, {19, true, "m1", "4B5141010B0B0B0B0B0B0B0B1214070100000000000000000000000000000012", 1764500018000LL, false, -1LL}, {20, true, "m1", "4B5141010B0B0B0B0B0B0B0B1314070100000000000000000000000000000013", 1764500019000LL, false, -1LL}, {21, true, "m1", "4B5141010B0B0B0B0B0B0B0B0514070100000000000000000000000000000005", 1764500025000LL, false, -1LL}, {22, false, "m1", "", 1764500021000LL, true, -1LL}},
+     {{0, {0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20}, 22}},
+     {1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22}},
 };
 
-/** The table of section 4.1: the cells of n on the canvas of 600 units, and its height. */
+/**
+ * The table of section 4.1: the cells of n on the canvas of 600 units, and its height. 11 to 20
+ * (task 14, 03.12.2026): rows of three, then rows of four.
+ */
 struct GridTable
 {
     int n;
@@ -271,6 +307,16 @@ const GridTable gridTable[] = {
      {{0, 0, 300, 300}, {300, 0, 300, 300}, {0, 300, 300, 300}, {300, 300, 300, 300},
       {0, 600, 200, 200}, {200, 600, 200, 200}, {400, 600, 200, 200}, {0, 800, 200, 200},
       {200, 800, 200, 200}, {400, 800, 200, 200}}},
+    {11, 500, {{0, 0, 200, 200}, {200, 0, 200, 200}, {400, 0, 200, 200}, {0, 200, 150, 150}, {150, 200, 150, 150}, {300, 200, 150, 150}, {450, 200, 150, 150}, {0, 350, 150, 150}, {150, 350, 150, 150}, {300, 350, 150, 150}, {450, 350, 150, 150}}},
+    {12, 450, {{0, 0, 150, 150}, {150, 0, 150, 150}, {300, 0, 150, 150}, {450, 0, 150, 150}, {0, 150, 150, 150}, {150, 150, 150, 150}, {300, 150, 150, 150}, {450, 150, 150, 150}, {0, 300, 150, 150}, {150, 300, 150, 150}, {300, 300, 150, 150}, {450, 300, 150, 150}}},
+    {13, 750, {{0, 0, 200, 200}, {200, 0, 200, 200}, {400, 0, 200, 200}, {0, 200, 200, 200}, {200, 200, 200, 200}, {400, 200, 200, 200}, {0, 400, 200, 200}, {200, 400, 200, 200}, {400, 400, 200, 200}, {0, 600, 150, 150}, {150, 600, 150, 150}, {300, 600, 150, 150}, {450, 600, 150, 150}}},
+    {14, 700, {{0, 0, 200, 200}, {200, 0, 200, 200}, {400, 0, 200, 200}, {0, 200, 200, 200}, {200, 200, 200, 200}, {400, 200, 200, 200}, {0, 400, 150, 150}, {150, 400, 150, 150}, {300, 400, 150, 150}, {450, 400, 150, 150}, {0, 550, 150, 150}, {150, 550, 150, 150}, {300, 550, 150, 150}, {450, 550, 150, 150}}},
+    {15, 650, {{0, 0, 200, 200}, {200, 0, 200, 200}, {400, 0, 200, 200}, {0, 200, 150, 150}, {150, 200, 150, 150}, {300, 200, 150, 150}, {450, 200, 150, 150}, {0, 350, 150, 150}, {150, 350, 150, 150}, {300, 350, 150, 150}, {450, 350, 150, 150}, {0, 500, 150, 150}, {150, 500, 150, 150}, {300, 500, 150, 150}, {450, 500, 150, 150}}},
+    {16, 600, {{0, 0, 150, 150}, {150, 0, 150, 150}, {300, 0, 150, 150}, {450, 0, 150, 150}, {0, 150, 150, 150}, {150, 150, 150, 150}, {300, 150, 150, 150}, {450, 150, 150, 150}, {0, 300, 150, 150}, {150, 300, 150, 150}, {300, 300, 150, 150}, {450, 300, 150, 150}, {0, 450, 150, 150}, {150, 450, 150, 150}, {300, 450, 150, 150}, {450, 450, 150, 150}}},
+    {17, 900, {{0, 0, 200, 200}, {200, 0, 200, 200}, {400, 0, 200, 200}, {0, 200, 200, 200}, {200, 200, 200, 200}, {400, 200, 200, 200}, {0, 400, 200, 200}, {200, 400, 200, 200}, {400, 400, 200, 200}, {0, 600, 150, 150}, {150, 600, 150, 150}, {300, 600, 150, 150}, {450, 600, 150, 150}, {0, 750, 150, 150}, {150, 750, 150, 150}, {300, 750, 150, 150}, {450, 750, 150, 150}}},
+    {18, 850, {{0, 0, 200, 200}, {200, 0, 200, 200}, {400, 0, 200, 200}, {0, 200, 200, 200}, {200, 200, 200, 200}, {400, 200, 200, 200}, {0, 400, 150, 150}, {150, 400, 150, 150}, {300, 400, 150, 150}, {450, 400, 150, 150}, {0, 550, 150, 150}, {150, 550, 150, 150}, {300, 550, 150, 150}, {450, 550, 150, 150}, {0, 700, 150, 150}, {150, 700, 150, 150}, {300, 700, 150, 150}, {450, 700, 150, 150}}},
+    {19, 800, {{0, 0, 200, 200}, {200, 0, 200, 200}, {400, 0, 200, 200}, {0, 200, 150, 150}, {150, 200, 150, 150}, {300, 200, 150, 150}, {450, 200, 150, 150}, {0, 350, 150, 150}, {150, 350, 150, 150}, {300, 350, 150, 150}, {450, 350, 150, 150}, {0, 500, 150, 150}, {150, 500, 150, 150}, {300, 500, 150, 150}, {450, 500, 150, 150}, {0, 650, 150, 150}, {150, 650, 150, 150}, {300, 650, 150, 150}, {450, 650, 150, 150}}},
+    {20, 750, {{0, 0, 150, 150}, {150, 0, 150, 150}, {300, 0, 150, 150}, {450, 0, 150, 150}, {0, 150, 150, 150}, {150, 150, 150, 150}, {300, 150, 150, 150}, {450, 150, 150, 150}, {0, 300, 150, 150}, {150, 300, 150, 150}, {300, 300, 150, 150}, {450, 300, 150, 150}, {0, 450, 150, 150}, {150, 450, 150, 150}, {300, 450, 150, 150}, {450, 450, 150, 150}, {0, 600, 150, 150}, {150, 600, 150, 150}, {300, 600, 150, 150}, {450, 600, 150, 150}}},
 };
 
 QVector<QRect> rects(const std::vector<CellVector>& cells)
@@ -337,10 +383,11 @@ private slots:
     void aMovingAlbumSaysWhenItTurnsQuiet();
     void anAlbumKeepsItsItemsByIndexOnceQuiet();
     void aPlanTagsEveryItemOfOneAlbum();
-    void aPlanTakesTwoToTenPhotosAndVideosOnly();
+    void aPlanTakesTwoToTwentyPhotosAndVideosOnly();
     void theCaptionFitsOneMessage();
     void reactionsOfAnAlbumCountEachPersonOncePerEmoji();
     void theMarkOfAnAlbumIsItsLeastItem();
+    void theProgressOfAnAlbumCountsItsItemsAndBytes();
     void anAlbumAlertsOnceBetweenTwoPeople();
     void anAlbumAlertsOnceInAGroup();
 
@@ -433,7 +480,11 @@ void TestAirAlbum::theGridIsTheTableOfTheContract()
     int height = -1;
     QVERIFY(Air::Album::gridCells(1, &height).isEmpty());
     QCOMPARE(height, 0);
-    QVERIFY(Air::Album::gridCells(11).isEmpty());
+    QVERIFY(Air::Album::gridCells(21).isEmpty());
+    // Every n the tag reads has a grid of n cells: the two limits are one (section 8.1).
+    for (int n = Air::Album::minCount; n <= Air::Album::maxCount; ++n) {
+        QCOMPARE(Air::Album::gridCells(n).size(), n);
+    }
 }
 
 void TestAirAlbum::cellsAreDrawnAsTheVectorsHaveThem()
@@ -486,6 +537,36 @@ void TestAirAlbum::theWordsOfAnAlbumAreRussianToo()
     QCOMPARE(AirStrings::albumText(5, 2), QStringLiteral("Альбом: 3 фото, 2 видео"));
     QCOMPARE(AirStrings::text(AirStrings::Text::AlbumViewerCount).arg(2).arg(5),
              QStringLiteral("2 из 5"));
+    // KHANDAQ (task 14, 03.12.2026): the words of section 1.5 in every language of the client.
+    const struct
+    {
+        const char* language;
+        QString tooMany;
+        QString chosen;
+        QString sending;
+        QString received;
+        QString notSent;
+    } languages[] = {
+        {"ru", QStringLiteral("Не больше 20 фото и видео за раз"), QStringLiteral("Выбрано: 3 из 20"),
+         QStringLiteral("Отправка: 7 из 20, 43%"), QStringLiteral("Получено: 7 из 20"),
+         QStringLiteral("Не отправлено: 2")},
+        {"ar", QStringLiteral("حتى 20 صورة ومقطع فيديو في المرة الواحدة"),
+         QStringLiteral("المحدد: 3 من 20"), QStringLiteral("جارٍ الإرسال: 7 من 20، 43%"),
+         QStringLiteral("تم الاستلام: 7 من 20"), QStringLiteral("لم يُرسل: 2")},
+        {"zh_CN", QStringLiteral("一次最多 20 张照片和视频"), QStringLiteral("已选：3 / 20"),
+         QStringLiteral("正在发送：7 / 20，43%"), QStringLiteral("已接收：7 / 20"),
+         QStringLiteral("未发送：2")},
+    };
+    for (const auto& expected : languages) {
+        use(QString::fromLatin1(expected.language));
+        using AirStrings::Text;
+        QCOMPARE(AirStrings::text(Text::AlbumTooMany), expected.tooMany);
+        QCOMPARE(AirStrings::text(Text::AlbumChosen).arg(3).arg(20), expected.chosen);
+        QCOMPARE(AirStrings::text(Text::AlbumSending).arg(7).arg(20).arg(43), expected.sending);
+        QCOMPARE(AirStrings::text(Text::AlbumReceived).arg(7).arg(20), expected.received);
+        QCOMPARE(AirStrings::text(Text::AlbumNotSent).arg(2), expected.notSent);
+        QVERIFY(AirStrings::text(Text::AlbumSaveItem) != QStringLiteral("Save"));
+    }
 }
 
 void TestAirAlbum::rowsJoinAlbumsAsTheVectorsHaveThem()
@@ -569,16 +650,29 @@ void TestAirAlbum::aPlanTagsEveryItemOfOneAlbum()
     QVERIFY(!item.hasCaption);
 }
 
-void TestAirAlbum::aPlanTakesTwoToTenPhotosAndVideosOnly()
+/** KHANDAQ (task 14, 03.12.2026): up to 20, in any mix; the 21st makes none (section 1.1). */
+void TestAirAlbum::aPlanTakesTwoToTwentyPhotosAndVideosOnly()
 {
     QVERIFY(Air::Album::plan({QStringLiteral("a.jpg")}, QString()).itemIds.isEmpty());
-    QStringList ten;
-    for (int i = 0; i < 10; ++i) {
-        ten.append(QStringLiteral("%1.png").arg(i));
+    QStringList twenty;
+    for (int i = 0; i < 20; ++i) {
+        const QString kind = i % 3 == 0 ? QStringLiteral("mp4") : QStringLiteral("png");
+        twenty.append(QStringLiteral("%1.%2").arg(i).arg(kind));
     }
-    QCOMPARE(Air::Album::plan(ten, QString()).itemIds.size(), 10);
-    ten.append(QStringLiteral("10.png"));
-    QVERIFY(Air::Album::plan(ten, QString()).itemIds.isEmpty());
+    for (const int count : {2, 10, 15, 20}) {
+        const Air::Album::Plan plan =
+            Air::Album::plan(twenty.mid(0, count), QStringLiteral("Trip"));
+        QCOMPARE(plan.itemIds.size(), count);
+        Air::Album::Tag last;
+        QVERIFY(Air::Album::readTag(plan.itemIds.last(), Air::Album::Where::File, &last));
+        QCOMPARE(last.index, count - 1);
+        QCOMPARE(last.count, count);
+        QCOMPARE(last.videos, (count + 2) / 3);
+        QVERIFY(Air::Album::readTag(plan.captionId, Air::Album::Where::Text));
+    }
+    twenty.append(QStringLiteral("20.png"));
+    QVERIFY(Air::Album::plan(twenty, QString()).itemIds.isEmpty());
+    QVERIFY(!Air::Album::canGoAsAlbum(twenty));
     // Documents, voice notes and anything else are never part of an album.
     QVERIFY(!Air::Album::canGoAsAlbum({QStringLiteral("a.jpg"), QStringLiteral("plan.pdf")}));
     QVERIFY(!Air::Album::canGoAsAlbum(
@@ -614,6 +708,86 @@ void TestAirAlbum::reactionsOfAnAlbumCountEachPersonOncePerEmoji()
     QCOMPARE(merged.reactions.at(1).actors, QStringList{QStringLiteral("bilal")});
     QVERIFY(!merged.edited);
     QVERIFY(Air::Album::mergedMarks({}).isEmpty());
+}
+
+/**
+ * KHANDAQ (task 14, 03.12.2026, DESIGN-media-albums.md 1.2): the progress of a whole album: the
+ * items whole of its count; for ours the share of the bytes of the items here that went, while one
+ * still goes or waits to go, then how many were not sent; for theirs only while one comes. A cell
+ * whose item has not come counts toward the count only.
+ */
+void TestAirAlbum::theProgressOfAnAlbumCountsItsItemsAndBytes()
+{
+    using Air::Album::ItemMove;
+    using Says = Air::Album::Progress::Says;
+    const auto item = [](ToxFile::FileStatus status, qint64 size, qint64 moved) {
+        ItemMove move;
+        move.here = true;
+        move.status = status;
+        move.size = size;
+        move.moved = moved;
+        return move;
+    };
+    // 20 of ours: 7 went whole, one half way, the rest wait their turn.
+    QVector<ItemMove> twenty;
+    for (int i = 0; i < 20; ++i) {
+        twenty.append(item(i < 7 ? ToxFile::FINISHED : ToxFile::INITIALIZING, 1000, 0));
+    }
+    twenty[7] = item(ToxFile::TRANSMITTING, 1000, 600);
+    Air::Album::Progress progress = Air::Album::progressOf(true, 20, twenty);
+    QVERIFY(progress.says == Says::Sending);
+    QCOMPARE(progress.whole, 7);
+    QCOMPARE(progress.count, 20);
+    QCOMPARE(progress.percent, 38);
+    QCOMPARE(progress.failed, 0);
+
+    // A sample past its size counts as its size, one of a paused item as it is.
+    twenty[7] = item(ToxFile::PAUSED, 1000, 5000);
+    QCOMPARE(Air::Album::progressOf(true, 20, twenty).percent, 40);
+
+    // Nothing goes any more: two broke or were cancelled, the rest went.
+    for (ItemMove& move : twenty) {
+        move = item(ToxFile::FINISHED, 1000, 0);
+    }
+    twenty[3] = item(ToxFile::BROKEN, 1000, 200);
+    twenty[15] = item(ToxFile::CANCELED, 1000, 0);
+    progress = Air::Album::progressOf(true, 20, twenty);
+    QVERIFY(progress.says == Says::NotSent);
+    QCOMPARE(progress.whole, 18);
+    QCOMPARE(progress.failed, 2);
+    // While one of them goes again, the album goes.
+    twenty[3] = item(ToxFile::INITIALIZING, 1000, 0);
+    progress = Air::Album::progressOf(true, 20, twenty);
+    QVERIFY(progress.says == Says::Sending);
+    QCOMPARE(progress.percent, 90);
+    QCOMPARE(progress.failed, 1);
+    // All of it went: nothing to say.
+    twenty[3] = item(ToxFile::FINISHED, 1000, 0);
+    twenty[15] = item(ToxFile::FINISHED, 1000, 0);
+    QVERIFY(Air::Album::progressOf(true, 20, twenty).says == Says::Nothing);
+
+    // 15 that come: 4 here whole, one comes, 10 not here yet.
+    QVector<ItemMove> fifteen(15);
+    for (int i = 0; i < 4; ++i) {
+        fifteen[i] = item(ToxFile::FINISHED, 1000, 0);
+    }
+    fifteen[4] = item(ToxFile::TRANSMITTING, 1000, 100);
+    progress = Air::Album::progressOf(false, 15, fifteen);
+    QVERIFY(progress.says == Says::Received);
+    QCOMPARE(progress.whole, 4);
+    QCOMPARE(progress.count, 15);
+    // One that waits for Accept moves nothing, and one that stopped is no failure of ours.
+    fifteen[4] = item(ToxFile::INITIALIZING, 1000, 0);
+    QVERIFY(Air::Album::progressOf(false, 15, fifteen).says == Says::Nothing);
+    fifteen[4] = item(ToxFile::BROKEN, 1000, 0);
+    QVERIFY(Air::Album::progressOf(false, 15, fifteen).says == Says::Nothing);
+
+    // An album of nothing here, or of empty files, says no share it cannot have.
+    QVERIFY(Air::Album::progressOf(true, 2, QVector<ItemMove>(2)).says == Says::Nothing);
+    progress =
+        Air::Album::progressOf(true, 2, {item(ToxFile::INITIALIZING, 0, 0), ItemMove{}});
+    QVERIFY(progress.says == Says::Sending);
+    QCOMPARE(progress.percent, 0);
 }
 
 /** The mark of an album of ours: failed when an item failed, else what its least item has. */

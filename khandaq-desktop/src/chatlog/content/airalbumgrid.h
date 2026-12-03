@@ -35,12 +35,15 @@ class Style;
 
 namespace AlbumParts {
 class Caption;
+class Progress;
 } // namespace AlbumParts
 
 /**
  * KHANDAQ (30.11.2026): an album of photos and videos as one entry of the transcript
- * (DESIGN-media-albums.md, 1.2 and 4): the grid of section 4.1 at the width of a single photo,
- * mirrored in a language written from the right, and the caption under it. Each cell is the entry
+ * (DESIGN-media-albums.md, 1.2 and 4): the grid of section 4.1 as wide as a bubble of the chat may
+ * be, at most gridWidth, mirrored in a language written from the right, and the caption under it.
+ * KHANDAQ (task 14, 03.12.2026): over its bottom the progress of the whole album while it goes or
+ * comes, and how many of ours were not sent. Each cell is the entry
  * of its file as a cell (FileTransferWidget::setCell), so it keeps every state a file has; an item
  * that has not come yet is an empty cell of the same size. A tap on a cell that is here opens the
  * viewer on the album at that item. KHANDAQ (01.12.2026, #102): the grid fills its bubble from edge
@@ -52,8 +55,12 @@ class AirAlbumGrid final : public QWidget, public AirBubbleBody
     Q_INTERFACES(AirBubbleBody)
 
 public:
-    /** The width the grid is drawn at: the box of a single photo (FileTransferWidget). */
-    static constexpr int gridWidth = 240;
+    /**
+     * The widest the grid is drawn: it follows the width a bubble of the chat may have
+     * (AirBubble::widestOf), laid out again as the window changes its width. KHANDAQ (task 14,
+     * 03.12.2026): 480, it was 240, the box of a single photo (FileTransferWidget).
+     */
+    static constexpr int gridWidth = 480;
 
     /** A cell: the file of its item, or none for one that has not come. */
     struct Cell
@@ -91,6 +98,15 @@ public:
     bool cancelAll();
     /** Whether an item of ours still goes or waits to go (Cancel sending). */
     bool offersCancel() const;
+    /**
+     * KHANDAQ (task 14, 03.12.2026): sends every item of ours that was not sent again, each
+     * alone and in its cell (Send again). False when none waits for it.
+     */
+    bool sendAgainAll();
+    /** Whether an item of ours was not sent and can go again (Send again). */
+    bool offersSendAgain() const;
+    /** KHANDAQ (task 14): what the progress over the bottom of the grid says; empty for nothing. */
+    QString progressText() const;
     /** The paths of the items that are here, in index order (Save all, the viewer). */
     QStringList pathsHere() const;
     QString caption() const;
@@ -113,6 +129,8 @@ signals:
     void heldFileAccepted(const ToxFile& file);
     /** As FileTransferWidget::groupFileSendCancelled, from a cell. */
     void groupFileSendCancelled(const ToxFile& file);
+    /** As FileTransferWidget::groupFileSentAgain, from a cell. */
+    void groupFileSentAgain(const ToxFile& file);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -129,6 +147,8 @@ private:
     static int drawnWidth(int entryWidth);
     /** The cells at the width the entry has, at most gridWidth. */
     void drawCells();
+    /** KHANDAQ (task 14): what the progress of the whole album says, from its cells. */
+    void tellProgress();
     /** Gives every cell what it stands on and what cuts it. */
     void cutCells();
 
@@ -142,10 +162,10 @@ private:
     QVector<QRect> cells;
     int cellsHeight = 0;
     AlbumParts::Caption* words = nullptr;
+    AlbumParts::Progress* progress = nullptr;
     bool group = false;
     QString personName;
     bool personOnline = true;
-    int lastHeight = -1;
     /** KHANDAQ (#102): the inks of the bubble the album stands in, and its outline. */
     AirBubble::Inks inks = AirBubble::inksOf(AirBubble::Fill::Other);
     QRectF outlineBox;

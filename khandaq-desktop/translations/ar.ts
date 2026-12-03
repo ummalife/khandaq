@@ -5064,9 +5064,9 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>تجميع</translation>
     </message>
     <message>
-        <source>Up to 10 photos and videos at once</source>
-        <comment>dialog before photos go: why the eleventh photo or video is not taken</comment>
-        <translation>حتى 10 صور ومقاطع فيديو في المرة الواحدة</translation>
+        <source>Up to 20 photos and videos at once</source>
+        <comment>dialog before photos go: why the 21st photo or video makes no album</comment>
+        <translation>حتى 20 صورة ومقطع فيديو في المرة الواحدة</translation>
     </message>
     <message>
         <source>The caption is too long: shorten it</source>
@@ -5156,6 +5156,31 @@ Opening it can run a program on your computer. Links in messages come from other
         <source>Drag to change the order</source>
         <comment>dialog before photos go: what the handle of a photo or video says to a screen reader and as a tooltip</comment>
         <translation>اسحب لتغيير الترتيب</translation>
+    </message>
+    <message>
+        <source>Chosen: %1 of %2</source>
+        <comment>dialog before photos go, over them: %1 how many photos and videos are chosen, %2 the most an album takes</comment>
+        <translation>المحدد: %1 من %2</translation>
+    </message>
+    <message>
+        <source>Sending: %1 of %2, %3%</source>
+        <comment>over the bottom of an album of ours while it goes: %1 the items that went whole, %2 how many it has, %3 the share of its bytes that went, in percent</comment>
+        <translation>جارٍ الإرسال: %1 من %2، %3%</translation>
+    </message>
+    <message>
+        <source>Received: %1 of %2</source>
+        <comment>over the bottom of an album that comes: %1 the items here whole, %2 how many it has</comment>
+        <translation>تم الاستلام: %1 من %2</translation>
+    </message>
+    <message>
+        <source>Not sent: %1</source>
+        <comment>over the bottom of an album of ours: how many of its items were not sent; a tap on one sends it again</comment>
+        <translation>لم يُرسل: %1</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <comment>the viewer of an album: copy the photo or video shown into a folder</comment>
+        <translation>حفظ</translation>
     </message>
     <message>
         <source>via a relay</source>

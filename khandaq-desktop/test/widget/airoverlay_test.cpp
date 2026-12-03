@@ -230,7 +230,7 @@ private slots:
     void manyFilesShowTheFirstOnesAndHowManyMore();
     void filesBeforeSendingShowTheirNamesSizesAndPictures();
     void photosBeforeSendingGoAsOneAlbum();
-    void moreThanTenPhotosGoOneByOne();
+    void moreThanTwentyPhotosGoOneByOne();
     void aCaptionPastItsLimitKeepsSendOff();
     void aSquareNamesItsFileAsText();
 };
@@ -871,12 +871,16 @@ void TestAirOverlay::photosBeforeSendingGoAsOneAlbum()
     QCOMPARE(emptied.size(), 1);
 }
 
-/** More than 10 photos go one by one, the switch off and why under it, until 10 are left. */
-void TestAirOverlay::moreThanTenPhotosGoOneByOne()
+/**
+ * KHANDAQ (task 14, 03.12.2026, DESIGN-media-albums.md 1.1): up to 20 photos go as one album, with
+ * how many are chosen over them; more than 20 go one by one, the switch off and why under it, until
+ * 20 are left.
+ */
+void TestAirOverlay::moreThanTwentyPhotosGoOneByOne()
 {
     QTemporaryDir folder;
     QVERIFY(folder.isValid());
-    const QStringList paths = photosIn(folder, 11, QStringLiteral("jpg"));
+    const QStringList paths = photosIn(folder, 21, QStringLiteral("jpg"));
     QWidget window;
     window.resize(420, 600);
     auto* const album = new OutgoingAlbum(paths, &window);
@@ -890,13 +894,22 @@ void TestAirOverlay::moreThanTenPhotosGoOneByOne()
     QVERIFY(!groupSwitch->isChecked());
     QVERIFY(!groupSwitch->isEnabled());
     QVERIFY(showsText(album, AirStrings::text(AirStrings::Text::AlbumTooMany)));
+    QVERIFY(showsText(album, QStringLiteral("Chosen: 21 of 20")));
     QVERIFY(album->sendable());
 
-    album->removeItem(10);
+    album->removeItem(20);
     QVERIFY(album->asAlbum());
     QVERIFY(groupSwitch->isChecked());
     QVERIFY(groupSwitch->isEnabled());
     QVERIFY(!showsText(album, AirStrings::text(AirStrings::Text::AlbumTooMany)));
+    QCOMPARE(album->counterText(), QStringLiteral("Chosen: 20 of 20"));
+    QVERIFY(showsText(album, QStringLiteral("Chosen: 20 of 20")));
+    QVERIFY(album->spokenText().startsWith(QStringLiteral("Chosen: 20 of 20")));
+    for (int left = 19; left >= 15; --left) {
+        album->removeItem(0);
+    }
+    QVERIFY(album->asAlbum());
+    QVERIFY(showsText(album, QStringLiteral("Chosen: 15 of 20")));
 }
 
 /** A caption past 1334 bytes of UTF-8 says so, and Send stays off until it is shorter. */

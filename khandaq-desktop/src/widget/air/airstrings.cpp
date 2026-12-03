@@ -1187,8 +1187,8 @@ const Source sources[] = {
                         "dialog before photos go: the switch that sends two or more photos and "
                         "videos as one album; off, each goes as a file of its own")},
     {Text::AlbumTooMany,
-     QT_TRANSLATE_NOOP3("Air", "Up to 10 photos and videos at once",
-                        "dialog before photos go: why the eleventh photo or video is not taken")},
+     QT_TRANSLATE_NOOP3("Air", "Up to 20 photos and videos at once",
+                        "dialog before photos go: why the 21st photo or video makes no album")},
     {Text::AlbumCaptionTooLong,
      QT_TRANSLATE_NOOP3("Air", "The caption is too long: shorten it",
                         "dialog before photos go: under the caption past its limit; Send stays off")},
@@ -1237,6 +1237,26 @@ const Source sources[] = {
      QT_TRANSLATE_NOOP3("Air", "Drag to change the order",
                         "dialog before photos go: what the handle of a photo or video says to a "
                         "screen reader and as a tooltip")},
+    {Text::AlbumChosen,
+     QT_TRANSLATE_NOOP3("Air", "Chosen: %1 of %2",
+                        "dialog before photos go, over them: %1 how many photos and videos are "
+                        "chosen, %2 the most an album takes")},
+    {Text::AlbumSending,
+     QT_TRANSLATE_NOOP3("Air", "Sending: %1 of %2, %3%",
+                        "over the bottom of an album of ours while it goes: %1 the items that went "
+                        "whole, %2 how many it has, %3 the share of its bytes that went, in "
+                        "percent")},
+    {Text::AlbumReceived,
+     QT_TRANSLATE_NOOP3("Air", "Received: %1 of %2",
+                        "over the bottom of an album that comes: %1 the items here whole, %2 how "
+                        "many it has")},
+    {Text::AlbumNotSent,
+     QT_TRANSLATE_NOOP3("Air", "Not sent: %1",
+                        "over the bottom of an album of ours: how many of its items were not sent; "
+                        "a tap on one sends it again")},
+    {Text::AlbumSaveItem,
+     QT_TRANSLATE_NOOP3("Air", "Save",
+                        "the viewer of an album: copy the photo or video shown into a folder")},
     {Text::SystemRowNameOpens,
      QT_TRANSLATE_NOOP3("Air", "Open menu for %1",
                         "what a screen reader says for the name of a member in a line of a "

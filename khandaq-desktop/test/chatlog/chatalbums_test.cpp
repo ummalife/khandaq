@@ -95,18 +95,19 @@ public:
     QSet<int> gone;
 };
 
-Air::Album::Tag shapeOf(int count, bool hasCaption)
+Air::Album::Tag shapeOf(int count, bool hasCaption, int videos = 0)
 {
     Air::Album::Tag tag;
     tag.albumId = QByteArray::fromHex("0102030405060708");
     tag.count = count;
+    tag.videos = videos;
     tag.hasCaption = hasCaption;
     return tag;
 }
 
-QByteArray itemId(int index, int count, bool hasCaption = false)
+QByteArray itemId(int index, int count, bool hasCaption = false, int videos = 0)
 {
-    Air::Album::Tag tag = shapeOf(count, hasCaption);
+    Air::Album::Tag tag = shapeOf(count, hasCaption, videos);
     tag.index = index;
     return Air::Album::makeTag(tag, QByteArray(16, '\x7f'));
 }
@@ -140,6 +141,8 @@ private slots:
     void aMovingAlbumWaitsThenShowsWhatIsHere();
     void anEntryTheLogLeavesOutIsNoItem();
     void whatChangedIsWhatTheTranscriptDrawsAgain();
+    void fifteenToAPersonAreOneEntry();
+    void twentyInAGroupAreOneEntry();
 };
 
 /** Items in the order 2, 0, 1 by row: one grid at the earliest row by time, the others hidden. */
@@ -331,6 +334,76 @@ void TestChatAlbums::whatChangedIsWhatTheTranscriptDrawsAgain()
     QVERIFY(albums.hides(ChatLogIdx(2)));
     QCOMPARE(albums.anchorOf(ChatLogIdx(2)), ChatLogIdx(1));
     QCOMPARE(albums.gridAt(ChatLogIdx(1))->copies, (QVector<qint64>{2}));
+}
+
+/**
+ * KHANDAQ (task 14, 03.12.2026): 15 photos and videos to a person, come in a shuffled order with
+ * their caption among them, are one entry at the earliest item, its cells in index order.
+ */
+void TestChatAlbums::fifteenToAPersonAreOneEntry()
+{
+    const int order[] = {3, 0, 14, 7, 1, 12, 5, 9, 2, 11, 6, 13, 4, 10, 8};
+    RowsLog log;
+    QVector<qint64> rowOfIndex(15, -1);
+    for (const int index : order) {
+        if (index == 9) {
+            log.text(them, QStringLiteral("The whole trip"), t0 + 500, captionId(15));
+        }
+        rowOfIndex[index] = static_cast<qint64>(log.items.size());
+        log.file(them, itemId(index, 15, true, 5), t0 + 1000 * index);
+    }
+    const qint64 caption = 7;
+    ChatAlbums albums(log, true);
+    albums.refresh(ChatLogIdx(0), log.getNextIdx(), t0 + 200000);
+
+    const ChatLogIdx anchor(static_cast<size_t>(rowOfIndex.at(0)));
+    const Air::Album::Grid* const grid = albums.gridAt(anchor);
+    QVERIFY(grid);
+    QCOMPARE(grid->shape.count, 15);
+    QCOMPARE(grid->shape.videos, 5);
+    QCOMPARE(grid->cells, rowOfIndex);
+    QCOMPARE(grid->caption, caption);
+    for (size_t row = 0; row < log.items.size(); ++row) {
+        QCOMPARE(albums.hides(ChatLogIdx(row)), ChatLogIdx(row) != anchor);
+        QCOMPARE(albums.anchorOf(ChatLogIdx(row)), anchor);
+    }
+}
+
+/**
+ * KHANDAQ (task 14, 03.12.2026): 20 in a group, 7 of them videos, with the words of another member
+ * between them, one item sent again under its id, and the caption after the last: one entry, the
+ * copy hidden, the words of the other member where they stand.
+ */
+void TestChatAlbums::twentyInAGroupAreOneEntry()
+{
+    RowsLog log;
+    QVector<qint64> rowOfIndex(20, -1);
+    QVector<qint64> theirs;
+    for (int index = 0; index < 20; ++index) {
+        rowOfIndex[index] = static_cast<qint64>(log.items.size());
+        log.file(them, itemId(index, 20, true, 7), t0 + 600 * index);
+        if (index % 6 == 5) {
+            theirs.append(static_cast<qint64>(log.items.size()));
+            log.text(other, QStringLiteral("nice"), t0 + 600 * index + 300);
+        }
+    }
+    const qint64 caption = static_cast<qint64>(log.items.size());
+    log.text(them, QStringLiteral("Twenty of the trip"), t0 + 600 * 19 + 2000);
+    const qint64 copy = static_cast<qint64>(log.items.size());
+    log.file(them, itemId(4, 20, true, 7), t0 + 60000);
+    ChatAlbums albums(log, false);
+    albums.refresh(ChatLogIdx(0), log.getNextIdx(), t0 + 200000);
+
+    const Air::Album::Grid* const grid = albums.gridAt(ChatLogIdx(0));
+    QVERIFY(grid);
+    QCOMPARE(grid->shape.count, 20);
+    QCOMPARE(grid->shape.videos, 7);
+    QCOMPARE(grid->cells, rowOfIndex);
+    QCOMPARE(grid->caption, caption);
+    QCOMPARE(grid->copies, QVector<qint64>{copy});
+    for (size_t row = 1; row < log.items.size(); ++row) {
+        QCOMPARE(albums.hides(ChatLogIdx(row)), !theirs.contains(static_cast<qint64>(row)));
+    }
 }
 
 QTEST_GUILESS_MAIN(TestChatAlbums)

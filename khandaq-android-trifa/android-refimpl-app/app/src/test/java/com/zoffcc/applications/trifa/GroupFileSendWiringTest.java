@@ -362,6 +362,10 @@ public class GroupFileSendWiringTest
         final String apply = body(ngc, "private static void applyChunk(");
         final String dupChunk = block(apply, apply.indexOf('{', apply.indexOf("if (asm.received[chunkIndex])")));
         assertTrue(dupChunk.contains("NACKS.heard("));
+        assertFalse(dupChunk.contains("NACKS.progress("));
+        // Task 14: a chunk it missed starts the window of its requests again (NgcFileNackBudget.progress).
+        assertTrue(apply.substring(apply.indexOf("if (asm.received[chunkIndex])")).contains(
+                "NACKS.progress(receiveDoneKey(asm.groupId, msgIdHex), nowMs())"));
         assertTrue(body(code("HelperGroup.java"), "static void mark_ngc_manual_download_requested(")
                            .contains("NgcGroupFileTransfer.restartReceiveRequests(groupId, msgIdHash)"));
 

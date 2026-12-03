@@ -22,6 +22,9 @@ desktop. So this holds, on every pull request:
   * task 15: the Android app trusts the release key alone (UpdateCheck.RELEASE_KEY) and asks the
     manifest and signature the release publishes, with the schema and namespace they are written in
     (UpdatePolicy); neither throwaway key is in its sources.
+  * task 15: the app asks khandaq-update.json, and reads it with the schema, the namespace and the
+    file of each channel the reference has (src/net/updatepolicy.*); the older manifest stays the
+    release scripts' for the desktops before it.
 
     scripts/check-desktop-update-key.py
     scripts/check-desktop-update-key.py --self-test   # every check must catch the mutant made for it
@@ -42,6 +45,8 @@ import update_manifest as um  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 APP = "khandaq-desktop/src/net/updatemanifest.cpp"
 APP_HEADER = "khandaq-desktop/src/net/updatemanifest.h"
+POLICY = "khandaq-desktop/src/net/updatepolicy.cpp"
+POLICY_HEADER = "khandaq-desktop/src/net/updatepolicy.h"
 PUB = "web/downloads/KHANDAQ-RELEASE-SIGNING.pub"
 SIGNERS = "web/downloads/allowed_signers"
 TEST_KEY = "khandaq-desktop/test/net/update/update-test.pub"
@@ -142,8 +147,18 @@ def problems(files: dict[str, str]) -> list[str]:
 
     # The names the app and the scripts must agree on.
     url = constant(app, "productionManifest", APP, errors)
-    if url is not None and url != f"https://khandaq.org/downloads/{dum.MANIFEST_NAME}":
-        errors.append(f"{APP}: the app asks {url}, the release publishes /downloads/{dum.MANIFEST_NAME}")
+    if url is not None and url != f"https://khandaq.org/downloads/{um.MANIFEST_NAME}":
+        errors.append(f"{APP}: the app asks {url}, the release publishes /downloads/{um.MANIFEST_NAME}")
+    for name, want in (("schema", um.SCHEMA), ("signatureNameSpace", um.NAMESPACE)):
+        got = constant(files[POLICY_HEADER], name, POLICY_HEADER, errors)
+        if got is not None and got != want:
+            errors.append(f"{POLICY_HEADER}: {name} is {got!r}, the release scripts and the vectors use {want!r}")
+    channel_files = dict(re.findall(r"\{QStringLiteral\(\"([a-z]+/[a-z]+)\"\),\s*QStringLiteral\(\"([^\"]+)\"\)\}",
+                                    files[POLICY]))
+    want_files = {f"{platform}/{channel}": file for (platform, channel), file in um.ref.DESKTOP_FILES.items()}
+    if channel_files != want_files:
+        errors.append(f"{POLICY}: the channels and files the app knows {channel_files} are not the ones the "
+                      f"release writes {want_files}")
     for name, want in (("schema", dum.SCHEMA), ("signatureNameSpace", dum.NAMESPACE)):
         got = constant(header, name, APP_HEADER, errors)
         if got is not None and got != want:
@@ -210,7 +225,8 @@ def problems(files: dict[str, str]) -> list[str]:
 
 def read_files() -> dict[str, str]:
     files = {}
-    for path in (APP, APP_HEADER, PUB, SIGNERS, TEST_KEY, SIGNER, SSHSIG_VECTORS, *BUILD_SCRIPTS):
+    for path in (APP, APP_HEADER, POLICY, POLICY_HEADER, PUB, SIGNERS, TEST_KEY, SIGNER, SSHSIG_VECTORS,
+                 *BUILD_SCRIPTS):
         files[path] = (ROOT / path).read_text(encoding="utf-8")
     for source in sorted((ROOT / APP_SOURCES).rglob("*")):
         if source.suffix in (".cpp", ".h", ".mm", ".c") and source.is_file():
@@ -239,7 +255,15 @@ def self_test() -> int:
         ("another key published", PUB, app_key, other),
         ("another key for the identity", SIGNERS, app_key, other),
         ("the release key as the test key", TEST_KEY, test_key, app_key),
-        ("another manifest address", APP, "downloads/khandaq-desktop-update.json", "downloads/update.json"),
+        ("another manifest address", APP, "downloads/khandaq-update.json", "downloads/update.json"),
+        ("the app asks the manifest of the older desktops", APP, "downloads/khandaq-update.json",
+         "downloads/khandaq-desktop-update.json"),
+        ("another namespace in the reader", POLICY_HEADER, '"khandaq-update";', '"khandaq-desktop-update";'),
+        ("another schema in the reader", POLICY_HEADER, '"khandaq-update/2"', '"khandaq-update/3"'),
+        ("another file for a channel", POLICY, 'QStringLiteral("khandaq-messenger_amd64.deb")',
+         'QStringLiteral("khandaq.deb")'),
+        ("a channel the release does not write", POLICY, 'QStringLiteral("linux/portable")',
+         'QStringLiteral("linux/appimage")'),
         ("another namespace in the app", APP_HEADER, '"khandaq-desktop-update";', '"khandaq-release";'),
         ("another namespace in the signer", SIGNER, 'UPDATE_NAMESPACE="khandaq-desktop-update"',
          'UPDATE_NAMESPACE="khandaq-release"'),

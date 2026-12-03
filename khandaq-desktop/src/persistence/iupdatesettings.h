@@ -22,8 +22,8 @@
 #include <QNetworkProxy>
 #include <QString>
 
-/** KHANDAQ (0.2.66): what the update check reads and keeps (General and UpdateHighestSeen in
- * khandaq.ini). */
+/** KHANDAQ (0.2.66): what the update check reads and keeps (General, UpdateHighestSeen and, since
+ * task 15, Update in khandaq.ini). */
 class IUpdateSettings
 {
 public:
@@ -49,6 +49,14 @@ public:
     /** The highest serial of a verified manifest; 0 for none. */
     virtual qint64 getUpdateManifestSerial() const = 0;
     virtual void setUpdateManifestSerial(qint64 serial) = 0;
+    /**
+     * KHANDAQ (task 15): what the update of every platform keeps (khandaq-update.json, the group
+     * Update of khandaq.ini), by a key UpdateCheck names: the serial and the time of the last
+     * verified manifest, the install's random seed, and per channel the highest version seen and
+     * Later. Apart from the profiles, so that none of it ever touches them. Empty for none.
+     */
+    virtual QString getUpdateState(const QString& key) const = 0;
+    virtual void setUpdateState(const QString& key, const QString& value) = 0;
     /** Writes the settings to disk. */
     virtual void saveGlobal() = 0;
 };

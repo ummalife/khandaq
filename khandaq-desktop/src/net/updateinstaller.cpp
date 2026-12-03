@@ -150,6 +150,12 @@ UpdateInstaller::~UpdateInstaller()
     if (unpacker) {
         unpacker->disconnect(this);
     }
+    if (QProcess* const installing = packageManager.data()) {
+        // Stopping the package manager halfway would leave dpkg with a package half installed: the
+        // quit waits for it instead.
+        installing->disconnect(this);
+        installing->waitForFinished(5 * 60 * 1000);
+    }
 #if defined(Q_OS_WIN)
     if (heldInstaller) {
         CloseHandle(static_cast<HANDLE>(heldInstaller));
@@ -194,7 +200,9 @@ QString UpdateInstaller::file() const
 
 QString UpdateInstaller::command() const
 {
-    if (current != Stage::Manual || setup.layout.kind != UpdatePlatform::Kind::LinuxDeb) {
+    const bool byHand =
+        current == Stage::Manual || (current == Stage::Failed && failed == Failure::Install);
+    if (!byHand || setup.layout.kind != UpdatePlatform::Kind::LinuxDeb) {
         return {};
     }
     return QStringLiteral("sudo apt install ") + shellQuoted(path);
@@ -219,8 +227,8 @@ void UpdateInstaller::failWith(Failure kind, const QString& why)
 
 void UpdateInstaller::install(const UpdateManifest::Entry& entry)
 {
-    if (current == Stage::Downloading || current == Stage::Preparing
-        || current == Stage::Restarting) {
+    if (current == Stage::Downloading || current == Stage::Preparing || current == Stage::Waiting
+        || current == Stage::Installing || current == Stage::Restarting) {
         return;
     }
     target = entry;
@@ -277,6 +285,13 @@ void UpdateInstaller::install(const UpdateManifest::Entry& entry)
 
 void UpdateInstaller::cancel()
 {
+    if (current == Stage::Waiting) {
+        qInfo() << "Update: the update that waited was stopped";
+        waiting = nullptr;
+        dropStaging();
+        setStage(Stage::Idle);
+        return;
+    }
     QNetworkReply* const running = reply.data();
     if (current != Stage::Downloading || !running) {
         return;
@@ -364,7 +379,7 @@ void UpdateInstaller::apply()
     qInfo() << "Update: the download matches the signed manifest";
     switch (setup.layout.kind) {
     case UpdatePlatform::Kind::WindowsInstaller:
-        runInstaller();
+        handOver(&UpdateInstaller::runInstaller);
         return;
     case UpdatePlatform::Kind::WindowsZip:
     case UpdatePlatform::Kind::MacZip:
@@ -375,11 +390,97 @@ void UpdateInstaller::apply()
         }
         return;
     case UpdatePlatform::Kind::LinuxDeb:
+        // KHANDAQ (task 15): the package manager, where the system has a way to ask for it.
+        if (!setup.pkexec.isEmpty() && QFileInfo(setup.pkexec).isExecutable()) {
+            handOver(&UpdateInstaller::runPackageManager);
+            return;
+        }
+        break;
     case UpdatePlatform::Kind::LinuxPortable:
     case UpdatePlatform::Kind::None:
         break;
     }
     manual();
+}
+
+void UpdateInstaller::handOver(void (UpdateInstaller::*step)())
+{
+    // The person pressed Update; what ends the run of this copy (an installer, a helper, the package
+    // manager) never cuts a call, a voice recording or a file transfer.
+    if (setup.busy && setup.busy()) {
+        qInfo() << "Update: waits until the call, the voice recording or the file transfer ends";
+        waiting = step;
+        setStage(Stage::Waiting);
+        return;
+    }
+    (this->*step)();
+}
+
+void UpdateInstaller::resume()
+{
+    if (current != Stage::Waiting || !waiting || (setup.busy && setup.busy())) {
+        return;
+    }
+    const auto step = waiting;
+    waiting = nullptr;
+    qInfo() << "Update: nothing is busy any more, the update goes on";
+    (this->*step)();
+}
+
+void UpdateInstaller::runPackageManager()
+{
+    // Checked again: apt-get opens the package by its path once more, as the Windows installer is;
+    // a process of the same person could swap it in between (SECURITY.md has the limit).
+    if (!matches(path, target)) {
+        QFile::remove(path);
+        failWith(Failure::Integrity, QStringLiteral("the package changed after it was checked"));
+        return;
+    }
+    auto* const process = new QProcess(this);
+    packageManager = process;
+    connect(process, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this,
+            [this, process](int exitCode, QProcess::ExitStatus status) {
+                process->deleteLater();
+                installed(exitCode, status == QProcess::CrashExit);
+            });
+    connect(process, &QProcess::errorOccurred, this, [this, process](QProcess::ProcessError error) {
+        if (error != QProcess::FailedToStart) {
+            return;
+        }
+        process->deleteLater();
+        qWarning() << "Update: cannot run" << process->program();
+        manual();
+    });
+    qInfo() << "Update: installing the package with" << setup.pkexec;
+    setStage(Stage::Installing);
+    process->start(setup.pkexec, {setup.aptGet, QStringLiteral("install"), QStringLiteral("-y"), path});
+}
+
+void UpdateInstaller::installed(int exitCode, bool crashed)
+{
+    if (crashed) {
+        failWith(Failure::Install, QStringLiteral("the package manager crashed"));
+        return;
+    }
+    switch (exitCode) {
+    case 0:
+        qInfo() << "Update: the package is installed, Khandaq starts again";
+        setStage(Stage::Restarting);
+        emit restartRequested();
+        return;
+    case 126:
+        // pkexec: the person closed the question.
+        failWith(Failure::Declined, QStringLiteral("permission to install was not given"));
+        return;
+    case 127:
+        // pkexec: no agent of polkit to ask with, or not allowed at all. The command, as before.
+        qInfo() << "Update: pkexec could not ask for permission";
+        manual();
+        return;
+    default:
+        failWith(Failure::Install, QStringLiteral("the package manager ended with %1").arg(exitCode));
+        return;
+    }
 }
 
 void UpdateInstaller::manual()
@@ -531,7 +632,7 @@ void UpdateInstaller::unpacked(int exitCode, bool crashed)
         }
         swap.staged = bundles.first().absoluteFilePath();
     }
-    startHelper();
+    handOver(&UpdateInstaller::startHelper);
 }
 
 void UpdateInstaller::startHelper()
@@ -608,7 +709,8 @@ void UpdateInstaller::cleanUp()
 {
     // A download or an unpacking of this run is among what this removes: its .part file, its
     // unpacked copy. What is left now goes at the next start.
-    if (current == Stage::Downloading || current == Stage::Preparing || current == Stage::Restarting) {
+    if (current == Stage::Downloading || current == Stage::Preparing || current == Stage::Waiting
+        || current == Stage::Installing || current == Stage::Restarting) {
         qInfo() << "Update: earlier leftovers stay until the next start, an update is under way";
         return;
     }

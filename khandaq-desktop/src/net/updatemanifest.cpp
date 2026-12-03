@@ -31,7 +31,9 @@
 #include <cmath>
 
 namespace {
-constexpr char productionManifest[] = "https://khandaq.org/downloads/khandaq-desktop-update.json";
+// KHANDAQ (task 15): the update manifest of every platform (src/net/updatepolicy.h); the older
+// khandaq-desktop-update.json stays published for the desktops before this one.
+constexpr char productionManifest[] = "https://khandaq.org/downloads/khandaq-update.json";
 constexpr char notesHost[] = "khandaq.org";
 
 /**

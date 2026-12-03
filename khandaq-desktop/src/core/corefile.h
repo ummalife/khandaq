@@ -31,6 +31,8 @@
 
 #include <QHash>
 #include <QMutex>
+
+#include <atomic>
 #include <QObject>
 #include <QSet>
 #include <QString>
@@ -101,6 +103,11 @@ public:
     void markFileRecvRefused(uint32_t friendId, const QByteArray& resumeFileId);
 
     unsigned corefileIterationInterval();
+    /**
+     * KHANDAQ (task 15): a file (not an avatar) is moving, to or from a friend who is online, as the
+     * core loop last saw it; any thread. An update waits for it to end.
+     */
+    bool transferring() const;
     /**
      * KHANDAQ (0.2.57): the friend was removed, and toxcore forgot their transfers without a word
      * (m_delfriend). Nothing of theirs is kept, waiting or not: a friend added later can get their
@@ -227,4 +234,6 @@ private:
     uint32_t nextWaitingNumber = 0;
     Tox* tox;
     CompatibleRecursiveMutex* coreLoopLock = nullptr;
+    /** What corefileIterationInterval saw, for transferring(). */
+    std::atomic<bool> movingFiles{false};
 };

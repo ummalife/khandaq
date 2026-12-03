@@ -81,6 +81,21 @@ enum class Text
     UpdateManualFile,
     UpdateNoteIntro,
     UpdateNoteAction,
+    // KHANDAQ (task 15): the update window (docs/UPDATES.md section 8).
+    UpdateTitle,
+    UpdateTitleImportant,
+    UpdateTitleRequired,
+    UpdateCurrent,
+    UpdateNew,
+    UpdateMore,
+    UpdateLater,
+    UpdateReasonSecurity,
+    UpdateReasonCompatibility,
+    UpdateBusy,
+    UpdateWaiting,
+    UpdateContinue,
+    UpdateInstalling,
+    UpdateFailedInstall,
     // KHANDAQ (names, 30.11.2026): the band of an own name that breaks the name rules (NAMES.md
     // §3.5).
     NameBandTitle,

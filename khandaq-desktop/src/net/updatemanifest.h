@@ -140,7 +140,7 @@ constexpr char qaUrlVariable[] = "KHANDAQ_UPDATE_MANIFEST_URL";
 
 /** Built with UPDATE_CHECK_QA, which a release never is. */
 bool qaBuild();
-/** https://khandaq.org/downloads/khandaq-desktop-update.json; in a QA build, what
+/** https://khandaq.org/downloads/khandaq-update.json (task 15); in a QA build, what
  * KHANDAQ_UPDATE_MANIFEST_URL says when acceptsQaUrl takes it. */
 QUrl manifestUrl();
 /** https with a host, or http to 127.0.0.1. */

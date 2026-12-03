@@ -501,6 +501,8 @@ set(${PROJECT_NAME}_SOURCES
   src/net/updatemanifest.h
   src/net/updateplatform.cpp
   src/net/updateplatform.h
+  src/net/updatepolicy.cpp
+  src/net/updatepolicy.h
   src/net/avatarbroadcaster.cpp
   src/net/avatarbroadcaster.h
   src/persistence/db/rawdatabase.cpp
@@ -611,6 +613,8 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/air/airnetworkband.h
   src/widget/air/airupdateband.cpp
   src/widget/air/airupdateband.h
+  src/widget/air/airupdateflow.cpp
+  src/widget/air/airupdateflow.h
   src/widget/air/airlinkcard.cpp
   src/widget/air/airlinkcard.h
   src/widget/air/airnewcontact.cpp

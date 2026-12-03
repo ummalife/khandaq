@@ -143,6 +143,7 @@
 #include "src/widget/air/airsettingspage.h"
 #include "src/widget/air/airsource.h"
 #include "src/widget/air/airupdateband.h"
+#include "src/widget/air/airupdateflow.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airtokens.h"
@@ -538,7 +539,10 @@ void Widget::init()
     groupInviteForm = new GroupInviteForm(settings, *core, *friendList);
 #if UPDATE_CHECK_ENABLED
     // Before the Air screen, which puts the band of a new version under the band of no network.
-    updateCheck = std::unique_ptr<UpdateCheck>(new UpdateCheck(settings));
+    // KHANDAQ (task 15): the last verified manifest is kept apart from the profiles.
+    updateCheck = std::unique_ptr<UpdateCheck>(new UpdateCheck(
+        settings, UpdateCheck::Setup::forThisCopy(QDir(settings.getPaths().getAppCacheDirPath())
+                                                      .filePath(QStringLiteral("update-manifest")))));
     connect(updateCheck.get(), &UpdateCheck::updateAvailable, this, &Widget::onUpdateAvailable);
     {
         UpdateInstaller::Setup installSetup;
@@ -549,11 +553,21 @@ void Widget::init()
         installSetup.downloads = UpdateInstaller::downloadsFolder(installSetup.portable);
         installSetup.noteIntro = AirStrings::text(AirStrings::Text::UpdateNoteIntro);
         installSetup.noteAction = AirStrings::text(AirStrings::Text::UpdateNoteAction);
+        // KHANDAQ (task 15): the hand-over waits for a call, a voice recording or a file transfer,
+        // and the Linux package is installed with the person's yes (docs/UPDATES.md section 9).
+        installSetup.busy = [this] { return updateBusy(); };
+#if defined(Q_OS_LINUX)
+        installSetup.pkexec = QStringLiteral("/usr/bin/pkexec");
+#endif
         updateInstaller =
             std::unique_ptr<UpdateInstaller>(new UpdateInstaller(settings, installSetup));
         connect(updateInstaller.get(), &UpdateInstaller::quitRequested, this,
                 &Widget::quitForUpdate);
+        connect(updateInstaller.get(), &UpdateInstaller::restartRequested, this,
+                &Widget::restartForUpdate);
     }
+    updateFlow = new AirUpdateFlow(*updateCheck, *updateInstaller, [this] { return updateBusy(); },
+                                   this);
 #endif
     setupAir();
     profileInfo = new ProfileInfo(core, &profile, settings, nexus);
@@ -947,8 +961,10 @@ Widget::~Widget()
     delete youPage;
     // The page holds profileInfo, so it goes first.
     delete settingsPage.data();
-    // The band holds the update check and the installer, which go with the members.
+    // The band holds the update check and the installer, which go with the members; so does the
+    // window of a new version.
     delete updateBand.data();
+    delete updateFlow.data();
     delete profileInfo;
     delete addFriendForm;
     delete groupInviteForm;
@@ -1009,6 +1025,14 @@ void Widget::changeEvent(QEvent* event)
             hide();
         }
     }
+#if UPDATE_CHECK_ENABLED
+    // KHANDAQ (task 15): back in front, a check that is due runs, and the window of a new version
+    // may be due (docs/UPDATES.md sections 6 and 7).
+    if (event->type() == QEvent::ActivationChange && isActiveWindow() && updateCheck && updateFlow) {
+        updateCheck->activated();
+        updateFlow->evaluate();
+    }
+#endif
 }
 
 void Widget::resizeEvent(QResizeEvent* event)
@@ -1489,19 +1513,11 @@ AirSettingsPage& Widget::settingsScreen()
         connect(settingsPage, &AirSettingsPage::soundPreviewRequested, this, &Widget::previewSoundSet);
         connect(settingsPage, &AirSettingsPage::soundPreviewStopped, this, &Widget::stopSoundPreview);
 #if UPDATE_CHECK_ENABLED
-        connect(settingsPage, &AirSettingsPage::updateCheckRequested, this, [this] {
-            if (updateBand) {
-                updateBand->reopen();
-            }
-        });
-        connect(settingsPage, &AirSettingsPage::updateInstallRequested, this, [this] {
-            if (updateBand) {
-                updateBand->reopen();
-            }
-            if (updateCheck->hasOffer()) {
-                updateInstaller->install(updateCheck->offer());
-            }
-        });
+        // KHANDAQ (task 15): what Check now finds opens the window; Update goes as in the band.
+        connect(settingsPage, &AirSettingsPage::updateCheckRequested, updateFlow,
+                &AirUpdateFlow::checkRequested);
+        connect(settingsPage, &AirSettingsPage::updateInstallRequested, updateFlow,
+                &AirUpdateFlow::install);
 #endif
         // Connect again goes to the thread the node runs on.
         const QPointer<Core> node(core);
@@ -5603,10 +5619,37 @@ void Widget::saveWindowGeometry()
 
 void Widget::quitForUpdate()
 {
+    // KHANDAQ (task 15): never in the middle of a call, a voice recording or a file transfer; the
+    // hand-over waited for them, and this is asked once more as Khandaq quits.
+    if (updateBusy() && updateFlow) {
+        updateFlow->whenIdle([this] { quitForUpdate(); });
+        return;
+    }
     // The installer or the helper waits for this process to end, then starts the new version.
     saveWindowGeometry();
     saveSplitterGeometry();
     qApp->quit();
+}
+
+void Widget::restartForUpdate()
+{
+    // KHANDAQ (task 15): the package manager installed the new version; it starts in place of this
+    // one once nothing is cut by it.
+    if (updateBusy() && updateFlow) {
+        updateFlow->whenIdle([this] { restartForUpdate(); });
+        return;
+    }
+    restartApplication();
+}
+
+bool Widget::updateBusy() const
+{
+    // KHANDAQ (task 15): what an update never cuts (docs/UPDATES.md section 7). The sign-in screen
+    // comes before this window, so it never has to be asked about.
+    const CoreAV* const av = core ? static_cast<const Core*>(core)->getAv() : nullptr;
+    const CoreFile* const files = core ? core->getCoreFile() : nullptr;
+    return (av && av->anyCall()) || AirVoiceRecorder::instance().isRecording()
+           || (files && files->transferring()) || (core && core->movingGroupFiles());
 }
 
 void Widget::restartApplication()
@@ -6085,7 +6128,7 @@ void Widget::setupAir()
     topLayout->addWidget(new AirNetworkBand(*airSource, *this, top));
 #if UPDATE_CHECK_ENABLED
     // KHANDAQ (0.2.66): and under it, the band of a new version.
-    updateBand = new AirUpdateBand(*updateCheck, *updateInstaller, top);
+    updateBand = new AirUpdateBand(*updateCheck, *updateInstaller, *updateFlow, top);
     topLayout->addWidget(updateBand);
 #endif
     // KHANDAQ (names, 30.11.2026, NAMES.md §3.5): and the band of an own name from before the

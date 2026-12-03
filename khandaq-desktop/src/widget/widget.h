@@ -123,6 +123,7 @@ class UpdateCheck;
 class UpdateInstaller;
 class AirNameBand;
 class AirUpdateBand;
+class AirUpdateFlow;
 class Settings;
 class IChatLog;
 class ChatHistory;
@@ -628,6 +629,10 @@ private:
     void restartApplication();
     /** KHANDAQ (0.2.66): the update installer or helper waits for Khandaq to quit, as Quit does. */
     void quitForUpdate();
+    /** KHANDAQ (task 15): after the Linux package manager installed the update. */
+    void restartForUpdate();
+    /** KHANDAQ (task 15): a call, a voice recording or a file transfer, which an update waits for. */
+    bool updateBusy() const;
     void cycleChats(bool forward);
     void searchChats();
     void changeDisplayMode();
@@ -827,6 +832,7 @@ private:
     /** KHANDAQ (0.2.66): downloads and puts in place the version the check found, when asked. */
     std::unique_ptr<UpdateInstaller> updateInstaller;
     QPointer<AirUpdateBand> updateBand;
+    QPointer<AirUpdateFlow> updateFlow;
     /** KHANDAQ (names, 30.11.2026): checkOwnNames. */
     AirNameBand* nameBand = nullptr;
     FilesForm* filesForm;

@@ -29,6 +29,7 @@
 #include <QTimer>
 #include <QUrl>
 
+#include <functional>
 #include <memory>
 
 class IUpdateSettings;
@@ -44,8 +45,13 @@ class QProcess;
  * kept only if its size and SHA-256 are the ones the signed manifest gives. Then, as this copy
  * allows: the Windows installer runs again over the installed copy (Windows asks for permission);
  * a portable Windows folder or a macOS bundle is unpacked beside the copy and swapped in by a helper
- * once Khandaq has quit (UpdatePlatform); anything else, Linux always, keeps the verified file, shows
- * it in the file manager and says how to install it.
+ * once Khandaq has quit (UpdatePlatform); anything else keeps the verified file, shows it in the file
+ * manager and says how to install it.
+ *
+ * KHANDAQ (task 15): the Linux package is installed with pkexec and apt-get after the person's yes,
+ * then Khandaq starts again; without pkexec or a polkit agent, the command to copy as before. The
+ * hand-over (the installer, the helper, pkexec) waits while the copy is busy: a call, a voice
+ * recording or a file transfer is never cut by an update (docs/UPDATES.md section 9).
  */
 class UpdateInstaller : public QObject
 {
@@ -56,6 +62,11 @@ public:
         Idle,
         Downloading,
         Preparing,
+        /** KHANDAQ (task 15): the verified update waits until the copy is no longer busy, then hands
+         * over by itself (resume). */
+        Waiting,
+        /** KHANDAQ (task 15): the package manager installs the verified package. */
+        Installing,
         /** The installer or the helper has started; Khandaq quits. */
         Restarting,
         /** The verified file is there for the person to install; the band shows it in the file
@@ -77,6 +88,8 @@ public:
         Declined,
         /** The installer or the helper could not be started. */
         Start,
+        /** KHANDAQ (task 15): the package manager did not install the package. */
+        Install,
     };
 
     struct Setup
@@ -96,6 +109,12 @@ public:
          * in the language of the interface. */
         QString noteIntro;
         QString noteAction;
+        /** KHANDAQ (task 15): a call, a voice recording or a file transfer; none never waits. */
+        std::function<bool()> busy;
+        /** KHANDAQ (task 15): what installs a Linux package after the person's yes, when it is
+         * there: /usr/bin/pkexec on Linux, nothing elsewhere; and the program it runs. */
+        QString pkexec;
+        QString aptGet = QStringLiteral("/usr/bin/apt-get");
     };
 
     UpdateInstaller(IUpdateSettings& settings, Setup setup, QObject* parent = nullptr);
@@ -107,15 +126,18 @@ public:
 
     /** Downloads entry, checks it and puts it in place as this copy allows. */
     void install(const UpdateManifest::Entry& entry);
-    /** Stops a download that is running. */
+    /** Stops a download that is running, or an update that waits. */
     void cancel();
+    /** KHANDAQ (task 15): the copy is no longer busy; an update that waits hands over now. */
+    void resume();
     Stage stage() const;
     Failure failure() const;
     /** How much of the download has come, 0 to 100. */
     int percent() const;
     /** The verified download, once there is one. */
     QString file() const;
-    /** The command that installs the verified .deb; empty for anything else. */
+    /** The command that installs the verified .deb by hand, while it waits for the person or after
+     * the package manager failed; empty otherwise. */
     QString command() const;
     /** Removes what earlier updates left: downloads of versions up to the running one, unfinished
      * downloads, and old and unpacked copies beside this one that the helper is done with. Does
@@ -126,6 +148,8 @@ signals:
     void changed();
     /** The installer or the helper is waiting for Khandaq to quit. */
     void quitRequested();
+    /** KHANDAQ (task 15): the package is installed; Khandaq starts again, as the new version. */
+    void restartRequested();
 
 private:
     void setStage(Stage next);
@@ -140,6 +164,10 @@ private:
     void unpacked(int exitCode, bool crashed);
     void startHelper();
     void dropStaging();
+    /** Runs step now, or once the copy is no longer busy. */
+    void handOver(void (UpdateInstaller::*step)());
+    void runPackageManager();
+    void installed(int exitCode, bool crashed);
 
     IUpdateSettings& settings;
     const Setup setup;
@@ -160,4 +188,7 @@ private:
     int shownPercent = 0;
     /** Windows: the installer, open so that nothing can change it between its check and its start. */
     void* heldInstaller = nullptr;
+    /** What a waiting update does once the copy is no longer busy. */
+    void (UpdateInstaller::*waiting)() = nullptr;
+    QPointer<QProcess> packageManager;
 };

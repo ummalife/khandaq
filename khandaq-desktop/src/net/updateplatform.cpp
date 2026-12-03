@@ -300,6 +300,41 @@ QString key(Kind kind)
     return {};
 }
 
+QString platformOf(Kind kind)
+{
+    switch (kind) {
+    case Kind::None:
+        break;
+    case Kind::WindowsInstaller:
+    case Kind::WindowsZip:
+        return QStringLiteral("windows");
+    case Kind::MacZip:
+        return QStringLiteral("macos");
+    case Kind::LinuxDeb:
+    case Kind::LinuxPortable:
+        return QStringLiteral("linux");
+    }
+    return {};
+}
+
+QString channelOf(Kind kind)
+{
+    switch (kind) {
+    case Kind::None:
+        break;
+    case Kind::WindowsInstaller:
+        return QStringLiteral("installer");
+    case Kind::WindowsZip:
+    case Kind::MacZip:
+        return QStringLiteral("zip");
+    case Kind::LinuxDeb:
+        return QStringLiteral("deb");
+    case Kind::LinuxPortable:
+        return QStringLiteral("portable");
+    }
+    return {};
+}
+
 Layout detect(const QString& applicationDir)
 {
     Layout layout;

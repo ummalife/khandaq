@@ -82,9 +82,17 @@ auto_test(chatlog textformatter "" "")
 auto_test(net bsu "${${PROJECT_NAME}_RESOURCES}" "") # needs nodes list
 # KHANDAQ (0.2.66): the update, with a manifest signed by a throwaway test key.
 auto_test(net sshsig "test/net/update/fixtures.qrc" "")
+# KHANDAQ (task 15): and the signatures every client checks (tools/updates/sshsig_vectors.json).
+target_compile_definitions(test_sshsig PRIVATE
+  KHANDAQ_SSHSIG_VECTORS="${CMAKE_SOURCE_DIR}/../tools/updates/sshsig_vectors.json")
 auto_test(net updatemanifest "test/net/update/fixtures.qrc" "")
 auto_test(net updateplatform "" "")
 auto_test(net updatecheck "test/net/update/fixtures.qrc" "")
+# KHANDAQ (task 15): the update rules against the cases every client reads, where the repository
+# keeps them (docs/UPDATES.md section 14).
+set(KHANDAQ_UPDATE_VECTORS "${CMAKE_SOURCE_DIR}/../tools/updates/update_vectors.json")
+auto_test(net updatepolicy "" "")
+target_compile_definitions(test_updatepolicy PRIVATE KHANDAQ_UPDATE_VECTORS="${KHANDAQ_UPDATE_VECTORS}")
 auto_test(chatlog chatlinestorage "" "")
 # KHANDAQ (wave 1, 30.11.2026): the messages chosen in a conversation.
 auto_test(chatlog chatselection "" "")
@@ -277,6 +285,8 @@ auto_test(widget namesdisplay "" "")
 auto_test(widget airdigits "" "")
 auto_test(widget namesown "res/air.qrc" "") # the alert and x icons
 auto_test(widget airoverlay "" "")
+# KHANDAQ (task 15): the window of a new version, and when it shows.
+auto_test(widget airupdateflow "" "")
 auto_test(widget airwidgets "" "")
 auto_test(widget airtray "res/air.qrc" "") # the Plex faces
 auto_test(widget airmediaparts "" "")

@@ -87,6 +87,9 @@ public:
     bool isCallStarted(const Group* g) const;
     bool isCallActive(const Friend* f) const;
     bool isCallActive(const Group* g) const;
+    /** KHANDAQ (task 15): a call with a friend or a group call is started or under way; an update
+     * waits for it to end. */
+    bool anyCall() const;
     bool isCallVideoEnabled(const Friend* f) const;
     bool sendCallAudio(uint32_t callId, const int16_t* pcm, size_t samples, uint8_t chans,
                        uint32_t rate) const;

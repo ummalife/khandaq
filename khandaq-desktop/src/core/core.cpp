@@ -619,7 +619,10 @@ void Core::process()
     // of toxcore's at most.
     Air::GroupFileQueue::Packet nextGroupFilePacket;
     const qint64 nowMs = monotonicMs();
-    if (groupFileQueue.next(&nextGroupFilePacket, nowMs) || nextGroupFileResend(nowMs) >= 0) {
+    const bool sendingGroupFiles =
+        groupFileQueue.next(&nextGroupFilePacket, nowMs) || nextGroupFileResend(nowMs) >= 0;
+    groupFilesMoving.store(sendingGroupFiles || receivingGroupFiles(), std::memory_order_relaxed);
+    if (sendingGroupFiles) {
         const qint64 paceMs = qMax(groupFilePace.msUntilReady(nowMs),
                                    groupFileRelayPace.msUntilReady(nowMs));
         const qint64 turnMs = qMax<qint64>(groupFileTurnMs, paceMs);
@@ -4089,6 +4092,24 @@ bool shouldRunGroupMaintenance(uint32_t groupNum, std::unordered_map<uint32_t, i
     return true;
 }
 } // namespace
+
+/** KHANDAQ (task 15): a file of a group comes and its chunks still land. Under coreLoopLock. */
+bool Core::receivingGroupFiles() const
+{
+    // constBegin: no detach, as checkGroupFileArrivals says of this process-wide table.
+    const qint64 nowMs = QDateTime::currentMSecsSinceEpoch();
+    for (auto it = ngcIncomingAssemblies.constBegin(); it != ngcIncomingAssemblies.constEnd(); ++it) {
+        if (ngcAssemblyReceivingActively(it.value(), nowMs)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool Core::movingGroupFiles() const
+{
+    return groupFilesMoving.load(std::memory_order_relaxed);
+}
 
 void Core::retryRefusedGroups()
 {

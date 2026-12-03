@@ -24,8 +24,8 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * KHANDAQ (01.12.2026, #102): where a bubble stands in its row (design/DESIGN.md, "Bubbles: the conversation on every
- * client", Sides and width): ours at the end edge, theirs at the start edge, at the margin of a column at most the text
- * measure wide and centred past it; the tile level with the bottom of the bubble; the gap its run asks for above it; the
+ * client", Sides and width): ours at the end edge, theirs at the start edge, at the margin of a column that is the whole
+ * log at any width (inbox #138); the tile level with the bottom of the bubble; the gap its run asks for above it; the
  * check mark of Select at the start edge; the press on the bubble alone. At 1dp to 1px, the tokens read from their file.
  */
 @RunWith(RobolectricTestRunner.class)
@@ -148,16 +148,31 @@ public class AirBubbleRowTest
         assertEquals(MARGIN, r.row.bubbleBox().left);
     }
 
+    /**
+     * KHANDAQ (inbox #138, owner 04.12.2026): a tablet and a phone on its side too, as in Telegram. The column stopped at
+     * the text measure (760) in the middle of the log, and both sides stood in the middle.
+     */
     @Test
-    public void in_a_wide_log_the_column_is_the_text_measure_in_the_middle()
+    public void in_a_wide_log_ours_stand_at_its_end_edge_and_theirs_at_its_start_edge()
     {
         final Row r = row(100, 1f, false);
         r.row.setSide(AirBubbleRow.Side.START);
         layOut(r, 1000);
-        assertEquals(120 + MARGIN, r.row.bubbleBox().left);
+        assertEquals(MARGIN, r.row.bubbleBox().left);
         r.row.setSide(AirBubbleRow.Side.END);
         layOut(r, 1000);
-        assertEquals(880 - MARGIN, r.row.bubbleBox().right);
+        assertEquals(1000 - MARGIN, r.row.bubbleBox().right);
+        // Right to left, the other way round.
+        r.row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        layOut(r, 1000);
+        assertEquals(MARGIN, r.row.bubbleBox().left);
+        r.row.setSide(AirBubbleRow.Side.START);
+        layOut(r, 1000);
+        assertEquals(1000 - MARGIN, r.row.bubbleBox().right);
+        // A service line stands in the middle of the log.
+        r.row.setSide(AirBubbleRow.Side.CENTER);
+        layOut(r, 1000);
+        assertEquals((1000 - 124) / 2, r.row.bubbleBox().left);
     }
 
     @Test

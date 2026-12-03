@@ -16,10 +16,14 @@ final class AirBubbleWidth
     {
     }
 
-    /** The column of the conversation: the width of the log, at most {@code textMeasure}. */
-    static int column(final int log, final int textMeasure)
+    /**
+     * The column of the conversation: the whole log, at any width (inbox #138, owner 04.12.2026), so ours stand at its
+     * end edge and theirs at its start edge on a tablet and a phone on its side too, as in Telegram. It stopped at
+     * {@code kq_size_text_measure} (760) in the middle of the log, and both sides stood in the middle there.
+     */
+    static int column(final int log)
     {
-        return Math.max(0, Math.min(log, textMeasure));
+        return Math.max(0, log);
     }
 
     /**

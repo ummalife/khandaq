@@ -227,8 +227,7 @@ public class AirBubbleRow extends LinearLayout
     /** The widest a plate in the middle of a log {@code log} wide may be: as the widest bubble beside nothing. */
     static int widestIn(final Resources res, final int log)
     {
-        return widestIn(res, AirBubbleWidth.column(log, res.getDimensionPixelSize(R.dimen.kq_size_text_measure)),
-                        res.getDimensionPixelSize(R.dimen.air_bubble_margin), 0);
+        return widestIn(res, AirBubbleWidth.column(log), res.getDimensionPixelSize(R.dimen.air_bubble_margin), 0);
     }
 
     /** The widest the bubble may be, its reactions too. */
@@ -251,7 +250,7 @@ public class AirBubbleRow extends LinearLayout
         }
         final Resources res = getResources();
         final int log = MeasureSpec.getSize(widthMeasureSpec);
-        column = AirBubbleWidth.column(log, res.getDimensionPixelSize(R.dimen.kq_size_text_measure));
+        column = AirBubbleWidth.column(log);
         margin = res.getDimensionPixelSize(R.dimen.air_bubble_margin);
         widest = widestIn(res, column, margin, checkRoom() + AirTranscript.authorTileRoom(tile));
         int height = gapAbove;

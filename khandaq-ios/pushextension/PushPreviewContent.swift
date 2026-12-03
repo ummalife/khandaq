@@ -202,9 +202,32 @@ enum PushPreviewCrypto {
     }
 }
 
+/// KHANDAQ (task 18, X2): the Keychain groups of this build, from KhandaqKeychainPrefix (the team prefix) in the
+/// Info.plist. The push extension's entitlements name the shared group only: it reads what the app writes there and
+/// nothing else of the app's. The app's own group stays its default one.
+enum PushKeychainGroup {
+    static let sharedSuffix = "org.khandaq.messenger.push"
+    static let appSuffix = "org.khandaq.messenger"
+
+    static var prefix: String? {
+        return Bundle.main.object(forInfoDictionaryKey: "KhandaqKeychainPrefix") as? String
+    }
+
+    /// The group the app and the push extension share; nil when the build names no prefix.
+    static var shared: String? {
+        return prefix.map { $0 + sharedSuffix }
+    }
+
+    /// The app's own group, where an earlier version kept the preview items too.
+    static var app: String? {
+        return prefix.map { $0 + appSuffix }
+    }
+}
+
 /// This device's preview items in the Keychain, shared by the app and the extension: the master key and
 /// the allowed senders (written by objcTox, OCTPushPreview), and the "show message preview" setting and the
-/// language, which the app mirrors here because the extension cannot read the app's own settings.
+/// language, which the app mirrors here because the extension cannot read the app's own settings. They are written into
+/// the shared group (PushKeychainGroup); the extension finds them there, its only group.
 enum PushPreviewStore {
     static let service = "org.khandaq.push.preview"
 
@@ -266,15 +289,19 @@ enum PushPreviewStore {
         write("lang", Data(language.utf8))
     }
 
-    /// kSecAttrAccessible stays out of the query: in a search it is a predicate (see KhandaqPush.swift).
-    private static func read(_ account: String) -> Data? {
-        let query: [String: Any] = [
+    /// kSecAttrAccessible stays out of the query: in a search it is a predicate (see KhandaqPush.swift). Without a
+    /// group the search covers every group of the process: the extension has the shared one only.
+    private static func read(_ account: String, group: String? = nil) -> Data? {
+        var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
             kSecReturnData as String: true,
             kSecMatchLimit as String: kSecMatchLimitOne,
         ]
+        if let group = group {
+            query[kSecAttrAccessGroup as String] = group
+        }
         var item: CFTypeRef?
         guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess else {
             return nil
@@ -282,8 +309,25 @@ enum PushPreviewStore {
         return item as? Data
     }
 
+    @discardableResult
+    private static func add(_ account: String, _ value: Data, group: String?) -> OSStatus {
+        var add: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecValueData as String: value,
+            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+        ]
+        if let group = group {
+            add[kSecAttrAccessGroup as String] = group
+        }
+        return SecItemAdd(add as CFDictionary, nil)
+    }
+
+    /// Every copy of the item, in whichever group, then the new one in the shared group.
     private static func write(_ account: String, _ value: Data) {
-        if read(account) == value {
+        let shared = PushKeychainGroup.shared
+        if read(account, group: shared) == value {
             return
         }
         let base: [String: Any] = [
@@ -292,10 +336,45 @@ enum PushPreviewStore {
             kSecAttrAccount as String: account,
         ]
         SecItemDelete(base as CFDictionary)
-        var add = base
-        add[kSecValueData as String] = value
-        add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        SecItemAdd(add as CFDictionary, nil)
+        add(account, value, group: shared)
+    }
+
+    /// Called by the app at launch and when protected data becomes available: the items an earlier version kept in
+    /// the app's own group move into the shared one, where the extension reads them. While the device is still locked
+    /// nothing can be read, nothing moves, and the next call does it.
+    static func moveIntoSharedGroup() {
+        guard let shared = PushKeychainGroup.shared, let own = PushKeychainGroup.app, shared != own else {
+            return
+        }
+        let list: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccessGroup as String: own,
+            kSecReturnAttributes as String: true,
+            kSecMatchLimit as String: kSecMatchLimitAll,
+        ]
+        var found: CFTypeRef?
+        guard SecItemCopyMatching(list as CFDictionary, &found) == errSecSuccess,
+              let items = found as? [[String: Any]] else {
+            return
+        }
+        for item in items {
+            guard let account = item[kSecAttrAccount as String] as? String,
+                  let value = read(account, group: own) else {
+                continue
+            }
+            // A copy the shared group has already is the newer one.
+            if read(account, group: shared) == nil, add(account, value, group: shared) != errSecSuccess {
+                continue
+            }
+            let old: [String: Any] = [
+                kSecClass as String: kSecClassGenericPassword,
+                kSecAttrService as String: service,
+                kSecAttrAccount as String: account,
+                kSecAttrAccessGroup as String: own,
+            ]
+            SecItemDelete(old as CFDictionary)
+        }
     }
 }
 

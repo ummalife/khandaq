@@ -90,6 +90,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         coordinator?.processPendingShareIfNeeded()
     }
 
+    func applicationProtectedDataDidBecomeAvailable(_ application: UIApplication) {
+        // A launch before the first unlock could not read the Keychain: the move is done now.
+        PushPreviewStore.moveIntoSharedGroup()
+    }
+
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplicationLaunchOptionsKey: Any]?) -> Bool {
         // KHANDAQ (#248): resolve the app language before a single view exists, so the first frame
         // is already in the right language and layout direction.
@@ -99,6 +104,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         OCTPushPreview.previewTextSanitizer = { GroupMentionHelper.notificationPreviewText($0) }
         // KHANDAQ (names, docs/NAMES.md §3.3): objcTox refuses an own name that breaks a rule of names.
         OwnNameCheck.install()
+        // KHANDAQ (task 18, X2): the preview items an earlier version kept in the app's own Keychain group move into
+        // the group the push extension reads.
+        PushPreviewStore.moveIntoSharedGroup()
 
         // KHANDAQ (App Review 2.1(a), 2026-10-21): iOS 27 terminates an app built with the current SDK
         // at launch unless it adopts the scene lifecycle (EXC_BREAKPOINT in

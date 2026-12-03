@@ -140,8 +140,21 @@ static NSData *OCTPushPreviewKeychainRead(NSString *service, NSString *account, 
     return [value isKindOfClass:[NSData class]] ? value : nil;
 }
 
+/// KHANDAQ (task 18, X2): the Keychain group the app shares with the push extension, from KhandaqKeychainPrefix in the
+/// Info.plist (PushKeychainGroup on the Swift side); nil when the build names no prefix.
+static NSString *OCTPushPreviewSharedAccessGroup(void)
+{
+    id prefix = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"KhandaqKeychainPrefix"];
+    if (! [prefix isKindOfClass:[NSString class]]) {
+        return nil;
+    }
+    return [(NSString *)prefix stringByAppendingString:@"org.khandaq.messenger.push"];
+}
+
 /// Device-only and readable after the first unlock: a push arrives in the background, the extension
-/// reads these items then, and a backup must not carry them to another device.
+/// reads these items then, and a backup must not carry them to another device. The items of the preview service go
+/// into the group shared with the extension; the keys contacts sent (the peer service) stay in the app's own group.
+/// The delete before the add takes every copy, in whichever group.
 static BOOL OCTPushPreviewKeychainWrite(NSString *service, NSString *account, NSData *value)
 {
     NSDictionary *base = @{
@@ -153,6 +166,10 @@ static BOOL OCTPushPreviewKeychainWrite(NSString *service, NSString *account, NS
     NSMutableDictionary *add = [base mutableCopy];
     add[(__bridge id)kSecValueData] = value;
     add[(__bridge id)kSecAttrAccessible] = (__bridge id)kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly;
+    NSString *shared = OCTPushPreviewSharedAccessGroup();
+    if (shared != nil && [service isEqualToString:kOCTPushPreviewKeychainService]) {
+        add[(__bridge id)kSecAttrAccessGroup] = shared;
+    }
     return SecItemAdd((__bridge CFDictionaryRef)add, NULL) == errSecSuccess;
 }
 

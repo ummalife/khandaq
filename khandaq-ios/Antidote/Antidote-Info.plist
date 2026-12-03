@@ -83,6 +83,8 @@
 	<true/>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>KhandaqKeychainPrefix</key>
+	<string>$(AppIdentifierPrefix)</string>
 	<key>KhandaqPushRelayAuthSecret</key>
 	<string>$(KHANDAQ_PUSH_AUTH_SECRET)</string>
 	<key>LSApplicationCategoryType</key>

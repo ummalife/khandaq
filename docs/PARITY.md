@@ -569,3 +569,9 @@ release. Nothing is listed as tested without a run.
   that do not look at our node, each killed; the whole suite once. Not used by hand: no emulator, no phone, no
   TalkBack. Not changed yet: the dossier of a group still counts its members online; it follows task 17, which takes
   "Get it now" out of it.
+- Task 18, X2 on iOS (the push extension's Keychain group): tests on the simulator (PushPreviewTests with the
+  entitlements of the app and the extension, the groups of the items written and the move of an earlier version's
+  items, and the classes that use the Keychain), and the entitlements of the built app and extension. Not tested on
+  a device: an update installed over a version that holds preview items, and a push that arrives after the update
+  before the app is opened; until it is opened once, such a push shows its text without a preview, as for a sender
+  not yet known.

@@ -23,6 +23,8 @@
 #include <QIcon>
 #include <QString>
 
+class QVariant;
+
 /**
  * KHANDAQ (power, 01.12.2026): the icons of the tray (img/taskbar), each drawn once. The mark of
  * something new blinks every second until the window is looked at, and each blink drew the icon
@@ -37,6 +39,22 @@ public:
      */
     QIcon icon(const QString& assetSuffix, bool light);
 
+    /**
+     * KHANDAQ (inbox #138, 04.12.2026): whether the light icon goes. On Windows the one for its
+     * taskbar, light or dark as the person set it in Windows (lookAtTaskbar): the dark icon
+     * vanished on a dark taskbar, the default of Windows 10, in the tray and on the window's
+     * button. Elsewhere the one the settings chose, as the system does not tell of its panel.
+     */
+    bool light(bool chosen) const;
+    /** Windows: looks again whether its taskbar is dark; true when it changed. Elsewhere false. */
+    bool lookAtTaskbar();
+    /**
+     * Whether the taskbar of Windows is dark by SystemUsesLightTheme (HKCU, Themes\Personalize):
+     * 0 dark, 1 light, and dark without one, as before Windows 10 1903 the taskbar is dark.
+     */
+    static bool taskbarDarkFrom(const QVariant& systemUsesLightTheme);
+
 private:
     QHash<QString, QIcon> drawn;
+    bool taskbarDark = true;
 };

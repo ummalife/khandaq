@@ -160,6 +160,7 @@
 #include "src/widget/style.h"
 #include "src/widget/translator.h"
 #include "src/widget/tool/messageboxmanager.h"
+#include "src/widget/windowticker.h"
 #include "tool/removechatdialog.h"
 #include "src/persistence/smileypack.h"
 #include "src/persistence/toxsave.h"
@@ -196,6 +197,15 @@ constexpr int leastSideBySideHeight = 480;
  * that holds Settings or You on its own, where the sections of Settings take 413 px.
  */
 constexpr int leastSingleHeight = 420;
+
+#ifdef Q_OS_WIN
+/**
+ * KHANDAQ (inbox #138): how often the taskbar of Windows is looked at, while the window shows and
+ * while it is hidden, as often as AirStyle looks at the appearance of the system.
+ */
+constexpr int taskbarLookMs = 2000;
+constexpr int taskbarLookHiddenMs = 30000;
+#endif
 
 /** The least width of a conversation in a window of its own, as the old window had it. */
 constexpr int leastSeparateWidth = 720;
@@ -631,6 +641,19 @@ void Widget::init()
     connect(&trayMarkTimer, &QTimer::timeout, this, &Widget::onEventIconTick);
     connect(&trayTimer, &QTimer::timeout, this, &Widget::onTryCreateTrayIcon);
     trayTimer.start(1000);
+#ifdef Q_OS_WIN
+    // KHANDAQ (inbox #138, 04.12.2026): the icon in the tray and on the window's button takes the
+    // light or the dark of the taskbar, looked at as often as the appearance of the system is
+    // (AirStyle), so a change in the settings of Windows shows without a restart.
+    trayIcons.lookAtTaskbar();
+    auto* const taskbarLook = new WindowTicker(taskbarLookMs, taskbarLookHiddenMs, this);
+    connect(taskbarLook, &WindowTicker::tick, this, [this] {
+        if (trayIcons.lookAtTaskbar()) {
+            updateIcons();
+        }
+    });
+    taskbarLook->follow(this);
+#endif
     connect(ui->searchContactText, &QLineEdit::textChanged, this, &Widget::searchChats);
     connect(filterGroup, &QActionGroup::triggered, this, &Widget::searchChats);
     connect(filterDisplayGroup, &QActionGroup::triggered, this, &Widget::changeDisplayMode);
@@ -931,7 +954,7 @@ void Widget::updateIcons()
     if (!hasThemeIconBug && QIcon::hasThemeIcon("khandaq-" + assetSuffix)) {
         ico = QIcon::fromTheme("khandaq-" + assetSuffix);
     } else {
-        ico = trayIcons.icon(assetSuffix, settings.getLightTrayIcon());
+        ico = trayIcons.icon(assetSuffix, trayIcons.light(settings.getLightTrayIcon()));
     }
 
     if (icon) {

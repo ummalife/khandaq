@@ -24,6 +24,11 @@
 #include <QPainter>
 #include <QPixmap>
 #include <QSvgRenderer>
+#include <QVariant>
+
+#ifdef Q_OS_WIN
+#include <QSettings>
+#endif
 
 QIcon TrayIcons::icon(const QString& assetSuffix, bool light)
 {
@@ -47,4 +52,37 @@ QIcon TrayIcons::icon(const QString& assetSuffix, bool light)
     }
     drawn.insert(path, ico);
     return ico;
+}
+
+bool TrayIcons::light(bool chosen) const
+{
+#ifdef Q_OS_WIN
+    Q_UNUSED(chosen)
+    return taskbarDark;
+#else
+    return chosen;
+#endif
+}
+
+bool TrayIcons::lookAtTaskbar()
+{
+#ifdef Q_OS_WIN
+    const QSettings personalize(
+        QStringLiteral(
+            "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"),
+        QSettings::NativeFormat);
+    const bool dark = taskbarDarkFrom(personalize.value(QStringLiteral("SystemUsesLightTheme")));
+    const bool changed = dark != taskbarDark;
+    taskbarDark = dark;
+    return changed;
+#else
+    return false;
+#endif
+}
+
+bool TrayIcons::taskbarDarkFrom(const QVariant& systemUsesLightTheme)
+{
+    bool read = false;
+    const int light = systemUsesLightTheme.toInt(&read);
+    return !systemUsesLightTheme.isValid() || !read || light == 0;
 }

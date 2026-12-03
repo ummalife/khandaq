@@ -1111,8 +1111,6 @@
 "air_group_hint_none" = "Nobody is online: members get it when they come online";
 "air_group_hint_all_format" = "All %d get it now: everyone is online";
 "air_group_hint_format" = "%1$d of %2$d get it now, the rest when they come online";
-"air_group_get_now" = "Get it now";
-"air_group_get_now_spoken_format" = "Get it now: %@";
 "air_group_dossier_hint" = "Opens the group dossier";
 "air_group_read_only_observer" = "Read only. You are an observer: a moderator can give you the right to write.";
 "air_group_read_only_moderators" = "Read only. Here only the moderators and the founder write.";

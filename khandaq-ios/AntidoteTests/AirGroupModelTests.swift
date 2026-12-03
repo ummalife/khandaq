@@ -55,8 +55,6 @@ class AirGroupModelTests: XCTestCase {
         XCTAssertEqual(AirGroupRoster.sorted(members).map { $0.name },
                        ["Samir", "Amina", "Aisha", "Bilal", "Yusuf", "Zaynab", "Hamza", "Ibrahim"])
 
-        XCTAssertEqual(AirGroupRoster.reachableNow(members).map { $0.name }, ["Aisha", "Bilal", "Ibrahim"],
-                       "everyone online but you, in the order of the dossier")
         XCTAssertEqual(AirGroupRoster.moderators(members).map { $0.name }, ["Amina"], "you are never offered to yourself")
 
         let founderElsewhere = members + [member(9, "Imam Khalid", .founder, online: false, lastSeen: now - 100)]
@@ -108,18 +106,13 @@ class AirGroupModelTests: XCTestCase {
 
     // MARK: - Who gets it now
 
-    /// In a real group toxcore gives you peer id 0, and the strip "Get it now" named you instead of the
-    /// others (found on the App Review path, stage 5); the demo world gives you 900.
+    /// In a real group toxcore gives you peer id 0, and the strip of who got a message, since removed (task 17),
+    /// named you instead of the others (found on the App Review path, stage 5); the demo world gives you 900.
     func testYouAreTheFirstPeerOfARealGroup() {
         XCTAssertTrue(AirGroupMembers.isSelfPeer(0, selfPeerId: 0, groupNumber: 0))
         XCTAssertFalse(AirGroupMembers.isSelfPeer(1, selfPeerId: 0, groupNumber: 0))
         XCTAssertTrue(AirGroupMembers.isSelfPeer(900, selfPeerId: 900, groupNumber: 3))
         XCTAssertFalse(AirGroupMembers.isSelfPeer(0, selfPeerId: 0, groupNumber: -1), "a chat without a group number has no you")
-
-        let members = [member(0, "Samir", .user, online: true, isSelf: AirGroupMembers.isSelfPeer(0, selfPeerId: 0, groupNumber: 0)),
-                       member(1, "Khandaq Demo", .founder, online: true,
-                              isSelf: AirGroupMembers.isSelfPeer(1, selfPeerId: 0, groupNumber: 0))]
-        XCTAssertEqual(AirGroupRoster.reachableNow(members).map { $0.name }, ["Khandaq Demo"])
     }
 
     func testHeaderAndHintCountTheMembersAndTheOnesOnline() {
@@ -171,7 +164,7 @@ class AirGroupModelTests: XCTestCase {
     }
 
     /// KHANDAQ (UX-1, NET-01): the members while our own node is not online: nobody is online, you neither, and nobody gets
-    /// a message now, so there is no tile of Get it now; who they are and when this device last saw them stay.
+    /// a message now; who they are and when this device last saw them stay.
     func testOurOwnNodeNotOnlineLeavesNoMemberOnline() {
         let you = member(0, "AZ iOS", .founder, online: true, isSelf: true, key: key(1))
         let live = [member(1, "Amina", .user, online: true, lastSeen: 1_800_000_000, key: key(2)),
@@ -180,14 +173,12 @@ class AirGroupModelTests: XCTestCase {
                                             peerCount: 3, ownNode: .connecting)
         XCTAssertEqual(off.members.map { $0.name }.sorted(), ["AZ iOS", "Amina", "Bilal"])
         XCTAssertEqual(off.members.filter { $0.isOnline }.map { $0.name }, [])
-        XCTAssertEqual(AirGroupRoster.reachableNow(off.members).count, 0)
         XCTAssertEqual(off.reach.headerText, "Connecting")
         XCTAssertEqual(off.members.first { $0.name == "Amina" }?.lastSeen, 1_800_000_000)
 
         let on = AirGroupMemberCounts.make(isPublic: false, connected: true, now: 1_800_000_100, you: you, live: live, known: [],
                                            peerCount: 3, ownNode: .direct)
         XCTAssertEqual(on.members.filter { $0.isOnline }.map { $0.name }.sorted(), ["AZ iOS", "Amina", "Bilal"])
-        XCTAssertEqual(AirGroupRoster.reachableNow(on.members).map { $0.name }.sorted(), ["Amina", "Bilal"])
         XCTAssertEqual(on.reach.headerText, "3 members, 2 online now")
     }
 

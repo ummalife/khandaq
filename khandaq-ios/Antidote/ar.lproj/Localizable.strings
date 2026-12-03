@@ -1100,8 +1100,6 @@
 "air_group_hint_none" = "لا أحد متصل الآن: يستلمها الأعضاء عند اتصالهم";
 "air_group_hint_all_format" = "يستلمها الآن الجميع (%d): كلهم متصلون";
 "air_group_hint_format" = "يستلمها الآن %1$d من %2$d، والباقون عند اتصالهم";
-"air_group_get_now" = "يستلمونها الآن";
-"air_group_get_now_spoken_format" = "يستلمونها الآن: %@";
 "air_group_dossier_hint" = "يفتح ملف المجموعة";
 "air_group_read_only_observer" = "قراءة فقط. أنت مراقب: يمكن لمشرف أن يمنحك حق الكتابة.";
 "air_group_read_only_moderators" = "قراءة فقط. يكتب هنا المشرفون والمؤسس فقط.";

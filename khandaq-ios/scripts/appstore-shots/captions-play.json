@@ -53,7 +53,7 @@
       "name": "group",
       "file": "group.png",
       "theme": "light",
-      "capture": "A group conversation, light theme: the header '9 members, 4 online now', the Get it now strip, authors named over their runs with a moderator role, the hint under the field '4 of 8 get it now, the rest when they come online'",
+      "capture": "A group conversation, light theme: the header '9 members, 4 online now', authors named over their runs with a moderator role, the hint under the field '4 of 8 get it now, the rest when they come online'",
       "captions": {
         "en-US": {
           "title": "Groups that show who is there",

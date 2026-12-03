@@ -35,10 +35,10 @@ private let danaPhoto = CGSize(width: 6, height: 6)
 private let chenPhoto = CGSize(width: 8, height: 3)
 
 /**
- P1: the member known as a contact has the contact's photo in the band of the group, beside their entries in the feed,
- in the list of members of the dossier, in the list of mentions, in the header of the private messages with them and
- in the preview of the group. A member you have not exchanged IDs with has the initials, and so has one whose contact
- is gone; each photo is decoded once for a screen.
+ P1: the member known as a contact has the contact's photo beside their entries in the feed, in the list of members of
+ the dossier, in the list of mentions, in the header of the private messages with them and in the preview of the
+ group. A member you have not exchanged IDs with has the initials, and so has one whose contact is gone; each photo is
+ decoded once for a screen.
  */
 final class GroupMemberPhotoTests: XCTestCase {
     private var world: ContactWorld?
@@ -49,8 +49,7 @@ final class GroupMemberPhotoTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        // The band shows who gets a message now only while our own node is online (UX-1, NET-01); the test host has no
-        // session.
+        // The members are online only while our own node is online (UX-1, NET-01); the test host has no session.
         ownNode = AirSelfNetwork.state
         AirSelfNetwork.update(.direct)
     }
@@ -74,20 +73,13 @@ final class GroupMemberPhotoTests: XCTestCase {
         super.tearDown()
     }
 
-    func testTheBandAndTheFeedShowThePhotoOfTheContactAMemberIs() throws {
+    func testTheFeedShowsThePhotoOfTheContactAMemberIs() throws {
         let club = try bookClub()
         let screen = try openGroup(club.chat, in: club.world)
-
-        let band = faces(in: screen.groupBand)
-        XCTAssertEqual(band.count, 3, "the band does not show the three members online")
-        let photos = band.compactMap { $0.photo }
-        XCTAssertEqual(photos.map { $0.size }, [bilalPhoto], "the band shows another photo than the contact's")
-        XCTAssertEqual(Set(band.compactMap { $0.initials }), [AirInitials.from("Chen"), AirInitials.from("Dana")])
 
         let bilal = try authorFace(of: "From Bilal", in: screen)
         XCTAssertEqual(bilal.photo?.size, bilalPhoto, "the entry of the member known as a contact has no photo")
         XCTAssertNil(bilal.initials)
-        XCTAssertTrue(bilal.photo === photos.first, "the photo was decoded again for the feed")
         let chen = try authorFace(of: "From Chen", in: screen)
         XCTAssertNil(chen.photo, "a member who is no contact has a photo")
         XCTAssertEqual(chen.initials, AirInitials.from("Chen"))
@@ -99,11 +91,11 @@ final class GroupMemberPhotoTests: XCTestCase {
         NotificationCenter.default.post(name: .octGroupPeersUpdated, object: nil,
                                         userInfo: [kOCTGroupPeersUpdatedChatUniqueIdentifierKey: club.chat.uniqueIdentifier])
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.2))
-        XCTAssertTrue(faces(in: screen.groupBand).compactMap { $0.photo }.first === photos.first, "the photo was decoded again")
+        XCTAssertTrue(try authorFace(of: "From Bilal", in: screen).photo === bilal.photo, "the photo was decoded again")
     }
 
-    /// The contact changes their photo, another comes back as a contact, the first is removed: the band and the feed
-    /// follow on the screen as it is.
+    /// The contact changes their photo, another comes back as a contact, the first is removed: the feed follows on the
+    /// screen as it is.
     func testTheTilesFollowTheContactsAndTheirPhotos() throws {
         let club = try bookClub()
         let world = club.world
@@ -112,27 +104,26 @@ final class GroupMemberPhotoTests: XCTestCase {
         try world.write {
             club.bilal.avatarData = ContactWorld.photoData(bilalNewPhoto)
         }
-        runMainLoop(until: { self.faces(in: screen.groupBand).compactMap { $0.photo?.size } == [bilalNewPhoto] })
-        XCTAssertEqual(faces(in: screen.groupBand).compactMap { $0.photo?.size }, [bilalNewPhoto], "the band kept the old photo")
+        runMainLoop(until: { self.photoSize(of: "From Bilal", in: screen) == bilalNewPhoto })
         XCTAssertEqual(try authorFace(of: "From Bilal", in: screen).photo?.size, bilalNewPhoto, "the feed kept the old photo")
 
         try world.addContact("Dana Karimova", key: danaContactKey, photo: danaPhoto)
-        runMainLoop(until: { self.faces(in: screen.groupBand).compactMap { $0.photo }.count == 2 })
+        runMainLoop(until: { self.photoSize(of: "From Dana", in: screen) == danaPhoto })
         XCTAssertEqual(try authorFace(of: "From Dana", in: screen).photo?.size, danaPhoto, "the contact who came back has no photo")
 
         // The link of the exchange stays; Bilal is no contact of yours now.
         try world.write {
             world.realm.delete(club.bilal)
         }
-        runMainLoop(until: { self.faces(in: screen.groupBand).compactMap { $0.photo }.count == 1 })
-        XCTAssertEqual(faces(in: screen.groupBand).compactMap { $0.photo?.size }, [danaPhoto], "the band keeps the photo of a contact removed")
+        runMainLoop(until: { self.photoSize(of: "From Bilal", in: screen) == nil })
+        XCTAssertEqual(try authorFace(of: "From Dana", in: screen).photo?.size, danaPhoto, "the feed lost the photo of a contact who stays")
         let removed = try authorFace(of: "From Bilal", in: screen)
         XCTAssertNil(removed.photo, "the feed keeps the photo of a contact removed")
         XCTAssertEqual(removed.initials, AirInitials.from("Bilal"))
     }
 
     /// KHANDAQ (inbox #90): Chen, a contact of yours by their ID, is linked to the member of this group by the exchange
-    /// here, which changes no row of a contact. objcTox says the members changed: the band and the feed show the photo.
+    /// here, which changes no row of a contact. objcTox says the members changed: the feed shows the photo.
     func testAMemberLinkedToAContactLaterShowsTheirPhotoOnceTheMembersAreReadAgain() throws {
         let club = try bookClub()
         let world = club.world
@@ -144,10 +135,9 @@ final class GroupMemberPhotoTests: XCTestCase {
         world.groups.links[chenMemberKey] = chenContactKey
         NotificationCenter.default.post(name: .octGroupPeersUpdated, object: nil,
                                         userInfo: [kOCTGroupPeersUpdatedChatUniqueIdentifierKey: club.chat.uniqueIdentifier])
-        runMainLoop(until: { self.faces(in: screen.groupBand).compactMap { $0.photo?.size }.contains(chenPhoto) })
-        XCTAssertEqual(Set(faces(in: screen.groupBand).compactMap { $0.photo?.size }.map { "\($0)" }),
-                       Set([bilalPhoto, chenPhoto].map { "\($0)" }), "the band did not show the photo of the member linked")
+        runMainLoop(until: { self.photoSize(of: "From Chen", in: screen) == chenPhoto })
         XCTAssertEqual(try authorFace(of: "From Chen", in: screen).photo?.size, chenPhoto, "the feed did not show the photo")
+        XCTAssertEqual(try authorFace(of: "From Bilal", in: screen).photo?.size, bilalPhoto, "the feed lost the photo of Bilal")
     }
 
     func testTheMembersOfTheDossierShowThePhotoOfTheContactAMemberIs() throws {
@@ -324,9 +314,22 @@ final class GroupMemberPhotoTests: XCTestCase {
         return try face(in: tile)
     }
 
-    /// What the tiles of the band show, in its order.
-    private func faces(in band: AirGroupBandView) -> [TileFace] {
-        return allViews(AirTileView.self, in: band).map { TileFace($0) }
+    /// The size of the photo beside the entry of the feed with that text, as authorFace reads it but without asserting:
+    /// nil for the initials, or while the entry is not on the screen.
+    private func photoSize(of text: String, in screen: ChatGroupController) -> CGSize? {
+        guard let table = screen.tableView else {
+            return nil
+        }
+        table.layoutIfNeeded()
+        guard let row = (0..<table.numberOfRows(inSection: 0)).first(where: {
+                  MessageReplyHelper.plainBody(for: screen.messageEntry(atDisplayIndex: $0).message) == text
+              }),
+              let cell = table.cellForRow(at: IndexPath(row: row, section: 0)),
+              let author = allViews(AirAuthorTileView.self, in: cell).first,
+              let tile = allViews(AirTileView.self, in: author).first else {
+            return nil
+        }
+        return TileFace(tile).photo?.size
     }
 
     /// What the tile of each row of the dossier's members shows, by the member's name.

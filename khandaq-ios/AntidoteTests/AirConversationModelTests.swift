@@ -2953,8 +2953,9 @@ final class OwnNodeConversationTests: XCTestCase {
 
 /**
  KHANDAQ (UX-1, NET-01): while our own node is not online the line under a group's name says its state in the words of
- the Network screen, with no count and no tiles of who gets a message now, though toxcore still lists a member online;
- the numbers and the tiles are back at once with our node, on the screen as it is.
+ the Network screen, with no count, though toxcore still lists a member online; the numbers are back at once with our
+ node, on the screen as it is. KHANDAQ (03.12.2026, task 17): the band names no member and holds no tile, online or not:
+ the strip of who gets a message now is gone.
  */
 final class GroupOwnNodeHeaderTests: XCTestCase, GroupScreenTesting {
     fileprivate let lastRead: TimeInterval = 1_800_000_000
@@ -2976,7 +2977,7 @@ final class GroupOwnNodeHeaderTests: XCTestCase, GroupScreenTesting {
         super.tearDown()
     }
 
-    func testTheHeaderSaysOurOwnNodeAndNobodyGetsItNowUntilItIsBack() throws {
+    func testTheHeaderSaysOurOwnNodeUntilItIsBack() throws {
         let (chat, realmManager) = try group()
         let peer = try appClass("OCTGroupPeer", as: OCTGroupPeer.Type.self).init()
         peer.chatUniqueIdentifier = chat.uniqueIdentifier
@@ -2990,7 +2991,8 @@ final class GroupOwnNodeHeaderTests: XCTestCase, GroupScreenTesting {
         settle(for: 0.1)
         let band = try XCTUnwrap(firstView(AirGroupBandView.self, in: screen.view), "the group has no band")
         let online = try XCTUnwrap(band.accessibilityLabel)
-        XCTAssertTrue(online.contains("Amina"), "nobody gets it now while Amina is online: \(online)")
+        XCTAssertFalse(online.contains("Amina"), "the band names who gets it now: \(online)")
+        XCTAssertNil(firstView(AirTileView.self, in: band), "the band holds a tile of who gets it now")
 
         let titles: [(AirNetworkState, String)] = [(.offline, "No network"),
                                                    (.connecting, "Connecting"),

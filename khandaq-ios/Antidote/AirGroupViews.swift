@@ -6,27 +6,17 @@ import SnapKit
 import UIKit
 
 // The parts of the group screens (design/redesign/02-plan.md, E13 to E15): the band under the header
-// with the people who get a message right now, the bar that replaces the field when you may only read,
+// with the members and how many are online, the bar that replaces the field when you may only read,
 // a member row of the group dossier and a contact row of an invitation list.
 
 // MARK: - Band under the header
 
-/// "9 members, 4 online now", then "Get it now" with the tiles of the people online. The tiles scroll
-/// sideways when there are many; a tap anywhere opens the group dossier.
+/// "9 members, 4 online now"; a tap anywhere opens the group dossier.
 final class AirGroupBandView: UIView {
     var onOpen: (() -> Void)?
 
     private let countsLabel = AirKit.label(.caption, color: KQColor.ink2, lines: 2)
-    private let nowLabel = AirKit.label(.caption, color: KQColor.ink3)
-    private let tilesScroll = UIScrollView()
-    private let tiles = UIStackView()
-    private let reachRow = UIStackView()
     private let rule = UIView()
-    private var spokenNames: [String] = []
-    private var shownKeys = Set<String>()
-    private var tilesHeight: Constraint!
-    private var shown: (reach: AirGroupReach, reachable: [AirGroupMember], photos: [String: UIImage], showsReach: Bool)?
-    private var tileCategory = UIContentSizeCategory.unspecified
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -38,50 +28,22 @@ final class AirGroupBandView: UIView {
 
         countsLabel.font = KQFont.tabular(KQFont.font(.caption))
         countsLabel.setContentCompressionResistancePriority(UILayoutPriority(rawValue: 900), for: .vertical)
-        nowLabel.text = String(localized: "air_group_get_now")
-        nowLabel.setContentHuggingPriority(.required, for: .horizontal)
-        nowLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
 
-        tiles.axis = .horizontal
-        tiles.spacing = KQSpace.x4
-        tiles.alignment = .center
-        tilesScroll.showsHorizontalScrollIndicator = false
-        tilesScroll.alwaysBounceHorizontal = false
-        tilesScroll.addSubview(tiles)
-
-        reachRow.addArrangedSubview(nowLabel)
-        reachRow.addArrangedSubview(tilesScroll)
-        reachRow.axis = .horizontal
-        reachRow.alignment = .center
-        reachRow.spacing = KQSpace.x8
-
-        let column = UIStackView(arrangedSubviews: [countsLabel, reachRow])
-        column.axis = .vertical
-        column.alignment = .fill
-        column.spacing = KQSpace.x6
-        addSubview(column)
+        addSubview(countsLabel)
         rule.backgroundColor = KQColor.line
         addSubview(rule)
 
-        column.snp.makeConstraints {
+        countsLabel.snp.makeConstraints {
             $0.top.equalToSuperview().offset(KQSpace.x6)
             $0.bottom.equalToSuperview().offset(-KQSpace.x8)
             $0.leading.equalTo(safeAreaLayoutGuide).offset(KQSpace.x16)
             $0.trailing.equalTo(safeAreaLayoutGuide).offset(-KQSpace.x16)
-        }
-        tiles.snp.makeConstraints {
-            $0.edges.equalToSuperview()
-            $0.height.equalToSuperview()
-        }
-        tilesScroll.snp.makeConstraints {
-            tilesHeight = $0.height.equalTo(KQSize.tileDesk).constraint
         }
         rule.snp.makeConstraints {
             $0.leading.trailing.bottom.equalToSuperview()
             $0.height.equalTo(KQStroke.hairline)
         }
 
-        // A tap rather than a control: the tiles have to scroll under the finger.
         let tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
         addGestureRecognizer(tap)
     }
@@ -90,52 +52,9 @@ final class AirGroupBandView: UIView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    /// `reachable` is the people who get a message now; `showsReach` is false where you cannot write.
-    /// With `animated`, the tile of someone who has just come online fades in (at once with Reduce Motion).
-    /// KHANDAQ (inbox #81): `photos` are the photos of the members known as contacts, by key (AirMemberPhotos).
-    func configure(reach: AirGroupReach, reachable: [AirGroupMember], photos: [String: UIImage] = [:], showsReach: Bool,
-                   animated: Bool = false) {
-        shown = (reach, reachable, photos, showsReach)
+    func configure(reach: AirGroupReach) {
         countsLabel.text = reach.headerText
-        // The tiles grow with the words beside them at the accessibility sizes, so the initials fit.
-        tileCategory = traitCollection.preferredContentSizeCategory
-        let side = tileCategory.isAccessibilityCategory ? KQSize.tilePhone : KQSize.tileDesk
-        tilesHeight.update(offset: side)
-        tiles.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        let before = shownKeys
-        shownKeys = Set(reachable.map { $0.toneKey })
-        let fadeIn = animated && !before.isEmpty && !UIAccessibilityIsReduceMotionEnabled()
-        for member in reachable {
-            let tile = AirTileView(side: side)
-            tile.configure(style: .person(initials: AirInitials.from(member.name), tone: AirTone.index(for: member.toneKey)),
-                           photo: member.publicKey.isEmpty ? nil : photos[member.publicKey])
-            tile.snp.makeConstraints {
-                $0.size.equalTo(side)
-            }
-            tiles.addArrangedSubview(tile)
-            if fadeIn && !before.contains(member.toneKey) {
-                tile.alpha = 0
-                tile.transform = CGAffineTransform(scaleX: 0.6, y: 0.6)
-                UIView.animate(withDuration: KQMotion.duration(KQMotion.state), delay: 0, options: [.curveEaseOut, .allowUserInteraction], animations: {
-                    tile.alpha = 1
-                    tile.transform = .identity
-                }, completion: nil)
-            }
-        }
-        reachRow.isHidden = !showsReach || reachable.isEmpty
-        spokenNames = reachable.map { $0.name }
-        var spoken = [reach.headerText]
-        if !reachRow.isHidden {
-            spoken.append(String(localized: "air_group_get_now_spoken_format", spokenNames.map(NameDisplay.isolate).joined(separator: ", ")))
-        }
-        accessibilityLabel = spoken.joined(separator: ". ")
-    }
-
-    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
-        super.traitCollectionDidChange(previousTraitCollection)
-        if let shown = shown, traitCollection.preferredContentSizeCategory != tileCategory {
-            configure(reach: shown.reach, reachable: shown.reachable, photos: shown.photos, showsReach: shown.showsReach)
-        }
+        accessibilityLabel = reach.headerText
     }
 
     override func accessibilityActivate() -> Bool {

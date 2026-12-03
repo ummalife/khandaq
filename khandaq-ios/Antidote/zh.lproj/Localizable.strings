@@ -1100,8 +1100,6 @@
 "air_group_hint_none" = "当前无人在线：成员上线后会收到";
 "air_group_hint_all_format" = "%d 人全部在线，会立即收到";
 "air_group_hint_format" = "现在有 %1$d 人（共 %2$d 人）会收到，其他人上线后收到";
-"air_group_get_now" = "立即收到";
-"air_group_get_now_spoken_format" = "立即收到：%@";
 "air_group_dossier_hint" = "打开群组资料";
 "air_group_read_only_observer" = "只读。你是旁观者：管理员可以授予你发言权。";
 "air_group_read_only_moderators" = "只读。这里只有管理员和创建者可以发言。";

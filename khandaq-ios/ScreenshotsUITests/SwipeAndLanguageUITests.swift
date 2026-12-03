@@ -908,7 +908,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
     /// (asked, done, undone) and the invitation screen.
     private func stageThreeFounderGroup(_ texts: GroupWalkTexts) {
         XCTAssertTrue(openGroup(named: texts.founderGroup), "no group \(texts.founderGroup)")
-        XCTAssertTrue(app.descendants(matching: .any)["air.group.band"].waitForExistence(timeout: 5), "no Get it now strip")
+        XCTAssertTrue(app.descendants(matching: .any)["air.group.band"].waitForExistence(timeout: 5), "no group band")
         auditShot("g-founder-chat")
         XCTAssertFalse(app.descendants(matching: .any)["air.group.readOnly"].exists, "the founder writes")
 
@@ -1770,7 +1770,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
         // 4. The group you founded: who is in it and who gets a message now.
         let founder = demoString("demo_s2_group_founder", lang)
         XCTAssertTrue(openGroup(named: founder), "no group \(founder)")
-        XCTAssertTrue(app.descendants(matching: .any)["air.group.band"].waitForExistence(timeout: 5), "no Get it now strip")
+        XCTAssertTrue(app.descendants(matching: .any)["air.group.band"].waitForExistence(timeout: 5), "no group band")
         capture("group.png")
         app.returnToAir()
 

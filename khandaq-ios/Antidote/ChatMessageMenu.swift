@@ -419,24 +419,78 @@ enum ChatMessageTranslation {
         guard !text.isEmpty else {
             return
         }
-        final class HostBox {
-            weak var host: UIViewController?
+        final class CoverBox {
+            weak var cover: UIViewController?
         }
-        let box = HostBox()
-        let host = ChatTranslationHost(rootView: ChatTranslationSheet(text: text, onClose: {
-            box.host?.dismiss(animated: false, completion: nil)
+        let box = CoverBox()
+        let sheet = UIHostingController(rootView: ChatTranslationSheet(text: text, onClose: {
+            box.cover?.dismiss(animated: false, completion: nil)
         }))
-        box.host = host
-        host.modalPresentationStyle = .overFullScreen
-        host.view.backgroundColor = .clear
-        controller.present(host, animated: false, completion: nil)
+        let cover = ChatTranslationCover(sheet: sheet)
+        box.cover = cover
+        controller.present(cover, animated: false, completion: nil)
     }
 }
 
 /// KHANDAQ (02.12.2026, inbox #104): the clear screen the system's sheet stands on; that sheet is what covers the
 /// conversation, or a part of it (AirAbsenceMark.covers).
+/// KHANDAQ (inbox #112): it lets every touch through to the conversation under it. It goes once SwiftUI tells that the
+/// sheet went, which on a phone came a second or two after the sheet had left the screen: meanwhile the clear screen
+/// took every touch, and the log could not be scrolled.
 @available(iOS 17.4, *)
-private final class ChatTranslationHost: UIHostingController<ChatTranslationSheet>, AirPartCover {}
+private final class ChatTranslationCover: UIViewController, AirPartCover {
+    private let sheet: UIViewController
+
+    init(sheet: UIViewController) {
+        self.sheet = sheet
+        super.init(nibName: nil, bundle: nil)
+        modalPresentationStyle = .overFullScreen
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func loadView() {
+        view = ChatTouchThroughView()
+        view.backgroundColor = .clear
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        // The view of SwiftUI that presents the system's sheet takes no touch; the sheet stands in a view of its own.
+        addChildViewController(sheet)
+        sheet.view.frame = view.bounds
+        sheet.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        sheet.view.backgroundColor = .clear
+        sheet.view.isUserInteractionEnabled = false
+        view.addSubview(sheet.view)
+        sheet.didMove(toParentViewController: self)
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        letTouchesThrough()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        letTouchesThrough()
+    }
+
+    /// The view UIKit holds this presentation in spans the window as well, and would take the touches itself.
+    private func letTouchesThrough() {
+        presentationController?.containerView?.isUserInteractionEnabled = false
+    }
+}
+
+/// A view that takes no touch itself, only its subviews that do.
+private final class ChatTouchThroughView: UIView {
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let hit = super.hitTest(point, with: event)
+        return hit === self ? nil : hit
+    }
+}
 
 /// A clear screen that shows the system's translation sheet at once and goes when the sheet goes.
 @available(iOS 17.4, *)

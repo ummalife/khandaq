@@ -214,6 +214,10 @@ release. Nothing is listed as tested without a run.
   FakeAppUpdateManager. By hand on an emulator: see Practical testing. Not run: the window, the dot and the
   required screen with a real offer, right to left, Play's flexible and immediate flows with a build Play really
   offers (internal app sharing or a test track), a phone, and the battery over a day of checks.
+- MSG-01 on iOS (#112): the clear screen the system's sheet of the translation stands on lets the touches through to
+  the conversation, in a unit test on a simulator (where the hit of a point is asked of the window); the sheet itself
+  on a phone, and how long SwiftUI takes there to tell that it went, not seen. By hand first: Translate on a
+  message, the sheet closed by its cross and by a swipe, and the log scrolled at once; on an iPad too.
 - SYS-02 on iOS (task 15): unit tests on a simulator (iOS 26.5): the shared vectors (a copy in the tests, checked
   against `tools/updates/`), the 25 signature vectors and a throwaway key, the check end to end against a
   URLProtocol stub (the three headers, If-Modified-Since and 304, no redirect, the limits, a file changed on the

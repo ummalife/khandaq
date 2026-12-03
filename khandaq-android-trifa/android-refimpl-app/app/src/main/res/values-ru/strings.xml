@@ -564,7 +564,7 @@
     <string name="Aboutpage_5b">Версия:</string>
     <string name="Aboutpage_6">Что такое Tox?</string>
     <string name="Aboutpage_license">Лицензия: GNU GPL v2+</string>
-    <string name="Aboutpage_opensource">Лицензии открытого ПО</string>
+    <string name="Aboutpage_opensource">Лицензии</string>
     <string name="Aboutpage_protocol">Протокол: Tox</string>
     <string name="Aboutpage_upstream">На основе TRIfA (ToxAndroidRefImpl)</string>
     <string name="Aboutpage_website">Сайт</string>

@@ -942,7 +942,7 @@
     <string name="Aboutpage_protocol">协议：Tox</string>
     <string name="Aboutpage_license">许可证：GNU GPL v2+</string>
     <string name="Aboutpage_website">官网</string>
-    <string name="Aboutpage_opensource">开源许可证</string>
+    <string name="Aboutpage_opensource">许可证</string>
     <string name="Aboutpage_upstream">基于 TRIfA（ToxAndroidRefImpl）</string>
     <string name="about_version_format">版本 %1$s，构建 %2$s</string>
     <string name="about_section_support">支持</string>

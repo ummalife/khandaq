@@ -946,7 +946,7 @@
     <string name="Aboutpage_protocol">البروتوكول: Tox</string>
     <string name="Aboutpage_license">الترخيص: GNU GPL v2+</string>
     <string name="Aboutpage_website">الموقع الإلكتروني</string>
-    <string name="Aboutpage_opensource">تراخيص المصادر المفتوحة</string>
+    <string name="Aboutpage_opensource">التراخيص</string>
     <string name="Aboutpage_upstream">مبني على TRIfA (ToxAndroidRefImpl)</string>
     <string name="about_version_format">الإصدار %1$s، البناء %2$s</string>
     <string name="about_section_support">الدعم</string>

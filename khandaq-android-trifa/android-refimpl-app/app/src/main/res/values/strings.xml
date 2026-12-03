@@ -933,7 +933,7 @@
     <string name="Aboutpage_protocol">Protocol: Tox</string>
     <string name="Aboutpage_license">License: GNU GPL v2+</string>
     <string name="Aboutpage_website">Website</string>
-    <string name="Aboutpage_opensource">Open source licenses</string>
+    <string name="Aboutpage_opensource">Licenses</string>
     <string name="Aboutpage_upstream">Based on TRIfA (ToxAndroidRefImpl)</string>
     <string name="about_version_format">Version %1$s, build %2$s</string>
     <string name="about_section_support">Support</string>

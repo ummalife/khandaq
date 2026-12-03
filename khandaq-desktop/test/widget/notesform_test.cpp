@@ -45,7 +45,6 @@
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/aircomposer.h"
 #include "src/widget/air/airgroupdossier.h"
-#include "src/widget/air/airgroupviews.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
@@ -974,9 +973,9 @@ void TestNotesForm::screenshotsOfAPersonOnlineInAGroup()
 }
 
 /**
- * KHANDAQ (inbox #81): pictures of a group's dossier and of who gets a message now, where the
- * member we traded IDs with wears the photo of their contact and the others their initials, into
- * the folder and in the languages of screenshotsOfAPersonOnlineInAGroup.
+ * KHANDAQ (inbox #81): pictures of a group's dossier, where the member we traded IDs with wears the
+ * photo of their contact and the others their initials, into the folder and in the languages of
+ * screenshotsOfAPersonOnlineInAGroup.
  */
 void TestNotesForm::screenshotsOfAMemberWearingTheirContactsPhoto()
 {
@@ -1050,16 +1049,6 @@ void TestNotesForm::screenshotsOfAMemberWearingTheirContactsPhoto()
             // The fold opens, and the rows are laid out.
             QTest::qWait(600);
             save(host, language + QStringLiteral("-p1-dossier"));
-        }
-        {
-            QWidget host;
-            host.resize(420, 72);
-            auto* const band = new AirGetNowBand(&host);
-            band->setMembers(Air::reachableNow(members), photos);
-            band->setGeometry(16, 16, 388, band->sizeHint().height());
-            host.show();
-            QVERIFY(QTest::qWaitForWindowExposed(&host));
-            save(host, language + QStringLiteral("-p1-get-now"));
         }
         if (!english) {
             QCoreApplication::removeTranslator(&translator);

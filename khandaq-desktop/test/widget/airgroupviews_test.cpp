@@ -378,7 +378,6 @@ private slots:
     void privateThreadSendsAtMost1371Bytes();
     void aPrivateMessageThatWaitsSaysItIsInTransit();
     void theDossierSaysNoPresenceWhileOurNodeIsNotOnline();
-    void getNowBandShowsWhoFitsAndCountsTheRest();
     void aMemberWithAContactWearsTheirPhotoOnEveryTile();
     void mentionListTakesTheKeysOfTheFieldWhileItShows();
     void aChangeOfPresenceLeavesTheDossierWhereItWasScrolled();
@@ -2349,52 +2348,6 @@ void TestAirGroupViews::privateThreadSendsAtMost1371Bytes()
     QCOMPARE(sends.at(0).at(1).toString(), fits);
 }
 
-/** The strip shows as many tiles as the width takes, then how many more get it now. */
-void TestAirGroupViews::getNowBandShowsWhoFitsAndCountsTheRest()
-{
-    QWidget host;
-    auto* const band = new AirGetNowBand(&host);
-    host.resize(1000, 100);
-    QVector<Air::GroupMember> online;
-    QStringList names;
-    for (quint32 peer = 1; peer <= 12; ++peer) {
-        online.append(member(peer, QStringLiteral("Member %1").arg(peer), Air::GroupRole::Member, true));
-        names.append(QStringLiteral("Member %1").arg(peer));
-    }
-    band->setMembers(online);
-    band->setGeometry(0, 0, 220, band->sizeHint().height());
-    host.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&host));
-    QLabel* more = nullptr;
-    for (QLabel* label : band->findChildren<QLabel*>()) {
-        if (label->text().startsWith(QLatin1Char('+'))) {
-            more = label;
-        }
-    }
-    QVERIFY(more);
-    QVERIFY(more->isVisible());
-    QVERIFY(more->geometry().right() < band->width());
-    // Each name isolated, in a list of the language the app speaks (UX-1).
-    QStringList isolatedNames;
-    for (const QString& name : names) {
-        isolatedNames.append(Names::isolate(name));
-    }
-    QCOMPARE(band->accessibleName(), AirStrings::text(Text::GroupGetNowSpoken)
-                                         .arg(Translator::locale().createSeparatedList(isolatedNames)));
-
-    // Wide enough for everyone: no count.
-    band->setGeometry(0, 0, 900, band->sizeHint().height());
-    QVERIFY(!more->isVisible());
-
-    // A click, Enter or Space opens the dossier.
-    QSignalSpy clicks(band, &AirGetNowBand::clicked);
-    band->setFocus();
-    QTest::keyClick(band, Qt::Key_Return);
-    QTest::keyClick(band, Qt::Key_Space);
-    QTest::mouseClick(band, Qt::LeftButton);
-    QCOMPARE(clicks.count(), 3);
-}
-
 /**
  * KHANDAQ (26.11.2026): the members to mention over the field. The field keeps the keyboard: while
  * the list shows, Up and Down move the choice round the ends, Enter and Tab take it without a line
@@ -2403,10 +2356,10 @@ void TestAirGroupViews::getNowBandShowsWhoFitsAndCountsTheRest()
  */
 /**
  * KHANDAQ (inbox #81): the member we traded IDs with through the group wears the photo of their
- * contact wherever the group draws a tile of them: who gets a message now, the rows of the
- * dossier and the mention list, under the name they have in the group. A member we traded nothing
- * with keeps the initials, and so does that member again once their contact is removed
- * (GroupChatForm::memberPhotos leaves them out).
+ * contact wherever the group draws a tile of them: the rows of the dossier and the mention list,
+ * under the name they have in the group. A member we traded nothing with keeps the initials, and so
+ * does that member again once their contact is removed (GroupChatForm::memberPhotos leaves them
+ * out).
  */
 void TestAirGroupViews::aMemberWithAContactWearsTheirPhotoOnEveryTile()
 {
@@ -2419,25 +2372,13 @@ void TestAirGroupViews::aMemberWithAContactWearsTheirPhotoOnEveryTile()
         member(3, QStringLiteral("Yusuf"), Air::GroupRole::Member, true);
     const QHash<QString, QPixmap> photos{{traded.publicKey, photo}};
 
-    // Who gets it now: a tile each, in the order of the strip.
     QWidget host;
     host.resize(1000, 600);
-    auto* const band = new AirGetNowBand(&host);
-    band->setMembers({traded, stranger}, photos);
-    band->setGeometry(0, 0, 900, band->sizeHint().height());
     auto* const field = new QTextEdit(&host);
     field->setGeometry(0, 540, 600, 60);
     auto* const mentions = new AirMentionList(field, &host);
     host.show();
     QVERIFY(QTest::qWaitForWindowExposed(&host));
-    const QList<AirTile*> strip = band->findChildren<AirTile*>();
-    QCOMPARE(strip.size(), 2);
-    QVERIFY(wearsPhoto(strip.at(0), colour));
-    QVERIFY(!wearsPhoto(strip.at(1), colour));
-    // As text, never as markup (NAMES.md §6.1).
-    QCOMPARE(strip.at(0)->toolTip(), Qt::convertFromPlainText(traded.name, Qt::WhiteSpaceNormal));
-    band->setMembers({traded, stranger});
-    QVERIFY(!wearsPhoto(strip.at(0), colour));
 
     // The mention list.
     QVector<Air::MentionChoice> choices;

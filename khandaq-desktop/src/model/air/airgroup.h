@@ -185,9 +185,6 @@ QVector<GroupMember> membersWhileOwnNode(QVector<GroupMember> members, bool node
 /** The members whose name holds the query, ignoring case and marks; all of them for no query. */
 QVector<GroupMember> filteredRoster(const QVector<GroupMember>& members, const QString& query);
 
-/** Who gets a message the moment it is sent: everyone online but you, in the order of the strip. */
-QVector<GroupMember> reachableNow(const QVector<GroupMember>& members);
-
 /**
  * KHANDAQ (0.2.58): the member whose key is publicKey, in any case of the hex digits, into found;
  * false when no member has it, or for an empty key.

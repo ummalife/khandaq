@@ -220,17 +220,6 @@ QVector<GroupMember> filteredRoster(const QVector<GroupMember>& members, const Q
     return kept;
 }
 
-QVector<GroupMember> reachableNow(const QVector<GroupMember>& members)
-{
-    QVector<GroupMember> online;
-    for (const GroupMember& member : members) {
-        if (member.online && !member.isSelf) {
-            online.append(member);
-        }
-    }
-    return sortedRoster(online);
-}
-
 bool memberWithKey(const QVector<GroupMember>& members, const QString& publicKey, GroupMember* found)
 {
     if (publicKey.isEmpty()) {

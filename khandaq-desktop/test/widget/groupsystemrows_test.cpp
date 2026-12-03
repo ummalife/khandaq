@@ -38,8 +38,11 @@
 #include "src/widget/air/airaccessible.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airtokens.h"
+#include "src/widget/chatformheader.h"
+#include "src/widget/contentlayout.h"
 #include "src/widget/form/groupchatform.h"
 #include "src/widget/style.h"
+#include "src/widget/tool/croppinglabel.h"
 #include "src/widget/tool/imessageboxmanager.h"
 #include "src/widget/translator.h"
 
@@ -52,6 +55,7 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QGraphicsScene>
+#include <QLabel>
 #include <QMenu>
 #include <QSignalSpy>
 #include <QStandardPaths>
@@ -168,6 +172,7 @@ private slots:
     void markupInANameShowsCleaned();
     void aNameOfNothingShowsAndSaysTheLabelOfTheKey();
     void aNewLanguageKeepsTheNamesOpening();
+    void theHeadOfAGroupHasNoStripOfWhoGetsItNow();
 
 private:
     /** The line of the row whose words are words, once the transcript shows it. */
@@ -639,6 +644,52 @@ void TestGroupSystemRows::aNewLanguageKeepsTheNamesOpening()
     QCOMPARE(english, arabic);
     QVERIFY(systemLineOf(english)->opens(0));
     QCOMPARE(systemLineOf(english)->names().at(0).key, bilal.toString());
+}
+
+/**
+ * KHANDAQ (03.12.2026, owner task 17): the head of a group is its name and, under it, the line of
+ * its members and how many of them are online. The strip of the tiles of who gets a message now is
+ * gone, its words with it; the line under the field still says who gets it.
+ */
+void TestGroupSystemRows::theHeadOfAGroupHasNoStripOfWhoGetsItNow()
+{
+    // The head of a form is no child of it: it goes into the window with the form, as in the app.
+    QWidget window;
+    window.resize(720, 560);
+    auto* const content = new ContentLayout(*settings, style, &window);
+    // The form and its head leave the window before it goes, whatever fails: the fixture deletes
+    // the form.
+    struct LeaveWindow
+    {
+        ContentLayout* const content;
+        ~LeaveWindow()
+        {
+            content->clear();
+        }
+    } leave{content};
+    form->show(content);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    // The roster is read once the form is up (GroupChatForm::refreshMembers).
+    QTest::qWait(50);
+    auto* const head = window.findChild<ChatFormHeader*>();
+    QVERIFY(head);
+    QVERIFY(!window.findChild<QWidget*>(QStringLiteral("groupGetNow")));
+    QStringList words;
+    for (const QLabel* const label : window.findChildren<QLabel*>()) {
+        words.append(label->text());
+    }
+    QVERIFY2(!words.contains(QStringLiteral("Get it now")),
+             qPrintable(words.join(QLatin1Char('|'))));
+    // The line under the name stays.
+    QStringList lines;
+    for (const CroppingLabel* const label : head->findChildren<CroppingLabel*>()) {
+        if (label->objectName() != QLatin1String("nameLabel") && label->isVisible()
+            && !label->text().isEmpty()) {
+            lines.append(label->text());
+        }
+    }
+    QVERIFY2(!lines.isEmpty(), "the head of the group has no line under its name");
 }
 
 int main(int argc, char* argv[])

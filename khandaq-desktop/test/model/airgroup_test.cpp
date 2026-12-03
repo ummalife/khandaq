@@ -340,8 +340,6 @@ void TestAirGroup::membersGoByRoleThenOnlineThenName()
     // The offline go by when they were last seen (countsOfTheClients), and of one date by name.
     QCOMPARE(names(Air::sortedRoster(members)),
              QStringList({"Samir", "Amina", "Aisha", "Bilal", "Hamza", "Yusuf", "Zaynab", "Ibrahim"}));
-    // Everyone online but you, in the order of the dossier.
-    QCOMPARE(names(Air::reachableNow(members)), QStringList({"Aisha", "Bilal", "Ibrahim"}));
     // You are never offered to yourself.
     QCOMPARE(names(Air::askable(members, false)), QStringList({"Amina"}));
     QVERIFY(Air::askable(members, true).isEmpty());
@@ -445,7 +443,6 @@ void TestAirGroup::membersSayNoPresenceWhileOurNodeIsNotOnline()
     }
     QCOMPARE(names(Air::sortedRoster(unknown)),
              (QStringList{"Bilal", "You", "Amina", "Zaid"}));
-    QVERIFY(Air::reachableNow(unknown).isEmpty());
 
     QCOMPARE(AirStrings::groupMemberStatusText(unknown.at(0), false), QStringLiteral("member"));
     QCOMPARE(AirStrings::groupMemberStatusText(roster.at(3), false), QStringLiteral("founder"));
@@ -1520,8 +1517,7 @@ void TestAirGroup::membersKnownFromBeforeAreShownOfflineAfterAStart()
     }
     QCOMPARE(members.at(1).publicKey, dana);
     QCOMPARE(members.at(1).role, GroupRole::Moderator);
-    // Who gets a message now, and the header: five members, one of them online.
-    QCOMPARE(names(Air::reachableNow(members)), QStringList({QStringLiteral("Bilal")}));
+    // The header: five members, one of them online.
     int online = 0;
     for (const Air::GroupMember& one : members) {
         online += one.online && !one.isSelf;

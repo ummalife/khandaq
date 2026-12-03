@@ -1991,16 +1991,6 @@
         <translation>العضو الآخر متصل ويستلمها الآن</translation>
     </message>
     <message>
-        <source>Get it now</source>
-        <comment>group header: the strip of the members who get a message right away</comment>
-        <translation>يستلمونها الآن</translation>
-    </message>
-    <message>
-        <source>Get it now: %1</source>
-        <comment>screen reader: %1 is the list of names</comment>
-        <translation>يستلمونها الآن: %1</translation>
-    </message>
-    <message>
         <source>Opens the group dossier</source>
         <comment>tooltip of the group header</comment>
         <translation>يفتح ملف المجموعة</translation>

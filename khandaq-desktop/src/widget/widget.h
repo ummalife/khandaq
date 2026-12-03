@@ -369,7 +369,6 @@ public slots:
     void titleChangedByUser(const QString& title);
     /** KHANDAQ (inbox #13, 27.11): toxcore refused a rename of the group. */
     void onGroupTitleChangeFailed(uint32_t groupnumber);
-    void onGroupPeerAudioPlaying(int groupnumber, ToxPk peerPk);
     void onGroupSendFailed(uint32_t groupnumber);
     void onFriendTypingChanged(uint32_t friendnumber, bool isTyping);
     void nextChat();

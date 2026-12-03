@@ -389,8 +389,6 @@ enum class Text
     GroupHintAlone,
     GroupHintNobody,
     GroupHintOneOther,
-    GroupGetNow,
-    GroupGetNowSpoken,
     GroupDossierHint,
     GroupReadOnlyObserver,
     GroupReadOnlyModerators,

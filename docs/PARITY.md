@@ -81,6 +81,7 @@ and `?`.
 | GRP-09 | Hide the messages of a member | no | no | yes | yes | yes | Wave 2. |
 | GRP-10 | Accept an invitation to a group with a password | no | no | no | no | no | Wave 2. Every client answers an invitation without a password. |
 | GRP-11 | How many are in the group, the same words on every client (MEMBERS.md) | yes | yes | yes | yes | yes | Every client reads the 36 cases of tools/members. |
+| GRP-12 | No "Get it now" strip in a group (task 17, owner 03.12.2026) | no | no | yes | yes | yes | The tiles of the members online under the header of a group go, with what fed them; the header keeps its counts and the hint under the field says who gets a message. Next: Android, then iOS, in commits of their own. |
 | CNT-01 | Personal links and invitations | yes | yes | yes | yes | yes | iOS: first in TestFlight 143030. |
 | CNT-02 | Show a QR code of the link | yes | yes | yes | yes | yes | |
 | CNT-03 | Read a QR code: the camera, a picture | yes | yes | part | part | part | The desktop reads a picture file, the clipboard and the screen. Wave 3: the camera. |
@@ -396,8 +397,8 @@ release. Nothing is listed as tested without a run.
   second run, its bootstrap having timed out under the load of the machine), each place with an Arabic name in
   English and in Russian and a Latin name in Arabic, and built strictly for Windows (no warning); it is seen on no
   screen and heard by no screen reader yet. By hand first, on Windows with Narrator, in English and in
-  Arabic: a chat row and a request that name somebody in the other script, an entry and a reply in a group, the band
-  of who gets it now and a member's row in the dossier of the group. Linux was not built for this change.
+  Arabic: a chat row and a request that name somebody in the other script, an entry and a reply in a group, and a
+  member's row in the dossier of the group. Linux was not built for this change.
   Android was checked by its unit tests (2944 of 2944 pass; AirNamesIsolatedTest reads each place with an Arabic name
   in English and in Russian and a Latin name in Arabic) and used by hand on an emulator with Android 16 in English,
   with a build of this change signed as a release: what TalkBack is given for the header of a chat, a row of the list,
@@ -461,7 +462,8 @@ release. Nothing is listed as tested without a run.
   or connecting"): with no network, while connecting and on a restricted network, nothing of the others' presence is
   known. The status line of a header says then the state of our node in the words of the Network screen ("No
   network", "Connecting", "No connection through this internet") in place of presence, in a person's chat and in a
-  group: no count, no link mark, nobody online now on the day strip, no tile of "Get it now". toxcore counts a group
+  group: no count, no link mark, nobody online now on the day strip, no tile of "Get it now" (task 17 then took that
+  strip out, GRP-12). toxcore counts a group
   connected, and its members online, for a while after the network goes, so a group said "7 members, 6 online now"
   with the tiles of six under the band "No network". On the desktop the line under the field of a group spoke for our
   node only once toxcore counted the group disconnected, and said "All 6 get it now" before that, with Send letting a
@@ -537,7 +539,8 @@ release. Nothing is listed as tested without a run.
   a person's chat says the state of our node in the words of the Network screen ("No network", "Connecting", "No
   connection through this internet") in place of presence, typing or not, with no link mark and nobody online now on
   the day strip; her dossier shows no link; a text toxcore took while she was online leaves the log for the tray, in
-  transit. A group says the same under its name, with no count and no tile of "Get it now", and its dossier counts
+  transit. A group says the same under its name, with no count and no tile of "Get it now" (task 17 then took that
+  strip out, GRP-12), and its dossier counts
   nobody online, nor marks a member online; so does a private chat with a member, whose Send keeps the text in the
   field. A row of the chat list says nothing of presence (no "online", no "6
   online"), and the sections by presence give way to one section, Chats, in the usual order; the pinned chats, the

@@ -20,16 +20,45 @@
 #include "src/model/air/airmodel.h"
 #include "src/model/names/namerules.h"
 #include "src/widget/air/airstrings.h"
+#include "src/widget/air/airtokens.h"
 
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QRegularExpression>
 #include <QTranslator>
 #include <QtTest/QtTest>
 
 #include <functional>
 
+#ifndef KHANDAQ_THEME_VECTORS
+#error "KHANDAQ_THEME_VECTORS names tools/appearance/theme_vectors.json (cmake/Testing.cmake)"
+#endif
+
 using namespace Air;
 
 namespace {
+
+// The vectors every client reads (task 16), where the repository keeps them; empty when the file is not there.
+QJsonObject themeVectors()
+{
+    QFile file(QString::fromUtf8(KHANDAQ_THEME_VECTORS));
+    if (!file.open(QIODevice::ReadOnly)) {
+        return QJsonObject();
+    }
+    return QJsonDocument::fromJson(file.readAll()).object();
+}
+
+// A colour of the token tables as the vectors write it, #rrggbb.
+QString tileHex(const QRgb* table, AirTokens::Color color)
+{
+    const QRgb value = table[static_cast<int>(color)];
+    return QStringLiteral("#%1%2%3")
+        .arg(qRed(value), 2, 16, QLatin1Char('0'))
+        .arg(qGreen(value), 2, 16, QLatin1Char('0'))
+        .arg(qBlue(value), 2, 16, QLatin1Char('0'));
+}
 
 Entry entry(const QString& id, Reach reach = Reach::away(3600), qint64 activity = 0, int transit = 0)
 {
@@ -384,6 +413,7 @@ private slots:
     void awayWordsChangeUnitAtTheSameSecondsAsOnIos();
     void toneIsTheSameOnEveryLaunchAndEveryClient();
     void tonesSpreadOverAllSix();
+    void aTileWithoutAPhotoHasTheColoursOfTheVectors();
     void initialsTakeTheFirstLettersOfTwoWords();
     void everyAirStringExistsInEveryLanguageWithTheSameArguments();
     void aScreenReaderHearsWhatARowShows();
@@ -1738,15 +1768,16 @@ void TestAirModel::awayWordsChangeUnitAtTheSameSecondsAsOnIos()
 
 void TestAirModel::toneIsTheSameOnEveryLaunchAndEveryClient()
 {
-    // FNV-1a over the upper-cased UTF-8 bytes, then mod 6: the iOS and Android vectors.
-    QCOMPARE(toneIndex(QString{}), 1);
-    QCOMPARE(toneIndex(QStringLiteral("A")), 0);
-    QCOMPARE(toneIndex(QStringLiteral("abc")), 3);
-    QCOMPARE(toneIndex(QStringLiteral("ABC")), 3);
-    QCOMPARE(toneIndex(QStringLiteral(
-                 "56A1ADE4B65B86BCD51CC73E2CD4E542179F47959FE3E0E21B4B0ACDADE51855")),
-             0);
-    QCOMPARE(toneIndex(QStringLiteral("group-chat-1")), 5);
+    // FNV-1a over the upper-cased UTF-8 bytes, then mod 6: the "tone_index" vectors every client reads
+    // (tools/appearance/theme_vectors.json, from derive.py), names whose upper case is longer among them.
+    const QJsonArray cases = themeVectors().value(QStringLiteral("tone_index")).toArray();
+    QVERIFY2(cases.size() >= 27, "tools/appearance/theme_vectors.json was not read: " KHANDAQ_THEME_VECTORS);
+    for (const QJsonValue& value : cases) {
+        const QJsonObject item = value.toObject();
+        const QString key = item.value(QStringLiteral("key")).toString();
+        QCOMPARE(key.toUpper(), item.value(QStringLiteral("upper")).toString());
+        QCOMPARE(toneIndex(key), item.value(QStringLiteral("index")).toInt(-1));
+    }
 }
 
 void TestAirModel::tonesSpreadOverAllSix()
@@ -1758,6 +1789,30 @@ void TestAirModel::tonesSpreadOverAllSix()
     QCOMPARE(seen, (QSet<int>{0, 1, 2, 3, 4, 5}));
     QCOMPARE(wrapTone(-1), 5);
     QCOMPARE(wrapTone(6), 0);
+}
+
+void TestAirModel::aTileWithoutAPhotoHasTheColoursOfTheVectors()
+{
+    // The "tile" vectors: the initials in their tone on sunken inside a line, yours on-ink on ink (AirTileItem).
+    using AirTokens::Color;
+    const QJsonArray sides = themeVectors().value(QStringLiteral("tile")).toArray();
+    QCOMPARE(sides.size(), 2);
+    for (const QJsonValue& value : sides) {
+        const QJsonObject side = value.toObject();
+        const bool dark = side.value(QStringLiteral("scheme")).toString() == QStringLiteral("dark");
+        const QRgb* table = dark ? AirTokens::darkColors : AirTokens::lightColors;
+        QCOMPARE(tileHex(table, Color::Sunken), side.value(QStringLiteral("ground")).toString());
+        QCOMPARE(tileHex(table, Color::Line), side.value(QStringLiteral("outline")).toString());
+        const QJsonArray tones = side.value(QStringLiteral("tones")).toArray();
+        QCOMPARE(tones.size(), AirTokens::toneCount);
+        for (int index = 0; index < AirTokens::toneCount; ++index) {
+            QCOMPARE(tileHex(table, AirTokens::tones[index]),
+                     tones.at(index).toObject().value(QStringLiteral("ink")).toString());
+        }
+        const QJsonObject own = side.value(QStringLiteral("own")).toObject();
+        QCOMPARE(tileHex(table, Color::Ink), own.value(QStringLiteral("ground")).toString());
+        QCOMPARE(tileHex(table, Color::OnInk), own.value(QStringLiteral("ink")).toString());
+    }
 }
 
 void TestAirModel::initialsTakeTheFirstLettersOfTwoWords()

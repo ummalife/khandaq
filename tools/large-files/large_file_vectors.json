@@ -11,7 +11,10 @@
   "etaAfterSeconds": 3,
   "spaceMarginMinBytes": 100000000,
   "phoneAutoBytes": 209715200,
-  "voiceAutoBytes": 4194304
+  "voiceAutoBytes": 4194304,
+  "longSendAskBytes": 500000000,
+  "paceBytesPerSecond": 524288,
+  "relayPaceBytesPerSecond": 65536
  },
  "shownBytes": [
   {
@@ -1009,6 +1012,139 @@
    "community": true,
    "limit": 0,
    "expect": "tap"
+  }
+ ],
+ "longSend": [
+  {
+   "size": 500000000,
+   "largest": 500000000,
+   "members": 1,
+   "relayed": false,
+   "expect": {
+    "ask": false,
+    "seconds": 954,
+    "words": [
+     "minutes",
+     16
+    ]
+   }
+  },
+  {
+   "size": 500000001,
+   "largest": 500000001,
+   "members": 1,
+   "relayed": false,
+   "expect": {
+    "ask": true,
+    "seconds": 954,
+    "words": [
+     "minutes",
+     16
+    ]
+   }
+  },
+  {
+   "size": 1000000000,
+   "largest": 1000000000,
+   "members": 3,
+   "relayed": false,
+   "expect": {
+    "ask": true,
+    "seconds": 5723,
+    "words": [
+     "hoursMinutes",
+     1,
+     35
+    ]
+   }
+  },
+  {
+   "size": 2147483648,
+   "largest": 2147483648,
+   "members": 1,
+   "relayed": true,
+   "expect": {
+    "ask": true,
+    "seconds": 32768,
+    "words": [
+     "hoursMinutes",
+     9,
+     6
+    ]
+   }
+  },
+  {
+   "size": 2147483648,
+   "largest": 2147483648,
+   "members": 9,
+   "relayed": true,
+   "expect": {
+    "ask": true,
+    "seconds": 36864,
+    "words": [
+     "hoursMinutes",
+     10,
+     14
+    ]
+   }
+  },
+  {
+   "size": 2147483648,
+   "largest": 2147483648,
+   "members": 0,
+   "relayed": false,
+   "expect": {
+    "ask": true,
+    "seconds": 4096,
+    "words": [
+     "hoursMinutes",
+     1,
+     8
+    ]
+   }
+  },
+  {
+   "size": 2147483648,
+   "largest": 2147483648,
+   "members": 30,
+   "relayed": false,
+   "expect": {
+    "ask": true,
+    "seconds": 122880,
+    "words": [
+     "moreThanDay"
+    ]
+   }
+  },
+  {
+   "size": 900000000,
+   "largest": 300000000,
+   "members": 5,
+   "relayed": false,
+   "expect": {
+    "ask": false,
+    "seconds": 8584,
+    "words": [
+     "hoursMinutes",
+     2,
+     23
+    ]
+   }
+  },
+  {
+   "size": 1300000000,
+   "largest": 600000000,
+   "members": 2,
+   "relayed": false,
+   "expect": {
+    "ask": true,
+    "seconds": 4960,
+    "words": [
+     "hoursMinutes",
+     1,
+     23
+    ]
+   }
   }
  ],
  "beginV2": {

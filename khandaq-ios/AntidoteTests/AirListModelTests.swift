@@ -677,14 +677,48 @@ class AirListModelTests: XCTestCase {
 
     // MARK: - Tiles and cards
 
-    func testToneIsTheSameOnEveryLaunchAndEveryClient() {
-        // FNV-1a over the uppercased UTF-8 bytes, then mod 6: Android and desktop use the same vectors.
-        XCTAssertEqual(AirTone.index(for: ""), 1)
-        XCTAssertEqual(AirTone.index(for: "A"), 0)
-        XCTAssertEqual(AirTone.index(for: "abc"), 3)
-        XCTAssertEqual(AirTone.index(for: "ABC"), 3)
-        XCTAssertEqual(AirTone.index(for: "56A1ADE4B65B86BCD51CC73E2CD4E542179F47959FE3E0E21B4B0ACDADE51855"), 0)
-        XCTAssertEqual(AirTone.index(for: "group-chat-1"), 5)
+    func testToneIsTheSameOnEveryLaunchAndEveryClient() throws {
+        // FNV-1a over the upper-cased UTF-8 bytes, then mod 6: the "tone_index" vectors every client reads
+        // (tools/appearance/theme_vectors.json, from derive.py), names whose upper case is longer among them.
+        let vectors = try AppearanceCascadeTests.json("tools/appearance/theme_vectors.json")
+        let cases = try XCTUnwrap(vectors["tone_index"] as? [[String: Any]])
+        XCTAssertGreaterThanOrEqual(cases.count, 27)
+        for item in cases {
+            let key = try XCTUnwrap(item["key"] as? String)
+            XCTAssertEqual(key.uppercased(), item["upper"] as? String, key)
+            XCTAssertEqual(AirTone.index(for: key), item["index"] as? Int, key)
+        }
+    }
+
+    func testATileWithoutAPhotoHasTheColoursOfTheVectors() throws {
+        // The "tile" vectors: the initials in their tone on sunken inside a line, yours on-ink on ink (AirTileView).
+        let vectors = try AppearanceCascadeTests.json("tools/appearance/theme_vectors.json")
+        let sides = try XCTUnwrap(vectors["tile"] as? [[String: Any]])
+        XCTAssertEqual(sides.count, 2)
+        for side in sides {
+            let scheme = try XCTUnwrap(side["scheme"] as? String)
+            let style: UIUserInterfaceStyle = scheme == "dark" ? .dark : .light
+            XCTAssertEqual(tileHex(KQColor.sunken, style), side["ground"] as? String, scheme)
+            XCTAssertEqual(tileHex(KQColor.line, style), side["outline"] as? String, scheme)
+            let tones = try XCTUnwrap(side["tones"] as? [[String: Any]])
+            XCTAssertEqual(tones.count, AirTone.colors.count)
+            for (index, tone) in tones.enumerated() {
+                XCTAssertEqual(tileHex(AirTone.color(at: index), style), tone["ink"] as? String, "\(scheme) \(index + 1)")
+            }
+            let own = try XCTUnwrap(side["own"] as? [String: Any])
+            XCTAssertEqual(tileHex(KQColor.ink, style), own["ground"] as? String, scheme)
+            XCTAssertEqual(tileHex(KQColor.onInk, style), own["ink"] as? String, scheme)
+        }
+    }
+
+    /// A colour as the vectors write it, #rrggbb, on one side of the palette.
+    private func tileHex(_ color: UIColor, _ style: UIUserInterfaceStyle) -> String {
+        var red: CGFloat = 0
+        var green: CGFloat = 0
+        var blue: CGFloat = 0
+        var alpha: CGFloat = 0
+        color.resolvedColor(with: UITraitCollection(userInterfaceStyle: style)).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        return "#" + [red, green, blue].map { String(format: "%02x", Int(($0 * 255).rounded())) }.joined()
     }
 
     func testTonesSpreadOverAllSix() {

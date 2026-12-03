@@ -126,7 +126,7 @@ final class AppearanceCascadeTests: XCTestCase {
     // MARK: - Reading the vectors
 
     /// A file of the checkout the tests were built from.
-    private static func json(_ path: String) throws -> [String: Any] {
+    static func json(_ path: String) throws -> [String: Any] {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()      // AntidoteTests
             .deletingLastPathComponent()      // khandaq-ios

@@ -16,10 +16,11 @@ import java.util.regex.Pattern;
  * <p>A query is the object sorm builds, with its clauses as sorm writes them (where, set, order by, limit). They are
  * read back here instead of going to SQLite, so every column helper of a table works without a stand-in of its own,
  * and a clause this does not read fails the test (AssertionError) instead of being passed over. SQL's NULL holds: a
- * comparison with a null column is false, IS NULL finds it.
+ * comparison with a null column is false, IS NULL finds it. A column may be quoted, as Filetransfer's are.
  *
  * <p>The tables of a group's history: GroupMessage, TRIFADatabaseGlobalsNew (g_opts), GroupDB, GroupPeerDB, Message
- * and FriendList. Any other table is sorm's own, with no database behind it: every read of it is empty.
+ * and FriendList; and Filetransfer, of a person's files. Any other table is sorm's own, with no database behind it:
+ * every read of it is empty.
  */
 public class InMemoryOrma extends OrmaDatabase
 {
@@ -29,6 +30,7 @@ public class InMemoryOrma extends OrmaDatabase
     public final Rows<GroupPeerDB> groupPeers = new Rows<>(GroupPeerDB.class, "id");
     public final Rows<Message> messages = new Rows<>(Message.class, "id");
     public final Rows<FriendList> friends = new Rows<>(FriendList.class, "tox_public_key_string");
+    public final Rows<Filetransfer> transfers = new Rows<>(Filetransfer.class, "id");
 
     public InMemoryOrma()
     {
@@ -364,6 +366,60 @@ public class InMemoryOrma extends OrmaDatabase
         return new FriendQuery(Mode.DELETE);
     }
 
+    // ---- Filetransfer ----
+
+    private final class FiletransferQuery extends Filetransfer
+    {
+        private final Mode mode;
+
+        FiletransferQuery(final Mode mode)
+        {
+            this.mode = mode;
+        }
+
+        @Override
+        public List<Filetransfer> toList()
+        {
+            return transfers.select(mode, sql_where, bind_where_vars, sql_orderby, sql_limit);
+        }
+
+        @Override
+        public int count()
+        {
+            return transfers.select(mode, sql_where, bind_where_vars, "", "").size();
+        }
+
+        @Override
+        public void execute()
+        {
+            transfers.execute(mode, sql_where, bind_where_vars, sql_set, bind_set_vars);
+        }
+    }
+
+    @Override
+    public Filetransfer selectFromFiletransfer()
+    {
+        return new FiletransferQuery(Mode.SELECT);
+    }
+
+    @Override
+    public long insertIntoFiletransfer(final Filetransfer obj)
+    {
+        return transfers.insert(obj);
+    }
+
+    @Override
+    public Filetransfer updateFiletransfer()
+    {
+        return new FiletransferQuery(Mode.UPDATE);
+    }
+
+    @Override
+    public Filetransfer deleteFromFiletransfer()
+    {
+        return new FiletransferQuery(Mode.DELETE);
+    }
+
     // ---- the rows of one table ----
 
     /**
@@ -374,13 +430,13 @@ public class InMemoryOrma extends OrmaDatabase
     public static final class Rows<T>
     {
         private static final Pattern COMPARE =
-                Pattern.compile("^([A-Za-z0-9_]+)\\s*(<>|<=|>=|=|<|>)\\s*\\?(\\d+)$");
-        private static final Pattern NULL_TEST = Pattern.compile("^([A-Za-z0-9_]+)\\s+IS\\s+(NOT\\s+)?NULL$");
+                Pattern.compile("^\"?([A-Za-z0-9_]+)\"?\\s*(<>|<=|>=|=|<|>)\\s*\\?(\\d+)$");
+        private static final Pattern NULL_TEST = Pattern.compile("^\"?([A-Za-z0-9_]+)\"?\\s+IS\\s+(NOT\\s+)?NULL$");
         private static final Pattern LIKE =
-                Pattern.compile("^([A-Za-z0-9_]+)\\s+(NOT\\s+)?LIKE\\s+\\?(\\d+)\\s+ESCAPE\\s+'\\\\'$");
-        private static final Pattern ORDER = Pattern.compile("^([A-Za-z0-9_]+)\\s+(ASC|DESC)$");
+                Pattern.compile("^\"?([A-Za-z0-9_]+)\"?\\s+(NOT\\s+)?LIKE\\s+\\?(\\d+)\\s+ESCAPE\\s+'\\\\'$");
+        private static final Pattern ORDER = Pattern.compile("^\"?([A-Za-z0-9_]+)\"?\\s+(ASC|DESC)$");
         private static final Pattern LIMIT = Pattern.compile("^limit\\s+(\\d+)\\s*(?:,\\s*(\\d+))?$");
-        private static final Pattern SET = Pattern.compile("^([A-Za-z0-9_]+)\\s*=\\s*\\?(\\d+)$");
+        private static final Pattern SET = Pattern.compile("^\"?([A-Za-z0-9_]+)\"?\\s*=\\s*\\?(\\d+)$");
 
         private final Class<T> type;
         private final List<Field> columns = new ArrayList<>();

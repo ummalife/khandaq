@@ -7708,8 +7708,21 @@ public class MainActivity extends AppCompatActivity
         {
             try
             {
-                long ft_id = HelperFiletransfer.get_filetransfer_id_from_friendnum_and_filenum(friend_number,
-                                                                                               file_number);
+                // KHANDAQ (task 14): as Resume above, our transfer of this number first, then theirs, and none is no
+                // transfer: the message of transfer -1 is the newest of theirs without one, a file that came or went
+                // whole or a text, and it was set to PAUSE.
+                long ft_id = HelperFiletransfer.get_outgoing_filetransfer_id_from_friendnum_and_filenum(friend_number,
+                                                                                                          file_number);
+                if (ft_id < 0)
+                {
+                    ft_id = HelperFiletransfer.get_filetransfer_id_from_friendnum_and_filenum(friend_number,
+                                                                                              file_number);
+                }
+                if (ft_id < 0)
+                {
+                    HelperGeneric.logI(TAG, "file_recv_control:TOX_FILE_CONTROL_PAUSE:unknown ft fn=" + file_number);
+                    return;
+                }
                 long msg_id = HelperMessage.get_message_id_from_filetransfer_id_and_friendnum(ft_id, friend_number);
                 HelperFiletransfer.set_filetransfer_state_from_id(ft_id, TOX_FILE_CONTROL_PAUSE.value);
                 HelperMessage.set_message_state_from_id(msg_id, TOX_FILE_CONTROL_PAUSE.value);

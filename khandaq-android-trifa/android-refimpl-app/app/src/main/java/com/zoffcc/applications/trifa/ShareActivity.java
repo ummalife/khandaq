@@ -29,6 +29,7 @@ import android.util.Log;
 import android.widget.TextView;
 
 import java.util.ArrayList;
+import java.util.List;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
@@ -55,6 +56,14 @@ public class ShareActivity extends AppCompatActivity
     String type;
     /** Target lists opened and not answered yet: a newer share can open one while an older one closes. */
     private int targetListsOpen = 0;
+    /**
+     * KHANDAQ (task 14, DESIGN-media-albums.md 1.1): the chat the photos and videos of a share go to once the preview
+     * opened for them answers: its id, as the list of chats gave it, and its kind (0 a person, 2 a group); null while
+     * no preview is open.
+     */
+    @Nullable
+    private String previewChatId = null;
+    private int previewChatType = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState)
@@ -148,6 +157,11 @@ public class ShareActivity extends AppCompatActivity
     {
         super.onActivityResult(requestCode, resultCode, data);
         HelperGeneric.logI(TAG, "onActivityResult:intent=" + data);
+        if (requestCode == MediaSendPreviewHelper.REQUEST_PREVIEW)
+        {
+            onPreviewResult(resultCode, data);
+            return;
+        }
         if (requestCode == SelectFriendSingleActivity_ID)
         {
             targetListsOpen = Math.max(0, targetListsOpen - 1);
@@ -512,6 +526,13 @@ public class ShareActivity extends AppCompatActivity
             }
             imageUris = safeUris;
             if (imageUris.isEmpty()) { this.finish(); return; }
+            // KHANDAQ (task 14, DESIGN-media-albums.md 1.1): photos and videos go through the preview, as from the
+            // attach sheet: the counter, the order, one caption and "Group", and from there as one album. Anything
+            // else among them (a document) goes as before, each a file of its own.
+            if (openPreview(imageUris, id, type))
+            {
+                return;
+            }
             if (type == 0)
             {
                 MediaSendPreviewHelper.dispatchAttachments(this, imageUris,
@@ -526,6 +547,67 @@ public class ShareActivity extends AppCompatActivity
                 GroupMessageListActivity.show_messagelist_for_id(this, id, null);
             }
             // close this share activity
+            this.finish();
+        }
+    }
+
+    /** KHANDAQ (task 14): opens the preview for the photos and videos shared; false when they are not all such. */
+    private boolean openPreview(final List<Uri> uris, final String id, final int type)
+    {
+        if (!MediaSendPreviewHelper.allPreviewableMedia(this, uris))
+        {
+            return false;
+        }
+        final Intent shared = new Intent();
+        MediaSendPreviewHelper.grantUriReadPermissions(shared, this, uris);
+        final boolean group = (type == 2);
+        previewChatId = id;
+        previewChatType = type;
+        if (MediaSendPreviewHelper.launchPreviewIfNeeded(this, shared,
+                group ? MediaSendPreviewHelper.TARGET_GROUP : MediaSendPreviewHelper.TARGET_FRIEND,
+                group ? -1 : tox_friend_by_public_key__wrapper(id), group ? id : null, false))
+        {
+            return true;
+        }
+        previewChatId = null;
+        return false;
+    }
+
+    /**
+     * KHANDAQ (task 14): Send of the preview sends what it holds to the chat chosen, as the chat does with its own
+     * preview, and opens that chat; Back leaves the share with nothing sent.
+     */
+    private void onPreviewResult(final int resultCode, final Intent data)
+    {
+        final String id = previewChatId;
+        final int type = previewChatType;
+        // Taken once: a result delivered twice sends nothing twice.
+        previewChatId = null;
+        if ((id != null) && (resultCode == RESULT_OK))
+        {
+            try
+            {
+                if (type == 2)
+                {
+                    MediaSendPreviewHelper.handlePreviewResult(this, data, MediaSendPreviewHelper.TARGET_GROUP, -1,
+                                                               id, false);
+                    GroupMessageListActivity.show_messagelist_for_id(this, id, null);
+                }
+                else
+                {
+                    MediaSendPreviewHelper.handlePreviewResult(this, data, MediaSendPreviewHelper.TARGET_FRIEND,
+                                                               tox_friend_by_public_key__wrapper(id), null, false);
+                    MessageListActivity.show_messagelist_for_friend(this, id, null);
+                }
+            }
+            catch (Exception e)
+            {
+                HelperGeneric.logI(TAG, "onPreviewResult:EE:" + e.getMessage());
+            }
+        }
+        // Not when a newer share opened its own list meanwhile (singleTask closed the preview for it).
+        if (targetListsOpen == 0)
+        {
             this.finish();
         }
     }

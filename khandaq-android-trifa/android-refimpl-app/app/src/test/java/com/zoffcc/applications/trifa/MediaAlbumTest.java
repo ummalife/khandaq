@@ -304,6 +304,86 @@ public class MediaAlbumTest
         assertEquals(2, MediaAlbum.countedUnread(2, true, Arrays.asList(unread.get(0), unread.get(3))));
     }
 
+    // ---- the progress of the whole album (task 14) ----
+
+    private static MediaAlbum.ItemMove move(final MediaAlbum.Move move, final long size, final long moved)
+    {
+        return new MediaAlbum.ItemMove(move, size, moved);
+    }
+
+    /**
+     * KHANDAQ (task 14, 03.12.2026, DESIGN-media-albums.md 1.2): the items whole of the count; for ours the share of
+     * the bytes that went while one still goes or waits to go, then how many were not sent; for theirs only while one
+     * comes. The desktop's test of Air::Album::progressOf has the same numbers.
+     */
+    @Test
+    public void the_progress_of_an_album_counts_its_items_and_bytes()
+    {
+        // 20 of ours: 7 went whole, one half way, the rest wait their turn.
+        final List<MediaAlbum.ItemMove> twenty = new ArrayList<>();
+        for (int i = 0; i < 20; i++)
+        {
+            twenty.add(move((i < 7) ? MediaAlbum.Move.WHOLE : MediaAlbum.Move.WAITS, 1000, 0));
+        }
+        twenty.set(7, move(MediaAlbum.Move.MOVES, 1000, 600));
+        MediaAlbum.Progress progress = MediaAlbum.progressOf(true, 20, twenty);
+        assertEquals(MediaAlbum.Progress.Says.SENDING, progress.says);
+        assertEquals(7, progress.whole);
+        assertEquals(20, progress.count);
+        assertEquals(38, progress.percent);
+        assertEquals(0, progress.failed);
+        // A sample past its size counts as its size.
+        twenty.set(7, move(MediaAlbum.Move.MOVES, 1000, 5000));
+        assertEquals(40, MediaAlbum.progressOf(true, 20, twenty).percent);
+
+        // Nothing goes any more: two failed, the rest went.
+        for (int i = 0; i < 20; i++)
+        {
+            twenty.set(i, move(MediaAlbum.Move.WHOLE, 1000, 0));
+        }
+        twenty.set(3, move(MediaAlbum.Move.FAILED, 1000, 200));
+        twenty.set(15, move(MediaAlbum.Move.FAILED, 1000, 0));
+        progress = MediaAlbum.progressOf(true, 20, twenty);
+        assertEquals(MediaAlbum.Progress.Says.NOT_SENT, progress.says);
+        assertEquals(18, progress.whole);
+        assertEquals(2, progress.failed);
+        // While one of them goes again, the album goes.
+        twenty.set(3, move(MediaAlbum.Move.WAITS, 1000, 0));
+        progress = MediaAlbum.progressOf(true, 20, twenty);
+        assertEquals(MediaAlbum.Progress.Says.SENDING, progress.says);
+        assertEquals(90, progress.percent);
+        assertEquals(1, progress.failed);
+        // All of it went: nothing to say.
+        twenty.set(3, move(MediaAlbum.Move.WHOLE, 1000, 0));
+        twenty.set(15, move(MediaAlbum.Move.WHOLE, 1000, 0));
+        assertEquals(MediaAlbum.Progress.Says.NOTHING, MediaAlbum.progressOf(true, 20, twenty).says);
+
+        // 15 that come: 4 here whole, one comes, 10 not here yet.
+        final List<MediaAlbum.ItemMove> fifteen = new ArrayList<>();
+        for (int i = 0; i < 15; i++)
+        {
+            fifteen.add(move((i < 4) ? MediaAlbum.Move.WHOLE : MediaAlbum.Move.NOTHING, 1000, 0));
+        }
+        fifteen.set(4, move(MediaAlbum.Move.MOVES, 1000, 100));
+        progress = MediaAlbum.progressOf(false, 15, fifteen);
+        assertEquals(MediaAlbum.Progress.Says.RECEIVED, progress.says);
+        assertEquals(4, progress.whole);
+        assertEquals(15, progress.count);
+        // One of theirs that waits moves nothing, and one that failed is no failure of ours to tell.
+        fifteen.set(4, move(MediaAlbum.Move.WAITS, 1000, 0));
+        assertEquals(MediaAlbum.Progress.Says.NOTHING, MediaAlbum.progressOf(false, 15, fifteen).says);
+        fifteen.set(4, move(MediaAlbum.Move.FAILED, 1000, 0));
+        assertEquals(MediaAlbum.Progress.Says.NOTHING, MediaAlbum.progressOf(false, 15, fifteen).says);
+
+        // Nothing here, or files of no bytes, say no share they cannot have.
+        assertEquals(MediaAlbum.Progress.Says.NOTHING,
+                     MediaAlbum.progressOf(true, 2, Arrays.asList(null, move(null, 0, 0))).says);
+        progress = MediaAlbum.progressOf(true, 2, Arrays.asList(move(MediaAlbum.Move.WAITS, 0, 0), null));
+        assertEquals(MediaAlbum.Progress.Says.SENDING, progress.says);
+        assertEquals(0, progress.percent);
+        assertEquals(MediaAlbum.Progress.Says.NOTHING, MediaAlbum.progressOf(true, 2, null).says);
+    }
+
     // ---- notifications ----
 
     @Test

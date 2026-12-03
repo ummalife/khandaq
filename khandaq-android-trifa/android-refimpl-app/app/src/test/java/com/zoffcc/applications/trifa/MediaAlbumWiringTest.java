@@ -177,8 +177,8 @@ public class MediaAlbumWiringTest
         assertFalse(media.contains("RoundedCorners"));
         assertTrue(java("AirFileEntry.java").contains("finalStringlabel=MediaAlbum.videoLength(durationMs);"));
         // TalkBack says the album whole, on the entry it stands on, after the entry said its first photo.
-        assertInOrder(ui, "ChatCaptionHelper.show_caption(itemView,caption);",
-                      "entry.setContentDescription(MediaAlbum.spoken(");
+        assertInOrder(ui, "ChatCaptionHelper.show_caption(itemView,caption);", "finalStringspoken=MediaAlbum.spoken(",
+                      "entry.setContentDescription(");
     }
 
     @Test
@@ -289,11 +289,63 @@ public class MediaAlbumWiringTest
         return out;
     }
 
+    /**
+     * KHANDAQ (task 14, 03.12.2026, DESIGN-media-albums.md 1.1, 1.2, 1.4): the counter of what is chosen on the attach
+     * sheet of both chats and over the strip of the preview; the progress of the whole album over the bottom of its
+     * grid, from what its cells show, and heard with it; Send again of the album's menu for the items of ours that
+     * failed, each alone, as a tap on its cell.
+     */
+    @Test
+    public void the_counter_the_progress_and_send_again_of_an_album()
+    {
+        assertTrue(read(RES + "layout/bottomsheet_attach.xml").contains("android:id=\"@+id/attach_selected_count\""));
+        assertInOrder(read(RES + "layout/activity_media_send_preview.xml"), "android:id=\"@+id/media_preview_counter\"",
+                      "android:id=\"@+id/media_preview_thumbs\"");
+        for (final String chat : new String[]{"MessageListActivity.java", "GroupMessageListActivity.java"})
+        {
+            assertInOrder(java(chat), "content.findViewById(R.id.attach_selected_count);",
+                          "MediaSendPreviewHelper.showChosen(chosenCount,selectedList.size());");
+        }
+        assertTrue(java("MediaSendPreviewActivity.java").contains("MediaSendPreviewHelper.showChosen(chosenCount,n);"));
+        assertTrue(java("MediaSendPreviewHelper.java").contains(
+                "getString(R.string.album_chosen,chosen,MediaAlbum.MAX_COUNT)"));
+
+        final String ui = java("MediaAlbumUi.java");
+        assertInOrder(ui, "finalCellshown=cell.bind(", "moves.add(shown.move());",
+                      "MediaAlbum.progressOf(ours,album.grid.shape.count,moves);", "protectedvoiddispatchDraw(");
+        assertTrue(ui.contains("entry.setContentDescription((progress==null)?spoken:spoken+\",\"+progress);"));
+        // A tap on a failed cell and Send again of the menu send it the same way.
+        assertInOrder(ui, "voidretry(finalContextcontext)", "callbacks.onRetry();",
+                      "if((snapshot!=null)&&(snapshot.phase==ChatTransferProgressHelper.Phase.FAILED))"
+                      + "{retry(context);");
+        assertTrue(java("AirMessagePopup.java").contains(
+                "caseSEND_AGAIN:MediaAlbumActions.sendAgain(activity,held.album);"));
+        assertInOrder(java("MediaAlbumActions.java"), "facts.albumFailed|=cell.failedOurs();",
+                      "if(!cell.failedOurs()){continue;}", "cell.retry(context);");
+
+        // Photos and videos shared from another app go through the preview of the chat chosen, and from there as
+        // one album with its caption; anything else among them goes as before.
+        final String share = java("ShareActivity.java");
+        assertInOrder(share, "voidhandleSendMultipleImages(", "if(openPreview(imageUris,id,type)){return;}",
+                      "MediaSendPreviewHelper.dispatchAttachments(this,imageUris,");
+        assertInOrder(share, "privatebooleanopenPreview(", "if(!MediaSendPreviewHelper.allPreviewableMedia(this,uris))",
+                      "MediaSendPreviewHelper.launchPreviewIfNeeded(this,shared,");
+        assertInOrder(share,
+                      "if(requestCode==MediaSendPreviewHelper.REQUEST_PREVIEW){onPreviewResult(resultCode,data);",
+                      "privatevoidonPreviewResult(", "previewChatId=null;if((id!=null)&&(resultCode==RESULT_OK))",
+                      "MediaSendPreviewHelper.handlePreviewResult(this,data,MediaSendPreviewHelper.TARGET_GROUP,-1,id,"
+                      + "false);",
+                      "MediaSendPreviewHelper.handlePreviewResult(this,data,MediaSendPreviewHelper.TARGET_FRIEND,");
+        assertTrue(java("MediaSendPreviewHelper.java").contains(
+                "elseif(friendnum>=0&&(contextinstanceofMessageListActivity||contextinstanceofShareActivity))"));
+    }
+
     @Test
     public void every_language_has_every_string_of_the_album()
     {
         final TreeSet<String> english = names(read(RES + "values/strings_album.xml"));
-        assertEquals(15, english.size());
+        // KHANDAQ (task 14): 19, with the counter and the three words of the progress.
+        assertEquals(19, english.size());
         for (final String locale : LOCALES)
         {
             final String xml = read(RES + locale + "/strings_album.xml");
@@ -315,6 +367,26 @@ public class MediaAlbumWiringTest
         assertTrue(read(RES + "values-zh-rCN/strings_album.xml").contains(
                 "<string name=\"album_too_many\">一次最多 20 张照片和视频</string>"));
         assertTrue(en.contains("<string name=\"album_caption_too_long\">The caption is too long: shorten it</string>"));
+        // KHANDAQ (task 14, DESIGN-media-albums.md 1.5): the counter and the progress in the four languages.
+        final String[][] task14 = {
+                {"values", "Chosen: %1$d of %2$d", "Sending: %1$d of %2$d, %3$d%%", "Received: %1$d of %2$d",
+                 "Not sent: %1$d"},
+                {"values-ru", "Выбрано: %1$d из %2$d", "Отправка: %1$d из %2$d, %3$d%%", "Получено: %1$d из %2$d",
+                 "Не отправлено: %1$d"},
+                {"values-ar", "المحدد: %1$d من %2$d", "جارٍ الإرسال: %1$d من %2$d، %3$d%%", "تم الاستلام: %1$d من %2$d",
+                 "لم يُرسل: %1$d"},
+                {"values-zh-rCN", "已选：%1$d / %2$d", "正在发送：%1$d / %2$d，%3$d%%", "已接收：%1$d / %2$d", "未发送：%1$d"},
+        };
+        final String[] task14Names = {"album_chosen", "album_sending", "album_received", "album_not_sent"};
+        for (final String[] words : task14)
+        {
+            final String xml = read(RES + words[0] + "/strings_album.xml");
+            for (int i = 0; i < task14Names.length; i++)
+            {
+                assertTrue(words[0] + " " + task14Names[i],
+                           xml.contains("<string name=\"" + task14Names[i] + "\">" + words[i + 1] + "</string>"));
+            }
+        }
         // Arabic counts in six forms.
         final String ar = read(RES + "values-ar/strings_album.xml");
         for (final String quantity : new String[]{"zero", "one", "two", "few", "many", "other"})

@@ -836,6 +836,116 @@ final class MediaAlbum
         return Math.max(0, total - assembly.hidden.size());
     }
 
+    // ---- the progress of the whole album (section 1.2, task 14) ----
+
+    /** KHANDAQ (task 14, 03.12.2026): what an item of an album does now, as the progress of the album counts it. */
+    enum Move
+    {
+        /** Its row is not here yet, or it neither moves nor waits (a file of theirs offered and not accepted). */
+        NOTHING,
+        /** Ours, waiting for its turn to go: it counts as going, with none of its bytes. */
+        WAITS,
+        /** It goes or comes: {@code moved} of its {@code size} bytes. */
+        MOVES,
+        /** It went or came whole. */
+        WHOLE,
+        /** It broke or was cancelled. */
+        FAILED
+    }
+
+    /** KHANDAQ (task 14): one item of an album, for {@link #progressOf}. */
+    static final class ItemMove
+    {
+        final Move move;
+        final long size;
+        final long moved;
+
+        ItemMove(final Move move, final long size, final long moved)
+        {
+            this.move = (move == null) ? Move.NOTHING : move;
+            this.size = size;
+            this.moved = moved;
+        }
+    }
+
+    /** KHANDAQ (task 14): what the progress over the bottom of an album says (section 1.2). */
+    static final class Progress
+    {
+        enum Says
+        {
+            /** Nothing moves and nothing of ours failed. */
+            NOTHING,
+            /** Ours, while an item goes or waits to go: "Sending: whole of count, percent%". */
+            SENDING,
+            /** Theirs, while an item comes: "Received: whole of count". */
+            RECEIVED,
+            /** Ours, once nothing goes and items failed: "Not sent: failed". */
+            NOT_SENT
+        }
+
+        Says says = Says.NOTHING;
+        /** The items that went or came whole. */
+        int whole;
+        int count;
+        /** Ours: the bytes that went of the bytes of all its items here, in percent, rounded down. */
+        int percent;
+        /** The items that broke or were cancelled. */
+        int failed;
+    }
+
+    /**
+     * KHANDAQ (task 14, 03.12.2026, section 1.2): the progress of an album of {@code count} items from what its items
+     * do, the twin of the desktop's Air::Album::progressOf. The bytes are those of every item counted, a sample past
+     * its size taken as its size.
+     */
+    static Progress progressOf(final boolean ours, final int count, final List<ItemMove> items)
+    {
+        final Progress progress = new Progress();
+        progress.count = count;
+        boolean moving = false;
+        long bytes = 0L;
+        long moved = 0L;
+        for (final ItemMove item : (items == null) ? Collections.<ItemMove>emptyList() : items)
+        {
+            if ((item == null) || (item.move == Move.NOTHING))
+            {
+                continue;
+            }
+            final long size = Math.max(0L, item.size);
+            bytes += size;
+            switch (item.move)
+            {
+                case WHOLE:
+                    progress.whole++;
+                    moved += size;
+                    break;
+                case FAILED:
+                    progress.failed++;
+                    break;
+                case WAITS:
+                    // Ours waits for its turn; theirs waits for nothing that moves.
+                    moving = moving || ours;
+                    break;
+                case MOVES:
+                    moving = true;
+                    moved += Math.max(0L, Math.min(item.moved, size));
+                    break;
+                default:
+                    break;
+            }
+        }
+        if (moving)
+        {
+            progress.says = ours ? Progress.Says.SENDING : Progress.Says.RECEIVED;
+            progress.percent = (bytes > 0L) ? (int) (moved * 100L / bytes) : 0;
+        }
+        else if (ours && (progress.failed > 0))
+        {
+            progress.says = Progress.Says.NOT_SENT;
+        }
+        return progress;
+    }
+
     // ---- words (sections 1.5 and 5.5) ----
 
     /** The words of an album in the language shown. */

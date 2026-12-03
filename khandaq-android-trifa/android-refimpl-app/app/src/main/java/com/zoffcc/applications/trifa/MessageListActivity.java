@@ -1928,6 +1928,7 @@ public class MessageListActivity extends AppCompatActivity
         // permission is missing the grid stays hidden and the Галерея chip (system picker) is the fallback.
         final androidx.recyclerview.widget.RecyclerView grid = content.findViewById(R.id.attach_media_grid);
         final android.widget.Button sendSelected = content.findViewById(R.id.attach_send_selected);
+        final android.widget.TextView chosenCount = content.findViewById(R.id.attach_selected_count);
         // KHANDAQ (0.2.56): the recent media are read off the main thread, a spinner in their place meanwhile.
         // On a phone with a large gallery the query held the sheet back before it opened.
         if (MediaSendPreviewHelper.hasMediaReadPermission(this))
@@ -1954,6 +1955,8 @@ public class MessageListActivity extends AppCompatActivity
                             },
                             selectedList ->
                             {   // selection changed -> update the "Send (N)" button
+                                // KHANDAQ (task 14): and how many are chosen of the most an album takes.
+                                MediaSendPreviewHelper.showChosen(chosenCount, selectedList.size());
                                 if (selectedList.isEmpty())
                                 {
                                     sendSelected.setVisibility(View.GONE);

@@ -2,10 +2,16 @@ package com.zoffcc.applications.trifa;
 
 import android.content.Context;
 import android.content.res.Resources;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.TextPaint;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -883,11 +889,14 @@ final class MediaAlbumUi
             final Object author = itemView.getTag(R.id.air_file_spoken_author);
             final TextView time = itemView.findViewById(R.id.date_time);
             // KHANDAQ (UX-1): who sent it, isolated as in the entry of a file (docs/NAMES.md §6.2).
-            entry.setContentDescription(MediaAlbum.spoken((author instanceof String)
-                                                          ? AirTranscript.spokenName((String) author) : null,
-                                                          (time == null) ? null : time.getText(),
-                                                          album.grid.shape.count, album.grid.shape.videos, caption,
-                                                          words(context)));
+            final String spoken = MediaAlbum.spoken((author instanceof String)
+                                                    ? AirTranscript.spokenName((String) author) : null,
+                                                    (time == null) ? null : time.getText(),
+                                                    album.grid.shape.count, album.grid.shape.videos, caption,
+                                                    words(context));
+            // KHANDAQ (task 14): and the progress of the whole album, while it says anything.
+            final String progress = view.progressText();
+            entry.setContentDescription((progress == null) ? spoken : spoken + ", " + progress);
         }
 
         // The reactions of all its rows, one count per emoji; a tap reacts to item 0 (section 5.4).
@@ -933,6 +942,23 @@ final class MediaAlbumUi
      * The cells of an album, laid out by section 4.1 at the width the bubble has (#102: at most the one a photo has),
      * mirrored right to left. The bubble cuts its corners.
      */
+    /** KHANDAQ (task 14, DESIGN-media-albums.md 1.2, 1.5): the words of the progress of an album; null for none. */
+    @Nullable
+    static String progressText(final Context context, final MediaAlbum.Progress progress)
+    {
+        switch (progress.says)
+        {
+            case SENDING:
+                return context.getString(R.string.album_sending, progress.whole, progress.count, progress.percent);
+            case RECEIVED:
+                return context.getString(R.string.album_received, progress.whole, progress.count);
+            case NOT_SENT:
+                return context.getString(R.string.album_not_sent, progress.failed);
+            default:
+                return null;
+        }
+    }
+
     static final class AlbumGridView extends FrameLayout
     {
         /** The cells as last laid out, kept while neither the width nor what is in it changes. */
@@ -941,10 +967,32 @@ final class MediaAlbumUi
         private int drawnCount;
         private int drawnWidth;
         private boolean drawnMirrored;
+        /** KHANDAQ (task 14): what the progress over its bottom says (section 1.2); null for nothing. */
+        @Nullable
+        private String progressText;
+        /** The share of the bar under it, 0 to 100; -1 for no bar. */
+        private int progressShare = -1;
+        private final TextPaint progressPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint barPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF bar = new RectF();
+        @Nullable
+        private Drawable progressPlate;
 
         AlbumGridView(final Context context)
         {
             super(context);
+            // The progress is drawn over the cells (dispatchDraw).
+            setWillNotDraw(false);
+            progressPaint.setColor(ContextCompat.getColor(context, R.color.kq_fixed_white));
+            progressPaint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 12,
+                                                                context.getResources().getDisplayMetrics()));
+        }
+
+        /** KHANDAQ (task 14): what the progress of the whole album says now; null for nothing. */
+        @Nullable
+        String progressText()
+        {
+            return progressText;
         }
 
         void show(final Album album, final View itemView)
@@ -961,13 +1009,85 @@ final class MediaAlbumUi
             }
             final View container = itemView.findViewById(R.id.layout_message_container);
             final int plate = AirFileEntry.plateColor(itemView);
+            boolean ours = false;
+            final List<MediaAlbum.ItemMove> moves = new ArrayList<>();
             for (int i = 0; i < cells.size(); i++)
             {
                 final CellView cell = (CellView) getChildAt(i);
                 final long row = cells.get(i);
                 final int itemIndex = (row >= 0) ? album.grid.items.indexOf(row) : -1;
                 cell.setBackgroundColor(plate);
-                cell.bind(album, (itemIndex >= 0) ? album.items.get(itemIndex) : null, container);
+                final Cell shown = cell.bind(album, (itemIndex >= 0) ? album.items.get(itemIndex) : null, container);
+                if (shown != null)
+                {
+                    ours |= shown.own;
+                    moves.add(shown.move());
+                }
+            }
+            // KHANDAQ (task 14, DESIGN-media-albums.md 1.2): the progress of the whole album, besides each cell's.
+            final MediaAlbum.Progress progress = MediaAlbum.progressOf(ours, album.grid.shape.count, moves);
+            final String said = MediaAlbumUi.progressText(context, progress);
+            final int share = (progress.says == MediaAlbum.Progress.Says.SENDING) ? progress.percent : -1;
+            if (!TextUtils.equals(said, progressText) || (share != progressShare))
+            {
+                progressText = said;
+                progressShare = share;
+                invalidate();
+            }
+        }
+
+        @Override
+        protected void dispatchDraw(final Canvas canvas)
+        {
+            super.dispatchDraw(canvas);
+            if ((progressText == null) || (getWidth() <= 0))
+            {
+                return;
+            }
+            final float density = getResources().getDisplayMetrics().density;
+            final float inset = 6 * density;
+            final float padding = 6 * density;
+            final float lineGap = 2 * density;
+            // At most three fifths of the grid: the time of the album may stand at its other corner.
+            final float room = Math.max(0f, getWidth() * 3f / 5f - 2 * padding);
+            final CharSequence shown = TextUtils.ellipsize(progressText, progressPaint, room, TextUtils.TruncateAt.END);
+            final float across = Math.min(room, progressPaint.measureText(shown, 0, shown.length()));
+            final Paint.FontMetrics metrics = progressPaint.getFontMetrics();
+            final float line = metrics.descent - metrics.ascent;
+            final float barHeight = (progressShare >= 0) ? 2 * density + lineGap : 0f;
+            final float width = across + 2 * padding;
+            final float height = line + 2 * lineGap + barHeight;
+            final boolean rtl = getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            final float left = rtl ? getWidth() - inset - width : inset;
+            final float top = getHeight() - inset - height;
+            if (progressPlate == null)
+            {
+                progressPlate = ContextCompat.getDrawable(getContext(), R.drawable.air_bg_media_plate);
+            }
+            if (progressPlate != null)
+            {
+                progressPlate.setBounds(Math.round(left), Math.round(top), Math.round(left + width),
+                                        Math.round(top + height));
+                progressPlate.draw(canvas);
+            }
+            canvas.drawText(shown, 0, shown.length(), left + padding, top + lineGap - metrics.ascent, progressPaint);
+            if (progressShare >= 0)
+            {
+                final float barTop = top + lineGap + line + lineGap;
+                bar.set(left + padding, barTop, left + padding + across, barTop + 2 * density);
+                barPaint.setColor(0x55FFFFFF);
+                canvas.drawRoundRect(bar, density, density, barPaint);
+                final float done = across * Math.max(0, Math.min(100, progressShare)) / 100f;
+                if (rtl)
+                {
+                    bar.left = bar.right - done;
+                }
+                else
+                {
+                    bar.right = bar.left + done;
+                }
+                barPaint.setColor(progressPaint.getColor());
+                canvas.drawRoundRect(bar, density, density, barPaint);
             }
         }
 
@@ -1061,7 +1181,9 @@ final class MediaAlbumUi
             length.setVisibility(View.VISIBLE);
         }
 
-        void bind(final Album album, final Object row, final View container)
+        /** Shows the item of {@code row}, or an empty cell for null; the item as shown, or null. */
+        @Nullable
+        Cell bind(final Album album, final Object row, final View container)
         {
             final Context context = getContext();
             // A long press anywhere on the album opens the album's menu.
@@ -1075,7 +1197,7 @@ final class MediaAlbumUi
                 setOnClickListener(null);
                 setClickable(false);
                 setContentDescription(null);
-                return;
+                return null;
             }
             final Cell cell = album.group ? Cell.ofGroup(context, (GroupMessage) row)
                                           : Cell.ofDirect(context, (Message) row);
@@ -1098,6 +1220,7 @@ final class MediaAlbumUi
             state.setText(said);
             state.setVisibility((said == null) ? View.GONE : View.VISIBLE);
             setOnClickListener(v -> cell.tap(v.getContext(), album, container));
+            return cell;
         }
 
         private void clearPicture(final Context context)
@@ -1208,6 +1331,83 @@ final class MediaAlbumUi
             return VFS_ENCRYPT ? new info.guardianproject.iocipher.File(path) : plain;
         }
 
+        /** KHANDAQ (task 14): the bytes of its file as far as they are known: its transfer's, else the file's here. */
+        long bytes()
+        {
+            if ((snapshot != null) && (snapshot.bytesTotal > 0L))
+            {
+                return snapshot.bytesTotal;
+            }
+            if ((path == null) || storageFramework)
+            {
+                return 0L;
+            }
+            try
+            {
+                final java.io.File plain = new java.io.File(path);
+                if (plain.isFile())
+                {
+                    return plain.length();
+                }
+                if (VFS_ENCRYPT)
+                {
+                    final info.guardianproject.iocipher.File kept = new info.guardianproject.iocipher.File(path);
+                    return kept.isFile() ? kept.length() : 0L;
+                }
+            }
+            catch (Exception ignored)
+            {
+            }
+            return 0L;
+        }
+
+        /**
+         * KHANDAQ (task 14): what it does now, as the progress of the whole album counts it. One of theirs that waits
+         * for Accept or stopped neither moves nor fails: only ours does.
+         */
+        MediaAlbum.ItemMove move()
+        {
+            if (waiting)
+            {
+                // Offered and not accepted: its snapshot may say it transfers, but nothing of it moves.
+                return new MediaAlbum.ItemMove(MediaAlbum.Move.NOTHING, bytes(), 0L);
+            }
+            final ChatTransferProgressHelper.Phase phase = (snapshot == null) ? ChatTransferProgressHelper.Phase.IDLE
+                                                                              : snapshot.phase;
+            switch (phase)
+            {
+                case COMPLETE:
+                    return new MediaAlbum.ItemMove(MediaAlbum.Move.WHOLE, bytes(), 0L);
+                case TRANSFERRING:
+                    return new MediaAlbum.ItemMove(MediaAlbum.Move.MOVES, bytes(), snapshot.bytesDone);
+                case PENDING:
+                    return new MediaAlbum.ItemMove(own ? MediaAlbum.Move.WAITS : MediaAlbum.Move.NOTHING, bytes(), 0L);
+                case FAILED:
+                    return new MediaAlbum.ItemMove(own ? MediaAlbum.Move.FAILED : MediaAlbum.Move.NOTHING, bytes(), 0L);
+                default:
+                    return new MediaAlbum.ItemMove((here && !own) ? MediaAlbum.Move.WHOLE : MediaAlbum.Move.NOTHING,
+                                                   bytes(), 0L);
+            }
+        }
+
+        /** KHANDAQ (task 14): one of ours that failed, which Send again sends alone. */
+        boolean failedOurs()
+        {
+            return own && (snapshot != null) && (snapshot.phase == ChatTransferProgressHelper.Phase.FAILED);
+        }
+
+        /**
+         * Sends a failed item of ours again, alone and under its id, or fetches one of theirs again: what a tap on its
+         * cell does, and for ours Send again of the album's menu (task 14).
+         */
+        void retry(final Context context)
+        {
+            final ChatTransferProgressHelper.Callbacks callbacks = (message != null)
+                    ? ChatTransferProgressHelper.directCallbacks(context, null, message, own)
+                    : ChatTransferProgressHelper.groupCallbacks(context, groupMessage, own);
+            callbacks.onRetry();
+        }
+
         /** The state over the cell: the arrow of an offered item, its progress, the arrow of Send or Download again. */
         String stateText()
         {
@@ -1260,10 +1460,7 @@ final class MediaAlbumUi
             }
             if ((snapshot != null) && (snapshot.phase == ChatTransferProgressHelper.Phase.FAILED))
             {
-                final ChatTransferProgressHelper.Callbacks callbacks = (message != null)
-                        ? ChatTransferProgressHelper.directCallbacks(context, null, message, own)
-                        : ChatTransferProgressHelper.groupCallbacks(context, groupMessage, own);
-                callbacks.onRetry();
+                retry(context);
                 return;
             }
             if (here)

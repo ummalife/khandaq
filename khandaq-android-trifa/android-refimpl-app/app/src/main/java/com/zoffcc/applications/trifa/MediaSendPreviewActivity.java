@@ -71,6 +71,8 @@ public class MediaSendPreviewActivity extends AppCompatActivity
     private SwitchCompat groupSwitch;
     private View albumBar;
     private TextView albumLine;
+    /** KHANDAQ (task 14): "Chosen: 7 of 20", over the strip. */
+    private TextView chosenCount;
     private TextView captionError;
     /** Counts the album lines asked for: a size read late for an older line is not shown. */
     private int albumLineAsked = 0;
@@ -196,6 +198,7 @@ public class MediaSendPreviewActivity extends AppCompatActivity
         groupSwitch = findViewById(R.id.media_preview_group);
         albumBar = findViewById(R.id.media_preview_album_bar);
         albumLine = findViewById(R.id.media_preview_album_line);
+        chosenCount = findViewById(R.id.media_preview_counter);
         captionError = findViewById(R.id.media_preview_caption_error);
         findViewById(R.id.media_preview_remove).setOnClickListener(v -> removeAt(pager.getCurrentItem()));
         groupSwitch.setOnCheckedChangeListener((button, on) -> refreshAlbumBar());
@@ -360,6 +363,8 @@ public class MediaSendPreviewActivity extends AppCompatActivity
         }
         final int n = uris.size();
         final int asked = ++albumLineAsked;
+        // KHANDAQ (task 14, DESIGN-media-albums.md 1.1): over the strip, which shows for one item too.
+        MediaSendPreviewHelper.showChosen(chosenCount, n);
         if (n > MediaAlbum.MAX_COUNT)
         {
             albumBar.setVisibility(View.VISIBLE);

@@ -27,6 +27,7 @@
 
 #include <algorithm>
 #include <map>
+#include <numeric>
 #include <utility>
 
 namespace Air {
@@ -201,10 +202,17 @@ int edgeAt(int units, int width)
     return static_cast<int>((2LL * units * width + canvasWidth) / (2LL * canvasWidth));
 }
 
-QVector<QRect> drawnCells(int n, int width, bool mirrored, int* height)
+namespace {
+/** a / b + 1/2, rounded down, in integers (section 4.3). */
+qint64 halfUp(qint64 a, qint64 b)
 {
-    int canvasHeight = 0;
-    const QVector<QRect> units = gridCells(n, &canvasHeight);
+    return (2 * a + b) / (2 * b);
+}
+
+/** The cells on the canvas drawn at width, as drawnCells draws them. */
+QVector<QRect> drawUnits(const QVector<QRect>& units, int canvasHeight, int width, bool mirrored,
+                         int* height)
+{
     QVector<QRect> drawn;
     drawn.reserve(units.size());
     for (const QRect& cell : units) {
@@ -233,6 +241,89 @@ QVector<QRect> drawnCells(int n, int width, bool mirrored, int* height)
         *height = units.isEmpty() ? 0 : edgeAt(canvasHeight, width);
     }
     return drawn;
+}
+} // namespace
+
+QVector<QRect> drawnCells(int n, int width, bool mirrored, int* height)
+{
+    int canvasHeight = 0;
+    const QVector<QRect> units = gridCells(n, &canvasHeight);
+    return drawUnits(units, canvasHeight, width, mirrored, height);
+}
+
+int shapeOf(int width, int height)
+{
+    if (width <= 0 || height <= 0) {
+        return 0;
+    }
+    return static_cast<int>(qBound<qint64>(shapeMin, halfUp(1000LL * width, height), shapeMax));
+}
+
+QVector<int> rowsOf(int n)
+{
+    if (n < minCount || n > maxCount) {
+        return {};
+    }
+    if (n == 2) {
+        return {2};
+    }
+    if (n == 3) {
+        return {1, 2};
+    }
+    const int across = n < rowsOfThreeFrom ? 3 : 4;
+    const int rows = (n + across - 1) / across;
+    const int fewer = across * rows - n;
+    QVector<int> out;
+    for (int row = 0; row < rows; ++row) {
+        out.append(row < fewer ? across - 1 : across);
+    }
+    return out;
+}
+
+QVector<QRect> shapedCells(const QVector<int>& shapes, int* canvasHeight)
+{
+    QVector<QRect> cells;
+    int y = 0;
+    const QVector<int> rows = rowsOf(static_cast<int>(shapes.size()));
+    const bool held = std::all_of(shapes.cbegin(), shapes.cend(),
+                                  [](int q) { return q >= shapeMin && q <= shapeMax; });
+    if (rows.isEmpty() || !held) {
+        if (canvasHeight) {
+            *canvasHeight = 0;
+        }
+        return cells;
+    }
+    int at = 0;
+    for (const int across : rows) {
+        QVector<int> row = shapes.mid(at, across);
+        at += across;
+        if (across == 1) {
+            // Alone in its row, never taller than it is wide.
+            row[0] = qBound(shapeOneMin, row.at(0), shapeMax);
+        }
+        const qint64 total = std::accumulate(row.cbegin(), row.cend(), qint64{0});
+        const int height = static_cast<int>(halfUp(600000, total));
+        int left = 0;
+        qint64 soFar = 0;
+        for (const int q : row) {
+            soFar += q;
+            const int right = static_cast<int>(halfUp(canvasWidth * soFar, total));
+            cells.append(QRect(left, y, right - left, height));
+            left = right;
+        }
+        y += height;
+    }
+    if (canvasHeight) {
+        *canvasHeight = y;
+    }
+    return cells;
+}
+
+QVector<QRect> drawnShapedCells(const QVector<int>& shapes, int width, bool mirrored, int* height)
+{
+    int canvasHeight = 0;
+    const QVector<QRect> units = shapedCells(shapes, &canvasHeight);
+    return drawUnits(units, canvasHeight, width, mirrored, height);
 }
 
 QStringList distinctNames(const QStringList& names)

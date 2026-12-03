@@ -65,6 +65,7 @@ and `?`.
 | MED-11 | A file of Khandaq Community that is here already says Show, an album of them Show all; nothing of it shows before that tap | yes | yes | yes | yes | yes | 0.2.99 (#106). Android holds no such file: it lets the bytes go and a tap fetches them, so Accept is true there. On iOS the cell of such an item in an album shows an eye where one still to come shows an arrow. |
 | MED-12 | Cancel a file of ours that goes into a group, or waits there for a member: nothing more of it goes, a member who asks for it later gets nothing, after a restart too, and nothing is sent to the group to say so | yes | yes | yes | yes | yes | 0.2.99 (#106) on the desktop, with Cancel sending in the menu of an album of ours. On iOS the cancel is the mark of the file's row in the group's history (Canceled), which a file that failed to go has too, so that one is not given after a restart either; the end of a send that comes after the cancel leaves the mark. |
 | MED-13 | Send a file again: the same entry, the same id | yes | yes | part | part | part | A group file of ours that did not go, cancelled or failed, goes again in its own entry with its id, so a member who has a part of it completes that one. The desktop has Send again on a file to a person; a group file of ours that did not go has none there yet. |
+| MED-15 | An album laid out by the shapes of its photos and videos | no | no | yes | yes | yes | Task 14, part 2 (DESIGN-media-albums.md 4.3, 03.12.2026): once every cell has its picture, the rows of the grid take the shapes of the pictures, held from 1:2 to 2:1, and fill the width; nothing goes on the wire. The desktop has it. Android is next, on top of its commits of task 14; iOS with the iOS agent's commits of task 14. |
 | CALL-01 | Audio and video calls between two people | yes | yes | yes | yes | yes | |
 | CALL-02 | Wait for someone offline and call once they come | yes | yes | part | part | part | The desktop waits but does not wake their phone, see NOT-03. |
 | CALL-03 | Live audio and video in a group | yes | yes | no | no | no | Wave 3. Needs the group media packets in the desktop core. |
@@ -233,6 +234,9 @@ release. Nothing is listed as tested without a run.
 - Albums of up to 20 on the desktop (MED-01, task 14): unit and widget tests offscreen, 2, 10, 15 and 20 items, mixed,
   in a chat and in a group, the shared vectors. Not used by hand yet: an album of 20 between a phone and the desktop
   over a real network, Send again of one item of a group, Save in the viewer with a pointer on each system.
+- Albums by the shapes of their pictures on the desktop (MED-15, task 14 part 2): unit tests of the shared vectors and
+  widget tests offscreen, a grid that waits for its last picture and one in a chat. Not used by hand yet: photos of
+  phones with an EXIF turn, a video turned by its header, the same album on a phone beside the desktop.
 - Albums of up to 20 on Android (MED-01, task 14): JVM unit tests and the shared vectors only. Not used by hand yet: a
   pick of 20 and the refusal of the 21st, the counter, an album of 15 and of 20 drawn in a chat and in a group, from
   the desktop, the progress of the album and Send again from its menu over a network that drops, a share of 20 from the

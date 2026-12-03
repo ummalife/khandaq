@@ -338,6 +338,11 @@ void AirAlbumGrid::setAlbum(const QVector<Cell>& albumCells, const QString& capt
         connect(entry, &FileTransferWidget::cellOpened, this, [this, opened] {
             open(static_cast<int>(entries.indexOf(opened)));
         });
+        // KHANDAQ (task 14, part 2): the last picture to come lays the grid out by the shapes.
+        connect(entry, &FileTransferWidget::pictureShapeChanged, this, [this] {
+            drawCells();
+            place();
+        });
         entry->show();
     }
     words->setWords(caption);
@@ -578,7 +583,7 @@ int AirAlbumGrid::heightForWidth(int width) const
 {
     const int drawn = drawnWidth(width);
     int height = 0;
-    Air::Album::drawnCells(entries.size(), drawn, false, &height);
+    layOut(drawn, false, &height);
     if (words->isHidden()) {
         return height;
     }
@@ -684,8 +689,37 @@ void AirAlbumGrid::changeEvent(QEvent* event)
 void AirAlbumGrid::drawCells()
 {
     // In Arabic the grid is mirrored: x becomes 600 - x - w.
-    cells = Air::Album::drawnCells(entries.size(), drawnWidth(width()),
-                                   layoutDirection() == Qt::RightToLeft, &cellsHeight);
+    cells = layOut(drawnWidth(width()), layoutDirection() == Qt::RightToLeft, &cellsHeight);
+}
+
+QVector<int> AirAlbumGrid::cellShapes() const
+{
+    QVector<int> shapes;
+    shapes.reserve(entries.size());
+    for (const FileTransferWidget* const entry : entries) {
+        const QSize shape = entry ? entry->pictureShape() : QSize();
+        const int q = Air::Album::shapeOf(shape.width(), shape.height());
+        if (q <= 0) {
+            // A cell without its picture yet: the grid of the number of items (section 4.3).
+            return {};
+        }
+        shapes.append(q);
+    }
+    return shapes;
+}
+
+QVector<QRect> AirAlbumGrid::layOut(int width, bool mirrored, int* height) const
+{
+    const QVector<int> shapes = cellShapes();
+    if (!shapes.isEmpty()) {
+        const QVector<QRect> shaped =
+            Air::Album::drawnShapedCells(shapes, width, mirrored, height);
+        // A cell for every entry, or the grid of the number of items.
+        if (shaped.size() == entries.size()) {
+            return shaped;
+        }
+    }
+    return Air::Album::drawnCells(static_cast<int>(entries.size()), width, mirrored, height);
 }
 
 QRect AirAlbumGrid::cellRect(int cell) const

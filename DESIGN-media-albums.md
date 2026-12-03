@@ -678,8 +678,9 @@ an album the grid cannot lay out would be drawn with fewer cells than items
   `MediaAlbumSend.java:55-56, 82`, `MediaSendPreviewHelper.java:64, 133` (the picker and Add),
   `MediaSendPreviewActivity.java:330-331, 363`, `MediaGridAdapter.java:149`,
   `PushPreviewPayload.java:509`, `res/values{,-ru,-ar,-zh-rCN}/strings_album.xml:6`. Before
-  Android 13 the document picker has no limit (`MediaSendPreviewHelper.java:89-95`): the preview
-  takes the first 20 and says why.
+  Android 13 the document picker has no limit (`MediaSendPreviewHelper.java:89-95`): more than 20
+  in the preview, from it or from a share, go one by one with "Up to 20 photos and videos at once",
+  as on the desktop (decided 03.12.2026).
 - The counter: on the sheet (`MediaGridAdapter.java:134-149`, today a check mark and "Send (N)")
   and over the preview's strip (`MediaSendPreviewActivity.java:720`, today "3 / 7").
 - Share: `ShareActivity.java:502-529` opens the preview for photos and videos, as the sheet does.
@@ -726,7 +727,11 @@ an album the grid cannot lay out would be drawn with fewer cells than items
   (`widget/form/genericchatformmenu.cpp:803, 862`).
 
 **Part 2, shapes (§4.3)**, on all three after part 1: `gridCells` and `drawnCells` of each client
-take the shapes, and the grid reads them from the pictures it already loads for its cells.
+take the shapes, and the grid reads them from the pictures it already loads for its cells. On the
+desktop `Air::Album::shapedCells` and `drawnShapedCells` (`model/air/airalbum.h`), and
+`AirAlbumGrid::layOut` takes the shapes once every cell's `FileTransferWidget::pictureShape` is
+known: the size of the photo after its EXIF turn, or the size the video plays at, read with the
+picture of the cell, not the size of that smaller picture.
 
 ## 9. Rollout
 

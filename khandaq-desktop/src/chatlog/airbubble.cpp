@@ -181,9 +181,10 @@ QPainterPath pathOf(const QRectF& box, const Corners& corners)
 
 Column columnOf(qreal logWidth)
 {
+    // KHANDAQ (inbox #138, owner 04.12.2026): the whole log, however wide, as in Telegram. A column
+    // of at most 760 in the middle of a wide window put both sides of a conversation in the middle.
     Column column;
-    column.width = qBound<qreal>(0.0, logWidth, Size::textMeasure);
-    column.start = qMax(0.0, std::floor((logWidth - column.width) / 2));
+    column.width = qMax(0.0, logWidth);
     return column;
 }
 

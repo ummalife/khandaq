@@ -507,13 +507,14 @@ QString TestAirEntryLayout::fullLastLine(const ChatMessage::AirLook& look, const
 /**
  * @brief A bubble is as wide as its name, its words and the meta after them need, 12 px of padding
  * at its sides and 6 over and under; theirs at the start edge of the column and ours at its end
- * edge, 16 px from it. The column is at most 760 px wide, in the middle of a wider log. Inside a
- * pixel, as the widths of the words are whole.
+ * edge, 16 px from it. The column is the whole log at any width (inbox #138): in a wide window
+ * theirs stand at its left edge and ours at its right one, as in Telegram. Inside a pixel, as the
+ * widths of the words are whole.
  */
 void TestAirEntryLayout::aBubbleIsAsWideAsItsWordsAtItsEdgeOfTheColumn()
 {
     const QString words = QStringLiteral("See you at five");
-    for (const qreal width : {600.0, 1200.0}) {
+    for (const qreal width : {600.0, 1200.0, 1568.0}) {
         const AirBubble::Column column = AirBubble::columnOf(width);
         const ChatMessage::Ptr theirs = message(member(QStringLiteral("Amina"), 2), words);
         layOut(*theirs, width);
@@ -521,6 +522,7 @@ void TestAirEntryLayout::aBubbleIsAsWideAsItsWordsAtItsEdgeOfTheColumn()
         const QRectF bubble = theirs->bubbleRect();
         const QRectF inside = insideOf(*theirs);
         QCOMPARE(bubble.left(), column.start + Space::s16);
+        QCOMPARE(bubble.left(), qreal(Space::s16));
         QCOMPARE(bubble.top(), 0.0);
         QCOMPARE(parts.body.topLeft(), inside.topLeft());
         QCOMPARE(bubble.height(), bubbleHeight(parts.body.height()));
@@ -537,12 +539,11 @@ void TestAirEntryLayout::aBubbleIsAsWideAsItsWordsAtItsEdgeOfTheColumn()
         const ChatMessage::Ptr our = message(ours(Air::EntryStatus::Delivered), words);
         layOut(*our, width);
         QCOMPARE(our->bubbleRect().right(), column.start + column.width - Space::s16);
+        QCOMPARE(our->bubbleRect().right(), width - Space::s16);
         QVERIFY(our->bubbleRect().width() > bubble.width());
         // "You" is drawn nowhere.
         QVERIFY(!our->getContent(0)->isVisible());
     }
-    QCOMPARE(AirBubble::columnOf(1200).start, 220.0);
-    QCOMPARE(AirBubble::columnOf(1200).width, qreal(Size::textMeasure));
 }
 
 /**
@@ -563,7 +564,7 @@ void TestAirEntryLayout::theWidestBubbleFollowsTheColumnAndTheMessageSize()
         qreal widest;
     };
     for (const Case& one : {Case{600, 1.0, false, 480}, Case{1200, 1.0, false, 520},
-                            Case{1200, 1.5, false, 608}, Case{300, 1.0, false, 240},
+                            Case{1200, 1.5, false, 780}, Case{300, 1.0, false, 240},
                             Case{150, 1.0, false, 118}, Case{150, 1.0, true, 82}}) {
         const ChatMessage::Ptr entry = message(member(QStringLiteral("Amina"), 2), words);
         entry->setMessageScale(one.scale);

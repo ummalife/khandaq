@@ -147,7 +147,7 @@ private slots:
     void someStandAlone();
     void theGapOverALine();
     void aRadiusIsAtMostHalfOfTheBox();
-    void theColumnIsAtMostTheTextMeasureAndCentred();
+    void theColumnIsTheWholeLog();
     void theWidestBubble();
     void theMetaEndsTheLastLineOrTakesItsOwn();
     void aBodyThatIsNotWordsKeepsClearOfTheMeta();
@@ -333,7 +333,7 @@ void TestAirBubble::aRadiusIsAtMostHalfOfTheBox()
     QVERIFY(path.contains(box.bottomLeft() + QPointF(4, -4)));
 }
 
-void TestAirBubble::theColumnIsAtMostTheTextMeasureAndCentred()
+void TestAirBubble::theColumnIsTheWholeLog()
 {
     AirBubble::Column column = AirBubble::columnOf(400);
     QCOMPARE(column.start, 0.0);
@@ -341,11 +341,15 @@ void TestAirBubble::theColumnIsAtMostTheTextMeasureAndCentred()
     column = AirBubble::columnOf(760);
     QCOMPARE(column.start, 0.0);
     QCOMPARE(column.width, 760.0);
-    // A wide window: both sides of the conversation stay in one glance.
-    column = AirBubble::columnOf(1200);
-    QCOMPARE(column.start, 220.0);
-    QCOMPARE(column.width, 760.0);
+    // KHANDAQ (inbox #138): a wide window too, ours at its end edge and theirs at its start edge
+    // as in Telegram; it was 760 in the middle, and both sides stood in the middle of the window.
+    for (const qreal width : {1200.0, 1568.0, 3440.0}) {
+        column = AirBubble::columnOf(width);
+        QCOMPARE(column.start, 0.0);
+        QCOMPARE(column.width, width);
+    }
     column = AirBubble::columnOf(0);
+    QCOMPARE(column.start, 0.0);
     QCOMPARE(column.width, 0.0);
 }
 

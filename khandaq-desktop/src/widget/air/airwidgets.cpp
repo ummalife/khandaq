@@ -156,6 +156,47 @@ void AirPaint::rollingText(QPainter& painter, const QRect& rect, int flags, cons
     painter.restore();
 }
 
+void AirPaint::playMark(QPainter& painter, const QRectF& area)
+{
+    const qreal side = qMin(area.width(), area.height());
+    const qreal radius = qMin(qMax(side * 0.14, 12.0), side * 0.45);
+    const QPointF centre = area.center();
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(QColor(0, 0, 0, 0x66));
+    painter.drawEllipse(centre, radius, radius);
+    const qreal half = radius * 0.52;
+    const qreal tip = centre.x() + half * 0.15;
+    QPainterPath triangle;
+    triangle.moveTo(tip - half * 0.8, centre.y() - half);
+    triangle.lineTo(tip - half * 0.8, centre.y() + half);
+    triangle.lineTo(tip + half, centre.y());
+    triangle.closeSubpath();
+    painter.setBrush(Qt::white);
+    painter.drawPath(triangle);
+}
+
+void AirPaint::mediaLength(QPainter& painter, const QRectF& area, const QString& length,
+                           Qt::LayoutDirection direction)
+{
+    const QFont caption = air().font(TextRole::Caption);
+    const QSizeF words(qCeil(QFontMetricsF(caption).horizontalAdvance(length)),
+                       air().lineHeight(TextRole::Caption));
+    QRectF plate(area.topLeft() + QPointF(Space::s6, Space::s6),
+                 words + QSizeF(2 * Space::s6, 2 * Space::s2));
+    if (plate.right() + Space::s6 > area.right() || plate.bottom() + Space::s6 > area.bottom()) {
+        return;
+    }
+    if (direction == Qt::RightToLeft) {
+        plate.moveRight(area.right() - Space::s6);
+    }
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(air().color(Color::MediaShade));
+    painter.drawRoundedRect(plate, plate.height() / 2, plate.height() / 2);
+    painter.setFont(caption);
+    painter.setPen(air().color(Color::FixedWhite));
+    painter.drawText(plate, Qt::AlignCenter | Qt::TextSingleLine, length);
+}
+
 QString AirPaint::countText(int count)
 {
     // In the digits of the app's language, as every count of the list (DESIGN.md, Digits).

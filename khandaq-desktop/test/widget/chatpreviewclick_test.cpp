@@ -34,12 +34,14 @@
 #include "src/friendlist.h"
 #include "src/grouplist.h"
 #include "src/model/air/airalbum.h"
+#include "src/model/air/airmedia.h"
 #include "src/model/air/airvideoframe.h"
 #include "src/model/friend.h"
 #include "src/model/sessionchatlog.h"
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
 #include "src/persistence/smileypack.h"
+#include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/style.h"
 #include "src/widget/tool/imageviewerwidget.h"
@@ -56,6 +58,8 @@
 #include <QFileInfo>
 #include <QGraphicsProxyWidget>
 #include <QImage>
+#include <QKeyEvent>
+#include <QLabel>
 #include <QMouseEvent>
 #include <QPointer>
 #include <QPushButton>
@@ -149,6 +153,7 @@ private slots:
     void aCellOfAVideoSaysItsLength();
     void theViewerOfAnAlbumSavesTheItemShown();
     void anAlbumIsLaidOutByTheShapesOfItsPictures();
+    void theViewerOfAnAlbumMarksAVideoAndSaysItsLength();
 
 private:
     /** A chat of kind with the files in log between words of it. */
@@ -694,6 +699,92 @@ void TestChatPreviewClick::theViewerOfAnAlbumSavesTheItemShown()
     QVERIFY(saved.result());
     QCOMPARE(bytesOf(first), bytesOf(paths.at(1)));
     QVERIFY(bytesOf(paths.at(0)) != bytesOf(paths.at(1)));
+}
+
+
+/**
+ * KHANDAQ (task 14, 03.12.2026, DESIGN-media-albums.md 1.3): in the viewer of an album a video
+ * shows, over its first picture, the mark of a video in the middle and its length at the top start
+ * corner, as its cell does and in the same words; a photo shows neither. A click on the middle
+ * still plays the video, as the system plays it: the marks take no click.
+ */
+void TestChatPreviewClick::theViewerOfAnAlbumMarksAVideoAndSaysItsLength()
+{
+    if (!AirVideoFrame::canRead()) {
+        QSKIP("This FFmpeg cannot read a video");
+    }
+    const QString still = photo(QStringLiteral("viewer still.png"));
+    const QString clip = files.filePath(QStringLiteral("viewer clip.mp4"));
+    QVERIFY(QFile::copy(QStringLiteral(":/videos/video-halves.mp4"), clip));
+    const qint64 lengthMs = Air::videoLengthMs(clip);
+    QVERIFY(lengthMs > 0);
+
+    auto* const shown = new ImageViewerWidget({still, clip}, 1, QString());
+    QVERIFY(QTest::qWaitForWindowExposed(shown));
+    QCOMPARE(shown->shownPath(), clip);
+    QCOMPARE(shown->shownVideoLength(), AirStrings::durationText(lengthMs / 1000));
+    QWidget* const marks = shown->findChild<QWidget*>(QStringLiteral("videoMarks"));
+    if (marks == nullptr) {
+        QFAIL("The viewer has nothing to stand over a video");
+    }
+    QTRY_VERIFY(marks->isVisible());
+    QVERIFY(marks->testAttribute(Qt::WA_TransparentForMouseEvents));
+    // Over the picture where the label draws it, not over the whole label: the label alone, drawn on black, shows
+    // where its picture is (the first picture of this video has no black in it).
+    QWidget* const label = marks->parentWidget();
+    if (qobject_cast<QLabel*>(label) == nullptr) {
+        QFAIL("The marks do not stand in the label of the picture");
+    }
+    QImage alone(label->size(), QImage::Format_RGB32);
+    alone.fill(Qt::black);
+    label->render(&alone, QPoint(), QRegion(), QWidget::RenderFlags());
+    QRect picture;
+    for (int y = 0; y < alone.height(); ++y) {
+        for (int x = 0; x < alone.width(); ++x) {
+            const QColor pixel = alone.pixelColor(x, y);
+            if (qMax(pixel.red(), qMax(pixel.green(), pixel.blue())) > 40) {
+                picture |= QRect(x, y, 1, 1);
+            }
+        }
+    }
+    QVERIFY(!picture.isEmpty());
+    QVERIFY(picture != label->rect());
+    const QRect got = marks->geometry();
+    QVERIFY2(qAbs(got.left() - picture.left()) <= 1 && qAbs(got.top() - picture.top()) <= 1
+                 && qAbs(got.right() - picture.right()) <= 1
+                 && qAbs(got.bottom() - picture.bottom()) <= 1,
+             qPrintable(QStringLiteral("%1,%2 %3x%4 over a picture at %5,%6 %7x%8")
+                            .arg(got.x())
+                            .arg(got.y())
+                            .arg(got.width())
+                            .arg(got.height())
+                            .arg(picture.x())
+                            .arg(picture.y())
+                            .arg(picture.width())
+                            .arg(picture.height())));
+
+    // Drawn on a known ground: the white of the mark in the middle, the plate of the length at the
+    // top start corner.
+    QImage drawn(marks->size(), QImage::Format_ARGB32);
+    const QColor ground(0x10, 0x30, 0xd0);
+    drawn.fill(ground);
+    marks->render(&drawn, QPoint(), QRegion(), QWidget::DrawChildren);
+    const QColor middle = drawn.pixelColor(drawn.width() / 2, drawn.height() / 2);
+    QVERIFY2(middle.red() > 230 && middle.green() > 230 && middle.blue() > 230,
+             qPrintable(middle.name()));
+    const QColor plate = drawn.pixelColor(12, 14);
+    QVERIFY2(plate != ground, qPrintable(plate.name()));
+
+    // The photo next to it: nothing over it.
+    QTest::keyClick(shown, Qt::Key_Left);
+    QCOMPARE(shown->shownPath(), still);
+    QVERIFY(shown->shownVideoLength().isEmpty());
+    QVERIFY(!marks->isVisible());
+    // And back to the video.
+    QTest::keyClick(shown, Qt::Key_Right);
+    QCOMPARE(shown->shownPath(), clip);
+    QVERIFY(marks->isVisible());
+    delete shown;
 }
 
 int main(int argc, char* argv[])

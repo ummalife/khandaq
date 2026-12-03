@@ -8,6 +8,7 @@
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airvideoframe.h"
 #include "src/widget/air/airstrings.h"
+#include "src/widget/air/airwidgets.h"
 
 #include <QApplication>
 #include <QDebug>
@@ -21,6 +22,7 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QMouseEvent>
+#include <QPainter>
 #include <QPushButton>
 #include <QStandardPaths>
 #include <QUrl>
@@ -42,6 +44,43 @@ QLabel* albumLine(QWidget* parent)
     line->hide();
     return line;
 }
+
+/**
+ * KHANDAQ (task 14, 03.12.2026): what stands over the first picture of a video in the viewer of an
+ * album, as over its cell: the mark of a video in the middle and its length at the top start
+ * corner. It takes no click: a click on the middle plays the video, as before.
+ */
+class VideoMarks final : public QWidget
+{
+public:
+    explicit VideoMarks(QWidget* parent)
+        : QWidget(parent)
+    {
+        setObjectName(QStringLiteral("videoMarks"));
+        setAttribute(Qt::WA_TransparentForMouseEvents, true);
+        hide();
+    }
+
+    void setLength(const QString& words)
+    {
+        said = words;
+        update();
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        AirPaint::playMark(painter, QRectF(rect()));
+        if (!said.isEmpty()) {
+            AirPaint::mediaLength(painter, QRectF(rect()), said, layoutDirection());
+        }
+    }
+
+private:
+    QString said;
+};
 } // namespace
 
 ImageViewerWidget::ImageViewerWidget(const QString& imagePath, QWidget* parent)
@@ -112,6 +151,8 @@ ImageViewerWidget::ImageViewerWidget(const QStringList& paths, int current_, con
     layout->addWidget(counter);
     layout->addWidget(imageLabel, 1);
     layout->addWidget(words);
+    marks = new VideoMarks(imageLabel);
+    imageLabel->installEventFilter(this);
 
     // KHANDAQ (task 14, 03.12.2026): Save of the item shown, at the top end corner.
     save = new QPushButton(AirStrings::text(AirStrings::Text::AlbumSaveItem), this);
@@ -131,6 +172,11 @@ ImageViewerWidget::ImageViewerWidget(const QStringList& paths, int current_, con
 QString ImageViewerWidget::shownPath() const
 {
     return current >= 0 && current < items.size() ? items.at(current) : QString();
+}
+
+QString ImageViewerWidget::shownVideoLength() const
+{
+    return videoLength;
 }
 
 QFuture<bool> ImageViewerWidget::saveShownAs(const QString& target) const
@@ -184,11 +230,15 @@ void ImageViewerWidget::showItem(int index)
     current = index;
     scale = 1.0;
     original = QPixmap();
+    videoLength.clear();
     const QString path = items.at(index);
     if (isVideo()) {
         // Its first picture, at most as large as the screen; a click on it plays it.
         const AirVideoFrame::Picture first = AirVideoFrame::firstPicture(path, size());
         original = QPixmap::fromImage(first.image);
+        // KHANDAQ (task 14, 03.12.2026): its length, in the words its cell says it in.
+        const qint64 lengthMs = Air::videoLengthMs(path);
+        videoLength = lengthMs > 0 ? AirStrings::durationText(lengthMs / 1000) : QString();
     } else {
         // The guard of the viewer of one picture: a header that claims too large a size is not
         // decoded.
@@ -208,8 +258,13 @@ void ImageViewerWidget::showItem(int index)
                                   AirStrings::appNumber(items.size())));
         counter->setVisible(items.size() > 1);
     }
+    if (marks) {
+        static_cast<VideoMarks*>(marks)->setLength(videoLength);
+    }
     imageLabel->clear();
+    shownSize = QSize();
     applyZoom();
+    placeMarks();
 }
 
 void ImageViewerWidget::page(int step)
@@ -235,7 +290,35 @@ void ImageViewerWidget::applyZoom()
         return;
     }
     const QSize target(static_cast<int>(width() * scale), static_cast<int>(height() * scale));
-    imageLabel->setPixmap(original.scaled(target, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    const QPixmap scaled = original.scaled(target, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    shownSize = scaled.size() / scaled.devicePixelRatio();
+    imageLabel->setPixmap(scaled);
+    placeMarks();
+}
+
+void ImageViewerWidget::placeMarks()
+{
+    if (!marks) {
+        return;
+    }
+    if (!isVideo() || original.isNull() || shownSize.isEmpty()) {
+        marks->hide();
+        return;
+    }
+    // The label shows its picture in its middle, cut to the label when zoomed past it.
+    QRect picture(QPoint(0, 0), shownSize);
+    picture.moveCenter(imageLabel->contentsRect().center());
+    marks->setGeometry(picture.intersected(imageLabel->contentsRect()));
+    marks->show();
+    marks->raise();
+}
+
+bool ImageViewerWidget::eventFilter(QObject* watched, QEvent* event)
+{
+    if (watched == imageLabel && event->type() == QEvent::Resize) {
+        placeMarks();
+    }
+    return QDialog::eventFilter(watched, event);
 }
 
 void ImageViewerWidget::wheelEvent(QWheelEvent* event)

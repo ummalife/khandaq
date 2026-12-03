@@ -40,12 +40,18 @@ public:
      * the question of the system asked), off the window's thread. Its result: whether it did.
      */
     QFuture<bool> saveShownAs(const QString& target) const;
+    /**
+     * KHANDAQ (task 14, 03.12.2026): the length said over the video shown, in the words of its
+     * cell (AirStrings::durationText); empty over a photo, or a video whose length is not read.
+     */
+    QString shownVideoLength() const;
 
 protected:
     void wheelEvent(QWheelEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
     void keyPressEvent(QKeyEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
+    bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
     void applyZoom();
@@ -57,6 +63,11 @@ private:
     void saveShown();
     /** KHANDAQ (task 14): Save at the top end corner, as the language reads. */
     void placeSave();
+    /**
+     * KHANDAQ (task 14): the mark of a video and its length over its picture where the label shows
+     * it; hidden over a photo.
+     */
+    void placeMarks();
     bool isVideo() const;
 
     /**
@@ -67,6 +78,12 @@ private:
     QElapsedTimer opened;
     QLabel* imageLabel;
     QPixmap original;
+    /** KHANDAQ (task 14): the size the label shows the picture at (applyZoom). */
+    QSize shownSize;
+    /** KHANDAQ (task 14): what stands over the picture of a video; only in the viewer of an album. */
+    QWidget* marks = nullptr;
+    /** KHANDAQ (task 14): shownVideoLength. */
+    QString videoLength;
     double scale;
     QStringList items;
     int current = 0;

@@ -332,16 +332,6 @@ QImage videoPicture(const QString& path, qreal ratio, QSize* shape)
 }
 
 /**
- * KHANDAQ (01.12.2026, #102): the length of the video at path from its header, in milliseconds; -1
- * for a format whose header is not read. Off the main thread.
- */
-qint64 videoLength(const QString& path)
-{
-    QFile file(path);
-    return file.open(QIODevice::ReadOnly) ? Air::mp4DurationMs(file) : -1;
-}
-
-/**
  * KHANDAQ (0.2.91): the picture of the photo or the video at path (info) as its box shows it: the
  * one kept while the file is the one it was read from, else read now and kept. Off the main thread.
  */
@@ -361,7 +351,7 @@ KeptPicture boxPicture(const QString& path, const QFileInfo& info, bool video, q
     }
     now.picture = video ? videoPicture(path, ratio, &now.shape)
                         : photoPicture(path, ratio, &now.shape);
-    now.videoLengthMs = video && !now.picture.isNull() ? videoLength(path) : -1;
+    now.videoLengthMs = video && !now.picture.isNull() ? Air::videoLengthMs(path) : -1;
     // Only a file that is there is kept: the picture of one that is not goes with its entry.
     if (now.bytes >= 0) {
         keepPicture(key, now);
@@ -744,42 +734,17 @@ protected:
                 painter.drawImage(QRectF(rect()), picture);
             }
             if (playMark && glyph.isNull()) {
-                paintPlayMark(painter);
+                AirPaint::playMark(painter, QRectF(rect()));
             }
             // KHANDAQ (task 14, 03.12.2026): a cell of an album says the length of its video too
             // (DESIGN-media-albums.md 1.2).
             if (!length.isEmpty()) {
-                paintLength(painter);
+                AirPaint::mediaLength(painter, QRectF(rect()), length, layoutDirection());
             }
         }
         if (cell) {
             paintCellState(painter);
         }
-    }
-
-    /**
-     * KHANDAQ (#102): the length of a video on the plate of the meta over a picture; none in a cell
-     * too small for it.
-     */
-    void paintLength(QPainter& painter) const
-    {
-        const QFont caption = air().font(TextRole::Caption);
-        const QSizeF words(qCeil(QFontMetricsF(caption).horizontalAdvance(length)),
-                           air().lineHeight(TextRole::Caption));
-        QRectF plate(QPointF(Space::s6, Space::s6),
-                     words + QSizeF(2 * Space::s6, 2 * Space::s2));
-        if (plate.right() + Space::s6 > width() || plate.bottom() + Space::s6 > height()) {
-            return;
-        }
-        if (layoutDirection() == Qt::RightToLeft) {
-            plate.moveRight(width() - Space::s6);
-        }
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(air().color(Color::MediaShade));
-        painter.drawRoundedRect(plate, plate.height() / 2, plate.height() / 2);
-        painter.setFont(caption);
-        painter.setPen(air().color(Color::FixedWhite));
-        painter.drawText(plate, Qt::AlignCenter | Qt::TextSingleLine, length);
     }
 
     /** KHANDAQ (30.11.2026): the part of a picture of pixels that fills the box of a cell. */
@@ -826,32 +791,6 @@ protected:
             }
             painter.drawRoundedRect(done, 1.5, 1.5);
         }
-    }
-
-    /**
-     * The mark of a video as the phones draw it over its picture (Android ChatMediaHelper
-     * composeVideoThumb): a dark disc in the middle and a white triangle in it, a little past the
-     * centre so that it looks centred. The same in both themes, as it lies on the picture, and
-     * never mirrored, as media controls are not.
-     */
-    void paintPlayMark(QPainter& painter) const
-    {
-        const QRectF area(rect());
-        const qreal side = qMin(area.width(), area.height());
-        const qreal radius = qMin(qMax(side * 0.14, 12.0), side * 0.45);
-        const QPointF centre = area.center();
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(QColor(0, 0, 0, 0x66));
-        painter.drawEllipse(centre, radius, radius);
-        const qreal half = radius * 0.52;
-        const qreal tip = centre.x() + half * 0.15;
-        QPainterPath triangle;
-        triangle.moveTo(tip - half * 0.8, centre.y() - half);
-        triangle.lineTo(tip - half * 0.8, centre.y() + half);
-        triangle.lineTo(tip + half, centre.y());
-        triangle.closeSubpath();
-        painter.setBrush(Qt::white);
-        painter.drawPath(triangle);
     }
 
     /**

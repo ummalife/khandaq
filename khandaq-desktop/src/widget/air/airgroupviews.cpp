@@ -124,26 +124,11 @@ AirMemberRow::AirMemberRow(const Air::GroupMember& member, bool presenceKnown_, 
     , shown{member}
     , presenceKnown{presenceKnown_}
 {
-    setObjectName(member.isSelf ? QStringLiteral("groupMemberSelf") : QStringLiteral("groupMember"));
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     tile = new AirTile(Size::tileDesk, this);
     tile->setAttribute(Qt::WA_TransparentForMouseEvents);
-    tile->setPerson(member.name, Air::toneIndex(member.toneKey()));
     dot = new LiveDot([this] { return ground(); }, this);
-    dot->setVisible(presenceKnown && member.online);
-    if (member.isSelf) {
-        // Your own row only says who you are.
-        setFocusPolicy(Qt::NoFocus);
-        setAttribute(Qt::WA_TransparentForMouseEvents);
-    } else {
-        setFocusPolicy(Qt::StrongFocus);
-        setCursor(Qt::PointingHandCursor);
-        setToolTip(AirStrings::text(Text::GroupMemberHint));
-        setAccessibleDescription(AirStrings::text(Text::GroupMemberHint));
-    }
-    // KHANDAQ (UX-1): the name of anyone isolated in the words said of them, as our own is.
-    const QString spokenName = shown.isSelf ? nameText() : Names::isolate(shown.name);
-    setAccessibleName(AirStrings::text(Text::GroupMemberStatus).arg(spokenName, statusText()));
+    showMember();
     AirPaint::followTheme(this);
 }
 
@@ -152,8 +137,55 @@ const Air::GroupMember& AirMemberRow::member() const
     return shown;
 }
 
+bool AirMemberRow::setMember(const Air::GroupMember& member, bool presenceKnown_)
+{
+    if (member == shown && presenceKnown_ == presenceKnown) {
+        return false;
+    }
+    shown = member;
+    presenceKnown = presenceKnown_;
+    showMember();
+    update();
+    return true;
+}
+
+void AirMemberRow::retranslate()
+{
+    showMember();
+    update();
+}
+
+void AirMemberRow::showMember()
+{
+    setObjectName(shown.isSelf ? QStringLiteral("groupMemberSelf") : QStringLiteral("groupMember"));
+    tile->setPerson(shown.name, Air::toneIndex(shown.toneKey()));
+    dot->setVisible(presenceKnown && shown.online);
+    if (shown.isSelf) {
+        // Your own row only says who you are.
+        setFocusPolicy(Qt::NoFocus);
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+        unsetCursor();
+        setToolTip(QString());
+        setAccessibleDescription(QString());
+    } else {
+        setFocusPolicy(Qt::StrongFocus);
+        setAttribute(Qt::WA_TransparentForMouseEvents, false);
+        setCursor(Qt::PointingHandCursor);
+        setToolTip(AirStrings::text(Text::GroupMemberHint));
+        setAccessibleDescription(AirStrings::text(Text::GroupMemberHint));
+    }
+    // KHANDAQ (UX-1): the name of anyone isolated in the words said of them, as our own is.
+    const QString spokenName = shown.isSelf ? nameText() : Names::isolate(shown.name);
+    setAccessibleName(AirStrings::text(Text::GroupMemberStatus).arg(spokenName, statusText()));
+}
+
 void AirMemberRow::setPhoto(const QPixmap& photo)
 {
+    // Every refresh of the dossier hands each row its photo: the same one paints nothing again.
+    if (photo.cacheKey() == photoKey) {
+        return;
+    }
+    photoKey = photo.cacheKey();
     tile->setPhoto(photo);
 }
 
@@ -183,6 +215,20 @@ QSize AirMemberRow::sizeHint() const
 void AirMemberRow::resizeEvent(QResizeEvent* event)
 {
     QAbstractButton::resizeEvent(event);
+    placeParts();
+}
+
+void AirMemberRow::changeEvent(QEvent* event)
+{
+    QAbstractButton::changeEvent(event);
+    if (event->type() == QEvent::LayoutDirectionChange) {
+        placeParts();
+        update();
+    }
+}
+
+void AirMemberRow::placeParts()
+{
     const QRect tileRect(Space::s12, (height() - Size::tileDesk) / 2, Size::tileDesk, Size::tileDesk);
     tile->setGeometry(visual(this, tileRect));
     // The dot sits on the tile's lower end corner, a stroke outside it.

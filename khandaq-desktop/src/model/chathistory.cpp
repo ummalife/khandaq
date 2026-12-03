@@ -153,7 +153,8 @@ ChatHistory::ChatHistory(Chat& chat_, History* history_, const ICoreIdHandler& c
     // whose authors may join after them, or name themselves later; each change of the members
     // names the entries the group knows the author of by now.
     if (auto* const group = qobject_cast<Group*>(&chat_)) {
-        connect(group, &Group::peerListRefreshed, this, &ChatHistory::nameUnnamedAuthors);
+        // Every read: entries loaded since the last one may wait for a name the group has.
+        connect(group, &Group::peerListRead, this, &ChatHistory::nameUnnamedAuthors);
         connect(group, &Group::numPeersChanged, this, &ChatHistory::nameUnnamedAuthors);
         connect(group, &Group::shownNamesChanged, this, &ChatHistory::nameUnnamedAuthors);
         // KHANDAQ (inbox #76, 29.11.2026): and every entry shown takes the name its author has now,

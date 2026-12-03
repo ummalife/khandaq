@@ -40,6 +40,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
+#include <QPointer>
 #include <QRegularExpression>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -386,6 +387,7 @@ private slots:
     void theSearchOfTheMembersStaysWhileTheDossierIsOpen();
     void theMembersNotSeenForLongStandUnderTheirHeading();
     void aMemberKnownFromBeforeIsOfferedWhatAKeyAllowsAndKeepsTheFocus();
+    void aRowKeptThroughANewLanguageSaysItAndTurnsWithIt();
 };
 
 void TestAirGroupViews::initTestCase()
@@ -2795,7 +2797,7 @@ void TestAirGroupViews::aMemberKnownFromBeforeIsOfferedWhatAKeyAllowsAndKeepsThe
     }
     QVERIFY(!unlisted.publicKey.isEmpty());
     QVERIFY(listed.listed);
-    // That member goes offline or comes back: the rows are made again.
+    // That member goes offline or comes back: the rows are shown again.
     const auto listedGoes = [&crowded, &listed](bool online) {
         for (Air::GroupMember& one : crowded.info.members) {
             if (one.publicKey == listed.publicKey) {
@@ -2836,6 +2838,53 @@ void TestAirGroupViews::aMemberKnownFromBeforeIsOfferedWhatAKeyAllowsAndKeepsThe
         menuTexts([&] { crowded.dossier->showMemberMenu(listed, underName, crowded.info); });
     QCOMPARE(all.value(0), AirStrings::text(Text::GroupWritePrivately));
     QVERIFY(all.contains(QStringLiteral("-")));
+}
+
+/**
+ * KHANDAQ (task 19A, 03.12.2026): the dossier keeps a row for each member across its refreshes,
+ * across a new language too: the row says it in the new language to a screen reader and its tile
+ * stands at the start edge of the new direction.
+ */
+void TestAirGroupViews::aRowKeptThroughANewLanguageSaysItAndTurnsWithIt()
+{
+    CrowdedDossier crowded(5);
+    QVERIFY(QTest::qWaitForWindowExposed(&crowded.host));
+    QTest::qWait(50);
+    const Air::GroupMember mariam = crowded.info.members.value(1);
+    QVERIFY(!mariam.isSelf);
+    const QPointer<AirMemberRow> row = rowOf(crowded.dossier, mariam.publicKey);
+    QVERIFY(row);
+    const QString englishHint = row->toolTip();
+    QCOMPARE(englishHint, AirStrings::text(Text::GroupMemberHint));
+    const auto tileStart = [&row] {
+        const AirTile* const tile = row->findChild<AirTile*>();
+        return tile && tile->geometry().center().x() < row->width() / 2;
+    };
+    QVERIFY(tileStart());
+
+    struct English
+    {
+        ~English()
+        {
+            Translator::translate(QStringLiteral("en"));
+        }
+    } english;
+    Translator::translate(QStringLiteral("ar"));
+    QTest::qWait(100);
+    QVERIFY2(row, "the row of the member was made again");
+    QVERIFY(row->toolTip() != englishHint);
+    QCOMPARE(row->toolTip(), AirStrings::text(Text::GroupMemberHint));
+    QCOMPARE(row->accessibleDescription(), AirStrings::text(Text::GroupMemberHint));
+    QCOMPARE(row->accessibleName(),
+             AirStrings::text(Text::GroupMemberStatus)
+                 .arg(Names::isolate(mariam.name), AirStrings::groupMemberStatusText(mariam, true)));
+    QVERIFY(!tileStart());
+
+    Translator::translate(QStringLiteral("en"));
+    QTest::qWait(100);
+    QVERIFY(row);
+    QCOMPARE(row->toolTip(), englishHint);
+    QVERIFY(tileStart());
 }
 
 int main(int argc, char* argv[])

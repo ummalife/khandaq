@@ -3157,6 +3157,30 @@ bool Core::isGroupMemberOnline(int groupId, const ToxPk& memberPk) const
            && isGroupPeerOnline(groupId, static_cast<int>(peerId));
 }
 
+quint64 Core::getGroupPresenceStamp(int groupId) const
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    // FNV-1a over the state, in the order read: enough to tell one state from the next.
+    quint64 stamp = 14695981039346656037ULL;
+    const auto mix = [&stamp](qint64 value) {
+        stamp ^= static_cast<quint64>(value);
+        stamp *= 1099511628211ULL;
+    };
+    mix(getGroupConnection(groupId));
+    mix(getGroupSelfPeerId(groupId));
+    mix(static_cast<qint64>(getGroupSelfRole(groupId)));
+    mix(static_cast<qint64>(getGroupVoiceState(groupId)));
+    mix(static_cast<qint64>(getGroupPrivacyState(groupId)));
+    mix(getGroupNumberPeers(groupId));
+    for (const uint32_t peerId : getGroupPeerList(groupId)) {
+        mix(peerId);
+        mix(isGroupPeerOnline(groupId, static_cast<int>(peerId)) ? 1 : 0);
+        mix(static_cast<qint64>(getGroupPeerRole(groupId, static_cast<int>(peerId))));
+    }
+    return stamp;
+}
+
 int Core::getGroupConnection(int groupId) const
 {
     QMutexLocker ml{&coreLoopLock};

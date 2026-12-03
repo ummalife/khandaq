@@ -4373,7 +4373,9 @@ void Widget::onGroupPeerlistChanged(uint32_t groupnumber)
         qWarning() << "onGroupPeerlistChanged: no group for number" << groupnumber;
         return;
     }
-    g->regeneratePeerList();
+    // KHANDAQ (task 19A, 03.12.2026): every join, exit and rename asks, and a group coming online
+    // asks once for each member: the asks of a moment are one read.
+    g->regeneratePeerListSoon();
     // KHANDAQ (29.11.2026): a member our offer waits for may be online there now.
     sendWaitingOffers(*g);
 }

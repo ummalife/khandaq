@@ -534,7 +534,15 @@ void AirGroupDossier::retranslate()
     leaveButton->setText(AirStrings::text(Text::GroupLeave));
     leaveNote->setText(AirStrings::text(Text::GroupLeaveNote));
     alignToStart(page(), layoutDirection());
-    // The member rows say their role and presence in the interface's words: made afresh.
+    // The member rows say their role and presence in the interface's words.
+    for (AirMemberRow* const row : membersHolder->findChildren<AirMemberRow*>()) {
+        row->retranslate();
+    }
+    if (oldTitle) {
+        oldTitle->setText(AirStrings::text(Text::GroupMembersOld));
+        oldTitle->setAlignment(
+            QStyle::visualAlignment(layoutDirection(), Qt::AlignLeft | Qt::AlignVCenter));
+    }
     shownMembers.clear();
     setInfo(info);
 }
@@ -625,56 +633,91 @@ void AirGroupDossier::refreshMembers()
         showMemberPhotos();
         return;
     }
-    // KHANDAQ (inbox #52, parity with iOS 29.11): the rows are made again, every few seconds in a
-    // big group, and a member who came or went above the screen moved the rows on it by a row.
+    // KHANDAQ (inbox #52, parity with iOS 29.11): every few seconds in a big group, and a member
+    // who came or went above the screen moved the rows on it by a row.
     const ListPlace place = listPlace(shown);
     shownMembers = shown;
     shownPresence = presence;
-    // KHANDAQ (inbox #50): the focus stays with the member, by their key: the members toxcore does
-    // not list now share one peer number. Only a row with the focus of the window keeps it: the
-    // holder names the row it had last even once the focus went on, to the search or the chat, and
-    // an update took the focus back from there.
-    QWidget* const focused = window()->focusWidget();
-    const QString focusedMember =
-        focused && focused->parentWidget() == membersHolder
-            ? memberIdentity(static_cast<AirMemberRow*>(focused)->member())
-            : QString();
-    while (QLayoutItem* item = membersList->takeAt(0)) {
-        delete item->widget();
-        delete item;
-    }
-    oldTitle = nullptr;
-    for (const Air::GroupMember& member : shown) {
-        if (member.old && !oldTitle) {
-            // KHANDAQ (inbox #105): the old ones stand at the end of the list (sortedRoster).
-            oldTitle = makeLabel(TextRole::Label, Color::Ink3, membersHolder, false);
-            oldTitle->setObjectName(QStringLiteral("groupMembersOld"));
-            oldTitle->setText(AirStrings::text(Text::GroupMembersOld));
-            oldTitle->setAlignment(
-                QStyle::visualAlignment(layoutDirection(), Qt::AlignLeft | Qt::AlignVCenter));
-            oldTitle->setContentsMargins(0, Space::s12, 0, Space::s4);
-            membersList->addWidget(oldTitle);
-            oldTitle->show();
+    // KHANDAQ (task 19A, 03.12.2026): each member keeps their row, by their key (the members
+    // toxcore does not list now share one peer number): one who comes online changes their own
+    // row and moves it, not every row of the list. Rows were all made again, 629 of 1000 for one
+    // member. The focus stays on its row, with the member.
+    QHash<QString, AirMemberRow*> kept;
+    QList<QWidget*> before;
+    for (int index = 0; index < membersList->count(); ++index) {
+        QWidget* const widget = membersList->itemAt(index)->widget();
+        before.append(widget);
+        if (auto* const row = qobject_cast<AirMemberRow*>(widget)) {
+            kept.insert(memberIdentity(row->member()), row);
         }
-        auto* const row = new AirMemberRow(member, presence, membersHolder);
-        if (!member.isSelf) {
+    }
+    QList<QWidget*> after;
+    QList<QWidget*> made;
+    bool oldShown = false;
+    for (const Air::GroupMember& member : shown) {
+        if (member.old && !oldShown) {
+            // KHANDAQ (inbox #105): the old ones stand at the end of the list (sortedRoster).
+            oldShown = true;
+            if (!oldTitle) {
+                oldTitle = makeLabel(TextRole::Label, Color::Ink3, membersHolder, false);
+                oldTitle->setObjectName(QStringLiteral("groupMembersOld"));
+                oldTitle->setText(AirStrings::text(Text::GroupMembersOld));
+                oldTitle->setAlignment(
+                    QStyle::visualAlignment(layoutDirection(), Qt::AlignLeft | Qt::AlignVCenter));
+                oldTitle->setContentsMargins(0, Space::s12, 0, Space::s4);
+                made.append(oldTitle);
+            }
+            after.append(oldTitle);
+        }
+        AirMemberRow* row = kept.take(memberIdentity(member));
+        if (row) {
+            row->setMember(member, presence);
+        } else {
+            row = new AirMemberRow(member, presence, membersHolder);
             connect(row, &AirMemberRow::clicked, this, [this, row] {
+                if (row->member().isSelf) {
+                    return;
+                }
                 // Under the row, from its start edge.
                 const QPoint start = layoutDirection() == Qt::RightToLeft ? row->rect().bottomRight()
                                                                           : row->rect().bottomLeft();
                 showMemberMenu(row->member(), row->mapToGlobal(start), info);
             });
+            made.append(row);
         }
-        membersList->addWidget(row);
-        // Now, not once the event loop comes to it: keepListPlace lays the rows out at once.
-        row->show();
-        if (!focusedMember.isEmpty() && memberIdentity(member) == focusedMember && !member.isSelf) {
-            row->setFocus(Qt::OtherFocusReason);
+        after.append(row);
+    }
+    const bool moved = after != before;
+    if (moved) {
+        while (QLayoutItem* item = membersList->takeAt(0)) {
+            // The widget stays: a row kept, or one gone below.
+            delete item;
+        }
+        for (QWidget* const widget : after) {
+            membersList->addWidget(widget);
         }
     }
+    // The members no longer shown, and the heading of the old ones without any.
+    qDeleteAll(kept);
+    if (!oldShown && oldTitle) {
+        delete oldTitle;
+        oldTitle = nullptr;
+    }
+    for (QWidget* const widget : made) {
+        // Now, not once the event loop comes to it: keepListPlace lays the rows out at once.
+        widget->show();
+    }
     showMemberPhotos();
-    // Tab reaches the members where they stand, before the key and Leave.
-    AirFocus::inPlace(membersHolder);
+    if (moved) {
+        // Tab reaches the members where they stand, before the key and Leave.
+        QList<QWidget*> stops;
+        for (QWidget* const widget : after) {
+            if (widget->focusPolicy() & Qt::TabFocus) {
+                stops.append(widget);
+            }
+        }
+        AirFocus::inPlace(membersHolder, stops);
+    }
     membersHolder->setVisible(!shown.isEmpty());
     keepListPlace(place);
 }

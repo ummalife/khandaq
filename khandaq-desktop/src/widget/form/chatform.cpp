@@ -285,7 +285,14 @@ ChatForm::ChatForm(Profile& profile_, Friend* chatFriend, IChatLog& chatLog_,
 
     headLater.setSingleShot(true);
     headLater.setInterval(0);
-    connect(&headLater, &QTimer::timeout, this, &ChatForm::refreshHead);
+    // KHANDAQ (task 19A, 03.12.2026): what changes for everybody at once (the list, a member who
+    // came, our own node) is said again by the conversation that shows, or its call stage, not by
+    // every hidden one; a hidden one says it when it shows (showEvent).
+    connect(&headLater, &QTimer::timeout, this, [this] {
+        if (isVisible() || (netcam && netcam->isVisible())) {
+            refreshHead();
+        }
+    });
     headTicker.setInterval(HEAD_TICK_MS);
     connect(&headTicker, &QTimer::timeout, this, &ChatForm::refreshHead);
     // KHANDAQ (28.11.2026, review): an edit toxcore did not take while they are online goes again

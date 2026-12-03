@@ -35,6 +35,7 @@
 #include <QEvent>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QFontMetricsF>
 #include <QGuiApplication>
 #include <QPainter>
 #include <QPointer>
@@ -187,6 +188,92 @@ private:
 
 Caption::~Caption() = default;
 
+/**
+ * KHANDAQ (task 14, 03.12.2026, DESIGN-media-albums.md 1.2): the progress of the whole album over
+ * the bottom of its grid, at the start edge, on the plate of what stands over a picture: its words
+ * and, while ours goes, one bar of the share of its bytes that went. The cells under it take the
+ * pointer.
+ */
+class Progress : public QWidget
+{
+public:
+    explicit Progress(QWidget* parent)
+        : QWidget(parent)
+    {
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+        setAttribute(Qt::WA_TranslucentBackground);
+    }
+    ~Progress() override;
+
+    void setProgress(const QString& shown, int percent)
+    {
+        if (text == shown && share == percent) {
+            return;
+        }
+        text = shown;
+        share = percent;
+        update();
+    }
+
+    const QString& words() const
+    {
+        return text;
+    }
+
+protected:
+    void paintEvent(QPaintEvent* event) override
+    {
+        std::ignore = event;
+        if (text.isEmpty()) {
+            return;
+        }
+        const QFont font = air().font(TextRole::Caption);
+        const QFontMetricsF metrics(font);
+        const qreal line = air().lineHeight(TextRole::Caption);
+        const qreal bar = share >= 0 ? 2.0 + Space::s2 : 0.0;
+        // At most three fifths of the grid: the time of the album may stand at its other corner.
+        const qreal room = qMax(0.0, width() * 3.0 / 5.0 - 2 * Space::s6);
+        const QString shown = metrics.elidedText(text, Qt::ElideRight, room);
+        const qreal across = qMin<qreal>(room, qCeil(metrics.horizontalAdvance(shown)));
+        QRectF plate(0, 0, across + 2 * Space::s6, line + 2 * Space::s2 + bar);
+        plate.moveBottom(height() - Space::s6);
+        if (layoutDirection() == Qt::RightToLeft) {
+            plate.moveRight(width() - Space::s6);
+        } else {
+            plate.moveLeft(Space::s6);
+        }
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(air().color(Color::MediaShade));
+        const qreal radius = qMin(plate.height() / 2, qreal(Space::s12));
+        painter.drawRoundedRect(plate, radius, radius);
+        painter.setFont(font);
+        painter.setPen(air().color(Color::FixedWhite));
+        const QRectF words(plate.left() + Space::s6, plate.top() + Space::s2, across, line);
+        painter.drawText(words, Qt::AlignCenter | Qt::TextSingleLine, shown);
+        if (share >= 0) {
+            const QRectF track(words.left(), words.bottom() + Space::s2, across, 2);
+            painter.setBrush(QColor(255, 255, 255, 0x55));
+            painter.drawRoundedRect(track, 1, 1);
+            QRectF done = track;
+            done.setWidth(track.width() * qBound(0, share, 100) / 100.0);
+            if (layoutDirection() == Qt::RightToLeft) {
+                done.moveRight(track.right());
+            }
+            painter.setBrush(air().color(Color::FixedWhite));
+            painter.drawRoundedRect(done, 1, 1);
+        }
+    }
+
+private:
+    QString text;
+    /** The share of the bar, 0 to 100; -1 for no bar. */
+    int share = -1;
+};
+
+Progress::~Progress() = default;
+
 } // namespace AlbumParts
 
 constexpr int AirAlbumGrid::gridWidth;
@@ -204,6 +291,7 @@ AirAlbumGrid::AirAlbumGrid(CoreFile& coreFile_, Settings& settings_, Style& styl
     setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
     words = new AlbumParts::Caption(this);
     words->hide();
+    progress = new AlbumParts::Progress(this);
     connect(&AirStyle::instance(), &AirStyle::changed, this, &AirAlbumGrid::restyle);
     restyle();
 }
@@ -244,6 +332,8 @@ void AirAlbumGrid::setAlbum(const QVector<Cell>& albumCells, const QString& capt
                 &AirAlbumGrid::heldFileAccepted);
         connect(entry, &FileTransferWidget::groupFileSendCancelled, this,
                 &AirAlbumGrid::groupFileSendCancelled);
+        connect(entry, &FileTransferWidget::groupFileSentAgain, this,
+                &AirAlbumGrid::groupFileSentAgain);
         FileTransferWidget* const opened = entry;
         connect(entry, &FileTransferWidget::cellOpened, this, [this, opened] {
             open(static_cast<int>(entries.indexOf(opened)));
@@ -252,8 +342,55 @@ void AirAlbumGrid::setAlbum(const QVector<Cell>& albumCells, const QString& capt
     }
     words->setWords(caption);
     words->setVisible(!caption.isEmpty());
+    tellProgress();
     drawCells();
     place();
+}
+
+void AirAlbumGrid::tellProgress()
+{
+    bool ours = false;
+    QVector<Air::Album::ItemMove> items;
+    for (const FileTransferWidget* const entry : entries) {
+        Air::Album::ItemMove item;
+        if (entry) {
+            const ToxFile& file = entry->file();
+            ours = ours || file.direction == ToxFile::SENDING;
+            item.here = true;
+            item.status = file.status;
+            item.size = static_cast<qint64>(file.progress.getFileSize());
+            item.moved = static_cast<qint64>(file.progress.getBytesSent());
+        }
+        items.append(item);
+    }
+    const Air::Album::Progress now =
+        Air::Album::progressOf(ours, static_cast<int>(entries.size()), items);
+    const QString whole = AirStrings::appNumber(now.whole);
+    const QString count = AirStrings::appNumber(now.count);
+    switch (now.says) {
+    case Air::Album::Progress::Says::Nothing:
+        progress->setProgress(QString(), -1);
+        break;
+    case Air::Album::Progress::Says::Sending:
+        progress->setProgress(AirStrings::text(AirStrings::Text::AlbumSending)
+                                  .arg(whole, count, AirStrings::appNumber(now.percent)),
+                              now.percent);
+        break;
+    case Air::Album::Progress::Says::Received:
+        progress->setProgress(AirStrings::text(AirStrings::Text::AlbumReceived).arg(whole, count),
+                              -1);
+        break;
+    case Air::Album::Progress::Says::NotSent:
+        progress->setProgress(AirStrings::text(AirStrings::Text::AlbumNotSent)
+                                  .arg(AirStrings::appNumber(now.failed)),
+                              -1);
+        break;
+    }
+}
+
+QString AirAlbumGrid::progressText() const
+{
+    return progress->words();
 }
 
 void AirAlbumGrid::setConversation(bool group_, const QString& personName_, bool personOnline_)
@@ -332,6 +469,35 @@ bool AirAlbumGrid::cancelAll()
     for (const QPointer<FileTransferWidget>& sent : going) {
         if (FileTransferWidget* const entry = sent.data()) {
             entry->perform(Air::FileAction::Cancel);
+            any = true;
+        }
+    }
+    return any;
+}
+
+bool AirAlbumGrid::offersSendAgain() const
+{
+    for (const FileTransferWidget* const entry : entries) {
+        if (entry && entry->offeredActions().contains(Air::FileAction::SendAgain)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool AirAlbumGrid::sendAgainAll()
+{
+    // Each one sent may redraw the grid: what is sent is read first.
+    QVector<QPointer<FileTransferWidget>> failed;
+    for (FileTransferWidget* const entry : entries) {
+        if (entry && entry->offeredActions().contains(Air::FileAction::SendAgain)) {
+            failed.append(entry);
+        }
+    }
+    bool any = false;
+    for (const QPointer<FileTransferWidget>& held : failed) {
+        if (FileTransferWidget* const entry = held.data()) {
+            entry->perform(Air::FileAction::SendAgain);
             any = true;
         }
     }
@@ -544,10 +710,12 @@ void AirAlbumGrid::place()
     const int start = layoutDirection() == Qt::RightToLeft ? qMax(0, width() - drawn) : 0;
     const int room = qMax(0, drawn - 2 * Space::s12);
     words->setGeometry(start + Space::s12, cellsHeight + Space::s6, room, words->heightIn(room));
+    progress->setGeometry(start, 0, drawn, cellsHeight);
+    progress->raise();
     update();
-    const int height = heightForWidth(gridWidth);
-    if (height != lastHeight) {
-        lastHeight = height;
+    // KHANDAQ (task 14, 03.12.2026): the width follows the chat, which gives the grid the height
+    // of that width (ChatLineContentProxy::setWidth); a change of what it holds asks for another.
+    if (heightForWidth(width()) != height()) {
         updateGeometry();
         emit heightChanged();
     }

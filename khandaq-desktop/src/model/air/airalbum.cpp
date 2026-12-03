@@ -44,6 +44,8 @@ constexpr int videosAt = 14;
 constexpr int flagsAt = 15;
 constexpr int randomAt = 16;
 constexpr int randomBytes = 16;
+/** The most items whose grid has rows of two and three; more have rows of three and four. */
+constexpr int rowsOfThreeFrom = 11;
 
 quint8 byteAt(const QByteArray& bytes, int at)
 {
@@ -77,6 +79,22 @@ struct Gathered
     /** The row of its caption; -1 for none. */
     int caption = -1;
 };
+
+/**
+ * KHANDAQ (task 14, 03.12.2026): rows of square cells from the top of the canvas, the first
+ * narrower of them across - 1 cells wide, the others across.
+ */
+void squareRows(int rows, int narrower, int across, QVector<QRect>* cells, int* height)
+{
+    for (int row = 0; row < rows; ++row) {
+        const int inRow = row < narrower ? across - 1 : across;
+        const int side = canvasWidth / inRow;
+        for (int column = 0; column < inRow; ++column) {
+            cells->append(QRect(column * side, *height, side, side));
+        }
+        *height += side;
+    }
+}
 
 int earliestItem(const Gathered& album, const QVector<Row>& rows)
 {
@@ -162,18 +180,14 @@ QVector<QRect> gridCells(int n, int* canvasHeight)
         // One big square on the left, two small ones stacked on the right.
         cells = {QRect(0, 0, 400, 400), QRect(400, 0, 200, 200), QRect(400, 200, 200, 200)};
         height = 400;
-    } else if (n >= 4 && n <= maxCount) {
+    } else if (n >= 4 && n < rowsOfThreeFrom) {
         // r rows; the first 3r - n hold two cells, the others three.
         const int rows = (n + 2) / 3;
-        const int ofTwo = 3 * rows - n;
-        for (int row = 0; row < rows; ++row) {
-            const int across = row < ofTwo ? 2 : 3;
-            const int side = canvasWidth / across;
-            for (int column = 0; column < across; ++column) {
-                cells.append(QRect(column * side, height, side, side));
-            }
-            height += side;
-        }
+        squareRows(rows, 3 * rows - n, 3, &cells, &height);
+    } else if (n >= rowsOfThreeFrom && n <= maxCount) {
+        // KHANDAQ (task 14): r rows; the first 4r - n hold three cells, the others four.
+        const int rows = (n + 3) / 4;
+        squareRows(rows, 4 * rows - n, 4, &cells, &height);
     }
     if (canvasHeight) {
         *canvasHeight = height;
@@ -430,6 +444,47 @@ Assembly assemble(bool personChat, qint64 nowMs, const QVector<Row>& rows)
     }
     std::sort(result.hidden.begin(), result.hidden.end());
     return result;
+}
+
+Progress progressOf(bool ours, int count, const QVector<ItemMove>& items)
+{
+    Progress progress;
+    progress.count = count;
+    bool moving = false;
+    qint64 bytes = 0;
+    qint64 moved = 0;
+    for (const ItemMove& item : items) {
+        if (!item.here) {
+            continue;
+        }
+        bytes += qMax<qint64>(0, item.size);
+        switch (item.status) {
+        case ToxFile::FINISHED:
+            ++progress.whole;
+            moved += qMax<qint64>(0, item.size);
+            break;
+        case ToxFile::BROKEN:
+        case ToxFile::CANCELED:
+            ++progress.failed;
+            break;
+        case ToxFile::INITIALIZING:
+            // Ours waits to go; theirs waits for Accept, which is no move.
+            moving = moving || ours;
+            break;
+        case ToxFile::PAUSED:
+        case ToxFile::TRANSMITTING:
+            moving = true;
+            moved += qBound<qint64>(0, item.moved, qMax<qint64>(0, item.size));
+            break;
+        }
+    }
+    if (moving) {
+        progress.says = ours ? Progress::Says::Sending : Progress::Says::Received;
+        progress.percent = bytes > 0 ? static_cast<int>(moved * 100 / bytes) : 0;
+    } else if (ours && progress.failed > 0) {
+        progress.says = Progress::Says::NotSent;
+    }
+    return progress;
 }
 
 EntryMarks mergedMarks(const QVector<EntryMarks>& marks)

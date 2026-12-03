@@ -175,6 +175,12 @@ signals:
      * waits there for a member: the main window stops it (Core::cancelGroupFileSend).
      */
     void groupFileSendCancelled(const ToxFile& file);
+    /**
+     * KHANDAQ (task 14, 03.12.2026, DESIGN-media-albums.md 2.5): Send again on a file of ours that
+     * failed in a group: the main window queues it again, under its id while it is the same file,
+     * so that it goes on in this entry and, an item of an album, in its cell.
+     */
+    void groupFileSentAgain(const ToxFile& file);
     /** KHANDAQ (30.11.2026): a cell of an album whose file is here was tapped (setCell). */
     void cellOpened();
 
@@ -337,8 +343,9 @@ private:
  * before two or more photos and videos go shows (DESIGN-media-albums.md 1.1): their squares in the
  * order they go, each dragged to a new place and with a control that removes it; the switch
  * "Group", on by default, which sends them as one album; one caption for all of them, past whose
- * limit Send stays off; and what goes, "Album: 5 photos, 12.4 MB". More than 10 go one by one, as
- * before: the switch is off then and says why, until enough are removed.
+ * limit Send stays off; and what goes, "Album: 5 photos, 12.4 MB". More than 20 go one by one, as
+ * before: the switch is off then and says why, until enough are removed. KHANDAQ (task 14,
+ * 03.12.2026): 20, it was 10, and over the squares how many are chosen, "Chosen: 7 of 20".
  */
 class OutgoingAlbum final : public QWidget
 {
@@ -359,7 +366,7 @@ public:
     QStringList paths() const;
     /** The words of the caption, trimmed. */
     QString caption() const;
-    /** Whether they go as one album: the switch on, and 2 to 10 of them. */
+    /** Whether they go as one album: the switch on, and 2 to 20 of them. */
     bool asAlbum() const;
     /** Whether Send may go: a caption that fits (Air::Album::captionFits). */
     bool sendable() const;
@@ -367,6 +374,8 @@ public:
     QString spokenText() const;
     /** What the line over Send says: "Album: 5 photos, 12.4 MB"; empty while they go one by one. */
     QString summaryText() const;
+    /** KHANDAQ (task 14): what the line over the squares says, "Chosen: 7 of 20". */
+    QString counterText() const;
 
     /** Moves the item at from to the place to, as a drag does. */
     void moveItem(int from, int to);
@@ -404,6 +413,7 @@ private:
     void restyle();
 
     QVector<Tile> tiles;
+    QLabel* counter = nullptr;
     QWidget* strip = nullptr;
     QWidget* groupRow = nullptr;
     QLabel* groupLabel = nullptr;
@@ -412,7 +422,7 @@ private:
     QLineEdit* field = nullptr;
     QLabel* tooLong = nullptr;
     QLabel* summary = nullptr;
-    /** The switch was turned off for more than 10: it turns on again once they are 10. */
+    /** The switch was turned off for more than 20: it turns on again once they are 20. */
     bool groupHeldOff = false;
     /** The square a press is on, and where; dragging once it moved far enough. */
     int pressed = -1;

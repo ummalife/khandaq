@@ -726,6 +726,15 @@ private:
      * went whole or failed meanwhile: its entry is told so.
      */
     void cancelGroupFileSend(const GroupId& groupId, const ToxFile& entry);
+    /**
+     * KHANDAQ (task 14, 03.12.2026, DESIGN-media-albums.md 2.5): Send again on a file of ours that
+     * failed in the group: queued again under its id while it is the file that went, as the history
+     * keeps it, so that a member who has it drops the copy, one who has not gets it, and its entry,
+     * the cell of an item of an album too, moves again (resentGroupFiles). A file changed since is
+     * another file: it goes under a new id, in an entry of its own. A group that takes no packets
+     * now is said.
+     */
+    void sendGroupFileAgain(const GroupId& groupId, const ToxFile& entry);
     /** Their entries say the download stopped: the files went to make room, or were too big. */
     void stopHeldGroupFiles(const QVector<Air::Community::HeldFiles::File>& files);
     /** The contacts New group offers to invite. */
@@ -897,6 +906,11 @@ private:
     };
     /** By the id of the file in its packets. */
     QHash<QByteArray, GroupFileSend> groupFileSends;
+    /**
+     * KHANDAQ (task 14): the ids of files of ours sent again into a group whose start has not come
+     * yet: their entry of before goes on (onGroupFileSendStarted).
+     */
+    QSet<QByteArray> resentGroupFiles;
     /**
      * 0.2.57: a file that comes into a group while its chunks come (Core::groupFileArrivalStarted),
      * by the id of the file in its packets. It ends in onGroupFileReceived or as not come.

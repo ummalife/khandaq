@@ -1142,6 +1142,12 @@ enum class Text
     AlbumCopyCaption,
     AlbumRemoveItem,
     AlbumMoveItem,
+    // KHANDAQ (task 14, 03.12.2026): albums of up to 20, their counter and their progress.
+    AlbumChosen,
+    AlbumSending,
+    AlbumReceived,
+    AlbumNotSent,
+    AlbumSaveItem,
     // KHANDAQ (30.11.2026, owner task 9): a name of a member in a line nobody wrote.
     SystemRowNameOpens,
 };

@@ -16,11 +16,15 @@ What is frozen:
 - TAGS: section 2.1. Each vector names where the 32 bytes stand ("file": the id of a file, "text":
   the msgV3 id of a text between two people), and how a client reads them there: an item of an
   album, the caption of one, or an ordinary id.
-- GRIDS: section 4.1. The cells of n = 2 to 10 on the canvas of 600 units, and the same cells drawn
-  at W = 240 and W = 257 points, then mirrored for n = 3 and n = 5. An edge at unit u stands at
+- GRIDS: section 4.1. The cells of n = 2 to 20 on the canvas of 600 units, and the same cells drawn
+  at W = 240 and W = 257 points, then mirrored for n = 3, 5 and 13, and n = 20 at W = 480, the
+  widest the desktop draws (03.12.2026: albums of up to 20). An edge at unit u stands at
   floor(u * W / 600 + 1/2), that is half a point rounds UP (C++ qRound, Java Math.round, Swift
   .toNearestOrAwayFromZero on positive values; NOT Python's round(), which rounds half to even:
   257 * 300 / 600 = 128.5 is 129 here). A side that touches another cell is then inset by 1.
+- SHAPES: section 4.3 (part 2 of task 14). The shape q of a picture from its width and height, and
+  the cells laid out by the shapes of every item, in integers only, so that every client lands on
+  the same edges.
 - NAMES: section 2.5, item 4. Two items of an album never share a name: a later one gets "_2",
   "_3" before its extension, the first suffix that no earlier item has, compared without case
   (the disks of macOS and Windows do not tell "a.jpg" from "A.JPG").
@@ -38,12 +42,15 @@ MAGIC = bytes([0x4B, 0x51, 0x41])  # "KQA"
 VERSION = 0x01
 CAPTION_INDEX = 0xFF
 MIN_COUNT = 2
-MAX_COUNT = 10
+MAX_COUNT = 20
 FLAG_CAPTION = 0x01
 QUIET_MS = 90_000
 CAPTION_WINDOW_MS = 5_000
 CANVAS_WIDTH = 600
 CAPTION_MAX_UTF8 = 1334
+SHAPE_MIN = 500
+SHAPE_MAX = 2000
+SHAPE_ONE_MIN = 1000
 
 
 # ---- tags (section 2.1) ----
@@ -117,7 +124,13 @@ TAG_VECTORS = [
      "file", None),
     ("count-one", "one item is no album", with_byte(with_byte(ITEM_FIRST, 13, 0x01), 14, 0x00).hex().upper(),
      "file", None),
-    ("count-eleven", "more than 10 items", with_byte(ITEM_FIRST, 13, 0x0B).hex().upper(), "file", None),
+    ("count-twenty", "the largest album: index 19 of 20, 7 videos, a caption",
+     make_tag(bytes([0x20] * 8), 19, 20, 7, 0x01, bytes(16)).hex().upper(), "file",
+     {"album": "2020202020202020", "index": 19, "count": 20, "videos": 7, "caption": True}),
+    ("count-eleven", "11 items: an album since 03.12.2026 (an ordinary id before)",
+     with_byte(ITEM_FIRST, 13, 0x0B).hex().upper(), "file",
+     {"album": "0102030405060708", "index": 0, "count": 11, "videos": 1, "caption": True}),
+    ("count-twenty-one", "more than 20 items", with_byte(ITEM_FIRST, 13, 0x15).hex().upper(), "file", None),
     ("videos-over-count", "more videos than items", with_byte(ITEM_FIRST, 14, 0x04).hex().upper(), "file",
      None),
     ("zero-album", "an album id of zeros", (ITEM_FIRST[:4] + bytes(8) + ITEM_FIRST[12:]).hex().upper(),
@@ -134,19 +147,31 @@ TAG_VECTORS = [
 
 # ---- grids (section 4.1) ----
 
+def rows_of(n: int):
+    """
+    How many cells each row holds, top to bottom: 2 is one row of two, 3 one and then two (the rows
+    of section 4.3; the squares of 3 are the big one and two stacked), 4 to 10 rows of two and then
+    three, 11 to 20 rows of three and then four.
+    """
+    assert MIN_COUNT <= n <= MAX_COUNT
+    if n == 2:
+        return [2]
+    if n == 3:
+        return [1, 2]
+    across = 3 if n <= 10 else 4
+    rows = -(-n // across)
+    fewer = across * rows - n
+    return [across - 1] * fewer + [across] * (rows - fewer)
+
+
 def grid_cells(n: int):
     """The cells (x, y, w, h) of n items in index order, and the canvas (600, height), in units."""
     assert MIN_COUNT <= n <= MAX_COUNT
-    if n == 2:
-        return [(0, 0, 300, 300), (300, 0, 300, 300)], (600, 300)
     if n == 3:
         return [(0, 0, 400, 400), (400, 0, 200, 200), (400, 200, 200, 200)], (600, 400)
-    rows = -(-n // 3)
-    of_two = 3 * rows - n
     cells = []
     y = 0
-    for row in range(rows):
-        across = 2 if row < of_two else 3
+    for across in rows_of(n):
         side = CANVAS_WIDTH // across
         for column in range(across):
             cells.append((column * side, y, side, side))
@@ -177,6 +202,30 @@ EXPECTED_GRIDS = {
 }
 
 
+def rows_written(spec):
+    """Cells from rows written as (y, across), as the table of section 4.1 says them for 11 to 20."""
+    cells = []
+    for y, across in spec:
+        side = CANVAS_WIDTH // across
+        cells += [(column * side, y, side, side) for column in range(across)]
+    return cells
+
+
+# Section 4.1, 11 to 20: "three at y 0, four at y 200 and 350" and so on.
+EXPECTED_GRIDS.update({
+    11: (rows_written([(0, 3), (200, 4), (350, 4)]), (600, 500)),
+    12: (rows_written([(0, 4), (150, 4), (300, 4)]), (600, 450)),
+    13: (rows_written([(0, 3), (200, 3), (400, 3), (600, 4)]), (600, 750)),
+    14: (rows_written([(0, 3), (200, 3), (400, 4), (550, 4)]), (600, 700)),
+    15: (rows_written([(0, 3), (200, 4), (350, 4), (500, 4)]), (600, 650)),
+    16: (rows_written([(0, 4), (150, 4), (300, 4), (450, 4)]), (600, 600)),
+    17: (rows_written([(0, 3), (200, 3), (400, 3), (600, 4), (750, 4)]), (600, 900)),
+    18: (rows_written([(0, 3), (200, 3), (400, 4), (550, 4), (700, 4)]), (600, 850)),
+    19: (rows_written([(0, 3), (200, 4), (350, 4), (500, 4), (650, 4)]), (600, 800)),
+    20: (rows_written([(0, 4), (150, 4), (300, 4), (450, 4), (600, 4)]), (600, 750)),
+})
+
+
 def edge(units: int, width: int) -> int:
     """An edge at unit u at width W: floor(u * W / 600 + 1/2), half a point up."""
     return (2 * units * width + CANVAS_WIDTH) // (2 * CANVAS_WIDTH)
@@ -185,6 +234,11 @@ def edge(units: int, width: int) -> int:
 def drawn_cells(n: int, width: int, mirrored: bool):
     """The cells of n at width W in points, as (x, y, w, h) after the gap, and the height."""
     cells, (_, canvas_height) = grid_cells(n)
+    return draw(cells, canvas_height, width, mirrored)
+
+
+def draw(cells, canvas_height: int, width: int, mirrored: bool):
+    """Cells of the canvas at width W in points, as (x, y, w, h) after the gap, and the height."""
     out = []
     for x, y, w, h in cells:
         if mirrored:
@@ -205,7 +259,80 @@ def drawn_cells(n: int, width: int, mirrored: bool):
 
 
 DRAWN = [(n, width, False) for width in (240, 257) for n in range(MIN_COUNT, MAX_COUNT + 1)]
-DRAWN += [(n, width, True) for width in (240, 257) for n in (3, 5)]
+DRAWN += [(n, width, True) for width in (240, 257) for n in (3, 5, 13)]
+DRAWN += [(20, 480, False)]
+
+
+# ---- shapes (section 4.3, part 2 of task 14) ----
+
+def half_up(a: int, b: int) -> int:
+    """a / b + 1/2, rounded down, in integers: floor((2a + b) / 2b)."""
+    return (2 * a + b) // (2 * b)
+
+
+def shape_of(width: int, height: int) -> int:
+    """q of a picture as it is shown: 1000 * w / h, half up, held to 500 to 2000."""
+    return min(SHAPE_MAX, max(SHAPE_MIN, half_up(1000 * width, height)))
+
+
+def shaped_cells(shapes):
+    """The cells (x, y, w, h) of items with these shapes, in index order, and the canvas."""
+    n = len(shapes)
+    cells = []
+    y = 0
+    at = 0
+    for across in rows_of(n):
+        row = list(shapes[at:at + across])
+        at += across
+        if across == 1:
+            row = [min(SHAPE_MAX, max(SHAPE_ONE_MIN, row[0]))]
+        total = sum(row)
+        height = half_up(600_000, total)
+        left = 0
+        so_far = 0
+        for q in row:
+            so_far += q
+            right = half_up(CANVAS_WIDTH * so_far, total)
+            cells.append((left, y, right - left, height))
+            left = right
+        y += height
+    return cells, (CANVAS_WIDTH, y)
+
+
+SHAPE_VECTORS = [
+    # name, width, height, q
+    ("photo-4-3", 4032, 3024, 1333),
+    ("photo-3-4", 3024, 4032, 750),
+    ("video-16-9", 1920, 1080, 1778),
+    ("video-9-16", 1080, 1920, 563),
+    ("held-wide", 3000, 1000, 2000),
+    ("held-tall", 1000, 3000, 500),
+    ("half-up", 2001, 2000, 1001),
+]
+
+MIXED = [1333, 750, 1778, 563, 1000]
+
+SHAPED = [
+    # name, shapes, width to draw at (0: not drawn), mirrored
+    ("two-portraits", [750, 750], 0, False),
+    ("landscape-portrait", [1333, 750], 0, False),
+    ("both-ends-held", [2000, 500], 0, False),
+    ("three-portrait-first", [563, 1333, 1333], 0, False),
+    ("three-landscape-first", [1778, 750, 750], 0, False),
+    ("five-mixed", MIXED, 0, False),
+    ("ten-mixed", MIXED * 2, 0, False),
+    ("twenty-mixed", MIXED * 4, 0, False),
+    ("five-mixed-drawn-mirrored", MIXED, 240, True),
+]
+
+# Worked by hand from section 4.3.
+EXPECTED_SHAPED = {
+    "two-portraits": ([(0, 0, 300, 400), (300, 0, 300, 400)], (600, 400)),
+    "landscape-portrait": ([(0, 0, 384, 288), (384, 0, 216, 288)], (600, 288)),
+    "both-ends-held": ([(0, 0, 480, 240), (480, 0, 120, 240)], (600, 240)),
+    "three-portrait-first": ([(0, 0, 600, 600), (0, 600, 300, 225), (300, 600, 300, 225)], (600, 825)),
+    "three-landscape-first": ([(0, 0, 600, 337), (0, 337, 300, 400), (300, 337, 300, 400)], (600, 737)),
+}
 
 
 # ---- names (section 2.5, item 4) ----
@@ -455,6 +582,23 @@ ASSEMBLY = [
               f(2, "m1", item(A, 1, 2), T0 + 200), f(3, "m2", item(A, 1, 2), T0 + 300)],
      "expect": {"grids": [{"anchor": 0, "cells": [0, 3], "caption": None},
                           {"anchor": 1, "cells": [1, 2], "caption": None}], "hidden": [2, 3]}},
+    {"name": "fifteen-to-a-person", "why": "15 items in a shuffled order and their caption: one album",
+     "chat": "person", "now": T0 + 60_000,
+     "rows": [f(0, "them", item(A, 14, 15), T0)]
+             + [f(1 + i, "them", item(A, i, 15), T0 + 100 * (i + 1)) for i in range(14)]
+             + [x(15, "them", caption_id(A, 15), T0 + 2000)],
+     "expect": {"grids": [{"anchor": 0, "cells": list(range(1, 15)) + [0], "caption": 15}],
+                "hidden": list(range(1, 16))}},
+    {"name": "twenty-in-a-group", "why": "20 items, 7 videos, one sent again under its id, a member "
+     "between them, and the caption 2 s after item 19",
+     "chat": "group", "now": T0 + 60_000,
+     "rows": [f(i, "m1", item(B, i, 20, videos=7), T0 + 1000 * i) for i in range(5)]
+             + [x(5, "m2", "", T0 + 4500)]
+             + [f(i + 1, "m1", item(B, i, 20, videos=7), T0 + 1000 * i) for i in range(5, 20)]
+             + [f(21, "m1", item(B, 5, 20, videos=7), T0 + 25_000),
+                x(22, "m1", "", T0 + 21_000)],
+     "expect": {"grids": [{"anchor": 0, "cells": [0, 1, 2, 3, 4] + list(range(6, 21)), "caption": 22}],
+                "hidden": [1, 2, 3, 4] + list(range(6, 23))}},
 ]
 
 
@@ -473,6 +617,17 @@ def compute():
         cells, height = drawn_cells(n, width, mirrored)
         drawn.append({"n": n, "width": width, "mirrored": mirrored, "height": height,
                       "cells": [list(c) for c in cells]})
+    shapes = [{"name": name, "width": width, "height": height, "q": shape_of(width, height),
+               "expected": q} for name, width, height, q in SHAPE_VECTORS]
+    shaped = []
+    for name, qs, width, mirrored in SHAPED:
+        cells, canvas = shaped_cells(qs)
+        one = {"name": name, "shapes": qs, "cells": [list(c) for c in cells], "canvas": list(canvas)}
+        if width:
+            drawn_shaped, height = draw(cells, canvas[1], width, mirrored)
+            one.update({"width": width, "mirrored": mirrored, "height": height,
+                        "drawn": [list(c) for c in drawn_shaped]})
+        shaped.append(one)
     names = [{"name": name, "names": given, "sent": distinct_names(given), "expected": expected}
              for name, given, expected in NAME_VECTORS]
     bodies = [{"count": count, "videos": videos, "body": album_body(count, videos), "expected": body}
@@ -483,14 +638,16 @@ def compute():
         assembly.append({"name": scenario["name"], "why": scenario["why"], "chat": scenario["chat"],
                          "now": scenario["now"], "rows": scenario["rows"], "result": got,
                          "expected": scenario["expect"]})
-    return {"tags": tags, "grids": grids, "drawn": drawn, "names": names, "bodies": bodies,
-            "assembly": assembly}
+    return {"tags": tags, "grids": grids, "drawn": drawn, "shapes": shapes, "shaped": shaped,
+            "names": names, "bodies": bodies, "assembly": assembly}
 
 
 def public(data):
     """What the tests copy: the derived values, without the expectations they were checked against."""
     out = {"tags": [{k: t[k] for k in ("name", "hex", "where", "read")} for t in data["tags"]],
            "grids": data["grids"], "drawn": data["drawn"],
+           "shapes": [{k: v[k] for k in ("name", "width", "height", "q")} for v in data["shapes"]],
+           "shaped": data["shaped"],
            "names": [{"names": v["names"], "sent": v["sent"]} for v in data["names"]],
            "bodies": [{k: v[k] for k in ("count", "videos", "body")} for v in data["bodies"]],
            "assembly": [dict({k: a[k] for k in ("name", "chat", "now", "rows")}, result=a["result"])
@@ -505,7 +662,7 @@ def digest(data) -> str:
 
 # Frozen. A change to any value above changes it: regenerate it in the same commit as the change to
 # DESIGN-media-albums.md that calls for it.
-EXPECTED_DIGEST = "28e3c021e19856c323ac460e938a6c5b3c751fc9c679a80932af1e9a17465839"
+EXPECTED_DIGEST = "3f7bbf338699804ae742a9edfe9281e767143439ed1d64ac8f7b49ce13e3eb7c"
 
 
 def check(data) -> int:
@@ -521,6 +678,27 @@ def check(data) -> int:
         for x0, y0, w, h in d["cells"]:
             if w <= 0 or h <= 0 or x0 < 0 or y0 < 0 or x0 + w > d["width"] or y0 + h > d["height"]:
                 bad.append(f"drawn {d}: a cell outside the canvas")
+    for v in data["shapes"]:
+        if v["q"] != v["expected"]:
+            bad.append(f"shape {v['name']}: {v['q']}, expected {v['expected']}")
+    for v in data["shaped"]:
+        cells = [tuple(c) for c in v["cells"]]
+        canvas = tuple(v["canvas"])
+        if v["name"] in EXPECTED_SHAPED and (cells, canvas) != EXPECTED_SHAPED[v["name"]]:
+            bad.append(f"shaped {v['name']}: {cells} {canvas}")
+        # Every row fills the canvas from edge to edge, and the rows stand one under the other.
+        rows = {}
+        for x0, y0, w, h in cells:
+            rows.setdefault(y0, []).append((x0, w, h))
+        bottom = 0
+        for y0 in sorted(rows):
+            row = sorted(rows[y0])
+            if y0 != bottom or row[0][0] != 0 or sum(w for _, w, _ in row) != CANVAS_WIDTH \
+                    or len({h for _, _, h in row}) != 1:
+                bad.append(f"shaped {v['name']}: row at {y0} does not fill the canvas")
+            bottom = y0 + row[0][2]
+        if bottom != canvas[1] or len(cells) != len(v["shapes"]):
+            bad.append(f"shaped {v['name']}: canvas {canvas}, rows end at {bottom}")
     for v in data["names"]:
         if v["sent"] != v["expected"]:
             bad.append(f"names {v['name']}: {v['sent']}, expected {v['expected']}")
@@ -537,8 +715,9 @@ def check(data) -> int:
         bad.append(f"digest: expected {EXPECTED_DIGEST}, actual {actual}")
     for line in bad:
         print("MISMATCH", line)
-    total = (len(data["tags"]) + len(EXPECTED_GRIDS) + len(data["drawn"]) + len(data["names"])
-             + len(data["bodies"]) + len(data["assembly"]) + 1)
+    total = (len(data["tags"]) + len(EXPECTED_GRIDS) + len(data["drawn"]) + len(data["shapes"])
+             + len(data["shaped"]) + len(data["names"]) + len(data["bodies"]) + len(data["assembly"])
+             + 1)
     print(f"\n{total - len(bad)}/{total} checks match")
     return 1 if bad else 0
 
@@ -558,6 +737,10 @@ def main():
         print(f"{t['name']:<20} {t['where']:<5} {said}")
     for d in data["drawn"]:
         print(f"n={d['n']:<2} W={d['width']} {'mirrored ' if d['mirrored'] else ''}h={d['height']} {d['cells']}")
+    for v in data["shapes"]:
+        print(f"shape {v['name']:<12} {v['width']}x{v['height']} q={v['q']}")
+    for v in data["shaped"]:
+        print(f"shaped {v['name']:<26} canvas={v['canvas']} {v['cells']}")
     for a in data["assembly"]:
         print(f"{a['name']:<28} {a['result']}")
     print(f"digest {digest(data)}")

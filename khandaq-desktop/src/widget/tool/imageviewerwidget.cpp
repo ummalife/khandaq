@@ -4,21 +4,31 @@
 
 #include "imageviewerwidget.h"
 
+#include "src/model/air/airfilesteps.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airvideoframe.h"
 #include "src/widget/air/airstrings.h"
 
 #include <QApplication>
+#include <QDebug>
 #include <QDesktopServices>
+#include <QDir>
+#include <QFile>
+#include <QFileDialog>
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QImageReader>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QMouseEvent>
+#include <QPushButton>
+#include <QStandardPaths>
 #include <QUrl>
 #include <QVBoxLayout>
 #include <QWheelEvent>
+#include <QtConcurrent/QtConcurrentRun>
+
+#include <tuple>
 
 namespace {
 /** KHANDAQ (30.11.2026): the words over and under an album's item: white on the black ground. */
@@ -103,9 +113,67 @@ ImageViewerWidget::ImageViewerWidget(const QStringList& paths, int current_, con
     layout->addWidget(imageLabel, 1);
     layout->addWidget(words);
 
+    // KHANDAQ (task 14, 03.12.2026): Save of the item shown, at the top end corner.
+    save = new QPushButton(AirStrings::text(AirStrings::Text::AlbumSaveItem), this);
+    save->setAccessibleName(save->text());
+    save->setCursor(Qt::PointingHandCursor);
+    save->setStyleSheet(QStringLiteral(
+        "QPushButton { color: white; background: transparent; border: none; padding: 12px; }"));
+    save->adjustSize();
+    connect(save, &QPushButton::clicked, this, &ImageViewerWidget::saveShown);
+
     showFullScreen();
     showItem(current);
+    placeSave();
     opened.start();
+}
+
+QString ImageViewerWidget::shownPath() const
+{
+    return current >= 0 && current < items.size() ? items.at(current) : QString();
+}
+
+QFuture<bool> ImageViewerWidget::saveShownAs(const QString& target) const
+{
+    const QString path = shownPath();
+    // On the threads of the files of the user, as Save all goes: a video may be large.
+    return QtConcurrent::run(&Air::fileReads(), [path, target] {
+        if (path.isEmpty() || target.isEmpty()
+            || (QFileInfo::exists(target) && !QFile::remove(target))) {
+            return false;
+        }
+        const bool copied = QFile::copy(path, target);
+        if (!copied) {
+            qWarning() << "The viewer of an album could not save the item shown";
+        }
+        return copied;
+    });
+}
+
+void ImageViewerWidget::saveShown()
+{
+    const QString path = shownPath();
+    if (path.isEmpty()) {
+        return;
+    }
+    const QString downloads = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
+    const QDir start(downloads.isEmpty() ? QDir::homePath() : downloads);
+    const QString target =
+        QFileDialog::getSaveFileName(this, AirStrings::text(AirStrings::Text::AlbumSaveItem),
+                                     start.filePath(QFileInfo(path).fileName()));
+    if (!target.isEmpty()) {
+        std::ignore = saveShownAs(target);
+    }
+}
+
+void ImageViewerWidget::placeSave()
+{
+    if (!save) {
+        return;
+    }
+    const int x = layoutDirection() == Qt::RightToLeft ? 0 : width() - save->width();
+    save->move(qMax(0, x), 0);
+    save->raise();
 }
 
 void ImageViewerWidget::showItem(int index)
@@ -211,6 +279,8 @@ void ImageViewerWidget::keyPressEvent(QKeyEvent* event)
     const bool rightToLeft = layoutDirection() == Qt::RightToLeft;
     if (event->key() == Qt::Key_Escape) {
         close();
+    } else if (save && event->matches(QKeySequence::Save)) {
+        saveShown();
     } else if (!items.isEmpty() && event->key() == Qt::Key_Right) {
         page(rightToLeft ? -1 : 1);
     } else if (!items.isEmpty() && event->key() == Qt::Key_Left) {
@@ -224,4 +294,5 @@ void ImageViewerWidget::resizeEvent(QResizeEvent* event)
 {
     QDialog::resizeEvent(event);
     applyZoom();
+    placeSave();
 }

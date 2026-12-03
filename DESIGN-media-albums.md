@@ -3,7 +3,10 @@
 The owner's request of 30.11.2026, for every client: "Make it possible to choose and send a group of
 photos at once: now a photo can only be sent one at a time. Do it as Telegram does."
 
-**Status:** contract only. No client sends or reads anything described here yet.
+**Status:** albums of 2 to 10 are in every client: the desktop since 0.2.95 (#451), Android since
+0.2.97 (#485), iOS since 143030, 1.4.34 (#507). Albums of up to 20, the counter, the progress of the
+whole album, Send again of one item in a group, Share from other apps (the owner's task 14,
+03.12.2026, §8.1) and the shapes of §4.3: contract only, no client yet.
 **Clients:** iOS (`khandaq-ios`), Android (`khandaq-android-trifa/android-refimpl-app`), desktop
 (`khandaq-desktop`), in one wave.
 
@@ -93,9 +96,17 @@ display hint (`OCTMessageAbstract.isCaption`, never sent). When the caption goes
 
 ### 1.1 Choosing and sending
 
-- The attach sheet and the system picker take **up to 10 photos and videos** in a direct chat and in
-  a group. Documents, voice notes and locations are never part of an album. The 11th is refused with
-  "Up to 10 photos and videos at once".
+- The attach sheet and the system picker take **up to 20 photos and videos**, in any mix, in a
+  direct chat and in a group. Photos and videos shared from another app (the system's Share, on
+  Android `ShareActivity`, on iOS the share extension) go the same way: into the preview, and from
+  there as an album; the share extension takes 20 too. Today they go without the preview, each a
+  file of its own without a tag (`ShareActivity.java:502-529`, `MediaSendPreviewHelper.java:418-429,
+  450-455`; `ActiveSessionCoordinator.swift:1717-1731`, `shareextension/Info.plist:33-38`).
+  Documents, voice notes and locations are never part of an album. The 21st is refused with "Up to
+  20 photos and videos at once"; nothing picked is dropped without that word (a paste of more than
+  20 too).
+- **A counter** says how many are chosen, "Chosen: 7 of 20": on the attach sheet while it has a
+  choice, and over the preview's strip. The system picker shows its own where the system has one.
 - The preview shows them in the order they were picked: the pager, and the strip of thumbnails under
   it. In the strip a thumbnail is dragged to a new place; the item on screen has a remove control; Add
   stays while there is room. Removing the last item closes the preview with nothing sent.
@@ -121,6 +132,16 @@ display hint (`OCTMessageAbstract.isCaption`, never sent). When the caption goes
   after 90 s without anything of it moving, the grid is drawn for the items that are here, and an item
   that comes later takes its place again.
 - The sender sees the album at once, each cell with its own progress, the caption under it.
+- **The progress of the whole album** stands over the grid's bottom, besides each cell's own:
+  - an album of ours while it goes: "Sending: 7 of 20, 43%", the items that went whole of count and
+    the bytes that went of the bytes of all its items, rounded down, with one bar of that percent;
+  - an album that comes while anything of it moves (§2.6): "Received: 7 of 20", the items here whole;
+  - it goes away once every item went, came or stopped; "Not sent: 2" stays while items of ours
+    failed, until they are sent again or deleted.
+- **Send again of one item.** A cell whose item failed says "Not sent"; a tap on it, or Send again in
+  the viewer on it, sends that item alone again, under its own id (§2.5, item 2), in a direct chat
+  and in a group. The album's menu has "Send again" for every item that failed. An item that went is
+  never sent again, and the item keeps its cell: the grid stays one entry.
 
 ### 1.3 The viewer
 
@@ -132,8 +153,8 @@ through the chat's other media past the album's ends, as it does now.
 
 | from | Reply | Forward (phones) | Delete | React | also |
 |---|---|---|---|---|---|
-| the album's long-press menu | the album | the album | the album | the album | Copy caption, Save all, Download all |
-| the viewer, on the item shown | this item | this item | this item | this item | Save |
+| the album's long-press menu | the album | the album | the album | the album | Copy caption, Save all, Download all, Send again (items of ours that failed) |
+| the viewer, on the item shown | this item | this item | this item | this item | Save, Send again (an item of ours that failed) |
 
 What each does on the wire is in §5. Deleting items down to one leaves a photo with the caption;
 deleting the last deletes the caption too.
@@ -146,12 +167,26 @@ rules.
 | what | en | ru |
 |---|---|---|
 | the switch | Group | Группировать |
-| the 11th item | Up to 10 photos and videos at once | Не больше 10 фото и видео за раз |
+| the 11th item (before 03.12.2026) | Up to 10 photos and videos at once | Не больше 10 фото и видео за раз |
 | a caption past the limit | The caption is too long: shorten it | Подпись слишком длинная: сократите её |
 | the album (%1 what it holds) | Album: %1 | Альбом: %1 |
 | what it holds | %1 photos / %1 videos / %1 photos, %2 videos | %1 фото / %1 видео / %1 фото, %2 видео |
 | the viewer's counter | %1 of %2 | %1 из %2 |
-| menu | Download all / Save all / Copy caption | Скачать все / Сохранить все / Копировать подпись |
+| menu | Download all / Save all / Copy caption / Send again | Скачать все / Сохранить все / Копировать подпись / Отправить снова |
+
+The strings of task 14 (03.12.2026) in the four languages every client has (en, ru, ar, zh-Hans: the
+desktop `translations/{ru,ar,zh_CN}.ts`, Android `values{,-ru,-ar,-zh-rCN}`, iOS
+`{en,ru,ar,zh}.lproj`). They replace the 11th item above. In Arabic a count of 11 and more takes the
+singular noun, so the 21st item says "صورة" where the 11th said "صور".
+
+| what | en | ru | ar | zh-Hans |
+|---|---|---|---|---|
+| the 21st item | Up to 20 photos and videos at once | Не больше 20 фото и видео за раз | حتى 20 صورة ومقطع فيديو في المرة الواحدة | 一次最多 20 张照片和视频 |
+| the counter (%1 chosen, %2 the limit) | Chosen: %1 of %2 | Выбрано: %1 из %2 | المحدد: %1 من %2 | 已选：%1 / %2 |
+| the progress of an album of ours (%3 a percent) | Sending: %1 of %2, %3% | Отправка: %1 из %2, %3% | جارٍ الإرسال: %1 من %2، %3% | 正在发送：%1 / %2，%3% |
+| the progress of an album that comes | Received: %1 of %2 | Получено: %1 из %2 | تم الاستلام: %1 من %2 | 已接收：%1 / %2 |
+| items of the album that failed | Not sent: %1 | Не отправлено: %1 | لم يُرسل: %1 | 未发送：%1 |
+| Send again (menu, viewer) | Send again | Отправить снова | الإرسال مجددًا | 重新发送 |
 
 ## 2. The wire
 
@@ -165,15 +200,27 @@ rules.
 | 3 | 1 | version `01` |
 | 4 | 8 | album id: random, the same for every item and the caption; never all zero |
 | 12 | 1 | index: `00` to count minus 1 for an item; `FF` for the caption (§2.3) |
-| 13 | 1 | count: `02` to `0A` |
+| 13 | 1 | count: `02` to `14` (2 to 20) |
 | 14 | 1 | videos: how many of the items are videos, `00` to count |
 | 15 | 1 | flags: bit 0, the album has a caption; bits 1 to 7 are 0 when sent and ignored when read |
 | 16 | 16 | random, made anew for each item and for the caption |
 
 **Reading.** 32 bytes are an album tag when bytes 0 to 3 are `4B 51 41 01`, the album id is not all
-zero, count is 2 to 10, videos is at most count, and index is below count (an item) or `FF` (a
+zero, count is 2 to 20, videos is at most count, and index is below count (an item) or `FF` (a
 caption). Anything else is an ordinary id, and its file or text is shown as today. A tag of another
 version is an ordinary id here: a later version comes with its own rules.
+
+**Count 11 to 20** (03.12.2026) stays version 1. A client made before it reads count 2 to 10 only
+(the desktop from 0.2.95, Android from 0.2.97 and iOS from 143030, up to the release that brings
+20): an album of 11 to 20 is an ordinary id there, so it shows those items one by one and the
+caption as a text, exactly as a client without albums shows any album (§2.7). Nothing is lost: every
+item and the caption arrive. Why not version 2: a client that reads version 1 only would then show
+every album of a new sender one by one, 2 to 10 included, while with version 1 the albums of up to
+10, which are most of them, stay albums there; and nothing in the 32 bytes changes its place, so a
+reader of version 1 needs no other rule than the larger count. Why not two albums of up to 10 for an
+old client: the two would need a link that every new client reads and a caption that belongs to one
+of them, for a client that is a few days old and updates itself (Play, TestFlight) or by its Update
+button (the desktop).
 
 A random id is read as a tag once in 2^32 files at most, and then only as an album of which one item
 came: after 90 s it is drawn as that one photo (§2.6).
@@ -241,7 +288,11 @@ same id (§2.5), is already stored by every client (§3), and costs no byte on t
 2. Each item's id is its tag, made when its row is written, and the same id goes with every offer,
    retry and resume of that file: Android already reuses the first id (`HelperFiletransfer.java:1279-1293`),
    iOS keeps `fileIdHex` for a retry (`OCTSubmanagerFilesImpl.m:597`), the desktop passes the old id to
-   Send again.
+   Send again. **In a group too**, Send again of one item offers it under the same id, with the same
+   name: a member who has it drops the copy by its id (§0.3, item 3), one who has not gets it, and
+   the item stays in its cell. Today iOS makes a new id there (`sendFileAgain`,
+   `OCTSubmanagerGroupsImpl.m:1405-1437, 1507-1510`), so the item leaves its album as a file of its
+   own, and the desktop offers no Send again in a group (`chatlog/content/filetransferwidget.cpp:1344`).
 3. Items are offered in index order. In a group they go through the group's file queue one after
    another, the small ones too (today the desktop sends a small file at once, `core/core.cpp:4725-4728`).
    Receivers never count on that order.
@@ -282,6 +333,7 @@ same id (§2.5), is already stored by every client (§3), and costs no byte on t
 | new, "Group" off | any | as today |
 | old | new | as today: no id is a tag |
 | new, relayed by any member (`0x03`) | new | the album; in a group the caption by the rule of §2.3 |
+| new, 11 to 20 items | new, made before 20 (§2.1) | the items one by one and the caption as a text |
 
 No packet is new, so nothing is dropped by an old client and toxcore's resend list (#406) does not
 change.
@@ -321,7 +373,11 @@ square and shows its item cropped to fill it.
 - 3: one big square on the left, two small ones stacked on the right.
 - 4 to 10: `r = ceil(n / 3)` rows; the first `t = 3r - n` rows hold two cells, the others three. So
   4 = 2+2, 5 = 2+3, 6 = 3+3, 7 = 2+2+3, 8 = 2+3+3, 9 = 3+3+3, 10 = 2+2+3+3.
-- A row of two has cells of 300, a row of three cells of 200.
+- 11 to 20: `r = ceil(n / 4)` rows; the first `t = 4r - n` rows hold three cells, the others four.
+  So 11 = 3+4+4, 12 = 4+4+4, 13 = 3+3+3+4, 14 = 3+3+4+4, 15 = 3+4+4+4, 16 = 4+4+4+4,
+  17 = 3+3+3+4+4, 18 = 3+3+4+4+4, 19 = 3+4+4+4+4, 20 = 4+4+4+4+4. Rows of four keep 20 at 750 units
+  high; the rule of 4 to 10 would make it 1500 (one row of two, six of three).
+- A row of two has cells of 300, a row of three cells of 200, a row of four cells of 150.
 
 Cells (`x, y, w, h`) in index order, and the canvas:
 
@@ -336,17 +392,33 @@ Cells (`x, y, w, h`) in index order, and the canvas:
 | 8 | two at `y` 0, three at `y` 300 and 500 | 600 x 700 |
 | 9 | three at `y` 0, 200 and 400 | 600 x 600 |
 | 10 | two at `y` 0 and 300, three at `y` 600 and 800 | 600 x 1000 |
+| 11 | three at `y` 0, four at `y` 200 and 350 | 600 x 500 |
+| 12 | four at `y` 0, 150 and 300 | 600 x 450 |
+| 13 | three at `y` 0, 200 and 400, four at `y` 600 | 600 x 750 |
+| 14 | three at `y` 0 and 200, four at `y` 400 and 550 | 600 x 700 |
+| 15 | three at `y` 0, four at `y` 200, 350 and 500 | 600 x 650 |
+| 16 | four at `y` 0, 150, 300 and 450 | 600 x 600 |
+| 17 | three at `y` 0, 200 and 400, four at `y` 600 and 750 | 600 x 900 |
+| 18 | three at `y` 0 and 200, four at `y` 400, 550 and 700 | 600 x 850 |
+| 19 | three at `y` 0, four at `y` 200, 350, 500 and 650 | 600 x 800 |
+| 20 | four at `y` 0, 150, 300, 450 and 600 | 600 x 750 |
 
 Drawn at width `W`: an edge at unit `u` stands at `round(u * W / 600)`, edges and not sizes, so that
 neighbours meet without a seam; then each cell is inset by 1 point (pt, dp, px) on every side that
 touches another cell, for a gap of 2. The outer corners take the bubble's radius. In Arabic the grid
 is mirrored: `x` becomes `600 - x - w`. `W` is the width of a single photo today: 240 pt on iOS
-(`LoadingImageView.swift:131-143`), the box of `FileTransferWidget` on the desktop (240,
-`chatlog/content/filetransferwidget.cpp:76-81`), `ChatBubbleUiHelper.media_thumb_max_w_px` on Android
-(`MessageListHolder_file_incoming_state_cancel.java:358`).
+(`LoadingImageView.swift:131-143`), `ChatBubbleUiHelper.media_thumb_max_w_px` on Android
+(`MessageListHolder_file_incoming_state_cancel.java:358`, at most 300 dp).
+
+**On the desktop `W` follows the width of the conversation** (03.12.2026; it was the 240 px box of
+`FileTransferWidget`, `chatlog/content/filetransferwidget.cpp:76-81`): the widest a bubble may be
+there (`AirBubble::widestOf`, which gives four fifths of the column, at most 520 px at the standard
+text size), but at most 480 px, and the grid is laid out again whenever the window changes its
+width. A window narrower than 240 px of bubble shrinks the grid with it, as today.
 
 Telegram also looks at the photos' shapes; this grid does not, so it needs nothing on the wire and
-never moves when an item comes (§10, question 2).
+never moves when an item comes. The shapes come in a second step, from the pictures each client
+holds (§4.3).
 
 ### 4.2 On each client
 
@@ -366,6 +438,32 @@ never moves when an item comes (§10, question 2).
   draw nothing, since others may have written between them in a group. Today a caption is a line of its
   own in its photo's run (`model/air/airmedia.h:86-92`); in an album its reply and copy are the album's
   (§1.4).
+
+### 4.3 Proportions (task 14, part 2)
+
+The owner asked for a grid laid out by the number of items, their shapes and the width of the
+chat. Part 1 is §4.1: the number and the width. Part 2 adds the shapes, with nothing on the wire:
+each client reads them from the pictures it holds, and all of them lay out the same way because
+the rule and its arithmetic are the same, frozen in the vectors (§7).
+
+- **A cell's shape** is `q = round(1000 * w / h)` of the picture the cell shows, as it is shown
+  (a photo after its EXIF orientation, a video's first frame after its rotation), held to 500 to
+  2000 (from 1:2 to 2:1); a picture held to it is cropped to the middle.
+- **When.** While any cell of the grid has no picture yet (an item not here, one waiting for
+  Accept, one still coming), the grid is that of §4.1. Once every cell has its picture, the grid
+  is laid out once by the rule below, and stays so. The sender has every picture at Send, so its
+  album has its shapes at once. An album drawn for the items that are here (§2.6) takes their
+  shapes once they all have pictures; an item that comes later draws §4.1 again until its picture
+  is here. Nothing is stored: after a restart the same pictures give the same grid.
+- **Rows** hold as many cells as in §4.1: 2 = one row of two; 3 = one, then two (instead of the big
+  square); 4 to 10 rows of two, then three; 11 to 20 rows of three, then four. A row of one cell
+  holds its `q` to 1000 to 2000, so it is never taller than it is wide.
+- **A row** of the cells with shapes `q1 .. qk`, `S = q1 + .. + qk`, is `floor(600000 / S + 1/2)`
+  units high, and the edge after its `m`-th cell stands at `floor(600 * (q1 + .. + qm) / S + 1/2)`;
+  all of it in integers, `floor((2 * a + b) / (2 * b))` for `a / b + 1/2`. Rows stand one under the
+  other from `y = 0`; the canvas is 600 by the sum of their heights.
+- Drawn at `W` as §4.1 draws its cells: the edges at `W`, the gap of 2, mirrored in Arabic, the
+  outer corners of the bubble.
 
 ## 5. Reply, forward, delete, reactions, unread, notifications
 
@@ -425,12 +523,14 @@ photos, and those show on the album.
   | field | type | meaning |
   |---|---|---|
   | `al` | string | the album id, 16 lowercase hex |
-  | `an` | int | count, 2 to 10 |
+  | `an` | int | count, 2 to 20 |
   | `av` | int | videos, 0 to `an` |
   | `ac` | string, optional | the caption, first 140 characters, cut as `b` is cut |
 
 - The receiver shows `📷 Album: %1` (or 🎬, as §5.5) and `ac` on the next line; an old one shows
-  "📷 Photo". The app skips its own notification for every row of an album whose `al` a delivered
+  "📷 Photo", as one made before 20 does for `an` over 10 (`OCTPushPreview.m:806`,
+  `pushextension/PushPreviewContent.swift:127`, `PushPreviewPayload.java:509` read 2 to 10 today).
+  The app skips its own notification for every row of an album whose `al` a delivered
   notification carries: iOS copies `al` to `userInfo["khq_al"]`, Android keeps `al:` + the album id
   with the event keys it remembers for 30 minutes (`PushPreviewSeen.java`).
 
@@ -444,11 +544,12 @@ Arabic and Chinese follow the same table in each client's wording, with its plur
 
 ## 6. Limits and traffic
 
-- **2 to 10 items**, photos and videos only.
+- **2 to 20 items**, photos and videos only, in any mix.
 - **Each item** within the limits of a file today: 200 MB (`TRIFAGlobals.java:142-143`,
   `AirFileEntry.swift:178-187`, `core/khandaqlimits.h:7`), prepared as each client prepares a photo or
   a video today (§0.1; iOS video transcoding in `VideoSendPreprocessor.swift`). No limit of its own on
-  the album; in a group its items go one after another, so the preview shows the total size.
+  the album; in a group its items go one after another, so the preview shows the total size. Twenty
+  photos of 4 MB are 80 MB to every member of a group (§10, question 3).
 - **The caption** fits one message: at most 1334 bytes of UTF-8, `TOX_MSGV3_MAX_MESSAGE_LENGTH`
   (`khandaq-desktop/buildscripts/toxcore/toxcore/tox.h:312`, 1372 less the 38 of the trailer), so
   that it never goes in parts, each of which would get an id of its own
@@ -470,10 +571,12 @@ use the same values.
 | `caption` | `4B514101 0102030405060708 FF 03 01 01 C0C1C2C3C4C5C6C7C8C9CACBCCCDCECF` | the caption of that album (a text only) |
 | `flags-unknown-bits` | as `item-first` with flags `81` | as `item-first`: bits 1 to 7 ignored |
 | `count-ten` | `4B514101 FFFFFFFFFFFFFFFF 09 0A 0A 00` + 16 x `00` | index 9 of 10, all videos, no caption |
+| `count-twenty` | `4B514101 2020202020202020 13 14 07 01` + 16 x `00` | index 19 of 20, 7 videos, caption |
 | `lowercase` | `item-first` in lowercase hex | as `item-first` |
 | `index-equals-count` | as `item-first` with index `03` | ordinary id |
 | `count-one` | count `01`, index `00` | ordinary id |
-| `count-eleven` | count `0B` | ordinary id |
+| `count-eleven` | count `0B` | as `item-first` with count 11 (an ordinary id before 03.12.2026) |
+| `count-twenty-one` | count `15` | ordinary id |
 | `videos-over-count` | videos `04` with count `03` | ordinary id |
 | `zero-album` | album id `0000000000000000` | ordinary id |
 | `version-two` | `4B514102` + the rest of `item-first` | ordinary id |
@@ -482,15 +585,22 @@ use the same values.
 | `random` | 32 x `5A` | ordinary id |
 | `short` | the first 31 bytes of `item-first` | ordinary id |
 
-**Grids:** the table of §4.1 for n = 2 to 10, the edges at `W` = 240 and `W` = 257 (rounding), and the
-mirrored cells of n = 3 and n = 5.
+**Grids:** the table of §4.1 for n = 2 to 20, the edges at `W` = 240 and `W` = 257 (rounding), the
+mirrored cells of n = 3, 5 and 13, and n = 20 at `W` = 480 (the widest on the desktop).
+
+**Shapes** (§4.3): `q` of a picture's width and height (a landscape and a portrait photo, a video of
+16:9 and of 9:16, both ends held, a half that rounds up); and the cells and canvas laid out by shapes
+for two portraits, a landscape and a portrait, both ends held, 3 with a portrait first and with a
+landscape first, 5, 10 and 20 of mixed shapes, and 5 mirrored at `W` = 240.
 
 **Assembly**, on each client against its own storage: items in the order 2, 0, 1; the same item twice;
 two ids on one index; an item with another count; nothing for 90 s, then the late item; a caption to a
 person before its items, and one whose album never comes; a group caption with another item of the
 album between it and item count minus 1; a text after an album without the caption flag; relayed
-rows. **Sending:** the ids carry the tag and stay the same across a retry and a restart; the order;
-the caption's msgV3 id; one wake; distinct names.
+rows; 15 items to a person in a shuffled order with their caption; 20 of them in a group, 7 videos,
+one of them sent again under its id, and the caption. **Sending:** the ids carry the tag and stay the
+same across a retry and a restart, Send again of one item in a group included; the order; the
+caption's msgV3 id; one wake; distinct names; 20 go as an album and the 21st is refused.
 
 ## 8. What each client changes
 
@@ -552,6 +662,72 @@ the caption's msgV3 id; one wake; distinct names.
   `widget/air/airstrings.cpp:1540-1567`, the alerts (`widget/widget.cpp:2865-2870, 3976-3980`,
   `model/notificationgenerator.cpp:206-240`).
 
+### 8.1 Task 14 (03.12.2026): 20, the counter, the progress, Send again, Share
+
+Paths as in master `a5d4119e`.
+
+**Every client:** the count of the tag 2 to 20 (§2.1) wherever it is read, the grid of 11 to 20
+(§4.1), `an` 2 to 20 (§5.6), "Up to 20 photos and videos at once" in every language (§1.5), the
+vectors (§7). The constant that reads the tag and the one that lays the grid out stay one constant:
+an album the grid cannot lay out would be drawn with fewer cells than items
+(`MediaAlbumUi.java:991-998` reads a cell for every child).
+
+**Android**
+
+- 20: `MediaAlbum.MAX_COUNT` (`MediaAlbum.java:33`: `readTag` 124, `gridCells` 216, `plan` 371),
+  `MediaAlbumSend.java:55-56, 82`, `MediaSendPreviewHelper.java:64, 133` (the picker and Add),
+  `MediaSendPreviewActivity.java:330-331, 363`, `MediaGridAdapter.java:149`,
+  `PushPreviewPayload.java:509`, `res/values{,-ru,-ar,-zh-rCN}/strings_album.xml:6`. Before
+  Android 13 the document picker has no limit (`MediaSendPreviewHelper.java:89-95`): the preview
+  takes the first 20 and says why.
+- The counter: on the sheet (`MediaGridAdapter.java:134-149`, today a check mark and "Send (N)")
+  and over the preview's strip (`MediaSendPreviewActivity.java:720`, today "3 / 7").
+- Share: `ShareActivity.java:502-529` opens the preview for photos and videos, as the sheet does.
+- The progress: `MediaAlbumUi.java:1212-1233` (today a percent per cell, the file's bar hidden for
+  an album at 795-796).
+- Send again of one item keeps its id already, in both chats (`HelperFiletransfer.java:4594-4610`,
+  `HelperGroup.java:8300-8311, 7731-7751`).
+
+**iOS**
+
+- 20: `MediaAlbum.maxCount` (`MediaAlbum.swift:19`: `readTag` 87, `makeTag` 110, `gridCells` 150,
+  `plan` 249), `ChatInputViewManager.mediaPerSendLimit` (`ChatInputViewManager.swift:29`),
+  `MediaSendPreviewController.swift:104, 110, 434-448, 595`, `OCTPushPreview.m:806`,
+  `pushextension/PushPreviewContent.swift:127`, `shareextension/Info.plist:33-38`,
+  `media_album_limit` in `en`, `ru`, `ar`, `zh` `Localizable.strings`.
+- The counter: the picker numbers what is chosen (`PHPickerConfiguration.selection = .ordered`,
+  `VideoSendPreprocessor.swift:576-588`); the preview's strip says "Chosen: 7 of 20"
+  (`MediaSendPreviewController.swift:499-503`). A paste of more than 20 into a group says why
+  instead of cutting quietly (`ChatGroupInputViewManager.swift:64`).
+- Share: the share extension hands photos and videos to the preview of the chat chosen, as an
+  album (`ActiveSessionCoordinator.swift:1717-1731`).
+- The progress: `ChatAlbumCell.swift:147-162, 349-354`.
+- Send again of one item in a group under its id: `sendFileAgain`
+  (`ChatGroupController.swift:1819-1824, 1984-1995`, `OCTSubmanagerGroupsImpl.m:1405-1437`) takes
+  the row's `groupMsgIdHashHex` instead of a new one (`:1507-1510`), and so does Retry after a video
+  that could not be prepared (`ChatInputViewManager.swift:754-758`,
+  `ChatGroupInputViewManager.swift:579, 630, 646-650`).
+
+**Desktop**
+
+- 20: `Air::Album::maxCount` (`model/air/airalbum.h`), `OutgoingAlbum`
+  (`chatlog/content/filetransferwidget.cpp:2170-2173, 2372-2389`), `AirStrings::Text::AlbumTooMany`
+  (`widget/air/airstrings.cpp:1180`) and its translations.
+- The counter: over the tiles of `OutgoingAlbum`, "Chosen: 7 of 20" (today only the dialog's title
+  "Send 7 files?").
+- The width: `AirAlbumGrid::gridWidth` and `drawnWidth` (`chatlog/content/airalbumgrid.cpp:427-430`)
+  follow §4.1, and the line lays the album out again as the window changes its width.
+- The progress: on `AirAlbumGrid`, from the cells' `ToxFile::progress`.
+- Send again of one item in a group: `FileTransferWidget` offers it for a group file of ours that
+  failed (`canSendAgain` has `!group`, `chatlog/content/filetransferwidget.cpp:1344`), and it goes
+  through `Core::queueGroupAlbumItem` under the row's id (`core/core.h:486-493`), the album's menu
+  for every item that failed (`widget/form/genericchatformmenu.cpp:755-815`).
+- Save of one item in the viewer (`widget/tool/imageviewerwidget.cpp`), as Save all saves the album
+  (`widget/form/genericchatformmenu.cpp:803, 862`).
+
+**Part 2, shapes (§4.3)**, on all three after part 1: `gridCells` and `drawnCells` of each client
+take the shapes, and the grid reads them from the pictures it already loads for its cells.
+
 ## 9. Rollout
 
 1. **The contract:** this document and `media_album_vectors.py`.
@@ -574,8 +750,10 @@ on some receivers and a row of photos on others.
    last item after the caption (a BEGIN sent again to one who came later) sees the caption apart, as
    today. Recommendation: not in this wave; add it only if mispaired captions show up, with its place
    in toxcore's resend list.
-2. **Telegram's shapes.** Telegram lays out by the photos' proportions. That needs each item's width
-   and height before the items come, that is a version 2 of the tag. Recommendation: squares now.
+2. **Telegram's shapes.** Telegram lays out by the photos' proportions. Before the items come that
+   needs each item's width and height on the wire, a version 2 of the tag, which every client of
+   version 1 would read as no album. Decided 03.12.2026: the shapes from the pictures each client
+   holds, one layout once every picture is here (§4.3), as part 2 of task 14.
 3. **Photos to groups are sent full size by Android and the desktop**, 1600 px and 900 KB by iOS. Ten
    photos of 4 MB go to every member. Recommendation: in this wave "as today"; then the same
    preparation on all three for groups (the desktop has the function, unused).

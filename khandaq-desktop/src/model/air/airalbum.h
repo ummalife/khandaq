@@ -19,6 +19,7 @@
 
 #pragma once
 
+#include "src/core/toxfile.h"
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airmessagemarks.h"
 
@@ -42,9 +43,12 @@
 namespace Air {
 namespace Album {
 
-/** An album holds 2 to 10 items (section 6). */
+/**
+ * An album holds 2 to 20 items (section 6). KHANDAQ (task 14, 03.12.2026): 20, it was 10; the tag
+ * reads, the grid lays out and a Send makes one album of as many as this, all one constant.
+ */
 constexpr int minCount = 2;
-constexpr int maxCount = 10;
+constexpr int maxCount = 20;
 /** How long nothing of an album may move before it is drawn for the items that are here. */
 constexpr qint64 quietMs = 90000;
 /**
@@ -86,7 +90,7 @@ enum class Where
 
 /**
  * Whether id is a tag where it stands: "KQA", version 1, an album id that is not all zero, count 2
- * to 10, videos at most count, and an index below count for a file or 0xFF for a text. Anything
+ * to 20, videos at most count, and an index below count for a file or 0xFF for a text. Anything
  * else is an ordinary id, a tag of another version too. tag, when given, takes what it says.
  */
 bool readTag(const QByteArray& id, Where where, Tag* tag = nullptr);
@@ -103,8 +107,9 @@ QByteArray newAlbumId();
 // ---- the grid (section 4.1) ----
 
 /**
- * The cells of n items in index order on the canvas of 600 units, and its height there. Empty for
- * n outside 2 to 10.
+ * The cells of n items in index order on the canvas of 600 units, and its height there: rows of
+ * two, then three, up to 10; rows of three, then four, from 11 (task 14). Empty for n outside 2 to
+ * 20.
  */
 QVector<QRect> gridCells(int n, int* canvasHeight = nullptr);
 
@@ -132,7 +137,7 @@ bool captionFits(const QString& caption);
 /** Whether a file of that name can be an item of an album: a photo or a video (fileKindOf). */
 bool isMedia(const QString& fileName);
 
-/** Whether files of these names go as one album: 2 to 10 of them, each a photo or a video. */
+/** Whether files of these names go as one album: 2 to 20 of them, each a photo or a video. */
 bool canGoAsAlbum(const QStringList& fileNames);
 
 /** What a Send of an album takes with it (section 2.5). */
@@ -224,6 +229,50 @@ EntryMarks mergedMarks(const QVector<EntryMarks>& marks);
  * that got least far, so two checks only once every item has them; None for no items.
  */
 EntryStatus mergedStatus(const QVector<EntryStatus>& statuses);
+
+// ---- the progress of the whole album (section 1.2, task 14) ----
+
+/** KHANDAQ (task 14, 03.12.2026): an item of an album as its progress counts it. */
+struct ItemMove
+{
+    /** Its entry is here; false for a cell whose item has not come. */
+    bool here = false;
+    ToxFile::FileStatus status = ToxFile::INITIALIZING;
+    qint64 size = 0;
+    /** The bytes of it that went or came. */
+    qint64 moved = 0;
+};
+
+/** KHANDAQ (task 14, 03.12.2026): what the progress of a whole album says (section 1.2). */
+struct Progress
+{
+    enum class Says
+    {
+        /** Nothing moves and nothing of ours failed. */
+        Nothing,
+        /** Ours, while an item still goes: "Sending: whole of count, percent%". */
+        Sending,
+        /** Theirs, while an item comes: "Received: whole of count". */
+        Received,
+        /** Ours, once nothing goes and items failed: "Not sent: failed". */
+        NotSent,
+    };
+    Says says = Says::Nothing;
+    /** The items that went or came whole. */
+    int whole = 0;
+    int count = 0;
+    /** Ours: the bytes that went of the bytes of all its items, in percent, rounded down. */
+    int percent = 0;
+    /** Ours: the items that broke or were cancelled. */
+    int failed = 0;
+};
+
+/**
+ * The progress of an album of count items (section 1.2): ours while an item waits or goes, with
+ * the share of the bytes of them all; theirs while an item comes; ours that failed once nothing of
+ * it goes, until its items are sent again or deleted.
+ */
+Progress progressOf(bool ours, int count, const QVector<ItemMove>& items);
 
 /**
  * One alert per album (section 5.5), apart from any widget: the first row of an album that comes

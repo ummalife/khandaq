@@ -58,6 +58,7 @@
 #include <QImage>
 #include <QMouseEvent>
 #include <QPointer>
+#include <QPushButton>
 #include <QScrollBar>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -145,6 +146,8 @@ private slots:
     void anyOtherButtonOpensNothing();
     void aClickOnACellOfAnAlbumOpensTheAlbum();
     void aClickOnACellThatWaitsForShowShowsIt();
+    void aCellOfAVideoSaysItsLength();
+    void theViewerOfAnAlbumSavesTheItemShown();
 
 private:
     /** A chat of kind with the files in log between words of it. */
@@ -545,6 +548,98 @@ void TestChatPreviewClick::aClickOnACellThatWaitsForShowShowsIt()
     QTest::qWait(100);
     QCOMPARE(accepted.size(), 1);
     QVERIFY(!viewer());
+}
+
+/**
+ * KHANDAQ (task 14, 03.12.2026, DESIGN-media-albums.md 1.2): a cell of a video says its length at
+ * its top start corner, on the plate of what stands over a picture, as a single video does. Its
+ * first frame is blue on the left, so the plate darkens the blue there.
+ */
+void TestChatPreviewClick::aCellOfAVideoSaysItsLength()
+{
+    if (!AirVideoFrame::canRead()) {
+        QSKIP("This FFmpeg cannot read a video");
+    }
+    Air::Album::Tag tag;
+    tag.albumId = QByteArray(Air::Album::albumIdBytes, '\x43');
+    tag.count = 2;
+    tag.videos = 1;
+    tag.index = 0;
+    const QString clip = files.filePath(QStringLiteral("clip 0.mp4"));
+    QVERIFY(QFile::copy(QStringLiteral(":/videos/video-halves.mp4"), clip));
+    receive(30, QStringLiteral("clip 0.mp4"), clip, Air::Album::makeTag(tag));
+    tag.index = 1;
+    receive(31, QStringLiteral("sea 1.png"), photo(QStringLiteral("sea 1.png")),
+            Air::Album::makeTag(tag));
+    open();
+    QTRY_COMPARE(boxes().size(), 2);
+    settle();
+    QWidget* const cell = boxes().at(0);
+    QVERIFY(cell->width() > 80);
+    // Inside the plate, before its words, and under it, in the same blue of the frame.
+    const auto darker = [cell] {
+        const QImage shot = cell->grab().toImage();
+        const QColor onPlate = shot.pixelColor(9, 16);
+        const QColor under = shot.pixelColor(9, 48);
+        return under.blue() > 100 && qGray(onPlate.rgb()) + 20 < qGray(under.rgb());
+    };
+    QTRY_VERIFY_WITH_TIMEOUT(darker(), 10000);
+}
+
+/**
+ * KHANDAQ (task 14, 03.12.2026, DESIGN-media-albums.md 1.4): the viewer of an album has Save, which
+ * copies the item shown, the one it was paged to as well, to where the person chose.
+ */
+void TestChatPreviewClick::theViewerOfAnAlbumSavesTheItemShown()
+{
+    Air::Album::Tag tag;
+    tag.albumId = QByteArray(Air::Album::albumIdBytes, '\x44');
+    tag.count = 2;
+    QStringList paths;
+    for (int index = 0; index < tag.count; ++index) {
+        tag.index = index;
+        const QString name = QStringLiteral("dune %1.png").arg(index);
+        paths.append(photo(name));
+        receive(static_cast<uint32_t>(40 + index), name, paths.last(), Air::Album::makeTag(tag));
+    }
+    // The second is another picture, so that the copies tell which one went.
+    QImage other(QSize(120, 80), QImage::Format_RGB32);
+    other.fill(QColor(0xd0, 0x60, 0x20));
+    QVERIFY(other.save(paths.at(1), "PNG"));
+    open();
+    QTRY_COMPARE(boxes().size(), 2);
+    settle();
+    click(middleOf(*boxes().at(0)));
+    QTRY_VERIFY(viewer());
+    ImageViewerWidget* const shown = viewer();
+    QCOMPARE(shown->shownPath(), paths.at(0));
+    QPushButton* save = nullptr;
+    for (QPushButton* const button : shown->findChildren<QPushButton*>()) {
+        if (button->accessibleName() == QStringLiteral("Save")) {
+            save = button;
+        }
+    }
+    QVERIFY(save);
+    QVERIFY(save->isVisible());
+
+    const auto bytesOf = [](const QString& path) {
+        QFile file(path);
+        return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+    };
+    const QString first = files.filePath(QStringLiteral("saved first.png"));
+    QFuture<bool> saved = shown->saveShownAs(first);
+    saved.waitForFinished();
+    QVERIFY(saved.result());
+    QCOMPARE(bytesOf(first), bytesOf(paths.at(0)));
+
+    // Paged on, Save takes that one, over a file of the name chosen.
+    QTest::keyClick(shown, Qt::Key_Right);
+    QCOMPARE(shown->shownPath(), paths.at(1));
+    saved = shown->saveShownAs(first);
+    saved.waitForFinished();
+    QVERIFY(saved.result());
+    QCOMPARE(bytesOf(first), bytesOf(paths.at(1)));
+    QVERIFY(bytesOf(paths.at(0)) != bytesOf(paths.at(1)));
 }
 
 int main(int argc, char* argv[])

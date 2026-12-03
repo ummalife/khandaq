@@ -799,6 +799,18 @@ void GenericChatForm::showAlbumMenu(ChatLogIdx idx, const QPoint& globalPos)
                                     }
                                 }});
             }
+            // KHANDAQ (task 14, 03.12.2026): the items of ours that were not sent go again, each
+            // in its cell, as a tap on one sends it.
+            if (grid && grid->offersSendAgain()) {
+                const QPointer<AirAlbumGrid> failed(grid);
+                actions.append({QStringLiteral("arrow-up"), 0,
+                                AirStrings::text(AirText::FileSendAgain), false, false,
+                                [failed] {
+                                    if (AirAlbumGrid* const target = failed.data()) {
+                                        target->sendAgainAll();
+                                    }
+                                }});
+            }
             if (!here.isEmpty()) {
                 actions.append({QStringLiteral("file"), 0, AirStrings::text(AirText::AlbumSaveAll),
                                 false, false, [this, here] { saveAlbum(here); }});

@@ -242,6 +242,7 @@ private slots:
     void ourFileThatGoesIntoAGroupStopsOnCancel();
     void anAlbumOfOursThatGoesStopsFromItsMenu();
     void anAlbumDrawsEachItemAsACellOfItsGrid();
+    void anAlbumSaysItsProgressAndSendsAgainWhatFailed();
     void anAudioFileThatIsHerePlaysUnderItsLine();
     void anAlbumCellNamesItsFileAsText();
     void aFileKeptUncleanedShowsItsNameCleaned();
@@ -671,8 +672,8 @@ void TestFileTransferWidget::anAlbumOfOursThatGoesStopsFromItsMenu()
 }
 
 /**
- * @brief KHANDAQ (30.11.2026, DESIGN-media-albums.md 1.2, 4.1): an album is one entry: its grid at
- * the width of a photo, each item that came a cell of its size that keeps the state of its file
+ * @brief KHANDAQ (30.11.2026, DESIGN-media-albums.md 1.2, 4.1): an album is one entry: its grid as
+ * wide as its bubble, each item that came a cell of its size that keeps the state of its file
  * (here waiting for Accept, which a tap does), an item that has not come an empty cell, the caption
  * under it; mirrored in a language written from the right.
  */
@@ -706,10 +707,12 @@ void TestFileTransferWidget::anAlbumDrawsEachItemAsACellOfItsGrid()
     auto* const proxy = qobject_cast<ChatLineContentProxy*>(line->getContent(1));
     QVERIFY(proxy);
     QCOMPARE(proxy->getWidget(), grid);
+    // KHANDAQ (task 14): as wide as the bubble of the chat may be, at most gridWidth.
+    const int width = grid->width();
+    QVERIFY(width > 240 && width <= AirAlbumGrid::gridWidth);
     int height = 0;
-    const QVector<QRect> drawn =
-        Air::Album::drawnCells(3, AirAlbumGrid::gridWidth, false, &height);
-    QVERIFY(grid->heightForWidth(AirAlbumGrid::gridWidth) > height);
+    const QVector<QRect> drawn = Air::Album::drawnCells(3, width, false, &height);
+    QVERIFY(grid->heightForWidth(width) > height);
     QCOMPARE(grid->caption(), QStringLiteral("At the sea"));
 
     const QList<FileTransferWidget*> entries = grid->findChildren<FileTransferWidget*>();
@@ -729,9 +732,8 @@ void TestFileTransferWidget::anAlbumDrawsEachItemAsACellOfItsGrid()
     // In Arabic the grid is mirrored, x becoming 600 - x - w.
     grid->setLayoutDirection(Qt::RightToLeft);
     QCoreApplication::processEvents();
-    const QVector<QRect> mirrored =
-        Air::Album::drawnCells(3, AirAlbumGrid::gridWidth, true, &height);
-    const int start = qMax(0, grid->width() - AirAlbumGrid::gridWidth);
+    const QVector<QRect> mirrored = Air::Album::drawnCells(3, width, true, &height);
+    const int start = qMax(0, grid->width() - width);
     for (FileTransferWidget* const entry : entries) {
         const int index = entry->file().fileName == QStringLiteral("sea 0.jpg") ? 0 : 2;
         QCOMPARE(entry->geometry(), mirrored.at(index).translated(start, 0));
@@ -751,7 +753,106 @@ void TestFileTransferWidget::anAlbumDrawsEachItemAsACellOfItsGrid()
     for (FileTransferWidget* const entry : entries) {
         QVERIFY(after.contains(entry));
     }
-    QCOMPARE(grid->heightForWidth(AirAlbumGrid::gridWidth), height);
+    QCOMPARE(grid->heightForWidth(width), height);
+}
+
+/**
+ * @brief KHANDAQ (task 14, 03.12.2026, DESIGN-media-albums.md 1.2, 2.5): over the bottom of its
+ * grid an album of ours says how many of its items went and the share of their bytes while it goes,
+ * then how many were not sent; one that comes says how many came. In a group an item of ours that
+ * failed is sent again alone, under its id, from its cell or from the menu of the album
+ * (groupFileSentAgain); one the person cancelled stays given to nobody, as it is everywhere else.
+ */
+void TestFileTransferWidget::anAlbumSaysItsProgressAndSendsAgainWhatFailed()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    Air::Album::Tag shape;
+    shape.albumId = QByteArray(Air::Album::albumIdBytes, '\x45');
+    shape.count = 3;
+    QVector<AirAlbumGrid::Cell> cells(3);
+    for (const int index : {0, 1, 2}) {
+        Air::Album::Tag tag = shape;
+        tag.index = index;
+        const QString path = dir.filePath(QStringLiteral("dune %1.jpg").arg(index));
+        QFile written(path);
+        QVERIFY(written.open(QIODevice::WriteOnly));
+        written.write(QByteArray(64000, 'd'));
+        written.close();
+        ToxFile file(static_cast<uint32_t>(60 + index), 0, QFileInfo(path).fileName(), path, 64000,
+                     ToxFile::SENDING);
+        file.resumeFileId = Air::Album::makeTag(tag);
+        cells[index].here = true;
+        cells[index].file = file;
+    }
+    // One went, one is half way, one waits for its turn: 1 of 3, and 96000 of 192000 bytes.
+    cells[0].file.status = ToxFile::FINISHED;
+    cells[0].file.progress.addSample(64000);
+    cells[1].file.status = ToxFile::TRANSMITTING;
+    cells[1].file.progress.addSample(32000);
+    cells[2].file.status = ToxFile::INITIALIZING;
+    const std::unique_ptr<AirAlbumGrid> grid(
+        new AirAlbumGrid(*core->getCoreFile(), *settings, style, messages));
+    grid->setConversation(true, QStringLiteral("Khandaq Community"), true);
+    grid->setAlbum(cells, QString());
+    QCOMPARE(grid->progressText(), QStringLiteral("Sending: 1 of 3, 50%"));
+    QVERIFY(!grid->offersSendAgain());
+
+    // Nothing goes any more and one failed: it says so, and only that one goes again.
+    cells[1].file.status = ToxFile::BROKEN;
+    cells[2].file.status = ToxFile::FINISHED;
+    grid->setAlbum(cells, QString());
+    QCOMPARE(grid->progressText(), QStringLiteral("Not sent: 1"));
+    QVERIFY(grid->offersSendAgain());
+    QVector<QByteArray> again;
+    connect(grid.get(), &AirAlbumGrid::groupFileSentAgain, this,
+            [&again](const ToxFile& file) { again.append(file.resumeFileId); });
+    QVERIFY(grid->sendAgainAll());
+    QCOMPARE(again, QVector<QByteArray>{cells[1].file.resumeFileId});
+
+    // A tap on its cell does the same.
+    FileTransferWidget* failed = nullptr;
+    for (FileTransferWidget* const entry : grid->findChildren<FileTransferWidget*>()) {
+        if (entry->file().resumeFileId == cells[1].file.resumeFileId) {
+            failed = entry;
+        }
+    }
+    QVERIFY(failed);
+    QCOMPARE(failed->offeredActions(), QVector<Air::FileAction>{Air::FileAction::SendAgain});
+    failed->perform(Air::FileAction::SendAgain);
+    QCOMPARE(again.size(), 2);
+    QCOMPARE(again.last(), cells[1].file.resumeFileId);
+
+    // Once it goes again the offer ends; one cancelled offers nothing, and all of it went says
+    // nothing.
+    cells[1].file.status = ToxFile::TRANSMITTING;
+    grid->setAlbum(cells, QString());
+    QVERIFY(!grid->offersSendAgain());
+    QCOMPARE(grid->progressText(), QStringLiteral("Sending: 2 of 3, 83%"));
+    cells[1].file.status = ToxFile::CANCELED;
+    grid->setAlbum(cells, QString());
+    QVERIFY(!grid->offersSendAgain());
+    QVERIFY(!grid->sendAgainAll());
+    QCOMPARE(grid->progressText(), QStringLiteral("Not sent: 1"));
+    cells[1].file.status = ToxFile::FINISHED;
+    grid->setAlbum(cells, QString());
+    QVERIFY(grid->progressText().isEmpty());
+
+    // One that comes, an item of it not here yet: how many came while any of it moves.
+    QVector<AirAlbumGrid::Cell> coming = cells;
+    for (AirAlbumGrid::Cell& cell : coming) {
+        cell.file.direction = ToxFile::RECEIVING;
+    }
+    coming[1].file.status = ToxFile::TRANSMITTING;
+    coming[2].here = false;
+    const std::unique_ptr<AirAlbumGrid> theirs(
+        new AirAlbumGrid(*core->getCoreFile(), *settings, style, messages));
+    theirs->setConversation(true, QStringLiteral("Khandaq Community"), true);
+    theirs->setAlbum(coming, QString());
+    QCOMPARE(theirs->progressText(), QStringLiteral("Received: 1 of 3"));
+    coming[1].file.status = ToxFile::INITIALIZING;
+    theirs->setAlbum(coming, QString());
+    QVERIFY(theirs->progressText().isEmpty());
 }
 
 /**

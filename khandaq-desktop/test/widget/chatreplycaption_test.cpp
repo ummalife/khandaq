@@ -32,7 +32,9 @@
 #include "src/chatlog/chatlinecontent.h"
 #include "src/chatlog/chatmessage.h"
 #include "src/chatlog/chatwidget.h"
+#include "src/chatlog/content/airalbumgrid.h"
 #include "src/chatlog/content/airlabel.h"
+#include "src/chatlog/content/filetransferwidget.h"
 #include "src/chatlog/documentcache.h"
 #include "src/core/core.h"
 #include "src/core/groupid.h"
@@ -375,6 +377,16 @@ private:
 };
 
 const QString seaWords = QStringLiteral("The sea this morning");
+
+/** KHANDAQ (task 14, 03.12.2026): the right edge of the cells of a grid, as it lays them out. */
+int rightOfCells(const AirAlbumGrid& grid)
+{
+    int right = 0;
+    for (const FileTransferWidget* const cell : grid.findChildren<FileTransferWidget*>()) {
+        right = qMax(right, cell->geometry().right() + 1);
+    }
+    return right;
+}
 constexpr qint64 minute = 60000;
 } // namespace
 
@@ -412,6 +424,8 @@ private slots:
     void aKeptForwardStandsAtTheSideOfWhomItNamesAndInTheirRun();
     void theLineOverAForwardSaysWhomItsHeaderNames();
     void forwardScreenshots();
+    void anAlbumOfUpToTwentyIsOneEntryAsWideAsTheChat_data();
+    void anAlbumOfUpToTwentyIsOneEntryAsWideAsTheChat();
 
 private:
     using Kind = ChatWidget::Kind;
@@ -1904,6 +1918,97 @@ void TestChatReplyCaption::forwardScreenshots()
         }
         close();
     }
+}
+
+void TestChatReplyCaption::anAlbumOfUpToTwentyIsOneEntryAsWideAsTheChat_data()
+{
+    QTest::addColumn<bool>("inGroup");
+    QTest::addColumn<int>("count");
+    QTest::newRow("15 to a person, shuffled") << false << 15;
+    QTest::newRow("20 in a group, among words of another") << true << 20;
+}
+
+/**
+ * KHANDAQ (task 14, 03.12.2026, DESIGN-media-albums.md 1.2, 4.1): an album of up to 20 photos and
+ * videos, a third of them videos, is one entry of the transcript, its caption under it: 15 to a
+ * person that came in a shuffled order, 20 of a member of a group with the words of another between
+ * them. Its grid is as wide as a bubble of the chat may be, at most 480 px, and is laid out again
+ * whenever the window changes its width, its cells filling it from edge to edge.
+ */
+void TestChatReplyCaption::anAlbumOfUpToTwentyIsOneEntryAsWideAsTheChat()
+{
+    QFETCH(bool, inGroup);
+    QFETCH(int, count);
+    const int videos = (count + 2) / 3;
+    Air::Album::Tag tag;
+    tag.albumId = QByteArray(Air::Album::albumIdBytes, '\x52');
+    tag.count = count;
+    tag.videos = videos;
+    tag.hasCaption = true;
+    // The index of the item at each place of the log; in a person's chat a shuffled order.
+    QVector<int> order;
+    for (int index = 0; index < count; ++index) {
+        order.append(inGroup ? index : (index * 7) % count);
+    }
+    const int between = inGroup ? count / 6 : 0;
+    makeLog(count + between + 1);
+    int place = 0;
+    QVector<int> theirs;
+    int anchorPlace = -1;
+    for (const int index : order) {
+        tag.index = index;
+        const qint64 at = start + 600 * index;
+        const QString name = index % 3 == 0 ? QStringLiteral("clip %1.mp4").arg(index)
+                                            : QStringLiteral("trip %1.png").arg(index);
+        if (index == 0) {
+            anchorPlace = place;
+        }
+        putFile(place, maryam, at, name, index % 3 == 0 ? video(name) : photo(name),
+                Air::Album::makeTag(tag));
+        ++place;
+        if (inGroup && index % 6 == 5) {
+            theirs.append(place);
+            putText(place, yusuf, at + 300, QStringLiteral("nice %1").arg(place),
+                    QByteArray(4, static_cast<char>(place)));
+            ++place;
+        }
+    }
+    tag.index = -1;
+    putText(place, maryam, start + 600 * (count - 1) + 2000, QStringLiteral("The whole trip"),
+            inGroup ? QByteArray(4, '\x7e') : Air::Album::makeTag(tag));
+    QCOMPARE(place + 1, static_cast<int>(log->getNextIdx().get()));
+
+    open(inGroup ? Kind::Group : Kind::Person);
+    const ChatLogIdx anchor(static_cast<size_t>(anchorPlace));
+    const Air::Album::Grid* const album = view->albumOf(anchor);
+    QVERIFY(album);
+    QCOMPARE(album->anchor, static_cast<qint64>(anchorPlace));
+    QCOMPARE(album->shape.count, count);
+    QCOMPARE(album->shape.videos, videos);
+    QCOMPARE(album->caption, static_cast<qint64>(place));
+    // One entry for the album, one for each of the words of the other member.
+    QTRY_COMPARE_WITH_TIMEOUT(static_cast<int>(lines().size()), 1 + theirs.size(), 5000);
+    AirAlbumGrid* const grid = view->albumGridAt(anchor);
+    QVERIFY(grid);
+    QCOMPARE(grid->findChildren<FileTransferWidget*>().size(), count);
+    QCOMPARE(grid->caption(), QStringLiteral("The whole trip"));
+
+    // As wide as the chat lets it be, at most 480 px, and laid out again with the window.
+    int last = -1;
+    for (const int width : {900, 560, 420, 900}) {
+        host->resize(width, 760);
+        settle();
+        QVERIFY2(grid->width() <= AirAlbumGrid::gridWidth, qPrintable(QString::number(width)));
+        QCOMPARE(rightOfCells(*grid), grid->width());
+        QCOMPARE(grid->height(), grid->heightForWidth(grid->width()));
+        if (width == 900) {
+            QCOMPARE(grid->width(), AirAlbumGrid::gridWidth);
+        } else {
+            QVERIFY(grid->width() < last);
+        }
+        last = grid->width();
+    }
+    view = nullptr;
 }
 
 int main(int argc, char* argv[])

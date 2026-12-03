@@ -7,20 +7,24 @@ import UIKit
 protocol SettingsMainControllerDelegate: class {
     func settingsMainControllerShowAppearance(_ controller: SettingsMainController)
     func settingsMainControllerShowNotifications(_ controller: SettingsMainController)
+    func settingsMainControllerShowSounds(_ controller: SettingsMainController)
     func settingsMainControllerShowPrivacy(_ controller: SettingsMainController)
+    func settingsMainControllerShowChats(_ controller: SettingsMainController)
+    func settingsMainControllerShowDataAndStorage(_ controller: SettingsMainController)
+    func settingsMainControllerShowCalls(_ controller: SettingsMainController)
     func settingsMainControllerShowTransfer(_ controller: SettingsMainController)
     func settingsMainControllerShowAdvancedSettings(_ controller: SettingsMainController)
-    func settingsMainControllerShowFaqScreen(_ controller: SettingsMainController)
+    func settingsMainControllerShowHelp(_ controller: SettingsMainController)
     func settingsMainControllerShowAboutScreen(_ controller: SettingsMainController)
     #if DEBUG
     func settingsMainControllerShowDebug(_ controller: SettingsMainController)
     #endif
 }
 
-/// Settings (redesign stage 3, E18): the sections by task, each opening a screen of its own, as
-/// design/redesign/02-plan.md lays them out for the phone. What a person looks for comes first; the
-/// profile file, rarely needed, sits in its own section instead of at the top; debugging is there only
-/// in debug builds.
+/// Settings (redesign stage 3, E18): the sections by task, each opening a screen of its own. KHANDAQ (task 19C,
+/// SET-06): the sections of every client in their order (design/DESIGN.md, "Settings on the phone"): Appearance,
+/// Notifications, Sounds, Privacy, Chats, Data and storage, Calls, Profile transfer, Network, then Help and About;
+/// Startup is left out, as iOS starts no app by itself. Debugging is there only in debug builds.
 class SettingsMainController: AirScrollController {
     weak var delegate: SettingsMainControllerDelegate?
 
@@ -55,13 +59,17 @@ class SettingsMainController: AirScrollController {
             appearanceRow,
             languageRow,
             row("air_settings_notifications", "settings.notifications") { $0.settingsMainControllerShowNotifications($1) },
+            row("air_settings_sounds", "settings.sounds") { $0.settingsMainControllerShowSounds($1) },
             row("air_privacy_title", "settings.privacy") { $0.settingsMainControllerShowPrivacy($1) },
+            row("air_settings_chats", "settings.chats") { $0.settingsMainControllerShowChats($1) },
+            row("air_settings_data_storage", "settings.data") { $0.settingsMainControllerShowDataAndStorage($1) },
+            row("air_settings_calls", "settings.calls") { $0.settingsMainControllerShowCalls($1) },
             row("air_settings_transfer", "settings.transfer") { $0.settingsMainControllerShowTransfer($1) },
             row("air_settings_network", "settings.network") { $0.settingsMainControllerShowAdvancedSettings($1) },
         ]
         addSection(nil, rows: tasks)
         addSection(nil, rows: [
-            row("settings_faq", "settings.faq") { $0.settingsMainControllerShowFaqScreen($1) },
+            row("air_settings_help", "settings.help") { $0.settingsMainControllerShowHelp($1) },
             row("settings_about", "settings.about") { $0.settingsMainControllerShowAboutScreen($1) },
         ])
         #if DEBUG

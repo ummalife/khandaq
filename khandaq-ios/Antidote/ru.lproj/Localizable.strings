@@ -1413,6 +1413,11 @@
 "air_settings_import_action" = "Выбрать файл";
 "air_settings_attachments_note" = "Файлы, которые не загрузились сами, ждут «Принять» в чате.";
 "air_settings_calls" = "Звонки";
+/* KHANDAQ (task 19C, SET-06): sections of Settings, as on Android and the desktop; the reset of Network named for what it restores. */
+"air_settings_chats" = "Чаты";
+"air_settings_data_storage" = "Данные и память";
+"air_settings_help" = "Помощь";
+"air_settings_restore_network" = "Сбросить настройки сети";
 
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "В сети, напрямую";

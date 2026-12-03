@@ -1400,6 +1400,11 @@
 "air_settings_import_action" = "اختيار ملف";
 "air_settings_attachments_note" = "الملفات التي لا تُنزَّل تلقائيًا تنتظر «قبول» في المحادثة.";
 "air_settings_calls" = "المكالمات";
+/* KHANDAQ (task 19C, SET-06): sections of Settings, as on Android and the desktop; the reset of Network named for what it restores. */
+"air_settings_chats" = "المحادثات";
+"air_settings_data_storage" = "البيانات والتخزين";
+"air_settings_help" = "المساعدة";
+"air_settings_restore_network" = "استعادة إعدادات الشبكة الافتراضية";
 
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "متصل، مباشرةً";

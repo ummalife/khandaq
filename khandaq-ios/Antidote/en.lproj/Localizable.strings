@@ -1411,6 +1411,11 @@
 "air_settings_import_action" = "Choose a file";
 "air_settings_attachments_note" = "Files that do not download by themselves wait for Accept in the chat.";
 "air_settings_calls" = "Calls";
+/* KHANDAQ (task 19C, SET-06): sections of Settings, as on Android and the desktop; the reset of Network named for what it restores. */
+"air_settings_chats" = "Chats";
+"air_settings_data_storage" = "Data and storage";
+"air_settings_help" = "Help";
+"air_settings_restore_network" = "Restore default network settings";
 
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "Online, direct";

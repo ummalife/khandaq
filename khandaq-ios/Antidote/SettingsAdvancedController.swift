@@ -8,9 +8,10 @@ protocol SettingsAdvancedControllerDelegate: class {
     func settingsAdvancedControllerToxOptionsChanged(_ controller: SettingsAdvancedController)
 }
 
-/// Settings > Network (redesign stage 3, E18): UDP, the connection log, when attachments download by
-/// themselves, the call audio engine and, in debug builds, the longer background mode with its cost
-/// in one phrase. A change to UDP restarts the network after a confirmation, as before.
+/// Settings > Network (redesign stage 3, E18): UDP, the connection log and, in debug builds, the longer background
+/// mode with its cost in one phrase; Restore default network settings. A change to UDP restarts the network after a
+/// confirmation, as before. KHANDAQ (task 19C, SET-06): Download attachments stands in Data and storage and the call
+/// audio engine in Calls, as on Android and the desktop.
 class SettingsAdvancedController: AirScrollController {
     weak var delegate: SettingsAdvancedControllerDelegate?
     weak var sessionCoordinator: ActiveSessionCoordinator?
@@ -19,9 +20,6 @@ class SettingsAdvancedController: AirScrollController {
     fileprivate let userDefaults = UserDefaultsManager()
 
     fileprivate let udpSwitch = UISwitch()
-    fileprivate var attachmentRows: [(choice: UserDefaultsManager.AutodownloadImages, row: AirChoiceRow)] = []
-    // KHANDAQ (#112/#166): escape hatch for the new VoiceProcessingIO call-audio engine.
-    fileprivate static let callAudioVPIODisabledKey = "KhandaqCallAudioVPIODisabled"
 
     init(theme: Theme) {
         self.theme = theme
@@ -50,29 +48,6 @@ class SettingsAdvancedController: AirScrollController {
         connections.addTarget(self, action: #selector(showNetworkDiagnostics), for: .touchUpInside)
         addSection(nil, rows: [udp, connections])
 
-        let choices: [(UserDefaultsManager.AutodownloadImages, String, String)] = [
-            (.Never, "settings_never", "never"),
-            (.UsingWiFi, "settings_using_wifi", "wifi"),
-            (.Always, "settings_always", "always"),
-        ]
-        attachmentRows = choices.map { choice, key, name in
-            let row = AirChoiceRow(title: String(localized: key))
-            row.accessibilityIdentifier = "settings.attachments.\(name)"
-            row.addTarget(self, action: #selector(attachmentChoiceTapped(_:)), for: .touchUpInside)
-            return (choice: choice, row: row)
-        }
-        addSection(String(localized: "settings_autodownload_images"), rows: attachmentRows.map { $0.row },
-                   note: String(localized: "air_settings_attachments_note"))
-        markAttachmentChoice()
-
-        let callAudio = AirSettingRow.toggle(title: String(localized: "settings_call_audio_vpio"),
-                                             isOn: !UserDefaults.standard.bool(forKey: SettingsAdvancedController.callAudioVPIODisabledKey),
-                                             identifier: "settings.call-audio") { on in
-            // Takes effect on the next call: the engine reads the flag when call audio starts.
-            UserDefaults.standard.set(!on, forKey: SettingsAdvancedController.callAudioVPIODisabledKey)
-        }
-        addSection(String(localized: "air_settings_calls"), rows: [callAudio])
-
         #if DEBUG
         let longer = AirSettingRow.toggle(title: String(localized: "settings_longer_bg_mode"), isOn: userDefaults.LongerbgMode,
                                           identifier: "settings.longer-background") { [weak self] on in
@@ -81,7 +56,8 @@ class SettingsAdvancedController: AirScrollController {
         addSection(nil, rows: [longer], note: String(localized: "settings_longer_bg_mode_description"))
         #endif
 
-        let restore = AirSettingRow(title: String(localized: "settings_restore_default"), opens: false, danger: true)
+        // KHANDAQ (task 19C, G-31): named for what it restores, as on the desktop.
+        let restore = AirSettingRow(title: String(localized: "air_settings_restore_network"), opens: false, danger: true)
         restore.accessibilityIdentifier = "settings.restore"
         restore.addTarget(self, action: #selector(restoreDefaultsSettings), for: .touchUpInside)
         addSection(nil, rows: [restore])
@@ -92,21 +68,6 @@ private extension SettingsAdvancedController {
     @objc func showNetworkDiagnostics() {
         let controller = NetworkDiagnosticsDetailController(theme: theme)
         navigationController?.pushViewController(controller, animated: true)
-    }
-
-    @objc func attachmentChoiceTapped(_ sender: AirChoiceRow) {
-        guard let picked = attachmentRows.first(where: { $0.row === sender }) else {
-            return
-        }
-        userDefaults.autodownloadImages = picked.choice
-        markAttachmentChoice()
-    }
-
-    func markAttachmentChoice() {
-        let current = userDefaults.autodownloadImages
-        for item in attachmentRows {
-            item.row.isSelected = item.choice == current
-        }
     }
 
     @objc func udpChanged() {

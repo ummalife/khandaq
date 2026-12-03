@@ -1400,6 +1400,11 @@
 "air_settings_import_action" = "选择文件";
 "air_settings_attachments_note" = "没有自动下载的文件会在聊天中等待“接收”。";
 "air_settings_calls" = "通话";
+/* KHANDAQ (task 19C, SET-06): sections of Settings, as on Android and the desktop; the reset of Network named for what it restores. */
+"air_settings_chats" = "聊天";
+"air_settings_data_storage" = "数据和存储";
+"air_settings_help" = "帮助";
+"air_settings_restore_network" = "恢复默认网络设置";
 
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "在线，直连";

@@ -84,18 +84,34 @@ private extension SettingsTabCoordinator {
             case .advancedSettings:
                 navigationController.pushViewController(makeAdvancedController(), animated: false)
             case .appearance:
-                navigationController.pushViewController(AirAppearanceController(submanagerObjects: submanagerObjects), animated: false)
+                navigationController.pushViewController(AirAppearanceController(), animated: false)
         }
     }
 }
 
 extension SettingsTabCoordinator: SettingsMainControllerDelegate {
     func settingsMainControllerShowAppearance(_ controller: SettingsMainController) {
-        navigationController.pushViewController(AirAppearanceController(submanagerObjects: submanagerObjects), animated: true)
+        navigationController.pushViewController(AirAppearanceController(), animated: true)
     }
 
     func settingsMainControllerShowNotifications(_ controller: SettingsMainController) {
         navigationController.pushViewController(AirNotificationsController(), animated: true)
+    }
+
+    func settingsMainControllerShowSounds(_ controller: SettingsMainController) {
+        navigationController.pushViewController(AirSoundsController(), animated: true)
+    }
+
+    func settingsMainControllerShowChats(_ controller: SettingsMainController) {
+        navigationController.pushViewController(AirChatsController(submanagerObjects: submanagerObjects), animated: true)
+    }
+
+    func settingsMainControllerShowDataAndStorage(_ controller: SettingsMainController) {
+        navigationController.pushViewController(AirDataStorageController(), animated: true)
+    }
+
+    func settingsMainControllerShowCalls(_ controller: SettingsMainController) {
+        navigationController.pushViewController(AirCallsController(), animated: true)
     }
 
     // KHANDAQ (redesign stage 3): Settings > Privacy > Blocked.
@@ -125,10 +141,16 @@ extension SettingsTabCoordinator: SettingsMainControllerDelegate {
         navigationController.pushViewController(makeAdvancedController(), animated: true)
     }
 
-    func settingsMainControllerShowFaqScreen(_ controller: SettingsMainController) {
-        let controller = FAQController(theme: theme)
-
-        navigationController.pushViewController(controller, animated: true)
+    /// KHANDAQ (task 19C, SET-06): Help, with the questions and answers, as on Android and the desktop.
+    func settingsMainControllerShowHelp(_ controller: SettingsMainController) {
+        let help = AirHelpController()
+        help.onShowFaq = { [weak self] in
+            guard let self = self else {
+                return
+            }
+            self.navigationController.pushViewController(FAQController(theme: self.theme), animated: true)
+        }
+        navigationController.pushViewController(help, animated: true)
     }
 
     func settingsMainControllerShowAboutScreen(_ controller: SettingsMainController) {

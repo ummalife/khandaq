@@ -1496,8 +1496,9 @@ final class SwipeAndLanguageUITests: XCTestCase {
         settings.tap()
         XCTAssertTrue(app.buttons["settings.appearance"].waitForExistence(timeout: 5), "Settings did not open")
         auditShot("b-settings")
-        for section in ["settings.appearance", "settings.notifications", "settings.privacy", "settings.transfer",
-                        "settings.network", "settings.faq", "settings.about"] {
+        for section in ["settings.appearance", "settings.notifications", "settings.sounds", "settings.privacy",
+                        "settings.chats", "settings.data", "settings.calls", "settings.transfer", "settings.network",
+                        "settings.help", "settings.about"] {
             let row = app.buttons[section]
             guard row.waitForExistence(timeout: 3) else {
                 XCTFail("no \(section) in Settings")
@@ -2815,7 +2816,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
         importQuestion.buttons.matching(NSPredicate(format: "label IN %@", Self.cancelTitles)).element(boundBy: 0).tap()
         back.tap()
 
-        // 7. Network: UDP and the connection log, attachments, calls, and the rest further down.
+        // 7. Network: UDP, the connection log and Restore default network settings (task 19C).
         openSection("settings.network", expecting: app.switches["settings.udp"])
         auditShot("s-network")
         let restore = app.buttons["settings.restore"]

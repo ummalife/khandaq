@@ -24,20 +24,62 @@ class AirSettingsTests: XCTestCase {
         super.tearDown()
     }
 
-    func testSettingsListsTheSectionsByTaskWithTheProfileFileInItsOwn() {
+    /// KHANDAQ (task 19C, SET-06): the sections of every client in their order (design/DESIGN.md), Startup left out as
+    /// iOS starts no app by itself.
+    func testSettingsListsTheSectionsInTheOrderOfEveryClient() {
         let settings = SettingsMainController(theme: ThemeAppearance.resolvedTheme(), submanagerObjects: nil)
         settings.loadViewIfNeeded()
         let rows = settings.view.allSubviews.compactMap { $0 as? AirSettingRow }.map { $0.accessibilityIdentifier ?? "" }
-        XCTAssertEqual(Array(rows.prefix(8)), ["settings.appearance", "settings.main.language", "settings.notifications",
-                                               "settings.privacy", "settings.transfer", "settings.network", "settings.faq",
-                                               "settings.about"])
+        XCTAssertEqual(Array(rows.prefix(12)), ["settings.appearance", "settings.main.language", "settings.notifications",
+                                                "settings.sounds", "settings.privacy", "settings.chats", "settings.data",
+                                                "settings.calls", "settings.transfer", "settings.network", "settings.help",
+                                                "settings.about"])
         // Debugging is the one more row, last, and only in a debug build.
-        XCTAssertTrue(rows.count == 8 || (rows.count == 9 && rows.last == "settings.debug"), "\(rows)")
+        XCTAssertTrue(rows.count == 12 || (rows.count == 13 && rows.last == "settings.debug"), "\(rows)")
+        let titles = settings.view.allSubviews.compactMap { $0 as? AirSettingRow }.map { $0.titleLabel.text ?? "" }
+        XCTAssertEqual(Array(titles.prefix(12)).filter { $0 != String(localized: "settings_language") },
+                       ["air_settings_appearance", "air_settings_notifications", "air_settings_sounds", "air_privacy_title",
+                        "air_settings_chats", "air_settings_data_storage", "air_settings_calls", "air_settings_transfer",
+                        "air_settings_network", "air_settings_help", "settings_about"].map { String(localized: $0) })
 
         let transfer = AirTransferController()
         transfer.loadViewIfNeeded()
         let transferRows = transfer.view.allSubviews.compactMap { $0 as? AirSettingRow }.map { $0.accessibilityIdentifier ?? "" }
         XCTAssertEqual(transferRows, ["settings.export", "settings.import"])
+    }
+
+    /// KHANDAQ (task 19C, SET-06): each section holds its own rows, as on Android and the desktop: Sounds out of
+    /// Notifications, Group system messages in Chats, Download attachments in Data and storage, the call audio in Calls,
+    /// the questions and answers in Help; Network keeps the network.
+    func testEachSectionHoldsItsOwnRows() throws {
+        func identifiers(_ controller: UIViewController) -> Set<String> {
+            controller.loadViewIfNeeded()
+            return Set(controller.view.allSubviews.compactMap { $0.accessibilityIdentifier })
+        }
+        let notifications = identifiers(AirNotificationsController())
+        XCTAssertTrue(notifications.contains("settings.preview"))
+        XCTAssertFalse(notifications.contains("settings.sound-set"))
+        XCTAssertFalse(notifications.contains("settings.chat-sounds"))
+        XCTAssertTrue(identifiers(AirSoundsController()).isSuperset(of: ["settings.sound-set", "settings.chat-sounds"]))
+        let appearance = identifiers(AirAppearanceController())
+        XCTAssertTrue(appearance.isSuperset(of: ["settings.theme", "settings.language"]))
+        XCTAssertFalse(appearance.contains("settings.group-events"))
+        XCTAssertTrue(identifiers(AirChatsController(submanagerObjects: nil)).contains("settings.group-events"))
+        XCTAssertTrue(identifiers(AirDataStorageController()).isSuperset(of: ["settings.attachments.never",
+                                                                             "settings.attachments.wifi",
+                                                                             "settings.attachments.always"]))
+        XCTAssertTrue(identifiers(AirCallsController()).contains("settings.call-audio"))
+        XCTAssertTrue(identifiers(AirHelpController()).contains("settings.faq"))
+
+        let network = SettingsAdvancedController(theme: ThemeAppearance.resolvedTheme())
+        let onNetwork = identifiers(network)
+        XCTAssertTrue(onNetwork.isSuperset(of: ["settings.udp", "settings.connections", "settings.restore"]))
+        XCTAssertTrue(onNetwork.isDisjoint(with: ["settings.attachments.never", "settings.call-audio"]))
+        let restore = try XCTUnwrap(network.view.allSubviews.compactMap { $0 as? AirSettingRow }
+                                        .first { $0.accessibilityIdentifier == "settings.restore" })
+        XCTAssertEqual(restore.titleLabel.text, String(localized: "air_settings_restore_network"))
+        assertTranslated(["air_settings_chats", "air_settings_data_storage", "air_settings_help",
+                          "air_settings_restore_network", "air_settings_calls", "air_settings_sounds"])
     }
 
     /// KHANDAQ (ideas 1): the language on the first screen of Settings, the one in effect beside it, and
@@ -84,7 +126,7 @@ class AirSettingsTests: XCTestCase {
     }
 
     func testTheThemeIsASegmentWithTheSystemFirstShowingTheStoredChoice() {
-        let appearance = AirAppearanceController(submanagerObjects: nil)
+        let appearance = AirAppearanceController()
         appearance.loadViewIfNeeded()
         let options = appearance.themeControl.allSubviews.compactMap { $0.accessibilityIdentifier }
         XCTAssertEqual(options, ["settings.theme.system", "settings.theme.light", "settings.theme.dark"])
@@ -122,9 +164,9 @@ class AirSettingsTests: XCTestCase {
 
     func testAnAttachmentChoiceIsStoredAndMarked() {
         UserDefaultsManager().autodownloadImages = .Never
-        let network = SettingsAdvancedController(theme: ThemeAppearance.resolvedTheme())
-        network.loadViewIfNeeded()
-        let rows = network.view.allSubviews.compactMap { $0 as? AirChoiceRow }
+        let data = AirDataStorageController()
+        data.loadViewIfNeeded()
+        let rows = data.view.allSubviews.compactMap { $0 as? AirChoiceRow }
         XCTAssertEqual(rows.map { $0.accessibilityIdentifier ?? "" },
                        ["settings.attachments.never", "settings.attachments.wifi", "settings.attachments.always"])
         XCTAssertEqual(rows.map { $0.isSelected }, [true, false, false])
@@ -270,9 +312,9 @@ class AirSettingsTests: XCTestCase {
     func testTheSettingsShowTheNewStateAndSwitchItOff() {
         withStoredDownloads(attachments: nil, applied: nil) {
             UserDefaultsManager().applyAutoDownloadDefaultOnce()
-            let network = SettingsAdvancedController(theme: ThemeAppearance.resolvedTheme())
-            network.loadViewIfNeeded()
-            let rows = network.view.allSubviews.compactMap { $0 as? AirChoiceRow }
+            let data = AirDataStorageController()
+            data.loadViewIfNeeded()
+            let rows = data.view.allSubviews.compactMap { $0 as? AirChoiceRow }
             XCTAssertEqual(rows.map { $0.isSelected }, [false, false, true])
 
             rows[0].sendActions(for: .touchUpInside)

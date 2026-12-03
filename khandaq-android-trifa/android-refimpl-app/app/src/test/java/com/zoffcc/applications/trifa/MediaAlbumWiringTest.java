@@ -451,8 +451,12 @@ public class MediaAlbumWiringTest
         assertInOrder(ui, "shape=MediaAlbumShapes.known(cell.path);", "showLength(key,durationMs);",
                       "takeShape(key,MediaAlbumShapes.known(cell.path));", "shape=MediaAlbumShapes.known(cell.path);",
                       "MediaAlbumShapes.findPhoto(context,cell.path,q->takeShape(key,q));");
-        assertInOrder(java("ChatMediaHelper.java"), "durationMs=extractVideoDurationMs(localPath);",
-                      "MediaAlbumShapes.keepVideo(vfsPath,localPath);");
+        // Task 18, X1c: the shape is read with the frame and the length, from one read of the file.
+        assertInOrder(java("ChatMediaHelper.java"), "finalVideoPreviewpreview=VideoPreview.read(vfsPath,localPath,",
+                      "durationMs=preview.durationMs;");
+        assertInOrder(java("VideoPreview.java"), "retriever.setDataSource(source);",
+                      "MediaAlbumShapes.keepVideoFrom(shapeKey,retriever);",
+                      "METADATA_KEY_DURATION", "returnnewVideoPreview(frameOf(retriever,side),durationMs);");
         final String shapes = java("MediaAlbumShapes.java");
         assertInOrder(shapes, "finalint[]size=AirFileEntry.uprightSize(app,path);",
                       "q=(size==null)?0:MediaAlbum.shapeOf(size[0],size[1]);");

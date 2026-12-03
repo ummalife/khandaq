@@ -1481,12 +1481,9 @@ void AirSettingsPage::buildPrivacy()
 {
     Page& page = addPage(Section::Privacy, Text::SettingsPrivacy);
     QVBoxLayout* const first = group(page, nullptr, QStringLiteral("privacy"));
-    switchRow(
-        first, words(Text::SettingsTyping), nullptr,
-        [this] { return settings.getTypingNotification(); },
-        [this](bool on) { settings.setTypingNotification(on); });
     // KHANDAQ (beta ideas 2026-11-20): read receipts in conversations between two people. Saved at
-    // once: a choice about privacy is not left to the next save.
+    // once: a choice about privacy is not left to the next save. First, then Show that I'm typing,
+    // as on the phones (task 19C, PRV-01).
     switchRow(
         first, words(Text::SettingsReadReceipts), words(Text::SettingsReadReceiptsDetail),
         [this] { return settings.getSendReadReceipts(); },
@@ -1494,6 +1491,10 @@ void AirSettingsPage::buildPrivacy()
             settings.setSendReadReceipts(on);
             settings.savePersonal();
         });
+    switchRow(
+        first, words(Text::SettingsTyping), nullptr,
+        [this] { return settings.getTypingNotification(); },
+        [this](bool on) { settings.setTypingNotification(on); });
     switchRow(
         first, words(Text::SettingsHistory), words(Text::SettingsHistoryDetail),
         [this] { return settings.getEnableLogging(); },

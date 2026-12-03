@@ -105,7 +105,7 @@ PARITY.md".
 | NOT-07 | The app's own pop-ups or the system's notifications; open the window on a new message | n/a | n/a | yes | yes | yes | A phone shows the system's notifications only and has no window to raise. macOS sends them through the icon in the menu bar, so the switch waits for that icon. |
 | NOT-08 | The notification of the background service, hidden from Settings | yes | n/a | n/a | n/a | n/a | Only Android keeps a service that must show a notification. |
 | NOT-09 | Sound while Busy | no | no | yes | yes | yes | With CNT-11: the phones cannot be Busy. |
-| PRV-01 | Send read receipts, show that I'm typing | yes | yes | yes | yes | yes | The desktop lists typing first; the phones' order is the proposal. |
+| PRV-01 | Send read receipts, show that I'm typing | yes | yes | yes | yes | yes | In this order on every client; the desktop listed typing first until task 19C. |
 | PRV-02 | The block list in Settings > Privacy > Blocked, with Unblock | yes | yes | yes | yes | yes | |
 | PRV-03 | Keep chat history, on or off | no | no | yes | yes | yes | The phones always keep it. Next: the same switch and the same question that erases the history when it goes off. |
 | PRV-04 | Incognito keyboard | yes | n/a | n/a | n/a | n/a | On by default. iOS has no such flag for a text field other than a password; a computer keyboard learns nothing. |
@@ -192,7 +192,7 @@ the difference; anything else is a gap to close or a decision to take.
 | G-27 | Android's Advanced: a dead row (Messages per page) and rows of eight topics under Network; to their sections, Advanced only in debug builds | Android | no | M | SET-06, done in task 19C: Advanced is gone, its rows stand in their sections, the categories of debug builds in Debugging |
 | G-28 | Android's Settings is one long page; iOS and the desktop show one section at a time | Android | no | M | SET-06, done in task 19C: a screen per section, in the order of design/DESIGN.md |
 | G-29 | Sounds is a part of Notifications on iOS and a section of its own elsewhere | iOS | no | S | SET-06, done in task 19C |
-| G-30 | The desktop lists Show that I'm typing before Send read receipts | desktop | no | S | PRV-01 |
+| G-30 | The desktop lists Show that I'm typing before Send read receipts | desktop | no | S | PRV-01, done in task 19C |
 | G-31 | Names that differ for the same thing (the table above) | all | no | S per client | SET-06; Android done in task 19C (Show message text with its note, Group system messages, Audio quality from High down, Вопросы и ответы, 迁移档案), but Download attachments and its choices, which task 14 holds (MED-17), and Licences, Leave the group and Remove contact; iOS: Restore default network settings, task 19C |
 | G-32 | Screens nothing opens: Android's old notification settings, maintenance and export screens; iOS's status, old download and iPad tab code | Android, iOS | no | S, after G-01, G-03 and G-22 take what they hold | SET-06 |
 | G-33 | iOS: a background mode switched in a debug build stays in effect in a release build without a switch | iOS | no | S | SET-06 |

@@ -169,6 +169,7 @@ private slots:
     void namesTheSectionsAsThePhonesDoInEveryLanguage();
     void eachSectionHoldsItsOwnRows();
     void statusChangesAreNoSettingAnyMore();
+    void privacyListsReadReceiptsFirst();
     void helpOpensTheQuestionsAndTheReport();
 
 private:
@@ -353,6 +354,17 @@ void TestAirSettingsPage::statusChangesAreNoSettingAnyMore()
                  qPrintable(section));
     }
     QCOMPARE(Settings::staticMetaObject.indexOfProperty("statusChangeNotificationEnabled"), -1);
+}
+
+void TestAirSettingsPage::privacyListsReadReceiptsFirst()
+{
+    // KHANDAQ (task 19C, PRV-01): Send read receipts, then Show that I'm typing, as on the phones.
+    const QStringList privacy = wordsIn(QStringLiteral("privacy"));
+    const int receipts = privacy.indexOf(QStringLiteral("Send read receipts"));
+    const int typing = privacy.indexOf(QStringLiteral("Show that I'm typing"));
+    QVERIFY(receipts >= 0);
+    QVERIFY(typing >= 0);
+    QVERIFY(receipts < typing);
 }
 
 void TestAirSettingsPage::helpOpensTheQuestionsAndTheReport()

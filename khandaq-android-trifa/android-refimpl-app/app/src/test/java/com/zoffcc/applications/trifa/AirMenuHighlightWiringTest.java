@@ -53,7 +53,9 @@ public class AirMenuHighlightWiringTest
         // An item, a reaction, a tap beside the menu: as it begins to go, not when the fade is over.
         assertTrue(bare(body(popup, "private void pick(")).endsWith("close();}"));
         assertTrue(bare(body(popup, "private void react(")).endsWith("close();}"));
-        assertTrue(bare(popup).contains("root.setOnClickListener(v->close());"));
+        assertTrue(bare(body(popup, "static FrameLayout layers(")).contains(
+                "root.setOnClickListener(v->close.run());"));
+        assertTrue(bare(popup).contains("activity.getString(R.string.air_msg_menu_title),this::close);"));
         assertTrue(bare(body(popup, "private void close()")).startsWith("{if(closing){return;}closing=true;letGo();"));
         // Its screen is paused, another menu comes, its window goes: also when the dismissal throws.
         assertTrue(bare(body(popup, "static void dismissShown()")).contains("popup.dismissNow();"));
@@ -210,8 +212,11 @@ public class AirMenuHighlightWiringTest
         {
             assertTrue(open, bare(body(popup, open)).contains("held.atEnd=AirTranscript.ours(m);"));
         }
-        assertTrue(bare(popup).contains("column.setGravity(held.atEnd?Gravity.END:Gravity.START);"));
-        assertTrue(bare(popup).contains("Gravity.TOP|(held.atEnd?Gravity.END:Gravity.START));"));
+        // KHANDAQ (inbox #135): the screen of the menu is built by layers(), at the side the message stands.
+        assertTrue(bare(popup).contains("root=layers(activity,scrim,reactions,reactionParams,card(),held.atEnd,side,"));
+        final String layers = bare(body(popup, "static FrameLayout layers("));
+        assertTrue(layers.contains("column.setGravity(atEnd?Gravity.END:Gravity.START);"));
+        assertTrue(layers.contains("Gravity.TOP|(atEnd?Gravity.END:Gravity.START));"));
         assertTrue(bare(popup).contains("column.setPivotX(held.atEnd?column.getWidth():0f);"));
     }
 

@@ -659,7 +659,8 @@ and Chinese. Only what differs from iOS, or is particular to Android, is listed 
   watermark; a message read before this version says it was seen, without a time. In with a scale
   from 0.96 and a fade in the `state` time on the `out` curve, out with a fade in the `tap` time; with
   reduced motion only the fade, at most 120 ms. While it is open the bubble has its selected fill (see
-  Bubbles). The press gives the system's own haptic. Message Info
+  Bubbles). A tap anywhere but on the reactions and the card closes it, the room beside the card under
+  the wider reactions too (inbox #135). The press gives the system's own haptic. Message Info
   stays for a debug build with trace logging; the selection of a group offers no Export, each file
   has its own on its row.
 - **Pinned message** (wave 1). One per chat, on this device. A plate over the log says "Pinned

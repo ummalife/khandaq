@@ -1022,9 +1022,11 @@ void Settings::savePersonal()
         qDebug() << "Could not save personal settings because there is no active profile";
         return;
     }
-    QMetaObject::invokeMethod(this, "savePersonal",
-                              Q_ARG(QString, loadedProfile->getName()),
-                              Q_ARG(const ToxEncrypt*, loadedProfile->getPasskey()));
+    // KHANDAQ (task 18, X3): the save runs later, on the settings thread, and the profile can change its key before
+    // it does. The queued call holds the key it was given, which lives until that save is done.
+    const QString profileName = loadedProfile->getName();
+    const std::shared_ptr<const ToxEncrypt> passkey = loadedProfile->getSharedPasskey();
+    QMetaObject::invokeMethod(this, [this, profileName, passkey] { savePersonal(profileName, passkey.get()); });
 }
 
 void Settings::savePersonal(QString profileName, const ToxEncrypt* passkey)

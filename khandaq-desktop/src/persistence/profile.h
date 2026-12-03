@@ -77,6 +77,8 @@ public:
     bool isEncrypted() const;
     QString setPassword(const QString& newPassword);
     const ToxEncrypt* getPasskey() const;
+    /** The key, for work that runs later: it lives as long as that work holds it. */
+    std::shared_ptr<const ToxEncrypt> getSharedPasskey() const;
 
     QPixmap loadAvatar();
     QPixmap loadAvatar(const ToxPk& owner);
@@ -142,7 +144,9 @@ private:
     QString name;
     /** The name a new profile gives its contacts, when it is not the name of its file. */
     QString initialUsername;
-    std::unique_ptr<ToxEncrypt> passkey;
+    // Shared: a save queued for the settings thread holds the key it was given (Settings::savePersonal), so a key
+    // that changes meanwhile is freed only once that save is done.
+    std::shared_ptr<const ToxEncrypt> passkey;
     std::shared_ptr<RawDatabase> database;
     std::shared_ptr<History> history;
     bool isRemoved;

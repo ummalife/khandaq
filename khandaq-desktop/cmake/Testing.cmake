@@ -129,6 +129,8 @@ auto_test(persistence outbox "" "")
 auto_test(persistence history "" "")
 auto_test(persistence profilefile "" "")
 auto_test(persistence profileremove "" "")
+# KHANDAQ (task 18, X3): a profile's password removed or changed while it is open keeps its settings and avatars.
+auto_test(persistence profilepassword "" "")
 # KHANDAQ (inbox #30): "Open the window on a new message" starts off, a choice made in Settings is kept.
 auto_test(persistence settings "" "")
 if(NOT "${SMILEYS}" STREQUAL "DISABLED")

@@ -929,3 +929,8 @@ release. Nothing is listed as tested without a run.
   Forward and the bar of reactions in a person's chat (nothing a test can read: Forward has no chats to offer in the
   test host), the swipe to reply in a person's chat (a moved row there holds another text, which can be answered as
   well). Not used by hand: no phone.
+- Task 18, X3 on the desktop (a profile's password removed or changed while it is open): tests on a Mac
+  (test_profilepassword: the settings open without a password once it is removed, a save queued before a change
+  opens with the new password, the avatars outlive a change and a removal; test_settings, test_profileremove,
+  test_profilefile, test_airyoupage), and the whole app built for Windows with STRICT_OPTIONS. Not used by hand:
+  changing and removing the password of a profile in the running app on macOS, Windows or Linux.

@@ -7809,6 +7809,19 @@ public class HelperGroup
 
         // KHANDAQ (0.2.56): the file is ours to send until it went whole, across a restart too.
         NgcGroupFileTransfer.markOutgoingPending(g.group_identifier, g.msg_id_hash);
+        // KHANDAQ (UX-1, NET-01): Send lets nothing go while our own node is not online (head-and-field, "Our own node
+        // is off or connecting"), nor, once it is back, before the group's peers have confirmed again
+        // (GroupResendSettle), as for a group's texts: toxcore counts the members confirmed for up to 58 s after the
+        // network goes and took the file for nobody, and sends a packet only to the members it confirms at that moment.
+        // The file waits as for a group with nobody online, and the service's tick sends it once the group settled
+        // (NgcGroupFileTransfer.resumeWaitingSends), as iOS and the desktop hold it.
+        if ((g.group_identifier != null)
+            && (own_node_group_wait_ms(g.group_identifier, tox_group_by_groupid__wrapper(g.group_identifier))
+                != GroupResendSettle.GOES))
+        {
+            NgcGroupFileTransfer.waitForMember(g, "our own node is not online, or the group's peers still confirm");
+            return;
+        }
         if (NgcGroupFileTransfer.shouldUseChunkedTransfer(g.filesize))
         {
             // KHANDAQ (0.2.56): a new file no longer stops the group's other unsent files (it called

@@ -3074,7 +3074,11 @@ public final class NgcGroupFileTransfer
                     return SEND_NO_MEMBER;
                 }
                 targets.refreshOnlinePeers(groupNum);
-                if (!targets.hasPrivatePeer())
+                // KHANDAQ (UX-1, NET-01): nobody to send to while our own node is not online either: toxcore counts the
+                // members confirmed for up to 58 s after the network goes, and took the packets for nobody. The file
+                // waits then, and goes again from its BEGIN once our node is back and the group's peers confirmed
+                // (send_group_file, resumeWaitingSends); the desktop stops it at once (Core::groupFileMembers).
+                if (!targets.hasPrivatePeer() || !HelperGroup.own_node_online_now())
                 {
                     begun.clear();
                     final long now = nowMs();
@@ -3359,7 +3363,11 @@ public final class NgcGroupFileTransfer
         for (final String groupId : WAITS.groups())
         {
             final long groupNum = tox_group_by_groupid__wrapper(groupId);
-            final boolean reachable = groupNum >= 0 && HelperGroup.pickChunkedFileUnicastPeerIds(groupNum).length > 0;
+            // KHANDAQ (UX-1, NET-01): and once our own node is online and the group's peers have confirmed again
+            // (GroupResendSettle, the wait of the group's texts): a file sent meanwhile waits here (send_group_file).
+            final boolean reachable = groupNum >= 0 && HelperGroup.pickChunkedFileUnicastPeerIds(groupNum).length > 0
+                                      && (HelperGroup.own_node_group_wait_ms(groupId, groupNum)
+                                          == GroupResendSettle.GOES);
             final List<NgcOutgoingFileWaits.File> due = WAITS.due(groupId, reachable, now);
             if (due.isEmpty())
             {

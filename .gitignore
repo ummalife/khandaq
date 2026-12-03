@@ -146,6 +146,9 @@ docs/**
 # KHANDAQ (updates, task 15): how every client checks for a new version and what Update does, with
 # tools/updates/ (vectors and the reference) and the release scripts; it travels with the code.
 !docs/UPDATES.md
+# KHANDAQ (large files, task 14): files up to 2 GB in every client, the v2 offer of a group file and what an old
+# client shows instead, with tools/large-files/ (vectors and the reference); it travels with the code.
+!docs/LARGE-FILES.md
 !docs/release-evidence/
 !docs/release-evidence/*.json
 

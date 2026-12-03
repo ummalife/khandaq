@@ -1,0 +1,298 @@
+# Files up to 2 GB
+
+Version 1, 3 December 2026 (task 14). This is the contract the three clients follow for files up to 2 GB in a chat with
+a person and in a group:
+- the limits;
+- the group protocol for a file over 200 MiB;
+- storage, resume, cancel and retry;
+- progress, speed and time left;
+- the texts, the old clients, and the tests.
+
+The rules are given as a reference implementation with vectors in `tools/large-files/build_large_file_vectors.py`. That
+script writes `large_file_vectors.json`, and the tests of each client read that file. Run it with `--check` to compare
+the file with what the script writes. Numbers are taken from the code at `7dec5db5d`.
+
+The decisions were taken on 3 December 2026:
+- group protocol: option A (section 3);
+- receiving and sending v2 ship in **one** release, together with personal chats up to 2 GiB;
+- a swarm (members serving each other) comes later, as a part of its own.
+
+## 1. Where the clients stand (audit)
+
+**Personal chats** use Tox file transfer: a 64-bit size, a file id and `tox_file_seek`. The protocol allows 2 GB; the
+limits are in the clients:
+
+| Client | Limit | Where |
+|---|---|---|
+| Android, outgoing | 200 MiB | `KHANDAQ_MAX_FILE_TRANSFER_BYTES`, `FT_OUTGOING_FILESIZE_FRIEND_MAX_TOTAL` |
+| Android, incoming | an offer of 200 MiB or more is cancelled. The check is `>=`, while the outgoing one is `>`, so they disagree by one byte | `MAX_ALLOWED_INCOMING_FILESIZE_BYTES`, `MainActivity` |
+| Desktop | 200 MiB | `khandaqlimits.h` |
+| iOS, outgoing | no cap for a file | none |
+| iOS, video | made smaller from at most 500 MiB, down to 200 MiB | `VideoSendPreprocessor` |
+
+**Groups** use NGC custom packets:
+- BEGIN `0x12`, CHUNK `0x13`, REQUEST `0x14`;
+- chunk payload 36,952 bytes; numbers big-endian;
+- every shipped receiver drops a BEGIN over 200 MiB without a word, and the sender sees "sent".
+
+The sender paces at 512 KiB/s direct and 64 KiB/s when a member is reached over a TCP relay, times the number of
+members. 2 GiB to one member takes about 68 minutes direct and about 9.1 hours relayed.
+
+**What part 2 changes on each client:**
+
+- **Android**
+  - The group request budget (`NgcFileNackBudget`, 24 requests) lasts for the whole life of a file.
+  - After a restart the sender begins again at chunk 0.
+  - A REQUEST is served by reading the stream from the start (`skipFully`).
+  - The watchdog of an incoming group file runs on the main thread, loads every message of the group, and waits up to
+    2 s per member.
+  - No wake lock is held during a transfer.
+  - Group chunks do not refresh the activity mark of the battery-saving mode.
+  - An incoming video takes up to 3 times its size on disk (the store, `_vthumb`, `_play`).
+  - The speed of the old view is counted from position 0, so it is wrong after a resume.
+  - An incoming group file has no Cancel.
+  - Fixed already in part 1: a copy out of the store cut short by a full storage (`WholeFileCopy`), and
+    `MiByte_BYTES = 1014 * 1024`.
+- **Desktop**
+  - A finished group file is read whole with `readAll` and passed on as a `QByteArray`. Qt 5 cannot hold 2 GiB there.
+  - Parts are deleted after 60 to 120 s of silence.
+  - Nothing resumes after a restart.
+  - Write results go unchecked (`corefile.cpp`).
+  - A group without the right to write drops a paste or a drop without a word.
+- **iOS**
+  - The stall watcher and `kDownloadStallTimeout` delete the `.part`, so a 1:1 transfer cannot resume.
+  - In the background the app has about 25 to 30 s.
+  - The sender writes to Realm twice per chunk, on the main thread.
+  - A group part is deleted on dealloc.
+  - `moveToUploads` runs before the size check.
+  - `updateEta` and `updateBytesPerSecond` are empty.
+
+**Part 1 (the urgent part), MED-14:**
+- Every client refuses a file over the limit at once, with its name, its size and the limit, and without the sound of a
+  send.
+- Android shows a group file's entry from Send on.
+- iOS names what it could not take.
+
+## 2. Limits
+
+**The cap.** There is one cap per client, for both kinds of chat and both directions:
+`KHANDAQ_MAX_FILE_TRANSFER_BYTES = 2 GiB = 2,147,483,648`.
+- Android: `TRIFAGlobals`.
+- Desktop: `khandaqlimits.h`.
+- iOS: one constant in objcTox, which the app reads (`AirFileLimits`).
+
+A file of exactly the cap goes; one byte more is refused. The sender refuses before anything is copied, and the
+receiver refuses at the offer. Android's incoming `>=` becomes `>`.
+
+**The words.** The limit is said as `shownBytes(cap)`: a cap of whole GiB or MiB is written in the decimal units used
+for every size, so 2 GiB is "2 GB" and 200 MiB is "200 MB". Vectors: `shownBytes`.
+
+**A file of 2 GiB on Android.** It would reach the Storage Access Framework path, because
+`file_size < FT_OUTGOING_FILESIZE_BYTE_USE_STORAGE_FRAMEWORK` (2 GiB). That path builds a `java.io.File` from a content
+URI and cannot be resumed. It goes: every file is copied in chunks (section 4).
+
+**Other limits:**
+- iOS video: originals of up to 2 GiB are made smaller to at most 200 MiB, and the 600 s length limit goes. Making a
+  video smaller is a choice about size, no longer a gate.
+- Auto-accept stays at 12 / 200 / 200 / 5 MB. A file over that is never taken without a tap.
+
+**Free space.**
+- Before an accept, an outgoing copy or a transcode, the device needs size + max(5 %, 100 MB) free (vectors:
+  `freeSpace`).
+- Otherwise the file is refused with words (section 7).
+- A copy is never left cut short.
+
+**Verdicts.** Vectors: `verdicts`. A size of 0 is "empty"; over the cap is "tooLarge". Otherwise a person gets "send",
+and a group gets "v1" up to 200 MiB and "v2" above.
+
+## 3. Groups: the v2 offer
+
+Up to 200 MiB a file goes as v1, as today, so every member gets it.
+
+**Packets.** Above 200 MiB the sender uses version `0x02`. Every shipped client takes a file packet only with version
+`0x01` (Android `MainActivity`, the branch of `0x11` to `0x14`; iOS `OCTNgcGroupFileTransfer.m`; the desktop
+`core.cpp`; DESIGN-ngc-signed-history-sync.md section 5), so it drops `02 12`, `02 13` and `02 14` without a word. The
+three ids are reserved in section 5.1 of that document. All numbers are big-endian.
+
+- **BEGIN `02 12`**, 355 bytes:
+
+  ```
+  magic(6) 66 77 88 11 34 35 | 02 | 12 | msgId(32) | flags u32 | name(255, zero padded)
+  | size u64 | chunkPayload u32 | chunks u32 | sha256(32) | noticeHash(8)
+  ```
+
+  - `sha256` is the hash of the whole file. The receiver checks the assembled file with it, including after a restart or
+    a resume.
+  - `noticeHash` is the first 8 bytes of SHA-256 over the UTF-8 bytes of the notice text, exactly as sent.
+  - `flags` is 0 for now. A receiver ignores bits it does not know.
+  - The vector `beginV2` gives every byte.
+- **CHUNK `02 13`** and **REQUEST `02 14`** have the layout of v1:
+  `magic | 02 | 13 | msgId | u32 index | u32 len | payload`, and `magic | 02 | 14 | msgId | n | u32 indices`, at most
+  256 indices.
+
+**Numbers.** `chunks = ceil(size / 36,952)`, which is 58,116 for 2 GiB. A receiver refuses a BEGIN whose size is over
+the cap, or whose `chunks` or `chunkPayload` does not match its size.
+
+**The notice for old members.**
+- Right after a v2 BEGIN, the sender sends one ordinary group text, in its own language, with the name isolated
+  (section 7): `name (1.2 GB): update Khandaq to get this file.`
+- An old client shows this text: the file is not lost without a word.
+
+**The new receiver and the notice.** The new receiver hides the text whose hash a v2 BEGIN named:
+- if that BEGIN came before the text, or within 10 s after it, the text is hidden;
+- otherwise the text is shown 10 s after it came.
+
+A new client therefore holds such a text back for up to 10 s, and the notification of a text waits with it. Vectors:
+`notice`.
+
+**Order (checked in toxcore before any code).**
+- A group text (`GP_BROADCAST`) and a lossless custom packet (`GP_CUSTOM_PACKET`) both go through
+  `gcc_send_lossless_packet`. They take one `send_message_id` sequence per peer connection (`group_connection.c`,
+  `add_to_send_array`).
+- The receiver hands them over in that order: `gcc_handle_received_message` keeps a later id in `recv_array` until the
+  gap is filled.
+- So on one connection the BEGIN comes before its text.
+- The 10 s rule covers what this does not:
+  - a member confirmed between the two sends, who gets the text without the BEGIN;
+  - a text that comes through history sync from another member.
+
+**Asking before a long send.** Before a file of more than 500 MB is sent to a group, the sender asks with the estimate:
+the size times the members, divided by the pace: 512 KiB/s, or 64 KiB/s when a member is relayed ("About 9 h to send
+to the group."). The question offers sending it in a personal chat instead.
+
+**Later:** members who hold the whole file serve the REQUESTs of others (a swarm).
+
+## 4. Storage
+
+**Never whole in memory.**
+- Every read and write goes in chunks of at most 256 KiB, or one chunk of the protocol: the copy, the transcode, the
+  assembly, the hash, the preview and the export.
+- Desktop: a finished group file goes on as a path to the assembled file, and `HeldFiles` keeps paths.
+- iOS: no `Data(contentsOf:)` of a user's file.
+
+**At the receiver.**
+- A part file sized in advance, and a bitmap of the chunks that came (`.rxmap`, as on Android): 7.3 KB for 2 GiB. It is
+  written every 16 chunks and on pause.
+- Both survive a restart on all three clients.
+- At start, parts without a row, and parts older than 7 days, are deleted.
+- iOS keeps parts and received files out of the iCloud backup (`isExcludedFromBackup`).
+
+**Copies.**
+- An outgoing copy is moved onto its place only when it is complete.
+- A copy out of the store is whole or deleted (Android `WholeFileCopy`).
+- A file whose provider gives no size, or a wrong one (a file the media scanner has not finished), is counted by its
+  copy: the copy stops at the cap and the refusal says the real size. Part 1 does this on Android for a person and a
+  group; a file to a person whose provider gives no size is still called empty there, and part 2 counts it instead.
+- Android takes a video's frame from a stream of the store, not from a whole copy. This is an assumption: it is to be
+  measured with `MediaDataSource`.
+
+## 5. Resume, cancel, retry, the network, the background
+
+**Resume.** After a cut, a change of network or a restart, a transfer goes on from the byte or chunk it reached, never
+from zero while the part is there.
+
+- **Personal chats**
+  - The same file id is kept, and the receiver seeks.
+  - iOS pauses instead of cancelling on a stall, and keeps a `.part` whose file id may come again.
+  - The desktop checks its writes.
+- **Groups**
+  - The sender keeps on disk each `msgId` with its path, its size and the chunks sent (Android `kqngcsend_`; the
+    desktop and iOS gain it).
+  - It serves REQUESTs for 24 h, not 10 min, and serves each one by seeking to the offset.
+  - The receiver keeps its part and its bitmap, and asks for what is missing when the sender is back.
+  - Requests are limited per receiver per file: at most 24 in a window of 10 minutes that starts again at every
+    progress, a missing chunk that came. A file that makes progress never runs out of requests. Vectors: `nack`.
+
+**The watchdog** of an incoming file runs off the main thread on every client.
+
+**Network.** A switch between Wi-Fi and mobile is treated as the network going and coming back:
+- Android: `ConnectivityManager.NetworkCallback` for a new default network;
+- iOS: `NWPathMonitor`.
+
+The transfer is offered again with its id.
+
+**Cancel.**
+- Both sides can cancel every kind of transfer, including an incoming group file.
+- The part is deleted, and nothing is sent to say so (as MED-12).
+
+**Retry** keeps the same id and what is there. It never makes a new message.
+
+**Background.**
+- Android holds a partial wake lock while a transfer runs, released at its end.
+- iOS pauses a transfer when it is suspended and resumes in front. It says "Keep Khandaq open until the file is sent"
+  for a file of more than 5 minutes. This is an assumption: a `BGProcessingTask` cannot hold a Tox connection.
+
+## 6. Progress, speed, time left
+
+| Quantity | Rule |
+|---|---|
+| done | Personal chat: the position of toxcore. Group sender: the chunks sent in this pass times chunk size. Group receiver: the chunks in the bitmap times chunk size. |
+| percent | The floor, and never 100 before the last byte. Vectors: `percent`. |
+| speed | An exponential average of 1 s samples, α = 0.3. The first sample is taken as it is; a second with nothing counts as 0; it starts again after a resume. Vectors: `rates`. |
+| time left | ceil((size - done) / speed), shown after 3 s and while speed > 0. While the connection is away: "Waiting for the connection". Vectors: `eta`. |
+| words | 45 s or less: "less than a minute". Otherwise in whole minutes, rounded half up: "N min" under an hour, "N h M min" under a day, then "more than a day". Vectors: `etaWords`. |
+
+Sizes and speed are in decimal units ("1.2 MB/s"). The figures are redrawn at most twice a second.
+
+## 7. Texts
+
+| Client | Strings | Check |
+|---|---|---|
+| Android | `res/values{,-ru,-ar,-zh-rCN}/strings_air*.xml` | `AirModelTest` for `strings_air.xml`, or a test of its own |
+| iOS | `Localizable.strings` in en, ru, ar, zh | `AirListModelTests` for `air_*` keys |
+| Desktop | `AirStrings` and `translations/ru.ts`, `ar.ts`, `zh_CN.ts` | `airmodel_test` |
+
+| en | ru | ar | zh |
+|---|---|---|---|
+| The file wasn't sent | Файл не отправлен | لم يُرسَل الملف | 文件未发送 |
+| %1 (%2) is too large: a file can be up to %3. | %1 (%2) слишком большой: можно отправить файл до %3. | %1 (%2) كبير جدًا: يمكن إرسال ملف حتى %3. | %1（%2）太大：可发送的文件最大为 %3。 |
+| Not enough space: %1 needs %2, %3 free. | Не хватает места: %1 нужно %2, свободно %3. | لا توجد مساحة كافية: يحتاج %1 إلى %2، والمتاح %3. | 空间不足：%1 需要 %2，可用 %3。 |
+| Their Khandaq takes files up to %1. | Их Khandaq принимает файлы до %1. | يقبل Khandaq لديهم ملفات حتى %1. | 对方的 Khandaq 只接收最大 %1 的文件。 |
+| %1 (%2): update Khandaq to get this file. | %1 (%2): обновите Khandaq, чтобы получить этот файл. | %1 (%2): حدّث Khandaq لتحصل على هذا الملف. | %1（%2）：请更新 Khandaq 以接收此文件。 |
+| About %1 to send to the group. | Отправка в группу займёт около %1. | سيستغرق الإرسال إلى المجموعة نحو %1. | 发送到群组大约需要 %1。 |
+| %1 of %2, %3/s, %4 left | %1 из %2, %3/с, осталось %4 | %1 من %2، %3/ث، المتبقي %4 | %1 / %2，%3/秒，剩余 %4 |
+| less than a minute | меньше минуты | أقل من دقيقة | 不到一分钟 |
+| Waiting for the connection | Ждём соединения | بانتظار الاتصال | 正在等待连接 |
+| Keep Khandaq open until the file is sent | Не закрывайте Khandaq, пока файл не отправится | أبقِ Khandaq مفتوحًا حتى يُرسَل الملف | 请保持 Khandaq 打开，直到文件发送完成 |
+
+- Names are isolated (U+2068 and U+2069). A name that holds `%2` stays a name.
+- The minutes and hours take the plural rules of each platform.
+
+## 8. Old clients and old messages
+
+| Pair | Personal chat | Group |
+|---|---|---|
+| New, up to 200 MiB, to any client | as today | v1, as today |
+| New, over 200 MiB, to old Android | cancelled at the offer; the sender says "Their Khandaq takes files up to 200 MB." when the cancel comes before the first byte | v2 is dropped; the notice is shown |
+| New, over 200 MiB, to old desktop or iOS | taken (assumption: they have no incoming cap) | v2 is dropped; the notice is shown |
+| Old to new | as today | as today |
+
+Rows written by earlier versions keep their paths and states. A part left by an earlier version is resumed if its id
+comes again; otherwise it is removed at the cleanup of section 4.
+
+## 9. Tests and measurements
+
+**Files.** Sparse files, deleted by path afterwards: 300 MB, 500 MB, 1 GB, 2 GiB and 2 GiB + 1.
+- Android: pushed into Download of an emulator.
+- iOS: through Files of the simulator.
+- Real videos of 300 MB and 500 MB for making smaller, kept outside the repository.
+
+**Cases.** Each size is tried in a personal chat and in a group, through every way of choosing a file.
+
+| Case | What it checks |
+|---|---|
+| Over the limit | the refusal |
+| Network cut | network off for 30 s and for 5 min in the middle; the transfer goes on from the same byte |
+| Network switch | Wi-Fi to mobile and back on the emulator |
+| Slow network | Network Link Conditioner "3G" and "Edge"; `tc` in a container of our own for the desktop |
+| Restart | the app killed at 50 % |
+| Free space | a small data partition |
+| Old clients | a v1-only build (tag 0.2.98), against the new one, both ways |
+
+**Measures, before and after**, written into docs/PARITY.md "Practical testing":
+- the peak of RAM, which must not grow with the size;
+- CPU per chunk;
+- stalls of the main thread (StrictMode, the Hang detector);
+- battery over 1 GB (`dumpsys batterystats` on the emulator; on phones, by the testers);
+- the time to the first byte;
+- throughput, direct and relayed.

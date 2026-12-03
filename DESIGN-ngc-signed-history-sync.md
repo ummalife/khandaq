@@ -158,6 +158,9 @@ Ids observed in use today, under `version=0x01`:
 
 `0x50` is free, which is why §4.2 uses it. **Anything new must be added to this table in the same commit that introduces it** — the ids are spread across three codebases and there is no other place they are written down.
 
+Under `version=0x02`: `0x02` and `0x03` signed history (§4.3), `0x21` live video v2, `0x50` the announcement (§4.2),
+and `0x12`, `0x13`, `0x14` reserved for the v2 offer of a group file over 200 MiB (docs/LARGE-FILES.md, section 3).
+
 That makes the rollout safe in both directions:
 
 - **New → old:** the old client ignores the signed packet. It loses that history item, exactly as if the syncing peer had not sent it. Nothing is corrupted.

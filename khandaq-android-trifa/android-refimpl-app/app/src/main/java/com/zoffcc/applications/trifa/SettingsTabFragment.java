@@ -159,17 +159,14 @@ public class SettingsTabFragment extends Fragment
 
         // KHANDAQ (task 19C, G-28): the sections, in the order of every client, each opening a screen of its own
         // (design/DESIGN.md, "Settings on the phone"); Help and About on a plate of their own, as on iOS, and
-        // Debugging only in a debug build.
+        // Debugging only in a debug build. The language is a row of this list, after Appearance, as on every
+        // client, and stands in no section.
         final List<View> tasks = new ArrayList<>();
         final List<View> help = new ArrayList<>();
         AirSettingRow debugging = null;
         for (final SettingsSection section : SettingsSection.listed(BuildConfig.DEBUG))
         {
             final AirSettingRow row = sectionRow(context, section);
-            if (section == SettingsSection.APPEARANCE)
-            {
-                appearanceRow = row;
-            }
             if (section == SettingsSection.DEBUGGING)
             {
                 debugging = row;
@@ -181,6 +178,11 @@ public class SettingsTabFragment extends Fragment
             else
             {
                 tasks.add(row);
+            }
+            if (section == SettingsSection.APPEARANCE)
+            {
+                appearanceRow = row;
+                tasks.add(languageRow(context));
             }
         }
         AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(context, tasks.toArray(new View[0])));
@@ -196,17 +198,12 @@ public class SettingsTabFragment extends Fragment
 
         // A section's preferences the activity brought back from before it was rebuilt stand in no screen.
         showSectionPreferences(null);
-        // Back on the section that was open: after a new theme, Appearance; after a new language, which starts the
-        // app anew with Settings asked for, Appearance too (design/DESIGN.md).
+        // Back on the section that was open: after a new theme, Appearance. A new language starts the app anew with
+        // Settings asked for, and Settings opens on this list, where its row is (design/DESIGN.md).
         SettingsSection reopen = null;
         if (savedInstanceState != null)
         {
             reopen = SettingsSection.named(savedInstanceState.getString(STATE_SECTION));
-        }
-        else if (getActivity() != null && getActivity().getIntent() != null
-                 && getActivity().getIntent().getBooleanExtra(MainActivity.EXTRA_OPEN_SETTINGS, false))
-        {
-            reopen = SettingsSection.APPEARANCE;
         }
         if (reopen != null)
         {
@@ -277,8 +274,7 @@ public class SettingsTabFragment extends Fragment
         switch (section)
         {
             case APPEARANCE:
-                AirScreenKit.addSection(sectionTop, null, null,
-                                        AirScreenKit.plateOf(context, themeRow(context, prefs), languageRow(context)));
+                AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, themeRow(context, prefs)));
                 break;
             case NOTIFICATIONS:
                 addNotificationRows(context, prefs);
@@ -682,7 +678,7 @@ public class SettingsTabFragment extends Fragment
         return row;
     }
 
-    // KHANDAQ (#248): the language picker sits next to the theme, the first place anyone looks.
+    // KHANDAQ (#248): the language picker is the first place anyone looks, on the list of Settings since task 19C.
     // It used to live on the maintenance screen behind several taps, listing 16 half-translated
     // languages; we now ship four and name each one in its own script.
     private static final String[] LANG_NATIVE_NAMES = {"English", "Русский", "العربية", "中文"};
@@ -727,7 +723,7 @@ public class SettingsTabFragment extends Fragment
                                 (androidx.appcompat.app.AppCompatActivity) getActivity();
                         if (a != null)
                         {
-                            // The app comes back on this screen, already in the new language.
+                            // The app comes back on the list of Settings, already in the new language.
                             AppLocaleHelper.applyLocaleAndRestart(a, AppLocaleHelper.CHOICE_CODES[which], true);
                         }
                     })

@@ -237,7 +237,7 @@ public class AirBubbleRow extends LinearLayout
         final float density = res.getDisplayMetrics().density;
         final int measure = AirBubbleWidth.inProportion(
                 res.getDimensionPixelSize(R.dimen.kq_size_bubble_measure),
-                res.getDimension(R.dimen.kq_text_body) * AirTranscript.textFactor(),
+                KqType.messagePx(res, res.getDimension(R.dimen.kq_text_body) * AirTranscript.textFactor()),
                 AirBubbleWidth.DEFAULT_MESSAGE_SIZE_DP * density);
         return AirBubbleWidth.widest(column, margin, beside, measure, res.getConfiguration().fontScale);
     }

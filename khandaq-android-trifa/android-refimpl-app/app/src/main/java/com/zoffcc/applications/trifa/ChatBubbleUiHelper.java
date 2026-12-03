@@ -1393,11 +1393,13 @@ final class ChatBubbleUiHelper
         {
             quoteBar.setBackgroundColor(ContextCompat.getColor(context, R.color.tg_reply_quote_accent));
         }
-        quoteName.setText(MessageReplyHelper.shownAuthor(context, replyMeta));
+        // Task 16: on Android 8 and 9 the runs another of our faces draws carry a span of it (KqType).
+        quoteName.setText(KqType.scripted(context, MessageReplyHelper.shownAuthor(context, replyMeta), KqType.SEMIBOLD));
         quoteName.setTextColor(ContextCompat.getColor(context, R.color.tg_reply_quote_name));
         // KHANDAQ (inbox #10, 27.11): the quote of a message deleted here says so, not what the message said.
         quoteText.setText(replyMeta.targetDeleted ? context.getString(R.string.chat_reply_deleted)
-                          : MessageReplyHelper.quoteForDisplay(context, replyMeta.previewText, 160));
+                          : KqType.scripted(context, MessageReplyHelper.quoteForDisplay(context, replyMeta.previewText, 160),
+                                            KqType.REGULAR));
         quoteText.setTextColor(ContextCompat.getColor(context, R.color.tg_reply_quote_text));
         quoteBlock.setBackground(ContextCompat.getDrawable(context, R.drawable.bg_chat_reply_quote));
         if (replyMeta.targetDeleted)

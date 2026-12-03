@@ -362,7 +362,9 @@ public class ReplyHeadsTest
     public void the_line_over_a_quote_says_what_the_rule_comes_to()
     {
         final String bind = bare(ChatPinsTest.body(code("ChatBubbleUiHelper.java"), "static void bind_reply_quote("));
-        assertTrue(bind.contains(bare("quoteName.setText(MessageReplyHelper.shownAuthor(context, replyMeta));")));
+        // Task 16: the name the rule gives, in the faces of its script (KqType).
+        assertTrue(bind.contains(bare(
+                "quoteName.setText(KqType.scripted(context, MessageReplyHelper.shownAuthor(context, replyMeta), KqType.SEMIBOLD));")));
         // The name that came is read by the rule alone.
         for (final String name : new String[]{"ChatBubbleUiHelper.java", "AirTranscript.java", "AirFileEntry.java",
                                               "HelperReply.java"})

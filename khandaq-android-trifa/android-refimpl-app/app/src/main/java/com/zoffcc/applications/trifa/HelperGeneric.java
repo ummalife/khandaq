@@ -39,7 +39,6 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.Paint;
-import android.graphics.Typeface;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -111,7 +110,6 @@ import java.util.regex.Pattern;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.res.ResourcesCompat;
 import androidx.appcompat.app.AlertDialog;
 import androidx.exifinterface.media.ExifInterface;
 import de.hdodenhof.circleimageview.CircleImageView;
@@ -2288,37 +2286,6 @@ public class HelperGeneric
     static int bootstrap_single_wrapper(String ip, long port, String key_hex)
     {
         return MainActivity.bootstrap_single(ip, key_hex, port);
-    }
-
-    /**
-     * This method converts dp unit to equivalent pixels, depending on device density.
-     *
-     * @param dp A value in dp (density independent pixels) unit. Which we need to convert into pixels
-     * @return A float value to represent px equivalent to dp depending on device density
-     */
-    public static void apply_chat_input_typography(android.widget.TextView textView)
-    {
-        if (textView == null)
-        {
-            return;
-        }
-        try
-        {
-            Typeface typeface = ResourcesCompat.getFont(textView.getContext(), R.font.khandaq_chat);
-            if (typeface != null)
-            {
-                textView.setTypeface(typeface);
-            }
-            else
-            {
-                textView.setTypeface(Typeface.SANS_SERIF, Typeface.NORMAL);
-            }
-        }
-        catch (Exception ignored)
-        {
-            textView.setTypeface(Typeface.SANS_SERIF, Typeface.NORMAL);
-        }
-        textView.setLineSpacing(0, TRIFAGlobals.MESSAGE_LINE_SPACING_MULTIPLIER);
     }
 
     /**

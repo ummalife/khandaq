@@ -201,6 +201,21 @@ def auto_ink(fill, dark_ink, light_ink):
     return max((dark_ink, light_ink), key=lambda ink: contrast(ink, fill))
 
 
+# ---- identity tones -----------------------------------------------------------------------------------
+
+TONES = 6
+
+
+def tone_index(key):
+    """The identity tone of a key (a public key, a chat id, or the name of a member who has no key), 0 to 5: FNV-1a,
+    32 bit, over the key in upper case as UTF-8, modulo the six tones. The upper case is the full Unicode mapping,
+    so one letter may become two ("ß" is "SS"); Swift, Java with Locale.ROOT and Qt map the same way."""
+    value = 0x811C9DC5
+    for byte in key.upper().encode("utf-8"):
+        value = ((value ^ byte) * 0x01000193) & 0xFFFFFFFF
+    return value % TONES
+
+
 # ---- the model --------------------------------------------------------------------------------------
 
 

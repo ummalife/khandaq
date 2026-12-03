@@ -267,6 +267,8 @@ jobs:
           set -euo pipefail
           python3 -I tools/updates/build_update_vectors.py --check
           python3 -I tools/updates/build_sshsig_vectors.py --check
+      - name: Lock and spaces vectors match their reference (docs/DESIGN-spaces.md section 15)
+        run: python3 -I tools/spaces/build_spaces_vectors.py --check
 
   android-unit-tests:
     # KHANDAQ (re-audit 2026-08-22, S-01). The 172 JVM tests existed and ran only on a TAG, inside

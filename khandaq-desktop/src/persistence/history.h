@@ -448,10 +448,26 @@ public:
      * KHANDAQ (beta feedback 2026-11-22): author's texts in the chat that still have words, the
      * newest first, at most limit: those a deletion of a text the conversation has not loaded is
      * looked for among (ChatHistory::applyEffect). KHANDAQ (01.12.2026): only those kept at
-     * sinceMs (milliseconds since 1970) or later, for a sinceMs above 0.
+     * sinceMs (milliseconds since 1970) or later, for a sinceMs above 0. KHANDAQ (task 19 B): and
+     * at untilMs or earlier, for an untilMs of 0 or more.
      */
     QVector<KeptText> textsOf(const ChatId& chatId, const ToxPk& author, int limit,
-                              qint64 sinceMs = 0);
+                              qint64 sinceMs = 0, qint64 untilMs = -1);
+    /** KHANDAQ (task 19 B, 03.12.2026): a text or a file of the history found by its id. */
+    struct KeptItem
+    {
+        /** When it was kept, in ms since 1970; -1 when the chat keeps none. */
+        qint64 timeMs = -1;
+        /** The words of a text, the name of a file. */
+        QString words;
+    };
+    /**
+     * KHANDAQ (task 19 B, 03.12.2026): the newest text of author in the chat with that msgV3 id,
+     * or the newest file of the chat with that Tox file id that went the way of direction:
+     * what a reaction between two people points at when the conversation has not loaded it.
+     */
+    KeptItem keptItem(const ChatId& chatId, const ToxPk& author, const Air::SeenAnchor& anchor,
+                      ToxFile::FileDirection direction);
 
     /**
      * KHANDAQ (0.2.57): read receipts. The time, by our clock, of the newest of our own messages

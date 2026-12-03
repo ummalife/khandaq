@@ -494,6 +494,7 @@ SessionChatLog::EffectResult SessionChatLog::applyEffect(const ToxPk& sender,
             continue;
         }
 
+        result.matched = true;
         result.idx = it->first;
         result.author = author;
         result.timestamp = item.getTimestamp();

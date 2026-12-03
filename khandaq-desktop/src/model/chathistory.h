@@ -299,6 +299,33 @@ private:
      * deletion by author points at, which the conversation has not loaded (applyEffect).
      */
     void eraseUnloaded(const ToxPk& author, const Air::MessageEffect& effect);
+    /** KHANDAQ (task 19 B, 03.12.2026): a message of the history that the log has not loaded. */
+    struct UnloadedEntry
+    {
+        /** Its author as the history keeps them: our own key for ours. */
+        ToxPk author;
+        /** Its time, in ms since 1970; -1 when the history keeps no such message. */
+        qint64 timeMs = -1;
+        /** The words of a text, the name of a file. */
+        QString words;
+        /** Whether it is ours. */
+        bool ours = false;
+    };
+    /**
+     * KHANDAQ (task 19 B, 03.12.2026): applies a reaction of sender to a message the conversation
+     * has not loaded to the marks the entry store keeps for it (findUnloaded), as the log applies
+     * one to an entry it holds; applyEffect keeps them.
+     */
+    SessionChatLog::EffectResult reactUnloaded(const ToxPk& sender,
+                                               const Air::MessageEffect& effect,
+                                               const ToxPk& selfKey) const;
+    /**
+     * KHANDAQ (task 19 B, 03.12.2026): the message a reaction points at in the history: between
+     * two people a text by its msgV3 id, anywhere a file by its id, ours or theirs; in a group a
+     * text by the id the entry store keeps for it, or one of ours by the ledger of what we sent.
+     */
+    UnloadedEntry findUnloaded(const ToxPk& sender, const Air::MessageEffect& effect,
+                               const ToxPk& selfKey) const;
     /**
      * KHANDAQ (01.12.2026): whether the history keeps a text of author with the id the group gave
      * it (wireId), kept since sinceMs, that a copy relayed from the history of the group must not

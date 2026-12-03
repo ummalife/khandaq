@@ -25,6 +25,7 @@
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airhistorysync.h"
 #include "src/model/air/airlocalstore.h"
+#include "src/model/air/airownsent.h"
 #include "src/model/friend.h"
 #include "src/model/group.h"
 #include "src/widget/form/chatform.h"
@@ -916,8 +917,14 @@ SessionChatLog::EffectResult ChatHistory::applyEffect(const ToxPk& sender,
                                                       const ToxPk& selfKey)
 {
     using Change = SessionChatLog::EffectResult::Change;
-    const SessionChatLog::EffectResult result =
+    SessionChatLog::EffectResult result =
         sessionChatLog.applyEffect(sender, effect, selfKey, !friendChat);
+    // KHANDAQ (task 19 B, 03.12.2026): a reaction to a message the conversation has not loaded
+    // (it loads the newest 100 at the start) is kept with the marks of that message, which the
+    // history finds; it was dropped, and with it the reaction to an older message of ours.
+    if (effect.kind == Air::MessageEffect::Kind::Reaction && !result.matched) {
+        result = reactUnloaded(sender, effect, selfKey);
+    }
     if (result.change == Change::Deleted) {
         emit entryGone(result.timestamp);
     }
@@ -1250,6 +1257,140 @@ void ChatHistory::eraseUnloaded(const ToxPk& author, const Air::MessageEffect& e
         emit targetDeleted();
         return;
     }
+}
+
+SessionChatLog::EffectResult ChatHistory::reactUnloaded(const ToxPk& sender,
+                                                        const Air::MessageEffect& effect,
+                                                        const ToxPk& selfKey) const
+{
+    using Anchor = Air::MessageEffect::Anchor;
+    SessionChatLog::EffectResult result;
+    const ToxPk self = coreIdHandler.getSelfPublicKey();
+    // One of ours coming back changes nothing, as in the log (SessionChatLog::applyEffect).
+    if (!canUseHistory() || entryStore == nullptr || effect.anchorId.isEmpty() || sender == self
+        || sender == selfKey) {
+        return result;
+    }
+    const UnloadedEntry entry = findUnloaded(sender, effect, selfKey);
+    if (entry.timeMs < 0) {
+        return result;
+    }
+    const bool isFile = effect.anchor == Anchor::File;
+    const QString key =
+        isFile ? Air::fileEntryKey(chatKey(), effect.anchorId)
+               : Air::textEntryKey(chatKey(), entry.author.toString(), entry.timeMs);
+    Air::EntryMarks marks = entryStore->entryMarks(key);
+    const QString actor = Air::LocalStore::hashedKey(sender.toString());
+    const QString emojiBefore = marks.emojiOf(actor);
+    const bool changed = friendChat ? marks.react(actor, effect.emoji, effect.add)
+                                    : marks.reactAt(actor, effect.emoji, effect.add, effect.time);
+    result.matched = true;
+    if (!changed) {
+        return result;
+    }
+    result.change = SessionChatLog::EffectResult::Change::Reacted;
+    result.author = entry.author;
+    result.timestamp = QDateTime::fromMSecsSinceEpoch(entry.timeMs);
+    result.marks = marks;
+    if (isFile) {
+        result.file.resumeFileId = effect.anchorId;
+        result.file.fileName = entry.words;
+    } else {
+        result.before.content = entry.words;
+        result.before.timestamp = result.timestamp;
+        result.before.wireId = effect.anchorId;
+    }
+    result.reactedToOwn = entry.ours && effect.add && emojiBefore != effect.emoji
+                          && marks.emojiOf(actor) == effect.emoji;
+    qDebug() << "A reaction to a message the conversation has not loaded is kept with its marks";
+    return result;
+}
+
+ChatHistory::UnloadedEntry ChatHistory::findUnloaded(const ToxPk& sender,
+                                                     const Air::MessageEffect& effect,
+                                                     const ToxPk& selfKey) const
+{
+    using Anchor = Air::MessageEffect::Anchor;
+    UnloadedEntry entry;
+    const ChatId& chatId = chat.getPersistentId();
+    const ToxPk self = coreIdHandler.getSelfPublicKey();
+    // A group names whose message it is by their key in the group (readGroupPacket); a packet
+    // between two people names nobody.
+    const ToxPk named = effect.author.size() == ToxPk::size ? ToxPk(effect.author) : ToxPk();
+    Air::SeenAnchor anchor;
+    anchor.anchor = effect.anchor;
+    anchor.id = effect.anchorId;
+    if (friendChat || effect.anchor == Anchor::File) {
+        // Between two people a text is known by its msgV3 id; a file anywhere by its Tox file id.
+        // Ours went the way of SENDING, theirs came the way of RECEIVING.
+        // A text or a file its sender deleted keeps no words, nor name (keepDeletion): none.
+        History::KeptItem kept = history->keptItem(chatId, self, anchor, ToxFile::SENDING);
+        entry.ours = kept.timeMs >= 0;
+        entry.author = self;
+        // A group names ours by the key we have in it now, as the log matches it.
+        if (entry.ours && !friendChat && effect.author != selfKey.getByteArray()) {
+            return UnloadedEntry();
+        }
+        if (!entry.ours) {
+            entry.author = friendChat ? sender : named;
+            kept = entry.author.isEmpty()
+                       ? History::KeptItem()
+                       : history->keptItem(chatId, entry.author, anchor, ToxFile::RECEIVING);
+        }
+        if (!kept.words.isEmpty()) {
+            entry.timeMs = kept.timeMs;
+            entry.words = kept.words;
+        }
+        return entry;
+    }
+
+    // A text of a group: the history keeps no id of it. The entry store keeps the ids of the last
+    // texts of the groups (LocalStore::wireLimit), as eraseUnloaded looks them up; for one of ours
+    // the ledger of what we sent (History::ownSentText) keeps the id with the time it went and a
+    // hash of its words, for the newest Air::ownSentTextsPerGroup of the group.
+    const bool ours = !selfKey.isEmpty() && effect.author == selfKey.getByteArray();
+    const ToxPk author = ours ? self : named;
+    if (author.isEmpty()) {
+        return entry;
+    }
+    entry.author = author;
+    entry.ours = ours;
+    const QVector<History::KeptText> texts =
+        history->textsOf(chatId, author, Air::LocalStore::wireLimit);
+    for (const History::KeptText& kept : texts) {
+        const qint64 timeMs = kept.time.toMSecsSinceEpoch();
+        if (entryStore->wireId(Air::textEntryKey(chatKey(), author.toString(), timeMs))
+            == effect.anchorId) {
+            entry.timeMs = timeMs;
+            entry.words = kept.text;
+            return entry;
+        }
+    }
+    Air::OwnSentText sent;
+    if (!ours
+        || !history->ownSentText(chatId.getByteArray(), Air::groupMessageIdOf(effect.anchorId),
+                                 &sent)
+        || sent.author != effect.author) {
+        return entry;
+    }
+    // The text was kept as Send was pressed, at most when it went (a text waits while the group
+    // is not connected): the newest of ours kept until the end of that second with the words that
+    // went, an action without its prefix (OwnGroupLedger::fill).
+    constexpr int textsLooked = 64;
+    const QVector<History::KeptText> before =
+        history->textsOf(chatId, self, textsLooked, 0, sent.sentSecs * 1000 + 999);
+    for (const History::KeptText& kept : before) {
+        QString words = kept.text;
+        if (words.startsWith(ChatForm::ACTION_PREFIX, Qt::CaseInsensitive)) {
+            words.remove(0, ChatForm::ACTION_PREFIX.size());
+        }
+        if (Air::ownSentHash(words.toUtf8()) == sent.sha256) {
+            entry.timeMs = kept.time.toMSecsSinceEpoch();
+            entry.words = kept.text;
+            return entry;
+        }
+    }
+    return entry;
 }
 
 QString ChatHistory::chatKey() const

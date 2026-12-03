@@ -420,6 +420,8 @@ private slots:
     void theKeysWeHadComeBackAtTheNextStart();
     void aRelayedTextStandsAtItsTimeAfterARestart();
     void aReactionThatComesAgainChangesNothingAfterARestartToo();
+    void aReactionToOurTextNotLoadedIsToldAndKeptInAGroup();
+    void aReactionToAMessageNotLoadedIsKeptBetweenTwoPeople();
     void aRelayedCopyOfAnEditedTextChangesNothingAfterARestart();
     void aClearedConversationIsEmptyAndGoesOn();
     void whatAMemberCouldRelayStaysCleared();
@@ -2041,6 +2043,170 @@ void TestChatHistory::aReactionThatComesAgainChangesNothingAfterARestartToo()
     QCOMPARE(shown(), QStringLiteral("🔥"));
     open();
     QCOMPARE(shown(), QStringLiteral("🔥"));
+}
+
+/**
+ * KHANDAQ (task 19 B, 03.12.2026): a start of the app loads the newest 100 entries of the group. A
+ * member's reaction to an older text is kept with the marks of that text all the same, and one to
+ * ours is told (EffectResult::reactedToOwn) once; the entry shows it once the conversation loads
+ * it, after a restart too. Ours is found by the id the entry store keeps for it, or by the ledger
+ * of what we sent once the store keeps the ids of newer texts only. A reaction that names another
+ * author, an id nobody has, or one of ours coming back changes nothing.
+ */
+void TestChatHistory::aReactionToOurTextNotLoadedIsToldAndKeptInAGroup()
+{
+    groupSender.selfKeyInGroup = groupSelf;
+    dispatcher->sendMessage(false, QStringLiteral("Our old words"));
+    history->sync();
+    const ChatLogIdx ours{chatHistory->getNextIdx().get() - 1};
+    const uint32_t id = wireNumber(chatHistory->at(ours).getContentAsMessage().message.wireId);
+    QVERIFY(id != 0);
+    dispatcher->onMessageReceived(maryam, false, QStringLiteral("Her old words"), 31);
+    const ChatLogIdx hers{chatHistory->getNextIdx().get() - 1};
+    for (uint32_t later = 100; later < 220; ++later) {
+        dispatcher->onMessageReceived(yusuf, false, QStringLiteral("Later %1").arg(later), later);
+    }
+    history->sync();
+    QCoreApplication::processEvents();
+    const quint32 sent = 1795867300;
+    const QString heart = QStringLiteral("❤️");
+    const QString thumbs = QStringLiteral("👍");
+    const QString fire = QStringLiteral("🔥");
+    const QString hersHash = Air::LocalStore::hashedKey(maryam.toString());
+    const QString hisHash = Air::LocalStore::hashedKey(yusuf.toString());
+    const auto apply = [this](const ToxPk& sender, const Air::MessageEffect& effect) {
+        return chatHistory->applyEffect(sender, effect, groupSelf);
+    };
+
+    open();
+    SessionChatLog::EffectResult result =
+        apply(maryam, groupReactionOf(groupSelf, id, heart, true, sent));
+    QVERIFY(result.change == Change::Reacted);
+    QVERIFY(result.reactedToOwn);
+    QVERIFY(result.author == idHandler.getSelfPublicKey());
+    QCOMPARE(result.before.content, QStringLiteral("Our old words"));
+    QCOMPARE(result.marks.emojiOf(hersHash), heart);
+    // The same again, and an older one of hers: no news.
+    result = apply(maryam, groupReactionOf(groupSelf, id, heart, true, sent));
+    QVERIFY(result.change == Change::None);
+    QVERIFY(!result.reactedToOwn);
+    QVERIFY(apply(maryam, groupReactionOf(groupSelf, id, thumbs, true, sent - 5)).change
+            == Change::None);
+    // Yusuf's on her text: kept, and none of ours.
+    result = apply(yusuf, groupReactionOf(maryam, 31, thumbs, true, sent));
+    QVERIFY(result.change == Change::Reacted);
+    QVERIFY(!result.reactedToOwn);
+    QCOMPARE(result.before.content, QStringLiteral("Her old words"));
+    // Her text under another author, an id nobody has, one of ours coming back: nothing.
+    QVERIFY(apply(yusuf, groupReactionOf(yusuf, 31, fire, true, sent)).change == Change::None);
+    QVERIFY(apply(yusuf, groupReactionOf(groupSelf, id + 5000, fire, true, sent)).change
+            == Change::None);
+    QVERIFY(apply(groupSelf, groupReactionOf(maryam, 31, fire, true, sent)).change
+            == Change::None);
+
+    // Loaded, the entries show them.
+    QCOMPARE(chatHistory->at(ours).getContentAsMessage().marks.emojiOf(hersHash), heart);
+    QCOMPARE(chatHistory->at(hers).getContentAsMessage().marks.emojiOf(hisHash), thumbs);
+    QVERIFY(chatHistory->at(hers).getContentAsMessage().marks.emojiOf(hersHash).isEmpty());
+
+    // The entry store keeps the ids of the newest texts only: the ledger finds ours.
+    entryStore.forgetWireIds();
+    open();
+    result = apply(yusuf, groupReactionOf(groupSelf, id, fire, true, sent));
+    QVERIFY(result.change == Change::Reacted);
+    QVERIFY(result.reactedToOwn);
+    QCOMPARE(result.before.content, QStringLiteral("Our old words"));
+    QVERIFY(apply(yusuf, groupReactionOf(groupSelf, id, fire, true, sent)).change == Change::None);
+    open();
+    const Air::EntryMarks marks = chatHistory->at(ours).getContentAsMessage().marks;
+    QCOMPARE(marks.emojiOf(hersHash), heart);
+    QCOMPARE(marks.emojiOf(hisHash), fire);
+}
+
+/**
+ * KHANDAQ (task 19 B, 03.12.2026): the same between two people, where a text is known by its msgV3
+ * id and a file by its id: a reaction to an older text or file, ours or theirs, is kept, one to
+ * ours is told once, and the entries show them after a restart. One to an id the chat does not
+ * keep, or one of ours coming back, changes nothing.
+ */
+void TestChatHistory::aReactionToAMessageNotLoadedIsKeptBetweenTwoPeople()
+{
+    Friend person(0, maryam);
+    const ChatId& chatId = person.getPersistentId();
+    const ToxPk self = idHandler.getSelfPublicKey();
+    const QByteArray ourText(32, 'T');
+    const QByteArray herText(32, 'H');
+    const QByteArray ourFile(32, 'F');
+    const QDateTime start = QDateTime::currentDateTime().addSecs(-3600);
+    history->addNewMessage(chatId, QStringLiteral("Our old words"), self, start, true,
+                           ExtensionSet(), QStringLiteral("Me"), {}, ourText);
+    history->addNewMessage(chatId, QStringLiteral("Her old words"), maryam, start.addSecs(1), true,
+                           ExtensionSet(), QStringLiteral("Maryam"), {}, herText);
+    history->addNewFileMessage(chatId, ourFile, QStringLiteral("plan.pdf"),
+                               QStringLiteral("/files/plan.pdf"), 10, self, start.addSecs(2),
+                               QStringLiteral("Me"), ToxFile::SENDING);
+    for (int later = 0; later < 120; ++later) {
+        history->addNewMessage(chatId, QStringLiteral("Later %1").arg(later), maryam,
+                               start.addSecs(10 + later), true, ExtensionSet(),
+                               QStringLiteral("Maryam"));
+    }
+    history->sync();
+    QCoreApplication::processEvents();
+    const QString heart = QStringLiteral("❤️");
+    const QString thumbs = QStringLiteral("👍");
+    const QString hersHash = Air::LocalStore::hashedKey(maryam.toString());
+    const auto reactionOf = [](Anchor anchor, const QByteArray& anchorId, const QString& emoji) {
+        Air::MessageEffect effect;
+        if (!Air::readFriendPacket(
+                Air::friendReactionPacket(anchor, anchorId, 1795867300, emoji, true), &effect)) {
+            return Air::MessageEffect();
+        }
+        return effect;
+    };
+    WaitingDispatcher waiting;
+    std::unique_ptr<ChatHistory> personHistory;
+    const auto restart = [&] {
+        history->sync();
+        personHistory.reset(new ChatHistory(person, history.get(), idHandler, *settings, waiting,
+                                            friendList, groupList, &entryStore));
+    };
+
+    restart();
+    SessionChatLog::EffectResult result =
+        personHistory->applyEffect(maryam, reactionOf(Anchor::Text, ourText, heart), self);
+    QVERIFY(result.change == Change::Reacted);
+    QVERIFY(result.reactedToOwn);
+    QVERIFY(result.author == self);
+    QCOMPARE(result.before.content, QStringLiteral("Our old words"));
+    const auto reactAgain = [&] {
+        return personHistory->applyEffect(maryam, reactionOf(Anchor::Text, ourText, heart), self)
+            .change;
+    };
+    QVERIFY(reactAgain() == Change::None);
+    result = personHistory->applyEffect(maryam, reactionOf(Anchor::File, ourFile, thumbs), self);
+    QVERIFY(result.change == Change::Reacted);
+    QVERIFY(result.reactedToOwn);
+    QCOMPARE(result.file.fileName, QStringLiteral("plan.pdf"));
+    result = personHistory->applyEffect(maryam, reactionOf(Anchor::Text, herText, thumbs), self);
+    QVERIFY(result.change == Change::Reacted);
+    QVERIFY(!result.reactedToOwn);
+    QVERIFY(result.author == maryam);
+    QVERIFY(personHistory->applyEffect(maryam, reactionOf(Anchor::Text, QByteArray(32, 'X'), heart),
+                                       self)
+                .change
+            == Change::None);
+    QVERIFY(personHistory->applyEffect(self, reactionOf(Anchor::Text, herText, heart), self).change
+            == Change::None);
+
+    // After a restart: kept, and the same again is no news.
+    restart();
+    QVERIFY(reactAgain() == Change::None);
+    QCOMPARE(personHistory->at(ChatLogIdx{0}).getContentAsMessage().marks.emojiOf(hersHash), heart);
+    QCOMPARE(personHistory->at(ChatLogIdx{1}).getContentAsMessage().marks.emojiOf(hersHash),
+             thumbs);
+    QCOMPARE(personHistory->at(ChatLogIdx{2}).getContentAsFile().marks.emojiOf(hersHash), thumbs);
+    personHistory.reset();
+    history->sync();
 }
 
 /**

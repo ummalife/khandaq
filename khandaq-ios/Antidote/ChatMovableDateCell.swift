@@ -799,7 +799,8 @@ enum MessageForwarder {
     struct ForwardSource: Equatable {
         /// We sent the row: every row of Saved Messages is ours.
         var ours: Bool
-        /// The name its author gave themselves, ours for ours; never the alias this device gives them.
+        /// The name its author gave themselves, ours for ours; never the alias this device gives them. Ours, and a
+        /// member's, as they were kept: ForwardHeaders.ownName cleans every one where a header writes or shows it.
         var authorName: String?
         /// Somebody confirmed the author (AirGroupTranscript.withholdsAuthor).
         var confirmed: Bool
@@ -816,8 +817,11 @@ enum MessageForwarder {
         let chat = manager.objects.object(withUniqueIdentifier: message.chatUniqueIdentifier, for: .chat) as? OCTChat
         let withholds = AirGroupTranscript.withholdsAuthor(of: message, in: chat, groups: manager.groups)
         let title = chat.flatMap { $0.isGroup ? KhandaqCommunity.displayName(for: $0) ?? NameDisplay.text($0.groupName) : nil }
+        // Our name as the profile keeps it: the only reader of ForwardSource.authorName, ForwardHeaders.goes, cleans it
+        // (ownName: sanitize_incoming_name, docs/NAMES.md §5.1 and §7) and writes nobody for a word for nobody or for
+        // us, as the writes of tools/forwards ask (ForwardVectorsTests).
         return forwardSource(of: message,
-                             ownName: manager.user.userName(),
+                             ownName: manager.user.userName(), // names: raw (ForwardHeaders.ownName cleans it)
                              inSavedMessages: chat?.isSavedMessages ?? false,
                              isGroup: chat?.isGroup ?? false,
                              groupTitle: title,

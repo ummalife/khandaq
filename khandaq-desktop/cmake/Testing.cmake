@@ -373,6 +373,10 @@ auto_test(platform interfacescale "" "")
 auto_test(platform fileopenrouter "" "")
 # KHANDAQ (links, task 11): a link from a second instance, over IPC, kept until sign-in.
 auto_test(platform linkipc "" "")
+# KHANDAQ (task 19C, SYS-03): the start with the Mac opens the current profile, written in a temporary folder.
+if (PLATFORM_EXTENSIONS AND APPLE_EXT)
+  auto_test(platform autorunosx "" "")
+endif()
 if (UNIX)
   auto_test(platform posixsignalnotifier "" "")
 endif()

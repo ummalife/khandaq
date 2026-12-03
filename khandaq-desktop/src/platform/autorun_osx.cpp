@@ -18,13 +18,23 @@
 */
 
 #include "src/platform/autorun.h"
+#include "src/persistence/settings.h"
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QStringList>
 
 namespace {
+const char agentLabel[] = "org.khandaq.messenger.autorun";
+
+/** The program that runs now, which the agent starts. */
+QString getProgram()
+{
+    return QDir::cleanPath(QCoreApplication::applicationDirPath() + QDir::separator() + "khandaq");
+}
+
 QString getAutorunFile()
 {
     return QDir::cleanPath(QStandardPaths::writableLocation(QStandardPaths::HomeLocation)
@@ -35,15 +45,45 @@ QString getAutorunFile()
 
 bool Platform::setAutorun(const Settings& settings, bool on)
 {
-    std::ignore = settings;
-    QString khandaqDir =
-        QDir::cleanPath(QCoreApplication::applicationDirPath() + QDir::separator() + "khandaq");
-    QSettings autoRun(getAutorunFile(), QSettings::NativeFormat);
-    autoRun.setValue("Label", "org.khandaq.messenger.autorun");
-    autoRun.setValue("Program", khandaqDir);
+    return writeLaunchAgent(getAutorunFile(), getProgram(), settings.getCurrentProfile(), on);
+}
 
+void Platform::migrateAutorun(const Settings& settings)
+{
+    migrateLaunchAgent(getAutorunFile(), getProgram(), settings.getCurrentProfile());
+}
+
+bool Platform::migrateLaunchAgent(const QString& file, const QString& program, const QString& profile)
+{
+    if (profile.isEmpty() || !QFile::exists(file)) {
+        return false;
+    }
+    {
+        const QSettings agent(file, QSettings::NativeFormat);
+        if (agent.value("Label").toString() != QLatin1String(agentLabel)
+            || agent.value("Program").toString() != program || !agent.value("RunAtLoad", false).toBool()
+            || agent.value("ProgramArguments").toStringList().contains(QStringLiteral("-p"))) {
+            return false;
+        }
+    }
+    return writeLaunchAgent(file, program, profile, true);
+}
+
+bool Platform::writeLaunchAgent(const QString& file, const QString& program, const QString& profile, bool on)
+{
+    QSettings autoRun(file, QSettings::NativeFormat);
+    autoRun.setValue("Label", QLatin1String(agentLabel));
+    autoRun.setValue("Program", program);
+    // KHANDAQ (task 19C, SYS-03): the program alone opened the start window, as no profile was named, where the
+    // start with Windows and Linux opens the current profile (-p, appmanager.cpp); now the Mac does the same.
+    QStringList arguments{program};
+    if (!profile.isEmpty()) {
+        arguments << QStringLiteral("-p") << profile;
+    }
+    autoRun.setValue("ProgramArguments", arguments);
     autoRun.setValue("RunAtLoad", on);
-    return true;
+    autoRun.sync();
+    return autoRun.status() == QSettings::NoError;
 }
 
 bool Platform::getAutorun(const Settings& settings)

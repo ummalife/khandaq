@@ -1537,7 +1537,11 @@ void TestAirEntryLayout::theQuoteTakesTheColoursOfItsBubbleAndTheToneOfItsAuthor
             const ChatMessage::Ptr second =
                 message(look, Air::replyHead(longer) + QStringLiteral("Ok"));
             layOut(*second, width);
-            const QRectF twoLines = partOf<AirQuote>(*second)->boundingRect();
+            const AirQuote* const secondQuote = partOf<AirQuote>(*second);
+            if (secondQuote == nullptr) {
+                QFAIL("A reply has no quote");
+            }
+            const QRectF twoLines = secondQuote->boundingRect();
             QCOMPARE(twoLines.height(),
                      qreal(Space::s4 + label + Space::s2 + 2 * caption + Space::s4));
             QVERIFY(second->bubbleRect().width() <= AirBubble::widestOf(760, 1.0, 0.0));

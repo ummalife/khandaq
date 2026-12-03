@@ -740,6 +740,11 @@
         <translation>操作</translation>
     </message>
     <message>
+        <source>Remove contact</source>
+        <comment>row action: removes the contact from this profile</comment>
+        <translation>删除联系人</translation>
+    </message>
+    <message>
         <source>Add to favorites</source>
         <comment>row action</comment>
         <translation>加入收藏</translation>

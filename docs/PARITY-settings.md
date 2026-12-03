@@ -170,7 +170,7 @@ the difference; anything else is a gap to close or a decision to take.
 | G-05 | Clear the history of a person: in the desktop's old window only, on no phone | all | no | desktop S, M per phone | CNT-12 |
 | G-06 | Per-contact options only in the desktop's old window (files into a folder, calls, group invitations, notes) | all | a decision | L in all | CNT-13 |
 | G-07 | The desktop's dossier: a Mute switch where the phones open the menu | desktop | no | S | CNT-14 |
-| G-08 | The desktop's list menu: words of qTox, and Move to circle that nothing shows | desktop | no | S | SET-06 |
+| G-08 | The desktop's list menu: words of qTox, and Move to circle that nothing shows. The words are those of the phones since task 19C (Remove contact, Leave the group); Move to circle, a dead control, left the menu in task 19A (#691) | desktop | no | S | SET-06 |
 | G-09 | Group system messages: Android's name and place; all of them to Chats | all | no | S per client | SET-08; Android done in task 19C |
 | G-10 | Status changes as lines in a chat on the desktop only | Android, iOS | no: removed from the desktop in task 19C | S | SET-09, done |
 | G-11 | Hide emoji of living beings on Android only | iOS, desktop | no | M per client | SET-03 |

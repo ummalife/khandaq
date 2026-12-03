@@ -176,8 +176,7 @@ void FriendWidget::showContextMenu(const QPoint& globalPos, const QList<QAction*
 
     if (chatroom->friendCanBeRemoved()) {
         const auto friendPk = chatroom->getFriend()->getPublicKey();
-        const auto removeAction =
-            menu.addAction(tr("Remove friend", "Menu to remove the friend from the friend list"));
+        const auto removeAction = menu.addAction(AirStrings::text(AirStrings::Text::ContactRemove));
         connect(removeAction, &QAction::triggered, this, [=]() { emit removeFriend(friendPk); },
                 Qt::QueuedConnection);
     }

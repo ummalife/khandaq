@@ -156,6 +156,8 @@ enum class Text
     RowActions,
     AddFavorite,
     RemoveFavorite,
+    // KHANDAQ (task 19C, G-08): the list menu of a contact, in the words of the phones.
+    ContactRemove,
     // KHANDAQ (wave 1, 30.11.2026): pinned chats, Saved Messages first.
     ChatPin,
     ChatUnpin,

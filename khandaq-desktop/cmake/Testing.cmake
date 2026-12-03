@@ -327,6 +327,9 @@ auto_test(widget friendwidgetmenu "${${PROJECT_NAME}_RESOURCES}" "")
 auto_test(widget aireditmenu "" "")
 # KHANDAQ (task 19C, SET-06): the sections of Settings, in the order and under the names of every client.
 auto_test(widget airsettingspage "" "")
+# KHANDAQ (task 19C, G-08): the words of the list menu, read against the iOS catalogues.
+auto_test(widget listmenu "" "")
+target_compile_definitions(test_listmenu PRIVATE KHANDAQ_REPOSITORY="${CMAKE_SOURCE_DIR}/..")
 # KHANDAQ (UX-1, 02.12.2026): Ctrl+P held is talk in a voice call of an old group.
 auto_test(widget airpushtotalk "" "")
 # KHANDAQ (01.12.2026): the store of AirLocal, as the screens hear of it.

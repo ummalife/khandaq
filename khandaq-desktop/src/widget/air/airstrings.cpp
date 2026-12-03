@@ -187,6 +187,7 @@ const Source sources[] = {
     {Text::RowActions, QT_TRANSLATE_NOOP3("Air", "Actions", "button that opens the menu of a row")},
     {Text::AddFavorite, QT_TRANSLATE_NOOP3("Air", "Add to favorites", "row action")},
     {Text::RemoveFavorite, QT_TRANSLATE_NOOP3("Air", "Remove from favorites", "row action")},
+    {Text::ContactRemove, QT_TRANSLATE_NOOP3("Air", "Remove contact", "row action: removes the contact from this profile")},
     {Text::ChatPin, QT_TRANSLATE_NOOP3("Air", "Pin", "row action: the chat stands at the top of the list, under Saved Messages")},
     {Text::ChatUnpin, QT_TRANSLATE_NOOP3("Air", "Unpin", "row action: the pinned chat goes back to its place in the list")},
     {Text::ChatPinLimit, QT_TRANSLATE_NOOP3("Air", "You can pin no more than 5 chats", "toast after Pin when five chats are pinned already; Saved Messages and Khandaq Community do not count")},

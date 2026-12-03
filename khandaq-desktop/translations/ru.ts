@@ -748,6 +748,11 @@
         <translation>Действия</translation>
     </message>
     <message>
+        <source>Remove contact</source>
+        <comment>row action: removes the contact from this profile</comment>
+        <translation>Удалить контакт</translation>
+    </message>
+    <message>
         <source>Add to favorites</source>
         <comment>row action</comment>
         <translation>В избранное</translation>

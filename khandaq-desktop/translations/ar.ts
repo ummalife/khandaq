@@ -760,6 +760,11 @@
         <translation>إجراءات</translation>
     </message>
     <message>
+        <source>Remove contact</source>
+        <comment>row action: removes the contact from this profile</comment>
+        <translation>حذف جهة الاتصال</translation>
+    </message>
+    <message>
         <source>Add to favorites</source>
         <comment>row action</comment>
         <translation>إضافة إلى المفضلة</translation>

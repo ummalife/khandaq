@@ -169,6 +169,8 @@ private slots:
     void aQuoteLeadsToARelayedRowAtItsPlace();
     void thePagesComeInTheirOrderWholeAfterARestart();
     void aChatWithOnePersonKeepsTheOrderItCameIn();
+    void anEntryMissedKeepsNoneAfterItAway_data();
+    void anEntryMissedKeepsNoneAfterItAway();
 
 private:
     /** Words said live by maryam and yusuf by turns, a minute apart from yesterday at nine. */
@@ -1853,6 +1855,65 @@ void TestChatDisplayOrder::aChatWithOnePersonKeepsTheOrderItCameIn()
     }
     QCOMPARE(names[30], QStringLiteral("Relayed 1."));
     QCOMPARE(names[31], QStringLiteral("Relayed 2."));
+}
+
+void TestChatDisplayOrder::anEntryMissedKeepsNoneAfterItAway_data()
+{
+    QTest::addColumn<bool>("person");
+    QTest::newRow("a chat with one person") << true;
+    QTest::newRow("a group") << false;
+}
+
+/**
+ * Inbox #67: an entry the view did not draw as it came keeps none of those after it away. They were
+ * drawn only after a line drawn just before them, so one missed entry left every later one out of
+ * the view, ours too, until the chat was cleared. Now what comes after the lines drawn, while they
+ * reach the end of the chat, is drawn with whatever the view missed before it.
+ */
+void TestChatDisplayOrder::anEntryMissedKeepsNoneAfterItAway()
+{
+    QFETCH(bool, person);
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    fill(30);
+    open(person ? ChatWidget::Kind::Person : ChatWidget::Kind::Group);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    const auto showsAllUpTo = [this](int last) {
+        const std::vector<QString> names = shownEntries();
+        QCOMPARE(names.size(), static_cast<size_t>(last + 1));
+        for (int i = 0; i <= last; ++i) {
+            QCOMPARE(names[static_cast<size_t>(i)], QStringLiteral("Entry %1.").arg(i));
+        }
+    };
+    {
+        // The log takes an entry and tells the view nothing of it.
+        const QSignalBlocker quiet(log.get());
+        comes(30, 1);
+    }
+    comes(31, 3);
+    settle();
+    showsAllUpTo(33);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    QCOMPARE(view->verticalScrollBar()->value(), view->verticalScrollBar()->maximum());
+
+    // What we send after another miss shows too, at the foot.
+    {
+        const QSignalBlocker quiet(log.get());
+        comes(34, 1);
+    }
+    said(core->getSelfPublicKey(), QStringLiteral("Entry 35."),
+         QDateTime::currentMSecsSinceEpoch());
+    settle();
+    showsAllUpTo(35);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    QCOMPARE(view->verticalScrollBar()->value(), view->verticalScrollBar()->maximum());
 }
 
 int main(int argc, char* argv[])

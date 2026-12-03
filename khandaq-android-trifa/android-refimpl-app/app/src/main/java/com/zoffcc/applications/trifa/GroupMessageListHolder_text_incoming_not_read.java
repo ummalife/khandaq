@@ -52,13 +52,11 @@ import static com.zoffcc.applications.trifa.HelperGeneric.hash_to_bucket;
 import static com.zoffcc.applications.trifa.HelperGeneric.isColorDarkBrightness;
 import static com.zoffcc.applications.trifa.HelperGeneric.lightenColor;
 import static com.zoffcc.applications.trifa.HelperGeneric.long_date_time_format;
-import static com.zoffcc.applications.trifa.HelperGeneric.string_is_in_list;
 import static com.zoffcc.applications.trifa.HelperGroup.tox_group_by_groupid__wrapper;
 import static com.zoffcc.applications.trifa.HelperGroup.tox_group_peer_get_name__wrapper;
 import static com.zoffcc.applications.trifa.Identicon.bytesToHex;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__compact_chatlist;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__global_font_size;
-import static com.zoffcc.applications.trifa.MainActivity.PREF__toxirc_muted_peers;
 import static com.zoffcc.applications.trifa.MainActivity.selected_group_messages;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.CONFERENCE_CHAT_BG_CORNER_RADIUS_IN_PX;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.MESSAGES_TIMEDELTA_NO_TIMESTAMP_MS;
@@ -930,14 +928,7 @@ public class GroupMessageListHolder_text_incoming_not_read extends RecyclerView.
 
                                         ret.tox_peername = peer_name_corrected;
 
-                                        if (string_is_in_list(peer_name_corrected, PREF__toxirc_muted_peers))
-                                        {
-                                            ret.text = context.getString(R.string.air_irc_message_hidden);
-                                        }
-                                        else
-                                        {
-                                            ret.text = m.text.substring(end_pos + 2);
-                                        }
+                                        ret.text = m.text.substring(end_pos + 2);
 
                                         String new_fake_pubkey = bytesToHex(TrifaSetPatternActivity.sha256(
                                                 TrifaSetPatternActivity.StringToBytes2(
@@ -979,14 +970,7 @@ public class GroupMessageListHolder_text_incoming_not_read extends RecyclerView.
 
                                         ret.tox_peername = peer_name_corrected;
 
-                                        if (string_is_in_list(peer_name_corrected, PREF__toxirc_muted_peers))
-                                        {
-                                            ret.text = context.getString(R.string.air_irc_message_hidden);
-                                        }
-                                        else
-                                        {
-                                            ret.text = ret.text.substring(end_pos + 2);
-                                        }
+                                        ret.text = ret.text.substring(end_pos + 2);
 
                                         String new_fake_pubkey = bytesToHex(TrifaSetPatternActivity.sha256(
                                                 TrifaSetPatternActivity.StringToBytes2(

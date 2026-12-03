@@ -386,10 +386,25 @@ public class SettingsTabFragment extends Fragment
     // languages; we now ship four and name each one in its own script.
     private static final String[] LANG_NATIVE_NAMES = {"English", "Русский", "العربية", "中文"};
 
+    /** KHANDAQ (task 19C, SET-07): Match system, then each language in its own words (AppLocaleHelper.CHOICE_CODES). */
+    private String[] languageChoices()
+    {
+        final String[] names = new String[LANG_NATIVE_NAMES.length + 1];
+        names[0] = getString(R.string.air_settings_language_system);
+        System.arraycopy(LANG_NATIVE_NAMES, 0, names, 1, LANG_NATIVE_NAMES.length);
+        return names;
+    }
+
+    private static int currentLanguageChoice()
+    {
+        return AppLocaleHelper.choiceIndex(AppLocaleHelper.followsSystem(), AppLocaleHelper.currentLangCode());
+    }
+
     private AirSettingRow languageRow(final Context context)
     {
         final AirSettingRow row = new AirSettingRow(context, getString(R.string.settings_language), true);
-        row.setValue(nativeNameForCurrentLanguage());
+        final String[] choices = languageChoices();
+        row.setValue(choices[currentLanguageChoice()]);
 
         row.setOnClickListener(v ->
         {
@@ -397,10 +412,10 @@ public class SettingsTabFragment extends Fragment
             {
                 return; // never restart the UI mid-call
             }
-            final int current = indexOfCurrentLanguage();
+            final int current = currentLanguageChoice();
             final AlertDialog dialog = new AlertDialog.Builder(requireContext())
                     .setTitle(R.string.settings_language_title)
-                    .setSingleChoiceItems(LANG_NATIVE_NAMES, current, (d, which) ->
+                    .setSingleChoiceItems(choices, current, (d, which) ->
                     {
                         d.dismiss();
                         if (which == current)
@@ -412,7 +427,7 @@ public class SettingsTabFragment extends Fragment
                         if (a != null)
                         {
                             // The app comes back on this screen, already in the new language.
-                            AppLocaleHelper.applyLocaleAndRestart(a, AppLocaleHelper.SUPPORTED_LANG_CODES[which], true);
+                            AppLocaleHelper.applyLocaleAndRestart(a, AppLocaleHelper.CHOICE_CODES[which], true);
                         }
                     })
                     .setNegativeButton(R.string.cancel, null)
@@ -420,21 +435,6 @@ public class SettingsTabFragment extends Fragment
             AirUi.showDialog(requireContext(), dialog, false);
         });
         return row;
-    }
-
-    private static int indexOfCurrentLanguage()
-    {
-        final String code = AppLocaleHelper.currentLangCode();
-        for (int i = 0; i < AppLocaleHelper.SUPPORTED_LANG_CODES.length; i++)
-        {
-            if (AppLocaleHelper.SUPPORTED_LANG_CODES[i].equals(code)) { return i; }
-        }
-        return 0;
-    }
-
-    private static String nativeNameForCurrentLanguage()
-    {
-        return LANG_NATIVE_NAMES[indexOfCurrentLanguage()];
     }
 
     // KHANDAQ (Figma "Attachment download"): picker Never / Wi-Fi only / Always, bound to the global

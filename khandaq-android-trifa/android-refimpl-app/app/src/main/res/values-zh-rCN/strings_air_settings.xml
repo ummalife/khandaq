@@ -32,11 +32,6 @@
     <string name="air_pref_page_size_summary">对话每次显示这么多条消息，更早的消息点一下即可查看。0 表示一次全部显示，长对话可能因此变慢。</string>
     <string name="air_pref_group_notes_title">显示成员进出</string>
     <string name="air_pref_group_notes_summary">在群组对话中，有人加入、离开或改名时会显示一行提示。</string>
-    <string name="air_pref_irc_name_1_title">第一个隐藏的 IRC 名称</string>
-    <string name="air_pref_irc_name_2_title">第二个隐藏的 IRC 名称</string>
-    <string name="air_pref_irc_name_3_title">第三个隐藏的 IRC 名称</string>
-    <string name="air_pref_irc_name_1_summary">在接入 IRC 桥接的群组中，桥接转发的这个名称的消息会被隐藏。不使用桥接就留空。</string>
-    <string name="air_pref_irc_name_more_summary">另一个要隐藏的名称，或留空。</string>
     <string name="air_pref_accept_pictures_title">自动接收图片</string>
     <string name="air_pref_accept_pictures_summary">12 MB 以内的图片无需确认即自动下载。</string>
     <string name="air_pref_accept_videos_title">自动接收视频</string>
@@ -125,4 +120,6 @@
     <string name="air_privacy_read_receipts">发送已读回执</string>
     <string name="air_privacy_read_receipts_note">关闭后，其他人不会看到你已读他们的消息。</string>
     <string name="air_privacy_typing">显示我正在输入</string>
+    <!-- KHANDAQ (task 19C, SET-07): Settings, Language, the first choice: the phone's language, in the theme's words. -->
+    <string name="air_settings_language_system">跟随系统</string>
 </resources>

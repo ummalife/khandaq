@@ -37,11 +37,6 @@
     <string name="air_pref_page_size_summary">تعرض المحادثة هذا العدد من الرسائل في كل مرة، والأقدم منها بلمسة. القيمة 0 تعرضها كلها دفعة واحدة، وقد يبطئ ذلك المحادثات الطويلة.</string>
     <string name="air_pref_group_notes_title">إظهار الانضمام والمغادرة</string>
     <string name="air_pref_group_notes_summary">في محادثات المجموعات يظهر سطر عندما ينضم أحد أو يغادر أو يغيّر اسمه.</string>
-    <string name="air_pref_irc_name_1_title">أول اسم IRC مخفي</string>
-    <string name="air_pref_irc_name_2_title">ثاني اسم IRC مخفي</string>
-    <string name="air_pref_irc_name_3_title">ثالث اسم IRC مخفي</string>
-    <string name="air_pref_irc_name_1_summary">في مجموعة فيها جسر IRC تُخفى الرسائل التي ينقلها من هذا الاسم. اتركه فارغًا إذا لم تستخدم جسرًا.</string>
-    <string name="air_pref_irc_name_more_summary">اسم آخر لإخفائه، أو اتركه فارغًا.</string>
     <string name="air_pref_accept_pictures_title">قبول الصور تلقائيًا</string>
     <string name="air_pref_accept_pictures_summary">تُنزَّل الصور حتى 12 م.ب دون سؤال.</string>
     <string name="air_pref_accept_videos_title">قبول الفيديو تلقائيًا</string>
@@ -130,4 +125,6 @@
     <string name="air_privacy_read_receipts">إرسال إشعارات القراءة</string>
     <string name="air_privacy_read_receipts_note">عند الإيقاف لا يرى الآخرون أنك قرأت رسائلهم.</string>
     <string name="air_privacy_typing">إظهار أنني أكتب</string>
+    <!-- KHANDAQ (task 19C, SET-07): Settings, Language, the first choice: the phone's language, in the theme's words. -->
+    <string name="air_settings_language_system">حسب النظام</string>
 </resources>

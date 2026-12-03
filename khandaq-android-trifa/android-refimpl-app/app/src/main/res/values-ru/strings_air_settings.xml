@@ -35,11 +35,6 @@
     <string name="air_pref_page_size_summary">Чат показывает столько сообщений за раз, более ранние открываются касанием. 0 показывает все сразу, в длинном чате это может быть медленно.</string>
     <string name="air_pref_group_notes_title">Кто входит и выходит</string>
     <string name="air_pref_group_notes_summary">В групповом чате появляется строка, когда кто-то входит, выходит или меняет имя.</string>
-    <string name="air_pref_irc_name_1_title">Первое скрытое имя IRC</string>
-    <string name="air_pref_irc_name_2_title">Второе скрытое имя IRC</string>
-    <string name="air_pref_irc_name_3_title">Третье скрытое имя IRC</string>
-    <string name="air_pref_irc_name_1_summary">В группе с мостом IRC сообщения, которые он передаёт от этого имени, скрыты. Если моста нет, оставьте пустым.</string>
-    <string name="air_pref_irc_name_more_summary">Ещё одно имя, которое нужно скрыть, или оставьте пустым.</string>
     <string name="air_pref_accept_pictures_title">Автоприём изображений</string>
     <string name="air_pref_accept_pictures_summary">Изображения до 12 МБ загружаются без вопроса.</string>
     <string name="air_pref_accept_videos_title">Автоприём видео</string>
@@ -128,4 +123,6 @@
     <string name="air_privacy_read_receipts">Отправлять отчёты о прочтении</string>
     <string name="air_privacy_read_receipts_note">Если выключить, собеседники не увидят, что вы прочитали их сообщения.</string>
     <string name="air_privacy_typing">Показывать, что я печатаю</string>
+    <!-- KHANDAQ (task 19C, SET-07): Settings, Language, the first choice: the phone's language, in the theme's words. -->
+    <string name="air_settings_language_system">Как в системе</string>
 </resources>

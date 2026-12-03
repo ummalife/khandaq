@@ -562,7 +562,6 @@ public class MainActivity extends AppCompatActivity
     static boolean PREF__compact_chatlist = true;
     // KHANDAQ (0.2.56): on by default, see PushServicePreference.
     static boolean PREF__use_push_service = PushServicePreference.DEFAULT;
-    static String[] PREF__toxirc_muted_peers = {};
     static boolean PREF__hide_setup_push_tip = true;
     static boolean PREF__show_friendnumber_on_friendlist = false;
     static int PREF__dark_mode_pref = 0;
@@ -4480,58 +4479,6 @@ public class MainActivity extends AppCompatActivity
         }
 
         //    PREF__use_camera_x = false;
-
-        try
-        {
-            final String muted_peers_01 = settings.getString("toxirc_muted_peers_01", "");
-            final String muted_peers_02 = settings.getString("toxirc_muted_peers_02", "");
-            final String muted_peers_03 = settings.getString("toxirc_muted_peers_03", "");
-
-            int count_muted = 0;
-            if (muted_peers_01.length() > 0)
-            {
-                count_muted++;
-            }
-            if (muted_peers_02.length() > 0)
-            {
-                count_muted++;
-            }
-            if (muted_peers_03.length() > 0)
-            {
-                count_muted++;
-            }
-
-            if (count_muted > 0)
-            {
-                PREF__toxirc_muted_peers = new String[count_muted];
-                int i = 0;
-                if (muted_peers_01.length() > 0)
-                {
-                    PREF__toxirc_muted_peers[i] = muted_peers_01;
-                    i++;
-                }
-
-                if (muted_peers_02.length() > 0)
-                {
-                    PREF__toxirc_muted_peers[i] = muted_peers_02;
-                    i++;
-                }
-
-                if (muted_peers_03.length() > 0)
-                {
-                    PREF__toxirc_muted_peers[i] = muted_peers_03;
-                    i++;
-                }
-            }
-            else
-            {
-                PREF__toxirc_muted_peers = new String[]{};
-            }
-        }
-        catch (Exception e)
-        {
-            PREF__toxirc_muted_peers = new String[]{};
-        }
 
         // prefs ----------
 

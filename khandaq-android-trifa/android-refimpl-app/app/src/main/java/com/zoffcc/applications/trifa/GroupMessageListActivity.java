@@ -2861,8 +2861,10 @@ public class GroupMessageListActivity extends AppCompatActivity
         if (!MediaSendPreviewHelper.launchPreviewIfNeeded(this, picked,
                 MediaSendPreviewHelper.TARGET_GROUP, -1, group_id, true))
         {
-            MediaSendPreviewHelper.dispatchAttachments(this, uris,
-                    MediaSendPreviewHelper.TARGET_GROUP, -1, group_id, true);
+            // KHANDAQ (task 14, docs/LARGE-FILES.md section 3): a send with a file over 500 MB asks first.
+            GroupLongSend.sendOrAsk(this, group_id, uris, GroupLongSend.files(this, uris,
+                    () -> MediaSendPreviewHelper.dispatchAttachments(this, uris,
+                            MediaSendPreviewHelper.TARGET_GROUP, -1, group_id, true), null));
         }
     }
 
@@ -5792,8 +5794,10 @@ public class GroupMessageListActivity extends AppCompatActivity
                 }
                 else
                 {
-                    MediaSendPreviewHelper.dispatchAttachments(this, pickedUris,
-                            MediaSendPreviewHelper.TARGET_GROUP, -1, group_id, true);
+                    // KHANDAQ (task 14, docs/LARGE-FILES.md section 3): a send with a file over 500 MB asks first.
+                    GroupLongSend.sendOrAsk(this, group_id, pickedUris, GroupLongSend.files(this, pickedUris,
+                            () -> MediaSendPreviewHelper.dispatchAttachments(this, pickedUris,
+                                    MediaSendPreviewHelper.TARGET_GROUP, -1, group_id, true), null));
                 }
             }
         }
@@ -5815,7 +5819,7 @@ public class GroupMessageListActivity extends AppCompatActivity
                 }
 
                 // KHANDAQ (testers' ideas, 0.2.67): a document is asked about first, with its name and size.
-                AirFileSendQuestion.ask(this, data.getData(), () -> {
+                AirFileSendQuestion.ask(this, data.getData(), group_id, () -> {
                     prepareGroupMediaSendContext();
                     add_attachment_ngc(this, data, data, group_id, true);
                     KhandaqSounds.messageSent();

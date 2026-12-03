@@ -60,11 +60,14 @@ public class AirFileSendQuestionTest
     {
         final String chat = branch(activityResult(read(JAVA + "MessageListActivity.java")),
                                    "(requestCode == FILEPICK_ID && resultCode == Activity.RESULT_OK)");
-        assertAskedFirst(chat, "add_attachment(this, data, data, -1, true);");
+        assertAskedFirst(chat, "AirFileSendQuestion.ask(this, data.getData(), () -> {",
+                         "add_attachment(this, data, data, -1, true);");
 
         final String group = branch(activityResult(read(JAVA + "GroupMessageListActivity.java")),
                                     "(requestCode == FILEPICK_ID && resultCode == Activity.RESULT_OK)");
-        assertAskedFirst(group, "add_attachment_ngc(this, data, data, group_id, true);");
+        // KHANDAQ (task 14): in its group, so that a document over 500 MB is asked about with its time (GroupLongSend).
+        assertAskedFirst(group, "AirFileSendQuestion.ask(this, data.getData(), group_id, () -> {",
+                         "add_attachment_ngc(this, data, data, group_id, true);");
 
         // The sheet's verb is Send and nothing else sends: the action runs only from the verb.
         final String question = read(JAVA + "AirFileSendQuestion.java");
@@ -90,9 +93,9 @@ public class AirFileSendQuestionTest
         }
     }
 
-    private static void assertAskedFirst(final String branch, final String send)
+    private static void assertAskedFirst(final String branch, final String question, final String send)
     {
-        final int ask = branch.indexOf("AirFileSendQuestion.ask(this, data.getData(), () -> {");
+        final int ask = branch.indexOf(question);
         final int sent = branch.indexOf(send);
         assertTrue(branch, ask > 0 && sent > ask);
         // Sent once, and only from inside the question.

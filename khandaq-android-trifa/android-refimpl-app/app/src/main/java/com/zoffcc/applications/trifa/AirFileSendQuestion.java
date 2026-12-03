@@ -3,8 +3,11 @@ package com.zoffcc.applications.trifa;
 import android.app.Activity;
 import android.net.Uri;
 
+import androidx.annotation.Nullable;
+
 import org.khandaq.messenger.R;
 
+import java.util.Collections;
 import java.util.Locale;
 
 /**
@@ -26,6 +29,15 @@ final class AirFileSendQuestion
      */
     static void ask(final Activity activity, final Uri uri, final Runnable send)
     {
+        ask(activity, uri, null, send);
+    }
+
+    /**
+     * As above, in the group {@code groupId}: KHANDAQ (task 14, docs/LARGE-FILES.md section 3) a document over 500 MB
+     * is asked about with the time it takes to the group, and may go to a person instead (GroupLongSend).
+     */
+    static void ask(final Activity activity, final Uri uri, @Nullable final String groupId, final Runnable send)
+    {
         if (activity == null || uri == null || send == null)
         {
             return;
@@ -36,6 +48,11 @@ final class AirFileSendQuestion
         if (OutgoingFileLimit.tooLarge(size, group))
         {
             OutgoingFileLimit.tellOne(activity, name, size, group);
+            return;
+        }
+        if (group && GroupLongSend.asked(activity, groupId, Collections.singletonList(uri),
+                                         GroupLongSend.files(activity, Collections.singletonList(uri), send, null)))
+        {
             return;
         }
         AirQuestion.ask(activity, activity.getString(R.string.air_file_send_title),

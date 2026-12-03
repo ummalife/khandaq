@@ -10,6 +10,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -119,6 +120,28 @@ public class AirForwardPickerTest
         assertEquals(Collections.singletonList(AirRepository.SAVED_ID),
                      ids(AirForwardPicker.candidates(entries, left, "saved")));
         assertTrue(AirForwardPicker.candidates(entries, left, "nobody").isEmpty());
+    }
+
+    @Test
+    public void the_files_of_a_long_group_send_go_to_people_only()
+    {
+        // KHANDAQ (task 14, docs/LARGE-FILES.md section 3): no group, so no Khandaq Community, no Saved Messages.
+        final String community = AirRepository.GROUP_PREFIX + KhandaqCommunity.CHAT_ID.toLowerCase(Locale.ROOT);
+        final List<AirModel.Entry> entries = Arrays.asList(
+                entry(AMINA, "Amina", AirModel.EntryKind.DIRECT, AirModel.Reach.DIRECT, 50),
+                entry(STUDY, "Study circle", AirModel.EntryKind.GROUP, AirModel.Reach.group(2), 40),
+                entry(community, "Khandaq Community", AirModel.EntryKind.GROUP, AirModel.Reach.group(9), 45),
+                entry(BILAL, "Bilal", AirModel.EntryKind.CONTACT, AirModel.Reach.DIRECT, 10),
+                entry(OLD_CONFERENCE, "Old conference", AirModel.EntryKind.GROUP, AirModel.Reach.group(1), 90),
+                entry(AirRepository.FRIEND_PREFIX, "No key", AirModel.EntryKind.DIRECT, AirModel.Reach.DIRECT, 5),
+                entry(AirRepository.SAVED_ID, "Saved Messages", AirModel.EntryKind.SAVED, AirModel.Reach.LOCAL, 1));
+        assertEquals(Arrays.asList(AMINA, BILAL),
+                     ids(AirForwardPicker.candidates(entries, Collections.<String>emptySet(), "",
+                                                     AirForwardPicker::isPerson)));
+        assertEquals(Collections.singletonList(BILAL),
+                     ids(AirForwardPicker.candidates(entries, Collections.<String>emptySet(), "bil",
+                                                     AirForwardPicker::isPerson)));
+        assertFalse(AirForwardPicker.isPerson(null));
     }
 
     @Test

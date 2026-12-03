@@ -29,6 +29,7 @@ import android.util.Log;
 import android.widget.TextView;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import androidx.annotation.Nullable;
@@ -514,9 +515,15 @@ public class ShareActivity extends AppCompatActivity
             }
             else if (type == 2)
             {
-                add_attachment_ngc(this, intent_fixup, intent, id, false);
-                KhandaqSounds.messageSent();
-                GroupMessageListActivity.show_messagelist_for_id(this, id, null);
+                // KHANDAQ (task 14, docs/LARGE-FILES.md section 3): a file over 500 MB asks first, and this screen
+                // waits for the answer.
+                final List<Uri> one = Collections.singletonList(imageUri);
+                GroupLongSend.sendOrAsk(this, id, one, GroupLongSend.files(this, one, () -> {
+                    add_attachment_ngc(this, intent_fixup, intent, id, false);
+                    KhandaqSounds.messageSent();
+                    GroupMessageListActivity.show_messagelist_for_id(this, id, null);
+                }, this::finish));
+                return;
             }
             // close this share activity
             this.finish();
@@ -552,9 +559,15 @@ public class ShareActivity extends AppCompatActivity
             }
             else if (type == 2)
             {
-                MediaSendPreviewHelper.dispatchAttachments(this, imageUris,
-                        MediaSendPreviewHelper.TARGET_GROUP, -1, id, false);
-                GroupMessageListActivity.show_messagelist_for_id(this, id, null);
+                // KHANDAQ (task 14, docs/LARGE-FILES.md section 3): a send with a file over 500 MB asks first, and
+                // this screen waits for the answer.
+                final List<Uri> shared = imageUris;
+                GroupLongSend.sendOrAsk(this, id, shared, GroupLongSend.files(this, shared, () -> {
+                    MediaSendPreviewHelper.dispatchAttachments(this, shared,
+                            MediaSendPreviewHelper.TARGET_GROUP, -1, id, false);
+                    GroupMessageListActivity.show_messagelist_for_id(this, id, null);
+                }, this::finish));
+                return;
             }
             // close this share activity
             this.finish();
@@ -599,9 +612,14 @@ public class ShareActivity extends AppCompatActivity
             {
                 if (type == 2)
                 {
+                    // KHANDAQ (task 14, docs/LARGE-FILES.md section 3): a send with a file over 500 MB asks first,
+                    // and this screen waits for the answer before it goes.
                     MediaSendPreviewHelper.handlePreviewResult(this, data, MediaSendPreviewHelper.TARGET_GROUP, -1,
-                                                               id, false);
-                    GroupMessageListActivity.show_messagelist_for_id(this, id, null);
+                                                               id, false,
+                                                               () -> GroupMessageListActivity.show_messagelist_for_id(
+                                                                       this, id, null),
+                                                               this::finishUnlessNewerShare);
+                    return;
                 }
                 else
                 {
@@ -615,7 +633,12 @@ public class ShareActivity extends AppCompatActivity
                 HelperGeneric.logI(TAG, "onPreviewResult:EE:" + e.getMessage());
             }
         }
-        // Not when a newer share opened its own list meanwhile (singleTask closed the preview for it).
+        finishUnlessNewerShare();
+    }
+
+    /** Not when a newer share opened its own list meanwhile (singleTask closed the preview for it). */
+    private void finishUnlessNewerShare()
+    {
         if (targetListsOpen == 0)
         {
             this.finish();

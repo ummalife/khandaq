@@ -71,4 +71,10 @@
     <!-- Hours, then minutes: "1 h 30 min" -->
     <string name="air_file_eta_hours_minutes_format">%1$s و%2$s</string>
     <string name="air_file_eta_more_than_day">أكثر من يوم</string>
+    <string name="air_file_long_send_title">إرسال إلى المجموعة؟</string>
+    <string name="air_file_long_send_time_format">سيستغرق الإرسال إلى المجموعة نحو %1$s.</string>
+    <string name="air_file_long_send_more_than_day">سيستغرق الإرسال إلى المجموعة أكثر من يوم.</string>
+    <string name="air_file_long_send_personal">أرسِل في محادثة خاصة</string>
+    <string name="air_file_long_send_personal_limit_format">تقبل المحادثة الخاصة ملفات حتى %1$s.</string>
+    <string name="air_file_long_send_blocked_format">%1$s محظور على هذا الجهاز: لم تُرسَل الملفات.</string>
 </resources>

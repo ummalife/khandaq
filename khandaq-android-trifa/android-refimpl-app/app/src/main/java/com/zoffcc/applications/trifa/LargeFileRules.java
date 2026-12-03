@@ -41,6 +41,8 @@ final class LargeFileRules
     static final double RATE_ALPHA = 0.3;
     static final long ETA_AFTER_SECONDS = 3L;
     static final long SPACE_MARGIN_MIN_BYTES = 100_000_000L;
+    /** A send to a group with a file over this asks first, with the time it takes (section 3). */
+    static final long LONG_SEND_ASK_BYTES = 500_000_000L;
 
     static final byte VERSION_V2 = 0x02;
     static final byte PKT_BEGIN = 0x12;
@@ -100,6 +102,33 @@ final class LargeFileRules
     static long chunks(final long sizeBytes)
     {
         return (sizeBytes + CHUNK_PAYLOAD - 1L) / CHUNK_PAYLOAD;
+    }
+
+    /** Whether a send to a group whose largest file is {@code largestBytes} asks first (section 3). */
+    static boolean longSendAsks(final long largestBytes)
+    {
+        return largestBytes > LONG_SEND_ASK_BYTES;
+    }
+
+    /**
+     * The seconds a send to a group of {@code sizeBytes} in all takes at the pace of the sender (NgcUploadPace): its
+     * packets once a member, to {@code members} (at least 1), and once over the relays when one of them is reached
+     * over a relay. An estimate: the members and the relays change while it goes.
+     */
+    static long longSendSeconds(final long sizeBytes, final int members, final boolean relayed)
+    {
+        final long size = Math.max(0L, sizeBytes);
+        long seconds = ceilDiv(size * Math.max(1, members), NgcUploadPace.BYTES_PER_SECOND);
+        if (relayed)
+        {
+            seconds = Math.max(seconds, ceilDiv(size, NgcUploadPace.RELAYED_BYTES_PER_SECOND));
+        }
+        return seconds;
+    }
+
+    private static long ceilDiv(final long a, final long b)
+    {
+        return (a + b - 1L) / b;
     }
 
     /** Free space a file of {@code sizeBytes} needs before it is accepted, copied or made smaller. */

@@ -449,7 +449,7 @@
 "media_edit_markup" = "Рисунок и текст";
 /* KHANDAQ (media albums, DESIGN-media-albums.md): the send preview, the grid, its menu and the viewer */
 "media_album_group_switch" = "Группировать";
-"media_album_limit" = "Не больше 10 фото и видео за раз";
+"media_album_limit" = "Не больше 20 фото и видео за раз";
 "media_album_caption_too_long" = "Подпись слишком длинная: сократите её";
 "media_album_counter_format" = "%1$d из %2$d";
 "media_album_copy_caption" = "Копировать подпись";

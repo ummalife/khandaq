@@ -563,7 +563,7 @@
 "media_edit_markup" = "رسم ونص";
 /* KHANDAQ (media albums, DESIGN-media-albums.md): the send preview, the grid, its menu and the viewer */
 "media_album_group_switch" = "تجميع";
-"media_album_limit" = "حتى 10 صور ومقاطع فيديو في المرة الواحدة";
+"media_album_limit" = "حتى 20 صورة ومقطع فيديو في المرة الواحدة";
 "media_album_caption_too_long" = "التعليق طويل جدًا: اختصره";
 "media_album_counter_format" = "%1$d من %2$d";
 "media_album_copy_caption" = "نسخ التعليق";

@@ -776,8 +776,12 @@ static NSString * (^sOCTPushPreviewTextSanitizer)(NSString *) = nil;
 
 #pragma mark - Albums
 
+/// The most items an album holds (DESIGN-media-albums.md 2.1; 20 since 03.12.2026, the owner's task 14), as
+/// MediaAlbum.maxCount of the app.
+static const uint8_t OCTPushPreviewAlbumMaxCount = 20;
+
 /// What the tag of an album says (DESIGN-media-albums.md 2.1): "KQA", version 1, an album id that is not all zero,
-/// count 2 to 10, videos at most count, and an index below count for a file (or 0xFF, the caption, for a text). NO for an
+/// count 2 to 20, videos at most count, and an index below count for a file (or 0xFF, the caption, for a text). NO for an
 /// ordinary id.
 static BOOL OCTPushPreviewReadAlbumTag(NSString *idHex,
                                        BOOL asText,
@@ -803,7 +807,7 @@ static BOOL OCTPushPreviewReadAlbumTag(NSString *idHex,
     uint8_t tagIndex = bytes[12];
     uint8_t tagCount = bytes[13];
     uint8_t tagVideos = bytes[14];
-    if (zero || tagCount < 2 || tagCount > 10 || tagVideos > tagCount) {
+    if (zero || tagCount < 2 || tagCount > OCTPushPreviewAlbumMaxCount || tagVideos > tagCount) {
         return NO;
     }
     if (tagIndex == 0xFF ? ! asText : (asText || tagIndex >= tagCount)) {

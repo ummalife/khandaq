@@ -25,8 +25,9 @@ fileprivate let imageEncodeQueue = DispatchQueue(label: "khandaq.image.encode", 
  */
 class ChatInputViewManager: NSObject {
     /// The most photos and videos one send takes: the Gallery picks up to this many, and "Add" on the send
-    /// preview picks more until there are this many (tester 8265).
-    static let mediaPerSendLimit = 10
+    /// preview picks more until there are this many (tester 8265). KHANDAQ (task 14, 03.12.2026): as many as an album
+    /// holds, 20 (DESIGN-media-albums.md 1.1).
+    static let mediaPerSendLimit = MediaAlbum.maxCount
 
     fileprivate var chat: OCTChat!
     fileprivate weak var inputView: ChatInputView?
@@ -764,7 +765,7 @@ fileprivate extension ChatInputViewManager {
     }
 
     /// KHANDAQ (large media): the JPEG is encoded off the main queue (a full-size photo takes a
-    /// noticeable moment, and the preview hands over up to ten); the file message is created on the main
+    /// noticeable moment, and the preview hands over up to twenty); the file message is created on the main
     /// queue after the ones before it. `completion` runs there after it, unless the chat is gone by then.
     func sendImageData(_ image: UIImage, fileName: String?, replyHeader: String? = nil, fileIdHex: String? = nil,
                        completion: (() -> Void)? = nil) {
@@ -1010,7 +1011,7 @@ fileprivate extension ChatInputViewManager {
         // still-active keyboard overlapped the preview / caption editor when sending video with a caption.
         presentingViewController.view.endEditing(true)
         // KHANDAQ (tester 8265): "Add" on the preview picks more for the same send, up to what the Gallery takes.
-        // KHANDAQ (media albums): two to ten go as one album to a person; Saved Messages keeps them as before.
+        // KHANDAQ (media albums): two to twenty go as one album to a person; Saved Messages keeps them as before.
         let controller = MediaSendPreviewController(items: items, maxItemCount: Self.mediaPerSendLimit,
                                                     offersAlbum: !chat.isSavedMessages)
         controller.delegate = self

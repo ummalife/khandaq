@@ -563,7 +563,7 @@
 "media_edit_markup" = "涂鸦和文字";
 /* KHANDAQ (media albums, DESIGN-media-albums.md): the send preview, the grid, its menu and the viewer */
 "media_album_group_switch" = "组合发送";
-"media_album_limit" = "一次最多 10 张照片和视频";
+"media_album_limit" = "一次最多 20 张照片和视频";
 "media_album_caption_too_long" = "说明文字太长：请缩短";
 "media_album_counter_format" = "%1$d / %2$d";
 "media_album_copy_caption" = "复制说明";

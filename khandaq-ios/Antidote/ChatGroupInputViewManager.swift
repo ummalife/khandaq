@@ -59,10 +59,10 @@ class ChatGroupInputViewManager: NSObject {
         inputView.cameraButtonEnabled = true
         inputView.voiceButtonEnabled = true
         // KHANDAQ (0.2.60): a pasted photo goes through the preview, as one from the library; up to as many as one
-        // send takes (wave 1, 30.11.2026).
+        // send takes (wave 1, 30.11.2026). KHANDAQ (task 14, 03.12.2026): the preview takes that many and says why it
+        // left the rest out, as for a person's chat (DESIGN-media-albums.md 1.1).
         inputView.onPasteImages = { [weak self] images in
-            let pasted = images.prefix(ChatInputViewManager.mediaPerSendLimit)
-            self?.presentMediaPreview(items: pasted.map { .image($0, fileName: nil) })
+            self?.presentMediaPreview(items: images.map { .image($0, fileName: nil) })
         }
     }
 }
@@ -334,8 +334,8 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
     func presentMediaPreview(items: [MediaSendPreviewItem]) {
         presentingViewController.view.endEditing(true)
         // KHANDAQ (wave 1, 30.11.2026): the send preview of the group takes as many photos and videos as a chat with
-        // a person does, and "Add" picks more up to that. KHANDAQ (media albums): it refuses the 11th with a word, and
-        // two to ten go as one album; its size counts the photos as the group encodes them.
+        // a person does, and "Add" picks more up to that. KHANDAQ (media albums): it refuses the 21st with a word, and
+        // two to twenty go as one album; its size counts the photos as the group encodes them.
         let controller = MediaSendPreviewController(items: items,
                                                     maxItemCount: ChatInputViewManager.mediaPerSendLimit,
                                                     offersAlbum: true)
@@ -348,7 +348,7 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
 
     /// KHANDAQ (wave 1, 30.11.2026): the items go one after another in their order, with one message_out and the
     /// caption under the last file that went (GroupMediaBatch, as Android's OutgoingAttachmentQueue.stageGroupBatch).
-    /// KHANDAQ (media albums, DESIGN-media-albums.md 2.5): `asAlbum`, two to ten go as one album: each file under its tag,
+    /// KHANDAQ (media albums, DESIGN-media-albums.md 2.5): `asAlbum`, two to twenty go as one album: each file under its tag,
     /// in the order of the preview, the caption after the offer of the last; the album wakes once, at item 0, and its
     /// caption wakes nobody.
     func sendConfirmedPreviewItems(_ items: [MediaSendPreviewItem], caption: String, asAlbum: Bool = false) {

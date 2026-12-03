@@ -452,7 +452,7 @@
 "media_edit_markup" = "Draw and add text";
 /* KHANDAQ (media albums, DESIGN-media-albums.md): the send preview, the grid, its menu and the viewer */
 "media_album_group_switch" = "Group";
-"media_album_limit" = "Up to 10 photos and videos at once";
+"media_album_limit" = "Up to 20 photos and videos at once";
 "media_album_caption_too_long" = "The caption is too long: shorten it";
 "media_album_counter_format" = "%1$d of %2$d";
 "media_album_copy_caption" = "Copy caption";

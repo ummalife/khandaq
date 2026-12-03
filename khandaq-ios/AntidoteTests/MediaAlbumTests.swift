@@ -91,11 +91,19 @@ final class MediaAlbumPlanTests: XCTestCase {
         XCTAssertEqual(MediaAlbum.readTag(plan.itemIds[0], at: .file)?.hasCaption, false)
     }
 
-    func testAnAlbumHoldsTwoToTenItems() {
+    /// KHANDAQ (task 14, 03.12.2026): 2 to 20 items, read and laid out by the same count.
+    func testAnAlbumHoldsTwoToTwentyItems() throws {
         XCTAssertNil(MediaAlbum.plan(count: 1, videos: 0, hasCaption: false))
-        XCTAssertNil(MediaAlbum.plan(count: 11, videos: 0, hasCaption: false))
+        XCTAssertNil(MediaAlbum.plan(count: 21, videos: 0, hasCaption: false))
         XCTAssertNotNil(MediaAlbum.plan(count: 10, videos: 10, hasCaption: true))
         XCTAssertNil(MediaAlbum.plan(count: 3, videos: 4, hasCaption: false))
+        for count in [11, 20] {
+            let plan = try XCTUnwrap(MediaAlbum.plan(count: count, videos: 7, hasCaption: true), "no album of \(count)")
+            XCTAssertEqual(plan.itemIds.compactMap { MediaAlbum.readTag($0, at: .file)?.index }, Array(0..<count))
+            XCTAssertEqual(MediaAlbum.gridCells(count).cells.count, count, "the grid of \(count)")
+        }
+        XCTAssertEqual(ChatInputViewManager.mediaPerSendLimit, MediaAlbum.maxCount,
+                       "one send takes other than an album holds")
     }
 
     func testTwoAlbumsHaveTwoIds() throws {
@@ -410,6 +418,42 @@ final class MediaAlbumNotificationTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (task 14, 03.12.2026): the push of an album of 20 says what it holds, as one of 3 does.
+    func testThePushOfAnAlbumOfTwentySaysWhatItHolds() throws {
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 20, videos: 7, hasCaption: false))
+        let fields = NSMutableDictionary(dictionary: ["k": "photo", "b": "IMG_1.jpg", "n": "Amina",
+                                                      "ts": NSNumber(value: Int64(sentAt)),
+                                                      "h": "f:" + plan.itemIds[0].uppercased()])
+        OCTPushPreview.addAlbumWakeFields(fields, forFileIdHex: plan.itemIds[0])
+        XCTAssertEqual(fields["al"] as? String, plan.shape.album, "the push of item 0 names no album of 20")
+        XCTAssertEqual((fields["an"] as? NSNumber)?.intValue, 20)
+        XCTAssertEqual((fields["av"] as? NSNumber)?.intValue, 7)
+
+        // Russian, Arabic and Chinese as Unicode scalars: 13 photos and 7 videos in the words of PushPreviewText.
+        let expected: [String: String] = ["en": "\u{1F4F7} Album: 13 photos, 7 videos",
+                                          "ru": "\u{1F4F7} \u{410}\u{43B}\u{44C}\u{431}\u{43E}\u{43C}: "
+                                              + "13 \u{444}\u{43E}\u{442}\u{43E}, 7 \u{432}\u{438}\u{434}\u{435}\u{43E}",
+                                          "ar": "\u{1F4F7} \u{623}\u{644}\u{628}\u{648}\u{645}: "
+                                              + "13 \u{635}\u{648}\u{631}\u{629}\u{60C} "
+                                              + "7 \u{641}\u{64A}\u{62F}\u{64A}\u{648}\u{647}\u{627}\u{62A}",
+                                          "zh": "\u{1F4F7} \u{76F8}\u{518C}\u{FF1A}13 \u{5F20}\u{7167}\u{7247}\u{FF0C}"
+                                              + "7 \u{4E2A}\u{89C6}\u{9891}"]
+        for (language, body) in expected {
+            let plaintext = try XCTUnwrap(OCTPushPreview.plaintext(withFields: fields as? [String: Any] ?? [:]))
+            let sealed = try XCTUnwrap(OCTPushPreview.sealPlaintext(plaintext, key: hexData(contactKey), nonce: nil))
+            let content = UNMutableNotificationContent()
+            XCTAssertTrue(PushPreviewPresenter.apply(to: content,
+                                                     userInfo: ["khq_pv": sealed, "sender_pubkey": publicKey],
+                                                     masterKey: hexData(masterKey),
+                                                     allowedSenders: hexData(publicKey),
+                                                     showsContent: true,
+                                                     language: language,
+                                                     now: Date(timeIntervalSince1970: sentAt + 60)), language)
+            XCTAssertEqual(content.body, body, language)
+            XCTAssertEqual(content.userInfo[PushPreviewPresenter.albumKey] as? String, plan.shape.album, language)
+        }
+    }
+
     func testAnAlbumOfVideosIsMarkedAsVideo() {
         XCTAssertEqual(PushPreviewText.albumBody(count: 2, videos: 2, language: "en"), "\u{1F3AC} Album: 2 videos")
         XCTAssertEqual(PushPreviewText.albumBody(count: 4, videos: 0, language: "ru"), "\u{1F4F7} Альбом: 4 фото")
@@ -534,6 +578,27 @@ final class MediaAlbumMenuTests: XCTestCase {
             }
         }
         XCTAssertEqual(ChatMessageMenuItem.copyCaption.title, String(localized: "media_album_copy_caption"))
+    }
+
+    /// KHANDAQ (task 14, 03.12.2026): the 21st is refused in every language with 20 in its words, as Android words it
+    /// (strings_album.xml, album_too_many). Russian, Arabic and Chinese as Unicode scalars.
+    func testTheLimitSaysTwentyInEachLanguage() throws {
+        let expected: [String: String] = [
+            "en": "Up to 20 photos and videos at once",
+            "ru": "\u{41D}\u{435} \u{431}\u{43E}\u{43B}\u{44C}\u{448}\u{435} 20 "
+                + "\u{444}\u{43E}\u{442}\u{43E} \u{438} "
+                + "\u{432}\u{438}\u{434}\u{435}\u{43E} \u{437}\u{430} "
+                + "\u{440}\u{430}\u{437}",
+            "ar": "\u{62D}\u{62A}\u{649} 20 \u{635}\u{648}\u{631}\u{629} "
+                + "\u{648}\u{645}\u{642}\u{637}\u{639} "
+                + "\u{641}\u{64A}\u{62F}\u{64A}\u{648} \u{641}\u{64A} "
+                + "\u{627}\u{644}\u{645}\u{631}\u{629} "
+                + "\u{627}\u{644}\u{648}\u{627}\u{62D}\u{62F}\u{629}",
+            "zh": "\u{4E00}\u{6B21}\u{6700}\u{591A} 20 "
+                + "\u{5F20}\u{7167}\u{7247}\u{548C}\u{89C6}\u{9891}"]
+        for (language, words) in expected {
+            XCTAssertEqual(try strings(language)["media_album_limit"], words, language)
+        }
     }
 
     /// Download all starts every item that waits for Accept or stopped coming, and nothing else.
@@ -950,18 +1015,25 @@ final class MediaAlbumEndOfLogTests: XCTestCase {
 
 // MARK: - The send preview
 
-/// KHANDAQ (media albums, DESIGN-media-albums.md 1.1): the preview of a send of two to ten items: their order, Remove,
-/// "Group", the limit of ten and the caption's.
+/// KHANDAQ (media albums, DESIGN-media-albums.md 1.1): the preview of a send of two to twenty items: their order,
+/// Remove, "Group", the limit of twenty and the caption's.
 final class MediaAlbumPreviewTests: XCTestCase {
-    func testTheEleventhItemIsRefused() {
-        let preview = MediaSendPreviewController(items: (0..<11).map { .image(photo(), fileName: "\($0).jpg") },
-                                                 maxItemCount: 10, offersAlbum: true)
-        XCTAssertEqual(preview.items.count, 10)
+    func testTheTwentyFirstItemIsRefused() {
+        let preview = MediaSendPreviewController(items: (0..<21).map { .image(photo(), fileName: "\($0).jpg") },
+                                                 maxItemCount: ChatInputViewManager.mediaPerSendLimit, offersAlbum: true)
+        XCTAssertEqual(preview.items.count, 20)
         preview.appendItems([.image(photo(), fileName: "more.jpg")])
-        XCTAssertEqual(preview.items.count, 10)
+        XCTAssertEqual(preview.items.count, 20)
     }
 
-    func testTwoToTenItemsGoAsOneAlbumWhileGroupIsOn() {
+    func testTwoToTwentyItemsGoAsOneAlbumWhileGroupIsOn() {
+        for count in [11, 20] {
+            let many = MediaSendPreviewController(items: (0..<count).map { .image(photo(), fileName: "\($0).jpg") },
+                                                  maxItemCount: ChatInputViewManager.mediaPerSendLimit, offersAlbum: true)
+            many.loadViewIfNeeded()
+            XCTAssertEqual(many.items.count, count)
+            XCTAssertTrue(many.sendsAsAlbum, "\(count) items did not go as one album")
+        }
         let preview = make(["a", "b", "c"])
         XCTAssertTrue(preview.sendsAsAlbum)
         preview.groupSwitch.isOn = false

@@ -76,7 +76,7 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
     /// KHANDAQ (tester 8265): Close was tapped; what "Add" was still loading is not wanted any more.
     private var didCancel = false
 
-    // KHANDAQ (media albums, DESIGN-media-albums.md 1.1): two to ten photos and videos may go as one album.
+    // KHANDAQ (media albums, DESIGN-media-albums.md 1.1): two to twenty photos and videos may go as one album.
     /// The send offers the album: the strip that reorders, the remove control, the "Group" switch and the caption limit.
     let offersAlbum: Bool
     private let stripLayout = UICollectionViewFlowLayout()
@@ -106,7 +106,7 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
         self.offersAlbum = offersAlbum
         super.init()
         modalPresentationStyle = .fullScreen
-        // The 11th is refused (section 1.1); the copy of a video made for it goes.
+        // The 21st is refused (section 1.1); the copy of a video made for it goes.
         refusedOnOpen = items.count > maxItemCount
         for case .video(let url, _) in items.dropFirst(maxItemCount) {
             try? FileManager.default.removeItem(at: url)
@@ -450,7 +450,7 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
         for case .video(let url, _) in newItems.dropFirst(taken.count) {
             try? FileManager.default.removeItem(at: url)
         }
-        // KHANDAQ (media albums): the 11th is refused with a word, not left out silently.
+        // KHANDAQ (media albums): the 21st is refused with a word, not left out silently.
         if newItems.count > taken.count, !didConfirm, !didCancel {
             showLimitNotice()
         }
@@ -590,7 +590,7 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
 /// place; the remove control of the item shown; the "Group" switch, on each time; the caption limit of an album; and the
 /// line that says what goes.
 extension MediaSendPreviewController: UICollectionViewDataSource, UICollectionViewDelegateFlowLayout {
-    /// The items go as one album: two to ten, offered, with "Group" on.
+    /// The items go as one album: two to twenty, offered, with "Group" on.
     var sendsAsAlbum: Bool {
         return offersAlbum && groupSwitch.isOn && (MediaAlbum.minCount...MediaAlbum.maxCount).contains(items.count)
     }

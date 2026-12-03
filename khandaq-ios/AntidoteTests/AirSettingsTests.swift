@@ -62,8 +62,17 @@ class AirSettingsTests: XCTestCase {
         XCTAssertFalse(notifications.contains("settings.chat-sounds"))
         XCTAssertTrue(identifiers(AirSoundsController()).isSuperset(of: ["settings.sound-set", "settings.chat-sounds"]))
         let appearance = identifiers(AirAppearanceController())
-        XCTAssertTrue(appearance.isSuperset(of: ["settings.theme", "settings.language"]))
+        XCTAssertTrue(appearance.contains("settings.theme"))
         XCTAssertFalse(appearance.contains("settings.group-events"))
+        // The language is a row of Settings itself, after Appearance, as on every client: no section has one.
+        let sections: [UIViewController] = [AirAppearanceController(), AirNotificationsController(), AirSoundsController(),
+                                             AirPrivacyController(), AirChatsController(submanagerObjects: nil),
+                                             AirDataStorageController(), AirCallsController(), AirTransferController(),
+                                             SettingsAdvancedController(theme: ThemeAppearance.resolvedTheme()),
+                                             AirHelpController()]
+        for section in sections {
+            XCTAssertTrue(identifiers(section).filter { $0.contains("language") }.isEmpty, "\(type(of: section))")
+        }
         XCTAssertTrue(identifiers(AirChatsController(submanagerObjects: nil)).contains("settings.group-events"))
         XCTAssertTrue(identifiers(AirDataStorageController()).isSuperset(of: ["settings.attachments.never",
                                                                              "settings.attachments.wifi",

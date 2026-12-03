@@ -11,11 +11,10 @@ import UIKit
 // behind the build flag. Settings > Privacy > Blocked lists the keys this device blocked,
 // each with "Unblock" (design/DESIGN.md, "Screen decisions", block contract).
 
-/// Settings > Appearance: the theme as a segment, as in the system by default; the language. A new theme or
-/// language rebuilds the interface under a cross-fade of the whole window and comes back to this screen
-/// (ActiveSessionCoordinator). KHANDAQ (task 19C, SET-08): Group system messages moved to Chats.
+/// Settings > Appearance: the theme as a segment, as in the system by default. A new theme rebuilds the interface
+/// under a cross-fade of the whole window and comes back to this screen (ActiveSessionCoordinator). KHANDAQ (task 19C,
+/// SET-08): Group system messages moved to Chats; SET-06: the language is a row of Settings itself, on every client.
 final class AirAppearanceController: AirScrollController {
-    private let languageRow = AirSettingRow(title: String(localized: "settings_language"))
     private(set) lazy var themeControl: AirSegmentedControl = AirSegmentedControl(
         label: String(localized: "settings_theme"),
         titles: ThemePreference.allCases.map { $0.localizedName },
@@ -38,11 +37,6 @@ final class AirAppearanceController: AirScrollController {
         themeControl.accessibilityIdentifier = "settings.theme"
         themeControl.addTarget(self, action: #selector(themeChanged), for: .valueChanged)
         addSection(String(localized: "settings_theme"), views: [themeControl])
-
-        languageRow.accessibilityIdentifier = "settings.language"
-        languageRow.setValue(AppLanguage.choiceName)
-        languageRow.addTarget(self, action: #selector(languageTapped), for: .touchUpInside)
-        addSection(nil, rows: [languageRow])
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -57,15 +51,9 @@ final class AirAppearanceController: AirScrollController {
         // A different palette rebuilds the interface at once; the same palette only restyles the window.
         ThemeAppearance.preference = choice
     }
-
-    @objc private func languageTapped() {
-        AirLanguageSheet.present(from: self, row: languageRow) { [weak self] in
-            self?.languageRow.setValue(AppLanguage.choiceName)
-        }
-    }
 }
 
-/// The language sheet of Settings and of Settings > Appearance (ideas 1: the same sheet from both rows).
+/// The language sheet of the Language row of Settings, which stands in no section (task 19C, SET-06).
 /// KHANDAQ (#248): each language is written in its own language, and the whole interface is rebuilt right
 /// after, so the change shows without restarting the app. KHANDAQ (task 19C, SET-07): "Match system" comes first,
 /// as on Android and the desktop.

@@ -32,8 +32,8 @@ class SettingsMainController: AirScrollController {
     fileprivate weak var submanagerObjects: OCTSubmanagerObjects?
 
     private let appearanceRow = AirSettingRow(title: String(localized: "air_settings_appearance"))
-    /// KHANDAQ (ideas 1): the language on the first screen of Settings, where it is looked for first, with
-    /// the one in effect beside it; it opens the same sheet as the row in Appearance.
+    /// KHANDAQ (ideas 1, task 19C SET-06): the language on the first screen of Settings, where it is looked for first,
+    /// with the one in effect beside it, as on every client; no section has it.
     private let languageRow = AirSettingRow(title: String(localized: "settings_language"))
 
     init(theme: Theme, submanagerObjects: OCTSubmanagerObjects?) {

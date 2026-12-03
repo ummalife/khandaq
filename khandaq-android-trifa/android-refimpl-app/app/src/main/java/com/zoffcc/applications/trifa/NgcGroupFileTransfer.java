@@ -40,6 +40,7 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.KHANDAQ_V1_FILE_TRANSFE
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TOX_GROUP_CONNECTION_STATUS;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.VFS_FILE_DIR;
+import static com.zoffcc.applications.trifa.TRIFAGlobals.global_last_activity_for_battery_savings_ts;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.global_last_activity_incoming_ft_ts;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.VFS_PREFIX;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_MAX_NGC_FILESIZE;
@@ -1436,6 +1437,10 @@ public final class NgcGroupFileTransfer
         asm.lastChunkTs = System.currentTimeMillis();
 
         global_last_activity_incoming_ft_ts = System.currentTimeMillis();
+        // KHANDAQ (task 14, docs/LARGE-FILES.md section 5): a chunk keeps the battery-saving mode from sleeping, as a
+        // chunk of a person's file does, and the phone awake while the file comes.
+        global_last_activity_for_battery_savings_ts = asm.lastChunkTs;
+        TransferWakeLock.moved();
 
         final String msgIdHex = bytebuffer_to_hexstring(ByteBuffer.wrap(msgId), true);
         // KHANDAQ (0.2.56, task 14): a new chunk: the file is not silent, and the window of its requests starts again
@@ -3345,6 +3350,10 @@ public final class NgcGroupFileTransfer
     static void spendPace(final long packetBytes, final int members, final boolean overRelay)
     {
         lastPacketSentMs = System.currentTimeMillis();
+        // KHANDAQ (task 14, docs/LARGE-FILES.md section 5): a packet of a file keeps the battery-saving mode from
+        // sleeping, and the phone awake while the file goes.
+        global_last_activity_for_battery_savings_ts = lastPacketSentMs;
+        TransferWakeLock.moved();
         NgcUploadPace.spend(PACE, RELAY_PACE, packetBytes, members, overRelay);
     }
 

@@ -265,7 +265,10 @@ The transfer is offered again with its id.
 **Retry** keeps the same id and what is there. It never makes a new message.
 
 **Background.**
-- Android holds a partial wake lock while a transfer runs, released at its end.
+- Android holds a partial wake lock while the bytes of a file move, to a person or in a group, in or out. Each chunk
+  holds it 20 s more, asked of the system at most once in 5 s, so it goes by its own timeout 20 s after the last byte:
+  a transfer that stalls does not keep the phone awake. The chunks of a group file, in and out, also keep the
+  battery-saving mode from going offline, as those of a person's file do.
 - iOS pauses a transfer when it is suspended and resumes in front. It says "Keep Khandaq open until the file is sent"
   for a file of more than 5 minutes. This is an assumption: a `BGProcessingTask` cannot hold a Tox connection.
 

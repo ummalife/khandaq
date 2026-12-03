@@ -155,11 +155,12 @@ ChatHistory::ChatHistory(Chat& chat_, History* history_, const ICoreIdHandler& c
     if (auto* const group = qobject_cast<Group*>(&chat_)) {
         connect(group, &Group::peerListRefreshed, this, &ChatHistory::nameUnnamedAuthors);
         connect(group, &Group::numPeersChanged, this, &ChatHistory::nameUnnamedAuthors);
-        connect(group, &Group::peerNameChanged, this, &ChatHistory::nameUnnamedAuthors);
-        // KHANDAQ (inbox #76, 29.11.2026): and every entry shown takes the name its author has now.
+        connect(group, &Group::shownNamesChanged, this, &ChatHistory::nameUnnamedAuthors);
+        // KHANDAQ (inbox #76, 29.11.2026): and every entry shown takes the name its author has now,
+        // with the end of the key it shows now (inbox #138).
         connect(group, &Group::peerListRefreshed, this, &ChatHistory::showCurrentAuthorNames);
         connect(group, &Group::numPeersChanged, this, &ChatHistory::showCurrentAuthorNames);
-        connect(group, &Group::peerNameChanged, this, &ChatHistory::showCurrentAuthorNames);
+        connect(group, &Group::shownNamesChanged, this, &ChatHistory::showCurrentAuthorNames);
     }
 
     // Defer messageSent callback until we finish firing off all our unsent messages.

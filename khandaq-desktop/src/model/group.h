@@ -72,7 +72,16 @@ signals:
     void userJoined(const ToxPk& user, const QString& name);
     void userLeft(const ToxPk& user, const QString& name);
     void numPeersChanged(int numPeers);
+    /**
+     * A member renamed themselves: the name they go by changed, not only the end of the key that
+     * tells two members of one name apart (inbox #138). oldName and newName are as shown.
+     */
     void peerNameChanged(const ToxPk& peer, const QString& oldName, const QString& newName);
+    /**
+     * A name shown for a member changed: they renamed themselves, or the end of their key came or
+     * went as another member of the same name joined, left or renamed.
+     */
+    void shownNamesChanged();
     /**
      * The peer list was read again, changed or not: a member joined or left, the group connected,
      * or the core looks again, as it does every half minute.
@@ -80,7 +89,10 @@ signals:
     void peerListRefreshed();
 
 private:
-    QMap<ToxPk, QString> shownNames() const;
+    /** Each member's name cleaned, ours too, without the end of a key (plainNames). */
+    QMap<ToxPk, QString> plainNames() const;
+    /** The plain names, with the end of the key where two are the same (NAMES.md §5.5). */
+    static QMap<ToxPk, QString> shownNames(const QMap<ToxPk, QString>& plain);
     /** Shows the names again and tells who joined, left or shows a new name. */
     void showNames(bool listRead);
 
@@ -90,6 +102,8 @@ private:
     QString title;
     /** KHANDAQ (names, 30.11.2026): each member's name as it came (NAMES.md §5.4). */
     QMap<ToxPk, QString> peerRawNames;
+    /** The names the members go by, cleaned, with no key suffix (plainNames). */
+    QMap<ToxPk, QString> peerPlainNames;
     /** The names shown: cleaned, and with the key suffix where two are the same (shownNames). */
     QMap<ToxPk, QString> peerDisplayNames;
     bool hasNewMessages;

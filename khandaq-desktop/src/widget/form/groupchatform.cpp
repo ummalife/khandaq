@@ -394,6 +394,8 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
     const auto later = [this] { refreshLater.start(); };
     connect(group, &Group::numPeersChanged, this, later);
     connect(group, &Chat::displayedNameChanged, this, later);
+    // KHANDAQ (inbox #138): the members show the end of a key that came or went with no line.
+    connect(group, &Group::shownNamesChanged, this, later);
     connect(&core, &Core::groupModerationChanged, this, [this, later](int groupnumber) {
         if (static_cast<uint32_t>(groupnumber) == group->getId()) {
             later();

@@ -130,26 +130,34 @@ void Group::regeneratePeerList()
     showNames(true);
 }
 
-QMap<ToxPk, QString> Group::shownNames() const
+QMap<ToxPk, QString> Group::plainNames() const
 {
-    QList<ToxPk> keys;
-    QStringList hexKeys;
-    QStringList names;
+    QMap<ToxPk, QString> plain;
     for (auto it = peerRawNames.cbegin(); it != peerRawNames.cend(); ++it) {
         const ToxPk& pk = it.key();
-        keys.append(pk);
-        hexKeys.append(pk.toString());
         // KHANDAQ (names, 30.11.2026): every name cleaned (NAMES.md §5, §7): ours too, as the
         // members see it; another member's as FriendList::decideNickname shows it.
-        names.append(pk == idHandler.getSelfPublicKey()
-                         ? Names::displayName(idHandler.getUsername(), pk.toString(),
-                                              Names::Role::Member)
-                         : friendList.decideNickname(pk, it.value()));
+        plain.insert(pk, pk == idHandler.getSelfPublicKey()
+                             ? Names::displayName(idHandler.getUsername(), pk.toString(),
+                                                  Names::Role::Member)
+                             : friendList.decideNickname(pk, it.value()));
+    }
+    return plain;
+}
+
+QMap<ToxPk, QString> Group::shownNames(const QMap<ToxPk, QString>& plain)
+{
+    QStringList hexKeys;
+    QStringList names;
+    for (auto it = plain.cbegin(); it != plain.cend(); ++it) {
+        hexKeys.append(it.key().toString());
+        names.append(it.value());
     }
     const QStringList shown = Names::withSharedNamesMarked(names, hexKeys);
     QMap<ToxPk, QString> shownByKey;
-    for (int i = 0; i < keys.size(); ++i) {
-        shownByKey.insert(keys.at(i), shown.at(i));
+    int i = 0;
+    for (auto it = plain.cbegin(); it != plain.cend(); ++it, ++i) {
+        shownByKey.insert(it.key(), shown.at(i));
     }
     return shownByKey;
 }
@@ -157,7 +165,9 @@ QMap<ToxPk, QString> Group::shownNames() const
 void Group::showNames(bool listRead)
 {
     const QMap<ToxPk, QString> oldPeerNames = peerDisplayNames;
-    peerDisplayNames = shownNames();
+    const QMap<ToxPk, QString> oldPlainNames = peerPlainNames;
+    peerPlainNames = plainNames();
+    peerDisplayNames = shownNames(peerPlainNames);
 
     if (listRead) {
         for (auto it = oldPeerNames.cbegin(); it != oldPeerNames.cend(); ++it) {
@@ -171,12 +181,23 @@ void Group::showNames(bool listRead)
             }
         }
     }
+    bool shownChanged = false;
     for (auto it = peerDisplayNames.cbegin(); it != peerDisplayNames.cend(); ++it) {
         // there could be no actual change even if their username changed due to an alias being set
         const auto old = oldPeerNames.constFind(it.key());
-        if (old != oldPeerNames.cend() && old.value() != it.value()) {
+        if (old == oldPeerNames.cend() || old.value() == it.value()) {
+            continue;
+        }
+        shownChanged = true;
+        // KHANDAQ (inbox #138, 04.12.2026): only a new name of the member is a rename. The end of
+        // the key comes and goes as another member of the same name joins or leaves, and that
+        // wrote "X #9CFE4F changed the name to X" and back each time the other one went offline.
+        if (oldPlainNames.value(it.key()) != peerPlainNames.value(it.key())) {
             emit peerNameChanged(it.key(), old.value(), it.value());
         }
+    }
+    if (shownChanged) {
+        emit shownNamesChanged();
     }
     // the user count must reflect the deduplicated peer map, not the raw
     // peerlist vector (rejoins/races could otherwise inflate the number)

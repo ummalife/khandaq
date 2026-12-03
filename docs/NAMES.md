@@ -393,6 +393,14 @@ call themselves "Иса". A client MUST therefore never identify a person by nam
 `shared_name_key(clean_name)` is only compared. It is never shown, stored or sent, and the name, its
 handle and its check do not depend on it. A match too many only adds the end of a key to a name.
 
+The end of a key is no part of the name. A line that a member changed their name is written only when
+the name they go by shows otherwise than the one the group kept for them, cleaned and without the end of
+a key (inbox #138, 04.12.2026). The end of a key that comes or goes as another member of the same name
+joins, leaves or renames writes nothing, nor does the same name sent again: toxcore tells of a member's
+name each time the member sends it (`handle_gc_nick`), and a client sends it at each join of a group.
+The desktop wrote "Islam #9CFE4F changed the name to Islam" and back each time the other Islam went
+offline and came back; Android wrote a line for every name sent again.
+
 1. Fold the case of each code point on its own: **simple** case folding (CaseFolding.txt, status C or
    S), without a locale, so the length stays. U+0130 (İ) and U+0131 (ı) are their own forms, ẞ is ß,
    ß is not "ss", a final sigma is a sigma. Platform calls that fold a whole string, or go through

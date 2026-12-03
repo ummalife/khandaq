@@ -87,6 +87,19 @@ public:
     void contentChanged();
     /** KHANDAQ (30.11.2026): closes as Cancel does (the last file of a list removed). */
     void cancel();
+    /** KHANDAQ (task 15): the words of Cancel ("Later"). */
+    void setCancelText(const QString& text);
+    /**
+     * KHANDAQ (task 15): a dialog the person cannot put aside (the update Khandaq needs to go on):
+     * no Cancel, Esc and a click on the dimmed window do nothing, and the verb runs onConfirm and
+     * leaves it up. A choice (addChoice) still closes it, and so does cancel().
+     */
+    void hold();
+    /**
+     * KHANDAQ (task 15): a dialog is up in some window, which another one must not cover; one that was
+     * answered no longer counts, before Qt deletes it.
+     */
+    static bool anyOpen();
 
     ~AirDialog() override;
 
@@ -135,6 +148,7 @@ private:
     qreal progress = 1;
     bool done = false;
     bool stacked = false;
+    bool held = false;
 };
 
 /**

@@ -489,7 +489,9 @@ void TestUpdateManifest::releaseBuildIgnoresTheQaVariable()
 {
     // The documented name (docs/DESKTOP-SIGNING.md); a release build does not even contain it.
     const char qaUrlVariable[] = "KHANDAQ_UPDATE_MANIFEST_URL";
-    const QUrl production(QStringLiteral("https://khandaq.org/downloads/khandaq-desktop-update.json"));
+    // KHANDAQ (task 15): the one signed file of every platform (docs/UPDATES.md); the older
+    // khandaq-desktop-update.json is still published for the copies before this one.
+    const QUrl production(QStringLiteral("https://khandaq.org/downloads/khandaq-update.json"));
     qputenv(qaUrlVariable, "http://127.0.0.1:9/evil/khandaq-desktop-update.json");
     const QUrl chosen = UpdateEndpoint::manifestUrl();
     const QVector<QByteArray> keys = UpdateEndpoint::trustedKeys();

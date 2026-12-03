@@ -344,6 +344,8 @@ public:
     void setUpdateHighestSeen(const QString& platform, const QString& version) override;
     qint64 getUpdateManifestSerial() const override;
     void setUpdateManifestSerial(qint64 serial) override;
+    QString getUpdateState(const QString& key) const override;
+    void setUpdateState(const QString& key, const QString& value) override;
 
     bool getNotify() const override;
     void setNotify(bool newValue) override;
@@ -732,6 +734,8 @@ private:
      * platform: it goes to the first platform a check concludes for. */
     QString updateHighestSeenLegacy;
     qint64 updateManifestSerial = 0;
+    /** KHANDAQ (task 15): the group Update, by key (IUpdateSettings::getUpdateState). */
+    QMap<QString, QString> updateState;
     bool notify;
     bool desktopNotify;
     bool showWindow;

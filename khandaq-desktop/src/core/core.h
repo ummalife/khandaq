@@ -56,6 +56,7 @@
 #include <QThread>
 #include <QTimer>
 
+#include <atomic>
 #include <functional>
 #include <memory>
 #include <vector>
@@ -127,6 +128,11 @@ public:
     void setAv(CoreAV* coreAv);
 
     CoreFile* getCoreFile() const;
+    /**
+     * KHANDAQ (task 15): a file of ours goes to a group, or one comes from a group, as process() last
+     * saw; any thread. An update waits for it (docs/UPDATES.md section 7).
+     */
+    bool movingGroupFiles() const;
     Tox* getTox() const;
     CompatibleRecursiveMutex& getCoreLoopLock() const;
 
@@ -1170,6 +1176,10 @@ private:
     // 0.2.56: the files we send into groups, by file id; their order and their pace. Under
     // coreLoopLock: sendGroupFileFromPath adds them, process() sends their packets.
     QHash<QByteArray, OutgoingGroupFile> outgoingGroupFiles;
+    // KHANDAQ (task 15): what process() last saw for movingGroupFiles(): a packet of a file of ours
+    // that may go, or chunks of one that comes still landing.
+    std::atomic<bool> groupFilesMoving{false};
+    bool receivingGroupFiles() const;
     Air::GroupFileQueue groupFileQueue;
     Air::UploadPace groupFilePace;
     // 0.2.57: and the packets to members that toxcore reaches only through a relay, a packet's

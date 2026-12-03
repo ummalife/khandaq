@@ -490,6 +490,76 @@
         <translation>أغلق Khandaq، وانقلها إلى المجلد الذي تشغّل منه Khandaq، ثم شغّله من جديد.</translation>
     </message>
     <message>
+        <source>A new update is available</source>
+        <comment>update window: title of a regular update</comment>
+        <translation>يتوفر تحديث جديد</translation>
+    </message>
+    <message>
+        <source>An important update is available</source>
+        <comment>update window: title of an important update</comment>
+        <translation>يتوفر تحديث مهم</translation>
+    </message>
+    <message>
+        <source>Update Khandaq to continue</source>
+        <comment>update window over the whole app: this version must be updated, for a reason the next line says</comment>
+        <translation>حدِّث Khandaq للمتابعة</translation>
+    </message>
+    <message>
+        <source>Your version: %1</source>
+        <comment>update window: %1 is the version running now</comment>
+        <translation>إصدارك: %1</translation>
+    </message>
+    <message>
+        <source>New version: %1</source>
+        <comment>update window: %1 is the version on offer</comment>
+        <translation>الإصدار الجديد: %1</translation>
+    </message>
+    <message>
+        <source>More on khandaq.org</source>
+        <comment>update window: link to the release notes on the site</comment>
+        <translation>المزيد على khandaq.org</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <comment>update window and update band: button and tooltip of the cross; the window comes back after a while</comment>
+        <translation>لاحقًا</translation>
+    </message>
+    <message>
+        <source>This version has a serious security problem. Update to keep your conversations safe.</source>
+        <comment>update window over the whole app: why this version must be updated</comment>
+        <translation>في هذا الإصدار مشكلة أمنية خطيرة. حدِّث التطبيق لتبقى محادثاتك آمنة.</translation>
+    </message>
+    <message>
+        <source>This version no longer works with current versions of Khandaq. Update to stay in touch.</source>
+        <comment>update window over the whole app: why this version must be updated</comment>
+        <translation>لم يعد هذا الإصدار يعمل مع إصدارات Khandaq الحالية. حدِّث التطبيق لتبقى على تواصل.</translation>
+    </message>
+    <message>
+        <source>You can update when the call, the voice recording or the file transfer ends.</source>
+        <comment>update window: Update is off while one of these runs</comment>
+        <translation>يمكنك التحديث بعد انتهاء المكالمة أو التسجيل الصوتي أو نقل الملفات.</translation>
+    </message>
+    <message>
+        <source>The update installs when the call, the voice recording or the file transfer ends</source>
+        <comment>update band at the top of the window and update window: Update was pressed and the update waits</comment>
+        <translation>سيُثبَّت التحديث بعد انتهاء المكالمة أو التسجيل الصوتي أو نقل الملفات</translation>
+    </message>
+    <message>
+        <source>Continue for now</source>
+        <comment>update window over the whole app: button after the update failed; the window comes back at the next start</comment>
+        <translation>المتابعة الآن</translation>
+    </message>
+    <message>
+        <source>Installing the update</source>
+        <comment>update band at the top of the window: the Linux package manager installs the new version</comment>
+        <translation>جارٍ تثبيت التحديث</translation>
+    </message>
+    <message>
+        <source>The update was not installed</source>
+        <comment>update band at the top of the window: error, the Linux package manager did not install the package</comment>
+        <translation>لم يُثبَّت التحديث</translation>
+    </message>
+    <message>
         <source>Find a chat or paste an ID</source>
         <comment>placeholder of the command line</comment>
         <translation>ابحث عن محادثة أو الصق معرّفًا</translation>

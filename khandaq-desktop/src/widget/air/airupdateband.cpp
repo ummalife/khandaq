@@ -23,6 +23,7 @@
 #include "src/net/updateinstaller.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
+#include "src/widget/air/airupdateflow.h"
 #include "src/widget/air/airwidgets.h"
 #include "src/widget/translator.h"
 
@@ -41,7 +42,6 @@ using AirStrings::Text;
 using AirTokens::Color;
 using AirTokens::TextRole;
 using Stage = UpdateInstaller::Stage;
-using Failure = UpdateInstaller::Failure;
 namespace Motion = AirTokens::Motion;
 namespace Size = AirTokens::Size;
 namespace Space = AirTokens::Space;
@@ -51,30 +51,14 @@ const AirStyle& air()
 {
     return AirStyle::instance();
 }
-
-Text failureText(Failure failure)
-{
-    switch (failure) {
-    case Failure::None:
-    case Failure::Download:
-        break;
-    case Failure::Integrity:
-        return Text::UpdateFailedIntegrity;
-    case Failure::Unpack:
-        return Text::UpdateFailedUnpack;
-    case Failure::Declined:
-        return Text::UpdateFailedDeclined;
-    case Failure::Start:
-        return Text::UpdateFailedStart;
-    }
-    return Text::UpdateFailedDownload;
-}
 } // namespace
 
-AirUpdateBand::AirUpdateBand(UpdateCheck& check_, UpdateInstaller& installer_, QWidget* parent)
+AirUpdateBand::AirUpdateBand(UpdateCheck& check_, UpdateInstaller& installer_, AirUpdateFlow& flow_,
+                             QWidget* parent)
     : QWidget(parent)
     , check{check_}
     , installer{installer_}
+    , flow{flow_}
 {
     setObjectName(QStringLiteral("airUpdateBand"));
     setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
@@ -124,16 +108,11 @@ AirUpdateBand::AirUpdateBand(UpdateCheck& check_, UpdateInstaller& installer_, Q
         }
     });
 
-    connect(installButton, &AirButton::clicked, this, [this] {
-        if (check.hasOffer()) {
-            installer.install(check.offer());
-        }
-    });
+    connect(installButton, &AirButton::clicked, &flow, &AirUpdateFlow::install);
     connect(notesButton, &AirButton::clicked, this, &AirUpdateBand::openNotes);
     connect(revealButton, &AirButton::clicked, this, &AirUpdateBand::revealFile);
-    connect(hideButton, &AirIconButton::clicked, this, &AirUpdateBand::dismiss);
-    connect(&check, &UpdateCheck::updateAvailable, this, &AirUpdateBand::follow);
-    connect(&installer, &UpdateInstaller::changed, this, &AirUpdateBand::follow);
+    connect(hideButton, &AirIconButton::clicked, this, &AirUpdateBand::putOff);
+    connect(&flow, &AirUpdateFlow::changed, this, &AirUpdateBand::follow);
     connect(&AirStyle::instance(), &AirStyle::changed, this, &AirUpdateBand::restyle);
     Translator::registerHandler(std::bind(&AirUpdateBand::retranslate, this), this);
 
@@ -145,12 +124,6 @@ AirUpdateBand::AirUpdateBand(UpdateCheck& check_, UpdateInstaller& installer_, Q
 AirUpdateBand::~AirUpdateBand()
 {
     Translator::unregister(this);
-}
-
-void AirUpdateBand::reopen()
-{
-    dismissed = false;
-    follow();
 }
 
 void AirUpdateBand::paintEvent(QPaintEvent*)
@@ -172,7 +145,7 @@ void AirUpdateBand::follow()
     if (installer.stage() == Stage::Manual && installer.file() != revealed) {
         revealFile();
     }
-    const bool wanted = !dismissed && check.hasOffer();
+    const bool wanted = flow.bandWanted();
     restyle();
     retranslate();
     if (wanted && (isHidden() || !goingIn)) {
@@ -188,12 +161,11 @@ void AirUpdateBand::follow()
     }
 }
 
-void AirUpdateBand::dismiss()
+void AirUpdateBand::putOff()
 {
-    // A download that is running stops: the band that shows it goes.
-    installer.cancel();
-    dismissed = true;
-    qDebug() << "Update band: hidden until the next start";
+    // Later: a download that is running stops, and the band goes for the interval of the kind.
+    qDebug() << "Update band: Later";
+    flow.later();
     follow();
 }
 
@@ -207,10 +179,10 @@ void AirUpdateBand::revealFile()
 
 void AirUpdateBand::openNotes()
 {
-    const QUrl notesUrl =
-        UpdateManifest::notesFor(check.release(), Translator::locale().name());
-    if (notesUrl.isValid()) {
-        QDesktopServices::openUrl(notesUrl);
+    // Only an address on khandaq.org is ever read from the manifest (UpdatePolicy::read).
+    const UpdatePolicy::Entry* const entry = check.entry();
+    if (entry && !entry->notesUrl.isEmpty()) {
+        QDesktopServices::openUrl(QUrl(entry->notesUrl));
     }
 }
 
@@ -286,51 +258,36 @@ void AirUpdateBand::restyle()
 void AirUpdateBand::retranslate()
 {
     const Stage stage = installer.stage();
-    const QString version =
-        check.hasOffer() ? UpdateManifest::toString(check.offer().version) : QString();
+    const UpdatePolicy::Entry* const entry = check.entry();
+    const QString version = entry ? entry->version : QString();
     const bool manual = stage == Stage::Manual;
     title->setText(AirStrings::text(manual ? Text::UpdateDownloaded : Text::UpdateAvailable)
                        .arg(version));
 
-    QString words;
-    switch (stage) {
-    case Stage::Idle:
-        break;
-    case Stage::Downloading:
-        words = AirStrings::text(Text::UpdateDownloading)
-                    .arg(AirStrings::appNumber(installer.percent()));
-        break;
-    case Stage::Preparing:
-        words = AirStrings::text(Text::UpdatePreparing);
-        break;
-    case Stage::Restarting:
-        words = AirStrings::text(Text::UpdateRestarting);
-        break;
-    case Stage::Manual:
-        words = installer.command().isEmpty()
-                    ? AirStrings::text(Text::UpdateManualFile)
-                    : AirStrings::text(Text::UpdateManualDeb).arg(installer.command());
-        break;
-    case Stage::Failed:
-        words = AirStrings::text(failureText(installer.failure()));
-        break;
-    }
+    const QString words = AirUpdateFlow::statusWords(installer);
     note->setText(words);
     note->setVisible(!words.isEmpty());
     // The command is there to be copied.
-    note->setTextInteractionFlags(manual ? Qt::TextSelectableByMouse : Qt::NoTextInteraction);
+    note->setTextInteractionFlags(installer.command().isEmpty() ? Qt::NoTextInteraction
+                                                                : Qt::TextSelectableByMouse);
 
     notesButton->setText(AirStrings::text(Text::UpdateNotes));
     revealButton->setText(AirStrings::text(Text::FileShowInFolder));
     installButton->setText(AirStrings::text(Text::UpdateInstall));
-    hideButton->setToolTip(AirStrings::text(Text::UpdateHide));
-    hideButton->setAccessibleName(AirStrings::text(Text::UpdateHide));
-    const bool busy =
-        stage == Stage::Downloading || stage == Stage::Preparing || stage == Stage::Restarting;
-    notesButton->setVisible(UpdateManifest::notesFor(check.release(), Translator::locale().name()).isValid());
+    hideButton->setToolTip(AirStrings::text(Text::UpdateLater));
+    hideButton->setAccessibleName(AirStrings::text(Text::UpdateLater));
+    const bool working = stage == Stage::Downloading || stage == Stage::Preparing
+                         || stage == Stage::Waiting || stage == Stage::Installing
+                         || stage == Stage::Restarting;
+    // A required version cannot be put off.
+    const UpdatePolicy::Decision decided = flow.decision();
+    const bool required = decided.action == UpdatePolicy::Action::Required
+                          || decided.why == QLatin1String("required-busy");
+    notesButton->setVisible(entry && !entry->notesUrl.isEmpty());
     revealButton->setVisible(manual);
-    installButton->setVisible(!busy && !manual);
-    hideButton->setVisible(stage != Stage::Preparing && stage != Stage::Restarting);
+    installButton->setVisible(!working && !manual && check.hasOffer());
+    hideButton->setVisible(!required && stage != Stage::Preparing && stage != Stage::Installing
+                           && stage != Stage::Restarting);
 
     setAccessibleName(title->text());
     setAccessibleDescription(note->text());

@@ -21,6 +21,9 @@
 #include "src/net/updatemanifest.h"
 
 #include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QtTest/QtTest>
 
 /**
@@ -50,6 +53,7 @@ private slots:
     void refusesBytesAfterTheBlob();
     void refusesAChangedByteAnywhere();
     void refusesOversizedArmour();
+    void decidesTheSignaturesOfEveryClientAsTheReference();
 
 private:
     static QByteArray fixture(const QString& name);
@@ -275,6 +279,37 @@ void TestSshSig::refusesOversizedArmour()
     QByteArray padded = genuine;
     padded.prepend(QByteArray(17 * 1024, '\n'));
     QVERIFY(!SshSig::verify(manifest, padded, testKey(), updateNameSpace));
+}
+
+/**
+ * KHANDAQ (task 15): the signatures of tools/updates/sshsig_vectors.json, which Android and iOS check
+ * too: made by ssh-keygen with a throwaway key over the update manifest of every platform, and
+ * changed one way each (docs/UPDATES.md section 2.3).
+ */
+void TestSshSig::decidesTheSignaturesOfEveryClientAsTheReference()
+{
+    QFile file(QStringLiteral(KHANDAQ_SSHSIG_VECTORS));
+    QVERIFY2(file.open(QIODevice::ReadOnly), KHANDAQ_SSHSIG_VECTORS);
+    const QJsonObject all = QJsonDocument::fromJson(file.readAll()).object();
+    const QByteArray key = SshSig::ed25519Key(all.value(QStringLiteral("publicKey")).toString().toLatin1());
+    QCOMPARE(key.size(), 32);
+    // Not the key the app trusts: the vectors are no release.
+    QVERIFY(!UpdateEndpoint::trustedKeys().contains(key));
+    const QJsonArray cases = all.value(QStringLiteral("cases")).toArray();
+    QVERIFY(cases.size() >= 20);
+    int valid = 0;
+    for (const QJsonValue& value : cases) {
+        const QJsonObject one = value.toObject();
+        const QString name = one.value(QStringLiteral("name")).toString();
+        const QByteArray message =
+            QByteArray::fromBase64(one.value(QStringLiteral("message")).toString().toLatin1());
+        const QByteArray signature = one.value(QStringLiteral("signature")).toString().toUtf8();
+        const QByteArray nameSpace = one.value(QStringLiteral("namespace")).toString().toLatin1();
+        const bool expected = one.value(QStringLiteral("valid")).toBool();
+        QVERIFY2(SshSig::verify(message, signature, key, nameSpace) == expected, qPrintable(name));
+        valid += expected ? 1 : 0;
+    }
+    QVERIFY(valid >= 3 && valid < cases.size());
 }
 
 QTEST_GUILESS_MAIN(TestSshSig)

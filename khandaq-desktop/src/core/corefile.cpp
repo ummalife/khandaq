@@ -137,12 +137,24 @@ unsigned CoreFile::corefileIterationInterval()
     */
     constexpr unsigned fileInterval = 10, idleInterval = 1000;
 
-    for (ToxFile& file : fileMap) {
+    unsigned interval = idleInterval;
+    bool moving = false;
+    for (const ToxFile& file : fileMap) {
         if (file.status == ToxFile::TRANSMITTING && !file.connectionLost) {
-            return fileInterval;
+            interval = fileInterval;
+            if (file.fileKind != TOX_FILE_KIND_AVATAR) {
+                moving = true;
+                break;
+            }
         }
     }
-    return idleInterval;
+    movingFiles.store(moving, std::memory_order_relaxed);
+    return interval;
+}
+
+bool CoreFile::transferring() const
+{
+    return movingFiles.load(std::memory_order_relaxed);
 }
 
 void CoreFile::connectCallbacks(Tox &tox)

@@ -224,6 +224,12 @@ bool CoreAV::hasCalls() const
     return !calls.empty();
 }
 
+bool CoreAV::anyCall() const
+{
+    QReadLocker locker{&callsLock};
+    return !calls.empty() || !groupCalls.empty();
+}
+
 /**
  * @brief Checks the call status for a Tox friend.
  * @param f the friend to check

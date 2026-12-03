@@ -223,6 +223,16 @@ void Settings::loadGlobal()
     }
     s.endGroup();
 
+    // KHANDAQ (task 15): what the update of every platform keeps.
+    s.beginGroup("Update");
+    {
+        updateState.clear();
+        for (const QString& key : s.childKeys()) {
+            updateState.insert(key, s.value(key).toString());
+        }
+    }
+    s.endGroup();
+
     s.beginGroup("Advanced");
     {
         paths.setPortable(s.value("makeToxPortable", false).toBool());
@@ -763,6 +773,14 @@ void Settings::saveGlobal()
     {
         for (auto seen = updateHighestSeen.constBegin(); seen != updateHighestSeen.constEnd(); ++seen) {
             s.setValue(seen.key(), seen.value());
+        }
+    }
+    s.endGroup();
+
+    s.beginGroup("Update");
+    {
+        for (auto kept = updateState.constBegin(); kept != updateState.constEnd(); ++kept) {
+            s.setValue(kept.key(), kept.value());
         }
     }
     s.endGroup();
@@ -1794,6 +1812,18 @@ qint64 Settings::getUpdateManifestSerial() const
 void Settings::setUpdateManifestSerial(qint64 serial)
 {
     setVal(updateManifestSerial, serial);
+}
+
+QString Settings::getUpdateState(const QString& key) const
+{
+    QMutexLocker locker{&bigLock};
+    return updateState.value(key);
+}
+
+void Settings::setUpdateState(const QString& key, const QString& value)
+{
+    QMutexLocker locker{&bigLock};
+    updateState.insert(key, value);
 }
 
 bool Settings::getNotify() const

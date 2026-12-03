@@ -54,6 +54,10 @@ struct Layout
 
 /** The manifest's platform key for a kind; empty for None. */
 QString key(Kind kind);
+/** KHANDAQ (task 15): the platform and the channel of a kind in khandaq-update.json
+ * ("linux", "deb"); empty for None. */
+QString platformOf(Kind kind);
+QString channelOf(Kind kind);
 
 /**
  * The layout of the copy whose executable lies in applicationDir. Only the kinds a release is

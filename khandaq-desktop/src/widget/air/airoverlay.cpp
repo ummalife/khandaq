@@ -132,6 +132,11 @@ void fadeTo(QWidget* overlay, qreal opacity)
 
 /** The open dialogs: while one is open, the shortcuts of the window behind it wait. */
 int openDialogs = 0;
+/**
+ * KHANDAQ (task 15): the dialogs not yet answered. One that was answered is gone from sight at once
+ * and from openDialogs only once Qt deletes it, later.
+ */
+int unansweredDialogs = 0;
 
 class ShortcutGate : public QObject
 {
@@ -267,6 +272,24 @@ void AirDialog::cancel()
     finish(false);
 }
 
+void AirDialog::setCancelText(const QString& text)
+{
+    cancelButton->setText(text);
+    place();
+}
+
+void AirDialog::hold()
+{
+    held = true;
+    cancelButton->hide();
+    place();
+}
+
+bool AirDialog::anyOpen()
+{
+    return unansweredDialogs > 0;
+}
+
 AirDialog::AirDialog(QWidget* window, Verb kind_)
     : QWidget(window)
     , kind{kind_}
@@ -322,13 +345,21 @@ AirDialog::AirDialog(QWidget* window, Verb kind_)
     layout->addLayout(actionsLayout);
 
     connect(cancelButton, &AirButton::clicked, this, [this] { finish(false); });
-    connect(verbButton, &AirButton::clicked, this, [this] { finish(true); });
+    connect(verbButton, &AirButton::clicked, this, [this] {
+        if (!held) {
+            finish(true);
+        } else if (onConfirm) {
+            // Held up: the verb acts and the dialog stays, saying what came of it.
+            onConfirm();
+        }
+    });
     connect(detailsButton, &AirButton::clicked, this, &AirDialog::showDetails);
     connect(copyButton, &AirButton::clicked, this,
             [this] { QGuiApplication::clipboard()->setText(details); });
     connect(&AirStyle::instance(), &AirStyle::changed, this, &AirDialog::restyle);
 
     window->installEventFilter(this);
+    ++unansweredDialogs;
     if (openDialogs++ == 0) {
         qApp->installEventFilter(&ShortcutGate::instance());
     }
@@ -337,6 +368,9 @@ AirDialog::AirDialog(QWidget* window, Verb kind_)
 
 AirDialog::~AirDialog()
 {
+    if (!done) {
+        --unansweredDialogs;
+    }
     if (--openDialogs == 0) {
         qApp->removeEventFilter(&ShortcutGate::instance());
     }
@@ -419,6 +453,7 @@ void AirDialog::finish(bool confirmed)
         return;
     }
     done = true;
+    --unansweredDialogs;
     if (motion) {
         motion->stop();
     }
@@ -441,7 +476,7 @@ void AirDialog::paintEvent(QPaintEvent*)
 
 void AirDialog::mousePressEvent(QMouseEvent* event)
 {
-    if (!card->geometry().contains(event->pos())) {
+    if (!held && !card->geometry().contains(event->pos())) {
         finish(false);
     }
 }
@@ -449,7 +484,9 @@ void AirDialog::mousePressEvent(QMouseEvent* event)
 void AirDialog::keyPressEvent(QKeyEvent* event)
 {
     if (event->key() == Qt::Key_Escape) {
-        finish(false);
+        if (!held) {
+            finish(false);
+        }
         return;
     }
     if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) {

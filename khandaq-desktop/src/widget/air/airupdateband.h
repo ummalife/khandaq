@@ -23,6 +23,7 @@
 
 class AirButton;
 class AirIconButton;
+class AirUpdateFlow;
 class QLabel;
 class QVariantAnimation;
 class UpdateCheck;
@@ -31,20 +32,22 @@ class UpdateInstaller;
 /**
  * KHANDAQ (0.2.66): the band of a new version, under the band of no network. It comes when the update
  * check finds a newer release for this copy: "Khandaq 0.2.65 is available", What's new (the release
- * notes in the language of the interface), Update, and a cross that hides it until Khandaq starts
- * again or Check now in About finds the version once more. Update downloads and checks the file and
- * puts it in place as this copy allows (UpdateInstaller); the band says how far the download is and
- * what went wrong, and when the file is left to the person, where it is and how to install it.
+ * notes in the language of the interface), Update, and a cross. Update downloads and checks the file
+ * and puts it in place as this copy allows (UpdateInstaller); the band says how far the download is
+ * and what went wrong, and when the file is left to the person, where it is and how to install it.
+ *
+ * KHANDAQ (task 15): the band is the mark that a version is out (docs/UPDATES.md section 8): it shows
+ * what the window of a new version (AirUpdateFlow) does not, a version on offer while the window
+ * waits (a call, the window shown already in this run) and an update under way. The cross is Later,
+ * with the interval of the version's kind; a required version has none.
  */
 class AirUpdateBand : public QWidget
 {
     Q_OBJECT
 public:
-    AirUpdateBand(UpdateCheck& check, UpdateInstaller& installer, QWidget* parent = nullptr);
+    AirUpdateBand(UpdateCheck& check, UpdateInstaller& installer, AirUpdateFlow& flow,
+                  QWidget* parent = nullptr);
     ~AirUpdateBand() override;
-
-    /** Shows the band again after the cross, while there is a version to offer. */
-    void reopen();
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -53,7 +56,7 @@ protected:
 private:
     /** Shows, hides and words the band as the check and the download stand. */
     void follow();
-    void dismiss();
+    void putOff();
     void openNotes();
     void revealFile();
     void slide(bool in);
@@ -65,7 +68,7 @@ private:
 
     UpdateCheck& check;
     UpdateInstaller& installer;
-    bool dismissed = false;
+    AirUpdateFlow& flow;
     /** The verified download shown in the file manager already. */
     QString revealed;
     QWidget* content = nullptr;

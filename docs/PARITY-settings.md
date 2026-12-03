@@ -19,7 +19,7 @@ What other tasks own is listed here and not closed here: appearance (themes, bac
 |---|---|---|---|
 | Rows in the inventory | 168 | 144 | 184 |
 | Settings sections a release build shows | 7, on one page, and Advanced under Network with 8 more groups | 6 screens and FAQ, About | 9 |
-| Rows that work | 133 (one of them on Android 8 and 9 only) | 121, and 12 more that other tasks own | 180 (some on one system only) |
+| Rows that work | 133 (one of them on Android 8 and 9 only) | 121, and 12 more that other tasks own | 179 (some on one system only), and 1 n/a: Push to talk, as groups have no calls |
 | Partial | 7 | 3 | 3 |
 | Dead (stored, nothing reads it; or no way to reach it) | 17 | 3 | 1 |
 | Debug builds only | 11 | 5 | 0 |
@@ -220,8 +220,9 @@ Gaps found in the sections other tasks own; not closed here.
   updates as the switch, Check now as the button, and Update.
 - **Task 14, files.** The automatic limit: 200 MiB fixed on the phones, 1 to 4000 MB on the desktop; pictures up to
   12 MB on Android's older switch; a folder per contact on the desktop only; iOS's rule leaves group files out.
-- **Task 19A, chat screens.** Voice note speed is the same everywhere (1, 1.25, 1.5, 2). Push to talk is fixed to
-  Ctrl+P (Cmd+P) on the desktop, with no setting.
+- **Task 19A, chat screens.** Voice note speed is the same everywhere (1, 1.25, 1.5, 2). Push to talk, Ctrl+P (Cmd+P)
+  on the desktop with no setting, never turns on: it waits for a group call, and groups have no calls
+  (`Core::getGroupAvEnabled` is always false), so its row is n/a.
 
 ### Differences that stay
 
@@ -776,4 +777,4 @@ built. Stored as: the key and the store. What reads it: the code outside the scr
 | D-181 | macOS menu bar > Preferences, About | src/widget/widget.cpp:739 | (Preferences..., About: system role names) | (Preferences..., About: system role names) | (Preferences..., About: system role names) | (Preferences..., About: system role names) | nav | - | - | widget.cpp:739-746 (opens Settings, Settings > About). also File: You, Change status, Log out; Contacts: Add contact; Window: next/previous conversation | os:mac |
 | D-182 | Chat screen > Notifications bell | src/widget/form/chatform.cpp:419 | Mute notifications | Выключить уведомления | كتم الإشعارات | 关闭通知 | nav(submenu) | - | AirLocal store / personal <profile>.ini | AirMuteMenu::attach (airmutemenu.cpp:194). owner:task19A; the same items as the list menu | works |
 | D-183 | Chat screen > Voice note playback speed | src/widget/air/airmediaparts.cpp:630 | Playback speed | Скорость воспроизведения | سرعة التشغيل | 播放速度 | picker(cycles Air::PlaybackSpeed) | normal | GUI/voiceSpeed / global khandaq.ini (saved at once) | src/widget/widget.cpp:398-401. owner:task19A; one speed for the whole app | works |
-| D-184 | Chat screen > Push to talk | src/widget/form/groupchatform.cpp:1632 | Ctrl+P | Ctrl+P | Ctrl+P | Ctrl+P | info(fixed shortcut) | Ctrl+P (Cmd+P on macOS) | not configurable | src/widget/air/airpushtotalk.cpp:23. owner:task19A; group calls only, while the group chat has the focus; no global shortcut | works |
+| D-184 | Chat screen > Push to talk | src/widget/form/groupchatform.cpp:1632 | Ctrl+P | Ctrl+P | Ctrl+P | Ctrl+P | info(fixed shortcut) | Ctrl+P (Cmd+P on macOS) | not configurable | src/widget/air/airpushtotalk.cpp:23. owner:task19A; group calls only, while the group chat has the focus; no global shortcut; enabled by isAvGroupchat(), which reads Core::getGroupAvEnabled, always false (core.cpp:3092) | n/a: groups have no calls |

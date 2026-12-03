@@ -9718,9 +9718,12 @@ public class MainActivity extends AppCompatActivity
         {
             peer_role = ToxVars.Tox_Group_Role.TOX_GROUP_ROLE_OBSERVER.value;
         }
+        // KHANDAQ (inbox #138): the name the group kept, read before the row takes the new one, tells a rename from
+        // the same name sent again.
+        final String kept_name = HelperGroup.group_peer_kept_raw_name(temp_group_identifier, group_peer_pubkey);
         update_group_peer_in_db(group_number, temp_group_identifier, peer_id, group_peer_pubkey, peer_role);
         update_group_in_groupmessagelist(temp_group_identifier);
-        HelperGroup.notify_group_peer_name_changed(group_number, peer_id);
+        HelperGroup.notify_group_peer_name_changed(group_number, peer_id, kept_name);
         update_savedata_file_wrapper();
     }
 

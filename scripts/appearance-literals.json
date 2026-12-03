@@ -1,0 +1,35 @@
+{
+  "android": {
+    "colour in code": 176,
+    "legacy colour resource in code": 177,
+    "hex colour in layout or drawable": 173,
+    "legacy @color in XML": 502,
+    "@android:color in XML": 103,
+    "text size in sp in XML": 287,
+    "text size in dp or px in XML": 0,
+    "setTextSize in dp or px": 6,
+    "family in XML": 48,
+    "typeface in code": 10,
+    "radius in XML": 40,
+    "radius in code": 6
+  },
+  "ios": {
+    "UIColor from numbers": 59,
+    "named UIKit colour": 97,
+    "system semantic colour": 127,
+    "legacy theme role": 215,
+    "font of a fixed size": 76,
+    "font by name": 3,
+    "radius": 41
+  },
+  "desktop": {
+    "colour in code": 47,
+    "hex colour in theme files": 166,
+    "hex colour in style sheets in code": 2,
+    "font size in code": 1,
+    "font-size in style sheets": 6,
+    "family": 2,
+    "radius in code": 5,
+    "border-radius in style sheets": 82
+  }
+}

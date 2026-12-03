@@ -12,8 +12,9 @@ screen-by-screen plan is `design/redesign/02-plan.md` (local as well, like every
 | Tokens (colour, type, spacing, radius, stroke, elevation, sizes, breakpoints, motion) | `design/system/tokens.json` |
 | Generated client files | `design/system/build.py` writes `dist/tokens.css`, `dist/tokens.js`, iOS `default-theme.yaml`, `dark-theme.yaml`, `DesignTokens.swift`, and the tables in this file |
 | Every component, live, both themes, reduced motion | `design/system/index.html` with `site/system.css` and `site/system.js` |
-| Fonts (OFL) | `design/system/fonts/` |
-| All checks at once | `design/check.sh` (tokens up to date, contrast, scripts, forbidden glyphs) and `node design/system/smoke.mjs --out DIR` |
+| Fonts (OFL) | `design/system/fonts/`; the Naskh choice for Arabic in `design/system/fonts/naskh/` |
+| Themes, the font cascade, the type scale (task 16) | `tokens.json` (`themes`, `derive`, `separation`, `cascade`, `use-role`, `type-scale`); the reference and its vectors in `tools/appearance/` |
+| All checks at once | `design/check.sh` (tokens up to date, contrast, themes, the cascade, the literal ratchet, scripts, forbidden glyphs) and `node design/system/smoke.mjs --out DIR` |
 
 `build.py` fails when a colour pair drops below its contrast threshold, when the page CSS breaks at a
 width that is not a breakpoint token, or when a generated file (this one included) is out of date.
@@ -81,6 +82,7 @@ Rules on top of the generated palette below:
 - **IBM Plex Sans Arabic** for Arabic: the Arabic script of the same family, not a third typeface.
 - **IBM Plex Mono** only for Tox IDs and keys, grouped by four. Never for times, counters or initials.
 - Chinese falls back to the system face (PingFang SC, Noto Sans CJK).
+- The face of a character is chosen by its script, not by the interface language (Appearance, the font cascade).
 - Weights 400, 500, 600. Normal case everywhere, no italics for emphasis.
 - iOS scales every role with the person's text size (`UIFontMetrics`, see `KQFont` in
   `DesignTokens.swift`); the system face stands in until the Plex files are in the app bundle.
@@ -1909,6 +1911,438 @@ in 0.2.67 on the clients named in each rule.
   not sent (ru «Черновик: »). Drafts stay in memory only, since there is no always-encrypted store
   for them, and an empty field takes the row back to the last message.
 
+## Appearance: themes, chat backgrounds, bubbles, type (task 16)
+
+The owner's task 16: a person chooses how Khandaq looks on every client, and by default it already looks finished
+and reads well. Agreed by the owner on 03.12.2026 with four decisions (the last part of this section). The rules
+live in `design/system/tokens.json` (`derive`, `separation`, `themes`, `use-role`, `type-scale`, `cascade`), the
+reference and its vectors in `tools/appearance/`, the checks in `design/check.sh`; the generated tables "Themes",
+"Type uses", "Type scale" and "Font cascade" are under Tokens below. Nothing here changes the wire, the stored
+messages or what a message can do.
+
+### Starting point (03.12.2026)
+
+Counted on `origin/master` 7dec5db5d by the patterns of `scripts/check-appearance-literals.py`; generated token
+files, tests and vendored code are not counted. The counts are written in `scripts/appearance-literals.json` and
+may only fall.
+
+| | Android | iOS | Desktop (macOS, Windows, Linux) |
+| --- | --- | --- | --- |
+| Tokens | `build.py` writes `kq_colors`, `kq_dimens`, `kq_type` (and `values-ar`), Plex in `res/font` | `build.py` writes `DesignTokens.swift` (`KQColor` by trait, `KQFont` with `UIFontMetrics`) and the yaml of the old roles | `gen-design-tokens.py` writes `airtokens.h` and the `palette.ini` of the old screens |
+| Theme choice | System, Light, Dark (`dark_mode_pref`, the activity is recreated) | System, Light, Dark (`ThemePreference`, the session is rebuilt under a cross-fade) | System, Light, Dark (`Settings::ThemeMode`, `AirStyle::apply`, cross-fade) |
+| Colour literals | 175 in code, 177 old `R.color`, 502 old `@color` and 172 hex in XML | 59 `UIColor` from numbers, 97 named colours, 215 old theme roles | 46 in code, 166 hex in the old theme files |
+| Type literals | 285 text sizes in sp in XML | 76 fonts of a fixed size, which do not follow the system's text size | 1 size in code, 6 in style sheets |
+| Message font | the constructor of every `EmojiTextViewLinks` asks the Google Fonts provider for Inter (a blocking call, up to 500 ms uncached); a text bubble then gets Plex back from `AirTranscript.bodyFace`, the 8 old layouts with `m_text` may keep Inter | Plex Sans | Plex Sans, or any system font picked in a dialog |
+| Arabic in a message | chosen by the interface language (`values-ar`); otherwise the system's Noto Naskh Arabic UI | chosen by the interface language; otherwise SF Arabic | by script already: the family list Plex Sans, Plex Sans Arabic |
+| Largest message text | 48 sp times the system scale, so up to 96 | the system's largest size | any size the dialog allows |
+| After a reinstall | settings lost (`allowBackup=false`) | in a device backup only | kept |
+
+IBM Plex Sans has Latin (with Turkish and Central European letters), Cyrillic (with Kazakh and Tatar) and Greek,
+and no Arabic. IBM Plex Sans Arabic has Arabic, Persian, Urdu, every haraka and Quranic mark, U+FDFA and U+FDFD,
+Arabic-Indic digits, and no Cyrillic, no Greek and no Turkish Ğ, İ, Ş. Both share the Latin metrics (x-height 516,
+cap height 698 of 1000).
+
+### One appearance document
+
+Every client keeps a person's appearance as one versioned object; the same object is exported, imported and
+backed up, so the clients cannot drift apart.
+
+```json
+{
+  "format": "khandaq-appearance",
+  "version": 1,
+  "mode": "system",
+  "theme": "air",
+  "black": false,
+  "custom": null,
+  "background": { "kind": "pattern", "pattern": "khatam", "intensity": 0.5, "scale": 1.0,
+                  "brightness": 0.0, "dim": 0.0, "blur": 0, "photo": null },
+  "chats": { },
+  "type": { "message": 1.0, "interface": 1.0, "weight": "regular", "spacing": "normal",
+            "families": { "latin": "plex", "arabic": "plex" } }
+}
+```
+
+- `mode`: `system`, `light` or `dark`, as today. `theme`: an authored theme or `custom`. `black`: the black
+  (AMOLED) form of the dark side, for any theme.
+- `custom`: `{ "base": "<theme>", "accent", "bubble-own", "bubble-other", "ground" }`, each `#rrggbb` or null,
+  for `light` and `dark`; one set given once applies to both sides and is derived per side.
+- `background`: the background of every chat; `chats` maps a chat key (a person's public key or a group's chat
+  id, upper case hex, as `docs/NAMES.md` keys them) to a background of its own.
+- Unknown keys are kept as they are, so a newer client's data survives an older one; a value out of range is
+  clamped on reading, never refused.
+- Stored where each client keeps its settings (SharedPreferences, UserDefaults, the desktop's global ini), so it
+  survives every update. A migration reads the old keys once: `dark_mode_pref`, `ThemePreference`,
+  `Settings::ThemeMode`, `global_font_size`, `chatMessageFont`.
+
+### Themes on tokens
+
+A theme is not a list of colours. It is a few seeds; everything else is derived from them and then fitted to the
+contrast rules, by `tools/appearance/derive.py`. Authored themes are derived when the tokens are built
+(`build.py` fails on any broken rule); a person's own colours run the same steps on the device. Every client ports
+the reference and tests itself against `tools/appearance/theme_vectors.json`.
+
+| Seed | Set by | Drives |
+| --- | --- | --- |
+| side: light, dark, black | the mode and the black switch | the Air palette of that side, black grounds for black |
+| neutral tint (hue, chroma) | authored themes | the greys: grounds, lines, the other bubble and its plate, the inks (weighted: grounds 1, lines 0.7 to 0.8, inks 0.25 to 0.45) |
+| accent | a theme or the person | the own bubble (unless it is given), its plate and selected fill, the seen mark, links inside and outside bubbles, the switch track, the selected tab and item, progress, the caret (`accent`) |
+| own and other bubble | a theme or the person | the two fills; their plates, selected fills, inks, meta and links follow |
+| ground | a theme or the person | `chat-ground`, the ground of a conversation under any background |
+
+Never seeds and never set by anybody: `live`, `transit`, `danger`, `private`, `focus`, the six tones, the media and
+call colours. They keep their meaning in every theme and move only in lightness to hold their rules. Primary
+buttons stay ink in every theme: the accent marks what is chosen and what is ours, not what to press.
+
+**Derivation**, all in OKLCH (Björn Ottosson's OKLab, sRGB, D65); a colour out of the sRGB gamut loses chroma, never
+hue or lightness:
+
+1. Start from the Air palette of the side in `tokens.json`, with the roles of `derive.roles` (`accent` is the ink
+   in Air, `chat-ground` is `bg`).
+2. Neutral tint: each grey of `derive.neutral-weight` takes the hue and the chroma times its weight; its lightness
+   stays.
+3. Black: the grounds of `derive.black-lightness` take a fixed lightness (`bg` and `surface` 0, `raised` 0.14,
+   `sunken` 0.18, the other bubble 0.2); the ink stays a step below white, which keeps the smear of an OLED down.
+4. Accent: the own bubble is OKLCH(0.935, chroma times 0.24 within 0.015 and 0.045, the accent's hue) on the
+   light side, (0.33, times 0.35 within 0.015 and 0.065) dark, lightness 0.27 black; the seen mark is (0.5 light,
+   0.74 dark; chroma within 0.08 and 0.13); `accent` is the seed itself.
+5. Plates and selected fills are steps of their bubble: a plate 0.03 lighter on a light fill or 0.055 darker on a
+   dark one at 0.7 of the chroma, a selected fill 0.055 darker or 0.06 lighter at 1.25.
+6. The ink of a bubble is the theme's dark or light ink, whichever stands further from the fill (automatic text
+   colour), fitted to 7:1 on the fill, its plate and its selected fill.
+7. Meta: the fill's hue at a little more chroma, moved in lightness until it holds 4.5:1 (aimed at 4.6) on the same
+   fills, as quiet as the rule allows.
+8. Links in a bubble: the accent, underlined, fitted to the ink's 7:1, since a link is message text. Without an
+   accent they are the ink, as in Air.
+9. Fit: every colour of `derive.fitted` moves in lightness only, the least, until each of its rules holds (three
+   rounds, since one ground is another rule's ink). The switch track is the accent at the lightness nearest its
+   own that stands 3:1 on the grounds and keeps the white knob at 4.5:1.
+10. Check every contrast rule (`contrast` and `derive.contrast`) and every separation rule. Authored: the build
+    fails. A person's own colours: warnings.
+
+Air derived without seeds is `tokens.json` exactly; `build.py` checks that too.
+
+**Contrast and separation.** Text keeps the WCAG 2.x ratios `build.py` has always enforced: message ink 7:1, meta,
+links, names and the private note 4.5:1, marks 3:1; `accent` 4.5:1 on `bg`, `surface`, `raised`, `sunken` and
+`selected`, since it is text when it is a link or a tab's name. Fills against what lies under them are measured as
+the eye sees them, by the OKLab distance (a ratio is the wrong measure there: Air's own bubble stands 1.09:1 on its
+ground and reads well, because the side and the text carry it):
+
+- each bubble at least 0.03 from `chat-ground` (Air light is 0.033); ours at least 0.03 from theirs; ours at least
+  0.03 from the fills that mean something in the log (`private-soft`, `transit-tray`, `danger-soft`);
+- the accent and the seen mark at least 0.04 from `live`, `transit`, `danger`, `private` and `focus` in colour
+  alone, lightness left out: a dark green and a light green are both green. 0.04 is where Air's own seen mark
+  stands from `live`; Emerald and the dark side of Ink were turned (to hues 172 and 249) to keep it;
+- on a background, the same rules against the background's darkest and lightest sample after dimming.
+
+**A person's own colours.** The picker offers the accent, the two bubbles (12 swatches per side and a free colour)
+and the ground. On each change the client derives the palette and shows under the preview, in words and never as a
+block:
+
+| Code | When | Words |
+| --- | --- | --- |
+| `unreadable` | no ink of the theme reaches 4.5:1 on a bubble | "Text on this colour can't be read", and Apply waits for Fix |
+| `hard-to-read` | the best ink is below 7:1 | "Text on this colour is hard to read" |
+| `blends` | a bubble stands closer than 0.03 to the ground | "Messages blend into the background" |
+| `sides` | ours closer than 0.03 to theirs | "Your messages look like theirs" |
+| `meaning` | ours closer than 0.03 to a private, waiting or failed message | "Looks like a private message", "Looks like a message on its way" |
+| `accent-meaning` | the accent or the seen mark too near a meaning | "Looks like the colour of online", "of on its way", "of an error", "of private" |
+| `marks` | a mark, a link or the switch cannot hold its rule on the colour | "Marks on this colour are hard to see" |
+
+Each warning names the person's colour that causes it and offers Fix and Keep. Fix is the nearest colour that clears
+every warning of that colour: in lightness for a fill (darker first at each step of 0.004), in hue for the accent
+(a degree at a time), so the person's choice moves as little as it can.
+
+**Black (AMOLED).** A switch "Black background in the dark theme" under the theme list, for every theme. It touches
+only the dark side, so "follow the system" keeps working: light by day, black at night.
+
+**Six authored themes**, each with a light and a dark side and the black form (the owner kept all six and their
+names). Hues stay clear of the meanings: violet private, amber on its way, red broken, green online. Their colours
+are the table "Themes" under Tokens.
+
+| Theme | Idea |
+| --- | --- |
+| Air (Воздух), the default | today's tokens, untouched: ink controls, the brand teal for ours and the seen mark |
+| Sand (Песок) | warm paper, sage for ours |
+| Emerald (Изумруд) | the green of the app icon, turned towards teal, away from online |
+| Ink (Чернила) | blue-black ink on cool paper |
+| Rose (Роза) | dusty rose, away from red and violet |
+| High contrast (Контрастная) | the strongest steps, for low vision |
+
+Taken from others: from Telegram a theme as a base and an accent with derived bubbles, a preview before applying,
+per-chat backgrounds, pattern intensity, the blur and dim of a photo, a black night form; from WhatsApp a
+background that dims itself in the dark theme; from Signal chat colours with automatic text and a reset per chat.
+Not taken: themes that set every element by hand (they break contrast and the meanings), animated backgrounds
+(battery), translucent bubbles over a background, tails (the owner turned them down, #102). No asset of theirs is
+used.
+
+**Choosing, preview, restore.** Settings, Appearance: Mode (System, Light, Dark) as today; Theme as a row of cards,
+each a small live conversation drawn by the real bubble component in that theme; the black switch; "Your colours".
+A tap previews the theme on the whole Appearance screen and a sample conversation; Apply puts it on with the
+existing cross-fade, Cancel goes back. "Restore default appearance" at the bottom puts the whole document back to
+Air, System, no background and the default type, after a question.
+
+**Per client.**
+
+- iOS: `KQColor` keeps its names; the generated `dynamic(light:dark:)` becomes a lookup of the active palette
+  (`KQPalette.current`) inside the same trait provider, so the call sites stay as they are. The old yaml roles come
+  from the palette through `ios-theme-roles.json`. A theme change already rebuilds the session
+  (`AppCoordinator.reloadAppearance`), which reads `.cgColor` again.
+- Android: resources cannot change at run time, so `build.py` writes theme attributes (`?attr/kqBg` and so on) and
+  one `ThemeOverlay.KQ.<theme>.<side>` per authored palette; `@color/kq_*` in XML becomes `?attr/kq*`, code goes
+  through `KqPalette.color(context, KqColor.X)` (mechanical, from generated lists). A person's own colours touch
+  only roles drawn in code (bubble fills, inks, meta, plates, the seen mark, the accent, the ground), read from
+  `KqPalette`. The old `@color` names map to tokens as the iOS roles do, screen by screen, a conversation first.
+- Desktop: the two `constexpr` arrays become generated palettes plus a run-time palette in `AirStyle`; `color()`
+  reads the active one and `changed()` repaints, as today; `palette.ini` follows the active palette.
+
+### Chat backgrounds
+
+| Kind | What | Size | Source |
+| --- | --- | --- | --- |
+| Solid | the theme's `chat-ground` or a picked colour | 0 | a colour |
+| Gradient | two or three stops of the theme (the ground to a step of the own bubble), linear or radial | 0 | numbers |
+| Geometric | dots, diagonals, arcs | 0.1 to 1.2 KB each | `tools/appearance/patterns.json` |
+| Islamic geometry | khatam (eight-pointed stars and crosses), six-pointed stars, octagons and squares (zellij) | 0.2 to 0.8 KB each | constructed in `patterns.py` |
+| Abstract | aurora (soft shapes), dunes (layered waves) | about 0.1 KB each | numbers |
+| Brand | the link mark of Khandaq scattered on a tile; a brand set is a pattern and a theme | about 0.5 KB | numbers |
+| Your photo | from the system picker | up to 1.5 MB, on this device only | the person |
+
+No picture ships with the app: the nine patterns together are 3.4 KB of numbers. The Islamic patterns are
+constructed, not traced: the khatam is the {8/2} star (two squares turned 45 degrees, inner radius
+R cos 45 / cos 22.5) on a square lattice, point to point, so the crosses appear between; the hexagram puts {6/2}
+stars on a triangular lattice; the zellij tile is the regular octagon of the 4.8.8 tiling. Each client draws the
+tile once into a bitmap at the screen's scale with its own path API (Core Graphics, `Canvas` and `Path`,
+`QPainterPath`), keeps it and repeats it (`UIColor(patternImage:)`, a `BitmapShader` with `REPEAT`, a textured
+`QBrush`). Soft shapes and bands are drawn once per view size. The pattern ink is `ink-3` at an alpha of
+0.04 plus 0.16 times the intensity, so a pattern follows light, dark and black by itself.
+
+- **Settings:** intensity 0 to 1 (0.5), pattern scale 0.75 to 1.5, brightness minus 0.2 to plus 0.2 (the lightness
+  of the ground), dim 0 to 0.6 (the theme's darkest ground over the background), blur 0 to 24 (photos only). A
+  photo in the dark theme starts at dim 0.35. Every change is previewed live and kept only on Apply.
+- **Scope:** "For all chats" or "For this chat" (from the chat's menu and its dossier). A chat's own background
+  wins; "Reset for this chat" removes it; deleting a chat deletes its background and its photo.
+- **Readable on any background.** Nothing draws text straight on a background: bubbles are opaque, and the plates
+  of days, the unread mark, service lines, the floating day and the meta of a large emoji are the opaque
+  `service-plate`. So every text pair keeps its contrast whatever lies under it. The bubbles must stand apart from
+  the background: the client samples it once (a pattern: its ground and ink at the intensity; a photo: the 5th and
+  95th percentile of lightness of the dimmed, scaled image, when it is chosen) and checks the separation rules
+  against both; when they fail, a photo gets more dim (in steps of 0.05, up to 0.6) and a pattern less intensity,
+  and the person sees the value move and may set it back, with the warning. The header, the band, the tray and the
+  field keep their grounds.
+- **Any screen, window and theme.** Patterns repeat, so any size and orientation works; gradients and soft shapes
+  are drawn to the view's size; a photo is aspect-filled and centred, never stretched; on the desktop it is cut
+  again from the stored image when the window changes size. The background is one layer under the scrolling log
+  and never moves with it.
+- **Your photo** comes through the system picker (no gallery permission on iOS and Android). The client scales it
+  to the screen's longer side (at most 2560 px), applies the blur once, encodes it as JPEG at quality 85 and keeps
+  only that file in the app's private storage (Android: inside the encrypted store, like received media). The
+  original is not kept. It is excluded from system backups (iOS `isExcludedFromBackup`) and leaves the device only
+  as "Sync" below says.
+
+### Bubbles in a theme
+
+The bubble contract of #102 ("Bubbles: the conversation on every client" above) stands: sides, width, runs,
+corners, gaps, padding, the order inside, quotes, forwards, reactions, days, the menu and the light. This task adds:
+
+- Every colour of a conversation from the active palette: fills, inks, links, meta, plates, selected fills,
+  reaction chips, the seen mark, the media plates. The literals that still draw parts of a conversation go first:
+  iOS `ChatReactionPopup` (the menu and the reaction bar in `BubbleView.swift`) and `MediaSendPreviewController`;
+  Android `ChatBubbleUiHelper` (`tg_bubble_*`), `ChatColors` (peer colours become the six tones by the FNV rule all
+  clients use) and `ChatFileBubbleHelper`; desktop `filetransferwidget.cpp` and `airlocationcard.cpp`.
+- Your bubble colours with automatic text, the warnings and the separation rules above.
+- Formatting: links in the bubble's link colour, underlined; a mention at weight 600 in the ink; bold at 600 (the
+  bundle has no 700); code on the bubble's plate in Plex Mono. Emoji stay the system's colour emoji at the text
+  size; a large emoji follows #102 and the message size.
+- Time and statuses stay caption with tabular figures and scale with the message size.
+
+### Typography
+
+The seven roles of `tokens.json` stay the scale. A client asks for a use, not a size: `use-role` names the role,
+the weight and which size setting scales it (the table "Type uses" under Tokens). Message text, the composer, names
+and quotes in a bubble, its time and the large emoji follow the message size, so what you type looks like what you
+send; everything else follows the interface size.
+
+**A role's line height is a minimum.** A line with a taller face (Arabic with marks, Nastaliq, CJK) grows to that
+face's natural height. At 16 px Plex Sans asks 20.8, Plex Sans Arabic 24.0 (its marks still fit 22), Noto Naskh
+Arabic 27.2, SF Arabic 21.0, Noto Nastaliq Urdu 40.0. iOS sets no fixed line height, so its lines grow; Android
+grows by `fallbackLineSpacing` (on from target 28); the desktop's `AirLabel` takes the larger of the role's line and
+the natural line of the faces in the label. No letter spacing on any role (it breaks Arabic joining); message text
+is never justified (no kashida).
+
+**Fonts compared.** Measured from the files: coverage from `cmap`, the line from `hhea`; the samples are drawn from
+each file alone (`fonts-arabic.png`, `fonts-scripts.png`, `fonts-cascade.png` in the task's record). The five fonts
+marked "measured only" were downloaded with the owner's permission (03.12.2026) to be measured and are not in the
+repository.
+
+| Font | Licence | File | Latin with tr, pl, cz | Cyrillic | Arabic, harakat, Quranic marks, U+FDFA, U+FDFD | Persian, Urdu | Line at 16 px | Verdict |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| IBM Plex Sans 3.005 | OFL 1.1 | 196 KB | full | full, with kk and tt | none | none | 20.8 | in every client: Latin, Cyrillic, Greek |
+| IBM Plex Sans Arabic 1.005 | OFL 1.1 | 231 KB | 34 of 63, no Ğ İ Ş | none | all | all | 24.0 | in every client: Arabic, the same design |
+| Noto Naskh Arabic 2.021 | OFL 1.1 | 155 KB unhinted (241 KB hinted) | digits only | none | all | all | 27.2 | the "Naskh" choice for Arabic, iOS and desktop |
+| Noto Sans Arabic 2.013 | OFL 1.1 | 139 KB unhinted | digits only | none | all | all | 33.8 | measured only: the same job as Plex Sans Arabic with a far taller line |
+| Tajawal 1.700 | OFL 1.1 | 59 KB | 34 of 63 | none | letters and harakat; no Quranic marks, no U+FDFA, U+FDFD | 1 of 16 Persian letters, no Urdu | 19.2 | measured only: no Quranic marks, no Persian |
+| Cairo 3.130 (variable) | OFL 1.1 | 585 KB | 61 of 63 | none | 2 of 36 Quranic marks, no U+FDFA, U+FDFD | all | 30.0 | measured only: no Quranic marks, large |
+| Vazirmatn 33.003 | OFL 1.1 | 120 KB | full | none | 9 of 36 Quranic marks, no U+FDFA, U+FDFD | all | 25.0 | measured only: made for Persian |
+| Amiri 1.002 | OFL 1.1 | 599 KB | 61 of 63 | none | all | all | 28.1 (Windows clip 44.2) | measured only: classical, for religious text, heavy |
+| Inter 4 | OFL 1.1 | 171 KB | full | full | none | none | 19.4 | not added: no Arabic, proportional digits |
+| Roboto | Apache 2.0 | 299 KB | full | full | none | none | 18.8 | Android's system face |
+| SF Arabic | Apple, system only | | | | all but U+FDFB, U+FDFD | all | 21.0 | the iOS and macOS fallback |
+| Noto Nastaliq Urdu | OFL 1.1 | 892 KB | none | none | 11 of 36 Quranic marks | all | 40.0 | Apple's system face for Urdu |
+
+Plex Sans with Plex Sans Arabic stays the default: already in every client, one design across Latin, Cyrillic
+and Arabic, every Quranic mark, tabular digits. For Arabic a person may choose "System" (0 bytes) or "Naskh" (Noto
+Naskh Arabic, Regular and SemiBold, 309 KB on iOS and the desktop; on Android the system's own Noto Naskh Arabic,
+0 bytes). Naskh applies to message text, where religious text is read; the interface stays Plex. CJK, Indic,
+Thai and other scripts stay the system's: their fonts weigh 5 to 20 MB.
+
+**The face of a character is chosen by its script, not by the interface language.** It is the first face of the
+chain that has the character (`cascade` in `tokens.json`, the table "Font cascade" under Tokens); the interface
+language only orders the first two faces, which decides the height of an empty line and the caret. An Arabic,
+Persian or Urdu interface puts Plex Sans Arabic first, then Plex Sans, so Cyrillic and Turkish letters come from
+Plex Sans instead of the system. A combining mark stays in the face of its letter.
+
+| Client | How |
+| --- | --- |
+| iOS | `UIFontDescriptor` with `.cascadeList` in `KQFont`, for every role and weight |
+| Android 10 and later | `Typeface.CustomFallbackBuilder`, one typeface per weight and order, built once; a `LayoutInflater` factory and `KqType.apply` put it on views |
+| Android 8 and 9 | Plex Sans, then the system; in messages, quotes and names a span puts Plex Sans Arabic on Arabic runs |
+| Desktop | as today: `setFamilies` in the chain's order (the substitution table on Qt 5.12) |
+
+`tools/appearance/script_runs.json` holds texts with the face that must draw each piece: ar with ru and en, Turkish
+names in an Arabic interface, Kazakh, Persian with ZWNJ, Urdu, Quranic marks, U+FDFA, Arabic-Indic digits, a mark
+after a Latin letter, Greek, Han, Hebrew, Devanagari, emoji. `script_runs_check.py` checks them against the cmaps of
+the files in `design/system/fonts`; the clients assert the same pieces (iOS from the fonts of the CoreText runs, the
+desktop from the `QRawFont` of each glyph run, Android from its chains and its spans). Arabic specifics: the
+direction of a paragraph by its first strong letter (as now); Arabic-Indic digits only in our words in an Arabic
+interface (CNT-10), never in what people wrote.
+
+### Font settings
+
+| Setting | Choices | Default |
+| --- | --- | --- |
+| Message size | XS 87.5 %, S 93.75 %, M 100 %, L 112.5 %, XL 125 %; a fine slider 80 to 200 % in steps of 5 % | M |
+| Interface size | the same presets; fine 85 to 150 % | M |
+| Weight | Regular or Heavier (400 to 500, 500 to 600, 600 stays) | Regular; the system's bold text turns Heavier on |
+| Line spacing | Compact 1.25, Normal 1.375 (today's body), Relaxed 1.5; other roles in proportion | Normal |
+| Font per script | Latin and Cyrillic: Plex or System; Arabic: Plex, Naskh or System | Plex |
+
+A live preview on the same screen: a short conversation with Arabic with marks, Russian and English, a quote, a
+time and the statuses, drawn by the real bubble component. "Default" puts the section back.
+
+- **Limits.** Message text is 16 px times the message size times the system's text scale, and never above 48
+  (iOS's largest accessibility size is about 50; Android today reaches 96). From an effective 1.3 the accessibility
+  layout of #102 takes over (the whole column, no tile column). The interface is each role times its size times the
+  system scale, at most twice its default; controls keep their 44 and 48 point targets; glyphs keep their size and
+  the Large Content Viewer of iOS stays. Times, counters and meta never wrap inside themselves and never get cut:
+  they take the next line. Tested at both ends of every range, left to right and right to left.
+- **Migration.** Android's seven steps (11, 14, 17, 21, 26, 32, 48 sp) become 80 %, XS, M, XL, 155 %, 190 % and
+  200 % (`type-scale.android-steps`). The desktop's message font dialog goes: a chosen system font becomes our
+  family for its script, its pixel size the nearest message size; the interface scale stays as it is. iOS has
+  nothing to migrate.
+
+### Sync between devices
+
+There are no accounts and no servers, and each device has its own Tox ID, so nothing follows a person by itself.
+What works:
+
+1. **On the device:** the document survives every update.
+2. **A file:** "Export appearance" writes `<name>.khandaq-appearance` (the document, a few KB); "Import" reads it on
+   any client, shows the preview and applies it on Apply.
+3. **A QR code or a link:** the same document without photos and without the per-chat map, compact JSON in
+   base64url (200 to 300 bytes) in a `khandaq:` link that follows `docs/LINKS.md` (a new kind there). One device
+   shows it, the other scans it with the scanner it has for IDs (iOS `QRScannerController`, Android
+   `QrScanActivity`; the desktop shows codes with `AirQrButton`).
+4. **The profile backup:** a section "appearance" in the encrypted backup once every client has one (PRF-02, one
+   format for all; today Android's `.kbk` only). The per-chat map travels only there, because its keys are the
+   people you talk to.
+5. **One look everywhere or one per device:** each device keeps its own copy; "the same everywhere" is an import from
+   the other device. Your photo never leaves the device unless you tick "Include my photo (N KB)" when exporting a
+   file or a backup, and never in a QR code.
+
+Later, not now (the owner, 03.12.2026): automatic sync between your own devices. It means marking a contact as "my
+device" on both sides and sending the document to it in a custom lossless packet when it changes; it extends the
+protocol of all three clients and their compatibility, and a device marked by mistake could change your look.
+
+### One token system
+
+- `tokens.json` holds the seeds of the themes (`themes`), the constants of the derivation (`derive`) with the roles
+  that are not colours yet (`accent`, `chat-ground`; they become colours of every palette with the themes on the
+  clients), the separation rules, `use-role`, `type-scale` and `cascade` with the optional faces. `chat-pattern` and
+  the limits of backgrounds join with the backgrounds.
+- `build.py` derives every authored palette and fails on any rule; checks the optional font files against their
+  sha256, version and licence; writes the tables under Tokens. With the themes on the clients it writes per client:
+  iOS `KQPalette` tables, Android attributes and theme overlays, desktop palettes (through `gen-design-tokens.py`),
+  CSS classes for the design system page.
+- `design/check.sh` runs the theme vectors (`build_theme_vectors.py --check`), the cascade
+  (`script_runs_check.py`) and the literal ratchet (`scripts/check-appearance-literals.py`): a change that adds a
+  colour, type size, family or radius literal to client code fails; one that removes some writes the lower counts.
+- A new theme is a seed block in `tokens.json`; a pattern a function in `patterns.py`; a font a family entry with
+  its files. None of them needs client code.
+
+### Performance
+
+| What | Today | Budget | Measured how |
+| --- | --- | --- | --- |
+| Message font loading, Android | a blocking provider fetch, up to 500 ms, on the first message view | no fetch; typefaces built once, 5 ms in all at most | `Trace` sections in a debug build; a Robolectric test that no font is a provider font |
+| App size | | 0 more for the default; 309 KB on iOS and the desktop for Naskh | the release artefacts compared |
+| Theme switch | measured before the themes stage, per client | at most today's plus 10 %, the first frame of the new theme within 400 ms | iOS `os_signpost` around `reloadAppearance` in a UI test; desktop `QElapsedTimer` in `AirStyle::apply`; Android timestamps around the recreate |
+| Memory, pattern | 0 | one tile bitmap of at most 1 MB, two kept at most (the current and the previous) | Instruments allocations, `dumpsys meminfo`, the desktop's resident set |
+| Memory, photo | 0 | one decoded bitmap at screen size (at most 15 MB on the largest phone), dropped when the conversation closes; never a second copy for blur | the same |
+| Disk | 0 | at most 1.5 MB per photo, removed with its chat | file sizes |
+| Scrolling | measured before the backgrounds stage | no regression; the 99th percentile frame within 16.7 ms; the background one layer under the list, nothing per row | iOS `XCTOSSignpostMetric.scrollDecelerationMetric`; desktop paint time per frame; Android `gfxinfo` |
+| CPU, GPU, battery at rest | | no work at rest: no animated backgrounds, no timers (the desktop's system poll stays as task 10 set it) | the power harness of task 10 |
+
+### Stages and parity
+
+Each stage: a shared commit (contract, tokens, references, vectors), then one branch and commit per client with its
+tests first; the PARITY rows change in the same commit.
+
+1. **Fonts and the cascade; literals in a conversation.** Android: every message view takes Plex from its
+   constructor on, the Google Fonts provider goes (`EmojiTextViewLinks`, the unused
+   `apply_chat_input_typography`, `khandaq_chat.xml`, `khandaq_inter*.xml`, `font_certs.xml`), the cascade by script,
+   message text at most 48. iOS: the cascade in `KQFont`, the 76 fonts of a fixed size on `KQFont`. Desktop:
+   `AirLabel`'s line height a minimum. The vectors of `script_runs.json` in the unit tests of all three; the colour,
+   size and font literals of a conversation and its menu become tokens.
+2. **Themes:** run-time palettes per client, black, the six authored themes, the cards with preview and restore,
+   then your own colours with automatic text and warnings.
+3. **Chat backgrounds:** solid, gradients, patterns, abstract, brand, then the photo; intensity, brightness, dim,
+   blur; per chat; the readability rules.
+4. **Font settings:** message and interface size, weight, line spacing, the font per script (Naskh with it), the
+   live preview, Default, the migrations.
+5. **Export and import:** the file and the QR code; the backup section once PRF-02 exists everywhere.
+
+Parity rows APP-01 to APP-07 (`docs/PARITY.md`): themes and black, your own colours, chat backgrounds, a
+background per chat, the face chosen by the script of the text, font settings, export and import of the
+appearance. SET-01 and SET-02 point to them.
+
+### Visual tests
+
+- **The matrix** per client, in English and Arabic and at three text sizes (the smallest, the default, the
+  largest): six themes in light, dark and black, the conversation (one to one and a group), the chat list,
+  Settings, Appearance; every background kind in light and dark; your own colours at a warning; a message mixing
+  Arabic with marks, Russian, English, Turkish names and emoji.
+- **iOS:** snapshot tests in `AntidoteTests` (next to `AirEntryTextCellSnapshotTest`); the cascade checked from the
+  CoreText runs (`CTRunGetAttributes`: the font of each run is the face of the vectors).
+- **Android:** Robolectric tests for the typefaces, the palette and the runs; screens on an emulator.
+- **Desktop:** offscreen grabs in ctest (`QT_QPA_PLATFORM=offscreen`) next to `airentrylayout_test`; Linux shots in a
+  container; Windows and macOS by hand at release.
+- **Before and after:** every stage attaches the same frames before and after, per client.
+- **Never cut:** a check over the snapshots at the largest sizes: no text view whose content is wider or taller
+  than its frame (iOS `intrinsicContentSize` against the bounds, Android `Layout.getEllipsisCount` and the line
+  count, desktop `QFontMetrics` against the label's rectangle).
+
+### The owner's decisions (03.12.2026)
+
+- **The accent** is a colour of the interface, not only of ours: own bubbles, the seen mark, links, switches,
+  selected items and tabs, progress and the caret take it. The meanings (`danger`, `live`, `transit`, `private`,
+  `focus`) are never set by anybody; primary buttons stay ink; the contrast and separation rules hold the accent
+  wherever it is drawn.
+- **Six themes** with these names: Air, Sand, Emerald, Ink, Rose, High contrast.
+- **Naskh** for Arabic, by choice: Noto Naskh Arabic 2.021 on iOS and the desktop, the system's on Android.
+  Five more fonts were downloaded only to be measured (the table above).
+- **Sync:** the file, the QR code and the backup section now; automatic sync between your own devices later.
+
 ## Deviations from the B prototype, with reasons
 
 | In the prototype | Now | Why |
@@ -2045,6 +2479,91 @@ Each client bundles these files from `design/system/fonts` (SIL Open Font Licens
 | `IBMPlexSans-Regular.ttf` | `IBMPlexSans` | text | 400 |
 | `IBMPlexSans-Medium.ttf` | `IBMPlexSans-Medm` | text | 500 |
 | `IBMPlexSans-SemiBold.ttf` | `IBMPlexSans-SmBld` | text | 600 |
+
+Offered by choice (`cascade.optional`), checked against the sha256 in `tokens.json`; only the clients named carry them.
+
+| Family | File | PostScript name | Weight | Bytes | Clients |
+| --- | --- | --- | --- | --- | --- |
+| naskh | `NotoNaskhArabic-Regular.ttf` | `NotoNaskhArabic-Regular` | 400 | 158580 | ios, desktop |
+| naskh | `NotoNaskhArabic-SemiBold.ttf` | `NotoNaskhArabic-SemiBold` | 600 | 157868 | ios, desktop |
+
+### Themes
+
+Derived by `tools/appearance/derive.py` from the seeds in `tokens.json`; every palette holds every contrast and separation rule, or the build fails. Black is the dark side with the black grounds.
+
+| Theme | Side | Ground | Own bubble | Own ink | Other bubble | Accent | Switch | Seen |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Air (Воздух) | light | `#f3f4f6` | `#d9efea` | `#0f1218` | `#ffffff` | `#0f1218` | `#0f1218` | `#017d65` |
+|  | dark | `#0c0f13` | `#163836` | `#e7eaef` | `#1c222a` | `#e7eaef` | `#6b7686` | `#10b98f` |
+|  | black | `#000000` | `#163836` | `#e7eaef` | `#11161e` | `#e7eaef` | `#6b7686` | `#10b98f` |
+| Sand (Песок) | light | `#faf3e8` | `#e3ece4` | `#131210` | `#ffffff` | `#4e7255` | `#5a7f61` | `#40704a` |
+|  | dark | `#140d06` | `#2c392e` | `#ece9e6` | `#25211b` | `#86b48c` | `#54805b` | `#88b98f` |
+|  | black | `#000000` | `#1e2a1f` | `#ece9e6` | `#191510` | `#86b48c` | `#54805b` | `#88b98f` |
+| Emerald (Изумруд) | light | `#eef6f2` | `#daefe8` | `#111212` | `#ffffff` | `#007961` | `#007961` | `#00755d` |
+|  | dark | `#03120d` | `#1b3d33` | `#e6ebe9` | `#1a2420` | `#00a786` | `#00866b` | `#3ec4a2` |
+|  | black | `#000000` | `#0a2d24` | `#e6ebe9` | `#0f1815` | `#00a786` | `#00866b` | `#3ec4a2` |
+| Ink (Чернила) | light | `#eff5fb` | `#cfe2f3` | `#111213` | `#ffffff` | `#17699a` | `#17699a` | `#18699a` |
+|  | dark | `#050f1e` | `#22374d` | `#e6eaf0` | `#1b222c` | `#4594dd` | `#287ac1` | `#65b0f9` |
+|  | black | `#000000` | `#13283c` | `#e6eaf0` | `#101620` | `#4594dd` | `#287ac1` | `#65b0f9` |
+| Rose (Роза) | light | `#f8f2f5` | `#f1d6e5` | `#131212` | `#ffffff` | `#a84970` | `#b4547a` | `#9a3e64` |
+|  | dark | `#150c10` | `#462d36` | `#ece9ea` | `#261f22` | `#d27a9c` | `#af5b7d` | `#e58bad` |
+|  | black | `#000000` | `#361e27` | `#ece9ea` | `#1a1417` | `#d27a9c` | `#af5b7d` | `#e58bad` |
+| High contrast (Контрастная) | light | `#e6e8ec` | `#cde2f2` | `#121212` | `#ffffff` | `#0b5c8a` | `#0b5c8a` | `#1f6998` |
+|  | dark | `#000000` | `#123a55` | `#eaeaea` | `#20242a` | `#6fb7e8` | `#337dab` | `#6bb3e4` |
+|  | black | `#000000` | `#123a55` | `#eaeaea` | `#20242a` | `#6fb7e8` | `#337dab` | `#6bb3e4` |
+
+Separation (OKLab distance; `colour` leaves lightness out):
+
+| Colour | From | At least | Measure | Warning |
+| --- | --- | --- | --- | --- |
+| `bubble-own` | `chat-ground` | 0.03 | oklab | blends |
+| `bubble-other` | `chat-ground` | 0.03 | oklab | blends |
+| `bubble-own` | `bubble-other` | 0.03 | oklab | sides |
+| `bubble-own` | `private-soft`, `transit-tray`, `danger-soft` | 0.03 | oklab | meaning |
+| `accent` | `live`, `transit`, `danger`, `private`, `focus` | 0.04 | colour | accent-meaning |
+| `mark-seen` | `live`, `transit`, `danger`, `private`, `focus` | 0.04 | colour | accent-meaning |
+
+### Type uses
+
+| Use | Role, weight | Scales with |
+| --- | --- | --- |
+| `message-text` | `body` 400 | message |
+| `composer` | `body` 400 | message |
+| `author-name` | `label` 600 | message |
+| `quote-name` | `caption` 600 | message |
+| `quote-text` | `caption` 400 | message |
+| `forward-line` | `caption` 400 | message |
+| `message-meta` | `caption` 400 | message |
+| `large-emoji` | `emoji-phone`, `emoji-desk` | message |
+| `service-line` | `caption` 500 | interface |
+| `chat-title` | `body` 600 | interface |
+| `conversation-header` | `heading` 600 | interface |
+| `list-secondary` | `label` 400 | interface |
+| `presence` | `caption` 400 | interface |
+| `screen-title` | `display` 600 | interface |
+| `section-head` | `heading` 600 | interface |
+| `button` | `label` 500 | interface |
+| `menu-item` | `label` 500 (phone: `body` 400) | interface |
+| `settings-title` | `body` 400 | interface |
+| `settings-explanation` | `label` 400 | interface |
+| `in-app-band` | `label` 500 | interface |
+
+### Type scale
+
+Presets: XS 87.5 %, S 93.75 %, M 100 %, L 112.5 %, XL 125 %; default M. Messages 80 to 200 %, the interface 85 to 150 %, in steps of 5 %. Message text is never above 48 px; the accessibility layout of a conversation starts at 1.3. Line spacing: compact 1.25, normal 1.375, relaxed 1.5.
+
+### Font cascade
+
+The first face of the chain that has a character draws it. Arabic-first interfaces: `ar`, `fa`, `ur`.
+
+| Arabic | Interface | Chain |
+| --- | --- | --- |
+| plex | default | `text`, `arabic`, `system` |
+| plex | arabic-first | `arabic`, `text`, `system` |
+| naskh | default | `text`, `naskh`, `arabic`, `system` |
+| naskh | arabic-first | `naskh`, `arabic`, `text`, `system` |
+| system | default | `text`, `system` |
+| system | arabic-first | `text`, `system` |
 
 ### Spacing, radius, stroke
 

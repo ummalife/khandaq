@@ -10,6 +10,11 @@ ROOT="$(cd "$HERE/.." && pwd)"
 python3 "$HERE/system/build.py" --check
 # The site links its token copy with a content stamp; a token change must restamp the pages.
 python3 "$ROOT/scripts/version-site-assets.py" --check
+# Appearance (task 16): the theme vectors every client tests against, the font cascade over the real
+# font files, and the ratchet that lets colour, size and font literals in client code only fall.
+python3 -I "$ROOT/tools/appearance/build_theme_vectors.py" --check
+python3 -I "$ROOT/tools/appearance/script_runs_check.py"
+python3 -I "$ROOT/scripts/check-appearance-literals.py"
 
 for file in "$HERE"/system/site/*.js "$HERE"/system/*.mjs; do
   node --check "$file"
@@ -585,6 +590,8 @@ CLIENT_FILES=(
   khandaq-ios/ScreenshotsUITests/ScreenshotsUITests.swift
   khandaq-ios/ScreenshotsUITests/SwipeAndLanguageUITests.swift
   khandaq-ios/shareextension/ShareViewController.swift
+  scripts/check-appearance-literals.py
+  tools/appearance
 )
 
 python3 "$ROOT/scripts/check-forbidden-glyphs.py" "$HERE/system" "${CLIENT_FILES[@]/#/$ROOT/}"

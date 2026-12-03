@@ -1,0 +1,488 @@
+#!/usr/bin/env python3
+"""The appearance reference (task 16, design/DESIGN.md "Appearance"): a theme palette from a few seeds.
+
+A palette is the Air palette of design/system/tokens.json (the colours plus the roles of derive.roles) with
+a handful of seeds laid over it: a neutral tint for the greys, an accent, optionally the fills of the two
+bubbles and the ground of a conversation, and on the dark side the black (AMOLED) modifier. Every other
+colour follows, then the fitted colours move in lightness only until each contrast rule holds. Authored
+themes (tokens.json "themes") run this at build time; a person's own colours run the same steps on the
+device and get warnings with a fix instead of a failed build.
+
+    python3 -I tools/appearance/derive.py              prints every authored palette and its checks
+    python3 -I tools/appearance/derive.py --json       the same palettes as JSON
+
+Every client ports this file and checks itself against tools/appearance/theme_vectors.json, which
+build_theme_vectors.py writes from it. Only the standard library is used.
+"""
+
+import json
+import math
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+TOKENS = ROOT / "design" / "system" / "tokens.json"
+SCHEMES = ("light", "dark")
+VARIANTS = ("light", "dark", "black")
+
+# ---- colour math ----------------------------------------------------------------------------------
+
+
+def parse(value):
+    digits = value.lstrip("#")
+    alpha = int(digits[6:8], 16) if len(digits) == 8 else 255
+    return int(digits[0:2], 16), int(digits[2:4], 16), int(digits[4:6], 16), alpha
+
+
+def to_hex(r, g, b, a=255):
+    out = "#" + "".join(f"{max(0, min(255, round(c))):02x}" for c in (r, g, b))
+    return out + (f"{a:02x}" if a != 255 else "")
+
+
+def _to_linear(c):
+    c /= 255
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def _from_linear(c):
+    c = 12.92 * c if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
+    return c * 255
+
+
+def to_oklab(value):
+    """Björn Ottosson's OKLab of an sRGB colour (D65); the alpha is ignored."""
+    r, g, b, _ = parse(value)
+    r, g, b = _to_linear(r), _to_linear(g), _to_linear(b)
+    l = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b
+    m = 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b
+    s = 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b
+    l, m, s = (math.copysign(abs(v) ** (1 / 3), v) for v in (l, m, s))
+    return (0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+            1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+            0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s)
+
+
+def to_oklch(value):
+    L, A, B = to_oklab(value)
+    return L, math.hypot(A, B), math.degrees(math.atan2(B, A)) % 360
+
+
+def _lch_to_linear(L, C, H):
+    A, B = C * math.cos(math.radians(H)), C * math.sin(math.radians(H))
+    l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3
+    m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3
+    s = (L - 0.0894841775 * A - 1.2914855480 * B) ** 3
+    return (4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+            -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+            -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s)
+
+
+def _in_gamut(rgb):
+    return all(-1e-6 <= c <= 1 + 1e-6 for c in rgb)
+
+
+def from_oklch(L, C, H):
+    """OKLCH to #rrggbb. Out of the sRGB gamut the chroma halves its way in (24 steps): hue and
+    lightness are kept, which is what a person chose."""
+    L = max(0.0, min(1.0, L))
+    hi = max(0.0, C)
+    rgb = _lch_to_linear(L, hi, H)
+    if not _in_gamut(rgb):
+        lo = 0.0
+        for _ in range(24):
+            mid = (lo + hi) / 2
+            if _in_gamut(_lch_to_linear(L, mid, H)):
+                lo = mid
+            else:
+                hi = mid
+        rgb = _lch_to_linear(L, lo, H)
+    return to_hex(*(_from_linear(max(0.0, min(1.0, c))) for c in rgb))
+
+
+def luminance(value):
+    """WCAG 2.x relative luminance, with the 0.03928 threshold build.py has always used."""
+    r, g, b, _ = parse(value)
+
+    def channel(c):
+        c /= 255
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+
+    return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+
+
+def contrast(fg, bg):
+    a, b = luminance(fg), luminance(bg)
+    return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+
+
+def composite(top, bottom):
+    r1, g1, b1, a1 = parse(top)
+    r2, g2, b2, _ = parse(bottom)
+    t = a1 / 255
+    return to_hex(r1 * t + r2 * (1 - t), g1 * t + g2 * (1 - t), b1 * t + b2 * (1 - t))
+
+
+def worst_contrast(fg, bg):
+    """A translucent ground is judged over black and over white; a translucent ink over its ground."""
+    grounds = [bg] if parse(bg)[3] == 255 else [composite(bg, "#000000"), composite(bg, "#ffffff")]
+    return min(contrast(fg if parse(fg)[3] == 255 else composite(fg, g), g) for g in grounds)
+
+
+def distance(a, b):
+    """How far two colours stand apart for the eye: the OKLab distance, whatever the text on them."""
+    la, aa, ba = to_oklab(a)
+    lb, ab, bb = to_oklab(b)
+    return math.sqrt((la - lb) ** 2 + (aa - ab) ** 2 + (ba - bb) ** 2)
+
+
+def hue_distance(a, b):
+    """How far two colours stand apart in colour alone (the a, b plane of OKLab, lightness left out): a
+    dark green and a light green are both green, whatever their contrast."""
+    _, aa, ba = to_oklab(a)
+    _, ab, bb = to_oklab(b)
+    return math.hypot(aa - ab, ba - bb)
+
+
+MEASURES = {"oklab": distance, "colour": hue_distance}
+
+
+def shift(value, dl=0.0, c_scale=1.0, c_add=0.0, hue=None):
+    L, C, H = to_oklch(value)
+    return from_oklch(L + dl, max(0.0, C * c_scale + c_add), H if hue is None else hue)
+
+
+def with_lightness(value, L):
+    _, C, H = to_oklch(value)
+    return from_oklch(L, C, H)
+
+
+def clamp(value, low, high):
+    return max(low, min(value, high))
+
+
+# ---- fitting ----------------------------------------------------------------------------------------
+
+
+def fit(fg, demands, step):
+    """Moves fg in lightness only, the least, until it stands at its ratio on every ground.
+
+    demands: [(ground, min)]. Grounds lighter on average than a luminance of 0.18 push fg darker, darker
+    ones lighter. Returns (colour, ok); a demand that cannot be met returns the extreme reached, ok False.
+    """
+    if all(worst_contrast(fg, g) >= m for g, m in demands):
+        return fg, True
+    darker = sum(luminance(g) for g, _ in demands) / len(demands) > 0.18
+    L, C, H = to_oklch(fg)
+    while 0.0 <= L <= 1.0:
+        L += -step if darker else step
+        candidate = from_oklch(L, C, H)
+        if all(worst_contrast(candidate, g) >= m for g, m in demands):
+            return candidate, True
+    return from_oklch(clamp(L, 0.0, 1.0), C, H), False
+
+
+def nearest_lightness(value, ok, step, steps):
+    """The colour of the same hue and chroma whose lightness is nearest and passes ok: darker first at
+    each distance. None when no lightness passes."""
+    if ok(value):
+        return value
+    L, C, H = to_oklch(value)
+    for k in range(1, steps + 1):
+        for candidate_l in (L - k * step, L + k * step):
+            if 0.0 <= candidate_l <= 1.0:
+                candidate = from_oklch(candidate_l, C, H)
+                if ok(candidate):
+                    return candidate
+    return None
+
+
+def auto_ink(fill, dark_ink, light_ink):
+    """The ink of the theme that stands further from the fill: automatic text colour."""
+    return max((dark_ink, light_ink), key=lambda ink: contrast(ink, fill))
+
+
+# ---- the model --------------------------------------------------------------------------------------
+
+
+class Model:
+    """The Air palette and the derivation constants of tokens.json."""
+
+    def __init__(self, tokens):
+        self.tokens = tokens
+        self.derive = tokens["derive"]
+        self.step = self.derive["step"]
+        self.rules = tokens["contrast"] + self.derive["contrast"]
+        self.separation = tokens["separation"]
+        self.base = {}
+        for scheme in SCHEMES:
+            palette = {name: spec[scheme] for name, spec in tokens["color"].items()}
+            palette.update({name: spec[scheme] for name, spec in self.derive["roles"].items()})
+            self.base[scheme] = palette
+
+    @classmethod
+    def load(cls, path=TOKENS):
+        return cls(json.loads(Path(path).read_text(encoding="utf-8")))
+
+    # -- derivation --
+
+    def derive_palette(self, seeds, variant):
+        """The palette of one side: variant is light, dark or black; seeds as a theme side in tokens.json
+        (neutral, accent, bubble-own, bubble-other, ground). Returns (palette, notes)."""
+        scheme = "light" if variant == "light" else "dark"
+        black = variant == "black"
+        d = self.derive
+        p = dict(self.base[scheme])
+        notes = []
+        tint = seeds.get("neutral")
+        if tint:
+            for name, weight in d["neutral-weight"].items():
+                p[name] = shift(self.base[scheme][name], c_scale=0.0, c_add=tint["chroma"] * weight, hue=tint["hue"])
+        if black:
+            for name, L in d["black-lightness"].items():
+                p[name] = with_lightness(p[name], L)
+        accent = seeds.get("accent")
+        dark = scheme == "dark"
+        if accent:
+            _, C, H = to_oklch(accent)
+            if not seeds.get("bubble-own"):
+                own = d["own-bubble"][variant]
+                factor, low, high = own["chroma"]
+                p["bubble-own"] = from_oklch(own["lightness"], clamp(C * factor, low, high), H)
+            seen = d["seen-mark"]
+            p["mark-seen"] = from_oklch(seen["lightness"][scheme], clamp(C, *seen["chroma"]), H)
+            p["accent"] = accent
+        for side in ("own", "other"):
+            if seeds.get(f"bubble-{side}"):
+                p[f"bubble-{side}"] = seeds[f"bubble-{side}"]
+        p["chat-ground"] = seeds.get("ground") or p["bg"]
+
+        changed = bool(accent or tint or black)
+        # Plates and selected fills are steps of their bubble: a plate towards the ground, selected away.
+        for side in ("own", "other"):
+            if not (changed or seeds.get(f"bubble-{side}")):
+                continue
+            fill = p[f"bubble-{side}"]
+            fl = to_oklch(fill)[0]
+            plate_dl = d["plate"]["on-dark"] if fl < 0.5 else d["plate"]["on-light"]
+            selected_dl = d["selected-fill"]["on-dark"] if fl < 0.5 else d["selected-fill"]["on-light"]
+            if side == "other" and not seeds.get("bubble-other"):
+                plate_dl = to_oklch(p["bubble-other-plate"])[0] - fl
+                selected_dl = to_oklch(p["bubble-other-selected"])[0] - fl
+            p[f"bubble-{side}-plate"] = shift(fill, dl=plate_dl, c_scale=d["plate"]["chroma"])
+            p[f"bubble-{side}-selected"] = shift(fill, dl=selected_dl, c_scale=d["selected-fill"]["chroma"])
+
+        # The inks of a bubble: the theme's dark or light ink, whichever reads (automatic text), at the ink
+        # rule; meta as faint as its rule allows, in the hue of its bubble; links in the accent, underlined,
+        # at the ink rule, since a link is message text. Air keeps the values of tokens.json.
+        for side in ("own", "other"):
+            if not (changed or seeds.get(f"bubble-{side}")):
+                continue
+            fills = self.bubble_fills(p, side)
+            dark_ink, light_ink = (p["on-ink"], p["ink"]) if dark else (p["ink"], p["on-ink"])
+            ink, ok = fit(auto_ink(fills[0], dark_ink, light_ink), [(f, d["bubble-ink"]) for f in fills], self.step)
+            if not ok:
+                notes.append(f"bubble-{side}: no ink reaches {d['bubble-ink']}:1")
+            p[f"bubble-{side}-ink"] = ink
+            meta = d["bubble-meta"]
+            fl, fc, fh = to_oklch(fills[0])
+            factor, low, high = meta["chroma"]
+            p[f"bubble-{side}-meta"], _ = fit(from_oklch(fl, clamp(fc * factor, low, high), fh),
+                                              [(f, meta["target"]) for f in fills], self.step)
+            if accent:
+                link, _ = fit(accent, [(f, d["bubble-link"]) for f in fills], self.step)
+                p[f"bubble-{side}-link"] = link
+            else:
+                p[f"bubble-{side}-link"] = ink
+
+        self.apply_rules(p)
+        if accent:
+            p["switch-on"] = self.switch_track(p, accent, notes)
+        else:
+            p["accent"] = p["ink"]
+        return p, notes, self.rule_failures(p, variant)
+
+    @staticmethod
+    def bubble_fills(p, side):
+        fills = [p[f"bubble-{side}"], p[f"bubble-{side}-plate"], p[f"bubble-{side}-selected"]]
+        if side == "other":
+            fills += [p["selected"], p["private-soft"]]
+        return fills
+
+    def switch_track(self, p, accent, notes):
+        """The track of a switch that is on: the accent at the lightness nearest its own that stands on
+        the grounds at 3:1 and under the white knob at 4.5:1."""
+        spec = self.derive["switch"]
+        grounds = [p[g] for g in spec["grounds"]]
+        knob = p[spec["knob"]]
+
+        def ok(colour):
+            return (all(worst_contrast(colour, g) >= spec["min"] for g in grounds)
+                    and worst_contrast(knob, colour) >= spec["knob-min"])
+
+        found = nearest_lightness(accent, ok, self.step, self.derive["fix"]["lightness-steps"])
+        if found is None:
+            notes.append("switch-on: no lightness of the accent holds the track and the knob")
+            return p["switch-on"]
+        return found
+
+    def apply_rules(self, p):
+        """Fits every colour of derive.fitted to all its rules at once, a few rounds, since one ground can be
+        another rule's ink."""
+        for _ in range(self.derive["rounds"]):
+            for name in self.derive["fitted"]:
+                demands = [(p[g], r["min"]) for r in self.rules if r["fg"] == name for g in r["on"]]
+                if demands:
+                    p[name], _ = fit(p[name], demands, self.step)
+
+    def rule_failures(self, p, variant):
+        failures = []
+        for r in self.rules:
+            for g in r["on"]:
+                ratio = worst_contrast(p[r["fg"]], p[g])
+                if ratio < r["min"] - 1e-9:
+                    failures.append((r["fg"], g, ratio, r["min"]))
+        return failures
+
+    @staticmethod
+    def describe_failure(p, failure):
+        fg, ground, ratio, minimum = failure
+        return f"{fg} {p[fg]} on {ground} {p[ground]} is {ratio:.2f}, needs {minimum}"
+
+    def separation_failures(self, p):
+        """[(rule warning code, fill, from, distance, min)] of every separation rule that does not hold."""
+        out = []
+        for rule in self.separation:
+            measure = MEASURES[rule.get("measure", "oklab")]
+            for other in rule["from"]:
+                gap = measure(p[rule["fill"]], p[other])
+                if gap < rule["min"] - 1e-9:
+                    out.append((rule["warning"], rule["fill"], other, gap, rule["min"]))
+        return out
+
+    # -- themes --
+
+    def theme_palette(self, theme_id, variant):
+        theme = self.tokens["themes"][theme_id]
+        seeds = theme["light" if variant == "light" else "dark"]
+        return self.derive_palette(seeds, variant)
+
+    def theme_ids(self):
+        return [key for key in self.tokens["themes"] if not key.startswith("$")]
+
+    # -- a person's own colours --
+
+    CUSTOM = ("accent", "bubble-own", "bubble-other", "ground")
+
+    def custom_palette(self, base_theme, custom, variant):
+        """A person's colours over an authored theme: the theme's seeds with theirs laid on top.
+
+        custom: {accent, bubble-own, bubble-other, ground}, each a #rrggbb or absent. Returns (palette,
+        warnings). A warning is {code, seed, token, against, value, min, fix}: seed is the person's colour
+        that causes it, fix the nearest colour that clears every warning of that seed (in lightness for a
+        fill, in hue for the accent), or None when there is none. One warning per seed and code, in the
+        order unreadable, hard-to-read, blends, sides, meaning, accent-meaning, marks.
+        """
+        seeds = dict(self.tokens["themes"][base_theme]["light" if variant == "light" else "dark"])
+        seeds.update({k: v for k, v in custom.items() if v})
+        palette, _, failures = self.derive_palette(seeds, variant)
+        found = []
+        for role in ("bubble-own", "bubble-other"):
+            if custom.get(role):
+                best = self.best_ink(palette, role)
+                if best < self.derive["bubble-ink"]:
+                    found.append(("unreadable" if best < 4.5 else "hard-to-read", role, role, None, best, self.derive["bubble-ink"]))
+        for code, fill, other, gap, minimum in self.separation_failures(palette):
+            seed = self.seed_of(custom, fill, other)
+            if seed:
+                found.append((code, seed, fill, other, gap, minimum))
+        for fg, ground, ratio, minimum in failures:
+            seed = self.seed_of(custom, fg, ground)
+            if seed and not any(f[1] == seed for f in found):
+                found.append(("marks", seed, fg, ground, ratio, minimum))
+        warnings, seen, fixes = [], set(), {}
+        for code, seed, token, against, value, minimum in found:
+            if (seed, code) in seen:
+                continue
+            seen.add((seed, code))
+            if seed not in fixes:
+                fixes[seed] = self.fix(seeds, variant, seed)
+            warnings.append({"code": code, "seed": seed, "token": token, "against": against,
+                             "value": round(value, 3), "min": minimum, "fix": fixes[seed]})
+        return palette, warnings
+
+    def best_ink(self, palette, role):
+        fill = palette[role]
+        return max(contrast(palette["ink"], fill), contrast(palette["on-ink"], fill))
+
+    def seed_of(self, custom, token, other):
+        """Which of a person's colours a failing pair comes from: a fill and what is made of it, the
+        accent and what is made of it, the ground. A bubble the person set wins over the ground."""
+        made_of = {
+            "bubble-own": lambda t: t.startswith("bubble-own") and t != "bubble-own-link",
+            "bubble-other": lambda t: t.startswith("bubble-other") and t != "bubble-other-link",
+            "accent": lambda t: t in ("accent", "mark-seen", "switch-on", "bubble-own-link", "bubble-other-link"),
+            "ground": lambda t: t == "chat-ground",
+        }
+        for seed in ("bubble-own", "bubble-other", "accent", "ground"):
+            if custom.get(seed) and (made_of[seed](token) or (other is not None and made_of[seed](other))):
+                return seed
+        return None
+
+    def clean(self, seeds, variant, seed, colour):
+        """Whether a colour for this seed leaves no warning that the seed causes."""
+        trial = dict(seeds)
+        trial[seed] = colour
+        palette, _, failures = self.derive_palette(trial, variant)
+        mine = {seed: colour}
+        if seed.startswith("bubble-") and self.best_ink(palette, seed) < self.derive["bubble-ink"]:
+            return False
+        if any(self.seed_of(mine, fill, other) for _, fill, other, _, _ in self.separation_failures(palette)):
+            return False
+        return not any(self.seed_of(mine, fg, ground) for fg, ground, _, _ in failures)
+
+    def fix(self, seeds, variant, seed):
+        colour = seeds[seed]
+        if seed == "accent":
+            L, C, H = to_oklch(colour)
+            for k in range(1, self.derive["fix"]["hue-steps"] + 1):
+                for hue in ((H + k) % 360, (H - k) % 360):
+                    candidate = from_oklch(L, C, hue)
+                    if self.clean(seeds, variant, seed, candidate):
+                        return candidate
+            return None
+        return nearest_lightness(colour, lambda c: self.clean(seeds, variant, seed, c), self.step,
+                                 self.derive["fix"]["lightness-steps"])
+
+
+def authored(model):
+    """{theme-variant: (palette, notes, failures, separation failures)} for every authored theme."""
+    out = {}
+    for theme_id in model.theme_ids():
+        for variant in VARIANTS:
+            palette, notes, failures = model.theme_palette(theme_id, variant)
+            out[f"{theme_id}-{variant}"] = (palette, notes, failures, model.separation_failures(palette))
+    return out
+
+
+def main():
+    model = Model.load()
+    palettes = authored(model)
+    if "--json" in sys.argv[1:]:
+        print(json.dumps({key: value[0] for key, value in palettes.items()}, indent=1, sort_keys=True))
+        return 0
+    bad = 0
+    for key, (palette, notes, failures, apart) in palettes.items():
+        scheme = "light" if key.endswith("-light") else "dark"
+        changed = sum(1 for n, v in model.base[scheme].items() if palette[n].lower() != v.lower())
+        status = "ok" if not (failures or apart or notes) else "FAIL"
+        bad += status != "ok"
+        print(f"{key:18s} changed {changed:2d}/{len(palette)}  accent {palette['accent']}  switch {palette['switch-on']}"
+              f"  seen {palette['mark-seen']}  {status}")
+        lines = notes + [model.describe_failure(palette, f) for f in failures]
+        for line in lines + [f"{c}: {f} {o} {g:.3f} < {m}" for c, f, o, g, m in apart]:
+            print("    " + line)
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

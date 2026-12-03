@@ -111,9 +111,9 @@ enum MediaAlbumProgress: Equatable {
     }
 }
 
-/// One cell of the grid: the photo cropped to it, or a video's first frame with the play mark and its length; the bar
-/// while it moves; the arrow while it waits for Accept, the eye while a file of Khandaq Community that is here already
-/// waits for the tap; Send again or Download again after it stopped.
+/// One cell of the grid: the photo cropped to it, or a video's first frame with the play mark and its length at the
+/// top start corner; the bar while it moves; the arrow while it waits for Accept, the eye while a file of Khandaq
+/// Community that is here already waits for the tap; Send again or Download again after it stopped.
 final class MediaAlbumTileView: UIControl {
     private static let thumbnails: NSCache<NSString, UIImage> = {
         let cache = NSCache<NSString, UIImage>()
@@ -137,8 +137,8 @@ final class MediaAlbumTileView: UIControl {
     /// KHANDAQ (task 14): the bar of the tile moved; the grid's line of the whole album follows.
     var onProgress: (() -> Void)?
     /// KHANDAQ (task 14): the line of the whole album, in this cell's own space, while it shows. Nothing of the cell is
-    /// drawn under it (its ring, its mark, the length of its video): the line says what they would; a tap on the cell and
-    /// VoiceOver still do what they do.
+    /// drawn under it: its ring and the length of its video hide, the line says what they would; its mark in the middle
+    /// goes below the line where it fits (markFrame). A tap on the cell and VoiceOver still do what they do.
     var lineFrame: CGRect? {
         didSet {
             if lineFrame != oldValue {
@@ -147,8 +147,22 @@ final class MediaAlbumTileView: UIControl {
             }
         }
     }
+    /// KHANDAQ (task 14): the side the grid gives the mark in the middle of every cell of this one's row, the largest all
+    /// of them leave room for; nil, as for a cell on its own, takes what the cell leaves room for (ownMarkSide).
+    var rowMarkSide: CGFloat? {
+        didSet {
+            if rowMarkSide != oldValue {
+                setNeedsLayout()
+            }
+        }
+    }
+    /// KHANDAQ (task 14): the length of the cell's video came or went; the grid gives its row the side of the mark again.
+    var onMarks: (() -> Void)?
     /// The cell's item moves: its ring shows.
     private var moves = false
+    /// The symbol of the mark in the middle, drawn at the side it has (layoutSubviews).
+    private var glyphName: String?
+    private var glyphSide: CGFloat = KQSize.control
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -216,9 +230,8 @@ final class MediaAlbumTileView: UIControl {
             default:
                 glyph = nil
         }
-        glyphView.image = glyph.flatMap {
-            UIImage(systemName: $0, withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold))
-        }
+        glyphName = glyph
+        refreshGlyph()
         moves = model.state == .loading || model.state == .waitingConnection
         refreshMarks()
         progressView.progress = CGFloat(max(0, min(1, model.progress)))
@@ -242,11 +255,77 @@ final class MediaAlbumTileView: UIControl {
         return [progressView, glyphView, badge]
     }
 
-    /// Each mark shows while the cell has it and the line of the album does not stand over it.
+    /// Each mark shows while the cell has it and the line of the album does not stand over it; the length of a video
+    /// also clears every mark the cell shows, as it cannot in a small cell.
     private func refreshMarks() {
         progressView.isHidden = !moves || isUnderLine(progressView.frame)
         glyphView.isHidden = glyphView.image == nil || isUnderLine(glyphView.frame)
+        let shown = [progressView, glyphView].filter { !$0.isHidden }
         badge.isHidden = (badgeLabel.text ?? "").isEmpty || isUnderLine(badge.frame)
+            || shown.contains { $0.frame.intersects(badge.frame) }
+    }
+
+    /// The symbol in the middle, its weight in step with the side of its circle: 15 pt in one of 36.
+    private func refreshGlyph() {
+        let pointSize = (glyphSide * 15 / KQSize.control).rounded()
+        glyphView.image = glyphName.flatMap {
+            UIImage(systemName: $0, withConfiguration: UIImage.SymbolConfiguration(pointSize: pointSize, weight: .semibold))
+        }
+        glyphView.layer.cornerRadius = glyphSide / 2
+    }
+
+    /// The side of the mark in the middle of a cell of `size`: the largest of 36, 28 and 20 pt that keeps inside the
+    /// cell, fits below the `line` of the album where the line stands over the middle, and clears the `length` of the
+    /// cell's video with a gap, so that both show. A length that no side clears gives way to the largest (refreshMarks).
+    static func markSide(in size: CGSize, length: CGRect?, line: CGRect?) -> CGFloat {
+        let inside = [KQSize.control, KQSize.controlSmall].filter { $0 <= min(size.width, size.height) - 2 * KQSpace.x8 }
+            + [KQSize.badge]
+        let belowTheLine = inside.filter { markFrame(side: $0, in: size, line: line) != nil }
+        let clearOfTheLength = belowTheLine.filter { side in
+            guard let length = length, let mark = markFrame(side: side, in: size, line: line) else {
+                return true
+            }
+            return !mark.insetBy(dx: -KQSpace.x2, dy: -KQSpace.x2).intersects(length)
+        }
+        return clearOfTheLength.first ?? belowTheLine.first ?? inside[0]
+    }
+
+    /// Where the mark of `side` stands in a cell of `size`: in the middle; where the `line` of the album stands over the
+    /// middle, below the line, so that an item that failed says so on its own cell. Nil where it does not fit below the
+    /// line: it stays in the middle, hidden under the line (refreshMarks).
+    static func markFrame(side: CGFloat, in size: CGSize, line: CGRect?) -> CGRect? {
+        var mark = CGRect(x: (size.width - side) / 2, y: (size.height - side) / 2, width: side, height: side)
+        guard let line = line, line.intersects(mark) else {
+            return mark
+        }
+        let top = line.maxY + KQSpace.x2
+        let free = size.height - KQSpace.x2 - top
+        guard free >= side else {
+            return nil
+        }
+        mark.origin.y = top + (free - side) / 2
+        return mark
+    }
+
+    /// The side the cell's own mark in the middle leaves room for, by its length and the line over it; nil while it has
+    /// no such mark. The grid gives every cell of a row the smallest of its row (rowMarkSide).
+    var ownMarkSide: CGFloat? {
+        guard glyphName != nil else {
+            return nil
+        }
+        let length = lengthFrame()
+        let shows = !(badgeLabel.text ?? "").isEmpty && !isUnderLine(length)
+        return Self.markSide(in: bounds.size, length: shows ? length : nil, line: lineFrame)
+    }
+
+    /// The length of a video at the top start corner, as the cells of Android and the desktop have it.
+    private func lengthFrame() -> CGRect {
+        let label = badgeLabel.intrinsicContentSize
+        let size = CGSize(width: min(label.width + 2 * KQSpace.x6, max(0, bounds.width - 2 * KQSpace.x6)),
+                          height: min(ceil(badgeLabel.font.lineHeight) + 2 * KQSpace.x2, max(0, bounds.height - 2 * KQSpace.x6)))
+        let leading = effectiveUserInterfaceLayoutDirection == .rightToLeft
+            ? bounds.width - KQSpace.x6 - size.width : KQSpace.x6
+        return CGRect(origin: CGPoint(x: leading, y: KQSpace.x6), size: size)
     }
 
     private func isUnderLine(_ frame: CGRect) -> Bool {
@@ -258,15 +337,16 @@ final class MediaAlbumTileView: UIControl {
         imageView.frame = bounds
         let ring = min(KQSize.control + KQSpace.x8, min(bounds.width, bounds.height) - KQSpace.x8)
         progressView.frame = CGRect(x: bounds.midX - ring / 2, y: bounds.midY - ring / 2, width: ring, height: ring)
-        glyphView.frame = CGRect(x: bounds.midX - KQSize.control / 2, y: bounds.midY - KQSize.control / 2,
-                                 width: KQSize.control, height: KQSize.control)
-        let label = badgeLabel.intrinsicContentSize
-        let size = CGSize(width: min(label.width + 2 * KQSpace.x6, max(0, bounds.width - 2 * KQSpace.x6)),
-                          height: min(label.height + 2 * KQSpace.x2, max(0, bounds.height - 2 * KQSpace.x6)))
-        let leading = effectiveUserInterfaceLayoutDirection == .rightToLeft
-            ? bounds.width - KQSpace.x6 - size.width : KQSpace.x6
-        badge.frame = CGRect(origin: CGPoint(x: leading, y: bounds.height - KQSpace.x6 - size.height), size: size)
+        badge.frame = lengthFrame()
         badgeLabel.frame = badge.bounds.insetBy(dx: KQSpace.x6, dy: KQSpace.x2)
+
+        let side = rowMarkSide ?? ownMarkSide ?? KQSize.control
+        if side != glyphSide {
+            glyphSide = side
+            refreshGlyph()
+        }
+        glyphView.frame = Self.markFrame(side: side, in: bounds.size, line: lineFrame)
+            ?? CGRect(x: bounds.midX - side / 2, y: bounds.midY - side / 2, width: side, height: side)
         refreshMarks()
     }
 
@@ -289,6 +369,7 @@ final class MediaAlbumTileView: UIControl {
         badgeLabel.text = duration
         refreshMarks()
         setNeedsLayout()
+        onMarks?()
     }
 
     private func loadThumbnail() {
@@ -430,6 +511,9 @@ final class MediaAlbumGridView: UIView {
             tile.onProgress = { [weak self] in
                 self?.refreshProgress()
             }
+            tile.onMarks = { [weak self] in
+                self?.setNeedsLayout()
+            }
             tiles.append(tile)
         }
         for (index, tile) in tiles.enumerated() {
@@ -520,6 +604,24 @@ final class MediaAlbumGridView: UIView {
             tiles[index].frame = CGRect(x: cell.x, y: cell.y, width: cell.w, height: cell.h)
         }
         layoutProgress(mirrored: mirrored)
+        layoutMarks()
+    }
+
+    /// One side of the mark in the middle for every cell of a row, the cells of the same top and height: the largest all
+    /// of them leave room for (a video's length, the line over them), so that no row shows two sizes of it and a row
+    /// that nothing asks of keeps the largest.
+    private func layoutMarks() {
+        let shown = tiles.filter { !$0.isHidden }
+        var sides: [[CGFloat]: CGFloat] = [:]
+        for tile in shown {
+            if let side = tile.ownMarkSide {
+                let row = [tile.frame.minY, tile.frame.height]
+                sides[row] = min(sides[row] ?? side, side)
+            }
+        }
+        for tile in shown {
+            tile.rowMarkSide = sides[[tile.frame.minY, tile.frame.height]]
+        }
     }
 }
 

@@ -51,8 +51,11 @@ final class MediaAlbumCellSnapshotTest: CellSnapshotTest {
     /// KHANDAQ (task 14, DESIGN-media-albums.md 1.2): for every count of 2 to 20, on a narrow phone and a usual one, from
     /// the left and from the right, while an album of ours goes, one comes and one was not sent, each with photos and
     /// videos in several states: the line stands at the grid's top start corner and covers neither the time nor anything
-    /// of a cell. What of a cell it stands over (the ring, the mark of Send again, Download or a video, the length of a
-    /// video) is hidden while it does, the rest shows, and all of it shows again once the line goes.
+    /// of a cell. The ring and the length of a video it stands over are hidden while it does; the mark in the middle (Send
+    /// again, Download, a video's) goes below it, so that every item that failed says so on its own cell. No two marks of
+    /// a cell overlap: the length gives way where it cannot clear them. The mark is the same size in every cell of a row.
+    /// Once the line goes, everything shows again, the mark in the middle of its cell, and a row where no length shows
+    /// has the largest mark.
     func testTheLineCoversNothingOfACellNorTheTime() throws {
         typealias Item = (state: ChatGenericFileCellModel.State, video: Bool)
         // Any two items next to each other keep the album going, coming or not sent.
@@ -63,7 +66,8 @@ final class MediaAlbumCellSnapshotTest: CellSnapshotTest {
             ("not sent", false, [(.cancelled, true), (.done, true), (.cancelled, false), (.done, false)]),
         ]
         let names = ["the ring", "the mark", "the length"]
-        var covered = Set<Int>()
+        var ringsHidden = 0
+        var marksMoved = 0
         for count in MediaAlbum.minCount...MediaAlbum.maxCount {
             for width: CGFloat in [320, 390] {
                 for rightToLeft in [false, true] {
@@ -95,31 +99,84 @@ final class MediaAlbumCellSnapshotTest: CellSnapshotTest {
                         for time in times {
                             XCTAssertFalse(lineFrame.intersects(time.convert(time.bounds, to: cell)), "the line covers the time: \(what)")
                         }
-                        let shownUnderLine = grid.tiles.map { $0.marks.map { !$0.isHidden } }
+                        var sides: [[CGFloat]: Set<CGFloat>] = [:]
+                        for (index, (tile, item)) in zip(grid.tiles, model.tiles).enumerated() where !tile.isHidden {
+                            let has = Self.marks(of: item)
+                            let frames = tile.marks.map { $0.convert($0.bounds, to: cell) }
+                            let shown = tile.marks.indices.filter { !tile.marks[$0].isHidden }
+                            let cellName = "cell \(index): \(what)"
+                            for place in shown {
+                                XCTAssertTrue(has[place], "\(names[place]) of a \(cellName) that has none")
+                                XCTAssertFalse(lineFrame.intersects(frames[place]), "the line covers \(names[place]) of \(cellName)")
+                                for other in shown where other > place {
+                                    XCTAssertFalse(frames[place].intersects(frames[other]),
+                                                   "\(names[place]) and \(names[other]) overlap in \(cellName)")
+                                }
+                            }
+                            XCTAssertEqual(shown.contains(0), has[0] && !lineFrame.intersects(frames[0]),
+                                           "\(names[0]) away from the line, hidden: \(cellName)")
+                            XCTAssertEqual(shown.contains(1), has[1], "an item without its mark on its own \(cellName)")
+                            if has[2] && !shown.contains(2) {
+                                XCTAssertTrue(lineFrame.intersects(frames[2]) || shown.contains { frames[$0].intersects(frames[2]) },
+                                              "\(names[2]) hidden for nothing: \(cellName)")
+                            }
+                            if has[0] && !shown.contains(0) {
+                                ringsHidden += 1
+                            }
+                            if has[1] && tile.marks[1].frame.midY > tile.bounds.midY + 0.5 {
+                                marksMoved += 1
+                            }
+                            if has[1] {
+                                sides[[tile.frame.minY, tile.frame.height], default: []].insert(tile.marks[1].frame.width)
+                            }
+                        }
+                        for (row, widths) in sides {
+                            XCTAssertEqual(widths.count, 1, "marks of \(widths.sorted()) in the row at \(row): \(what)")
+                        }
 
                         grid.configure(model.tiles, count: 0, incoming: incoming)
                         drawThumbnails(of: cell, model: model)
                         grid.layoutIfNeeded()
                         XCTAssertTrue(line.isHidden, "the line stays: \(what)")
+                        var rows: [[CGFloat]: (widths: Set<CGFloat>, length: Bool)] = [:]
                         for (index, (tile, item)) in zip(grid.tiles, model.tiles).enumerated() where !tile.isHidden {
                             let has = Self.marks(of: item)
-                            for (place, mark) in tile.marks.enumerated() {
-                                let name = "\(names[place]) of cell \(index): \(what)"
-                                XCTAssertEqual(!mark.isHidden, has[place], "once the line went, \(name)")
-                                let under = lineFrame.intersects(mark.convert(mark.bounds, to: cell))
-                                XCTAssertEqual(shownUnderLine[index][place], has[place] && !under,
-                                               under ? "the line covers \(names[place]) of cell \(index): \(what)"
-                                                     : "away from the line, hidden: \(name)")
-                                if has[place] && under {
-                                    covered.insert(place)
+                            let shown = tile.marks.indices.filter { !tile.marks[$0].isHidden }
+                            let cellName = "cell \(index), once the line went: \(what)"
+                            let row = [tile.frame.minY, tile.frame.height]
+                            rows[row, default: ([], false)].length = rows[row, default: ([], false)].length || shown.contains(2)
+                            if has[1] {
+                                rows[row, default: ([], false)].widths.insert(tile.marks[1].frame.width)
+                            }
+                            XCTAssertEqual(shown.contains(0), has[0], "\(names[0]) of \(cellName)")
+                            XCTAssertEqual(shown.contains(1), has[1], "\(names[1]) of \(cellName)")
+                            if has[1] {
+                                XCTAssertEqual(tile.marks[1].frame.midY, tile.bounds.midY, accuracy: 0.5,
+                                               "the mark stays below where the line stood: \(cellName)")
+                            }
+                            for place in shown {
+                                for other in shown where other > place {
+                                    XCTAssertFalse(tile.marks[place].frame.intersects(tile.marks[other].frame),
+                                                   "\(names[place]) and \(names[other]) overlap in \(cellName)")
                                 }
+                            }
+                            if has[2] && !shown.contains(2) {
+                                XCTAssertTrue(shown.contains { tile.marks[$0].frame.intersects(tile.marks[2].frame) },
+                                              "\(names[2]) hidden for nothing: \(cellName)")
+                            }
+                        }
+                        for (row, marks) in rows where !marks.widths.isEmpty {
+                            XCTAssertEqual(marks.widths.count, 1, "marks of \(marks.widths.sorted()) in the row at \(row), once the line went: \(what)")
+                            if !marks.length {
+                                XCTAssertEqual(marks.widths, [KQSize.control], "a row with no length shrank its marks, at \(row): \(what)")
                             }
                         }
                     }
                 }
             }
         }
-        XCTAssertTrue(covered.isSuperset(of: [0, 1]), "the line stood over no ring or no mark, so nothing was checked: \(covered)")
+        XCTAssertGreaterThan(ringsHidden, 0, "the line stood over no ring, so that was not checked")
+        XCTAssertGreaterThan(marksMoved, 0, "the line stood over no mark, so that was not checked")
     }
 
     func testSevenItemsWaitingForAccept() {

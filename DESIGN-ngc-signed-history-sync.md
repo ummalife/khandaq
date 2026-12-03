@@ -160,6 +160,8 @@ Ids observed in use today, under `version=0x01`:
 
 Under `version=0x02`: `0x02` and `0x03` signed history (§4.3), `0x21` live video v2, `0x50` the announcement (§4.2),
 and `0x12`, `0x13`, `0x14` reserved for the v2 offer of a group file over 200 MiB (docs/LARGE-FILES.md, section 3).
+`0x60` to `0x66` are the history for new members (docs/DESIGN-history-new-members.md, section 4): request,
+answer, preview, voice note, voice part, end, and the founder's setting.
 
 That makes the rollout safe in both directions:
 

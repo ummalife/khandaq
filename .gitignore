@@ -164,6 +164,9 @@ docs/**
 # KHANDAQ (my profile, task 20): the order, the QR sizes and the decode test of the page about yourself that every
 # client implements; it travels with the code, like the lock contract.
 !docs/DESIGN-my-profile.md
+# KHANDAQ (inbox #137): the history a new member of a group gets when its founder allows it, with tools/history/
+# (vectors and the reference); it travels with the code, like the other contracts.
+!docs/DESIGN-history-new-members.md
 !docs/release-evidence/
 !docs/release-evidence/*.json
 

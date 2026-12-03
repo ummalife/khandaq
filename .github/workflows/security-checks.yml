@@ -254,6 +254,8 @@ jobs:
         run: python3 khandaq-desktop/tools/gen-design-tokens.py --check
       - name: Member count vectors match their reference (docs/MEMBERS.md)
         run: python3 -I tools/members/build_member_vectors.py --check
+      - name: History for new members vectors match their reference (docs/DESIGN-history-new-members.md)
+        run: python3 -I tools/history/build_new_member_history_vectors.py --check
       - name: Unread line vectors match their reference and name tests that exist (design/DESIGN.md)
         run: python3 -I tools/absence/build_absence_vectors.py --check
       - name: Reply vectors match their reference and name tests that exist (design/DESIGN.md)

@@ -194,6 +194,29 @@ final class ForwardVectorsTests: XCTestCase {
         XCTAssertTrue(wrong.isEmpty, "\(wrong.count) of \(writes.count) writes differ:\n" + wrong.joined(separator: "\n"))
     }
 
+    /// KHANDAQ (03.12.2026, the names gate): our name goes into forwardSource as the profile keeps it (`names: raw` in
+    /// MessageForwarder), and a forward of ours, from Saved Messages or from a chat with a person, writes it cleaned
+    /// (sanitize_incoming_name, docs/NAMES.md §5.1 and §7): without a control or a mark of direction, and nobody for a
+    /// name that cleans to a word for us.
+    func testOurOwnNameGoesIntoTheHeaderOfAForwardCleaned() throws {
+        let cases: [(raw: String, written: String)] = [
+            ("\u{202E}Yusuf\u{202C}", "Yusuf"),
+            ("Yu\u{0007}suf\u{200F}", "Yusuf"),
+            ("\u{2067}You\u{2069}", ""),
+        ]
+        for (raw, written) in cases {
+            for inSaved in [true, false] {
+                let message = try self.message("Salam", author: "me", key: "", name: raw, confirmed: true, inGroup: false)
+                let source = MessageForwarder.forwardSource(of: message, ownName: raw, inSavedMessages: inSaved, isGroup: false,
+                                                            groupTitle: nil, withholdsAuthor: false, friend: { _ in nil })
+                let goes = try XCTUnwrap(MessageForwarder.forwardedText(message, source: source, toSaved: false))
+                XCTAssertEqual(goes.header, ForwardHeaders.headerLine(.named(name: written, group: nil), label: ""),
+                               "\(raw.unicodeScalars.map { String($0.value, radix: 16) }), in Saved Messages: \(inSaved)")
+                XCTAssertEqual(goes.words, "Salam")
+            }
+        }
+    }
+
     /// The side of a row of Saved Messages and the line over it, which the bubbles of the redesign take from
     /// ForwardHeaders.rowSide: a note of ours, a forward of somebody else, one of ours an older version wrote; and a row
     /// of a conversation keeps its side whatever its header says.

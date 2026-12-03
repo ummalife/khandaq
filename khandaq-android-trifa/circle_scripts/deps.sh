@@ -609,6 +609,12 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_tcp_stalls.py to
 # new goes on the wire. The desktop and iOS copies of toxcore carry the same change. Fail-fast, like the patches
 # above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_deferred_invite.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (gc oob handshake): group members that reach each other only through a TCP relay never connected: after a
+# handshake request sent out of band the requester numbered its acknowledgement 1, which the peer dropped as a copy of
+# the request. What goes after such a request is numbered from 2 now, and an old requester's acknowledgement numbered 1
+# is taken. Nothing new goes on the wire. The desktop and iOS copies of toxcore carry the same change. Fail-fast, like
+# the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_oob_handshake.py toxcore || exit 1 ; cd "$_s_"
 cd "$_s_"/c-toxcore && if [ -n "$KHQ201_INSTRUMENT" ]; then python3 /root/work/patches/apply_khandaq_201_instrument.py toxcore/group_connection.c || exit 1; fi ; cd "$_s_"
 
 # ------ set c-toxcore git commit hash ------
@@ -1272,6 +1278,12 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_tcp_stalls.py to
 # new goes on the wire. The desktop and iOS copies of toxcore carry the same change. Fail-fast, like the patches
 # above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_deferred_invite.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (gc oob handshake): group members that reach each other only through a TCP relay never connected: after a
+# handshake request sent out of band the requester numbered its acknowledgement 1, which the peer dropped as a copy of
+# the request. What goes after such a request is numbered from 2 now, and an old requester's acknowledgement numbered 1
+# is taken. Nothing new goes on the wire. The desktop and iOS copies of toxcore carry the same change. Fail-fast, like
+# the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_oob_handshake.py toxcore || exit 1 ; cd "$_s_"
 cd "$_s_"/c-toxcore && if [ -n "$KHQ201_INSTRUMENT" ]; then python3 /root/work/patches/apply_khandaq_201_instrument.py toxcore/group_connection.c || exit 1; fi ; cd "$_s_"
 
 # ------ set c-toxcore git commit hash ------
@@ -1936,6 +1948,12 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_tcp_stalls.py to
 # new goes on the wire. The desktop and iOS copies of toxcore carry the same change. Fail-fast, like the patches
 # above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_deferred_invite.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (gc oob handshake): group members that reach each other only through a TCP relay never connected: after a
+# handshake request sent out of band the requester numbered its acknowledgement 1, which the peer dropped as a copy of
+# the request. What goes after such a request is numbered from 2 now, and an old requester's acknowledgement numbered 1
+# is taken. Nothing new goes on the wire. The desktop and iOS copies of toxcore carry the same change. Fail-fast, like
+# the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_oob_handshake.py toxcore || exit 1 ; cd "$_s_"
 cd "$_s_"/c-toxcore && if [ -n "$KHQ201_INSTRUMENT" ]; then python3 /root/work/patches/apply_khandaq_201_instrument.py toxcore/group_connection.c || exit 1; fi ; cd "$_s_"
 
 # ------ set c-toxcore git commit hash ------
@@ -2446,6 +2464,12 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_tcp_stalls.py to
 # new goes on the wire. The desktop and iOS copies of toxcore carry the same change. Fail-fast, like the patches
 # above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_deferred_invite.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (gc oob handshake): group members that reach each other only through a TCP relay never connected: after a
+# handshake request sent out of band the requester numbered its acknowledgement 1, which the peer dropped as a copy of
+# the request. What goes after such a request is numbered from 2 now, and an old requester's acknowledgement numbered 1
+# is taken. Nothing new goes on the wire. The desktop and iOS copies of toxcore carry the same change. Fail-fast, like
+# the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_oob_handshake.py toxcore || exit 1 ; cd "$_s_"
 cd "$_s_"/c-toxcore && if [ -n "$KHQ201_INSTRUMENT" ]; then python3 /root/work/patches/apply_khandaq_201_instrument.py toxcore/group_connection.c || exit 1; fi ; cd "$_s_"
 
 # ------ set c-toxcore git commit hash ------

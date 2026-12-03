@@ -377,6 +377,22 @@ public class GroupFileSendWiringTest
     }
 
     @Test
+    public void the_receive_watchdog_runs_off_the_main_thread() throws Exception
+    {
+        // Task 14 (docs/LARGE-FILES.md section 5): each round read the group's message from the database, wrote the
+        // progress to disk and sent the requests, on the main thread, every 3.5 s for as long as a file came.
+        final String helper = code("HelperGroup.java");
+        final String arm = body(helper, "static void arm_ngc_incoming_file_timeout(");
+        assertTrue(arm.contains("NgcWatchdog.HANDLER.postDelayed(timeoutTask, NGC_NACK_RETRY_MS);"));
+        assertFalse(arm.contains("main_handler_s"));
+        final String disarm = body(helper, "static void disarm_ngc_incoming_file_timeout(");
+        assertTrue(disarm.contains("NgcWatchdog.HANDLER.removeCallbacks(timeoutTask);"));
+        assertFalse(disarm.contains("main_handler_s"));
+        assertTrue(body(helper, "private static final class NgcWatchdog").contains(
+                "new HandlerThread(\"kq-ngc-watchdog\", Process.THREAD_PRIORITY_BACKGROUND)"));
+    }
+
+    @Test
     public void the_chat_list_marks_our_group_file_by_its_send() throws Exception
     {
         // The list read our group file's mark from its message id, which a file never gets: always in transit.

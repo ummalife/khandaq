@@ -1,0 +1,128 @@
+{
+  "enabled": true,
+  "platforms": {
+    "android": {
+      "channels": {
+        "play": {
+          "build": 10850,
+          "kind": "regular",
+          "minOs": 26,
+          "notes": {
+            "ar": "تظهر الرسائل الآن في فقاعات: رسائلك على جانب ورسائل الآخرين على الجانب الآخر. يضم الألبوم حتى 20 صورة ومقطع فيديو، مع عدّاد وتقدّم الألبوم كله و«الإرسال مجددًا» لما لم يُرسل، والصور المشاركة من تطبيق آخر تُرسل ألبومًا واحدًا. المحادثة التي تعود إليها تُفتح عند «رسائل غير مقروءة». الردود وإعادة التوجيه تذكر الشخص الصحيح. لمسة على الميكروفون تبدأ التسجيل دون إمساك. عند انقطاع الشبكة يظهر ذلك في أعلى المحادثة، وتنتظر رسالة المجموعة حتى تتصل. «نسخ الرابط» في قائمة الرسالة.",
+            "en": "Messages now stand in bubbles: yours at one edge, theirs at the other. An album takes up to 20 photos and videos, with a counter, the progress of the whole album and Send again for what was not sent; photos shared from another app go as one album. A chat you come back to opens at \"Unread messages\". Replies and forwards name the right person. A tap on the microphone records hands-free. With no network the header says so; a group message waits until you are online. Copy Link in the message menu.",
+            "ru": "Сообщения теперь в пузырях: ваши у одного края, чужие у другого. В альбоме до 20 фото и видео: счётчик, общий прогресс и «Отправить снова» для неотправленного; фото из другого приложения уходят одним альбомом. Чат, в который вы вернулись, открывается на «Непрочитанных сообщениях». Ответы и пересылки называют нужного человека. Касание микрофона включает запись без удержания. Без сети шапка чата говорит об этом, а сообщение в группу ждёт сети. «Копировать ссылку» в меню сообщения.",
+            "zh-Hans": "消息现在以气泡显示：你的在一侧，对方的在另一侧。相册最多可含 20 张照片和视频，带有计数、整个相册的进度，未发送的可“重新发送”；从其他应用分享的照片作为一个相册发送。返回的聊天会停在“未读消息”处。回复和转发会显示正确的人。轻点麦克风即可免按住录音。没有网络时，聊天顶部会显示，群组消息会等到你上线后再发送。消息菜单中新增“复制链接”。"
+          },
+          "notesUrl": "https://khandaq.org/changelog",
+          "released": "2026-12-03",
+          "remindHours": 72,
+          "rollout": 100,
+          "version": "0.2.99"
+        }
+      },
+      "enabled": true
+    },
+    "ios": {
+      "channels": {
+        "testflight": {
+          "build": 143031,
+          "kind": "regular",
+          "minOs": "15.0",
+          "notesUrl": "https://khandaq.org/changelog",
+          "released": "2026-12-03",
+          "remindHours": 72,
+          "rollout": 100,
+          "version": "1.4.34"
+        }
+      },
+      "enabled": true
+    },
+    "linux": {
+      "channels": {
+        "deb": {
+          "file": "khandaq-messenger_amd64.deb",
+          "kind": "regular",
+          "notes": {
+            "en": "- Messages stand in bubbles: yours at one edge, theirs at the other\n- Albums of up to 20 photos and videos, with their progress and Send again\n- Desktop: Attachments, the files, audio and voice messages of a conversation\n- Desktop: Cancel on a file of yours that goes into a group\n- A conversation that was out of sight comes back at \"Unread messages\"\n- Replies and forwards name the right person\n- While your own device is offline, the header says so\n- Copy Link in the menu of a message"
+          },
+          "notesUrl": "https://khandaq.org/changelog",
+          "released": "2026-12-03",
+          "remindHours": 72,
+          "rollout": 100,
+          "sha256": "ffcd322a7ad532caab179fa3c06ba146d9be3a89148673d17566ced98e58be0e",
+          "size": 40457732,
+          "version": "0.2.99"
+        },
+        "portable": {
+          "file": "khandaq-linux-x86_64-portable.tar.gz",
+          "kind": "regular",
+          "notes": {
+            "en": "- Messages stand in bubbles: yours at one edge, theirs at the other\n- Albums of up to 20 photos and videos, with their progress and Send again\n- Desktop: Attachments, the files, audio and voice messages of a conversation\n- Desktop: Cancel on a file of yours that goes into a group\n- A conversation that was out of sight comes back at \"Unread messages\"\n- Replies and forwards name the right person\n- While your own device is offline, the header says so\n- Copy Link in the menu of a message"
+          },
+          "notesUrl": "https://khandaq.org/changelog",
+          "released": "2026-12-03",
+          "remindHours": 72,
+          "rollout": 100,
+          "sha256": "a34aa6ff353892b614a2e5ec82da09603ead0a40205cd9c781571988b297884f",
+          "size": 51250755,
+          "version": "0.2.99"
+        }
+      },
+      "enabled": true
+    },
+    "macos": {
+      "channels": {
+        "zip": {
+          "file": "khandaq-macos.zip",
+          "kind": "regular",
+          "notes": {
+            "en": "- Messages stand in bubbles: yours at one edge, theirs at the other\n- Albums of up to 20 photos and videos, with their progress and Send again\n- Desktop: Attachments, the files, audio and voice messages of a conversation\n- Desktop: Cancel on a file of yours that goes into a group\n- A conversation that was out of sight comes back at \"Unread messages\"\n- Replies and forwards name the right person\n- While your own device is offline, the header says so\n- Copy Link in the menu of a message"
+          },
+          "notesUrl": "https://khandaq.org/changelog",
+          "released": "2026-12-03",
+          "remindHours": 72,
+          "rollout": 100,
+          "sha256": "8ee0415347b0ef483d3d503596843abee72bc5cb034e0b7567c8c4bf2e792b0d",
+          "size": 32465404,
+          "version": "0.2.99"
+        }
+      },
+      "enabled": true
+    },
+    "windows": {
+      "channels": {
+        "installer": {
+          "file": "khandaq-windows-installer.exe",
+          "kind": "regular",
+          "notes": {
+            "en": "- Messages stand in bubbles: yours at one edge, theirs at the other\n- Albums of up to 20 photos and videos, with their progress and Send again\n- Desktop: Attachments, the files, audio and voice messages of a conversation\n- Desktop: Cancel on a file of yours that goes into a group\n- A conversation that was out of sight comes back at \"Unread messages\"\n- Replies and forwards name the right person\n- While your own device is offline, the header says so\n- Copy Link in the menu of a message"
+          },
+          "notesUrl": "https://khandaq.org/changelog",
+          "released": "2026-12-03",
+          "remindHours": 72,
+          "rollout": 100,
+          "sha256": "93df4a89f7e13af2ea02a6b813d85b0093ed6146f5d0bb34eb1120fe91baa851",
+          "size": 18870912,
+          "version": "0.2.99"
+        },
+        "zip": {
+          "file": "khandaq-windows-x86_64.zip",
+          "kind": "regular",
+          "notes": {
+            "en": "- Messages stand in bubbles: yours at one edge, theirs at the other\n- Albums of up to 20 photos and videos, with their progress and Send again\n- Desktop: Attachments, the files, audio and voice messages of a conversation\n- Desktop: Cancel on a file of yours that goes into a group\n- A conversation that was out of sight comes back at \"Unread messages\"\n- Replies and forwards name the right person\n- While your own device is offline, the header says so\n- Copy Link in the menu of a message"
+          },
+          "notesUrl": "https://khandaq.org/changelog",
+          "released": "2026-12-03",
+          "remindHours": 72,
+          "rollout": 100,
+          "sha256": "ebdd14e13ad6a60ca7b48757a33fdd0d127da2588c4029bb42ec7fe681f21c31",
+          "size": 27086185,
+          "version": "0.2.99"
+        }
+      },
+      "enabled": true
+    }
+  },
+  "schema": "khandaq-update/2",
+  "serial": 1796306403
+}

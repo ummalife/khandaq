@@ -493,10 +493,17 @@ final class GroupOwnOldTextsTests: XCTestCase {
         return (row, messageId, sentAt, relayedAt)
     }
 
+    /// Sends `text` while our own node is online (UX-1, NET-01: a text waits while it is not), whatever the group sync says.
     @discardableResult
     private func send(_ text: String) throws -> OCTMessageAbstract {
         var sent: OCTMessageAbstract?
         var failure: Error?
+        let dataSource = try XCTUnwrap(self.dataSource)
+        let connected = dataSource.connected
+        dataSource.connected = true
+        defer {
+            dataSource.connected = connected
+        }
         groups.sendMessage(to: try XCTUnwrap(chat), text: text, type: .normal, successBlock: { sent = $0 }, failureBlock: { failure = $0 })
         if let failure = failure {
             throw failure

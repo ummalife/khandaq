@@ -256,6 +256,9 @@ final class GroupFileFromDesktopTests: XCTestCase {
 /// with the stand-in for Tox and a folder of the test's own for the files of the group. The objects submanager asks it
 /// for the Realm too.
 private final class MemberPacketsDataSource: NSObject {
+    /// Our own node: what is sent to the group goes only while it is online (UX-1, NET-01). A member's packets come either
+    /// way.
+    var ownNodeOnline = false
     private let tox: NSObject
     private let realmManager: OCTRealmManager
     private let fileStorage: GroupFilesFolder
@@ -273,7 +276,7 @@ private final class MemberPacketsDataSource: NSObject {
     }
 
     @objc func managerIsToxConnected() -> Bool {
-        return false
+        return ownNodeOnline
     }
 
     @objc func managerSaveTox() {
@@ -946,6 +949,8 @@ final class GroupCaptionAfterOfferTests: XCTestCase {
                                    memberThere: memberThere)
         self.tox = tox
         let dataSource = MemberPacketsDataSource(tox: tox, realmManager: bed.realmManager, folder: folder.path)
+        // This phone is online: what it sends goes once somebody in the group can get it.
+        dataSource.ownNodeOnline = true
         self.dataSource = dataSource
         // The data sources are weak, and so are the submanagers of the screen: the test keeps them.
         let groups = try GroupTestBed.appClass("OCTSubmanagerGroupsImpl", as: OCTSubmanagerGroupsImpl.Type.self).init()

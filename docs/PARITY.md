@@ -421,3 +421,26 @@ release. Nothing is listed as tested without a run.
   or deleted. The size above which a file to send goes by the storage framework was 2,126,512,128 bytes for a typo
   (a MiB of 1014 KiB) and is 2 GiB. Unit tests on the JVM; not used by hand: filling the storage of an emulator was
   not tried. iOS and the desktop keep no such store; their unchecked writes are in the contract of task 14.
+- NET-01 on iOS, our own node off, connecting or on a restricted network (UX-1, 3 December; head-and-field, "Our own
+  node is off or connecting"): iOS takes the whole row at once, wherever presence shows and Send. The status line of
+  a person's chat says the state of our node in the words of the Network screen ("No network", "Connecting", "No
+  connection through this internet") in place of presence, typing or not, with no link mark and nobody online now on
+  the day strip; her dossier shows no link; a text toxcore took while she was online leaves the log for the tray, in
+  transit. A group says the same under its name, with no count and no tile of "Get it now", and its dossier counts
+  nobody online, nor marks a member online; so does a private chat with a member, whose Send keeps the text in the
+  field. A row of the chat list says nothing of presence (no "online", no "6
+  online"), and the sections by presence give way to one section, Chats, in the usual order; the pinned chats, the
+  requests and Saved Messages stand as they are. All of it follows our node on the screen as it is, and is back at
+  once with it. Send lets nothing go: a person's text waits with no message id of toxcore, as one to a person who is
+  offline does, and the delivery watchdog sends it within 5 seconds of our node being online; a group's text and a
+  group's file wait as for a group with nobody else in it. Once our node is back a group's queue goes when the count
+  of the group's confirmed peers has not grown for 3 seconds, and 15 seconds after our node came back at the most:
+  toxcore sends a group text only to the peers it has confirmed at that moment (the founder missed on Android above).
+  A restricted network counts as off; our node is online when toxcore says so, a network of only the local peers too.
+  A person's file is offered as before: a transfer the connection cuts waits for the connection. Checked by the unit
+  tests on the simulator (iOS 26.5), each run twice: the models of the list, the header and the members, an open
+  chat with a person, a group's header and a private chat with a member following our node, the list following it
+  (OwnNodeListTests), and objcTox's sends with stand-ins for toxcore (OwnNodeSendTests), a group's members confirming
+  one by one; twelve mutants that do not look at our node, each killed. Not used by hand: no phone, no VoiceOver.
+  Android and the desktop do not yet take presence from the dossier, the rows and the sections of the chat list, nor
+  wait for a group's members to confirm.

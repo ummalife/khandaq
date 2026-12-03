@@ -325,6 +325,9 @@ enum AirPresenceLine {
                 return String(localized: "air_reach_connecting")
             case .away(let seconds):
                 return awayText(seconds: seconds)
+            case .ownNode(let state):
+                // KHANDAQ (UX-1, NET-01): the state of our own node, in the words of the Network screen.
+                return AirNetworkReport(state: state).title
             case .group, .local:
                 return ""
         }
@@ -339,7 +342,7 @@ enum AirPresenceLine {
             return false
         }
         switch reach {
-            case .direct, .relay, .pending, .connecting, .away:
+            case .direct, .relay, .pending, .connecting, .away, .ownNode:
                 return true
             case .group, .local:
                 return false

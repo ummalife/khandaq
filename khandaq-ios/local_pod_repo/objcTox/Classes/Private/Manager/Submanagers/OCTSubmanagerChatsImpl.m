@@ -1248,6 +1248,26 @@ static void triggerPushWithPreview(NSString *used_pushToken,
         }
     };
 
+    // KHANDAQ (UX-1, NET-01): our own node first (head-and-field, "Our own node is off or connecting"): Send lets nothing
+    // go while it is not online. toxcore keeps a friend's link for a while after the network goes, and took the text
+    // with a message id into a connection that was gone: it showed as sent under "No network". The text waits on this
+    // device as one to a friend who is offline does (no message id, not delivered, the wake of the friend as then), and
+    // goes once our node and the friend's link are up (-resendUndeliveredMessagesToFriend:, -tickDeliveryWatchdog). It
+    // waits its turn on the send queue, so that it is stored after the texts sent before it.
+    if (! [self.dataSource managerIsToxConnected]) {
+        [self.sendMessageQueue addOperationWithBlock:^{
+            dispatch_async(dispatch_get_main_queue(), ^{
+                __strong OCTSubmanagerChatsImpl *strongSelf = weakSelf;
+
+                if (wakeFriend && [strongSelf.dataSource managerUseFauxOfflineMessaging]) {
+                    [strongSelf wakeFriendWithPushToken:friend.pushToken forMessageWithHash:msgv3HashHex text:text inChat:chat];
+                }
+                successBlock(-1);
+            });
+        }];
+        return;
+    }
+
     OCTSendMessageOperation *operation = [[OCTSendMessageOperation alloc] initWithTox:[self.dataSource managerGetTox]
                                                                          friendNumber:friend.friendNumber
                                                                           messageType:type

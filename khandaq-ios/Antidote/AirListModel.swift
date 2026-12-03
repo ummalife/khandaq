@@ -73,6 +73,13 @@ enum AirNetworkState: Equatable {
                 }
         }
     }
+
+    /// KHANDAQ (UX-1, NET-01): our own node is online, directly or through a relay: toxcore says so
+    /// (tox_self_get_connection_status), which a network of only the local peers satisfies too. Off, connecting and a
+    /// restricted network are not: nothing leaves this device then, and nothing of the others' presence is known.
+    var isOnline: Bool {
+        return self == .direct || self == .relay
+    }
 }
 
 /// Our own node as every screen tells it (redesign stage 3, E4): the session keeps it current, and the
@@ -291,6 +298,10 @@ enum AirReach: Equatable {
     case group(online: Int)
     /// Saved messages: never sent anywhere.
     case local
+    /// KHANDAQ (UX-1, NET-01): our own node is not online (head-and-field, "Our own node is off or connecting"): nothing
+    /// of the person's or the group's presence is known until it is back. The header says the state of our node in the
+    /// words of the Network screen; a row of the list says nothing of presence.
+    case ownNode(AirNetworkState)
 
     /// A message sent now would arrive now.
     var isLive: Bool {
@@ -299,8 +310,24 @@ enum AirReach: Equatable {
                 return true
             case .group(let online):
                 return online > 0
-            case .away, .pending, .connecting, .local:
+            case .away, .pending, .connecting, .local, .ownNode:
                 return false
+        }
+    }
+
+    /// KHANDAQ (UX-1, NET-01): the reach as this device knows it while our own node is `ownNode`: itself while our node
+    /// is online; otherwise presence is not known (`ownNode`), whatever toxcore still counts. toxcore keeps a link, and
+    /// the members of a group, for a while after the network goes. Saved Messages and a request not answered yet are not
+    /// presence and stay.
+    func known(ownNode: AirNetworkState) -> AirReach {
+        guard !ownNode.isOnline else {
+            return self
+        }
+        switch self {
+            case .local, .pending:
+                return self
+            default:
+                return .ownNode(ownNode)
         }
     }
 
@@ -417,11 +444,20 @@ struct AirEntry: Equatable {
     }
 
     var section: AirSectionKind {
+        return section(byPresence: true)
+    }
+
+    /// KHANDAQ (UX-1, NET-01): `byPresence` false while our own node is not online: the rows that went by presence go in
+    /// one section, Chats, in the usual order; the pinned and Saved Messages keep theirs.
+    func section(byPresence: Bool) -> AirSectionKind {
         if isPinned || pinOrder != nil {
             return .pinned
         }
         if kind == .saved {
             return .saved
+        }
+        guard byPresence else {
+            return .chats
         }
         return reach.isLive ? .live : .away
     }
@@ -476,6 +512,9 @@ enum AirSectionKind: Equatable {
     case pinned
     case live
     case away
+    /// KHANDAQ (UX-1, NET-01): every conversation not pinned while our own node is not online, when nothing of presence is
+    /// known: one section in place of live and away.
+    case chats
     /// Saved Messages, once the person unpinned it.
     case saved
     case messages
@@ -487,7 +526,7 @@ enum AirSectionKind: Equatable {
     }
 
     /// The order sections stand in, top to bottom.
-    static let order: [AirSectionKind] = [.pinned, .requests, .live, .away, .saved, .messages]
+    static let order: [AirSectionKind] = [.pinned, .requests, .live, .away, .chats, .saved, .messages]
 }
 
 enum AirItem: Equatable {
@@ -562,11 +601,13 @@ struct AirSnapshot: Equatable {
 }
 
 enum AirListBuilder {
+    /// `ownNode`: our own node; while it is not online the rows go in one section, Chats, not by presence (NET-01).
     static func build(entries: [AirEntry],
                       requests: [AirRequest],
                       messageHits: [AirMessageHit] = [],
                       filter: AirFilter,
-                      query: String) -> AirSnapshot {
+                      query: String,
+                      ownNode: AirNetworkState = .direct) -> AirSnapshot {
         var counts = AirCounts()
         counts.requests = requests.count
         counts.transit = entries.reduce(0) { $0 + $1.transitCount }
@@ -584,7 +625,8 @@ enum AirListBuilder {
         var sections: [AirSnapshot.Section] = []
 
         // KHANDAQ (wave 1, 30.11.2026): the pinned stand first, above the requests (ChatPinsStore).
-        let pinned = visible.filter { $0.section == .pinned }.sorted(by: pinnedOrder)
+        let byPresence = ownNode.isOnline
+        let pinned = visible.filter { $0.section(byPresence: byPresence) == .pinned }.sorted(by: pinnedOrder)
         if !pinned.isEmpty {
             sections.append(AirSnapshot.Section(kind: .pinned, items: pinned.map { .entry($0) }))
         }
@@ -599,8 +641,8 @@ enum AirListBuilder {
             sections.append(AirSnapshot.Section(kind: .requests, items: newestFirst.map { .request($0) }))
         }
 
-        for kind in [AirSectionKind.live, .away, .saved] {
-            let items = visible.filter { $0.section == kind }.sorted(by: rowOrder)
+        for kind in [AirSectionKind.live, .away, .chats, .saved] {
+            let items = visible.filter { $0.section(byPresence: byPresence) == kind }.sorted(by: rowOrder)
             if !items.isEmpty {
                 sections.append(AirSnapshot.Section(kind: kind, items: items.map { .entry($0) }))
             }

@@ -23,8 +23,17 @@ final class GroupKnownMembersTests: XCTestCase {
     private var directory: URL?
     /// The contacts a test stored a presence set for (UserDefaults, as the app keeps them).
     private var contacts: [String] = []
+    private var ownNode: AirNetworkState = .connecting
+
+    override func setUp() {
+        super.setUp()
+        // The members read as online only while our own node is (UX-1, NET-01); the test host has no session.
+        ownNode = AirSelfNetwork.state
+        AirSelfNetwork.update(.direct)
+    }
 
     override func tearDown() {
+        AirSelfNetwork.update(ownNode)
         impl = nil
         dataSource = nil
         tox = nil

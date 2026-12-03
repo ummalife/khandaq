@@ -241,17 +241,24 @@ struct AirGroupReach: Equatable {
     let isPublic: Bool
     /// Somebody this device knows was not seen within 30 days: "the rest when they come online" are they.
     let hasOld: Bool
+    /// KHANDAQ (UX-1, NET-01): our own node. While it is not online nothing of the members' presence is known: the line
+    /// under the header says its state in the words of the Network screen, with no count, and the group counts as not
+    /// connected, nobody online in it.
+    let ownNode: AirNetworkState
 
     /// `peerCount`: toxcore's count, you included, less the keys it lists that are gone or yours from before;
     /// `knownMembers`: you, the members toxcore lists and those seen within 30 days; `online`: the members online
     /// besides you.
-    init(peerCount: Int, knownMembers: Int, online: Int, connected: Bool, isPublic: Bool = false, hasOld: Bool = false) {
+    init(peerCount: Int, knownMembers: Int, online: Int, connected: Bool, isPublic: Bool = false, hasOld: Bool = false,
+         ownNode: AirNetworkState = .direct) {
         let total = max(peerCount, knownMembers, 1)
+        let reachable = connected && ownNode.isOnline
         self.total = total
-        self.online = connected ? min(max(online, 0), total - 1) : 0
-        self.connected = connected
+        self.online = reachable ? min(max(online, 0), total - 1) : 0
+        self.connected = reachable
         self.isPublic = isPublic
         self.hasOld = hasOld
+        self.ownNode = ownNode
     }
 
     /// Everyone a message is for: the members but you.
@@ -273,9 +280,14 @@ struct AirGroupReach: Equatable {
         case membersOnlyYou(members: Int)
         /// "9 members, not connected to the group".
         case membersOffline(members: Int)
+        /// KHANDAQ (UX-1, NET-01): "No network", "Connecting", "No connection through this internet": our own node.
+        case ownNode(AirNetworkState)
     }
 
     var header: Header {
+        if !ownNode.isOnline {
+            return .ownNode(ownNode)
+        }
         if isPublic {
             return !connected ? .offline : online > 0 ? .online(online) : .onlyYou
         }
@@ -299,6 +311,8 @@ struct AirGroupReach: Equatable {
                 return String(localized: "air_group_header_none_format", String(localized: "air_group_members_count", members))
             case .membersOffline(let members):
                 return String(localized: "air_group_header_offline_format", String(localized: "air_group_members_count", members))
+            case .ownNode(let state):
+                return AirNetworkReport(state: state).title
         }
     }
 
@@ -340,8 +354,11 @@ struct AirGroupReach: Equatable {
         return .some(online, of: recipients)
     }
 
-    /// "4 of 8 get it now, the rest when they come online".
+    /// "4 of 8 get it now, the rest when they come online". KHANDAQ (UX-1, NET-01): our own node first, as under the field.
     var hint: AirComposeHint {
+        if let own = AirComposeHint.ownNode(ownNode) {
+            return own
+        }
         switch hintKind {
             case .offline:
                 return AirComposeHint(text: String(localized: "air_group_hint_offline"), dot: .transit)
@@ -429,15 +446,20 @@ struct AirGroupMemberCounts {
     ///   - gone: the keys of the members that left or were removed and are not back.
     ///   - ownPrevious: the keys you had in the group before this one.
     ///   - peerCount: toxcore's count of the peers, you included.
+    ///   - ownNode: our own node; while it is not online nobody is online in the group, you neither (NET-01).
     static func make(isPublic: Bool,
-                     connected: Bool,
+                     connected groupConnected: Bool,
                      now: TimeInterval,
                      you: AirGroupMember?,
                      live: [AirGroupMember],
                      known: [AirGroupMember],
                      gone: Set<String> = [],
                      ownPrevious: Set<String> = [],
-                     peerCount: Int) -> AirGroupMemberCounts {
+                     peerCount: Int,
+                     ownNode: AirNetworkState = .direct) -> AirGroupMemberCounts {
+        // KHANDAQ (UX-1, NET-01): toxcore counts a group connected, and its members online, for a while after the network
+        // goes; with our own node not online none of that is known.
+        let connected = groupConnected && ownNode.isOnline
         let youKey = you?.publicKey.uppercased() ?? ""
         var leftOut = Set(ownPrevious.map { $0.uppercased() })
         if !youKey.isEmpty {
@@ -495,7 +517,8 @@ struct AirGroupMemberCounts {
                                   online: online,
                                   connected: connected,
                                   isPublic: isPublic,
-                                  hasOld: !old.isEmpty)
+                                  hasOld: !old.isEmpty,
+                                  ownNode: ownNode)
         return AirGroupMemberCounts(reach: reach,
                                     current: AirGroupRoster.sorted(current),
                                     old: AirGroupRoster.sorted(old))

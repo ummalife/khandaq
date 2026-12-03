@@ -202,7 +202,9 @@ class GroupPeerPrivateController: PortraitChatController {
             self?.refreshMember(animated: true)
         })
         observers.append(center.addObserver(forName: AirSelfNetwork.didChange, object: nil, queue: .main) { [weak self] _ in
-            self?.refreshComposeState(animated: true)
+            // KHANDAQ (UX-1, NET-01): the members are read again: while our own node is not online none of them is
+            // online (AirGroupMemberCounts), so the member has no online mark and Send keeps the text in the field.
+            self?.refreshMember(animated: true)
         })
         // KHANDAQ (26.11.2026): once the member is a contact, the key of the group and Add to contacts leave the screen.
         observers.append(center.addObserver(forName: .octGroupContactAdded, object: nil, queue: .main) { [weak self] _ in
@@ -407,7 +409,11 @@ private extension GroupPeerPrivateController {
                             photo: contact.flatMap { contactPhotos.photo(of: $0) })
 
         let groupName = ChatListContent.groupTitle(for: chat)
-        let presence = member.map { AirGroupRoster.statusLine(for: $0, now: Date().timeIntervalSince1970) }
+        // KHANDAQ (UX-1, NET-01): while our own node is not online nothing of the member's presence is known: the line
+        // says the state of our node in the words of the Network screen.
+        let ownNode = AirSelfNetwork.state
+        let presence = !ownNode.isOnline ? AirNetworkReport(state: ownNode).title
+            : member.map { AirGroupRoster.statusLine(for: $0, now: Date().timeIntervalSince1970) }
             ?? String(localized: "air_group_author_not_here_format", NameDisplay.isolate(AirTranscript.shortName(name)))
         band.configure(online: isMemberOnline, presence: presence)
         // KHANDAQ (26.11.2026, DESIGN-group-contacts-private-mentions.md): a member who is not a contact shows their key

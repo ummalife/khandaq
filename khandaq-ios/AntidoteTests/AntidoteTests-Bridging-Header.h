@@ -477,6 +477,11 @@ void friendLosslessPacketCallback(void *cTox, uint32_t friendNumber, const uint8
 - (BOOL)flushPendingGroupMessagesForChat:(OCTChat *)chat;
 // MED-12 (02.12.2026): where a file of ours is, for a member who asks for its chunks; nil when it goes to nobody.
 - (nullable NSString *)sentGroupFilePathForGroupNumber:(uint32_t)groupNumber msgIdHex:(NSString *)msgIdHex;
+// NET-01 (03.12.2026): our own node came online; what waits for a group goes once its confirmed peers stop growing for
+// the quiet time, the limit after our node came back at the most (seconds; 3 and 15 in the app).
+- (void)selfConnectionBecameOnline:(nullable NSNotification *)notification;
+@property (nonatomic, assign) NSTimeInterval groupResendSettleQuiet;
+@property (nonatomic, assign) NSTimeInterval groupResendSettleLimit;
 - (BOOL)handleIncomingGroupEditPacketWithGroupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId data:(NSData *)data;
 - (BOOL)handleIncomingGroupDeletePacketWithGroupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId data:(NSData *)data;
 - (BOOL)handleIncomingGroupReactionPacketWithGroupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId data:(NSData *)data;

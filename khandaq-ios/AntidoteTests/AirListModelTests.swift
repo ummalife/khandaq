@@ -55,6 +55,84 @@ class AirListModelTests: XCTestCase {
         XCTAssertEqual(snapshot.itemCount, 10)
     }
 
+    // MARK: - Our own node (UX-1, NET-01)
+
+    /// While our own node is not online (no network, connecting, a restricted network) nothing of presence is known: a
+    /// person and a group read as not online whatever toxcore still counts, a row says nothing of presence, and a message
+    /// of ours waits in transit. Saved Messages and a request not answered yet are not presence and stay; with our node
+    /// online every reach is as it was.
+    func testOurOwnNodeNotOnlineTakesThePresenceOfEveryRow() {
+        XCTAssertEqual([AirNetworkState.direct, .relay, .connecting, .restricted, .offline].map { $0.isOnline },
+                       [true, true, false, false, false])
+        let presence: [AirReach] = [.direct, .relay, .connecting, .away(secondsAgo: 60), .group(online: 3), .group(online: 0)]
+        for own in [AirNetworkState.offline, .connecting, .restricted] {
+            for reach in presence {
+                let known = reach.known(ownNode: own)
+                XCTAssertEqual(known, .ownNode(own), "\(reach) with our node \(own)")
+                XCTAssertFalse(known.isLive, "\(reach) with our node \(own)")
+                XCTAssertEqual(AirRowCell.reachText(known), "", "a row says something of presence: \(reach), \(own)")
+                XCTAssertEqual(known.messagesInTransit(undelivered: 2), 2)
+                XCTAssertEqual(AirDelivery.ofOutgoingText(isDelivered: false, messageId: 7, personOnline: known.isLive), .transit,
+                               "a text toxcore took shows as sent with our node \(own)")
+            }
+            XCTAssertEqual(AirReach.local.known(ownNode: own), .local)
+            XCTAssertEqual(AirReach.pending.known(ownNode: own), .pending)
+        }
+        for own in [AirNetworkState.direct, .relay] {
+            for reach in presence + [.local, .pending] {
+                XCTAssertEqual(reach.known(ownNode: own), reach, "\(reach) with our node \(own)")
+            }
+        }
+        XCTAssertEqual(AirRowCell.reachText(AirReach.group(online: 3).known(ownNode: .direct)), "3 online")
+    }
+
+    /// The list while our own node is not online: no sections by presence. Every conversation not pinned stands in one
+    /// section, Chats, in the usual order (the newest first); the pinned, the requests and Saved Messages unpinned keep
+    /// their places. The sections by presence come back at once with our node.
+    func testTheListIsOneSectionOfChatsWhileOurOwnNodeIsNotOnline() {
+        var pinnedPerson = entry("pinned", reach: .direct, activity: 400)
+        pinnedPerson.pinOrder = 1
+        let entries = [
+            entry("away-old", reach: .away(secondsAgo: 7200), activity: 10),
+            entry("live-new", reach: .direct, activity: 300),
+            entry("relay", reach: .relay, activity: 200),
+            entry("group-live", kind: .group, reach: .group(online: 2), activity: 100),
+            entry("group-empty", kind: .group, reach: .group(online: 0), activity: 50),
+            entry("linking", reach: .connecting, activity: 20),
+            entry("pending", reach: .pending),
+            pinnedPerson,
+            saved(pinned: false),
+        ]
+        let requests = [request("older", date: 1), request("newer", date: 2)]
+
+        for own in [AirNetworkState.offline, .connecting, .restricted] {
+            let snapshot = AirListBuilder.build(entries: entries.map { entry in
+                var known = self.entry(entry.id, title: entry.title, kind: entry.kind, reach: entry.reach.known(ownNode: own),
+                                       activity: entry.activity)
+                known.pinOrder = entry.pinOrder
+                return known
+            }, requests: requests, filter: .all, query: "", ownNode: own)
+            XCTAssertEqual(kinds(snapshot), [.pinned, .requests, .chats, .saved], "\(own)")
+            XCTAssertEqual(ids(snapshot, .pinned), ["pinned"])
+            XCTAssertEqual(ids(snapshot, .requests), ["newer", "older"])
+            XCTAssertEqual(ids(snapshot, .chats), ["live-new", "relay", "group-live", "group-empty", "linking", "away-old", "pending"],
+                           "\(own)")
+            XCTAssertEqual(ids(snapshot, .saved), ["saved"])
+        }
+
+        // Rows whose reach still reads live go there too: the list asks our node, not the rows.
+        let stale = AirListBuilder.build(entries: entries, requests: [], filter: .all, query: "", ownNode: .offline)
+        XCTAssertEqual(kinds(stale), [.pinned, .chats, .saved])
+
+        let back = AirListBuilder.build(entries: entries, requests: requests, filter: .all, query: "", ownNode: .direct)
+        XCTAssertEqual(kinds(back), [.pinned, .requests, .live, .away, .saved])
+        XCTAssertEqual(ids(back, .live), ["live-new", "relay", "group-live"])
+
+        XCTAssertTrue(AirSectionKind.chats.hasHeading)
+        XCTAssertEqual(AirSectionHeaderView.name(of: .chats), "chats")
+        XCTAssertEqual(AirSectionKind.order, [.pinned, .requests, .live, .away, .chats, .saved, .messages])
+    }
+
     func testContactsWithoutAConversationComeLastByName() {
         let entries = [
             entry("k2", title: "zed", kind: .contact),

@@ -313,6 +313,25 @@ class AirConversationModelTests: XCTestCase {
         XCTAssertEqual(AirPresenceLine.text(reach: .direct, onlineSince: since, isTyping: false, time: time), "в сети с 9:40, связь напрямую")
     }
 
+    /// KHANDAQ (UX-1, NET-01): while our own node is not online the line says its state in the words of the Network
+    /// screen in place of the person's presence, typing or not, with no link mark, and the band does not say the link
+    /// again.
+    func testThePresenceLineSaysOurOwnNodeWhileItIsNotOnline() {
+        let time: (Date) -> String = { _ in "9:40" }
+        let titles: [(AirNetworkState, String)] = [(.offline, "No network"),
+                                                   (.connecting, "Connecting"),
+                                                   (.restricted, "No connection through this internet")]
+        for (own, title) in titles {
+            let reach = AirReach.direct.known(ownNode: own)
+            XCTAssertEqual(AirPresenceLine.text(reach: reach, onlineSince: Date(), isTyping: false, time: time), title)
+            XCTAssertEqual(AirPresenceLine.text(reach: reach, onlineSince: Date(), isTyping: true, time: time), title)
+            XCTAssertEqual(AirLinkState(reach: reach), AirLinkState.none)
+            XCTAssertTrue(AirPresenceLine.namesLink(reach: reach, isTyping: true))
+        }
+        use("ru")
+        XCTAssertEqual(AirPresenceLine.text(reach: .ownNode(.offline), onlineSince: nil, isTyping: false, time: time), "Нет сети")
+    }
+
     /// QA live 0.2.61: the band read the link after a presence line that had already named it.
     func testTheBandSaysTheLinkOnlyWhenThePresenceLineDoesNot() {
         XCTAssertTrue(AirPresenceLine.namesLink(reach: .direct, isTyping: false))
@@ -2789,6 +2808,212 @@ private final class QuietConversationDelegate: ChatPrivateControllerDelegate {
     func chatPrivateControllerShowFriendProfile(_ controller: ChatPrivateController, forFriend friend: OCTFriend) {}
     func chatPrivateControllerShowAttachments(_ controller: ChatPrivateController, forChat chat: OCTChat) {}
     func chatPrivateControllerRemoveContact(_ controller: ChatPrivateController, friend: OCTFriend) {}
+}
+
+/**
+ KHANDAQ (UX-1, NET-01): a conversation open while our own node goes off: the band under the name says the state of our
+ node in place of the person's presence, with no link mark, though toxcore still counts her link; the text toxcore took
+ while she was online leaves the log for the tray, in transit; the line under the field says our node. All of it on the
+ screen as it is, without opening it again, and back at once when our node is.
+ */
+final class OwnNodeConversationTests: XCTestCase {
+    private var directories: [URL] = []
+    private var kept: [AnyObject] = []
+    private var screen: ChatPrivateController?
+    private var ownNode: AirNetworkState = .connecting
+
+    override func setUp() {
+        super.setUp()
+        ownNode = AirSelfNetwork.state
+        AirSelfNetwork.update(.direct)
+    }
+
+    override func tearDown() {
+        // The screen goes first: as it goes, its field ends the typing through the submanagers it holds weakly.
+        screen = nil
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        AirSelfNetwork.update(ownNode)
+        kept = []
+        directories.forEach { try? FileManager.default.removeItem(at: $0) }
+        directories = []
+        super.tearDown()
+    }
+
+    func testTheOpenConversationLosesThePresenceWithOurOwnNodeAndHasItBackAtOnce() throws {
+        let screen = try conversation()
+        let band = try XCTUnwrap(firstView(AirPresenceBandView.self, in: screen.view), "the conversation has no band")
+        let tray = try XCTUnwrap(firstView(AirTrayView.self, in: screen.view), "the conversation has no tray")
+        let hint = try XCTUnwrap(firstView(ChatInputView.self, in: screen.view)?.hintView, "the field has no line under it")
+        let online = try XCTUnwrap(band.presenceLabel.text)
+        XCTAssertEqual(band.linkMark.state, .direct)
+        XCTAssertEqual(try logTexts(screen), ["Salam"], "a text toxcore took stands in the log while she is online")
+        XCTAssertEqual(tray.items, [])
+        XCTAssertEqual(hint.hint.dot, .live)
+
+        let states: [(AirNetworkState, String, String)] = [
+            (.offline, "No network", "air_compose_hint_self_offline"),
+            (.connecting, "Connecting", "air_compose_hint_self_connecting"),
+            (.restricted, "No connection through this internet", "air_compose_hint_self_connecting"),
+        ]
+        for (own, title, hintKey) in states {
+            ownNodeBecomes(own)
+            XCTAssertEqual(band.presenceLabel.text, title, "\(own)")
+            XCTAssertEqual(band.linkMark.state, AirLinkState.none, "\(own)")
+            XCTAssertEqual(try logTexts(screen), [], "\(own)")
+            XCTAssertEqual(tray.items.map { $0.text }, ["Salam"], "\(own)")
+            XCTAssertEqual(tray.items.map { $0.status }, [.transit], "\(own)")
+            XCTAssertEqual(hint.hint.text, String(localized: hintKey), "\(own)")
+        }
+
+        ownNodeBecomes(.direct)
+        XCTAssertEqual(band.presenceLabel.text, online)
+        XCTAssertEqual(band.linkMark.state, .direct)
+        XCTAssertEqual(try logTexts(screen), ["Salam"])
+        XCTAssertEqual(tray.items, [])
+        XCTAssertEqual(hint.hint.dot, .live)
+    }
+
+    // MARK: - Helpers
+
+    /// Our own node goes to `state`, as the session tells every screen; the screen hears of it on the main loop.
+    private func ownNodeBecomes(_ state: AirNetworkState) {
+        AirSelfNetwork.update(state)
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
+    }
+
+    /// A conversation with Amina, online with a direct link, and a text of ours toxcore took a minute ago, with no receipt
+    /// yet, in a profile of the test's own made from the app's classes (OwnCaptionOrderTests), loaded and laid out.
+    private func conversation() throws -> ChatPrivateController {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("own-node-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let realmManagerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                                encryptionKey: nil))
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.nickname = "Amina"
+        friend.publicKey = String(repeating: "4C7C", count: 16)
+        friend.capabilities2 = ""
+        friend.connectionStatus = .UDP
+        friend.isConnected = true
+        friend.lastSeenOnlineInterval = Date().timeIntervalSince1970 - 2 * 86400
+        realmManager.add(friend)
+        let chat = try XCTUnwrap(realmManager.getOrCreateChat(with: friend))
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = chat.uniqueIdentifier
+        message.dateInterval = Date().timeIntervalSince1970 - 60
+        message.sortTimestamp = message.dateInterval
+        let messageText = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        messageText.text = "Salam"
+        messageText.isDelivered = false
+        messageText.messageId = 5
+        message.messageText = messageText
+        realm.add(message)
+        chat.lastReadDateInterval = Date().timeIntervalSince1970
+        try realm.commitWriteTransaction()
+
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let files = OCTSubmanagerFilesMock()
+        let user = OCTSubmanagerUserMock()
+        let delegate = QuietConversationDelegate()
+        let screen = ChatPrivateController(theme: ThemeAppearance.resolvedTheme(),
+                                           chat: chat,
+                                           submanagerChats: chats,
+                                           submanagerObjects: objects,
+                                           submanagerFiles: files,
+                                           submanagerUser: user,
+                                           delegate: delegate)
+        kept += [realmManager, chats, objects, files, user, delegate]
+        self.screen = screen
+        screen.loadViewIfNeeded()
+        screen.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        screen.view.layoutIfNeeded()
+        return screen
+    }
+
+    /// The texts in the log, newest first.
+    private func logTexts(_ screen: ChatPrivateController) throws -> [String] {
+        let table = try XCTUnwrap(firstView(UITableView.self, in: screen.view), "the conversation has no log")
+        return (0..<table.numberOfRows(inSection: 0)).map { screen.messageEntry(atDisplayIndex: $0).message.messageText?.text ?? "" }
+    }
+
+    private func firstView<T: UIView>(_ type: T.Type, in view: UIView) -> T? {
+        for subview in view.subviews {
+            if let match = subview as? T ?? firstView(type, in: subview) {
+                return match
+            }
+        }
+        return nil
+    }
+}
+
+/**
+ KHANDAQ (UX-1, NET-01): while our own node is not online the line under a group's name says its state in the words of
+ the Network screen, with no count and no tiles of who gets a message now, though toxcore still lists a member online;
+ the numbers and the tiles are back at once with our node, on the screen as it is.
+ */
+final class GroupOwnNodeHeaderTests: XCTestCase, GroupScreenTesting {
+    fileprivate let lastRead: TimeInterval = 1_800_000_000
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+    private var ownNode: AirNetworkState = .connecting
+
+    override func setUp() {
+        super.setUp()
+        ownNode = AirSelfNetwork.state
+        AirSelfNetwork.update(.direct)
+    }
+
+    override func tearDown() {
+        closeGroupScreen()
+        AirSelfNetwork.update(ownNode)
+        super.tearDown()
+    }
+
+    func testTheHeaderSaysOurOwnNodeAndNobodyGetsItNowUntilItIsBack() throws {
+        let (chat, realmManager) = try group()
+        let peer = try appClass("OCTGroupPeer", as: OCTGroupPeer.Type.self).init()
+        peer.chatUniqueIdentifier = chat.uniqueIdentifier
+        peer.peerId = 3
+        peer.peerName = "Amina"
+        peer.peerPublicKeyHex = String(repeating: "3C", count: 32)
+        realmManager.add(peer)
+        let groups = OCTSubmanagerGroupsMock()
+        groups.onlinePeers[chat.groupNumber] = [3]
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.1)
+        let band = try XCTUnwrap(firstView(AirGroupBandView.self, in: screen.view), "the group has no band")
+        let online = try XCTUnwrap(band.accessibilityLabel)
+        XCTAssertTrue(online.contains("Amina"), "nobody gets it now while Amina is online: \(online)")
+
+        let titles: [(AirNetworkState, String)] = [(.offline, "No network"),
+                                                   (.connecting, "Connecting"),
+                                                   (.restricted, "No connection through this internet")]
+        for (own, title) in titles {
+            AirSelfNetwork.update(own)
+            settle(for: 0.1)
+            XCTAssertEqual(band.accessibilityLabel, title, "\(own)")
+        }
+
+        AirSelfNetwork.update(.direct)
+        settle(for: 0.1)
+        XCTAssertEqual(band.accessibilityLabel, online)
+    }
+
+    private func firstView<T: UIView>(_ type: T.Type, in view: UIView) -> T? {
+        for subview in view.subviews {
+            if let match = subview as? T ?? firstView(type, in: subview) {
+                return match
+            }
+        }
+        return nil
+    }
 }
 
 /**

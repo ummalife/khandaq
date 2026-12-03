@@ -45,6 +45,15 @@ final class GroupMemberPhotoTests: XCTestCase {
     private var windows: [UIWindow] = []
     private var screens: [UIViewController] = []
     private var previousKey: UIWindow?
+    private var ownNode: AirNetworkState = .connecting
+
+    override func setUp() {
+        super.setUp()
+        // The band shows who gets a message now only while our own node is online (UX-1, NET-01); the test host has no
+        // session.
+        ownNode = AirSelfNetwork.state
+        AirSelfNetwork.update(.direct)
+    }
 
     override func tearDown() {
         // The screens go before what they hold weakly: as it goes, a field ends the typing through its submanagers.
@@ -61,6 +70,7 @@ final class GroupMemberPhotoTests: XCTestCase {
         let directory = world?.directory
         world = nil
         directory.map { try? FileManager.default.removeItem(at: $0) }
+        AirSelfNetwork.update(ownNode)
         super.tearDown()
     }
 

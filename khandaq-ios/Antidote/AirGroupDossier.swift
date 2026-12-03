@@ -154,6 +154,11 @@ final class AirGroupDossierController: AirScrollController {
             }
             self?.reloadMembers(animated: false)
         })
+        // KHANDAQ (UX-1, NET-01): our own node went off or came back: the head and the marks of the members lose their
+        // presence, or have it back at once.
+        observers.append(center.addObserver(forName: AirSelfNetwork.didChange, object: nil, queue: .main) { [weak self] _ in
+            self?.reloadMembers(animated: false)
+        })
         // KHANDAQ (inbox #81): a contact changed their photo, or came or went: the rows of the members known as them follow.
         memberPhotos.watchContacts(in: submanagerObjects) { [weak self] in
             self?.reloadMembers(animated: false)
@@ -1257,10 +1262,12 @@ enum AirGroupMembers {
     /// KHANDAQ (inbox #105, docs/MEMBERS.md): the members by the rule of every client: you, the members toxcore lists
     /// and those this device saw within 30 days, then the others it knows; and the numbers the header, the hint and the
     /// note say. objcTox keeps out of both what toxcore lists of a member who is leaving, one we removed and a key we had
-    /// in the group before, and its count of the peers leaves them out too; a member who left is not kept.
+    /// in the group before, and its count of the peers leaves them out too; a member who left is not kept. KHANDAQ (UX-1,
+    /// NET-01): while our own node (`ownNode`) is not online nobody is online in the group and the header says its state.
     static func counts(chat: OCTChat,
                        submanagerGroups: OCTSubmanagerGroups,
-                       now: TimeInterval = Date().timeIntervalSince1970) -> AirGroupMemberCounts {
+                       now: TimeInterval = Date().timeIntervalSince1970,
+                       ownNode: AirNetworkState = AirSelfNetwork.state) -> AirGroupMemberCounts {
         let connected = !chat.isInvalidated && submanagerGroups.isGroupConnected(for: chat)
         var privacyError: NSError?
         let privacy = chat.isInvalidated ? .public : submanagerGroups.groupPrivacyState(for: chat, error: &privacyError)
@@ -1282,7 +1289,8 @@ enum AirGroupMembers {
                                          you: shownListed.first { $0.isSelf },
                                          live: shownListed.filter { !$0.isSelf },
                                          known: dated,
-                                         peerCount: chat.isInvalidated ? 1 : Int(submanagerGroups.peerCount(for: chat)))
+                                         peerCount: chat.isInvalidated ? 1 : Int(submanagerGroups.peerCount(for: chat)),
+                                         ownNode: ownNode)
     }
 
     /// You and the members toxcore lists now, one row per key; you when toxcore does not list you yet too.

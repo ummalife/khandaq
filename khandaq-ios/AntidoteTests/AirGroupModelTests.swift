@@ -17,15 +17,20 @@ class AirGroupModelTests: XCTestCase {
     private let now: TimeInterval = 1_800_000_000
     /// The profiles of the dossier tests, removed after each test.
     private var directories: [URL] = []
+    private var ownNode: AirNetworkState = .connecting
 
     override func setUp() {
         super.setUp()
         savedLanguage = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
         savedAppleLanguages = UserDefaults.standard.object(forKey: "AppleLanguages")
         use("en")
+        // The dossiers count who is online only while our own node is (UX-1, NET-01); the test host has no session.
+        ownNode = AirSelfNetwork.state
+        AirSelfNetwork.update(.direct)
     }
 
     override func tearDown() {
+        AirSelfNetwork.update(ownNode)
         UserDefaults.standard.set(savedLanguage, forKey: AppLanguage.storageKey)
         UserDefaults.standard.set(savedAppleLanguages, forKey: "AppleLanguages")
         AppLanguage.applyAtLaunch()
@@ -134,6 +139,56 @@ class AirGroupModelTests: XCTestCase {
         XCTAssertEqual(large.headerText, "31 участник, 21 в сети сейчас")
         XCTAssertEqual(large.hint.text, "Сразу получит 21 из 30, остальные, когда появятся в сети")
         XCTAssertEqual(AirGroupReach(peerCount: 3, knownMembers: 3, online: 1, connected: true).headerText, "3 участника, 1 в сети сейчас")
+    }
+
+    /// KHANDAQ (UX-1, NET-01): while our own node is not online nothing of the members' presence is known, though toxcore
+    /// still counts the group connected and four of them online: the line under the header says the state of our node in
+    /// the words of the Network screen, with no count; nobody is online, the group counts as not connected, and the hint
+    /// and the note over the members speak of our node. Online again, the numbers are back at once.
+    func testOurOwnNodeNotOnlineTakesTheNumbersOfTheHeader() {
+        let titles: [(AirNetworkState, String)] = [(.offline, "No network"),
+                                                   (.connecting, "Connecting"),
+                                                   (.restricted, "No connection through this internet")]
+        for (own, title) in titles {
+            for isPublic in [false, true] {
+                let reach = AirGroupReach(peerCount: 9, knownMembers: 9, online: 4, connected: true, isPublic: isPublic, ownNode: own)
+                XCTAssertEqual(reach.header, .ownNode(own))
+                XCTAssertEqual(reach.headerText, title, "\(own), public \(isPublic)")
+                XCTAssertEqual(reach.online, 0)
+                XCTAssertFalse(reach.connected)
+                XCTAssertEqual(reach.hint, AirComposeHint.ownNode(own))
+                XCTAssertEqual(reach.noteText, AirComposeHint.ownNode(own)?.text)
+            }
+        }
+        for own in [AirNetworkState.direct, .relay] {
+            let reach = AirGroupReach(peerCount: 9, knownMembers: 9, online: 4, connected: true, ownNode: own)
+            XCTAssertEqual(reach.headerText, "9 members, 4 online now")
+            XCTAssertEqual(reach.hint.text, "4 of 8 get it now, the rest when they come online")
+        }
+
+        use("ru")
+        XCTAssertEqual(AirGroupReach(peerCount: 9, knownMembers: 9, online: 4, connected: true, ownNode: .offline).headerText, "Нет сети")
+    }
+
+    /// KHANDAQ (UX-1, NET-01): the members while our own node is not online: nobody is online, you neither, and nobody gets
+    /// a message now, so there is no tile of Get it now; who they are and when this device last saw them stay.
+    func testOurOwnNodeNotOnlineLeavesNoMemberOnline() {
+        let you = member(0, "AZ iOS", .founder, online: true, isSelf: true, key: key(1))
+        let live = [member(1, "Amina", .user, online: true, lastSeen: 1_800_000_000, key: key(2)),
+                    member(2, "Bilal", .moderator, online: true, key: key(3))]
+        let off = AirGroupMemberCounts.make(isPublic: false, connected: true, now: 1_800_000_100, you: you, live: live, known: [],
+                                            peerCount: 3, ownNode: .connecting)
+        XCTAssertEqual(off.members.map { $0.name }.sorted(), ["AZ iOS", "Amina", "Bilal"])
+        XCTAssertEqual(off.members.filter { $0.isOnline }.map { $0.name }, [])
+        XCTAssertEqual(AirGroupRoster.reachableNow(off.members).count, 0)
+        XCTAssertEqual(off.reach.headerText, "Connecting")
+        XCTAssertEqual(off.members.first { $0.name == "Amina" }?.lastSeen, 1_800_000_000)
+
+        let on = AirGroupMemberCounts.make(isPublic: false, connected: true, now: 1_800_000_100, you: you, live: live, known: [],
+                                           peerCount: 3, ownNode: .direct)
+        XCTAssertEqual(on.members.filter { $0.isOnline }.map { $0.name }.sorted(), ["AZ iOS", "Amina", "Bilal"])
+        XCTAssertEqual(AirGroupRoster.reachableNow(on.members).map { $0.name }.sorted(), ["Amina", "Bilal"])
+        XCTAssertEqual(on.reach.headerText, "3 members, 2 online now")
     }
 
     func testEveryoneOnlineNobodyOnlineAloneAndNotConnected() {

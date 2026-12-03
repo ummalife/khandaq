@@ -198,6 +198,11 @@ private final class SendingDataSource: NSObject {
         return tox
     }
 
+    /// Our own node is online: the text goes to toxcore (UX-1, NET-01: it waits while it is not).
+    @objc func managerIsToxConnected() -> Bool {
+        return true
+    }
+
     @objc func managerGetRealmManager() -> OCTRealmManager {
         return realmManager
     }

@@ -242,6 +242,10 @@ final class AirRowCell: UITableViewCell {
                 return online > 0 ? String(localized: "air_reach_group_online", online) : String(localized: "air_reach_group_none")
             case .local:
                 return ""
+            case .ownNode:
+                // KHANDAQ (UX-1, NET-01): nothing of presence is known while our own node is not online; the band over the
+                // list says why.
+                return ""
             case .away(let seconds):
                 if seconds < 60 {
                     return String(localized: "air_reach_just_now")
@@ -689,6 +693,8 @@ final class AirSectionHeaderView: UITableViewHeaderFooterView {
                 return "live"
             case .away:
                 return "away"
+            case .chats:
+                return "chats"
             case .saved:
                 return "saved"
             case .messages:

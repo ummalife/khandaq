@@ -38,12 +38,37 @@ def run(dl: Path, keydir: Path, fetched: str = "", *args: str) -> subprocess.Com
                           capture_output=True, text=True, env=env, timeout=180)
 
 
-def fresh(tmp: Path, name: str) -> tuple[Path, Path]:
+KEY_NAME = "khandaq-release-ed25519"
+
+
+def publish(dl: Path, keydir: Path) -> None:
+    """What the repository commits: the public half of the release key, as the signer writes it."""
+    pub = (keydir / f"{KEY_NAME}.pub").read_text()
+    (dl / "KHANDAQ-RELEASE-SIGNING.pub").write_text(pub)
+    (dl / "allowed_signers").write_text(f"releases@khandaq.org {pub}")
+
+
+def fresh(tmp: Path, name: str, key_from: Path | None = None, published_from: Path | None = None,
+          with_key: bool = True) -> tuple[Path, Path]:
+    """A scratch downloads folder and signing folder. The signing folder gets the key of key_from, or
+    a throwaway one made here: the signer never makes a key (case 8), as the release machine's was
+    made once by hand. The downloads folder publishes the key of published_from, or the signing
+    folder's own, as the repository does."""
     dl = tmp / name / "downloads"
     keydir = tmp / name / "key"
     dl.mkdir(parents=True)
     keydir.mkdir(parents=True)
     (dl / "khandaq-windows-installer.exe").write_bytes(b"genuine installer bytes\n" * 64)
+    if not with_key:
+        return dl, keydir
+    if key_from is not None:
+        shutil.copy2(key_from / KEY_NAME, keydir / KEY_NAME)
+        shutil.copy2(key_from / f"{KEY_NAME}.pub", keydir / f"{KEY_NAME}.pub")
+    else:
+        subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "khandaq-signtest",
+                        "-f", str(keydir / KEY_NAME)],
+                       stdin=subprocess.DEVNULL, capture_output=True, check=True, timeout=60)
+    publish(dl, published_from if published_from is not None else keydir)
     return dl, keydir
 
 
@@ -69,9 +94,7 @@ def main() -> int:
             print("  ок: локально собранный артефакт подписывается")
 
         # --- 2. Байты пришли с сервера раздачи: подписывать нельзя.
-        dl2, keydir2 = fresh(tmp, "fetched")
-        shutil.copy2(keydir / "khandaq-release-ed25519", keydir2 / "khandaq-release-ed25519")
-        shutil.copy2(keydir / "khandaq-release-ed25519.pub", keydir2 / "khandaq-release-ed25519.pub")
+        dl2, keydir2 = fresh(tmp, "fetched", key_from=keydir)
         r = run(dl2, keydir2, fetched=" khandaq-windows-installer.exe ")
         if r.returncode == 0:
             failures.append("артефакт, ДОСТАВЛЕННЫЙ С СЕРВЕРА, был подписан релизным ключом — это "
@@ -82,9 +105,7 @@ def main() -> int:
             print("  ок: байты с сервера раздачи подписаны НЕ были")
 
         # --- 3. Локальный файл с несходящейся подписью: это инцидент, а не повод переподписать.
-        dl3, keydir3 = fresh(tmp, "tampered")
-        shutil.copy2(keydir / "khandaq-release-ed25519", keydir3 / "khandaq-release-ed25519")
-        shutil.copy2(keydir / "khandaq-release-ed25519.pub", keydir3 / "khandaq-release-ed25519.pub")
+        dl3, keydir3 = fresh(tmp, "tampered", key_from=keydir)
         # Подпись от ДРУГИХ байтов — как если бы файл подменили после подписания.
         shutil.copy2(art.with_suffix(".exe.sig"), dl3 / "khandaq-windows-installer.exe.sig")
         (dl3 / "khandaq-windows-installer.exe").write_bytes(b"tampered installer bytes\n" * 64)
@@ -106,9 +127,7 @@ def main() -> int:
         #
         # KHANDAQ (deep review 2026-08-23, RR3-08). Без этого случая тест закреплял сломанное
         # поведение: он проверял только отказы, а отказ на ЛЕГИТИМНОЙ пересборке останавливал релиз.
-        dl4, keydir4 = fresh(tmp, "rebuilt")
-        shutil.copy2(keydir / "khandaq-release-ed25519", keydir4 / "khandaq-release-ed25519")
-        shutil.copy2(keydir / "khandaq-release-ed25519.pub", keydir4 / "khandaq-release-ed25519.pub")
+        dl4, keydir4 = fresh(tmp, "rebuilt", key_from=keydir)
         (dl4 / "khandaq-windows-installer.exe").write_bytes(b"rebuilt installer bytes\n" * 64)
         # deploy-site.sh снимает соседнюю .sig при стейджинге — воспроизводим это состояние.
         r = run(dl4, keydir4)
@@ -121,7 +140,8 @@ def main() -> int:
             print("  ок: пересобранный артефакт подписывается заново")
 
         # --- 5. Ротация ключа: расхождение со ВСЕМИ старыми подписями — это и есть процедура.
-        dl5, keydir5 = fresh(tmp, "rotate")
+        # A new key made by hand, while the downloads still publish the old one.
+        dl5, keydir5 = fresh(tmp, "rotate", published_from=keydir)
         shutil.copy2(art.with_suffix(".exe.sig"), dl5 / "khandaq-windows-installer.exe.sig")
         (dl5 / "khandaq-windows-installer.exe").write_bytes(b"same bytes, new key\n" * 64)
         r = run(dl5, keydir5, "", "--rotate")
@@ -131,9 +151,7 @@ def main() -> int:
             print("  ок: --rotate переподписывает при смене ключа")
 
         # --- 6. Ротация НЕ ослабляет запрет на байты с сервера раздачи.
-        dl6, keydir6 = fresh(tmp, "rotate-fetched")
-        shutil.copy2(keydir / "khandaq-release-ed25519", keydir6 / "khandaq-release-ed25519")
-        shutil.copy2(keydir / "khandaq-release-ed25519.pub", keydir6 / "khandaq-release-ed25519.pub")
+        dl6, keydir6 = fresh(tmp, "rotate-fetched", key_from=keydir)
         r = run(dl6, keydir6, " khandaq-windows-installer.exe ", "--rotate")
         if r.returncode == 0:
             failures.append("--rotate подписал байты, доставленные с сервера раздачи — режим "
@@ -144,9 +162,7 @@ def main() -> int:
         # --- 7. KHANDAQ (0.2.66): the manifest the desktop app updates from is signed in a namespace
         # of its own, the one the app verifies. A signature over a download must not pass for one over
         # the manifest, nor the other way round, or a signed artifact could be served as a manifest.
-        dl7, keydir7 = fresh(tmp, "update-manifest")
-        shutil.copy2(keydir / "khandaq-release-ed25519", keydir7 / "khandaq-release-ed25519")
-        shutil.copy2(keydir / "khandaq-release-ed25519.pub", keydir7 / "khandaq-release-ed25519.pub")
+        dl7, keydir7 = fresh(tmp, "update-manifest", key_from=keydir)
         manifest = dl7 / "khandaq-desktop-update.json"
         manifest.write_bytes(b'{"schema": "khandaq-desktop-update/1"}\n')
         r = run(dl7, keydir7)
@@ -169,6 +185,62 @@ def main() -> int:
             failures.append("a download's signature passes as the update manifest's")
         else:
             print("  ok: the update manifest is signed in its own namespace, and no signature crosses")
+
+        # --- 8. No key on this machine: stop, and make none. The signer used to make a new key
+        # here, copy its public half over KHANDAQ-RELEASE-SIGNING.pub and sign with it: run on any
+        # machine but the release one, that silently replaced the key every app trusts.
+        failures_before = len(failures)
+        dl8, keydir8 = fresh(tmp, "no-key", with_key=False)
+        publish(dl8, keydir)
+        published = (dl8 / "KHANDAQ-RELEASE-SIGNING.pub").read_bytes()
+        allowed = (dl8 / "allowed_signers").read_bytes()
+        r = run(dl8, keydir8)
+        made = sorted(entry.name for entry in keydir8.iterdir())
+        if r.returncode == 0:
+            failures.append("with no release key the signer went on as if it had one")
+        if made:
+            failures.append(f"with no release key the signer made one: {', '.join(made)}")
+        if (dl8 / "khandaq-windows-installer.exe.sig").exists():
+            failures.append("with no release key a signature was written all the same")
+        if (dl8 / "KHANDAQ-RELEASE-SIGNING.pub").read_bytes() != published \
+                or (dl8 / "allowed_signers").read_bytes() != allowed:
+            failures.append("with no release key the published public key was replaced")
+        if r.returncode != 0 and "no release signing key" not in (r.stderr or ""):
+            failures.append("the refusal does not say that the release key is missing")
+        # A signing folder that is not there at all is not made either, --rotate or not.
+        dl8b, keydir8b = fresh(tmp, "no-key-folder", with_key=False)
+        keydir8b.rmdir()
+        r = run(dl8b, keydir8b, "", "--rotate")
+        if r.returncode == 0 or keydir8b.exists():
+            failures.append("with no signing folder the signer made one, or went on")
+        if len(failures) == failures_before:
+            print("  ok: with no release key nothing is made, signed or published")
+
+        # --- 9. A key that is not the published one: stop, unless the key is being rotated. The
+        # signer used to copy whatever key the machine held over the published one and sign with it.
+        failures_before = len(failures)
+        dl9, keydir9 = fresh(tmp, "foreign-key", published_from=keydir)
+        published = (dl9 / "KHANDAQ-RELEASE-SIGNING.pub").read_bytes()
+        allowed = (dl9 / "allowed_signers").read_bytes()
+        r = run(dl9, keydir9)
+        if r.returncode == 0:
+            failures.append("a key that is not the published release key signed without --rotate")
+        if (dl9 / "khandaq-windows-installer.exe.sig").exists():
+            failures.append("a key that is not the published one left a signature")
+        if (dl9 / "KHANDAQ-RELEASE-SIGNING.pub").read_bytes() != published \
+                or (dl9 / "allowed_signers").read_bytes() != allowed:
+            failures.append("a key that is not the published one replaced the published key")
+        if r.returncode != 0 and "not the published release key" not in (r.stderr or ""):
+            failures.append("the refusal does not say that the key is not the published one")
+        # No published key at all is the same: the machine's key would become the published one.
+        dl9b, keydir9b = fresh(tmp, "unpublished", key_from=keydir)
+        (dl9b / "KHANDAQ-RELEASE-SIGNING.pub").unlink()
+        (dl9b / "allowed_signers").unlink()
+        r = run(dl9b, keydir9b)
+        if r.returncode == 0 or (dl9b / "KHANDAQ-RELEASE-SIGNING.pub").exists():
+            failures.append("with no published key the machine's key was published without --rotate")
+        if len(failures) == failures_before:
+            print("  ok: a key that is not the published one signs nothing without --rotate")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

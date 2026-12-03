@@ -172,6 +172,9 @@ auto_test(model airlocation "" "")
 # KHANDAQ (parity 28.11.2026): where an entry cuts a long text, the phones' rule (Android #247).
 auto_test(model airlongtext "" "")
 auto_test(model airmodel "" "")
+# KHANDAQ (task 16): the tone of a key and the tile without a photo against the vectors every client reads.
+target_compile_definitions(test_airmodel PRIVATE
+  KHANDAQ_THEME_VECTORS="${CMAKE_SOURCE_DIR}/../tools/appearance/theme_vectors.json")
 auto_test(model airnetwork "" "")
 # KHANDAQ (inbox #74): the ledger of what we sent and the keys we had, which prove our old texts.
 auto_test(model airownsent "" "")

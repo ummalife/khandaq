@@ -47,18 +47,25 @@ struct ChatSearchSteps: Equatable {
     let current: Int?
     /// History the log has not loaded may hold older matches.
     let mayFindOlder: Bool
+    /// A query was typed. KHANDAQ (inbox #114): the field open and still empty, or emptied, filters nothing out and has
+    /// found nothing yet; it said Nothing found over the whole log.
+    let hasQuery: Bool
 
-    init(count: Int, current: Int?, mayFindOlder: Bool) {
-        self.count = max(0, count)
+    /// The steps of a search whose field is empty: no counter, and nowhere to step.
+    static let noQuery = ChatSearchSteps(count: 0, current: nil, mayFindOlder: false, hasQuery: false)
+
+    init(count: Int, current: Int?, mayFindOlder: Bool, hasQuery: Bool = true) {
+        self.count = hasQuery ? max(0, count) : 0
         self.current = self.count > 0 ? min(max(0, current ?? 0), self.count - 1) : nil
-        self.mayFindOlder = mayFindOlder
+        self.mayFindOlder = hasQuery && mayFindOlder
+        self.hasQuery = hasQuery
     }
 
     /// "3 of 12": the place of the current match, counted from the newest one; that nothing was found while the log
     /// shows no match and no history is left to look through.
     var counterText: String {
         guard let current = current else {
-            return mayFindOlder ? "" : String(localized: "global_search_no_results")
+            return (mayFindOlder || !hasQuery) ? "" : String(localized: "global_search_no_results")
         }
         return String(localized: "chat_search_counter_format", current + 1, count)
     }
@@ -120,6 +127,9 @@ final class ChatSearchStepper {
     private var stepped: OCTMessageAbstract?
     /// The query no message past those the log has loaded matches: up has nothing more to find for it.
     private var exhaustedQuery: String?
+    /// The query the history past the loaded messages was looked through for while the log showed no match of it, and
+    /// something there matched it: up finds it (lookThroughHistory).
+    private var olderMatchQuery: String?
     private var isRefreshPending = false
 
     init() {
@@ -135,6 +145,7 @@ final class ChatSearchStepper {
         isOpen = true
         stepped = nil
         exhaustedQuery = nil
+        olderMatchQuery = nil
         refresh()
     }
 
@@ -142,11 +153,13 @@ final class ChatSearchStepper {
         isOpen = false
         stepped = nil
         exhaustedQuery = nil
+        olderMatchQuery = nil
     }
 
     /// The query changed: the steps start again at the newest match.
     func queryChanged() {
         stepped = nil
+        olderMatchQuery = nil
         setNeedsRefresh()
     }
 
@@ -166,9 +179,18 @@ final class ChatSearchStepper {
         }
     }
 
+    /// KHANDAQ (inbox #114): nothing past the messages the log has loaded matches the query of the open search: more of
+    /// the history, loaded as the log stands at its end, shows nothing more.
+    var findsNothingOlder: Bool {
+        guard isOpen, let host = host, !host.searchQuery.isEmpty else {
+            return false
+        }
+        return exhaustedQuery == host.searchQuery
+    }
+
     var steps: ChatSearchSteps {
         guard let host = host, !host.searchQuery.isEmpty else {
-            return ChatSearchSteps(count: 0, current: nil, mayFindOlder: false)
+            return .noQuery
         }
         var current: Int?
         if let message = stepped, !message.isInvalidated {
@@ -185,7 +207,29 @@ final class ChatSearchStepper {
         guard isOpen else {
             return
         }
+        lookThroughHistory()
         bar.show(steps)
+    }
+
+    /// KHANDAQ (inbox #114): a log that shows no match of the query looks through the history it has not loaded, once
+    /// for the query, so that Nothing found is said at once when nothing there matches either. It was said only once the
+    /// log had loaded the whole history, a portion at each turn while the empty log stood at its end: seconds in a long
+    /// chat, with the log empty and nothing said.
+    private func lookThroughHistory() {
+        guard let host = host else {
+            return
+        }
+        let query = host.searchQuery
+        guard !query.isEmpty, exhaustedQuery != query, olderMatchQuery != query,
+              host.searchLoadedCount < host.searchMessages.count, host.displayableRowCount() == 0 else {
+            return
+        }
+        if ChatMessageSearch.olderMatch(in: host.searchMessages, past: host.searchLoadedCount, query: query) == nil {
+            exhaustedQuery = query
+        }
+        else {
+            olderMatchQuery = query
+        }
     }
 
     func stepOlder() {
@@ -312,7 +356,7 @@ final class ChatSearchStepperBar: UIView {
             $0.height.equalTo(0).priority(UILayoutPriority.defaultLow.rawValue - 1)
         }
 
-        show(ChatSearchSteps(count: 0, current: nil, mayFindOlder: false))
+        show(.noQuery)
     }
 
     required init?(coder aDecoder: NSCoder) {

@@ -1160,19 +1160,16 @@ extension ChatGroupController: UITableViewDataSource {
     }
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        let entry = messageEntry(atDisplayIndex: indexPath.row)
+        guard let entry = messageEntryIfPresent(atDisplayIndex: indexPath.row) else {
+            return rowGoneFromTheSource(of: tableView)
+        }
         let message = entry.message
         let dateText = timeFormatter.string(from: message.date() as Date)
         let highlight = messageSearchQuery.isEmpty ? nil : messageSearchQuery
 
         // Telegram-style: a caption text merged into its file bubble has no row of its own.
         if messageSearchQuery.isEmpty, isMergedCaptionRow(storageIndex: entry.storageIndex) {
-            let blank = UITableViewCell()
-            blank.backgroundColor = .clear
-            blank.contentView.backgroundColor = .clear
-            blank.selectionStyle = .none
-            blank.isUserInteractionEnabled = false
-            return blank
+            return PortraitChatController.emptyRow()
         }
 
         if message.groupSystemMessage {
@@ -1318,7 +1315,11 @@ extension ChatGroupController: UITableViewDelegate {
 
     /// KHANDAQ (media albums): the row stands for nothing of its own: an album's entry or a photo's draws it.
     fileprivate func isFoldedRow(_ row: Int) -> Bool {
-        return messageSearchQuery.isEmpty && isMergedCaptionRow(storageIndex: messageEntry(atDisplayIndex: row).storageIndex)
+        // KHANDAQ (TF 143032): the rows are the table's, which may be told of a change of the source a turn later.
+        guard let entry = messageEntryIfPresent(atDisplayIndex: row) else {
+            return false
+        }
+        return messageSearchQuery.isEmpty && isMergedCaptionRow(storageIndex: entry.storageIndex)
     }
 
     /// KHANDAQ (29.11.2026, the way back from a quote): the person scrolled to the newest message: nothing to go back to.
@@ -1435,7 +1436,10 @@ extension ChatGroupController: UITableViewDelegate {
     }
 
     func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
-        let entry = messageEntry(atDisplayIndex: indexPath.row)
+        // KHANDAQ (TF 143032): a row the source no longer has takes no room until the table is told (cellForRowAt).
+        guard let entry = messageEntryIfPresent(atDisplayIndex: indexPath.row) else {
+            return 0.0
+        }
         if messageSearchQuery.isEmpty, isMergedCaptionRow(storageIndex: entry.storageIndex) {
             return 0.0
         }
@@ -1607,7 +1611,10 @@ extension ChatGroupController: UITableViewDelegate {
         // KHANDAQ (#15): the table is vertically flipped to put newest at the bottom; flip each cell
         // back so its content is upright.
         cell.transform = tableView.transform
-        arrivals.show(cell, in: tableView, flipped: true, id: messageEntry(atDisplayIndex: indexPath.row).message.uniqueIdentifier)
+        guard let entry = messageEntryIfPresent(atDisplayIndex: indexPath.row) else {
+            return
+        }
+        arrivals.show(cell, in: tableView, flipped: true, id: entry.message.uniqueIdentifier)
         maybeLoadImageForCellAtPath(cell, indexPath: indexPath)
     }
 
@@ -1949,11 +1956,11 @@ private extension ChatGroupController {
 
         for cell in tableView.visibleCells {
             guard let fileCell = cell as? ChatGenericFileCell,
-                  let indexPath = tableView.indexPath(for: cell) else {
+                  let indexPath = tableView.indexPath(for: cell),
+                  let message = messageEntryIfPresent(atDisplayIndex: indexPath.row)?.message else {
                 continue
             }
 
-            let message = messageEntry(atDisplayIndex: indexPath.row).message
             guard message.uniqueIdentifier == messageId,
                   message.messageFile != nil else {
                 continue
@@ -2168,10 +2175,9 @@ private extension ChatGroupController {
 
     func maybeLoadImageForCellAtPath(_ cell: UITableViewCell, indexPath: IndexPath) {
         // KHANDAQ (media albums): the cells of an album's grid load their own pictures.
-        guard !(cell is ChatAlbumCell) else {
+        guard !(cell is ChatAlbumCell), let message = messageEntryIfPresent(atDisplayIndex: indexPath.row)?.message else {
             return
         }
-        let message = messageEntry(atDisplayIndex: indexPath.row).message
 
         guard let messageFile = message.messageFile else {
             return

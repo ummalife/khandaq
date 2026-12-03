@@ -78,9 +78,21 @@ extension ChatGroupController {
     }
 
     func messageEntry(atDisplayIndex index: Int) -> (message: OCTMessageAbstract, storageIndex: Int) {
+        return messageEntryIfPresent(atDisplayIndex: index) ?? (messages[index], index)
+    }
+
+    /// KHANDAQ (TF 143032): the entry at the row `index` as the table asks for it, nil where the source has no such row
+    /// now. `messages` is live: a write of the profile on this thread (a message deleted here, the history cleared, a
+    /// member's retraction) is in it at once, and the table hears of it on a later turn of the loop, when
+    /// handleMessagesChange reloads it. A pass of the table's layout in between asked for a row past the new end, and
+    /// Realm threw. What reads a row the table gives, rather than one of the source, reads it here.
+    func messageEntryIfPresent(atDisplayIndex index: Int) -> (message: OCTMessageAbstract, storageIndex: Int)? {
         let loadedCount = min(visibleMessages, messages.count)
+        guard index >= 0 else {
+            return nil
+        }
         guard !messageSearchQuery.isEmpty else {
-            return (messages[index], index)
+            return index < loadedCount ? (messages[index], index) : nil
         }
 
         var seen = 0
@@ -93,7 +105,7 @@ extension ChatGroupController {
             }
         }
 
-        return (messages[index], index)
+        return nil
     }
 
     func quoteText(for message: OCTMessageAbstract) -> String? {

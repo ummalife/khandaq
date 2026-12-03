@@ -49,4 +49,26 @@
     <string name="air_file_their_limit_format">يقبل Khandaq لديهم ملفات حتى %1$s.</string>
     <!-- Task 14 (docs/LARGE-FILES.md section 3): the group text, in the sender's language, for a member whose Khandaq drops the offer of a file over 200 MB; a new member hides it -->
     <string name="air_file_update_notice_format">%1$s (%2$s): حدّث Khandaq لتحصل على هذا الملف.</string>
+    <!-- Task 14 (docs/LARGE-FILES.md sections 6 and 7): a file under way, once it has a time left: done of size, speed, time left -->
+    <string name="air_file_progress_format">%1$s من %2$s، %3$s/ث، المتبقي %4$s</string>
+    <string name="air_file_eta_less_than_minute">أقل من دقيقة</string>
+    <plurals name="air_file_eta_minutes">
+        <item quantity="zero">%1$d دقيقة</item>
+        <item quantity="one">%1$d دقيقة</item>
+        <item quantity="two">%1$d دقيقتان</item>
+        <item quantity="few">%1$d دقائق</item>
+        <item quantity="many">%1$d دقيقة</item>
+        <item quantity="other">%1$d دقيقة</item>
+    </plurals>
+    <plurals name="air_file_eta_hours">
+        <item quantity="zero">%1$d ساعة</item>
+        <item quantity="one">%1$d ساعة</item>
+        <item quantity="two">%1$d ساعتان</item>
+        <item quantity="few">%1$d ساعات</item>
+        <item quantity="many">%1$d ساعة</item>
+        <item quantity="other">%1$d ساعة</item>
+    </plurals>
+    <!-- Hours, then minutes: "1 h 30 min" -->
+    <string name="air_file_eta_hours_minutes_format">%1$s و%2$s</string>
+    <string name="air_file_eta_more_than_day">أكثر من يوم</string>
 </resources>

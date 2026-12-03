@@ -366,6 +366,8 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     private boolean keyboardUp = false;
     private boolean replyActive = false;
     private boolean editActive = false;
+    /** KHANDAQ (UX-1, NET-01): whether our own node was online when the dossier was last filled. */
+    private boolean dossierNodeOnline = true;
 
     private final AtomicBoolean readScheduled = new AtomicBoolean(false);
     /** AirRepository calls it on whatever thread changed something; it only schedules a read. */
@@ -991,6 +993,12 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         }
         if (same)
         {
+            // KHANDAQ (UX-1, NET-01): our own node is in no snapshot: the open dossier follows it all the same.
+            if (dossier != null && dossier.isOpen()
+                && AirConversationModel.nodeOnline(AirNetworkActivity.stateNow()) != dossierNodeOnline)
+            {
+                dossier.bind(dossierContent(next));
+            }
             return;
         }
         boolean reloaded = false;
@@ -2442,7 +2450,12 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     {
         final long now = System.currentTimeMillis();
         final String shortName = AirConversationModel.shortName(s.name);
-        final AirConversationModel.LinkState link = AirConversationModel.LinkState.of(s.reach);
+        // KHANDAQ (UX-1, NET-01): as the header, the dossier shows no link and nobody online now while our own node is
+        // not online (head-and-field, "Our own node is off or connecting").
+        final AirModel.NetworkState own = AirNetworkActivity.stateNow();
+        dossierNodeOnline = AirConversationModel.nodeOnline(own);
+        final AirModel.Reach reach = s.reach.known(own);
+        final AirConversationModel.LinkState link = AirConversationModel.LinkState.of(reach);
         final String linkText;
         switch (link)
         {
@@ -2466,7 +2479,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             }
             statusLines.append(s.status);
         }
-        final boolean live = s.reach.isLive();
+        final boolean live = reach.isLive();
         final AirConversationModel.DayStrip dayStrip = AirConversationModel.DayStrip.make(s.hours, now,
                                                                                           TimeZone.getDefault());
         final int[] best = AirConversationModel.bestHours(s.hours, now, TimeZone.getDefault());

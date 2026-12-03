@@ -500,3 +500,17 @@ release. Nothing is listed as tested without a run.
   one by one; twelve mutants that do not look at our node, each killed. Not used by hand: no phone, no VoiceOver.
   Android and the desktop do not yet take presence from the dossier, the rows and the sections of the chat list, nor
   wait for a group's members to confirm.
+- NET-01 on Android, the chat list and a person's dossier while our own node is off, connecting or on a restricted
+  network (UX-1, 3 December; head-and-field, "Our own node is off or connecting"; the rule of iOS above): a row of the
+  chat list said "online" or "6 online" under "No network" for as long as toxcore kept the link or the group's members,
+  and the sections by presence stood as they were. A row says nothing of presence now, and the sections by presence
+  give way to one section, Chats, under the word of the tab of the chats, in the usual order; the pinned chats, the
+  requests and Saved Messages stand as they are. The list reads our node once, for its line of our node and its rows
+  alike. A person's dossier shows no link and nobody online now, and follows our node while it is open. What a row
+  counts in transit and the mark of its last message stay as the conversation shows them, and a person's Send is not
+  changed: iOS and the desktop keep a person's text on the device while our node is not online, Android gives it to
+  toxcore as before. Checked by the unit tests on the JVM, run twice: the rules, with the cases of iOS (AirModelTest),
+  and the words of a row and the wiring of the list, its headings and the dossier (AirOwnNodeListTest); nine mutants
+  that do not look at our node, each killed; the whole suite once. Not used by hand: no emulator, no phone, no
+  TalkBack. Not changed yet: the dossier of a group still counts its members online; it follows task 17, which takes
+  "Get it now" out of it.

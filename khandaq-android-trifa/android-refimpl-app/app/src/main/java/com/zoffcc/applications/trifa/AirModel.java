@@ -119,6 +119,16 @@ final class AirModel
             final NetworkState state = from(toxConnection, networkReachable, defaultNetworkLost);
             return (state == CONNECTING && restricted) ? RESTRICTED : state;
         }
+
+        /**
+         * KHANDAQ (UX-1, NET-01): our own node is online, directly or through a relay. Off, connecting and a restricted
+         * network are not: nothing leaves this device then, and nothing of the others' presence is known (head-and-field,
+         * "Our own node is off or connecting"). The isOnline of iOS (AirNetworkState).
+         */
+        boolean isOnline()
+        {
+            return this == DIRECT || this == RELAY;
+        }
     }
 
     static final int TOX_CONNECTION_NONE = 0;
@@ -149,7 +159,13 @@ final class AirModel
             /** A group and how many of its members are online; zero when nobody is or it is offline. */
             GROUP,
             /** Saved messages: never sent anywhere. */
-            LOCAL
+            LOCAL,
+            /**
+             * KHANDAQ (UX-1, NET-01): our own node is not online (head-and-field, "Our own node is off or connecting"):
+             * nothing of the person's or the group's presence is known until it is back. A row of the list says nothing
+             * of presence; the header says the state of our node in the words of the Network screen.
+             */
+            OWN_NODE
         }
 
         static final Reach DIRECT = new Reach(Kind.DIRECT, 0L, 0);
@@ -157,6 +173,7 @@ final class AirModel
         static final Reach PENDING = new Reach(Kind.PENDING, 0L, 0);
         static final Reach CONNECTING = new Reach(Kind.CONNECTING, 0L, 0);
         static final Reach LOCAL = new Reach(Kind.LOCAL, 0L, 0);
+        static final Reach OWN_NODE = new Reach(Kind.OWN_NODE, 0L, 0);
         /** Away for as long as anyone can tell: a removed contact, or one never seen with a date. */
         static final Reach AWAY_LONG_AGO = new Reach(Kind.AWAY, Long.MAX_VALUE, 0);
 
@@ -194,6 +211,21 @@ final class AirModel
                 default:
                     return false;
             }
+        }
+
+        /**
+         * KHANDAQ (UX-1, NET-01): the reach as this device knows it while our own node is {@code ownNode}: itself while
+         * our node is online (or its state is not known); otherwise presence is not known ({@link #OWN_NODE}), whatever
+         * toxcore still counts. toxcore keeps a link, and the members of a group, for a while after the network goes.
+         * Saved Messages and a request not answered yet are not presence and stay. The known(ownNode:) of iOS.
+         */
+        Reach known(final NetworkState ownNode)
+        {
+            if (ownNode == null || ownNode.isOnline() || kind == Kind.LOCAL || kind == Kind.PENDING)
+            {
+                return this;
+            }
+            return OWN_NODE;
         }
 
         /**
@@ -494,6 +526,15 @@ final class AirModel
 
         SectionKind section()
         {
+            return section(true);
+        }
+
+        /**
+         * KHANDAQ (UX-1, NET-01): {@code byPresence} false while our own node is not online: the rows that went by
+         * presence go in one section, Chats, in the usual order; the pinned and Saved Messages keep theirs.
+         */
+        SectionKind section(final boolean byPresence)
+        {
             if (pinned)
             {
                 return SectionKind.PINNED;
@@ -502,7 +543,27 @@ final class AirModel
             {
                 return SectionKind.SAVED;
             }
+            if (!byPresence)
+            {
+                return SectionKind.CHATS;
+            }
             return reach.isLive() ? SectionKind.LIVE : SectionKind.AWAY;
+        }
+
+        /**
+         * KHANDAQ (UX-1, NET-01): the row as this device shows it while our own node is {@code ownNode}: its reach as
+         * known then ({@link Reach#known}). What it counts in transit and the mark of the last message stay as the
+         * conversation shows them.
+         */
+        Entry known(final NetworkState ownNode)
+        {
+            final Reach shown = reach.known(ownNode);
+            if (shown.equals(reach))
+            {
+                return this;
+            }
+            return new Entry(id, kind, title, shown, preview, previewStyle, lastDelivery, timeText, activity,
+                             transitCount, unreadCount, isFavorite, photoKey, tone, pinRank);
         }
 
         @Override
@@ -684,13 +745,18 @@ final class AirModel
         REQUESTS("requests"),
         LIVE("live"),
         AWAY("away"),
+        /**
+         * KHANDAQ (UX-1, NET-01): every conversation not pinned while our own node is not online, when nothing of
+         * presence is known: one section in place of live and away.
+         */
+        CHATS("chats"),
         /** Saved Messages once the person unpinned it. */
         SAVED("saved"),
         MESSAGES("messages");
 
         /** The order sections stand in, top to bottom; ListBuilder.build follows it. */
         static final List<SectionKind> ORDER = Collections.unmodifiableList(
-                java.util.Arrays.asList(PINNED, REQUESTS, LIVE, AWAY, SAVED, MESSAGES));
+                java.util.Arrays.asList(PINNED, REQUESTS, LIVE, AWAY, CHATS, SAVED, MESSAGES));
 
         final String accessibilityName;
 
@@ -931,6 +997,18 @@ final class AirModel
         static Snapshot build(final List<Entry> entries, final List<Request> requests,
                               final List<MessageHit> messageHits, final Filter filter, final String query)
         {
+            return build(entries, requests, messageHits, filter, query, NetworkState.DIRECT);
+        }
+
+        /**
+         * KHANDAQ (UX-1, NET-01): {@code ownNode}, our own node; while it is not online the rows go in one section,
+         * Chats, not by presence, whatever their reach still reads: the list asks our node, not the rows.
+         */
+        static Snapshot build(final List<Entry> entries, final List<Request> requests,
+                              final List<MessageHit> messageHits, final Filter filter, final String query,
+                              final NetworkState ownNode)
+        {
+            final boolean byPresence = ownNode == null || ownNode.isOnline();
             int transit = 0;
             for (final Entry entry : entries)
             {
@@ -986,7 +1064,7 @@ final class AirModel
                         final List<Entry> inSection = new ArrayList<>();
                         for (final Entry entry : visible)
                         {
-                            if (entry.section() == kind)
+                            if (entry.section(byPresence) == kind)
                             {
                                 inSection.add(entry);
                             }

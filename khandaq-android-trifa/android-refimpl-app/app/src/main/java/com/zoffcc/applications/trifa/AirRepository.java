@@ -619,6 +619,16 @@ final class AirRepository
 
         entries.add(savedEntry(context));
         pinEntries(context, entries, sources);
+        // KHANDAQ (UX-1, NET-01): our own node, read once for the whole list. While it is not online nothing of the
+        // others' presence is known: a row says nothing of it (head-and-field, "Our own node is off or connecting").
+        final AirModel.NetworkState network = AirModel.NetworkState.from(TRIFAGlobals.global_self_connection_status,
+                                                                         TRIFAGlobals.HAVE_INTERNET_CONNECTIVITY,
+                                                                         NetworkConnectivityMonitor.defaultNetworkLost(),
+                                                                         RestrictedNetworkMode.MODE.restricted());
+        for (int i = 0; i < entries.size(); i++)
+        {
+            entries.set(i, entries.get(i).known(network));
+        }
 
         // A request from someone who is a contact by now (accepted here or on another path) is answered.
         AirRequestStore.forget(friendKeys);
@@ -655,12 +665,7 @@ final class AirRepository
 
         // KHANDAQ (docs/NAMES.md §7): our own name through the same display path as any other, cleaned.
         final String name = NameRules.sanitizeIncomingName(TRIFAGlobals.global_my_name);
-        return new Data(entries, requests,
-                        AirModel.NetworkState.from(TRIFAGlobals.global_self_connection_status,
-                                                   TRIFAGlobals.HAVE_INTERNET_CONNECTIVITY,
-                                                   NetworkConnectivityMonitor.defaultNetworkLost(),
-                                                   RestrictedNetworkMode.MODE.restricted()),
-                        name, ProfileTabAvatarHelper.ownPhoto(), photos, sources, true);
+        return new Data(entries, requests, network, name, ProfileTabAvatarHelper.ownPhoto(), photos, sources, true);
     }
 
     /**

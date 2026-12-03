@@ -302,6 +302,9 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
                     return R.string.air_section_live;
                 case AWAY:
                     return R.string.air_section_away;
+                case CHATS:
+                    // KHANDAQ (UX-1, NET-01): our own node is not online, and the rows stand in one section.
+                    return R.string.tab_chats;
                 case SAVED:
                     return R.string.air_section_saved;
                 case MESSAGES:

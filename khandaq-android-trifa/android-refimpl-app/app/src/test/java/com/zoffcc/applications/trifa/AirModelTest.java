@@ -81,6 +81,117 @@ public class AirModelTest
         assertEquals(10, snapshot.itemCount());
     }
 
+    // ---- our own node (UX-1, NET-01) ----
+
+    /**
+     * KHANDAQ (UX-1, NET-01): while our own node is not online (no network, connecting, a restricted network) nothing
+     * of presence is known: a person and a group read as not online whatever toxcore still counts. Saved Messages and a
+     * request not answered yet are not presence and stay; with our node online every reach is as it was. The cases of
+     * iOS (AirListModelTests.testOurOwnNodeNotOnlineTakesThePresenceOfEveryRow).
+     */
+    @Test
+    public void our_own_node_not_online_takes_the_presence_of_every_row()
+    {
+        assertEquals(Arrays.asList(true, true, false, false, false),
+                     Arrays.asList(NetworkState.DIRECT.isOnline(), NetworkState.RELAY.isOnline(),
+                                   NetworkState.CONNECTING.isOnline(), NetworkState.RESTRICTED.isOnline(),
+                                   NetworkState.OFFLINE.isOnline()));
+        final List<Reach> presence = Arrays.asList(Reach.DIRECT, Reach.RELAY, Reach.CONNECTING, Reach.away(60),
+                                                   Reach.group(3), Reach.group(0));
+        for (final NetworkState own : Arrays.asList(NetworkState.OFFLINE, NetworkState.CONNECTING,
+                                                    NetworkState.RESTRICTED))
+        {
+            for (final Reach reach : presence)
+            {
+                final Reach known = reach.known(own);
+                assertEquals(reach + " with our node " + own, Reach.OWN_NODE, known);
+                assertFalse(reach + " with our node " + own, known.isLive());
+            }
+            assertSame(Reach.LOCAL, Reach.LOCAL.known(own));
+            assertSame(Reach.PENDING, Reach.PENDING.known(own));
+        }
+        for (final NetworkState own : Arrays.asList(NetworkState.DIRECT, NetworkState.RELAY, null))
+        {
+            for (final Reach reach : presence)
+            {
+                assertSame(reach + " with our node " + own, reach, reach.known(own));
+            }
+            assertSame(Reach.LOCAL, Reach.LOCAL.known(own));
+            assertSame(Reach.PENDING, Reach.PENDING.known(own));
+        }
+
+        // A row keeps what it counts in transit, the mark of its last message and its place among the pinned.
+        final Entry row = entry("live", "Amina", EntryKind.DIRECT, Reach.DIRECT, 300, 2, true).withPin(1);
+        final Entry known = row.known(NetworkState.OFFLINE);
+        assertEquals(Reach.OWN_NODE, known.reach);
+        assertEquals(2, known.transitCount);
+        assertEquals(1, known.pinRank);
+        assertTrue(known.isFavorite);
+        assertSame(row, row.known(NetworkState.DIRECT));
+    }
+
+    /**
+     * KHANDAQ (UX-1, NET-01): the list while our own node is not online: no sections by presence. Every conversation not
+     * pinned stands in one section, Chats, in the usual order (the newest first); the pinned, the requests and Saved
+     * Messages unpinned keep their places. The sections by presence come back at once with our node.
+     */
+    @Test
+    public void the_list_is_one_section_of_chats_while_our_own_node_is_not_online()
+    {
+        final List<Entry> entries = Arrays.asList(
+                entry("away-old", Reach.away(7200), 10),
+                entry("live-new", Reach.DIRECT, 300),
+                entry("relay", Reach.RELAY, 200),
+                entry("group-live", EntryKind.GROUP, Reach.group(2), 100),
+                entry("group-empty", EntryKind.GROUP, Reach.group(0), 50),
+                entry("linking", Reach.CONNECTING, 20),
+                entry("pending", Reach.PENDING, 0),
+                pinnedChat("pinned", Reach.DIRECT, 400, 1),
+                unpinnedSaved());
+        final List<Request> requests = Arrays.asList(request("older", 1), request("newer", 2));
+
+        for (final NetworkState own : Arrays.asList(NetworkState.OFFLINE, NetworkState.CONNECTING,
+                                                    NetworkState.RESTRICTED))
+        {
+            final List<Entry> known = new ArrayList<>();
+            for (final Entry entry : entries)
+            {
+                known.add(entry.known(own));
+            }
+            final Snapshot snapshot = ListBuilder.build(known, requests, Collections.<MessageHit>emptyList(),
+                                                        Filter.ALL, "", own);
+            assertEquals(own.toString(), Arrays.asList(SectionKind.PINNED, SectionKind.REQUESTS, SectionKind.CHATS,
+                                                       SectionKind.SAVED), kinds(snapshot));
+            assertEquals(Collections.singletonList("pinned"), ids(snapshot, SectionKind.PINNED));
+            assertEquals(Arrays.asList("NEWER", "OLDER"), ids(snapshot, SectionKind.REQUESTS));
+            assertEquals(own.toString(), Arrays.asList("live-new", "relay", "group-live", "group-empty", "linking",
+                                                       "away-old", "pending"), ids(snapshot, SectionKind.CHATS));
+            assertEquals(Collections.singletonList("saved"), ids(snapshot, SectionKind.SAVED));
+            // A request not answered yet keeps its filter.
+            assertEquals(Collections.singletonList("pending"),
+                         ids(ListBuilder.build(known, requests, Collections.<MessageHit>emptyList(), Filter.REQUESTS,
+                                               "", own), SectionKind.CHATS));
+        }
+
+        // Rows whose reach still reads live go there too: the list asks our node, not the rows.
+        final Snapshot stale = ListBuilder.build(entries, Collections.<Request>emptyList(),
+                                                 Collections.<MessageHit>emptyList(), Filter.ALL, "",
+                                                 NetworkState.OFFLINE);
+        assertEquals(Arrays.asList(SectionKind.PINNED, SectionKind.CHATS, SectionKind.SAVED), kinds(stale));
+
+        final Snapshot back = ListBuilder.build(entries, requests, Collections.<MessageHit>emptyList(), Filter.ALL,
+                                                "", NetworkState.DIRECT);
+        assertEquals(Arrays.asList(SectionKind.PINNED, SectionKind.REQUESTS, SectionKind.LIVE, SectionKind.AWAY,
+                                   SectionKind.SAVED), kinds(back));
+        assertEquals(Arrays.asList("live-new", "relay", "group-live"), ids(back, SectionKind.LIVE));
+        assertEquals(kinds(back), kinds(build(entries, requests, Filter.ALL, "")));
+
+        assertTrue(SectionKind.CHATS.hasHeading());
+        assertEquals("chats", SectionKind.CHATS.accessibilityName);
+        assertEquals(Arrays.asList(SectionKind.PINNED, SectionKind.REQUESTS, SectionKind.LIVE, SectionKind.AWAY,
+                                   SectionKind.CHATS, SectionKind.SAVED, SectionKind.MESSAGES), SectionKind.ORDER);
+    }
+
     @Test
     public void contacts_without_a_conversation_come_last_by_name()
     {
@@ -624,8 +735,9 @@ public class AirModelTest
         final Snapshot snapshot = build(Arrays.asList(entry("live", Reach.DIRECT, 300), community(false, 1)),
                                         Collections.singletonList(request("asking", 1)), Filter.ALL, "");
         assertEquals(Arrays.asList(SectionKind.PINNED, SectionKind.REQUESTS, SectionKind.LIVE), kinds(snapshot));
+        // KHANDAQ (UX-1, NET-01): Chats in place of live and away while our own node is not online.
         assertEquals(Arrays.asList(SectionKind.PINNED, SectionKind.REQUESTS, SectionKind.LIVE, SectionKind.AWAY,
-                                   SectionKind.SAVED, SectionKind.MESSAGES), SectionKind.ORDER);
+                                   SectionKind.CHATS, SectionKind.SAVED, SectionKind.MESSAGES), SectionKind.ORDER);
         assertEquals(Row.Type.ENTRY, snapshot.rows.get(0).type);
         assertEquals(Row.Type.REQUEST, snapshot.rows.get(1).type);
     }

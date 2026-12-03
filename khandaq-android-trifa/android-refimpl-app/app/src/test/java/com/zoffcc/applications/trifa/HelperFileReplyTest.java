@@ -352,8 +352,12 @@ public class HelperFileReplyTest
         // The bar's reply goes on our row as it is made, on every way a file is sent.
         assertEquals(2, count(code("trifa/MessageListActivity.java"),
                               "m.reply_header = HelperFileReply.takeForDirectFile(m.tox_friendpubkey);"));
-        assertEquals(1, count(code("trifa/FavoritesChatHelper.java"),
-                              "m.reply_header = HelperFileReply.takeForDirectFile(CHAT_ID);"));
+        // KHANDAQ (task 14): Saved Messages takes it once its copy is there, or, for a file picked there and copied off
+        // the main thread (sendPickedFile), as the send is made; the row gets the one taken.
+        final String saved = code("trifa/FavoritesChatHelper.java");
+        assertEquals(1, count(saved, "m.reply_header = reply;"));
+        assertEquals(1, count(saved, "() -> HelperFileReply.takeForDirectFile(CHAT_ID));"));
+        assertEquals(1, count(saved, "final String reply = HelperFileReply.takeForDirectFile(CHAT_ID);"));
         assertEquals(1, count(code("trifa/GroupMessageListActivity.java"),
                               "m.reply_header = (reply == null) ? null : reply.take();"));
     }

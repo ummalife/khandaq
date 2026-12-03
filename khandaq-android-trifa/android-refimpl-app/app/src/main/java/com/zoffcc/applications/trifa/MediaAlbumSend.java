@@ -189,6 +189,16 @@ final class MediaAlbumSend
         }
     }
 
+    /**
+     * KHANDAQ (task 14): the item this thread writes now ({id, name}), or null, for a write that goes on on another
+     * thread ({@link #writing} there): a copy into Saved Messages off the main thread (SavedMessagesCopy).
+     */
+    static String[] writingItem()
+    {
+        final String[] item = WRITING.get();
+        return (item == null) ? null : item.clone();
+    }
+
     /** The tagged id of the row this thread writes now, or null. */
     static String writingItemId()
     {

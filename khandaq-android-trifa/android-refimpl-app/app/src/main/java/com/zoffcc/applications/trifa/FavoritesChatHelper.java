@@ -26,6 +26,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.Supplier;
 
 import static com.zoffcc.applications.trifa.CombinedFriendsAndConferences.COMBINED_IS_FAVORITES;
 import static com.zoffcc.applications.trifa.HelperFiletransfer.buildOutgoingFileMessageText;
@@ -37,6 +38,7 @@ import static com.zoffcc.applications.trifa.HelperGeneric.logI;
 import static com.zoffcc.applications.trifa.HelperGeneric.normalize_chat_input_text;
 import static com.zoffcc.applications.trifa.HelperMessage.insert_into_message_db;
 import static com.zoffcc.applications.trifa.MainActivity.friend_list_fragment;
+import static com.zoffcc.applications.trifa.MainActivity.SD_CARD_FILES_OUTGOING_WRAPPER_DIR;
 import static com.zoffcc.applications.trifa.MainActivity.SD_CARD_TMP_DIR;
 import static com.zoffcc.applications.trifa.MainActivity.VFS_ENCRYPT;
 import static com.zoffcc.applications.trifa.MainActivity.tox_friend_delete;
@@ -56,6 +58,13 @@ final class FavoritesChatHelper
 {
     private static final String TAG = "FavoritesChatHelper";
     static final String CHAT_ID = "__KHANDAQ_FAVORITES__";
+    /** KHANDAQ (task 14): a file refused for its size or for room, which checkSize says when it is asked to. */
+    private static final long REFUSED_WITH_REASON = -2L;
+    /**
+     * KHANDAQ (task 14): the refusals this thread said (checkedSize), so that the summary of a forward to Saved
+     * Messages does not say them a second time. Per thread: the copies of a forward run on SavedMessagesCopy's.
+     */
+    private static final ThreadLocal<int[]> REFUSALS_SAID = ThreadLocal.withInitial(() -> new int[1]);
 
     private static final String PREF_SELF_MIGRATED = "favorites_self_contact_migrated_v1";
 
@@ -307,7 +316,70 @@ final class FavoritesChatHelper
      * (sharing into Saved Messages), so a file over the limit is not said twice.
      */
     static long sendLocalOutgoingFile(final Context context, final String filepath, final String filename,
-                                      long fileSize, final boolean updateMessageView, final boolean sayRefusal)
+                                      final long fileSize, final boolean updateMessageView, final boolean sayRefusal)
+    {
+        final long size = checkedSize(context, filepath, filename, fileSize, sayRefusal);
+        if (size < 1L)
+        {
+            return -1L;
+        }
+        return copyAndWrite(context, filepath, filename, size, updateMessageView,
+                            () -> HelperFileReply.takeForDirectFile(CHAT_ID));
+    }
+
+    /**
+     * KHANDAQ (task 14, docs/LARGE-FILES.md section 4): {@link #sendLocalOutgoingFile} for a file the person picked and
+     * sent in Saved Messages. On the main thread the checks stay here, so a refusal is said at once, and the copy with
+     * its row goes to SavedMessagesCopy, with the reply the send took and the item of an album it was written for
+     * (MediaAlbumSend.writing): 0 then, and the row comes once the copy is complete. A copy that fails says so in the
+     * words of a share to Saved Messages. Off the main thread it is {@link #sendLocalOutgoingFile}.
+     */
+    static long sendPickedFile(final Context context, final String filepath, final String filename,
+                               final long fileSize, final boolean updateMessageView)
+    {
+        if (!SavedMessagesCopy.onMainThread())
+        {
+            return sendLocalOutgoingFile(context, filepath, filename, fileSize, updateMessageView, true);
+        }
+        final long size = checkedSize(context, filepath, filename, fileSize, true);
+        if (size < 1L)
+        {
+            return -1L;
+        }
+        final String reply = HelperFileReply.takeForDirectFile(CHAT_ID);
+        final String[] item = MediaAlbumSend.writingItem();
+        final Context app = context.getApplicationContext();
+        SavedMessagesCopy.start(
+                () -> MediaAlbumSend.writing(item, () -> copyAndWrite(app, filepath, filename, size, updateMessageView,
+                                                                      () -> reply)),
+                () -> AirComposerNotice.say(app.getString(R.string.share_saving_to_favorites), false),
+                rowId -> {
+                    if (rowId <= 0L)
+                    {
+                        AirComposerNotice.say(copyFailedWords(app, 1, 1), true);
+                    }
+                });
+        return 0L;
+    }
+
+    /**
+     * The size of a file that may be kept here, or -1 when it may not: no profile, no name, a size nobody knows, over
+     * the limit, or (task 14, section 2) no room for its copy; {@code sayRefusal} says the last two.
+     */
+    private static long checkedSize(final Context context, final String filepath, final String filename,
+                                    final long fileSize, final boolean sayRefusal)
+    {
+        final long size = checkSize(context, filepath, filename, fileSize, sayRefusal);
+        if ((size == REFUSED_WITH_REASON) && sayRefusal)
+        {
+            REFUSALS_SAID.get()[0]++;
+        }
+        return Math.max(-1L, size);
+    }
+
+    /** As {@link #checkedSize}, {@link #REFUSED_WITH_REASON} for a refusal for size or room. */
+    private static long checkSize(final Context context, final String filepath, final String filename,
+                                  final long fileSize, final boolean sayRefusal)
     {
         if ((orma == null) || (context == null) || TextUtils.isEmpty(filename))
         {
@@ -315,35 +387,42 @@ final class FavoritesChatHelper
             return -1L;
         }
 
-        if (fileSize < 1L)
-        {
-            fileSize = resolveSourceFileSize(context, filepath, filename);
-        }
-        if (fileSize < 1L)
+        final long size = (fileSize < 1L) ? resolveSourceFileSize(context, filepath, filename) : fileSize;
+        if (size < 1L)
         {
             logI(TAG, "sendLocalOutgoingFile:unknown size path=" + filepath + " name=" + filename);
             return -1L;
         }
 
-        if (fileSize > FT_OUTGOING_FILESIZE_FRIEND_MAX_TOTAL)
+        if (size > FT_OUTGOING_FILESIZE_FRIEND_MAX_TOTAL)
         {
             if (sayRefusal)
             {
                 // Task 14: the name, the size and the limit on a sheet, as for a file sent to a person.
-                OutgoingFileLimit.tellOne(context, filename, fileSize, false);
+                OutgoingFileLimit.tellOne(context, filename, size, false);
             }
-            return -1L;
+            return REFUSED_WITH_REASON;
         }
+        final String outgoing = SD_CARD_FILES_OUTGOING_WRAPPER_DIR;
+        final boolean noRoom = sayRefusal
+                               ? OutgoingFileLimit.tellIfNoSpace(context, filename, size, outgoing, false)
+                               : OutgoingFileLimit.noSpace(size, OutgoingFileLimit.freeBytes(outgoing));
+        return noRoom ? REFUSED_WITH_REASON : size;
+    }
 
+    /** The copy into the outgoing folder and its row, with the reply {@code reply} gives once the copy is there. */
+    private static long copyAndWrite(final Context context, final String filepath, final String filename,
+                                     final long size, final boolean updateMessageView, final Supplier<String> reply)
+    {
         final MessageListActivity.outgoing_file_wrapped wrapped =
-                copy_outgoing_file_to_sdcard_dir(filepath, filename, fileSize);
+                copy_outgoing_file_to_sdcard_dir(filepath, filename, size);
         if (wrapped == null)
         {
             logI(TAG, "sendLocalOutgoingFile:copy failed path=" + filepath + " name=" + filename);
             return -1L;
         }
 
-        final long rowId = insertLocalOutgoingFileMessage(context, wrapped, updateMessageView);
+        final long rowId = insertLocalOutgoingFileMessage(context, wrapped, updateMessageView, reply.get());
         logI(TAG, "sendLocalOutgoingFile:done rowId=" + rowId + " file=" + wrapped.filename_wrapped
                 + " bytes=" + wrapped.file_size_wrapped);
         return rowId;
@@ -351,7 +430,7 @@ final class FavoritesChatHelper
 
     private static long insertLocalOutgoingFileMessage(final Context context,
                                                        final MessageListActivity.outgoing_file_wrapped wrapped,
-                                                       final boolean updateMessageView)
+                                                       final boolean updateMessageView, @Nullable final String reply)
     {
         final java.io.File storedFile = new java.io.File(wrapped.filepath_wrapped, wrapped.filename_wrapped);
         final String fullPath = storedFile.getAbsolutePath();
@@ -400,7 +479,7 @@ final class FavoritesChatHelper
         m.msg_id_hash = "";
         m.raw_msgv2_bytes = "";
         // KHANDAQ (owner, 28.11): a file kept here with the reply bar open answers what the bar quotes, as one sent.
-        m.reply_header = HelperFileReply.takeForDirectFile(CHAT_ID);
+        m.reply_header = reply;
         // KHANDAQ (owner task 4): an album's item kept here takes its tagged id (MediaAlbumSend.writing).
         if (MediaAlbumSend.writingItemId() != null)
         {
@@ -555,7 +634,8 @@ final class FavoritesChatHelper
 
         final String nobody = context.getString(R.string.chat_forwarded_noname);
         final StringBuilder sb = new StringBuilder();
-        int forwardedFiles = 0;
+        // KHANDAQ (task 14, docs/LARGE-FILES.md section 4): the files are copied off the main thread, after the loop.
+        final List<Object> files = new ArrayList<>();
         final boolean refreshUi = shouldRefreshFavoritesMessageView();
         final Iterator<Long> it = sorted.iterator();
         while (it.hasNext())
@@ -568,10 +648,7 @@ final class FavoritesChatHelper
                     final Message message = orma.selectFromMessage().idEq(id).get(0);
                     if (message.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
                     {
-                        if (forwardDirectMessageFileToFavorites(context, message, refreshUi))
-                        {
-                            forwardedFiles++;
-                        }
+                        files.add(message);
                         continue;
                     }
                     final ForwardRow row = directRow(message);
@@ -582,10 +659,7 @@ final class FavoritesChatHelper
                     final GroupMessage groupMessage = orma.selectFromGroupMessage().idEq(id).get(0);
                     if (groupMessage.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
                     {
-                        if (forwardGroupMessageFileToFavorites(context, groupMessage, refreshUi))
-                        {
-                            forwardedFiles++;
-                        }
+                        files.add(groupMessage);
                         continue;
                     }
                     // KHANDAQ (owner, 30.11.2026): a service line goes as it is shown, not as it is stored (groupRow).
@@ -598,21 +672,69 @@ final class FavoritesChatHelper
             }
         }
 
-        // KHANDAQ (sounds, 29.11): a forward of many messages at once is one send: message_out, once.
-        if ((sb.length() > 0) || (forwardedFiles > 0))
+        final String text = sb.toString();
+        if (files.isEmpty())
         {
-            KhandaqSounds.messageSent();
+            forwarded(context, text, 0, 0, 0);
         }
-        if (sb.length() > 0)
+        else
         {
-            forwardTextToFavorites(context, sb.toString());
-        }
-        else if (forwardedFiles > 0)
-        {
-            display_toast(context.getString(R.string.forward_to_favorites_done), false, 300);
+            // The text goes after the files, as before: once they are copied, on the main thread.
+            final Context app = context.getApplicationContext();
+            // A file over the limit or without room is said with its reason as it is refused: the summary leaves it
+            // out.
+            final int[] refusalsSaid = {0};
+            SavedMessagesCopy.start(() -> {
+                long saved = 0L;
+                for (final Object row : files)
+                {
+                    final int saidBefore = REFUSALS_SAID.get()[0];
+                    final boolean done = (row instanceof Message)
+                                         ? forwardDirectMessageFileToFavorites(app, (Message) row, refreshUi)
+                                         : forwardGroupMessageFileToFavorites(app, (GroupMessage) row, refreshUi);
+                    saved += done ? 1L : 0L;
+                    refusalsSaid[0] += (!done && (REFUSALS_SAID.get()[0] > saidBefore)) ? 1 : 0;
+                }
+                return saved;
+            }, () -> AirComposerNotice.say(app.getString(R.string.share_saving_to_favorites), false),
+                                    saved -> forwarded(app, text, (int) Math.max(0L, saved),
+                                                       files.size() - refusalsSaid[0], files.size()));
         }
 
         ids.clear();
+    }
+
+    /**
+     * A forward to Saved Messages is over: its sound once, its text after its files, and (task 14) the files that
+     * could not be copied said in the words of a share to Saved Messages; {@code unsaid} of the {@code files} were not
+     * said as they were refused. Main thread.
+     */
+    private static void forwarded(final Context context, final String text, final int savedFiles, final int unsaid,
+                                  final int files)
+    {
+        // KHANDAQ (sounds, 29.11): a forward of many messages at once is one send: message_out, once.
+        if ((text.length() > 0) || (savedFiles > 0))
+        {
+            KhandaqSounds.messageSent();
+        }
+        if (text.length() > 0)
+        {
+            forwardTextToFavorites(context, text);
+        }
+        else if (savedFiles > 0)
+        {
+            display_toast(context.getString(R.string.forward_to_favorites_done), false, 300);
+        }
+        if (savedFiles < unsaid)
+        {
+            AirComposerNotice.say(copyFailedWords(context, unsaid - savedFiles, files), true);
+        }
+    }
+
+    /** "Could not save 1 of 3 files to Saved Messages": the words a share to Saved Messages says (task 14). */
+    static String copyFailedWords(final Context context, final int failed, final int files)
+    {
+        return context.getString(R.string.share_favorites_failed, failed, files);
     }
 
     /** A text of a forward after those before it, an empty line between two; nothing for none. */

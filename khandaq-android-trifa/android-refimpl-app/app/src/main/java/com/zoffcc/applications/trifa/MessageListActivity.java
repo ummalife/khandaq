@@ -3038,8 +3038,9 @@ public class MessageListActivity extends AppCompatActivity
     // KHANDAQ (ANR): serial background executor for the outgoing-file VFS copy (a plain java.io copy of
     // up to ~200MB), so sending a large photo/video no longer freezes the UI thread. Single-thread keeps
     // per-send disk ordering and avoids disk thrash on multi-select.
-    private static final java.util.concurrent.ExecutorService OUTGOING_COPY_EXEC =
-            java.util.concurrent.Executors.newSingleThreadExecutor();
+    // KHANDAQ (task 14): the copies into Saved Messages run on it too (SavedMessagesCopy), so a caption that waits
+    // for the copies of its send (after_outgoing_file_preparations) comes after its files there as well.
+    private static final java.util.concurrent.ExecutorService OUTGOING_COPY_EXEC = SavedMessagesCopy.OUTGOING_COPIES;
     // KHANDAQ (0.2.56): where a copy's progress and end go. All on the main looper: posts there keep their
     // order, which after_outgoing_file_preparations relies on.
     private static final Handler OUTGOING_FILE_MAIN = new Handler(Looper.getMainLooper());
@@ -3392,6 +3393,13 @@ public class MessageListActivity extends AppCompatActivity
                 catch (Exception ignored)
                 {
                 }
+            }
+            // KHANDAQ (task 14, docs/LARGE-FILES.md section 4): a file the person picked is copied off the main thread
+            // (FavoritesChatHelper.sendPickedFile). A file of the app's own, such as a voice note, has no uri and is
+            // copied here, as before: it is small, and its caller deletes it once this returns.
+            if (uri != null)
+            {
+                return FavoritesChatHelper.sendPickedFile(c, filepath, filename, file_size, update_message_view);
             }
             return FavoritesChatHelper.sendLocalOutgoingFile(c, filepath, filename, file_size, update_message_view);
         }

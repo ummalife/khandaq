@@ -121,9 +121,14 @@ public class SoundWiringTest
                                      + "album);")
                    > confirmed.indexOf("return;"));
 
+        // KHANDAQ (task 14): the files of a forward to Saved Messages are copied off the main thread, and the forward
+        // plays once it is over (forwarded), the files copied or not: once, as before.
         final String forward = body(code("FavoritesChatHelper.java"), "private static void forwardFromIds(");
-        assertEquals(1, count(forward, SENT));
-        assertTrue(flat(forward).contains("if ((sb.length() > 0) || (forwardedFiles > 0)) { " + SENT + " }"));
+        assertEquals(0, count(forward, SENT));
+        assertEquals(2, count(forward, "forwarded("));
+        final String over = body(code("FavoritesChatHelper.java"), "private static void forwarded(");
+        assertEquals(1, count(over, SENT));
+        assertTrue(flat(over).contains("if ((text.length() > 0) || (savedFiles > 0)) { " + SENT + " }"));
         assertFalse(body(code("FavoritesChatHelper.java"), "static long sendTextMessage(").contains("KhandaqSounds"));
 
         final String share = code("ShareActivity.java");

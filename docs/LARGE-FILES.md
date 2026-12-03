@@ -244,6 +244,15 @@ Vectors: `longSend` (the threshold and both paces are in `constants`).
   group. Only a file whose stream ends before its first byte is called empty.
 - Android takes a video's frame from a stream of the store, not from a whole copy. This is an assumption: it is to be
   measured with `MediaDataSource`.
+- A copy into Saved Messages never runs on the main thread. Android copies a file sent in Saved Messages and the files
+  of Forward to Saved Messages on the thread of the outgoing copies, one at a time, so a caption still comes after its
+  files; a copy still running after 1 s says "Saving to Saved Messages", and one that fails says "Could not save 1 of 1
+  files to Saved Messages", the words of a share there. A file over the limit or without room is refused at once, as a
+  file sent to a person. iOS still copies on the main thread (`storeSavedFileByCopying`, Forward to Saved Messages);
+  within its container APFS mostly clones a file, but a clone is not certain (another volume, a file of iCloud Drive
+  not yet on the device), so its part 2 moves these copies off the main thread, the row written back on it, and the
+  share extension copies a file it reads by URL as a stream instead of `Data(contentsOf:)`. The desktop keeps no files
+  in Saved Messages: files, voice and Forward with files come in its part 2, copied off the GUI thread.
 
 ## 5. Resume, cancel, retry, the network, the background
 

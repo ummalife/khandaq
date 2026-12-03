@@ -36,14 +36,17 @@ struct AirFileEntryText: Equatable {
     var actions: [AirFileAction] = []
 
     /// `progress` is the share moved so far, 0 to 1. `personName` is the other person of a conversation
-    /// with one person, nil in a group; `personOnline` says whether they are online now.
+    /// with one person, nil in a group; `personOnline` says whether they are online now. `ownNodeWait` is the state of
+    /// our own node while our file into a group waits on this device for it (ChatGroupController.waitForOwnNode), nil
+    /// for any other file.
     static func make(state: ChatGenericFileCellModel.State,
                      incoming: Bool,
                      bytesTotal: Int64,
                      progress: Float,
                      available: Set<AirFileAction>,
                      personName: String?,
-                     personOnline: Bool) -> AirFileEntryText {
+                     personOnline: Bool,
+                     ownNodeWait: AirNetworkState? = nil) -> AirFileEntryText {
         var text = AirFileEntryText()
         let wanted: [AirFileAction]
         switch state {
@@ -60,6 +63,12 @@ struct AirFileEntryText: Equatable {
                     if let name = personName, !name.isEmpty {
                         let format = personOnline ? "air_file_waits_accept_format" : "air_file_waits_online_format"
                         text.note = String(localized: format, name)
+                    }
+                    else if let ownNode = ownNodeWait.flatMap(AirComposeHint.ownNode) {
+                        // KHANDAQ (UX-1, NET-01, head-and-field "Our own node is off or connecting"): ours into a group
+                        // waits in transit for our own node, in the words of the line under the field, as on Android and
+                        // the desktop: nothing is known of the members then.
+                        text.note = ownNode.text
                     }
                     wanted = [.cancel]
                 }

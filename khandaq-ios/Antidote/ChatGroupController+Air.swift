@@ -95,8 +95,10 @@ extension ChatGroupController {
             self?.updateGroupTitleWidth()
         })
         groupAirObservers.append(center.addObserver(forName: AirSelfNetwork.didChange, object: nil, queue: .main) { [weak self] _ in
-            // Our own node went off or came back (E4): the hint under the field says which.
+            // Our own node went off or came back (E4): the hint under the field says which, and so do our files that wait
+            // on this device for it (UX-1, NET-01).
             self?.refreshGroupAir(animated: true)
+            self?.reloadVisibleFilesWaitingHere()
         })
         groupAirObservers.append(center.addObserver(forName: AirNetworkNotice.didChange, object: nil, queue: .main) { [weak self] _ in
             self?.networkBand.follow(AirNetworkNotice.shared, animated: true)
@@ -166,6 +168,18 @@ extension ChatGroupController {
         if mentionsBefore.0 != AirGroupMembers.selfKey(in: members) || mentionsBefore.1 != selfGroupName
             || authorsBefore != AirGroupTranscript.authorFacts(of: members) || photosChanged {
             tableView?.reloadVisibleRowsKeepingSelection()
+        }
+    }
+
+    /// KHANDAQ (UX-1, NET-01): the visible entries of our files that wait on this device for the group drawn again: they
+    /// say the state of our own node while it is not online (ChatGroupController.waitForOwnNode). Not on a screen that
+    /// outlived its profile: an entry is drawn with the submanagers, which it holds weakly (refreshGroupAir).
+    func reloadVisibleFilesWaitingHere() {
+        guard isViewLoaded, !chat.isInvalidated, submanagerGroups != nil, let table = tableView else {
+            return
+        }
+        table.reloadVisibleRowsKeepingSelection { indexPath in
+            ChatGroupController.waitsHere(messageEntry(atDisplayIndex: indexPath.row).message)
         }
     }
 
@@ -541,9 +555,19 @@ extension UITableView {
     /// KHANDAQ (0.2.63): the visible rows drawn again with what they say now, and the ones you had picked still
     /// picked. reloadRows takes the selection off every row it reloads, and the selection is all that Delete and
     /// Copy act on: the messages picked for them came unpicked whenever a verdict on the history, a member or your
-    /// key arrived meanwhile.
-    func reloadVisibleRowsKeepingSelection() {
-        let visible = indexPathsForVisibleRows ?? []
+    /// key arrived meanwhile. `which` picks the rows among the visible ones; all of them unless it is given.
+    ///
+    /// KHANDAQ (UX-1, NET-01): nothing while the source has another count of rows than the table was told: a write of the
+    /// profile on this thread is in the source at once, and the table hears of it on a later turn of the loop. A reload in
+    /// between read the source at places that had moved, past its end, and UIKit throws on a count it was not told. The
+    /// change reloads the whole table once it is told (handleMessagesChange), these rows with it.
+    func reloadVisibleRowsKeepingSelection(which: (IndexPath) -> Bool = { _ in true }) {
+        guard let source = dataSource, (0..<numberOfSections).allSatisfy({ section in
+            numberOfRows(inSection: section) == source.tableView(self, numberOfRowsInSection: section)
+        }) else {
+            return
+        }
+        let visible = (indexPathsForVisibleRows ?? []).filter(which)
         guard !visible.isEmpty else {
             return
         }

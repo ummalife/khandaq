@@ -62,6 +62,42 @@ class AirFileEntryTests: XCTestCase {
                        "Уйдёт, когда Юсуф будет в сети")
     }
 
+    /// KHANDAQ (UX-1, NET-01): ours into a group that waits on this device for our own node says so in the words of the
+    /// line under the field, as Android and the desktop say it, with no bar; nothing of our node once it is online.
+    func testOurGroupFileThatWaitsForOurOwnNodeSaysSo() {
+        let offline = make(.waitingConfirmation, incoming: false, ownNode: .offline)
+        XCTAssertEqual(offline.note, "Waits in transit: this phone has no network. It will go on its own")
+        XCTAssertNil(offline.progress)
+        XCTAssertEqual(offline.actions, [.cancel])
+        for state in [AirNetworkState.connecting, .restricted] {
+            XCTAssertEqual(make(.waitingConfirmation, incoming: false, ownNode: state).note,
+                           "Waits in transit: the app is connecting. It will go on its own", "\(state)")
+        }
+        for state in [AirNetworkState.direct, .relay] {
+            XCTAssertNil(make(.waitingConfirmation, incoming: false, ownNode: state).note, "\(state)")
+        }
+        // A file for us waits for Accept.
+        XCTAssertNil(make(.waitingConfirmation, incoming: true, ownNode: .offline).note)
+
+        // The lines of the field, in the languages of the app.
+        let lines: [(String, String, String)] = [
+            ("ru",
+             "Подождёт в пути: у телефона нет сети. Уйдёт само",
+             "Подождёт в пути: приложение подключается. Уйдёт само"),
+            ("ar",
+             "ستنتظر في الطريق: لا شبكة على هذا الهاتف. ستُرسل تلقائيًا",
+             "ستنتظر في الطريق: التطبيق يتصل بالشبكة. ستُرسل تلقائيًا"),
+            ("zh",
+             "将在传送中等待：这台手机没有网络，之后会自动发出",
+             "将在传送中等待：应用正在连接，之后会自动发出"),
+        ]
+        for (language, offline, connecting) in lines {
+            use(language)
+            XCTAssertEqual(make(.waitingConfirmation, incoming: false, ownNode: .offline).note, offline, language)
+            XCTAssertEqual(make(.waitingConfirmation, incoming: false, ownNode: .connecting).note, connecting, language)
+        }
+    }
+
     func testAMovingFileShowsTheBarAndWhatIsLeft() {
         let text = make(.loading, incoming: true, bytes: 12_600_000, progress: 0.5)
         XCTAssertEqual(text.progress, 0.5)
@@ -357,14 +393,16 @@ private extension AirFileEntryTests {
               progress: Float = 0,
               available: Set<AirFileAction>? = nil,
               person: String? = nil,
-              online: Bool = true) -> AirFileEntryText {
+              online: Bool = true,
+              ownNode: AirNetworkState? = nil) -> AirFileEntryText {
         return AirFileEntryText.make(state: state,
                                      incoming: incoming,
                                      bytesTotal: bytes,
                                      progress: progress,
                                      available: available ?? everything,
                                      personName: person,
-                                     personOnline: online)
+                                     personOnline: online,
+                                     ownNodeWait: ownNode)
     }
 }
 

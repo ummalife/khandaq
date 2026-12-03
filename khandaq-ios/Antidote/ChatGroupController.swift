@@ -1692,6 +1692,9 @@ private extension ChatGroupController {
         }
 
         prepareGroupFileCell(cell, andModel: model, withMessage: message)
+        if ChatGroupController.waitsHere(message) {
+            ChatGroupController.waitForOwnNode(model, ownNode: AirSelfNetwork.state)
+        }
 
         // KHANDAQ (#209): swipe-to-reply on group media/voice bubbles (delegate was text-only).
         cell.replySwipeDelegate = self
@@ -1971,6 +1974,24 @@ extension ChatGroupController {
         // since been reused by another peer. That made stored messages change sender/name on relaunch.
         // KHANDAQ (#82): FILE messages freeze their sender name separately (OCTMessageFile.groupPeerName).
         return AirGroupTranscript.peerName(of: message, in: chat, groups: submanagerGroups)
+    }
+
+    /// KHANDAQ (UX-1, NET-01): whether `message` is our file that waits on this device for the group (objcTox keeps it
+    /// with groupPendingSend until somebody in the group can get it, and our own node lets it go).
+    static func waitsHere(_ message: OCTMessageAbstract) -> Bool {
+        return message.isOutgoing() && message.groupPendingSend && message.messageFile?.fileType == .loading
+    }
+
+    /// KHANDAQ (UX-1, NET-01, head-and-field "Our own node is off or connecting"): our file that waits here (waitsHere)
+    /// while our own node is not online moves nothing and waits for our node, in transit, as a text does: its entry has
+    /// no bar and says so in the words of the line under the field, as on Android and the desktop; nothing is known of
+    /// the members then. It drew a bar at the start and the size left. Once our node is online it is as it was.
+    static func waitForOwnNode(_ model: ChatGenericFileCellModel, ownNode: AirNetworkState) {
+        guard !ownNode.isOnline else {
+            return
+        }
+        model.state = .waitingConfirmation
+        model.ownNodeWait = ownNode
     }
 
     /// KHANDAQ (media albums): a cell of an album's grid is filled as the item's own file entry would be

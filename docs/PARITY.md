@@ -620,3 +620,20 @@ release. Nothing is listed as tested without a run.
   the JVM, run twice: the send, the watchdog's ticks and the rounds of the queue and of the resends with a stand-in
   toxcore that still counts her link, her row's mark and count and her chat's reach (OwnNodePersonSendTest), and the
   wiring of the rest; thirteen mutants, each killed; the whole suite once. Not used by hand: no emulator, no phone.
+- NET-01 on Android, a file into a group while our own node is not online (UX-1, 3 December; head-and-field, "Our own
+  node is off or connecting"; the rule of iOS and the desktop): a group's texts waited for our node and for the group's
+  peers to confirm again (above), its files did not. toxcore counts the members confirmed for up to 58 seconds after the
+  network goes and took a file for nobody, and once our node was back sent it to the members it had confirmed by then. A
+  file into a group waits now while our node is not online, and once it is back until the count of the group's confirmed
+  peers has not grown for 3 seconds, 15 seconds after our node came back at the most: the wait of the group's texts
+  (GroupResendSettle), for the texts and the files of a group together. It waits as for a group with nobody online,
+  "Goes when the group is online" under it, and the service's tick sends it then: the tick comes every 4 seconds, and a
+  file goes at the one after the tick that found the group ready, as for a member who came, so up to 8 seconds after the
+  group's texts. A file going when our node goes has nobody to send to either: after the 5 seconds Android gives a
+  member a moment away it waits, and goes again from its BEGIN; the desktop stops it at once. The files of an album or a
+  batch wait in their order. Not changed: the words of such a file say that it waits for the group, where the desktop
+  says it waits in transit for our node; a caption whose file did not move for 90 seconds goes as a text, which waits
+  for our node too. Checked by the unit tests on the JVM, run twice: a photo sent with no network and in the seconds
+  after our node came back, the tick holding it while the group's peers confirm and letting it go after, and its one
+  packet, with a stand-in toxcore (OwnNodeGroupFileTest); the wiring of the send of a larger file; red on the code
+  before it; five mutants, each killed; the whole suite once. Not used by hand: no emulator, no phone.

@@ -36,7 +36,7 @@ import static org.junit.Assert.assertTrue;
 public class MediaAlbumVectorsTest
 {
     /** media_album_vectors.py EXPECTED_DIGEST: the sha256 of the canonical JSON of the vectors. */
-    static final String FROZEN_DIGEST = "28e3c021e19856c323ac460e938a6c5b3c751fc9c679a80932af1e9a17465839";
+    static final String FROZEN_DIGEST = "3f7bbf338699804ae742a9edfe9281e767143439ed1d64ac8f7b49ce13e3eb7c";
 
     private static JsonObject vectors()
     {
@@ -93,7 +93,7 @@ public class MediaAlbumVectorsTest
         }
         assertTrue("--check ends", process.waitFor(60, TimeUnit.SECONDS));
         assertEquals(output, 0, process.exitValue());
-        assertTrue(output, output.contains("76/76 checks match"));
+        assertTrue(output, output.contains("129/129 checks match"));
         assertTrue(output, !output.contains("MISMATCH"));
     }
 
@@ -133,7 +133,7 @@ public class MediaAlbumVectorsTest
             }
             checked++;
         }
-        assertEquals(16, checked);
+        assertEquals(18, checked);
     }
 
     @Test
@@ -158,7 +158,8 @@ public class MediaAlbumVectorsTest
     public void grid_cells_and_canvas_as_the_vectors_say()
     {
         final JsonObject grids = vectors().getAsJsonObject("grids");
-        for (int n = 2; n <= 10; n++)
+        // KHANDAQ (task 14, 03.12.2026): 2 to 20, the rows of three and four from 11.
+        for (int n = MediaAlbum.MIN_COUNT; n <= MediaAlbum.MAX_COUNT; n++)
         {
             final JsonObject g = grids.getAsJsonObject(Integer.toString(n));
             assertArrayEquals("n=" + n, ints(g.getAsJsonArray("cells")), MediaAlbum.gridCells(n));
@@ -166,7 +167,9 @@ public class MediaAlbumVectorsTest
             assertEquals(600, canvas.get(0).getAsInt());
             assertEquals("n=" + n, canvas.get(1).getAsInt(), MediaAlbum.canvasHeight(n));
         }
-        assertEquals(9, grids.size());
+        assertEquals(19, grids.size());
+        assertEquals(20, MediaAlbum.MAX_COUNT);
+        assertEquals(0, MediaAlbum.gridCells(21).length);
     }
 
     @Test
@@ -182,7 +185,7 @@ public class MediaAlbumVectorsTest
             assertArrayEquals(v.toString(), ints(v.getAsJsonArray("cells")), drawn.cells);
             checked++;
         }
-        assertEquals(22, checked);
+        assertEquals(45, checked);
     }
 
     // ---- names and words ----
@@ -267,7 +270,7 @@ public class MediaAlbumVectorsTest
             assertEquals(name, hidden, got.hidden);
             checked++;
         }
-        assertEquals(17, checked);
+        assertEquals(19, checked);
     }
 
     // ---- helpers ----

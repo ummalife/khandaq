@@ -2,8 +2,8 @@
 <resources>
     <!-- Owner task 4, media albums (DESIGN-media-albums.md, 1.5): the switch of the preview that sends two or more photos and videos as one album; off, each goes as a file of its own -->
     <string name="album_group">组合发送</string>
-    <!-- The preview and the picker: why the eleventh photo or video is not taken -->
-    <string name="album_too_many">一次最多 10 张照片和视频</string>
+    <!-- The preview and the picker: why the 21st photo or video is not taken (task 14: it was the 11th) -->
+    <string name="album_too_many">一次最多 20 张照片和视频</string>
     <!-- The preview: under the caption past its limit; Send stays off -->
     <string name="album_caption_too_long">说明文字太长：请缩短</string>
     <!-- An album in the list of chats, a reply and a notification: %1$s is what it holds, as "5 photos" -->

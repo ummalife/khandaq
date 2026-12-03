@@ -148,7 +148,7 @@ class MediaGridAdapter extends RecyclerView.Adapter<MediaGridAdapter.VH>
         }
         else if (selected.size() >= MediaAlbum.MAX_COUNT)
         {
-            // KHANDAQ (owner task 4): one send takes up to 10 photos and videos (DESIGN-media-albums.md 1.1).
+            // KHANDAQ (owner task 4): one send takes up to 20 photos and videos (DESIGN-media-albums.md 1.1).
             android.widget.Toast.makeText(context, R.string.album_too_many, android.widget.Toast.LENGTH_SHORT).show();
             return;
         }

@@ -129,7 +129,7 @@ public class MediaAlbumWiringTest
                       "android:text=\"@string/album_caption_too_long\"");
         assertTrue(layout.contains("android:contentDescription=\"@string/album_remove_item\""));
 
-        // The sheet refuses the 11th, the picker stops at 10.
+        // The sheet refuses the 21st, the picker stops at 20 (task 14, it was 10).
         final String sheet = java("MediaGridAdapter.java");
         assertTrue(sheet.contains("selected.size()>=MediaAlbum.MAX_COUNT"));
         assertTrue(sheet.contains("R.string.album_too_many"));
@@ -302,13 +302,18 @@ public class MediaAlbumWiringTest
         }
         final String ru = read(RES + "values-ru/strings_album.xml");
         assertTrue(ru.contains("<string name=\"album_group\">Группировать</string>"));
-        assertTrue(ru.contains("<string name=\"album_too_many\">Не больше 10 фото и видео за раз</string>"));
+        assertTrue(ru.contains("<string name=\"album_too_many\">Не больше 20 фото и видео за раз</string>"));
         assertTrue(ru.contains("<string name=\"album_caption_too_long\">Подпись слишком длинная: сократите её</string>"));
         assertTrue(ru.contains("<string name=\"album_words\">Альбом: %1$s</string>"));
         assertTrue(ru.contains("<string name=\"album_viewer_count\">%1$d из %2$d</string>"));
         assertTrue(ru.contains("<string name=\"album_copy_caption\">Копировать подпись</string>"));
         final String en = read(RES + "values/strings_album.xml");
-        assertTrue(en.contains("<string name=\"album_too_many\">Up to 10 photos and videos at once</string>"));
+        assertTrue(en.contains("<string name=\"album_too_many\">Up to 20 photos and videos at once</string>"));
+        // KHANDAQ (task 14): the words of DESIGN-media-albums.md 1.5 in Arabic and Chinese too.
+        assertTrue(read(RES + "values-ar/strings_album.xml").contains(
+                "<string name=\"album_too_many\">حتى 20 صورة ومقطع فيديو في المرة الواحدة</string>"));
+        assertTrue(read(RES + "values-zh-rCN/strings_album.xml").contains(
+                "<string name=\"album_too_many\">一次最多 20 张照片和视频</string>"));
         assertTrue(en.contains("<string name=\"album_caption_too_long\">The caption is too long: shorten it</string>"));
         // Arabic counts in six forms.
         final String ar = read(RES + "values-ar/strings_album.xml");

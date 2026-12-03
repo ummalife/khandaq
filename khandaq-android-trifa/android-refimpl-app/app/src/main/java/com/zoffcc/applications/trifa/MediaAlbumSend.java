@@ -47,7 +47,7 @@ final class MediaAlbumSend
 
     /**
      * The album of a send of {@code uris}, or null when they go as files of their own: "Group" off, fewer than 2 or
-     * more than 10, or anything but photos and videos.
+     * more than 20, or anything but photos and videos.
      */
     static MediaAlbum.Plan planFor(final Context context, final List<Uri> uris, final String caption,
                                    final boolean grouped)

@@ -229,10 +229,12 @@ The transfer is offered again with its id.
 | done | Personal chat: the position of toxcore. Group sender: the chunks sent in this pass times chunk size. Group receiver: the chunks in the bitmap times chunk size. |
 | percent | The floor, and never 100 before the last byte. Vectors: `percent`. |
 | speed | An exponential average of 1 s samples, α = 0.3. The first sample is taken as it is; a second with nothing counts as 0; it starts again after a resume. Vectors: `rates`. |
-| time left | ceil((size - done) / speed), shown after 3 s and while speed > 0. While the connection is away: "Waiting for the connection". Vectors: `eta`. |
+| time left | ceil((size - done) / speed), shown after 3 s and while speed > 0; a speed under 1 kB/s counts as 0. While the connection is away: "Waiting for the connection". Vectors: `eta`. |
 | words | 45 s or less: "less than a minute". Otherwise in whole minutes, rounded half up: "N min" under an hour, "N h M min" under a day, then "more than a day". Vectors: `etaWords`. |
 
-Sizes and speed are in decimal units ("1.2 MB/s"). The figures are redrawn at most twice a second.
+Sizes and speed are in decimal units ("1.2 MB/s"). The figures are redrawn at most twice a second. A file under way
+on screen is drawn again once a second when no bytes come, so its speed falls and its time left goes, never kept
+frozen; nothing runs for a file off screen, and one back on screen is drawn again at once.
 
 ## 7. Texts
 

@@ -8,4 +8,6 @@
     <!-- KHANDAQ (owner, 28.11): what TalkBack says of the reply a file was sent with (HelperFileReply). -->
     <item name="air_file_spoken_quote" type="id" />
     <item name="air_file_group_snapshot" type="id" />
+    <!-- KHANDAQ (task 14): the refresh of an entry under way while no tick comes (EntryRefresh). -->
+    <item name="air_file_refresh" type="id" />
 </resources>

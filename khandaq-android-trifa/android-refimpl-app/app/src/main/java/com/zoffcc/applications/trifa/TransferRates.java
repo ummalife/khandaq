@@ -14,7 +14,9 @@ import java.util.function.IntFunction;
  * <p>The speed is LargeFileRules.RateMeter: an average of samples a second apart. The bytes are seen when the entry is
  * drawn, at the ticks of its transfer (at most twice a second); the bytes between two looks count evenly for each whole
  * second between them, so a second with nothing is a sample of 0 and a look after a long gap is the mean of the gap.
- * The time left is LargeFileRules.etaSeconds, from 3 s into the pass and while the speed is above 0.
+ * The time left is LargeFileRules.etaSeconds, from 3 s into the pass and while the speed is above 0; a speed under
+ * {@link #STILL_BYTES_PER_SECOND} counts as 0. An entry on screen is drawn again each second when no bytes come
+ * (EntryRefresh), so its speed falls.
  *
  * <p>Keys are the caller's, one per file; thread-safe. At most {@link #KEPT} passes are kept, the least recently seen
  * going first.
@@ -26,6 +28,11 @@ final class TransferRates
     static final int KEPT = 64;
     /** The seconds of one gap counted at most: after 30 samples of 0 a speed is 0.7^30, 0.002 % of what it was. */
     static final int MOST_SAMPLES_AT_ONCE = 30;
+    /**
+     * A speed under 1 kB/s is as good as 0 for the time left (section 6): a transfer that stalled has none, where its
+     * falling speed made it grow for minutes. From 3.4 MB/s it goes in 23 s of nothing.
+     */
+    static final double STILL_BYTES_PER_SECOND = 1000.0;
 
     /** What a file under way shows. */
     static final class Figures
@@ -92,8 +99,9 @@ final class TransferRates
             pass.seenBytes = doneBytes;
         }
         final double rate = pass.meter.rate();
-        return new Figures(rate, LargeFileRules.etaSeconds(sizeBytes, doneBytes, rate,
-                                                           (nowMs - pass.startMs) / 1000L));
+        final long eta = (rate < STILL_BYTES_PER_SECOND) ? -1L
+                         : LargeFileRules.etaSeconds(sizeBytes, doneBytes, rate, (nowMs - pass.startMs) / 1000L);
+        return new Figures(rate, eta);
     }
 
     /** The file of {@code key} stopped: its next bytes start a new pass, as a resume does. */

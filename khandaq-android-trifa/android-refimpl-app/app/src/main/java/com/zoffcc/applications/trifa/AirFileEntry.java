@@ -342,6 +342,12 @@ final class AirFileEntry
         {
             // Paused, waiting for its connection or an answer, failed or done: its next bytes start a new pass.
             TransferRates.SHARED.stopped(directRateKey(m));
+            EntryRefresh.stoppedOn(itemRoot);
+        }
+        else
+        {
+            // Drawn again each second on screen while no tick comes: with no bytes its speed falls.
+            EntryRefresh.of(itemRoot).moving(() -> applyDirectState(context, itemRoot, m, outgoing));
         }
         render(context, new Views(itemRoot), e);
     }
@@ -552,6 +558,14 @@ final class AirFileEntry
         {
             // Waiting for a member or its sender, failed or done: its next bytes start a new pass.
             TransferRates.SHARED.stopped(groupRateKey(m));
+            EntryRefresh.stoppedOn(itemRoot);
+        }
+        else
+        {
+            // Drawn again each second on screen while no tick comes, from the state of its transfer then.
+            EntryRefresh.of(itemRoot).moving(() -> applyGroupState(
+                    context, itemRoot, m, outgoing,
+                    ChatTransferProgressHelper.snapshotFromGroupMessage(context, m, outgoing)));
         }
         render(context, new Views(itemRoot), e);
     }

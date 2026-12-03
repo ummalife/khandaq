@@ -98,8 +98,13 @@ and `?`.
 | NOT-02 | Hide the text of a notification | yes | yes | yes | yes | yes | |
 | NOT-03 | Wake the phone of someone offline | yes | yes | no | no | no | Wave 3, with a security review of its own. |
 | NOT-04 | A call and a message sound while another notification of Khandaq is shown | yes | n/a | n/a | n/a | n/a | Android 16 gathers the notifications of an app and mutes the one that joins; the other systems do not. |
-| SEC-01 | Lock the app: PIN, password, biometrics | yes | yes | no | no | no | Wave 2. |
+| SEC-01 | Lock the app: a PIN of 4 or 6 digits or a password, the lock vault, delays after wrong tries ([DESIGN-spaces.md](DESIGN-spaces.md)) | no | no | no | no | no | Wave 2, task 18 S1. Android and iOS have a 4-digit PIN that guards the screen only, which does not meet this row. iOS waits for libsodium 1.0.18 (the owner). |
 | SEC-02 | Keep the window out of screenshots | yes | n/a | no | no | n/a | Wave 2. iOS and Linux offer no such switch to a program. |
+| SEC-03 | Biometrics bound to a key in the system's key store, opening one space of the person's choice | no | no | no | no | no | Task 18 S1. Android 8.0 and 8.1: the PIN only (the platform has no BiometricPrompt and no library is added). macOS: Touch ID once the app is Developer ID signed (the owner). Windows: Windows Hello if the MinGW build can reach it, else the PIN only. Linux: fprintd releases no key, so the PIN only. |
+| SEC-04 | A second space behind its own PIN on the same lock screen | no | no | no | no | no | Task 18 S2. On the phones it gets push only through relay route ids (R1, R2). |
+| SEC-05 | Notifications per space: off, no text, no sender name, normal | no | no | no | no | no | Task 18. Today one switch hides the text (NOT-02). |
+| SEC-06 | A forgotten PIN: the profile password, a recovery key, Erase everything | no | no | no | no | no | Task 18. |
+| SEC-07 | Auto-lock at once, after 1, 5, 15, 30 minutes or 1 hour, at screen off; a manual Lock | no | no | no | no | no | Task 18 S1. Android and iOS lock after an interval today, with the screen-only PIN of SEC-01. |
 | NET-01 | State of the network, diagnostics | yes | yes | yes | yes | yes | |
 | NET-02 | Proxy | yes | no | yes | yes | yes | iOS: wave 3. |
 | SET-01 | Language, theme | yes | yes | yes | yes | yes | Light, dark and the system's. Authored themes, black and your own colours: APP-01, APP-02. |

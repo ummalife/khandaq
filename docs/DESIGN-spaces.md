@@ -1,0 +1,802 @@
+# Lock and spaces (task 18)
+
+How Khandaq locks itself with a PIN, a password or the system's biometrics, and how a second, separate space lives
+behind a second PIN on the same lock screen, on Android, iOS, macOS, Windows and Linux.
+
+Status: **contract, 3 December 2026.** The lead decided forks F1 to F14 the same day (section 19); what still waits
+for the owner is listed there too. Nothing in it is built yet. It rests on the internal audit of 3 December. Where
+the clients stand is rows SEC-01 and SEC-03 to SEC-07 of [PARITY.md](PARITY.md) (section 18).
+
+## 0. Decisions in one screen
+
+| # | Decision | Rule |
+|---|---|---|
+| D1 | What a space is | A separate Tox profile: its own keypair, savedata, database, files, settings, caches, push identity and data key. The main space is the profile that exists today, left where it is. |
+| D2 | Two spaces in one account | Not built. One Tox account has one key, one presence, one savedata and one push address; a split cannot be isolated at those levels, and the owner's condition is isolation at every level (3.2, F3). |
+| D3 | What runs | One live space at a time. The main space is the resting space: it runs as it does today whenever the second space is not open. The second space runs only while it is open, and is **offline when locked**: its contacts' messages wait on their devices, and on the phones its push wakes show by its own notification level (4, F1, F2). |
+| D4 | Lock vault | One small file per device, always the same size: two unlock slots, two recovery slots. A PIN opens at most one slot, and every attempt does the same work (5.4, 5.5). |
+| D5 | Key derivation | Argon2id v1.3 (libsodium `crypto_pwhash`), 64 MiB, 3 passes, then one step per guess in the device's key store. No PBKDF2 fallback (5.2, 5.3, F4). |
+| D6 | Main space protection | Level 1 by default: the lock guards the screen and the data key stays bound to the device, so Khandaq starts and receives after a restart as it does now. Level 2 by the person's choice: the data key opens only with the PIN. The second space is always level 2 (5.6, F5). |
+| D7 | Input | One format per device: 4 digits, 6 digits or a password. 6 digits for a new lock (7.2). |
+| D8 | Wrong tries | No delay for 4, then 30 s rising to 1 h, and a 24-hour budget. Erasing after 10 only if the person turned it on (6). |
+| D9 | Biometrics | The system's own, bound to a key in the device's key store; Khandaq keeps no biometric data. They open the main space by default; the second space can take them instead ("Unlock this space with biometrics"), one space at a time, after a warning. The lock screen looks the same whichever space they open (9.1, F6). |
+| D10 | Notifications | Four levels per space: off, no text, no sender name (the text without the name), normal. The second space starts at off (9.2, F9). |
+| D11 | Push | Each space has its own push identity. No push address given to contacts carries the device token: every space of every client moves to relay route ids, in stages; the second space registers push only through them (10, F10). |
+| D12 | Forgotten PIN | The profile password (main space), a recovery key per space, or Erase everything. Nothing on the lock screen names a space (11, F8). |
+| D13 | Moving chats | No move. A contact re-added from the other space learns that both IDs are yours (12). |
+| D14 | A second space from the main one | At most one. Creating one, turning the lock off or changing the input format erases any earlier second space, and the warning says what is erased every time, whether a second space exists or not (13.3, F11). |
+| D15 | Existing users | Opt-in. An existing PIN moves into the vault at its first unlock after the update, with its length and interval (14). |
+| D16 | One rule, three ports | A reference and vectors in `tools/spaces/`, as `tools/updates/` (15). |
+| D17 | Switching on Android | An automatic process restart that the person sees as a short transition; nobody is asked to restart the app. A switch in one process waits for a re-entrant TRIfA core, a project of its own (3.3, F14). |
+| D18 | Files of the second space | Encrypted on every client: IOCipher on Android, under the space's key on iOS and the desktop (3.1, F12). |
+
+## 1. Words
+
+| Word | Meaning |
+|---|---|
+| Space | One Tox profile with everything that belongs to it (3.1). |
+| Main space | The profile the device had before task 18, or the first one made. Always slot 0. |
+| Second space | The other profile, behind its own PIN. Slot 1. At most one per device. |
+| Live space | The space whose toxcore runs. Never more than one. |
+| Open | A space is open while it is live and unlocked, and for its auto-lock interval after the app leaves the screen. |
+| Lock vault | The file of section 5.4. |
+| Space key (`SK`) | 32 random bytes per space, kept only inside its slots. |
+| Profile secret | What opens a profile on its client today: Android's database key string, iOS's password or device key, the desktop's profile password. |
+| Binding | The per-guess step in the device's key store (5.3). |
+| Level | 1: the lock guards the screen; 2: the lock also guards the profile secret (5.6). |
+
+## 2. Starting point
+
+- Today's PIN on the phones (4 digits) guards the screen only; the data keys do not depend on it. The desktop has no
+  lock.
+- iOS and the desktop already keep several profiles, one at a time; Android one. No client runs two toxcores.
+- Today's push address carries the device's push token, so two profiles on one phone would share it.
+
+Phase S1 of this contract builds the lock of sections 5 to 7 on all clients; phase S2 adds the second space (17).
+
+## 3. The model
+
+### 3.1 A space is a profile
+
+| Belongs to a space | Android | iOS | Desktop |
+|---|---|---|---|
+| Keypair, savedata | Main: `files/savedata.tox`. Second: `files/spaces/<id>/savedata.tox`. | Main: `Documents/saves/<folder>/save.tox`. Second: `Library/Application Support/spaces/<id>/`, outside the folder the sign-in screen lists, excluded from backup, file protection `CompleteUnlessOpen` (open files stay usable while the device locks; nothing new becomes readable then). | Main: `<name>.tox`. Second: `spaces/<id>/` in the settings folder. |
+| Database | Main: `app_dbs/main.db`. Second: `files/spaces/<id>/dbs/main.db`. SQLCipher. | Realm in the profile folder, encrypted. | `<name>.db`; the second space's in its folder. SQLCipher; always encrypted for the second space, which always has a secret. |
+| Files, media, avatars | IOCipher container, one per space. | The second space's files, voice notes and saved items in its own folder, encrypted under its key (F12). | The second space keeps files, voice notes, pasted images and avatars in its folder, encrypted with its profile key as avatars are; nothing goes to `~/Downloads` by itself. |
+| Settings, themes, privacy | Main: default `SharedPreferences`. Second: a `SharedPreferences` backed by its own database, so nothing of it is in a plain XML file. | The Realm settings object; every setting of the space kept in `UserDefaults` moves into the profile. | `<name>.ini`, encrypted with the profile key. |
+| Caches, temporary files | `cacheDir/spaces/<id>`, `tmpdir/<id>`; emptied when the space closes. | `tmp/spaces/<id>`; emptied when the space closes. | Memory; temporary copies in the space's folder, removed when it closes. |
+| Push identity | Its own `M`, relay capability and route id (10). | Same. | None. |
+| Search, call log, unread counts | In its own database. | Same. | Same. |
+| Profile secret | Main: as today. Second: random, only under `SK`. | Main: as today. Second: random, only under `SK`. | Main: as today. Second: random, only under `SK`. |
+
+The space id is 16 random bytes, written as 32 lowercase hex characters in paths. Nothing derived from a name or a
+Tox ID appears in a path, a preference key, a log line or a notification channel.
+
+An account per space: making the second space offers a new Tox ID or the import of a profile file (PRF-01). An import
+whose public key is the main space's is refused. The reverse (importing the second space's file into the main one)
+cannot be checked without the second space's PIN and is not refused.
+
+### 3.2 Two spaces in one account
+
+Asked for: one account whose chats are split between two spaces. It does not isolate, at any of these levels:
+
+1. **Identity.** A Tox account is one keypair. Every contact in either half sees the same public key, name, avatar,
+   status message, typing and read receipts.
+2. **Presence.** toxcore is online or not as a whole. A contact in the hidden half sees the account online exactly
+   when the visible half does, and cannot be told otherwise without being told something false by the protocol.
+3. **Storage.** One savedata holds every friend and every group, and toxcore reads and writes it whole. Whoever opens
+   the visible half holds the savedata and can export it (PRF-01): the hidden friends are in it.
+4. **Keys.** The secret key that decrypts the hidden half's traffic is the visible half's secret key. Nothing can be
+   locked away from someone who has it.
+5. **Groups.** A group sees one public key per member, the same in groups of both halves.
+6. **Push and calls.** One push address per account; every call rings the one toxcore, which has to be decrypted and
+   running to know whose call it is.
+
+7. **Notifications and the call log.** The one toxcore decrypts every message and every call before anything can
+   decide which half it belongs to, so a hidden contact's message is in the open half's memory and its database
+   writer before it is hidden.
+
+The owner's condition for a split is isolation at every level. None of the seven levels can give it, so it is **not
+built** (F3). What remains possible is a folder of hidden chats inside one account: a different feature, with smaller
+promises (it hides from a glance, not from whoever holds the open half), not part of task 18.
+
+### 3.3 One live space at a time
+
+| From | Event | To |
+|---|---|---|
+| Main open | Lock (manual, interval, screen off) | Main locked: main keeps running (level 1, or level 2 after its first unlock). |
+| Main locked | Main PIN or biometrics | Main open. |
+| Main locked | Second space PIN | Main stops; the second space starts and opens. |
+| Second open | Lock (manual, interval, screen off), process death, reboot | The second space stops and its keys are dropped; main starts again, locked. |
+| Any | Cold start (boot, push wake, launch) | Main, locked if the lock is on. The second space never starts by itself. |
+
+What a switch costs on each client:
+
+- **Android.** One profile per process; `manually_log_out` says a race-free re-login in the same process is
+  a fix of its own (`MainActivity.java:2938-2950`). A switch therefore **ends the process** and starts a new one that
+  loads only the chosen space: about the time of a cold start today (1 to 3 s, to be measured). The restart is
+  automatic: the lock screen's transition covers it (the window keeps the lock ground, the new process opens straight
+  into the space), and nobody is asked to restart the app. The space key crosses the restart in a handoff file
+  wrapped by a single-use Keystore key; the new process reads it within 30 s, deletes the file and the key, and
+  refuses anything older. Locking the second space ends its process, which is also the most complete wipe of its
+  memory there is.
+
+  **Limitation (F14).** A switch inside one process needs the TRIfA core (its statics, `tox_global`, the service)
+  made re-entrant: a project of its own, weeks of work, not part of task 18. Until then an Android switch costs a
+  process start, and anything the process held (a call, a transfer in progress) ends with it; the switch asks first
+  when a call or a transfer is running.
+- **iOS.** The OCTManager and the coordinators of the live space are torn down, as Log out does, and the other's are
+  made; no restart. The app-wide singletons get a reset that runs on every switch.
+- **Desktop.** The `Nexus::showLogin` path (delete the window and the Profile, which destroys Core), then the other
+  profile is loaded, without the sign-in screen and without a restart. `Settings::unloadPersonal` clears everything it
+  held.
+
+### 3.4 What does not change
+
+Tox's keys, encryption and packets; toxencryptsave; each client's database and file encryption; the push preview
+format (only its key `M` is per space); the group protocol. Spaces never share a keypair, and the lock never exports
+a Tox secret key, so end-to-end encryption is exactly what it was. The lock works without a network: nothing in
+sections 5 to 7 talks to a server.
+
+## 4. Online or offline when locked
+
+| | **A. Second space offline when locked** (decided, F1) | B. Second space online when locked |
+|---|---|---|
+| What the person gets | Its contacts' messages arrive when it is next opened and both sides are online. Tox keeps no message on a server: they wait on the contacts' devices (or on a ToxProxy relay the person runs, `khandaq-android-trifa/OFFLINE_MESSAGES.md`). On the phones its push wakes show by its notification level (10). A call does not ring: it is a notification, and it connects only if the caller is still waiting when the person opens the space (9.4). | Messages and calls arrive while locked, as for the main space. |
+| Android | Nothing extra: the second space's process ends at lock. | A second process for the second space, its own foreground service, and every screen of that space bound to that process: the TRIfA statics are per process, so either about 60 activities are declared again in the second process or the core is made re-entrant. Twice the memory (an estimate of 60 to 120 MB more) and radio wakeups; a second "running" notification. |
+| iOS | Nothing extra. | Little to gain: iOS suspends the app either way, so "online" means push wakes plus two OCTManagers in the foreground; the app-wide singletons have to become per profile. |
+| Desktop | Nothing extra. | A second, windowless process, or a refactor of `Nexus`, `Settings`, `Widget` for two profiles. |
+| Keys while locked | None in memory. | The second space's profile secret stays in memory while it is locked. |
+| Who can link the spaces | Two IDs from one address only while the second space is open. | Both IDs online from one address all the time. |
+
+**Decided: A (F1).** The main space keeps today's behaviour, so the everyday account stays reachable.
+
+While the second space is open the main space is offline too (one live space, F2). Its contacts' messages wait on
+their devices; on the phones its push stays registered and its wakes still show by the main space's level, because
+they need no toxcore. A tap on such a notification goes through the lock screen like any other (9.2). Keeping the main
+space online beside an open second space would be option B's cost again.
+
+## 5. Keys
+
+### 5.1 Secrets and where they live
+
+| Secret | Where | Never |
+|---|---|---|
+| PIN or password | Typed; held in a `char[]`/byte buffer while the attempt runs, then overwritten. | Stored, logged, put in a `String` that outlives the attempt, sent anywhere. |
+| `X` = Argon2id(PIN), `Y` = binding(`X`), slot keys | Memory during the attempt, then overwritten. | Stored. |
+| Binding key (5.3) | Android: AndroidKeyStore HMAC-SHA256 key `khandaq_lock_bind_v1`, StrongBox when the device has it, `setUnlockedDeviceRequired(true)` (API 28+). Apple: a Secure Enclave P-256 key-agreement key (iOS: Keychain, `ThisDeviceOnly`; macOS: only once the app is Developer ID signed). Windows: 32 random bytes protected by DPAPI (`CryptProtectData`, user scope) in `lock.pepper`. Linux: none. | Exported. |
+| `SK` of a space | Inside its unlock slot and its recovery slot; in memory while the space is open. | Anywhere else. |
+| Profile secret | Main at level 1: where it is today. Main at level 2, and the second space: only in `<space>/key.bin`, XChaCha20-Poly1305 under `SK`. | In a device-bound copy at level 2: every copy a client keeps so that it can start without the PIN is removed and never written again. |
+| Biometric copy of the target space's `SK` (9.1) | Android: AndroidKeyStore AES-GCM key that needs strong biometric authentication for every use (API 30+: `setUserAuthenticationParameters(0, AUTH_BIOMETRIC_STRONG)`; API 28 and 29: `setUserAuthenticationRequired(true)` with no validity period, which only a biometric `CryptoObject` meets), `setInvalidatedByBiometricEnrollment(true)`, wrapping `lock/bio.bin`. iOS: Keychain item with `SecAccessControl` `.biometryCurrentSet`, `ThisDeviceOnly`. Windows: a Windows Hello key, if the build can reach it (9.1). macOS: Keychain with biometry, once signed. The copy holds the slot index and `SK` in a record of one size, so the file says nothing about which space it opens. | In two places: one target at a time. As a boolean or a flag the app checks. |
+| Push `M`, relay capability, route id | Per space (10). Main as today. | Shared between spaces. |
+| Recovery key | Shown once to the person; inside the vault only as the key of its recovery slot. | Stored. |
+
+### 5.2 Key derivation
+
+`X = Argon2id(password = normalize(input), salt, t = 3, m = 65536 KiB, p = 1, length = 32)`, libsodium
+`crypto_pwhash(..., crypto_pwhash_ALG_ARGON2ID13)`. The parameters are stored in the vault, so a later change
+re-wraps the slots at the next unlock of each space.
+
+- Why Argon2id: it is memory-hard, so a stolen vault costs more to attack on a GPU than with PBKDF2, which matters most
+  where there is no binding (Linux) or a weak one (Windows).
+- Where it is: Android has libsodium 1.0.18 linked into the JNI library already; it needs two JNI functions in
+  `jni-c-toxcore` and a native rebuild. The desktop has it (1.0.18 and 1.0.22). **iOS has libsodium 1.0.12**, which has
+  Argon2i only; Argon2id needs 1.0.13 or later.
+- Speed: 126 ms on this Mac with libsodium 1.0.22. On phones it is to be measured in phase S1; expected 0.3 to 1 s on
+  mid to low devices (an assumption). Android builds libsodium with `--disable-asm`
+  (`scripts/build-android-native-so.sh:62-66`), so it runs the portable code. A device that needs more than 1 s gets
+  t = 2, then m = 32 MiB, when its vault is made (the vault keeps what it got); never below t = 2 and m = 19 MiB, the
+  OWASP floor for Argon2id.
+- No PBKDF2 or Argon2i fallback (F4): every client uses Argon2id. iOS gets it from libsodium 1.0.18, which waits for
+  the owner's yes (section 20). Until that yes, nothing in iOS's crypto changes: I1 to I3 and every iOS step that
+  needs the vault wait, and the other clients go ahead.
+
+`normalize`:
+
+- Digits: every character of Unicode category Nd from the Arabic-Indic (U+0660 to U+0669), Extended Arabic-Indic
+  (U+06F0 to U+06F9) and fullwidth (U+FF10 to U+FF19) blocks becomes its ASCII digit. A PIN is then exactly 4 or 6
+  ASCII digits, as the vault's format says. The keypad cannot produce anything else; a desktop keyboard can, and any
+  other character is ignored as a key press.
+- Password: NFC, then UTF-8; nothing trimmed. At least 8 characters with a letter and a digit, the desktop's existing
+  rule (`airstart.cpp:138-160`), on every client.
+
+### 5.3 Binding: one step per guess in the key store
+
+A pepper read once from the key store would protect a copied vault only until code running on the device read it.
+The binding therefore takes `X` as its input, so each guess costs one operation inside the key store:
+
+| Client | `Y` |
+|---|---|
+| Android | `HMAC-SHA256` with the Keystore key over `X`. |
+| iOS, macOS (signed) | `s` = `HKDF(X, info "khandaq lock p256 v1")` read as a P-256 scalar (reduced mod n; zero is replaced by 1); `P = s·G`; `Z = ECDH(SE key, P)` in the Secure Enclave; `Y = HKDF(X ‖ Z, info "khandaq lock bind v1")`. |
+| Windows | `HMAC-SHA256(pepper, X)`, pepper from DPAPI. Not per guess: it stops a vault copied to another computer or account, not code running as the person. A TPM key through NCrypt's Platform Crypto Provider would be per guess with the TPM's own anti-hammering; to be checked in phase S1 (assumption). |
+| macOS (not signed), Linux | `Y = X`. The KDF alone protects a copied vault. |
+
+What this buys, stated plainly: with binding, an attacker who copies the files cannot test PINs anywhere but on the
+device. On a rooted or jailbroken device that is unlocked, they can still call the key store in a loop, and the
+attempt counter of section 6 does not stop them: a 4-digit PIN then lasts minutes to hours, a 6-digit one days, a
+password far longer. The hardware throttles only the system's own lock screen credential, not ours.
+
+### 5.4 The lock vault
+
+One file per device, created when the lock is turned on: Android `files/lock/vault.bin`; iOS
+`Library/Application Support/lock/vault.bin` (file protection `Complete`: only the app in front reads it); desktop
+`lock.vault` in the settings folder. Its size is always 456 bytes, whatever it holds. It goes into a device backup
+where the profile does (iOS; not Android, which has backup off): on another device its unlock slots open nothing,
+since the binding stays behind, but its recovery slots still work, so a main space at level 2 can come back with its
+recovery key. The second space's folder is never in a backup (8), so its slot then points at nothing.
+
+| Offset | Size | Field |
+|---|---|---|
+| 0 | 8 | `KHQLOCK1` |
+| 8 | 1 | Version, 1 |
+| 9 | 1 | KDF: 1 = Argon2id v1.3 |
+| 10 | 4 | `t`, big-endian |
+| 14 | 4 | `m` in KiB, big-endian |
+| 18 | 16 | Salt, random, fixed for the vault's life |
+| 34 | 1 | Binding: 0 none, 1 Android Keystore HMAC, 2 Apple Secure Enclave, 3 Windows DPAPI |
+| 35 | 1 | Input format: 4, 6, or 0 for a password |
+| 36 | 4 | Reserved, zero |
+| 40 | 104 | Unlock slot 0 (main) |
+| 144 | 104 | Unlock slot 1 (second) |
+| 248 | 104 | Recovery slot 0 (main) |
+| 352 | 104 | Recovery slot 1 (second) |
+
+A slot is a 24-byte nonce and 80 bytes of XChaCha20-Poly1305 ciphertext and tag, with associated data = bytes 0 to
+39 of the vault, then `u` or `r`, then the slot's index byte. A slot with nothing in it is 104 random bytes, and is
+rewritten with new random bytes whenever another slot is rewritten, so the file changes the same way whatever it holds.
+
+The 64 bytes inside a slot: kind (1 main, 2 second), level (1 or 2), two reserved zero bytes, the space id (16 bytes;
+all zero for the main space), `SK` (32 bytes), 12 zero bytes.
+
+`<space>/key.bin`: `KHQSKEY1`, a 24-byte nonce, then XChaCha20-Poly1305 of the profile secret under `SK` with the
+associated data `KHQSKEY1` and the space id.
+
+### 5.5 Unlocking
+
+```
+p  = normalize(input, format)
+X  = Argon2id(p, salt, t, m)
+Y  = binding(X)
+k0 = HKDF-SHA256(Y, info = "khandaq lock unlock v1" || 0x00)
+k1 = HKDF-SHA256(Y, info = "khandaq lock unlock v1" || 0x01)
+a  = open(unlock slot 0, k0)          # always both, in this order
+b  = open(unlock slot 1, k1)
+overwrite p, X, Y, k0, k1
+result = a, else b, else wrong
+show the result no earlier than 600 ms after the last key
+```
+
+HKDF is RFC 5869 with SHA-256, an empty salt and 32 bytes out. A recovery key (11) goes through the same shape with
+`r = HKDF-SHA256(recovery key, info = "khandaq lock recovery v1" || index)` and the two recovery slots, without Argon2id
+and without binding: it has 128 bits of its own, and it must still work after the key store has lost the binding key.
+
+The work is the same for a wrong PIN, the main PIN and the second PIN up to the moment the result shows. What happens
+after a right PIN (the space opening) takes the time the space takes; that is not a secret, the space is on screen.
+
+### 5.6 Levels of the main space
+
+| | Level 1 (default) | Level 2 |
+|---|---|---|
+| What the PIN guards | The screen. | The screen and the profile secret. |
+| After a restart of the device | Khandaq starts and receives as today. | Khandaq stays offline until the main PIN is entered once; push wakes still show by their level. |
+| While locked after the first unlock | Online. | Online: the profile secret stays in memory so that messages arrive. |
+| A copied phone image | The data key depends on the device, not on the PIN. | Needs the PIN and the device's key store. |
+| A new device | As today. | Through the profile password where the profile has one, the recovery key with a restored backup (5.4), or a profile export. A random "device key" profile with neither is lost with the old device. |
+
+The second space is always level 2 and, being offline when locked, keeps nothing in memory then.
+
+### 5.7 What closing a space wipes
+
+- Android: the second space's process ends. For the main space at lock: the UI caches of chats and thumbnails are
+  dropped; `FLAG_SECURE`/recents rules of 9.7 hold.
+- iOS: the OCTManager is torn down; `NSCache`s emptied; `tmp/spaces/<id>` emptied; the space's delivered
+  notifications removed (9.2); the profile secret and `SK` buffers overwritten. Swift `String`s cannot be overwritten:
+  secrets are kept in `Data` or `[UInt8]` from the moment they are typed.
+- Desktop: Profile and Core destroyed; `ToxEncrypt` zeroes its key (`toxencryptsave.c:53-63`); the database key is
+  held in a byte buffer that is zeroed; personal settings cleared.
+
+Overwriting memory is best effort on every managed runtime. The guarantee is the process end on Android and the
+teardown on the others; this is said in the limits (8).
+
+## 6. Wrong tries
+
+**Delays** after the n-th wrong try in a row:
+
+| n | 1 to 4 | 5 | 6 | 7 | 8 | 9 | 10 and more |
+|---|---|---|---|---|---|---|---|
+| Wait | none | 30 s | 1 min | 5 min | 15 min | 30 min | 1 h each |
+
+- **One counter for the device**, not per space: a wrong PIN belongs to no space.
+- A right PIN of either space sets n back to 0. So that the main PIN cannot buy endless tries at the second, a
+  **24-hour budget** counts every wrong try of the last 24 hours, successes or not: from 20 on, every wrong try waits
+  at least 1 h. That leaves 20 quick tries in a day, then one an hour.
+- **Erase after 10 in a row**: only when the person turned it on (a device-wide setting, off by default). It erases
+  every space, the vault and the keys, because the lock screen cannot know whose PIN was being guessed. When it is on,
+  the lock says from n = 7 how many tries remain.
+- **Clocks.** A wait has a wall-clock deadline and a monotonic one (Android `elapsedRealtime`, Darwin
+  `CLOCK_MONOTONIC`, which counts sleep; the desktop's `QElapsedTimer` plus the wake event of `SleepWatch`). The time
+  left is the larger of the two, never more than the step's own wait, so moving the clock back cannot lock the owner
+  out and moving it forward does not end a wait within a run of the app. After a reboot only the wall clock is left.
+- **Where it is kept.** `lock/state` beside the vault: n, the times of the last 20 wrong tries, the deadlines, with an
+  HMAC under a key-store key that needs no PIN. A copy of n and the deadline is kept in a second place (iOS Keychain,
+  `ThisDeviceOnly`; Android a second file; desktop the OS credential store) and the larger is used. A record that
+  fails its HMAC counts as n = 5. This makes it tamper-evident, not tamper-proof: on a rooted device it can be reset,
+  and then section 5.3's cost per guess is what is left.
+
+## 7. The lock screen
+
+### 7.1 What it shows
+
+The wordmark, the cells or the field, the keypad, "Forgot PIN?", the biometric button when biometrics are on for
+either space (9.1), and the wait when there is one. No name, avatar, count, space or last chat, because the screen
+cannot know whose it will be.
+
+**Appearance (agreed with task 16).** The lock screen, and every screen shown before a profile opens (the sign-in
+screen of the desktop, the import and the first start included), follows the system's light or dark mode in the
+default Khandaq palette, the lock ground of the call screens as today on both phones. No space's theme, colours,
+wallpaper or font size is stored outside that space's own storage, so nothing on the lock screen shows which space was
+open last. Task 16 moves every appearance setting into the profile's storage: Android `TRIFADatabaseGlobalsNew`, iOS
+`ProfileSettings`, the desktop's personal settings (`Settings::savePersonal`). A device-wide copy kept only to draw the
+first frame faster is not allowed.
+
+### 7.2 Input
+
+- One format per device: 4 digits, 6 digits or a password. Every space's PIN has that format, because a keypad that
+  submits at four digits cannot take a six-digit PIN and a field that differs would tell which kind of space is coming.
+  A new lock starts at 6 digits; existing 4-digit PINs stay 4 (14).
+- The keypad submits by itself at the last digit. A password field submits with Enter.
+- A PIN refused when it is set, with the same words whatever the reason: one of the weak PINs of the vectors
+  (`0000`, `1234`, `123456` and the others in `tools/spaces/`), or a PIN that opens the other slot. "This PIN cannot be
+  used. Choose another." A person in the main space who tries the second space's PIN learns no more than the lock
+  screen would tell them for the same PIN.
+
+### 7.3 The same reaction for every wrong PIN
+
+The same shake (not with reduced motion), the same words, the same haptic (Android `REJECT` from API 30, else a
+`KEYBOARD_TAP` pattern; iOS `UINotificationFeedbackGenerator` `.error`), the same delay rule, never before 600 ms after
+the last key. A right PIN of either space takes the same transition.
+
+### 7.4 Keyboard, accessibility, languages
+
+- Desktop: digits from the number row and the numeric keypad, Arabic-Indic digits through 5.2, Backspace, Enter for a
+  password, Escape clears. Focus starts in the field. A shortcut and a menu item Lock (and Lock in the tray menu).
+- Screen readers hear the title, "n of 4 entered" (or of 6) as today (`PinActivity.java:523`), the refusal and the
+  wait; never a space.
+- All four languages (en, ru, ar, zh); right to left in Arabic with the keypad kept in its order (as now on Android and
+  iOS); the digits shown in the app's numerals (CNT-10), the value in ASCII.
+- The password field: no suggestions and no learning (Android `IME_FLAG_NO_PERSONALIZED_LEARNING`, iOS secure entry).
+
+## 8. What we can and cannot promise
+
+The lock screen does not tell whether a second space exists: equal work, equal reactions, a vault of one size, one
+counter, the same settings in the main space either way (13). Beyond the lock screen:
+
+| Who or what | Can learn that a second space exists | Can we prevent it |
+|---|---|---|
+| Someone with the files (root, a forensic image, an unencrypted computer backup) | Yes: a second folder of data, which grows with use. | No. On iOS the second space is excluded from backup; Android has `allowBackup="false"` already. |
+| The system's storage and battery screens | The app's size and use, not its split. | No. |
+| Someone who sees the notifications | A notification of another form than the main space's (a nameless one beside named ones), or a name they do not know. | The second space starts at off. Said in its settings. |
+| Windows Action Center, macOS Notification Center | Notifications of the second space stay after it locks: Qt cannot remove a shown one. | Only by keeping the second space at off on the desktop. |
+| Someone who can use the main space | When biometrics open the second space: that the lock screen offers them while the main space's settings say they do not open it (9.1). | No: the settings cannot lie. Said in the second space's warning. |
+| Someone who makes the person use their face or finger | The space biometrics open. | No. Said in the warning when the target moves (9.1). |
+| The push relay | That two push identities share one device token. | No: the relay is ours and holds the token. Contacts cannot (10). |
+| A contact of both spaces, or two contacts who compare | The same IP address behind both IDs while the second space is open. | Only through TCP relays or a proxy (NET-02; not on iOS). |
+| The keyboard | Words typed in the second space, in its suggestions. | Android: `IME_FLAG_NO_PERSONALIZED_LEARNING` on the second space's fields. iOS: no means for other keyboards. |
+| Someone who makes the person unlock | The person can be asked for "the other PIN". The source is public, so the feature is known. | No. |
+| Code running inside the app while a space is open (root, jailbreak, a debugger) | Everything that space holds, keys included. Overwriting memory is best effort in Java, Kotlin, Swift and Qt strings (5.7). | Only by closing the space: the process ends on Android, the teardown on the others. |
+
+## 9. Rules for each surface
+
+### 9.1 Biometrics
+
+- The system's mechanisms only: Android's platform `android.hardware.biometrics.BiometricPrompt` with a
+  `CryptoObject` (API 28+, no `androidx.biometric`), iOS and macOS `LocalAuthentication` through a Keychain item with
+  `SecAccessControl`, Windows Hello. Khandaq never sees or keeps biometric data; the system answers by releasing a key
+  that unwraps the target space's `SK` (5.1). No boolean "authenticated" opens anything.
+- **The target.** Biometrics open one space, the target. By default it is the main space, when the person turns
+  biometrics on there. The second space's settings have "Unlock this space with biometrics"; turning it on moves the
+  target to the second space, and turning on biometrics in the main space moves it back. Only one space is the target
+  at a time: moving it rewrites `lock/bio.bin` under the same key-store key, so the old target's copy is gone.
+- **The warning**, shown before the target moves to the second space and kept under the switch: "Anyone who can unlock
+  this phone with your face or fingerprint will open this space, and will see that it exists." On the desktop, the same
+  with Windows Hello or Touch ID.
+- **The lock screen does not tell.** The biometric button is the same, offered the same way, and a success takes the
+  same transition, whichever space is the target. The limit (8): in the main space, its own row says whether
+  biometrics open it, and the lock screen shows the button either way.
+- Moving between spaces always goes through the lock screen; biometrics there open the target, and the other space
+  needs its PIN. A failed or cancelled prompt leaves the keypad.
+- A new enrolment invalidates the key: the target's PIN is asked, then biometrics can be turned on again.
+- **Where they are not offered.** Android 8.0 and 8.1 (API 26, 27): the platform has no `BiometricPrompt` and we add no
+  library (F7), so the PIN only, written in PARITY SEC-03. macOS: only once the app is Developer ID signed with a
+  Keychain access group (`DESKTOP-SIGNING.md` §3), which waits for the owner. Windows: Windows Hello only if the MinGW
+  cross build can reach it (checked in S1, D5); if not, the PIN only, written in PARITY. Linux: `fprintd` answers yes
+  or no over D-Bus and releases no key, which is the boolean this section rules out, so not offered.
+- A successful biometric unlock counts as a right PIN for section 6.
+
+### 9.2 Notifications
+
+The four levels are the owner's, exactly (F9):
+
+| Level | Title | Body | Avatar | Push for the space |
+|---|---|---|---|---|
+| Off | none | none | none | Not registered (10) |
+| No text | Sender or group | New message, New reaction, Incoming call, New file | the sender's | Registered |
+| No sender name | Khandaq | The text (the file kind, the reaction), by the preview rules of `PUSH_PREVIEWS.md`; a group message without the author's name | none | Registered |
+| Normal | Sender or group | The text, as today | the sender's | Registered |
+
+- "No sender name" shows the text and hides who wrote it: the name of the sender and of the group, and the avatar.
+  Its setting says in one sentence that a text can itself tell who wrote it.
+- On the device's lock screen (Android visibility, iOS "show previews" of the system) the second space's
+  notifications are private at every level, with the public version "Khandaq", "New message". The main space keeps
+  today's visibility.
+- The main space's level comes from today's setting: Android `notification_show_content` on → normal, off → no text;
+  iOS "show message preview" the same. The desktop's `notifyHide` hides both the name and the text in the system
+  notification while the in-app banner keeps the name: it maps to no text, with a migration flag that keeps the
+  system notification nameless until the person picks a level, so nobody sees more than before.
+- The second space starts at off.
+- A tap on a notification goes through the lock screen; then the chat opens only if the notification belongs to the
+  space that was unlocked (16, case 1). A notification never names the space it belongs to.
+- When a space closes, its delivered notifications are removed (Android: by its own tag; iOS:
+  `removeDeliveredNotifications` for its thread ids; the desktop cannot, see 8).
+- Android notification channels of the second space get neutral names, never a chat's. The desktop in-app banner
+  obeys the level.
+- The persistent "Khandaq is running" notification is the same text whatever space is live.
+
+### 9.3 Unread counts and badges
+
+The app icon badge, the launcher, the tray icon and the dock count the main space only. The second space's counts
+exist only inside it.
+
+### 9.4 Calls
+
+- Only the live space can ring. A Tox call needs both toxcores online; a locked second space is offline (D3), so a
+  call to it cannot ring and cannot be answered from the notification.
+- What happens instead, said plainly: the caller's app offers "Wait and call" (CALL-02) and sends a wake to the second
+  space's push route (10). The phone shows that wake by the space's level: nothing at off; at the other levels a
+  notification, and never a ringing screen, CallKit or an answer button. Today a call's wake carries no preview, so the
+  notification reads like any wake without a preview ("New message"); saying "Incoming call" needs a call kind in the
+  push preview, which R1 and R2 add with the accept-before-emit staging of section 10. To answer, the person opens the
+  lock screen and types the second space's PIN; the space starts and comes online, and the call connects if the
+  caller is still waiting; otherwise it is a missed call in the space's log, and the person calls back.
+- A call to the second space while it is open: the call screen and CallKit show what its level allows (off: no ring,
+  a missed call in its log; no text: the name; no sender name: "Incoming call" without name or avatar). iOS
+  `includesCallsInRecents = false` for the second space.
+- A call to the main space while the second space is open: the main space is offline (F2), so it is the same as
+  above for the main space: its wake shows by the main level, and answering means locking the second space and
+  opening the main one.
+- The main space, when it is the live space: as today, with its level for the name. A call over the lock screen shows
+  the call screen and nothing of the chats behind it.
+
+### 9.5 Links
+
+`khandaq:`, `tox:` and `https://khandaq.org/…` links wait while the lock is up (as now), then go to the space that was
+unlocked, as a card that changes nothing by itself. A link never picks or opens a space. Desktop IPC `activate` brings
+up the lock screen, not the window; `save` (profile import) waits until unlock.
+
+### 9.6 Share and extensions
+
+Items shared into Khandaq wait until unlock and then go to the chat picker of the space that was unlocked.
+- Android: `ShareActivity` waits for the unlock.
+- iOS: the share extension seals each item for the app (an ephemeral X25519 key, HKDF, ChaCha20-Poly1305, CryptoKit,
+  iOS 13+) with a public key the app leaves in the app group; the private key stays in the app's own Keychain group. The
+  inbox is emptied when read.
+- iOS notification extension: it reads only what it needs for previews; the names it shows are kept for the main
+  space only, and only at level normal or no text.
+
+### 9.7 Recents and screenshots
+
+With the lock on, the system's app switcher never shows a chat:
+- Android: `setRecentsScreenshotEnabled(false)` on API 33+, `FLAG_SECURE` on every window below that (which also stops
+  screenshots, and says so in the setting); `PinActivity` always.
+- iOS: the cover on `willResignActive` (as now), also during a call.
+- Desktop: a locked window draws only the lock screen, so Alt-Tab, Mission Control and the taskbar preview show it.
+  Excluding windows from capture is SEC-02, not this task.
+
+### 9.8 Search, widgets, shortcuts, system search
+
+In-app search covers the live space only. No client puts anything into Spotlight, Android app search, Windows Search,
+widgets, quick actions, Siri suggestions or Handoff today; none may for the second space, and none
+for the main space while the lock is on.
+
+### 9.9 Files leaving the app
+
+A file opened in another app or shared out of the second space is a temporary copy, removed when the space closes;
+Android revokes its `FileProvider` grants then. Saving to the device's gallery or Downloads is the person's act and
+leaves the space for good; the confirmation says so.
+
+### 9.10 Clipboard
+
+Text copied in the second space is marked sensitive (Android 13+ `EXTRA_IS_SENSITIVE`; iOS `localOnly` and an
+expiry of 2 minutes) and is cleared when the space closes, if it is still ours and the system lets us.
+
+### 9.11 Logs
+
+No log line carries a space id, a profile name, a path of a space or a contact; the desktop log never names the
+second space's profile.
+
+## 10. Push and the relay
+
+- Each space has its own preview key `M`, relay capability and push address. The main space keeps its `M` and
+  capability.
+- Today's push address carries the device's push token, so two spaces giving out the same address could be linked
+  by any contact of both. **No push address given to a contact carries the
+  token any more, for every space of every client (F10).** Each space gets a **route id** instead: the device asks the
+  relay for one (`POST /route` with the token and the space's capability), gets 128 random bits, and publishes
+  `https://push.khandaq.org/wake?r=<route id>`; a wake names the route id and the relay looks the token up. The relay
+  can still link the spaces of one device, being the holder of the token; contacts cannot. A route id is revoked by
+  the space that owns it, and a new one replaces it when the token changes.
+- This changes the peer-to-peer push address, so it goes in stages by `PUSH_AUTH_ROLLOUT.md`:
+  - **R1:** the relay serves `/route` and `wake?r=`; every client accepts the new shape from contacts (and the call
+    kind of 9.4 in a preview). Nothing publishes it yet.
+  - **R2:** once the accept share of the fleet meets the rollout's bar, phones publish route ids: the main space
+    replaces its token address with one, and the second space registers push only this way.
+  - **R3:** when no contact still sends wakes to a token address (measured at the relay), the old `/toxfcm/fcm.php`
+    shape is turned off.
+  These are the three steps `PUSH_AUTH_ROLLOUT.md` already plans for moving from `/toxfcm/fcm.php` to `/wake`
+  ("Why the clients have not moved yet"): the route id rides on that move, so the fleet takes one accept step, not
+  two. Until R2 the second space registers no push: its notifications exist only while it is open.
+- Every change on the relay's server is made under `flock /run/lock/khandaq-deploy.lock` and through the lead.
+- At level off nothing is registered, and any route id of the space is revoked at the relay.
+- iOS: the notification extension cannot hide a push it received (that needs Apple's filtering entitlement), which is
+  one more reason a space at off registers nothing. It finds the space by trying each space's `M` (the tag of the
+  preview tells which); a wake without a preview shows the relay's generic text.
+- Group wakes (packets 190/02, 190/03) are per space as the push address is.
+
+## 11. A forgotten PIN
+
+| Way | Opens | Shown on the lock screen |
+|---|---|---|
+| The profile password | The main space, where it has one (Android manual password, iOS password, desktop password): it opens the profile, and the person sets a new PIN. | Only when the main space has a password, which says nothing about a second space. |
+| A recovery key | Its own space: the person sets a new PIN. | "Use a recovery key", always. Both recovery slots are tried, like the unlock slots. |
+| Erase everything | Nothing: every space, the vault and the keys are erased, after a confirmation that holds the button for 3 s. | Always. |
+
+The recovery key is 16 random bytes and one check byte (the first byte of their SHA-256), written as 28 characters
+of Crockford base32 in seven groups of four. Reading it ignores case, spaces and hyphens, takes O as 0 and I or L as 1,
+and maps Arabic-Indic digits as 5.2. It is offered when a space is made, and when the main space goes to level 2;
+the person can decline, and is then told in one sentence that a forgotten PIN means that space is lost. A new key can
+be made from inside the space; it replaces the old one.
+
+The `.kbk` backup of Android (PRF-02) keeps data, not access, and stays as it is; a backup per space is PRF-02's next
+step, not this task.
+
+No server, e-mail or contact takes part in recovery, and no way back opens a space without its PIN, its recovery key
+or (main space) its password.
+
+## 12. Moving chats between spaces
+
+Not possible as a move. A contact is a friend of one keypair, and the history is in that space's database. What can
+be done is to remove the contact in one space and send a friend request from the other: the contact then sees a new
+ID asking, and, if they knew the old one, learns that both are the same person. That is the linkage the second space
+exists to avoid, so the app offers no "move"; its help says how to re-add a contact and what the contact learns.
+Copying the history along would need both spaces unlocked at once (D3) and is not proposed.
+
+## 13. Settings
+
+### 13.1 Per device and per space
+
+| Setting | Scope |
+|---|---|
+| Lock on or off, input format, erase after 10 wrong tries | Device: the same in every space. |
+| Biometrics | Device-wide target, one space at a time: turned on in the main space, or taken by the second space with "Unlock this space with biometrics" (9.1). |
+| Its PIN, auto-lock interval, notification level, privacy, themes, its account, recovery key | Per space. |
+| Create a second space | Main space only. |
+| Delete this space | Second space only. |
+
+Auto-lock intervals: immediately, 1, 5, 15, 30 minutes, 1 hour; 1 minute for a new lock. Leaving the screen and the
+screen turning off both start it ("immediately" locks at either). A lock is due when the monotonic or the wall clock
+says so, whichever is first: early, never late. A manual Lock in every space: Android in the main menu, iOS in the chat
+list header, desktop in the menu, the tray and a shortcut.
+
+### 13.2 Where they go
+
+- Android: `ProfileDetailsActivity` ("Password and PIN") becomes "Lock"; the notification level in the
+  notification settings.
+- iOS: the PIN and Face ID rows of `ProfileDetailsController` become "Lock"; the level replaces "show message preview"
+  in `AirSettingsScreens`.
+- Desktop: a "Lock" section on the "You" page (`airyou.cpp`, beside the password); the level in the notification
+  settings.
+- Themes are per space, and the lock screen follows the system in the default palette (7.1). Task 16 stores every
+  appearance setting in the profile's store (Android `TRIFADatabaseGlobalsNew`, iOS `ProfileSettings`, the desktop's
+  `Settings::savePersonal`), never in Android's default `SharedPreferences`, iOS `UserDefaults` or the desktop's
+  `khandaq.ini`. The settings screens overlap with task 16's appearance screen only in where the "Lock"
+  entry sits beside it; the lock adds no appearance setting of its own.
+
+### 13.3 Making, changing, deleting
+
+- **Create a second space** (main space): a new PIN of the device's format, refused by 7.2 if weak or the main one;
+  a new ID or an imported profile (3.1); the recovery key; the notification level, at off. The entry looks the same
+  whether a second space exists or not, and its warning, shown every time, says what will be erased and not whether
+  anything is there: "This erases any other space on this device, with its chats, contacts, files and settings. Your
+  current space is not touched." Making one when slot 1 holds a space erases that space: its slot is overwritten,
+  which takes its key, and every folder under `spaces/` is deleted (F11).
+- **Change the PIN** of the open space: its slot is re-wrapped under the same salt.
+- **Change the input format** (main space): every slot needs its PIN again, and the main space cannot ask for the
+  second's, so it erases any second space, with the same warning shown every time.
+- **Turn the lock off** (main space): the same; the vault, the binding and biometric keys go, and main returns to
+  level 1 behaviour without a lock.
+- **Delete this space** (second space): its PIN once more, then its folder, its slot (refilled with random bytes),
+  its recovery slot and its route id at the relay are erased. When biometrics opened it, they are turned off, not
+  moved to the main space. The app returns to the main space, locked.
+- **Erase all data** (main space settings, and the lock screen): everything, with a warning shown every time: "This
+  erases every space on this device, with its chats, contacts, files and settings, and the lock."
+
+## 14. Existing users
+
+- Nobody's behaviour changes until they open the new settings, except that a PIN gets the delays of section 6.
+- Android with a PIN: at the first right PIN after the update the vault is made (format 4, level 1, the Keystore
+  binding, the current interval mapped down to the nearest new one), and the old PIN record is removed. A lock by the
+  profile password alone stays as it is until the person sets a PIN.
+- iOS with a PIN: the same at the first right PIN; the old PIN record is removed; the old attempt counters are
+  carried into `lock/state`; intervals 30 s and 2 min map to immediately and 1 min; Face ID asks
+  once to be bound.
+- Desktop: no lock exists; nothing to move.
+- The main space's data stays where it is, with its key as today (level 1). Level 2 is a separate choice with its
+  own warning (5.6).
+- Downgrading to a build without the vault: Android and iOS lose the lock (the old PIN keys are gone) but keep the
+  data; a second space is unreachable from an older build. Said in the changelog under "important".
+
+## 15. Vectors (`tools/spaces/`)
+
+As `tools/updates/`: `spaces_reference.py` is the reference, `build_spaces_vectors.py` writes `spaces_vectors.json`
+only when the reference and the answers written by hand agree, and `--check` fails on any difference.
+
+- The reference is plain Python: Argon2id on `hashlib.blake2b`, ChaCha20, Poly1305 and HChaCha20 written out, HKDF
+  on `hmac`. When a libsodium is found through `ctypes` (Homebrew here), every KDF and AEAD case is also checked
+  against it, so the vectors stand on two implementations.
+- Cases:
+  - `normalize`: ASCII, Arabic-Indic, Extended Arabic-Indic and fullwidth digits; a wrong length; a password in NFD.
+  - `weak`: the refused PINs, and neighbours that are allowed.
+  - `kdf`: Argon2id with small parameters (1 pass, 8 MiB) and with the real ones (3 passes, 64 MiB), against fixed
+    salts. One anchor, computed while writing this contract with libsodium 1.0.22: PIN `123456`, salt `00 01 … 0f`,
+    t = 3, m = 65536 KiB → `9b0a9f24be07d83998f657d86a216621de37af21b9d3133fab03035e94fd58ec`.
+  - `hkdf`: the slot and recovery labels.
+  - `vault`: whole 456-byte vaults with binding = none: the main PIN opens slot 0, the second PIN slot 1, a wrong PIN
+    nothing, a random slot nothing; a PIN that would open both is refused when set; a changed header byte fails
+    every slot.
+  - `recovery_key`: bytes to text, text with typos to bytes, a wrong check character.
+  - `delay`: sequences of wrong and right tries with times, the wait after each, the 24-hour budget, the erase.
+  - `autolock`: interval, monotonic and wall time, due or not, clocks moved both ways.
+  - `notify`: level and event to title and body keys.
+- Binding has no vectors (hardware); each client tests it with a round trip and with the key removed.
+- Android's JVM unit tests have no native library: the `kdf` and `vault` cases run as an instrumented test on the
+  emulator, the others in `src/test`.
+
+## 16. Test plan
+
+**Vectors** on every client (15).
+
+**Unit tests** per client: vault write and read; slot re-wrap on a PIN change; refusal of a PIN that opens the other
+slot; `key.bin`; the state file and its HMAC; migration of the old PIN record on each phone; the handoff file on
+Android (expired, read twice, wrong key).
+
+**Attempts to get around the lock**, by hand and, where it can be driven, by a test. Each on Android, iOS and one
+desktop at least, with the second space present and absent:
+
+1. A notification tap while locked: the lock first; then the chat only if the notification belongs to the space that
+   was unlocked; a main notification is not opened inside the second space.
+2. A link, a `tox:` URI, a shared file, a profile file opened while locked.
+3. Back, Home and Escape on the lock; a process killed while locked; a reboot while the second space is open (main,
+   locked, after it).
+4. The app switcher and a screenshot of the recents screen.
+5. A call to the main space while the second is open; a call to the second while it is open in the background, at
+   each level.
+6. The clock moved forward and back during a wait and during an interval; the time zone changed; the device asleep
+   for longer than the interval.
+7. A new fingerprint or face enrolled; biometrics after the binding key is gone; the target moved to the second space
+   and back, and the second space deleted while it was the target (biometrics off, not moved); the lock screen the
+   same, button and timing, whichever space is the target; a cancelled prompt never opens a space.
+8. The state file restored from an older copy; the vault restored from an older copy.
+9. The binding key removed (Android key store loss, as on some MIUI updates): the lock says the key store failed and
+   offers the recovery key and the profile password, naming no space.
+10. Desktop IPC `activate` and `save` while locked; a second desktop instance started while locked.
+11. In the main space: search, the badge, the notification history, the call log, Android's system notification
+    settings, iOS Recents: nothing of the second space.
+12. Timing: 200 wrong PINs, 200 main PINs and 200 second PINs on the emulator and on the desktop; the time to the
+    verdict has the same distribution (the 600 ms floor).
+13. A screen reader on the lock: nothing about spaces.
+14. Memory, debug builds: after the second space locks, a heap dump holds neither its `SK` nor its profile secret
+    (Android: the process is gone; iOS and desktop: checked).
+15. An update from 0.2.98 with and without a PIN; with the old 4-digit PIN; with an iOS PIN interval of 30 s.
+
+What cannot be tested in a container or an emulator is named in each pull request (real biometrics, StrongBox,
+Secure Enclave, Windows Hello, a real reboot of a phone).
+
+## 17. Commits
+
+Each item is one commit (or pull request) for the lead, with its tests, its PARITY change and the language audit
+clean.
+
+**S0** (approved 3 December 2026):
+
+- **C0** This contract and the PARITY rows of section 18: one docs commit.
+- **V0** `tools/spaces/`: the reference, the vectors, `scripts/check-spaces-vectors.py` (15).
+- Fixes that stand on their own, each a commit with a test that reproduces the problem, in any order:
+  - **X1** Android: decrypted media never reach an unencrypted cache.
+  - **X2** iOS: the notification extension reads only what it needs. No algorithm or key format changes: this is not
+    the iOS crypto that waits for the owner (F4).
+  - **X3** Desktop: removing or changing the profile password keeps the personal settings whole.
+  - **X4** Desktop: deleting a profile that has a password asks for it.
+
+**S1, the lock** (no second space yet):
+
+| Android | iOS | Desktop |
+|---|---|---|
+| A1 JNI `crypto_pwhash` and XChaCha20-Poly1305 in `jni-c-toxcore`, native rebuild, instrumented vector test, Argon2id timed on real devices | I1 libsodium 1.0.18 for iOS, after the owner's yes (F4); full regression of toxcore; Argon2id timed. I2 to I7 wait for it | D1 `LockVault` in C++ on libsodium, DPAPI pepper on Windows, vector tests |
+| A2 `LockVault` with the Keystore binding; `lock/state` | I2 `LockVault` with the Secure Enclave binding; `lock/state` | D2 Lock screen over the main window: keyboard, RTL, screen readers, the system's light or dark (7.1) |
+| A3 `PinActivity`: 4, 6, password; delays; equal reactions; haptics; migration of the old PIN | I3 `EnterPinController`: the same; migration of the old PIN; monotonic clocks | D3 Triggers: idle, minimize to tray, screen lock (Windows `WTS_SESSION_LOCK`, macOS `com.apple.screenIsLocked`, logind `Lock`), wake from sleep |
+| A4 Settings: intervals, manual Lock, recents and `FLAG_SECURE` | I4 Settings: intervals, manual Lock, the cover during calls | D4 IPC and notifications gated by the lock; in-app banner by level |
+| A5 Biometrics: the platform `BiometricPrompt` with a `CryptoObject`, API 28+; the PIN only on 8.x (F7); the target of 9.1 | I5 Face ID and Touch ID bound to a Keychain item; the target of 9.1 | D5 First a check that the MinGW build reaches Windows Hello (WinRT `KeyCredentialManager` or NCrypt's Passport provider) and a TPM key; Windows Hello if it does, else the PIN only and a PARITY note. macOS Touch ID once signed (owner) |
+| A6 The four notification levels for the main space, lock-screen visibility | I6 The four levels; the extension's names by level | D6 The four levels; level 2 for the main space (the profile password under `SK`) |
+| A7 Level 2 for the main space: no device-bound copies of the database key | I7 Level 2: no copy that opens the profile without the PIN | |
+
+**S2, the second space:**
+
+| Relay and all | Android | iOS | Desktop |
+|---|---|---|---|
+| R1 `/route` and `wake?r=` on the relay (under the deploy lock, through the lead); every client accepts the new push address and a call kind in a preview | A8 Data roots per space: database, IOCipher, savedata, `SharedPreferences` backed by the space's database, caches | I8 The second space's profile folder outside `Documents/saves`, not listed; `UserDefaults` items into the profile; every file of the space in its folder, encrypted (F12) | D7 A profile in `spaces/<id>/`, not listed, never `currentProfile`, never in `CredentialStore` or the log |
+| R2 Phones publish route ids for every space; calls send the call kind | A9 Create, delete, replace; `key.bin`; the automatic restart and its handoff (F14) | I9 Create, delete, replace; the switch by teardown; singletons reset | D8 Create, delete, replace; the switch through `Nexus` without the sign-in screen |
+| R3 The token address turned off at the relay when no contact uses it | A10 Push identity per space; notification rules per space; neutral channels | I10 Push per space; the notification extension by space; CallKit per level; the sealed share inbox | D9 Files, voice notes, pasted images, avatars of the space in its folder and encrypted (F12) |
+| | A11 Recovery keys and Erase everything | I11 Recovery keys and Erase everything | D10 Recovery keys and Erase everything |
+
+Order on each client: the S0 fixes first; then S1 in its order; R1 before any client's S2 step that registers push;
+S2 in its order. iOS S1 starts only after the owner's yes on libsodium; X2 does not wait for it.
+
+## 18. PARITY rows
+
+[PARITY.md](PARITY.md) carries the task from this commit: SEC-01 now names the lock of this contract, and SEC-03 to
+SEC-07 are new. Every mark is "no" until a client's step lands and is used by hand: the 4-digit PINs that Android and
+iOS have today guard the screen only and do not meet SEC-01. SEC-02 (screenshots) stays as it is.
+
+| Id | Feature | Moves with |
+|---|---|---|
+| SEC-01 | Lock: PIN of 4 or 6 digits or a password, the vault, delays | A1 to A4, I1 to I4, D1 to D4 |
+| SEC-03 | Biometrics bound to a key, one target space | A5, I5, D5 |
+| SEC-04 | A second space behind its own PIN on the same lock screen | A8, A9, I8, I9, D7, D8 |
+| SEC-05 | Four notification levels per space | A6, A10, I6, I10, D4, D6 |
+| SEC-06 | Forgotten PIN: profile password, recovery key, Erase everything | A11, I11, D10 |
+| SEC-07 | Auto-lock and a manual Lock | A4, I4, D3 |
+
+## 19. Forks
+
+Decided by the lead on 3 December 2026:
+
+| # | Question | Decision | Cost accepted |
+|---|---|---|---|
+| F1 | Is a locked second space online? | Offline. On the phones its wakes show by its own level; a call is a notification, answered by opening the space with its PIN (9.4) | Its messages wait on contacts' devices; a call connects only if the caller is still waiting |
+| F2 | Is the main space online while the second is open? | Offline; the main space's push stays registered and shows by its level | Main contacts wait while the second space is open |
+| F3 | Two spaces in one account | Not built: no isolation at any of the levels of 3.2, and the owner's condition is isolation at every level | None |
+| F4 | KDF | Argon2id (64 MiB, 3 passes) and a step in the key store per guess; no PBKDF2 or Argon2i fallback | A native rebuild on Android; libsodium 1.0.18 under toxcore on iOS, which waits for the owner; iOS crypto is not touched until then |
+| F5 | Main space protection | Level 1 by default, level 2 by choice | At level 1 the data key depends on the device, not on the PIN |
+| F6 | Biometrics and the second space | The person decides: the main space by default; the second space can take them, one target at a time, key-bound, after a warning; the lock screen does not show the target | Whoever can make the person use their face or finger opens the target; the main space's own row tells whether it is the target (8) |
+| F7 | Android biometrics | The platform's `BiometricPrompt`, API 28+, no `androidx.biometric` | No biometrics on Android 8.0 and 8.1; written in PARITY SEC-03 |
+| F8 | Forgotten PIN | The profile password (main), a recovery key per space in fixed slots, Erase everything | A recovery key to keep somewhere |
+| F9 | Second space's default level, and the levels | Off by default; the owner's four levels exactly: off, no text, no sender name (the text without the name), normal | A second-space user turns notifications on |
+| F10 | Push addresses | Route ids for every space of every client, so no contact holds the device token; R1 to R3 by `PUSH_AUTH_ROLLOUT.md`; relay changes under the deploy lock, through the lead | The accept-before-emit staging before the second space gets any push |
+| F11 | A second space made from the main one | Erases any earlier one; the warning, shown every time, says what is erased | A careless "create" loses the earlier space |
+| F12 | Files of the second space on iOS and the desktop | Encrypted (iOS: under the space's key in objcTox's file storage and every reader, video through a resource loader; desktop: as avatars are) | The largest single piece of S2 on iOS |
+| F13 | Erase after 10 wrong tries | Offered, off by default, erases every space (the owner's rule: no erasing without the person's own setting) | |
+| F14 | Android switch | An automatic process restart, shown as a short transition | 1 to 3 s per switch; a call or a transfer ends with it (asked first); a same-process switch waits for a re-entrant TRIfA core, a project of its own |
+
+Still open:
+
+| # | What | Who or when | What waits for it |
+|---|---|---|---|
+| O1 | libsodium 1.0.18 on iOS | The owner's yes | I1 to I11 |
+| O2 | Developer ID signing of the macOS app | The owner (`DESKTOP-SIGNING.md`) | Touch ID and the Secure Enclave binding on macOS; binding 0 there until then |
+| O3 | Windows Hello and a TPM key from the MinGW build | The check in D5 | Windows biometrics (else the PIN only, in PARITY) and a per-guess binding on Windows (else the DPAPI pepper) |
+| O4 | Argon2id time on phones | A1, I1 | The calibration of 5.2 |
+
+## 20. New dependencies
+
+None is added by this contract; each needs the owner's yes.
+
+| Name | Version | Licence | Size | Why it cannot be done without it |
+|---|---|---|---|---|
+| libsodium for iOS (now 1.0.12, pulled by the toxcore pod) | 1.0.18, the version Android and Windows use | ISC | About the same as 1.0.12 | Argon2id came in 1.0.13, and F4 takes no fallback. CommonCrypto and CryptoKit have no Argon2. The CocoaPods trunk may not have a newer pod (not checked offline); then a local podspec in `local_pod_repo/`, as toxcore has. **Waits for the owner's yes (O1).** |
+| JNI functions in `jni-c-toxcore` | — | GPL, the project's | A few KB in the native library | Not a library: libsodium is linked already. Needs a native rebuild for every ABI. |
+| macOS `LocalAuthentication.framework`, Security `SecAccessControl` | system | — | — | System frameworks; usable for keys only once the app is Developer ID signed with a Keychain access group (O2). |
+| Windows Hello: WinRT `KeyCredentialManager`, or NCrypt's Microsoft Passport key storage provider; DPAPI (`crypt32`) | system | — | — | System libraries. Whether the MinGW cross build reaches WinRT is checked in D5 (O3); NCrypt and DPAPI are in MinGW-w64. |
+| `androidx.biometric:biometric` | — | — | — | **Not added** (F7): the platform's `BiometricPrompt` from API 28 needs nothing. |
+| libsecret (Linux) | — | — | — | **Not added**: a login-keyring secret is no hardware binding and adds little to the KDF. |
+| Argon2 for the Python reference | — | — | — | **Not needed**: written on `hashlib.blake2b`; libsodium through `ctypes` only cross-checks when present. |

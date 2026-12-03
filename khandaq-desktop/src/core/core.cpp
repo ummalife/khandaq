@@ -35,6 +35,7 @@
 #include "src/model/air/airgroup.h"
 #include "src/model/air/airgroupleave.h"
 #include "src/model/air/airhistorysync.h"
+#include "src/model/air/airlargefiles.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/groupinvite.h"
 #include "src/model/names/namerules.h"
@@ -4647,7 +4648,8 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
         const uint64_t totalSize = ngcReadU64Be(data + 299);
         const uint32_t chunkPayload = ngcReadU32Be(data + 307);
         const uint32_t totalChunks = ngcReadU32Be(data + 311);
-        if (totalSize == 0 || totalSize > KHANDAQ_MAX_FILE_TRANSFER_BYTES || totalChunks == 0
+        // KHANDAQ (task 14): a BEGIN of v1 is a file of up to 200 MiB, on every client.
+        if (totalSize == 0 || totalSize > KHANDAQ_V1_FILE_TRANSFER_BYTES || totalChunks == 0
             || chunkPayload == 0 || chunkPayload > NGC_CHUNK_PAYLOAD_MAX) {
             return;
         }
@@ -4660,7 +4662,7 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
         // KHANDAQ (audit A38): also bound the chunk COUNT to what the MAX chunk size allows for the MAX
         // file, so a peer using a tiny chunkPayload can't force a huge received-bitmap allocation
         // (QVector<bool> is 1 byte/entry, not bit-packed). Legit senders use chunkPayload == the max.
-        const uint64_t maxChunks = (KHANDAQ_MAX_FILE_TRANSFER_BYTES + NGC_CHUNK_PAYLOAD_MAX - 1) / NGC_CHUNK_PAYLOAD_MAX;
+        const uint64_t maxChunks = (KHANDAQ_V1_FILE_TRANSFER_BYTES + NGC_CHUNK_PAYLOAD_MAX - 1) / NGC_CHUNK_PAYLOAD_MAX;
         if (totalChunks != expectedChunks || totalChunks > maxChunks || totalChunks > 0x7FFFFFFFu) {
             return;
         }
@@ -5101,7 +5103,7 @@ bool Core::sendGroupFile(int groupId, const QString& fileName, const QString& lo
         return sendGroupFileFromPath(groupId, fileName, localPath, replyHeader, queuedId);
     }
 
-    if (static_cast<uint64_t>(fileData.size()) > KHANDAQ_MAX_FILE_TRANSFER_BYTES) {
+    if (fileData.size() > Air::LargeFiles::groupSendCapBytes) {
         qWarning() << "sendGroupFile: file too large" << fileData.size();
         return false;
     }
@@ -5202,7 +5204,7 @@ bool Core::sendGroupFileFromPath(int groupId, const QString& fileName, const QSt
     }
 
     const qint64 fileSize = in.size();
-    if (fileSize <= 0 || static_cast<uint64_t>(fileSize) > KHANDAQ_MAX_FILE_TRANSFER_BYTES) {
+    if (fileSize <= 0 || fileSize > Air::LargeFiles::groupSendCapBytes) {
         qWarning() << "sendGroupFileFromPath: invalid size" << fileSize;
         return false;
     }
@@ -5237,7 +5239,7 @@ bool Core::queueGroupAlbumItem(int groupId, const QString& fileName, const QStri
         wireName = QFileInfo(localPath).fileName();
     }
     const qint64 fileSize = in.size();
-    if (fileSize <= 0 || static_cast<uint64_t>(fileSize) > KHANDAQ_MAX_FILE_TRANSFER_BYTES) {
+    if (fileSize <= 0 || fileSize > Air::LargeFiles::groupSendCapBytes) {
         qWarning() << "queueGroupAlbumItem: invalid size" << fileSize;
         return false;
     }
@@ -5621,7 +5623,7 @@ void Core::restoreSentGroupFile(int groupnumber, const QByteArray& chatId, const
     kept.replyHeader = replyHeader;
     // Only a file that went in chunks: a member gets a file of one packet whole or not at all.
     if (static_cast<uint64_t>(qMax(qint64{0}, size)) <= NGC_SINGLE_PKT_MAX_FILESIZE
-        || static_cast<uint64_t>(size) > KHANDAQ_MAX_FILE_TRANSFER_BYTES || chatId.isEmpty()
+        || size > Air::LargeFiles::groupSendCapBytes || chatId.isEmpty()
         || !sendsGroupFileTo(kept) || outgoingGroupFiles.contains(fileId)) {
         return;
     }

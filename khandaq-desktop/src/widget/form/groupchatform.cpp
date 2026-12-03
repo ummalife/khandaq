@@ -32,6 +32,8 @@
 #include "src/model/status.h"
 #include "src/model/air/airalbum.h"
 #include "src/model/air/airconversation.h"
+#include "src/model/air/airlargefiles.h"
+#include "src/model/air/airmedia.h"
 #include "src/model/air/airmention.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmodel.h"
@@ -1297,7 +1299,7 @@ void GroupChatForm::sendPreparedAlbum(const QStringList& paths, const QString& c
     for (const QString& path : paths) {
         const QFileInfo info(path);
         if (info.isFile() && info.isReadable() && info.size() > 0
-            && static_cast<quint64>(info.size()) <= KHANDAQ_MAX_FILE_TRANSFER_BYTES) {
+            && info.size() <= Air::LargeFiles::groupSendCapBytes) {
             going.append(path);
             names.append(info.fileName());
         }
@@ -1387,8 +1389,10 @@ bool GroupChatForm::sendFilesToGroup(const QStringList& paths)
                                 .arg(Names::isolate(info.fileName())));
             continue;
         }
-        if (static_cast<quint64>(info.size()) > KHANDAQ_MAX_FILE_TRANSFER_BYTES) {
-            refusals.append(AirStrings::fileTooLargeText(info.fileName(), info.size(), locale));
+        // KHANDAQ (task 14, docs/LARGE-FILES.md section 3): a group takes 200 MB until v2 goes.
+        if (info.size() > Air::LargeFiles::groupSendCapBytes) {
+            refusals.append(AirStrings::fileTooLargeText(info.fileName(), info.size(),
+                                                         Air::groupFileLimitShownBytes, locale));
             continue;
         }
 

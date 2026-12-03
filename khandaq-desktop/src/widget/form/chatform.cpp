@@ -30,6 +30,7 @@
 #include "src/grouplist.h"
 #include "src/model/air/airalbum.h"
 #include "src/model/air/airconversation.h"
+#include "src/model/air/airmedia.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/air/airreplyheads.h"
 #include "src/model/air/airsystemrow.h"
@@ -1081,7 +1082,8 @@ void ChatForm::sendFilesAsChosen(const QStringList& paths, const QString& captio
             continue;
         }
         if (static_cast<quint64>(filesize) > KHANDAQ_MAX_FILE_TRANSFER_BYTES) {
-            refusals.append(AirStrings::fileTooLargeText(fileName, filesize, locale));
+            refusals.append(
+                AirStrings::fileTooLargeText(fileName, filesize, Air::fileLimitShownBytes, locale));
             continue;
         }
         if (!Status::isOnline(f->getStatus())) {

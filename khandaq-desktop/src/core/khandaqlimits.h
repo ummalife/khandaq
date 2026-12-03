@@ -3,8 +3,17 @@
 #include <cstddef>
 #include <cstdint>
 
-/** Max file/media transfer size (private chat + NGC groups). */
-constexpr std::uint64_t KHANDAQ_MAX_FILE_TRANSFER_BYTES = 200ULL * 1024ULL * 1024ULL;
+/**
+ * KHANDAQ (task 14, docs/LARGE-FILES.md section 2): the most a file may weigh, 2 GiB, to a person and
+ * in a group, sent and taken. A file of exactly the cap goes; one byte more is refused.
+ */
+constexpr std::uint64_t KHANDAQ_MAX_FILE_TRANSFER_BYTES = 2048ULL * 1024ULL * 1024ULL;
+
+/**
+ * KHANDAQ (task 14, section 3): the most a group file of version 0x01 may weigh, 200 MiB: every
+ * client takes it. A larger one goes as the v2 offer, which no earlier client takes.
+ */
+constexpr std::uint64_t KHANDAQ_V1_FILE_TRANSFER_BYTES = 200ULL * 1024ULL * 1024ULL;
 
 /** Single-packet NGC file payload (TRIfA pkt 0x11). */
 constexpr std::size_t NGC_SINGLE_PKT_MAX_FILESIZE = 36701;

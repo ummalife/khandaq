@@ -24,6 +24,7 @@
 #include "toxstring.h"
 #include "src/model/names/namerules.h"
 #include "src/persistence/settings.h"
+#include "src/model/air/airlargefiles.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/status.h"
@@ -44,6 +45,7 @@
 #include <tox/tox.h>
 
 #include <cassert>
+#include <limits>
 #include <memory>
 
 namespace {
@@ -241,6 +243,7 @@ void CoreFile::sendFile(uint32_t friendId, QString filename, QString filePath,
         return;
     }
 
+    file.offeredAtMs = QDateTime::currentMSecsSinceEpoch();
     addFile(friendId, fileNum, file);
     sendFileReply(friendId, file);
 
@@ -417,6 +420,10 @@ void CoreFile::acceptFileRecvRequest(uint32_t friendId, uint32_t fileId, QString
     if (taken(part)) {
         part = Air::freePartPath(path, taken);
     }
+    // KHANDAQ (task 14, docs/LARGE-FILES.md section 2): it waits for Accept while there is no room.
+    if (!hasRoomFor(*file, part, 0)) {
+        return;
+    }
     file->setFilePath(part);
     if (!file->open(true)) {
         qWarning() << "acceptFileRecvRequest: Unable to open file" << part
@@ -451,6 +458,10 @@ void CoreFile::resumeFileRecv(uint32_t friendId, uint32_t fileId, QString path, 
     if (!file || file->connectionLost || file->status != ToxFile::INITIALIZING
         || (!offerId.isEmpty() && file->resumeFileId != offerId)) {
         qWarning("resumeFileRecv: No such offer");
+        return;
+    }
+    // KHANDAQ (task 14): it waits for Accept while there is no room for what is left of it.
+    if (!hasRoomFor(*file, path, offset)) {
         return;
     }
     file->setFilePath(path);
@@ -621,6 +632,18 @@ void CoreFile::onFileReceiveCallback(Tox* tox, uint32_t friendId, uint32_t fileI
         filename = ToxString(cleanFileName);
     }
     qDebug() << QString("Received file request %1:%2 kind %3").arg(friendId).arg(fileId).arg(kind);
+    // KHANDAQ (task 14, docs/LARGE-FILES.md section 2): a file over the cap is refused at its
+    // offer, as on the phones; a file of exactly the cap comes.
+    if (filesize > KHANDAQ_MAX_FILE_TRANSFER_BYTES) {
+        qWarning() << "Refused a file of" << filesize << "bytes from friend" << friendId
+                   << ": over the cap";
+        Tox_Err_File_Control err;
+        tox_file_control(tox, friendId, fileId, TOX_FILE_CONTROL_CANCEL, &err);
+        PARSE_ERR(err);
+        const uint64_t most = static_cast<uint64_t>(std::numeric_limits<qint64>::max());
+        emit coreFile->fileOverLimit(friendId, static_cast<qint64>(qMin(filesize, most)));
+        return;
+    }
 
     ToxFile file{fileId, friendId, filename.getQString(), "", filesize, ToxFile::RECEIVING};
     file.fileKind = kind;
@@ -692,6 +715,18 @@ void CoreFile::onFileControlCallback(Tox* tox, uint32_t friendId, uint32_t fileI
     if (control == TOX_FILE_CONTROL_CANCEL) {
         if (file->fileKind != TOX_FILE_KIND_AVATAR)
             qDebug() << "File transfer" << friendId << ":" << fileId << "cancelled by friend";
+        // KHANDAQ (task 14, docs/LARGE-FILES.md section 8): an earlier Android refuses a file of
+        // 200 MiB or more at once, before it is accepted.
+        if (file->direction == ToxFile::SENDING && file->fileKind == TOX_FILE_KIND_DATA
+            && Air::LargeFiles::cancelledByTheirLimit(
+                static_cast<qint64>(file->progress.getFileSize()),
+                file->status != ToxFile::INITIALIZING,
+                static_cast<qint64>(file->progress.getBytesSent()), file->offeredAtMs,
+                QDateTime::currentMSecsSinceEpoch())) {
+            qDebug() << "onFileControlCallback: their Khandaq refused" << friendId << ':' << fileId
+                     << "for its size";
+            emit coreFile->fileOverTheirLimit(friendId);
+        }
         file->status = ToxFile::CANCELED;
         // KHANDAQ (inbox #36): a file of theirs that its sender cancelled says so in its entry.
         file->cancelledThere = file->direction == ToxFile::RECEIVING;
@@ -866,6 +901,10 @@ void CoreFile::onFileRecvChunkCallback(Tox* tox, uint32_t friendId, uint32_t fil
                 emit core->friendAvatarChanged(core->getFriendPublicKey(friendId), file->avatarData);
             }
         } else {
+            // KHANDAQ (task 14): what the buffer still held reaches the disk before it is whole.
+            if (!coreFile->writeReceived(*file, nullptr, 0)) {
+                return;
+            }
             // KHANDAQ (0.2.57): all of it is here: it takes the name it came for.
             coreFile->giveWholeName(*file);
             emit coreFile->fileTransferFinished(*file);
@@ -893,13 +932,18 @@ void CoreFile::onFileRecvChunkCallback(Tox* tox, uint32_t friendId, uint32_t fil
         }
         const size_t payloadLen = length - TOX_FILE_ID_LENGTH;
         const char* payload = reinterpret_cast<const char*>(data) + TOX_FILE_ID_LENGTH;
-        file->file->write(payload, static_cast<qint64>(payloadLen));
+        if (!coreFile->writeReceived(*file, payload, static_cast<qint64>(payloadLen))) {
+            return;
+        }
         file->progress.addSample(file->progress.getBytesSent() + payloadLen);
         if (file->hashGenerator) {
             file->hashGenerator->addData(payload, static_cast<qint64>(payloadLen));
         }
     } else {
-        file->file->write(reinterpret_cast<const char*>(data), length);
+        if (!coreFile->writeReceived(*file, reinterpret_cast<const char*>(data),
+                                     static_cast<qint64>(length))) {
+            return;
+        }
         file->progress.addSample(file->progress.getBytesSent() + length);
         // A transfer that went on from the middle of the file knows no hash of it.
         if (file->hashGenerator) {
@@ -1063,6 +1107,7 @@ void CoreFile::offerAgain(uint32_t friendId, qint64 backMs)
         file.connectionLost = false;
         file.continued = true;
         file.status = ToxFile::INITIALIZING;
+        file.offeredAtMs = QDateTime::currentMSecsSinceEpoch();
         file.pauseStatus.remoteResume();
         // It goes on from where the receiver asks (onFileDataCallback); its progress and hash stay
         // until then, and both go on if that is where it stopped.
@@ -1292,6 +1337,51 @@ void CoreFile::dropPart(ToxFile& file)
     if (!QFile::remove(file.filePath)) {
         qWarning() << "dropPart: cannot remove" << file.filePath;
     }
+}
+
+bool CoreFile::hasRoomFor(const ToxFile& file, const QString& path, uint64_t offset)
+{
+    const qint64 size = static_cast<qint64>(file.progress.getFileSize());
+    const qint64 left = qMax(qint64{0}, size - static_cast<qint64>(offset));
+    const qint64 free = Air::LargeFiles::freeBytesAt(path);
+    if (Air::LargeFiles::hasRoom(left, free)) {
+        return true;
+    }
+    const qint64 needed = Air::LargeFiles::freeSpaceNeeded(left);
+    qWarning() << "No room for file" << file.friendId << ':' << file.fileNum << "needs" << needed
+               << "free" << free;
+    emit fileNoRoom(file.friendId, file.fileName, needed, free);
+    return false;
+}
+
+bool CoreFile::writeReceived(ToxFile& file, const char* data, qint64 length)
+{
+    // A part not open holds nothing to flush; a write to it fails.
+    const bool written = data ? file.file->write(data, length) == length
+                              : !file.file->isOpen() || file.file->flush();
+    if (written) {
+        return true;
+    }
+    qWarning() << "Writing file" << file.friendId << ':' << file.fileNum << "failed:"
+               << file.file->errorString();
+    const uint32_t friendId = file.friendId;
+    const uint32_t fileNum = file.fileNum;
+    file.status = ToxFile::CANCELED;
+    dropPart(file);
+    emit fileTransferCancelled(file);
+    Tox_Err_File_Control err;
+    tox_file_control(tox, friendId, fileNum, TOX_FILE_CONTROL_CANCEL, &err);
+    PARSE_ERR(err);
+    // The part went, so it would start again from the start.
+    const qint64 size = static_cast<qint64>(file.progress.getFileSize());
+    const qint64 free = Air::LargeFiles::freeBytesAt(file.filePath);
+    if (!Air::LargeFiles::hasRoom(size, free)) {
+        emit fileNoRoom(friendId, file.fileName, Air::LargeFiles::freeSpaceNeeded(size), free);
+    } else {
+        emit fileWriteFailed(friendId);
+    }
+    removeFile(friendId, fileNum);
+    return false;
 }
 
 void CoreFile::endWaitingFile(uint64_t key)

@@ -445,6 +445,11 @@ private slots:
     void dispatchFile(ToxFile file);
     void dispatchFileWithBool(ToxFile file, bool pausedOrBroken);
     void dispatchFileSendFailed(uint32_t friendId, const QString& fileName);
+    /**
+     * KHANDAQ (task 14, docs/LARGE-FILES.md section 7): why a file of the person did not come or
+     * go, as a toast over their conversation, or over the window when it has none.
+     */
+    void tellAboutFile(uint32_t friendId, const QString& words);
     void connectCircleWidget(CircleWidget& circleWidget);
     void connectFriendWidget(FriendWidget& friendWidget);
     void searchCircle(CircleWidget& circleWidget);

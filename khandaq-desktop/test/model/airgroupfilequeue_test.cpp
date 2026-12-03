@@ -114,9 +114,12 @@ void TestAirGroupFileQueue::aFileIsCutIntoChunksOfThePacketPayload()
     QCOMPARE(GroupFileQueue::chunkCount(1), 1);
     QCOMPARE(GroupFileQueue::chunkCount(payload), 1);
     QCOMPARE(GroupFileQueue::chunkCount(payload + 1), 2);
-    // The largest file there is: 200 MB, in 5676 chunks, as Android and iOS count them.
-    QCOMPARE(GroupFileQueue::chunkCount(static_cast<qint64>(KHANDAQ_MAX_FILE_TRANSFER_BYTES)),
+    // The largest file of v1: 200 MB, in 5676 chunks, as Android and iOS count them; of v2 (task
+    // 14), 2 GiB in 58,116.
+    QCOMPARE(GroupFileQueue::chunkCount(static_cast<qint64>(KHANDAQ_V1_FILE_TRANSFER_BYTES)),
              5676);
+    QCOMPARE(GroupFileQueue::chunkCount(static_cast<qint64>(KHANDAQ_MAX_FILE_TRANSFER_BYTES)),
+             58116);
 
     const qint64 size = 2 * payload + 10;
     QCOMPARE(GroupFileQueue::chunkOffset(0), qint64{0});

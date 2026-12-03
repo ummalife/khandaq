@@ -2728,6 +2728,21 @@
         <comment>why a file was not sent to a group</comment>
         <translation>当前未连接到群组，连接后请重试。</translation>
     </message>
+    <message>
+        <source>Not enough space: %1 needs %2, %3 free.</source>
+        <comment>why a file was not taken or saved: %1 the file name, %2 the space it needs, %3 the space free; sizes such as 2.25 GB</comment>
+        <translation>空间不足：%1 需要 %2，可用 %3。</translation>
+    </message>
+    <message>
+        <source>Their Khandaq takes files up to %1.</source>
+        <comment>toast when an earlier Khandaq of the person refused a file of ours at once for its size; %1 is a size such as 200 MB</comment>
+        <translation>对方的 Khandaq 只接收最大 %1 的文件。</translation>
+    </message>
+    <message>
+        <source>A file of %1 did not come in: the limit is %2</source>
+        <comment>toast when a file the person offered was refused for its size: %1 its size, %2 the limit; sizes such as 2 GB</comment>
+        <translation>未接收 %1 的文件：上限为 %2</translation>
+    </message>
     <message numerus="yes">
         <source>Send %n file(s)?</source>
         <comment>dialog before files go: the title; the files are listed under it, then Cancel and Send</comment>

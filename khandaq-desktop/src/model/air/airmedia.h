@@ -22,6 +22,7 @@
 #include "src/core/khandaqlimits.h"
 #include "src/core/toxfile.h"
 #include "src/model/air/airconversation.h"
+#include "src/model/air/airlargefiles.h"
 #include "src/model/systemmessage.h"
 
 #include <QByteArray>
@@ -62,10 +63,17 @@ constexpr qint64 shownLimitBytes(std::uint64_t capBytes)
 /**
  * The most a file may weigh, as the clients say it: the cap of the transport
  * (KHANDAQ_MAX_FILE_TRANSFER_BYTES) in the words of shownLimitBytes, so a new cap changes the words
- * by itself.
+ * by itself. A person's file, sent and taken.
  */
 constexpr qint64 fileLimitShownBytes = shownLimitBytes(KHANDAQ_MAX_FILE_TRANSFER_BYTES);
-static_assert(fileLimitShownBytes == 200LL * 1000 * 1000, "the words follow the cap of 200 MiB");
+static_assert(fileLimitShownBytes == 2000LL * 1000 * 1000, "the words follow the cap of 2 GiB");
+
+/**
+ * KHANDAQ (task 14, docs/LARGE-FILES.md section 3): the most a group file this build sends may
+ * weigh, as the clients say it: "200 MB" while v2 sending is off (LargeFiles::groupV2Send).
+ */
+constexpr qint64 groupFileLimitShownBytes =
+    shownLimitBytes(static_cast<std::uint64_t>(LargeFiles::groupSendCapBytes));
 
 /**
  * The voice note of the phones: a Tox file whose name ends in ".file.m4a", in any case. Only the

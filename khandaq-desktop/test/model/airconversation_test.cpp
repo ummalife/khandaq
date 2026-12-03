@@ -19,6 +19,7 @@
 
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airlocalstore.h"
+#include "src/model/air/airmedia.h"
 #include "src/model/air/airsounds.h"
 #include "src/widget/air/airstrings.h"
 
@@ -90,6 +91,7 @@ private slots:
     void aSizeThatRoundsUpTakesTheNextUnit();
     void sizesSpeakTheInterfaceLanguage();
     void aFileOverTheLimitSaysItsNameItsSizeAndTheLimit();
+    void aFileWithoutRoomOrOverALimitSaysWhy();
 
 private:
     void use(const QString& language);
@@ -1500,29 +1502,70 @@ void TestAirConversation::sizesSpeakTheInterfaceLanguage()
 void TestAirConversation::aFileOverTheLimitSaysItsNameItsSizeAndTheLimit()
 {
     const QLocale english(QLocale::English, QLocale::UnitedStates);
-    QCOMPARE(AirStrings::fileTooLargeText(QStringLiteral("video.mp4"), 412300000, english),
+    // A group takes 200 MB while v2 sending is off; a person 2 GB.
+    const qint64 group = Air::groupFileLimitShownBytes;
+    QCOMPARE(AirStrings::fileTooLargeText(QStringLiteral("video.mp4"), 412300000, group, english),
              QStringLiteral("\u2068video.mp4\u2069 (412.3 MB) is too large: a file can be up to 200 MB."));
-    QCOMPARE(AirStrings::fileTooLargeText(QStringLiteral("100%2 done.mov"), 1000000000, english),
+    QCOMPARE(AirStrings::fileTooLargeText(QStringLiteral("100%2 done.mov"), 1000000000, group,
+                                          english),
              QStringLiteral(
                  "\u2068100%2 done.mov\u2069 (1 GB) is too large: a file can be up to 200 MB."));
+    QCOMPARE(AirStrings::fileTooLargeText(QStringLiteral("disk.iso"), 2500000000,
+                                          Air::fileLimitShownBytes, english),
+             QStringLiteral("\u2068disk.iso\u2069 (2.5 GB) is too large: a file can be up to 2 GB."));
 
     use(QStringLiteral("ru"));
-    QCOMPARE(AirStrings::fileTooLargeText(QStringLiteral("video.mp4"), 412300000,
+    QCOMPARE(AirStrings::fileTooLargeText(QStringLiteral("video.mp4"), 412300000, group,
                                           QLocale(QStringLiteral("ru"))),
              QStringLiteral("\u2068video.mp4\u2069 (412,3 МБ) слишком большой: можно отправить файл "
                             "до 200 МБ."));
 
     use(QStringLiteral("ar"));
     const QLocale arabicLocale(QStringLiteral("ar"));
-    QCOMPARE(AirStrings::fileTooLargeText(QStringLiteral("video.mp4"), 412300000, arabicLocale),
+    QCOMPARE(AirStrings::fileTooLargeText(QStringLiteral("video.mp4"), 412300000, group,
+                                          arabicLocale),
              QStringLiteral("\u2068video.mp4\u2069 (") + AirStrings::byteSizeText(412300000, arabicLocale)
                  + QStringLiteral(") كبير جدًا: يمكن إرسال ملف حتى ")
                  + AirStrings::byteSizeText(200000000, arabicLocale) + QStringLiteral("."));
 
     use(QStringLiteral("zh_CN"));
-    QCOMPARE(AirStrings::fileTooLargeText(QStringLiteral("video.mp4"), 412300000,
+    QCOMPARE(AirStrings::fileTooLargeText(QStringLiteral("video.mp4"), 412300000, group,
                                           QLocale(QStringLiteral("zh_CN"))),
              QStringLiteral("\u2068video.mp4\u2069（412.3 MB）太大：可发送的文件最大为 200 MB。"));
+}
+
+/**
+ * KHANDAQ (task 14, docs/LARGE-FILES.md section 7): no room, an earlier Khandaq of the person and a
+ * file of theirs over the cap, in each language, the name isolated.
+ */
+void TestAirConversation::aFileWithoutRoomOrOverALimitSaysWhy()
+{
+    const QLocale english(QLocale::English, QLocale::UnitedStates);
+    QCOMPARE(AirStrings::fileNoSpaceText(QStringLiteral("100%2.mp4"), 2254857830, 1100000000, english),
+             QStringLiteral("Not enough space: \u2068100%2.mp4\u2069 needs 2.25 GB, 1.1 GB free."));
+    QCOMPARE(AirStrings::fileTheirLimitText(english),
+             QStringLiteral("Their Khandaq takes files up to 200 MB."));
+    QCOMPARE(AirStrings::fileIncomingOverLimitText(2500000000, english),
+             QStringLiteral("A file of 2.5 GB did not come in: the limit is 2 GB"));
+
+    use(QStringLiteral("ru"));
+    const QLocale russian(QStringLiteral("ru"));
+    QCOMPARE(AirStrings::fileNoSpaceText(QStringLiteral("video.mp4"), 2254857830, 1100000000, russian),
+             QStringLiteral("Не хватает места: \u2068video.mp4\u2069 нужно 2,25 ГБ, свободно 1,1 ГБ."));
+    QCOMPARE(AirStrings::fileTheirLimitText(russian),
+             QStringLiteral("Их Khandaq принимает файлы до 200 МБ."));
+    QCOMPARE(AirStrings::fileIncomingOverLimitText(2500000000, russian),
+             QStringLiteral("Файл размером 2,5 ГБ не принят: предел 2 ГБ"));
+
+    use(QStringLiteral("zh_CN"));
+    QCOMPARE(AirStrings::fileTheirLimitText(QLocale(QStringLiteral("zh_CN"))),
+             QStringLiteral("对方的 Khandaq 只接收最大 200 MB 的文件。"));
+
+    use(QStringLiteral("ar"));
+    const QLocale arabic(QStringLiteral("ar"));
+    QCOMPARE(AirStrings::fileTheirLimitText(arabic),
+             QStringLiteral("يقبل Khandaq لديهم ملفات حتى ")
+                 + AirStrings::byteSizeText(200000000, arabic) + QStringLiteral("."));
 }
 
 QTEST_GUILESS_MAIN(TestAirConversation)

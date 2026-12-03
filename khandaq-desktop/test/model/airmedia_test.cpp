@@ -187,7 +187,9 @@ void TestAirMedia::theLimitInTheWordsFollowsTheCap()
         QVERIFY(static_cast<quint64>(Air::shownLimitBytes(cap)) <= cap);
     }
     QCOMPARE(Air::fileLimitShownBytes, Air::shownLimitBytes(KHANDAQ_MAX_FILE_TRANSFER_BYTES));
-    QCOMPARE(Air::fileLimitShownBytes, Q_INT64_C(200000000));
+    // A person's file is said 2 GB, a group file 200 MB while v2 sending is off.
+    QCOMPARE(Air::fileLimitShownBytes, Q_INT64_C(2000000000));
+    QCOMPARE(Air::groupFileLimitShownBytes, Q_INT64_C(200000000));
 }
 
 /**

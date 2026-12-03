@@ -384,6 +384,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airmessagelinks.h
   src/model/air/airmessagemenu.cpp
   src/model/air/airmessagemenu.h
+  src/model/air/airlargefiles.cpp
+  src/model/air/airlargefiles.h
   src/model/air/airmedia.cpp
   src/model/air/airmedia.h
   src/model/air/airmention.cpp

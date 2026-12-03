@@ -1465,8 +1465,10 @@ Done in the Android client on 12.11.2026.
   (no role while the group is not connected); a private message with Send; the direct chat or adding
   them, Mute in this group as a switch, the changes of role, and Remove last in the danger colour, only
   those allowed; how this phone reaches them while they are online, in the contact dossier's words; and
-  their key in this group in groups of four with Copy key. It follows the member every 3 s like the
-  dossier. Gone with the old screen: the smiley avatar, the "Nick:", "Pubkey:" and "First Join Date:"
+  their key in this group in groups of four with Copy key. It follows the member every 3 s; the dossier
+  looks at the group every 3 s and reads it again when that look changed, when a member's name or role or
+  the title changed, or every 30 s (task 19A, PWR-02). Gone with the old screen: the smiley avatar, the
+  "Nick:", "Pubkey:" and "First Join Date:"
   pairs (the date was when this device first saw them, not when they joined), "Link: direct" and a
   disabled Remove with its rule under it. A private message typed and not sent stays as a draft for as
   long as the app runs, the same one in the sheet and on the screen; only Send sends it, and a send

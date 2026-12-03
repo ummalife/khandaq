@@ -214,6 +214,76 @@ final class AirGroupPanel
 
     // ---- reading ----
 
+    /**
+     * KHANDAQ (task 19A, PWR-02): what a tick of an open group sees for a few calls into toxcore: our own node's
+     * state, the group's number, whether it is connected, how many peers toxcore lists, our role, the voice and the
+     * privacy states. Null for a group with a stand-in (AirLiveOverride), which is read whole.
+     */
+    @androidx.annotation.Nullable
+    static String quickLook(@androidx.annotation.Nullable final String groupId)
+    {
+        if (groupId == null || AirLiveOverride.group(groupId) != null)
+        {
+            return null;
+        }
+        final long groupNum = HelperGroup.tox_group_by_groupid__wrapper(groupId);
+        final StringBuilder look = new StringBuilder().append(AirNetworkActivity.stateNow()).append('|').append(groupNum);
+        if (groupNum >= 0)
+        {
+            try
+            {
+                look.append('|').append(MainActivity.tox_group_is_connected(groupNum))
+                    .append('|').append(MainActivity.tox_group_peer_count(groupNum))
+                    .append('|').append(MainActivity.tox_group_self_get_role(groupNum))
+                    .append('|').append(MainActivity.tox_group_get_voice_state(groupNum))
+                    .append('|').append(MainActivity.tox_group_get_privacy_state(groupNum));
+            }
+            catch (Throwable e)
+            {
+                return null;
+            }
+        }
+        return look.toString();
+    }
+
+    /**
+     * KHANDAQ (task 19A, PWR-02): whether a tick of an open group reads it whole. A whole read ({@link #read}) is
+     * O(members) in toxcore and the database, and the conversation's header ticked one every 2 to 5 s, its dossier one
+     * every 3 s, with nothing changed. A tick reads whole only when the {@link #quickLook} changed, or once
+     * {@link #WHOLE_EVERY_MS} passed since the last whole read, so the words that age (a member's "offline for 25
+     * minutes", the members seen in 30 days) still move on. A read asked for (a member came or went, a change of
+     * ours, the screen back in front) is always whole.
+     */
+    static final class Look
+    {
+        static final long WHOLE_EVERY_MS = 30_000L;
+
+        private String seenGroup = null;
+        private String seen = null;
+        private long wholeAtMs = 0L;
+
+        synchronized boolean readWhole(final String groupId, final boolean asked, final long nowMs)
+        {
+            final String look = quickLook(groupId);
+            if (!asked && look != null && look.equals(seen) && TextUtils.equals(groupId, seenGroup)
+                && nowMs >= wholeAtMs && nowMs - wholeAtMs < WHOLE_EVERY_MS)
+            {
+                return false;
+            }
+            seenGroup = groupId;
+            seen = look;
+            wholeAtMs = nowMs;
+            return true;
+        }
+    }
+
+    /** A tick's read: the group read whole, or null when {@code look} says nothing changed. */
+    @androidx.annotation.Nullable
+    static Snapshot readIfChanged(final Look look, final String groupId, final boolean asked, final long nowMs)
+    {
+        return look.readWhole(groupId, asked, nowMs) ? read(groupId) : null;
+    }
+
     /** The group as the panel shows it: toxcore and the database, so never on the main thread. */
     static Snapshot read(final String groupId)
     {

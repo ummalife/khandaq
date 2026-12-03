@@ -1362,68 +1362,81 @@ public class GroupMessageListActivity extends AppCompatActivity
         }
     }
 
-    synchronized void set_peer_count_header()
+    /**
+     * KHANDAQ (task 19A, PWR-02): the header's reads, one at a time and at most one more waiting. Every member who
+     * came or went started a read of its own on a new thread, so a group coming online read itself once per member,
+     * each read O(members).
+     */
+    private final CoalescedRead header_reads = new CoalescedRead(this::read_peer_count_header);
+    /** KHANDAQ (task 19A, PWR-02): what the header's tick saw, so an unchanged group is not read whole. */
+    private final AirGroupPanel.Look header_look = new AirGroupPanel.Look();
+
+    /** Reads the header whole, off the main thread, and draws it. */
+    void set_peer_count_header()
     {
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
-        Thread t = new Thread()
+        header_reads.request(true);
+    }
+
+    /** The tick of the open conversation: the header is read whole only when a cheap look sees a change. */
+    private void tick_peer_count_header()
+    {
+        header_reads.request(false);
+    }
+
+    private void read_peer_count_header(final boolean whole)
+    {
+        if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
+        final AirGroupPanel panel = airPanel;
+        if (panel != null)
+        {
+            // KHANDAQ (redesign, E13): the name, "N members, M online", what keeps a message from going
+            // and whether this phone may write, read here and drawn in one go.
+            final AirGroupPanel.Snapshot snapshot = AirGroupPanel.readIfChanged(
+                    header_look, group_id, whole, System.currentTimeMillis());
+            if (snapshot != null && main_handler_s != null)
+            {
+                main_handler_s.post(() -> panel.show(snapshot));
+            }
+            return;
+        }
+        final long conference_num = tox_group_by_groupid__wrapper(group_id);
+        final String f_name = get_effective_group_title(conference_num, group_id);
+
+        Runnable myRunnable = new Runnable()
         {
             @Override
             public void run()
             {
-                if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
-                final AirGroupPanel panel = airPanel;
-                if (panel != null)
+                try
                 {
-                    // KHANDAQ (redesign, E13): the name, "N members, M online now", who gets a message now
-                    // and whether this phone may write, read here and drawn in one go.
-                    final AirGroupPanel.Snapshot snapshot = AirGroupPanel.read(group_id);
-                    if (main_handler_s != null)
+                    final String members_subtitle = format_group_list_status_subtitle(
+                            GroupMessageListActivity.this, group_id);
+                    if (members_subtitle != null && !members_subtitle.isEmpty())
                     {
-                        main_handler_s.post(() -> panel.show(snapshot));
+                        ml_maintext.setText(f_name + "\n" + members_subtitle);
                     }
-                    return;
-                }
-                final long conference_num = tox_group_by_groupid__wrapper(group_id);
-                final String f_name = get_effective_group_title(conference_num, group_id);
-
-                Runnable myRunnable = new Runnable()
-                {
-                    @Override
-                    public void run()
+                    else if (tox_group_peer_count(conference_num) > -1)
                     {
-                        try
-                        {
-                            final String members_subtitle = format_group_list_status_subtitle(
-                                    GroupMessageListActivity.this, group_id);
-                            if (members_subtitle != null && !members_subtitle.isEmpty())
-                            {
-                                ml_maintext.setText(f_name + "\n" + members_subtitle);
-                            }
-                            else if (tox_group_peer_count(conference_num) > -1)
-                            {
-                                ml_maintext.setText(f_name + "\n" + format_group_list_status_subtitle(
-                                        GroupMessageListActivity.this, group_id));
-                            }
-                            else
-                            {
-                                ml_maintext.setText(f_name);
-                            }
-                        }
-                        catch (Exception e)
-                        {
-                            e.printStackTrace();
-                        }
+                        ml_maintext.setText(f_name + "\n" + format_group_list_status_subtitle(
+                                GroupMessageListActivity.this, group_id));
                     }
-                };
-
-                if (main_handler_s != null)
-                {
-                    main_handler_s.post(myRunnable);
+                    else
+                    {
+                        ml_maintext.setText(f_name);
+                    }
                 }
-                if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
+                catch (Exception e)
+                {
+                    e.printStackTrace();
+                }
             }
         };
-        t.start();
+
+        if (main_handler_s != null)
+        {
+            main_handler_s.post(myRunnable);
+        }
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
     }
 
@@ -1439,7 +1452,7 @@ public class GroupMessageListActivity extends AppCompatActivity
             @Override
             public void run()
             {
-                set_peer_count_header();
+                tick_peer_count_header();
                 // KHANDAQ (#246): keep refreshing for as long as this chat is on screen, not only
                 // while the group is joining or its mesh is degraded.
                 //
@@ -1452,8 +1465,9 @@ public class GroupMessageListActivity extends AppCompatActivity
                 // broken mesh.
                 //
                 // Cheap: stop_group_connect_header_refresh runs in onPause, so nothing ticks when
-                // the chat is not visible, and the counts come from a 1.5s cache. The faster
-                // cadence is kept for the states that actually change quickly.
+                // the chat is not visible, and a tick reads the group whole only when a few calls into
+                // toxcore see a change, or every 30 s (task 19A, AirGroupPanel.Look). The faster cadence
+                // is kept for the states that actually change quickly.
                 final long delay_ms = should_refresh_group_connect_header(group_id) ? 2000L : 5000L;
                 if (group_handler != null)
                 {
@@ -1542,6 +1556,10 @@ public class GroupMessageListActivity extends AppCompatActivity
     {
         // KHANDAQ (leak): release the static reply-bar view refs if they still point at this Activity.
         ChatReplyPreviewController.unbind(ml_new_group_message);
+        if (group_handler != null)
+        {
+            group_handler.removeCallbacks(update_group_all_users_later);
+        }
         super.onDestroy();
     }
 
@@ -3533,41 +3551,32 @@ public class GroupMessageListActivity extends AppCompatActivity
         }
     }
 
+    /** The call that waits for the end of the interval, one for all the calls inside it. */
+    private final Runnable update_group_all_users_later = () -> {
+        synchronized (GroupMessageListActivity.this)
+        {
+            update_group_all_users_last_trigger_ts = System.currentTimeMillis();
+        }
+        update_group_all_users_real();
+    };
+
+    /**
+     * At most one update per INTERVAL_UPDATE_NGC_GROUP_ALL_USERS_MS; a call inside the interval is answered at its
+     * end. KHANDAQ (task 19A, PWR-02): by one waiting call on the main thread's queue; each such call started a
+     * sleeping thread of its own, which called this again when it woke, so a burst of names became as many threads.
+     */
     synchronized void update_group_all_users()
     {
-        // HelperGeneric.logI(TAG, "update_group_all_users:** CALL");
-        long currentTime = System.currentTimeMillis();
-
-        if (currentTime - update_group_all_users_last_trigger_ts >= INTERVAL_UPDATE_NGC_GROUP_ALL_USERS_MS)
+        final long currentTime = System.currentTimeMillis();
+        final long wait_ms = INTERVAL_UPDATE_NGC_GROUP_ALL_USERS_MS - (currentTime - update_group_all_users_last_trigger_ts);
+        if ((wait_ms <= 0) || (wait_ms > INTERVAL_UPDATE_NGC_GROUP_ALL_USERS_MS) || (group_handler == null))
         {
             update_group_all_users_last_trigger_ts = currentTime;
-            // HelperGeneric.logI(TAG, "update_group_all_users:-> REAL");
             update_group_all_users_real();
+            return;
         }
-        else
-        {
-            long delta_t_ms = currentTime - update_group_all_users_last_trigger_ts;
-            // HelperGeneric.logI(TAG, "update_group_all_users:  TRIG delta ms=" + delta_t_ms);
-            long trigger_in_ms_again = INTERVAL_UPDATE_NGC_GROUP_ALL_USERS_MS - delta_t_ms;
-            if ((trigger_in_ms_again < 1) || (trigger_in_ms_again > (INTERVAL_UPDATE_NGC_GROUP_ALL_USERS_MS + 1)))
-            {
-                trigger_in_ms_again = INTERVAL_UPDATE_NGC_GROUP_ALL_USERS_MS;
-            }
-            final long trigger_in_ms_again_ = trigger_in_ms_again + 2;
-            final Thread thread = new Thread(() -> {
-                try
-                {
-                    Thread.sleep(trigger_in_ms_again_);
-                    // HelperGeneric.logI(TAG, "update_group_all_users:__ CALL from Trigger");
-                    update_group_all_users();
-                }
-                catch (InterruptedException e)
-                {
-                    e.printStackTrace();
-                }
-            });
-            thread.start();
-        }
+        group_handler.removeCallbacks(update_group_all_users_later);
+        group_handler.postDelayed(update_group_all_users_later, wait_ms + 2);
     }
 
     void update_group_all_users_real()

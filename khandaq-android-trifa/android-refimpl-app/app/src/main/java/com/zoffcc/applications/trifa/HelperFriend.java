@@ -2584,6 +2584,27 @@ public class HelperFriend
         }
     }
 
+    /**
+     * KHANDAQ (task 19A, PWR-02): a contact came online or went offline. Air shows it (AirRepository); the old chat and
+     * contact lists are made hidden and never shown (MainActivity.switchMainTab), and every such change read both of
+     * them again from the database, each on a new thread. They are read again only while one of them is shown;
+     * switchMainTab reads a list as it shows it.
+     */
+    static void friend_presence_changed_in_lists()
+    {
+        if (is_list_shown(MainActivity.friend_list_fragment) || is_list_shown(MainActivity.contacts_list_fragment))
+        {
+            add_all_friends_clear_wrapper(0);
+            return;
+        }
+        AirRepository.requestRefresh();
+    }
+
+    private static boolean is_list_shown(@Nullable final FriendListFragment list)
+    {
+        return (list != null) && list.isAdded() && !list.isHidden();
+    }
+
     static void refresh_chat_list_group_row_wrapper(final String groupIdentifier)
     {
         try

@@ -68,7 +68,10 @@ public final class AirGroupDossierActivity extends AirScreenActivity
     static final String ACTION_LEFT = "left";
 
     private static final String TAG = "trifa.AirGroupDossier";
-    /** How often the open screen reads the group again: presence and roles have no broadcast here. */
+    /**
+     * How often the open screen looks at the group again: presence and roles have no broadcast here. KHANDAQ (task
+     * 19A, PWR-02): a look reads the group whole only when it changed (AirGroupPanel.Look).
+     */
     private static final long POLL_MS = 3000L;
     private static final int GROUP_KEY_HEX_LENGTH = ToxVars.TOX_GROUP_CHAT_ID_SIZE * 2;
     private static final Object WORKER_LOCK = new Object();
@@ -94,10 +97,12 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         @Override
         public void run()
         {
-            refresh();
+            refresh(false);
             main.postDelayed(this, POLL_MS);
         }
     };
+    /** KHANDAQ (task 19A, PWR-02): what the poll saw, read on the worker. */
+    private final AirGroupPanel.Look look = new AirGroupPanel.Look();
 
     private String groupId = "";
     private boolean destroyed = false;
@@ -225,6 +230,16 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         readAgainIfShown(groupIdentifier);
     }
 
+    /**
+     * KHANDAQ (task 19A, PWR-02): a member's name or role, or the group's title, changed (MainActivity's name,
+     * moderation and topic callbacks, on toxcore's thread, after the database has it). The page's poll reads the
+     * group whole only when a cheap look sees a change (AirGroupPanel.Look), and these it does not see.
+     */
+    static void groupChanged(final String groupIdentifier)
+    {
+        readAgainIfShown(groupIdentifier);
+    }
+
     private static void readAgainIfShown(final String groupIdentifier)
     {
         final AirGroupDossierActivity page = onScreen.get();
@@ -324,8 +339,18 @@ public final class AirGroupDossierActivity extends AirScreenActivity
     /** Reads the group on the worker and shows it. */
     private void refresh()
     {
+        refresh(true);
+    }
+
+    /** {@code whole} false: the poll's, which reads only when a cheap look sees a change (AirGroupPanel.Look). */
+    private void refresh(final boolean whole)
+    {
         final String id = groupId;
         worker().post(() -> {
+            if (!look.readWhole(id, whole, System.currentTimeMillis()))
+            {
+                return;
+            }
             final State state = read(id);
             main.post(() -> show(state));
         });

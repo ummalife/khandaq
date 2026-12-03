@@ -9726,6 +9726,7 @@ public class MainActivity extends AppCompatActivity
         final String kept_name = HelperGroup.group_peer_kept_raw_name(temp_group_identifier, group_peer_pubkey);
         update_group_peer_in_db(group_number, temp_group_identifier, peer_id, group_peer_pubkey, peer_role);
         update_group_in_groupmessagelist(temp_group_identifier);
+        AirGroupDossierActivity.groupChanged(temp_group_identifier);
         HelperGroup.notify_group_peer_name_changed(group_number, peer_id, kept_name);
         update_savedata_file_wrapper();
     }
@@ -9834,6 +9835,7 @@ public class MainActivity extends AppCompatActivity
             }
 
             update_group_in_groupmessagelist(group_identifier);
+            AirGroupDossierActivity.groupChanged(group_identifier);
             update_savedata_file_wrapper();
         }
         catch(Exception e)
@@ -9892,6 +9894,7 @@ public class MainActivity extends AppCompatActivity
         }
         update_group_in_friendlist(group_identifier);
         update_group_in_groupmessagelist(group_identifier);
+        AirGroupDossierActivity.groupChanged(group_identifier);
         update_savedata_file_wrapper();
     }
 

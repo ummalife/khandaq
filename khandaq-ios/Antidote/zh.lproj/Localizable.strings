@@ -1406,6 +1406,8 @@
 "air_settings_chats" = "聊天";
 "air_settings_data_storage" = "数据和存储";
 "air_settings_help" = "帮助";
+"air_settings_report_problem" = "报告问题";
+"air_report_no_mail_app" = "未设置邮件应用。已复制支持邮箱地址和详细信息。";
 "air_settings_restore_network" = "恢复默认网络设置";
 
 /* Network state and in-app band (redesign stage 3, E4 and E22) */

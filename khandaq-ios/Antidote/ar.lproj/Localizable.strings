@@ -1406,6 +1406,8 @@
 "air_settings_chats" = "المحادثات";
 "air_settings_data_storage" = "البيانات والتخزين";
 "air_settings_help" = "المساعدة";
+"air_settings_report_problem" = "الإبلاغ عن مشكلة";
+"air_report_no_mail_app" = "لا يوجد تطبيق بريد مُعدّ. نُسخ عنوان الدعم والتفاصيل.";
 "air_settings_restore_network" = "استعادة إعدادات الشبكة الافتراضية";
 
 /* Network state and in-app band (redesign stage 3, E4 and E22) */

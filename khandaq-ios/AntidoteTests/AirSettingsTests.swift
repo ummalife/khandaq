@@ -108,6 +108,40 @@ class AirSettingsTests: XCTestCase {
         XCTAssertEqual(licences.titleLabel.text, String(localized: "settings_acknowledgements"))
     }
 
+    /// KHANDAQ (task 19C, G-20): Help > Report a problem is a mail to support with the system and the versions, the
+    /// same mail Android and the desktop write, nothing of the person. When no app takes it, the address and those
+    /// lines are copied.
+    func testHelpReportsAProblemByMailToSupport() throws {
+        let help = AirHelpController()
+        var delivered: [SupportMail] = []
+        var copied: [String] = []
+        help.mail = { SupportMail(system: "iOS 18.2", version: "1.4.35", build: "143033", toxcore: "0.2.21") }
+        help.deliverMail = { mail, _, taken in
+            delivered.append(mail)
+            taken(false)
+        }
+        help.copyText = { copied.append($0) }
+        help.loadViewIfNeeded()
+        let rows = help.view.allSubviews.compactMap { $0 as? AirSettingRow }
+        XCTAssertEqual(rows.map { $0.accessibilityIdentifier ?? "" }, ["settings.faq", "settings.report"])
+        XCTAssertEqual(rows[1].titleLabel.text, String(localized: "air_settings_report_problem"))
+        rows[1].sendActions(for: .touchUpInside)
+
+        let mail = try XCTUnwrap(delivered.first)
+        XCTAssertEqual(mail.subject, "Khandaq 1.4.35 (iOS 18.2)")
+        XCTAssertEqual(mail.body, "OS: iOS 18.2\nKhandaq version: 1.4.35 (143033)\ntoxcore: 0.2.21\n\n")
+        XCTAssertEqual(mail.mailtoURL?.absoluteString,
+                       "mailto:support@khandaq.org?subject=Khandaq%201.4.35%20%28iOS%2018.2%29"
+                           + "&body=OS%3A%20iOS%2018.2%0D%0AKhandaq%20version%3A%201.4.35%20%28143033%29"
+                           + "%0D%0Atoxcore%3A%200.2.21%0D%0A%0D%0A")
+        XCTAssertEqual(copied, ["support@khandaq.org\n\nOS: iOS 18.2\nKhandaq version: 1.4.35 (143033)\ntoxcore: 0.2.21\n\n"])
+
+        let current = SupportMail.current()
+        XCTAssertEqual(current.system, "\(UIDevice.current.systemName) \(UIDevice.current.systemVersion)")
+        XCTAssertEqual(current.toxcore, OCTTox.version() ?? "?")
+        assertTranslated(["air_settings_report_problem", "air_report_no_mail_app"])
+    }
+
     /// KHANDAQ (task 19C, G-20): Help > FAQ opens the questions of the site, as Android and the desktop do.
     func testTheFaqOpensTheQuestionsOfTheSite() {
         XCTAssertEqual(FAQController.url.absoluteString, "https://khandaq.org/#questions")

@@ -1419,6 +1419,8 @@
 "air_settings_chats" = "Чаты";
 "air_settings_data_storage" = "Данные и память";
 "air_settings_help" = "Помощь";
+"air_settings_report_problem" = "Сообщить о проблеме";
+"air_report_no_mail_app" = "Почтовое приложение не настроено. Адрес поддержки и сведения скопированы.";
 "air_settings_restore_network" = "Сбросить настройки сети";
 
 /* Network state and in-app band (redesign stage 3, E4 and E22) */

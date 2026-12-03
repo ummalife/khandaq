@@ -1417,6 +1417,8 @@
 "air_settings_chats" = "Chats";
 "air_settings_data_storage" = "Data and storage";
 "air_settings_help" = "Help";
+"air_settings_report_problem" = "Report a problem";
+"air_report_no_mail_app" = "No mail app is set up. The address of support and the details are copied.";
 "air_settings_restore_network" = "Restore default network settings";
 
 /* Network state and in-app band (redesign stage 3, E4 and E22) */

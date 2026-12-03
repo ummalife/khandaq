@@ -261,6 +261,11 @@ final class AirCallsController: AirScrollController {
 /// Settings > Help (task 19C, SET-06): the questions and answers, as on Android and the desktop.
 final class AirHelpController: AirScrollController {
     var onShowFaq: (() -> Void)?
+    /// The mail Report a problem writes, how it goes out and where its words go when no app takes it: this phone's,
+    /// or a test's own.
+    var mail: () -> SupportMail = SupportMail.current
+    var deliverMail: (SupportMail, UIViewController, @escaping (Bool) -> Void) -> Void = SupportMail.deliver
+    var copyText: (String) -> Void = { UIPasteboard.general.string = $0 }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -271,7 +276,25 @@ final class AirHelpController: AirScrollController {
         faq.onTap { [weak self] in
             self?.onShowFaq?()
         }
-        addSection(nil, rows: [faq])
+        // KHANDAQ (task 19C, G-20): Report a problem is a mail to support with the system and the versions, as on
+        // Android and the desktop. Without a mail app the address and those lines are copied, and a toast says so.
+        // iOS keeps no log file, so it has no Send logs by mail.
+        let report = AirSettingRow(title: String(localized: "air_settings_report_problem"))
+        report.accessibilityIdentifier = "settings.report"
+        report.onTap { [weak self] in
+            guard let self = self else {
+                return
+            }
+            let mail = self.mail()
+            self.deliverMail(mail, self) { [weak self] taken in
+                guard !taken, let self = self else {
+                    return
+                }
+                self.copyText(mail.copied)
+                AirToast.show(String(localized: "air_report_no_mail_app"), in: self.view)
+            }
+        }
+        addSection(nil, rows: [faq, report])
     }
 }
 

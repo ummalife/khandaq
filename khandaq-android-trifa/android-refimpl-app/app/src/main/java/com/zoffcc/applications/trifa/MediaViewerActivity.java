@@ -110,7 +110,7 @@ public class MediaViewerActivity extends AppCompatActivity
         final boolean storageFramework = "1".equals(getIntent().getStringExtra(ChatMediaHelper.EXTRA_STORAGE_FRAMEWORK));
         final String mimeType = getIntent().getStringExtra(ChatMediaHelper.EXTRA_MIME_TYPE);
         ChatFileShare.bindMoreButton(this, () -> shareSource(vfsPath, exportPath, storageFramework, mimeType),
-                                     loadingView);
+                                     loadingView, () -> MediaAlbumViewer.saveOf(this));
 
         if (ChatMediaHelper.MODE_VIDEO.equals(mode))
         {

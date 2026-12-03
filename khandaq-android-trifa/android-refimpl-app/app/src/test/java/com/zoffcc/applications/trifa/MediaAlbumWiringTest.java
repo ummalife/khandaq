@@ -341,6 +341,45 @@ public class MediaAlbumWiringTest
     }
 
     /**
+     * KHANDAQ (task 14, 03.12.2026, DESIGN-media-albums.md 1.4): Save of the item a viewer shows puts it into the
+     * gallery by the very path of Save all, so a phone before Android 10 takes the same branch with the same rights,
+     * and both viewers of a photo or a video offer it.
+     */
+    @Test
+    public void the_viewer_saves_the_item_shown_by_the_path_of_save_all()
+    {
+        final String actions = java("MediaAlbumActions.java");
+        assertTrue(actions.contains("staticvoidsaveAll(finalContextcontext,finalMediaAlbumUi.Albumalbum){"
+                                    + "if(album==null){return;}save(context,cells(context,album));}"));
+        assertInOrder(actions, "staticvoidsaveOne(finalContextcontext,finalObjectrow){",
+                      "save(context,Collections.singletonList(cell));}",
+                      "privatestaticvoidsave(finalContextcontext,finalList<MediaAlbumUi.Cell>cells){",
+                      "if(!cell.here||cell.own){continue;}", "finalStringpath=savedTo(app,cell);");
+        // One way into the gallery: the export of Save all, in savedTo only.
+        assertEquals(2, actions.split("HelperGeneric.export_vfs_file_to_public_storage\\(", -1).length - 1);
+        assertTrue(body(actions, "privatestaticStringsavedTo(").contains(
+                "HelperGeneric.export_vfs_file_to_public_storage(context,g.path_name,g.file_name);"));
+        assertTrue(java("MediaAlbumViewer.java").contains(
+                "returnsavable(row)?()->MediaAlbumActions.saveOne(activity,row):null;"));
+        for (final String name : new String[]{"ImageviewerActivity_SD.java", "MediaViewerActivity.java"})
+        {
+            assertTrue(name, java(name).contains("()->MediaAlbumViewer.saveOf(this));"));
+        }
+        // What saves is asked for once, at the tap of the More button, so after a throw it is the item shown then; a
+        // PDF asks for none.
+        final String share = java("ChatFileShare.java");
+        assertTrue(share.contains("@NullablefinalViewprogress){bindMoreButton(activity,source,progress,null);}"));
+        // Save comes last, said as Save of a file says it (air_file_save, in the four languages already).
+        assertInOrder(share, "more.setOnClickListener(anchor->moreMenu(activity,anchor,source,progress,save).show());",
+                      "menu.getMenu().add(0,MENU_SHARE,0,R.string.air_file_share);",
+                      "menu.getMenu().add(0,MENU_OPEN_ELSEWHERE,1,R.string.media_viewer_open_elsewhere);",
+                      "finalRunnablesaving=(save==null)?null:save.get();"
+                      + "if(saving!=null){menu.getMenu().add(0,MENU_SAVE,2,R.string.air_file_save);}",
+                      "menu.setOnMenuItemClickListener(item->onMoreItem(activity,item.getItemId(),source,progress,"
+                      + "saving));");
+    }
+
+    /**
      * KHANDAQ (task 14, part 2, 03.12.2026, DESIGN-media-albums.md 4.3): the grid is laid out by the shapes of the
      * pictures of its cells once all of them are known, and again when a cell finds its shape; a photo's shape is read
      * from its file with its EXIF turn, a video's with its first picture, from its header and its rotation.

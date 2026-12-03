@@ -19,6 +19,7 @@
 
 #pragma once
 
+#include "src/core/khandaqlimits.h"
 #include "src/core/toxfile.h"
 #include "src/model/air/airconversation.h"
 #include "src/model/systemmessage.h"
@@ -44,11 +45,27 @@ namespace Air {
 // ---- files ----
 
 /**
- * The most a file may weigh, as the clients say it: the round 200 MB of the phones, counted in
- * thousands like every size. The cap of the transport (KHANDAQ_MAX_FILE_TRANSFER_BYTES, 200 MiB) is
- * a little higher, so no file the words allow is refused.
+ * KHANDAQ (task 14): a cap as the words say it: counted in binary units, written in the decimal
+ * units every size is shown in (200 MiB says "200 MB", 2 GiB "2 GB"). That is a little under the
+ * cap, so no file the words allow is refused. A cap of no whole unit is said as it is. Android
+ * works it out the same way (OutgoingFileLimit.shownBytes).
  */
-constexpr qint64 fileLimitShownBytes = 200LL * 1000 * 1000;
+constexpr qint64 shownLimitBytes(std::uint64_t capBytes)
+{
+    return (capBytes >= (1ULL << 30) && capBytes % (1ULL << 30) == 0)
+               ? static_cast<qint64>(capBytes / (1ULL << 30) * 1000000000ULL)
+               : ((capBytes >= (1ULL << 20) && capBytes % (1ULL << 20) == 0)
+                      ? static_cast<qint64>(capBytes / (1ULL << 20) * 1000000ULL)
+                      : static_cast<qint64>(capBytes));
+}
+
+/**
+ * The most a file may weigh, as the clients say it: the cap of the transport
+ * (KHANDAQ_MAX_FILE_TRANSFER_BYTES) in the words of shownLimitBytes, so a new cap changes the words
+ * by itself.
+ */
+constexpr qint64 fileLimitShownBytes = shownLimitBytes(KHANDAQ_MAX_FILE_TRANSFER_BYTES);
+static_assert(fileLimitShownBytes == 200LL * 1000 * 1000, "the words follow the cap of 200 MiB");
 
 /**
  * The voice note of the phones: a Tox file whose name ends in ".file.m4a", in any case. Only the

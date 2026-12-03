@@ -89,6 +89,7 @@ private slots:
     void sizesCountInThousandsAsThePhonesDo();
     void aSizeThatRoundsUpTakesTheNextUnit();
     void sizesSpeakTheInterfaceLanguage();
+    void aFileOverTheLimitSaysItsNameItsSizeAndTheLimit();
 
 private:
     void use(const QString& language);
@@ -1490,6 +1491,38 @@ void TestAirConversation::sizesSpeakTheInterfaceLanguage()
              QStringLiteral("12.6 MB"));
     QCOMPARE(AirStrings::byteSizeText(512, QLocale(QStringLiteral("zh_CN"))),
              QStringLiteral("512 字节"));
+}
+
+/**
+ * KHANDAQ (task 14): a file over the limit is refused with its name, its size and the limit, as the
+ * phones say it, in each language. A name with "%2" in it stays a name.
+ */
+void TestAirConversation::aFileOverTheLimitSaysItsNameItsSizeAndTheLimit()
+{
+    const QLocale english(QLocale::English, QLocale::UnitedStates);
+    QCOMPARE(AirStrings::fileTooLargeText(QStringLiteral("video.mp4"), 412300000, english),
+             QStringLiteral("\u2068video.mp4\u2069 (412.3 MB) is too large: a file can be up to 200 MB."));
+    QCOMPARE(AirStrings::fileTooLargeText(QStringLiteral("100%2 done.mov"), 1000000000, english),
+             QStringLiteral(
+                 "\u2068100%2 done.mov\u2069 (1 GB) is too large: a file can be up to 200 MB."));
+
+    use(QStringLiteral("ru"));
+    QCOMPARE(AirStrings::fileTooLargeText(QStringLiteral("video.mp4"), 412300000,
+                                          QLocale(QStringLiteral("ru"))),
+             QStringLiteral("\u2068video.mp4\u2069 (412,3 МБ) слишком большой: можно отправить файл "
+                            "до 200 МБ."));
+
+    use(QStringLiteral("ar"));
+    const QLocale arabicLocale(QStringLiteral("ar"));
+    QCOMPARE(AirStrings::fileTooLargeText(QStringLiteral("video.mp4"), 412300000, arabicLocale),
+             QStringLiteral("\u2068video.mp4\u2069 (") + AirStrings::byteSizeText(412300000, arabicLocale)
+                 + QStringLiteral(") كبير جدًا: يمكن إرسال ملف حتى ")
+                 + AirStrings::byteSizeText(200000000, arabicLocale) + QStringLiteral("."));
+
+    use(QStringLiteral("zh_CN"));
+    QCOMPARE(AirStrings::fileTooLargeText(QStringLiteral("video.mp4"), 412300000,
+                                          QLocale(QStringLiteral("zh_CN"))),
+             QStringLiteral("\u2068video.mp4\u2069（412.3 MB）太大：可发送的文件最大为 200 MB。"));
 }
 
 QTEST_GUILESS_MAIN(TestAirConversation)

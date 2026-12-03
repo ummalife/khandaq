@@ -104,6 +104,7 @@ class TestAirMedia : public QObject
 private slots:
     void aVoiceNoteIsKnownByItsWholeSuffixInAnyCase();
     void aVoiceNoteComesByItselfUpToItsSize();
+    void theLimitInTheWordsFollowsTheCap();
     void aWaitingVoiceNoteOffersNoAccept();
     void aFileIsKnownByItsKindFromItsName();
     void aTextRightAfterAPhotoOfItsAuthorIsItsCaption();
@@ -169,6 +170,24 @@ void TestAirMedia::aVoiceNoteComesByItselfUpToItsSize()
     QVERIFY(!Air::voiceNoteComesByItself(QStringLiteral("song.m4a"), 90000));
     QVERIFY(!Air::voiceNoteComesByItself(QStringLiteral("photo.file.m4a.jpg"), 90000));
     QVERIFY(!Air::voiceNoteComesByItself(QStringLiteral(".file.m4a"), 90000));
+}
+
+/**
+ * KHANDAQ (task 14): the limit a refusal says is worked out from the cap, as on the phones: the cap
+ * in binary units written in decimal ones, never more than the cap, so a new cap changes the words.
+ */
+void TestAirMedia::theLimitInTheWordsFollowsTheCap()
+{
+    QCOMPARE(Air::shownLimitBytes(200ULL << 20), Q_INT64_C(200000000));
+    QCOMPARE(Air::shownLimitBytes(2ULL << 30), Q_INT64_C(2000000000));
+    QCOMPARE(Air::shownLimitBytes(4ULL << 30), Q_INT64_C(4000000000));
+    QCOMPARE(Air::shownLimitBytes(1536ULL << 20), Q_INT64_C(1536000000));
+    QCOMPARE(Air::shownLimitBytes(12345), Q_INT64_C(12345));
+    for (const quint64 cap : {200ULL << 20, 1536ULL << 20, 2ULL << 30, 12345ULL}) {
+        QVERIFY(static_cast<quint64>(Air::shownLimitBytes(cap)) <= cap);
+    }
+    QCOMPARE(Air::fileLimitShownBytes, Air::shownLimitBytes(KHANDAQ_MAX_FILE_TRANSFER_BYTES));
+    QCOMPARE(Air::fileLimitShownBytes, Q_INT64_C(200000000));
 }
 
 /**

@@ -1487,6 +1487,11 @@ QString fileNoteText(const Air::FileEntryState& state, const QString& person, co
 QString callEntryText(const Air::CallEntry& entry);
 /** "A group takes files up to 200 MB": the limit of a group file, said before one is chosen. */
 QString groupFileLimitText(const QLocale& locale);
+/**
+ * KHANDAQ (task 14): why a file over the limit was not sent, as the phones say it: "video.mp4
+ * (412.3 MB) is too large: a file can be up to 200 MB.", the name isolated.
+ */
+QString fileTooLargeText(const QString& fileName, qint64 bytes, const QLocale& locale);
 
 // ---- sounds (docs/SOUNDS.md, version 2) ----
 

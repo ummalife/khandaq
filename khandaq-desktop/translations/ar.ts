@@ -2809,9 +2809,9 @@
         <translation>%1 غير متصل. لا يُرسل الملف إلا وأنتما متصلان معًا.</translation>
     </message>
     <message>
-        <source>%1 is too large: a file can be up to %2.</source>
-        <comment>why a file was not sent: %1 the file name, %2 a size such as 200 MB</comment>
-        <translation>الملف %1 كبير جدًا: الحد الأقصى للملف %2.</translation>
+        <source>%1 (%2) is too large: a file can be up to %3.</source>
+        <comment>why a file was not sent: %1 the file name, %2 its size, %3 the limit; sizes such as 200 MB</comment>
+        <translation>%1 (%2) كبير جدًا: يمكن إرسال ملف حتى %3.</translation>
     </message>
     <message>
         <source>%1 is empty: there is nothing to send.</source>

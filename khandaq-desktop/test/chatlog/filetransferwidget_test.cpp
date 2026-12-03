@@ -30,6 +30,7 @@
 #include "src/model/air/airalbum.h"
 #include "src/chatlog/documentcache.h"
 #include "src/core/core.h"
+#include "src/core/khandaqlimits.h"
 #include "src/core/toxfile.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airvoicedecoder.h"
@@ -250,6 +251,7 @@ private slots:
     void anAudioFileThatIsHerePlaysUnderItsLine();
     void anAlbumCellNamesItsFileAsText();
     void aFileKeptUncleanedShowsItsNameCleaned();
+    void aFileGrownOverTheLimitIsNotSentAgain();
 
 private:
     /**
@@ -1172,6 +1174,57 @@ void TestFileTransferWidget::aFileKeptUncleanedShowsItsNameCleaned()
     QVERIFY2(player->spokenText().startsWith(QStringLiteral("Lecture.m4a, ")),
              qPrintable(player->spokenText()));
     QVERIFY(!card->accessibleName().contains(rightToLeft));
+}
+
+/**
+ * @brief KHANDAQ (task 14): Send again on a file of ours that grew over the limit since it went does
+ * not offer it again: it was offered past every check of a first send. It says why with its name,
+ * its size and the limit (AirStrings::fileTooLargeText), as a first send does.
+ */
+void TestFileTransferWidget::aFileGrownOverTheLimitIsNotSentAgain()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("backup.zip"));
+    {
+        QFile big(path);
+        QVERIFY(big.open(QIODevice::WriteOnly));
+        // One byte over the cap, sparse: it takes no room on the disk.
+        QVERIFY(big.resize(static_cast<qint64>(KHANDAQ_MAX_FILE_TRANSFER_BYTES) + 1));
+    }
+    ToxFile file(8, 0, QStringLiteral("backup.zip"), path, 52000, ToxFile::SENDING);
+    file.status = ToxFile::CANCELED;
+    const ChatMessage::Ptr line = entryOf(file);
+    FileTransferWidget* const card = cardOf(*line);
+    if (!card) {
+        QFAIL("The file has no entry");
+    }
+    // The entry reads its file off the window's thread before it offers Send again.
+    QTRY_VERIFY(actionOf(*card, Air::FileAction::SendAgain));
+    auto* const again = qobject_cast<QAbstractButton*>(actionOf(*card, Air::FileAction::SendAgain));
+    QVERIFY(again);
+    again->click();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    // Not offered again: a file that went again would no longer offer Send again.
+    QVERIFY(card->offeredActions().contains(Air::FileAction::SendAgain));
+
+    // A group file of ours that failed: it does not go to the window either, which refused it as if
+    // the group were not connected.
+    ToxFile groupFile(9, 0, QStringLiteral("backup.zip"), path, 52000, ToxFile::SENDING);
+    groupFile.status = ToxFile::BROKEN;
+    groupFile.resumeFileId = QByteArray(32, '\x07');
+    const ChatMessage::Ptr groupLine = entryOf(groupFile);
+    FileTransferWidget* const groupCard = cardOf(*groupLine);
+    if (!groupCard) {
+        QFAIL("The group file has no entry");
+    }
+    groupCard->setConversation(true, QStringLiteral("Khandaq Community"), true);
+    QTRY_VERIFY(actionOf(*groupCard, Air::FileAction::SendAgain));
+    QSignalSpy queued(groupCard, &FileTransferWidget::groupFileSentAgain);
+    groupCard->perform(Air::FileAction::SendAgain);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QCOMPARE(queued.count(), 0);
+    QVERIFY(QFile::remove(path));
 }
 
 int main(int argc, char* argv[])

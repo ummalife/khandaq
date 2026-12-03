@@ -1388,9 +1388,7 @@ bool GroupChatForm::sendFilesToGroup(const QStringList& paths)
             continue;
         }
         if (static_cast<quint64>(info.size()) > KHANDAQ_MAX_FILE_TRANSFER_BYTES) {
-            refusals.append(AirStrings::text(AirStrings::Text::FileTooLarge)
-                                .arg(Names::isolate(info.fileName()),
-                                     AirStrings::byteSizeText(Air::fileLimitShownBytes, locale)));
+            refusals.append(AirStrings::fileTooLargeText(info.fileName(), info.size(), locale));
             continue;
         }
 

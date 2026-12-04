@@ -98,6 +98,10 @@ extension ChatGroupController {
             tile.progress = file.groupTransferProgress
             bridge.observe(item)
         }
+        // KHANDAQ (task 14): only an item of ours that failed goes again from its cell; one called off does not.
+        if !incoming && !item.isFailedOutgoingFile {
+            tile.retryHandle = nil
+        }
         return tile
     }
 

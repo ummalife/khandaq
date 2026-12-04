@@ -620,6 +620,7 @@ groupNumber:(OCTToxGroupNumber)groupNumber
 @interface OCTSubmanagerFilesImpl (PersonFileState)
 @property (strong, nonatomic, readonly) NSOperationQueue *queue;
 - (BOOL)pauseFileTransfer:(BOOL)pause message:(OCTMessageAbstract *)message error:(NSError **)error;
+- (BOOL)cancelFileTransfer:(OCTMessageAbstract *)message error:(NSError **)error;
 - (void)tox:(OCTTox *)tox fileReceiveControl:(OCTToxFileControl)control friendNumber:(OCTToxFriendNumber)friendNumber
     fileNumber:(OCTToxFileNumber)fileNumber;
 @end

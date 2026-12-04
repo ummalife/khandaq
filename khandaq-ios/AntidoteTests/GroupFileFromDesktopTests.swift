@@ -899,6 +899,46 @@ final class GroupCaptionAfterOfferTests: XCTestCase {
         try assertTheFeedShowsTheCaption(underPhotos: 1, photoType: .ready)
     }
 
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.2): the person's cancel of a photo of ours marks it called off, which
+    /// Send again of an album does not offer, and its own Send again takes the mark off as it goes again.
+    func testTheCancelOfAPhotoOfOursIsMarkedUntilItIsSentAgain() throws {
+        let (screen, tox) = try start()
+        tox.heldFile = 1
+        tox.holdEndsWithText = false
+
+        screen.sendConfirmedPreviewItems([.image(try Self.noisePhoto(side: 400, seed: 15), fileName: nil)],
+                                         caption: Self.caption)
+        try waitUntil("the photo was offered") { tox.wire.contains("offer 1") }
+        let photo = try photoMessage()
+        try groupsAPI().cancelGroupFileTransfer(forMessage: photo)
+        XCTAssertEqual(photo.messageFile?.pausedBy, .userCancel, "the person's cancel is not marked")
+        XCTAssertFalse(photo.isFailedOutgoingFile, "a photo the person called off failed")
+
+        ChatGroupController.sendFileAgain(photo, groups: try groupsAPI())
+        XCTAssertEqual(photo.messageFile?.fileType.rawValue, OCTMessageFileType.loading.rawValue)
+        XCTAssertEqual(photo.messageFile?.pausedBy.rawValue, 0, "Send again kept the mark of the cancel")
+        tox.endHold()
+        try waitUntil("the photo went whole again") { try self.photoMessage().messageFile?.fileType == .ready }
+        XCTAssertEqual(try photoMessage().messageFile?.pausedBy.rawValue, 0)
+    }
+
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.2): a photo of ours whose upload failed carries no mark of a cancel:
+    /// it failed, and Send again of an album offers it.
+    func testAPhotoOfOursWhoseUploadFailedIsNotMarkedCalledOff() throws {
+        let (screen, tox) = try start()
+        tox.heldFile = 1
+        tox.refusesHeldChunk = true
+
+        screen.sendConfirmedPreviewItems([.image(try Self.noisePhoto(side: 400, seed: 16), fileName: nil)],
+                                         caption: Self.caption)
+        try waitUntil("the photo failed") { try self.rows().contains { $0.fileType == .canceled } }
+        finishUploads()
+
+        let photo = try photoMessage()
+        XCTAssertEqual(photo.messageFile?.pausedBy.rawValue, 0, "a failure is marked as a cancel")
+        XCTAssertTrue(photo.isFailedOutgoingFile, "a photo whose upload failed did not fail")
+    }
+
     /// KHANDAQ (02.12.2026, MED-13): Cancel right after Send again, before the send the first cancel stopped has ended: the
     /// photo stays called off and goes no more.
     func testACancelRightAfterSendAgainStaysACancel() throws {

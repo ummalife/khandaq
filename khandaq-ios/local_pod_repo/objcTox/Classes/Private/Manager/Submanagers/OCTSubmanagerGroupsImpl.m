@@ -2172,9 +2172,14 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     [self setupFileTransferIfNeeded];
     [self.fileTransfer cancelSendForMsgIdHex:msgIdHex];
 
+    // KHANDAQ (task 14): ours, called off by the person, did not fail (OCTMessageFilePausedByUserCancel).
+    BOOL ours = [message isOutgoing];
     [[self.dataSource managerGetRealmManager] updateObject:message.messageFile withBlock:^(OCTMessageFile *file) {
         file.fileType = OCTMessageFileTypeCanceled;
         file.groupTransferProgress = 0.0f;
+        if (ours) {
+            file.pausedBy = OCTMessageFilePausedByUserCancel;
+        }
     }];
     // KHANDAQ (review 0.2.56): a queued file called off leaves the queue as well.
     [[self.dataSource managerGetRealmManager] updateObject:message withBlock:^(OCTMessageAbstract *abstract) {
@@ -2213,10 +2218,12 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
         return NO;
     }
 
-    // It shows as going at once. It leaves no queue yet: the cancel is taken back first, below.
+    // It shows as going at once. It leaves no queue yet: the cancel is taken back first, below. It is no longer
+    // called off (KHANDAQ, task 14).
     [realmManager updateObject:messageFile withBlock:^(OCTMessageFile *file) {
         file.fileType = OCTMessageFileTypeLoading;
         file.groupTransferProgress = 0.0f;
+        file.pausedBy = OCTMessageFilePausedByNone;
     }];
     [realmManager updateObject:message withBlock:^(OCTMessageAbstract *abstract) {
         abstract.dateInterval = abstract.dateInterval;

@@ -4493,3 +4493,236 @@ final class ChatRowGoneTests: XCTestCase, GroupScreenTesting {
         return caught
     }
 }
+
+
+/**
+ KHANDAQ (task 14, DESIGN-media-albums.md 1.2 and 1.4): the menu of an album of ours in a group has Send again while an
+ item failed, and it sends those items alone, each under its id; the cell of one the person called off has no Send
+ again, nor has the menu for it.
+ */
+final class GroupAlbumSendAgainTests: XCTestCase, GroupScreenTesting {
+    fileprivate let lastRead = Date().timeIntervalSince1970
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+
+    override func tearDown() {
+        closeGroupScreen()
+        super.tearDown()
+    }
+
+    func testTheMenuOfAnAlbumOfOursSendsAgainTheItemsThatFailed() throws {
+        let rows = try menuAndCells([(.ready, OCTMessageFilePausedBy.none), (.canceled, OCTMessageFilePausedBy.none),
+                                     (.canceled, .userCancel)])
+        XCTAssertEqual(rows.cellSendsAgain, [false, true, false], "the cells that send again")
+        let sendAgain = try XCTUnwrap(rows.sendAgain, "the album's menu has no Send again: \(rows.titles)")
+
+        sendAgain.handler()
+
+        XCTAssertEqual(rows.groups.sentAgainMessages.map { $0.uniqueIdentifier }, [rows.items[1].uniqueIdentifier],
+                       "Send again took the wrong items")
+    }
+
+    func testAnAlbumOfOursThePersonCalledOffHasNoSendAgain() throws {
+        let rows = try menuAndCells([(.ready, OCTMessageFilePausedBy.none), (.canceled, .userCancel),
+                                     (.canceled, .userCancel)])
+        XCTAssertEqual(rows.cellSendsAgain, [false, false, false], "the cells that send again")
+        XCTAssertNil(rows.sendAgain, "Send again for items the person called off")
+    }
+
+    /// The album of 20 of the narrow phone: the items of its top row failed and the line "Not sent: 3" stands over
+    /// their cells. Each cell still sends its own item again, and the menu has Send again, which sends the three.
+    func testTheMenuOfAnAlbumOfTwentySendsAgainTheItemsUnderTheLine() throws {
+        let none = OCTMessageFilePausedBy.none
+        let states = Array(repeating: (OCTMessageFileType.canceled, none), count: 3)
+            + Array(repeating: (OCTMessageFileType.ready, none), count: 17)
+        let rows = try menuAndCells(states)
+        let grid = rows.cell.gridView
+        grid.frame = CGRect(origin: .zero, size: grid.intrinsicContentSize)
+        grid.layoutIfNeeded()
+        let failed = grid.tiles.prefix(3)
+        XCTAssertTrue(failed.contains { tile in tile.lineFrame.map { $0.intersects(tile.bounds) } ?? false },
+                      "the line stands over no cell that failed")
+        XCTAssertEqual(rows.cellSendsAgain, states.map { $0.0 == .canceled }, "the cells that send again")
+        let sendAgain = try XCTUnwrap(rows.sendAgain, "the album's menu has no Send again: \(rows.titles)")
+
+        sendAgain.handler()
+
+        XCTAssertEqual(Set(rows.groups.sentAgainMessages.map { $0.uniqueIdentifier }),
+                       Set(rows.items.prefix(3).map { $0.uniqueIdentifier }), "Send again took the wrong items")
+        XCTAssertEqual(rows.groups.sentAgainMessages.count, 3, "an item was sent again twice")
+    }
+
+    /// An album of ours in a group, its items of `states`: whether each cell sends its item again, and the menu.
+    private func menuAndCells(_ states: [(OCTMessageFileType, OCTMessageFilePausedBy)]) throws
+        -> (items: [OCTMessageAbstract], cellSendsAgain: [Bool], titles: [String], sendAgain: ChatContextMenuAction?,
+            groups: OCTSubmanagerGroupsMock, cell: ChatAlbumCell) {
+        let (chat, realmManager) = try group()
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: states.count, videos: 0, hasCaption: false))
+        var items: [OCTMessageAbstract] = []
+        for (index, id) in plan.itemIds.enumerated() {
+            let file = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+            file.fileName = "photo_\(index).jpg"
+            file.groupMsgIdHashHex = id
+            file.fileType = states[index].0
+            file.pausedBy = states[index].1
+            let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+            message.chatUniqueIdentifier = chat.uniqueIdentifier
+            message.dateInterval = lastRead - 20 + TimeInterval(index)
+            message.sortTimestamp = message.dateInterval
+            message.messageFile = file
+            realmManager.add(message)
+            items.append(message)
+        }
+        let groups = OCTSubmanagerGroupsMock()
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.6)
+        let table = try XCTUnwrap(screen.tableView)
+        let row = try XCTUnwrap((0..<table.numberOfRows(inSection: 0)).first {
+            screen.tableView(table, cellForRowAt: IndexPath(row: $0, section: 0)) is ChatAlbumCell
+        }, "the group has no album")
+        let indexPath = IndexPath(row: row, section: 0)
+        let cell = try XCTUnwrap(screen.tableView(table, cellForRowAt: indexPath) as? ChatAlbumCell)
+        let tiles = cell.gridView.tiles.filter { !$0.isHidden }.map { $0.model }
+        let sendsAgain = items.map { item in
+            tiles.first { $0.messageId == item.uniqueIdentifier }.map { $0.state == .cancelled && $0.retryHandle != nil }
+                ?? false
+        }
+        let actions = screen.groupContextActions(for: cell, message: screen.messageEntry(atDisplayIndex: row).message,
+                                                 indexPath: indexPath)
+        let title = String(localized: "air_file_retry_outgoing")
+        return (items, sendsAgain, actions.map { $0.title }, actions.first { $0.title == title }, groups, cell)
+    }
+}
+
+/**
+ KHANDAQ (task 14, DESIGN-media-albums.md 1.2 and 1.4): the same in a chat with a person: Send again of the menu sends the
+ items of ours that failed, each as its cell does (retrySendingFile, under its id), and none the person called off.
+ */
+final class PersonAlbumSendAgainTests: XCTestCase {
+    private var directories: [URL] = []
+    private var kept: [AnyObject] = []
+    private var screens: [UIViewController] = []
+
+    override func tearDown() {
+        // The screens go first, then what they hold weakly: the field's manager ends its typing as it goes, through the
+        // submanager of chats (ChatInputViewManager.deinit).
+        screens = []
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        kept = []
+        for directory in directories {
+            try? FileManager.default.removeItem(at: directory)
+        }
+        directories = []
+        super.tearDown()
+    }
+
+    func testTheMenuOfAnAlbumOfOursSendsAgainTheItemsThatFailed() throws {
+        let none = OCTMessageFilePausedBy.none
+        let (screen, files, items) = try conversation([(.canceled, none), (.ready, none), (.canceled, .userCancel),
+                                                       (.canceled, none)])
+        let table = try XCTUnwrap(find(UITableView.self, in: screen.view))
+        let row = try XCTUnwrap((0..<table.numberOfRows(inSection: 0)).first {
+            screen.tableView(table, cellForRowAt: IndexPath(row: $0, section: 0)) is ChatAlbumCell
+        }, "the chat has no album")
+        let indexPath = IndexPath(row: row, section: 0)
+        let cell = try XCTUnwrap(screen.tableView(table, cellForRowAt: indexPath) as? ChatAlbumCell)
+        let tiles = cell.gridView.tiles.filter { !$0.isHidden }.map { $0.model }
+        let sendsAgain = items.map { item in
+            tiles.first { $0.messageId == item.uniqueIdentifier }.map { $0.state == .cancelled && $0.retryHandle != nil }
+                ?? false
+        }
+        XCTAssertEqual(sendsAgain, [true, false, false, true], "the cells that send again")
+        let title = String(localized: "air_file_retry_outgoing")
+        let sendAgain = try XCTUnwrap(screen.contextActions(for: cell, indexPath: indexPath).first { $0.title == title },
+                                      "the album's menu has no Send again")
+
+        sendAgain.handler()
+
+        XCTAssertEqual(Set(files.retried), Set([items[0].uniqueIdentifier, items[3].uniqueIdentifier]),
+                       "Send again took the wrong items")
+        XCTAssertEqual(files.retried.count, 2, "an item was sent again twice")
+    }
+
+    /// A chat with Amina that holds an album of ours, its items of `states`; the files manager keeps what is sent again.
+    private func conversation(_ states: [(OCTMessageFileType, OCTMessageFilePausedBy)]) throws
+        -> (ChatPrivateController, RetryRecordingFiles, [OCTMessageAbstract]) {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("person-album-again-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let realmManagerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                                encryptionKey: nil))
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.nickname = "Amina"
+        friend.publicKey = String(repeating: "1A5A", count: 16)
+        friend.capabilities2 = ""
+        realmManager.add(friend)
+        let chat = try XCTUnwrap(realmManager.getOrCreateChat(with: friend))
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: states.count, videos: 0, hasCaption: false))
+        let start = Date().timeIntervalSince1970 - 60
+        var items: [OCTMessageAbstract] = []
+        for (index, id) in plan.itemIds.enumerated() {
+            let file = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+            file.fileName = "photo_\(index).jpg"
+            file.fileIdHex = id
+            file.fileType = states[index].0
+            file.pausedBy = states[index].1
+            let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+            message.chatUniqueIdentifier = chat.uniqueIdentifier
+            message.dateInterval = start + TimeInterval(index)
+            message.sortTimestamp = message.dateInterval
+            message.messageFile = file
+            realmManager.add(message)
+            items.append(message)
+        }
+
+        let realm: RLMRealm = realmManager.realm
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let files = RetryRecordingFiles()
+        let user = OCTSubmanagerUserMock()
+        let delegate = SendAgainScreenDelegate()
+        let screen = ChatPrivateController(theme: ThemeAppearance.resolvedTheme(),
+                                           chat: chat,
+                                           submanagerChats: chats,
+                                           submanagerObjects: objects,
+                                           submanagerFiles: files,
+                                           submanagerUser: user,
+                                           delegate: delegate)
+        kept += [realmManager, chats, objects, files, user, delegate]
+        screens.append(screen)
+        screen.loadViewIfNeeded()
+        screen.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        screen.view.layoutIfNeeded()
+        return (screen, files, items)
+    }
+
+    private func find<T: UIView>(_ type: T.Type, in view: UIView) -> T? {
+        return (view as? T) ?? view.subviews.lazy.compactMap { self.find(type, in: $0) }.first
+    }
+}
+
+/// The files manager of the demo world, keeping the rows sent again.
+private final class RetryRecordingFiles: OCTSubmanagerFilesMock {
+    private(set) var retried: [String] = []
+
+    override func retrySendingFile(_ message: OCTMessageAbstract, failureBlock: ((Error) -> Void)?) {
+        retried.append(message.uniqueIdentifier)
+    }
+}
+
+/// The chat's coordinator, asked for nothing here.
+private final class SendAgainScreenDelegate: ChatPrivateControllerDelegate {
+    func chatPrivateControllerWillAppear(_ controller: ChatPrivateController) {}
+    func chatPrivateControllerWillDisappear(_ controller: ChatPrivateController) {}
+    func chatPrivateControllerCallToChat(_ controller: ChatPrivateController, enableVideo: Bool) {}
+    func chatPrivateControllerShowQuickLookController(_ controller: ChatPrivateController,
+                                                      dataSource: QuickLookPreviewControllerDataSource,
+                                                      selectedIndex: Int) {}
+    func chatPrivateControllerShowFriendProfile(_ controller: ChatPrivateController, forFriend friend: OCTFriend) {}
+    func chatPrivateControllerShowAttachments(_ controller: ChatPrivateController, forChat chat: OCTChat) {}
+    func chatPrivateControllerRemoveContact(_ controller: ChatPrivateController, friend: OCTFriend) {}
+}

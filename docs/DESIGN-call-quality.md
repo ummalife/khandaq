@@ -97,12 +97,13 @@ PARITY-settings.md: CALL-05 `yes` per client in its commit; Android's note says 
 
 ## 5. How it is checked (no microphone, camera or sound)
 
-- **Bench** (new, `scripts/check-call-opus.py`, CI): libopus 1.3.1 as Android and iOS build it; the synthetic speech of
-  `scripts/android_call_audio_harness.c`; each client's encoder settings (20 or 40 ms, loss 2 or 10 %, CBR or VBR);
-  loss traces of 0, 5 and 15 % random and in bursts, 60 ms jitter; decoding through the ZF and IT receive logic.
-  It reports voiced frames matched, segmental SNR, bytes sent and the spread of packet sizes. AU2 ships only if it
-  recovers more speech at 5 and 15 % and nothing less at 0 %; AU3 makes the packet sizes constant; AU1 halves the
-  speech a lost packet takes.
+- **Bench** (new, `scripts/check-call-opus.py`, CI): libopus 1.3.1 as Android and iOS build it; the synthetic speech
+  of `scripts/android_call_audio_harness.c`; each client's encoder settings (20 or 40 ms, loss 2 or 10 %, CBR or VBR);
+  loss traces of 0, 5 and 15 % random and in bursts, 60 ms jitter (within the receivers' buffers, so only lost packets
+  are missing); decoding through the ZF and IT receive logic. It reports frames matched, segmental SNR, log-spectral
+  distance, bytes sent, the spread of packet sizes and the CELT-only packets (which carry no FEC copy). AU2 ships only
+  if it recovers more speech at 5 and 15 % and nothing less at 0 %; AU3 makes the packet sizes constant; AU1 halves
+  the speech a lost packet takes.
 - **Unit tests** per client: the quality list and its bitrates, the switches read at call start (red today on
   Android, where the forcing ignores them), the camera mapping (red today: Standard is 720p), the video start and
   cap, the desktop page that saves no mode by itself (red today), iOS VP8 keyframe distance.
@@ -120,5 +121,13 @@ PARITY-settings.md: CALL-05 `yes` per client in its commit; Android's note says 
 - **F3**: a video cap of 1200 kbit/s on every client.
 - **F4**: Standard 640x480 by default, HD selectable.
 - **F5**: lowering the audio bitrate under sustained loss is the second round.
-- **AU2** ships only once `scripts/check-call-opus.py` shows the gain at 5 and 15 % random loss and in bursts.
+- **AU2** ships only once `scripts/check-call-opus.py` shows the gain at 5 and 15 % random loss and in bursts. The
+  bench (5 December) does not show it, so zoff's toxav keeps 2 %. At 2 % the synthetic speech goes out at 64 and 32
+  kbit/s almost all CELT-only (1483 and 1481 packets of 1500), which carries no FEC copy; at 10 % it is all SILK or
+  hybrid, so the copy is there (at 15 % and 64 kbit/s, 98 % of frames play as the lossless stream plays them, against
+  87 %) but the primary frame pays on every packet: log-spectral distance 2.23 to 3.24 dB without loss and worse at
+  every loss, segmental SNR worse at 0 %, 5 % and in bursts. Encoded as a voice libopus is sure of (the signal hint,
+  both SILK or hybrid), 10 % gains 0.1 to 0.6 dB of SNR and, except at 16 kbit/s and 15 %, loses 0.06 to 0.5 dB of
+  log-spectral distance: the two measures disagree, and a listening measure (PESQ, ViSQOL) is not available here. 16
+  kbit/s at 15 % is the only case better by one measure and no worse by the other.
 - **AU3** is approved for the privacy reason.

@@ -181,6 +181,96 @@ final class AirNotificationsController: AirScrollController {
     }
 }
 
+/// KHANDAQ (task 19C, NET-02): Settings > Network > Connect through your own proxy, as on Android and the desktop: the
+/// switch, the address and the port of a SOCKS5 proxy, what it means, and Save. Save refuses what cannot work, under
+/// the fields; a change asks before the network restarts with it, as a change of UDP does.
+final class AirProxyController: AirScrollController {
+    private let userDefaults = UserDefaultsManager()
+    /// After a change is kept: the network restarts with it.
+    var onSaved: (() -> Void)?
+    /// The question before the restart: a sheet from below, or a test's own.
+    var confirm: (UIViewController, UIView, @escaping () -> Void) -> Void = AirProxyController.askRestart
+    private(set) var enabled = false
+    private(set) lazy var useRow = AirSettingRow.toggle(title: String(localized: "air_settings_own_proxy"),
+                                                         isOn: userDefaults.ownProxyEnabled,
+                                                         identifier: "settings.proxy.use") { [weak self] on in
+        self?.enabled = on
+        self?.note.clear()
+    }
+    let hostField = AirLineField(placeholder: String(localized: "air_settings_proxy_host"), secret: false)
+    let portField = AirLineField(placeholder: String(localized: "air_settings_proxy_port"), secret: false)
+    let note = AirFieldNote(hint: String(localized: "air_settings_proxy_note"))
+    private(set) lazy var saveButton = AirButton(style: .ink, title: String(localized: "message_edit_save"))
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        title = String(localized: "air_settings_own_proxy")
+        view.accessibilityIdentifier = "settings.proxy.screen"
+        enabled = userDefaults.ownProxyEnabled
+        hostField.text = userDefaults.ownProxyHost
+        hostField.field.keyboardType = .numbersAndPunctuation
+        hostField.field.autocorrectionType = .no
+        hostField.field.autocapitalizationType = .none
+        hostField.field.accessibilityIdentifier = "settings.proxy.host"
+        portField.text = userDefaults.ownProxyPort
+        portField.field.keyboardType = .numberPad
+        portField.field.accessibilityIdentifier = "settings.proxy.port"
+        for field in [hostField, portField] {
+            field.onChange = { [weak self, weak field] in
+                field?.hasError = false
+                self?.note.clear()
+            }
+        }
+        saveButton.accessibilityIdentifier = "settings.proxy.save"
+        saveButton.addTarget(self, action: #selector(saveTapped), for: .touchUpInside)
+        addSection(nil, rows: [useRow])
+        addSection(nil, views: [hostField, portField, note, saveButton])
+    }
+
+    @objc func saveTapped() {
+        let host = hostField.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let port = portField.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        // A switched-off proxy keeps what was typed and is not checked; one switched on must be able to work.
+        if enabled, case .refused(let refusal) = OwnProxy.make(host: host, port: port) {
+            switch refusal {
+                case .badHost:
+                    hostField.hasError = true
+                    note.showRefusal(String(localized: "air_settings_proxy_bad_host"))
+                case .badPort:
+                    portField.hasError = true
+                    note.showRefusal(String(localized: "air_settings_proxy_bad_port"))
+            }
+            return
+        }
+        let changed = enabled != userDefaults.ownProxyEnabled || host != userDefaults.ownProxyHost
+            || port != userDefaults.ownProxyPort
+        guard changed else {
+            navigationController?.popViewController(animated: true)
+            return
+        }
+        confirm(self, saveButton) { [weak self] in
+            guard let self = self else {
+                return
+            }
+            self.userDefaults.ownProxyEnabled = self.enabled
+            self.userDefaults.ownProxyHost = host
+            self.userDefaults.ownProxyPort = port.isEmpty ? OwnProxy.defaultPort : port
+            self.onSaved?()
+        }
+    }
+
+    /// The restart question of a change of UDP, in its words.
+    static func askRestart(from controller: UIViewController, source: UIView, perform: @escaping () -> Void) {
+        let sheet = AirConfirm.sheet(title: String(localized: "settings_udp_restart_title"),
+                                     message: String(localized: "settings_udp_restart_disable_message"),
+                                     verb: String(localized: "settings_udp_restart_confirm"),
+                                     style: .default,
+                                     source: source,
+                                     perform: perform)
+        controller.present(sheet, animated: true, completion: nil)
+    }
+}
+
 /// KHANDAQ (task 19C, NOT-05): what the system allows Khandaq's notifications now. iOS owns the switches: an app can
 /// read them and open its own page of the settings, but not change them.
 struct SystemNotificationState: Equatable {

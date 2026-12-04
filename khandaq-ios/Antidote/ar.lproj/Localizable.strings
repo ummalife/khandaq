@@ -1395,6 +1395,13 @@
 "air_settings_report_problem" = "الإبلاغ عن مشكلة";
 "air_report_no_mail_app" = "لا يوجد تطبيق بريد مُعدّ. نُسخ عنوان الدعم والتفاصيل.";
 "air_settings_restore_network" = "استعادة إعدادات الشبكة الافتراضية";
+/* KHANDAQ (task 19C, NET-02): Settings, Network: the own SOCKS5 proxy. */
+"air_settings_own_proxy" = "الاتصال عبر وكيلك الخاص";
+"air_settings_proxy_host" = "عنوان الوكيل";
+"air_settings_proxy_port" = "منفذ الوكيل";
+"air_settings_proxy_note" = "يتصل Khandaq عبر وكيل SOCKS5 على هذا العنوان، وعندها عبر الخوادم الوسيطة فقط: لا يمر UDP عبره. يجب ألا يطلب الوكيل كلمة مرور. تُعاد تشغيل الشبكة لتطبيقه.";
+"air_settings_proxy_bad_host" = "هذا ليس عنوان IP. أدخل عنوانًا مثل 127.0.0.1 أو ::1، فالاسم لا يُقبل لأن البحث عنه يتجاوز الوكيل.";
+"air_settings_proxy_bad_port" = "أدخل منفذًا من 1 إلى 65535.";
 
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "متصل، مباشرةً";

@@ -1035,7 +1035,8 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
   19, 04.12.2026: they stood under Network).
 - **Calls:** the call settings of each platform; on iOS the call audio engine, which stood under Network.
 - **Network:** Use UDP (the network restarts after a question, as before) and Network connections;
-  Restore default network settings in the danger style. The longer background mode, still only in
+  Connect through your own proxy, a SOCKS5 proxy at an IP address and a port (task 19C on iOS, as on
+  Android and the desktop); Restore default network settings in the danger style. The longer background mode, still only in
   debug builds, says its cost in one phrase: "Messages get more time to go out after you leave the
   app, but the notification server learns which network this phone is on."
 - **Help:** FAQ, the questions and answers; Report a problem, a mail to support with the system and the

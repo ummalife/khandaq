@@ -431,6 +431,42 @@ class UserDefaultsManager {
         removeObjectForKey(Keys.UDPEnabled)
     }
 
+    /// KHANDAQ (task 19C, NET-02): the person's own SOCKS5 proxy, as on Android and the desktop. Off by default; the
+    /// address and the port are kept as typed, and OwnProxy reads them.
+    var ownProxyEnabled: Bool {
+        get {
+            return boolForKey(Keys.OwnProxyEnabled, defaultValue: false)
+        }
+        set {
+            setBool(newValue, forKey: Keys.OwnProxyEnabled)
+        }
+    }
+
+    var ownProxyHost: String {
+        get {
+            return stringForKey(Keys.OwnProxyHost) ?? ""
+        }
+        set {
+            setObject(newValue as AnyObject?, forKey: Keys.OwnProxyHost)
+        }
+    }
+
+    var ownProxyPort: String {
+        get {
+            return stringForKey(Keys.OwnProxyPort) ?? OwnProxy.defaultPort
+        }
+        set {
+            setObject(newValue as AnyObject?, forKey: Keys.OwnProxyPort)
+        }
+    }
+
+    /// The proxy of a new profile: off, no address, the usual port.
+    func resetOwnProxy() {
+        removeObjectForKey(Keys.OwnProxyEnabled)
+        removeObjectForKey(Keys.OwnProxyHost)
+        removeObjectForKey(Keys.OwnProxyPort)
+    }
+
     /// KHANDAQ (0.2.57): the first start of 0.2.57 turns automatic downloads on for everyone, once, whatever
     /// was stored before (the owner's decision of 2026-11-16); from then on the person's own choice in the
     /// settings stays as they leave it. Call it at launch, before a session reads the setting. Returns whether
@@ -453,6 +489,9 @@ private extension UserDefaultsManager {
         static let DebugMode = "user-info/debug-mode"
         static let DateonmessageMode = "user-info/dateonmessage-mode"
         static let UDPEnabled = "user-info/udp-enabled"
+        static let OwnProxyEnabled = "user-info/own-proxy-enabled"
+        static let OwnProxyHost = "user-info/own-proxy-host"
+        static let OwnProxyPort = "user-info/own-proxy-port"
         static let ShowNotificationsPreview = "user-info/snow-notification-preview"
         static let LongerbgMode = "user-info/longerbg-mode"
         static let AutodownloadImages = "user-info/autodownload-images"

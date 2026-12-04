@@ -1267,6 +1267,13 @@ extension ChatGroupController: UITableViewDataSource {
     }
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        // KHANDAQ (05.12.2026): a row is drawn from the managers (the author's name, whom a quote names), which the
+        // screen holds weakly. A screen whose managers went (a logout, or one a test left behind) and that is laid out
+        // all the same, by a notification of the keyboard, trapped on the groups manager: it draws no message then, as
+        // it reads nothing else of them (mayHear, managersAreThere).
+        guard managersAreThere else {
+            return PortraitChatController.emptyRow()
+        }
         guard let entry = messageEntryIfPresent(atDisplayIndex: indexPath.row) else {
             return rowGoneFromTheSource(of: tableView)
         }

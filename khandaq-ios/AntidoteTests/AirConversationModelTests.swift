@@ -5904,6 +5904,25 @@ final class GroupLogFrameTests: XCTestCase, GroupScreenTesting {
         }
     }
 
+    /// A screen whose managers went, laid out by a notification of the keyboard while a change waits for its frame and
+    /// its rows are to be drawn again, draws no message: a row is drawn from the managers, and the groups manager gone
+    /// trapped (Khandaq-2026-12-05-023642.ips, a screen a test left behind). Here only the chats manager goes, which a
+    /// row of text does not read: the code before this drew the messages, and the test failed without a trap.
+    func testAScreenWithoutItsManagersLaidOutByTheKeyboardDrawsNoMessage() throws {
+        let (chat, realmManager, screen) = try groupWithLines(3)
+        let table = try XCTUnwrap(screen.tableView)
+        try join(1, of: chat, realmManager, screen)
+        let chats: OCTSubmanagerChats? = screen.submanagerChats
+        screen.submanagerChats = nil
+        table.reloadData()
+        screen.keyboardWillHideNotification(Notification(name: NSNotification.Name.UIKeyboardWillHide))
+        table.layoutIfNeeded()
+        let drawn = table.visibleCells.filter { $0 is ChatMovableDateCell }.count
+        screen.submanagerChats = chats
+        XCTAssertGreaterThan(table.numberOfRows(inSection: 0), 0)
+        XCTAssertEqual(drawn, 0, "a screen without its managers drew its messages")
+    }
+
     /// Your own message goes on the log as it is told of, with no frame waited for, the log brought down to it.
     func testYourOwnMessageGoesOnTheScreenAndTheLogDownToItAtOnce() throws {
         let (chat, realmManager, screen) = try groupWithLines(40)

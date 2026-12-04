@@ -35,6 +35,7 @@
 #include <QLabel>
 #include <QPainter>
 #include <QScrollArea>
+#include <QTextDocument>
 #include <QTextEdit>
 #include <QVBoxLayout>
 
@@ -498,7 +499,9 @@ void AirChatPicker::refreshBar()
     const QString all = Translator::locale().createSeparatedList(titles);
     const int room = std::max(0, names->width());
     names->setText(room > 0 ? names->fontMetrics().elidedText(all, Qt::ElideRight, room) : all);
-    names->setToolTip(all);
+    // The names are the people's words: the tooltip says them as text, never as markup
+    // (NAMES.md 6.1).
+    names->setToolTip(Qt::convertFromPlainText(all, Qt::WhiteSpaceNormal));
 }
 
 void AirChatPicker::refreshCounter()

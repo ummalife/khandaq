@@ -1034,7 +1034,19 @@ extension BubbleView: UITextViewDelegate {
 /// a trailing "expand" button for arbitrary emoji. Replaces the old vertical action-sheet picker.
 /// Uses only pre-iOS-13 UIKit (target-action, solid background) for deployment-target compatibility.
 final class ChatReactionBar: UIView {
-    static let quickReactions = ["❤️", "👍", "👎", "😂", "😮", "😢", "🔥"]
+    static let allQuickReactions = ["❤️", "👍", "👎", "😂", "😮", "😢", "🔥"]
+    /// KHANDAQ (task 19C, SET-03): the faces among them, which Hide emoji of living beings takes away, as on Android
+    /// and the desktop; the heart, the hands and the fire stay (the lead, 04.12.2026).
+    static let livingQuickReactions: Set<String> = ["😂", "😮", "😢"]
+
+    static func quickReactions(hidingLivingBeings: Bool) -> [String] {
+        return hidingLivingBeings ? allQuickReactions.filter { !livingQuickReactions.contains($0) } : allQuickReactions
+    }
+
+    /// The quick reactions of this device: Settings > Chats > Hide emoji of living beings decides.
+    static var quickReactions: [String] {
+        return quickReactions(hidingLivingBeings: UserDefaultsManager().hideLivingEmoji)
+    }
 
     var onPick: ((String) -> Void)?
     var onExpand: (() -> Void)?

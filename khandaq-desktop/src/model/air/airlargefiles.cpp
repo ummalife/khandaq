@@ -21,6 +21,7 @@
 #include "src/model/air/airgroupfilequeue.h"
 
 #include <QCryptographicHash>
+#include <QFile>
 #include <QFileInfo>
 #include <QStorageInfo>
 #include <QtEndian>
@@ -204,6 +205,74 @@ bool NackWindow::request(qint64 atMs)
     }
     sent.push_back(atMs);
     return true;
+}
+
+QByteArray fileSha256(const QString& path)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        return QByteArray();
+    }
+    QCryptographicHash hash(QCryptographicHash::Sha256);
+    return hash.addData(&file) ? hash.result() : QByteArray();
+}
+
+bool looksLikeNotice(const QString& text)
+{
+    const int start = text.indexOf(QChar(0x2068));
+    return start >= 0 && text.indexOf(QChar(0x2069)) > start
+           && text.contains(QStringLiteral("Khandaq"));
+}
+
+void NoticeBook::beginCame(const QString& key, qint64 atMs)
+{
+    if (begins.contains(key)) {
+        return;
+    }
+    begins.insert(key, atMs);
+    order.append(key);
+    while (order.size() > remembered) {
+        begins.remove(order.takeFirst());
+    }
+    if (store) {
+        store(key);
+    }
+}
+
+qint64 NoticeBook::beginAt(const QString& key) const
+{
+    const auto at = begins.constFind(key);
+    if (at != begins.constEnd()) {
+        return at.value();
+    }
+    return storedHas && storedHas(key) ? 0 : -1;
+}
+
+NoticeBook::Fate NoticeBook::textCame(const QString& key, const QString& text, qint64 atMs) const
+{
+    if (!looksLikeNotice(text)) {
+        return Fate::Show;
+    }
+    return noticeShownAtMs(atMs, beginAt(key)) < 0 ? Fate::Hide : Fate::Hold;
+}
+
+NoticeBook::Fate NoticeBook::release(const QString& key, qint64 textAtMs) const
+{
+    return noticeShownAtMs(textAtMs, beginAt(key)) < 0 ? Fate::Hide : Fate::Show;
+}
+
+NoticeBook::Fate NoticeBook::syncedTextCame(const QString& key, const QString& text) const
+{
+    if (!looksLikeNotice(text)) {
+        return Fate::Show;
+    }
+    return beginAt(key) >= 0 ? Fate::Hide : Fate::Show;
+}
+
+QString noticeKey(const QString& groupKey, const QString& senderKey, const QByteArray& noticeHash)
+{
+    return groupKey.toLower() + QLatin1Char('|') + senderKey.toLower() + QLatin1Char('|')
+           + QString::fromLatin1(noticeHash.toHex());
 }
 
 QByteArray noticeHash(const QString& noticeText)

@@ -38,6 +38,7 @@
 #include "src/core/toxfile.h"
 #include "src/core/toxid.h"
 #include "src/core/toxpk.h"
+#include "src/model/air/airfilesteps.h"
 #include "src/model/air/airlargefiles.h"
 #include "src/model/air/airalbum.h"
 #include "src/model/air/aircommunity.h"
@@ -329,9 +330,19 @@ public slots:
      * (Core::groupDeliveryReceiptReceived): one of ours shows two checks once a member did.
      */
     void onGroupDeliveryReceiptReceived(int groupnumber, const ToxPk& member, uint32_t messageId);
+    /**
+     * KHANDAQ (task 14, desktop part 2): bytes, in memory or the file the core assembled them in
+     * (Core::groupFileArrived), which goes where the file goes, or is deleted when it goes nowhere.
+     */
     void onGroupFileReceived(int groupnumber, const ToxPk& sender, const QString& fileName,
-                             const QByteArray& fileData, const QDateTime& timestamp, bool wasSynced,
-                             const QByteArray& fileId);
+                             const Air::GroupFileBytes& bytes, const QDateTime& timestamp,
+                             bool wasSynced, const QByteArray& fileId);
+    /** KHANDAQ (task 14, desktop part 2): a file of a group that comes, in memory or by its path. */
+    void takeGroupFile(int groupnumber, const ToxPk& sender, const QString& fileName,
+                       const Air::GroupFileBytes& bytes, const QDateTime& timestamp, bool wasSynced,
+                       const QByteArray& fileId);
+    /** KHANDAQ (task 14, desktop part 2): the file of the core of bytes goes, off this thread. */
+    void dropGroupFileBytes(const Air::GroupFileBytes& bytes);
     void onGroupFileSent(int groupnumber, const QString& fileName, const QString& localPath,
                          qint64 fileSize, const QByteArray& fileId, const QString& replyHeader);
     /**
@@ -940,6 +951,14 @@ private:
     // yet
     QMap<ToxPk, QMetaObject::Connection> friendAlertConnections;
     QMap<ToxPk, std::shared_ptr<ChatHistory>> friendChatLogs;
+    /**
+     * KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): the notices for old members
+     * that v2 BEGINs named (Core::groupFileNoticeNamed): a group text that reads like one is hidden
+     * where its file came, or held for 10 s for its BEGIN (onGroupMessageReceived).
+     */
+    Air::LargeFiles::NoticeBook noticeBook;
+    /** KHANDAQ (task 14, desktop part 2): the key of the notice text of author in groupId. */
+    static QString noticeKeyOf(const GroupId& groupId, const ToxPk& author, const QString& text);
     /** KHANDAQ (inbox #106): the asks of each person for our files, answered within budget. */
     QHash<ToxPk, Air::LargeFiles::ReofferBudget> reofferBudgets;
     QMap<ToxPk, std::shared_ptr<FriendChatroom>> friendChatrooms;

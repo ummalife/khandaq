@@ -36,6 +36,7 @@
 #include "src/model/air/airgroupleave.h"
 #include "src/model/air/airhistorysync.h"
 #include "src/model/air/aircommunity.h"
+#include "src/model/air/airfilesteps.h"
 #include "src/model/air/airlargefiles.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airmessagemarks.h"
@@ -69,6 +70,7 @@
 #include <QStringBuilder>
 #include <QStandardPaths>
 #include <QThreadPool>
+#include <QPointer>
 #include <QtConcurrent/QtConcurrentRun>
 
 #include <tox/tox.h>
@@ -3940,6 +3942,11 @@ struct NgcIncomingAssembly {
     QByteArray msgId;
     qint64 toldMs = 0;
     Air::FileArrival arrival;
+    // KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): 1, or 2 for a file over
+    // 200 MiB, whose chunks and requests carry it too, and its whole is checked by the SHA-256 its
+    // BEGIN gave (empty until a BEGIN gave one).
+    uint8_t version = NGC_VERSION;
+    QByteArray fileSha256;
 };
 
 QHash<QString, NgcIncomingAssembly> ngcIncomingAssemblies;
@@ -4111,6 +4118,19 @@ QString ngcScratchFolder()
 {
     return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QDir::separator()
            + QStringLiteral("ngc_files");
+}
+
+/**
+ * KHANDAQ (task 14, desktop part 2): where the part of a file goes once it is whole, beside it:
+ * "<msgId>.whole" for "<msgId>.part".
+ */
+QString ngcWholePath(const QString& partPath)
+{
+    QString whole = partPath;
+    if (whole.endsWith(QStringLiteral(".part"))) {
+        whole.chop(5);
+    }
+    return whole + QStringLiteral(".whole");
 }
 
 /**
@@ -5003,10 +5023,19 @@ void Core::historySessionKept(uint32_t groupId, qint64 time, qint64 bytes)
 void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const uint8_t* data,
                                        size_t length, bool isPrivate)
 {
-    if (length < 8 || memcmp(data, NGC_MAGIC, sizeof(NGC_MAGIC)) != 0 || data[6] != NGC_VERSION) {
+    if (length < 8 || memcmp(data, NGC_MAGIC, sizeof(NGC_MAGIC)) != 0) {
         return;
     }
+    const uint8_t version = data[6];
     const uint8_t pktId = data[7];
+    // KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): a file over 200 MiB comes
+    // as v2, its BEGIN and its chunks. A v2 REQUEST asks a sender of v2, which this build is not
+    // yet.
+    const bool v2 = version == Air::LargeFiles::versionV2
+                    && (pktId == NGC_PKT_FILE_BEGIN || pktId == NGC_PKT_FILE_CHUNK);
+    if (version != NGC_VERSION && !v2) {
+        return;
+    }
 
     if (pktId == NGC_PKT_FILE_REQUEST) {
         // Android asks the sender alone, iOS the whole group: only the sender answers.
@@ -5066,13 +5095,38 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
         if (!beginSender.isEmpty() && beginSender == getSelfPublicKey()) {
             return;
         }
-        const QString fileName = ngcParseFilename(data + 44, 255);
-        const uint64_t totalSize = ngcReadU64Be(data + 299);
-        const uint32_t chunkPayload = ngcReadU32Be(data + 307);
-        const uint32_t totalChunks = ngcReadU32Be(data + 311);
-        // KHANDAQ (task 14): a BEGIN of v1 is a file of up to 200 MiB, on every client.
-        if (totalSize == 0 || totalSize > KHANDAQ_V1_FILE_TRANSFER_BYTES || totalChunks == 0
-            || chunkPayload == 0 || chunkPayload > NGC_CHUNK_PAYLOAD_MAX) {
+        QString fileName;
+        uint64_t totalSize = 0;
+        uint32_t chunkPayload = 0;
+        uint32_t totalChunks = 0;
+        QByteArray fileSha256;
+        // KHANDAQ (task 14): a BEGIN of v1 is a file of up to 200 MiB, on every client; one of v2
+        // up to the cap (docs/LARGE-FILES.md section 3), read by its own rules (parseBeginV2).
+        uint64_t sizeCap = KHANDAQ_V1_FILE_TRANSFER_BYTES;
+        if (v2) {
+            const Air::LargeFiles::BeginV2 begin = Air::LargeFiles::parseBeginV2(
+                QByteArray(reinterpret_cast<const char*>(data), static_cast<int>(length)));
+            if (!begin.valid) {
+                return;
+            }
+            fileName = ngcParseFilename(data + 44, 255);
+            totalSize = static_cast<uint64_t>(begin.sizeBytes);
+            chunkPayload = static_cast<uint32_t>(Air::LargeFiles::chunkPayload);
+            totalChunks = static_cast<uint32_t>(begin.chunks);
+            fileSha256 = begin.fileSha256;
+            sizeCap = static_cast<uint64_t>(Air::LargeFiles::capBytes);
+            // The notice for old members it names is hidden here, whether the file comes or not.
+            if (!beginSender.isEmpty()) {
+                emit groupFileNoticeNamed(static_cast<int>(groupId), beginSender, begin.noticeHash);
+            }
+        } else {
+            fileName = ngcParseFilename(data + 44, 255);
+            totalSize = ngcReadU64Be(data + 299);
+            chunkPayload = ngcReadU32Be(data + 307);
+            totalChunks = ngcReadU32Be(data + 311);
+        }
+        if (totalSize == 0 || totalSize > sizeCap || totalChunks == 0 || chunkPayload == 0
+            || chunkPayload > NGC_CHUNK_PAYLOAD_MAX) {
             return;
         }
         // KHANDAQ (security V-1): totalChunks is attacker-controlled bytes from a group peer and was
@@ -5084,7 +5138,7 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
         // KHANDAQ (audit A38): also bound the chunk COUNT to what the MAX chunk size allows for the MAX
         // file, so a peer using a tiny chunkPayload can't force a huge received-bitmap allocation
         // (QVector<bool> is 1 byte/entry, not bit-packed). Legit senders use chunkPayload == the max.
-        const uint64_t maxChunks = (KHANDAQ_V1_FILE_TRANSFER_BYTES + NGC_CHUNK_PAYLOAD_MAX - 1) / NGC_CHUNK_PAYLOAD_MAX;
+        const uint64_t maxChunks = (sizeCap + NGC_CHUNK_PAYLOAD_MAX - 1) / NGC_CHUNK_PAYLOAD_MAX;
         if (totalChunks != expectedChunks || totalChunks > maxChunks || totalChunks > 0x7FFFFFFFu) {
             return;
         }
@@ -5119,7 +5173,13 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
                     replaceExisting = true;   // stalled: re-bind to the peer that is really delivering
                 } else if (existing.value().totalSize == totalSize
                            && existing.value().totalChunks == totalChunks
-                           && existing.value().chunkPayload == chunkPayload) {
+                           && existing.value().chunkPayload == chunkPayload
+                           && existing.value().version == version) {
+                    // KHANDAQ (task 14, desktop part 2): one fetched on a tap knows its hash from
+                    // the BEGIN its sender leads the file with.
+                    if (existing.value().fileSha256.isEmpty()) {
+                        existing.value().fileSha256 = fileSha256;
+                    }
                     // Same file, same parameters, from the peer this assembly belongs to: NEVER wipe the
                     // progress on a duplicate BEGIN (senders re-emit it to let a receiver rebuild), and do
                     // count it as activity — this is the honest sender proving it is alive, which is what
@@ -5200,6 +5260,8 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
         asm_.totalChunks = totalChunks;
         asm_.chunkPayload = chunkPayload;
         asm_.received = QVector<bool>(static_cast<int>(totalChunks), false);
+        asm_.version = version;
+        asm_.fileSha256 = fileSha256;
 
         // KHANDAQ (audit F-5): this BEGIN has now passed every check, so it may finally displace the
         // stalled assembly it re-declares. The scratch path is derived from the msgId, so the fresh
@@ -5243,6 +5305,10 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
             return;
         }
         NgcIncomingAssembly& asm_ = it.value();
+        // KHANDAQ (task 14, desktop part 2): a chunk of the version of its BEGIN, nothing else.
+        if (asm_.version != version) {
+            return;
+        }
         // KHANDAQ (audit F-5): only the peer this assembly belongs to may feed it. Every rejection below
         // returns BEFORE the keep-alive, so a foreign chunk can neither hold a dead assembly open nor —
         // since it is the honest sender's own chunks that refresh the timer — get the honest one reaped.
@@ -5334,6 +5400,8 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
         // file on every exit path (it was previously left on disk on all of them).
         const QString scratchPath = asm_.outPath;
         const QString displayName = asm_.fileName;
+        const uint8_t wholeVersion = asm_.version;
+        const QByteArray wholeSha256 = asm_.fileSha256;
         // KHANDAQ (audit F-5): attribute the file to the pk recorded at BEGIN, not to whoever holds
         // peerId now — toxcore reuses peer ids after a rejoin, so re-resolving can name another member.
         const ToxPk sender = asm_.senderPk;
@@ -5345,25 +5413,57 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
             return;
         }
 
-        QFile in(scratchPath);
-        if (!in.open(QIODevice::ReadOnly)) {
+        if (ngcFileMsgIdSeen(msgId)) {
+            // It came another way first, and its entry ended with it.
             QFile::remove(scratchPath);
             emit groupFileArrivalFailed(msgId);
             return;
         }
-        const QByteArray fileData = in.readAll();
-        in.close();
-        QFile::remove(scratchPath); // scratch fully read into memory; delivered in-memory below
-
-        if (ngcFileMsgIdSeen(msgId)) {
-            // It came another way first, and its entry ended with it.
+        // KHANDAQ (task 14, desktop part 2): the file whole takes a name of its own beside its part
+        // and is handed over by it, never read into memory: the window moves it where the file
+        // goes. A part that cannot become one is given up.
+        const QString wholePath = ngcWholePath(scratchPath);
+        QFile::remove(wholePath);
+        if (!QFile::rename(scratchPath, wholePath)) {
+            QFile::remove(scratchPath);
             emit groupFileArrivalFailed(msgId);
             return;
         }
-        qDebug() << "NGC chunked file complete:" << displayName << fileData.size() << "bytes";
+        const qint64 wholeSize = QFileInfo(wholePath).size();
+        const QDateTime cameAt = QDateTime::currentDateTime();
+        if (wholeVersion == Air::LargeFiles::versionV2) {
+            // KHANDAQ (task 14, desktop part 2, section 3): a file of v2 is checked whole by the
+            // hash of its BEGIN, off the thread of the node; one that is not that file, or whose
+            // hash never came, is given up, and Download again asks for it whole.
+            const QPointer<Core> self(this);
+            std::ignore = QtConcurrent::run(&Air::fileReads(), [self, wholePath, wholeSha256,
+                                                                 groupId, sender, displayName,
+                                                                 wholeSize, cameAt, msgId] {
+                const bool same = !wholeSha256.isEmpty()
+                                  && Air::LargeFiles::fileSha256(wholePath) == wholeSha256;
+                if (!same) {
+                    QFile::remove(wholePath);
+                }
+                Core* const core = self.data();
+                if (!core) {
+                    return;
+                }
+                // Signals go to the receivers' own threads: the window takes it on its thread.
+                if (!same) {
+                    qWarning() << "NGC chunked file of v2 is not the file its BEGIN named; given up";
+                    emit core->groupFileArrivalFailed(msgId);
+                    return;
+                }
+                qDebug() << "NGC chunked file of v2 complete and checked:" << wholeSize << "bytes";
+                emit core->groupFileArrived(static_cast<int>(groupId), sender, displayName,
+                                            wholePath, wholeSize, cameAt, msgId);
+            });
+            return;
+        }
+        qDebug() << "NGC chunked file complete:" << displayName << wholeSize << "bytes";
         // Live, reassembled from chunks — same authentication as the single-packet case above.
-        emit groupFileReceived(static_cast<int>(groupId), sender, displayName, fileData,
-                               QDateTime::currentDateTime(), false, msgId);
+        emit groupFileArrived(static_cast<int>(groupId), sender, displayName, wholePath, wholeSize,
+                              cameAt, msgId);
         return;
     }
 
@@ -5469,7 +5569,7 @@ void Core::checkGroupFileArrivals(qint64 nowMs)
         const Air::FileArrival::Step step = assembly.arrival.look(nowMs, senderPeer >= 0);
         if (step == Air::FileArrival::Step::Ask) {
             askForMissingChunks(assembly.groupId, static_cast<uint32_t>(senderPeer),
-                                assembly.msgId, assembly.received);
+                                assembly.msgId, assembly.received, assembly.version);
         } else if (step == Air::FileArrival::Step::GiveUp) {
             qDebug() << "NGC chunked file given up:" << assembly.fileName << "with"
                      << assembly.receivedCount << "of" << assembly.totalChunks << "chunks, after"
@@ -5493,7 +5593,7 @@ void Core::checkGroupFileArrivals(qint64 nowMs)
  * where the others drop a request for a file that is not theirs. Called with coreLoopLock held.
  */
 void Core::askForMissingChunks(uint32_t groupId, uint32_t senderPeer, const QByteArray& msgId,
-                               const QVector<bool>& received)
+                               const QVector<bool>& received, uint8_t version)
 {
     // KHANDAQ (inbox #106, task 14): with nothing of the file here, the whole of it, as Android
     // asks (a count of 0 and nothing after it, Air::FileRequest::tail): its sender sends its BEGIN
@@ -5507,6 +5607,8 @@ void Core::askForMissingChunks(uint32_t groupId, uint32_t senderPeer, const QByt
     QByteArray request(static_cast<int>(NGC_FILE_REQUEST_HEADER_SIZE) - 4, 0);
     uint8_t* const head = reinterpret_cast<uint8_t*>(request.data());
     ngcPutMagic(head);
+    // KHANDAQ (task 14, desktop part 2): a file of v2 is asked for in v2 (02 14).
+    head[6] = version;
     head[7] = NGC_PKT_FILE_REQUEST;
     memcpy(head + 8, msgId.constData(), 32);
     request.append(tail);
@@ -6162,6 +6264,11 @@ Core::GroupFileFetch Core::fetchGroupFile(int groupnumber, const ToxPk& sender,
     asm_.received = QVector<bool>(static_cast<int>(asm_.totalChunks), false);
     asm_.groupId = groupId;
     asm_.msgId = fileId;
+    // KHANDAQ (task 14, desktop part 2): a file over 200 MiB is one of v2: asked for, and its
+    // chunks taken, in v2; its hash comes with the BEGIN its sender leads it with.
+    asm_.version = fileSize > static_cast<qint64>(KHANDAQ_V1_FILE_TRANSFER_BYTES)
+                       ? Air::LargeFiles::versionV2
+                       : NGC_VERSION;
     if (!ngcOpenScratch(asm_, fileId)) {
         return fetch;
     }
@@ -6178,7 +6285,8 @@ Core::GroupFileFetch Core::fetchGroupFile(int groupnumber, const ToxPk& sender,
     qDebug() << "NGC chunked file asked for:" << fileName << fileSize << "bytes, its sender"
              << (senderPeer >= 0 ? "here" : "away");
     if (senderPeer >= 0) {
-        askForMissingChunks(groupId, static_cast<uint32_t>(senderPeer), fileId, asm_.received);
+        askForMissingChunks(groupId, static_cast<uint32_t>(senderPeer), fileId, asm_.received,
+                            asm_.version);
     }
     return fetch;
 }

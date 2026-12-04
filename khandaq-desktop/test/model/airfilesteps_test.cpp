@@ -235,6 +235,7 @@ private slots:
     void aHeldFileIsWrittenWholeAndOnlyWhereNothingIs();
     void aHeldFileMovesFromTheCacheWholeAndOnlyWhereNothingIs();
     void aCopyIntoSavedMessagesIsWholeBesideWhatIsThereAndLeavesItsSource();
+    void aGroupFileByItsPathMovesOrGoes();
     void anOfferIsPlannedOnTheThreadsOfTheFiles();
     void aReadThatRunsAsTheApplicationEndsIsWaitedForAndAQueuedOneDropped();
     void aReadTheSystemHoldsHoldsTheEndNoLongerThanItsWait();
@@ -490,6 +491,50 @@ void TestAirFileSteps::aCopyIntoSavedMessagesIsWholeBesideWhatIsThereAndLeavesIt
              QString());
     QCOMPARE(QDir(folder).entryList(QDir::Files, QDir::Name),
              (QStringList{QStringLiteral("plan (1).pdf"), QStringLiteral("plan.pdf")}));
+}
+
+/**
+ * KHANDAQ (task 14, desktop part 2): a file of a group the core handed over by its path moves where
+ * the file goes, beside a file of its name; one that can go nowhere is deleted, and so is one dropped.
+ * One in memory is written as before.
+ */
+void TestAirFileSteps::aGroupFileByItsPathMovesOrGoes()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString folder = dir.filePath(QStringLiteral("Khandaq Groups/Study circle"));
+    QVERIFY(QDir().mkpath(folder));
+    QVERIFY(writeBytes(QDir(folder).filePath(QStringLiteral("lecture.mp4")), QByteArray("old")));
+    const QByteArray lecture(80000, 'l');
+    Air::GroupFileBytes bytes;
+    bytes.path = dir.filePath(QStringLiteral("ab12.whole"));
+    bytes.size = lecture.size();
+    QVERIFY(writeBytes(bytes.path, lecture));
+
+    const QString moved = Air::putGroupFile(folder, QStringLiteral("lecture.mp4"), bytes, false);
+    QCOMPARE(moved, QDir(folder).filePath(QStringLiteral("lecture (1).mp4")));
+    QCOMPARE(bytesOf(moved), lecture);
+    QVERIFY(!QFileInfo::exists(bytes.path));
+
+    // Nowhere to go: the file of the core goes.
+    QVERIFY(writeBytes(bytes.path, lecture));
+    const QString blocker = dir.filePath(QStringLiteral("blocker"));
+    QVERIFY(writeBytes(blocker, QByteArray("x")));
+    QCOMPARE(Air::putGroupFile(QDir(blocker).filePath(QStringLiteral("group")),
+                               QStringLiteral("lecture.mp4"), bytes, false),
+             QString());
+    QVERIFY(!QFileInfo::exists(bytes.path));
+    // Dropped: the same.
+    QVERIFY(writeBytes(bytes.path, lecture));
+    Air::dropGroupFile(bytes);
+    QVERIFY(!QFileInfo::exists(bytes.path));
+
+    // In memory: written.
+    Air::GroupFileBytes inMemory;
+    inMemory.data = QByteArray("a voice note");
+    inMemory.size = inMemory.data.size();
+    const QString written = Air::putGroupFile(folder, QStringLiteral("note.opus"), inMemory, false);
+    QCOMPARE(bytesOf(written), inMemory.data);
 }
 
 /**

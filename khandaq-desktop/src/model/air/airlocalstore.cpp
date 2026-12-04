@@ -104,6 +104,7 @@ const QString soundRestoredField = QStringLiteral("soundRestored");
 const QString relayedField = QStringLiteral("relayed");
 // KHANDAQ (inbox #106): the files of ours cancelled while they went into a group, as relayed.
 const QString cancelledSendsField = QStringLiteral("cancelledSends");
+const QString noticeBeginsField = QStringLiteral("noticeBegins");
 // KHANDAQ (26.11.2026): a member of a group to contacts and the private messages in the feed of a
 // group (DESIGN-group-contacts-private-mentions.md). Optional: a store without them reads as
 // before, and an older desktop skips them (and the offers of members among its requests).
@@ -534,6 +535,8 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
     relayedOrder.clear();
     cancelledSendKeys.clear();
     cancelledSendOrder.clear();
+    noticeBeginKeys.clear();
+    noticeBeginOrder.clear();
     offers.clear();
     memberContacts.clear();
     contactGroupKeys.clear();
@@ -729,6 +732,16 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
         for (const QJsonValue entry : it.value().toArray()) {
             markSendCancelled(it.key() + QLatin1Char('/') + entry.toString());
         }
+    }
+    for (const QJsonValue entry : root.value(noticeBeginsField).toArray()) {
+        const QString hashed = entry.toString();
+        if (!hashed.isEmpty() && !noticeBeginKeys.contains(hashed)) {
+            noticeBeginKeys.insert(hashed);
+            noticeBeginOrder.append(hashed);
+        }
+    }
+    while (noticeBeginOrder.size() > noticeBeginLimit) {
+        noticeBeginKeys.remove(noticeBeginOrder.takeFirst());
     }
     for (const QJsonValue value : root.value(contactOffersField).toArray()) {
         const QJsonObject fields = value.toObject();
@@ -1074,6 +1087,9 @@ QByteArray LocalStore::save() const
             cancelledSends.insert(it.key(), entryList);
         }
         root.insert(cancelledSendsField, cancelledSends);
+    }
+    if (!noticeBeginOrder.isEmpty()) {
+        root.insert(noticeBeginsField, QJsonArray::fromStringList(noticeBeginOrder));
     }
     if (!offers.isEmpty()) {
         QJsonArray offerList;
@@ -2567,6 +2583,25 @@ bool LocalStore::markSendCancelled(const QString& entryKey)
     cancelledSendKeys.insert(entryKey);
     while (order.size() > cancelledSendLimit) {
         cancelledSendKeys.remove(order.takeFirst());
+    }
+    return true;
+}
+
+bool LocalStore::hasNoticeBegin(const QString& noticeKey) const
+{
+    return noticeBeginKeys.contains(hashedKey(noticeKey));
+}
+
+bool LocalStore::markNoticeBegin(const QString& noticeKey)
+{
+    const QString hashed = hashedKey(noticeKey);
+    if (noticeBeginKeys.contains(hashed)) {
+        return false;
+    }
+    noticeBeginKeys.insert(hashed);
+    noticeBeginOrder.append(hashed);
+    while (noticeBeginOrder.size() > noticeBeginLimit) {
+        noticeBeginKeys.remove(noticeBeginOrder.takeFirst());
     }
     return true;
 }

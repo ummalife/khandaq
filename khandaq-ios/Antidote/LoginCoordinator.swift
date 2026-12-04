@@ -162,6 +162,7 @@ private extension LoginCoordinator {
             switch result {
                 case .opened(let manager):
                     AirFirstNameController.keep(name: name, photo: photo, in: manager.user)
+                    ThemeAppearance.startNewProfile(manager.objects)
                     // Kept at once: if the app is closed on the last step, the profile opens by itself.
                     UserDefaultsManager().lastActiveProfile = folder
                     KeychainManager().toxPasswordForActiveAccount = secret
@@ -558,6 +559,7 @@ private extension LoginCoordinator {
         open(folder, secret: secret) { [weak self] result in
             switch result {
                 case .opened(let manager):
+                    ThemeAppearance.startNewProfile(manager.objects)
                     self?.removeHandedCopy(file.url)
                     self?.importing = nil
                     self?.enter(manager, profile: folder, password: secret)

@@ -12,7 +12,7 @@ import XCTest
  */
 class SettingsScreensSnapshotTest: SnapshotBaseTest {
     private var window: UIWindow?
-    private var stored: (theme: ThemePreference, groupEvents: Bool, preview: Bool, attachments: UserDefaultsManager.AutodownloadImages,
+    private var stored: (groupEvents: Bool, preview: Bool, attachments: UserDefaultsManager.AutodownloadImages,
                          udp: Bool, longerBackground: Bool, callAudioOff: Bool, chatSounds: Bool, soundSet: SoundSet)?
     private static let callAudioOffKey = "KhandaqCallAudioVPIODisabled"
     private var languageBefore: String?
@@ -20,12 +20,13 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
     override func setUp() {
         super.setUp()
         let defaults = UserDefaultsManager()
-        stored = (defaults.themePreference, defaults.groupShowSystemMessages, defaults.showNotificationPreview,
+        stored = (defaults.groupShowSystemMessages, defaults.showNotificationPreview,
                   defaults.autodownloadImages, defaults.UDPEnabled, defaults.LongerbgMode,
                   UserDefaults.standard.bool(forKey: SettingsScreensSnapshotTest.callAudioOffKey), defaults.chatSoundsEnabled,
                   defaults.soundSet)
-        // Written past ThemeAppearance on purpose: its setter would rebuild the app around the tests.
-        defaults.themePreference = .system
+        // The theme of the system, as before a profile opens (the test host may have opened one). Not through
+        // ThemeAppearance.preference on purpose: its setter would rebuild the app around the tests.
+        ThemeAppearance.closeProfile()
         defaults.groupShowSystemMessages = false
         defaults.showNotificationPreview = true
         defaults.chatSoundsEnabled = true
@@ -44,7 +45,6 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
         window = nil
         if let stored = stored {
             let defaults = UserDefaultsManager()
-            defaults.themePreference = stored.theme
             defaults.groupShowSystemMessages = stored.groupEvents
             defaults.showNotificationPreview = stored.preview
             defaults.chatSoundsEnabled = stored.chatSounds

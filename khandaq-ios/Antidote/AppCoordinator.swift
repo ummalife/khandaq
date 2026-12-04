@@ -127,6 +127,23 @@ class AppCoordinator {
         reloadAppearance()
     }
 
+    /// KHANDAQ (task 16): the theme of what opens next, a profile or the sign-in, taken before its first screen is
+    /// made; nothing is rebuilt, so nothing flashes.
+    func takeThemeInForce() {
+        let newTheme = takeResolvedTheme()
+        ThemeChrome.applyGlobalAppearance(newTheme)
+        ThemeChrome.applyWindowStyle(window, theme: newTheme)
+    }
+
+    /// The theme ThemeAppearance resolves, kept as the one applied, with the window's ground in it.
+    fileprivate func takeResolvedTheme() -> Theme {
+        let newTheme = ThemeAppearance.resolvedTheme()
+        theme = newTheme
+        appliedDarkMode = ThemeAppearance.isDarkMode
+        window.backgroundColor = newTheme.colorForType(.NormalBackground)
+        return newTheme
+    }
+
     func reloadAppearance() {
         guard !isReloadingAppearance else {
             return
@@ -134,10 +151,7 @@ class AppCoordinator {
 
         isReloadingAppearance = true
 
-        let newTheme = ThemeAppearance.resolvedTheme()
-        theme = newTheme
-        appliedDarkMode = ThemeAppearance.isDarkMode
-        window.backgroundColor = newTheme.colorForType(.NormalBackground)
+        let newTheme = takeResolvedTheme()
 
         guard let running = activeCoordinator as? RunningCoordinator else {
             // No running session yet (login / create-account / import screens). There is no session
@@ -512,6 +526,9 @@ private extension AppCoordinator {
                                              skipAuthorizationChallenge: Bool) -> RunningCoordinator {
         // Both manual login and auto-login end up here.
         KhandaqBranding.clearLegacyDefaultStatus(of: manager.user)
+        // KHANDAQ (task 16): the profile's own theme, before its first screen is made.
+        ThemeAppearance.openProfile(manager.objects)
+        takeThemeInForce()
 
         let coordinator = RunningCoordinator(theme: theme,
                                              window: window,
@@ -524,6 +541,9 @@ private extension AppCoordinator {
     }
 
     func createLoginCoordinator(_ options: CoordinatorOptions?) -> LoginCoordinator {
+        // KHANDAQ (task 16): the sign-in follows the system, whatever the profile that closed chose.
+        ThemeAppearance.closeProfile()
+        takeThemeInForce()
         let coordinator = LoginCoordinator(theme: theme, window: window)
         coordinator.delegate = self
         coordinator.startWithOptions(options)

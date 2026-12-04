@@ -2070,6 +2070,14 @@ backed up, so the clients cannot drift apart.
   setting of the computer in `khandaq.ini`: the app reads it before a profile opens, before its first window, so
   that someone who needs larger type reads the sign-in too; one number for the whole app tells nothing of the
   profiles.
+- **iOS** (stage 2, 04.12.2026): the document is `ProfileSettings.appearance` in the profile's database. The theme
+  this phone kept for everyone (`user-info/theme-preference`, before it the dark switch) stays in UserDefaults as it
+  was and is never written again: a profile from before takes it when it first opens, a profile made or imported on
+  the phone starts with a document of its own and takes nothing of it. The sign-in and the first launch follow the
+  system, at the start as after Log out; the profile's theme is in force before its first screen is built. A theme
+  given at launch (`-user-info/theme-preference`, the store screenshots) holds for that run and is not saved. Not
+  yet: the PIN screen of a running session is drawn in the profile's theme; it follows the system with the lock
+  screen of task 18.
 - **Before a profile is open** (the password or PIN, the launch screen of SET-05, the choice of a profile on the
   desktop, the shared lock screen of task 18) the app follows the system, light or dark, in the default palette
   (Air), whatever a profile chose: these screens never tell which space was opened last, so no appearance of a

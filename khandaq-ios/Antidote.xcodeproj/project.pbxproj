@@ -380,6 +380,7 @@
 		B2BAIR061111000000000001 /* AirConversationModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BAIR051111000000000001 /* AirConversationModelTests.swift */; };
 		B2BABS040212000000000001 /* AirAbsenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BABS030212000000000001 /* AirAbsenceTests.swift */; };
 		B2BAPP020312000000000001 /* AppearanceCascadeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BAPP010312000000000001 /* AppearanceCascadeTests.swift */; };
+		B2BAPP040312000000000001 /* AppearanceProfileTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BAPP030312000000000001 /* AppearanceProfileTests.swift */; };
 		B3C344352129930000000003 /* MediaScreensSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344352129930000000002 /* MediaScreensSnapshotTest.swift */; };
 		B3C344830000000000000003 /* MediaInlineVideoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344830000000000000002 /* MediaInlineVideoTests.swift */; };
 		KQA11YMENU00000000000001 /* MenuAccessibilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQA11YMENU00000000000002 /* MenuAccessibilityTests.swift */; };
@@ -1050,6 +1051,7 @@
 		B2BAIR051111000000000001 /* AirConversationModelTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirConversationModelTests.swift; sourceTree = "<group>"; };
 		B2BABS030212000000000001 /* AirAbsenceTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirAbsenceTests.swift; sourceTree = "<group>"; };
 		B2BAPP010312000000000001 /* AppearanceCascadeTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppearanceCascadeTests.swift; sourceTree = "<group>"; };
+		B2BAPP030312000000000001 /* AppearanceProfileTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppearanceProfileTests.swift; sourceTree = "<group>"; };
 		B3C344352129930000000002 /* MediaScreensSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaScreensSnapshotTest.swift; sourceTree = "<group>"; };
 		B3C344830000000000000002 /* MediaInlineVideoTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaInlineVideoTests.swift; sourceTree = "<group>"; };
 		KQA11YMENU00000000000002 /* MenuAccessibilityTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MenuAccessibilityTests.swift; sourceTree = "<group>"; };
@@ -1327,6 +1329,7 @@
 				B2BAIR051111000000000001 /* AirConversationModelTests.swift */,
 				B2BABS030212000000000001 /* AirAbsenceTests.swift */,
 				B2BAPP010312000000000001 /* AppearanceCascadeTests.swift */,
+				B2BAPP030312000000000001 /* AppearanceProfileTests.swift */,
 				KQUPD00000000000000F0009 /* UpdateVectorsTests.swift */,
 				KQUPD00000000000000F0010 /* SshSigTests.swift */,
 				KQUPD00000000000000F0011 /* UpdateCheckTests.swift */,
@@ -2916,6 +2919,7 @@
 				B2BAIR061111000000000001 /* AirConversationModelTests.swift in Sources */,
 				B2BABS040212000000000001 /* AirAbsenceTests.swift in Sources */,
 				B2BAPP020312000000000001 /* AppearanceCascadeTests.swift in Sources */,
+				B2BAPP040312000000000001 /* AppearanceProfileTests.swift in Sources */,
 				KQUPD00000000000000B0009 /* UpdateVectorsTests.swift in Sources */,
 				KQUPD00000000000000B0010 /* SshSigTests.swift in Sources */,
 				KQUPD00000000000000B0011 /* UpdateCheckTests.swift in Sources */,

@@ -22,22 +22,117 @@ enum ThemePreference: String, CaseIterable {
     }
 }
 
+/// KHANDAQ (task 16): the appearance of a profile as one versioned object (design/DESIGN.md, "One appearance
+/// document"), kept in the profile's `ProfileSettings`. Stage 2 starts it with the mode.
+///
+/// Keys this version does not know are kept as they are, so what a newer version writes survives this one. A value
+/// it does not know reads as the default and stays stored until the person chooses another, for the same reason: a
+/// setter writes only what reads differently.
+struct AppearanceDocument {
+    static let format = "khandaq-appearance"
+    static let version = 1
+
+    private(set) var object: [String: Any]
+
+    /// A new document, of this format and version, with no value chosen.
+    init() {
+        object = ["format": AppearanceDocument.format, "version": AppearanceDocument.version]
+    }
+
+    /// A stored document; nil when the text holds no object of this format.
+    init?(json: String) {
+        guard let data = json.data(using: .utf8),
+              let read = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              read["format"] as? String == AppearanceDocument.format else {
+            return nil
+        }
+        object = read
+    }
+
+    var json: String {
+        guard let data = try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]) else {
+            return ""
+        }
+        return String(data: data, encoding: .utf8) ?? ""
+    }
+
+    /// The mode: the system's when none is stored or one is not known here.
+    var mode: ThemePreference {
+        get {
+            return (object["mode"] as? String).flatMap(ThemePreference.init(rawValue:)) ?? .system
+        }
+        set {
+            if object["mode"] == nil || mode != newValue {
+                object["mode"] = newValue.rawValue
+            }
+        }
+    }
+}
+
 enum ThemeAppearance {
     static let didChangeNotification = Notification.Name("KhandaqThemeAppearanceDidChange")
 
+    /// KHANDAQ (task 16): the mode in force. It belongs to the open profile; before one opens and after Log out
+    /// the app follows the system (design/DESIGN.md, "Before a profile is open"). A theme named at launch, for the
+    /// store screenshots, holds for that run everywhere and is never saved.
+    private static var mode: ThemePreference = UserDefaultsManager().launchThemePreference ?? .system
+
+    /// The open profile's appearance and how a new choice is saved into it; nil while none is open.
+    private static var profile: (document: AppearanceDocument, save: (String) -> Void)?
+
     static var preference: ThemePreference {
         get {
-            return UserDefaultsManager().themePreference
+            return mode
         }
         set {
-            let defaults = UserDefaultsManager()
-            guard newValue != defaults.themePreference else {
-                return
+            if choose(newValue) {
+                NotificationCenter.default.post(name: didChangeNotification, object: nil)
             }
-
-            defaults.themePreference = newValue
-            NotificationCenter.default.post(name: didChangeNotification, object: nil)
         }
+    }
+
+    /// The person's choice: in force at once and saved into the open profile. False, and nothing saved, when it is
+    /// the mode in force already. `preference` tells the app afterwards.
+    @discardableResult
+    static func choose(_ newMode: ThemePreference) -> Bool {
+        guard newMode != mode else {
+            return false
+        }
+        mode = newMode
+        if var open = profile {
+            open.document.mode = newMode
+            profile = open
+            open.save(open.document.json)
+        }
+        return true
+    }
+
+    /// The appearance of a profile as it opens, before its first screen. A profile that holds none yet shows what
+    /// this phone showed before the appearance moved into the profile (`before`, the old keys of UserDefaults) and
+    /// keeps it from now on. Tells nobody: the caller builds what opens in it.
+    static func openProfile(stored: String?, before: ThemePreference, save: @escaping (String) -> Void) {
+        let document: AppearanceDocument
+        if let stored = stored, let read = AppearanceDocument(json: stored) {
+            document = read
+        } else {
+            var made = AppearanceDocument()
+            made.mode = before
+            save(made.json)
+            document = made
+        }
+        profile = (document, save)
+        mode = UserDefaultsManager().launchThemePreference ?? document.mode
+    }
+
+    /// The profile closed: the sign-in follows the system again. Tells nobody, as openProfile.
+    static func closeProfile() {
+        profile = nil
+        mode = UserDefaultsManager().launchThemePreference ?? .system
+    }
+
+    /// A profile made or imported on this phone starts with the defaults, not with what an older profile showed.
+    static func startNewProfile(save: (String) -> Void) {
+        save(AppearanceDocument().json)
     }
 
     /// Whether the dark palette is in effect right now. Setting it makes an explicit choice, which is
@@ -120,6 +215,30 @@ enum ThemeAppearance {
     static var placeholderSecondaryTextColor: UIColor {
         return (try? loadTheme().colorForType(.EmptyScreenPlaceholderText))
             ?? UIColor(white: isDarkMode ? 0.65 : 0.45, alpha: 1)
+    }
+}
+
+extension ThemeAppearance {
+    /// openProfile with the profile's ProfileSettings and this phone's old keys.
+    static func openProfile(_ objects: OCTSubmanagerObjects) {
+        openProfile(stored: objects.getProfileSettings().appearance,
+                    before: UserDefaultsManager().themePreference,
+                    save: saving(into: objects))
+    }
+
+    static func startNewProfile(_ objects: OCTSubmanagerObjects) {
+        startNewProfile(save: saving(into: objects))
+    }
+
+    private static func saving(into objects: OCTSubmanagerObjects) -> (String) -> Void {
+        return { [weak objects] json in
+            guard let objects = objects else {
+                return
+            }
+            let settings = objects.getProfileSettings()
+            settings.appearance = json
+            objects.saveProfileSettings(settings)
+        }
     }
 }
 

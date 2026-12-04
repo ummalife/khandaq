@@ -2,6 +2,7 @@ package com.zoffcc.applications.trifa;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.content.res.Resources;
 import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.text.SpannableString;
@@ -9,6 +10,8 @@ import android.text.Spanned;
 import android.text.TextPaint;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.MetricAffectingSpan;
+import android.util.DisplayMetrics;
+import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -182,6 +185,36 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
         holder.itemView.animate().cancel();
         holder.itemView.setAlpha(1f);
         holder.itemView.setTranslationY(0f);
+    }
+
+    /**
+     * KHANDAQ (task 16, stage 4): a row of the list in the profile's density (design/DESIGN.md "Chat list"). Its
+     * height is the token's, grown with its two lines at the system's text size (KqTypeScale.rowPx, the scale the
+     * body text takes; the interface size is the system's alone on Android); the compact one keeps 6dp over and
+     * under its lines, so they fit its 56dp at the usual text size.
+     */
+    static void showDensity(final View row, final String density)
+    {
+        final Resources res = row.getResources();
+        final boolean compact = AppearanceDocument.DENSITY_COMPACT.equals(density);
+        row.setMinimumHeight(Math.round(rowDp(res, compact) * res.getDisplayMetrics().density));
+        final View lines = row.findViewById(R.id.air_row_lines);
+        if (lines != null)
+        {
+            final int margin = res.getDimensionPixelSize(compact ? R.dimen.kq_space_6 : R.dimen.kq_space_10);
+            lines.setPaddingRelative(lines.getPaddingStart(), margin, lines.getPaddingEnd(), margin);
+        }
+    }
+
+    /** The least height of a row, in dp. */
+    static float rowDp(final Resources res, final boolean compact)
+    {
+        final DisplayMetrics metrics = res.getDisplayMetrics();
+        final float body = KqTypeScale.ROW_LINES[0][0];
+        final float system = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, body, metrics)
+                             / (body * metrics.density);
+        return KqTypeScale.rowPx(compact ? KqTypeScale.ROW_PHONE_COMPACT : KqTypeScale.ROW_PHONE,
+                                 KqTypeScale.ROW_LINES, 1f, system, KqTypeScale.Spacing.NORMAL);
     }
 
     private void bindTile(final AirTileView tile, final AirModel.Entry entry)
@@ -470,6 +503,8 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
         final TextView unread;
         final ImageView pin;
         private AirModel.Entry entry;
+        /** The density the row shows, so a bind in the same one lays nothing out again. */
+        private String density;
 
         EntryHolder(final View view)
         {
@@ -504,6 +539,12 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
         {
             entry = next;
             final Context context = itemView.getContext();
+            final String shown = ProfileAppearance.density();
+            if (!shown.equals(density))
+            {
+                density = shown;
+                showDensity(itemView, shown);
+            }
             bindTile(tile, next);
             name.setText(next.title);
 

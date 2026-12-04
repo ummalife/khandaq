@@ -20,9 +20,14 @@ final class AppearanceDocument
     static final String MODE_LIGHT = "light";
     static final String MODE_DARK = "dark";
 
+    /** The chat list (task 16, stage 4): Regular, row-phone, or Compact, row-phone-compact. */
+    static final String DENSITY_REGULAR = "regular";
+    static final String DENSITY_COMPACT = "compact";
+
     private static final String KEY_FORMAT = "format";
     private static final String KEY_VERSION = "version";
     private static final String KEY_MODE = "mode";
+    private static final String KEY_DENSITY = "density";
 
     private final JSONObject object;
 
@@ -88,6 +93,37 @@ final class AppearanceDocument
         try
         {
             object.put(KEY_MODE, mode);
+        }
+        catch (JSONException e)
+        {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /**
+     * The chat list: regular or compact; a document without the key reads as Regular, the row this client drew
+     * before the choice, and one with a value not known here too, which stays stored.
+     */
+    @NonNull
+    String density()
+    {
+        return DENSITY_COMPACT.equals(object.opt(KEY_DENSITY)) ? DENSITY_COMPACT : DENSITY_REGULAR;
+    }
+
+    void setDensity(@NonNull final String density)
+    {
+        if (object.has(KEY_DENSITY) && density().equals(density))
+        {
+            return;
+        }
+        put(object, KEY_DENSITY, density);
+    }
+
+    private static void put(@NonNull final JSONObject into, @NonNull final String key, @NonNull final Object value)
+    {
+        try
+        {
+            into.put(key, value);
         }
         catch (JSONException e)
         {

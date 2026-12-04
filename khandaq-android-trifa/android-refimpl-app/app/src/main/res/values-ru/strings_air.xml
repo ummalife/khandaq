@@ -227,6 +227,10 @@
     <string name="air_theme_system">Как в системе</string>
     <string name="air_theme_light">Светлая</string>
     <string name="air_theme_dark">Тёмная</string>
+    <!-- Task 16, stage 4: the chat list (design/DESIGN.md "Chat list"). -->
+    <string name="air_settings_chat_list">Список чатов</string>
+    <string name="air_chat_list_regular">Обычный</string>
+    <string name="air_chat_list_compact">Компактный</string>
     <string name="air_settings_notifications">Уведомления</string>
     <string name="air_settings_transfer">Перенос профиля</string>
     <string name="air_settings_network">Сеть</string>

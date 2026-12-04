@@ -139,8 +139,10 @@ public class SettingsSectionScreensTest
     @Test
     public void each_section_builds_its_own_rows()
     {
-        assertTrue(caseOf("APPEARANCE").contains(
-                "AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, themeRow(context, prefs)));"));
+        final String appearance = caseOf("APPEARANCE");
+        assertTrue(appearance, appearance.contains(
+                "AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, themeRow(context, prefs),"));
+        assertTrue(appearance, appearance.contains("chatListRow(context)));"));
         assertTrue(caseOf("NOTIFICATIONS").contains("addNotificationRows(context, prefs);"));
         assertTrue(body(tab(), "private void addNotificationRows(").contains(
                 "notificationsPlate = AirScreenKit.plateOf(context, notify, preview, sound, busySound, background); "

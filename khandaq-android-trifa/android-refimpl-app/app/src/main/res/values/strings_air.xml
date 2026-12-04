@@ -214,6 +214,10 @@
     <string name="air_theme_system">Match system</string>
     <string name="air_theme_light">Light</string>
     <string name="air_theme_dark">Dark</string>
+    <!-- Task 16, stage 4: the chat list (design/DESIGN.md "Chat list"). -->
+    <string name="air_settings_chat_list">Chat list</string>
+    <string name="air_chat_list_regular">Regular</string>
+    <string name="air_chat_list_compact">Compact</string>
     <string name="air_settings_notifications">Notifications</string>
     <string name="air_settings_transfer">Profile transfer</string>
     <string name="air_settings_network">Network</string>

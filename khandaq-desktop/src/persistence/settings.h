@@ -428,6 +428,7 @@ public:
 
     int getAudioBitrate() const override;
     void setAudioBitrate(int bitrate) override;
+    static int audioQualityOf(int bitrate);
 
     bool getEnableTestSound() const override;
     void setEnableTestSound(bool newValue) override;

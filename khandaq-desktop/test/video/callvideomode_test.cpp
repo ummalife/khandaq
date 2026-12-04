@@ -48,6 +48,7 @@ private slots:
     void elseAt720pAt30();
     void elseTheLargestWithin720pAt24OrMore();
     void elseTheSmallestThereIs();
+    void theSettingsShowTheModeACallOpens();
     void noModesLeaveItToTheDevice();
     void aFrameGoesNoLargerThan720p_data();
     void aFrameGoesNoLargerThan720p();
@@ -112,6 +113,17 @@ void TestCallVideoMode::aFrameGoesNoLargerThan720p()
     QFETCH(QSize, size);
     QFETCH(QSize, sent);
     QCOMPARE(CallVideoMode::capped(size), sent);
+}
+
+void TestCallVideoMode::theSettingsShowTheModeACallOpens()
+{
+    // KHANDAQ (calls, VI5 of docs/DESIGN-call-quality.md): with no mode saved, Settings > Calls shows
+    // the mode a call opens, by its index in the list, and saves nothing: it picked the middle of the
+    // list (1280x720 at 15 here) and saved it as the person's choice.
+    QCOMPARE(CallVideoMode::preferredIndex(laptopCamera()), 5);
+    QCOMPARE(shown(laptopCamera()[CallVideoMode::preferredIndex(laptopCamera())]),
+             shown(CallVideoMode::preferred(laptopCamera())));
+    QCOMPARE(CallVideoMode::preferredIndex({}), -1);
 }
 
 QTEST_GUILESS_MAIN(TestCallVideoMode)

@@ -370,7 +370,7 @@ void Settings::loadGlobal()
         audioThreshold = s.value("audioThreshold", 0).toReal();
         outVolume = s.value("outVolume", 100).toInt();
         enableTestSound = s.value("enableTestSound", true).toBool();
-        audioBitrate = s.value("audioBitrate", 64).toInt();
+        audioBitrate = Settings::audioQualityOf(s.value("audioBitrate", 64).toInt());
         echoCancellation = s.value("echoCancellation", true).toBool();
         noiseReduction = s.value("noiseReduction", true).toBool();
         autoMicLevel = s.value("autoMicLevel", true).toBool();
@@ -2277,9 +2277,23 @@ int Settings::getAudioBitrate() const
 
 void Settings::setAudioBitrate(int bitrate)
 {
-    if (setVal(audioBitrate, bitrate)) {
-        emit audioBitrateChanged(bitrate);
+    const int quality = audioQualityOf(bitrate);
+    if (setVal(audioBitrate, quality)) {
+        emit audioBitrateChanged(quality);
     }
+}
+
+/**
+ * KHANDAQ (calls, CALL-05): the audio quality of calls is High 64, Medium 32 or Low 16 kbit/s on
+ * every client (docs/DESIGN-call-quality.md, AU5); a rate saved before, as Very low 8, is the
+ * nearest of them.
+ */
+int Settings::audioQualityOf(int bitrate)
+{
+    if (bitrate >= 48) {
+        return 64;
+    }
+    return bitrate >= 24 ? 32 : 16;
 }
 
 QRect Settings::getScreenRegion() const

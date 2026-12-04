@@ -124,6 +124,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func attachWindow(to windowScene: UIWindowScene, connectionOptions: UIScene.ConnectionOptions) {
         // KHANDAQ (02.12.2026, inbox #104): AirWindow tells a conversation of what is presented over it.
         let window = AirWindow(windowScene: windowScene)
+        // KHANDAQ (inbox #108): the style the app forces on its windows (AppCoordinator) is on the window before its
+        // first frame, so the placeholder, its logo and its colors are in the theme chosen in the app from the start.
+        window.overrideUserInterfaceStyle = ThemeAppearance.windowInterfaceStyle
         window.backgroundColor = ThemeAppearance.placeholderBackgroundColor
         AppLanguage.applyDirection(to: window)
 

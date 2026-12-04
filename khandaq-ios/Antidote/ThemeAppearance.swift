@@ -172,7 +172,12 @@ enum ThemeAppearance {
     }
 
     static func loadTheme() throws -> Theme {
-        let resource = isDarkMode ? "dark-theme" : "default-theme"
+        return try loadTheme(dark: isDarkMode)
+    }
+
+    /// The dark or the light theme, whichever is in effect.
+    static func loadTheme(dark: Bool) throws -> Theme {
+        let resource = dark ? "dark-theme" : "default-theme"
         guard let filepath = Bundle.main.path(forResource: resource, ofType: "yaml") else {
             throw ErrorTheme.cannotParseFile(resource)
         }
@@ -208,13 +213,24 @@ enum ThemeAppearance {
     }
 
     static var placeholderBackgroundColor: UIColor {
-        return (try? loadTheme().colorForType(.NormalBackground))
-            ?? (isDarkMode ? UIColor(white: 0.11, alpha: 1) : .white)
+        return placeholderColor(.NormalBackground) { dark in dark ? UIColor(white: 0.11, alpha: 1) : .white }
     }
 
     static var placeholderSecondaryTextColor: UIColor {
-        return (try? loadTheme().colorForType(.EmptyScreenPlaceholderText))
-            ?? UIColor(white: isDarkMode ? 0.65 : 0.45, alpha: 1)
+        return placeholderColor(.EmptyScreenPlaceholderText) { dark in UIColor(white: dark ? 0.65 : 0.45, alpha: 1) }
+    }
+
+    /// KHANDAQ (inbox #108): a color of the placeholder shown while the app starts, in the palette of the traits it is
+    /// drawn with, as its logo is: the window of a scene that has just connected has the appearance of the phone, or
+    /// the style the app forces on it, while UIScreen.main may not have heard of the dark appearance yet, and a light
+    /// plate then stood under the logo for the dark. `fallback` gives the color of the dark palette (true) or the
+    /// light one when the theme has none.
+    private static func placeholderColor(_ type: Theme.ColorType, fallback: (Bool) -> UIColor) -> UIColor {
+        let lightColor = (try? loadTheme(dark: false).colorForType(type)) ?? fallback(false)
+        let darkColor = (try? loadTheme(dark: true).colorForType(type)) ?? fallback(true)
+        return UIColor { traits in
+            return traits.userInterfaceStyle == .dark ? darkColor : lightColor
+        }
     }
 }
 

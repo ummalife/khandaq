@@ -553,6 +553,7 @@
 		KQHEADS02120000000000003 /* ForwardHeaders.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQHEADS02120000000000004 /* ForwardHeaders.swift */; };
 		KQHEADS02120000000000005 /* ReplyHeadsVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQHEADS02120000000000006 /* ReplyHeadsVectorsTests.swift */; };
 		KQHEADS02120000000000007 /* ForwardVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQHEADS02120000000000008 /* ForwardVectorsTests.swift */; };
+		KQPOLL0412TST01B00000000 /* GroupVideoPollTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPOLL0412TST01R00000000 /* GroupVideoPollTests.swift */; };
 		KQMEMB02120000000000001 /* GroupMemberVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQMEMB02120000000000002 /* GroupMemberVectorsTests.swift */; };
 		KQNMH137000000000000001 /* NewMemberHistoryVectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQNMH137000000000000002 /* NewMemberHistoryVectorTests.swift */; };
 		KQNMH137000000000000003 /* NewMemberHistoryStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQNMH137000000000000004 /* NewMemberHistoryStoreTests.swift */; };
@@ -1205,6 +1206,7 @@
 		KQHEADS02120000000000004 /* ForwardHeaders.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ForwardHeaders.swift; sourceTree = "<group>"; };
 		KQHEADS02120000000000006 /* ReplyHeadsVectorsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplyHeadsVectorsTests.swift; sourceTree = "<group>"; };
 		KQHEADS02120000000000008 /* ForwardVectorsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForwardVectorsTests.swift; sourceTree = "<group>"; };
+		KQPOLL0412TST01R00000000 /* GroupVideoPollTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupVideoPollTests.swift; sourceTree = "<group>"; };
 		KQMEMB02120000000000002 /* GroupMemberVectorsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupMemberVectorsTests.swift; sourceTree = "<group>"; };
 		KQNMH137000000000000002 /* NewMemberHistoryVectorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewMemberHistoryVectorTests.swift; sourceTree = "<group>"; };
 		KQNMH137000000000000004 /* NewMemberHistoryStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewMemberHistoryStoreTests.swift; sourceTree = "<group>"; };
@@ -1604,6 +1606,7 @@
 				KHNAMES0000000000000007 /* NameRulesTests.swift */,
 				KQHEADS02120000000000006 /* ReplyHeadsVectorsTests.swift */,
 				KQHEADS02120000000000008 /* ForwardVectorsTests.swift */,
+				KQPOLL0412TST01R00000000 /* GroupVideoPollTests.swift */,
 				KQMEMB02120000000000002 /* GroupMemberVectorsTests.swift */,
 				KQNMH137000000000000002 /* NewMemberHistoryVectorTests.swift */,
 				KQNMH137000000000000004 /* NewMemberHistoryStoreTests.swift */,
@@ -2891,6 +2894,7 @@
 				KHNAMES0000000000000008 /* NameRulesTests.swift in Sources */,
 				KQHEADS02120000000000005 /* ReplyHeadsVectorsTests.swift in Sources */,
 				KQHEADS02120000000000007 /* ForwardVectorsTests.swift in Sources */,
+				KQPOLL0412TST01B00000000 /* GroupVideoPollTests.swift in Sources */,
 				KQMEMB02120000000000001 /* GroupMemberVectorsTests.swift in Sources */,
 				KQNMH137000000000000001 /* NewMemberHistoryVectorTests.swift in Sources */,
 				KQNMH137000000000000003 /* NewMemberHistoryStoreTests.swift in Sources */,

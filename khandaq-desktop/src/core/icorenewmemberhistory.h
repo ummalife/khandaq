@@ -80,7 +80,10 @@ public:
      * A serve opens (rule 27): until closeHistorySession, the rows of the history (01 02, 01 03)
      * this member sends into the group are taken from since - 300 s to now + 300 s, not 200
      * minutes, and outside the budget of a run, up to the session's own 500 rows and 8 MiB; each
-     * row taken is told (Core::historySessionRowTaken). One session a group.
+     * row taken is told (Core::historySessionRowTaken). One session a group. KHANDAQ
+     * (05.12.2026): Core opens it itself as the answer to the request it sent comes, before the
+     * rows after it; this call then keeps the session open under that server and id as it is,
+     * with what it took.
      */
     virtual void openHistorySession(int group, const ToxPk& server, quint32 session,
                                     qint64 since) = 0;

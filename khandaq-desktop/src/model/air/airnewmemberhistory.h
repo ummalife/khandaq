@@ -20,6 +20,7 @@
 #pragma once
 
 #include <QByteArray>
+#include <QHash>
 #include <QString>
 #include <QVector>
 #include <QtGlobal>
@@ -388,6 +389,80 @@ int acceptOfNoServeHere();
  */
 Request next(const Request& current, int status, int got, qint64 newest, int answerRows,
              qint64 coverFrom, int servesDone, int probesDone);
+
+/**
+ * KHANDAQ (05.12.2026, inbox #137): the serves of the new member as the node judges their rows
+ * (rule 27), by the chat id of the group. The node opens a session itself, on its own thread, when
+ * the 02 61 that serves the 02 60 it sent comes (answered): the server sends its first rows right
+ * after its answer, and toxcore may hand them over in the same iteration, before the service on
+ * the thread of the window has read the answer. Opened by the service alone, that first row was
+ * judged with no session open, and the oldest row of a serve, older than 200 minutes, was lost.
+ * The service mirrors the session (open keeps it with what it took) and closes it. One the service
+ * never mirrors, its wait for the answer being over, goes after answerWaitMs.
+ */
+class ServeSessions
+{
+public:
+    /**
+     * The node sent this request (02 60) to server at nowMs (a monotonic clock): the answer
+     * awaited in the group, in place of any awaited before.
+     */
+    void asked(const QByteArray& chatId, const QByteArray& server, const Request& request,
+               qint64 nowMs);
+    /**
+     * An answer (02 61) of member came at nowMs. One to the request awaited from that member ends
+     * the wait; when it serves within answerWaitMs, its session opens, its window from the
+     * request's since, unless the service holds another open. True when it opened.
+     */
+    bool answered(const QByteArray& chatId, const QByteArray& member, const Answer& answer,
+                  qint64 nowMs);
+    /**
+     * The service took a serve (rule 18): the session open already under that server and id stays
+     * as it is, with what it took; any other opens in its place.
+     */
+    void open(const QByteArray& chatId, const QByteArray& server, quint32 session, qint64 since);
+    /** The session with that id, open in the group, closes. */
+    void close(const QByteArray& chatId, quint32 session);
+    /**
+     * What accept says of a row relayer relayed in the group, of time ts and that many bytes, at
+     * nowMs and nowSeconds, within the session's own bounds (rule 30): a row past them is dropped.
+     */
+    int accepts(const QByteArray& chatId, const QByteArray& relayer, qint64 nowMs,
+                qint64 nowSeconds, qint64 ts, qint64 bytes);
+    /**
+     * A row accepts took under the session of the group was kept: counted. The id of the session;
+     * 0 when none is open.
+     */
+    quint32 kept(const QByteArray& chatId, qint64 bytes);
+    /** The key of the server of the session open in the group at nowMs; empty when none is. */
+    QByteArray server(const QByteArray& chatId, qint64 nowMs);
+    /** Whether no session is open in any group. */
+    bool isEmpty() const;
+
+private:
+    struct Awaited
+    {
+        QByteArray server;
+        quint32 session = 0;
+        qint64 since = 0;
+        qint64 askedMs = 0;
+    };
+    struct Open
+    {
+        QByteArray server;
+        quint32 session = 0;
+        qint64 since = 0;
+        int rows = 0;
+        qint64 bytes = 0;
+        bool mirrored = false;
+        qint64 openedMs = 0;
+    };
+    /** The session open in the group; one the service did not mirror in time is closed first. */
+    Open* live(const QByteArray& chatId, qint64 nowMs);
+
+    QHash<QByteArray, Awaited> awaited;
+    QHash<QByteArray, Open> sessions;
+};
 
 } // namespace NewMemberHistory
 } // namespace Air

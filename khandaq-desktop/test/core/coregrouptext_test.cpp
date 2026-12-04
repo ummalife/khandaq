@@ -60,6 +60,7 @@ private slots:
     void eachKeyAGroupGivesUsIsNotedOnce();
     void aStartTakesTheKeysTheHistoryKept();
     void aTextOfAnOpenServeTakesTheWindowOfItsSession();
+    void theFirstRowOfAServeComingWithItsAnswerIsKept();
     void aPreviewLeavesTheIdOfItsPictureFree();
 
 private:
@@ -911,6 +912,65 @@ void TestCoreGroupText::aTextOfAnOpenServeTakesTheWindowOfItsSession()
     handText(*core, group, syncText(maryam, threeDays, QStringLiteral("After"), '\x01', 6), server);
     QCOMPARE(told.size(), 2);
     QCOMPARE(taken.size(), 2);
+}
+
+/**
+ * KHANDAQ (05.12.2026, live check of #713): the server sends its first row right after its answer
+ * (02 61), and toxcore may hand both over in one iteration, before the service on the thread of
+ * the window has read the answer and opened the serve. The node opens it itself as the answer to
+ * the request it sent comes, so that row is the session's: one of three days ago, which only the
+ * serve carries (it is past today's 200 minutes), is kept and counted. An answer that does not
+ * serve opens nothing, and the service's own open keeps the session the node opened.
+ */
+void TestCoreGroupText::theFirstRowOfAServeComingWithItsAnswerIsKept()
+{
+    namespace NMH = Air::NewMemberHistory;
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const int group = core->createGroup(QStringLiteral("Serve"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(group >= 0);
+    QStringList told;
+    connect(core.get(), &Core::groupSyncedMessageReceived,
+            [&told](int, const ToxPk&, const QString& message) { told.append(message); });
+    QVector<quint32> taken;
+    connect(core.get(), &Core::historySessionRowTaken,
+            [&taken](int, quint32 session) { taken.append(session); });
+
+    const QByteArray maryam(ToxPk::size, 'm');
+    const ToxPk server(QByteArray(ToxPk::size, 's'));
+    const ToxPk busy(QByteArray(ToxPk::size, 'b'));
+    const quint32 now = static_cast<quint32>(QDateTime::currentSecsSinceEpoch());
+    const quint32 threeDays = now - 3 * 24 * 3600;
+    const qint64 since = static_cast<qint64>(now) - NMH::windowSeconds;
+    QVERIFY(!Air::syncTimeAccepted(threeDays, now));
+
+    // A member asked answers busy: the row it relays next is left to today's window.
+    core->noteHistoryPacketSent(group, busy, NMH::request(76, since, 0, NMH::mostRows, 0));
+    core->takeNewMemberHistoryPacket(group, busy, NMH::answer(76, NMH::verdictBusy, 0, 0, 0),
+                                     false);
+    handText(*core, group, syncText(maryam, threeDays, QStringLiteral("Busy"), '\x01', 1), busy);
+    QVERIFY(told.isEmpty());
+
+    // The next one serves: its answer and its first row in one iteration.
+    core->noteHistoryPacketSent(group, server, NMH::request(77, since, 0, NMH::mostRows, 0));
+    core->takeNewMemberHistoryPacket(
+        group, server, NMH::answer(77, NMH::verdictServing, since, 2, 100), false);
+    handText(*core, group, syncText(maryam, threeDays, QStringLiteral("Oldest"), '\x01', 2),
+             server);
+    QCOMPARE(told, QStringList{QStringLiteral("Oldest")});
+    QCOMPARE(taken, QVector<quint32>{77});
+
+    // The service reads the answer and opens the serve: the one open stays, the rows go on.
+    core->openHistorySession(group, server, 77, since);
+    handText(*core, group, syncText(maryam, threeDays + 60, QStringLiteral("Next"), '\x01', 3),
+             server);
+    QCOMPARE(told.size(), 2);
+    QCOMPARE(taken, (QVector<quint32>{77, 77}));
+
+    core->closeHistorySession(group, 77);
+    handText(*core, group, syncText(maryam, threeDays, QStringLiteral("After"), '\x01', 4),
+             server);
+    QCOMPARE(told.size(), 2);
 }
 
 /**

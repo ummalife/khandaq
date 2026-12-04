@@ -616,5 +616,124 @@ Request next(const Request& current, int status, int got, qint64 newest, int ans
     return out;
 }
 
+void ServeSessions::asked(const QByteArray& chatId, const QByteArray& server,
+                          const Request& request, qint64 nowMs)
+{
+    if (chatId.isEmpty() || server.isEmpty() || !request.ok || request.session == 0) {
+        return;
+    }
+    Awaited wait;
+    wait.server = server;
+    wait.session = request.session;
+    wait.since = request.since;
+    wait.askedMs = nowMs;
+    awaited.insert(chatId, wait);
+}
+
+bool ServeSessions::answered(const QByteArray& chatId, const QByteArray& member,
+                             const Answer& answer, qint64 nowMs)
+{
+    const auto wait = awaited.constFind(chatId);
+    if (wait == awaited.constEnd() || member.isEmpty() || member != wait->server || !answer.ok
+        || answer.session != wait->session) {
+        return false;
+    }
+    const Awaited asked = *wait;
+    awaited.erase(wait);
+    if (answer.verdict != verdictServing || nowMs - asked.askedMs > answerWaitMs) {
+        return false;
+    }
+    const Open* const held = live(chatId, nowMs);
+    if (held && held->mirrored) {
+        return false;
+    }
+    Open opened;
+    opened.server = asked.server;
+    opened.session = asked.session;
+    opened.since = asked.since;
+    opened.openedMs = nowMs;
+    sessions.insert(chatId, opened);
+    return true;
+}
+
+void ServeSessions::open(const QByteArray& chatId, const QByteArray& server, quint32 session,
+                         qint64 since)
+{
+    if (chatId.isEmpty() || server.isEmpty() || session == 0) {
+        return;
+    }
+    awaited.remove(chatId);
+    const auto held = sessions.find(chatId);
+    if (held != sessions.end() && held->server == server && held->session == session) {
+        held->mirrored = true;
+        return;
+    }
+    Open opened;
+    opened.server = server;
+    opened.session = session;
+    opened.since = since;
+    opened.mirrored = true;
+    sessions.insert(chatId, opened);
+}
+
+void ServeSessions::close(const QByteArray& chatId, quint32 session)
+{
+    const auto held = sessions.find(chatId);
+    if (held != sessions.end() && held->session == session) {
+        sessions.erase(held);
+    }
+}
+
+int ServeSessions::accepts(const QByteArray& chatId, const QByteArray& relayer, qint64 nowMs,
+                           qint64 nowSeconds, qint64 ts, qint64 bytes)
+{
+    const Open* const held = live(chatId, nowMs);
+    if (!held) {
+        return acceptToday;
+    }
+    const int verdictOfRow =
+        accept(true, !relayer.isEmpty() && relayer == held->server, held->since, nowSeconds, ts);
+    if (verdictOfRow == acceptSession
+        && (held->rows >= mostRows || held->bytes + bytes > serveBytes)) {
+        return acceptDrop;
+    }
+    return verdictOfRow;
+}
+
+quint32 ServeSessions::kept(const QByteArray& chatId, qint64 bytes)
+{
+    const auto held = sessions.find(chatId);
+    if (held == sessions.end()) {
+        return 0;
+    }
+    ++held->rows;
+    held->bytes += bytes;
+    return held->session;
+}
+
+QByteArray ServeSessions::server(const QByteArray& chatId, qint64 nowMs)
+{
+    const Open* const held = live(chatId, nowMs);
+    return held ? held->server : QByteArray();
+}
+
+bool ServeSessions::isEmpty() const
+{
+    return sessions.isEmpty();
+}
+
+ServeSessions::Open* ServeSessions::live(const QByteArray& chatId, qint64 nowMs)
+{
+    const auto held = sessions.find(chatId);
+    if (held == sessions.end()) {
+        return nullptr;
+    }
+    if (!held->mirrored && nowMs - held->openedMs > answerWaitMs) {
+        sessions.erase(held);
+        return nullptr;
+    }
+    return &held.value();
+}
+
 } // namespace NewMemberHistory
 } // namespace Air

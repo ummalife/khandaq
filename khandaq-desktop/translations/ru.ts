@@ -2767,6 +2767,36 @@
         <translation>%1 не отправил(а) файл снова. Возможно, его уже нет на устройстве.</translation>
     </message>
     <message>
+        <source>Send to the group?</source>
+        <comment>title of the question before a send to a group with a file over 500 MB</comment>
+        <translation>Отправить в группу?</translation>
+    </message>
+    <message>
+        <source>About %1 to send to the group.</source>
+        <comment>question before a long send to a group: %1 an estimate of the time, such as 9 h 6 min</comment>
+        <translation>Отправка в группу займёт около %1.</translation>
+    </message>
+    <message>
+        <source>More than a day to send to the group.</source>
+        <comment>question before a long send to a group: the estimate is a day or more</comment>
+        <translation>Отправка в группу займёт больше суток.</translation>
+    </message>
+    <message>
+        <source>Send in a personal chat</source>
+        <comment>question before a long send to a group: send the same files to one person instead</comment>
+        <translation>Отправить в личный чат</translation>
+    </message>
+    <message>
+        <source>A personal chat takes files up to %1.</source>
+        <comment>question before a long send to a group, when a file is too large for a personal chat: %1 the limit, such as 2 GB</comment>
+        <translation>В личный чат можно отправить файл до %1.</translation>
+    </message>
+    <message>
+        <source>%1 is blocked on this device: the files were not sent.</source>
+        <comment>after Send in a personal chat: %1 the person chosen, whom this device blocked</comment>
+        <translation>Контакт %1 заблокирован на этом устройстве: файлы не отправлены.</translation>
+    </message>
+    <message>
         <source>A file of %1 did not come in: the limit is %2</source>
         <comment>toast when a file the person offered was refused for its size: %1 its size, %2 the limit; sizes such as 2 GB</comment>
         <translation>Файл размером %1 не принят: предел %2</translation>

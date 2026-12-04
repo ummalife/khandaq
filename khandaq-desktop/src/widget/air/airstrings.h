@@ -617,6 +617,14 @@ enum class Text
     // KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): a file of a person asked for
     // again, unanswered.
     FileNotSentAgain,
+    // KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): the question before a long
+    // send to a group.
+    LongSendTitle,
+    LongSendAbout,
+    LongSendMoreThanDay,
+    LongSendPersonal,
+    LongSendPersonalLimit,
+    LongSendBlocked,
     // The dialog before files are sent (beta ideas 2026-11-20).
     FilesSendTitle,
     FilesSendMore,
@@ -1295,6 +1303,12 @@ QString speedText(qint64 bytesPerSecond, const QLocale& locale);
  * "5 min", "1 h 30 min", "more than a day" (Air::LargeFiles::etaWords).
  */
 QString etaText(qint64 seconds);
+/**
+ * KHANDAQ (task 14, desktop part 2, section 3): the time a send to a group takes, said as an
+ * estimate: "About 9 h 6 min to send to the group.", past a day "More than a day to send to the
+ * group.".
+ */
+QString longSendTimeText(qint64 seconds);
 /** "Today", "Yesterday", or the date, with the year only when it is not this year. */
 QString dayMarkText(const QDate& date, const QDate& today, const QLocale& locale);
 /**

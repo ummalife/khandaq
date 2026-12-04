@@ -250,6 +250,7 @@ private slots:
     void aChatThatFailsIsNamedAndTheOthersGetTheirs();
     void anAlbumGoesAsOneAlbumWithItsCaption();
     void theWordsOfTheForwardAreTranslated();
+    void aPersonalSendGoesToOnePersonAFriendNotBlocked();
 
 private:
     void use(const QString& language);
@@ -517,6 +518,36 @@ void TestAirForwardTargets::theWordsOfTheForwardAreTranslated()
         QCOMPARE(AirStrings::text(AirStrings::Text::ForwardNotSent), words.notSent);
         QCOMPARE(AirStrings::text(AirStrings::Text::ForwardComment), words.comment);
     }
+}
+
+/**
+ * KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): Send in a personal chat picks
+ * one person, and sends only to a friend this device did not block.
+ */
+void TestAirForwardTargets::aPersonalSendGoesToOnePersonAFriendNotBlocked()
+{
+    ForwardChat amina;
+    amina.entry.id = QStringLiteral("f:AA");
+    ForwardChat yusuf;
+    yusuf.entry.id = QStringLiteral("f:BB");
+    ForwardChat away;
+    away.entry.id = QStringLiteral("f:CC");
+    away.refusal = QStringLiteral("Read only");
+    QStringList chosen;
+    QCOMPARE(oneChatTap(&chosen, amina), ForwardTap::Marked);
+    QCOMPARE(chosen, QStringList{amina.entry.id});
+    // Another moves the mark; one that takes nothing leaves it where it is.
+    QCOMPARE(oneChatTap(&chosen, yusuf), ForwardTap::Marked);
+    QCOMPARE(chosen, QStringList{yusuf.entry.id});
+    QCOMPARE(oneChatTap(&chosen, away), ForwardTap::Dimmed);
+    QCOMPARE(chosen, QStringList{yusuf.entry.id});
+    QCOMPARE(oneChatTap(&chosen, yusuf), ForwardTap::Unmarked);
+    QVERIFY(chosen.isEmpty());
+
+    QVERIFY(takesPersonalSend(true, false));
+    QVERIFY(!takesPersonalSend(true, true));
+    QVERIFY(!takesPersonalSend(false, false));
+    QVERIFY(!takesPersonalSend(false, true));
 }
 
 QTEST_GUILESS_MAIN(TestAirForwardTargets)

@@ -116,6 +116,7 @@ private slots:
     void theirFileWaitsForAcceptOrDecline();
     void ourFileWaitsForTheOtherSide();
     void aMovingFileSaysWhatIsLeft();
+    void aLongSendSaysItsTimeAsAnEstimate();
     void onlyTheSideThatPausedGoesOn();
     void aStoppedFileSaysWhichWayItWent();
     void aFileItsSenderCancelledSaysSo();
@@ -419,6 +420,19 @@ void TestAirMedia::ourFileWaitsForTheOtherSide()
     QVERIFY(words.contains(label));
     // One that names nobody is not shown.
     QVERIFY(AirStrings::fileNoteText(state, QString(), QLocale::c()).isEmpty());
+}
+
+void TestAirMedia::aLongSendSaysItsTimeAsAnEstimate()
+{
+    // KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): 2 GiB over a relay.
+    QCOMPARE(AirStrings::longSendTimeText(32768),
+             QStringLiteral("About 9 h 6 min to send to the group."));
+    QCOMPARE(AirStrings::longSendTimeText(1145),
+             QStringLiteral("About 19 min to send to the group."));
+    QCOMPARE(AirStrings::longSendTimeText(86369),
+             QStringLiteral("About 23 h 59 min to send to the group."));
+    QCOMPARE(AirStrings::longSendTimeText(86370),
+             QStringLiteral("More than a day to send to the group."));
 }
 
 void TestAirMedia::aMovingFileSaysWhatIsLeft()

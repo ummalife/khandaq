@@ -5924,6 +5924,11 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId)
     connect(form, &GroupChatForm::groupFileSendCancelled, this, &Widget::cancelGroupFileSend);
     connect(form, &GroupChatForm::groupFileSentAgain, this, &Widget::sendGroupFileAgain);
     connect(form, &GroupChatForm::groupFileWanted, this, &Widget::onGroupFileWanted);
+    // KHANDAQ (task 14, docs/LARGE-FILES.md section 3): a long send goes to a person instead.
+    connect(form, &GroupChatForm::personalSendAsked, this,
+            [this, form](const QStringList& paths, const QString& caption, bool asAlbum) {
+                choosePersonForFiles(form, paths, caption, asAlbum);
+            });
     // KHANDAQ (26.11.2026): a member to contacts, and our private messages in the feed.
     connect(form, &GroupChatForm::contactOfferRequested, this,
             [this, form](const GroupId& offerGroup, const ToxPk& member) {
@@ -7597,6 +7602,83 @@ void Widget::forwardMessages(GenericChatForm* from, const QVector<Air::ForwardIt
     });
     follow();
     picker->focusSearch();
+}
+
+void Widget::choosePersonForFiles(GroupChatForm* from, const QStringList& paths,
+                                  const QString& caption, bool asAlbum)
+{
+    if (!airSource || paths.isEmpty()) {
+        return;
+    }
+    // People only: no group, no Khandaq Community, no Saved Messages.
+    const auto people = [this] {
+        QVector<Air::ForwardChat> chats;
+        for (const Air::ForwardChat& chat : forwardChats(true)) {
+            if (chat.entry.kind == Air::EntryKind::Direct
+                || chat.entry.kind == Air::EntryKind::Contact) {
+                chats.append(chat);
+            }
+        }
+        return chats;
+    };
+    auto* const picker = new AirChatPicker();
+    picker->setOneChat(true);
+    picker->setChats(people());
+    const QPointer<AirChatPicker> shown(picker);
+    AirDialog* const dialog = AirDialog::confirm(
+        from, AirStrings::text(AirStrings::Text::LongSendPersonal), QString(),
+        AirStrings::text(AirStrings::Text::ComposeSend), AirDialog::Verb::Ink,
+        [this, shown, paths, caption, asAlbum] {
+            if (!shown || shown->chosenIds().isEmpty()) {
+                return;
+            }
+            const QString id = shown->chosenIds().constFirst();
+            sendFilesToPerson(id, shown->titleOf(id), paths, caption, asAlbum);
+        });
+    if (!dialog) {
+        delete picker;
+        return;
+    }
+    dialog->setContent(picker);
+    const QPointer<AirDialog> asking(dialog);
+    const auto follow = [asking, shown] {
+        if (asking && shown) {
+            asking->setVerbEnabled(!shown->chosenIds().isEmpty());
+        }
+    };
+    connect(picker, &AirChatPicker::choiceChanged, dialog, follow);
+    connect(picker, &AirChatPicker::heightChanged, dialog, &AirDialog::contentChanged);
+    connect(picker, &AirChatPicker::sendAsked, dialog, [asking] {
+        if (asking) {
+            asking->accept();
+        }
+    });
+    connect(airSource, &AirSource::changed, picker, [shown, people] {
+        if (shown) {
+            shown->updateChats(people());
+        }
+    });
+    follow();
+    picker->focusSearch();
+}
+
+void Widget::sendFilesToPerson(const QString& entryId, const QString& title,
+                               const QStringList& paths, const QString& caption, bool asAlbum)
+{
+    const Air::ForwardRoute route = Air::forwardRoute(entryId);
+    const ToxPk key =
+        route.kind == Air::ForwardRoute::Kind::Friend ? ToxPk(route.key) : ToxPk();
+    ChatForm* const form = key.isEmpty() ? nullptr : chatForms.value(key, nullptr);
+    const bool friendNow = form != nullptr && friendList->findFriend(key) != nullptr;
+    const bool blocked = !key.isEmpty() && airLocal != nullptr && airLocal->isBlocked(key);
+    if (!Air::takesPersonalSend(friendNow, blocked)) {
+        AirDialog::notice(this, AirStrings::text(AirStrings::Text::FileNotSentTitle),
+                          AirStrings::text(AirStrings::Text::LongSendBlocked)
+                              .arg(Names::isolate(title)));
+        return;
+    }
+    openAirEntry(entryId);
+    form->sendFilesFrom(paths, caption, asAlbum);
 }
 
 void Widget::sendForward(GenericChatForm* from, const QVector<Air::ForwardItem>& items,

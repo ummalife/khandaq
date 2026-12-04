@@ -402,7 +402,17 @@ Air::ForwardTap AirChatPicker::tap(const QString& entryId)
     if (found == ordered.cend()) {
         return Air::ForwardTap::Dimmed;
     }
-    const Air::ForwardTap did = Air::forwardTap(&chosen, *found);
+    const QStringList before = chosen;
+    const Air::ForwardTap did =
+        oneChat ? Air::oneChatTap(&chosen, *found) : Air::forwardTap(&chosen, *found);
+    // A mark that moved leaves the row it was on.
+    for (const QString& id : before) {
+        if (!chosen.contains(id)) {
+            if (AirChatPickerRow* const row = rowsById.value(id)) {
+                row->setMarked(false);
+            }
+        }
+    }
     switch (did) {
     case Air::ForwardTap::Marked:
     case Air::ForwardTap::Unmarked:
@@ -485,9 +495,16 @@ void AirChatPicker::rebuild()
     }
 }
 
+void AirChatPicker::setOneChat(bool one)
+{
+    oneChat = one;
+    refreshBar();
+}
+
 void AirChatPicker::refreshBar()
 {
-    const bool barShown = !chosen.isEmpty();
+    // Send in a personal chat sends the files and their own caption: no comment.
+    const bool barShown = !oneChat && !chosen.isEmpty();
     if (bar->isVisibleTo(this) != barShown) {
         bar->setVisible(barShown);
         emit heightChanged();

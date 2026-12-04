@@ -6236,6 +6236,18 @@ bool Core::groupFileComesByItself(uint32_t groupId, const QString& fileName, qin
            && Air::LargeFiles::hasRoom(fileSize, Air::LargeFiles::freeBytesAt(ngcScratchFolder()));
 }
 
+Core::GroupSendPace Core::groupSendPace(int groupnumber) const
+{
+    QMutexLocker ml{&coreLoopLock};
+    GroupSendPace pace;
+    if (groupnumber < 0) {
+        return pace;
+    }
+    pace.members = std::max(1, groupFileMembers(groupnumber));
+    pace.relayed = groupFileRelayed(groupnumber);
+    return pace;
+}
+
 Core::GroupFileFetch Core::fetchGroupFile(int groupnumber, const ToxPk& sender,
                                           const QByteArray& fileId, const QString& fileName,
                                           qint64 fileSize)

@@ -106,6 +106,18 @@ enum class ForwardTap
 
 /** A click on the row of chat: its mark taken away, or given when it may have one (section 5). */
 ForwardTap forwardTap(QStringList* chosen, const ForwardChat& chat);
+/**
+ * KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): a click on a row of a picker
+ * of one chat (Send in a personal chat): the mark moves to it from any other row.
+ */
+ForwardTap oneChatTap(QStringList* chosen, const ForwardChat& chat);
+
+/**
+ * KHANDAQ (task 14, desktop part 2, section 3): whether the files of Send in a personal chat go to
+ * the person chosen: a friend of ours now, not blocked on this device. One that is not gets
+ * nothing, and the window says "%1 is blocked on this device: the files were not sent."
+ */
+bool takesPersonalSend(bool friendNow, bool blocked);
 
 /** What the plan knows of a message forwarded. */
 struct ForwardFacts

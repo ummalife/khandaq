@@ -558,5 +558,24 @@ qint64 longSendSeconds(qint64 sizeBytes, int members, bool relayed)
     return seconds;
 }
 
+bool LongSendPlan::asks() const
+{
+    return longSendAsks(largest);
+}
+
+LongSendPlan longSendPlan(const QVector<qint64>& sizes, qint64 groupCap, qint64 personCap)
+{
+    LongSendPlan plan;
+    for (const qint64 size : sizes) {
+        if (size <= 0 || size > groupCap) {
+            continue;
+        }
+        plan.bytes += size;
+        plan.largest = std::max(plan.largest, size);
+        plan.fitsPerson = plan.fitsPerson && size <= personCap;
+    }
+    return plan;
+}
+
 } // namespace LargeFiles
 } // namespace Air

@@ -717,6 +717,11 @@ void GenericChatForm::sendPreparedFiles(const QStringList& paths)
     std::ignore = paths;
 }
 
+void GenericChatForm::sendFilesFrom(const QStringList& paths, const QString& caption, bool asAlbum)
+{
+    sendPreparedAlbum(paths, caption, asAlbum);
+}
+
 void GenericChatForm::sendPreparedAlbum(const QStringList& paths, const QString& caption,
                                         bool asAlbum)
 {

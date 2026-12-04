@@ -118,6 +118,19 @@ QStringList forwardMarked(const QStringList& chosen, const QVector<ForwardChat>&
     return marked;
 }
 
+ForwardTap oneChatTap(QStringList* chosen, const ForwardChat& chat)
+{
+    if (!chosen->contains(chat.entry.id) && chat.refusal.isEmpty()) {
+        chosen->clear();
+    }
+    return forwardTap(chosen, chat);
+}
+
+bool takesPersonalSend(bool friendNow, bool blocked)
+{
+    return friendNow && !blocked;
+}
+
 ForwardTap forwardTap(QStringList* chosen, const ForwardChat& chat)
 {
     if (chosen->removeAll(chat.entry.id) > 0) {

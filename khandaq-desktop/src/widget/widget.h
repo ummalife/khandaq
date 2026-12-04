@@ -848,6 +848,21 @@ private:
      */
     void sendForward(GenericChatForm* from, const QVector<Air::ForwardItem>& items,
                      const QStringList& chosen, const QString& comment);
+    /**
+     * KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): Send in a personal chat on
+     * the question before a long send to a group: a picker of people only, one of them, and the
+     * files with the caption of the send go to the one chosen as a person's files
+     * (sendFilesToPerson).
+     */
+    void choosePersonForFiles(GroupChatForm* from, const QStringList& paths, const QString& caption,
+                              bool asAlbum);
+    /**
+     * The files go to the person of entryId, whose chat opens; to one who is no friend of ours now,
+     * or whom this device blocked, nothing goes, and the window says so by title
+     * (Air::takesPersonalSend).
+     */
+    void sendFilesToPerson(const QString& entryId, const QString& title, const QStringList& paths,
+                           const QString& caption, bool asAlbum);
     /** KHANDAQ (wave 1, 30.11.2026): the form of the chat of a row of the list; null for none. */
     GenericChatForm* formOfEntry(const QString& entryId) const;
     void showAirBackgroundMenu(const QPoint& globalPos);

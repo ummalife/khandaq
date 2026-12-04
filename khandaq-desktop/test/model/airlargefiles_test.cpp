@@ -123,6 +123,7 @@ private slots:
     void aFileATapAskedForThatNeverCameSaysItsSenderDidNotSendIt();
     void aPassSaysItsTimeLeftFromThreeSecondsWhileItMoves();
     void anEntryIsDrawnTwiceASecondAndByItsClockOnlyOnScreen();
+    void aLongSendIsPlannedByTheFilesThatGo();
 };
 
 void TestAirLargeFiles::constantsAreThoseOfTheVectors()
@@ -666,6 +667,30 @@ void TestAirLargeFiles::anEntryIsDrawnTwiceASecondAndByItsClockOnlyOnScreen()
     QVERIFY(!redraw.onScreen(true));
     QVERIFY(!redraw.ticks());
     QVERIFY(!redraw.tick(20000));
+}
+
+void TestAirLargeFiles::aLongSendIsPlannedByTheFilesThatGo()
+{
+    // KHANDAQ (task 14, desktop part 2, section 3): a file over the group's cap, or of no size, is
+    // refused by the send itself: it neither asks nor counts.
+    const qint64 big = longSendAskBytes + 1;
+    LongSendPlan plan = longSendPlan({0, 1000, big, capBytes + 1}, capBytes, capBytes);
+    QCOMPARE(plan.bytes, 1000 + big);
+    QCOMPARE(plan.largest, big);
+    QVERIFY(plan.asks());
+    QVERIFY(plan.fitsPerson);
+    // While the group takes 200 MiB, a file of 500 MB and more is refused and asks nothing.
+    plan = longSendPlan({big}, v1GroupCapBytes, capBytes);
+    QCOMPARE(plan.bytes, qint64{0});
+    QVERIFY(!plan.asks());
+    // Many files of up to 500 MB ask nothing, however much they are together.
+    plan = longSendPlan({longSendAskBytes, longSendAskBytes, longSendAskBytes}, capBytes, capBytes);
+    QCOMPARE(plan.bytes, 3 * longSendAskBytes);
+    QVERIFY(!plan.asks());
+    // One a personal chat does not take: the send offers no personal chat.
+    plan = longSendPlan({big, capBytes + 1}, 2 * capBytes, capBytes);
+    QVERIFY(plan.asks());
+    QVERIFY(!plan.fitsPerson);
 }
 
 QTEST_GUILESS_MAIN(TestAirLargeFiles)

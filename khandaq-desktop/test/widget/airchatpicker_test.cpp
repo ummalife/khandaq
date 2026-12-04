@@ -176,6 +176,7 @@ private slots:
     void theChatsOfTheListBecomeTheRowsOfThePicker();
     void theRowsKeepTheirPlaceWhileThePickerIsOpen();
     void aClickMarksARowAndTheBarCountsThem();
+    void aPickerOfOneChatMovesItsMarkAndHasNoComment();
     void theKeysMoveMarkAndSend();
     void aDoubleClickChoosesAndSends();
     void aDimmedRowTakesNoMark();
@@ -296,6 +297,30 @@ void TestAirChatPicker::aClickMarksARowAndTheBarCountsThem()
     QVERIFY(barOf(picker)->isHidden());
     QVERIFY(!verb->isEnabled());
     QCOMPARE(verb->text(), AirStrings::text(AirStrings::Text::ForwardSend));
+    QCOMPARE(shown.sent, 0);
+}
+
+/**
+ * KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): Send in a personal chat chooses
+ * one chat: a click moves the mark, and no bar of a comment comes.
+ */
+void TestAirChatPicker::aPickerOfOneChatMovesItsMarkAndHasNoComment()
+{
+    PickerWindow shown;
+    AirChatPicker& picker = *shown.picker;
+    picker.setOneChat(true);
+    picker.setChats(thirtyChats());
+    QCoreApplication::processEvents();
+
+    QTest::mouseClick(rowOf(picker, friendId(4)), Qt::LeftButton);
+    QCOMPARE(picker.chosenIds(), QStringList{friendId(4)});
+    QTest::mouseClick(rowOf(picker, friendId(7)), Qt::LeftButton);
+    QCOMPARE(picker.chosenIds(), QStringList{friendId(7)});
+    QVERIFY(!rowOf(picker, friendId(4))->isChecked());
+    QVERIFY(rowOf(picker, friendId(7))->isChecked());
+    QVERIFY(barOf(picker)->isHidden());
+    QTest::mouseClick(rowOf(picker, friendId(7)), Qt::LeftButton);
+    QVERIFY(picker.chosenIds().isEmpty());
     QCOMPARE(shown.sent, 0);
 }
 

@@ -37,6 +37,8 @@
 #include <QPointer>
 #include <QTimer>
 
+#include <functional>
+
 namespace Ui {
 class MainWindow;
 }
@@ -112,6 +114,16 @@ public:
     bool isInGroup(const ToxPk& contactKey) const;
     /** The toast that a contact is in the group already, by the name the list shows them by. */
     static void tellAlreadyMember(QWidget* toastOn, const QString& name);
+    /**
+     * KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): a send of these files that
+     * holds one over 500 MB asks first, once, with the time it takes at the pace of this computer
+     * (Core::groupSendPace): Send runs toGroup, Send in a personal chat asks the window for a
+     * person (personalSendAsked), and Cancel sends nothing. False for a send that does not ask,
+     * which the caller sends itself. groupCap: the largest file the group takes, which neither
+     * asks nor counts above it (Air::LargeFiles::groupSendCapBytes).
+     */
+    bool askLongSend(const QStringList& paths, const QString& caption, bool asAlbum,
+                     qint64 groupCap, std::function<void()> toGroup);
 #ifdef KHANDAQ_SCREENSHOT_HOOK
     /** Test builds only: asks about an action on the member with this name, as their menu does. */
     void askMemberActionForShots(const QString& name, Air::MemberAction action);
@@ -153,6 +165,12 @@ signals:
      */
     void privateMessageSent(const GroupId& groupId, const QString& peerKey, const QString& peerName,
                             const QString& text);
+    /**
+     * KHANDAQ (task 14, desktop part 2, section 3): Send in a personal chat, on the question before
+     * a long send: the same files, and the caption of the send, go to the person the window asks
+     * for instead.
+     */
+    void personalSendAsked(const QStringList& paths, const QString& caption, bool asAlbum);
 
 private slots:
     void onScreenshotClicked() override;
@@ -328,6 +346,8 @@ private:
     void setPushToTalk(AirPushToTalk::Mic mic);
     /** KHANDAQ (30.11.2026): whether any of the files went, or waits in the queue to. */
     bool sendFilesToGroup(const QStringList& paths);
+    /** An album, or files and the words after them, into the group (sendPreparedAlbum). */
+    void sendAlbumToGroup(const QStringList& paths, const QString& caption, bool asAlbum);
     /**
      * KHANDAQ (beta ideas 2026-11-20): files chosen, pasted or dropped are listed in a dialog and
      * go on Send (offerFiles); who may not write is not asked, as no file of theirs goes.

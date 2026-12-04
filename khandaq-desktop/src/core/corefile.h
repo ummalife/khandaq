@@ -140,6 +140,20 @@ signals:
     void fileTransferRemotePausedUnpaused(ToxFile file, bool paused);
     void fileTransferBrokenUnbroken(ToxFile file, bool broken);
     void fileSendFailed(uint32_t friendId, const QString& fname);
+    /**
+     * KHANDAQ (task 14, docs/LARGE-FILES.md section 2): the person offered a file over the cap,
+     * which was refused at its offer; it makes no entry.
+     */
+    void fileOverLimit(uint32_t friendId, qint64 bytes);
+    /** KHANDAQ (task 14, section 8): an earlier Khandaq of the person refused our file for its size. */
+    void fileOverTheirLimit(uint32_t friendId);
+    /**
+     * KHANDAQ (task 14, section 2): a file of the person finds no room where it goes: it needs
+     * neededBytes, freeBytes are free. One not yet accepted still waits for Accept.
+     */
+    void fileNoRoom(uint32_t friendId, const QString& fileName, qint64 neededBytes, qint64 freeBytes);
+    /** KHANDAQ (task 14, section 5): writing a file of the person failed with room to spare. */
+    void fileWriteFailed(uint32_t friendId);
 
 private:
     CoreFile(Tox* core_, CompatibleRecursiveMutex& coreLoopLock_);
@@ -178,6 +192,17 @@ private:
     void giveWholeName(ToxFile& file);
     /** KHANDAQ (0.2.57): the part of a file of the person that will not come any more goes. */
     void dropPart(ToxFile& file);
+    /**
+     * KHANDAQ (task 14): whether there is room at path for what is left of a file of the person
+     * from offset; fileNoRoom says so when there is not.
+     */
+    bool hasRoomFor(const ToxFile& file, const QString& path, uint64_t offset);
+    /**
+     * KHANDAQ (task 14): the bytes of a file of the person written to its part, or flushed at its
+     * end (data empty). A write that fails, as on a full disk, ends the transfer on both sides,
+     * its part going (it may lack what the buffer held), and says why; false then.
+     */
+    bool writeReceived(ToxFile& file, const char* data, qint64 length);
     /**
      * KHANDAQ (28.11.2026): the reply a file of ours goes as (packet 191, Air::FileReply), right
      * after toxcore took its offer: lossless packets keep their order behind the offer, so the

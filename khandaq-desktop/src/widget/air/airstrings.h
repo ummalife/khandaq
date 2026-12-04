@@ -597,6 +597,11 @@ enum class Text
     FileUnreadable,
     FileNotWritable,
     FileGroupNotConnected,
+    // KHANDAQ (task 14, docs/LARGE-FILES.md section 7): no room, an earlier Khandaq of the person, a
+    // file of theirs over the cap.
+    FileNoSpace,
+    FileTheirLimit,
+    FileIncomingOverLimit,
     // The dialog before files are sent (beta ideas 2026-11-20).
     FilesSendTitle,
     FilesSendMore,
@@ -1485,13 +1490,28 @@ QString fileActionText(Air::FileAction action);
 QString fileNoteText(const Air::FileEntryState& state, const QString& person, const QLocale& locale);
 /** "Call, 4:12", "Call, 4:12, cut off", "Missed call", "No answer". */
 QString callEntryText(const Air::CallEntry& entry);
-/** "A group takes files up to 200 MB": the limit of a group file, said before one is chosen. */
+/**
+ * "A group takes files up to 200 MB": the limit of a group file this build sends
+ * (Air::groupFileLimitShownBytes), said before one is chosen.
+ */
 QString groupFileLimitText(const QLocale& locale);
 /**
  * KHANDAQ (task 14): why a file over the limit was not sent, as the phones say it: "video.mp4
- * (412.3 MB) is too large: a file can be up to 200 MB.", the name isolated.
+ * (412.3 MB) is too large: a file can be up to 200 MB.", the name isolated. limitBytes is the limit
+ * as it is said: Air::fileLimitShownBytes to a person, Air::groupFileLimitShownBytes in a group.
  */
-QString fileTooLargeText(const QString& fileName, qint64 bytes, const QLocale& locale);
+QString fileTooLargeText(const QString& fileName, qint64 bytes, qint64 limitBytes,
+                         const QLocale& locale);
+/**
+ * KHANDAQ (task 14): "Not enough space: video.mp4 needs 2.25 GB, 1.1 GB free.", the name isolated;
+ * neededBytes is what the file needs (Air::LargeFiles::freeSpaceNeeded).
+ */
+QString fileNoSpaceText(const QString& fileName, qint64 neededBytes, qint64 freeBytes,
+                        const QLocale& locale);
+/** KHANDAQ (task 14, section 8): "Their Khandaq takes files up to 200 MB." */
+QString fileTheirLimitText(const QLocale& locale);
+/** KHANDAQ (task 14): "A file of 2.5 GB did not come in: the limit is 2 GB", as Android says it. */
+QString fileIncomingOverLimitText(qint64 bytes, const QLocale& locale);
 
 // ---- sounds (docs/SOUNDS.md, version 2) ----
 

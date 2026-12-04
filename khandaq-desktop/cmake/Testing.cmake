@@ -179,6 +179,10 @@ auto_test(model airnetwork "" "")
 # KHANDAQ (inbox #74): the ledger of what we sent and the keys we had, which prove our old texts.
 auto_test(model airownsent "" "")
 auto_test(model airmedia "" "")
+# KHANDAQ (task 14): the numbers of files up to 2 GB, on the vectors every client reads.
+auto_test(model airlargefiles "" "")
+target_compile_definitions(test_airlargefiles PRIVATE
+  KHANDAQ_LARGE_FILE_VECTORS="${CMAKE_SOURCE_DIR}/../tools/large-files/large_file_vectors.json")
 auto_test(model airmention "" "")
 auto_test(model airmessagemarks "" "")
 # KHANDAQ (parity MSG-14): the files of a conversation in their folders, page by page.

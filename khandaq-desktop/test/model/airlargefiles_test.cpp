@@ -1,0 +1,398 @@
+/*
+    Copyright © 2026 by The Khandaq Project
+
+    This file is part of Khandaq, a Qt-based graphical interface for Tox.
+
+    Khandaq is libre software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Khandaq is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+// KHANDAQ (task 14): the numbers of docs/LARGE-FILES.md (Air::LargeFiles) against every vector of
+// tools/large-files/large_file_vectors.json, read where the repository keeps it, as Android's
+// LargeFileRulesTest reads it. The cases of automatic download on a computer are airpreferences'.
+
+#include "src/model/air/airlargefiles.h"
+#include "src/model/air/airgroupfilequeue.h"
+#include "src/model/air/airmedia.h"
+
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QtTest/QtTest>
+
+#ifndef KHANDAQ_LARGE_FILE_VECTORS
+#error "KHANDAQ_LARGE_FILE_VECTORS names tools/large-files/large_file_vectors.json (cmake/Testing.cmake)"
+#endif
+
+using namespace Air::LargeFiles;
+
+namespace {
+QJsonObject vectors()
+{
+    QFile file(QStringLiteral(KHANDAQ_LARGE_FILE_VECTORS));
+    if (!file.open(QIODevice::ReadOnly)) {
+        return QJsonObject();
+    }
+    return QJsonDocument::fromJson(file.readAll()).object();
+}
+
+QJsonArray cases(const QString& name)
+{
+    const QJsonArray all = vectors().value(name).toArray();
+    // Every section has cases; one that is gone or empty is a vectors file not read.
+    if (all.isEmpty()) {
+        qWarning() << "no cases of" << name << "in" << KHANDAQ_LARGE_FILE_VECTORS;
+    }
+    return all;
+}
+
+qint64 numberIn(const QJsonObject& object, const QString& name)
+{
+    return static_cast<qint64>(object.value(name).toDouble());
+}
+
+QString verdictName(Verdict verdict)
+{
+    switch (verdict) {
+    case Verdict::Empty:
+        return QStringLiteral("empty");
+    case Verdict::TooLarge:
+        return QStringLiteral("tooLarge");
+    case Verdict::Send:
+        return QStringLiteral("send");
+    case Verdict::V1:
+        return QStringLiteral("v1");
+    case Verdict::V2:
+        return QStringLiteral("v2");
+    }
+    return QString();
+}
+
+/** The words of a time as the vectors write them: ["minutes", 16], ["hoursMinutes", 9, 6]. */
+QJsonArray wordsOf(const EtaWords& words)
+{
+    switch (words.kind) {
+    case EtaWords::Kind::LessThanMinute:
+        return QJsonArray{QStringLiteral("lessThanMinute")};
+    case EtaWords::Kind::Minutes:
+        return QJsonArray{QStringLiteral("minutes"), static_cast<double>(words.minutes)};
+    case EtaWords::Kind::HoursMinutes:
+        return QJsonArray{QStringLiteral("hoursMinutes"), static_cast<double>(words.hours),
+                          static_cast<double>(words.minutes)};
+    case EtaWords::Kind::MoreThanDay:
+        return QJsonArray{QStringLiteral("moreThanDay")};
+    }
+    return QJsonArray();
+}
+} // namespace
+
+class TestAirLargeFiles : public QObject
+{
+    Q_OBJECT
+private slots:
+    void constantsAreThoseOfTheVectors();
+    void capsAreSaidInDecimalUnits();
+    void verdicts();
+    void chunks();
+    void percent();
+    void freeSpace();
+    void ratesAndTimeLeft();
+    void timeLeftInWords();
+    void noticeIsHiddenOrShownLater();
+    void requestsForMissingChunks();
+    void beginV2IsWrittenAndRead();
+    void beginV2RefusesWhatTheRulesRefuse();
+    void longSend();
+    void groupFilesStayAtTheV1CapWhileV2SendingIsOff();
+    void aCancelAtOnceOfALargeFileIsTheirLimit();
+};
+
+void TestAirLargeFiles::constantsAreThoseOfTheVectors()
+{
+    const QJsonObject constants = vectors().value(QStringLiteral("constants")).toObject();
+    QVERIFY2(!constants.isEmpty(), KHANDAQ_LARGE_FILE_VECTORS);
+    QCOMPARE(numberIn(constants, QStringLiteral("capBytes")), capBytes);
+    QCOMPARE(numberIn(constants, QStringLiteral("v1GroupCapBytes")), v1GroupCapBytes);
+    QCOMPARE(numberIn(constants, QStringLiteral("chunkPayload")), chunkPayload);
+    QCOMPARE(numberIn(constants, QStringLiteral("noticeHoldMs")), noticeHoldMs);
+    QCOMPARE(numberIn(constants, QStringLiteral("nackRequests")), static_cast<qint64>(nackRequests));
+    QCOMPARE(numberIn(constants, QStringLiteral("nackWindowMs")), nackWindowMs);
+    QCOMPARE(numberIn(constants, QStringLiteral("nackIndices")), static_cast<qint64>(nackIndices));
+    QCOMPARE(constants.value(QStringLiteral("rateAlpha")).toDouble(), rateAlpha);
+    QCOMPARE(numberIn(constants, QStringLiteral("etaAfterSeconds")), etaAfterSeconds);
+    QCOMPARE(numberIn(constants, QStringLiteral("spaceMarginMinBytes")), spaceMarginMinBytes);
+    QCOMPARE(numberIn(constants, QStringLiteral("voiceAutoBytes")), Air::voiceNoteByItselfBytes);
+    QCOMPARE(numberIn(constants, QStringLiteral("longSendAskBytes")), longSendAskBytes);
+    QCOMPARE(numberIn(constants, QStringLiteral("paceBytesPerSecond")),
+             Air::UploadPace::bytesPerSecond);
+    QCOMPARE(numberIn(constants, QStringLiteral("relayPaceBytesPerSecond")),
+             Air::UploadPace::relayedBytesPerSecond);
+    // The cap of the transport is the cap of the contract.
+    QCOMPARE(static_cast<qint64>(KHANDAQ_MAX_FILE_TRANSFER_BYTES), capBytes);
+}
+
+void TestAirLargeFiles::capsAreSaidInDecimalUnits()
+{
+    for (const QJsonValue& row : cases(QStringLiteral("shownBytes"))) {
+        const QJsonObject c = row.toObject();
+        QCOMPARE(Air::shownLimitBytes(static_cast<std::uint64_t>(numberIn(c, QStringLiteral("cap")))),
+                 numberIn(c, QStringLiteral("expect")));
+    }
+    // A person is told 2 GB, a group 200 MB while v2 sending is off.
+    QCOMPARE(Air::fileLimitShownBytes, 2000LL * 1000 * 1000);
+    QCOMPARE(Air::groupFileLimitShownBytes, 200LL * 1000 * 1000);
+}
+
+void TestAirLargeFiles::verdicts()
+{
+    const QJsonArray all = cases(QStringLiteral("verdicts"));
+    QVERIFY(!all.isEmpty());
+    for (const QJsonValue& row : all) {
+        const QJsonObject c = row.toObject();
+        const qint64 size = numberIn(c, QStringLiteral("size"));
+        const QJsonObject expect = c.value(QStringLiteral("expect")).toObject();
+        QCOMPARE(verdictName(personVerdict(size)), expect.value(QStringLiteral("person")).toString());
+        QCOMPARE(verdictName(groupVerdict(size)), expect.value(QStringLiteral("group")).toString());
+    }
+}
+
+void TestAirLargeFiles::chunks()
+{
+    const QJsonArray all = cases(QStringLiteral("chunks"));
+    QVERIFY(!all.isEmpty());
+    for (const QJsonValue& row : all) {
+        const QJsonObject c = row.toObject();
+        QCOMPARE(Air::LargeFiles::chunks(numberIn(c, QStringLiteral("size"))),
+                 numberIn(c, QStringLiteral("expect")));
+    }
+}
+
+void TestAirLargeFiles::percent()
+{
+    const QJsonArray all = cases(QStringLiteral("percent"));
+    QVERIFY(!all.isEmpty());
+    for (const QJsonValue& row : all) {
+        const QJsonObject c = row.toObject();
+        QCOMPARE(static_cast<qint64>(Air::LargeFiles::percent(numberIn(c, QStringLiteral("done")),
+                                                             numberIn(c, QStringLiteral("size")))),
+                 numberIn(c, QStringLiteral("expect")));
+    }
+}
+
+void TestAirLargeFiles::freeSpace()
+{
+    const QJsonArray all = cases(QStringLiteral("freeSpace"));
+    QVERIFY(!all.isEmpty());
+    for (const QJsonValue& row : all) {
+        const QJsonObject c = row.toObject();
+        const qint64 size = numberIn(c, QStringLiteral("size"));
+        const qint64 needed = numberIn(c, QStringLiteral("expect"));
+        QCOMPARE(freeSpaceNeeded(size), needed);
+        QVERIFY(hasRoom(size, needed));
+        QVERIFY(!hasRoom(size, needed - 1));
+    }
+    // A room not known is no reason to refuse a file.
+    QVERIFY(hasRoom(1000, -1));
+    // The volume a file goes to is known before the file is.
+    const qint64 free = freeBytesAt(QDir::temp().filePath(QStringLiteral("not/there/yet.bin")));
+    QVERIFY(free > 0);
+}
+
+void TestAirLargeFiles::ratesAndTimeLeft()
+{
+    const QJsonArray rates = cases(QStringLiteral("rates"));
+    QVERIFY(!rates.isEmpty());
+    for (const QJsonValue& row : rates) {
+        const QJsonObject c = row.toObject();
+        RateMeter meter;
+        QCOMPARE(meter.rate(), 0.0);
+        const QJsonArray samples = c.value(QStringLiteral("samples")).toArray();
+        const QJsonArray expect = c.value(QStringLiteral("expect")).toArray();
+        for (int i = 0; i < samples.size(); ++i) {
+            const double speed = meter.sample(static_cast<qint64>(samples.at(i).toDouble()));
+            QVERIFY2(qAbs(speed - expect.at(i).toDouble()) < 1e-6, qPrintable(QString::number(speed)));
+        }
+    }
+    const QJsonArray eta = cases(QStringLiteral("eta"));
+    QVERIFY(!eta.isEmpty());
+    for (const QJsonValue& row : eta) {
+        const QJsonObject c = row.toObject();
+        const qint64 seconds =
+            etaSeconds(numberIn(c, QStringLiteral("size")), numberIn(c, QStringLiteral("done")),
+                       c.value(QStringLiteral("rate")).toDouble(),
+                       numberIn(c, QStringLiteral("elapsedSeconds")));
+        const QJsonValue expect = c.value(QStringLiteral("expect"));
+        QCOMPARE(seconds, expect.isNull() ? -1 : static_cast<qint64>(expect.toDouble()));
+    }
+}
+
+void TestAirLargeFiles::timeLeftInWords()
+{
+    const QJsonArray all = cases(QStringLiteral("etaWords"));
+    QVERIFY(!all.isEmpty());
+    for (const QJsonValue& row : all) {
+        const QJsonObject c = row.toObject();
+        QCOMPARE(wordsOf(etaWords(numberIn(c, QStringLiteral("seconds")))),
+                 c.value(QStringLiteral("expect")).toArray());
+    }
+}
+
+void TestAirLargeFiles::noticeIsHiddenOrShownLater()
+{
+    const QJsonArray all = cases(QStringLiteral("notice"));
+    QVERIFY(!all.isEmpty());
+    for (const QJsonValue& row : all) {
+        const QJsonObject c = row.toObject();
+        const QJsonValue begin = c.value(QStringLiteral("beginAtMs"));
+        const qint64 shownAt = noticeShownAtMs(numberIn(c, QStringLiteral("textAtMs")),
+                                               begin.isNull() ? -1 : static_cast<qint64>(begin.toDouble()));
+        const QJsonObject expect = c.value(QStringLiteral("expect")).toObject();
+        if (expect.value(QStringLiteral("shown")).toBool()) {
+            QCOMPARE(shownAt, numberIn(expect, QStringLiteral("atMs")));
+        } else {
+            QCOMPARE(shownAt, qint64{-1});
+        }
+    }
+}
+
+void TestAirLargeFiles::requestsForMissingChunks()
+{
+    const QJsonArray all = cases(QStringLiteral("nack"));
+    QVERIFY(!all.isEmpty());
+    for (const QJsonValue& row : all) {
+        const QJsonObject c = row.toObject();
+        NackWindow window;
+        QJsonArray answers;
+        for (const QJsonValue& event : c.value(QStringLiteral("events")).toArray()) {
+            const QJsonArray e = event.toArray();
+            const qint64 at = static_cast<qint64>(e.at(0).toDouble());
+            if (e.at(1).toString() == QLatin1String("progress")) {
+                window.progress(at);
+            } else {
+                answers.append(window.request(at));
+            }
+        }
+        QCOMPARE(answers, c.value(QStringLiteral("expect")).toArray());
+    }
+}
+
+void TestAirLargeFiles::beginV2IsWrittenAndRead()
+{
+    const QJsonObject c = vectors().value(QStringLiteral("beginV2")).toObject();
+    QVERIFY2(!c.isEmpty(), KHANDAQ_LARGE_FILE_VECTORS);
+    const QByteArray msgId = QByteArray::fromHex(c.value(QStringLiteral("msgIdHex")).toString().toLatin1());
+    const QByteArray sha = QByteArray::fromHex(c.value(QStringLiteral("sha256Hex")).toString().toLatin1());
+    const QString notice = c.value(QStringLiteral("noticeText")).toString();
+    const QByteArray hash = noticeHash(notice);
+    QCOMPARE(hash.toHex(), c.value(QStringLiteral("expectNoticeHashHex")).toString().toLatin1());
+    const QByteArray packet = beginV2(msgId, c.value(QStringLiteral("name")).toString(),
+                                      numberIn(c, QStringLiteral("size")), sha, hash, 0);
+    QCOMPARE(static_cast<qint64>(packet.size()), numberIn(c, QStringLiteral("expectLength")));
+    QCOMPARE(packet.toHex(), c.value(QStringLiteral("expectHex")).toString().toLatin1());
+
+    const BeginV2 read = parseBeginV2(packet);
+    QVERIFY(read.valid);
+    QCOMPARE(read.msgId, msgId);
+    QCOMPARE(read.name, c.value(QStringLiteral("name")).toString());
+    QCOMPARE(read.sizeBytes, numberIn(c, QStringLiteral("size")));
+    QCOMPARE(read.chunks, Air::LargeFiles::chunks(read.sizeBytes));
+    QCOMPARE(read.fileSha256, sha);
+    QCOMPARE(read.noticeHash, hash);
+    QCOMPARE(read.flags, quint32{0});
+
+    // Bits of the flags not known are ignored.
+    QByteArray flagged = packet;
+    flagged[43] = '\x01';
+    QVERIFY(parseBeginV2(flagged).valid);
+    QCOMPARE(parseBeginV2(flagged).flags, quint32{1});
+    // A name of more than 255 bytes is cut at 255, as v1 cuts it.
+    const QString longName = QString(300, QLatin1Char('a'));
+    QCOMPARE(parseBeginV2(beginV2(msgId, longName, 300000000, sha, hash, 0)).name, longName.left(255));
+}
+
+void TestAirLargeFiles::beginV2RefusesWhatTheRulesRefuse()
+{
+    const QByteArray id(32, '\x07');
+    const QByteArray sha(32, '\x09');
+    const QByteArray hash(8, '\x01');
+    QVERIFY(parseBeginV2(beginV2(id, QStringLiteral("a"), capBytes, sha, hash, 0)).valid);
+    QVERIFY(!parseBeginV2(beginV2(id, QStringLiteral("a"), capBytes + 1, sha, hash, 0)).valid);
+    QVERIFY(!parseBeginV2(beginV2(id, QStringLiteral("a"), 0, sha, hash, 0)).valid);
+    QByteArray packet = beginV2(id, QStringLiteral("a"), 300000000, sha, hash, 0);
+    QVERIFY(!parseBeginV2(packet.left(beginV2Length - 1)).valid);
+    // A number of chunks that does not match the size.
+    QByteArray chunksOff = packet;
+    chunksOff[314] = static_cast<char>(chunksOff.at(314) + 1);
+    QVERIFY(!parseBeginV2(chunksOff).valid);
+    // Another chunk payload.
+    QByteArray payloadOff = packet;
+    payloadOff[310] = static_cast<char>(payloadOff.at(310) + 1);
+    QVERIFY(!parseBeginV2(payloadOff).valid);
+    // A BEGIN of v1 is no v2 BEGIN.
+    QByteArray v1 = packet;
+    v1[6] = '\x01';
+    QVERIFY(!parseBeginV2(v1).valid);
+}
+
+void TestAirLargeFiles::longSend()
+{
+    const QJsonArray all = cases(QStringLiteral("longSend"));
+    QVERIFY(!all.isEmpty());
+    for (const QJsonValue& row : all) {
+        const QJsonObject c = row.toObject();
+        const QJsonObject expect = c.value(QStringLiteral("expect")).toObject();
+        QCOMPARE(longSendAsks(numberIn(c, QStringLiteral("largest"))),
+                 expect.value(QStringLiteral("ask")).toBool());
+        const qint64 seconds =
+            longSendSeconds(numberIn(c, QStringLiteral("size")),
+                            static_cast<int>(numberIn(c, QStringLiteral("members"))),
+                            c.value(QStringLiteral("relayed")).toBool());
+        QCOMPARE(seconds, numberIn(expect, QStringLiteral("seconds")));
+        QCOMPARE(wordsOf(etaWords(seconds)), expect.value(QStringLiteral("words")).toArray());
+    }
+}
+
+void TestAirLargeFiles::groupFilesStayAtTheV1CapWhileV2SendingIsOff()
+{
+    // Section 3: v2 goes and comes in one release; until then no group file over 200 MiB goes.
+    QVERIFY(!groupV2Send);
+    QCOMPARE(groupSendCapBytes, v1GroupCapBytes);
+    QCOMPARE(groupSendCap(true), capBytes);
+    QCOMPARE(v1GroupCapBytes, 200LL * 1024 * 1024);
+}
+
+/**
+ * Section 8: an earlier Android cancels a file of 200 MiB or more at its offer. Only such a cancel,
+ * before an accept and a byte and within 10 s of the offer, says their Khandaq's limit; any other
+ * is the person's own.
+ */
+void TestAirLargeFiles::aCancelAtOnceOfALargeFileIsTheirLimit()
+{
+    const qint64 offered = 1700000000000;
+    const qint64 large = v1GroupCapBytes;
+    QVERIFY(cancelledByTheirLimit(large, false, 0, offered, offered));
+    QVERIFY(cancelledByTheirLimit(capBytes, false, 0, offered, offered + theirLimitCancelMs));
+    // A file every Khandaq takes is cancelled by the person.
+    QVERIFY(!cancelledByTheirLimit(large - 1, false, 0, offered, offered + 100));
+    // Accepted, a byte gone, too late, or an offer not known.
+    QVERIFY(!cancelledByTheirLimit(large, true, 0, offered, offered + 100));
+    QVERIFY(!cancelledByTheirLimit(large, false, 1, offered, offered + 100));
+    QVERIFY(!cancelledByTheirLimit(large, false, 0, offered, offered + theirLimitCancelMs + 1));
+    QVERIFY(!cancelledByTheirLimit(large, false, 0, -1, offered));
+    // A clock that went back.
+    QVERIFY(!cancelledByTheirLimit(large, false, 0, offered, offered - 1));
+}
+
+QTEST_GUILESS_MAIN(TestAirLargeFiles)
+#include "airlargefiles_test.moc"

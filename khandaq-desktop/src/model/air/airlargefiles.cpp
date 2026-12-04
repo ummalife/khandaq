@@ -1,0 +1,284 @@
+/*
+    Copyright © 2026 by The Khandaq Project
+
+    This file is part of Khandaq, a Qt-based graphical interface for Tox.
+
+    Khandaq is libre software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Khandaq is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+#include "airlargefiles.h"
+#include "src/model/air/airgroupfilequeue.h"
+
+#include <QCryptographicHash>
+#include <QFileInfo>
+#include <QStorageInfo>
+#include <QtEndian>
+
+#include <algorithm>
+#include <cmath>
+
+namespace Air {
+namespace LargeFiles {
+
+namespace {
+const char magic[6] = {'\x66', '\x77', '\x88', '\x11', '\x34', '\x35'};
+constexpr quint8 pktBegin = 0x12;
+
+qint64 ceilDiv(qint64 a, qint64 b)
+{
+    return (a + b - 1) / b;
+}
+
+void putU32(QByteArray& out, int at, quint32 value)
+{
+    qToBigEndian(value, reinterpret_cast<uchar*>(out.data() + at));
+}
+
+void putU64(QByteArray& out, int at, quint64 value)
+{
+    qToBigEndian(value, reinterpret_cast<uchar*>(out.data() + at));
+}
+
+quint32 readU32(const QByteArray& data, int at)
+{
+    return qFromBigEndian<quint32>(reinterpret_cast<const uchar*>(data.constData() + at));
+}
+
+quint64 readU64(const QByteArray& data, int at)
+{
+    return qFromBigEndian<quint64>(reinterpret_cast<const uchar*>(data.constData() + at));
+}
+
+/** The first n bytes of bytes, zero padded. */
+QByteArray fitted(const QByteArray& bytes, int n)
+{
+    QByteArray out = bytes.left(n);
+    out.append(QByteArray(n - out.size(), '\0'));
+    return out;
+}
+} // namespace
+
+Verdict personVerdict(qint64 sizeBytes)
+{
+    if (sizeBytes <= 0) {
+        return Verdict::Empty;
+    }
+    return sizeBytes > capBytes ? Verdict::TooLarge : Verdict::Send;
+}
+
+Verdict groupVerdict(qint64 sizeBytes)
+{
+    if (sizeBytes <= 0) {
+        return Verdict::Empty;
+    }
+    if (sizeBytes > capBytes) {
+        return Verdict::TooLarge;
+    }
+    return sizeBytes <= v1GroupCapBytes ? Verdict::V1 : Verdict::V2;
+}
+
+qint64 chunks(qint64 sizeBytes)
+{
+    return ceilDiv(std::max<qint64>(0, sizeBytes), chunkPayload);
+}
+
+qint64 freeSpaceNeeded(qint64 sizeBytes)
+{
+    return sizeBytes + std::max(sizeBytes * 5 / 100, spaceMarginMinBytes);
+}
+
+bool hasRoom(qint64 sizeBytes, qint64 freeBytes)
+{
+    return sizeBytes <= 0 || freeBytes < 0 || freeBytes >= freeSpaceNeeded(sizeBytes);
+}
+
+qint64 freeBytesAt(const QString& path)
+{
+    if (path.isEmpty()) {
+        return -1;
+    }
+    // A file that is not there yet is counted on the volume of its nearest folder that is. (QDir's
+    // cdUp goes only to a folder that is there, so the path is walked up by its names.)
+    const QFileInfo at(path);
+    QString dir = at.isDir() ? at.absoluteFilePath() : at.absolutePath();
+    while (!QFileInfo::exists(dir)) {
+        const QString up = QFileInfo(dir).absolutePath();
+        if (up == dir) {
+            break;
+        }
+        dir = up;
+    }
+    const QStorageInfo storage(dir);
+    if (!storage.isValid() || !storage.isReady()) {
+        return -1;
+    }
+    return storage.bytesAvailable();
+}
+
+int percent(qint64 doneBytes, qint64 sizeBytes)
+{
+    if (sizeBytes <= 0) {
+        return 0;
+    }
+    if (doneBytes >= sizeBytes) {
+        return 100;
+    }
+    // done * 100 stays in a qint64 up to 92 PB.
+    return static_cast<int>(std::min<qint64>(99, std::max<qint64>(0, doneBytes) * 100 / sizeBytes));
+}
+
+EtaWords etaWords(qint64 seconds)
+{
+    EtaWords words;
+    if (seconds <= 45) {
+        return words;
+    }
+    const qint64 minutes = (seconds + 30) / 60;
+    if (minutes < 60) {
+        words.kind = EtaWords::Kind::Minutes;
+        words.minutes = std::max<qint64>(1, minutes);
+    } else if (minutes < 24 * 60) {
+        words.kind = EtaWords::Kind::HoursMinutes;
+        words.hours = minutes / 60;
+        words.minutes = minutes % 60;
+    } else {
+        words.kind = EtaWords::Kind::MoreThanDay;
+    }
+    return words;
+}
+
+qint64 etaSeconds(qint64 sizeBytes, qint64 doneBytes, double bytesPerSecond, qint64 elapsedSeconds)
+{
+    if (elapsedSeconds < etaAfterSeconds || bytesPerSecond <= 0.0) {
+        return -1;
+    }
+    return static_cast<qint64>(
+        std::ceil(static_cast<double>(std::max<qint64>(0, sizeBytes - doneBytes)) / bytesPerSecond));
+}
+
+double RateMeter::sample(qint64 bytesThisSecond)
+{
+    const double bytes = static_cast<double>(bytesThisSecond);
+    speed = speed < 0.0 ? bytes : rateAlpha * bytes + (1.0 - rateAlpha) * speed;
+    return speed;
+}
+
+double RateMeter::rate() const
+{
+    return std::max(0.0, speed);
+}
+
+qint64 noticeShownAtMs(qint64 textAtMs, qint64 beginAtMs)
+{
+    if (beginAtMs >= 0 && beginAtMs <= textAtMs + noticeHoldMs) {
+        return -1;
+    }
+    return textAtMs + noticeHoldMs;
+}
+
+void NackWindow::progress(qint64 atMs)
+{
+    windowStartMs = atMs;
+    sent.clear();
+}
+
+bool NackWindow::request(qint64 atMs)
+{
+    while (!sent.empty() && (sent.front() < windowStartMs || sent.front() <= atMs - nackWindowMs)) {
+        sent.pop_front();
+    }
+    if (static_cast<int>(sent.size()) >= nackRequests) {
+        return false;
+    }
+    sent.push_back(atMs);
+    return true;
+}
+
+QByteArray noticeHash(const QString& noticeText)
+{
+    return QCryptographicHash::hash(noticeText.toUtf8(), QCryptographicHash::Sha256)
+        .left(noticeHashBytes);
+}
+
+QByteArray beginV2(const QByteArray& msgId, const QString& name, qint64 sizeBytes,
+                   const QByteArray& fileSha256, const QByteArray& noticeHashBytesIn, quint32 flags)
+{
+    QByteArray out(beginV2Length, '\0');
+    std::copy(std::begin(magic), std::end(magic), out.begin());
+    out[6] = static_cast<char>(versionV2);
+    out[7] = static_cast<char>(pktBegin);
+    out.replace(8, 32, fitted(msgId, 32));
+    putU32(out, 40, flags);
+    out.replace(44, nameField, fitted(name.toUtf8(), nameField));
+    putU64(out, 299, static_cast<quint64>(sizeBytes));
+    putU32(out, 307, static_cast<quint32>(chunkPayload));
+    putU32(out, 311, static_cast<quint32>(chunks(sizeBytes)));
+    out.replace(315, 32, fitted(fileSha256, 32));
+    out.replace(347, noticeHashBytes, fitted(noticeHashBytesIn, noticeHashBytes));
+    return out;
+}
+
+BeginV2 parseBeginV2(const QByteArray& data)
+{
+    BeginV2 begin;
+    if (data.size() < beginV2Length || !data.startsWith(QByteArray(magic, sizeof(magic)))
+        || static_cast<quint8>(data.at(6)) != versionV2
+        || static_cast<quint8>(data.at(7)) != pktBegin) {
+        return begin;
+    }
+    const quint64 size = readU64(data, 299);
+    const quint32 payload = readU32(data, 307);
+    const quint32 count = readU32(data, 311);
+    if (size == 0 || size > static_cast<quint64>(capBytes)
+        || payload != static_cast<quint32>(chunkPayload)
+        || static_cast<qint64>(count) != chunks(static_cast<qint64>(size))) {
+        return begin;
+    }
+    const QByteArray nameBytes = data.mid(44, nameField);
+    const int end = nameBytes.indexOf('\0');
+    begin.valid = true;
+    begin.msgId = data.mid(8, 32);
+    begin.flags = readU32(data, 40);
+    begin.name = QString::fromUtf8(end < 0 ? nameBytes : nameBytes.left(end));
+    begin.sizeBytes = static_cast<qint64>(size);
+    begin.chunks = static_cast<qint64>(count);
+    begin.fileSha256 = data.mid(315, 32);
+    begin.noticeHash = data.mid(347, noticeHashBytes);
+    return begin;
+}
+
+bool cancelledByTheirLimit(qint64 sizeBytes, bool accepted, qint64 positionBytes, qint64 offeredAtMs,
+                           qint64 nowMs)
+{
+    return sizeBytes >= earlierAndroidRefusesFrom && !accepted && positionBytes <= 0
+           && offeredAtMs > 0 && nowMs >= offeredAtMs && nowMs - offeredAtMs <= theirLimitCancelMs;
+}
+
+bool longSendAsks(qint64 largestBytes)
+{
+    return largestBytes > longSendAskBytes;
+}
+
+qint64 longSendSeconds(qint64 sizeBytes, int members, bool relayed)
+{
+    const qint64 size = std::max<qint64>(0, sizeBytes);
+    qint64 seconds = ceilDiv(size * std::max(1, members), UploadPace::bytesPerSecond);
+    if (relayed) {
+        seconds = std::max(seconds, ceilDiv(size, UploadPace::relayedBytesPerSecond));
+    }
+    return seconds;
+}
+
+} // namespace LargeFiles
+} // namespace Air

@@ -667,6 +667,30 @@ void Widget::init()
     connect(coreFile, &CoreFile::fileTransferRemotePausedUnpaused, this, &Widget::dispatchFileWithBool, Qt::QueuedConnection);
     connect(coreFile, &CoreFile::fileTransferBrokenUnbroken, this, &Widget::dispatchFileWithBool, Qt::QueuedConnection);
     connect(coreFile, &CoreFile::fileSendFailed, this, &Widget::dispatchFileSendFailed, Qt::QueuedConnection);
+    // KHANDAQ (task 14): a file over the cap, an earlier Khandaq of the person, no room, a failed
+    // write: said instead of nothing.
+    connect(coreFile, &CoreFile::fileOverLimit, this,
+            [this](uint32_t friendId, qint64 bytes) {
+                tellAboutFile(friendId,
+                              AirStrings::fileIncomingOverLimitText(bytes, Translator::locale()));
+            },
+            Qt::QueuedConnection);
+    connect(coreFile, &CoreFile::fileOverTheirLimit, this,
+            [this](uint32_t friendId) {
+                tellAboutFile(friendId, AirStrings::fileTheirLimitText(Translator::locale()));
+            },
+            Qt::QueuedConnection);
+    connect(coreFile, &CoreFile::fileNoRoom, this,
+            [this](uint32_t friendId, const QString& fileName, qint64 neededBytes, qint64 freeBytes) {
+                tellAboutFile(friendId, AirStrings::fileNoSpaceText(fileName, neededBytes, freeBytes,
+                                                                     Translator::locale()));
+            },
+            Qt::QueuedConnection);
+    connect(coreFile, &CoreFile::fileWriteFailed, this,
+            [this](uint32_t friendId) {
+                tellAboutFile(friendId, AirStrings::text(AirStrings::Text::FileNotWritable));
+            },
+            Qt::QueuedConnection);
     // NOTE: We intentionally do not connect the fileUploadFinished and fileDownloadFinished signals
     // because they are duplicates of fileTransferFinished NOTE: We don't hook up the
     // fileNameChanged signal since it is only emitted before a fileReceiveRequest. We get the
@@ -2000,6 +2024,13 @@ void Widget::dispatchFileSendFailed(uint32_t friendId, const QString& fileName)
 
     chatForm.value()->addSystemInfoMessage(QDateTime::currentDateTime(),
                                            SystemMessageType::fileSendFailed, {fileName});
+}
+
+void Widget::tellAboutFile(uint32_t friendId, const QString& words)
+{
+    const auto chatForm = chatForms.find(friendList->id2Key(friendId));
+    AirToast::post(chatForm == chatForms.end() ? static_cast<QWidget*>(this) : chatForm.value(),
+                   words);
 }
 
 void Widget::onRejectCall(uint32_t friendId)
@@ -4514,7 +4545,7 @@ void Widget::onGroupFileReceived(int groupnumber, const ToxPk& sender, const QSt
     // KHANDAQ (audit 2026-08-20): bound what one group may write to the user's disk unattended.
     //
     // Every file any member of a group sends lands in the download folder immediately, with no
-    // prompt and, until now, no limit — up to KHANDAQ_MAX_FILE_TRANSFER_BYTES (200 MB) per file, as
+    // prompt and, until now, no limit — up to KHANDAQ_V1_FILE_TRANSFER_BYTES (200 MB) per file, as
     // often as the sender likes, from anyone at all in a public group. Android and iOS both gate
     // this on the user's attachment-download setting; desktop has no such setting, so a per-group
     // per-run ceiling is the smallest thing that turns "unbounded" into "bounded".

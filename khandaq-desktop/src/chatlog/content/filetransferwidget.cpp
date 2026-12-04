@@ -24,6 +24,8 @@
 #include "src/core/khandaqlimits.h"
 #include "src/model/air/airalbum.h"
 #include "src/model/air/airfilesteps.h"
+#include "src/model/air/airlargefiles.h"
+#include "src/model/air/airmedia.h"
 #include "src/model/air/airpreferences.h"
 #include "src/model/air/airvideoframe.h"
 #include "src/model/air/airvoicedecoder.h"
@@ -1648,10 +1650,14 @@ void FileTransferWidget::sendAgain()
     // KHANDAQ (task 14): a file grown over the limit since it went is refused here as on its first
     // send, with its name, its size and the limit; it was offered again, past every check. In a
     // group it was refused later, as if the group were not connected.
-    if (static_cast<quint64>(info.size()) > KHANDAQ_MAX_FILE_TRANSFER_BYTES) {
+    // A group takes 200 MB until v2 goes (docs/LARGE-FILES.md section 3).
+    const qint64 cap = group ? Air::LargeFiles::groupSendCapBytes : Air::LargeFiles::capBytes;
+    if (info.size() > cap) {
         AirDialog::notice(this, AirStrings::text(Text::FileNotSentTitle),
-                          AirStrings::fileTooLargeText(fileInfo.fileName, info.size(),
-                                                       Translator::locale()));
+                          AirStrings::fileTooLargeText(
+                              fileInfo.fileName, info.size(),
+                              group ? Air::groupFileLimitShownBytes : Air::fileLimitShownBytes,
+                              Translator::locale()));
         return;
     }
     if (group) {

@@ -639,6 +639,9 @@ const Source sources[] = {
     {Text::FileUnreadable, QT_TRANSLATE_NOOP3("Air", "%1 could not be read. Check that the file is still there and can be opened.", "why a file was not sent: %1 the file name")},
     {Text::FileNotWritable, QT_TRANSLATE_NOOP3("Air", "This folder cannot be written to. Choose another one.", "why a received file could not be saved")},
     {Text::FileGroupNotConnected, QT_TRANSLATE_NOOP3("Air", "The group is not connected right now. Try again once it is.", "why a file was not sent to a group")},
+    {Text::FileNoSpace, QT_TRANSLATE_NOOP3("Air", "Not enough space: %1 needs %2, %3 free.", "why a file was not taken or saved: %1 the file name, %2 the space it needs, %3 the space free; sizes such as 2.25 GB")},
+    {Text::FileTheirLimit, QT_TRANSLATE_NOOP3("Air", "Their Khandaq takes files up to %1.", "toast when an earlier Khandaq of the person refused a file of ours at once for its size; %1 is a size such as 200 MB")},
+    {Text::FileIncomingOverLimit, QT_TRANSLATE_NOOP3("Air", "A file of %1 did not come in: the limit is %2", "toast when a file the person offered was refused for its size: %1 its size, %2 the limit; sizes such as 2 GB")},
     {Text::FilesSendTitle, QT_TRANSLATE_N_NOOP3("Air", "Send %n file(s)?", "dialog before files go: the title; the files are listed under it, then Cancel and Send"), true},
     {Text::FilesSendMore, QT_TRANSLATE_N_NOOP3("Air", "%n more file(s)", "dialog before files go: under the files listed, how many more go with them"), true},
     {Text::FilesAddMore, QT_TRANSLATE_NOOP3("Air", "Add more", "dialog before files go: the button between Cancel and Send that opens the system dialog again; the files chosen there join the list")},
@@ -2568,15 +2571,35 @@ QString callEntryText(const Air::CallEntry& entry)
 
 QString groupFileLimitText(const QLocale& locale)
 {
-    return text(Text::GroupFileLimit).arg(byteSizeText(Air::fileLimitShownBytes, locale));
+    return text(Text::GroupFileLimit).arg(byteSizeText(Air::groupFileLimitShownBytes, locale));
 }
 
-QString fileTooLargeText(const QString& fileName, qint64 bytes, const QLocale& locale)
+QString fileTooLargeText(const QString& fileName, qint64 bytes, qint64 limitBytes,
+                         const QLocale& locale)
 {
     // One arg() of three: a name with "%2" in it stays a name.
     return text(Text::FileTooLarge)
-        .arg(Names::isolate(fileName), byteSizeText(bytes, locale),
-             byteSizeText(Air::fileLimitShownBytes, locale));
+        .arg(Names::isolate(fileName), byteSizeText(bytes, locale), byteSizeText(limitBytes, locale));
+}
+
+QString fileNoSpaceText(const QString& fileName, qint64 neededBytes, qint64 freeBytes,
+                        const QLocale& locale)
+{
+    return text(Text::FileNoSpace)
+        .arg(Names::isolate(fileName), byteSizeText(neededBytes, locale),
+             byteSizeText(qMax(qint64{0}, freeBytes), locale));
+}
+
+QString fileTheirLimitText(const QLocale& locale)
+{
+    return text(Text::FileTheirLimit)
+        .arg(byteSizeText(Air::shownLimitBytes(KHANDAQ_V1_FILE_TRANSFER_BYTES), locale));
+}
+
+QString fileIncomingOverLimitText(qint64 bytes, const QLocale& locale)
+{
+    return text(Text::FileIncomingOverLimit)
+        .arg(byteSizeText(bytes, locale), byteSizeText(Air::fileLimitShownBytes, locale));
 }
 
 QString soundSetName(const QString& id)

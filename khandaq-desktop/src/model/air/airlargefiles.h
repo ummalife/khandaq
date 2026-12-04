@@ -1,0 +1,225 @@
+/*
+    Copyright © 2026 by The Khandaq Project
+
+    This file is part of Khandaq, a Qt-based graphical interface for Tox.
+
+    Khandaq is libre software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Khandaq is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+#pragma once
+
+#include "src/core/khandaqlimits.h"
+
+#include <QByteArray>
+#include <QString>
+#include <QtGlobal>
+
+#include <deque>
+
+/**
+ * KHANDAQ (task 14): the numbers of docs/LARGE-FILES.md, as tools/large-files says them in
+ * large_file_vectors.json, which airlargefiles_test runs: the verdict of a size, the chunks of a
+ * group file, the room a file needs, the percent, the speed and the time left with their words, the
+ * rule of the notice for old members, the window of the requests for missing chunks, the v2 BEGIN
+ * and the question before a long send. Android has the same in LargeFileRules.java.
+ */
+namespace Air {
+namespace LargeFiles {
+
+/** The cap of a file, to a person and in a group (section 2): 2 GiB. */
+constexpr qint64 capBytes = static_cast<qint64>(KHANDAQ_MAX_FILE_TRANSFER_BYTES);
+/** The most a group file of v1 weighs, which every client takes: 200 MiB. */
+constexpr qint64 v1GroupCapBytes = static_cast<qint64>(KHANDAQ_V1_FILE_TRANSFER_BYTES);
+/** The payload of a chunk of a group file, of v1 and v2. */
+constexpr qint64 chunkPayload = 36952;
+static_assert(chunkPayload == static_cast<qint64>(NGC_CHUNK_PAYLOAD_MAX),
+              "a chunk of the contract is the largest a packet of toxcore carries");
+
+/**
+ * Section 3: receiving and sending v2 ship in one release, and a member takes v2 only once every
+ * client does. Until the last commit of the series this build sends no group file over 200 MiB: a
+ * constant of the build, not a setting, as LargeFileRules.GROUP_V2_SEND on Android.
+ */
+constexpr bool groupV2Send = false;
+
+/** The largest group file a build sends: the cap with v2 sending on, the v1 cap with it off. */
+constexpr qint64 groupSendCap(bool v2Send)
+{
+    return v2Send ? capBytes : v1GroupCapBytes;
+}
+
+/** The largest group file this build sends. */
+constexpr qint64 groupSendCapBytes = groupSendCap(groupV2Send);
+
+constexpr qint64 noticeHoldMs = 10000;
+constexpr int nackRequests = 24;
+constexpr qint64 nackWindowMs = 10 * 60 * 1000;
+constexpr int nackIndices = 256;
+constexpr double rateAlpha = 0.3;
+constexpr qint64 etaAfterSeconds = 3;
+constexpr qint64 spaceMarginMinBytes = 100000000;
+constexpr qint64 longSendAskBytes = 500000000;
+
+constexpr quint8 versionV1 = 0x01;
+constexpr quint8 versionV2 = 0x02;
+constexpr int nameField = 255;
+constexpr int noticeHashBytes = 8;
+/** A v2 BEGIN: the 319 bytes of a v1 BEGIN, the SHA-256 of the file and the notice's hash. */
+constexpr int beginV2Length = 6 + 1 + 1 + 32 + 4 + nameField + 8 + 4 + 4 + 32 + noticeHashBytes;
+
+/** What becomes of a file of a size, to a person or to a group (vectors verdicts). */
+enum class Verdict
+{
+    Empty,
+    TooLarge,
+    /** To a person: it goes. */
+    Send,
+    /** To a group, as every client takes it. */
+    V1,
+    /** To a group, as the v2 offer with the notice for old members. */
+    V2,
+};
+
+Verdict personVerdict(qint64 sizeBytes);
+Verdict groupVerdict(qint64 sizeBytes);
+
+/** The chunks of a group file: 58,116 for 2 GiB. */
+qint64 chunks(qint64 sizeBytes);
+
+/** The free space a file needs before it is accepted or copied: its size and max(5 %, 100 MB). */
+qint64 freeSpaceNeeded(qint64 sizeBytes);
+/** Whether freeBytes (-1: not known) leaves room for a file of sizeBytes: an unknown room does. */
+bool hasRoom(qint64 sizeBytes, qint64 freeBytes);
+/** The bytes free where path is, or on the volume of its nearest folder that is there; -1 unknown. */
+qint64 freeBytesAt(const QString& path);
+
+/** Percent done: the floor, and never 100 before the last byte. */
+int percent(qint64 doneBytes, qint64 sizeBytes);
+
+/** The words of a time left (vectors etaWords); hours and minutes fill them. */
+struct EtaWords
+{
+    enum class Kind
+    {
+        LessThanMinute,
+        Minutes,
+        HoursMinutes,
+        MoreThanDay,
+    };
+    Kind kind = Kind::LessThanMinute;
+    qint64 hours = 0;
+    qint64 minutes = 0;
+};
+
+/** 45 s or less: less than a minute; otherwise whole minutes, rounded half up. */
+EtaWords etaWords(qint64 seconds);
+
+/** Seconds left, or -1 while there are none to show: the first 3 s of a pass, and a speed of 0. */
+qint64 etaSeconds(qint64 sizeBytes, qint64 doneBytes, double bytesPerSecond, qint64 elapsedSeconds);
+
+/**
+ * The speed of a transfer: an exponential average of samples a second apart, the first taken as it
+ * is; a second with nothing is a sample of 0. One meter a pass: a resume starts a new one.
+ */
+class RateMeter
+{
+public:
+    /** The speed after the bytes of one more second. */
+    double sample(qint64 bytesThisSecond);
+    /** The speed so far, 0 before the first sample. */
+    double rate() const;
+
+private:
+    double speed = -1.0;
+};
+
+/**
+ * When a group text whose hash a v2 BEGIN named is shown: -1 when it is hidden (its BEGIN came
+ * before it, or within 10 s after it), otherwise 10 s after it came. beginAtMs is -1 while no
+ * BEGIN came.
+ */
+qint64 noticeShownAtMs(qint64 textAtMs, qint64 beginAtMs);
+
+/**
+ * The REQUESTs one receiver sends for one file: at most 24 in a window of 10 minutes that starts
+ * again at each progress, a missing chunk that came.
+ */
+class NackWindow
+{
+public:
+    void progress(qint64 atMs);
+    /** Whether a REQUEST may go now; one that may is counted. */
+    bool request(qint64 atMs);
+
+private:
+    std::deque<qint64> sent;
+    qint64 windowStartMs = 0;
+};
+
+/** The first 8 bytes of SHA-256 over the UTF-8 bytes of the notice, exactly as it is sent. */
+QByteArray noticeHash(const QString& noticeText);
+
+/**
+ * A v2 BEGIN (02 12): the layout of v1 with the hash of the whole file and the hash of the notice
+ * after it. The name is cut at 255 bytes, as v1 cuts it.
+ */
+QByteArray beginV2(const QByteArray& msgId, const QString& name, qint64 sizeBytes,
+                   const QByteArray& fileSha256, const QByteArray& noticeHash, quint32 flags);
+
+/** A v2 BEGIN as it came; valid is false for a packet that is not one or that the rules refuse. */
+struct BeginV2
+{
+    bool valid = false;
+    QByteArray msgId;
+    quint32 flags = 0;
+    QString name;
+    qint64 sizeBytes = 0;
+    qint64 chunks = 0;
+    QByteArray fileSha256;
+    QByteArray noticeHash;
+};
+
+/**
+ * A v2 BEGIN read: not valid for a size of 0 or over the cap, or a chunk payload or a number of
+ * chunks that does not match its size. Bits of the flags not known are ignored.
+ */
+BeginV2 parseBeginV2(const QByteArray& data);
+
+/**
+ * Section 8: an earlier Android refuses a file of a person from 200 MiB on, at its offer (its
+ * incoming cap was >=), and a cancel of ours within theirLimitCancelMs of the offer is that refusal.
+ */
+constexpr qint64 earlierAndroidRefusesFrom = v1GroupCapBytes;
+constexpr qint64 theirLimitCancelMs = 10000;
+
+/**
+ * Whether the person's cancel of our file is their Khandaq refusing its size: a file an earlier
+ * Android does not take, not accepted, no byte gone, cancelled within 10 s of its offer. A later
+ * cancel, or one after a byte, is the person's own. offeredAtMs is -1 when not known.
+ */
+bool cancelledByTheirLimit(qint64 sizeBytes, bool accepted, qint64 positionBytes, qint64 offeredAtMs,
+                           qint64 nowMs);
+
+/** Whether a send to a group whose largest file is largestBytes asks first (section 3). */
+bool longSendAsks(qint64 largestBytes);
+
+/**
+ * The seconds a send to a group of sizeBytes in all takes at the pace of the sender (UploadPace):
+ * its packets once a member, to members (at least 1), and once over the relays when one of them is
+ * reached over a relay. An estimate: the members and the relays change while it goes.
+ */
+qint64 longSendSeconds(qint64 sizeBytes, int members, bool relayed);
+
+} // namespace LargeFiles
+} // namespace Air

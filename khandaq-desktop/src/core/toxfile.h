@@ -134,6 +134,12 @@ struct ToxFile
     /** KHANDAQ (0.2.57): of a file of the person, what tells the file it goes to (Stamp). */
     Stamp stamp;
     /**
+     * KHANDAQ (task 14): of ours, when toxcore last took its offer, in ms since the epoch; -1
+     * before. A cancel within 10 s of it, before a byte, is an earlier Android refusing its size
+     * (Air::LargeFiles::cancelledByTheirLimit).
+     */
+    qint64 offeredAtMs = -1;
+    /**
      * KHANDAQ (28.11.2026): the head of the reply the file was sent as (Air::FileReply), which its
      * entry draws as a quote over it; empty for a file sent as no reply. Ours carries it from the
      * send on and goes with it each time the file is offered (packet 191); one of the person or of a

@@ -1209,7 +1209,12 @@ void TestFileTransferWidget::aFileGrownOverTheLimitIsNotSentAgain()
     QVERIFY(card->offeredActions().contains(Air::FileAction::SendAgain));
 
     // A group file of ours that failed: it does not go to the window either, which refused it as if
-    // the group were not connected.
+    // the group were not connected. KHANDAQ (task 14): a group takes 200 MB while v2 sending is off,
+    // so one of 300 MB, which a person takes, stays too.
+    {
+        QFile grown(path);
+        QVERIFY(grown.resize(300000000));
+    }
     ToxFile groupFile(9, 0, QStringLiteral("backup.zip"), path, 52000, ToxFile::SENDING);
     groupFile.status = ToxFile::BROKEN;
     groupFile.resumeFileId = QByteArray(32, '\x07');

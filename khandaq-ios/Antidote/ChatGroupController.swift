@@ -37,6 +37,10 @@ class ChatGroupController: PortraitChatController {
     weak var submanagerChats: OCTSubmanagerChats!
 
     var messages: Results<OCTMessageAbstract>
+    /// KHANDAQ (TF 143033): where the rows' messages are found again by id (drawnEntry(of:), pickedEntries()).
+    override var logMessages: Results<OCTMessageAbstract>? {
+        return messages
+    }
     /// KHANDAQ (media albums): the albums of the feed (refreshAlbumLog), the check of the moment one turns quiet, and the
     /// rows of albums the feed had when last read (nil before the first reading).
     var albumLog = MediaAlbumLog.empty
@@ -1185,6 +1189,14 @@ extension ChatGroupController: UITableViewDataSource {
         guard let entry = messageEntryIfPresent(atDisplayIndex: indexPath.row) else {
             return rowGoneFromTheSource(of: tableView)
         }
+        let cell = entryCell(entry, at: indexPath, in: tableView)
+        // KHANDAQ (TF 143033): an action on the row finds its message again by this id (drawnEntry(of:)).
+        noteDrawn(cell, as: entry.message.uniqueIdentifier)
+        return cell
+    }
+
+    private func entryCell(_ entry: (message: OCTMessageAbstract, storageIndex: Int), at indexPath: IndexPath,
+                           in tableView: UITableView) -> UITableViewCell {
         let message = entry.message
         let dateText = timeFormatter.string(from: message.date() as Date)
         let highlight = messageSearchQuery.isEmpty ? nil : messageSearchQuery
@@ -1634,6 +1646,7 @@ extension ChatGroupController: UITableViewDelegate {
         // KHANDAQ (#15): the table is vertically flipped to put newest at the bottom; flip each cell
         // back so its content is upright.
         cell.transform = tableView.transform
+        markIfPicked(cell, at: indexPath, in: tableView)
         guard let entry = messageEntryIfPresent(atDisplayIndex: indexPath.row) else {
             return
         }
@@ -1643,10 +1656,16 @@ extension ChatGroupController: UITableViewDelegate {
 
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         if tableView.isEditing {
+            // KHANDAQ (TF 143033): Delete and Copy act on the messages picked, not on the rows marked.
+            pickRow(at: indexPath, of: tableView)
             return
         }
 
         tableView.deselectRow(at: indexPath, animated: true)
+    }
+
+    func tableView(_ tableView: UITableView, didDeselectRowAt indexPath: IndexPath) {
+        unpickRow(at: indexPath, of: tableView)
     }
 
     func tableView(_ tableView: UITableView, shouldShowMenuForRowAt indexPath: IndexPath) -> Bool {

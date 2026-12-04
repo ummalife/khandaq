@@ -259,14 +259,14 @@ enum ChatMessageCopy: Equatable {
         return ChatMessageLinks.link(in: words, pressed: pressed)
     }
 
-    /// Puts it on the general pasteboard; a photo that no longer opens puts nothing.
-    func copyToPasteboard() {
+    /// Puts it on `pasteboard`, the general one unless a screen gives its own; a photo that no longer opens puts nothing.
+    func copyToPasteboard(_ pasteboard: UIPasteboard = .general) {
         switch self {
             case .text(let words):
-                UIPasteboard.general.string = words
+                pasteboard.string = words
             case .photo(let path):
                 if let image = UIImage(contentsOfFile: path) {
-                    UIPasteboard.general.image = image
+                    pasteboard.image = image
                 }
             case .nothing:
                 break

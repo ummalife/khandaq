@@ -60,6 +60,10 @@ class ChatPrivateController: PortraitChatController {
     fileprivate weak var submanagerGroups: OCTSubmanagerGroups?
 
     fileprivate let messages: Results<OCTMessageAbstract>
+    /// KHANDAQ (TF 143033): where the rows' messages are found again by id (drawnEntry(of:), pickedEntries()).
+    override var logMessages: Results<OCTMessageAbstract>? {
+        return messages
+    }
     /// KHANDAQ (inbox #10, 27.11): a reply to a message deleted here says so.
     fileprivate lazy var deletedReplyTargets = ChatDeletedReplyTargets(chat: chat, submanagerChats: submanagerChats)
     fileprivate var messagesToken: RLMNotificationToken?
@@ -904,30 +908,33 @@ extension ChatPrivateController {
     }
 
     @objc func editMessagesDeleteButtonPressed(_ barButtonItem: UIBarButtonItem) {
-        guard let selectedRows = tableView?.indexPathsForSelectedRows else {
+        // KHANDAQ (TF 143033): the messages picked that are still here, wherever their rows are now (pickedEntries()).
+        // They were read at the rows marked (audit #3: through the display→storage translation), and a change of the
+        // messages the table had not heard of yet moved the rows under the marks.
+        let entries = pickedEntries()
+        guard !entries.isEmpty else {
             return
         }
 
-        // KHANDAQ (audit #3): $0.row is a DISPLAY index; when a message-search filter is active it
-        // differs from the storage index, so map through the display→storage translation (as the group
-        // controller does) — otherwise «Удалить у всех»/forward would target an unrelated message.
         // KHANDAQ (media albums, DESIGN-media-albums.md 5.3): an album picked goes whole.
-        let toRemove = picked(at: selectedRows).flatMap { $0.rows }
+        let toRemove = picked(entries).flatMap { $0.rows }
         let hasOwn = toRemove.contains { $0.isOutgoing() }
+        // KHANDAQ (TF 143033): those retracted while the question was open are left alone (audit #11).
+        let stillHere = { toRemove.filter { !$0.isInvalidated } }
 
         // KHANDAQ (#205): scope choice for the multi-select delete (mirrors the single-message path).
-        showDeleteScopeConfirmation(messagesCount: selectedRows.count,
+        showDeleteScopeConfirmation(messagesCount: entries.count,
                                     canDeleteForEveryone: hasOwn,
                                     barButtonItem: barButtonItem,
                                     sourceView: nil,
                                     deleteForMe: { [unowned self] in
             self.toggleTableViewEditing(false, animated: true)
-            self.submanagerChats.removeMessages(toRemove)
+            self.submanagerChats.removeMessages(stillHere())
         }, deleteForEveryone: { [unowned self] in
             self.toggleTableViewEditing(false, animated: true)
             // Own messages are retracted on the peer (KQ delete packet); incoming ones fall back to
             // plain local removal inside deleteMessageForBoth.
-            for message in toRemove {
+            for message in stillHere() {
                 self.submanagerChats.deleteMessage(forBoth: message)
             }
         })
@@ -935,13 +942,13 @@ extension ChatPrivateController {
 
     // KHANDAQ (#G3): forward every selected message into one chosen chat (chronological order).
     @objc func editMessagesForwardButtonPressed(_ barButtonItem: UIBarButtonItem) {
-        guard let selectedRows = tableView?.indexPathsForSelectedRows, !selectedRows.isEmpty else {
+        // KHANDAQ (TF 143033): the messages picked that are still here, in the order of the rows (see the delete path).
+        let entries = pickedEntries().sorted { $0.storageIndex < $1.storageIndex }
+        guard !entries.isEmpty else {
             return
         }
-        // KHANDAQ (audit #3): display→storage translation (see delete path) so forward sends the
-        // actually-selected messages even while a search filter is active.
         // KHANDAQ (media albums, DESIGN-media-albums.md 5.2): an album picked goes whole, as a new album.
-        let ordered = picked(at: selectedRows.sorted { $0.row < $1.row })
+        let ordered = picked(entries)
         let source: UIView = editMessagesToolbar ?? view
         toggleTableViewEditing(false, animated: true)
         MessageForwarder.presentForwardPicker(forPicked: ordered, from: self, sourceView: source)
@@ -1177,19 +1184,19 @@ extension ChatPrivateController {
         return true
     }
 
-    /// What the entries picked at `rows` stand for: a message, or an album whole.
-    func picked(at rows: [IndexPath]) -> [MessageForwarder.Picked] {
-        return rows.map { indexPath in
-            album(atDisplayIndex: indexPath.row).map { .album($0) } ?? .message(messageEntry(atDisplayIndex: indexPath.row).message)
+    /// What the entries picked stand for: a message, or an album whole.
+    func picked(_ entries: [(message: OCTMessageAbstract, storageIndex: Int)]) -> [MessageForwarder.Picked] {
+        return entries.map { entry in
+            album(anchoredAt: entry.message).map { .album($0) } ?? .message(entry.message)
         }
     }
 
-    /// The album the cell at `indexPath` draws; nil for any other entry.
-    fileprivate func album(atDisplayIndex row: Int) -> MediaAlbumLog.Album? {
+    /// The album whose entry `message` stands at, as the log draws it; nil for any other entry.
+    fileprivate func album(anchoredAt message: OCTMessageAbstract) -> MediaAlbumLog.Album? {
         guard messageSearchQuery.isEmpty else {
             return nil
         }
-        return albumLog.album(anchoredAt: messageEntry(atDisplayIndex: row).message)
+        return albumLog.album(anchoredAt: message)
     }
 }
 
@@ -1365,6 +1372,8 @@ extension ChatPrivateController: UITableViewDataSource {
         cell.replySwipeDelegate = self
         cell.setupWithTheme(theme, model: model)
         cell.transform = tableView.transform;
+        // KHANDAQ (TF 143033): an action on the row finds its message again by this id (drawnEntry(of:)).
+        noteDrawn(cell, as: message.uniqueIdentifier)
 
         return cell
     }
@@ -1643,6 +1652,7 @@ extension ChatPrivateController: UITableViewDelegate {
         if indexPath.row == 0 {
             toggleNewMessageView(show: false)
         }
+        markIfPicked(cell, at: indexPath, in: tableView)
 
         // KHANDAQ (redesign stage 2): a message that just arrived or just left the tray rises into place.
         guard let entry = messageEntryIfPresent(atDisplayIndex: indexPath.row) else {
@@ -1651,6 +1661,15 @@ extension ChatPrivateController: UITableViewDelegate {
         arrivals.show(cell, in: tableView, flipped: true, id: entry.message.uniqueIdentifier)
 
         maybeLoadImageForCellAtPath(cell, indexPath: indexPath)
+    }
+
+    /// KHANDAQ (TF 143033): Delete and Forward act on the messages picked, not on the rows marked.
+    func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        pickRow(at: indexPath, of: tableView)
+    }
+
+    func tableView(_ tableView: UITableView, didDeselectRowAt indexPath: IndexPath) {
+        unpickRow(at: indexPath, of: tableView)
     }
 
     func tableView(_ tableView: UITableView, shouldShowMenuForRowAt indexPath: IndexPath) -> Bool {
@@ -1780,22 +1799,21 @@ extension ChatPrivateController: UIScrollViewDelegate {
 
 extension ChatPrivateController: ChatMovableDateCellDelegate {
     func chatMovableDateCellCopyPressed(_ cell: ChatMovableDateCell) {
-        guard let indexPath = tableView?.indexPath(for: cell) else {
+        // KHANDAQ (TF 143033): the message the row was drawn with, found again by its id; nothing once it is gone.
+        guard let entry = drawnEntry(of: cell) else {
             return
         }
 
-        let entry = messageEntry(atDisplayIndex: indexPath.row)
         // KHANDAQ (#38, #154): the visible body of a text, the caption of a media bubble, else the photo
         // (ChatMessageCopy).
-        copiedContent(of: entry.message, storageIndex: entry.storageIndex).copyToPasteboard()
+        copiedContent(of: entry.message, storageIndex: entry.storageIndex).copyToPasteboard(menuPasteboard)
     }
 
     func chatMovableDateCellDeletePressed(_ cell: ChatMovableDateCell) {
-        guard let indexPath = tableView?.indexPath(for: cell) else {
+        // KHANDAQ (TF 143033): the message the row was drawn with, found again by its id; nothing once it is gone.
+        guard let message = drawnEntry(of: cell)?.message else {
             return
         }
-
-        let message = messageEntry(atDisplayIndex: indexPath.row).message
 
         // KHANDAQ (#205): let the user pick the scope. Own message → «у меня»/«у всех»; an incoming
         // message can only be removed locally so we skip straight to a single «Удалить».
@@ -1817,21 +1835,24 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
     }
 
     func chatMovableDateCellMorePressed(_ cell: ChatMovableDateCell) {
+        // KHANDAQ (TF 143033): nothing for a message gone meanwhile.
+        guard let tableView = tableView, drawnEntry(of: cell) != nil else {
+            return
+        }
         toggleTableViewEditing(true, animated: true)
 
         // "Select" starts with the message it was picked on already checked.
-        if let indexPath = tableView?.indexPath(for: cell) {
-            tableView?.selectRow(at: indexPath, animated: false, scrollPosition: .none)
-        }
+        pickMessage(drawnBy: cell, in: tableView)
     }
 
     func chatMovableDateCellReplyPressed(_ cell: ChatMovableDateCell) {
-        guard let indexPath = tableView?.indexPath(for: cell) else {
+        // KHANDAQ (TF 143033): the message the row was drawn with, found again by its id; nothing once it is gone.
+        guard let shown = drawnEntry(of: cell)?.message else {
             return
         }
         // KHANDAQ (media albums, DESIGN-media-albums.md 5.1): a reply to an album names its item 0 and quotes the album.
-        let album = cell is ChatAlbumCell ? album(atDisplayIndex: indexPath.row) : nil
-        let message = album?.replyTarget ?? messageEntry(atDisplayIndex: indexPath.row).message
+        let album = cell is ChatAlbumCell ? album(anchoredAt: shown) : nil
+        let message = album?.replyTarget ?? shown
         // KHANDAQ (0.2.56): your friend knows you by your profile name and your key.
         // The reply header travels with the name toxcore announces (docs/NAMES.md §3.5).
         let own = ChatReplyController.OwnAuthor(name: submanagerUser?.userName(), publicKey: submanagerUser?.publicKey) // names: raw
@@ -1843,20 +1864,17 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
     }
 
     func chatMovableDateCellForwardPressed(_ cell: ChatMovableDateCell) {
-        guard let indexPath = tableView?.indexPath(for: cell) else {
+        // KHANDAQ (TF 143033): the message the row was drawn with, found again by its id; nothing once it is gone.
+        guard let message = drawnEntry(of: cell)?.message else {
             return
         }
-        let message = messageEntry(atDisplayIndex: indexPath.row).message
         MessageForwarder.presentForwardPicker(for: message, from: self, sourceView: cell)
     }
 
     // KHANDAQ (#G5): pin the message for this chat and show the tap-to-jump banner atop the chat.
     func chatMovableDateCellPinPressed(_ cell: ChatMovableDateCell) {
-        guard let indexPath = tableView?.indexPath(for: cell) else {
-            return
-        }
-        let message = messageEntry(atDisplayIndex: indexPath.row).message
-        guard let messageId = message.uniqueIdentifier else {
+        // KHANDAQ (TF 143033): the message the row was drawn with, found again by its id; nothing once it is gone.
+        guard let message = drawnEntry(of: cell)?.message, let messageId = message.uniqueIdentifier else {
             return
         }
         ChatPinStore.setPinned(messageId: messageId, forChat: chat.uniqueIdentifier)
@@ -1964,10 +1982,11 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
 
     // KHANDAQ (#208): edit an own text message via an inline editor, then push the change (packet 186).
     func chatMovableDateCellEditPressed(_ cell: ChatMovableDateCell) {
-        guard let indexPath = tableView?.indexPath(for: cell) else {
+        // KHANDAQ (TF 143033): the message the row was drawn with, found again by its id; nothing once it is gone.
+        guard let message = drawnEntry(of: cell)?.message else {
             return
         }
-        presentMessageEditor(for: messageEntry(atDisplayIndex: indexPath.row).message)
+        presentMessageEditor(for: message)
     }
 
     /// The editor of an own text, for the log and for a message waiting in the tray. KHANDAQ (28.11.2026): in the field,
@@ -1984,12 +2003,13 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
 
     // KHANDAQ (#192): quick reaction bar — one tap toggles the own reaction on the message
     func chatMovableDateCellReactPressed(_ cell: ChatMovableDateCell) {
-        guard let indexPath = tableView?.indexPath(for: cell) else {
+        // KHANDAQ (TF 143033): the message the row was drawn with, found again by its id; nothing once it is gone.
+        guard let shown = drawnEntry(of: cell)?.message else {
             return
         }
         // KHANDAQ (media albums, DESIGN-media-albums.md 5.4): an album's reaction anchors on its item 0.
-        let album = cell is ChatAlbumCell ? album(atDisplayIndex: indexPath.row) : nil
-        let message = album?.replyTarget ?? messageEntry(atDisplayIndex: indexPath.row).message
+        let album = cell is ChatAlbumCell ? album(anchoredAt: shown) : nil
+        let message = album?.replyTarget ?? shown
         presentReactionPicker(for: message, sourceView: cell)
     }
 
@@ -2017,11 +2037,12 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
 
 extension ChatPrivateController: ChatReplySwipeDelegate {
     func chatCellCanReply(_ cell: ChatMovableDateCell) -> Bool {
-        guard let tableView = tableView, !tableView.isEditing, let indexPath = tableView.indexPath(for: cell) else {
+        // KHANDAQ (TF 143033): the message the row was drawn with, found again by its id (drawnEntry(of:)).
+        guard let tableView = tableView, !tableView.isEditing, let message = drawnEntry(of: cell)?.message else {
             return false
         }
         // As on Android: a message there is something to quote from (a text or a file), not a call.
-        return MessageReplyHelper.previewText(for: messageEntry(atDisplayIndex: indexPath.row).message) != nil
+        return MessageReplyHelper.previewText(for: message) != nil
     }
 
     func chatCellDidRequestReply(_ cell: ChatMovableDateCell) {
@@ -2162,18 +2183,19 @@ private extension ChatPrivateController {
         // KHANDAQ (beta 8251): the popup is laid out over the whole screen, so with the keyboard up its lower
         // rows (all of them, for a message near the field) stood under the keyboard and could not be reached.
         // The keyboard goes down first, and the popup opens around the message where the log then shows it.
-        let message = messageEntry(atDisplayIndex: indexPath.row).message
-        guard isKeyboardShown, !message.isInvalidated, let messageId = message.uniqueIdentifier else {
+        // KHANDAQ (TF 143033): the message the row was drawn with, found again by its id; nothing once it is gone.
+        guard drawnEntry(of: cell) != nil else {
+            return
+        }
+        guard isKeyboardShown, let messageId = drawnMessageId(of: cell) else {
             presentContextPopup(for: cell, indexPath: indexPath, pressedLink: pressedLink)
             return
         }
         putKeyboardAway { [weak self] in
+            // KHANDAQ (TF 143033): the row that shows the message now, which is still here.
             guard let self = self, self.view.window != nil, let tableView = self.tableView, !tableView.isEditing,
-                  let indexPath = tableView.indexPathsForVisibleRows?.first(where: { indexPath in
-                      let shown = self.messageEntry(atDisplayIndex: indexPath.row).message
-                      return !shown.isInvalidated && shown.uniqueIdentifier == messageId
-                  }),
-                  let cell = tableView.cellForRow(at: indexPath) as? ChatMovableDateCell else {
+                  let cell = self.shownCell(drawing: messageId, preferring: cell, in: tableView),
+                  let indexPath = tableView.indexPath(for: cell), self.drawnEntry(of: cell) != nil else {
                 return
             }
             self.presentContextPopup(for: cell, indexPath: indexPath, pressedLink: pressedLink)
@@ -2184,9 +2206,12 @@ private extension ChatPrivateController {
     // one dimmed backdrop. Reuses the exact per-cell handlers the system menu used, minus "React"
     // (the bar handles it). Reactions and actions are gated by the cell exactly as before.
     fileprivate func presentContextPopup(for cell: ChatMovableDateCell, indexPath: IndexPath, pressedLink: String?) {
+        // KHANDAQ (TF 143033): the message the row was drawn with, found again by its id; nothing once it is gone.
+        guard let shown = drawnEntry(of: cell)?.message else {
+            return
+        }
         // KHANDAQ (media albums, DESIGN-media-albums.md 5.4): the menu of an album reacts on its item 0.
-        let message = (cell is ChatAlbumCell ? album(atDisplayIndex: indexPath.row)?.replyTarget : nil)
-            ?? messageEntry(atDisplayIndex: indexPath.row).message
+        let message = (cell is ChatAlbumCell ? album(anchoredAt: shown)?.replyTarget : nil) ?? shown
         let actions = contextActions(for: cell, indexPath: indexPath, pressedLink: pressedLink)
 
         let editable = cell as? ChatEditable
@@ -2221,9 +2246,14 @@ private extension ChatPrivateController {
 extension ChatPrivateController {
     /// KHANDAQ (wave 1, 30.11.2026): the actions of the long-press menu of the message at `indexPath`, in the order of
     /// ChatMessageMenu, each on the handler the system menu used. `pressedLink` is the link the long press was on.
+    /// KHANDAQ (TF 143033): the message is the one `cell` was drawn with, found by its id, not by the row.
     func contextActions(for cell: ChatMovableDateCell, indexPath: IndexPath, pressedLink: String? = nil) -> [ChatContextMenuAction] {
-        let entry = messageEntry(atDisplayIndex: indexPath.row)
+        // KHANDAQ (TF 143033): the row as it was drawn, found again by the id of its message; no menu once it is gone.
+        guard let entry = drawnEntry(of: cell) else {
+            return []
+        }
         let message = entry.message
+        let shownId = message.uniqueIdentifier
         let isPinned = ChatPinStore.isPinned(messageId: message.uniqueIdentifier, inChat: chat.uniqueIdentifier)
         let copied = copiedContent(of: message, storageIndex: entry.storageIndex)
         var facts = ChatMessageMenuFacts()
@@ -2234,14 +2264,16 @@ extension ChatPrivateController {
         facts.link = copied.link(pressed: pressedLink)
         facts.canTranslate = ChatMessageTranslation.isAvailable
         // KHANDAQ (media albums, DESIGN-media-albums.md 1.4): the menu of an album acts on all of it.
-        let album = cell is ChatAlbumCell ? album(atDisplayIndex: indexPath.row) : nil
+        let album = cell is ChatAlbumCell ? album(anchoredAt: message) : nil
         let tiles = (cell as? ChatAlbumCell)?.gridView.tiles.filter { !$0.isHidden }.map { $0.model } ?? []
         if let album = album {
             MediaAlbumActions.fill(&facts, with: album, tiles: tiles, pressedLink: pressedLink)
         }
         let link = facts.link
         return ChatMessageMenu.actions(for: ChatMessageMenu.items(for: facts)) { [weak self] item in
-            guard let self = self else {
+            // KHANDAQ (TF 143033): the actions take the message the menu was opened on, from the row that shows it now;
+            // a reload of the log while the menu was open may have given its cell another one.
+            guard let self = self, let cell = self.shownCell(drawing: shownId, preferring: cell, in: self.tableView) else {
                 return
             }
             if let album = album, self.performAlbumMenuItem(item, album: album, tiles: tiles, cell: cell) {
@@ -3552,6 +3584,8 @@ private extension ChatPrivateController {
     }
 
     func toggleTableViewEditing(_ editing: Bool, animated: Bool) {
+        // KHANDAQ (TF 143033): what was picked goes with the editing it was picked in.
+        forgetPickedMessages()
         tableView?.airSetEditing(editing, animated: animated)
 
         tableViewTapGestureRecognizer.isEnabled = !editing

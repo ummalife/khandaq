@@ -51,9 +51,148 @@ class PortraitChatController: KeyboardNotificationController {
         blank.isUserInteractionEnabled = false
         return blank
     }
+
+    // MARK: - KHANDAQ (TF 143033): the rows of the log by the messages they were drawn with
+
+    /// The id of the message each cell of the log was drawn with (noteDrawn(_:as:)), for as long as the cell lives.
+    private let drawnMessageIds = NSMapTable<UITableViewCell, NSString>.weakToStrongObjects()
+
+    /// The messages picked in the log while it is in editing, by id, in the order they were picked. Delete, Copy and
+    /// Forward act on those still here (pickedEntries()), at whatever rows they stand by then.
+    private(set) var pickedMessageIds: [String] = []
+
+    /// The messages of the log, in which the messages of its rows are found again by id; each screen gives its own.
+    var logMessages: Results<OCTMessageAbstract>? {
+        return nil
+    }
+
+    /// `cell` draws the message with `messageId`; nil for a row that draws none.
+    func noteDrawn(_ cell: UITableViewCell, as messageId: String?) {
+        if let messageId = messageId {
+            drawnMessageIds.setObject(messageId as NSString, forKey: cell)
+        }
+        else {
+            drawnMessageIds.removeObject(forKey: cell)
+        }
+    }
+
+    /// The id of the message `cell` was last drawn with.
+    func drawnMessageId(of cell: UITableViewCell) -> String? {
+        return drawnMessageIds.object(forKey: cell) as String?
+    }
+
+    /// The entry `cell` was drawn with, found again by the id of its message, wherever it stands now; nil once the
+    /// message is gone. An action on a row reads its message here, not at the row the table gives the cell: the
+    /// messages are live Realm results, and a write of the profile on the main thread (a message deleted here, a
+    /// retraction from the other side) moves the rows under the table before it hears of it, a turn of the loop or
+    /// more later. Read by its row, Delete, Edit or Forward then took the message next to the one touched, or, in a
+    /// group, Realm threw for a row past the new end.
+    func drawnEntry(of cell: UITableViewCell) -> (message: OCTMessageAbstract, storageIndex: Int)? {
+        return drawnMessageId(of: cell).flatMap { loggedEntry(withId: $0) }
+    }
+
+    /// The messages picked that are still here, in the order they were picked; those gone meanwhile are passed over.
+    func pickedEntries() -> [(message: OCTMessageAbstract, storageIndex: Int)] {
+        return pickedMessageIds.compactMap { loggedEntry(withId: $0) }
+    }
+
+    /// The cell that shows the message with `messageId` now: `cell` while it still draws it, else the row in sight
+    /// that does. A menu stays open over the log, whose reload may give its cell another message meanwhile.
+    func shownCell<Cell: UITableViewCell>(drawing messageId: String?, preferring cell: Cell, in table: UITableView?) -> Cell? {
+        guard let messageId = messageId else {
+            return nil
+        }
+        if drawnMessageId(of: cell) == messageId {
+            return cell
+        }
+        return table?.visibleCells.first { drawnMessageId(of: $0) == messageId } as? Cell
+    }
+
+    /// The message `cell` draws picked and its row marked: Select in the menu of the message.
+    func pickMessage(drawnBy cell: UITableViewCell, in table: UITableView) {
+        guard let messageId = drawnMessageId(of: cell) else {
+            return
+        }
+        pick(messageId)
+        if let indexPath = table.indexPath(for: cell) {
+            table.selectRow(at: indexPath, animated: false, scrollPosition: .none)
+        }
+    }
+
+    /// The row at `indexPath` was marked by a tap in editing: the message it draws is picked. A row that draws none
+    /// is not marked.
+    func pickRow(at indexPath: IndexPath, of table: UITableView) {
+        guard table.isEditing else {
+            return
+        }
+        guard let cell = table.cellForRow(at: indexPath), let messageId = drawnMessageId(of: cell) else {
+            table.deselectRow(at: indexPath, animated: false)
+            return
+        }
+        pick(messageId)
+    }
+
+    /// The row at `indexPath` was unmarked by a tap in editing: the message it draws is no longer picked.
+    func unpickRow(at indexPath: IndexPath, of table: UITableView) {
+        guard table.isEditing, let cell = table.cellForRow(at: indexPath), let messageId = drawnMessageId(of: cell) else {
+            return
+        }
+        pickedMessageIds.removeAll { $0 == messageId }
+    }
+
+    /// Nothing picked: the log goes into editing or out of it.
+    func forgetPickedMessages() {
+        pickedMessageIds.removeAll()
+    }
+
+    /// The row of `cell`, about to show, marked while the message it draws is picked, and only then. UIKit keeps the
+    /// marks by row, so they stayed at their rows when the rows moved, and a reload of the log took them all off.
+    func markIfPicked(_ cell: UITableViewCell, at indexPath: IndexPath, in table: UITableView) {
+        guard table.isEditing else {
+            return
+        }
+        let picked = drawnMessageId(of: cell).map { pickedMessageIds.contains($0) } ?? false
+        let marked = table.indexPathsForSelectedRows?.contains(indexPath) ?? false
+        if picked, !marked {
+            table.selectRow(at: indexPath, animated: false, scrollPosition: .none)
+        }
+        else if !picked, marked {
+            table.deselectRow(at: indexPath, animated: false)
+        }
+    }
+
+    private func pick(_ messageId: String) {
+        if !pickedMessageIds.contains(messageId) {
+            pickedMessageIds.append(messageId)
+        }
+    }
+
+    /// The message with `messageId` among the messages of the log and where it stands in them; nil once it is gone.
+    private func loggedEntry(withId messageId: String) -> (message: OCTMessageAbstract, storageIndex: Int)? {
+        guard let messages = logMessages,
+              let message = messages.objects(with: NSPredicate(format: "uniqueIdentifier == %@", messageId)).object(at: 0),
+              !message.isInvalidated else {
+            return nil
+        }
+        let storageIndex = messages.indexOfObject(message)
+        return storageIndex >= 0 ? (message, storageIndex) : nil
+    }
 }
 
 extension UITableView {
+    /// KHANDAQ (UX-1, NET-01; TF 143033): whether the table holds as many rows as its source has. A write of the profile
+    /// on the main thread is in a chat's messages at once, and the table hears of it on a later turn of the loop; an
+    /// update of the table in between that does not tell it of the rows (reloadRows, an empty performBatchUpdates) makes
+    /// UIKit throw on the count.
+    var holdsTheRowsOfItsSource: Bool {
+        guard let source = dataSource else {
+            return false
+        }
+        return (0..<numberOfSections).allSatisfy { section in
+            numberOfRows(inSection: section) == source.tableView(self, numberOfRowsInSection: section)
+        }
+    }
+
     /// KHANDAQ (media albums): whether the newest row of a chat's log shows. The rows drawn by the entry under them (an
     /// album's other items and its caption, a photo's caption; `isFolded`) have no height and lie on the end of the log,
     /// where UIKit may count them as out of sight, so the newest row that shows is the first one that stands for itself.

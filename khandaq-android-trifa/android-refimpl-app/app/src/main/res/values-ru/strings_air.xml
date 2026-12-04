@@ -17,6 +17,11 @@
     <string name="air_you_name">Имя</string>
     <string name="air_you_name_placeholder">Ваше имя</string>
     <string name="air_you_status">Статус</string>
+    <!-- KHANDAQ (task 19C, CNT-11): My profile, Status: your status for your contacts. -->
+    <string name="air_you_own_status">Статус</string>
+    <string name="air_you_own_status_online">В сети</string>
+    <string name="air_you_own_status_away">Отошёл</string>
+    <string name="air_you_own_status_busy">Занят</string>
     <string name="air_you_status_placeholder">Строка, которую видят контакты</string>
     <string name="air_you_details">Подробности</string>
     <string name="air_you_presence_online">В сети</string>
@@ -503,6 +508,9 @@
     <!-- KHANDAQ (task 19C, NOT-05): the switches of Settings > Notifications, as the desktop names them. -->
     <string name="air_settings_notify">Уведомлять о новых сообщениях</string>
     <string name="air_settings_notification_sound">Звук</string>
+    <!-- KHANDAQ (task 19C, NOT-09): Settings, Notifications, as on the desktop. -->
+    <string name="air_settings_busy_sound">Звук в статусе «Занят»</string>
+    <string name="air_settings_busy_sound_note">Пока у вас статус «Занят» (Мой профиль, Статус), сообщения приходят без звука, если это выключено.</string>
     <string name="air_settings_background_notification">Фоновое уведомление</string>
     <string name="air_settings_background_notification_note">Khandaq работает в фоне, чтобы получать сообщения. Это уведомление можно скрыть, приложение продолжит работать.</string>
     <string name="air_settings_background_notification_failed">Телефон не открыл настройки уведомлений. Они есть в настройках телефона: «Приложения», «Khandaq», «Уведомления».</string>

@@ -1035,6 +1035,8 @@ public class TrifaToxService extends Service
                 // here (cold start AND same-process re-login) re-enables the reloadProfileFromTox guard
                 // that manually_log_out() armed, without leaving it stuck true forever.
                 manually_logged_out = false;
+                // KHANDAQ (task 19C, CNT-11): the status picked on My profile goes to Tox again.
+                OwnStatus.toxStarted(getApplicationContext());
 
                 // KHANDAQ (#245): the ID only exists once Tox is up. If the user is already sitting on the
                 // profile screen it is showing the "loading" placeholder, so refresh it now instead of

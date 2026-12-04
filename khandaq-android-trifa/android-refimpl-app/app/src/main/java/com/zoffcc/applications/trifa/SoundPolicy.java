@@ -106,6 +106,8 @@ final class SoundPolicy
         boolean ringerQuiet;
         /** The switch "Sounds in chat" (ChatSoundPreference). */
         boolean chatSounds = true;
+        /** KHANDAQ (task 19C, NOT-09): we are Busy and "Sound while Busy" is off (OwnStatus). */
+        boolean busyQuiet;
         /** The message is told by a system notification, so the sound is its channel's and the system plays it. */
         boolean systemNotification;
         /** When the last chat sound played, on the clock of {@link #nowMs}; 0 when none has. */
@@ -194,6 +196,12 @@ final class SoundPolicy
         boolean heldBack()
         {
             return muted || ChatMute.holdsBack(mutedUntil, nowSec, mentionsUs, community);
+        }
+
+        Facts busyQuiet(final boolean value)
+        {
+            busyQuiet = value;
+            return this;
         }
 
         Facts inCall(final boolean value)
@@ -327,8 +335,9 @@ final class SoundPolicy
                 return arrived(f);
             case MESSAGE_SENT:
                 // Rule 2, once per send action and never throttled; rules 6 and 7: not in a call, only with the
-                // ringer normal and Do Not Disturb off, and only with "Sounds in chat" on.
-                return (f.chatSounds && !f.inCall && !f.ringerQuiet) ? Sound.MESSAGE_OUT : Sound.NONE;
+                // ringer normal and Do Not Disturb off, and only with "Sounds in chat" on. KHANDAQ (task 19C,
+                // NOT-09): nor while Busy without "Sound while Busy", as on the desktop.
+                return (f.chatSounds && !f.inCall && !f.ringerQuiet && !f.busyQuiet) ? Sound.MESSAGE_OUT : Sound.NONE;
             case CALL_RINGING_OUT:
                 return Sound.CALL_OUTGOING;
             case CALL_CONNECTED:
@@ -354,6 +363,12 @@ final class SoundPolicy
         // Rule 10: No sound, the same as "Turn off sound": the chat's notifications come without sound or vibration
         // and message_in does not play in it. Like a mute, it does not move the burst clock.
         if (ChatSound.NONE.equals(f.chatSound))
+        {
+            return Sound.NONE;
+        }
+        // KHANDAQ (task 19C, NOT-09): Busy, with "Sound while Busy" off, as on the desktop: no message_in, and the
+        // notification shows without its sound. Like a mute, it does not move the burst clock.
+        if (f.busyQuiet)
         {
             return Sound.NONE;
         }

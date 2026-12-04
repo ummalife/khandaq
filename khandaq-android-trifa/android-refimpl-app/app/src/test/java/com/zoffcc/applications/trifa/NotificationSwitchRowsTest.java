@@ -21,12 +21,15 @@ public class NotificationSwitchRowsTest
     {
         final String settings = java("SettingsTabFragment.java");
         assertTrue(settings.contains(
-                "notificationsPlate = AirScreenKit.plateOf(context, notify, preview, sound, background);"));
+                "notificationsPlate = AirScreenKit.plateOf(context, notify, preview, sound, busySound, background);"));
         final int notify = settings.indexOf("new AirSettingRow(context, getString(R.string.air_settings_notify), false);");
         final int preview = settings.indexOf("new AirSettingRow(context, getString(R.string.settings_notif_preview), false);");
         final int sound = settings.indexOf(
                 "new AirSettingRow(context, getString(R.string.air_settings_notification_sound), false);");
         assertTrue(notify > 0 && preview > notify && sound > preview);
+        // KHANDAQ (task 19C, NOT-09): then Sound while Busy, as on the desktop.
+        assertTrue(settings.indexOf("new AirSettingRow(context, getString(R.string.air_settings_busy_sound), false);")
+                   > sound);
     }
 
     @Test

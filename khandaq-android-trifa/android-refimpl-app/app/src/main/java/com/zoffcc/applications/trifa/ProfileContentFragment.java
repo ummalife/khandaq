@@ -38,6 +38,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.preference.PreferenceManager;
 import android.provider.DocumentsContract;
 import android.text.Editable;
 import android.text.Html;
@@ -737,6 +738,37 @@ public class ProfileContentFragment extends Fragment
 
     private final AirYouScreen.Actions youActions = new AirYouScreen.Actions()
     {
+        @Override
+        public void chooseStatus()
+        {
+            // KHANDAQ (task 19C, CNT-11): Online, Away or Busy, the one chosen checked, as the desktop's Status menu.
+            final int[] statuses = OwnStatus.ALL;
+            final CharSequence[] words = new CharSequence[statuses.length];
+            int checked = 0;
+            for (int i = 0; i < statuses.length; i++)
+            {
+                words[i] = getString(OwnStatus.words(statuses[i]));
+                if (statuses[i] == OwnStatus.chosen())
+                {
+                    checked = i;
+                }
+            }
+            final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(requireContext())
+                    .setTitle(R.string.air_you_own_status)
+                    .setSingleChoiceItems(words, checked, (d, which) -> {
+                        d.dismiss();
+                        OwnStatus.choose(PreferenceManager.getDefaultSharedPreferences(requireContext()),
+                                         statuses[which]);
+                        if (you != null)
+                        {
+                            you.bindOwnStatus(OwnStatus.chosen());
+                        }
+                    })
+                    .setNegativeButton(R.string.cancel, null)
+                    .create();
+            AirUi.showDialog(requireContext(), dialog, false);
+        }
+
         @Override
         public void shareProfile()
         {

@@ -296,6 +296,28 @@ withChatBadges(std::vector<DbUtility::SqliteMasterEntry> schema)
 const std::vector<DbUtility::SqliteMasterEntry> DbUtility::schema17 =
     withChatBadges(DbUtility::schema16);
 
+namespace {
+/**
+ * KHANDAQ (inbox #137, 04.12.2026): the first-hand marks of the rows of groups and when the first
+ * run that kept them began, kept by schema 18 in tables of their own.
+ */
+std::vector<DbUtility::SqliteMasterEntry>
+withFirstHandMarks(std::vector<DbUtility::SqliteMasterEntry> schema)
+{
+    schema.push_back({"first_hand_marks",
+                      "CREATE TABLE first_hand_marks (id INTEGER PRIMARY KEY, own INTEGER NOT "
+                      "NULL, message_id BLOB NOT NULL, author BLOB NOT NULL, FOREIGN KEY (id) "
+                      "REFERENCES history(id) ON DELETE CASCADE)"});
+    schema.push_back({"first_hand_start",
+                      "CREATE TABLE first_hand_start (id INTEGER PRIMARY KEY CHECK (id = 1), "
+                      "started_at INTEGER NOT NULL)"});
+    return schema;
+}
+} // namespace
+
+const std::vector<DbUtility::SqliteMasterEntry> DbUtility::schema18 =
+    withFirstHandMarks(DbUtility::schema17);
+
 void DbUtility::createSchemaAtVersion(std::shared_ptr<RawDatabase> db, const std::vector<DbUtility::SqliteMasterEntry>& schema)
 {
     QVector<RawDatabase::Query> queries;

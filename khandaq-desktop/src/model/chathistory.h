@@ -129,6 +129,12 @@ public:
      */
     bool deleteEntry(ChatLogIdx idx) override;
     /**
+     * KHANDAQ (inbox #137, 04.12.2026): the preview of a picture of the history for new members
+     * goes, its full picture under the same id having come (rule 31): from the log and from the
+     * history, without a deletion kept for its author, whose file it is.
+     */
+    void dropPreview(const QByteArray& fileId, const ToxPk& author);
+    /**
      * KHANDAQ (parity GRP-06): the history of the conversation goes from this device: its entries
      * here (cleared), and its rows in the history (History::clearChatMessages), after a restart
      * too. In a group the members relay its last hours to whoever asks: what they could bring back,
@@ -378,6 +384,18 @@ private:
     /** KHANDAQ (0.2.57): the msgV3 id the history keeps for a message: one between two people. */
     QByteArray msgV3IdOf(const Message& message) const;
     /**
+     * KHANDAQ (inbox #137, 04.12.2026): the first-hand mark (History::FirstHandMark) of a text or
+     * a file of this group that came live from author's peer, under the id the group gave it
+     * (messageId); one that is not valid between two people, or for no author or no id.
+     */
+    History::FirstHandMark liveMark(const ToxPk& author, const QByteArray& messageId) const;
+    /**
+     * KHANDAQ (inbox #137, 04.12.2026): that of a text or a file of ours in this group, under the
+     * key the group knows us by now (IMessageDispatcher::groupSelfKey); one that is not valid
+     * between two people, or for no key or no id.
+     */
+    History::FirstHandMark ownMark(const QByteArray& messageId) const;
+    /**
      * KHANDAQ (inbox #74): whether the history keeps our copy of a text of ours, by the id the
      * group gave it (Message::wireId) among our texts with its words. One whose id the entry
      * store no longer keeps (LocalStore::wireLimit) is taken for it when it was written within
@@ -459,6 +477,12 @@ private:
     // If a message is inserted into history before it gets a completion
     // callback it will end up in this map
     QMap<DispatchedMessageId, RowId> dispatchedMessageRowIdMap;
+    /**
+     * KHANDAQ (inbox #137, 04.12.2026): the texts of a group a start sent again that wait, by the
+     * row each has (dispatchUnsentMessages): the id the group gives one when it goes marks that
+     * row first-hand (onMessageWireIdAssigned). Only on this thread.
+     */
+    QMap<DispatchedMessageId, RowId> redispatchedRows;
 
     IMessageDispatcher& dispatcher;
     // The outgoing queue of a friend chat; null for a group, or without a database. A chat with a

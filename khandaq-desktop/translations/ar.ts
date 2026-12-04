@@ -5732,6 +5732,41 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>تم الحفظ</translation>
     </message>
     <message>
+        <source>History for new members</source>
+        <comment>group dossier section of the founder: whether those who join get earlier messages</comment>
+        <translation>السجل للأعضاء الجدد</translation>
+    </message>
+    <message>
+        <source>Visible</source>
+        <comment>History for new members: the founder lets them get earlier messages</comment>
+        <translation>مرئي</translation>
+    </message>
+    <message>
+        <source>Hidden</source>
+        <comment>History for new members: the founder keeps earlier messages from them</comment>
+        <translation>مخفي</translation>
+    </message>
+    <message>
+        <source>New members get up to %1 messages of the last %2 days from a member who is online.</source>
+        <comment>History for new members, under Visible: %1 is 500 messages, %2 is 7 days; the words are written for those numbers</comment>
+        <translation>يحصل الأعضاء الجدد على ما يصل إلى %1 رسالة من آخر %2 أيام من عضو متصل.</translation>
+    </message>
+    <message>
+        <source>New members get only the messages of about the last 2 hours.</source>
+        <comment>History for new members, under Hidden, in a group anyone with its key joins</comment>
+        <translation>يحصل الأعضاء الجدد على رسائل آخر ساعتين تقريبًا فقط.</translation>
+    </message>
+    <message>
+        <source>New members get no earlier messages.</source>
+        <comment>History for new members, under Hidden, in a group by invitation only</comment>
+        <translation>لا يحصل الأعضاء الجدد على الرسائل السابقة.</translation>
+    </message>
+    <message>
+        <source>Preview only: the picture was sent before you joined.</source>
+        <comment>a picture of a group that a new member got small, as a preview: said by its entry to a screen reader and shown in its viewer</comment>
+        <translation>معاينة فقط: أُرسلت الصورة قبل انضمامك.</translation>
+    </message>
+    <message>
         <source>Invalid group password.</source>
         <comment>why the members of a group do not let us in</comment>
         <translation>كلمة مرور المجموعة غير صحيحة.</translation>

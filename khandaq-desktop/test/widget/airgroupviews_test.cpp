@@ -23,7 +23,10 @@
 #include "src/model/names/namerules.h"
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/aircomposer.h"
+#include "src/model/air/airgroupsettings.h"
+#include "src/model/air/airnewmemberhistory.h"
 #include "src/widget/air/airgroupdossier.h"
+#include "src/widget/air/airgroupsetup.h"
 #include "src/widget/air/airgroupviews.h"
 #include "src/widget/air/airmediaparts.h"
 #include "src/widget/air/airnewcontact.h"
@@ -388,6 +391,7 @@ private slots:
     void theMembersNotSeenForLongStandUnderTheirHeading();
     void aMemberKnownFromBeforeIsOfferedWhatAKeyAllowsAndKeepsTheFocus();
     void aRowKeptThroughANewLanguageSaysItAndTurnsWithIt();
+    void historyForNewMembersIsTheFoundersChoiceWithItsNote();
 };
 
 void TestAirGroupViews::initTestCase()
@@ -1738,6 +1742,100 @@ void TestAirGroupViews::theSettingsWaitWhileTheGroupIsDisconnected()
     dossier->setInfo(info);
     QVERIFY(part<QWidget>(dossier, "groupVoiceFounder")->isEnabled());
     QVERIFY(!part<QWidget>(dossier, "groupSetupNote")->isVisibleTo(dossier));
+}
+
+/**
+ * KHANDAQ (inbox #137, 04.12.2026): History for new members in the founder's settings
+ * (docs/DESIGN-history-new-members.md, rules 2, 3, 4 and 7): Hidden until a value is held, the note
+ * of the value shown under the two choices, and off while the group is disconnected. A choice
+ * shows at once and is told with the chat id of the group, once; Hidden over a value never heard
+ * is a choice too. Nobody but the founder sees it, and nobody at all in Khandaq Community.
+ */
+void TestAirGroupViews::historyForNewMembersIsTheFoundersChoiceWithItsNote()
+{
+    namespace Setting = Air::NewMemberHistorySetting;
+    namespace NMH = Air::NewMemberHistory;
+    QWidget host;
+    host.resize(600, 900);
+    auto* const column = new QVBoxLayout(&host);
+    auto* const setup = new AirGroupSetup(&host);
+    column->addWidget(setup);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+
+    AirGroupSetupInfo info;
+    info.founder = true;
+    info.connected = true;
+    info.groupChatId = QByteArray::fromHex(groupKey.toLatin1());
+    info.privacy = Air::GroupPrivacy::Open;
+    setup->setInfo(info);
+    auto* const visible = part<AirRadioRow>(setup, "groupHistoryVisible");
+    auto* const hidden = part<AirRadioRow>(setup, "groupHistoryHidden");
+    auto* const note = part<QLabel>(setup, "groupHistoryNote");
+    QVERIFY(visible->isVisibleTo(&host) && hidden->isVisibleTo(&host));
+    QVERIFY(showsText(setup, AirStrings::text(Text::GroupNewMemberHistory)));
+    QCOMPARE(visible->text(), AirStrings::text(Text::GroupNewMemberHistoryVisible));
+    QCOMPARE(hidden->text(), AirStrings::text(Text::GroupNewMemberHistoryHidden));
+    QVERIFY(hidden->isChecked());
+    QVERIFY(visible->isEnabled() && hidden->isEnabled());
+    QCOMPARE(note->text(), Setting::noteText(Setting::Note::HiddenPublic));
+    info.privacy = Air::GroupPrivacy::InviteOnly;
+    setup->setInfo(info);
+    QCOMPARE(note->text(), Setting::noteText(Setting::Note::HiddenPrivate));
+
+    // A choice: shown at once with its note, and told with the group's chat id, once.
+    QSignalSpy chosen(setup, &AirGroupSetup::newMemberHistoryChosen);
+    visible->click();
+    QCOMPARE(chosen.count(), 1);
+    QCOMPARE(chosen.at(0).at(0).toByteArray(), info.groupChatId);
+    QCOMPARE(chosen.at(0).at(1).toBool(), true);
+    QVERIFY(visible->isChecked());
+    QCOMPARE(note->text(), Setting::noteText(Setting::Note::Visible));
+    visible->click();
+    QCOMPARE(chosen.count(), 1);
+    // What setInfo brings is what is shown.
+    info.newMemberHistory = NMH::settingHidden;
+    setup->setInfo(info);
+    QVERIFY(hidden->isChecked());
+    info.newMemberHistory = NMH::settingVisible;
+    setup->setInfo(info);
+    QVERIFY(visible->isChecked());
+    hidden->click();
+    QCOMPARE(chosen.count(), 2);
+    QCOMPARE(chosen.at(1).at(1).toBool(), false);
+    // Hidden chosen over a value never heard is told: members may hold Visible from before.
+    info.newMemberHistory = NMH::settingUnknown;
+    setup->setInfo(info);
+    hidden->click();
+    QCOMPARE(chosen.count(), 3);
+    QCOMPARE(chosen.at(2).at(1).toBool(), false);
+
+    // Disconnected: the choices wait, as the other settings do, and the note under them says why.
+    info.connected = false;
+    setup->setInfo(info);
+    QVERIFY(!visible->isEnabled() && !hidden->isEnabled());
+    QVERIFY(part<QWidget>(setup, "groupSetupNote")->isVisibleTo(&host));
+    visible->click();
+    QCOMPARE(chosen.count(), 3);
+    QVERIFY(hidden->isChecked());
+
+    // Nobody else, and nobody at all in Khandaq Community.
+    info.connected = true;
+    for (const bool founder : {false, true}) {
+        info.founder = founder;
+        info.groupChatId = founder ? Air::Community::chatId()
+                                   : QByteArray::fromHex(groupKey.toLatin1());
+        info.community = founder;
+        setup->setInfo(info);
+        QVERIFY(!visible->isVisibleTo(&host) && !hidden->isVisibleTo(&host));
+        QVERIFY(!note->isVisibleTo(&host));
+    }
+    // A group whose chat id is not known yet: nothing to name, nothing offered.
+    info.community = false;
+    info.groupChatId.clear();
+    setup->setInfo(info);
+    QVERIFY(!visible->isVisibleTo(&host));
+    QCOMPARE(chosen.count(), 3);
 }
 
 /**

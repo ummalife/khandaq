@@ -1398,6 +1398,11 @@ void ChatWidget::setOwnNames(std::function<QString(const ChatLogItem& item)> nam
     refreshNamedParts();
 }
 
+void ChatWidget::setPreviewFiles(std::function<bool(const QByteArray& fileId)> isPreview)
+{
+    previewFiles = std::move(isPreview);
+}
+
 void ChatWidget::refreshNamedParts()
 {
     for (auto& found : quotesFound) {
@@ -3348,6 +3353,8 @@ void ChatWidget::renderFile(const ChatMessage::AirLook& look, ToxFile file, QDat
         FileTransferWidget* const entry = fileEntryOf(*chatMessage);
         assert(entry);
         entry->setConversation(!personChat, personName, personOnline, network);
+        // KHANDAQ (inbox #137): a preview of the history for new members says so (rule 31).
+        entry->setPreviewOnly(previewFiles && previewFiles(file.resumeFileId));
         const std::weak_ptr<ChatLine> weak = chatMessage;
         connect(entry, &FileTransferWidget::heightChanged, this, [this, weak] {
             resizedLines.push_back(weak);
@@ -4820,6 +4827,9 @@ bool ChatWidget::renderAlbum(ChatLogIdx idx, const ChatMessage::AirLook& look,
                                                        item.getContentAsFile().file, settings,
                                                        style, messageBoxManager);
             entry->setConversation(!personChat, personName, personOnline, network);
+            // KHANDAQ (inbox #137): a preview of the history for new members says so.
+            entry->setPreviewOnly(previewFiles
+                                  && previewFiles(item.getContentAsFile().file.resumeFileId));
             connect(entry, &FileTransferWidget::heightChanged, this, [this, weak] {
                 resizedLines.push_back(weak);
                 resizedLater->start();
@@ -4845,6 +4855,8 @@ bool ChatWidget::renderAlbum(ChatLogIdx idx, const ChatMessage::AirLook& look,
             && chatLog.at(at).getContentType() == ChatLogItem::ContentType::fileTransfer) {
             shown.here = true;
             shown.file = chatLog.at(at).getContentAsFile().file;
+            // KHANDAQ (inbox #137): a preview of the history for new members says so.
+            shown.previewOnly = previewFiles && previewFiles(shown.file.resumeFileId);
         }
         cells.append(shown);
     }

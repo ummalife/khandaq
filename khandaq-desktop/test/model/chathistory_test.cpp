@@ -301,14 +301,16 @@ class TakingGroupSender : public ICoreGroupMessageSender
 public:
     SendResult sendGroupAction(int groupId, const QString& message, uint32_t& wireId) override
     {
-        std::ignore = groupId;
-        sent.append(message);
-        wireId = ++lastWireId;
-        return SendResult::Sent;
+        return sendGroupMessage(groupId, message, wireId);
     }
     SendResult sendGroupMessage(int groupId, const QString& message, uint32_t& wireId) override
     {
         std::ignore = groupId;
+        // KHANDAQ (inbox #137): a group that takes nothing now, as one not connected yet.
+        if (!takes) {
+            wireId = 0;
+            return SendResult::NotReady;
+        }
         sent.append(message);
         wireId = ++lastWireId;
         return SendResult::Sent;
@@ -331,6 +333,8 @@ public:
     int receipts = 0;
     /** KHANDAQ (inbox #74): the key the group knows us by; none unless a test gives one. */
     ToxPk selfKeyInGroup;
+    /** KHANDAQ (inbox #137): whether the group takes the texts now; it does unless a test says. */
+    bool takes = true;
 
 private:
     uint32_t lastWireId = 0;
@@ -432,6 +436,9 @@ private slots:
     void aFileUnderWayStaysWhenTheConversationIsCleared();
     void theSystemMessagesGoAndTheLaterOnesStay();
     void itsFilesAreThoseOfItsHistoryLoadedOrNot();
+    void whatCameLiveAndOursAreFirstHandWhatWasRelayedIsNot();
+    void ourTextAStartSendsAgainIsFirstHandOnceItGoes();
+    void aFileOfTheHistoryStandsAtItsOwnTime();
 
 private:
     /** The conversation of the group as a start of the app makes it, on the same database. */
@@ -479,6 +486,7 @@ void TestChatHistory::init()
     group.reset(new Group(0, family, QStringLiteral("Family"), false, QStringLiteral("me"),
                           groupQuery, idHandler, friendList));
     groupSender.selfKeyInGroup = ToxPk();
+    groupSender.takes = true;
     // KHANDAQ (inbox #74): kept, whatever a test that turned it off left.
     settings->setEnableLogging(true);
     open();
@@ -2686,6 +2694,229 @@ void TestChatHistory::itsFilesAreThoseOfItsHistoryLoadedOrNot()
     QCOMPARE(files.size(), 1);
     QCOMPARE(files.first().name, QStringLiteral("photo.jpg"));
     QCOMPARE(files.first().path, QStringLiteral("/files/photo.jpg"));
+}
+
+namespace {
+/** KHANDAQ (inbox #137, 04.12.2026): the words or the file name of each row, in order. */
+QStringList firstHandContents(const QVector<History::FirstHandRow>& rows)
+{
+    QStringList out;
+    for (const History::FirstHandRow& row : rows) {
+        out << (row.file ? row.fileName : row.text);
+    }
+    return out;
+}
+} // namespace
+
+/**
+ * KHANDAQ (inbox #137, 04.12.2026): what the history keeps first-hand for a serve of the group
+ * (docs/DESIGN-history-new-members.md rule 37): a text that came live, under its author and the id
+ * the group gave it; ours that toxcore took at once, and a caption that waited for its file once
+ * it went, under the key the group knows us by; a file that came whole live, and ours that went
+ * whole. Not a text a member relayed, nor its author's relayed copy, a file relayed or one that
+ * stopped, a private message, nor anything of a chat with a person. After a restart the same.
+ */
+void TestChatHistory::whatCameLiveAndOursAreFirstHandWhatWasRelayedIsNot()
+{
+    groupSender.selfKeyInGroup = groupSelf;
+    const QDateTime now = QDateTime::currentDateTime();
+    const qint64 from = now.addSecs(-3600).toMSecsSinceEpoch();
+    const qint64 until = now.addSecs(3600).toMSecsSinceEpoch();
+
+    dispatcher->onMessageReceived(maryam, false, QStringLiteral("Live words"), 0x01020304);
+    dispatcher->onSyncedMessageReceived(yusuf, QStringLiteral("Relayed"), 0x01020305,
+                                        now.addSecs(-60));
+    dispatcher->onSyncedMessageReceived(maryam, QStringLiteral("Her relayed copy"), 0x01020306,
+                                        now.addSecs(-50), true);
+    Air::PrivateEntry received;
+    received.peerKey = maryam.toString();
+    received.peerName = QStringLiteral("Maryam");
+    chatHistory->addPrivateEntry(maryam, QStringLiteral("Only for you"), now.addSecs(-40),
+                                 received);
+    dispatcher->sendMessage(false, QStringLiteral("Ours at once"));
+    const ChatLogIdx oursAtOnce{chatHistory->getNextIdx().get() - 1};
+    const QByteArray captionFileId(32, 'c');
+    dispatcher->sendCaption(false, QStringLiteral("Caption"), captionFileId);
+    const ChatLogIdx caption{chatHistory->getNextIdx().get() - 1};
+    history->sync();
+    // The caption waits for the offer of its file: it is not ours first-hand yet.
+    QCOMPARE(firstHandContents(history->firstHandRows(family, from, until, 0)),
+             (QStringList{QStringLiteral("Live words"), QStringLiteral("Ours at once")}));
+    dispatcher->fileOffered(captionFileId);
+
+    ToxFile photo = offeredFile(1, QByteArray(32, 'p'), QStringLiteral("photo.jpg"),
+                                ToxFile::RECEIVING);
+    ToxFile relayed = offeredFile(2, QByteArray(32, 'r'), QStringLiteral("relayed.jpg"),
+                                  ToxFile::RECEIVING);
+    relayed.relayed = true;
+    ToxFile stopped = offeredFile(3, QByteArray(32, 'x'), QStringLiteral("stopped.pdf"),
+                                  ToxFile::RECEIVING);
+    for (ToxFile* const theirs : {&photo, &relayed, &stopped}) {
+        const ToxPk& sender = theirs == &relayed ? yusuf : maryam;
+        chatHistory->onFileUpdated(sender, *theirs);
+        theirs->status = theirs == &stopped ? ToxFile::CANCELED : ToxFile::FINISHED;
+        chatHistory->onFileUpdated(sender, *theirs);
+    }
+    ToxFile ours = offeredFile(4, QByteArray(32, 'u'), QStringLiteral("ours.pdf"),
+                               ToxFile::SENDING);
+    chatHistory->onFileUpdated(idHandler.getSelfPublicKey(), ours);
+    ours.status = ToxFile::FINISHED;
+    chatHistory->onFileUpdated(idHandler.getSelfPublicKey(), ours);
+    history->sync();
+    QCoreApplication::processEvents();
+
+    const QStringList expected{QStringLiteral("Live words"), QStringLiteral("Ours at once"),
+                               QStringLiteral("Caption"), QStringLiteral("photo.jpg"),
+                               QStringLiteral("ours.pdf")};
+    QTRY_COMPARE_WITH_TIMEOUT(firstHandContents(history->firstHandRows(family, from, until, 0)),
+                              expected, 5000);
+    const QVector<History::FirstHandRow> rows = history->firstHandRows(family, from, until, 0);
+    QVERIFY(!rows[0].own);
+    QCOMPARE(rows[0].author, maryam);
+    QCOMPARE(rows[0].messageId, Air::groupWireId(0x01020304));
+    QVERIFY(rows[1].own);
+    QCOMPARE(rows[1].author, groupSelf);
+    QCOMPARE(rows[1].messageId, chatHistory->at(oursAtOnce).getContentAsMessage().message.wireId);
+    QCOMPARE(rows[1].messageId.size(), 4);
+    QVERIFY(rows[2].own);
+    QCOMPARE(rows[2].author, groupSelf);
+    QCOMPARE(rows[2].messageId, chatHistory->at(caption).getContentAsMessage().message.wireId);
+    QCOMPARE(rows[2].messageId.size(), 4);
+    QVERIFY(!rows[3].own);
+    QCOMPARE(rows[3].author, maryam);
+    QCOMPARE(rows[3].messageId, QByteArray(32, 'p'));
+    QVERIFY(rows[4].own);
+    QCOMPARE(rows[4].author, groupSelf);
+    QCOMPARE(rows[4].messageId, QByteArray(32, 'u'));
+
+    // Between two people nothing is kept first-hand, theirs or ours.
+    Friend person(0, maryam);
+    WaitingDispatcher waiting;
+    ChatHistory personHistory(person, history.get(), idHandler, *settings, waiting, friendList,
+                              groupList, &entryStore);
+    Message theirs;
+    theirs.content = QStringLiteral("Between two people");
+    theirs.timestamp = now;
+    theirs.wireId = QByteArray(32, '\x07');
+    emit waiting.messageReceived(maryam, theirs);
+    std::ignore = waiting.sendMessage(false, QStringLiteral("Ours to her"));
+    history->sync();
+    QVERIFY(history->firstHandRows(maryam, from, until, 0).isEmpty());
+
+    open();
+    QCOMPARE(firstHandContents(history->firstHandRows(family, from, until, 0)), expected);
+}
+
+/**
+ * KHANDAQ (inbox #137, 04.12.2026): a text of ours that waited when the app quit is sent again at
+ * the next start (ChatHistory::dispatchUnsentMessages); once the group takes it, its row is ours
+ * first-hand under the id the group gave it, and not before.
+ */
+void TestChatHistory::ourTextAStartSendsAgainIsFirstHandOnceItGoes()
+{
+    groupSender.selfKeyInGroup = groupSelf;
+    const QDateTime now = QDateTime::currentDateTime();
+    const qint64 from = now.addSecs(-3600).toMSecsSinceEpoch();
+    const qint64 until = now.addSecs(3600).toMSecsSinceEpoch();
+    groupSender.takes = false;
+    dispatcher->sendMessage(false, QStringLiteral("Written offline"));
+    history->sync();
+    open();
+    history->sync();
+    QVERIFY(history->firstHandRows(family, from, until, 0).isEmpty());
+
+    groupSender.takes = true;
+    // The next text sends the one that waits first.
+    dispatcher->sendMessage(false, QStringLiteral("Next"));
+    history->sync();
+    const QVector<History::FirstHandRow> rows = history->firstHandRows(family, from, until, 0);
+    QCOMPARE(firstHandContents(rows),
+             (QStringList{QStringLiteral("Written offline"), QStringLiteral("Next")}));
+    for (const History::FirstHandRow& row : rows) {
+        QVERIFY(row.own);
+        QCOMPARE(row.author, groupSelf);
+        QCOMPARE(row.messageId.size(), 4);
+    }
+    QVERIFY(rows[0].messageId != rows[1].messageId);
+    QCOMPARE(QStringList(groupSender.sent.mid(groupSender.sent.size() - 2)),
+             (QStringList{QStringLiteral("Written offline"), QStringLiteral("Next")}));
+}
+
+/**
+ * KHANDAQ (inbox #137, 04.12.2026): a new member gets up to 7 days, texts and files oldest first,
+ * after the live texts that came since they joined. A file of the history (01 03, a preview, a
+ * voice note) stands at the time on its row, as Widget gives it (ToxFile::relayedTime): its entry
+ * and its row in the history stand between the texts of before and after it, in this run and
+ * after a restart, as on Android and iOS. Before, it took the time it came, and stood after the
+ * texts of the 7 days, among the live ones. A file that came live takes the time it came.
+ */
+void TestChatHistory::aFileOfTheHistoryStandsAtItsOwnTime()
+{
+    const qint64 nowSecs = QDateTime::currentSecsSinceEpoch();
+    const qint64 day = 24 * 60 * 60;
+    const QDateTime fourDays = QDateTime::fromSecsSinceEpoch(nowSecs - 4 * day);
+    const QDateTime threeDays = QDateTime::fromSecsSinceEpoch(nowSecs - 3 * day);
+    const QDateTime twoDays = QDateTime::fromSecsSinceEpoch(nowSecs - 2 * day);
+    const size_t before = chatHistory->getNextIdx().get();
+
+    dispatcher->onMessageReceived(maryam, false, QStringLiteral("Welcome"), 0x0301);
+    const ChatLogIdx live{before};
+    dispatcher->onSyncedMessageReceived(yusuf, QStringLiteral("Four days ago"), 0x0302, fourDays);
+    const ChatLogIdx older{before + 1};
+    // As Widget makes the entry of a relayed file whole (startGroupFileEntry), then ends it once
+    // it is written (dispatchGroupFileToChatLog).
+    ToxFile relayed(9, 0, QStringLiteral("notes.pdf"), QString(), 2048, ToxFile::RECEIVING);
+    relayed.resumeFileId = QByteArray(32, 'h');
+    relayed.relayed = true;
+    relayed.relayedTime = threeDays;
+    relayed.status = ToxFile::INITIALIZING;
+    chatHistory->onFileUpdated(yusuf, relayed);
+    relayed.status = ToxFile::TRANSMITTING;
+    relayed.progress.addSample(relayed.progress.getFileSize(), QTime::currentTime());
+    chatHistory->onFileUpdated(yusuf, relayed);
+    const ChatLogIdx fileEntry{before + 2};
+    dispatcher->onSyncedMessageReceived(maryam, QStringLiteral("Two days ago"), 0x0303, twoDays);
+    const ChatLogIdx newer{before + 3};
+    relayed.setFilePath(QStringLiteral("/files/notes.pdf"));
+    relayed.status = ToxFile::INITIALIZING;
+    chatHistory->onFileUpdated(yusuf, relayed);
+    relayed.status = ToxFile::FINISHED;
+    chatHistory->onFileUpdated(yusuf, relayed);
+    // And a file that came live after them, at the time it came.
+    ToxFile theirs = offeredFile(10, QByteArray(32, 'l'), QStringLiteral("live.pdf"),
+                                 ToxFile::RECEIVING);
+    chatHistory->onFileUpdated(maryam, theirs);
+    theirs.status = ToxFile::FINISHED;
+    chatHistory->onFileUpdated(maryam, theirs);
+    const ChatLogIdx liveFile{before + 4};
+
+    for (const bool restarted : {false, true}) {
+        if (restarted) {
+            history->sync();
+            QCoreApplication::processEvents();
+            open();
+            const QList<History::HistMessage> rows =
+                history->getMessagesForChat(family, fileEntry.get(), fileEntry.get() + 1);
+            QCOMPARE(rows.size(), 1);
+            QCOMPARE(rows.first().timestamp, threeDays);
+        }
+        QCOMPARE(chatHistory->getNextIdx().get(), before + 5);
+        const ChatLogItem& shown = chatHistory->at(fileEntry);
+        QVERIFY(shown.getContentType() == ChatLogItem::ContentType::fileTransfer);
+        QCOMPARE(shown.getContentAsFile().file.fileName, QStringLiteral("notes.pdf"));
+        QCOMPARE(shown.getTimestamp(), threeDays);
+        QVERIFY(chatHistory->at(liveFile).getTimestamp().secsTo(QDateTime::currentDateTime())
+                < 60);
+
+        DisplayOrder order(*chatHistory, true);
+        QCOMPARE(order.idxAt(order.end() - 1), liveFile);
+        QCOMPARE(order.idxAt(order.end() - 2), live);
+        QCOMPARE(order.idxAt(order.end() - 3), newer);
+        QCOMPARE(order.idxAt(order.end() - 4), fileEntry);
+        QCOMPARE(order.idxAt(order.end() - 5), older);
+        QVERIFY(order.standsBefore(older, fileEntry));
+        QVERIFY(order.standsBefore(fileEntry, newer));
+    }
 }
 
 int main(int argc, char* argv[])

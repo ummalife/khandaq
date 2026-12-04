@@ -57,6 +57,16 @@ QLabel* makeLabel(TextRole role, Color color, QWidget* parent)
     return label;
 }
 
+/**
+ * KHANDAQ (inbox #137, 04.12.2026): whether History for new members is offered: to the founder of
+ * a group whose chat id is known, never for Khandaq Community.
+ */
+bool offersHistory(const AirGroupSetupInfo& setup)
+{
+    return !setup.community && !setup.groupChatId.isEmpty()
+           && Air::NewMemberHistorySetting::offered(setup.groupChatId, setup.founder);
+}
+
 QString voiceText(Air::GroupVoice voice)
 {
     switch (voice) {
@@ -141,6 +151,19 @@ AirGroupSetup::AirGroupSetup(QWidget* parent)
     body->addWidget(limitNote);
     body->addWidget(limitSave, 0, Qt::AlignLeading);
 
+    // KHANDAQ (inbox #137, 04.12.2026): History for new members, the two choices and the note of
+    // the one shown under them.
+    body = section(&historyBox, &historyTitle);
+    historyVisibleRow = new AirRadioRow(historyBox);
+    historyVisibleRow->setObjectName(QStringLiteral("groupHistoryVisible"));
+    historyHiddenRow = new AirRadioRow(historyBox);
+    historyHiddenRow->setObjectName(QStringLiteral("groupHistoryHidden"));
+    historyNote = makeLabel(TextRole::Caption, Color::Ink2, historyBox);
+    historyNote->setObjectName(QStringLiteral("groupHistoryNote"));
+    body->addWidget(historyVisibleRow);
+    body->addWidget(historyHiddenRow);
+    body->addWidget(historyNote);
+
     footNote = makeLabel(TextRole::Caption, Color::Ink2, this);
     footNote->setObjectName(QStringLiteral("groupSetupNote"));
     sections->addWidget(footNote);
@@ -149,6 +172,10 @@ AirGroupSetup::AirGroupSetup(QWidget* parent)
     connect(moderatorsRow, &AirRadioRow::clicked, this,
             [this] { choose(Air::GroupVoice::Moderators); });
     connect(founderRow, &AirRadioRow::clicked, this, [this] { choose(Air::GroupVoice::Founder); });
+    connect(historyVisibleRow, &AirRadioRow::clicked, this,
+            [this] { chooseNewMemberHistory(true); });
+    connect(historyHiddenRow, &AirRadioRow::clicked, this,
+            [this] { chooseNewMemberHistory(false); });
     connect(lockSwitch, &AirSwitch::clicked, this, [this](bool locked) {
         // The switch shows what toxcore holds: it goes back until the group has taken the change.
         lockSwitch->setChecked(info.topicLocked);
@@ -239,6 +266,7 @@ void AirGroupSetup::refresh()
 
     refreshPassword();
     refreshLimit();
+    refreshNewMemberHistory();
 
     const bool waits = info.founder && !info.connected;
     footNote->setText(
@@ -305,6 +333,38 @@ void AirGroupSetup::refreshLimit()
                           && Air::groupPeerLimit(limitField->text()) != info.peerLimit);
 }
 
+void AirGroupSetup::refreshNewMemberHistory()
+{
+    const bool offered = offersHistory(info);
+    historyBox->setVisible(offered);
+    if (!offered) {
+        return;
+    }
+    // The choice shown is the value held; one never heard is Hidden (rule 3).
+    const bool visible = Air::NewMemberHistorySetting::isVisible(info.newMemberHistory);
+    (visible ? historyVisibleRow : historyHiddenRow)->setChecked(true);
+    historyVisibleRow->setEnabled(info.connected);
+    historyHiddenRow->setEnabled(info.connected);
+    namespace Setting = Air::NewMemberHistorySetting;
+    historyNote->setText(
+        Setting::noteText(Setting::noteOf(visible, info.privacy == Air::GroupPrivacy::Open)));
+}
+
+void AirGroupSetup::chooseNewMemberHistory(bool visible)
+{
+    const int value =
+        visible ? Air::NewMemberHistory::settingVisible : Air::NewMemberHistory::settingHidden;
+    // Hidden chosen over a value never heard is a choice too: a founder who reinstalled tells the
+    // members who hold Visible from before.
+    if (!offersHistory(info) || !info.connected || value == info.newMemberHistory) {
+        refreshNewMemberHistory();
+        return;
+    }
+    info.newMemberHistory = value;
+    refreshNewMemberHistory();
+    emit newMemberHistoryChosen(info.groupChatId, visible);
+}
+
 void AirGroupSetup::choose(Air::GroupVoice voice)
 {
     const Air::GroupVoice kept = info.voice;
@@ -352,6 +412,12 @@ void AirGroupSetup::retranslate()
     limitField->edit()->setAccessibleName(limitTitle->text());
     limitSave->setText(AirStrings::text(Text::ComposeSave));
     limitSave->setAccessibleDescription(limitTitle->text());
+    historyTitle->setText(AirStrings::text(Text::GroupNewMemberHistory));
+    historyVisibleRow->setText(AirStrings::text(Text::GroupNewMemberHistoryVisible));
+    historyHiddenRow->setText(AirStrings::text(Text::GroupNewMemberHistoryHidden));
+    // A screen reader hears whose choice a row is, as its title says it.
+    historyVisibleRow->setAccessibleDescription(historyTitle->text());
+    historyHiddenRow->setAccessibleDescription(historyTitle->text());
     const Qt::Alignment start =
         QStyle::visualAlignment(layoutDirection(), Qt::AlignLeft | Qt::AlignVCenter);
     for (QLabel* const label : findChildren<QLabel*>()) {
@@ -380,6 +446,8 @@ void AirGroupSetup::restyle()
         {limitTitle, TextRole::Label, Color::Ink3},
         {limitText, TextRole::Body, Color::Ink},
         {limitNote, TextRole::Caption, Color::Ink2},
+        {historyTitle, TextRole::Label, Color::Ink3},
+        {historyNote, TextRole::Caption, Color::Ink2},
         {footNote, TextRole::Caption, Color::Ink2},
     };
     for (const auto& text : texts) {

@@ -249,6 +249,22 @@ public:
      */
     bool isRelayed(const QString& key) const override;
     void markRelayed(const QString& key) override;
+
+    /**
+     * KHANDAQ (inbox #137, 04.12.2026): the history for new members (NewMemberHistoryService)
+     * keeps its part of the store itself; newMemberHistoryChanged writes it a moment later.
+     */
+    Air::LocalStore& newMemberHistoryStore();
+    void newMemberHistoryChanged();
+    /**
+     * The setting this device holds for the group, the founder's own choice on it first
+     * (Air::LocalStore::newMemberHistoryOwn, newMemberHistoryHeld).
+     */
+    int newMemberHistorySetting(const QByteArray& chatId) const;
+    /** Whether a picture of the group is kept as a preview (rule 31). */
+    bool isNewMemberHistoryPreview(const QByteArray& chatId, const QByteArray& fileId) const;
+    /** The full picture of a preview came: it is a preview no longer. */
+    void unmarkNewMemberHistoryPreview(const QByteArray& chatId, const QByteArray& fileId);
     /**
      * KHANDAQ (inbox #106): a file of ours the person cancelled while it went into a group, under
      * its fileEntryKey: nothing of it goes to a member who asks later (Air::LocalStore).

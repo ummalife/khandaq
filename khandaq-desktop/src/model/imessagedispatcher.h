@@ -120,6 +120,16 @@ public:
                    : sendExtendedMessage(message.content, message.extensionSet);
     }
 
+    /**
+     * @brief KHANDAQ (inbox #137, 04.12.2026): the key the group knows us by now, which the history
+     * keeps with our own texts and files there as their author's (History::FirstHandMark). Empty
+     * by default: a person's chat, or a key nothing knows.
+     */
+    virtual ToxPk groupSelfKey() const
+    {
+        return ToxPk();
+    }
+
 signals:
     /**
      * @brief Emitted when a message is received and processed

@@ -143,6 +143,7 @@ ImageViewerWidget::ImageViewerWidget(const QStringList& paths, int current_, con
     imageLabel->setAlignment(Qt::AlignCenter);
     imageLabel->setStyleSheet("background: transparent;");
     words = albumLine(this);
+    albumCaption = caption;
     words->setText(caption);
     words->setVisible(!caption.trimmed().isEmpty());
 
@@ -177,6 +178,48 @@ QString ImageViewerWidget::shownPath() const
 QString ImageViewerWidget::shownVideoLength() const
 {
     return videoLength;
+}
+
+void ImageViewerWidget::setNote(int index, const QString& note)
+{
+    if (note.isEmpty()) {
+        notes.remove(index);
+    } else {
+        notes.insert(index, note);
+    }
+    if (!words) {
+        // The viewer of one picture has no line under it until a note asks for one; the picture
+        // keeps the room the line does not take.
+        words = albumLine(this);
+        if (auto* const column = qobject_cast<QBoxLayout*>(layout())) {
+            column->setStretchFactor(imageLabel, 1);
+            column->addWidget(words);
+        }
+    }
+    showWords();
+}
+
+QString ImageViewerWidget::shownWords() const
+{
+    return words && !words->isHidden() ? words->text() : QString();
+}
+
+void ImageViewerWidget::showWords()
+{
+    if (!words) {
+        return;
+    }
+    const QString note = notes.value(current);
+    QStringList lines;
+    if (!albumCaption.trimmed().isEmpty()) {
+        lines.append(albumCaption);
+    }
+    if (!note.isEmpty()) {
+        lines.append(note);
+    }
+    words->setText(lines.join(QLatin1Char('\n')));
+    words->setVisible(!lines.isEmpty());
+    setAccessibleDescription(note);
 }
 
 QFuture<bool> ImageViewerWidget::saveShownAs(const QString& target) const
@@ -261,6 +304,7 @@ void ImageViewerWidget::showItem(int index)
     if (marks) {
         static_cast<VideoMarks*>(marks)->setLength(videoLength);
     }
+    showWords();
     imageLabel->clear();
     shownSize = QSize();
     applyZoom();

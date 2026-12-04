@@ -25,6 +25,7 @@
 #include "icoregroupmessagesender.h"
 #include "icoregroupquery.h"
 #include "icoreidhandler.h"
+#include "icorenewmemberhistory.h"
 #include "receiptnum.h"
 #include "toxfile.h"
 #include "toxid.h"
@@ -84,7 +85,8 @@ class Core : public QObject,
              public ICoreFriendMessageSender,
              public ICoreIdHandler,
              public ICoreGroupMessageSender,
-             public ICoreGroupQuery
+             public ICoreGroupQuery,
+             public ICoreNewMemberHistory
 {
     Q_OBJECT
 public:
@@ -343,6 +345,39 @@ public:
      */
     void handleGroupText(uint32_t groupId, const ToxPk& author, const QString& message,
                          bool isAction, uint32_t messageId);
+    /**
+     * KHANDAQ (inbox #137, 04.12.2026): a packet of the history for new members (02 60 to 02 66,
+     * docs/DESIGN-history-new-members.md) from a member, as toxcore's callbacks hand it over on the
+     * thread of the node: told as newMemberHistoryPacket with the member's key and whether toxcore
+     * gives the member the role of founder now (rule 6), read before the peer number is another's.
+     * Only the setting (02 66) may come to the whole group; the others come privately or not at all.
+     * Public so that the tests can hand packets over without a network.
+     */
+    void handleNewMemberHistoryPacket(uint32_t groupId, uint32_t peerId, const QByteArray& packet,
+                                      bool isPrivate);
+    /**
+     * KHANDAQ (inbox #137, 04.12.2026): a member asks for the history of the last 130 minutes
+     * (0x01), which this client answers now (rule 37): told as groupHistoryAsked, for a public
+     * group, when neither we nor the member only observe. Public for the tests.
+     */
+    void handleGroupHistoryRequest(uint32_t groupId, uint32_t peerId);
+
+    // ICoreNewMemberHistory (inbox #137)
+    QByteArray historyGroupChatId(int group) const override;
+    int historyGroupNumber(const QByteArray& chatId) const override;
+    bool historyGroupPublic(int group) const override;
+    bool historySelfFounder(int group) const override;
+    bool historySelfObserver(int group) const override;
+    QVector<Air::NewMemberHistory::Peer> historyPeers(int group) const override;
+    bool historyPeerOverRelay(int group, const ToxPk& member) const override;
+    Sent sendHistoryPacket(int group, const ToxPk& member, const QByteArray& packet) override;
+    Sent sendHistoryPacketToGroup(int group, const QByteArray& packet) override;
+    void openHistorySession(int group, const ToxPk& server, quint32 session,
+                            qint64 since) override;
+    void closeHistorySession(int group, quint32 session) override;
+    bool deliverHistoryFile(int group, const ToxPk& author, const QString& fileName,
+                            const QByteArray& data, const QDateTime& time, const QByteArray& fileId,
+                            bool preview) override;
     /**
      * KHANDAQ (26.11.2026): an offer or an accept of a member to contacts (Air::GroupContactPacket),
      * as toxcore's private packet callback hands it over on the thread of the node. Dropped for any
@@ -789,6 +824,28 @@ signals:
     void groupSentFailed(int groupId);
     void groupJoined(int groupnumber, GroupId groupId);
     /**
+     * KHANDAQ (inbox #137, 04.12.2026): this device joined a group it did not hold, by its ID or
+     * by an invitation (rule 8): a new member, which may get the history of the group. Not for a
+     * group it founded, nor for one it held already.
+     */
+    void groupJoinedAsNewMember(int groupnumber, const QByteArray& chatId);
+    /** KHANDAQ (inbox #137, 04.12.2026): a member of the group came online (onGroupPeerJoin). */
+    void groupPeerCameOnline(int groupnumber, const ToxPk& member);
+    /**
+     * KHANDAQ (inbox #137, 04.12.2026): a packet of the history for new members from a member
+     * (handleNewMemberHistoryPacket); fromFounder when toxcore gave the member the role of founder
+     * as it came.
+     */
+    void newMemberHistoryPacket(int groupnumber, const ToxPk& member, const QByteArray& packet,
+                                bool fromFounder);
+    /** KHANDAQ (inbox #137, 04.12.2026): a member asks for the last 130 minutes (0x01). */
+    void groupHistoryAsked(int groupnumber, const ToxPk& asker);
+    /**
+     * KHANDAQ (inbox #137, 04.12.2026): a row of an open serve (openHistorySession) was taken, a
+     * text or a file of the history, at time (seconds since 1970) and of bytes.
+     */
+    void historySessionRowTaken(int groupnumber, quint32 session, qint64 time, qint64 bytes);
+    /**
      * 0.2.56: an invite into a group that toxcore still held (one we leave, or one joined by its ID
      * that never synced) is accepted once toxcore let go of that instance, and joinGroupchat
      * returned that instance's number; toxcore refused the invite then. A group we leave is gone;
@@ -971,6 +1028,16 @@ private:
      * member for an empty key; nothing when the group number is another group's by then.
      */
     void requestGroupHistoryLater(uint32_t groupId, const ToxPk& peerPk);
+    /**
+     * KHANDAQ (inbox #137, 04.12.2026): what an open serve says of a row of the history from
+     * relayer, of that time (rule 27): Air::NewMemberHistory::acceptSession, acceptDrop, or
+     * acceptToday when no serve of the group is open or relayer is not its server. A row taken
+     * under the session's window that would pass its own bounds (500 rows, 8 MiB, rule 30) is
+     * dropped too. Called with coreLoopLock held.
+     */
+    int historySessionAccepts(uint32_t groupId, const ToxPk& relayer, qint64 time, qint64 bytes);
+    /** A row historySessionAccepts took was kept: counted, and told. With coreLoopLock held. */
+    void historySessionKept(uint32_t groupId, qint64 time, qint64 bytes);
     void leaveGroupAfterNotice(int groupId);
     void leaveRecordedGroup(const Air::PendingGroupLeaves::Leave& leave, const char* event);
     uint32_t replaceLeavingGroup(const QByteArray& chatId, std::function<void()> join);
@@ -1290,6 +1357,20 @@ private:
     // KHANDAQ (inbox #74): the keys we had in each group (noteGroupSelfKey). Under coreLoopLock.
     Air::OwnGroupKeys ownGroupKeys;
     Air::HistoryRequestPace groupHistoryRequests;
+    /**
+     * KHANDAQ (inbox #137, 04.12.2026): the serve open in each group (openHistorySession), by its
+     * chat id: its server, its session, the start of its window and what it kept so far. Under
+     * coreLoopLock.
+     */
+    struct HistorySession
+    {
+        ToxPk server;
+        quint32 session = 0;
+        qint64 since = 0;
+        int rows = 0;
+        qint64 bytes = 0;
+    };
+    QHash<QByteArray, HistorySession> historySessions;
     // KHANDAQ (26.11.2026): when the offer of each member to contacts was last taken, by the chat
     // id of the group and the member's key. Under coreLoopLock.
     Air::ContactOfferGate groupContactOffers;

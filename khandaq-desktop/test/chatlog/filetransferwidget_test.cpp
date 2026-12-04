@@ -253,6 +253,7 @@ private slots:
     void anAlbumCellNamesItsFileAsText();
     void aFileKeptUncleanedShowsItsNameCleaned();
     void aFileGrownOverTheLimitIsNotSentAgain();
+    void aPreviewSaysSoToAScreenReader();
 
 private:
     /**
@@ -1299,6 +1300,91 @@ void TestFileTransferWidget::aFileGrownOverTheLimitIsNotSentAgain()
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     QCOMPARE(queued.count(), 0);
     QVERIFY(QFile::remove(path));
+}
+
+/**
+ * @brief KHANDAQ (inbox #137, 04.12.2026): a picture a new member got as a preview says so to a
+ * screen reader, after its name and its state (docs/DESIGN-history-new-members.md, rule 31), as an
+ * entry and as a cell of an album; once its full picture took its place it says so no more.
+ */
+void TestFileTransferWidget::aPreviewSaysSoToAScreenReader()
+{
+    const QString words = AirStrings::text(AirStrings::Text::HistoryPreviewOnly);
+    const QString joined = AirStrings::text(AirStrings::Text::FileNameAndSize);
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("dunes.png"));
+    QVERIFY(writePhoto(path, QSize(320, 200), QColor(0xd0, 0x90, 0x20)));
+    ToxFile file(7, 0, QStringLiteral("dunes.png"), path,
+                 static_cast<uint64_t>(QFileInfo(path).size()), ToxFile::RECEIVING);
+    file.status = ToxFile::FINISHED;
+    file.resumeFileId = QByteArray(32, '\x51');
+    const ChatMessage::Ptr line = entryOf(file);
+    FileTransferWidget* const card = cardOf(*line);
+    if (!card) {
+        QFAIL("The picture has no entry");
+    }
+    card->setConversation(true, QStringLiteral("Study circle"), true);
+    QVERIFY(!card->isPreviewOnly());
+    const QString plain = card->accessibleName();
+    QVERIFY2(!plain.isEmpty() && !plain.contains(words), qPrintable(plain));
+    card->setPreviewOnly(true);
+    QVERIFY(card->isPreviewOnly());
+    QCOMPARE(card->accessibleName(), joined.arg(plain, words));
+    card->setPreviewOnly(false);
+    QCOMPARE(card->accessibleName(), plain);
+
+    // In an album: the cell that is a preview, and only it; then the other one.
+    Air::Album::Tag shape;
+    shape.albumId = QByteArray(Air::Album::albumIdBytes, '\x44');
+    shape.count = 2;
+    QVector<AirAlbumGrid::Cell> cells(2);
+    for (const int index : {0, 1}) {
+        Air::Album::Tag tag = shape;
+        tag.index = index;
+        ToxFile item(static_cast<uint32_t>(40 + index), 0, QStringLiteral("dunes %1.png").arg(index),
+                     path, static_cast<uint64_t>(QFileInfo(path).size()), ToxFile::RECEIVING);
+        item.status = ToxFile::FINISHED;
+        item.resumeFileId = Air::Album::makeTag(tag);
+        cells[index].here = true;
+        cells[index].file = item;
+    }
+    cells[0].previewOnly = true;
+    auto* const grid = new AirAlbumGrid(*core->getCoreFile(), *settings, style, messages);
+    grid->setConversation(true, QStringLiteral("Study circle"), true);
+    grid->setAlbum(cells, QString());
+    const ChatMessage::Ptr album =
+        ChatMessage::createAlbumMessage(amina(), grid, fiveOClock, Air::EntryMarks{},
+                                        QString(), *documents, *smileys, *settings, style);
+    for (int column = 0; column < album->getColumnCount(); ++column) {
+        album->getContent(column)->visibilityChanged(true);
+    }
+    album->layout(560, QPointF(0, 0));
+    QCoreApplication::processEvents();
+    const auto cellOf = [grid](uint32_t number) -> FileTransferWidget* {
+        for (FileTransferWidget* const entry : grid->findChildren<FileTransferWidget*>()) {
+            if (entry->file().fileNum == number) {
+                return entry;
+            }
+        }
+        return nullptr;
+    };
+    FileTransferWidget* const first = cellOf(40);
+    FileTransferWidget* const second = cellOf(41);
+    if (!first || !second) {
+        QFAIL("The album has no cell of each item");
+    }
+    QVERIFY(first->isPreviewOnly() && !second->isPreviewOnly());
+    QVERIFY2(first->accessibleName().endsWith(QStringLiteral(", ") + words),
+             qPrintable(first->accessibleName()));
+    QVERIFY2(!second->accessibleName().contains(words), qPrintable(second->accessibleName()));
+    cells[0].previewOnly = false;
+    cells[1].previewOnly = true;
+    grid->setAlbum(cells, QString());
+    QCOMPARE(cellOf(40), first);
+    QVERIFY2(!first->accessibleName().contains(words), qPrintable(first->accessibleName()));
+    QVERIFY2(second->accessibleName().endsWith(QStringLiteral(", ") + words),
+             qPrintable(second->accessibleName()));
 }
 
 int main(int argc, char* argv[])

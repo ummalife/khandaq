@@ -150,6 +150,14 @@ public:
      */
     QSize pictureShape() const;
     /**
+     * KHANDAQ (inbox #137, 04.12.2026): the picture is the preview a new member got of a picture
+     * sent before they joined (Air::LocalStore::isNewMemberHistoryPreview,
+     * docs/DESIGN-history-new-members.md rule 31): the entry says so to a screen reader, after its
+     * name and state, and its viewer under the picture.
+     */
+    void setPreviewOnly(bool previewOnly_);
+    bool isPreviewOnly() const;
+    /**
      * KHANDAQ (30.11.2026): whether Accept would ask where the file goes; an album's Download all
      * asks once for all of its items (acceptInto).
      */
@@ -261,6 +269,8 @@ private:
     /** KHANDAQ (task 14, part 2): pictureShape is now shape; says so when it changed. */
     void setPictureShape(const QSize& shape);
     Air::FileFacts facts() const;
+    /** KHANDAQ (inbox #137): what a screen reader says, with the words of a preview after it. */
+    QString withPreviewWords(const QString& spoken) const;
     QString sizeText() const;
     void tellHeight();
 
@@ -320,6 +330,8 @@ private:
     qint64 voiceLengthMs = -1;
     /** Listen was pressed for the voice note before it was here: it plays when it comes. */
     bool playWhenHere = false;
+    /** KHANDAQ (inbox #137): setPreviewOnly. */
+    bool previewOnly = false;
     /** KHANDAQ (30.11.2026): the square of a cell of an album (setCell); invalid for an entry. */
     QSize cellSize;
     /** KHANDAQ (task 14, part 2): what pictureShape gives. */

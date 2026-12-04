@@ -19,9 +19,11 @@
 
 #include "airlocalstore.h"
 
+#include "src/model/air/aircommunity.h"
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airgroupcontact.h"
 #include "src/model/air/airmodel.h"
+#include "src/model/air/airnewmemberhistory.h"
 #include "src/model/air/airsounds.h"
 
 #include <QCryptographicHash>
@@ -149,6 +151,23 @@ const QString knownMembersField = QStringLiteral("knownMembers");
 const QString nameField = QStringLiteral("name");
 const QString roleField = QStringLiteral("role");
 const QString seenField = QStringLiteral("seen");
+// KHANDAQ (inbox #137, 04.12.2026): History for new members, by the hash of the group, and the
+// serves of the device. Optional too: a store without it reads as before, and an older desktop
+// skips it.
+const QString newMemberHistoryField = QStringLiteral("newMemberHistory");
+const QString groupsField = QStringLiteral("groups");
+const QString heldField = QStringLiteral("held");
+const QString ownField = QStringLiteral("own");
+const QString joinedAtField = QStringLiteral("joinedAt");
+const QString attemptField = QStringLiteral("attempt");
+const QString attemptOverField = QStringLiteral("attemptOver");
+const QString servedField = QStringLiteral("served");
+const QString previewsField = QStringLiteral("previews");
+const QString servesField = QStringLiteral("serves");
+constexpr qint64 newMemberHourMs = 3600000;
+constexpr qint64 newMemberDayMs = 24 * newMemberHourMs;
+/** The bytes of a chat id, and of the id of a group file (msgId), which a preview keeps. */
+constexpr int newMemberIdBytes = 32;
 
 /** A role as the store writes it: a word, which does not hang on the order of GroupRole. */
 QString roleWord(GroupRole role)
@@ -358,6 +377,38 @@ QJsonObject pinFields(const PinnedMessage& pin)
     fields.insert(keyField, pin.authorKey);
     return fields;
 }
+
+/** KHANDAQ (inbox #137, 04.12.2026): the id of a preview as kept: 64 lower-case hex digits. */
+bool isPreviewId(const QString& text)
+{
+    return text.size() == 2 * newMemberIdBytes
+           && std::all_of(text.cbegin(), text.cend(), [](QChar c) {
+                  return (c >= QLatin1Char('0') && c <= QLatin1Char('9'))
+                         || (c >= QLatin1Char('a') && c <= QLatin1Char('f'));
+              });
+}
+
+/** KHANDAQ (inbox #137): whether value is a setting a founder gives, Hidden or Visible. */
+bool isNewMemberSetting(int value)
+{
+    return value == NewMemberHistory::settingHidden || value == NewMemberHistory::settingVisible;
+}
+
+/** KHANDAQ (inbox #137): a setting as a store kept it; settingUnknown for anything else. */
+int newMemberSettingIn(const QJsonValue& value)
+{
+    const int kept = value.toInt(NewMemberHistory::settingUnknown);
+    return isNewMemberSetting(kept) ? kept : NewMemberHistory::settingUnknown;
+}
+
+/**
+ * KHANDAQ (inbox #137): whether a time at is within windowMs before nowMs. A time more than an
+ * hour ahead of the clock counts as none, as on Android: a clock set back does not keep a serve.
+ */
+bool isWithin(qint64 at, qint64 nowMs, qint64 windowMs)
+{
+    return at > 0 && nowMs - at < windowMs && at <= nowMs + newMemberHourMs;
+}
 } // namespace
 
 // The initialisers in the class declare these; C++11 also wants a definition once a reference binds
@@ -381,6 +432,11 @@ constexpr int LocalStore::deliveredLimit;
 constexpr int LocalStore::knownMemberLimit;
 constexpr int LocalStore::knownMemberTotalLimit;
 constexpr qint64 LocalStore::knownSeenStepMs;
+constexpr int LocalStore::newMemberServeLimit;
+constexpr int LocalStore::newMemberServedLimit;
+constexpr int LocalStore::newMemberPreviewLimit;
+static_assert(LocalStore::newMemberPreviewLimit == NewMemberHistory::mostRows,
+              "a group keeps as many previews as a new member takes rows");
 
 bool LocalStore::PrivateLine::operator==(const PrivateLine& other) const
 {
@@ -491,6 +547,8 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
     knownGroups.clear();
     listedGroups.clear();
     pins.clear();
+    newMemberGroups.clear();
+    newMemberServes.clear();
     communityJoined = false;
     communityGone = false;
     communitySoundOn = false;
@@ -770,6 +828,50 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
             pins.insert(chat, list);
         }
     }
+    // KHANDAQ (inbox #137, 04.12.2026): through the doors they came by: a value that is no
+    // setting is none, a hash or an id of another shape stays out, and so does anything past the
+    // limits or older than a day.
+    const QJsonObject newMemberHistory = root.value(newMemberHistoryField).toObject();
+    const QJsonObject keptNewMemberGroups = newMemberHistory.value(groupsField).toObject();
+    for (auto it = keptNewMemberGroups.constBegin(); it != keptNewMemberGroups.constEnd(); ++it) {
+        if (!isKeyHash(it.key())) {
+            continue;
+        }
+        const QJsonObject fields = it.value().toObject();
+        NewMemberGroup kept;
+        kept.held = newMemberSettingIn(fields.value(heldField));
+        kept.own = newMemberSettingIn(fields.value(ownField));
+        kept.joinedAt =
+            std::max<qint64>(0, static_cast<qint64>(fields.value(joinedAtField).toDouble()));
+        kept.attemptSince =
+            std::max<qint64>(0, static_cast<qint64>(fields.value(attemptField).toDouble()));
+        kept.attemptOver = kept.attemptSince > 0 && fields.value(attemptOverField).toBool();
+        const QJsonObject members = fields.value(servedField).toObject();
+        for (auto member = members.constBegin(); member != members.constEnd(); ++member) {
+            const qint64 at = static_cast<qint64>(member.value().toDouble());
+            if (isKeyHash(member.key()) && at > 0
+                && kept.served.size() < newMemberServedLimit) {
+                kept.served.insert(member.key(), at);
+            }
+        }
+        for (const QJsonValue value : fields.value(previewsField).toArray()) {
+            const QString id = value.toString();
+            if (isPreviewId(id) && !kept.previews.contains(id)
+                && kept.previews.size() < newMemberPreviewLimit) {
+                kept.previews.append(id);
+            }
+        }
+        if (!kept.isEmpty()) {
+            newMemberGroups.insert(it.key(), kept);
+        }
+    }
+    for (const QJsonValue value : newMemberHistory.value(servesField).toArray()) {
+        const qint64 at = static_cast<qint64>(value.toDouble());
+        if (at > 0 && newMemberServes.size() < newMemberServeLimit) {
+            newMemberServes.append(at);
+        }
+    }
+    pruneNewMemberServes(now.toMSecsSinceEpoch());
 }
 
 QByteArray LocalStore::save() const
@@ -1087,6 +1189,53 @@ QByteArray LocalStore::save() const
         }
         root.insert(pinsField, latest);
         root.insert(pinListsField, lists);
+    }
+    // KHANDAQ (inbox #137, 04.12.2026): only what is known: an unknown setting, no join, no
+    // attempt write nothing.
+    if (!newMemberGroups.isEmpty() || !newMemberServes.isEmpty()) {
+        QJsonObject newMemberHistory;
+        QJsonObject keptGroups;
+        for (auto it = newMemberGroups.constBegin(); it != newMemberGroups.constEnd(); ++it) {
+            QJsonObject fields;
+            if (isNewMemberSetting(it->held)) {
+                fields.insert(heldField, it->held);
+            }
+            if (isNewMemberSetting(it->own)) {
+                fields.insert(ownField, it->own);
+            }
+            if (it->joinedAt > 0) {
+                fields.insert(joinedAtField, static_cast<double>(it->joinedAt));
+            }
+            if (it->attemptSince > 0) {
+                fields.insert(attemptField, static_cast<double>(it->attemptSince));
+                if (it->attemptOver) {
+                    fields.insert(attemptOverField, true);
+                }
+            }
+            if (!it->served.isEmpty()) {
+                QJsonObject members;
+                for (auto member = it->served.constBegin(); member != it->served.constEnd();
+                     ++member) {
+                    members.insert(member.key(), static_cast<double>(member.value()));
+                }
+                fields.insert(servedField, members);
+            }
+            if (!it->previews.isEmpty()) {
+                fields.insert(previewsField, QJsonArray::fromStringList(it->previews));
+            }
+            keptGroups.insert(it.key(), fields);
+        }
+        if (!keptGroups.isEmpty()) {
+            newMemberHistory.insert(groupsField, keptGroups);
+        }
+        if (!newMemberServes.isEmpty()) {
+            QJsonArray times;
+            for (const qint64 at : newMemberServes) {
+                times.append(static_cast<double>(at));
+            }
+            newMemberHistory.insert(servesField, times);
+        }
+        root.insert(newMemberHistoryField, newMemberHistory);
     }
     if (communityJoined || communityGone || communitySoundOn) {
         QJsonObject community;
@@ -2323,7 +2472,12 @@ bool LocalStore::forgetGroup(const QString& groupKey)
     // KHANDAQ (inbox #50): and the members known in it.
     const bool membersGone = knownGroups.remove(hashedKey(group)) > 0;
     listedGroups.remove(hashedKey(group));
-    return forget(group) || changed || membersGone;
+    // KHANDAQ (inbox #137, 04.12.2026): and what History for new members kept of it: the setting
+    // heard, the choice, the join and its attempt, the members served, the previews. A join again
+    // is new again (rule 8).
+    const bool newMemberGone =
+        forgetNewMemberHistory(QByteArray::fromHex(group.toLatin1()));
+    return forget(group) || changed || membersGone || newMemberGone;
 }
 
 EntryMarks LocalStore::entryMarks(const QString& entryKey) const
@@ -2477,6 +2631,15 @@ bool LocalStore::forgetGroupHistory(const QString& groupKey)
     for (const QString& entryKey : cancelledSendOrder.take(key)) {
         changed = cancelledSendKeys.remove(entryKey) || changed;
     }
+    // KHANDAQ (inbox #137, 04.12.2026): the marks of its previews go with the rows they marked.
+    const auto newMember = newMemberGroups.find(key);
+    if (newMember != newMemberGroups.end() && !newMember->previews.isEmpty()) {
+        newMember->previews.clear();
+        changed = true;
+        if (newMember->isEmpty()) {
+            newMemberGroups.erase(newMember);
+        }
+    }
     return changed;
 }
 
@@ -2558,7 +2721,14 @@ bool LocalStore::forgetEntries()
     fileReplyOrder.clear();
     confirmed.clear();
     confirmedOrder.clear();
-    return changed;
+    // KHANDAQ (inbox #137, 04.12.2026): and the marks of the previews.
+    bool previewsGone = false;
+    for (auto it = newMemberGroups.begin(); it != newMemberGroups.end();) {
+        previewsGone = previewsGone || !it->previews.isEmpty();
+        it->previews.clear();
+        it = it->isEmpty() ? newMemberGroups.erase(it) : std::next(it);
+    }
+    return changed || previewsGone;
 }
 
 bool LocalStore::communityAutoJoinDone() const
@@ -2595,6 +2765,209 @@ bool LocalStore::setCommunitySoundRestored()
     const bool changed = !communitySoundOn;
     communitySoundOn = true;
     return changed;
+}
+
+bool LocalStore::NewMemberGroup::isEmpty() const
+{
+    return held == NewMemberHistory::settingUnknown && own == NewMemberHistory::settingUnknown
+           && joinedAt <= 0 && attemptSince <= 0 && served.isEmpty() && previews.isEmpty();
+}
+
+QString LocalStore::newMemberGroupKey(const QByteArray& chatId)
+{
+    return chatId.size() == newMemberIdBytes ? hashedKey(QString::fromLatin1(chatId.toHex()))
+                                           : QString();
+}
+
+int LocalStore::newMemberHistoryHeld(const QByteArray& chatId) const
+{
+    if (Community::isCommunity(chatId)) {
+        return NewMemberHistory::settingVisible;
+    }
+    const auto found = newMemberGroups.constFind(newMemberGroupKey(chatId));
+    return found == newMemberGroups.constEnd() ? NewMemberHistory::settingUnknown : found->held;
+}
+
+bool LocalStore::holdNewMemberHistory(const QByteArray& chatId, int value)
+{
+    const QString key = newMemberGroupKey(chatId);
+    if (key.isEmpty() || Community::isCommunity(chatId) || !isNewMemberSetting(value)
+        || newMemberGroups.value(key).held == value) {
+        return false;
+    }
+    newMemberGroups[key].held = value;
+    return true;
+}
+
+int LocalStore::newMemberHistoryOwn(const QByteArray& chatId) const
+{
+    const auto found = newMemberGroups.constFind(newMemberGroupKey(chatId));
+    return found == newMemberGroups.constEnd() ? NewMemberHistory::settingUnknown : found->own;
+}
+
+bool LocalStore::chooseNewMemberHistory(const QByteArray& chatId, bool visible)
+{
+    const QString key = newMemberGroupKey(chatId);
+    if (key.isEmpty() || Community::isCommunity(chatId)) {
+        return false;
+    }
+    const int value = visible ? NewMemberHistory::settingVisible : NewMemberHistory::settingHidden;
+    NewMemberGroup& kept = newMemberGroups[key];
+    const bool changed = kept.own != value || kept.held != value;
+    kept.own = value;
+    kept.held = value;
+    return changed;
+}
+
+bool LocalStore::newMemberHistoryJoined(const QByteArray& chatId, qint64 nowMs, bool newMember)
+{
+    const QString key = newMemberGroupKey(chatId);
+    if (key.isEmpty() || nowMs <= 0) {
+        return false;
+    }
+    NewMemberGroup& kept = newMemberGroups[key];
+    const qint64 attemptSince = newMember ? nowMs : 0;
+    const bool changed =
+        kept.joinedAt != nowMs || kept.attemptSince != attemptSince || kept.attemptOver;
+    kept.joinedAt = nowMs;
+    kept.attemptSince = attemptSince;
+    kept.attemptOver = false;
+    return changed;
+}
+
+qint64 LocalStore::newMemberHistoryJoinedAt(const QByteArray& chatId) const
+{
+    return newMemberGroups.value(newMemberGroupKey(chatId)).joinedAt;
+}
+
+qint64 LocalStore::newMemberHistoryAttemptSince(const QByteArray& chatId) const
+{
+    const NewMemberGroup kept = newMemberGroups.value(newMemberGroupKey(chatId));
+    return kept.attemptOver ? 0 : kept.attemptSince;
+}
+
+bool LocalStore::isNewMemberHistoryAttemptOver(const QByteArray& chatId) const
+{
+    return newMemberGroups.value(newMemberGroupKey(chatId)).attemptOver;
+}
+
+bool LocalStore::newMemberHistoryAttemptOver(const QByteArray& chatId)
+{
+    const auto found = newMemberGroups.find(newMemberGroupKey(chatId));
+    if (found == newMemberGroups.end() || found->attemptSince <= 0 || found->attemptOver) {
+        return false;
+    }
+    found->attemptOver = true;
+    return true;
+}
+
+bool LocalStore::newMemberHistoryServed(const QByteArray& chatId, const QString& memberKey,
+                                        qint64 nowMs)
+{
+    const QString key = newMemberGroupKey(chatId);
+    const QString member = normalizedKey(memberKey);
+    if (key.isEmpty() || !isPublicKey(member) || nowMs <= 0) {
+        return false;
+    }
+    pruneNewMemberServes(nowMs);
+    newMemberServes.append(nowMs);
+    if (newMemberServes.size() > newMemberServeLimit) {
+        newMemberServes.remove(0, newMemberServes.size() - newMemberServeLimit);
+    }
+    QHash<QString, qint64>& served = newMemberGroups[key].served;
+    served.insert(hashedKey(member), nowMs);
+    while (served.size() > newMemberServedLimit) {
+        auto oldest = served.begin();
+        for (auto it = served.begin(); it != served.end(); ++it) {
+            if (it.value() < oldest.value()) {
+                oldest = it;
+            }
+        }
+        served.erase(oldest);
+    }
+    return true;
+}
+
+int LocalStore::newMemberHistoryServesWithin(qint64 nowMs, qint64 windowMs) const
+{
+    return static_cast<int>(std::count_if(
+        newMemberServes.cbegin(), newMemberServes.cend(),
+        [nowMs, windowMs](qint64 at) { return isWithin(at, nowMs, windowMs); }));
+}
+
+bool LocalStore::newMemberHistoryServedToday(const QByteArray& chatId, const QString& memberKey,
+                                             qint64 nowMs) const
+{
+    const QString member = normalizedKey(memberKey);
+    if (!isPublicKey(member)) {
+        return false;
+    }
+    const qint64 at =
+        newMemberGroups.value(newMemberGroupKey(chatId)).served.value(hashedKey(member));
+    return isWithin(at, nowMs, newMemberDayMs);
+}
+
+void LocalStore::pruneNewMemberServes(qint64 nowMs)
+{
+    newMemberServes.erase(std::remove_if(newMemberServes.begin(), newMemberServes.end(),
+                                         [nowMs](qint64 at) {
+                                             return !isWithin(at, nowMs, newMemberDayMs);
+                                         }),
+                          newMemberServes.end());
+    for (auto it = newMemberGroups.begin(); it != newMemberGroups.end();) {
+        for (auto member = it->served.begin(); member != it->served.end();) {
+            member = isWithin(member.value(), nowMs, newMemberDayMs) ? std::next(member)
+                                                                      : it->served.erase(member);
+        }
+        it = it->isEmpty() ? newMemberGroups.erase(it) : std::next(it);
+    }
+}
+
+bool LocalStore::isNewMemberHistoryPreview(const QByteArray& chatId, const QByteArray& msgId) const
+{
+    if (msgId.size() != newMemberIdBytes) {
+        return false;
+    }
+    const auto found = newMemberGroups.constFind(newMemberGroupKey(chatId));
+    return found != newMemberGroups.constEnd()
+           && found->previews.contains(QString::fromLatin1(msgId.toHex()));
+}
+
+bool LocalStore::markNewMemberHistoryPreview(const QByteArray& chatId, const QByteArray& msgId)
+{
+    const QString key = newMemberGroupKey(chatId);
+    if (key.isEmpty() || msgId.size() != newMemberIdBytes) {
+        return false;
+    }
+    const QString id = QString::fromLatin1(msgId.toHex());
+    QStringList& previews = newMemberGroups[key].previews;
+    if (previews.contains(id)) {
+        return false;
+    }
+    previews.append(id);
+    while (previews.size() > newMemberPreviewLimit) {
+        previews.removeFirst();
+    }
+    return true;
+}
+
+bool LocalStore::unmarkNewMemberHistoryPreview(const QByteArray& chatId, const QByteArray& msgId)
+{
+    const auto found = newMemberGroups.find(newMemberGroupKey(chatId));
+    if (msgId.size() != newMemberIdBytes || found == newMemberGroups.end()
+        || !found->previews.removeOne(QString::fromLatin1(msgId.toHex()))) {
+        return false;
+    }
+    if (found->isEmpty()) {
+        newMemberGroups.erase(found);
+    }
+    return true;
+}
+
+bool LocalStore::forgetNewMemberHistory(const QByteArray& chatId)
+{
+    const QString key = newMemberGroupKey(chatId);
+    return !key.isEmpty() && newMemberGroups.remove(key) > 0;
 }
 
 } // namespace Air

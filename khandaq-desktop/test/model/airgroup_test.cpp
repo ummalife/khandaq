@@ -17,9 +17,11 @@
     along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include "src/model/air/aircommunity.h"
 #include "src/model/air/airgroup.h"
 #include "src/model/air/airlocalstore.h"
 #include "src/model/air/airmodel.h"
+#include "src/model/air/airnewmemberhistory.h"
 #include "src/model/names/namerules.h"
 #include "src/model/systemmessage.h"
 #include "src/widget/air/airstrings.h"
@@ -94,6 +96,10 @@ private slots:
     void membersKnownInAGroupStayOnThisDeviceUntilTheyOrYouLeave();
     void aKnownMemberIsNamedByTheirKeyInTheirGroupOnly();
     void noKeyWeHadInTheGroupIsOneOfItsMembers();
+    void historyForNewMembersHoldsTheFoundersSettingOfEachGroup();
+    void historyForNewMembersKeepsTheJoinAndItsAttempt();
+    void historyForNewMembersCountsTheServesOfADay();
+    void historyForNewMembersMarksPreviewsUntilTheirPicturesCome();
 
 private:
     void use(const QString& language);
@@ -1877,6 +1883,280 @@ void TestAirGroup::noKeyWeHadInTheGroupIsOneOfItsMembers()
     QCOMPARE(names(members), QStringList({QStringLiteral("Amina"), QStringLiteral("Dana")}));
     // With the key you have alone, as before: the keys you had show as members gone.
     QCOMPARE(Air::withKnownMembers(roster, known, nowKey, start).size(), 4);
+}
+
+/**
+ * KHANDAQ (inbox #137, 04.12.2026): History for new members, the setting a member holds of each
+ * group (docs/DESIGN-history-new-members.md, section 1): unknown until the founder is heard, then
+ * the last value taken; the founder's own choice is its value too; Khandaq Community is Visible
+ * whatever comes, and takes nothing. Across a launch, in a store an older desktop reads; a store
+ * of before has none, and a value that is no setting is none. The group left takes it along.
+ */
+void TestAirGroup::historyForNewMembersHoldsTheFoundersSettingOfEachGroup()
+{
+    namespace NMH = Air::NewMemberHistory;
+    using Air::LocalStore;
+    const QDateTime now = QDateTime::fromMSecsSinceEpoch(1800000000000);
+    const QByteArray chatId = QByteArray::fromHex(groupKey.toLatin1());
+    const QByteArray otherChatId = QByteArray::fromHex(otherPeerKey.toLatin1());
+    const QByteArray community = Air::Community::chatId();
+
+    LocalStore store;
+    QCOMPARE(store.newMemberHistoryHeld(chatId), NMH::settingUnknown);
+    QCOMPARE(store.newMemberHistoryOwn(chatId), NMH::settingUnknown);
+    QCOMPARE(store.newMemberHistoryHeld(community), NMH::settingVisible);
+    QVERIFY(!store.save().contains("newMemberHistory"));
+
+    QVERIFY(store.holdNewMemberHistory(chatId, NMH::settingVisible));
+    QVERIFY(!store.holdNewMemberHistory(chatId, NMH::settingVisible));
+    QVERIFY(!store.holdNewMemberHistory(chatId, NMH::settingUnknown));
+    QVERIFY(!store.holdNewMemberHistory(chatId, 2));
+    QCOMPARE(store.newMemberHistoryHeld(chatId), NMH::settingVisible);
+    QCOMPARE(store.newMemberHistoryHeld(otherChatId), NMH::settingUnknown);
+    // Heard is not chosen: a member who never chose here tells nobody (rule 6).
+    QCOMPARE(store.newMemberHistoryOwn(chatId), NMH::settingUnknown);
+    QVERIFY(store.holdNewMemberHistory(chatId, NMH::settingHidden));
+    QCOMPARE(store.newMemberHistoryHeld(chatId), NMH::settingHidden);
+
+    // The founder's choice is held too; the same choice again changes nothing.
+    QVERIFY(store.chooseNewMemberHistory(otherChatId, true));
+    QVERIFY(!store.chooseNewMemberHistory(otherChatId, true));
+    QCOMPARE(store.newMemberHistoryOwn(otherChatId), NMH::settingVisible);
+    QCOMPARE(store.newMemberHistoryHeld(otherChatId), NMH::settingVisible);
+
+    // Khandaq Community: Visible without any packet, and nothing kept for it (rule 4).
+    QVERIFY(!store.holdNewMemberHistory(community, NMH::settingHidden));
+    QVERIFY(!store.chooseNewMemberHistory(community, false));
+    QCOMPARE(store.newMemberHistoryHeld(community), NMH::settingVisible);
+    QCOMPARE(store.newMemberHistoryOwn(community), NMH::settingUnknown);
+    // Nor for what is no chat id.
+    QVERIFY(!store.holdNewMemberHistory(chatId.left(31), NMH::settingVisible));
+    QVERIFY(!store.chooseNewMemberHistory(QByteArray(), true));
+
+    // With the profile, in a store of the same version: an older desktop skips the field.
+    const QByteArray saved = store.save();
+    QCOMPARE(QJsonDocument::fromJson(saved).object().value(QStringLiteral("version")).toInt(), 1);
+    QVERIFY(!saved.contains(groupKey.toLatin1()) && !saved.contains(groupKey.toLower().toLatin1()));
+    LocalStore reloaded;
+    reloaded.load(saved, now);
+    QCOMPARE(reloaded.newMemberHistoryHeld(chatId), NMH::settingHidden);
+    QCOMPARE(reloaded.newMemberHistoryOwn(chatId), NMH::settingUnknown);
+    QCOMPARE(reloaded.newMemberHistoryOwn(otherChatId), NMH::settingVisible);
+
+    // A store of before reads as before; a value that is no setting is none.
+    LocalStore before;
+    before.load(QByteArrayLiteral("{\"version\":1,\"contacts\":{}}"), now);
+    QCOMPARE(before.newMemberHistoryHeld(chatId), NMH::settingUnknown);
+    QJsonObject root = QJsonDocument::fromJson(saved).object();
+    QJsonObject history = root.value(QStringLiteral("newMemberHistory")).toObject();
+    QJsonObject groups = history.value(QStringLiteral("groups")).toObject();
+    const QString hash = LocalStore::hashedKey(groupKey);
+    QJsonObject kept = groups.value(hash).toObject();
+    kept.insert(QStringLiteral("held"), 7);
+    groups.insert(hash, kept);
+    groups.insert(QStringLiteral("not a hash"), kept);
+    history.insert(QStringLiteral("groups"), groups);
+    root.insert(QStringLiteral("newMemberHistory"), history);
+    LocalStore damaged;
+    damaged.load(QJsonDocument(root).toJson(), now);
+    QCOMPARE(damaged.newMemberHistoryHeld(chatId), NMH::settingUnknown);
+    QCOMPARE(damaged.newMemberHistoryOwn(otherChatId), NMH::settingVisible);
+
+    // Leaving the group: what it held goes with it, and a join again starts unknown (rule 6).
+    QVERIFY(reloaded.forgetGroup(groupKey.toLower()));
+    QCOMPARE(reloaded.newMemberHistoryHeld(chatId), NMH::settingUnknown);
+    QCOMPARE(reloaded.newMemberHistoryOwn(otherChatId), NMH::settingVisible);
+    QVERIFY(reloaded.forgetNewMemberHistory(otherChatId));
+    QVERIFY(!reloaded.forgetNewMemberHistory(otherChatId));
+    QVERIFY(!reloaded.save().contains("newMemberHistory"));
+}
+
+/**
+ * KHANDAQ (inbox #137, 04.12.2026): a device that joins a group it did not hold is a new member: it
+ * keeps when it joined (rule 21) and its attempt waits from then (rules 8 and 20). An attempt over
+ * waits no more and is not made again for that join; a join again starts one anew; a group made
+ * here has none. Across a launch; a group left takes it along.
+ */
+void TestAirGroup::historyForNewMembersKeepsTheJoinAndItsAttempt()
+{
+    using Air::LocalStore;
+    const qint64 start = 1800000000000;
+    const QByteArray chatId = QByteArray::fromHex(groupKey.toLatin1());
+    const QByteArray made = QByteArray::fromHex(otherPeerKey.toLatin1());
+
+    LocalStore store;
+    QCOMPARE(store.newMemberHistoryJoinedAt(chatId), Q_INT64_C(0));
+    QCOMPARE(store.newMemberHistoryAttemptSince(chatId), Q_INT64_C(0));
+    QVERIFY(!store.newMemberHistoryAttemptOver(chatId));
+
+    QVERIFY(store.newMemberHistoryJoined(chatId, start));
+    QVERIFY(!store.newMemberHistoryJoined(chatId, start));
+    QCOMPARE(store.newMemberHistoryJoinedAt(chatId), start);
+    QCOMPARE(store.newMemberHistoryAttemptSince(chatId), start);
+    QVERIFY(!store.isNewMemberHistoryAttemptOver(chatId));
+    QVERIFY(store.newMemberHistoryJoined(made, start, false));
+    QCOMPARE(store.newMemberHistoryJoinedAt(made), start);
+    QCOMPARE(store.newMemberHistoryAttemptSince(made), Q_INT64_C(0));
+    QVERIFY(!store.newMemberHistoryJoined(QByteArray(16, 'x'), start));
+
+    LocalStore reloaded;
+    reloaded.load(store.save(), QDateTime::fromMSecsSinceEpoch(start + 60000));
+    QCOMPARE(reloaded.newMemberHistoryJoinedAt(chatId), start);
+    QCOMPARE(reloaded.newMemberHistoryAttemptSince(chatId), start);
+    QCOMPARE(reloaded.newMemberHistoryJoinedAt(made), start);
+
+    // Over: it waits no more, the join stays, and so it does across a launch.
+    QVERIFY(reloaded.newMemberHistoryAttemptOver(chatId));
+    QVERIFY(!reloaded.newMemberHistoryAttemptOver(chatId));
+    QVERIFY(!reloaded.newMemberHistoryAttemptOver(made));
+    QCOMPARE(reloaded.newMemberHistoryAttemptSince(chatId), Q_INT64_C(0));
+    QVERIFY(reloaded.isNewMemberHistoryAttemptOver(chatId));
+    QCOMPARE(reloaded.newMemberHistoryJoinedAt(chatId), start);
+    LocalStore again;
+    again.load(reloaded.save(), QDateTime::fromMSecsSinceEpoch(start + 120000));
+    QCOMPARE(again.newMemberHistoryAttemptSince(chatId), Q_INT64_C(0));
+    QVERIFY(again.isNewMemberHistoryAttemptOver(chatId));
+
+    // A join again is new again (rule 8): a new attempt, from its own time.
+    const qint64 later = start + 3600000;
+    QVERIFY(again.newMemberHistoryJoined(chatId, later));
+    QCOMPARE(again.newMemberHistoryAttemptSince(chatId), later);
+    QVERIFY(!again.isNewMemberHistoryAttemptOver(chatId));
+    QVERIFY(again.forgetGroup(groupKey));
+    QCOMPARE(again.newMemberHistoryJoinedAt(chatId), Q_INT64_C(0));
+    QCOMPARE(again.newMemberHistoryAttemptSince(chatId), Q_INT64_C(0));
+}
+
+/**
+ * KHANDAQ (inbox #137, 04.12.2026): what a member keeps of its serves (rule 22): how many began in
+ * the last hour and day, of all groups together, and whom it served in which group in the last
+ * day, by their key in either case. What is older than a day goes, as does a time far ahead of
+ * the clock; across a launch, counted at the time of the launch.
+ */
+void TestAirGroup::historyForNewMembersCountsTheServesOfADay()
+{
+    using Air::LocalStore;
+    const qint64 hour = 3600000;
+    const qint64 start = 1800000000000;
+    const QByteArray chatId = QByteArray::fromHex(groupKey.toLatin1());
+    const QByteArray otherChatId = QByteArray::fromHex(otherPeerKey.toLatin1());
+
+    LocalStore store;
+    QCOMPARE(store.newMemberHistoryServesWithin(start, hour), 0);
+    QVERIFY(!store.newMemberHistoryServedToday(chatId, peerKey, start));
+    QVERIFY(store.newMemberHistoryServed(chatId, peerKey.toLower(), start));
+    QVERIFY(store.newMemberHistoryServed(otherChatId, otherPeerKey, start + 10 * 60000));
+    QVERIFY(!store.newMemberHistoryServed(chatId, QStringLiteral("1B3D"), start));
+    QVERIFY(!store.newMemberHistoryServed(QByteArray(), peerKey, start));
+    QCOMPARE(store.newMemberHistoryServesWithin(start + 30 * 60000, hour), 2);
+    QCOMPARE(store.newMemberHistoryServesWithin(start + 65 * 60000, hour), 1);
+    QCOMPARE(store.newMemberHistoryServesWithin(start + 65 * 60000, 24 * hour), 2);
+    // The same member, in the group they were served in only.
+    QVERIFY(store.newMemberHistoryServedToday(chatId, peerKey, start + 23 * hour));
+    QVERIFY(!store.newMemberHistoryServedToday(otherChatId, peerKey, start + hour));
+    QVERIFY(!store.newMemberHistoryServedToday(chatId, otherPeerKey, start + hour));
+    QVERIFY(!store.newMemberHistoryServedToday(chatId, peerKey, start + 24 * hour));
+    // A clock set back by hours: a serve "from the future" is none.
+    QVERIFY(!store.newMemberHistoryServedToday(chatId, peerKey, start - 2 * hour));
+    QCOMPARE(store.newMemberHistoryServesWithin(start - 2 * hour, 24 * hour), 0);
+
+    // Across a launch: the member is no key in the store, only its hash.
+    const QByteArray saved = store.save();
+    QVERIFY(!saved.contains(peerKey.toLatin1()) && !saved.contains(peerKey.toLower().toLatin1()));
+    LocalStore reloaded;
+    reloaded.load(saved, QDateTime::fromMSecsSinceEpoch(start + hour));
+    QCOMPARE(reloaded.newMemberHistoryServesWithin(start + hour, 24 * hour), 2);
+    QVERIFY(reloaded.newMemberHistoryServedToday(chatId, peerKey, start + hour));
+    // A day later what was kept is gone from the store itself.
+    LocalStore late;
+    late.load(saved, QDateTime::fromMSecsSinceEpoch(start + 25 * hour));
+    QCOMPARE(late.newMemberHistoryServesWithin(start + 25 * hour, 24 * hour), 0);
+    QVERIFY(!late.save().contains("newMemberHistory"));
+
+    // Bounded: the newest newMemberServeLimit serves and newMemberServedLimit members of a group.
+    LocalStore busy;
+    for (int index = 0; index < LocalStore::newMemberServeLimit + 10; ++index) {
+        QVERIFY(busy.newMemberHistoryServed(chatId, numberedKey(index + 1), start + index));
+    }
+    const qint64 end = start + LocalStore::newMemberServeLimit + 10;
+    QCOMPARE(busy.newMemberHistoryServesWithin(end, hour), LocalStore::newMemberServeLimit);
+    const QString newest = numberedKey(LocalStore::newMemberServeLimit + 10);
+    QVERIFY(!busy.newMemberHistoryServedToday(chatId, numberedKey(1), end));
+    QVERIFY(busy.newMemberHistoryServedToday(chatId, newest, end));
+    // Leaving the group forgets whom it served there; the serves of the device stay.
+    QVERIFY(busy.forgetGroup(groupKey));
+    QVERIFY(!busy.newMemberHistoryServedToday(chatId, newest, end));
+    QCOMPARE(busy.newMemberHistoryServesWithin(end, hour), LocalStore::newMemberServeLimit);
+}
+
+/**
+ * KHANDAQ (inbox #137, 04.12.2026): a picture a new member got as a preview is marked by its group
+ * and its 32-byte id (rule 31) until its full picture comes; in its group only, across a launch, at
+ * most newMemberPreviewLimit in a group, the oldest going. A history cleared, erased or a group
+ * left takes the marks along.
+ */
+void TestAirGroup::historyForNewMembersMarksPreviewsUntilTheirPicturesCome()
+{
+    using Air::LocalStore;
+    const QDateTime now = QDateTime::fromMSecsSinceEpoch(1800000000000);
+    const QByteArray chatId = QByteArray::fromHex(groupKey.toLatin1());
+    const QByteArray otherChatId = QByteArray::fromHex(otherPeerKey.toLatin1());
+    const QByteArray picture(32, '\x51');
+    const QByteArray another(32, '\x52');
+
+    LocalStore store;
+    QVERIFY(!store.isNewMemberHistoryPreview(chatId, picture));
+    QVERIFY(store.markNewMemberHistoryPreview(chatId, picture));
+    QVERIFY(!store.markNewMemberHistoryPreview(chatId, picture));
+    QVERIFY(!store.markNewMemberHistoryPreview(chatId, picture.left(31)));
+    QVERIFY(!store.markNewMemberHistoryPreview(QByteArray(), another));
+    QVERIFY(store.isNewMemberHistoryPreview(chatId, picture));
+    QVERIFY(!store.isNewMemberHistoryPreview(chatId, another));
+    QVERIFY(!store.isNewMemberHistoryPreview(otherChatId, picture));
+    QVERIFY(store.markNewMemberHistoryPreview(chatId, another));
+
+    LocalStore reloaded;
+    reloaded.load(store.save(), now);
+    QVERIFY(reloaded.isNewMemberHistoryPreview(chatId, picture));
+    QVERIFY(reloaded.isNewMemberHistoryPreview(chatId, another));
+    // The full picture came: its mark goes, once.
+    QVERIFY(reloaded.unmarkNewMemberHistoryPreview(chatId, picture));
+    QVERIFY(!reloaded.unmarkNewMemberHistoryPreview(chatId, picture));
+    QVERIFY(!reloaded.isNewMemberHistoryPreview(chatId, picture));
+    QVERIFY(reloaded.isNewMemberHistoryPreview(chatId, another));
+
+    // The history of the group cleared here: the rows the marks marked are gone, and so are they;
+    // what else is kept of the group stays.
+    QVERIFY(reloaded.holdNewMemberHistory(chatId, Air::NewMemberHistory::settingVisible));
+    QVERIFY(reloaded.forgetGroupHistory(groupKey));
+    QVERIFY(!reloaded.isNewMemberHistoryPreview(chatId, another));
+    QCOMPARE(reloaded.newMemberHistoryHeld(chatId), Air::NewMemberHistory::settingVisible);
+    QVERIFY(reloaded.markNewMemberHistoryPreview(otherChatId, picture));
+    QVERIFY(reloaded.forgetEntries());
+    QVERIFY(!reloaded.isNewMemberHistoryPreview(otherChatId, picture));
+    QVERIFY(reloaded.markNewMemberHistoryPreview(chatId, picture));
+    QVERIFY(reloaded.forgetGroup(groupKey));
+    QVERIFY(!reloaded.isNewMemberHistoryPreview(chatId, picture));
+
+    // As many as a new member takes rows in a group: the oldest go.
+    LocalStore many;
+    const auto idOf = [](int index) {
+        QByteArray id(32, '\0');
+        id[0] = static_cast<char>(index & 0xff);
+        id[1] = static_cast<char>((index >> 8) & 0xff);
+        return id;
+    };
+    for (int index = 0; index <= LocalStore::newMemberPreviewLimit; ++index) {
+        QVERIFY(many.markNewMemberHistoryPreview(chatId, idOf(index)));
+    }
+    QVERIFY(!many.isNewMemberHistoryPreview(chatId, idOf(0)));
+    QVERIFY(many.isNewMemberHistoryPreview(chatId, idOf(1)));
+    QVERIFY(many.isNewMemberHistoryPreview(chatId, idOf(LocalStore::newMemberPreviewLimit)));
+    LocalStore manyReloaded;
+    manyReloaded.load(many.save(), now);
+    QVERIFY(manyReloaded.isNewMemberHistoryPreview(chatId, idOf(1)));
+    QVERIFY(manyReloaded.isNewMemberHistoryPreview(chatId,
+                                                   idOf(LocalStore::newMemberPreviewLimit)));
 }
 
 QTEST_GUILESS_MAIN(TestAirGroup)

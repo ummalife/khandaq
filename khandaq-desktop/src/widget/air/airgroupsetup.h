@@ -20,7 +20,9 @@
 #pragma once
 
 #include "src/model/air/airgroup.h"
+#include "src/model/air/airnewmemberhistory.h"
 
+#include <QByteArray>
 #include <QString>
 #include <QWidget>
 
@@ -51,6 +53,18 @@ struct AirGroupSetupInfo
     int peers = 0;
     /** The group refused our password, and takes another (Core::groupTakesPassword). */
     bool asksPassword = false;
+    /**
+     * KHANDAQ (inbox #137, 04.12.2026): the group's chat id, 32 bytes, which History for new
+     * members needs to be offered and names when it changes.
+     */
+    QByteArray groupChatId;
+    /** KHANDAQ (inbox #137): who joins it: the note of Hidden says what a new member gets. */
+    Air::GroupPrivacy privacy = Air::GroupPrivacy::InviteOnly;
+    /**
+     * KHANDAQ (inbox #137): History for new members as this device holds it
+     * (Air::LocalStore::newMemberHistoryHeld).
+     */
+    int newMemberHistory = Air::NewMemberHistory::settingUnknown;
 };
 
 /**
@@ -59,6 +73,11 @@ struct AirGroupSetupInfo
  * members see them in words, without the password itself. Each control shows what toxcore holds: a
  * choice goes back until setInfo brings it, and what is typed in a field stays while it is not
  * saved (revert takes it back). docs/GROUP-SETTINGS.md has the rules.
+ *
+ * KHANDAQ (inbox #137, 04.12.2026): and, to the founder alone and never for Khandaq Community,
+ * History for new members (docs/DESIGN-history-new-members.md, section 1): Visible or Hidden, with
+ * the note of the value shown under them. It is no state of toxcore but this device's: a choice
+ * shows at once and is told by newMemberHistoryChosen; setInfo brings the value held.
  */
 class AirGroupSetup : public QWidget
 {
@@ -79,6 +98,12 @@ signals:
     void peerLimitChangeRequested(int limit);
     /** "Enter password" on a group that refused ours. */
     void passwordAsked();
+    /**
+     * KHANDAQ (inbox #137, 04.12.2026): the founder chose History for new members while the
+     * group is connected: the receiver keeps the choice on this device
+     * (Air::LocalStore::chooseNewMemberHistory) and sends it to the group (02 66, rule 6).
+     */
+    void newMemberHistoryChosen(const QByteArray& groupChatId, bool visible);
 
 private:
     QVBoxLayout* section(QWidget** box, QLabel** title);
@@ -87,7 +112,10 @@ private:
     void refresh();
     void refreshPassword();
     void refreshLimit();
+    /** KHANDAQ (inbox #137): History for new members, offered or hidden whole. */
+    void refreshNewMemberHistory();
     void choose(Air::GroupVoice voice);
+    void chooseNewMemberHistory(bool visible);
     void savePassword();
     void saveLimit();
 
@@ -124,6 +152,13 @@ private:
     bool limitTyped = false;
     /** The note says what a limit is: what was typed is none, and was asked to be saved. */
     bool limitRefused = false;
+
+    /** KHANDAQ (inbox #137): History for new members. */
+    QWidget* historyBox = nullptr;
+    QLabel* historyTitle = nullptr;
+    AirRadioRow* historyVisibleRow = nullptr;
+    AirRadioRow* historyHiddenRow = nullptr;
+    QLabel* historyNote = nullptr;
 
     QLabel* footNote = nullptr;
 };

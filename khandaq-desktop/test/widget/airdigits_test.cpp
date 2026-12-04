@@ -22,6 +22,7 @@
 
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airgroup.h"
+#include "src/model/air/airgroupsettings.h"
 #include "src/model/air/airmessagemenu.h"
 #include "src/model/air/airmodel.h"
 #include "src/widget/air/airstrings.h"
@@ -71,6 +72,7 @@ private slots:
     void aTextStillToFillKeepsItsPlaces();
     void datesTimesAndSizesFollowTheLanguageTheyAreGiven();
     void englishKeepsZeroToNine();
+    void theNoteOfHistoryForNewMembersWritesItsNumbersInTheLanguage();
 };
 
 void TestAirDigits::initTestCase()
@@ -160,6 +162,36 @@ void TestAirDigits::englishKeepsZeroToNine()
     QCOMPARE(AirStrings::reachText(Air::Reach::group(6)), QStringLiteral("6 online"));
     QCOMPARE(AirStrings::localDigits(QStringLiteral("١٨:٠٥"), QLocale(QStringLiteral("en"))),
              QStringLiteral("18:05"));
+}
+
+/**
+ * KHANDAQ (inbox #137, 04.12.2026): the note under Visible of History for new members has its
+ * numbers as places, filled in the digits of the language (docs/DESIGN-history-new-members.md,
+ * section 6): Arabic-Indic in Arabic, 0 to 9 in Russian and Chinese, each in its own words. The
+ * note of Hidden in a public group says two hours in words in Arabic, with no digit.
+ */
+void TestAirDigits::theNoteOfHistoryForNewMembersWritesItsNumbersInTheLanguage()
+{
+    using Air::NewMemberHistorySetting::Note;
+    using Air::NewMemberHistorySetting::noteText;
+    Translator::translate(QStringLiteral("ar"));
+    const QString arabic = noteText(Note::Visible);
+    QCOMPARE(arabic, QStringLiteral("يحصل الأعضاء الجدد على ما يصل إلى ٥٠٠ رسالة من آخر ٧ أيام من "
+                                    "عضو متصل."));
+    QVERIFY2(!hasLatinDigit(arabic), qPrintable(arabic));
+    const QString hours = noteText(Note::HiddenPublic);
+    QVERIFY2(hours.contains(QStringLiteral("ساعتين")) && !hasLatinDigit(hours), qPrintable(hours));
+
+    Translator::translate(QStringLiteral("ru"));
+    QCOMPARE(noteText(Note::Visible),
+             QStringLiteral("Новые участники получат до 500 сообщений за последние 7 дней от "
+                            "участника в сети."));
+    QCOMPARE(noteText(Note::HiddenPrivate),
+             QStringLiteral("Новые участники не получат более ранних сообщений."));
+
+    Translator::translate(QStringLiteral("zh_CN"));
+    QCOMPARE(noteText(Note::Visible),
+             QStringLiteral("新成员可从在线成员处获取最近 7 天内最多 500 条消息。"));
 }
 
 int main(int argc, char* argv[])

@@ -987,6 +987,16 @@ bool SessionChatLog::findFileEntry(const QByteArray& fileId, ToxFile::FileDirect
     return true;
 }
 
+SessionChatLog::EffectResult SessionChatLog::removeFileEntry(const QByteArray& fileId,
+                                                             ToxFile::FileDirection direction)
+{
+    ChatLogIdx idx;
+    if (!fileEntryIdx(fileId, direction, &idx)) {
+        return EffectResult();
+    }
+    return removeEntry(idx);
+}
+
 bool SessionChatLog::fileEntryIdx(const QByteArray& fileId, ToxFile::FileDirection direction,
                                   ChatLogIdx* idx) const
 {
@@ -1045,7 +1055,9 @@ void SessionChatLog::onFileUpdated(const ToxPk& sender, const ToxFile& file)
         currentTransfer.idx = nextIdx++;
         currentFileTransfers.push_back(currentTransfer);
 
-        const auto chatLogFile = ChatLogFile{QDateTime::currentDateTime(), file, {}};
+        // KHANDAQ (inbox #137, 04.12.2026): a relayed file stands at the time on its row, among
+        // the texts of then (DisplayOrder), as ChatHistory keeps its row.
+        const auto chatLogFile = ChatLogFile{file.entryTime(), file, {}};
         items.emplace(currentTransfer.idx, ChatLogItem(sender, resolveSenderNameFromSender(sender), chatLogFile));
         messageIdx = currentTransfer.idx;
     } else if (fileIt != currentFileTransfers.end()) {

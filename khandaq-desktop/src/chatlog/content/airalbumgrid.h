@@ -68,6 +68,11 @@ public:
     {
         bool here = false;
         ToxFile file;
+        /**
+         * KHANDAQ (inbox #137, 04.12.2026): the picture is a preview a new member got
+         * (FileTransferWidget::setPreviewOnly): its cell and the viewer say so.
+         */
+        bool previewOnly = false;
     };
 
     AirAlbumGrid(CoreFile& coreFile, Settings& settings, Style& style,

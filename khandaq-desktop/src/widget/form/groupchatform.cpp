@@ -303,6 +303,10 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
         tellSetting(core.setGroupPeerLimit(static_cast<int>(group->getId()), limit),
                     AirStrings::text(AirText::GroupSettingSaved));
     });
+    // KHANDAQ (inbox #137, 04.12.2026): the founder's choice of the history for new members goes
+    // to the main window, which keeps it and tells the group (NewMemberHistoryService).
+    connect(dossier, &AirGroupDossier::newMemberHistoryChosen, this,
+            &GroupChatForm::newMemberHistoryChosen);
     // KHANDAQ (parity GRP-06): the main window lets go of the texts that wait for the group first.
     connect(dossier, &AirGroupDossier::clearHistoryRequested, this,
             [this] { emit clearHistoryRequested(group->getPersistentId()); });
@@ -449,6 +453,11 @@ void GroupChatForm::setAir(AirLocal* local, AirSource* source)
 {
     airLocal = local;
     airSource = source;
+    // KHANDAQ (inbox #137, 04.12.2026): the pictures of the group kept as previews say so.
+    const QByteArray chatId = group->getPersistentId().getByteArray();
+    chatWidget->setPreviewFiles([local, chatId](const QByteArray& fileId) {
+        return local && local->isNewMemberHistoryPreview(chatId, fileId);
+    });
     if (airLocal) {
         // KHANDAQ (sounds v2, 30.11.2026): Mute notifications from the header (rule 15), under the
         // key the dossier's switch keeps the group's mute.
@@ -848,6 +857,10 @@ AirGroupInfo GroupChatForm::dossierInfo() const
     info.setup.peers = static_cast<int>(core.getGroupNumberPeers(groupNumber));
     info.systemMessages = chatLog.systemMessageCount();
     info.setup.asksPassword = core.groupTakesPassword(group->getPersistentId().getByteArray());
+    // KHANDAQ (inbox #137, 04.12.2026): the history for new members as this device holds it.
+    info.setup.newMemberHistory =
+        airLocal ? airLocal->newMemberHistorySetting(group->getPersistentId().getByteArray())
+                 : Air::NewMemberHistory::settingUnknown;
     info.members = members;
     const QStringList blackList = settings.getBlackList();
     for (const Air::GroupMember& member : members) {

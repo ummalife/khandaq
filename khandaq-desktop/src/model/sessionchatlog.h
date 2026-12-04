@@ -182,6 +182,11 @@ public:
      * was, None for an item that is no message or file shown.
      */
     EffectResult removeEntry(ChatLogIdx idx);
+    /**
+     * KHANDAQ (inbox #137, 04.12.2026): removeEntry of the newest entry of the file with this id
+     * in this direction (findFileEntry); nothing when there is none.
+     */
+    EffectResult removeFileEntry(const QByteArray& fileId, ToxFile::FileDirection direction);
     bool deleteEntry(ChatLogIdx idx) override;
 
     void insertCompleteMessageAtIdx(ChatLogIdx idx, const ToxPk& sender, QString senderName,

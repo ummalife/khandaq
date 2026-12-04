@@ -328,10 +328,11 @@ void ChatHistory::onFileUpdated(const ToxPk& sender, const ToxFile& file)
             // chat log. Both rely on generating a new id based on the state of
             // initializing. If this is changed in the session chat log we'll end up
             // with a different order when loading from history
+            // KHANDAQ (inbox #137, 04.12.2026): a relayed file at the time on its row, as the
+            // session log makes its entry (ToxFile::entryTime).
             history->addNewFileMessage(chat.getPersistentId(), file.resumeFileId, file.fileName,
                                        file.filePath, file.progress.getFileSize(), sender,
-                                       QDateTime::currentDateTime(), username, file.direction,
-                                       file.stamp);
+                                       file.entryTime(), username, file.direction, file.stamp);
             // KHANDAQ (28.11.2026): a file of ours sent as a reply keeps it, as its row its name.
             if (file.direction == ToxFile::SENDING) {
                 keepFileReply(file.resumeFileId, ToxPk(), file.replyHeader);
@@ -376,6 +377,16 @@ void ChatHistory::onFileUpdated(const ToxPk& sender, const ToxFile& file)
                 kept = History::stampRecord(file.stamp);
             }
             history->setFileFinished(file.resumeFileId, isSuccess, file.filePath, kept);
+            // KHANDAQ (inbox #137, 04.12.2026): a file of the group that came whole live from its
+            // author's peer, or one of ours that went whole, is first-hand; one a member relayed
+            // (history sync, ToxFile::relayed) is not.
+            if (isSuccess && file.direction == ToxFile::SENDING) {
+                history->markFirstHandFile(chat.getPersistentId(), ToxFile::SENDING,
+                                           ownMark(file.resumeFileId));
+            } else if (isSuccess && !file.relayed && sender != coreIdHandler.getSelfPublicKey()) {
+                history->markFirstHandFile(chat.getPersistentId(), ToxFile::RECEIVING,
+                                           liveMark(sender, file.resumeFileId));
+            }
             break;
         }
         default:
@@ -489,8 +500,11 @@ void ChatHistory::onMessageReceived(const ToxPk& sender, const Message& message)
             content = ChatForm::ACTION_PREFIX + content;
         }
 
+        // KHANDAQ (inbox #137, 04.12.2026): a text of the group toxcore hands over live came from
+        // its author's peer: first-hand, with its row (a relayed one comes to onMessageSynced).
         history->addNewMessage(chatId, content, sender, message.timestamp, true,
-                               message.extensionSet, displayName, {}, msgV3IdOf(message));
+                               message.extensionSet, displayName, {}, msgV3IdOf(message),
+                               liveMark(sender, message.wireId));
         keepWireId(sender, message);
     }
 
@@ -804,8 +818,12 @@ void ChatHistory::onMessageSent(DispatchedMessageId id, const Message& message)
 
         auto onInsertion = [this, id](RowId historyId) { handleDispatchedMessage(id, historyId); };
 
+        // KHANDAQ (inbox #137, 04.12.2026): a text of the group toxcore took at once, with the id
+        // it gave it, is ours first-hand, with its row; one that waits is marked once it goes
+        // (onMessageWireIdAssigned).
         history->addNewMessage(chatId, content, selfPk, message.timestamp, false,
-                               message.extensionSet, username, onInsertion, msgV3IdOf(message));
+                               message.extensionSet, username, onInsertion, msgV3IdOf(message),
+                               ownMark(message.wireId));
         keepWireId(selfPk, message);
     }
 
@@ -830,6 +848,7 @@ void ChatHistory::onMessageComplete(DispatchedMessageId id)
 
 void ChatHistory::onMessageBroken(DispatchedMessageId id, BrokenMessageReason reason)
 {
+    redispatchedRows.remove(id);
     bool queued = false;
     if (outbox) {
         // Marked before the log reports the change, so the conversation moves the message from
@@ -859,6 +878,24 @@ void ChatHistory::onMessageWireIdAssigned(DispatchedMessageId id, const QByteArr
     const Message* const message = sessionChatLog.onMessageWireIdAssigned(id, wireId);
     if (message && canUseHistory()) {
         keepWireId(coreIdHandler.getSelfPublicKey(), *message);
+    }
+    // KHANDAQ (inbox #137, 04.12.2026): a text of ours that waited is ours first-hand once it went:
+    // the row a start sent again (dispatchUnsentMessages), or the row of the words shown, which
+    // the queue of the database put in before.
+    const auto restarted = redispatchedRows.find(id);
+    const RowId restartedRow = restarted != redispatchedRows.end() ? *restarted : RowId{-1};
+    if (restarted != redispatchedRows.end()) {
+        redispatchedRows.erase(restarted);
+    }
+    const History::FirstHandMark mark = ownMark(wireId);
+    if (!mark.isValid() || !canUseHistory()) {
+        return;
+    }
+    if (restartedRow.get() != -1) {
+        history->markFirstHand(restartedRow, mark);
+    } else if (message) {
+        history->markFirstHandText(chat.getPersistentId(), coreIdHandler.getSelfPublicKey(),
+                                   message->timestamp, storedText(*message), mark);
     }
 }
 
@@ -1029,6 +1066,18 @@ bool ChatHistory::deleteEntry(ChatLogIdx idx)
     return true;
 }
 
+void ChatHistory::dropPreview(const QByteArray& fileId, const ToxPk& author)
+{
+    const SessionChatLog::EffectResult result =
+        sessionChatLog.removeFileEntry(fileId, ToxFile::RECEIVING);
+    if (result.change == SessionChatLog::EffectResult::Change::Deleted) {
+        emit entryGone(result.timestamp);
+    }
+    if (canUseHistory()) {
+        history->eraseFileEntry(chat.getPersistentId(), fileId, author);
+    }
+}
+
 bool ChatHistory::clearHistory()
 {
     if (friendChat) {
@@ -1046,6 +1095,7 @@ bool ChatHistory::clearHistory()
     keepCleared(anchors);
     // The rows these named went; the callbacks of the ones queued before ran by now.
     dispatchedMessageRowIdMap.clear();
+    redispatchedRows.clear();
     unnamedAuthors.clear();
     systemCount = 0;
     sessionChatLog.hideAll();
@@ -1538,6 +1588,29 @@ void ChatHistory::keepWireId(const ToxPk& author, const Message& message)
                           message.wireId);
 }
 
+History::FirstHandMark ChatHistory::liveMark(const ToxPk& author,
+                                             const QByteArray& messageId) const
+{
+    History::FirstHandMark mark;
+    if (!friendChat) {
+        mark.author = author;
+        mark.messageId = messageId;
+    }
+    return mark;
+}
+
+History::FirstHandMark ChatHistory::ownMark(const QByteArray& messageId) const
+{
+    History::FirstHandMark mark;
+    // No key asked of toxcore for a text that has no id yet.
+    if (!friendChat && !messageId.isEmpty()) {
+        mark.own = true;
+        mark.author = dispatcher.groupSelfKey();
+        mark.messageId = messageId;
+    }
+    return mark;
+}
+
 QByteArray ChatHistory::msgV3IdOf(const Message& message) const
 {
     return friendChat ? message.wireId : QByteArray();
@@ -2009,12 +2082,23 @@ void ChatHistory::dispatchUnsentMessages(IMessageDispatcher& messageDispatcher)
         // with the new timestamp. This is intentional as everywhere else we use
         // attempted send time (which is whenever the it was initially inserted
         // into history
-        auto dispatchId = requiredExtensions.none()
+        const auto dispatched = requiredExtensions.none()
             // We should only send a single message, but in the odd case where we end
             // up having to split more than when we added the message to history we'll
             // just associate the last dispatched id with the history message
-            ? messageDispatcher.sendMessage(isAction, messageContent).second
-            : messageDispatcher.sendExtendedMessage(messageContent, requiredExtensions).second;
+            ? messageDispatcher.sendMessage(isAction, messageContent)
+            : messageDispatcher.sendExtendedMessage(messageContent, requiredExtensions);
+        const auto dispatchId = dispatched.second;
+
+        // KHANDAQ (inbox #137, 04.12.2026): a text of a group that waits is ours first-hand once
+        // it goes (onMessageWireIdAssigned), by this row; one sent in parts keeps no mark, as no
+        // id of the group names the whole of it. One that went or broke at once is not told
+        // here, and keeps none either. No callback of the database reads the two sets yet: this
+        // conversation put in no row so far.
+        if (!friendChat && dispatched.first == dispatched.second
+            && !completedMessages.contains(dispatchId) && !brokenMessages.contains(dispatchId)) {
+            redispatchedRows.insert(dispatchId, message.id);
+        }
 
         handleDispatchedMessage(dispatchId, message.id);
 

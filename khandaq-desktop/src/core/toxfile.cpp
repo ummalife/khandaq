@@ -70,6 +70,11 @@ bool ToxFile::operator!=(const ToxFile& other) const
     return !(*this == other);
 }
 
+QDateTime ToxFile::entryTime() const
+{
+    return relayedTime.isValid() ? relayedTime : QDateTime::currentDateTime();
+}
+
 void ToxFile::setFilePath(QString path)
 {
     filePath = path;

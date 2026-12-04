@@ -23,6 +23,9 @@
 
 #include "src/model/air/airgroupsettings.h"
 
+#include "src/model/air/aircommunity.h"
+#include "src/model/air/airnewmemberhistory.h"
+
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -81,6 +84,8 @@ private slots:
     void refusalsOfOneGroupAreNotAnothers();
     void passwordsAreStoredAndReadBack();
     void aBadLineOfStoredPasswordsIsSkipped();
+    void historyForNewMembersIsOfferedToTheFounderAlone();
+    void historyForNewMembersSaysTheNoteOfTheValueShown();
 
 private:
     QJsonArray cases(const char* name) const;
@@ -281,6 +286,52 @@ void TestAirGroupSettings::aBadLineOfStoredPasswordsIsSkipped()
         Air::GroupPasswords::parseStore(bad.join(QLatin1Char('\n')) + QLatin1Char('\n') + good);
     QCOMPARE(read.size(), 1);
     QCOMPARE(read.value(chatId('\xAB')), QByteArray("a"));
+}
+
+/**
+ * KHANDAQ (inbox #137, 04.12.2026): History for new members is the founder's alone, moderators
+ * included in "anyone else", and never Khandaq Community's (docs/DESIGN-history-new-members.md,
+ * rules 2 and 4); what it shows is Visible only for a value held as Visible: one never heard is
+ * Hidden (rule 3).
+ */
+void TestAirGroupSettings::historyForNewMembersIsOfferedToTheFounderAlone()
+{
+    namespace Setting = Air::NewMemberHistorySetting;
+    namespace NMH = Air::NewMemberHistory;
+    QVERIFY(Setting::offered(chatId('\x11'), true));
+    QVERIFY(!Setting::offered(chatId('\x11'), false));
+    QVERIFY(!Setting::offered(Air::Community::chatId(), true));
+    QVERIFY(!Setting::offered(Air::Community::chatId(), false));
+
+    QVERIFY(Setting::isVisible(NMH::settingVisible));
+    QVERIFY(!Setting::isVisible(NMH::settingHidden));
+    QVERIFY(!Setting::isVisible(NMH::settingUnknown));
+}
+
+/**
+ * KHANDAQ (inbox #137, 04.12.2026): the note under the choices is the one of the value shown
+ * (section 6): Visible with 500 and 7 in it; Hidden as a group anyone joins with its key still
+ * gets its last hours, and a group by invitation nothing.
+ */
+void TestAirGroupSettings::historyForNewMembersSaysTheNoteOfTheValueShown()
+{
+    namespace Setting = Air::NewMemberHistorySetting;
+    using Note = Setting::Note;
+    QCOMPARE(Setting::noteOf(true, true), Note::Visible);
+    QCOMPARE(Setting::noteOf(true, false), Note::Visible);
+    QCOMPARE(Setting::noteOf(false, true), Note::HiddenPublic);
+    QCOMPARE(Setting::noteOf(false, false), Note::HiddenPrivate);
+
+    QCOMPARE(Setting::noteText(Note::Visible),
+             QStringLiteral("New members get up to 500 messages of the last 7 days from a member "
+                            "who is online."));
+    QCOMPARE(Setting::noteText(Note::HiddenPublic),
+             QStringLiteral("New members get only the messages of about the last 2 hours."));
+    QCOMPARE(Setting::noteText(Note::HiddenPrivate),
+             QStringLiteral("New members get no earlier messages."));
+    // The numbers are the contract's.
+    QCOMPARE(Air::NewMemberHistory::mostRows, 500);
+    QCOMPARE(Air::NewMemberHistory::windowSeconds, Q_INT64_C(7) * 86400);
 }
 
 QTEST_GUILESS_MAIN(TestAirGroupSettings)

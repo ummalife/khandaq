@@ -59,6 +59,8 @@ private slots:
     void aReceiptFromAKeyWeHadCountsForNothing();
     void eachKeyAGroupGivesUsIsNotedOnce();
     void aStartTakesTheKeysTheHistoryKept();
+    void aTextOfAnOpenServeTakesTheWindowOfItsSession();
+    void aPreviewLeavesTheIdOfItsPictureFree();
 
 private:
     ToxCorePtr makeCore(const QByteArray& savedata = QByteArray());
@@ -855,6 +857,105 @@ void TestCoreGroupText::aStartTakesTheKeysTheHistoryKept()
     QCOMPARE(next->getGroupPreviousSelfKeys(group), (QVector<ToxPk>{ToxPk(older), ToxPk(old)}));
     QVERIFY(next->isGroupPreviousSelfKey(group, ToxPk(old)));
     QVERIFY(!next->isGroupPreviousSelfKey(group, now));
+}
+
+/**
+ * KHANDAQ (inbox #137, 04.12.2026): while a serve of the history for new members is open, a text
+ * its server relays is taken from the session's since - 300 s on, not only of the last 200
+ * minutes, and counted for the session; from anyone else, or once the serve is over, today's
+ * window holds (docs/DESIGN-history-new-members.md rule 27).
+ */
+void TestCoreGroupText::aTextOfAnOpenServeTakesTheWindowOfItsSession()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const int group = core->createGroup(QStringLiteral("Serve"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(group >= 0);
+    QStringList told;
+    connect(core.get(), &Core::groupSyncedMessageReceived,
+            [&told](int, const ToxPk&, const QString& message) { told.append(message); });
+    QVector<quint32> taken;
+    connect(core.get(), &Core::historySessionRowTaken,
+            [&taken](int, quint32 session) { taken.append(session); });
+
+    const QByteArray maryam(ToxPk::size, 'm');
+    const ToxPk server(QByteArray(ToxPk::size, 's'));
+    const ToxPk other(QByteArray(ToxPk::size, 'o'));
+    const quint32 now = static_cast<quint32>(QDateTime::currentSecsSinceEpoch());
+    const quint32 threeDays = now - 3 * 24 * 3600;
+    const qint64 since = static_cast<qint64>(now) - 7 * 24 * 3600;
+
+    // No serve open: three days old is too old, as today.
+    handText(*core, group, syncText(maryam, threeDays, QStringLiteral("Before"), '\x01', 1),
+             server);
+    QVERIFY(told.isEmpty());
+
+    core->openHistorySession(group, server, 42, since);
+    handText(*core, group, syncText(maryam, threeDays, QStringLiteral("Old"), '\x01', 2), server);
+    QCOMPARE(told, QStringList{QStringLiteral("Old")});
+    QCOMPARE(taken, QVector<quint32>{42});
+    // From another member than the server: today's window.
+    handText(*core, group, syncText(maryam, threeDays, QStringLiteral("Other"), '\x01', 3), other);
+    // Before since - 300 s: dropped.
+    handText(*core, group,
+             syncText(maryam, static_cast<quint32>(since - 301), QStringLiteral("Earlier"),
+                      '\x01', 4),
+             server);
+    QCOMPARE(told.size(), 1);
+    // A text of now from the server counts for the session as well.
+    handText(*core, group, syncText(maryam, now, QStringLiteral("Now"), '\x01', 5), server);
+    QCOMPARE(told.size(), 2);
+    QCOMPARE(taken.size(), 2);
+
+    core->closeHistorySession(group, 42);
+    handText(*core, group, syncText(maryam, threeDays, QStringLiteral("After"), '\x01', 6), server);
+    QCOMPARE(told.size(), 2);
+    QCOMPARE(taken.size(), 2);
+}
+
+/**
+ * KHANDAQ (inbox #137, 04.12.2026): a file a serve put together goes on as a file of the history,
+ * with the time on its row; a preview leaves the id of its picture free for the picture itself
+ * (rule 31), a voice note takes its id as any file that came, and none is ours.
+ */
+void TestCoreGroupText::aPreviewLeavesTheIdOfItsPictureFree()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const int group = core->createGroup(QStringLiteral("Files"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(group >= 0);
+    QVector<bool> relayed;
+    QVector<QDateTime> times;
+    connect(core.get(), &Core::groupFileReceived,
+            [&relayed, &times](int, ToxPk, const QString&, const QByteArray&,
+                               const QDateTime& time, bool wasSynced) {
+                relayed.append(wasSynced);
+                times.append(time);
+            });
+    const ToxPk author(QByteArray(ToxPk::size, 'a'));
+    const QDateTime when = QDateTime::currentDateTime().addDays(-2);
+    const QByteArray picture(32, '\x51');
+    const QByteArray voice(32, '\x52');
+
+    QVERIFY(core->deliverHistoryFile(group, author, QStringLiteral("a.jpg"), QByteArray(10, 'j'),
+                                     when, picture, true));
+    QVERIFY(core->deliverHistoryFile(group, author, QStringLiteral("a.jpg"), QByteArray(10, 'j'),
+                                     when, picture, true));
+    QVERIFY(core->deliverHistoryFile(group, author, QStringLiteral("v.file.m4a"),
+                                     QByteArray(10, 'v'), when, voice, false));
+    QVERIFY(!core->deliverHistoryFile(group, author, QStringLiteral("v.file.m4a"),
+                                      QByteArray(10, 'v'), when, voice, false));
+    // Nobody's, ours, or of no group: not taken.
+    QVERIFY(!core->deliverHistoryFile(group, ToxPk(), QStringLiteral("x.jpg"), QByteArray(1, 'x'),
+                                      when, QByteArray(32, '\x53'), true));
+    QVERIFY(!core->deliverHistoryFile(group, core->getGroupSelfPublicKey(group),
+                                      QStringLiteral("x.jpg"), QByteArray(1, 'x'), when,
+                                      QByteArray(32, '\x54'), true));
+    QVERIFY(!core->deliverHistoryFile(group + 1, author, QStringLiteral("x.jpg"),
+                                      QByteArray(1, 'x'), when, QByteArray(32, '\x55'), true));
+    QCOMPARE(relayed, (QVector<bool>{true, true, true}));
+    // Each at the time on its row, where its entry stands (ToxFile::relayedTime).
+    QCOMPARE(times, (QVector<QDateTime>{when, when, when}));
 }
 
 QTEST_GUILESS_MAIN(TestCoreGroupText)

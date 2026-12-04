@@ -303,6 +303,8 @@ set(${PROJECT_NAME}_SOURCES
   src/core/icoregroupmessagesender.h
   src/core/icoregroupquery.cpp
   src/core/icoregroupquery.h
+  src/core/icorenewmemberhistory.cpp
+  src/core/icorenewmemberhistory.h
   src/core/icoreidhandler.cpp
   src/core/icoreidhandler.h
   src/core/msgv3.cpp
@@ -403,6 +405,9 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airtypescale.h
   src/model/air/airnetwork.cpp
   src/model/air/airnetwork.h
+  # KHANDAQ (inbox #137, 04.12.2026): the rules of the history for new members.
+  src/model/air/airnewmemberhistory.cpp
+  src/model/air/airnewmemberhistory.h
   src/model/air/airownsent.cpp
   src/model/air/airownsent.h
   src/model/air/airplaybackspeed.cpp
@@ -487,6 +492,8 @@ set(${PROJECT_NAME}_SOURCES
   res/names.qrc
   src/model/notes.cpp
   src/model/notes.h
+  src/model/newmemberhistoryservice.cpp
+  src/model/newmemberhistoryservice.h
   src/model/notificationgenerator.cpp
   src/model/notificationgenerator.h
   src/model/owngroupledger.cpp

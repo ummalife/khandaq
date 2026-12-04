@@ -700,43 +700,14 @@ enum MessageForwarder {
         return !messages.contains { $0.groupPrivateMessage && $0.chatUniqueIdentifier == chat.uniqueIdentifier }
     }
 
+    /// KHANDAQ (inbox #122): Forward of one message: the picker of several chats (ForwardPicker). `sourceView` was the
+    /// anchor of the old action sheet; the picker is a sheet of its own.
     static func presentForwardPicker(for message: OCTMessageAbstract, from controller: UIViewController, sourceView: UIView) {
-        guard let manager = toxManager else {
-            return
-        }
-
-        let chats = manager.objects.chats().sortedResultsUsingProperty("lastActivityDateInterval", ascending: false)
-        let alert = UIAlertController(title: String(localized: "chat_forward_action"), message: nil, preferredStyle: .actionSheet)
-        alert.popoverPresentationController?.sourceView = sourceView
-        alert.popoverPresentationController?.sourceRect = sourceView.bounds
-
-        // Saved Messages always available as first option (created on demand).
-        alert.addAction(UIAlertAction(title: String(localized: "saved_messages_title"), style: .default) { _ in
-            guard let saved = manager.objects.getOrCreateSavedMessagesChat() else { return }
-            if forward(message, to: saved, manager: manager) {
-                AlertAudioPlayer.shared.playMessageSent()
-            }
-        })
-
-        let limit = min(chats.count, 25)
-        for index in 0..<limit {
-            let chat = chats[index]
-            if chat.isSavedMessages || !offersTarget(chat, forwarding: [message]) {
-                continue
-            }
-            alert.addAction(UIAlertAction(title: displayName(for: chat), style: .default) { _ in
-                if forward(message, to: chat, manager: manager) {
-                    AlertAudioPlayer.shared.playMessageSent()
-                }
-            })
-        }
-        alert.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
-        controller.present(alert, animated: true, completion: nil)
+        present([.message(message)], from: controller)
     }
 
-    /// KHANDAQ (#G3): bulk forward — pick one destination, forward every selected message into it
-    /// (caller passes them in chronological order). Same chat picker as the single-message path.
-    /// One picked entry: a message, or an album, which goes whole (DESIGN-media-albums.md 5.2).
+    /// One entry of a forward, in the order of the log: a message, or an album, which goes whole
+    /// (DESIGN-media-albums.md 5.2).
     enum Picked {
         case message(OCTMessageAbstract)
         case album(MediaAlbumLog.Album)
@@ -752,47 +723,10 @@ enum MessageForwarder {
         }
     }
 
-    static func presentForwardPicker(forPicked picked: [Picked], from controller: UIViewController, sourceView: UIView) {
-        guard let manager = toxManager, !picked.isEmpty else {
-            return
-        }
-        let messages = picked.flatMap { $0.rows }
-        let chats = manager.objects.chats().sortedResultsUsingProperty("lastActivityDateInterval", ascending: false)
-        let alert = UIAlertController(title: String(localized: "chat_forward_action"), message: nil, preferredStyle: .actionSheet)
-        alert.popoverPresentationController?.sourceView = sourceView
-        alert.popoverPresentationController?.sourceRect = sourceView.bounds
-
-        // KHANDAQ (sounds, 29.11.2026): many messages forwarded at once play one message_out (docs/SOUNDS.md, rule 2).
-        let send: (OCTChat) -> Void = { chat in
-            var handed = false
-            for entry in picked {
-                switch entry {
-                    case .message(let message):
-                        handed = forward(message, to: chat, manager: manager) || handed
-                    case .album(let album):
-                        handed = forward(album, to: chat, manager: manager) || handed
-                }
-            }
-            if handed {
-                AlertAudioPlayer.shared.playMessageSent()
-            }
-        }
-
-        alert.addAction(UIAlertAction(title: String(localized: "saved_messages_title"), style: .default) { _ in
-            guard let saved = manager.objects.getOrCreateSavedMessagesChat() else { return }
-            send(saved)
-        })
-
-        let limit = min(chats.count, 25)
-        for index in 0..<limit {
-            let chat = chats[index]
-            if chat.isSavedMessages || !offersTarget(chat, forwarding: messages) {
-                continue
-            }
-            alert.addAction(UIAlertAction(title: displayName(for: chat), style: .default) { _ in send(chat) })
-        }
-        alert.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
-        controller.present(alert, animated: true, completion: nil)
+    /// KHANDAQ (inbox #122): the picker of several chats for every entry picked, each going as a message of its own.
+    @discardableResult
+    static func presentForwardPicker(forPicked picked: [Picked], from controller: UIViewController, sourceView: UIView) -> Bool {
+        return present(picked, from: controller)
     }
 
     /// KHANDAQ (02.12.2026, inbox #113): who and where a forwarded row is from, as the header of a forward names them.
@@ -890,8 +824,10 @@ enum MessageForwarder {
     }
 
     /// True when the message went: handed to the core, or kept in Saved Messages (KHANDAQ sounds, 29.11.2026).
+    /// KHANDAQ (inbox #122, G4): `failed` hears, with why, of a part the core refused after it was handed over.
     @discardableResult
-    static func forward(_ message: OCTMessageAbstract, to chat: OCTChat, manager: OCTManager) -> Bool {
+    static func forward(_ message: OCTMessageAbstract, to chat: OCTChat, manager: OCTManager,
+                        failed: ((String) -> Void)? = nil) -> Bool {
         // KHANDAQ (0.2.57, SPEC-community item 6): a file of Khandaq Community that waits for Accept stays
         // where it is, in a selection too.
         if message.messageFile != nil,
@@ -915,7 +851,9 @@ enum MessageForwarder {
             if chat.isGroup {
                 // One after another, in order, as a shared text goes to a group.
                 for part in parts {
-                    manager.groups.sendMessage(to: chat, text: part, type: .normal, successBlock: { _ in }, failureBlock: { _ in })
+                    manager.groups.sendMessage(to: chat, text: part, type: .normal, successBlock: { _ in }, failureBlock: { _ in
+                        failed?(String(localized: "group_error_send_failed"))
+                    })
                 }
             }
             else {
@@ -938,10 +876,14 @@ enum MessageForwarder {
         }
 
         if chat.isGroup {
-            manager.groups.sendFile(atPath: tempURL.path, to: chat, moveToUploads: true, successBlock: { _ in }, failureBlock: { _ in })
+            manager.groups.sendFile(atPath: tempURL.path, to: chat, moveToUploads: true, successBlock: { _ in }, failureBlock: { _ in
+                failed?(String(localized: "group_file_send_failed"))
+            })
         }
         else {
-            manager.files.sendFile(atPath: tempURL.path, moveToUploads: true, to: chat) { _ in }
+            manager.files.sendFile(atPath: tempURL.path, moveToUploads: true, to: chat) { _ in
+                failed?(String(localized: "group_file_send_failed"))
+            }
         }
         return true
     }

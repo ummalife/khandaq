@@ -492,6 +492,10 @@
 		KQW1BATCH000000000000001 /* GroupMediaBatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQW1BATCH000000000000002 /* GroupMediaBatch.swift */; };
 		KQALBUMAPP00B00000000000 /* MediaAlbum.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQALBUMAPP00R00000000000 /* MediaAlbum.swift */; };
 		KQALBUMAPP01B00000000000 /* MediaAlbumLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQALBUMAPP01R00000000000 /* MediaAlbumLog.swift */; };
+		KQFWD122APP01B0000000000 /* ForwardTargets.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQFWD122APP01R0000000000 /* ForwardTargets.swift */; };
+		KQFWD122APP02B0000000000 /* ForwardPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQFWD122APP02R0000000000 /* ForwardPicker.swift */; };
+		KQFWD122TST01B0000000000 /* ForwardTargetVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQFWD122TST01R0000000000 /* ForwardTargetVectorsTests.swift */; };
+		KQFWD122TST02B0000000000 /* ForwardPickerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQFWD122TST02R0000000000 /* ForwardPickerTests.swift */; };
 		KQALBUMAPP02B00000000000 /* MediaAlbumActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQALBUMAPP02R00000000000 /* MediaAlbumActions.swift */; };
 		KQALBUMAPP03B00000000000 /* ChatAlbumCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQALBUMAPP03R00000000000 /* ChatAlbumCell.swift */; };
 		KQALBUMAPP04B00000000000 /* ChatGroupController+Albums.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQALBUMAPP04R00000000000 /* ChatGroupController+Albums.swift */; };
@@ -1172,6 +1176,10 @@
 		KQW1BATCH000000000000002 /* GroupMediaBatch.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupMediaBatch.swift; sourceTree = "<group>"; };
 		KQALBUMAPP00R00000000000 /* MediaAlbum.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaAlbum.swift; sourceTree = "<group>"; };
 		KQALBUMAPP01R00000000000 /* MediaAlbumLog.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaAlbumLog.swift; sourceTree = "<group>"; };
+		KQFWD122APP01R0000000000 /* ForwardTargets.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ForwardTargets.swift; sourceTree = "<group>"; };
+		KQFWD122APP02R0000000000 /* ForwardPicker.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ForwardPicker.swift; sourceTree = "<group>"; };
+		KQFWD122TST01R0000000000 /* ForwardTargetVectorsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ForwardTargetVectorsTests.swift; sourceTree = "<group>"; };
+		KQFWD122TST02R0000000000 /* ForwardPickerTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ForwardPickerTests.swift; sourceTree = "<group>"; };
 		KQALBUMAPP02R00000000000 /* MediaAlbumActions.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaAlbumActions.swift; sourceTree = "<group>"; };
 		KQALBUMAPP03R00000000000 /* ChatAlbumCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatAlbumCell.swift; sourceTree = "<group>"; };
 		KQALBUMAPP04R00000000000 /* ChatGroupController+Albums.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ChatGroupController+Albums.swift"; sourceTree = "<group>"; };
@@ -1607,6 +1615,8 @@
 				KQHEADS02120000000000006 /* ReplyHeadsVectorsTests.swift */,
 				KQHEADS02120000000000008 /* ForwardVectorsTests.swift */,
 				KQPOLL0412TST01R00000000 /* GroupVideoPollTests.swift */,
+				KQFWD122TST01R0000000000 /* ForwardTargetVectorsTests.swift */,
+				KQFWD122TST02R0000000000 /* ForwardPickerTests.swift */,
 				KQMEMB02120000000000002 /* GroupMemberVectorsTests.swift */,
 				KQNMH137000000000000002 /* NewMemberHistoryVectorTests.swift */,
 				KQNMH137000000000000004 /* NewMemberHistoryStoreTests.swift */,
@@ -1670,6 +1680,8 @@
 				KQW1BATCH000000000000002 /* GroupMediaBatch.swift */,
 				KQALBUMAPP00R00000000000 /* MediaAlbum.swift */,
 				KQALBUMAPP01R00000000000 /* MediaAlbumLog.swift */,
+				KQFWD122APP01R0000000000 /* ForwardTargets.swift */,
+				KQFWD122APP02R0000000000 /* ForwardPicker.swift */,
 				KQALBUMAPP02R00000000000 /* MediaAlbumActions.swift */,
 				KQALBUMAPP03R00000000000 /* ChatAlbumCell.swift */,
 				KQALBUMAPP04R00000000000 /* ChatGroupController+Albums.swift */,
@@ -2632,6 +2644,8 @@
 				KQW1BATCH000000000000001 /* GroupMediaBatch.swift in Sources */,
 				KQALBUMAPP00B00000000000 /* MediaAlbum.swift in Sources */,
 				KQALBUMAPP01B00000000000 /* MediaAlbumLog.swift in Sources */,
+				KQFWD122APP01B0000000000 /* ForwardTargets.swift in Sources */,
+				KQFWD122APP02B0000000000 /* ForwardPicker.swift in Sources */,
 				KQALBUMAPP02B00000000000 /* MediaAlbumActions.swift in Sources */,
 				KQALBUMAPP03B00000000000 /* ChatAlbumCell.swift in Sources */,
 				KQALBUMAPP04B00000000000 /* ChatGroupController+Albums.swift in Sources */,
@@ -2895,6 +2909,8 @@
 				KQHEADS02120000000000005 /* ReplyHeadsVectorsTests.swift in Sources */,
 				KQHEADS02120000000000007 /* ForwardVectorsTests.swift in Sources */,
 				KQPOLL0412TST01B00000000 /* GroupVideoPollTests.swift in Sources */,
+				KQFWD122TST01B0000000000 /* ForwardTargetVectorsTests.swift in Sources */,
+				KQFWD122TST02B0000000000 /* ForwardPickerTests.swift in Sources */,
 				KQMEMB02120000000000001 /* GroupMemberVectorsTests.swift in Sources */,
 				KQNMH137000000000000001 /* NewMemberHistoryVectorTests.swift in Sources */,
 				KQNMH137000000000000003 /* NewMemberHistoryStoreTests.swift in Sources */,

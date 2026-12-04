@@ -118,40 +118,9 @@ extension OCTMessageAbstract {
 /// KHANDAQ (media albums, DESIGN-media-albums.md 5.2): an album forwarded goes as a new album, its items that are here in
 /// their order under a new album id, with its caption as the caption. Saved Messages keeps them as files, as before.
 extension MessageForwarder {
+    /// KHANDAQ (inbox #122): the picker of several chats for an album, which goes whole, as a new album to each.
     static func presentForwardPicker(forAlbum album: MediaAlbumLog.Album, from controller: UIViewController, sourceView: UIView) {
-        guard let manager = toxManager else {
-            return
-        }
-        guard !forwardableItems(of: album, manager: manager).isEmpty else {
-            return
-        }
-        let chats = manager.objects.chats().sortedResultsUsingProperty("lastActivityDateInterval", ascending: false)
-        let alert = UIAlertController(title: String(localized: "chat_forward_action"), message: nil, preferredStyle: .actionSheet)
-        alert.popoverPresentationController?.sourceView = sourceView
-        alert.popoverPresentationController?.sourceRect = sourceView.bounds
-
-        alert.addAction(UIAlertAction(title: String(localized: "saved_messages_title"), style: .default) { _ in
-            guard let saved = manager.objects.getOrCreateSavedMessagesChat() else { return }
-            if forward(album, to: saved, manager: manager) {
-                AlertAudioPlayer.shared.playMessageSent()
-            }
-        })
-
-        let rows = album.allRows
-        let limit = min(chats.count, 25)
-        for index in 0..<limit {
-            let chat = chats[index]
-            if chat.isSavedMessages || !offersTarget(chat, forwarding: rows) {
-                continue
-            }
-            alert.addAction(UIAlertAction(title: displayName(for: chat), style: .default) { _ in
-                if forward(album, to: chat, manager: manager) {
-                    AlertAudioPlayer.shared.playMessageSent()
-                }
-            })
-        }
-        alert.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
-        controller.present(alert, animated: true, completion: nil)
+        present([.album(album)], from: controller)
     }
 
     /// Forwards `album` to `chat`: as a new album, or as its files and its caption to Saved Messages. True when anything
@@ -290,7 +259,8 @@ extension MessageForwarder {
         return AirComposeLimit.parts(ofComposed: text, body: text, maxBytes: AirGroupComposeLimit.bytes)
     }
 
-    private static func sendPlainCaption(_ caption: String, to chat: OCTChat, manager: OCTManager) {
+    /// A caption, or the comment of a forward, as plain text of `chat`, in parts that fit.
+    static func sendPlainCaption(_ caption: String, to chat: OCTChat, manager: OCTManager) {
         if chat.isGroup {
             for part in groupCaptionParts(caption) {
                 manager.groups.sendMessage(to: chat, text: part, type: .normal, successBlock: { _ in }, failureBlock: { _ in })

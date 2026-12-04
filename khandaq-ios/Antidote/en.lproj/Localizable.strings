@@ -1713,3 +1713,17 @@
 "update_failed" = "Could not check. Try again later.";
 "update_offline" = "No network. Check again when you are online.";
 "update_available" = "Version %@ is available";
+
+/* KHANDAQ (inbox #122): the picker of a forward to several chats (docs/DESIGN-forward-multi.md section 9). */
+"air_forward_title" = "Forward to";
+"air_forward_search" = "Search chats";
+"air_forward_none" = "No chat by that name";
+"air_forward_comment_hint" = "Add a comment";
+"air_forward_send_format" = "Send (%d)";
+"air_forward_send_spoken" = "Send to chats: %d";
+"air_forward_full" = "You can choose up to 20 chats";
+"air_forward_done_many" = "Forwarded to chats: %d";
+"air_forward_not_sent" = "Not sent to %1$@: %2$@";
+"air_forward_deleted" = "A deleted message was not forwarded";
+"air_forward_read_only" = "Read only";
+"air_forward_files_away" = "Files that are not on this device yet can't be forwarded";

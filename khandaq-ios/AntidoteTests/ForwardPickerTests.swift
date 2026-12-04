@@ -1,0 +1,418 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import XCTest
+@testable import Antidote
+
+/// KHANDAQ (inbox #122, docs/DESIGN-forward-multi.md): the glue of a forward to several chats on iOS, as
+/// tools/forward-targets names it: the picker lists the chats of the profile in the order of the rule and dims a group
+/// where we may only read; a tap marks a row, the 21st is refused; Send hands every chat chosen its comment and its
+/// messages, each as a message of its own, through that chat's own path; a part a group refuses is named (G4); the
+/// Select bar of a group offers Forward (G3).
+final class ForwardPickerTests: XCTestCase {
+    private var savedLanguage: Any?
+    private var savedAppleLanguages: Any?
+    private var directories: [URL] = []
+    private var kept: [AnyObject] = []
+    private var window: UIWindow?
+    private var screen: ChatGroupController?
+
+    override func setUp() {
+        super.setUp()
+        savedLanguage = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
+        savedAppleLanguages = UserDefaults.standard.object(forKey: "AppleLanguages")
+        AppLanguage.set("en")
+    }
+
+    override func tearDown() {
+        // The screen of a group polls every 2 seconds from viewWillAppear to viewWillDisappear, through its submanagers:
+        // it leaves the window before they go, as GroupSystemLineScreenTests lets it go.
+        window?.rootViewController?.dismiss(animated: false)
+        window?.rootViewController = nil
+        window?.isHidden = true
+        window = nil
+        screen = nil
+        UserDefaults.standard.set(savedLanguage, forKey: AppLanguage.storageKey)
+        UserDefaults.standard.set(savedAppleLanguages, forKey: "AppleLanguages")
+        AppLanguage.applyAtLaunch()
+        for directory in directories {
+            try? FileManager.default.removeItem(at: directory)
+        }
+        directories = []
+        kept = []
+        super.tearDown()
+    }
+
+    // MARK: - The list
+
+    /// Saved Messages first, then the chats by their latest message, then the contacts without one; a group where we
+    /// may only read stays in its place, dimmed with its words.
+    func testTheChatsOfTheListBecomeTheRowsOfThePicker() throws {
+        let bed = try PickerBed(test: self)
+        let amina = try bed.friend(name: "Amina", key: String(repeating: "A1", count: 32))
+        _ = try bed.friend(name: "Bilal", key: String(repeating: "B2", count: 32))
+        let aminaChat = try bed.chat(with: amina, latest: 2000)
+        let lessons = try bed.group(named: "Lessons", number: 3, latest: 3000)
+        let study = try bed.group(named: "Study circle", number: 4, latest: 1000)
+        bed.groups.selfRoles[lessons.groupNumber] = .observer
+
+        let rows = ForwardTargets.rows(MessageForwarder.targets(manager: bed.manager).map { $0.chat }, privateOf: nil, query: nil)
+        XCTAssertEqual(rows.map { $0.title }, ["Saved Messages", "Lessons", "Amina", "Study circle", "Bilal"])
+        XCTAssertEqual(rows.map { $0.dimmed }, [false, true, false, false, false])
+        XCTAssertEqual(rows[1].refusal, "Read only")
+        XCTAssertEqual(rows[2].id, aminaChat.uniqueIdentifier)
+        XCTAssertEqual(rows[3].id, study.uniqueIdentifier)
+        XCTAssertEqual(rows[4].id, String(repeating: "B2", count: 32), "a contact without a conversation by its key")
+    }
+
+    /// Presence plays no part: a person who comes online moves no row while a person chooses.
+    func testTheRowsKeepTheirPlaceWhenPresenceChanges() throws {
+        let bed = try PickerBed(test: self)
+        let amina = try bed.friend(name: "Amina", key: String(repeating: "A1", count: 32))
+        let bilal = try bed.friend(name: "Bilal", key: String(repeating: "B2", count: 32))
+        _ = try bed.chat(with: amina, latest: 2000)
+        _ = try bed.chat(with: bilal, latest: 2000)
+        let before = ForwardTargets.rows(MessageForwarder.targets(manager: bed.manager).map { $0.chat }, privateOf: nil, query: nil)
+
+        bed.realmManager.realm.beginWriteTransaction()
+        bilal.connectionStatus = .UDP
+        try bed.realmManager.realm.commitWriteTransaction()
+        let after = ForwardTargets.rows(MessageForwarder.targets(manager: bed.manager).map { $0.chat }, privateOf: nil, query: nil)
+        XCTAssertEqual(after.map { $0.id }, before.map { $0.id })
+        XCTAssertEqual(after.map { $0.title }, ["Saved Messages", "Amina", "Bilal"])
+    }
+
+    // MARK: - Choosing
+
+    func testATapMarksARowAndTheBarCountsThem() {
+        var choice = ForwardPicker.Choice(chats: [chat("a", "Amina"), chat("b", "Bilal"), chat("c", "Lessons")], privateOf: nil)
+        XCTAssertEqual(choice.tap(chat("b", "Bilal")), .marked)
+        XCTAssertEqual(choice.tap(chat("a", "Amina")), .marked)
+        XCTAssertEqual(choice.marked.map { $0.title }, ["Bilal", "Amina"], "in the order they were marked")
+        XCTAssertEqual(ForwardPicker.sendTitle(count: choice.marked.count), "Send (2)")
+        XCTAssertEqual(ForwardPicker.sendSpoken(count: choice.marked.count), "Send to chats: 2")
+        let names = ForwardPicker.names(of: choice.marked)
+        XCTAssertTrue(names.contains("Bilal") && names.contains("Amina"), names)
+        XCTAssertEqual(choice.tap(chat("b", "Bilal")), .unmarked)
+        XCTAssertEqual(choice.marked.map { $0.title }, ["Amina"])
+    }
+
+    func testADimmedRowTakesNoMark() {
+        let lessons = chat("c", "Lessons", refusal: "Read only")
+        var choice = ForwardPicker.Choice(chats: [chat("a", "Amina"), lessons], privateOf: nil)
+        XCTAssertEqual(choice.tap(lessons), .dimmed)
+        XCTAssertTrue(choice.marked.isEmpty)
+    }
+
+    func testTheTwentyFirstChatIsRefused() {
+        let chats = (0..<21).map { chat("id\($0)", "Chat \($0)") }
+        var choice = ForwardPicker.Choice(chats: chats, privateOf: nil)
+        for one in chats.prefix(20) {
+            XCTAssertEqual(choice.tap(one), .marked)
+        }
+        XCTAssertEqual(choice.tap(chats[20]), .full)
+        XCTAssertEqual(choice.marked.count, ForwardTargets.maxChats)
+        XCTAssertEqual(String(localized: "air_forward_full"), "You can choose up to 20 chats")
+    }
+
+    func testTheMarksStayWhileTheSearchHidesThemAndGoWithTheirChat() {
+        let amina = chat("a", "Amina")
+        let bilal = chat("b", "Bilal")
+        var choice = ForwardPicker.Choice(chats: [amina, bilal], privateOf: nil)
+        _ = choice.tap(amina)
+        _ = choice.tap(bilal)
+        choice.query = "bil"
+        XCTAssertEqual(choice.rows.map { $0.id }, ["b"])
+        XCTAssertEqual(choice.marked.map { $0.id }, ["a", "b"], "a search hides no mark")
+        choice.fill([bilal])
+        XCTAssertEqual(choice.marked.map { $0.id }, ["b"], "a chat that went takes its mark with it")
+    }
+
+    // MARK: - Send
+
+    /// The comment first, then each message as a message of its own, to a group, a person and Saved Messages, each once.
+    func testAForwardGoesToEveryChatChosenEachOnce() throws {
+        let bed = try PickerBed(test: self)
+        let amina = try bed.friend(name: "Amina", key: String(repeating: "A1", count: 32))
+        let bilal = try bed.friend(name: "Bilal", key: String(repeating: "B2", count: 32))
+        let aminaChat = try bed.chat(with: amina, latest: 2000)
+        _ = try bed.chat(with: bilal, latest: 1000)
+        _ = try bed.group(named: "Lessons", number: 3, latest: 3000)
+        let first = try bed.text("Salam", in: aminaChat, from: amina)
+        let second = try bed.text("Second", in: aminaChat, from: amina)
+
+        let targets = MessageForwarder.targets(manager: bed.manager)
+        let byId = Dictionary(targets.map { ($0.chat.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let chosen = ["Lessons", "Bilal", "Saved Messages"].compactMap { title in targets.first { $0.chat.title == title }?.chat }
+        XCTAssertEqual(chosen.count, 3)
+        var late: [String] = []
+        let result = MessageForwarder.send([.message(first), .message(second)], to: chosen, comment: "  Look  ",
+                                           targets: byId, manager: bed.manager, late: { title, _ in late.append(title) })
+
+        XCTAssertEqual(bed.groups.sent, ["Look", "\u{21AA} Forwarded from Amina\nSalam", "\u{21AA} Forwarded from Amina\nSecond"])
+        XCTAssertEqual(bed.chats.sent, ["Look", "\u{21AA} Forwarded from Amina\nSalam", "\u{21AA} Forwarded from Amina\nSecond"])
+        XCTAssertEqual(bed.objects.saved.count, 3)
+        XCTAssertEqual(bed.objects.saved.first, "Look")
+        XCTAssertTrue(late.isEmpty)
+        XCTAssertNil(result.open)
+        XCTAssertTrue(result.sound)
+        XCTAssertFalse(result.held)
+        XCTAssertEqual(MessageForwarder.toastText(result), "Forwarded to chats: 3")
+    }
+
+    /// G4: a group that refuses what it was handed is named with why, and the others still get theirs.
+    func testAChatThatFailsIsNamedAndTheOthersGetTheirs() throws {
+        let bed = try PickerBed(test: self, groupsRefuse: true)
+        let amina = try bed.friend(name: "Amina", key: String(repeating: "A1", count: 32))
+        let aminaChat = try bed.chat(with: amina, latest: 2000)
+        _ = try bed.group(named: "Lessons", number: 3, latest: 3000)
+        let text = try bed.text("Salam", in: aminaChat, from: amina)
+
+        let targets = MessageForwarder.targets(manager: bed.manager)
+        let byId = Dictionary(targets.map { ($0.chat.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let chosen = ["Lessons", "Amina"].compactMap { title in targets.first { $0.chat.title == title }?.chat }
+        var late: [String] = []
+        let result = MessageForwarder.send([.message(text)], to: chosen, comment: "", targets: byId, manager: bed.manager,
+                                           late: { title, reason in late.append(title + ": " + reason) })
+
+        XCTAssertEqual(late, ["Lessons: Could not send the group message."])
+        XCTAssertEqual(bed.chats.sent, ["\u{21AA} Forwarded from Amina\nSalam"])
+        XCTAssertTrue(result.sound)
+        XCTAssertEqual(String(localized: "air_forward_not_sent", NameDisplay.isolate("Lessons"), "Read only"),
+                       "Not sent to \(NameDisplay.isolate("Lessons")): Read only")
+    }
+
+    /// A message deleted while the picker was open is left out, said once; nothing went, so no sound and no chat opens.
+    func testADeletedMessageIsLeftOutAndNothingPlays() throws {
+        let bed = try PickerBed(test: self)
+        let amina = try bed.friend(name: "Amina", key: String(repeating: "A1", count: 32))
+        let aminaChat = try bed.chat(with: amina, latest: 2000)
+        let text = try bed.text("Salam", in: aminaChat, from: amina)
+        let targets = MessageForwarder.targets(manager: bed.manager)
+        let byId = Dictionary(targets.map { ($0.chat.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let chosen = targets.filter { $0.chat.title == "Amina" }.map { $0.chat }
+
+        bed.realmManager.realm.beginWriteTransaction()
+        bed.realmManager.realm.delete(text)
+        try bed.realmManager.realm.commitWriteTransaction()
+        let result = MessageForwarder.send([.message(text)], to: chosen, comment: "", targets: byId, manager: bed.manager,
+                                           late: { _, _ in })
+        XCTAssertTrue(bed.chats.sent.isEmpty)
+        XCTAssertFalse(result.sound)
+        XCTAssertNil(result.open)
+        XCTAssertEqual(MessageForwarder.toastText(result), "A deleted message was not forwarded")
+    }
+
+    // MARK: - The Select bar of a group (G3)
+
+    func testTheSelectBarOfAGroupOffersForward() throws {
+        let bed = try PickerBed(test: self)
+        let lessons = try bed.group(named: "Lessons", number: 3, latest: 3000)
+        let objects = OCTSubmanagerObjectsMock(realm: bed.realmManager.realm)
+        let friends = OCTSubmanagerFriendsMock()
+        let chats = OCTSubmanagerChatsMock(realm: bed.realmManager.realm)
+        let user = OCTSubmanagerUserMock()
+        let delegate = PickerGroupDelegate()
+        kept += [bed, bed.groups, objects, friends, chats, user, delegate]
+        let screen = ChatGroupController(theme: ThemeAppearance.resolvedTheme(),
+                                         chat: lessons,
+                                         submanagerGroups: bed.groups,
+                                         submanagerObjects: objects,
+                                         submanagerFriends: friends,
+                                         submanagerChats: chats,
+                                         submanagerUser: user,
+                                         delegate: delegate)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first, "the app has no scene")
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        window.rootViewController = UINavigationController(rootViewController: screen)
+        window.isHidden = false
+        window.layoutIfNeeded()
+        self.window = window
+        self.screen = screen
+
+        let actions = (screen.editMessagesToolbar.items ?? []).compactMap { $0.action }
+        XCTAssertTrue(actions.contains(#selector(ChatGroupController.editMessagesForwardButtonPressed)), "\(actions)")
+        let item = screen.editMessagesToolbar.items?.first { $0.action == #selector(ChatGroupController.editMessagesForwardButtonPressed) }
+        XCTAssertEqual(item?.accessibilityLabel, "Forward")
+    }
+
+    // MARK: - Helpers
+
+    private func chat(_ id: String, _ title: String, refusal: String = "") -> ForwardTargets.Chat {
+        return ForwardTargets.Chat(id: id, kind: .person, title: title, pinned: false, pinIndex: -1, latestMs: 1,
+                                   refusal: refusal, gone: .none)
+    }
+
+    fileprivate func temporaryDirectory() throws -> URL {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("forward-picker-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        return directory
+    }
+
+    fileprivate func keep(_ object: AnyObject) {
+        kept.append(object)
+    }
+}
+
+// MARK: - A profile that records
+
+/// A profile of the test's own whose core records what it is handed, and whose Saved Messages record what they keep.
+private final class PickerBed {
+    let realmManager: OCTRealmManager
+    let chats: PickerChats
+    let groups: PickerGroups
+    let objects: PickerObjects
+    let manager: PickerManager
+
+    init(test: ForwardPickerTests, groupsRefuse: Bool = false) throws {
+        let realmManagerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: try test.temporaryDirectory().appendingPathComponent("profile.realm"),
+                                                            encryptionKey: nil))
+        let realm: RLMRealm = realmManager.realm
+        chats = PickerChats(realm: realm)
+        groups = PickerGroups()
+        groups.realm = realm
+        groups.refuses = groupsRefuse
+        objects = PickerObjects(realm: realm)
+        let user = OCTSubmanagerUserMock()
+        try user.setUserName("Yusuf")
+        manager = PickerManager(chats: chats, groups: groups, objects: objects, user: user)
+        test.keep(realmManager)
+        test.keep(manager)
+    }
+
+    func friend(name: String, key: String) throws -> OCTFriend {
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.name = name
+        friend.nickname = ""
+        friend.publicKey = key
+        friend.capabilities2 = ""
+        realmManager.add(friend)
+        return friend
+    }
+
+    func chat(with friend: OCTFriend, latest: TimeInterval) throws -> OCTChat {
+        let chat: OCTChat = realmManager.getOrCreateChat(with: friend)
+        realmManager.realm.beginWriteTransaction()
+        chat.lastActivityDateInterval = latest
+        try realmManager.realm.commitWriteTransaction()
+        return chat
+    }
+
+    func group(named name: String, number: Int32, latest: TimeInterval) throws -> OCTChat {
+        let chat = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
+        chat.isGroup = true
+        chat.groupNumber = number
+        chat.groupName = name
+        chat.groupChatIdHex = String(repeating: String(format: "%02X", number), count: 32)
+        chat.lastActivityDateInterval = latest
+        realmManager.add(chat)
+        return chat
+    }
+
+    /// A text of `friend` in `chat`.
+    func text(_ words: String, in chat: OCTChat, from friend: OCTFriend) throws -> OCTMessageAbstract {
+        let text = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        text.text = words
+        text.isDelivered = true
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = chat.uniqueIdentifier
+        message.dateInterval = Date().timeIntervalSince1970
+        message.sortTimestamp = message.dateInterval
+        message.messageText = text
+        message.senderUniqueIdentifier = friend.uniqueIdentifier
+        realmManager.add(message)
+        return message
+    }
+}
+
+private final class PickerManager: NSObject, OCTManager {
+    var bootstrap: OCTSubmanagerBootstrap = OCTSubmanagerBootstrapMock()
+    var calls: OCTSubmanagerCalls = OCTSubmanagerCallsMock()
+    var chats: OCTSubmanagerChats
+    var files: OCTSubmanagerFiles = OCTSubmanagerFilesMock()
+    var friends: OCTSubmanagerFriends = OCTSubmanagerFriendsMock()
+    var groups: OCTSubmanagerGroups
+    var objects: OCTSubmanagerObjects
+    var user: OCTSubmanagerUser
+
+    init(chats: OCTSubmanagerChats, groups: OCTSubmanagerGroups, objects: OCTSubmanagerObjects, user: OCTSubmanagerUser) {
+        self.chats = chats
+        self.groups = groups
+        self.objects = objects
+        self.user = user
+        super.init()
+    }
+
+    func configuration() -> OCTManagerConfiguration {
+        return OCTManagerConfiguration()
+    }
+
+    func exportToxSaveFile() throws -> String {
+        return ""
+    }
+
+    func changeEncryptPassword(_ newPassword: String, oldPassword: String) -> Bool {
+        return false
+    }
+
+    func isManagerEncrypted(withPassword password: String) -> Bool {
+        return false
+    }
+}
+
+/// The core of a person's chat: what it is handed, part by part.
+private final class PickerChats: OCTSubmanagerChatsMock {
+    private(set) var sent: [String] = []
+
+    override func sendMessageParts(to chat: OCTChat!,
+                                   parts: [String]!,
+                                   type: OCTToxMessageType,
+                                   successBlock userSuccessBlock: ((OCTMessageAbstract?, Int) -> Void)!,
+                                   failureBlock userFailureBlock: ((Error?, Int) -> Void)!) {
+        sent += parts ?? []
+    }
+}
+
+/// The core of a group: what it is handed, text by text; one that `refuses` turns every text down.
+private final class PickerGroups: OCTSubmanagerGroupsMock {
+    private(set) var sent: [String] = []
+    var refuses = false
+
+    override func sendMessage(to chat: OCTChat!,
+                              text: String!,
+                              type: OCTToxMessageType,
+                              successBlock: ((OCTMessageAbstract?) -> Void)!,
+                              failureBlock: ((Error?) -> Void)!) {
+        if refuses {
+            failureBlock?(nil)
+            return
+        }
+        sent.append(text ?? "")
+    }
+
+    override func isGroupMessageAttributable(_ message: OCTMessageAbstract?, in chat: OCTChat?) -> Bool {
+        return false
+    }
+}
+
+/// Saved Messages: what they keep.
+private final class PickerObjects: OCTSubmanagerObjectsMock {
+    private(set) var saved: [String] = []
+
+    override func addSavedTextMessage(_ text: String!, to chat: OCTChat!) -> OCTMessageAbstract! {
+        saved.append(text ?? "")
+        return nil
+    }
+}
+
+private final class PickerGroupDelegate: ChatGroupControllerDelegate {
+    func chatGroupControllerWillAppear(_ controller: ChatGroupController) {}
+    func chatGroupControllerWillDisappear(_ controller: ChatGroupController) {}
+    func chatGroupControllerDidRequestGroupInfo(_ controller: ChatGroupController) {}
+    func chatGroupController(_ controller: ChatGroupController, didRequestOpenFriend friend: OCTFriend) {}
+}

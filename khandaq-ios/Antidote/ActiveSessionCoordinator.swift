@@ -779,37 +779,60 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
         }
     }
 
-    /// The chats a share can go to, in the order of Forward, under what is shared.
-    private func shareTargetsSheet(for payload: ShareInboxPayload, source: UIView) -> UIAlertController {
-        let style: UIAlertControllerStyle = InterfaceIdiom.current() == .iPad ? .alert : .actionSheet
-        let sheet = UIAlertController(title: String(localized: "air_share_in_title"),
-                                      message: ShareInboxStorage.summary(of: payload),
-                                      preferredStyle: style)
-        sheet.popoverPresentationController?.sourceView = source
-        sheet.popoverPresentationController?.sourceRect = CGRect(x: source.bounds.midX, y: source.bounds.midY, width: 0, height: 0)
-
-        sheet.addAction(UIAlertAction(title: String(localized: "saved_messages_title"), style: .default) { [weak self] _ in
-            guard let self = self, let saved = self.toxManager.objects.getOrCreateSavedMessagesChat() else {
-                return
-            }
-            self.deliverShare(payload, to: saved)
-        })
-        let chats = toxManager.objects.chats().sortedResultsUsingProperty("lastActivityDateInterval", ascending: false)
-        var offered = 0
-        for index in 0..<chats.count where offered < 25 {
-            let chat = chats[index]
-            if chat.isSavedMessages {
-                continue
-            }
-            offered += 1
-            sheet.addAction(UIAlertAction(title: MessageForwarder.displayName(for: chat), style: .default) { [weak self] _ in
-                self?.deliverShare(payload, to: chat)
-            })
+    /// The chats a share can go to: the picker of a forward (inbox #122, DESIGN-forward-multi.md section 7), with what
+    /// is shared under its title. One chat goes as before, the comment first; several each get the comment and the
+    /// share, with one sound and a toast that counts them.
+    private func shareTargetsSheet(for payload: ShareInboxPayload, source: UIView) -> UIViewController {
+        let targets = MessageForwarder.targets(manager: toxManager)
+        var byId: [String: MessageForwarder.Target] = [:]
+        var tiles: [String: (style: AirTileView.Style, photo: UIImage?)] = [:]
+        for target in targets {
+            byId[target.chat.id] = target
+            tiles[target.chat.id] = target.tile
         }
-        sheet.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel) { [weak self] _ in
-            self?.confirmDroppingShare(payload)
-        })
-        return sheet
+        return ForwardPicker(title: String(localized: "air_share_in_title"),
+                             summary: ShareInboxStorage.summary(of: payload),
+                             chats: targets.map { $0.chat },
+                             tiles: tiles,
+                             privateOf: nil,
+                             chosen: { [weak self] chats, comment in
+                                 self?.deliverShare(payload, to: chats, comment: comment, targets: byId)
+                             },
+                             left: { [weak self] in
+                                 self?.confirmDroppingShare(payload)
+                             })
+    }
+
+    private func deliverShare(_ payload: ShareInboxPayload,
+                              to chosen: [ForwardTargets.Chat],
+                              comment: String,
+                              targets: [String: MessageForwarder.Target]) {
+        let words = comment.trimmingCharacters(in: .whitespacesAndNewlines)
+        let chats = chosen.compactMap { targets[$0.id] }.compactMap { target -> (ForwardTargets.Chat, OCTChat)? in
+            MessageForwarder.resolve(target, manager: toxManager).map { (target.chat, $0) }
+        }
+        guard chats.count > 1 else {
+            if let chat = chats.first?.1 {
+                if !words.isEmpty {
+                    MessageForwarder.sendComment(words, to: chat, manager: toxManager)
+                }
+                deliverShare(payload, to: chat)
+            }
+            else {
+                finishShare(payload)
+            }
+            return
+        }
+        var outcomes: [ForwardTargets.Outcome] = []
+        for (target, chat) in chats {
+            if !words.isEmpty {
+                MessageForwarder.sendComment(words, to: chat, manager: toxManager)
+            }
+            sendSharePayload(payload, to: chat, playsSound: false)
+            outcomes.append(ForwardTargets.Outcome(id: target.id, title: target.title, went: true, refusal: ""))
+        }
+        finishShare(payload)
+        MessageForwarder.told(ForwardTargets.result(outcomes, deleted: 0), opening: nil, in: rootViewController().view.window)
     }
 
     /// KHANDAQ (QA 2026-11-13): on an iPhone the list's Cancel also answers a tap beside the list, and it
@@ -834,6 +857,11 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
             alert.preferredAction = chooseChat
             return alert
         }
+    }
+
+    /// KHANDAQ (inbox #122): the one chat a forward went to opens, as a chat opens from the list.
+    func showChatAfterForward(_ chat: OCTChat) {
+        showChat(chat)
     }
 
     private func deliverShare(_ payload: ShareInboxPayload, to chat: OCTChat) {
@@ -1706,7 +1734,8 @@ private extension ActiveSessionCoordinator {
 
     /// Sends what was shared into `chat`: a group and a person through the calls of their composers,
     /// Saved Messages kept on this device, as its composer keeps it.
-    func sendSharePayload(_ payload: ShareInboxPayload, to chat: OCTChat) {
+    /// `playsSound`: false when a share goes to several chats, which play one sound for all of them.
+    func sendSharePayload(_ payload: ShareInboxPayload, to chat: OCTChat, playsSound: Bool = true) {
         // KHANDAQ (sounds, 29.11.2026): one message_out for what was shared, however many items it holds.
         var handed = false
         var refusals: [String] = []
@@ -1772,7 +1801,7 @@ private extension ActiveSessionCoordinator {
         }
 
         pendingOpenInFilePath = nil
-        if handed {
+        if handed && playsSound {
             AlertAudioPlayer.shared.playMessageSent()
         }
         if !refusals.isEmpty {

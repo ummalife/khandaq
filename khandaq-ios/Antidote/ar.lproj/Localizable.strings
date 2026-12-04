@@ -1702,3 +1702,17 @@
 "update_failed" = "تعذّر التحقق. حاول مرة أخرى لاحقًا.";
 "update_offline" = "لا توجد شبكة. تحقّق مرة أخرى عند الاتصال.";
 "update_available" = "الإصدار %@ متاح";
+
+/* KHANDAQ (inbox #122): the picker of a forward to several chats (docs/DESIGN-forward-multi.md section 9). */
+"air_forward_title" = "إعادة توجيه إلى";
+"air_forward_search" = "البحث في الدردشات";
+"air_forward_none" = "لا توجد دردشة بهذا الاسم";
+"air_forward_comment_hint" = "أضف تعليقًا";
+"air_forward_send_format" = "إرسال (%d)";
+"air_forward_send_spoken" = "إرسال إلى الدردشات: %d";
+"air_forward_full" = "يمكنك اختيار 20 دردشة كحد أقصى";
+"air_forward_done_many" = "تمت إعادة التوجيه إلى الدردشات: %d";
+"air_forward_not_sent" = "لم يُرسل إلى %1$@: %2$@";
+"air_forward_deleted" = "لم تتم إعادة توجيه رسالة محذوفة";
+"air_forward_read_only" = "للقراءة فقط";
+"air_forward_files_away" = "لا يمكن إعادة توجيه ملفات ليست على هذا الجهاز بعد";

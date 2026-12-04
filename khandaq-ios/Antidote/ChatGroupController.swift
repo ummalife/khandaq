@@ -49,6 +49,13 @@ class ChatGroupController: PortraitChatController {
     /// KHANDAQ (inbox #10, 27.11): a reply to a message deleted here says so.
     lazy var deletedReplyTargets = ChatDeletedReplyTargets(chat: chat, submanagerChats: submanagerChats)
     fileprivate var messagesToken: RLMNotificationToken?
+    /// KHANDAQ (inbox #118): the changes of the log that come within a frame go on the screen together, at the next
+    /// frame (applyLogChanges). A burst of members joining, each its own write and its own notification, reloaded the
+    /// log and moved it as many times, and the screen jumped.
+    fileprivate var logFrame: CADisplayLink?
+    fileprivate var logChangesTookADeletion = false
+    /// How many times the log was put on the screen (applyLogChanges): once a frame at most.
+    private(set) var logApplications = 0
     // KHANDAQ (#119): id of the newest own-outgoing message we already auto-scrolled to (so status-only
     // updates don't re-scroll the list).
     fileprivate var lastAutoScrolledOutgoingId: String?
@@ -208,6 +215,7 @@ class ChatGroupController: PortraitChatController {
 
     deinit {
         messagesToken?.invalidate()
+        logFrame?.invalidate()
         // KHANDAQ (leak): stop the 2s incoming-video poll on teardown; without this a mid-poll dealloc
         // left a repeating timer firing into a nil weak self on the main run loop.
         incomingVideoPollTimer?.invalidate()
@@ -912,6 +920,8 @@ class ChatGroupController: PortraitChatController {
         signedHistoryVerdictObserver = nil
         messagesToken?.invalidate()
         messagesToken = nil
+        logFrame?.invalidate()
+        logFrame = nil
         stopIncomingVideoMonitoring()
     }
 
@@ -1124,11 +1134,16 @@ class ChatGroupController: PortraitChatController {
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         // KHANDAQ (04.12.2026, iOS batch 6): leaving once its managers went, the screen only stops its poll: the mark of
-        // what was read, the live audio and video and the draft below read the managers.
+        // what was read, the live audio and video and the draft below read the managers. mayHear() stopped listening,
+        // and with it the frame of the log that waited (stopListening): nothing is put on the log.
         guard mayHear() else {
             stopIncomingVideoMonitoring()
             isConversationOnScreen = false
             return
+        }
+        // KHANDAQ (inbox #118): what the log was told of goes on it now, and no frame waits for a screen that went.
+        if logFrame != nil {
+            applyLogChanges()
         }
         // KHANDAQ (02.12.2026, inbox #104): off the screen, while it still counts as in front.
         absenceMark.left()
@@ -1429,16 +1444,47 @@ extension ChatGroupController: UITableViewDelegate {
     }
 
     // KHANDAQ (#119): reload + jump to the newest message when WE just sent it (Telegram-style).
+    /// A change of the log, as its notification gives it: noted now, put on the screen at the next frame with every
+    /// other change that comes before it (KHANDAQ, inbox #118).
     func handleMessagesChange(_ change: ResultsChange<OCTMessageAbstract>) {
-        // KHANDAQ (inbox #10, 27.11): a removal among them may be quoted by a reply on screen.
-        deletedReplyTargets.reset()
         // KHANDAQ (inbox #110): a message deleted, here or by its author, takes its pin with it.
         if case .update(_, let deletions, _, _) = change, !deletions.isEmpty {
+            logChangesTookADeletion = true
+        }
+        noteArrival(change)
+        // The first list of the log goes on the screen as it is heard: nothing moves yet, and what opens the screen
+        // (the band of what was not read, a search) stands on it. So does a message of ours that just came into it:
+        // a send answers at once, the log brought down to it.
+        if case .initial = change {
+            applyLogChanges()
+            return
+        }
+        if case .update(_, _, let insertions, _) = change, insertions.contains(0), hasOwnMessageToBringDown {
+            applyLogChanges()
+            return
+        }
+        guard logFrame == nil else {
+            return
+        }
+        let frame = CADisplayLink(target: LogFrameTarget(self), selector: #selector(LogFrameTarget.step))
+        frame.add(to: .main, forMode: .commonModes)
+        logFrame = frame
+    }
+
+    /// The changes of the log noted since it was last put on the screen, on it at once: the log read again and moved
+    /// once, your own message brought up, the band of what was missed. KHANDAQ (inbox #118).
+    func applyLogChanges() {
+        logFrame?.invalidate()
+        logFrame = nil
+        // KHANDAQ (inbox #10, 27.11): a removal among them may be quoted by a reply on screen.
+        deletedReplyTargets.reset()
+        if logChangesTookADeletion {
+            logChangesTookADeletion = false
             refreshPinnedBanner()
         }
         refreshAlbumLog()
-        noteArrival(change)
         tableView?.reloadData()
+        logApplications += 1
         scrollToNewestIfOwnOutgoing()
         arrivals.moveLog(tableView, flipped: true) { [weak self] row in
             self?.messageEntry(atDisplayIndex: row).message.uniqueIdentifier
@@ -1455,6 +1501,14 @@ extension ChatGroupController: UITableViewDelegate {
             return
         }
         arrivals.add(id: id, fromField: newest.isOutgoing())
+    }
+
+    /// The newest message is ours and the log has not been brought down to it yet (scrollToNewestIfOwnOutgoing).
+    private var hasOwnMessageToBringDown: Bool {
+        guard let newest = messages.object(at: 0), newest.isOutgoing() else {
+            return false
+        }
+        return newest.uniqueIdentifier != lastAutoScrolledOutgoingId
     }
 
     func scrollToNewestIfOwnOutgoing() {
@@ -2515,5 +2569,24 @@ private extension ChatGroupController {
         // KHANDAQ (0.2.56): then by arrival: synced rows carry whole seconds.
         return submanagerObjects.messages(predicate: predicate)
             .sortedResultsUsingDescriptors(OCTMessageAbstract.chatOrderSortDescriptors(ascending: false))
+    }
+}
+
+/// KHANDAQ (inbox #118): the frame that puts the changes of a group's log on its screen holds the screen weakly: a
+/// display link keeps its target, and the screen keeps the link.
+private final class LogFrameTarget: NSObject {
+    private weak var screen: ChatGroupController?
+
+    init(_ screen: ChatGroupController) {
+        self.screen = screen
+    }
+
+    @objc func step() {
+        // A frame after the managers went (a logout) puts nothing on the log: mayHear() stops listening, and lets this
+        // frame go with it (stopListening).
+        guard let screen = screen, screen.mayHear() else {
+            return
+        }
+        screen.applyLogChanges()
     }
 }

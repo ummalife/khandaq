@@ -133,7 +133,7 @@ connection as today.
 
 - **To a contact:** a friend custom lossless packet in the shape of 161 and 186 to 191 (`[id] 'K' 'Q' [version]`,
   DESIGN-contact-ids.md §1): `A3 4B 51 01 <flags>`, 5 bytes exactly; id 163, which no client uses (they use 161,
-  162, 172, 175 to 179, 181 to 191). Flags bit 0: do not show that I am online; bits 1 to 7: 0 when sent, ignored when
+  162, 172, 175 to 179, 181 to 191; 164 is taken by docs/LARGE-FILES.md §10). Flags bit 0: do not show that I am online; bits 1 to 7: 0 when sent, ignored when
   read. Sent to a contact each time it comes online, and to every contact online when the setting changes. The
   receiver keeps it per contact on disk (the words of last seen need it while the contact is offline) and replaces it
   with each packet; a contact who never sent one is shown. Any other length or version is dropped.

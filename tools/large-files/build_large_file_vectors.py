@@ -164,6 +164,50 @@ def long_send(size, largest, members, relayed):
     return {"ask": largest > LONG_SEND_ASK_BYTES, "seconds": seconds, "words": eta_words(seconds)}
 
 
+# KHANDAQ (inbox #106, section 10): asking a person for a file again.
+REOFFER_ID = 164
+REOFFER_VERSION = 1
+REOFFER_FILE_GAP_MS = 60_000
+REOFFER_WINDOW_MS = 600_000
+REOFFER_WINDOW_MAX = 8
+REOFFER_WAIT_MS = 30_000
+
+
+def reoffer_packet(file_id):
+    """The ask of a person for the file of Tox file id `file_id` again: id 164, 'K' 'Q', version 1, the id."""
+    return bytes([REOFFER_ID, 0x4B, 0x51, REOFFER_VERSION]) + file_id
+
+
+def reoffer_parse(data):
+    """The file id an ask names, in hex; None for anything else (another length, id, mark or version)."""
+    if len(data) != 36 or data[0] != REOFFER_ID or data[1:3] != b"KQ" or data[3] != REOFFER_VERSION:
+        return None
+    return data[4:].hex()
+
+
+def reoffer_serves(offered_to_them, here, same, cancelled_here, friend, deleted_here):
+    """Whether the sender offers the file again: one it offered to that person, still at its path as it went
+    (its size and its last change), not one it cancelled itself, to a person still its friend and not blocked, and not
+    one whose message it deleted from its own history."""
+    return offered_to_them and here and same and not cancelled_here and friend and not deleted_here
+
+
+def reoffer_budget(events):
+    """The asks of one person the sender answers: a file once in 60 s at most, and 8 in 10 minutes in all.
+    events: [ms, file]; the answer for each."""
+    out = []
+    last = {}
+    answered = []
+    for at, tag in events:
+        answered = [t for t in answered if t > at - REOFFER_WINDOW_MS]
+        ok = (tag not in last or at - last[tag] >= REOFFER_FILE_GAP_MS) and len(answered) < REOFFER_WINDOW_MAX
+        if ok:
+            last[tag] = at
+            answered.append(at)
+        out.append(ok)
+    return out
+
+
 def free_space_needed(size):
     return size + max(size * 5 // 100, SPACE_MARGIN_MIN)
 
@@ -181,7 +225,10 @@ def build():
                       "nackIndices": NACK_INDICES, "rateAlpha": RATE_ALPHA, "etaAfterSeconds": ETA_AFTER_S,
                       "spaceMarginMinBytes": SPACE_MARGIN_MIN, "phoneAutoBytes": PHONE_AUTO_BYTES,
                       "voiceAutoBytes": VOICE_AUTO_BYTES, "longSendAskBytes": LONG_SEND_ASK_BYTES,
-                      "paceBytesPerSecond": PACE_BYTES, "relayPaceBytesPerSecond": RELAY_PACE_BYTES},
+                      "paceBytesPerSecond": PACE_BYTES, "relayPaceBytesPerSecond": RELAY_PACE_BYTES,
+                      "reofferPacketId": REOFFER_ID, "reofferFileGapMs": REOFFER_FILE_GAP_MS,
+                      "reofferWindowMs": REOFFER_WINDOW_MS, "reofferWindowMax": REOFFER_WINDOW_MAX,
+                      "reofferWaitMs": REOFFER_WAIT_MS},
         "shownBytes": [{"cap": c, "expect": shown_bytes(c)} for c in caps],
         "verdicts": [{"size": s, "expect": verdict(s)} for s in sizes],
         "chunks": [{"size": s, "expect": chunks(s)} for s in [1, CHUNK_PAYLOAD, CHUNK_PAYLOAD + 1, V1_GROUP_CAP_BYTES,
@@ -207,6 +254,12 @@ def build():
                          for d, c, w, z, vo, cm, lm in AUTO_CASES],
         "longSend": [{"size": z, "largest": lg, "members": m, "relayed": r, "expect": long_send(z, lg, m, r)}
                      for z, lg, m, r in LONG_SEND_CASES],
+        "reofferPacket": {"fileIdHex": msg_id.hex(), "expectHex": reoffer_packet(msg_id).hex()},
+        "reofferParse": [{"hex": h, "expect": reoffer_parse(bytes.fromhex(h))} for h in REOFFER_PARSE_CASES],
+        "reofferServes": [{"offeredToThem": o, "here": h, "same": m, "cancelledHere": c, "friend": f,
+                           "deletedHere": d, "expect": reoffer_serves(o, h, m, c, f, d)}
+                          for o, h, m, c, f, d in REOFFER_SERVE_CASES],
+        "reofferBudget": [{"events": ev, "expect": reoffer_budget(ev)} for ev in REOFFER_BUDGET_CASES],
         "beginV2": {"msgIdHex": msg_id.hex(), "name": "clip.mp4", "size": 1_200_000_000,
                     "sha256Hex": hashlib.sha256(b"clip").hexdigest(), "noticeText": text,
                     "expectLength": len(begin), "expectNoticeHashHex": notice_hash(text).hex(),
@@ -255,7 +308,38 @@ LONG_SEND_CASES = [
 ]
 
 
+REOFFER_PARSE_CASES = [
+    reoffer_packet(bytes(range(32))).hex(),
+    reoffer_packet(bytes(range(32))).hex()[:-2],
+    reoffer_packet(bytes(range(32))).hex() + "00",
+    "a5" + reoffer_packet(bytes(range(32))).hex()[2:],
+    "a44b5102" + bytes(range(32)).hex(),
+    "a4414101" + bytes(range(32)).hex(),
+]
+
+REOFFER_SERVE_CASES = [
+    # offered to them, at its path, as it went, cancelled here by its sender, a friend not blocked, its message deleted
+    (True, True, True, False, True, False),
+    (False, True, True, False, True, False),
+    (True, False, True, False, True, False),
+    (True, True, False, False, True, False),
+    (True, True, True, True, True, False),
+    (True, True, True, False, False, False),
+    (True, True, True, False, True, True),
+]
+
+REOFFER_BUDGET_CASES = [
+    [[0, "a"], [59_999, "a"], [60_000, "a"]],
+    [[i * 1000, f"f{i}"] for i in range(9)],
+    [[i * 1000, f"f{i}"] for i in range(8)] + [[REOFFER_WINDOW_MS + 1, "f8"]],
+]
+
+
 HAND = {
+    "reofferHex": "a44b5101000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "reofferParse": ["000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f", None, None, None, None, None],
+    "reofferServes": [True, False, False, False, False, False, False],
+    "reofferBudget": [[True, False, True], [True] * 8 + [False], [True] * 8 + [True]],
     "shownBytes": [200_000_000, 500_000_000, 1_536_000_000, 2_000_000_000, 12_345],
     "verdicts.group": ["empty", "v1", "v1", "v2", "v2", "v2", "v2", "v2", "v2", "tooLarge"],
     "chunks": [1, 1, 2, 5_676, 58_116],
@@ -294,6 +378,10 @@ def check_hand(v):
     same("longSend.ask", [c["expect"]["ask"] for c in v["longSend"]], HAND["longSend.ask"])
     same("longSend.seconds", [c["expect"]["seconds"] for c in v["longSend"]], HAND["longSend.seconds"])
     same("longSend.words", [c["expect"]["words"] for c in v["longSend"]], HAND["longSend.words"])
+    same("reofferPacket", v["reofferPacket"]["expectHex"], HAND["reofferHex"])
+    same("reofferParse", [c["expect"] for c in v["reofferParse"]], HAND["reofferParse"])
+    same("reofferServes", [c["expect"] for c in v["reofferServes"]], HAND["reofferServes"])
+    same("reofferBudget", [c["expect"] for c in v["reofferBudget"]], HAND["reofferBudget"])
     return errors
 
 

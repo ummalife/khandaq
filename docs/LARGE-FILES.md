@@ -339,6 +339,7 @@ frozen; nothing runs for a file off screen, and one back on screen is drawn agai
 | more than a day | больше суток | أكثر من يوم | 超过一天 |
 | Waiting for the connection | Ждёт связи | بانتظار الاتصال | 等待连接 |
 | Keep Khandaq open until the file is sent | Не закрывайте Khandaq, пока файл не отправится | أبقِ Khandaq مفتوحًا حتى يُرسَل الملف | 请保持 Khandaq 打开，直到文件发送完成 |
+| %1 did not send it again. It may no longer be on their device. | %1 не отправил(а) файл снова. Возможно, его уже нет на устройстве. | لم يُرسل %1 الملف مجددًا. ربما لم يعد على جهازه. | %1 没有再次发送此文件。它可能已不在对方的设备上。 |
 
 - Names are isolated (U+2068 and U+2069). A name that holds `%2` stays a name.
 - The minutes and hours take the plural rules of each platform.
@@ -382,3 +383,37 @@ comes again; otherwise it is removed at the cleanup of section 4.
 - battery over 1 GB (`dumpsys batterystats` on the emulator; on phones, by the testers);
 - the time to the first byte;
 - throughput, direct and relayed.
+
+## 10. Asking a person for a file again (inbox #106)
+
+Between two people the receiver cannot pull a file: toxcore lets only its sender offer it. Download again on a file of
+a person that stopped, was declined or was cancelled here asks the sender to offer it again, with the id it went with,
+so the receiver goes on with what it has of it (section 5).
+
+**The packet.** A friend custom lossless packet in the shape of 161 and 186 to 191, id 164, which no client uses:
+`A4 4B 51 01 <Tox file id, 32 bytes>`, 36 bytes exactly. Another length, id, mark or version is dropped. Clients that do
+not know 164 drop it without a word (each one hands an id it does not know to nothing). Vectors: `reofferPacket`,
+`reofferParse`.
+
+**The sender** offers the file again (`tox_file_send` with the same file id and size) only when all of these hold, and
+answers nothing otherwise (vectors `reofferServes`):
+- the id is one of a file it offered to that same person (its history row of an outgoing file to them);
+- the file is still at its path as it went: its size and its last change (the check of Send again);
+- it is not a file its sender cancelled itself (as a group file of ours cancelled goes to nobody, MED-12);
+- the person is still its friend, and not blocked on its device;
+- its message is still in its own history: one deleted there is a file its sender no longer wants out, though the file
+  may still be on the disk;
+- the person asks within the budget: one file once in 60 s at most, and 8 asks of one person in 10 minutes in all
+  (vectors `reofferBudget`); an ask past it is dropped.
+
+**The asker.**
+- Download again marks the entry wanted: the next offer of that id is accepted by itself and goes on from what is here
+  (Android and iOS do so already; the desktop gains it).
+- The ask goes at once while the person is online, else once when they come online next; a tap asks once.
+- If no offer of the id comes within 30 s of an ask that went, the entry says "%1 did not send it again. It may no
+  longer be on their device." (section 7) and offers Download again; a later offer is still taken.
+- An old client of the person, which drops 164, never answers: the entry says the same, and the file comes when they
+  send it again themselves (Send again on their side keeps its id).
+
+Constants (vectors `constants`): `reofferPacketId` 164, `reofferFileGapMs` 60,000, `reofferWindowMs` 600,000,
+`reofferWindowMax` 8, `reofferWaitMs` 30,000.

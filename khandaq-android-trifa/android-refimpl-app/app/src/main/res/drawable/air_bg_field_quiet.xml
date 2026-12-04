@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (task 20): a field of My profile, without a frame at rest on the ground of its place, framed as
+     air_bg_field while it is edited. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/kq_raised" />
+            <stroke android:width="@dimen/kq_stroke_hairline" android:color="@color/kq_ink" />
+            <corners android:radius="@dimen/kq_radius_field" />
+        </shape>
+    </item>
+    <item>
+        <!-- No fill: the ground of the place shows through. -->
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/kq_radius_field" />
+        </shape>
+    </item>
+</selector>

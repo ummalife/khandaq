@@ -22,11 +22,6 @@
     <string name="air_you_part_key">Ключ</string>
     <string name="air_you_part_antispam">Антиспам</string>
     <string name="air_you_part_check">Проверка</string>
-    <string name="air_you_antispam">Сменить антиспам</string>
-    <string name="air_you_antispam_title">Сменить антиспам?</string>
-    <string name="air_you_antispam_message">Старый ID перестанет принимать новые запросы. Контакты останутся, ID и QR-код сменятся.</string>
-    <string name="air_you_antispam_action">Сменить</string>
-    <string name="air_you_antispam_done">Антиспам сменён: делитесь новым ID</string>
     <string name="air_you_security">Пароль и PIN-код</string>
     <string name="air_you_logout">Выйти</string>
     <string name="air_you_logout_title">Выйти из профиля?</string>
@@ -39,6 +34,16 @@
     <string name="air_you_photo_remove">Убрать фото</string>
     <string name="air_you_logout_message_no_password">Профиль остаётся на этом устройстве. Пароля у него нет, поэтому войти в него снова может любой, кто откроет приложение на этом телефоне.</string>
     <string name="air_you_saved">Сохранено</string>
+    <!-- KHANDAQ (task 20, docs/DESIGN-my-profile.md section 6): My profile. -->
+    <string name="air_you_page_title">Мой профиль</string>
+    <string name="air_you_qr_title">Мой QR-код</string>
+    <string name="air_you_qr_scan">Отсканируйте, чтобы добавить меня</string>
+    <string name="air_you_qr_opens">Открывает код во весь экран</string>
+    <string name="air_you_more">Ещё</string>
+    <string name="air_you_edit_name">Изменить имя</string>
+    <string name="air_you_edit_status">Изменить статус</string>
+    <string name="air_you_change_photo">Изменить фото</string>
+    <string name="air_you_qr_close">Закрыть</string>
     <string name="air_net_direct">в сети, напрямую</string>
     <string name="air_net_relay">в сети, через ретранслятор</string>
     <string name="air_net_connecting">подключаемся</string>

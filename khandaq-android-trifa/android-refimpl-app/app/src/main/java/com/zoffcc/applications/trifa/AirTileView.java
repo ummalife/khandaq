@@ -59,7 +59,7 @@ final class AirTileView extends FrameLayout
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
-    private final float radius;
+    private float radius;
     private final float hairline;
     private final float backOffset;
     private final DashPathEffect dash;
@@ -119,6 +119,14 @@ final class AirTileView extends FrameLayout
         addView(icon, new LayoutParams(iconSize, iconSize, Gravity.CENTER));
 
         bind(Kind.PERSON, "", 0);
+    }
+
+    /** KHANDAQ (task 20): the corners of a tile larger than a row's, as your photo at the head of My profile. */
+    void setCornerRadius(final float cornerRadius)
+    {
+        radius = cornerRadius;
+        photo.invalidateOutline();
+        invalidate();
     }
 
     /** Sets what the tile stands for. A photo, if any, is loaded into {@link #photoView()} afterwards. */

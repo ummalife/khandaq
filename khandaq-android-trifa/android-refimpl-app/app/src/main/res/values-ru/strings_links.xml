@@ -29,7 +29,7 @@
     <string name="link_share_text_format">Добавьте меня в Khandaq: %1$s</string>
     <string name="link_reset">Сбросить ссылку</string>
     <string name="link_reset_title">Сбросить ссылку?</string>
-    <string name="link_reset_message">Старые ссылки и QR-коды перестанут работать. Контакты останутся.</string>
+    <string name="link_reset_message">Старые ссылки, QR-коды и прежний ID перестанут принимать новые запросы. Контакты останутся.</string>
     <string name="link_reset_action">Сбросить</string>
     <string name="link_reset_done">Ссылка сброшена: поделитесь новой</string>
     <string name="link_paste_question">Есть ссылка-приглашение?</string>

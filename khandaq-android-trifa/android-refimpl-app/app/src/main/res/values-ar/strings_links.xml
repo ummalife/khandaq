@@ -29,7 +29,7 @@
     <string name="link_share_text_format">أضفني على Khandaq: %1$s</string>
     <string name="link_reset">إعادة تعيين الرابط</string>
     <string name="link_reset_title">إعادة تعيين الرابط؟</string>
-    <string name="link_reset_message">ستتوقف الروابط ورموز QR القديمة عن العمل. تبقى جهات اتصالك.</string>
+    <string name="link_reset_message">ستتوقف الروابط ورموز QR ومعرّفك القديم عن استقبال الطلبات الجديدة. تبقى جهات اتصالك.</string>
     <string name="link_reset_action">إعادة تعيين</string>
     <string name="link_reset_done">أُعيد تعيين الرابط: شارك الرابط الجديد</string>
     <string name="link_paste_question">هل لديك رابط دعوة؟</string>

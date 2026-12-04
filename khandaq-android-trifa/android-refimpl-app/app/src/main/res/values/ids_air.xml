@@ -29,4 +29,11 @@
     <item name="air_ng_mark" type="id" />
     <!-- E21: the line AirUi.sayUnder puts under a field or button of an older screen, found again by it. -->
     <item name="air_note_under" type="id" />
+    <!-- KHANDAQ (task 20): More in the toolbar over My profile, and its five items. -->
+    <item name="air_you_more" type="id" />
+    <item name="air_you_more_edit_name" type="id" />
+    <item name="air_you_more_edit_status" type="id" />
+    <item name="air_you_more_change_photo" type="id" />
+    <item name="air_you_more_show_qr" type="id" />
+    <item name="air_you_more_logout" type="id" />
 </resources>

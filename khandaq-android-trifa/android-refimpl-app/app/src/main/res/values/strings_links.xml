@@ -29,7 +29,7 @@
     <string name="link_share_text_format">Add me on Khandaq: %1$s</string>
     <string name="link_reset">Reset link</string>
     <string name="link_reset_title">Reset link?</string>
-    <string name="link_reset_message">Old links and QR codes will stop working. Your contacts stay.</string>
+    <string name="link_reset_message">Old links, QR codes and your old ID will stop taking new requests. Your contacts stay.</string>
     <string name="link_reset_action">Reset</string>
     <string name="link_reset_done">Link reset: share the new one</string>
     <string name="link_paste_question">Have an invitation link?</string>

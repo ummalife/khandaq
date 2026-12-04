@@ -22,11 +22,6 @@
     <string name="air_you_part_key">Key</string>
     <string name="air_you_part_antispam">Antispam</string>
     <string name="air_you_part_check">Check</string>
-    <string name="air_you_antispam">Change antispam</string>
-    <string name="air_you_antispam_title">Change antispam?</string>
-    <string name="air_you_antispam_message">Your old ID will stop taking new requests. Contacts stay; the ID and the QR code change.</string>
-    <string name="air_you_antispam_action">Change</string>
-    <string name="air_you_antispam_done">Antispam changed: share the new ID</string>
     <string name="air_you_security">Password and PIN</string>
     <string name="air_you_logout">Log out</string>
     <string name="air_you_logout_title">Log out of the profile?</string>
@@ -39,6 +34,16 @@
     <string name="air_you_photo_remove">Remove the photo</string>
     <string name="air_you_logout_message_no_password">The profile stays on this device. It has no password, so anyone who opens the app on this phone can get back into it.</string>
     <string name="air_you_saved">Saved</string>
+    <!-- KHANDAQ (task 20, docs/DESIGN-my-profile.md section 6): My profile. -->
+    <string name="air_you_page_title">My profile</string>
+    <string name="air_you_qr_title">My QR code</string>
+    <string name="air_you_qr_scan">Scan to add me</string>
+    <string name="air_you_qr_opens">Opens the code full screen</string>
+    <string name="air_you_more">More</string>
+    <string name="air_you_edit_name">Edit name</string>
+    <string name="air_you_edit_status">Edit status</string>
+    <string name="air_you_change_photo">Change photo</string>
+    <string name="air_you_qr_close">Close</string>
     <string name="air_net_direct">online, direct</string>
     <string name="air_net_relay">online, via a relay</string>
     <string name="air_net_connecting">connecting</string>

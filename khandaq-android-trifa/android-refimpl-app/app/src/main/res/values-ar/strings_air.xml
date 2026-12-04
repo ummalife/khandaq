@@ -22,11 +22,6 @@
     <string name="air_you_part_key">المفتاح</string>
     <string name="air_you_part_antispam">مضاد الإزعاج</string>
     <string name="air_you_part_check">التحقق</string>
-    <string name="air_you_antispam">تغيير مضاد الإزعاج</string>
-    <string name="air_you_antispam_title">تغيير مضاد الإزعاج؟</string>
-    <string name="air_you_antispam_message">سيتوقف معرّفك القديم عن استقبال طلبات جديدة. تبقى جهات اتصالك، ويتغيّر المعرّف ورمز QR.</string>
-    <string name="air_you_antispam_action">تغيير</string>
-    <string name="air_you_antispam_done">تم تغيير مضاد الإزعاج: شارك المعرّف الجديد</string>
     <string name="air_you_security">كلمة المرور ورمز PIN</string>
     <string name="air_you_logout">تسجيل الخروج</string>
     <string name="air_you_logout_title">تسجيل الخروج من الملف الشخصي؟</string>
@@ -39,6 +34,16 @@
     <string name="air_you_photo_remove">إزالة الصورة</string>
     <string name="air_you_logout_message_no_password">يبقى الملف الشخصي على هذا الجهاز. ليست له كلمة مرور، لذلك يستطيع أي شخص يفتح التطبيق على هذا الهاتف الدخول إليه مجددًا.</string>
     <string name="air_you_saved">تم الحفظ</string>
+    <!-- KHANDAQ (task 20, docs/DESIGN-my-profile.md section 6): My profile. -->
+    <string name="air_you_page_title">ملفي الشخصي</string>
+    <string name="air_you_qr_title">رمز QR الخاص بي</string>
+    <string name="air_you_qr_scan">امسح الرمز لإضافتي</string>
+    <string name="air_you_qr_opens">يفتح الرمز بملء الشاشة</string>
+    <string name="air_you_more">المزيد</string>
+    <string name="air_you_edit_name">تعديل الاسم</string>
+    <string name="air_you_edit_status">تعديل الحالة</string>
+    <string name="air_you_change_photo">تغيير الصورة</string>
+    <string name="air_you_qr_close">إغلاق</string>
     <string name="air_net_direct">متصل، مباشرةً</string>
     <string name="air_net_relay">متصل، عبر خادم وسيط</string>
     <string name="air_net_connecting">جارٍ الاتصال</string>

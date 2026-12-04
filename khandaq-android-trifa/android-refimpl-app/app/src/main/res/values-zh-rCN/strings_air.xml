@@ -22,11 +22,6 @@
     <string name="air_you_part_key">公钥</string>
     <string name="air_you_part_antispam">防骚扰码</string>
     <string name="air_you_part_check">校验</string>
-    <string name="air_you_antispam">更换防骚扰码</string>
-    <string name="air_you_antispam_title">更换防骚扰码？</string>
-    <string name="air_you_antispam_message">旧 ID 将不再接收新的请求。联系人会保留，ID 和二维码会更换。</string>
-    <string name="air_you_antispam_action">更换</string>
-    <string name="air_you_antispam_done">防骚扰码已更换：请分享新的 ID</string>
     <string name="air_you_security">密码和 PIN 码</string>
     <string name="air_you_logout">退出登录</string>
     <string name="air_you_logout_title">退出此档案？</string>
@@ -39,6 +34,16 @@
     <string name="air_you_photo_remove">移除照片</string>
     <string name="air_you_logout_message_no_password">资料仍保留在此设备上。它没有密码，任何在这部手机上打开应用的人都能重新进入。</string>
     <string name="air_you_saved">已保存</string>
+    <!-- KHANDAQ (task 20, docs/DESIGN-my-profile.md section 6): My profile. -->
+    <string name="air_you_page_title">我的资料</string>
+    <string name="air_you_qr_title">我的二维码</string>
+    <string name="air_you_qr_scan">扫码添加我</string>
+    <string name="air_you_qr_opens">全屏显示二维码</string>
+    <string name="air_you_more">更多</string>
+    <string name="air_you_edit_name">编辑名字</string>
+    <string name="air_you_edit_status">编辑状态</string>
+    <string name="air_you_change_photo">更换头像</string>
+    <string name="air_you_qr_close">关闭</string>
     <string name="air_net_direct">在线，直连</string>
     <string name="air_net_relay">在线，经中继服务器</string>
     <string name="air_net_connecting">连接中</string>

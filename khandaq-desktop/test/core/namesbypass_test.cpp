@@ -254,10 +254,12 @@ void TestNamesBypass::twoMembersOfOneNameAreBothListed()
     group.updateUsername(second, QStringLiteral("I") + QChar(0x200B) + QStringLiteral("sa"));
     QCOMPARE(group.resolveToxPk(first), QStringLiteral("Isa #111111"));
     QCOMPARE(group.resolveToxPk(second), QStringLiteral("Isa #222222"));
-    QCOMPARE(renamed, QList<ToxPk>{first});
+    // KHANDAQ (inbox #138): the end of the key is no rename of the first Isa, nor its going.
+    QCOMPARE(renamed, QList<ToxPk>{});
     group.updateUsername(second, QStringLiteral("Yusuf"));
     QCOMPARE(group.resolveToxPk(first), QStringLiteral("Isa"));
     QCOMPARE(group.resolveToxPk(second), QStringLiteral("Yusuf"));
+    QCOMPARE(renamed, QList<ToxPk>{second});
     // A name that only looks like the other is marked too; its letters stay what they are.
     group.updateUsername(first, QStringLiteral("Oleg"));
     group.updateUsername(second, QStringLiteral("0leg"));

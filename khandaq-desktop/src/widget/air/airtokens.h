@@ -357,6 +357,34 @@ constexpr TypeStyle desktopType[] = {
     {14, 20, QFont::Normal, FontFamily::Mono}, // mono-entry
 };
 
+// The person's text settings (task 16, stage 4): presets and ranges of the sizes, the clamp of message text,
+// the line spacing and Heavier (tokens.json "type-scale"; the rules are Air::TypeScale).
+namespace TypeScale {
+constexpr double presets[] = {0.875, 0.9375, 1, 1.125, 1.25}; // xs, s, m, l, xl
+constexpr double messageMin = 0.8;
+constexpr double messageMax = 2;
+constexpr double messageStep = 0.05;
+constexpr double interfaceMin = 0.85;
+constexpr double interfaceMax = 1.5;
+constexpr double interfaceStep = 0.05;
+constexpr double messageMaxPx = 48;
+constexpr double interfaceMaxFactor = 2;
+constexpr double accessibilityLayoutFrom = 1.3;
+constexpr double lineCompact = 1.25;
+constexpr double lineNormal = 1.375;
+constexpr double lineRelaxed = 1.5;
+struct Heavier
+{
+    int from;
+    int to;
+};
+constexpr Heavier heavier[] = {
+    {QFont::Normal, QFont::Medium},
+    {QFont::Medium, QFont::DemiBold},
+    {QFont::DemiBold, QFont::DemiBold},
+};
+} // namespace TypeScale
+
 constexpr const char textFamily[] = "IBM Plex Sans";
 constexpr const char arabicFamily[] = "IBM Plex Sans Arabic";
 constexpr const char monoFamily[] = "IBM Plex Mono";

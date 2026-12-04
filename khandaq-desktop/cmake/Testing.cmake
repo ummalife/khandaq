@@ -179,6 +179,10 @@ auto_test(model airmodel "" "")
 # KHANDAQ (task 16): the tone of a key and the tile without a photo against the vectors every client reads.
 target_compile_definitions(test_airmodel PRIVATE
   KHANDAQ_THEME_VECTORS="${CMAKE_SOURCE_DIR}/../tools/appearance/theme_vectors.json")
+# KHANDAQ (task 16, stage 4): the font settings against the "type" vectors every client reads.
+auto_test(model airtypescale "" "")
+target_compile_definitions(test_airtypescale PRIVATE
+  KHANDAQ_THEME_VECTORS="${CMAKE_SOURCE_DIR}/../tools/appearance/theme_vectors.json")
 auto_test(model airnetwork "" "")
 # KHANDAQ (inbox #74): the ledger of what we sent and the keys we had, which prove our old texts.
 auto_test(model airownsent "" "")

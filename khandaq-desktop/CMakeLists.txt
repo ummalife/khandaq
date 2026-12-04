@@ -399,6 +399,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airmention.h
   src/model/air/airmodel.cpp
   src/model/air/airmodel.h
+  src/model/air/airtypescale.cpp
+  src/model/air/airtypescale.h
   src/model/air/airnetwork.cpp
   src/model/air/airnetwork.h
   src/model/air/airownsent.cpp

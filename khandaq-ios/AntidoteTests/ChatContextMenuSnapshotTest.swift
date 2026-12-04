@@ -105,6 +105,7 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
     func testAMediumIncomingMessageIsShownWhole() {
         runChecks {
             let screen = try conversation([Entry(text: ChatContextMenuSnapshotTest.mediumText, isOutgoing: false)], style: .light)
+            try waitForLinks(in: screen, of: "19:30")
             let message = try openMenu(onEntry: 0, of: screen)
             let lifted = try XCTUnwrap(menuParts(of: screen)).message
             XCTAssertEqual(lifted.frame.size, message.size)
@@ -160,6 +161,7 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
     func testTheMenuOfAMediumOutgoingMessageRisesOverTheKeyboardInTheDark() {
         runChecks {
             let screen = try conversation([Entry(text: ChatContextMenuSnapshotTest.mediumText, isOutgoing: true)], style: .dark)
+            try waitForLinks(in: screen, of: "19:30")
             try openMenu(onEntry: 0, of: screen)
             raiseTheKeyboard(over: screen)
             verify(screen)
@@ -193,12 +195,14 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
     }
 
     /// The text views of the log find their links a moment after their text is set (data detectors); a picture taken
-    /// before would show the link as plain text.
-    private func waitForLinks(in screen: Screen) throws {
-        let deadline = Date().addingTimeInterval(5)
+    /// before would show the link as plain text. `piece` is the start of what becomes a link: an address, or a time
+    /// ("19:30"), found as late; on a busy Mac, after the picture (04.12.2026: the medium message's time without its
+    /// underline in some runs of a batch, whatever classes ran before it).
+    private func waitForLinks(in screen: Screen, of piece: String = "https://", within seconds: TimeInterval = 5) throws {
+        let deadline = Date().addingTimeInterval(seconds)
         func unlinked() -> [String] {
             return ChatLinkLongPressTests.textViews(in: screen.table).compactMap { textView in
-                let link = (textView.text as NSString).range(of: "https://")
+                let link = (textView.text as NSString).range(of: piece)
                 guard link.location != NSNotFound else {
                     return nil
                 }

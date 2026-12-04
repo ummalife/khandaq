@@ -26,13 +26,15 @@ from design/system/fonts. Nothing of it is copied by hand. This script writes:
   src/widget/air/airtokens.h      every token as a C++ constant
   img/air/*.svg                   one stroked SVG per icon, coloured at run time
   res/font/plex/*                 the Plex faces and their OFL licence
+  res/font/<folder>/*             a font offered by choice that names the desktop (tokens.json
+                                  cascade.optional, Noto Naskh Arabic), with its OFL licence
   res/air.qrc                     the resource file for the icons and faces
   themes/default/palette.ini      the legacy palette of the light theme, from the light tokens
   themes/dark/palette.ini         the same for the dark theme
 
 Usage: gen-design-tokens.py [--check]
 With --check nothing is written: the script fails if any of these files is stale or missing, or if a
-file in img/air or res/font/plex is no longer produced.
+file in img/air or res/font is no longer produced.
 """
 
 import argparse
@@ -156,6 +158,32 @@ def font_files():
     return faces + [licence]
 
 
+def optional_fonts(tokens):
+    """The fonts offered by choice that the desktop carries (cascade.optional, "desktop" among its clients): family,
+    its first CSS family, its files and its licence, each checked against the sha256 of tokens.json."""
+    import hashlib
+
+    out = []
+    for family, spec in sorted(tokens["cascade"]["optional"].items()):
+        if "desktop" not in spec["clients"]:
+            continue
+        folder = FONTS / spec["folder"]
+        files = []
+        for name, digest in sorted(spec["files"].items()):
+            path = folder / name
+            if not path.exists() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+                raise TokenError(f"{path} is missing or not the file of tokens.json")
+            files.append(path)
+        licence = folder / spec["licence"]
+        if not licence.exists():
+            raise TokenError(f"{licence} is missing")
+        match = FIRST_FAMILY.match(spec["css"])
+        if not match:
+            raise TokenError(f"optional font {family} has no quoted first family: {spec['css']!r}")
+        out.append((family, match.group(1), spec["folder"], files + [licence]))
+    return out
+
+
 def family_name(tokens, key):
     css = tokens["font"]["family"][key]["css"]
     match = FIRST_FAMILY.match(css)
@@ -164,7 +192,7 @@ def family_name(tokens, key):
     return match.group(1)
 
 
-def header_text(tokens, icons, faces):
+def header_text(tokens, icons, faces, optional):
     colors = tokens["color"]
     names = sorted(colors)
     lines = [
@@ -301,11 +329,16 @@ def header_text(tokens, icons, faces):
         f'constexpr const char textFamily[] = "{family_name(tokens, "text")}";',
         f'constexpr const char arabicFamily[] = "{family_name(tokens, "arabic")}";',
         f'constexpr const char monoFamily[] = "{family_name(tokens, "mono")}";',
+    ]
+    lines += [f'constexpr const char {family}Family[] = "{name}"; // offered by choice' for family, name, _, _ in optional]
+    lines += [
         "",
         "// The bundled faces, as resource paths for QFontDatabase::addApplicationFont().",
         "constexpr const char* fontResources[] = {",
     ]
     lines += [f'    ":/font/plex/{face.name}",' for face in faces if face.suffix == ".ttf"]
+    lines += [f'    ":/font/{folder}/{path.name}",' for _, _, folder, paths in optional for path in paths
+              if path.suffix == ".ttf"]
     lines += ["};", "", "// Every icon of the sprite by name: the resource is :/img/air/<name>.svg, stroked in black.",
               "constexpr const char* iconNames[] = {"]
     lines += [f'    "{name}",' for name in icons]
@@ -321,12 +354,17 @@ def icon_text(tokens, inner):
     )
 
 
-def qrc_text(icons, faces):
+def qrc_text(icons, faces, optional):
     lines = ["<!-- " + GENERATED_NOTE.replace("\n", " ") + " -->", "<RCC>", '    <qresource prefix="/img/air">']
     lines += [f'        <file alias="{name}.svg">../img/air/{name}.svg</file>' for name in icons]
     lines += ["    </qresource>", '    <qresource prefix="/font/plex">']
     lines += [f'        <file alias="{face.name}">font/plex/{face.name}</file>' for face in faces]
-    lines += ["    </qresource>", "</RCC>", ""]
+    lines += ["    </qresource>"]
+    for _, _, folder, paths in optional:
+        lines += [f'    <qresource prefix="/font/{folder}">']
+        lines += [f'        <file alias="{path.name}">font/{folder}/{path.name}</file>' for path in paths]
+        lines += ["    </qresource>"]
+    lines += ["</RCC>", ""]
     return "\n".join(lines)
 
 
@@ -344,12 +382,16 @@ def expected_files():
     tokens = load_tokens()
     icons = icon_symbols()
     faces = font_files()
-    files = {HEADER: header_text(tokens, icons, faces).encode("utf-8")}
+    optional = optional_fonts(tokens)
+    files = {HEADER: header_text(tokens, icons, faces, optional).encode("utf-8")}
     for name, inner in icons.items():
         files[ICONS_DIR / f"{name}.svg"] = icon_text(tokens, inner).encode("utf-8")
     for face in faces:
         files[FONT_DIR / face.name] = face.read_bytes()
-    files[QRC] = qrc_text(icons, faces).encode("utf-8")
+    for _, _, folder, paths in optional:
+        for path in paths:
+            files[DESKTOP / "res" / "font" / folder / path.name] = path.read_bytes()
+    files[QRC] = qrc_text(icons, faces, optional).encode("utf-8")
     for theme, path in PALETTES.items():
         files[path] = palette_text(tokens, theme).encode("utf-8")
     return files
@@ -357,7 +399,8 @@ def expected_files():
 
 def strays(files):
     found = []
-    for folder in (ICONS_DIR, FONT_DIR):
+    optional = [DESKTOP / "res" / "font" / spec["folder"] for spec in load_tokens()["cascade"]["optional"].values()]
+    for folder in [ICONS_DIR, FONT_DIR] + optional:
         if folder.exists():
             found += [path for path in sorted(folder.iterdir()) if path.is_file() and path not in files]
     return found

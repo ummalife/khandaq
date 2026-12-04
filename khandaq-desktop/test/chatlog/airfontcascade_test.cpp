@@ -99,11 +99,11 @@ Qt::LayoutDirection directionOf(const QString& language)
                                                                                          : Qt::LeftToRight;
 }
 
-/** The faces of the chain AirStyle gives in a direction, the system's last. */
-QStringList chainOf(Qt::LayoutDirection direction)
+/** The faces of the chain AirStyle gives in a direction for a choice for Arabic, the system's last. */
+QStringList chainOf(Qt::LayoutDirection direction, const QString& arabic = QStringLiteral("plex"))
 {
     QGuiApplication::setLayoutDirection(direction);
-    const QFont font = AirStyle::instance().font(TextRole::Body);
+    const QFont font = AirStyle::instance().font(TextRole::Body, arabic);
     QStringList out;
 #if QT_VERSION >= QT_VERSION_CHECK(5, 13, 0)
     for (const QString& family : font.families()) {
@@ -173,14 +173,19 @@ void TestAirFontCascade::theVectorsAreRead()
 
 void TestAirFontCascade::theChainsAreThoseOfTheTokens()
 {
-    // Until the person chooses a face for Arabic (stage 4), the desktop has the Plex chain.
-    const QJsonObject plex = readJson(KHANDAQ_DESIGN_TOKENS)
-                                 .value(QStringLiteral("cascade"))
-                                 .toObject()
-                                 .value(QStringLiteral("chains"))
-                                 .toObject()
-                                 .value(QStringLiteral("plex"))
-                                 .toObject();
+    // Every choice for Arabic (stage 4): Plex, Naskh (the desktop carries it) and the system's.
+    const QJsonObject chains = readJson(KHANDAQ_DESIGN_TOKENS)
+                                   .value(QStringLiteral("cascade"))
+                                   .toObject()
+                                   .value(QStringLiteral("chains"))
+                                   .toObject();
+    QCOMPARE(chains.keys(), (QStringList{QStringLiteral("naskh"), QStringLiteral("plex"), QStringLiteral("system")}));
+    for (const QString& arabic : chains.keys()) {
+        const QJsonObject orders = chains.value(arabic).toObject();
+        QCOMPARE(chainOf(Qt::LeftToRight, arabic), stringsOf(orders.value(QStringLiteral("default"))));
+        QCOMPARE(chainOf(Qt::RightToLeft, arabic), stringsOf(orders.value(QStringLiteral("arabic-first"))));
+    }
+    const QJsonObject plex = chains.value(QStringLiteral("plex")).toObject();
     QCOMPARE(chainOf(Qt::LeftToRight), stringsOf(plex.value(QStringLiteral("default"))));
     QCOMPARE(chainOf(Qt::RightToLeft), stringsOf(plex.value(QStringLiteral("arabic-first"))));
     QCOMPARE(chainOf(directionOf(QStringLiteral("en"))), stringsOf(plex.value(QStringLiteral("default"))));
@@ -192,15 +197,12 @@ void TestAirFontCascade::everyPieceOfTheVectorsIsDrawnByItsFace()
     int checked = 0;
     for (const QJsonValue& value : readJson(KHANDAQ_SCRIPT_RUNS).value(QStringLiteral("cases")).toArray()) {
         const QJsonObject spec = value.toObject();
-        // The cases of Naskh and of the system's Arabic wait for the person's choice of a face (stage 4).
-        if (spec.value(QStringLiteral("arabic")).toString() != QStringLiteral("plex")) {
-            continue;
-        }
+        const QString arabic = spec.value(QStringLiteral("arabic")).toString();
         const QString name = spec.value(QStringLiteral("name")).toString();
         const QString text = spec.value(QStringLiteral("text")).toString();
         QGuiApplication::setLayoutDirection(directionOf(spec.value(QStringLiteral("ui")).toString()));
         for (const TextRole role : {TextRole::Body, TextRole::Heading}) {
-            QTextLayout layout(text, AirStyle::instance().font(role));
+            QTextLayout layout(text, AirStyle::instance().font(role, arabic));
             layout.beginLayout();
             for (QTextLine line = layout.createLine(); line.isValid(); line = layout.createLine()) {
                 line.setLineWidth(1 << 20);

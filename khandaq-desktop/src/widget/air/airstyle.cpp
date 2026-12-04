@@ -160,6 +160,26 @@ QColor AirStyle::tone(int index) const
 
 QFont AirStyle::font(AirTokens::TextRole role) const
 {
+    return font(role, QStringLiteral("plex"));
+}
+
+QStringList AirStyle::wordFamilies(const QString& arabic, Qt::LayoutDirection direction)
+{
+    const QString text = QString::fromLatin1(AirTokens::textFamily);
+    const QString plexArabic = QString::fromLatin1(AirTokens::arabicFamily);
+    const QString naskh = QString::fromLatin1(AirTokens::naskhFamily);
+    const bool arabicFirst = direction == Qt::RightToLeft;
+    if (arabic == QLatin1String("naskh")) {
+        return arabicFirst ? QStringList{naskh, plexArabic, text} : QStringList{text, naskh, plexArabic};
+    }
+    if (arabic == QLatin1String("system")) {
+        return QStringList{text};
+    }
+    return arabicFirst ? QStringList{plexArabic, text} : QStringList{text, plexArabic};
+}
+
+QFont AirStyle::font(AirTokens::TextRole role, const QString& arabic) const
+{
     const AirTokens::TypeStyle& type = AirTokens::desktopType[static_cast<int>(role)];
     QFont result;
     if (type.family == AirTokens::FontFamily::Mono) {
@@ -173,11 +193,7 @@ QFont AirStyle::font(AirTokens::TextRole role) const
 #endif
         result.setStyleHint(QFont::Monospace);
     } else {
-        const QString text = QString::fromLatin1(AirTokens::textFamily);
-        const QString arabic = QString::fromLatin1(AirTokens::arabicFamily);
-        const bool rightToLeft = QGuiApplication::layoutDirection() == Qt::RightToLeft;
-        const QStringList families =
-            rightToLeft ? QStringList{arabic, text} : QStringList{text, arabic};
+        const QStringList families = wordFamilies(arabic, QGuiApplication::layoutDirection());
         result.setFamily(families.first());
 #if QT_VERSION >= QT_VERSION_CHECK(5, 13, 0)
         result.setFamilies(families);

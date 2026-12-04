@@ -389,6 +389,7 @@ constexpr Heavier heavier[] = {
 constexpr const char textFamily[] = "IBM Plex Sans";
 constexpr const char arabicFamily[] = "IBM Plex Sans Arabic";
 constexpr const char monoFamily[] = "IBM Plex Mono";
+constexpr const char naskhFamily[] = "Noto Naskh Arabic"; // offered by choice
 
 // The bundled faces, as resource paths for QFontDatabase::addApplicationFont().
 constexpr const char* fontResources[] = {
@@ -400,6 +401,8 @@ constexpr const char* fontResources[] = {
     ":/font/plex/IBMPlexSansArabic-Medium.ttf",
     ":/font/plex/IBMPlexSansArabic-Regular.ttf",
     ":/font/plex/IBMPlexSansArabic-SemiBold.ttf",
+    ":/font/naskh/NotoNaskhArabic-Regular.ttf",
+    ":/font/naskh/NotoNaskhArabic-SemiBold.ttf",
 };
 
 // Every icon of the sprite by name: the resource is :/img/air/<name>.svg, stroked in black.

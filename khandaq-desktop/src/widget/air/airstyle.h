@@ -77,6 +77,17 @@ public:
     QColor tone(int index) const;
     /** A role of the type scale, in Plex Sans (Plex Sans Arabic first in right-to-left languages). */
     QFont font(AirTokens::TextRole role) const;
+    /**
+     * KHANDAQ (task 16, stage 4): a role for people's words in the person's choice for Arabic, "plex", "naskh" or
+     * "system" (tokens.json cascade.chains); font(role) is its Plex. Before Qt 5.13 a font has no family list: the
+     * first family and the substitution table decide, so Arabic stays Plex Sans Arabic there.
+     */
+    QFont font(AirTokens::TextRole role, const QString& arabic) const;
+    /**
+     * The families of people's words for a choice for Arabic in a direction, in the order of tokens.json
+     * cascade.chains (right to left is the Arabic-first order); the system's fallback comes after them.
+     */
+    static QStringList wordFamilies(const QString& arabic, Qt::LayoutDirection direction);
     int lineHeight(AirTokens::TextRole role) const;
     /** A line icon of the set, stroked in color, size by size device-independent pixels. */
     QPixmap icon(const QString& name, const QColor& color, int size, qreal devicePixelRatio) const;

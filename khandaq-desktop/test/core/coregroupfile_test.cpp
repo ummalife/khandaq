@@ -27,6 +27,7 @@
 
 #include <QCryptographicHash>
 #include <QDateTime>
+#include <QFileInfo>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -991,8 +992,10 @@ void TestCoreGroupFile::aFileAskedForAgainIsAssembledFromWhatItsEntryKnows()
 
     QVERIFY(!core->fetchGroupFile(group, ToxPk(), msgId, QStringLiteral("a.zip"), size).started);
     QVERIFY(!core->fetchGroupFile(group, sender, msgId, QStringLiteral("a.zip"), 0).started);
+    // KHANDAQ (task 14, desktop part 2): one over the cap; a file of v2 up to it is fetched
+    // (aFileOfV2ComesCheckedByItsHashAndNamesItsNotice).
     QVERIFY(!core->fetchGroupFile(group, sender, msgId, QStringLiteral("a.zip"),
-                                  Air::LargeFiles::v1GroupCapBytes + 1)
+                                  Air::LargeFiles::capBytes + 1)
                  .started);
     QVERIFY(!QFile::exists(scratchPath(msgId)));
 
@@ -1095,6 +1098,19 @@ void TestCoreGroupFile::aFileOfV2ComesCheckedByItsHashAndNamesItsNotice()
     QCOMPARE(named.at(0).at(0).toInt(), group);
     QCOMPARE(qvariant_cast<ToxPk>(named.at(0).at(1)), core->getGroupSelfPublicKey(group));
     QCOMPARE(named.at(0).at(2).toByteArray(), notice);
+
+    // A file of a member over 200 MiB that waits for a tap is fetched on it, up to the cap, as one
+    // of v2: its part of its size is made (sparse), and a file over the cap is not asked for.
+    const QByteArray big(32, 'z');
+    const qint64 bigSize = Air::LargeFiles::v1GroupCapBytes + 1;
+    const ToxPk member(QByteArray(32, '\x6d'));
+    QVERIFY(core->fetchGroupFile(group, member, big, QStringLiteral("course.mp4"), bigSize).started);
+    QCOMPARE(QFileInfo(scratchPath(big)).size(), bigSize);
+    core->stopGroupFile(group, big);
+    QVERIFY(!QFile::exists(scratchPath(big)));
+    QVERIFY(!core->fetchGroupFile(group, member, QByteArray(32, 'Z'), QStringLiteral("disk.img"),
+                                  Air::LargeFiles::capBytes + 1)
+                 .started);
 }
 
 QTEST_GUILESS_MAIN(TestCoreGroupFile)

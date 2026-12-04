@@ -6231,9 +6231,10 @@ Core::GroupFileFetch Core::fetchGroupFile(int groupnumber, const ToxPk& sender,
 {
     QMutexLocker ml{&coreLoopLock};
     GroupFileFetch fetch;
-    // A file of v1: its chunks are those of its size, the payload of every client.
+    // Its chunks are those of its size, the payload of every client; KHANDAQ (task 14, desktop
+    // part 2): a file over 200 MiB is one of v2, up to the cap (version below).
     if (groupnumber < 0 || sender.isEmpty() || fileId.size() != 32 || fileSize <= 0
-        || fileSize > Air::LargeFiles::v1GroupCapBytes) {
+        || fileSize > Air::LargeFiles::capBytes) {
         return fetch;
     }
     const uint32_t groupId = static_cast<uint32_t>(groupnumber);

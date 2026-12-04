@@ -535,7 +535,9 @@ public class MainActivity extends AppCompatActivity
     public static boolean PREF__mic_gain_factor_toggle = false;
     // from toxav/toxav.h -> valid values: 2.5, 5, 10, 20, 40 or 60 millseconds
     // 120 is also valid!!
-    static int FRAME_SIZE_FIXED = 40; // this is only for recording audio!
+    // KHANDAQ (calls, AU1 of docs/DESIGN-call-quality.md): the recorder sends 20 ms frames, as iOS and the desktop.
+    // A 40 ms frame waited 20 ms longer before it went, every call long, and each lost one was 40 ms made up.
+    static int FRAME_SIZE_FIXED = 20; // this is only for recording audio!
     static int PREF__X_audio_recording_frame_size = FRAME_SIZE_FIXED; // !! 120 seems to work also !!
     static boolean PREF__X_zoom_incoming_video = false;
     /** KHANDAQ (calls, CALL-05): Settings > Calls, Echo cancellation ("aec_active"), read when a call starts. */
@@ -1342,12 +1344,12 @@ public class MainActivity extends AppCompatActivity
         try
         {
             PREF__X_audio_recording_frame_size = Integer.parseInt(
-                    settings.getString("X_audio_recording_frame_size", "" + 40));
+                    settings.getString("X_audio_recording_frame_size", "" + FRAME_SIZE_FIXED));
         }
         catch (Exception e)
         {
             e.printStackTrace();
-            PREF__X_audio_recording_frame_size = 40;
+            PREF__X_audio_recording_frame_size = FRAME_SIZE_FIXED;
         }
 
         // ------- FIXED -------
@@ -4330,12 +4332,12 @@ public class MainActivity extends AppCompatActivity
         try
         {
             PREF__X_audio_recording_frame_size = Integer.parseInt(
-                    settings.getString("X_audio_recording_frame_size", "" + 40));
+                    settings.getString("X_audio_recording_frame_size", "" + FRAME_SIZE_FIXED));
         }
         catch (Exception e)
         {
             e.printStackTrace();
-            PREF__X_audio_recording_frame_size = 40;
+            PREF__X_audio_recording_frame_size = FRAME_SIZE_FIXED;
         }
 
         // ------- FIXED -------

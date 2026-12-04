@@ -22,7 +22,7 @@
 #define CALL_DSP_BLOCK 480
 /* The same 10 ms at the 16 kHz the echo canceller runs at. */
 #define CALL_DSP_BLOCK_16K 160
-/* The longest recorded buffer the processing takes (the recorder delivers 40 ms). */
+/* The longest recorded buffer the processing takes (the recorder delivers 20 ms). */
 #define CALL_DSP_MAX_CAPTURE (CALL_DSP_BLOCK * 12)
 /* What the speaker played and the recorder thread has not yet handed to the canceller: 500 ms. */
 #define CALL_FAR_QUEUE_SAMPLES (CALL_DSP_SAMPLE_RATE / 2)

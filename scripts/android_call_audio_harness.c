@@ -30,8 +30,8 @@ void videocall_audio_add_buffer(const int16_t *pcm, uint32_t num_samples);
 void videocall_audio_read_buffer(uint32_t num_samples, int16_t *ret_buffer);
 
 #define RATE 48000
-/* the recorder delivers 40 ms */
-#define REC_FRAME 1920
+/* the recorder delivers 20 ms (docs/DESIGN-call-quality.md, AU1) */
+#define REC_FRAME 960
 #define BLOCK 480
 
 static int failures;

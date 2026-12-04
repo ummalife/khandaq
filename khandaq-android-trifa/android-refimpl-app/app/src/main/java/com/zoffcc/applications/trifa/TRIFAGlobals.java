@@ -180,9 +180,11 @@ public class TRIFAGlobals
     final static int HIGHER_NGC_VIDEO_QUANTIZER = 38; // higher here means "higer video quality" which is a lower q value!
     final static int LOWER_NGC_VIDEO_QUANTIZER = 51;
 
+    // KHANDAQ (calls, CALL-05): Audio quality High 64, Medium 32, Low 16 kbit/s, as on iOS and the desktop
+    // (docs/DESIGN-call-quality.md, AU5). 32 still carries full-band speech; 16 is wideband. It was 64 / 20 / 8.
     final static int HIGHER_GLOBAL_AUDIO_BITRATE = 64;
-    final static int NORMAL_GLOBAL_AUDIO_BITRATE = 20;
-    final static int LOWER_GLOBAL_AUDIO_BITRATE = 8;
+    final static int NORMAL_GLOBAL_AUDIO_BITRATE = 32;
+    final static int LOWER_GLOBAL_AUDIO_BITRATE = 16;
 
     static int GLOBAL_VIDEO_BITRATE = NORMAL_GLOBAL_VIDEO_BITRATE; // this works nice: 2500;
     static int GLOBAL_AUDIO_BITRATE = LOWER_GLOBAL_AUDIO_BITRATE; // allowed values: (xx>=6) && (xx<=510)

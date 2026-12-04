@@ -127,7 +127,7 @@ public class SettingsNamesTest
     {
         final String all = allValues();
         assertTrue(all.replaceAll("\\s+", "").contains(
-                "<string-arrayname=\"air_pref_call_quality_entries\"><item>High</item><item>Normal</item>"
+                "<string-arrayname=\"air_pref_call_quality_entries\"><item>High</item><item>Medium</item>"
                 + "<item>Low</item></string-array>"));
         assertTrue(all.replaceAll("\\s+", "").contains(
                 "<string-arrayname=\"pref_higher_audio_quality_values\"><item>2</item><item>1</item><item>0</item>"

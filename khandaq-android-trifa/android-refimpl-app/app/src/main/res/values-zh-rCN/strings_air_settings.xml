@@ -106,7 +106,7 @@
     </string-array>
     <string-array name="air_pref_call_quality_entries">
         <item>高</item>
-        <item>标准</item>
+        <item>中</item>
         <item>低</item>
     </string-array>
     <string-array name="air_pref_picture_format_entries">

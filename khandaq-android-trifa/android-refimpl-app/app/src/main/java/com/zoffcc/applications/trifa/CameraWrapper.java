@@ -547,22 +547,14 @@ public class CameraWrapper
                        mCameraParamters.getPreviewSize().height);
 
             // ---------- configure camera resolution for video calling ------------
+            // KHANDAQ (calls, VI2 and F4 of docs/DESIGN-call-quality.md): Standard is 640x480, the default, and HD
+            // 1280x720, as on iOS and the desktop. Standard was 1280x720 as well; Full HD went (a saved one is HD):
+            // under the cap of 1200 kbit/s it only cost the phone.
             int IMAGE_WIDTH = 640;
             int IMAGE_HEIGHT = 480;
 
-            if (PREF__video_cam_resolution == 2)
+            if (PREF__video_cam_resolution >= 1)
             {
-                IMAGE_WIDTH = 1920;
-                IMAGE_HEIGHT = 1080;
-            }
-            else if (PREF__video_cam_resolution == 1)
-            {
-                IMAGE_WIDTH = 1280;
-                IMAGE_HEIGHT = 720;
-            }
-            else
-            {
-                // default: 720p
                 IMAGE_WIDTH = 1280;
                 IMAGE_HEIGHT = 720;
             }

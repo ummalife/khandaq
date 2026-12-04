@@ -1358,12 +1358,18 @@ public class MainActivity extends AppCompatActivity
 
         try
         {
-            PREF__video_cam_resolution = Integer.parseInt(settings.getString("video_cam_resolution", "" + 1));
+            PREF__video_cam_resolution = Integer.parseInt(settings.getString("video_cam_resolution", "" + 0));
+            if (PREF__video_cam_resolution > 1)
+            {
+                // KHANDAQ (calls, VI2): Full HD went; a saved one is HD, in the list of Settings too.
+                PREF__video_cam_resolution = 1;
+                settings.edit().putString("video_cam_resolution", "1").apply();
+            }
         }
         catch (Exception e)
         {
             e.printStackTrace();
-            PREF__video_cam_resolution = 1;
+            PREF__video_cam_resolution = 0;
         }
 
         HelperGeneric.applyGlobalVideoBitrateFromPrefs(this);
@@ -4346,12 +4352,18 @@ public class MainActivity extends AppCompatActivity
 
         try
         {
-            PREF__video_cam_resolution = Integer.parseInt(settings.getString("video_cam_resolution", "" + 1));
+            PREF__video_cam_resolution = Integer.parseInt(settings.getString("video_cam_resolution", "" + 0));
+            if (PREF__video_cam_resolution > 1)
+            {
+                // KHANDAQ (calls, VI2): Full HD went; a saved one is HD, in the list of Settings too.
+                PREF__video_cam_resolution = 1;
+                settings.edit().putString("video_cam_resolution", "1").apply();
+            }
         }
         catch (Exception e)
         {
             e.printStackTrace();
-            PREF__video_cam_resolution = 1;
+            PREF__video_cam_resolution = 0;
         }
 
         HelperGeneric.applyGlobalVideoBitrateFromPrefs(this);

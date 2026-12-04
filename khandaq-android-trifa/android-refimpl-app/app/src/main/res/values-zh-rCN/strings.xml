@@ -54,12 +54,10 @@
     <string-array name="pref_video_cam_resolution_titles">
         <item>640x480</item>
         <item>1280x720</item>
-        <item>1920x1080</item>
     </string-array>
     <string-array name="pref_video_cam_resolution_values">
         <item>0</item>
         <item>1</item>
-        <item>2</item>
     </string-array>
     <string name="pref_title_global_font_size">字体大小</string>
     <string name="pref_description_global_font_size">选择字体大小</string>

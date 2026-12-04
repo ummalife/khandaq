@@ -5159,8 +5159,25 @@ final class GroupAlbumSendAgainTests: XCTestCase, GroupScreenTesting {
         XCTAssertEqual(rows.groups.sentAgainMessages.count, 3, "an item was sent again twice")
     }
 
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 4.3): the cells of an album in a group take the shapes of their pictures,
+    /// read from the files, and the grid is laid out by them.
+    func testAnAlbumInAGroupTakesTheShapesOfItsPictures() throws {
+        let none = OCTMessageFilePausedBy.none
+        let rows = try menuAndCells([(.ready, none), (.ready, none)], withFiles: true,
+                                    photoSizes: [CGSize(width: 40, height: 30), CGSize(width: 30, height: 40)])
+        let grid = rows.cell.gridView
+        XCTAssertEqual(grid.tiles.prefix(2).map { $0.model.shape }, [1333, 750], "the shapes of the pictures")
+        grid.semanticContentAttribute = .forceLeftToRight
+        grid.frame = CGRect(origin: .zero, size: grid.intrinsicContentSize)
+        grid.layoutIfNeeded()
+        let drawn = MediaAlbum.drawnShapedCells([1333, 750], width: MediaAlbumGridView.width, mirrored: false)
+        XCTAssertEqual(grid.tiles.prefix(2).map { $0.frame }, drawn.cells.map { CGRect(x: $0.x, y: $0.y, width: $0.w, height: $0.h) },
+                       "the grid is not laid out by the shapes")
+    }
+
     /// An album of ours in a group, its items of `states`: whether each cell sends its item again, and the menu.
-    private func menuAndCells(_ states: [(OCTMessageFileType, OCTMessageFilePausedBy)], withFiles: Bool = false) throws
+    private func menuAndCells(_ states: [(OCTMessageFileType, OCTMessageFilePausedBy)], withFiles: Bool = false,
+                              photoSizes: [CGSize]? = nil) throws
         -> (items: [OCTMessageAbstract], cellSendsAgain: [Bool], titles: [String], sendAgain: ChatContextMenuAction?,
             groups: OCTSubmanagerGroupsMock, cell: ChatAlbumCell) {
         let (chat, realmManager) = try group()
@@ -5174,7 +5191,7 @@ final class GroupAlbumSendAgainTests: XCTestCase, GroupScreenTesting {
             file.fileType = states[index].0
             file.pausedBy = states[index].1
             if withFiles {
-                file.internalFilePath = try albumPhotoPath(in: directory)
+                file.internalFilePath = try albumPhotoPath(in: directory, size: photoSizes?[index])
             }
             let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
             message.chatUniqueIdentifier = chat.uniqueIdentifier
@@ -5289,8 +5306,30 @@ final class PersonAlbumSendAgainTests: XCTestCase {
         XCTAssertEqual(files.retried.count, 1, "the viewer sent again an item on its way")
     }
 
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 4.3): the cells of an album in a chat with a person take the shapes of
+    /// their pictures, read from the files, and the grid is laid out by them.
+    func testAnAlbumToAPersonTakesTheShapesOfItsPictures() throws {
+        let none = OCTMessageFilePausedBy.none
+        let (screen, _, _) = try conversation([(.ready, none), (.ready, none)], withFiles: true,
+                                              photoSizes: [CGSize(width: 40, height: 30), CGSize(width: 30, height: 40)])
+        let table = try XCTUnwrap(find(UITableView.self, in: screen.view))
+        let row = try XCTUnwrap((0..<table.numberOfRows(inSection: 0)).first {
+            screen.tableView(table, cellForRowAt: IndexPath(row: $0, section: 0)) is ChatAlbumCell
+        }, "the chat has no album")
+        let cell = try XCTUnwrap(screen.tableView(table, cellForRowAt: IndexPath(row: row, section: 0)) as? ChatAlbumCell)
+        let grid = cell.gridView
+        XCTAssertEqual(grid.tiles.prefix(2).map { $0.model.shape }, [1333, 750], "the shapes of the pictures")
+        grid.semanticContentAttribute = .forceLeftToRight
+        grid.frame = CGRect(origin: .zero, size: grid.intrinsicContentSize)
+        grid.layoutIfNeeded()
+        let drawn = MediaAlbum.drawnShapedCells([1333, 750], width: MediaAlbumGridView.width, mirrored: false)
+        XCTAssertEqual(grid.tiles.prefix(2).map { $0.frame }, drawn.cells.map { CGRect(x: $0.x, y: $0.y, width: $0.w, height: $0.h) },
+                       "the grid is not laid out by the shapes")
+    }
+
     /// A chat with Amina that holds an album of ours, its items of `states`; the files manager keeps what is sent again.
-    private func conversation(_ states: [(OCTMessageFileType, OCTMessageFilePausedBy)], withFiles: Bool = false) throws
+    private func conversation(_ states: [(OCTMessageFileType, OCTMessageFilePausedBy)], withFiles: Bool = false,
+                              photoSizes: [CGSize]? = nil) throws
         -> (ChatPrivateController, RetryRecordingFiles, [OCTMessageAbstract]) {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("person-album-again-\(UUID().uuidString)", isDirectory: true)
@@ -5315,7 +5354,7 @@ final class PersonAlbumSendAgainTests: XCTestCase {
             file.fileType = states[index].0
             file.pausedBy = states[index].1
             if withFiles {
-                file.internalFilePath = try albumPhotoPath(in: directory)
+                file.internalFilePath = try albumPhotoPath(in: directory, size: photoSizes?[index])
             }
             let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
             message.chatUniqueIdentifier = chat.uniqueIdentifier
@@ -5666,10 +5705,11 @@ private struct PinLog {
 }
 
 /// A small photo in `directory`, as the file of an item of an album: the viewer shows only what is on the disk.
-private func albumPhotoPath(in directory: URL) throws -> String {
-    let image = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).image { context in
+private func albumPhotoPath(in directory: URL, size: CGSize? = nil) throws -> String {
+    let size = size ?? CGSize(width: 8, height: 8)
+    let image = UIGraphicsImageRenderer(size: size).image { context in
         UIColor.gray.setFill()
-        context.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+        context.fill(CGRect(origin: .zero, size: size))
     }
     let url = directory.appendingPathComponent("photo-\(UUID().uuidString).png")
     try XCTUnwrap(UIImagePNGRepresentation(image)).write(to: url)

@@ -92,6 +92,8 @@ extension ChatGroupController {
                                        path: path,
                                        isVideo: ChatFileMediaLoader.isVideoFile(uti: ChatFileMediaLoader.inferredUTI(for: file), fileName: file.fileName),
                                        incoming: incoming)
+        // KHANDAQ (task 14, DESIGN-media-albums.md 4.3): the shape of its picture, once it is here.
+        tile.shape = path.flatMap { MediaAlbumShapes.shape(ofFileAt: $0, isVideo: tile.isVideo) }
         if !waits && file.fileType == .loading {
             let bridge = ChatGroupProgressBridge()
             tile.progressObject = bridge

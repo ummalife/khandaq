@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import AVFoundation
 import UIKit
 
 /// KHANDAQ (media albums, DESIGN-media-albums.md 1.2): one cell of an album's grid: its item, or an empty cell while
@@ -29,6 +30,9 @@ struct MediaAlbumTileModel {
     /// KHANDAQ (inbox #137, docs/DESIGN-history-new-members.md rule 31): what a picture a new member got as a preview
     /// says to VoiceOver; nil for any other.
     var previewOnlyNote: String?
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 4.3): the shape of its picture (MediaAlbum.shape), once it is here; the
+    /// grid takes the shapes once every cell has one.
+    var shape: Int?
 
     /// An empty cell, of the same size as an item.
     static let empty = MediaAlbumTileModel()
@@ -54,6 +58,38 @@ struct MediaAlbumTileModel {
     }
 
     init() {}
+}
+
+/// KHANDAQ (task 14, DESIGN-media-albums.md 4.3, as Android's MediaAlbumShapes): the shapes of the pictures of the cells
+/// of albums, read from their files as a photo's or a video's own entry reads its size (mediaPixelSize): a photo after
+/// its EXIF turn, a video's frame after its rotation; not from the smaller picture a cell draws. Kept by path; a file
+/// that gives none is read again next time.
+enum MediaAlbumShapes {
+    private static let known = NSCache<NSString, NSNumber>()
+
+    /// The shape of the picture of the file at `path`; nil when the file gives no size.
+    static func shape(ofFileAt path: String, isVideo: Bool) -> Int? {
+        if let q = known.object(forKey: path as NSString) {
+            return q.intValue
+        }
+        guard let size = pixelSize(ofFileAt: path, isVideo: isVideo),
+              let q = MediaAlbum.shape(width: Int(size.width.rounded()), height: Int(size.height.rounded())) else {
+            return nil
+        }
+        known.setObject(NSNumber(value: q), forKey: path as NSString)
+        return q
+    }
+
+    private static func pixelSize(ofFileAt path: String, isVideo: Bool) -> CGSize? {
+        guard isVideo else {
+            return ChatFileMediaLoader.imagePixelSize(at: path)
+        }
+        guard let track = AVURLAsset(url: URL(fileURLWithPath: path)).tracks(withMediaType: .video).first else {
+            return nil
+        }
+        let turned = track.naturalSize.applying(track.preferredTransform)
+        return CGSize(width: abs(turned.width), height: abs(turned.height))
+    }
 }
 
 /// KHANDAQ (task 14, DESIGN-media-albums.md 1.2): the progress of the whole album, at its grid's top start corner, besides each
@@ -584,8 +620,15 @@ final class MediaAlbumGridView: UIView {
     }
 
     override var intrinsicContentSize: CGSize {
-        let drawn = MediaAlbum.drawnCells(cellCount, width: Self.width, mirrored: false)
+        let drawn = drawnGrid(mirrored: false)
         return CGSize(width: CGFloat(Self.width), height: CGFloat(drawn.height))
+    }
+
+    /// The cells drawn at the grid's width (DESIGN-media-albums.md 4.1), by the shapes of their pictures once every cell
+    /// has one (4.3).
+    private func drawnGrid(mirrored: Bool) -> (cells: [MediaAlbum.Cell], height: Int) {
+        let shown = tiles.filter { !$0.isHidden }
+        return MediaAlbum.drawnCells(shown.count, shapes: shown.map { $0.model.shape }, width: Self.width, mirrored: mirrored)
     }
 
     override var semanticContentAttribute: UISemanticContentAttribute {
@@ -604,7 +647,7 @@ final class MediaAlbumGridView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         let mirrored = effectiveUserInterfaceLayoutDirection == .rightToLeft
-        let drawn = MediaAlbum.drawnCells(cellCount, width: Self.width, mirrored: mirrored)
+        let drawn = drawnGrid(mirrored: mirrored)
         for (index, cell) in drawn.cells.enumerated() where index < tiles.count {
             tiles[index].frame = CGRect(x: cell.x, y: cell.y, width: cell.w, height: cell.h)
         }

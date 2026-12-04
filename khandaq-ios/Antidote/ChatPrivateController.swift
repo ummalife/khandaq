@@ -1149,6 +1149,8 @@ extension ChatPrivateController {
                                        incoming: incoming)
         tile.progressObject = scratch.progressObject
         scratch.progressObject = nil
+        // KHANDAQ (task 14, DESIGN-media-albums.md 4.3): the shape of its picture, once it is here.
+        tile.shape = tile.path.flatMap { MediaAlbumShapes.shape(ofFileAt: $0, isVideo: tile.isVideo) }
         // KHANDAQ (task 14): only an item of ours that failed goes again from its cell; one called off does not.
         if !incoming && !item.isFailedOutgoingFile {
             tile.retryHandle = nil

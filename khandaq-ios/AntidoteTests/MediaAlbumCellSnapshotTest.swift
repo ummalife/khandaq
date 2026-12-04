@@ -179,6 +179,15 @@ final class MediaAlbumCellSnapshotTest: CellSnapshotTest {
         XCTAssertGreaterThan(marksMoved, 0, "the line stood over no mark, so that was not checked")
     }
 
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 4.3): an album of five laid out by the shapes of its pictures, 4:3, 3:4,
+    /// 16:9, 9:16 and square, a video among them; each picture cropped to the middle of its cell.
+    func testFiveItemsByTheShapesOfTheirPictures() {
+        verifyAlbum {
+            albumEntry(states: Array(repeating: .done, count: 5), videos: [2], incoming: true, caption: "Trip to Alanya",
+                       shapes: [1333, 750, 1778, 563, 1000]).0
+        }
+    }
+
     func testSevenItemsWaitingForAccept() {
         verifyAlbum {
             albumEntry(states: Array(repeating: .waitingConfirmation, count: 7), videos: [6], incoming: true, caption: nil,
@@ -255,7 +264,8 @@ final class MediaAlbumCellSnapshotTest: CellSnapshotTest {
                             incoming: Bool,
                             caption: String?,
                             progress: Float = 0,
-                            drawn: Bool = true) -> (ChatAlbumCell, ChatAlbumCellModel) {
+                            drawn: Bool = true,
+                            shapes: [Int]? = nil) -> (ChatAlbumCell, ChatAlbumCellModel) {
         let model = fileEntry(ChatAlbumCellModel(), state: .done, name: "IMG_1.jpg", bytes: 2_400_000, uti: "public.jpeg")
         model.incoming = incoming
         model.tiles = states.enumerated().map { index, state in
@@ -273,6 +283,7 @@ final class MediaAlbumCellSnapshotTest: CellSnapshotTest {
             tile.openHandle = {}
             // As a conversation gives it: a cell that failed sends its item again.
             tile.retryHandle = {}
+            tile.shape = shapes?[index]
             return tile
         }
         model.state = ChatAlbumCellModel.entryState(model.tiles.filter { !$0.isEmpty }.map { $0.state })

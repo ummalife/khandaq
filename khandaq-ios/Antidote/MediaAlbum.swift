@@ -196,7 +196,27 @@ enum MediaAlbum {
     /// The cells of `n` items drawn at `width`: each edge at `edge`, then every side that touches another cell inset by
     /// 1, for a gap of 2. `mirrored`: for a language written from the right, x becomes 600 - x - w.
     static func drawnCells(_ n: Int, width: Int, mirrored: Bool) -> (cells: [Cell], height: Int) {
-        let grid = gridCells(n)
+        return draw(gridCells(n), width: width, mirrored: mirrored)
+    }
+
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 4.3): the cells of `n` items drawn at `width` by the shapes of their
+    /// pictures once every one of them has its shape, as section 4.1 draws them while one has none.
+    static func drawnCells(_ n: Int, shapes: [Int?], width: Int, mirrored: Bool) -> (cells: [Cell], height: Int) {
+        let known = shapes.compactMap { $0 }
+        guard known.count == n, shapes.count == n else {
+            return drawnCells(n, width: width, mirrored: mirrored)
+        }
+        return drawnShapedCells(known, width: width, mirrored: mirrored)
+    }
+
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 4.3): the cells of items with `shapes` drawn at `width`, as drawnCells
+    /// draws the cells of section 4.1.
+    static func drawnShapedCells(_ shapes: [Int], width: Int, mirrored: Bool) -> (cells: [Cell], height: Int) {
+        return draw(shapedCells(shapes), width: width, mirrored: mirrored)
+    }
+
+    /// The cells of `grid` drawn at `width` (drawnCells).
+    private static func draw(_ grid: (cells: [Cell], height: Int), width: Int, mirrored: Bool) -> (cells: [Cell], height: Int) {
         var out: [Cell] = []
         for cell in grid.cells {
             let x = mirrored ? canvasWidth - cell.x - cell.w : cell.x
@@ -219,6 +239,57 @@ enum MediaAlbum {
             out.append(Cell(x: left, y: top, w: right - left, h: bottom - top))
         }
         return (out, edge(grid.height, width: width))
+    }
+
+    // MARK: - Shapes (section 4.3, task 14 part 2)
+
+    /// The shapes a cell holds, `q = 1000 * w / h`: 1:2 to 2:1; a row of one cell from 1:1, so that it is never taller
+    /// than it is wide.
+    static let shapeMin = 500
+    static let shapeMax = 2000
+    static let shapeOneMin = 1000
+
+    /// `a / b + 1/2`, rounded down, in integers: `floor((2a + b) / 2b)`.
+    static func halfUp(_ a: Int, _ b: Int) -> Int {
+        return (2 * a + b) / (2 * b)
+    }
+
+    /// The shape of a picture of `width` by `height` as it is shown (a photo after its EXIF turn, a video's frame after
+    /// its rotation): `1000 * w / h` half up, held to 500 to 2000. Nil for a picture of no size.
+    static func shape(width: Int, height: Int) -> Int? {
+        guard width > 0, height > 0 else {
+            return nil
+        }
+        return min(shapeMax, max(shapeMin, halfUp(1000 * width, height)))
+    }
+
+    /// The cells of items with `shapes`, in index order, on the canvas of 600 units, and its height there; none for a
+    /// count outside 2 to 20. The rows of `rowsOf`, each `floor(600000 / S + 1/2)` high for the sum S of its shapes, the
+    /// edge after its m-th cell at `floor(600 * (q1 + .. + qm) / S + 1/2)`; a row of one cell holds its shape from 1:1.
+    static func shapedCells(_ shapes: [Int]) -> (cells: [Cell], height: Int) {
+        let held = shapes.map { min(shapeMax, max(shapeMin, $0)) }
+        var cells: [Cell] = []
+        var y = 0
+        var at = 0
+        for across in rowsOf(held.count) {
+            var row = Array(held[at..<at + across])
+            at += across
+            if across == 1 {
+                row = [max(shapeOneMin, row[0])]
+            }
+            let total = row.reduce(0, +)
+            let height = halfUp(canvasWidth * 1000, total)
+            var left = 0
+            var soFar = 0
+            for q in row {
+                soFar += q
+                let right = halfUp(canvasWidth * soFar, total)
+                cells.append(Cell(x: left, y: y, w: right - left, h: height))
+                left = right
+            }
+            y += height
+        }
+        return (cells, y)
     }
 
     // MARK: - Sending (section 2.5)

@@ -870,6 +870,9 @@
 "settings_font_plex_spoken" = "IBM Plex";
 "settings_font_naskh_spoken" = "Noto Naskh";
 "settings_font_system_spoken" = "Системный шрифт";
+"settings_chat_list" = "Список чатов";
+"settings_chat_list_regular" = "Обычный";
+"settings_chat_list_compact" = "Компактный";
 "settings_text_preview" = "Как это выглядит";
 "settings_theme_system" = "Как в системе";
 "settings_theme_light" = "Светлая";

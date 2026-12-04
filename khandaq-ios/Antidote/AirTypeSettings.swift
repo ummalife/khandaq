@@ -7,7 +7,7 @@ import UIKit
 /// KHANDAQ (task 16, stage 4): the text settings of Settings > Appearance (design/DESIGN.md, "Font settings"): the
 /// size of message text (five presets and an exact size), Heavier, the face per script (Latin and Cyrillic: Plex or
 /// the system's; Arabic: Plex, Naskh or the system's), the line spacing and Default, over a preview of a
-/// conversation drawn by the real bubbles. A choice is saved into the open profile and makes the interface again in it
+/// conversation drawn by the real bubbles; and the chat list, Regular or Compact. A choice is saved into the open profile and makes the interface again in it
 /// (ThemeAppearance.chooseText), as a new theme does.
 final class AirTypeSettings {
     static let presetTitles = ["XS", "S", "M", "L", "XL"]
@@ -57,16 +57,24 @@ final class AirTypeSettings {
     let latinCaption = AirTypeSettings.caption(String(localized: "settings_font_latin"))
     let arabicCaption = AirTypeSettings.caption(String(localized: "settings_font_arabic"))
     let defaultRow = AirSettingRow(title: String(localized: "settings_text_default"), opens: false)
+    /// The chat list, Regular or Compact (the profile's `density`, design/DESIGN.md).
+    private(set) lazy var densityControl = AirSegmentedControl(
+        label: String(localized: "settings_chat_list"),
+        titles: [String(localized: "settings_chat_list_regular"), String(localized: "settings_chat_list_compact")],
+        identifiers: AirTypeSettings.densities.map { "settings.chat-list.\($0.rawValue)" },
+        selectedIndex: AirTypeSettings.densities.firstIndex(of: ThemeAppearance.density) ?? 0)
     let preview = AirTypePreview()
 
     private static let spacings: [KQTypeScale.Spacing] = [.compact, .normal, .relaxed]
+    static let densities: [ChatListDensity] = [.regular, .compact]
     private let target = Target()
 
     /// The sections of the settings, each its heading and its views in their order.
     var sections: [(title: String, views: [UIView])] {
         return [(String(localized: "settings_message_size"), [preview, sizeControl, exactRow, heavierRow]),
                 (String(localized: "settings_font_per_script"), [latinCaption, latinControl, arabicCaption, arabicControl]),
-                (String(localized: "settings_line_spacing"), [spacingControl, defaultRow])]
+                (String(localized: "settings_line_spacing"), [spacingControl, defaultRow]),
+                (String(localized: "settings_chat_list"), [densityControl])]
     }
 
     private static func caption(_ text: String) -> UILabel {
@@ -103,6 +111,8 @@ final class AirTypeSettings {
         arabicControl.addTarget(target, action: #selector(Target.arabicChosen), for: .valueChanged)
         spacingControl.accessibilityIdentifier = "settings.line-spacing"
         spacingControl.addTarget(target, action: #selector(Target.spacingChosen), for: .valueChanged)
+        densityControl.accessibilityIdentifier = "settings.chat-list"
+        densityControl.addTarget(target, action: #selector(Target.densityChosen), for: .valueChanged)
         defaultRow.accessibilityIdentifier = "settings.text-default"
         defaultRow.addTarget(target, action: #selector(Target.defaultChosen), for: .touchUpInside)
         defaultRow.isEnabled = ThemeAppearance.text != AppearanceText()
@@ -162,6 +172,13 @@ final class AirTypeSettings {
                 return
             }
             owner.choose { $0.arabic = AppearanceText.arabicFaces[owner.arabicControl.selectedIndex] }
+        }
+
+        @objc func densityChosen() {
+            guard let owner = owner, owner.densityControl.selectedIndex >= 0 else {
+                return
+            }
+            ThemeAppearance.chooseDensity(AirTypeSettings.densities[owner.densityControl.selectedIndex])
         }
 
         @objc func defaultChosen() {

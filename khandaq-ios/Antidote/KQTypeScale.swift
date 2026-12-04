@@ -84,6 +84,21 @@ enum KQTypeScale {
         return rounded(defaultLine * (points / defaultPoints) * (ratio / KQTypeScaleTokens.lineNormal))
     }
 
+    /// A row of the chat list (tokens.json type-scale.rows): its height grows by what its lines grew over their
+    /// default lines at the interface size, the system's scale and the spacing; never below its height, so a row
+    /// never clips its lines (derive.TypeScale.row_px).
+    static func rowPoints(height: CGFloat, lines: [(points: CGFloat, line: CGFloat)], factor: CGFloat, system: CGFloat,
+                          spacing: Spacing = .normal) -> CGFloat {
+        var grown: CGFloat = 0
+        var base: CGFloat = 0
+        for role in lines {
+            let points = rolePoints(default: role.points, factor: factor, system: system)
+            grown += line(defaultLine: role.line, defaultPoints: role.points, points: points, spacing: spacing)
+            base += role.line
+        }
+        return rounded(max(height, height + grown - base))
+    }
+
     /// A weight (100 to 900) with Heavier on; one not in the table stays.
     static func heavier(_ weight: Int) -> Int {
         return KQTypeScaleTokens.heavier[weight] ?? weight

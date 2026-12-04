@@ -868,6 +868,9 @@
 "settings_font_plex_spoken" = "IBM Plex";
 "settings_font_naskh_spoken" = "Noto Naskh";
 "settings_font_system_spoken" = "System font";
+"settings_chat_list" = "Chat list";
+"settings_chat_list_regular" = "Regular";
+"settings_chat_list_compact" = "Compact";
 "settings_text_preview" = "Preview";
 "settings_theme_system" = "Match system";
 "settings_theme_light" = "Light";

@@ -6,8 +6,9 @@ import SnapKit
 import UIKit
 
 /// A row of the Air list: tile, name with the reachability mark, then time, our delivery state, the
-/// last message and the flags ("N in transit", unread). 68 points high on a phone; at the accessibility
-/// text sizes each of them takes a line of its own.
+/// last message and the flags ("N in transit", unread). 68 points high on a phone, 56 in the compact list
+/// (task 16, the profile's `density`), growing with its two lines at the system's text size; at the
+/// accessibility text sizes each of them takes a line of its own.
 final class AirRowCell: UITableViewCell {
     static let reuseIdentifier = "AirRowCell"
 
@@ -27,6 +28,10 @@ final class AirRowCell: UITableViewCell {
     private let last = UIStackView()
     private let spacer = UIView()
     private let bottom = UIStackView()
+    private var minimumHeight: NSLayoutConstraint?
+    private var mainTop: Constraint?
+    private var mainBottom: Constraint?
+    private var density = ChatListDensity.regular
 
     override init(style: UITableViewCellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
@@ -110,14 +115,15 @@ final class AirRowCell: UITableViewCell {
         main.snp.makeConstraints {
             $0.leading.equalTo(tile.snp.trailing).offset(KQSpace.x12)
             $0.trailing.equalToSuperview().offset(-KQSpace.x16)
-            $0.top.greaterThanOrEqualToSuperview().offset(KQSpace.x10)
-            $0.bottom.lessThanOrEqualToSuperview().offset(-KQSpace.x10)
+            mainTop = $0.top.greaterThanOrEqualToSuperview().offset(KQSpace.x10).constraint
+            mainBottom = $0.bottom.lessThanOrEqualToSuperview().offset(-KQSpace.x10).constraint
             $0.centerY.equalToSuperview()
         }
         deliveryIcon.snp.makeConstraints {
             $0.size.equalTo(KQSize.iconSmall)
         }
-        contentView.constrainMinimumRowHeight()
+        minimumHeight = contentView.constrainMinimumRowHeight()
+        show(density: ThemeAppearance.density)
 
         isAccessibilityElement = true
         accessibilityIdentifier = AirRowCell.identifier(for: .direct)
@@ -131,7 +137,27 @@ final class AirRowCell: UITableViewCell {
         super.traitCollectionDidChange(previousTraitCollection)
         if previousTraitCollection?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory {
             arrangeForTextSize()
+            show(density: density)
         }
+    }
+
+    /// The height of a row of the list at least: its token, grown with its two lines at the system's text size
+    /// (KQTypeScale.rowPoints; the interface size is the system's alone on iOS).
+    static func minimumHeight(_ density: ChatListDensity, traits: UITraitCollection) -> CGFloat {
+        let row = density == .compact ? KQTypeScaleTokens.rowPhoneCompact : KQTypeScaleTokens.rowPhone
+        let body = row.lines.first?.points ?? 16
+        let system = UIFontMetrics(forTextStyle: .body).scaledValue(for: body, compatibleWith: traits) / body
+        return KQTypeScale.rowPoints(height: row.height, lines: row.lines, factor: 1, system: system)
+    }
+
+    /// The rows of the list in the profile's density: the compact one keeps 6 points over and under its lines,
+    /// so they fit its 56 points at the usual text size.
+    func show(density: ChatListDensity) {
+        self.density = density
+        minimumHeight?.constant = AirRowCell.minimumHeight(density, traits: traitCollection)
+        let margin = density == .compact ? KQSpace.x6 : KQSpace.x10
+        mainTop?.update(offset: margin)
+        mainBottom?.update(offset: -margin)
     }
 
     /// Name and reach on one line, then time, last message and flags on the next; one above the other
@@ -729,9 +755,11 @@ final class AirSectionHeaderView: UITableViewHeaderFooterView {
 private extension UIView {
     /// At least a row high, set on the anchor rather than through SnapKit: SnapKit would turn off the
     /// content view's autoresizing mask, and the row would then grow as wide as its longest name.
-    func constrainMinimumRowHeight() {
+    @discardableResult
+    func constrainMinimumRowHeight() -> NSLayoutConstraint {
         let minimumHeight = heightAnchor.constraint(greaterThanOrEqualToConstant: KQSize.rowPhone)
         minimumHeight.priority = .defaultHigh
         minimumHeight.isActive = true
+        return minimumHeight
     }
 }

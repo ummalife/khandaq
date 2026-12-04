@@ -801,6 +801,14 @@ def ios_swift(tokens, faces):
         out.append(f"    static let line{name.capitalize()}: CGFloat = {number(scale['line-spacing'][name])}")
     out.append("    static let heavier: [Int: Int] = ["
                + ", ".join(f"{source}: {target}" for source, target in scale["heavier"].items()) + "]")
+    # The rows of the chat list on the phones (type-scale.rows): the token and each line's role, its points and line.
+    for name, row in scale["rows"].items():
+        lines = ", ".join(f"(points: {number(tokens['font']['role'][role]['phone'][0])}, "
+                          f"line: {number(tokens['font']['role'][role]['phone'][1])})" for role in row["lines"])
+        swift = "row" + "".join(part.capitalize() for part in name.split("-"))
+        out.append(f"    /// The row {name}: {row['height']} and its lines ({', '.join(row['lines'])}).")
+        out.append(f"    static let {swift}: (height: CGFloat, lines: [(points: CGFloat, line: CGFloat)]) = "
+                   f"({number(tokens['size'][row['height']])}, [{lines}])")
     out += ["}", ""]
     return "\n".join(out)
 

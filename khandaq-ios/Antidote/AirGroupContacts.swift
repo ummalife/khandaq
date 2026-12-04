@@ -51,6 +51,32 @@ enum AirGroupContactOffer {
         return title.isEmpty ? String(localized: "group_chat_default_title") : title
     }
 
+    /// KHANDAQ (inbox #141): the member who asked from a group, where their request and its notification name them: by
+    /// the name they had there when they asked, else by the one this device knows for their key in that group now (its
+    /// members, those it keeps, its history: OCTSubmanagerGroups.knownMemberName), else by the label of their key
+    /// ("Member #A1B2C3"), as Android and the desktop name them. An offer that came before toxcore had their name kept
+    /// none, and its card said "Group member" for good.
+    static func requesterName(of offer: OCTGroupContactOffer,
+                              submanagerGroups: OCTSubmanagerGroups?,
+                              submanagerObjects: OCTSubmanagerObjects?) -> String {
+        let kept = NameDisplay.memberCleanName(offer.memberName)
+        if !kept.isEmpty {
+            return kept
+        }
+        let memberKey = offer.memberPublicKeyHex
+        if memberKey.count == 64, let groups = submanagerGroups, let objects = submanagerObjects {
+            let chats = objects.chats(predicate: NSPredicate(format: "isGroup == YES AND groupChatIdHex ==[c] %@",
+                                                             offer.groupChatIdHex))
+            if let chat = chats.count > 0 ? chats.firstObject : nil, !chat.isInvalidated {
+                let known = NameDisplay.memberCleanName(groups.knownMemberName(forPublicKeyHex: memberKey, in: chat))
+                if !known.isEmpty {
+                    return known
+                }
+            }
+        }
+        return NameDisplay.member(raw: nil, publicKey: memberKey)
+    }
+
     /// The contact behind a member, once the two of them exchanged their IDs.
     static func contact(ofMemberKey memberKey: String,
                         in chat: OCTChat,

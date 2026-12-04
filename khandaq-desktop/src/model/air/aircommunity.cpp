@@ -24,6 +24,9 @@
 #include "src/model/air/airmodel.h"
 #include "src/model/air/airsounds.h"
 
+#include <QDebug>
+#include <QtGlobal>
+
 namespace Air {
 
 namespace {
@@ -123,9 +126,29 @@ bool shouldAutoJoin(bool connected, bool autoJoinDone, bool left, bool alreadyIn
     return connected && !autoJoinDone && !left && !alreadyInGroup;
 }
 
+bool qaSkipsAutoJoin(bool debugBuild, const QByteArray& value)
+{
+    return debugBuild && !value.isEmpty() && value != QByteArrayLiteral("0");
+}
+
+bool qaSkipsAutoJoinHere()
+{
+#ifdef NDEBUG
+    constexpr bool debugBuild = false;
+#else
+    constexpr bool debugBuild = true;
+#endif
+    return qaSkipsAutoJoin(debugBuild, qgetenv(qaNoCommunityVariable));
+}
+
 bool autoJoin(LocalStore& store, bool connected, bool alreadyInGroup,
               const std::function<bool()>& join)
 {
+    if (qaSkipsAutoJoinHere()) {
+        qDebug() << "Khandaq Community is not joined by itself:" << qaNoCommunityVariable
+                 << "is set in this Debug build";
+        return false;
+    }
     if (!shouldAutoJoin(connected, store.communityAutoJoinDone(), store.communityLeft(),
                         alreadyInGroup)) {
         return false;

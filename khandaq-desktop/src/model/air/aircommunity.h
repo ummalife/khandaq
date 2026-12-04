@@ -139,10 +139,30 @@ QString groupTitle(const QByteArray& groupChatId, const QString& title);
 bool shouldAutoJoin(bool connected, bool autoJoinDone, bool left, bool alreadyInGroup);
 
 /**
+ * KHANDAQ (05.12.2026, QA): the environment variable that keeps a test profile of a Debug build out
+ * of Khandaq Community: set (to anything but empty or "0"), autoJoin joins nothing in that run and
+ * marks nothing, so a two-client check on test profiles never shows them to the Community.
+ */
+constexpr char qaNoCommunityVariable[] = "KHANDAQ_QA_NO_COMMUNITY";
+
+/**
+ * Whether a build of this kind skips the join for this value of qaNoCommunityVariable: only a Debug
+ * build (debugBuild) with a value set. A Release build never does, whatever the environment says.
+ */
+bool qaSkipsAutoJoin(bool debugBuild, const QByteArray& value);
+
+/**
+ * qaSkipsAutoJoin for this build (a Debug build is one without NDEBUG) and the environment of this
+ * process.
+ */
+bool qaSkipsAutoJoinHere();
+
+/**
  * Joins it through join when shouldAutoJoin says so, with the marks store keeps. join says whether
  * the group now exists here, toxcore having taken the join. Only then is the join marked done in
  * store; a join that failed leaves store as it was, so the next start or connection tries again.
  * The group keeps its sound (0.2.60; the join of 0.2.57-0.2.59 muted it). True when it joined.
+ * KHANDAQ (05.12.2026, QA): nothing is joined or marked when qaSkipsAutoJoinHere says so.
  */
 bool autoJoin(LocalStore& store, bool connected, bool alreadyInGroup,
               const std::function<bool()>& join);

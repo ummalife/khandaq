@@ -146,6 +146,8 @@
 		<string>IBMPlexSansArabic-Medium.ttf</string>
 		<string>IBMPlexSansArabic-Regular.ttf</string>
 		<string>IBMPlexSansArabic-SemiBold.ttf</string>
+		<string>NotoNaskhArabic-Regular.ttf</string>
+		<string>NotoNaskhArabic-SemiBold.ttf</string>
 	</array>
 	<key>UIDesignRequiresCompatibility</key>
 	<true/>

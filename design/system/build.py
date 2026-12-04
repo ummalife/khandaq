@@ -198,9 +198,18 @@ def font_faces(tokens):
     return faces
 
 
-def check_ios_font_registration(faces):
+def ios_optional_fonts(tokens):
+    """The files of the fonts offered by choice that iOS carries (cascade.optional, "ios" among its clients)."""
+    files = []
+    for spec in tokens["cascade"]["optional"].values():
+        if "ios" in spec["clients"]:
+            files += [FONTS_DIR / spec["folder"] / name for name in sorted(spec["files"])]
+    return files
+
+
+def check_ios_font_registration(faces, optional=()):
     """The copied fonts are useless unless Info.plist lists them and the app target copies them."""
-    names = sorted(path.name for _, path in faces.values())
+    names = sorted([path.name for _, path in faces.values()] + [path.name for path in optional])
     try:
         with IOS_INFO_PLIST.open("rb") as handle:
             listed = sorted(plistlib.load(handle).get("UIAppFonts", []))
@@ -212,7 +221,9 @@ def check_ios_font_registration(faces):
     missing = [name for name in names if f"/* {name} in Resources */" not in project]
     if missing:
         raise TokenError(f"{IOS_PROJECT.relative_to(ROOT)} does not copy {', '.join(missing)} into the app")
-    strays = sorted(path.name for path in IOS_FONTS_DIR.glob("*") if path.name not in names) if IOS_FONTS_DIR.exists() else []
+    licences = {f"{name.split('-')[0]}-OFL.txt" for name in names}
+    strays = sorted(path.name for path in IOS_FONTS_DIR.glob("*")
+                    if path.name not in names and path.name not in licences) if IOS_FONTS_DIR.exists() else []
     if strays:
         raise TokenError(f"{IOS_FONTS_DIR.relative_to(ROOT)} holds files that are not in design/system/fonts: {', '.join(strays)}")
 
@@ -709,7 +720,15 @@ def ios_swift(tokens, faces):
         "    static func postScriptName(family: String, weight: Int) -> String? {",
         "        switch (family, weight) {",
     ]
-    for (family, weight), (postscript, _) in sorted(faces.items()):
+    # The faces the app carries: the bundled families and the fonts offered by choice that name iOS (cascade.optional).
+    carried = dict(faces)
+    for family, spec in tokens["cascade"]["optional"].items():
+        if "ios" in spec["clients"]:
+            for name in sorted(spec["files"]):
+                path = FONTS_DIR / spec["folder"] / name
+                postscript, weight = font_face(path)
+                carried[(family, weight)] = (postscript, path)
+    for (family, weight), (postscript, _) in sorted(carried.items()):
         out.append(f'            case ("{family}", {weight}): return "{postscript}"')
     out += [
         "            default: return nil",
@@ -719,7 +738,7 @@ def ios_swift(tokens, faces):
         "    /// The font files Info.plist registers, copied from design/system/fonts by build.py.",
         "    static let bundledFiles = [",
     ]
-    out += [f'        "{path.name}",' for _, path in sorted(faces.values(), key=lambda face: face[1].name)]
+    out += [f'        "{path.name}",' for _, path in sorted(carried.values(), key=lambda face: face[1].name)]
     out += [
         "    ]",
         "",
@@ -1117,8 +1136,9 @@ def outputs(tokens):
     """Every generated file: text as str, font copies as bytes."""
     roles = ios_roles(tokens)
     faces = font_faces(tokens)
-    check_ios_font_registration(faces)
     optional = optional_font_check(tokens)
+    ios_optional = ios_optional_fonts(tokens)
+    check_ios_font_registration(faces, ios_optional)
     files = {
         HERE / "dist" / "tokens.css": css(tokens),
         # The site serves its own copy; generating it here is what keeps the two from drifting apart.
@@ -1132,6 +1152,13 @@ def outputs(tokens):
     }
     for _, source in faces.values():
         files[IOS_FONTS_DIR / source.name] = source.read_bytes()
+    # KHANDAQ (task 16): a font offered by choice goes to iOS when it names iOS, with its licence beside it.
+    for source in ios_optional:
+        files[IOS_FONTS_DIR / source.name] = source.read_bytes()
+    for spec in tokens["cascade"]["optional"].values():
+        if "ios" in spec["clients"]:
+            licence = FONTS_DIR / spec["folder"] / spec["licence"]
+            files[IOS_FONTS_DIR / f"{spec['ios']}-{spec['licence']}"] = licence.read_bytes()
     files.update(ios_icon_files(tokens))
     files.update(android_files(tokens, faces))
     return files

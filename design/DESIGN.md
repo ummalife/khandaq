@@ -2410,7 +2410,9 @@ Chats (03.12.2026).
   the body role at its size and weight times the system's text size, at most 48 (`KQTypeScale.messageFont`). The
   line at Normal is the face's own, as before; Compact and Relaxed multiply it by their ratio to Normal. The
   system's Bold Text turns Heavier on by itself and leaves the saved choice as it is. A choice makes the interface
-  again, as a new theme does. The exact size is a stepper of 5 % steps beside the five presets.
+  again, as a new theme does. The exact size is a stepper of 5 % steps beside the five presets. The app carries
+  Noto Naskh Arabic, Regular and SemiBold, with its OFL beside them (`build.py` copies a font of `cascade.optional`
+  that names iOS and registers it in `UIAppFonts`); the row that chooses it comes with the face per script.
 - **Migration.** Android's seven steps (11, 14, 17, 21, 26, 32, 48 sp) become 80 %, XS, M, XL, 155 %, 190 % and
   200 % (`type-scale.android-steps`). The desktop's message font dialog goes: a chosen system font becomes our
   family for its script, its pixel size the nearest message size (by Sizes, against 14.5 px at M); the interface

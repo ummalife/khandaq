@@ -179,6 +179,14 @@ bool noteGroupHere(LocalStore& store, const QByteArray& groupChatId);
 bool savesFileAtOnce(const QByteArray& groupChatId, bool fromSelf, bool relayed);
 
 /**
+ * KHANDAQ (task 14, desktop part 2): whether a file of another member of Khandaq Community comes by
+ * itself, to be held until Show (HeldFiles): one of up to 200 MiB, which every member can get (v1).
+ * One over it waits for a tap, which fetches it from its sender, as on Android
+ * (docs/LARGE-FILES.md section 2): a file of 2 GiB is not held on every computer in the group.
+ */
+bool heldWhenItComes(qint64 sizeBytes);
+
+/**
  * The files of Khandaq Community that came and wait for a tap. The group file packets push every
  * byte to every member, so the files are here already: they are held out of the download folder,
  * their entries shown without a picture until Show moves them there. KHANDAQ (task 14): each in a

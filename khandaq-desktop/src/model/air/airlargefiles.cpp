@@ -224,6 +224,11 @@ bool looksLikeNotice(const QString& text)
            && text.contains(QStringLiteral("Khandaq"));
 }
 
+bool tellsNotSent(bool askedByTap, quint64 bytesHere)
+{
+    return askedByTap && bytesHere == 0;
+}
+
 void NoticeBook::beginCame(const QString& key, qint64 atMs)
 {
     if (begins.contains(key)) {

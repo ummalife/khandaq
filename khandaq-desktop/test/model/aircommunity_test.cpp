@@ -18,6 +18,7 @@
 */
 
 #include "src/model/air/aircommunity.h"
+#include "src/model/air/airlargefiles.h"
 #include "src/model/air/airlocalstore.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airsounds.h"
@@ -743,6 +744,14 @@ void TestAirCommunity::filesOfOthersInTheCommunityWaitForATap()
     QVERIFY(Community::savesFileAtOnce(QByteArray(), false, false));
     // A relayed file that names our key is no file of ours: anyone can name it.
     QVERIFY(!Community::savesFileAtOnce(Community::chatId(), true, true));
+
+    // KHANDAQ (task 14, desktop part 2): such a file comes, to be held until Show, up to 200 MiB,
+    // which every member can get; one over it waits for a tap, which fetches it from its sender.
+    QVERIFY(Community::heldWhenItComes(1));
+    QVERIFY(Community::heldWhenItComes(Air::LargeFiles::v1GroupCapBytes));
+    QVERIFY(!Community::heldWhenItComes(Air::LargeFiles::v1GroupCapBytes + 1));
+    QVERIFY(!Community::heldWhenItComes(Air::LargeFiles::capBytes));
+    QVERIFY(!Community::heldWhenItComes(0));
 }
 
 void TestAirCommunity::heldFilesAreTakenByTheNumberOfTheirEntry()

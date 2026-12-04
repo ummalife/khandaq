@@ -120,6 +120,7 @@ private slots:
     void aPersonAsksForAFileAgain();
     void anAskForAFileAgainWaitsForItsPerson();
     void aNoticeForOldMembersIsHiddenOnlyWhereItsFileCame();
+    void aFileATapAskedForThatNeverCameSaysItsSenderDidNotSendIt();
 };
 
 void TestAirLargeFiles::constantsAreThoseOfTheVectors()
@@ -593,6 +594,17 @@ void TestAirLargeFiles::aNoticeForOldMembersIsHiddenOnlyWhereItsFileCame()
     next.storedHas = [&stored](const QString& asked) { return stored.contains(asked); };
     QCOMPARE(next.syncedTextCame(key, notice), NoticeBook::Fate::Hide);
     QCOMPARE(next.textCame(key, notice, 50000), NoticeBook::Fate::Hide);
+}
+
+void TestAirLargeFiles::aFileATapAskedForThatNeverCameSaysItsSenderDidNotSendIt()
+{
+    // Nothing of it came: its sender may hold it no more, or be away.
+    QVERIFY(tellsNotSent(true, 0));
+    // One that came in part, or whose hash was not its own, says so on its entry only.
+    QVERIFY(!tellsNotSent(true, 1));
+    QVERIFY(!tellsNotSent(true, Air::LargeFiles::v1GroupCapBytes + 1));
+    // One that came by itself, without a tap, says nothing either.
+    QVERIFY(!tellsNotSent(false, 0));
 }
 
 QTEST_GUILESS_MAIN(TestAirLargeFiles)

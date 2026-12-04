@@ -270,6 +270,13 @@ class TypeScale:
         ratios = self.spec["line-spacing"]
         return round(default_line * (px / default_px) * (ratios[spacing] / ratios["normal"]), 4)
 
+    def row_px(self, height, lines, factor, system_scale, spacing="normal"):
+        """A row of the chat list ("rows"): its height grows by what its lines, each (default px, default line), grew
+        over their default lines at the interface size, the system scale and the line spacing; never below its
+        height, so a row never clips its lines."""
+        grown = sum(self.line_px(line, px, self.role_px(px, factor, system_scale), spacing) for px, line in lines)
+        return round(max(height, height + grown - sum(line for _, line in lines)), 4)
+
     def heavier(self, weight):
         """The weight of a role with Heavier on; a weight not in the table stays."""
         return self.spec["heavier"].get(str(weight), weight)

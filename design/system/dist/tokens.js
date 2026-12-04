@@ -824,6 +824,7 @@ window.KQ_TOKENS = {
     "target-ios": 44,
     "target-android": 48,
     "row-phone": 68,
+    "row-phone-compact": 56,
     "row-desk": 56,
     "row-desk-compact": 44,
     "list-column": 352,

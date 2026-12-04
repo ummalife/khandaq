@@ -80,15 +80,15 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
 
     func testAppearance() {
         let controller = AirAppearanceController()
-        // Tall enough for the text settings, the faces per script and their preview (task 16, stage 4).
-        host(controller, size: CGSize(width: 390, height: 1100), style: .light)
+        // Tall enough for the text settings, the faces per script, the chat list and their preview (task 16, stage 4).
+        host(controller, size: CGSize(width: 390, height: 1200), style: .light)
         verifyView(controller.view)
     }
 
     func testAppearanceInTheDarkOnTheNarrowestPhone() {
         let controller = AirAppearanceController()
         let width: CGFloat = 320
-        host(controller, size: CGSize(width: width, height: 1180), style: .dark)
+        host(controller, size: CGSize(width: width, height: 1290), style: .dark)
 
         let segment = controller.themeControl
         XCTAssertFalse(segment.isStacked, "the three themes no longer fit on one line at 320 points")

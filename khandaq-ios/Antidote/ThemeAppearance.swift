@@ -68,6 +68,19 @@ struct AppearanceDocument {
         }
     }
 
+    /// KHANDAQ (task 16, stage 4): the chat list, `density` of the document. A profile without the key reads as
+    /// Regular, the row this client drew before the choice; a new profile is made Compact (startNewProfile).
+    var density: ChatListDensity {
+        get {
+            return (object["density"] as? String).flatMap(ChatListDensity.init(rawValue:)) ?? .regular
+        }
+        set {
+            if object["density"] == nil || density != newValue {
+                object["density"] = newValue.rawValue
+            }
+        }
+    }
+
     /// KHANDAQ (task 16, stage 4): the text settings, `type` of the document. Keys of `type` this version does not
     /// know stay as they are.
     var text: AppearanceText {
@@ -110,6 +123,13 @@ struct AppearanceDocument {
     }
 }
 
+/// KHANDAQ (task 16, stage 4): the rows of the chat list (design/DESIGN.md, "density"): Regular, row-phone, or
+/// Compact, row-phone-compact.
+enum ChatListDensity: String {
+    case regular
+    case compact
+}
+
 /// KHANDAQ (task 16, stage 4): the person's text settings (design/DESIGN.md, "Font settings"): the size of message
 /// text, Heavier, the line spacing and the face per script of message text, for Latin and Cyrillic and for Arabic
 /// (tokens.json cascade). The defaults are what the app drew before them.
@@ -135,6 +155,7 @@ enum ThemeAppearance {
     /// The open profile's appearance and how a new choice is saved into it; nil while none is open.
     private static var profile: (document: AppearanceDocument, save: (String) -> Void)?
 
+    /// The text settings or the chat list changed: the interface is made again (AppCoordinator).
     static let textDidChangeNotification = Notification.Name("KhandaqAppearanceTextDidChange")
 
     /// The text settings in force: the open profile's, the defaults before one opens.
@@ -206,9 +227,30 @@ enum ThemeAppearance {
         mode = UserDefaultsManager().launchThemePreference ?? .system
     }
 
-    /// A profile made or imported on this phone starts with the defaults, not with what an older profile showed.
+    /// A profile made or imported on this phone starts with the defaults, not with what an older profile showed,
+    /// and with the compact chat list (design/DESIGN.md, "density").
     static func startNewProfile(save: (String) -> Void) {
-        save(AppearanceDocument().json)
+        var made = AppearanceDocument()
+        made.density = .compact
+        save(made.json)
+    }
+
+    /// KHANDAQ (task 16, stage 4): the chat list of the open profile; before a profile opens, Regular.
+    static var density: ChatListDensity {
+        return profile?.document.density ?? .regular
+    }
+
+    /// A choice of the chat list: saved into the open profile, then told, as a choice of the text settings is.
+    static func chooseDensity(_ newDensity: ChatListDensity, announce: Bool = true) {
+        guard var open = profile, newDensity != open.document.density else {
+            return
+        }
+        open.document.density = newDensity
+        profile = open
+        open.save(open.document.json)
+        if announce {
+            NotificationCenter.default.post(name: textDidChangeNotification, object: nil)
+        }
     }
 
     /// Whether the dark palette is in effect right now. Setting it makes an explicit choice, which is

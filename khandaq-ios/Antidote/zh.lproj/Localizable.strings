@@ -857,6 +857,9 @@
 "settings_font_plex_spoken" = "IBM Plex";
 "settings_font_naskh_spoken" = "Noto Naskh";
 "settings_font_system_spoken" = "系统字体";
+"settings_chat_list" = "聊天列表";
+"settings_chat_list_regular" = "标准";
+"settings_chat_list_compact" = "紧凑";
 "settings_text_preview" = "预览";
 "settings_theme_system" = "跟随系统";
 "settings_theme_light" = "浅色";

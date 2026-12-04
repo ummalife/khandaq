@@ -464,4 +464,8 @@ enum KQTypeScaleTokens {
     static let lineNormal: CGFloat = 1.375
     static let lineRelaxed: CGFloat = 1.5
     static let heavier: [Int: Int] = [400: 500, 500: 600, 600: 600]
+    /// The row phone: row-phone and its lines (body, label).
+    static let rowPhone: (height: CGFloat, lines: [(points: CGFloat, line: CGFloat)]) = (68, [(points: 16, line: 22), (points: 14, line: 18)])
+    /// The row phone-compact: row-phone-compact and its lines (body, label).
+    static let rowPhoneCompact: (height: CGFloat, lines: [(points: CGFloat, line: CGFloat)]) = (56, [(points: 16, line: 22), (points: 14, line: 18)])
 }

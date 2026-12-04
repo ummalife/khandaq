@@ -2415,7 +2415,10 @@ Chats (03.12.2026).
   that names iOS and registers it in `UIAppFonts`). "Font per script" sets `type.families`: Latin and Cyrillic Plex
   or System, Arabic Plex, Naskh or System, each named in full by VoiceOver; message text takes them
   (`KQFont.chain`, `latin-system` of the cascade), our own words, the quote's name and the times stay Plex. `ui` is
-  the system font of the weight with the faces of the chain in its cascade list.
+  the system font of the weight with the faces of the chain in its cascade list. "Chat list", Regular or Compact,
+  sets `density`; a profile made or imported on the phone starts Compact, one without the key reads as Regular.
+  The row is at least `KQTypeScale.rowPoints` of its token at the system's text size (68 or 56 at the usual size,
+  108 or 96 at the largest), its tile `tile-phone` in both; the compact one keeps 6 points over and under its lines.
 - **Migration.** Android's seven steps (11, 14, 17, 21, 26, 32, 48 sp) become 80 %, XS, M, XL, 155 %, 190 % and
   200 % (`type-scale.android-steps`). The desktop's message font dialog goes: a chosen system font becomes our
   family for its script, its pixel size the nearest message size (by Sizes, against 14.5 px at M); the interface

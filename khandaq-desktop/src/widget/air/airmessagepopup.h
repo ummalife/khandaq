@@ -66,7 +66,9 @@ private:
  * sheet and lifted by the shadow of the tokens, and under a hairline, on a message of ours between
  * two people, when it was read. It comes from a scale of 0.96 to 1 and from transparent in the
  * state time, on the out curve; it goes in the tap time, by transparency. With less motion it only
- * fades, in 120 ms at most. A click outside closes it at once, as any menu.
+ * fades, in 120 ms at most. A click outside closes it at once, as any menu. KHANDAQ (inbox #135,
+ * 04.12.2026): so does a press on the popup beside its plates, in the room the reactions leave
+ * beside a narrower panel or in the margins of the shadow, the way a click outside does.
  *
  * An action runs once the menu is gone, so that a dialog it opens takes the focus from the window.
  */
@@ -114,6 +116,7 @@ signals:
 
 protected:
     void keyPressEvent(QKeyEvent* event) override;
+    void mousePressEvent(QMouseEvent* event) override;
     void hideEvent(QHideEvent* event) override;
     void paintEvent(QPaintEvent* event) override;
 

@@ -27,6 +27,7 @@
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QKeyEvent>
+#include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
 #include <QScreen>
@@ -548,6 +549,23 @@ void AirMessagePopup::keyPressEvent(QKeyEvent* event)
     default:
         QWidget::keyPressEvent(event);
     }
+}
+
+void AirMessagePopup::mousePressEvent(QMouseEvent* event)
+{
+    // KHANDAQ (inbox #135): the popup is as wide as its widest plate and has the room of the shadow
+    // round them, all of it transparent; a press there is inside the popup, where Qt keeps a popup
+    // open. It closes the menu with nothing run, as a press outside does. The plates are known by
+    // where they stand, not by whether they show: they hide while the menu grows (the lens).
+    const QPoint at = event->pos();
+    const bool onPlate = (reactionPlate && reactionPlate->geometry().contains(at))
+                         || (menuPlate && menuPlate->geometry().contains(at));
+    if (!onPlate && rect().contains(at)) {
+        event->accept();
+        dismiss();
+        return;
+    }
+    QWidget::mousePressEvent(event);
 }
 
 void AirMessagePopup::hideEvent(QHideEvent* event)

@@ -139,6 +139,59 @@ class ThemeChromeTest: XCTestCase {
         withExtendedLifetime((list, ipad)) {}
     }
 
+    /// KHANDAQ (task 18, I3; DESIGN-spaces.md 7.1): the lock shows nothing of the open profile, its theme included.
+    /// Whatever the profile chose, the lock window follows the phone's own light or dark, in the default palette.
+    func testTheLockFollowsThePhoneWhateverTheOpenProfileChose() throws {
+        let (realmManager, _) = try profileWithAGroup()
+        var stored: String?
+        ThemeAppearance.startNewProfile { stored = $0 }
+        ThemeAppearance.openProfile(stored: stored, before: .system) { stored = $0 }
+        defer {
+            ThemeAppearance.closeProfile()
+        }
+
+        for chosen in [ThemePreference.light, .dark] {
+            ThemeAppearance.choose(chosen)
+            let lock = PinAuthorizationCoordinator(submanagerObjects: OCTSubmanagerObjectsMock(realm: realmManager.realm),
+                                                   lockOnStartup: false)
+            XCTAssertEqual(lock.window.overrideUserInterfaceStyle, .unspecified, "the profile chose \(chosen)")
+            for style in [UIUserInterfaceStyle.light, .dark] {
+                let ground = try XCTUnwrap(lock.window.backgroundColor)
+                    .resolvedColor(with: UITraitCollection(userInterfaceStyle: style))
+                XCTAssertEqual(ground, try defaultGround(dark: style == .dark),
+                               "the profile chose \(chosen), the phone is \(style.rawValue)")
+            }
+        }
+    }
+
+    /// The cover the lock puts over the app (the app switcher's picture) takes the traits of the window it is drawn in,
+    /// the lock's, which follows the phone: the profile's choice does not reach it.
+    func testTheCoverOfTheLockFollowsThePhoneWhateverTheOpenProfileChose() throws {
+        var stored: String?
+        ThemeAppearance.startNewProfile { stored = $0 }
+        ThemeAppearance.openProfile(stored: stored, before: .system) { stored = $0 }
+        defer {
+            ThemeAppearance.closeProfile()
+        }
+        ThemeAppearance.choose(.dark)
+
+        let storyboard = UIStoryboard(name: "LaunchPlaceholderBoard", bundle: Bundle.main)
+        let cover = try XCTUnwrap(storyboard.instantiateViewController(withIdentifier: "LaunchPlaceholderController")
+            as? LaunchPlaceholderController)
+        cover.loadViewIfNeeded()
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let ground = try XCTUnwrap(cover.view.backgroundColor)
+                .resolvedColor(with: UITraitCollection(userInterfaceStyle: style))
+            XCTAssertEqual(ground, try defaultGround(dark: style == .dark), "the phone is \(style.rawValue)")
+        }
+    }
+
+    /// The ground of the default palette, light or dark, read from its file.
+    private func defaultGround(dark: Bool) throws -> UIColor {
+        let path = try XCTUnwrap(Bundle.main.path(forResource: dark ? "dark-theme" : "default-theme", ofType: "yaml"))
+        return try Theme(yamlString: String(contentsOfFile: path, encoding: .utf8)).colorForType(.NormalBackground)
+    }
+
     /// The contrast ratio of WCAG 2, the one design/system/build.py checks the tokens with.
     private func contrast(_ first: UIColor, _ second: UIColor) -> CGFloat {
         let lighter = max(luminance(first), luminance(second))

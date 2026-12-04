@@ -48,8 +48,8 @@ class PinAuthorizationCoordinator: NSObject {
         case validatingPin
     }
 
-    fileprivate var theme: Theme
-    fileprivate let window: UIWindow
+    /// The window of the lock, over every other window of the app.
+    let window: UIWindow
 
     fileprivate weak var submanagerObjects: OCTSubmanagerObjects!
 
@@ -72,8 +72,7 @@ class PinAuthorizationCoordinator: NSObject {
         }
     }
 
-    init(theme: Theme, submanagerObjects: OCTSubmanagerObjects, lockOnStartup: Bool) {
-        self.theme = theme
+    init(submanagerObjects: OCTSubmanagerObjects, lockOnStartup: Bool) {
         self.window = PinAuthorizationCoordinator.makeLockWindow()
         self.submanagerObjects = submanagerObjects
         self.state = .unlocked
@@ -83,9 +82,7 @@ class PinAuthorizationCoordinator: NSObject {
         // Showing window on top of all other windows.
         window.windowLevel = CGFloat(2000 + 1000)
         PinAuthorizationCoordinator.lockWindows.add(window)
-        // KHANDAQ (Figma): the flat lock screen shows the login-logo wordmark (light/dark asset
-        // variants) — this window must carry the app theme's interface style, not the system one.
-        ThemeChrome.applyWindowStyle(window, theme: theme)
+        PinAuthorizationCoordinator.followSystem(window)
 
         if lockOnStartup {
             lockIfNeeded(0)
@@ -122,11 +119,13 @@ class PinAuthorizationCoordinator: NSObject {
         return window
     }
 
-    /// KHANDAQ (Figma): the lock screen now uses theme backgrounds/keys (no more fixed teal
-    /// gradient), so an in-app theme toggle must reach the NEXT EnterPinController too.
-    func updateTheme(_ newTheme: Theme) {
-        theme = newTheme
-        ThemeChrome.applyWindowStyle(window, theme: newTheme)
+    /// KHANDAQ (task 18, I3; DESIGN-spaces.md 7.1): the lock shows nothing of the open profile, its theme included.
+    /// Its window follows the phone's own light or dark, in the default palette, and a theme chosen in the app does
+    /// not reach it.
+    static func followSystem(_ window: UIWindow) {
+        window.overrideUserInterfaceStyle = .unspecified
+        // The placeholder's colors follow the traits they are drawn with (inbox #108): here the phone's.
+        window.backgroundColor = ThemeAppearance.placeholderBackgroundColor
     }
 
     @objc func appWillResignActiveNotification() {
@@ -211,6 +210,7 @@ private extension PinAuthorizationCoordinator {
         }
 
         let storyboard = UIStoryboard(name: "LaunchPlaceholderBoard", bundle: Bundle.main)
+        // The cover's colors follow the traits of this window, which follows the phone.
         window.rootViewController = storyboard.instantiateViewController(withIdentifier: "LaunchPlaceholderController")
         window.isHidden = false
 
@@ -285,7 +285,8 @@ private extension PinAuthorizationCoordinator {
         // KHANDAQ (audit #11): single keychain read per presentation, the tick uses the cached value.
         lockedUntil = KeychainManager().pinLockedUntil.map { TimeInterval($0) }
 
-        let controller = EnterPinController(theme: theme, state: .validatePin(validPin: pin), lock: true)
+        let controller = EnterPinController(theme: ThemeAppearance.systemTheme(), state: .validatePin(validPin: pin),
+                                            lock: true)
         // KHANDAQ (Figma): the unlock screen shows the Khandaq wordmark on top.
         controller.showLogo = true
         controller.delegate = self

@@ -208,6 +208,14 @@ enum ThemeAppearance {
         return Theme.fallbackTheme(isDarkMode: isDarkMode)
     }
 
+    /// KHANDAQ (task 18, I3): the default palette in the phone's own appearance, for the lock (DESIGN-spaces.md 7.1).
+    static func systemTheme() -> Theme {
+        if let theme = try? loadTheme(dark: systemIsDark) {
+            return theme
+        }
+        return Theme.fallbackTheme(isDarkMode: systemIsDark)
+    }
+
     static func applyUserInterfaceStyle(to window: UIWindow?) {
         ThemeChrome.applyWindowStyle(window, theme: resolvedTheme())
     }

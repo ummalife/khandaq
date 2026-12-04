@@ -1069,3 +1069,9 @@ release. Nothing is listed as tested without a run.
   Windows build. Not used
   by hand: nothing counts a try until the lock screen (the second part of D2); the clocks of Windows and Linux are
   built, not run, and no reboot was made.
+- Task 18, I3 on iOS (the lock in the phone's own light or dark, not the open profile's theme): tests on the simulator
+  (ThemeChromeTest: the lock window follows the phone whatever theme the open profile chose, and its ground is the
+  default palette of the phone's appearance; the cover the lock puts over the app takes the traits of the lock's
+  window, so the profile's choice does not reach it either); red on the code before it, and the other tests of
+  ThemeChromeTest. The whole of AntidoteTests is left to the combined run of the batch. Not used by hand: no phone; the
+  lock in light and dark, the picture in the app switcher and the Face ID prompt were not looked at.

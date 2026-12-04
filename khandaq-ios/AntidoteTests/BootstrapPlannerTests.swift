@@ -545,8 +545,9 @@ class BootstrapPlannerTests: XCTestCase {
         var drawn = Set<Int>()
         for _ in 0..<500 {
             let interval = OCTBootstrapPlanner.jitteredInterval(3)
-            XCTAssertGreaterThanOrEqual(interval, 2.1)
-            XCTAssertLessThanOrEqual(interval, 3.9)
+            // A draw of exactly 0 or 1 gives 3 * 0.7 = 2.0999999999999996 or 3 * 1.3 = 3.9000000000000004 in doubles.
+            XCTAssertGreaterThanOrEqual(interval, 2.1 - 1e-9)
+            XCTAssertLessThanOrEqual(interval, 3.9 + 1e-9)
             drawn.insert(Int(interval * 10))
         }
         XCTAssertGreaterThan(drawn.count, 10, "the intervals vary")

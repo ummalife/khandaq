@@ -188,7 +188,7 @@ public class ForwardOriginTest
         // Every header it came with goes (inbox #113, tools/forwards): what it says is the words of whoever sent it.
         final Message theirs = direct(AMINA, MARK + "Bilal" + DOT + "Chess\n" + MARK + "Omar\n" + WORDS);
         final FavoritesChatHelper.ForwardText text = FavoritesChatHelper.forwardText(
-                context, Collections.singletonList(db.insertIntoMessage(theirs)), true);
+                context, db.insertIntoMessage(theirs), true);
         assertEquals(MARK + NameRules.isolate("Amina") + "\n" + WORDS, text.toPeople);
         assertEquals(text.toPeople, text.toSaved);
     }
@@ -198,7 +198,7 @@ public class ForwardOriginTest
     {
         insertAmina();
         final FavoritesChatHelper.ForwardText text = FavoritesChatHelper.forwardText(
-                context, Collections.singletonList(db.insertIntoMessage(direct(AMINA, WORDS))), true);
+                context, db.insertIntoMessage(direct(AMINA, WORDS)), true);
         assertEquals(MARK + NameRules.isolate("Amina") + "\n" + WORDS, text.toPeople);
         assertEquals(text.toPeople, text.toSaved);
         // One who gave themselves no name, or the word an app shows for whoever uses it: the label of their key.
@@ -213,7 +213,7 @@ public class ForwardOriginTest
             db.insertIntoFriendList(bilal);
             assertEquals(name, MARK + NameRules.isolate(HelperFriend.contact_fallback_label(BILAL)) + "\n" + WORDS,
                          FavoritesChatHelper.forwardText(
-                                 context, Collections.singletonList(db.insertIntoMessage(direct(BILAL, WORDS))),
+                                 context, db.insertIntoMessage(direct(BILAL, WORDS)),
                                  true).toPeople);
         }
     }
@@ -225,7 +225,7 @@ public class ForwardOriginTest
         final Message ours = direct(AMINA, WORDS);
         ours.direction = 1;
         final FavoritesChatHelper.ForwardText text = FavoritesChatHelper.forwardText(
-                context, Collections.singletonList(db.insertIntoMessage(ours)), true);
+                context, db.insertIntoMessage(ours), true);
         assertEquals(MARK + NameRules.isolate("Yusuf") + "\n" + WORDS, text.toPeople);
         assertEquals(WORDS, text.toSaved);
         // A note of Saved Messages is ours too.
@@ -234,7 +234,7 @@ public class ForwardOriginTest
         // No name of ours to write: a header that names nobody.
         TRIFAGlobals.global_my_name = "";
         assertEquals(MARK + NOBODY + "\n" + WORDS, FavoritesChatHelper.forwardText(
-                context, Collections.singletonList(db.insertIntoMessage(ours)), true).toPeople);
+                context, db.insertIntoMessage(ours), true).toPeople);
     }
 
     @Test
@@ -258,7 +258,7 @@ public class ForwardOriginTest
             {
                 final Message ours = direct(AMINA, text);
                 ours.direction = 1;
-                sent.add(FavoritesChatHelper.forwardText(context, Collections.singletonList(db.insertIntoMessage(ours)),
+                sent.add(FavoritesChatHelper.forwardText(context, db.insertIntoMessage(ours),
                                                          true));
                 sent.add(ofSaved(text));
                 final GroupMessage oursInGroup = member("", text);
@@ -266,7 +266,7 @@ public class ForwardOriginTest
                 sent.add(ofGroup(oursInGroup));
                 // Theirs, with the word an older client of theirs wrote for them.
                 sent.add(FavoritesChatHelper.forwardText(
-                        context, Collections.singletonList(db.insertIntoMessage(direct(AMINA, text))), true));
+                        context, db.insertIntoMessage(direct(AMINA, text)), true));
                 sent.add(ofGroup(member("Bilal", text)));
             }
         }
@@ -293,8 +293,8 @@ public class ForwardOriginTest
     @Test
     public void a_service_line_and_an_author_nobody_confirmed_go_as_of_nobody()
     {
-        final FavoritesChatHelper.ForwardText line = FavoritesChatHelper.forwardText(context, Collections.singletonList(
-                db.insertIntoGroupMessage(inGroup(GroupSystemLineTest.systemRow("Amina joined the group")))), false);
+        final FavoritesChatHelper.ForwardText line = FavoritesChatHelper.forwardText(context,
+                db.insertIntoGroupMessage(inGroup(GroupSystemLineTest.systemRow("Amina joined the group"))), false);
         assertEquals(MARK + NOBODY + "\nAmina joined the group", line.toPeople);
         assertEquals(MARK + NOBODY + DOT + NameRules.isolate(TITLE) + "\nAmina joined the group", line.toSaved);
     }
@@ -368,13 +368,13 @@ public class ForwardOriginTest
     private FavoritesChatHelper.ForwardText ofGroup(final GroupMessage message)
     {
         return FavoritesChatHelper.forwardText(
-                context, Collections.singletonList(db.insertIntoGroupMessage(message)), false);
+                context, db.insertIntoGroupMessage(message), false);
     }
 
     private FavoritesChatHelper.ForwardText ofSaved(final String text)
     {
         return FavoritesChatHelper.forwardText(
-                context, Collections.singletonList(db.insertIntoMessage(direct(FavoritesChatHelper.CHAT_ID, text))),
+                context, db.insertIntoMessage(direct(FavoritesChatHelper.CHAT_ID, text)),
                 true);
     }
 

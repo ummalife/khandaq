@@ -12,7 +12,6 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
-import java.util.Collections;
 
 import androidx.test.core.app.ApplicationProvider;
 
@@ -63,7 +62,7 @@ public class AirMessageServiceLineTest
             parserWouldChangeOne |= !stored.equals(GroupMentionHelper.cleanForClipboard(stored));
             final long id = db.insertIntoGroupMessage(GroupSystemLineTest.systemRow(stored));
             final FavoritesChatHelper.ForwardText text =
-                    FavoritesChatHelper.forwardText(context, Collections.singletonList(id), false);
+                    FavoritesChatHelper.forwardText(context, id, false);
             assertEquals(stored, lastLine(text.toPeople));
             assertEquals(stored, lastLine(text.toSaved));
         }
@@ -81,7 +80,7 @@ public class AirMessageServiceLineTest
         message.tox_group_peername = "Bilal";
         final long id = db.insertIntoGroupMessage(message);
         final String forwarded =
-                FavoritesChatHelper.forwardText(context, Collections.singletonList(id), false).toPeople;
+                FavoritesChatHelper.forwardText(context, id, false).toPeople;
         assertEquals("salam", lastLine(forwarded));
         assertTrue(forwarded, forwarded.contains("Bilal"));
     }
@@ -98,7 +97,7 @@ public class AirMessageServiceLineTest
         final String helper = ChatPinsTest.read(JAVA + "FavoritesChatHelper.java");
         final String forward = bare(ChatPinsTest.body(helper, "static ForwardText forwardText("));
         assertTrue(forward.contains(bare(": groupRow(context, orma.selectFromGroupMessage().idEq(id).get(0));")));
-        assertTrue(forward.contains(bare("appendForwardText(toPeople, row.written(false, nobody));")));
+        assertTrue(forward.contains(bare("final String toPeople = row.written(false, nobody);")));
         final String row = bare(ChatPinsTest.body(helper, "private static ForwardRow groupRow("));
         assertTrue(row.contains(bare("GroupMessageLayoutHelper.plainTextForMessage(context, m)")));
         assertFalse(row.contains("cleanForClipboard"));

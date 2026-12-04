@@ -578,5 +578,13 @@
     <string name="air_forward_title">转发到</string>
     <string name="air_forward_search">搜索聊天</string>
     <string name="air_forward_none">没有这个名称的聊天</string>
-    <string name="air_forward_done">已转发给 %1$s</string>
+    <string name="air_forward_comment_hint">添加评论</string>
+    <string name="air_forward_send_format">发送（%d）</string>
+    <string name="air_forward_send_spoken">发送到聊天：%d</string>
+    <string name="air_forward_full">最多可选择 20 个聊天</string>
+    <string name="air_forward_done_many">已转发到聊天：%d</string>
+    <string name="air_forward_not_sent">未发送到 %1$s：%2$s</string>
+    <string name="air_forward_deleted">已删除的消息未转发</string>
+    <string name="air_forward_read_only">只读</string>
+    <string name="air_forward_files_away">尚未下载到此设备的文件无法转发</string>
 </resources>

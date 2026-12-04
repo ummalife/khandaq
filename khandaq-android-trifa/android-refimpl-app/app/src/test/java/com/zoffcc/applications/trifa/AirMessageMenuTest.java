@@ -75,7 +75,7 @@ public class AirMessageMenuTest
     }
 
     @Test
-    public void a_file_without_words_has_neither_copy_nor_translate_nor_forward()
+    public void a_file_not_here_has_neither_copy_nor_translate_nor_forward()
     {
         final AirMessageMenu.Facts file = new AirMessageMenu.Facts();
         file.own = true;
@@ -84,9 +84,25 @@ public class AirMessageMenuTest
         file.canTranslate = true;
         assertEquals(Arrays.asList(REPLY, PIN, DELETE, SELECT), AirMessageMenu.items(file));
 
-        // A photo with a caption: its words can be copied and translated; Forward sends texts only.
+        // A photo with a caption: its words can be copied and translated; its bytes are not here, so no Forward.
         file.hasText = true;
         assertEquals(Arrays.asList(REPLY, PIN, COPY_TEXT, TRANSLATE, DELETE, SELECT), AirMessageMenu.items(file));
+    }
+
+    /** KHANDAQ (inbox #122, G1): a photo, a video, a file or a voice note whose bytes are here is forwarded too. */
+    @Test
+    public void a_file_here_offers_forward()
+    {
+        final AirMessageMenu.Facts file = new AirMessageMenu.Facts();
+        file.own = true;
+        file.canReply = true;
+        file.canPin = true;
+        file.fileHere = true;
+        assertEquals(Arrays.asList(REPLY, PIN, FORWARD, DELETE, SELECT), AirMessageMenu.items(file));
+        file.hasText = true;
+        file.canTranslate = true;
+        assertEquals(Arrays.asList(REPLY, PIN, COPY_TEXT, TRANSLATE, FORWARD, DELETE, SELECT),
+                     AirMessageMenu.items(file));
     }
 
     @Test

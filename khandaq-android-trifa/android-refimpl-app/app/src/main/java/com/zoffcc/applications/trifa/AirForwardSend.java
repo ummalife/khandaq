@@ -1,0 +1,780 @@
+package com.zoffcc.applications.trifa;
+
+import android.content.Context;
+import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
+
+import androidx.annotation.Nullable;
+import androidx.annotation.WorkerThread;
+
+import com.zoffcc.applications.sorm.GroupMessage;
+import com.zoffcc.applications.sorm.Message;
+
+import org.khandaq.messenger.R;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+
+import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE;
+import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT;
+import static com.zoffcc.applications.trifa.TrifaToxService.orma;
+
+/**
+ * KHANDAQ (inbox #122): what Send of a forward does (docs/DESIGN-forward-multi.md, section 5): the messages are read
+ * again, each chat chosen gets the comment first and then every message as a message of its own, in the order of the
+ * log, through the send path of that chat: a text under its forward header, a file as a new transfer of the same bytes
+ * under its name, an album as one album with a new id and its caption. One chat that fails does not stop the others.
+ */
+final class AirForwardSend
+{
+    private static final String TAG = "trifa.AirForwardSend";
+
+    private AirForwardSend()
+    {
+    }
+
+    /** One message of a forward as it was chosen in the chat: a row, or the rows of an album. */
+    static final class Pick
+    {
+        /** The row; of an album, the row of its first item. */
+        final long id;
+        /** The rows of the items of an album, in their order, or null for a row of its own. */
+        @Nullable
+        final List<Long> albumItems;
+        /** Which items of the album are videos (its plan says so). */
+        @Nullable
+        final List<Boolean> albumVideos;
+        /** The caption of the album as the chat shows it, or null. */
+        @Nullable
+        final String albumCaption;
+
+        private Pick(final long id, @Nullable final List<Long> albumItems, @Nullable final List<Boolean> albumVideos,
+                     @Nullable final String albumCaption)
+        {
+            this.id = id;
+            this.albumItems = albumItems;
+            this.albumVideos = albumVideos;
+            this.albumCaption = albumCaption;
+        }
+
+        static Pick row(final long id)
+        {
+            return new Pick(id, null, null, null);
+        }
+
+        static Pick album(final List<Long> items, final List<Boolean> videos, @Nullable final String caption)
+        {
+            return new Pick(items.get(0), Collections.unmodifiableList(new ArrayList<>(items)),
+                            Collections.unmodifiableList(new ArrayList<>(videos)), caption);
+        }
+    }
+
+    /** What a forward takes from the chat it starts in. */
+    static final class Source
+    {
+        /** Rows of a group (GroupMessage); else of a person or of Saved Messages (Message). */
+        final boolean group;
+        /** The messages, in the order of the log. */
+        final List<Pick> picks;
+        /** The group of a private message among them, as its row of the list ("g:" + id), or null. */
+        @Nullable
+        final String privateOf;
+        /**
+         * A file among them is not on this device yet (still coming, not accepted, deleted from the disk): nothing is
+         * forwarded, and the person is told why (section 3).
+         */
+        final boolean filesAway;
+
+        Source(final boolean group, final List<Pick> picks, @Nullable final String privateOf)
+        {
+            this(group, picks, privateOf, false);
+        }
+
+        private Source(final boolean group, final List<Pick> picks, @Nullable final String privateOf,
+                       final boolean filesAway)
+        {
+            this.group = group;
+            this.picks = Collections.unmodifiableList(new ArrayList<>(picks));
+            this.privateOf = privateOf;
+            this.filesAway = filesAway;
+        }
+
+        static Source filesAway(final boolean group)
+        {
+            return new Source(group, Collections.<Pick>emptyList(), null, true);
+        }
+
+        boolean isEmpty()
+        {
+            return picks.isEmpty();
+        }
+    }
+
+    /** A message as Send found it: its words written for Saved Messages and for people, or its files. */
+    static final class Ready
+    {
+        final AirForwardTargets.Fact.Kind kind;
+        final boolean gone;
+        final String toSaved;
+        final String toPeople;
+        final List<File> files;
+        final List<String> names;
+        final List<Boolean> videos;
+        @Nullable
+        final String caption;
+
+        Ready(final AirForwardTargets.Fact.Kind kind, final boolean gone, final String toSaved, final String toPeople,
+              final List<File> files, final List<String> names, final List<Boolean> videos,
+              @Nullable final String caption)
+        {
+            this.kind = kind;
+            this.gone = gone;
+            this.toSaved = (toSaved == null) ? "" : toSaved;
+            this.toPeople = (toPeople == null) ? "" : toPeople;
+            this.files = Collections.unmodifiableList(new ArrayList<>(files));
+            this.names = Collections.unmodifiableList(new ArrayList<>(names));
+            this.videos = Collections.unmodifiableList(new ArrayList<>(videos));
+            this.caption = caption;
+        }
+
+        static Ready text(final AirForwardTargets.Fact.Kind kind, final String toSaved, final String toPeople)
+        {
+            return new Ready(kind, false, toSaved, toPeople, Collections.<File>emptyList(),
+                             Collections.<String>emptyList(), Collections.<Boolean>emptyList(), null);
+        }
+
+        static Ready file(final File file, final String name)
+        {
+            return new Ready(AirForwardTargets.Fact.Kind.FILE, false, "", "", Collections.singletonList(file),
+                             Collections.singletonList(name), Collections.singletonList(false), null);
+        }
+
+        static Ready album(final List<File> files, final List<String> names, final List<Boolean> videos,
+                           @Nullable final String caption)
+        {
+            return new Ready(AirForwardTargets.Fact.Kind.ALBUM, false, "", "", files, names, videos, caption);
+        }
+
+        static Ready gone(final AirForwardTargets.Fact.Kind kind)
+        {
+            return new Ready(kind, true, "", "", Collections.<File>emptyList(), Collections.<String>emptyList(),
+                             Collections.<Boolean>emptyList(), null);
+        }
+
+        AirForwardTargets.Fact fact()
+        {
+            return new AirForwardTargets.Fact(kind, gone);
+        }
+    }
+
+    /**
+     * What Forward takes from the chat on screen: the messages {@code ids} (of a group, or of a person or Saved
+     * Messages), in the order of the log, each a text, a location, a file or a voice note, and an album whole with its
+     * caption however many of its rows were chosen. A call's line and the old kinds are left out. A file that is not
+     * here yet makes it {@link Source#filesAway}. Main thread: the albums are those of the chat on screen.
+     */
+    static Source sourceOf(final Context context, final boolean group, final java.util.Collection<Long> ids)
+    {
+        final List<Long> sorted = new ArrayList<>(ids);
+        Collections.sort(sorted);
+        final java.util.Set<Long> taken = new java.util.HashSet<>();
+        final List<Pick> picks = new ArrayList<>();
+        String privateOf = null;
+        for (final Long id : sorted)
+        {
+            if ((id == null) || !taken.add(id))
+            {
+                continue;
+            }
+            final MediaAlbumUi.Album album = MediaAlbumUi.albumOf(group, id);
+            if (album != null)
+            {
+                taken.addAll(album.rowIds());
+                final Pick pick = MediaAlbumActions.forwardPick(context, album);
+                if (pick == null)
+                {
+                    return Source.filesAway(group);
+                }
+                picks.add(pick);
+                final List<Object> rows = album.present();
+                privateOf = (privateOf != null) ? privateOf : privateGroupOf(rows.isEmpty() ? null : rows.get(0));
+                continue;
+            }
+            final Object row = row(id, group);
+            if (row instanceof Message)
+            {
+                final Message m = (Message) row;
+                if (m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
+                {
+                    if (!MediaAlbumUi.Cell.hereDirect(m))
+                    {
+                        return Source.filesAway(group);
+                    }
+                    picks.add(Pick.row(id));
+                }
+                else if ((m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_TYPE_TEXT.value) && !HelperMessageEdit.isLocalCallLogRow(m))
+                {
+                    picks.add(Pick.row(id));
+                }
+            }
+            else if (row instanceof GroupMessage)
+            {
+                final GroupMessage g = (GroupMessage) row;
+                if (g.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
+                {
+                    if (!MediaAlbumUi.Cell.hereGroup(g))
+                    {
+                        return Source.filesAway(group);
+                    }
+                    picks.add(Pick.row(id));
+                }
+                else if (g.TRIFA_MESSAGE_TYPE == TRIFA_MSG_TYPE_TEXT.value)
+                {
+                    picks.add(Pick.row(id));
+                }
+                else
+                {
+                    continue;
+                }
+                privateOf = (privateOf != null) ? privateOf : privateGroupOf(g);
+            }
+        }
+        return new Source(group, picks, privateOf);
+    }
+
+    /** The row of the group a private message of it was written in ("g:" + id); null for any other row. */
+    @Nullable
+    private static String privateGroupOf(@Nullable final Object row)
+    {
+        if (!(row instanceof GroupMessage) || (((GroupMessage) row).private_message == 0))
+        {
+            return null;
+        }
+        return AirRepository.GROUP_PREFIX + ((GroupMessage) row).group_identifier;
+    }
+
+    /** One message as a chat takes it: a text, a file, or the files of an album and its caption. */
+    static final class Piece
+    {
+        enum Kind
+        {
+            TEXT,
+            FILE,
+            ALBUM
+        }
+
+        final Kind kind;
+        /** The text to send; the caption of an album ("" for none). */
+        final String text;
+        final List<File> files;
+        final List<String> names;
+        final List<Boolean> videos;
+
+        Piece(final Kind kind, final String text, final List<File> files, final List<String> names,
+              final List<Boolean> videos)
+        {
+            this.kind = kind;
+            this.text = (text == null) ? "" : text;
+            this.files = files;
+            this.names = names;
+            this.videos = videos;
+        }
+
+        @Override
+        public String toString()
+        {
+            return kind + (text.isEmpty() ? "" : " " + text) + (files.isEmpty() ? "" : " " + names);
+        }
+    }
+
+    /** The send path of the chats: the app's, or one that records what it is handed. */
+    interface Sink
+    {
+        /**
+         * Hands {@code chat} its pieces, which it sends in that chat's own way, and says what came of it: whether
+         * something went, and why something did not, in the words of that chat.
+         */
+        AirForwardTargets.Outcome take(AirForwardTargets.Chat chat, List<Piece> pieces);
+    }
+
+    /** The pieces of one chat: the comment as it is, a text as written for that chat, a file and an album as they are. */
+    static List<Piece> pieces(final AirForwardTargets.ChatPlan chat, final List<Ready> ready)
+    {
+        final List<Piece> pieces = new ArrayList<>();
+        for (final AirForwardTargets.Send send : chat.sends)
+        {
+            switch (send.kind)
+            {
+                case COMMENT:
+                    pieces.add(new Piece(Piece.Kind.TEXT, send.words, Collections.<File>emptyList(),
+                                         Collections.<String>emptyList(), Collections.<Boolean>emptyList()));
+                    break;
+                case TEXT:
+                {
+                    final Ready message = ready.get(send.message);
+                    final String words = send.toSaved ? message.toSaved : message.toPeople;
+                    if (!words.trim().isEmpty())
+                    {
+                        pieces.add(new Piece(Piece.Kind.TEXT, words, Collections.<File>emptyList(),
+                                             Collections.<String>emptyList(), Collections.<Boolean>emptyList()));
+                    }
+                    break;
+                }
+                case FILE:
+                {
+                    final Ready message = ready.get(send.message);
+                    pieces.add(new Piece(Piece.Kind.FILE, "", message.files, message.names, message.videos));
+                    break;
+                }
+                case ALBUM:
+                default:
+                {
+                    final Ready message = ready.get(send.message);
+                    pieces.add(new Piece(Piece.Kind.ALBUM, message.caption, message.files, message.names,
+                                         message.videos));
+                    break;
+                }
+            }
+        }
+        return pieces;
+    }
+
+    /**
+     * Hands each chat of {@code plan} its pieces through {@code sink}; the outcomes in the order sent. A chat the sink
+     * throws on took nothing, and the others still get theirs.
+     */
+    static List<AirForwardTargets.Outcome> each(final AirForwardTargets.Plan plan,
+                                                final Map<String, AirForwardTargets.Chat> chats,
+                                                final List<Ready> ready, final String failed, final Sink sink)
+    {
+        final List<AirForwardTargets.Outcome> outcomes = new ArrayList<>();
+        for (final AirForwardTargets.ChatPlan one : plan.chats)
+        {
+            final AirForwardTargets.Chat chat = chats.get(one.id);
+            if (chat == null)
+            {
+                continue;
+            }
+            AirForwardTargets.Outcome outcome;
+            try
+            {
+                outcome = sink.take(chat, pieces(one, ready));
+            }
+            catch (Exception e)
+            {
+                Log.i(TAG, "each:EE:" + e.getMessage());
+                outcome = new AirForwardTargets.Outcome(chat.id, chat.title, false, failed);
+            }
+            outcomes.add(new AirForwardTargets.Outcome(chat.id, chat.title, outcome.went, outcome.refusal));
+        }
+        return outcomes;
+    }
+
+    // ---- the app ----
+
+    /**
+     * Send: reads the messages of {@code source} again off the main thread (a file out of the encrypted store is copied
+     * once, for every chat), then sends to each chat of {@code chosen}, in the order they were marked, on the main
+     * thread, and tells the person what came of it (AirForwardPicker.told). Main thread.
+     */
+    static void send(final Context context, final Source source, final List<AirForwardTargets.Chat> chosen,
+                     final String comment)
+    {
+        final Context app = context.getApplicationContext();
+        final Handler main = new Handler(Looper.getMainLooper());
+        final Thread read = new Thread(() -> {
+            final List<Ready> ready = new ArrayList<>();
+            for (final Pick pick : source.picks)
+            {
+                ready.add(readyOf(app, pick, source.group));
+            }
+            main.post(() -> sendReady(context, ready, chosen, comment));
+        }, "khandaq-forward");
+        read.setDaemon(true);
+        read.start();
+    }
+
+    /**
+     * KHANDAQ (inbox #122, section 7): what a share from another app sends, read already (texts, or files copied into
+     * the app while the share could read them), to each chat chosen as a forward sends it. Main thread.
+     */
+    static void sendReady(final Context context, final List<Ready> ready, final List<AirForwardTargets.Chat> chosen,
+                          final String comment)
+    {
+        final List<AirForwardTargets.Fact> facts = new ArrayList<>();
+        for (final Ready one : ready)
+        {
+            facts.add(one.fact());
+        }
+        final AirForwardTargets.Plan plan = AirForwardTargets.plan(chosen, facts, comment);
+        final Map<String, AirForwardTargets.Chat> byId = new java.util.HashMap<>();
+        for (final AirForwardTargets.Chat chat : chosen)
+        {
+            byId.put(chat.id, chat);
+        }
+        final List<AirForwardTargets.Outcome> outcomes = each(plan, byId, ready,
+                                                              context.getString(R.string.dm_send_failed_not_ready),
+                                                              new AppSink(context.getApplicationContext()));
+        AirForwardPicker.told(context, AirForwardTargets.result(outcomes, plan.deleted), byId);
+    }
+
+    /**
+     * KHANDAQ (inbox #122, section 7): files shared from another app, copied into the app once, while the share may
+     * still read them, for every chat they go to: two to twenty photos and videos as one album, as the preview of one
+     * chat sends them with "Group" on; anything else each a file of its own. One that could not be copied is left out.
+     */
+    @WorkerThread
+    static List<Ready> sharedFiles(final Context context, final List<Uri> uris)
+    {
+        final List<File> files = new ArrayList<>();
+        final List<String> names = new ArrayList<>();
+        final List<Boolean> videos = new ArrayList<>();
+        boolean media = true;
+        for (final Uri uri : uris)
+        {
+            final File copy = copyShared(context, uri);
+            if (copy == null)
+            {
+                continue;
+            }
+            files.add(copy);
+            names.add(copy.getName());
+            media &= MediaSendPreviewHelper.isPreviewableMedia(context, uri);
+            videos.add(MediaSendPreviewHelper.isVideoUri(context, uri));
+        }
+        final List<Ready> ready = new ArrayList<>();
+        if (media && (files.size() >= MediaAlbum.MIN_COUNT) && (files.size() <= MediaAlbum.MAX_COUNT))
+        {
+            ready.add(Ready.album(files, names, videos, null));
+            return ready;
+        }
+        for (final File file : files)
+        {
+            ready.add(Ready.file(file, file.getName()));
+        }
+        return ready;
+    }
+
+    /** A shared file copied into a folder of its own under its name; null when it could not be read. */
+    @Nullable
+    @WorkerThread
+    private static File copyShared(final Context context, final Uri uri)
+    {
+        final String name = HelperFiletransfer.resolve_attachment_display_name(context, uri, null);
+        String safe = (name == null) ? "" : name.replaceAll("[\\\\/:*?\"<>|]", "_").trim();
+        if (safe.isEmpty() || safe.startsWith("."))
+        {
+            safe = "file" + safe;
+        }
+        final File base = android.text.TextUtils.isEmpty(MainActivity.SD_CARD_TMP_DIR)
+                          ? context.getCacheDir() : new File(MainActivity.SD_CARD_TMP_DIR);
+        final File folder = new File(base, "share_" + System.nanoTime());
+        if (!folder.mkdirs())
+        {
+            return null;
+        }
+        final File copy = new File(folder, safe);
+        try (java.io.InputStream in = context.getContentResolver().openInputStream(uri);
+             java.io.OutputStream out = new java.io.FileOutputStream(copy))
+        {
+            if (in == null)
+            {
+                return null;
+            }
+            final byte[] buffer = new byte[64 * 1024];
+            int read;
+            while ((read = in.read(buffer)) > 0)
+            {
+                out.write(buffer, 0, read);
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "copyShared:EE:" + e.getMessage());
+            //noinspection ResultOfMethodCallIgnored
+            copy.delete();
+            return null;
+        }
+        return (copy.length() > 0L) ? copy : null;
+    }
+
+    /** A message read again at Send; gone when it was deleted meanwhile or its file is no longer here. */
+    @WorkerThread
+    static Ready readyOf(final Context context, final Pick pick, final boolean group)
+    {
+        try
+        {
+            if (pick.albumItems != null)
+            {
+                final List<File> files = new ArrayList<>();
+                final List<String> names = new ArrayList<>();
+                final List<Boolean> videos = new ArrayList<>();
+                for (int index = 0; index < pick.albumItems.size(); index++)
+                {
+                    final Object row = row(pick.albumItems.get(index), group);
+                    final File file = (row == null) ? null : FavoritesChatHelper.forwardFile(row);
+                    if (file != null)
+                    {
+                        files.add(file);
+                        names.add(file.getName());
+                        videos.add((pick.albumVideos != null) && (index < pick.albumVideos.size())
+                                   && pick.albumVideos.get(index));
+                    }
+                }
+                return files.isEmpty() ? Ready.gone(AirForwardTargets.Fact.Kind.ALBUM)
+                                       : Ready.album(files, names, videos, pick.albumCaption);
+            }
+            final Object row = row(pick.id, group);
+            if (row == null)
+            {
+                return Ready.gone(AirForwardTargets.Fact.Kind.TEXT);
+            }
+            final int type = (row instanceof Message) ? ((Message) row).TRIFA_MESSAGE_TYPE
+                                                      : ((GroupMessage) row).TRIFA_MESSAGE_TYPE;
+            if (type == TRIFA_MSG_FILE.value)
+            {
+                final File file = FavoritesChatHelper.forwardFile(row);
+                return (file == null) ? Ready.gone(AirForwardTargets.Fact.Kind.FILE) : Ready.file(file, file.getName());
+            }
+            if (type != TRIFA_MSG_TYPE_TEXT.value)
+            {
+                return Ready.gone(AirForwardTargets.Fact.Kind.TEXT);
+            }
+            final FavoritesChatHelper.ForwardText text = FavoritesChatHelper.forwardText(context, pick.id, !group);
+            if (text.isEmpty())
+            {
+                return Ready.gone(AirForwardTargets.Fact.Kind.TEXT);
+            }
+            final String words = (row instanceof Message) ? ((Message) row).text : ((GroupMessage) row).text;
+            final AirForwardTargets.Fact.Kind kind = (HelperLocationMessage.parse(words) != null)
+                                                     ? AirForwardTargets.Fact.Kind.LOCATION
+                                                     : AirForwardTargets.Fact.Kind.TEXT;
+            return Ready.text(kind, text.toSaved, text.toPeople);
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "readyOf:EE:" + e.getMessage());
+            return Ready.gone(AirForwardTargets.Fact.Kind.TEXT);
+        }
+    }
+
+    @Nullable
+    private static Object row(final long id, final boolean group)
+    {
+        if (orma == null)
+        {
+            return null;
+        }
+        try
+        {
+            final List<?> rows = group ? orma.selectFromGroupMessage().idEq(id).toList()
+                                       : orma.selectFromMessage().idEq(id).toList();
+            return rows.isEmpty() ? null : rows.get(0);
+        }
+        catch (Exception e)
+        {
+            return null;
+        }
+    }
+
+    /**
+     * The app's send path: to a person as from their chat (texts in parts, files copied for sending in the background,
+     * offline people included: what waits is in transit), to a group as its queue takes them in order, into Saved
+     * Messages as copies kept here, in order on a thread of their own.
+     */
+    private static final class AppSink implements Sink
+    {
+        private final Context app;
+
+        AppSink(final Context app)
+        {
+            this.app = app;
+        }
+
+        @Override
+        public AirForwardTargets.Outcome take(final AirForwardTargets.Chat chat, final List<Piece> pieces)
+        {
+            switch (chat.kind)
+            {
+                case SAVED:
+                    toSaved(pieces);
+                    return new AirForwardTargets.Outcome(chat.id, chat.title, true, "");
+                case GROUP:
+                    return toGroup(chat, chat.id.substring(AirRepository.GROUP_PREFIX.length()), pieces);
+                case PERSON:
+                default:
+                    return toPerson(chat, chat.id.substring(AirRepository.FRIEND_PREFIX.length()), pieces);
+            }
+        }
+
+        private AirForwardTargets.Outcome toPerson(final AirForwardTargets.Chat chat, final String publicKey,
+                                                   final List<Piece> pieces)
+        {
+            final long friend = HelperFriend.tox_friend_by_public_key__wrapper(publicKey);
+            final List<String> refusals = new ArrayList<>();
+            boolean went = false;
+            for (final Piece piece : pieces)
+            {
+                if (piece.kind == Piece.Kind.TEXT)
+                {
+                    MessageListActivity.send_caption_text(publicKey, piece.text, piece.text);
+                    went = true;
+                    continue;
+                }
+                if (friend < 0)
+                {
+                    // No toxcore friend to offer a file to yet (the node is starting): the texts wait, a file cannot.
+                    addOnce(refusals, app.getString(R.string.dm_send_failed_not_ready));
+                    continue;
+                }
+                final List<Uri> uris = fitting(piece, false, refusals);
+                if (uris.isEmpty())
+                {
+                    continue;
+                }
+                MediaSendPreviewHelper.sendForwardedMedia(app, uris, captionOf(piece),
+                                                          MediaSendPreviewHelper.TARGET_FRIEND, friend, null,
+                                                          planOf(piece, uris), publicKey);
+                went = true;
+            }
+            return new AirForwardTargets.Outcome(chat.id, chat.title, went, joined(refusals));
+        }
+
+        private AirForwardTargets.Outcome toGroup(final AirForwardTargets.Chat chat, final String groupId,
+                                                  final List<Piece> pieces)
+        {
+            // Read only since the picker opened: nothing goes, as the chat's own Send would not.
+            final String refusal = AirForwardPicker.groupRefusal(app, groupId);
+            if (!refusal.isEmpty())
+            {
+                return new AirForwardTargets.Outcome(chat.id, chat.title, false, refusal);
+            }
+            final List<String> refusals = new ArrayList<>();
+            boolean went = false;
+            for (final Piece piece : pieces)
+            {
+                if (piece.kind == Piece.Kind.TEXT)
+                {
+                    final String text = piece.text;
+                    // After the files handed to the group before it: the same queue, in order.
+                    OutgoingAttachmentQueue.inGroupOrder(
+                            () -> MediaSendPreviewHelper.sendGroupCaption(app, groupId, text));
+                    went = true;
+                    continue;
+                }
+                final List<Uri> uris = fitting(piece, true, refusals);
+                if (uris.isEmpty())
+                {
+                    continue;
+                }
+                MediaSendPreviewHelper.sendForwardedMedia(app, uris, captionOf(piece),
+                                                          MediaSendPreviewHelper.TARGET_GROUP, -1, groupId,
+                                                          planOf(piece, uris), null);
+                went = true;
+            }
+            return new AirForwardTargets.Outcome(chat.id, chat.title, went, joined(refusals));
+        }
+
+        /** Into Saved Messages, in order, off the main thread: a copy of each file is kept here. */
+        private void toSaved(final List<Piece> pieces)
+        {
+            final Thread copy = new Thread(() -> {
+                final boolean refresh = FavoritesChatHelper.shouldRefreshFavoritesMessageView();
+                for (final Piece piece : pieces)
+                {
+                    try
+                    {
+                        if (piece.kind == Piece.Kind.TEXT)
+                        {
+                            FavoritesChatHelper.sendTextMessage(piece.text, refresh);
+                            continue;
+                        }
+                        final MediaAlbum.Plan plan = (piece.kind == Piece.Kind.ALBUM)
+                                                     ? MediaAlbumSend.planForNames(piece.names, piece.videos,
+                                                                                   captionOf(piece))
+                                                     : null;
+                        int kept = 0;
+                        for (int index = 0; index < piece.files.size(); index++)
+                        {
+                            final File file = piece.files.get(index);
+                            final long row = MediaAlbumSend.writing(
+                                    MediaAlbumSend.item(plan, index),
+                                    () -> FavoritesChatHelper.sendLocalOutgoingFile(app, file.getParent(),
+                                                                                    file.getName(), file.length(),
+                                                                                    refresh));
+                            kept += (row > 0L) ? 1 : 0;
+                        }
+                        final String caption = captionOf(piece);
+                        if ((caption != null) && (kept > 0))
+                        {
+                            FavoritesChatHelper.sendTextMessage(caption, refresh,
+                                                                ((plan != null) && MediaAlbum.captionFits(caption))
+                                                                ? plan.captionId : null);
+                        }
+                    }
+                    catch (Exception e)
+                    {
+                        Log.i(TAG, "toSaved:EE:" + e.getMessage());
+                    }
+                }
+            }, "khandaq-forward-saved");
+            copy.setDaemon(true);
+            copy.start();
+        }
+
+        /** The files of a piece the chat takes; one over its limit is left out, and why is said for the chat. */
+        private List<Uri> fitting(final Piece piece, final boolean group, final List<String> refusals)
+        {
+            final List<Uri> uris = new ArrayList<>();
+            for (int index = 0; index < piece.files.size(); index++)
+            {
+                final File file = piece.files.get(index);
+                final long size = file.length();
+                if (OutgoingFileLimit.tooLarge(size, group))
+                {
+                    addOnce(refusals, OutgoingFileLimit.refusal(app, piece.names.get(index), size, group));
+                    continue;
+                }
+                uris.add(Uri.fromFile(file));
+            }
+            return uris;
+        }
+
+        /** The album of the files that go, with a new id for this chat; null for fewer than two. */
+        @Nullable
+        private static MediaAlbum.Plan planOf(final Piece piece, final List<Uri> uris)
+        {
+            if ((piece.kind != Piece.Kind.ALBUM) || (uris.size() != piece.files.size()))
+            {
+                // One of its items over the limit: the rest go as files of their own, the caption after them.
+                return null;
+            }
+            return MediaAlbumSend.planForNames(piece.names, piece.videos, captionOf(piece));
+        }
+
+        @Nullable
+        private static String captionOf(final Piece piece)
+        {
+            final String caption = piece.text.trim();
+            return ((piece.kind == Piece.Kind.ALBUM) && !caption.isEmpty()) ? caption : null;
+        }
+
+        private static void addOnce(final List<String> refusals, final String refusal)
+        {
+            if (!refusals.contains(refusal))
+            {
+                refusals.add(refusal);
+            }
+        }
+
+        private static String joined(final List<String> refusals)
+        {
+            return String.join(" ", refusals);
+        }
+    }
+}

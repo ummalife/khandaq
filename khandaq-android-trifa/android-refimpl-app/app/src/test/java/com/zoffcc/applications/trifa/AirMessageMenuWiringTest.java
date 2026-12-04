@@ -38,7 +38,11 @@ public class AirMessageMenuWiringTest
             "air_msg_pinned_title", "air_msg_pinned_count_format", "air_msg_pinned_not_loaded", "air_msg_read_today",
             "air_msg_read_yesterday", "air_msg_read_on", "air_msg_delivered_today", "air_msg_delivered_yesterday",
             "air_msg_delivered_on",
-            "air_forward_title", "air_forward_search", "air_forward_none", "air_forward_done"};
+            "air_forward_title", "air_forward_search", "air_forward_none",
+            // KHANDAQ (inbox #122): the picker of several chats (DESIGN-forward-multi.md section 9).
+            "air_forward_comment_hint", "air_forward_send_format", "air_forward_send_spoken", "air_forward_full",
+            "air_forward_done_many", "air_forward_not_sent", "air_forward_deleted", "air_forward_read_only",
+            "air_forward_files_away"};
 
     @Test
     public void a_long_press_selects_the_message_then_opens_its_menu_and_select_starts_the_bar()
@@ -130,33 +134,43 @@ public class AirMessageMenuWiringTest
                 + "&&(MainActivity.group_message_list_activity==null)){save_selected_messages(context);}end.run();"));
     }
 
+    /**
+     * KHANDAQ (inbox #122, DESIGN-forward-multi.md section 3): Forward takes every message chosen, files, voice notes
+     * and albums too (G1), each as a message of its own (G2), to the chats chosen in the picker; a share from another
+     * app chooses there too (G7). Before, the Select bar took the texts only, joined into one, and a share had a list
+     * of its own, with the groups left in it.
+     */
     @Test
-    public void forward_reads_the_texts_then_lets_the_person_choose_the_chat()
+    public void forward_takes_every_message_chosen_then_lets_the_person_choose_the_chats()
     {
         final String act = bare(body(read(JAVA + "ToolbarActionMode.java"), "private boolean act("));
         assertInOrder(act, "caseR.id.action_forward:",
-                      "forwarded=FavoritesChatHelper.forwardText(context,selected_messages_text_only,true);",
-                      "forwarded=FavoritesChatHelper.forwardText(context,selected_group_messages_text_only,false);",
-                      "end.run();AirForwardPicker.open(context,forwarded);break;");
+                      "forwarded=AirForwardSend.sourceOf(context,false,selected_messages);",
+                      "forwarded=AirForwardSend.sourceOf(context,true,selected_group_messages);",
+                      "end.run();AirForwardPicker.forward(context,forwarded);break;");
+        assertFalse(act.contains("selected_messages_text_only,true"));
         // Offered in Saved Messages too (it goes to any chat), never in a conference.
         assertTrue(bare(body(read(JAVA + "ToolbarActionMode.java"), "public boolean onPrepareActionMode(")).contains(
                 "forwardVisItem.setVisible(selected_conference_messages.isEmpty()"
                 + "&&MainActivity.conference_message_list_activity==null);"));
         final String popup = bare(read(JAVA + "AirMessagePopup.java"));
-        assertTrue(popup.contains("finalFavoritesChatHelper.ForwardTexttext=FavoritesChatHelper.forwardText(activity,"
-                                  + "Collections.singletonList(held.id),!held.group);end.run();"
-                                  + "AirForwardPicker.open(activity,text);"));
+        assertTrue(popup.contains("finalAirForwardSend.Sourcesource=AirForwardSend.sourceOf(activity,held.group,"
+                                  + "Collections.singletonList(held.id));end.run();"
+                                  + "AirForwardPicker.forward(activity,source);"));
+        assertFalse(popup.contains("forwardToSaved"));
+        // A file of its own whose bytes are here offers Forward in its menu.
+        assertTrue(popup.contains("held.facts.fileHere=isFile&&!callRow&&(held.album==null)"
+                                  + "&&MediaAlbumUi.Cell.hereDirect(m);"));
+        assertTrue(popup.contains("held.facts.fileHere=isFile&&(held.album==null)"
+                                  + "&&MediaAlbumUi.Cell.hereGroup(m);"));
 
-        // The chosen chat gets it as this device's own message, with one sound for the whole forward.
-        final String deliver = bare(body(read(JAVA + "AirForwardPicker.java"), "private static void deliver("));
-        assertTrue(deliver.contains("FavoritesChatHelper.forwardTextToFavorites(context,forwarded);"));
-        assertTrue(deliver.contains("MessageListActivity.send_caption_text(publicKey,forwarded,forwarded);"));
-        assertTrue(deliver.contains("MediaSendPreviewHelper.sendGroupCaption(app,groupId,forwarded)"));
-        assertTrue(deliver.contains("if(sent){KhandaqSounds.messageSent();}"));
-        assertEquals(1, count(deliver, "KhandaqSounds.messageSent();"));
-        // The forward to Saved Messages plays no sound of its own.
-        assertFalse(body(read(JAVA + "FavoritesChatHelper.java"), "static void forwardTextToFavorites(")
-                            .contains("KhandaqSounds"));
+        // One sound for the whole forward, once something went.
+        final String told = bare(body(read(JAVA + "AirForwardPicker.java"), "static void told("));
+        assertTrue(told.contains("if(result.sound){KhandaqSounds.messageSent();}"));
+        // A share from another app chooses in the same picker, not in a list of its own.
+        final String share = bare(read(JAVA + "ShareActivity.java"));
+        assertTrue(share.contains("AirForwardPicker.pick(this,getString(R.string.share_choose_target),null,"));
+        assertFalse(share.contains("FriendSelectSingleActivity"));
         assertTrue(read(RES + "menu/toolbar_message_activity.xml").contains("android:title=\"@string/air_msg_forward\""));
     }
 

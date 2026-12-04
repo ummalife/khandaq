@@ -68,8 +68,13 @@ final class AirMessageMenu
         boolean canReport;
         /** It is a media album (MediaAlbumUi): its words are its caption, and it goes, is saved or fetched whole. */
         boolean album;
-        /** Of an album: an item of it is here (it can be forwarded). */
+        /** Of an album: every item of it is here (it can be forwarded whole; KHANDAQ, inbox #122). */
         boolean albumHere;
+        /**
+         * KHANDAQ (inbox #122): a photo, a video, a file or a voice note of its own (no album) whose bytes are here: it
+         * can be forwarded (DESIGN-forward-multi.md section 3).
+         */
+        boolean fileHere;
         /** Of an album: an item someone else sent is here (it can be saved into the gallery). */
         boolean albumSavable;
         /** Of an album: an item of it is offered and not accepted. */
@@ -115,7 +120,7 @@ final class AirMessageMenu
                 items.add(Item.TRANSLATE);
             }
         }
-        if ((facts.hasText && facts.isText) || (facts.album && facts.albumHere))
+        if ((facts.hasText && facts.isText) || (facts.album && facts.albumHere) || (!facts.album && facts.fileHere))
         {
             items.add(Item.FORWARD);
         }

@@ -258,19 +258,21 @@ public class ToolbarActionMode implements ActionMode.Callback
             {
                 // KHANDAQ (wave 1, 30.11.2026): to any chat, chosen in AirForwardPicker; the texts go with whose they
                 // were, as to Saved Messages before. They are read while the selection is still there.
+                // KHANDAQ (inbox #122): every message chosen, files, voice notes and albums too, each as a message of
+                // its own, to several chats at once; a file not here yet stops it, and says so.
                 action_active = true;
-                FavoritesChatHelper.ForwardText forwarded = null;
+                AirForwardSend.Source forwarded = null;
                 if ((selected_group_messages.isEmpty()) && (MainActivity.group_message_list_activity == null))
                 {
-                    forwarded = FavoritesChatHelper.forwardText(context, selected_messages_text_only, true);
+                    forwarded = AirForwardSend.sourceOf(context, false, selected_messages);
                 }
                 else if ((selected_conference_messages.isEmpty())
                         && (MainActivity.conference_message_list_activity == null))
                 {
-                    forwarded = FavoritesChatHelper.forwardText(context, selected_group_messages_text_only, false);
+                    forwarded = AirForwardSend.sourceOf(context, true, selected_group_messages);
                 }
                 end.run();
-                AirForwardPicker.open(context, forwarded);
+                AirForwardPicker.forward(context, forwarded);
                 break;
             }
 

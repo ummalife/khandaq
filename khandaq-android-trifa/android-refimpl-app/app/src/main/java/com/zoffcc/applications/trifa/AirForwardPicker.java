@@ -2,7 +2,10 @@ package com.zoffcc.applications.trifa;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.content.res.Resources;
+import android.graphics.drawable.GradientDrawable;
+import android.icu.text.ListFormatter;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextUtils;
@@ -11,13 +14,17 @@ import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.widget.ImageViewCompat;
 import androidx.core.widget.TextViewCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -26,82 +33,41 @@ import com.zoffcc.applications.sorm.GroupDB;
 
 import org.khandaq.messenger.R;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 import static com.zoffcc.applications.trifa.HelperGeneric.display_toast;
 
 /**
- * KHANDAQ (wave 1, 30.11.2026): Forward goes to any chat, chosen from the chats of Air with a search over their names:
- * Saved Messages first, then the rows in the order of the list. It sends the text of the messages as Forward to Saved
- * Messages did, each under the line that says whose it was (an arrow and the name; the group as well in Saved Messages
- * only), and as a message of this device's own: to a person as a text from the field, to a group as a caption goes.
- * Files are not sent again (as before): the menu offers Forward on texts only. Conferences, the old groups, and the
- * groups left are not among the chats.
+ * KHANDAQ (wave 1, 30.11.2026): Forward goes to any chat, chosen from the chats of Air with a search over their names.
+ * KHANDAQ (inbox #122, docs/DESIGN-forward-multi.md): to several at once, as in WhatsApp and Signal: a tap marks a chat
+ * (up to {@link AirForwardTargets#MAX_CHATS}), the bar under the list names the chats marked, holds a comment and Send,
+ * and Send sends to all of them (AirForwardSend). The rows stand in the order of the rule (AirForwardTargets.rows):
+ * Saved Messages, the pinned, then by the latest message, never by presence, so nothing moves while the person
+ * chooses; a group where we may only read stays in its place, dimmed, with why. Conferences, the old groups, and the
+ * groups left are not among the chats. The same picker takes a share from another app (ShareActivity).
  */
 final class AirForwardPicker
 {
     private static final String TAG = "trifa.AirForwardPicker";
 
-    /** Where a forward goes: the app sends it; the tests record it. */
-    interface Sink
+    /** What Send of the picker hands on: the chats marked, in the order they were marked, and the comment. */
+    interface Chosen
     {
-        void toSaved(String text);
-
-        void toFriend(String publicKey, String text);
-
-        void toGroup(String groupId, String text);
+        void send(List<AirForwardTargets.Chat> chats, String comment);
     }
 
     private AirForwardPicker()
     {
-    }
-
-    /**
-     * Sends {@code text} to the chat of the row {@code entryId} of Air ({@link AirRepository#SAVED_ID}, "f:" + public
-     * key, "g:" + group id). False, with nothing sent, for no text or a row that is no chat a forward goes to.
-     */
-    static boolean send(final String entryId, final FavoritesChatHelper.ForwardText text, final Sink sink)
-    {
-        if (entryId == null || text == null || text.isEmpty())
-        {
-            return false;
-        }
-        if (AirRepository.SAVED_ID.equals(entryId))
-        {
-            sink.toSaved(text.toSaved);
-            return true;
-        }
-        if (entryId.startsWith(AirRepository.FRIEND_PREFIX)
-            && entryId.length() > AirRepository.FRIEND_PREFIX.length())
-        {
-            sink.toFriend(entryId.substring(AirRepository.FRIEND_PREFIX.length()), text.toPeople);
-            return true;
-        }
-        if (entryId.startsWith(AirRepository.GROUP_PREFIX) && entryId.length() > AirRepository.GROUP_PREFIX.length())
-        {
-            sink.toGroup(entryId.substring(AirRepository.GROUP_PREFIX.length()), text.toPeople);
-            return true;
-        }
-        return false;
-    }
-
-    /** Whether the row is a chat a forward goes to: Saved Messages, a person, a group of today's kind. */
-    static boolean takesForward(final AirModel.Entry entry, final Set<String> excluded)
-    {
-        return (entry != null) && !excluded.contains(entry.id) && isForwardChat(entry);
-    }
-
-    private static boolean isForwardChat(final AirModel.Entry entry)
-    {
-        return AirRepository.SAVED_ID.equals(entry.id) || entry.id.startsWith(AirRepository.FRIEND_PREFIX)
-               || entry.id.startsWith(AirRepository.GROUP_PREFIX);
     }
 
     /**
@@ -114,10 +80,50 @@ final class AirForwardPicker
                && (entry.id.length() > AirRepository.FRIEND_PREFIX.length());
     }
 
+    private static boolean isForwardChat(final AirModel.Entry entry)
+    {
+        return AirRepository.SAVED_ID.equals(entry.id) || isPerson(entry)
+               || (entry.id.startsWith(AirRepository.GROUP_PREFIX)
+                   && entry.id.length() > AirRepository.GROUP_PREFIX.length());
+    }
+
     /**
-     * The chats to choose from, those whose name matches {@code query} (as the search of Air matches): Saved Messages
-     * first, then the others in the order of the list (pinned, online, away). {@code excluded}: rows left out (the
-     * groups left).
+     * The chats of the list as the picker takes them: {@code left} (the groups left) gone, an old conference gone, and
+     * a group whose Send is off now with {@code refusalOfGroup} (its group id) the words of why; "" when it takes one.
+     */
+    static List<AirForwardTargets.Chat> chatsOf(final List<AirModel.Entry> entries, final Set<String> left,
+                                                final Function<String, String> refusalOfGroup)
+    {
+        final List<AirForwardTargets.Chat> chats = new ArrayList<>();
+        for (final AirModel.Entry entry : entries)
+        {
+            if ((entry == null) || (entry.id == null))
+            {
+                continue;
+            }
+            if (!isForwardChat(entry))
+            {
+                if (entry.id.startsWith(AirRepository.CONFERENCE_PREFIX))
+                {
+                    chats.add(AirForwardTargets.Chat.of(entry, "", AirForwardTargets.Gone.CONFERENCE));
+                }
+                continue;
+            }
+            final boolean group = entry.id.startsWith(AirRepository.GROUP_PREFIX);
+            final boolean gone = left.contains(entry.id);
+            final String refusal = (group && !gone)
+                                   ? refusalOfGroup.apply(entry.id.substring(AirRepository.GROUP_PREFIX.length()))
+                                   : "";
+            chats.add(AirForwardTargets.Chat.of(entry, refusal,
+                                                gone ? AirForwardTargets.Gone.LEFT : AirForwardTargets.Gone.NONE));
+        }
+        return chats;
+    }
+
+    /**
+     * The chats to choose from, those whose name matches {@code query} (as the search of Air matches), in the order of
+     * the rule: Saved Messages, the pinned, then by the latest message (AirForwardTargets.rows). {@code excluded}:
+     * rows left out (the groups left).
      */
     static List<AirModel.Entry> candidates(final List<AirModel.Entry> entries, final Set<String> excluded,
                                            final String query)
@@ -129,39 +135,19 @@ final class AirForwardPicker
     static List<AirModel.Entry> candidates(final List<AirModel.Entry> entries, final Set<String> excluded,
                                            final String query, final Predicate<AirModel.Entry> kind)
     {
-        final List<AirModel.Entry> chats = new ArrayList<>();
+        final List<AirModel.Entry> taken = new ArrayList<>();
         for (final AirModel.Entry entry : entries)
         {
-            if ((entry != null) && !excluded.contains(entry.id) && kind.test(entry))
+            if ((entry != null) && (entry.id != null) && kind.test(entry) && isForwardChat(entry))
             {
-                chats.add(entry);
+                taken.add(entry);
             }
         }
-        final AirModel.Snapshot snapshot = AirModel.ListBuilder.build(chats, Collections.<AirModel.Request>emptyList(),
-                                                                      null, AirModel.Filter.ALL, query);
         final List<AirModel.Entry> ordered = new ArrayList<>();
-        AirModel.Entry saved = null;
-        for (final AirModel.Section section : snapshot.sections)
+        for (final AirForwardTargets.Chat chat : AirForwardTargets.rows(chatsOf(taken, excluded, id -> ""), null,
+                                                                        query))
         {
-            for (final AirModel.Item item : section.items)
-            {
-                if (item.entry == null)
-                {
-                    continue;
-                }
-                if (item.entry.kind == AirModel.EntryKind.SAVED)
-                {
-                    saved = item.entry;
-                }
-                else
-                {
-                    ordered.add(item.entry);
-                }
-            }
-        }
-        if (saved != null)
-        {
-            ordered.add(0, saved);
+            ordered.add(chat.entry);
         }
         return ordered;
     }
@@ -181,17 +167,192 @@ final class AirForwardPicker
         return left;
     }
 
+    /**
+     * Why the group {@code groupId} takes no forward now, in the words of its row ("Read only"): we may only read
+     * there, as its read-only bar says (AirGroupPanel). "" when its Send is on; a group still connecting keeps what it
+     * is given until it is connected, as from its own field.
+     */
+    static String groupRefusal(final Context context, final String groupId)
+    {
+        try
+        {
+            final long number = HelperGroup.tox_group_by_groupid__wrapper(groupId);
+            if (number < 0)
+            {
+                return "";
+            }
+            final int role = MainActivity.tox_group_self_get_role(number);
+            if (role < 0)
+            {
+                return "";
+            }
+            final AirGroupModel.ComposeRight right = AirGroupModel.ComposeRight.make(
+                    role, MainActivity.tox_group_get_voice_state(number));
+            return (right == AirGroupModel.ComposeRight.WRITE) ? "" : context.getString(R.string.air_forward_read_only);
+        }
+        catch (Throwable e)
+        {
+            // No toxcore (a test), or the group went meanwhile: its Send decides.
+            return "";
+        }
+    }
+
     // ---- the sheet ----
 
-    /** Opens the choice of a chat for {@code text}, the messages to forward with their lines of origin. Main thread. */
-    static void open(final Context context, final FavoritesChatHelper.ForwardText text)
+    /**
+     * KHANDAQ (inbox #122): Forward of a message menu or of the Select bar: the picker for what {@code source} holds,
+     * or, when a file of it is not on this device yet, the words that say so, and nothing goes. Main thread.
+     */
+    static void forward(final Context context, @Nullable final AirForwardSend.Source source)
     {
-        if (context == null || text == null || text.isEmpty())
+        if ((context == null) || (source == null))
         {
             return;
         }
-        choose(context, context.getString(R.string.air_forward_title), AirForwardPicker::isForwardChat,
-               chosen -> deliver(context, chosen, text), null);
+        if (source.filesAway)
+        {
+            display_toast(context.getString(R.string.air_forward_files_away), false, 300);
+            return;
+        }
+        open(context, source);
+    }
+
+    /**
+     * Opens the picker for the messages of {@code source}; Send sends them to every chat marked (AirForwardSend). A
+     * private message of a group does not go back to that group: it is not listed. Main thread.
+     */
+    static void open(final Context context, final AirForwardSend.Source source)
+    {
+        if ((context == null) || (source == null) || source.isEmpty())
+        {
+            return;
+        }
+        pick(context, context.getString(R.string.air_forward_title), source.privateOf,
+             (chats, comment) -> AirForwardSend.send(context, source, chats, comment), null);
+    }
+
+    /**
+     * The picker of several chats, under {@code title}: {@code then} gets the chats marked and the comment once the
+     * sheet closed after Send; {@code left} runs when it closes without Send, or when it cannot be shown. Main thread.
+     */
+    static void pick(final Context context, final CharSequence title, @Nullable final String privateOf,
+                     final Chosen then, @Nullable final Runnable left)
+    {
+        final AirSheet sheet = AirSheet.create(context, title, null);
+        if (sheet == null)
+        {
+            if (left != null)
+            {
+                left.run();
+            }
+            return;
+        }
+        final Context themed = sheet.context;
+        final Resources res = themed.getResources();
+        sheet.withKeyboard();
+
+        final EditText search = searchField(themed);
+        sheet.add(search, R.dimen.kq_space_12);
+        final TextView none = AirScreenKit.note(themed, themed.getString(R.string.air_forward_none));
+        none.setVisibility(View.GONE);
+        sheet.add(none, R.dimen.kq_space_12);
+
+        final Choice choice = new Choice(privateOf);
+        final boolean[] loaded = {false};
+        final Rows rows = new Rows(true, choice.chosen);
+        final RecyclerView list = list(themed, rows);
+        sheet.add(list, R.dimen.kq_space_8).setLayoutParams(listParams(themed, 0.5f));
+
+        // The bar: the chats marked, the comment and Send; it comes up with the first mark.
+        final LinearLayout bar = new LinearLayout(themed);
+        bar.setOrientation(LinearLayout.VERTICAL);
+        bar.setVisibility(View.GONE);
+        final TextView names = AirScreenKit.text(themed, R.style.TextAppearance_KQ_Label, R.color.kq_ink_2);
+        names.setMaxLines(1);
+        names.setEllipsize(TextUtils.TruncateAt.END);
+        bar.addView(names, AirScreenKit.matchWidth());
+        final EditText comment = commentField(themed);
+        final LinearLayout.LayoutParams commentParams = AirScreenKit.matchWidth();
+        commentParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_8);
+        bar.addView(comment, commentParams);
+        final TextView counter = AirScreenKit.text(themed, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_3);
+        counter.setVisibility(View.GONE);
+        bar.addView(counter, AirScreenKit.matchWidth());
+        sheet.add(bar, R.dimen.kq_space_8);
+
+        final TextView send = sheet.verb(sendLabel(themed, 0), false, v -> {
+            final List<AirForwardTargets.Chat> chats = choice.marked();
+            if (chats.isEmpty())
+            {
+                return;
+            }
+            final String words = String.valueOf(comment.getText());
+            sheet.dismissThen(() -> then.send(chats, words));
+        });
+        send.setVisibility(View.GONE);
+        sheet.cancel(left);
+        if (left != null)
+        {
+            // Back and a tap outside leave it too; Send or Cancel put their own listener in place first.
+            sheet.dialog.setOnDismissListener(d -> left.run());
+        }
+
+        final Runnable refresh = () -> {
+            final List<AirForwardTargets.Chat> shown = choice.rows();
+            rows.set(shown);
+            none.setVisibility(shown.isEmpty() && loaded[0] ? View.VISIBLE : View.GONE);
+            final List<AirForwardTargets.Chat> marked = choice.marked();
+            bar.setVisibility(marked.isEmpty() ? View.GONE : View.VISIBLE);
+            send.setVisibility(marked.isEmpty() ? View.GONE : View.VISIBLE);
+            names.setText(namesOf(themed, marked));
+            send.setText(sendLabel(themed, marked.size()));
+            send.setContentDescription(sendSpoken(themed, marked.size()));
+        };
+        rows.onTap = chat -> {
+            switch (choice.tap(chat))
+            {
+                case FULL:
+                    Toast.makeText(themed, R.string.air_forward_full, Toast.LENGTH_SHORT).show();
+                    return;
+                case DIMMED:
+                    Toast.makeText(themed, chat.refusal, Toast.LENGTH_SHORT).show();
+                    return;
+                case MARKED:
+                case UNMARKED:
+                default:
+                    refresh.run();
+            }
+        };
+        search.addTextChangedListener(after(() -> {
+            choice.search(String.valueOf(search.getText()));
+            refresh.run();
+        }));
+        comment.addTextChangedListener(after(() -> showCounter(themed, counter, String.valueOf(comment.getText()))));
+
+        final AirRepository.Data[] data = {AirRepository.snapshot()};
+        final Runnable fill = () -> {
+            rows.photos = data[0].photos;
+            choice.fill(chatsOf(data[0].entries, leftGroups(data[0].sources), id -> groupRefusal(themed, id)));
+            loaded[0] = true;
+            refresh.run();
+        };
+        if (data[0].loaded)
+        {
+            fill.run();
+        }
+        else
+        {
+            // Air has not built its list in this process yet (the chat was opened from a notification): it is built
+            // once, on Air's own worker.
+            AirRepository.buildThen(context, built -> {
+                data[0] = built;
+                fill.run();
+            });
+        }
+        if (!sheet.show() && (left != null))
+        {
+            left.run();
+        }
     }
 
     /**
@@ -213,9 +374,310 @@ final class AirForwardPicker
             return;
         }
         final Context themed = sheet.context;
-        final Resources res = themed.getResources();
         sheet.withKeyboard();
 
+        final EditText search = searchField(themed);
+        sheet.add(search, R.dimen.kq_space_12);
+        final TextView none = AirScreenKit.note(themed, themed.getString(R.string.air_forward_none));
+        none.setVisibility(View.GONE);
+        sheet.add(none, R.dimen.kq_space_12);
+
+        final Rows rows = new Rows(false, new ArrayList<>());
+        rows.onTap = chat -> sheet.dismissThen(() -> then.accept(chat.entry));
+        final RecyclerView list = list(themed, rows);
+        sheet.add(list, R.dimen.kq_space_8).setLayoutParams(listParams(themed, 0.55f));
+        sheet.cancel(left);
+        if (left != null)
+        {
+            // Back and a tap outside leave it too; a chat chosen or Cancel puts its own listener in place first.
+            sheet.dialog.setOnDismissListener(d -> left.run());
+        }
+
+        final List<AirModel.Entry> all = new ArrayList<>();
+        final Set<String> excluded = new HashSet<>();
+        final boolean[] loaded = {false};
+        final Runnable filter = () -> {
+            final List<AirForwardTargets.Chat> shown = new ArrayList<>();
+            for (final AirModel.Entry entry : candidates(all, excluded, search.getText().toString(), kind))
+            {
+                shown.add(AirForwardTargets.Chat.of(entry, "", AirForwardTargets.Gone.NONE));
+            }
+            rows.set(shown);
+            none.setVisibility(shown.isEmpty() && loaded[0] ? View.VISIBLE : View.GONE);
+        };
+        final AirRepository.Data[] chats = {AirRepository.snapshot()};
+        final Runnable fill = () -> {
+            rows.photos = chats[0].photos;
+            all.addAll(chats[0].entries);
+            excluded.addAll(leftGroups(chats[0].sources));
+            loaded[0] = true;
+            filter.run();
+        };
+        search.addTextChangedListener(after(filter));
+
+        if (chats[0].loaded)
+        {
+            fill.run();
+        }
+        else
+        {
+            AirRepository.buildThen(context, built -> {
+                chats[0] = built;
+                fill.run();
+            });
+        }
+        if (!sheet.show() && (left != null))
+        {
+            left.run();
+        }
+    }
+
+    /**
+     * What the picker holds while it is open (section 5): the chats of the list as they were when it opened, the marks
+     * in the order they were made, and the search. A search hides rows, never marks; a chat that is gone when the chats
+     * are taken again takes its mark with it.
+     */
+    static final class Choice
+    {
+        /** The ids of the chats marked, in the order they were marked. */
+        final List<String> chosen = new ArrayList<>();
+        private final List<AirForwardTargets.Chat> all = new ArrayList<>();
+        @Nullable
+        private final String privateOf;
+        @Nullable
+        private String privateRow;
+        private String query = "";
+
+        /** {@code privateOf}: the group of a private message forwarded ("g:" + id), which is not listed; or null. */
+        Choice(@Nullable final String privateOf)
+        {
+            this.privateOf = privateOf;
+            this.privateRow = privateOf;
+        }
+
+        void fill(final List<AirForwardTargets.Chat> chats)
+        {
+            all.clear();
+            all.addAll(chats);
+            privateRow = rowOf(all, privateOf);
+            final List<String> kept = AirForwardTargets.marked(chosen, all, privateRow);
+            chosen.clear();
+            chosen.addAll(kept);
+        }
+
+        void search(final String words)
+        {
+            query = (words == null) ? "" : words;
+        }
+
+        /** The rows the list shows now, in the order of the rule. */
+        List<AirForwardTargets.Chat> rows()
+        {
+            return AirForwardTargets.rows(all, privateRow, query);
+        }
+
+        AirForwardTargets.Tap tap(final AirForwardTargets.Chat chat)
+        {
+            return AirForwardTargets.tap(chosen, chat);
+        }
+
+        /** The chats marked, in the order they were marked: what the bar names and Send sends to. */
+        List<AirForwardTargets.Chat> marked()
+        {
+            return chatsIn(all, chosen);
+        }
+    }
+
+    /** What Send says on its button, and what a screen reader says of it, for {@code count} chats marked. */
+    static String sendLabel(final Context context, final int count)
+    {
+        return context.getString(R.string.air_forward_send_format, count);
+    }
+
+    static String sendSpoken(final Context context, final int count)
+    {
+        return context.getString(R.string.air_forward_send_spoken, count);
+    }
+
+    // ---- after Send ----
+
+    /**
+     * What came of a forward (AirForwardTargets.result): the sound of a message sent, once, when something went; the
+     * one chat chosen opens, with the words under its field; else the toast, or, when it names a chat that did not
+     * take all of it, a sheet that stays until it is closed. Main thread.
+     */
+    static void told(final Context context, final AirForwardTargets.Result result,
+                     final Map<String, AirForwardTargets.Chat> chats)
+    {
+        if (result.sound)
+        {
+            KhandaqSounds.messageSent();
+        }
+        final String words = toastText(context, result.lines);
+        if (result.open != null)
+        {
+            if (!words.isEmpty())
+            {
+                AirComposerNotice.sayOnReturn(words, result.held);
+            }
+            openChat(context, chats.get(result.open));
+            return;
+        }
+        if (words.isEmpty())
+        {
+            return;
+        }
+        if (!result.held)
+        {
+            display_toast(words, false, 300);
+            return;
+        }
+        if (!AirSheet.tell(context, context.getString(R.string.air_msg_forward), words))
+        {
+            Toast.makeText(context.getApplicationContext(), words, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** The lines of the toast in the words of the app, one under the other; chats named isolated (NAMES.md §6.2). */
+    static String toastText(final Context context, final List<AirForwardTargets.ToastLine> lines)
+    {
+        final List<String> said = new ArrayList<>();
+        for (final AirForwardTargets.ToastLine line : lines)
+        {
+            switch (line.kind)
+            {
+                case FORWARDED:
+                    said.add(context.getString(R.string.air_forward_done_many, line.count));
+                    break;
+                case NOT_SENT:
+                    said.add(context.getString(R.string.air_forward_not_sent, NameRules.isolate(line.title),
+                                               line.refusal));
+                    break;
+                case DELETED:
+                default:
+                    said.add(context.getString(R.string.air_forward_deleted));
+                    break;
+            }
+        }
+        return TextUtils.join("\n", said);
+    }
+
+    private static void openChat(final Context context, @Nullable final AirForwardTargets.Chat chat)
+    {
+        if (chat == null)
+        {
+            return;
+        }
+        try
+        {
+            switch (chat.kind)
+            {
+                case SAVED:
+                    FavoritesChatHelper.openChat(context);
+                    break;
+                case GROUP:
+                    GroupMessageListActivity.show_messagelist_for_id(
+                            context, chat.id.substring(AirRepository.GROUP_PREFIX.length()), null);
+                    break;
+                case PERSON:
+                default:
+                    MessageListActivity.show_messagelist_for_friend(
+                            context, chat.id.substring(AirRepository.FRIEND_PREFIX.length()), null);
+                    break;
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "openChat:EE:" + e.getMessage());
+        }
+    }
+
+    // ---- parts ----
+
+    /** The chats of {@code ids} among {@code all}, in the order of {@code ids}. */
+    static List<AirForwardTargets.Chat> chatsIn(final List<AirForwardTargets.Chat> all, final List<String> ids)
+    {
+        final Map<String, AirForwardTargets.Chat> byId = new HashMap<>();
+        for (final AirForwardTargets.Chat chat : all)
+        {
+            byId.put(chat.id, chat);
+        }
+        final List<AirForwardTargets.Chat> chats = new ArrayList<>();
+        for (final String id : ids)
+        {
+            final AirForwardTargets.Chat chat = byId.get(id);
+            if (chat != null)
+            {
+                chats.add(chat);
+            }
+        }
+        return chats;
+    }
+
+    /** The row of the group {@code privateOf} ("g:" + id) as the list writes it, whatever the case of its id. */
+    @Nullable
+    private static String rowOf(final List<AirForwardTargets.Chat> all, @Nullable final String privateOf)
+    {
+        if (privateOf == null)
+        {
+            return null;
+        }
+        for (final AirForwardTargets.Chat chat : all)
+        {
+            if (chat.id.equalsIgnoreCase(privateOf))
+            {
+                return chat.id;
+            }
+        }
+        return privateOf;
+    }
+
+    /** The titles of the chats marked, isolated (NAMES.md §6.2), as a list in the language of the app. */
+    private static String namesOf(final Context context, final List<AirForwardTargets.Chat> chats)
+    {
+        final List<String> titles = new ArrayList<>();
+        for (final AirForwardTargets.Chat chat : chats)
+        {
+            titles.add(NameRules.isolate(chat.title));
+        }
+        if (titles.isEmpty())
+        {
+            return "";
+        }
+        try
+        {
+            return ListFormatter.getInstance(context.getResources().getConfiguration().getLocales().get(0))
+                                .format(titles);
+        }
+        catch (Exception e)
+        {
+            return TextUtils.join(", ", titles);
+        }
+    }
+
+    /** The room of the comment as the composer of a person's chat counts it; past it the words go in parts. */
+    private static void showCounter(final Context context, final TextView counter, final String text)
+    {
+        final String body = text.trim();
+        final Integer left = body.isEmpty() ? null : AirConversationModel.composeRemaining(
+                body.getBytes(StandardCharsets.UTF_8).length);
+        if (left == null)
+        {
+            counter.setVisibility(View.GONE);
+            return;
+        }
+        final Resources res = context.getResources();
+        final int parts = (left >= 0) ? 1
+                                      : Math.max(1, MessageSplitter.ranges(
+                                              body, 0, AirConversationModel.COMPOSE_LIMIT_BYTES).size());
+        counter.setText((left >= 0) ? res.getQuantityString(R.plurals.air_compose_bytes_left, left, left)
+                                    : res.getQuantityString(R.plurals.air_compose_parts, parts, parts));
+        counter.setVisibility(View.VISIBLE);
+    }
+
+    private static EditText searchField(final Context themed)
+    {
+        final Resources res = themed.getResources();
         final EditText search = new EditText(themed);
         search.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_FILTER);
         search.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
@@ -230,44 +692,43 @@ final class AirForwardPicker
         search.setPaddingRelative(side, top, side, top);
         search.setMinHeight(res.getDimensionPixelSize(R.dimen.kq_size_field));
         search.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        sheet.add(search, R.dimen.kq_space_12);
+        return search;
+    }
 
-        final TextView none = AirScreenKit.note(themed, themed.getString(R.string.air_forward_none));
-        none.setVisibility(View.GONE);
-        sheet.add(none, R.dimen.kq_space_12);
+    private static EditText commentField(final Context themed)
+    {
+        final EditText comment = searchField(themed);
+        comment.setSingleLine(false);
+        comment.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                             | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        comment.setImeOptions(EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        comment.setMinLines(1);
+        comment.setMaxLines(5);
+        comment.setHint(R.string.air_forward_comment_hint);
+        return comment;
+    }
 
-        final Rows rows = new Rows(chosen -> sheet.dismissThen(() -> then.accept(chosen)));
+    private static RecyclerView list(final Context themed, final Rows rows)
+    {
         final RecyclerView list = new RecyclerView(themed);
         list.setLayoutManager(new LinearLayoutManager(themed));
         list.setAdapter(rows);
         list.setItemAnimator(null);
-        final LinearLayout.LayoutParams listParams = AirScreenKit.matchWidth();
-        listParams.height = Math.round(res.getDisplayMetrics().heightPixels * 0.55f);
-        listParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_8);
-        sheet.add(list, R.dimen.kq_space_8).setLayoutParams(listParams);
-        sheet.cancel(left);
-        if (left != null)
-        {
-            // Back and a tap outside leave it too; a chat chosen or Cancel puts its own listener in place first.
-            sheet.dialog.setOnDismissListener(d -> left.run());
-        }
+        return list;
+    }
 
-        final List<AirModel.Entry> all = new ArrayList<>();
-        final Set<String> excluded = new HashSet<>();
-        final boolean[] loaded = {false};
-        final Runnable filter = () -> {
-            final List<AirModel.Entry> shown = candidates(all, excluded, search.getText().toString(), kind);
-            rows.set(shown);
-            none.setVisibility(shown.isEmpty() && loaded[0] ? View.VISIBLE : View.GONE);
-        };
-        final AirRepository.Data[] chats = {AirRepository.snapshot()};
-        final Runnable fill = () -> {
-            all.addAll(chats[0].entries);
-            excluded.addAll(leftGroups(chats[0].sources));
-            loaded[0] = true;
-            filter.run();
-        };
-        search.addTextChangedListener(new TextWatcher()
+    private static LinearLayout.LayoutParams listParams(final Context themed, final float share)
+    {
+        final Resources res = themed.getResources();
+        final LinearLayout.LayoutParams params = AirScreenKit.matchWidth();
+        params.height = Math.round(res.getDisplayMetrics().heightPixels * share);
+        params.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_8);
+        return params;
+    }
+
+    private static TextWatcher after(final Runnable changed)
+    {
+        return new TextWatcher()
         {
             @Override
             public void beforeTextChanged(final CharSequence s, final int start, final int count, final int after)
@@ -282,94 +743,35 @@ final class AirForwardPicker
             @Override
             public void afterTextChanged(final Editable s)
             {
-                filter.run();
+                changed.run();
             }
-        });
-
-        if (chats[0].loaded)
-        {
-            fill.run();
-        }
-        else
-        {
-            // Air has not built its list in this process yet (the chat was opened from a notification): it is built
-            // once, on Air's own worker.
-            AirRepository.buildThen(context, built -> {
-                chats[0] = built;
-                fill.run();
-            });
-        }
-        if (!sheet.show() && (left != null))
-        {
-            left.run();
-        }
+        };
     }
 
-    /** The text goes to the chosen chat, with the sound of a message sent and a word that it went. */
-    private static void deliver(final Context context, final AirModel.Entry chosen,
-                                final FavoritesChatHelper.ForwardText text)
+    /**
+     * The rows of the sheet: a chat's tile, its name, a line under it (its reach, or why it takes no forward now), and,
+     * where several are chosen, the round check at the end edge.
+     */
+    static final class Rows extends RecyclerView.Adapter<Rows.Holder>
     {
-        final Context app = context.getApplicationContext();
-        // KHANDAQ (docs/NAMES.md §6.2): the chat's name (cleaned, AirRepository) isolated in "Forwarded to X".
-        final String title = NameRules.isolate(chosen.title);
-        final boolean sent = send(chosen.id, text, new Sink()
-        {
-            @Override
-            public void toSaved(final String forwarded)
-            {
-                // Says "saved" itself (R.string.forward_to_favorites_done).
-                FavoritesChatHelper.forwardTextToFavorites(context, forwarded);
-            }
+        private final boolean marks;
+        private final List<String> chosen;
+        private final List<AirForwardTargets.Chat> chats = new ArrayList<>();
+        Consumer<AirForwardTargets.Chat> onTap = chat -> {
+        };
+        Map<String, ChatBubbleUiHelper.AvatarMeta> photos = Collections.emptyMap();
 
-            @Override
-            public void toFriend(final String publicKey, final String forwarded)
-            {
-                MessageListActivity.send_caption_text(publicKey, forwarded, forwarded);
-                display_toast(context.getString(R.string.air_forward_done, title), false, 300);
-            }
-
-            @Override
-            public void toGroup(final String groupId, final String forwarded)
-            {
-                // Off the main thread, as a caption or a location pin: a group still connecting is waited for.
-                final Thread send = new Thread(() -> MediaSendPreviewHelper.sendGroupCaption(app, groupId, forwarded),
-                                               "grp-forward-send");
-                send.setDaemon(true);
-                send.start();
-                display_toast(context.getString(R.string.air_forward_done, title), false, 300);
-            }
-        });
-        if (sent)
+        Rows(final boolean marks, final List<String> chosen)
         {
-            KhandaqSounds.messageSent();
-        }
-        else
-        {
-            Log.i(TAG, "deliver: not a chat a forward goes to");
-        }
-    }
-
-    /** The rows of the sheet: a chat's name, and its reach in a few words under it. */
-    private static final class Rows extends RecyclerView.Adapter<Rows.Holder>
-    {
-        interface Pick
-        {
-            void picked(AirModel.Entry entry);
-        }
-
-        private final Pick pick;
-        private final List<AirModel.Entry> entries = new ArrayList<>();
-
-        Rows(final Pick pick)
-        {
-            this.pick = pick;
+            this.marks = marks;
+            this.chosen = chosen;
         }
 
         @SuppressLint("NotifyDataSetChanged")
-        void set(final List<AirModel.Entry> next)
+        void set(final List<AirForwardTargets.Chat> next)
         {
-            entries.clear();
-            entries.addAll(next);
+            chats.clear();
+            chats.addAll(next);
             notifyDataSetChanged();
         }
 
@@ -380,57 +782,164 @@ final class AirForwardPicker
             final Context context = parent.getContext();
             final Resources res = context.getResources();
             final LinearLayout row = new LinearLayout(context);
-            row.setOrientation(LinearLayout.VERTICAL);
+            row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setBackgroundResource(R.drawable.air_bg_row);
             final int vertical = res.getDimensionPixelSize(R.dimen.kq_space_8);
             final int side = res.getDimensionPixelSize(R.dimen.kq_space_4);
             row.setPaddingRelative(side, vertical, side, vertical);
-            row.setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_target_android));
+            row.setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_row_desk));
             row.setClickable(true);
             row.setFocusable(true);
+
+            final AirTileView tile = new AirTileView(context);
+            final int tileSide = res.getDimensionPixelSize(R.dimen.kq_size_tile_phone);
+            row.addView(tile, new LinearLayout.LayoutParams(tileSide, tileSide));
+
+            final LinearLayout words = new LinearLayout(context);
+            words.setOrientation(LinearLayout.VERTICAL);
+            final LinearLayout.LayoutParams wordsParams = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            wordsParams.setMarginStart(res.getDimensionPixelSize(R.dimen.kq_space_12));
+            wordsParams.setMarginEnd(res.getDimensionPixelSize(R.dimen.kq_space_8));
+            row.addView(words, wordsParams);
             final TextView name = AirScreenKit.text(context, R.style.TextAppearance_KQ_Body, R.color.kq_ink);
             name.setMaxLines(1);
             name.setEllipsize(TextUtils.TruncateAt.END);
-            row.addView(name, AirScreenKit.matchWidth());
-            final TextView reach = AirScreenKit.text(context, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_3);
-            reach.setMaxLines(1);
-            reach.setEllipsize(TextUtils.TruncateAt.END);
-            row.addView(reach, AirScreenKit.matchWidth());
+            words.addView(name, AirScreenKit.matchWidth());
+            final TextView line = AirScreenKit.text(context, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_3);
+            line.setMaxLines(1);
+            line.setEllipsize(TextUtils.TruncateAt.END);
+            words.addView(line, AirScreenKit.matchWidth());
+
+            final ImageView check = new ImageView(context);
+            final int checkSide = res.getDimensionPixelSize(R.dimen.kq_size_badge);
+            check.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            check.setVisibility(marks ? View.VISIBLE : View.GONE);
+            row.addView(check, new LinearLayout.LayoutParams(checkSide, checkSide));
+
             row.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                                                               ViewGroup.LayoutParams.WRAP_CONTENT));
-            return new Holder(row, name, reach);
+            return new Holder(row, tile, name, line, check);
         }
 
         @Override
         public void onBindViewHolder(@NonNull final Holder holder, final int position)
         {
-            final AirModel.Entry entry = entries.get(position);
+            final AirForwardTargets.Chat chat = chats.get(position);
             final Context context = holder.itemView.getContext();
-            holder.name.setText(entry.title);
-            final String reach = entry.kind == AirModel.EntryKind.SAVED ? "" : AirUi.reachText(context, entry.reach);
-            holder.reach.setText(reach);
-            holder.reach.setVisibility(TextUtils.isEmpty(reach) ? View.GONE : View.VISIBLE);
-            holder.itemView.setContentDescription(TextUtils.isEmpty(reach) ? entry.title : entry.title + ", " + reach);
-            holder.itemView.setOnClickListener(v -> pick.picked(entry));
+            final boolean marked = chosen.contains(chat.id);
+            final boolean dimmed = chat.dimmed() && !marked;
+            bindTile(holder.tile, chat.entry);
+            holder.tile.setAlpha(dimmed ? 0.5f : 1f);
+            holder.name.setText(chat.title);
+            holder.name.setTextColor(AirUi.color(context, dimmed ? R.color.kq_ink_3 : R.color.kq_ink));
+            final String line;
+            if (chat.dimmed())
+            {
+                line = chat.refusal;
+            }
+            else if ((chat.entry == null) || (chat.kind == AirForwardTargets.Kind.SAVED))
+            {
+                line = "";
+            }
+            else
+            {
+                line = AirUi.reachText(context, chat.entry.reach);
+            }
+            holder.line.setText(line);
+            holder.line.setVisibility(TextUtils.isEmpty(line) ? View.GONE : View.VISIBLE);
+            if (marks)
+            {
+                drawCheck(context, holder.check, marked);
+            }
+            holder.itemView.setContentDescription(TextUtils.isEmpty(line) ? chat.title : chat.title + ", " + line);
+            holder.itemView.setAccessibilityDelegate(new View.AccessibilityDelegate()
+            {
+                @Override
+                public void onInitializeAccessibilityNodeInfo(final View host, final AccessibilityNodeInfo info)
+                {
+                    super.onInitializeAccessibilityNodeInfo(host, info);
+                    if (marks)
+                    {
+                        info.setCheckable(true);
+                        info.setChecked(marked);
+                    }
+                }
+            });
+            holder.itemView.setOnClickListener(v -> onTap.accept(chat));
+        }
+
+        private void bindTile(final AirTileView tile, @Nullable final AirModel.Entry entry)
+        {
+            if (entry == null)
+            {
+                return;
+            }
+            tile.bind(AirUi.tileKind(entry), entry.title, entry.tone);
+            if (AirUi.isCommunity(entry))
+            {
+                tile.photoView().setImageDrawable(null);
+                tile.showPhoto(false);
+                tile.showCommunityLogo();
+                return;
+            }
+            final ChatBubbleUiHelper.AvatarMeta photo = (entry.photoKey == null) ? null : photos.get(entry.photoKey);
+            if ((photo != null) && photo.loadable)
+            {
+                tile.showPhoto(true);
+                ChatBubbleUiHelper.load_peer_photo(tile.getContext(), photo, tile.photoView());
+            }
+            else
+            {
+                tile.photoView().setImageDrawable(null);
+                tile.showPhoto(false);
+            }
+        }
+
+        /** The round check: a ring while not chosen; filled with the ink, with a check of the ink's own colour. */
+        private static void drawCheck(final Context context, final ImageView check, final boolean marked)
+        {
+            final Resources res = context.getResources();
+            final GradientDrawable round = new GradientDrawable();
+            round.setShape(GradientDrawable.OVAL);
+            if (marked)
+            {
+                round.setColor(AirUi.color(context, R.color.kq_ink));
+                check.setImageResource(R.drawable.kq_ic_check);
+                ImageViewCompat.setImageTintList(check, ColorStateList.valueOf(AirUi.color(context, R.color.kq_on_ink)));
+            }
+            else
+            {
+                round.setColor(0);
+                round.setStroke(Math.max(1, Math.round(1.5f * res.getDisplayMetrics().density)),
+                                AirUi.color(context, R.color.kq_line_strong));
+                check.setImageDrawable(null);
+            }
+            check.setBackground(round);
         }
 
         @Override
         public int getItemCount()
         {
-            return entries.size();
+            return chats.size();
         }
 
         static final class Holder extends RecyclerView.ViewHolder
         {
+            final AirTileView tile;
             final TextView name;
-            final TextView reach;
+            final TextView line;
+            final ImageView check;
 
-            Holder(final View row, final TextView name, final TextView reach)
+            Holder(final View row, final AirTileView tile, final TextView name, final TextView line,
+                   final ImageView check)
             {
                 super(row);
+                this.tile = tile;
                 this.name = name;
-                this.reach = reach;
+                this.line = line;
+                this.check = check;
             }
         }
     }

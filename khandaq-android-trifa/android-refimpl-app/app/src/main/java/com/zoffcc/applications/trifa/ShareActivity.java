@@ -41,7 +41,6 @@ import static com.zoffcc.applications.trifa.HelperGeneric.collect_shared_text_fr
 import static com.zoffcc.applications.trifa.HelperFriend.tox_friend_by_public_key__wrapper;
 import static com.zoffcc.applications.trifa.HelperGeneric.filter_out_non_hex_chars;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__allow_file_sharing_to_trifa_via_intent;
-import static com.zoffcc.applications.trifa.MainActivity.SelectFriendSingleActivity_ID;
 import static com.zoffcc.applications.trifa.MessageListActivity.add_attachment;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_ADDRESS_SIZE;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_GROUP_CHAT_ID_SIZE;
@@ -130,12 +129,22 @@ public class ShareActivity extends AppCompatActivity
             else if ((Intent.ACTION_SEND.equals(action) || Intent.ACTION_SEND_MULTIPLE.equals(action)) && type != null)
             {
                 // Text or files, one or several: the same list of chats to send them to.
-                Intent intent_friend_selection = new Intent(this, FriendSelectSingleActivity.class);
-                intent_friend_selection.putExtra("offline", 1);
-                intent_friend_selection.putExtra("ngc_groups", 1);
-                intent_friend_selection.putExtra("favorites", 1);
+                // KHANDAQ (inbox #122, DESIGN-forward-multi.md section 7): the picker of a forward, with its search, its
+                // order and several chats at once; the groups left are not in it (they were, in the old list).
+                final Intent shared = intent;
                 targetListsOpen++;
-                startActivityForResult(intent_friend_selection, SelectFriendSingleActivity_ID);
+                AirForwardPicker.pick(this, getString(R.string.share_choose_target), null, (chats, comment) -> {
+                    targetListsOpen = Math.max(0, targetListsOpen - 1);
+                    shareTo(shared, chats, comment);
+                }, () -> {
+                    // Backing out of the list used to leave this placeholder screen behind. KHANDAQ (links, task 11):
+                    // not when a newer share opened its own list meanwhile.
+                    targetListsOpen = Math.max(0, targetListsOpen - 1);
+                    if (targetListsOpen == 0)
+                    {
+                        this.finish();
+                    }
+                });
             }
         }
         catch (Exception e)
@@ -163,151 +172,227 @@ public class ShareActivity extends AppCompatActivity
             onPreviewResult(resultCode, data);
             return;
         }
-        if (requestCode == SelectFriendSingleActivity_ID)
+    }
+
+    /**
+     * KHANDAQ (inbox #122, DESIGN-forward-multi.md section 7): what was shared goes to the chats chosen. One chat and
+     * no comment: as before, a text into its field, files through the preview or at once, Saved Messages its own way.
+     * Several, or a comment written: the person pressed Send, so the text, or the files copied into the app once while
+     * this screen may still read them, go to each chat as a forward sends them, the comment first.
+     */
+    private void shareTo(final Intent shared, final List<AirForwardTargets.Chat> chats, final String comment)
+    {
+        if (chats.isEmpty())
         {
-            targetListsOpen = Math.max(0, targetListsOpen - 1);
-            if (resultCode != RESULT_OK)
+            finishUnlessNewerShare();
+            return;
+        }
+        intent = shared;
+        action = shared.getAction();
+        type = shared.getType();
+        if ((chats.size() == 1) && ((comment == null) || comment.trim().isEmpty()))
+        {
+            final AirForwardTargets.Chat chat = chats.get(0);
+            switch (chat.kind)
             {
-                // backing out of the target list used to leave this placeholder screen behind. KHANDAQ (links,
-                // task 11): not when a newer share opened its own list meanwhile (singleTask closed the old one).
-                if (targetListsOpen == 0)
-                {
-                    this.finish();
-                }
-                return;
+                case SAVED:
+                    deliverTo(FriendSelectSingle.TYPE_FAVORITES, FavoritesChatHelper.CHAT_ID);
+                    break;
+                case GROUP:
+                    deliverTo(2, chat.id.substring(AirRepository.GROUP_PREFIX.length()));
+                    break;
+                case PERSON:
+                default:
+                    deliverTo(0, chat.id.substring(AirRepository.FRIEND_PREFIX.length()));
+                    break;
             }
-            if (resultCode == RESULT_OK)
+            return;
+        }
+        final String text = collect_shared_text_from_intent(shared);
+        final boolean words = "text/plain".equals(type) && (text != null);
+        if (words)
+        {
+            final List<AirForwardSend.Ready> ready = Collections.singletonList(
+                    AirForwardSend.Ready.text(AirForwardTargets.Fact.Kind.TEXT, text, text));
+            // A chat that opens opens from this screen, which closes now.
+            AirForwardSend.sendReady(this, ready, chats, comment);
+            finishUnlessNewerShare();
+            return;
+        }
+        final ArrayList<Uri> uris = new ArrayList<>();
+        if (Intent.ACTION_SEND_MULTIPLE.equals(action))
+        {
+            final ArrayList<Uri> many = shared.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+            if (many != null)
             {
-                try
+                uris.addAll(many);
+            }
+        }
+        else
+        {
+            final Uri one = shared.getParcelableExtra(Intent.EXTRA_STREAM);
+            if (one != null)
+            {
+                uris.add(one);
+            }
+        }
+        final ArrayList<Uri> safe = new ArrayList<>();
+        for (final Uri uri : uris)
+        {
+            // KHANDAQ (audit A27): same rule as the contact and group paths.
+            if (!isUnsafeShareUri(uri))
+            {
+                safe.add(uri);
+            }
+        }
+        if (safe.isEmpty())
+        {
+            finishUnlessNewerShare();
+            return;
+        }
+        // This screen stays until the copies are made: the read grant on the shared uris ends with it.
+        final android.content.Context app = getApplicationContext();
+        final Thread copy = new Thread(() -> {
+            final List<AirForwardSend.Ready> ready = AirForwardSend.sharedFiles(app, safe);
+            int copied = 0;
+            for (final AirForwardSend.Ready one : ready)
+            {
+                copied += one.files.size();
+            }
+            final boolean someLost = copied < safe.size();
+            runOnUiThread(() -> {
+                final android.content.Context where = (isFinishing() || isDestroyed()) ? app : ShareActivity.this;
+                if (!ready.isEmpty())
                 {
-                    String result_friend_pubkey = data.getData().toString();
-                    HelperGeneric.logI(TAG, "onActivityResult:result_friend_pubkey=" + result_friend_pubkey);
-                    if (result_friend_pubkey != null)
+                    AirForwardSend.sendReady(where, ready, chats, comment);
+                }
+                if (someLost)
+                {
+                    AirComposerNotice.say(app.getString(R.string.air_file_prepare_failed), true);
+                }
+                if (!isFinishing() && !isDestroyed())
+                {
+                    finishUnlessNewerShare();
+                }
+            });
+        }, "khandaq-share-copy");
+        copy.setDaemon(true);
+        copy.start();
+    }
+
+    /** What was shared, to the one chat chosen: {@code item_type} 0 a person, 2 a group, Saved Messages. */
+    private void deliverTo(final int item_type, final String item_id)
+    {
+        try
+        {
+            if ((item_id.length() == TOX_PUBLIC_KEY_SIZE * 2) && (item_type == 0))
+            {
+                if (Intent.ACTION_SEND.equals(action) && type != null)
+                {
+                    if (("text/plain".equals(type)) && (intent.getStringExtra(Intent.EXTRA_TEXT) != null))
                     {
-                        if (result_friend_pubkey.length() <= 2)
-                        {
-                            HelperGeneric.logI(TAG, "onActivityResult:result_friend_pubkey.length()=" + result_friend_pubkey.length());
-                            return;
-                        }
-
-                        int item_type = Integer.parseInt(result_friend_pubkey.substring(0, 1));
-                        String item_id = result_friend_pubkey.substring(2);
-
-                        // HelperGeneric.logI(TAG, "type="+ type + " action=" + action + " item_type=" + item_type + " item_id="+item_id.length()+ " "+item_id);
-                        // HelperGeneric.logI(TAG, "onActivityResult:intent:" + intent);
-                        // HelperGeneric.logI(TAG, "onActivityResult:Intent.EXTRA_TEXT:" + intent.getStringExtra(Intent.EXTRA_TEXT));
-
-                        if ((item_id.length() == TOX_PUBLIC_KEY_SIZE * 2) && (item_type == 0))
-                        {
-                            if (Intent.ACTION_SEND.equals(action) && type != null)
-                            {
-                                if (("text/plain".equals(type)) && (intent.getStringExtra(Intent.EXTRA_TEXT) != null))
-                                {
-                                    HelperGeneric.logI(TAG,"handle:001");
-                                    handleSendText(intent, item_id);
-                                }
-                                else
-                                {
-                                    HelperGeneric.logI(TAG,"handle:002");
-                                    handleSendImage(intent, item_id, 0);
-                                }
-                                return;
-                            }
-                            else if (Intent.ACTION_SEND_MULTIPLE.equals(action) && type != null)
-                            {
-                                if ("text/plain".equals(type))
-                                {
-                                    handleSendMultipleText(intent, item_id);
-                                }
-                                else if (type.startsWith("image/"))
-                                {
-                                    HelperGeneric.logI(TAG,"handle:003");
-                                    handleSendMultipleImages(intent, item_id, 0);
-                                }
-                                else
-                                {
-                                    HelperGeneric.logI(TAG,"handle:004");
-                                    handleSendMultipleImages(intent, item_id, 0);
-                                }
-                                return;
-                            }
-                        }
-                        else if ((item_type == FriendSelectSingle.TYPE_FAVORITES)
-                                 && FavoritesChatHelper.isFavoritesChat(item_id))
-                        {
-                            if (Intent.ACTION_SEND.equals(action) && type != null)
-                            {
-                                if (("text/plain".equals(type)) && (intent.getStringExtra(Intent.EXTRA_TEXT) != null))
-                                {
-                                    handleSendTextToFavorites(intent);
-                                }
-                                else
-                                {
-                                    final ArrayList<Uri> single = new ArrayList<>();
-                                    final Uri uri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
-                                    if (uri != null)
-                                    {
-                                        single.add(uri);
-                                    }
-                                    handleSaveFilesToFavorites(single);
-                                }
-                                return;
-                            }
-                            else if (Intent.ACTION_SEND_MULTIPLE.equals(action) && type != null)
-                            {
-                                if ("text/plain".equals(type))
-                                {
-                                    handleSendTextToFavorites(intent);
-                                }
-                                else
-                                {
-                                    handleSaveFilesToFavorites(intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM));
-                                }
-                                return;
-                            }
-                        }
-                        else if (item_type == 2)
-                        {
-                            if (Intent.ACTION_SEND.equals(action) && type != null)
-                            {
-                                if (("text/plain".equals(type)) && (intent.getStringExtra(Intent.EXTRA_TEXT) != null))
-                                {
-                                    handleSendTextToGroup(intent, item_id);
-                                }
-                                else
-                                {
-                                    HelperGeneric.logI(TAG,"handle:012");
-                                    handleSendImage(intent, item_id, 2);
-                                }
-                                return;
-                            }
-                            else if (Intent.ACTION_SEND_MULTIPLE.equals(action) && type != null)
-                            {
-                                if ("text/plain".equals(type))
-                                {
-                                    handleSendMultipleTextToGroup(intent, item_id);
-                                }
-                                else if (type.startsWith("image/"))
-                                {
-                                    HelperGeneric.logI(TAG,"handle:013");
-                                    handleSendMultipleImages(intent, item_id, 2);
-                                }
-                                else
-                                {
-                                    HelperGeneric.logI(TAG,"handle:014");
-                                    handleSendMultipleImages(intent, item_id, 2);
-                                }
-                                return;
-                            }
-                        }
+                        HelperGeneric.logI(TAG,"handle:001");
+                        handleSendText(intent, item_id);
                     }
+                    else
+                    {
+                        HelperGeneric.logI(TAG,"handle:002");
+                        handleSendImage(intent, item_id, 0);
+                    }
+                    return;
                 }
-                catch (Exception e)
+                else if (Intent.ACTION_SEND_MULTIPLE.equals(action) && type != null)
                 {
-                    HelperGeneric.logI(TAG, "EE03:"+ e.getMessage());
-                    e.printStackTrace();
+                    if ("text/plain".equals(type))
+                    {
+                        handleSendMultipleText(intent, item_id);
+                    }
+                    else if (type.startsWith("image/"))
+                    {
+                        HelperGeneric.logI(TAG,"handle:003");
+                        handleSendMultipleImages(intent, item_id, 0);
+                    }
+                    else
+                    {
+                        HelperGeneric.logI(TAG,"handle:004");
+                        handleSendMultipleImages(intent, item_id, 0);
+                    }
+                    return;
                 }
             }
+            else if ((item_type == FriendSelectSingle.TYPE_FAVORITES)
+                     && FavoritesChatHelper.isFavoritesChat(item_id))
+            {
+                if (Intent.ACTION_SEND.equals(action) && type != null)
+                {
+                    if (("text/plain".equals(type)) && (intent.getStringExtra(Intent.EXTRA_TEXT) != null))
+                    {
+                        handleSendTextToFavorites(intent);
+                    }
+                    else
+                    {
+                        final ArrayList<Uri> single = new ArrayList<>();
+                        final Uri uri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+                        if (uri != null)
+                        {
+                            single.add(uri);
+                        }
+                        handleSaveFilesToFavorites(single);
+                    }
+                    return;
+                }
+                else if (Intent.ACTION_SEND_MULTIPLE.equals(action) && type != null)
+                {
+                    if ("text/plain".equals(type))
+                    {
+                        handleSendTextToFavorites(intent);
+                    }
+                    else
+                    {
+                        handleSaveFilesToFavorites(intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM));
+                    }
+                    return;
+                }
+            }
+            else if (item_type == 2)
+            {
+                if (Intent.ACTION_SEND.equals(action) && type != null)
+                {
+                    if (("text/plain".equals(type)) && (intent.getStringExtra(Intent.EXTRA_TEXT) != null))
+                    {
+                        handleSendTextToGroup(intent, item_id);
+                    }
+                    else
+                    {
+                        HelperGeneric.logI(TAG,"handle:012");
+                        handleSendImage(intent, item_id, 2);
+                    }
+                    return;
+                }
+                else if (Intent.ACTION_SEND_MULTIPLE.equals(action) && type != null)
+                {
+                    if ("text/plain".equals(type))
+                    {
+                        handleSendMultipleTextToGroup(intent, item_id);
+                    }
+                    else if (type.startsWith("image/"))
+                    {
+                        HelperGeneric.logI(TAG,"handle:013");
+                        handleSendMultipleImages(intent, item_id, 2);
+                    }
+                    else
+                    {
+                        HelperGeneric.logI(TAG,"handle:014");
+                        handleSendMultipleImages(intent, item_id, 2);
+                    }
+                    return;
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            HelperGeneric.logI(TAG, "EE03:" + e.getMessage());
+            e.printStackTrace();
         }
     }
 

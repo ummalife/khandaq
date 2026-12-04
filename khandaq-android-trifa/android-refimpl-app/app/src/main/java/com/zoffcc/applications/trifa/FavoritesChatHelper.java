@@ -568,41 +568,37 @@ final class FavoritesChatHelper
     }
 
     /**
-     * KHANDAQ (wave 1, 30.11.2026): the texts of the messages {@code ids} as a forward sends them (AirForwardPicker),
-     * oldest first, an empty line between two. Files are left out. Empty when none is a text.
-     * KHANDAQ (02.12.2026, inbox #113): each under the one header the clients write (AirForward.write,
-     * tools/forwards/forward_vectors.json, "writes"): the name its author gave themselves, the label of their key, the
-     * word for nobody, or no header at all; the group in Saved Messages only.
+     * KHANDAQ (wave 1, 30.11.2026): the text of the message {@code id} as a forward sends it (AirForwardSend), under the
+     * one header the clients write (AirForward.write, tools/forwards/forward_vectors.json, "writes"): the name its author
+     * gave themselves, the label of their key, the word for nobody, or no header at all; the group in Saved Messages
+     * only (KHANDAQ, 02.12.2026, inbox #113). {@link ForwardText#NONE} for a file, a message deleted meanwhile, or one
+     * without words. KHANDAQ (inbox #122): one message at a time: each goes as a message of its own, never joined to
+     * the others of a forward.
      */
-    static ForwardText forwardText(final Context context, final List<Long> ids, final boolean direct)
+    static ForwardText forwardText(final Context context, final long id, final boolean direct)
     {
-        if (ids == null || ids.isEmpty() || orma == null)
+        if (orma == null)
         {
             return ForwardText.NONE;
         }
-        final ArrayList<Long> sorted = new ArrayList<>(ids);
-        Collections.sort(sorted);
         final String nobody = context.getString(R.string.chat_forwarded_noname);
-        final StringBuilder toSaved = new StringBuilder();
-        final StringBuilder toPeople = new StringBuilder();
-        for (final Long id : sorted)
+        try
         {
-            try
+            final ForwardRow row = direct ? directRow(orma.selectFromMessage().idEq(id).get(0))
+                                          : groupRow(context, orma.selectFromGroupMessage().idEq(id).get(0));
+            if (row == null)
             {
-                final ForwardRow row = direct ? directRow(orma.selectFromMessage().idEq(id).get(0))
-                                              : groupRow(context, orma.selectFromGroupMessage().idEq(id).get(0));
-                if (row != null)
-                {
-                    appendForwardText(toSaved, row.written(true, nobody));
-                    appendForwardText(toPeople, row.written(false, nobody));
-                }
+                return ForwardText.NONE;
             }
-            catch (Exception ignored)
-            {
-                // A message deleted meanwhile is left out.
-            }
+            final String toSaved = row.written(true, nobody);
+            final String toPeople = row.written(false, nobody);
+            return new ForwardText((toSaved == null) ? "" : toSaved, (toPeople == null) ? "" : toPeople);
         }
-        return new ForwardText(toSaved.toString(), toPeople.toString());
+        catch (Exception ignored)
+        {
+            // A message deleted meanwhile is left out.
+            return ForwardText.NONE;
+        }
     }
 
     static void forwardSelectedDirectMessages(final Context context)
@@ -970,6 +966,95 @@ final class FavoritesChatHelper
             return false;
         }
         return sendLocalOutgoingFile(context, source.path, source.name, source.size, refreshUi) > 0L;
+    }
+
+    /**
+     * KHANDAQ (inbox #122): the file of {@code row} (a Message or a GroupMessage) as a forward sends it: a file on the
+     * disk under the name it has in the chat, read once for every chat it goes to. One kept in the encrypted store is
+     * copied out first, into a folder of its own. Null when it is not here. Not on the main thread.
+     */
+    @Nullable
+    static java.io.File forwardFile(final Object row)
+    {
+        final LocalFileSource source;
+        final String name;
+        if (row instanceof Message)
+        {
+            final Message message = (Message) row;
+            source = resolveDirectMessageFileSource(message);
+            name = directFileName(message);
+        }
+        else if (row instanceof GroupMessage)
+        {
+            final GroupMessage message = (GroupMessage) row;
+            source = resolveGroupMessageFileSource(message);
+            name = !TextUtils.isEmpty(message.file_name) ? message.file_name
+                                                          : lastSegment(message.filename_fullpath);
+        }
+        else
+        {
+            return null;
+        }
+        if (source == null)
+        {
+            return null;
+        }
+        final java.io.File file = new java.io.File(source.path, source.name);
+        final String safe = TextUtils.isEmpty(name) ? "" : name.replaceAll("[\\\\/:*?\"<>|]", "_");
+        if (safe.isEmpty() || safe.equals(source.name) || safe.startsWith(".") || !isTempCopy(file))
+        {
+            // A file of its own on the disk goes as it is, and stays where it is.
+            return file;
+        }
+        // A copy out of the encrypted store is named after its hash: it goes under the name it has in the chat.
+        final java.io.File folder = new java.io.File(SD_CARD_TMP_DIR, "fwd_" + System.nanoTime());
+        final java.io.File named = new java.io.File(folder, safe);
+        return (folder.mkdirs() && file.renameTo(named)) ? named : file;
+    }
+
+    /** Whether {@code file} is a copy this helper made out of the encrypted store (in SD_CARD_TMP_DIR itself). */
+    private static boolean isTempCopy(final java.io.File file)
+    {
+        if (TextUtils.isEmpty(SD_CARD_TMP_DIR) || (file.getParentFile() == null))
+        {
+            return false;
+        }
+        try
+        {
+            return file.getParentFile().getCanonicalPath().equals(new java.io.File(SD_CARD_TMP_DIR).getCanonicalPath());
+        }
+        catch (java.io.IOException e)
+        {
+            return false;
+        }
+    }
+
+    @Nullable
+    private static String directFileName(final Message message)
+    {
+        if (!TextUtils.isEmpty(message.filename_fullpath))
+        {
+            return lastSegment(message.filename_fullpath);
+        }
+        try
+        {
+            return orma.selectFromFileDB().idEq(message.filedb_id).get(0).file_name;
+        }
+        catch (Exception ignored)
+        {
+            return null;
+        }
+    }
+
+    @Nullable
+    private static String lastSegment(@Nullable final String path)
+    {
+        if (TextUtils.isEmpty(path))
+        {
+            return null;
+        }
+        final int slash = path.lastIndexOf('/');
+        return (slash >= 0) ? path.substring(slash + 1) : path;
     }
 
     private static final class LocalFileSource

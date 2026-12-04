@@ -1355,6 +1355,21 @@ final class MediaAlbumUi
         /** Theirs, offered and not accepted: a tap accepts it (between two people) or fetches it (in a group). */
         boolean waiting;
 
+        /**
+         * Whether the bytes of a file between two people are on this device, as its cell says: ours always, theirs once
+         * complete. KHANDAQ (inbox #122): without the cell's transfer state, which asks the core about the person.
+         */
+        static boolean hereDirect(final Message m)
+        {
+            return (m.direction == 1) || HelperFiletransfer.is_message_file_complete(m);
+        }
+
+        /** Whether the bytes of a file of a group are on this device, as its cell says. */
+        static boolean hereGroup(final GroupMessage g)
+        {
+            return HelperFiletransfer.isGroupMessageMediaReady(g, null);
+        }
+
         static Cell ofDirect(final Context context, final Message m)
         {
             final Cell c = new Cell();
@@ -1366,7 +1381,7 @@ final class MediaAlbumUi
             c.storageFramework = m.storage_frame_work;
             c.path = m.filename_fullpath;
             c.exportPath = c.own ? null : HelperFiletransfer.check_if_incoming_file_was_exported(m);
-            c.here = c.own || HelperFiletransfer.is_message_file_complete(m);
+            c.here = hereDirect(m);
             c.snapshot = ChatTransferProgressHelper.snapshotFromMessage(context, m, c.own);
             c.waiting = !c.own && !c.here && !m.ft_accepted && (m.state == TOX_FILE_CONTROL_PAUSE.value);
             return c;
@@ -1380,7 +1395,7 @@ final class MediaAlbumUi
             c.own = g.direction == 1;
             c.video = HelperFiletransfer.isGroupVideoMessage(context, g);
             c.path = HelperFiletransfer.resolveGroupMessageMediaPath(g);
-            c.here = HelperFiletransfer.isGroupMessageMediaReady(g, null);
+            c.here = hereGroup(g);
             c.snapshot = ChatTransferProgressHelper.snapshotFromGroupMessage(context, g, c.own);
             c.waiting = !c.own && !c.here
                         && !HelperGroup.ngc_incoming_download_allowed(g);

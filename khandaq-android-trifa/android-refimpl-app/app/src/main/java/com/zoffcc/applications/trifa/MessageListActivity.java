@@ -2570,7 +2570,7 @@ public class MessageListActivity extends AppCompatActivity
     }
 
     /** KHANDAQ (0.2.56): whether this person's chat is the one on screen, its list showing. */
-    private static boolean is_chat_on_screen(final String friend_pubkey)
+    static boolean is_chat_on_screen(final String friend_pubkey)
     {
         final MessageListActivity chat = message_list_activity;
         return (chat != null) && (friend_pubkey != null) && (MainActivity.message_list_fragment != null)

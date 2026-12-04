@@ -596,5 +596,13 @@
     <string name="air_forward_title">Forward to</string>
     <string name="air_forward_search">Search chats</string>
     <string name="air_forward_none">No chat by that name</string>
-    <string name="air_forward_done">Forwarded to %1$s</string>
+    <string name="air_forward_comment_hint">Add a comment</string>
+    <string name="air_forward_send_format">Send (%d)</string>
+    <string name="air_forward_send_spoken">Send to chats: %d</string>
+    <string name="air_forward_full">You can choose up to 20 chats</string>
+    <string name="air_forward_done_many">Forwarded to chats: %d</string>
+    <string name="air_forward_not_sent">Not sent to %1$s: %2$s</string>
+    <string name="air_forward_deleted">A deleted message was not forwarded</string>
+    <string name="air_forward_read_only">Read only</string>
+    <string name="air_forward_files_away">Files that are not on this device yet can\'t be forwarded</string>
 </resources>

@@ -114,6 +114,15 @@ public final class OutgoingAttachmentQueue
                 () -> stageGroupBatch(appContext, uris, groupId, activityPeer, key, caption, reply, album));
     }
 
+    /**
+     * KHANDAQ (inbox #122): runs {@code send} (a text to a group) after the files handed to the queue of a group before
+     * it have written their rows, on the same thread, so a forward of texts and files keeps its order.
+     */
+    static void inGroupOrder(final Runnable send)
+    {
+        GROUP_STAGE_EXEC.execute(send);
+    }
+
     public static void enqueueFriendUri(final Context context, final Uri uri,
                                         final long friendnum, final boolean activityPeer)
     {

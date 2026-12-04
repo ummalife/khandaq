@@ -301,8 +301,10 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                 {"message_paging_num_msgs_per_page", "conference_show_system_messages"},
                 {"auto_accept_image", "auto_accept_video", "auto_accept_all_upto",
                  "allow_file_sharing_to_trifa_via_intent", "allow_open_encrypted_file_via_intent"},
-                {"speakerphone_tweak", "allow_screen_off_in_audio_call", "gainprocessing_active", "mic_gain_factor",
-                 "mic_gain_factor_toggle", "rnnoise_active", "higher_audio_quality", "min_audio_samplingrate_out"},
+                // KHANDAQ (calls, CALL-05): the rows of every client, in their order (docs/DESIGN-call-quality.md).
+                {"speakerphone_tweak", "allow_screen_off_in_audio_call", "higher_audio_quality", "aec_active",
+                 "rnnoise_active", "gainprocessing_active", "mic_gain_factor", "mic_gain_factor_toggle",
+                 "min_audio_samplingrate_out"},
                 {"video_uv_reversed", "camera_get_preview_format", "use_H264_hw_encoding", "video_cam_resolution",
                  "h264_encoder_use_intra_refresh", "fps_half", "set_fps"},
                 {"udp_enabled", "force_udp_only", "local_discovery_enabled", "orbot_enabled",
@@ -333,6 +335,10 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                 "speakerphone_tweak",
                 // MainActivity puts SAMPLE_RATE_FIXED into PREF__min_audio_samplingrate_out right after reading it.
                 "min_audio_samplingrate_out",
+                // KHANDAQ (calls, F2 of docs/DESIGN-call-quality.md): the microphone boost and its direction reach
+                // only wanted_mic_gain* in native-audio-jni.c, which nothing reads; the automatic level sets the
+                // voice. A manual microphone level is the desktop's only, where microphones differ widely.
+                "mic_gain_factor", "mic_gain_factor_toggle",
                 // MainActivity reads it into PREF__U_keep_nospam, and nothing acts on it: the warning icon it
                 // drove (top_imageview2) went with the old header, and since QA live F16 the antispam changes
                 // only when the user asks (HelperFriend.add_friend_to_system).

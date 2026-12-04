@@ -44,6 +44,8 @@
     <string name="air_pref_open_out_summary">收到的文件可直接在其他应用中打开，无需先保存到手机。恶意应用也可能借此读取 Khandaq 加密保存的其他文件。</string>
     <string name="air_pref_screen_off_title">贴耳时熄屏</string>
     <string name="air_pref_screen_off_summary">语音通话时，手机贴近耳朵屏幕会熄灭。如果之后屏幕亮不起来，请关闭此项：屏幕只会变为空白。</string>
+    <string name="air_pref_echo_title">回声消除</string>
+    <string name="air_pref_echo_summary">从麦克风中去掉扬声器的声音，让对方听不到自己的回声。从下一次通话起生效。</string>
     <string name="air_pref_auto_level_title">自动调节麦克风音量</string>
     <string name="air_pref_auto_level_summary">通话中自动放大较轻的声音。如果声音失真，请关闭此项。</string>
     <string name="air_pref_mic_boost_title">麦克风增强</string>

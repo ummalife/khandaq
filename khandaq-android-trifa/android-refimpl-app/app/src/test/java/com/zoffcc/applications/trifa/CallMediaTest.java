@@ -159,7 +159,8 @@ public class CallMediaTest
         final String processing = between(read(JAVA + "CallingActivity.java"),
                                           "static void applyCallAudioProcessing(boolean speaker)", "catch (Exception e)");
         assertTrue(processing.contains("na_set_call_playback_gain(speaker ? 1 : 2);"));
-        assertTrue(processing.contains("set_aec_active(1);"));
+        // The echo canceller follows its row in Settings > Calls, on by default (CallSettingsTest).
+        assertTrue(processing.contains("set_aec_active(PREF__use_software_aec ? 1 : 0);"));
     }
 
     @Test

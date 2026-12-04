@@ -45,6 +45,8 @@
     <string name="air_pref_open_out_summary">A received file opens straight in another app, without being saved to the phone first. A harmful app could then also read other files that Khandaq keeps encrypted.</string>
     <string name="air_pref_screen_off_title">Screen off at your ear</string>
     <string name="air_pref_screen_off_summary">In a voice call the screen turns off while the phone is at your ear. If it then does not come back on, turn this off: the screen only goes blank instead.</string>
+    <string name="air_pref_echo_title">Echo cancellation</string>
+    <string name="air_pref_echo_summary">Takes the sound of your speaker out of your microphone, so the other side does not hear itself. Applies from the next call.</string>
     <string name="air_pref_auto_level_title">Automatic microphone level</string>
     <string name="air_pref_auto_level_summary">Raises a quiet voice automatically in calls. If calls sound distorted, turn this off.</string>
     <string name="air_pref_mic_boost_title">Microphone boost</string>

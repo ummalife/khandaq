@@ -114,6 +114,8 @@ import static com.zoffcc.applications.trifa.MainActivity.PREF__allow_screen_off_
 import static com.zoffcc.applications.trifa.MainActivity.PREF__audio_play_volume_percent;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__h264_encoder_use_intra_refresh;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__use_H264_hw_encoding;
+import static com.zoffcc.applications.trifa.MainActivity.PREF__gainprocessing_active;
+import static com.zoffcc.applications.trifa.MainActivity.PREF__rnnoise_active;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__use_software_aec;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__video_call_quality;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__video_cam_resolution;
@@ -3124,12 +3126,12 @@ public class CallingActivity extends AppCompatActivity implements CameraWrapper.
     {
         try
         {
-            set_gainprocessing_active(1);
-            // KHANDAQ (#188): iOS parity — its VoiceProcessingIO runs AEC + noise suppression on
-            // EVERY call. Android previously enabled the WebRTC echo canceller only in speaker /
-            // video mode, so earpiece audio-only calls echoed. Enable AEC + RNNoise unconditionally.
-            set_aec_active(1);
-            set_rnnoise_active(1);
+            // KHANDAQ (#188, then CALL-05): echo cancellation, noise reduction and the automatic level are on by
+            // default on every route, as on iOS and the desktop, and each follows its row in Settings > Calls
+            // (docs/DESIGN-call-quality.md). They were forced on here, so the rows changed nothing in a call.
+            set_gainprocessing_active(PREF__gainprocessing_active ? 1 : 0);
+            set_aec_active(PREF__use_software_aec ? 1 : 0);
+            set_rnnoise_active(PREF__rnnoise_active ? 1 : 0);
             na_set_audio_play_volume_percent(PREF__audio_play_volume_percent);
             // KHANDAQ (calls, 27.11): no boost on the speaker, which plays at its full volume. Tripled, the voice
             // was clipped, and a clipped voice is an echo the canceller cannot take out: it came back to the other

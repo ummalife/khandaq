@@ -49,6 +49,8 @@
     <string name="air_pref_open_out_summary">يُفتح الملف المستلم مباشرة في تطبيق آخر دون حفظه في الهاتف أولًا. وقد يتمكن تطبيق ضار حينها من قراءة ملفات أخرى يحفظها Khandaq مشفّرة.</string>
     <string name="air_pref_screen_off_title">إطفاء الشاشة عند الأذن</string>
     <string name="air_pref_screen_off_summary">أثناء المكالمة الصوتية تنطفئ الشاشة حين يكون الهاتف عند أذنك. إذا لم تعد تضيء بعد ذلك، أوقف هذا الخيار: ستصبح الشاشة فارغة فقط.</string>
+    <string name="air_pref_echo_title">إلغاء الصدى</string>
+    <string name="air_pref_echo_summary">يزيل صوت السماعة من الميكروفون حتى لا يسمع الطرف الآخر صوته. يسري من المكالمة التالية.</string>
     <string name="air_pref_auto_level_title">مستوى الميكروفون التلقائي</string>
     <string name="air_pref_auto_level_summary">يرفع الصوت الخافت تلقائيًا في المكالمات. إذا بدا الصوت مشوّهًا، أوقف هذا الخيار.</string>
     <string name="air_pref_mic_boost_title">تقوية الميكروفون</string>

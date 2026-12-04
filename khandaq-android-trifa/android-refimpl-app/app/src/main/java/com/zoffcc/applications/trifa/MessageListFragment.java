@@ -68,6 +68,8 @@ public class MessageListFragment extends Fragment
     TextView scrollDateHeader = null;
     // KHANDAQ (wave 1, 30.11.2026): the plate of the pinned message over the log looks again after a burst of changes.
     private final Runnable pinned_refresh = this::refresh_pinned_bar;
+    /** KHANDAQ (inbox #114): Nothing found over the empty log of a search (ChatSearchNothingFound). */
+    private final Runnable nothing_found_refresh = this::refresh_nothing_found;
 
     private String query_friend_pubkey()
     {
@@ -516,6 +518,8 @@ public class MessageListFragment extends Fragment
         listingsView.setAdapter(adapter);
         // KHANDAQ (wave 1, 30.11.2026): a message deleted or edited changes what the pinned plate shows.
         adapter.registerAdapterDataObserver(AirPinnedMessageBar.watcher(pinned_refresh));
+        // KHANDAQ (inbox #114): a message that comes or goes under a search shows or hides Nothing found.
+        adapter.registerAdapterDataObserver(AirPinnedMessageBar.watcher(nothing_found_refresh));
         // --------------
         // --------------
 
@@ -1391,6 +1395,15 @@ public class MessageListFragment extends Fragment
         reply_target_search.loaded(search_filters_log(), this::scrollToReplyTarget);
         // The pinned plate looks at the log loaded, on the main thread.
         AirPinnedMessageBar.soon(pinned_refresh);
+        // KHANDAQ (inbox #114): the query typed, or the search closed, is answered at once.
+        refresh_nothing_found();
+    }
+
+    /** KHANDAQ (inbox #114): Nothing found stands over the log while a search shows no message. Main thread. */
+    void refresh_nothing_found()
+    {
+        final MessagelistAdapter shown = adapter;
+        ChatSearchNothingFound.show(getView(), search_filters_log(), (shown == null) ? 0 : shown.getItemCount());
     }
 
     /**

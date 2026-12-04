@@ -64,6 +64,26 @@
             android:visibility="invisible" />
     </LinearLayout>
 
+    <!--
+        KHANDAQ (inbox item 114): a search in the conversation that finds nothing says so over the empty log
+        (ChatSearchNothingFound), as the desktop and iOS do.
+    -->
+    <TextView
+        android:id="@+id/chat_search_nothing_found"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/air_pinned_bar"
+        android:layout_alignWithParentIfMissing="true"
+        android:layout_marginTop="@dimen/kq_space_32"
+        android:accessibilityLiveRegion="polite"
+        android:gravity="center"
+        android:paddingStart="@dimen/kq_space_20"
+        android:paddingEnd="@dimen/kq_space_20"
+        android:text="@string/global_search_no_results"
+        android:textAppearance="@style/TextAppearance.KQ.Body"
+        android:textColor="@color/kq_ink_2"
+        android:visibility="gone" />
+
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/unread_messages_notice_button"
         android:layout_width="wrap_content"

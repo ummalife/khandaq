@@ -44,7 +44,7 @@ and `?`.
 | MSG-10 | Report a message of a group | yes | yes | yes | yes | yes | |
 | MSG-11 | Read and delivered, with the time | yes | yes | yes | yes | yes | |
 | MSG-12 | Drafts, the tray of messages in transit | yes | yes | yes | yes | yes | |
-| MSG-13 | Search in a conversation and in everything | yes | yes | yes | yes | yes | |
+| MSG-13 | Search in a conversation and in everything | yes | yes | yes | yes | yes | Android since inbox #114: a search in a chat with a person or in a group that finds nothing says Nothing found over the empty log, as the desktop and iOS say it. |
 | MSG-14 | Files, audio and voice notes of one conversation | yes | yes | yes | yes | yes | |
 | MSG-15 | Bubbles, mine and theirs on their own side | yes | yes | part | part | part | 0.2.99 (#102); the contract is in the design (#494). Since inbox #138 (owner, 04.12.2026) the column is the whole log at any width, ours at its end edge and theirs at its start edge as in Telegram: Android (`AirBubbleWidth.column`) and iOS (`AirBubbleMetrics.column`) have it. The desktop still stops the column at 760 in the middle of a wide window: its commit is next. |
 | MSG-16 | The unread line over what came while an open conversation was out of sight | yes | yes | yes | yes | part | Wave 1 (#104). iOS counts an app the system stopped in the background as cut off, as a phone that slept. Linux: under Wayland a program is not told that its window was minimised. Only macOS tells of a window on another desktop or covered whole. |
@@ -220,6 +220,10 @@ release. Nothing is listed as tested without a run.
   (16 dp), and a tap on the plate still goes to the message. The desktop is drawn offscreen in a unit test, left to
   right and right to left: nothing but the pin before the words. Not tried: a phone, right to left and dark on
   Android, a window on a screen on macOS, Windows or Linux; Linux was not built for this change.
+- MSG-13 on Android (#114): Nothing found over the empty log of a search, in unit tests on the JVM (the rule, the
+  words shown and hidden, both layouts, the wiring of both chats, the four languages); not seen on a screen yet.
+  By hand first: a query that finds nothing in a chat with a person and in a group, then one that finds a message,
+  a message that comes in under the search, the search closed; with TalkBack.
 - MSG-15 on Android: used on an emulator with Android 16, in a build of the bubbles with the rest of 0.2.99 (2
   December): ours at the end edge in our fill and theirs at the start edge, with the name and the tile of a member in
   a group; an album, a reply and a file in a bubble; the bubble under an open menu in the selected fill, above the

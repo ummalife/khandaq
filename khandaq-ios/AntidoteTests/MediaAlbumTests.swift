@@ -1659,8 +1659,9 @@ final class MediaAlbumProgressTests: XCTestCase {
                                             tile(.cancelled, incoming: true)], count: 5, incoming: true))
     }
 
-    /// The line stands at the grid's top start corner (the time keeps the bottom end corner), follows each cell's bar as
-    /// it moves and goes once every item went.
+    /// The line stands at the grid's bottom start corner, no wider than three fifths of the grid (the time keeps the other
+    /// bottom corner), as Android and the desktop draw it; it follows each cell's bar as it moves and goes once every item
+    /// went.
     func testTheGridShowsTheProgressAndFollowsItsCells() throws {
         for rightToLeft in [false, true] {
             let grid = MediaAlbumGridView(frame: CGRect(x: 0, y: 0, width: 240, height: 240))
@@ -1677,7 +1678,8 @@ final class MediaAlbumProgressTests: XCTestCase {
             bar.updateProgress?(0.5)
             XCTAssertEqual(label.text, "Sending: 1 of 4, 37%", "the line does not follow the bar of a cell")
             grid.layoutIfNeeded()
-            XCTAssertEqual(pill.frame.minY, KQSpace.x6, accuracy: 0.5, "the line is not at the grid's top")
+            XCTAssertEqual(pill.frame.maxY, grid.bounds.height - KQSpace.x6, accuracy: 0.5, "the line is not at the grid's bottom")
+            XCTAssertLessThanOrEqual(pill.frame.width, grid.bounds.width * 3 / 5 + 0.5, "the line leaves the time no room")
             if rightToLeft {
                 XCTAssertEqual(pill.frame.maxX, grid.bounds.width - KQSpace.x6, accuracy: 0.5)
             }
@@ -1702,6 +1704,7 @@ final class MediaAlbumProgressTests: XCTestCase {
         let pill = try XCTUnwrap(progressLabel(in: grid)?.superview, "no line over the grid")
         XCTAssertFalse(pill.isHidden)
         XCTAssertLessThanOrEqual(pill.frame.maxX, grid.bounds.width - KQSpace.x6)
+        XCTAssertLessThanOrEqual(pill.frame.width, grid.bounds.width * 3 / 5 + 0.5)
     }
 
     /// Nothing of a cell is drawn under the line of the album: its ring, its mark and the length of its video hide while
@@ -1855,21 +1858,23 @@ final class MediaAlbumProgressTests: XCTestCase {
         grid.semanticContentAttribute = .forceLeftToRight
         var sentAgain: [Int] = []
         let tiles = (0..<20).map { index -> MediaAlbumTileModel in
-            var model = tile(index < 3 ? .cancelled : .done)
+            var model = tile(index >= 17 ? .cancelled : .done)
             model.retryHandle = { sentAgain.append(index) }
             return model
         }
         grid.configure(tiles, count: 20, incoming: false)
+        // As tall as its cells: the line stands over the bottom row.
+        grid.frame = CGRect(origin: .zero, size: grid.intrinsicContentSize)
         grid.layoutIfNeeded()
         let pill = try XCTUnwrap(progressLabel(in: grid)?.superview, "no line over the grid")
         XCTAssertFalse(pill.isHidden)
-        let first = grid.tiles[0]
-        let both = pill.frame.intersection(first.frame)
-        XCTAssertFalse(both.isEmpty, "the line stands over no cell")
+        let failed = grid.tiles[17]
+        let both = pill.frame.intersection(failed.frame)
+        XCTAssertFalse(both.isEmpty, "the line stands over no cell that failed")
         let touched = grid.hitTest(CGPoint(x: both.midX, y: both.midY), with: nil)
-        XCTAssertTrue(touched === first, "a tap on the line reaches \(String(describing: touched)), not the cell under it")
-        first.sendActions(for: .touchUpInside)
-        XCTAssertEqual(sentAgain, [0])
+        XCTAssertTrue(touched === failed, "a tap on the line reaches \(String(describing: touched)), not the cell under it")
+        failed.sendActions(for: .touchUpInside)
+        XCTAssertEqual(sentAgain, [17])
     }
 
     private func tile(_ state: ChatGenericFileCellModel.State, _ progress: Float = 0, incoming: Bool = false) -> MediaAlbumTileModel {

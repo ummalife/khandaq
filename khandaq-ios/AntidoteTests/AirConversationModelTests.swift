@@ -5136,17 +5136,18 @@ final class GroupAlbumSendAgainTests: XCTestCase, GroupScreenTesting {
         XCTAssertNil(rows.sendAgain, "Send again for items the person called off")
     }
 
-    /// The album of 20 of the narrow phone: the items of its top row failed and the line "Not sent: 3" stands over
-    /// their cells. Each cell still sends its own item again, and the menu has Send again, which sends the three.
+    /// The album of 20 of the narrow phone: its last three items failed and the line "Not sent: 3" at the bottom start
+    /// corner stands over one of their cells. Each cell still sends its own item again, and the menu has Send again,
+    /// which sends the three.
     func testTheMenuOfAnAlbumOfTwentySendsAgainTheItemsUnderTheLine() throws {
         let none = OCTMessageFilePausedBy.none
-        let states = Array(repeating: (OCTMessageFileType.canceled, none), count: 3)
-            + Array(repeating: (OCTMessageFileType.ready, none), count: 17)
+        let states = Array(repeating: (OCTMessageFileType.ready, none), count: 17)
+            + Array(repeating: (OCTMessageFileType.canceled, none), count: 3)
         let rows = try menuAndCells(states)
         let grid = rows.cell.gridView
         grid.frame = CGRect(origin: .zero, size: grid.intrinsicContentSize)
         grid.layoutIfNeeded()
-        let failed = grid.tiles.prefix(3)
+        let failed = grid.tiles.suffix(3)
         XCTAssertTrue(failed.contains { tile in tile.lineFrame.map { $0.intersects(tile.bounds) } ?? false },
                       "the line stands over no cell that failed")
         XCTAssertEqual(rows.cellSendsAgain, states.map { $0.0 == .canceled }, "the cells that send again")
@@ -5155,7 +5156,7 @@ final class GroupAlbumSendAgainTests: XCTestCase, GroupScreenTesting {
         sendAgain.handler()
 
         XCTAssertEqual(Set(rows.groups.sentAgainMessages.map { $0.uniqueIdentifier }),
-                       Set(rows.items.prefix(3).map { $0.uniqueIdentifier }), "Send again took the wrong items")
+                       Set(rows.items.suffix(3).map { $0.uniqueIdentifier }), "Send again took the wrong items")
         XCTAssertEqual(rows.groups.sentAgainMessages.count, 3, "an item was sent again twice")
     }
 

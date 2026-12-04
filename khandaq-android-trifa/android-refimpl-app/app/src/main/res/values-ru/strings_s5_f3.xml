@@ -36,4 +36,11 @@
     <string name="air_gs_save">Сохранить</string>
     <string name="air_gs_saved">Сохранено</string>
     <string name="air_gs_not_here">Это устройство сейчас не в группе, поэтому настройки здесь не меняются.</string>
+    <string name="air_gs_history_title">История для новых участников</string>
+    <string name="air_gs_history_visible">Видна</string>
+    <string name="air_gs_history_hidden">Скрыта</string>
+    <string name="air_gs_history_visible_note">Новые участники получат до %1$d сообщений за последние %2$d дней от участника в сети.</string>
+    <string name="air_gs_history_hidden_note_public">Новые участники получат только сообщения примерно за последние 2 часа.</string>
+    <string name="air_gs_history_hidden_note_private">Новые участники не получат более ранних сообщений.</string>
+    <string name="air_history_preview_only">Только превью: фото отправлено до того, как вы вступили.</string>
 </resources>

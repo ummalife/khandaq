@@ -36,4 +36,11 @@
     <string name="air_gs_save">حفظ</string>
     <string name="air_gs_saved">تم الحفظ</string>
     <string name="air_gs_not_here">هذا الجهاز ليس في المجموعة الآن، لذا لا يمكن تغيير إعداداتها هنا.</string>
+    <string name="air_gs_history_title">السجل للأعضاء الجدد</string>
+    <string name="air_gs_history_visible">مرئي</string>
+    <string name="air_gs_history_hidden">مخفي</string>
+    <string name="air_gs_history_visible_note">يحصل الأعضاء الجدد على ما يصل إلى %1$d رسالة من آخر %2$d أيام من عضو متصل.</string>
+    <string name="air_gs_history_hidden_note_public">يحصل الأعضاء الجدد على رسائل آخر ساعتين تقريبًا فقط.</string>
+    <string name="air_gs_history_hidden_note_private">لا يحصل الأعضاء الجدد على الرسائل السابقة.</string>
+    <string name="air_history_preview_only">معاينة فقط: أُرسلت الصورة قبل انضمامك.</string>
 </resources>

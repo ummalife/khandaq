@@ -249,6 +249,12 @@ public class GroupInfoActivity extends AirScreenActivity
     };
 
     private String groupId = "";
+    @Nullable
+    private LinearLayout[] historyRows;
+    @Nullable
+    private TextView historyNote;
+    @Nullable
+    private TextView historyFailure;
     /** KHANDAQ (inbox #13, 27.11): the words of the group's topic: its name, or Khandaq Community's topic. */
     private AirGroupSettingsModel.TopicWords words = AirGroupSettingsModel.GROUP_NAME_WORDS;
     private boolean destroyed = false;
@@ -595,6 +601,9 @@ public class GroupInfoActivity extends AirScreenActivity
         writeNote = null;
         lockSwitch = null;
         lockNote = null;
+        historyRows = null;
+        historyNote = null;
+        historyFailure = null;
 
         if (!s.live)
         {
@@ -603,6 +612,75 @@ public class GroupInfoActivity extends AirScreenActivity
         buildNames(s);
         buildJoin(s);
         buildWrite(s);
+        buildHistory(s);
+    }
+
+    /**
+     * KHANDAQ (inbox #137): History for new members, the founder's alone and never for Khandaq Community
+     * (docs/DESIGN-history-new-members.md, section 1). The note under the choices is the one of the value shown.
+     */
+    private void buildHistory(final State s)
+    {
+        if (!NewMemberHistorySetting.offered(groupId, s.founder()))
+        {
+            return;
+        }
+        final LinearLayout visible = AirScreenKit.choiceRow(this, getString(R.string.air_gs_history_visible), null);
+        visible.setId(R.id.air_gs_history_visible_row);
+        visible.setOnClickListener(v -> setHistory(true));
+        final LinearLayout hidden = AirScreenKit.choiceRow(this, getString(R.string.air_gs_history_hidden), null);
+        hidden.setId(R.id.air_gs_history_hidden_row);
+        hidden.setOnClickListener(v -> setHistory(false));
+        historyRows = new LinearLayout[]{visible, hidden};
+        historyNote = AirScreenKit.note(this, "");
+        historyNote.setId(R.id.air_gs_history_note);
+        historyFailure = failureLine();
+        AirScreenKit.addSection(column, getString(R.string.air_gs_history_title), null, choices(visible, hidden),
+                                historyNote, historyFailure);
+        showHistory(NewMemberHistorySetting.isVisible(this, groupId));
+    }
+
+    private void showHistory(final boolean visible)
+    {
+        final LinearLayout[] rows = historyRows;
+        final State s = shown;
+        if (rows == null || historyNote == null)
+        {
+            return;
+        }
+        AirScreenKit.applyChoice(rows[0], visible);
+        AirScreenKit.applyChoice(rows[1], !visible);
+        final String note;
+        if (visible)
+        {
+            note = AirUi.localDigits(this, getString(R.string.air_gs_history_visible_note,
+                                                     NewMemberHistory.MOST_ROWS,
+                                                     (int) (NewMemberHistory.WINDOW_SECONDS / 86_400L)));
+        }
+        else if (s != null && s.privacy == PRIVACY_PUBLIC)
+        {
+            note = getString(R.string.air_gs_history_hidden_note_public);
+        }
+        else
+        {
+            note = getString(R.string.air_gs_history_hidden_note_private);
+        }
+        historyNote.setText(note);
+    }
+
+    private void setHistory(final boolean visible)
+    {
+        if (busy || shown == null)
+        {
+            return;
+        }
+        final String id = groupId;
+        final android.content.Context app = getApplicationContext();
+        change(() -> NewMemberHistorySetting.choose(app, id, visible) ? Outcome.DONE : Outcome.failed(null), () -> {
+            showHistory(visible);
+            endLine(historyFailure);
+            toast(R.string.air_gs_saved);
+        }, code -> sayFailure(historyFailure, code));
     }
 
     /** Your name in this group, then the topic, each with what it does. */

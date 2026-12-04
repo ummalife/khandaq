@@ -186,7 +186,7 @@ public class GroupMessageWakeWiringTest
         for (final String head : new String[]{"private static void notify_incoming_group_file(",
                                               "static void handle_incoming_group_file_complete(",
                                               "static void handle_incoming_group_file(long group_number,",
-                                              "private static void group_file_add_from_sync("})
+                                              "private static boolean group_file_add_from_sync("})
         {
             assertTrue(head, body(group, head).contains("PushPreviewSeen.forGroupFile(m.msg_id_hash)"));
         }

@@ -59,8 +59,8 @@ public class HistorySyncAuthorNameTest
     {
         final String source = read("HelperGroup.java");
         for (final String signature : new String[]{
-                "private static boolean send_ngch_syncmsg(final String group_identifier, final String peer_pubkey, final GroupMessage m)",
-                "private static void send_ngch_syncfile(final String group_identifier, final String peer_pubkey, final GroupMessage m)"})
+                "static boolean send_ngch_syncmsg(final String group_identifier, final String peer_pubkey, final GroupMessage m)",
+                "static boolean send_ngch_syncfile(final String group_identifier, final String peer_pubkey, final GroupMessage m)"})
         {
             final String body = method(source, signature);
             assertTrue(signature, body.contains("final String peer_name = history_sync_author_name(m);"));

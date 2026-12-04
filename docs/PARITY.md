@@ -87,8 +87,8 @@ and `?`.
 | GRP-11 | How many are in the group, the same words on every client (MEMBERS.md) | yes | yes | yes | yes | yes | Every client reads the 36 cases of tools/members. |
 | GRP-12 | No "Get it now" strip in a group (task 17, owner 03.12.2026) | yes | yes | yes | yes | yes | The tiles of the members online under the header of a group go, with what fed them; the header keeps its counts and the hint under the field says who gets a message. |
 | GRP-13 | "Changed their name" only for a new name: never for the end of a key that comes or goes beside a name two members share, nor for the same name sent again ([NAMES.md](NAMES.md) 5.5, inbox #138) | yes | yes | no | no | no | Android compares the name toxcore gives with the one the group kept, read before the row takes it (`HelperGroup.is_group_peer_rename`, `GroupRenameLineTest`); iOS compares the name kept with the one toxcore gives (`groupPeerNameUpdate`). The desktop compares the names as shown, with the end of the key, so a second member of the same name who goes offline and comes back writes "X #9CFE4F changed the name to X" and back: its commit is next. |
-| GRP-17 | History for new members: the founder's setting, Visible or Hidden (Hidden unless the founder chooses, Khandaq Community always Visible); when Visible, up to 500 messages of the last 7 days from one member online, texts, voice notes up to 1 MiB and previews of pictures ([DESIGN-history-new-members.md](DESIGN-history-new-members.md), inbox #137) | no | no | no | no | no | The contract and its vectors (tools/history) first; then Android, iOS and the desktop, each running every vector. |
-| GRP-18 | Serve the group's history to a member who asks: the 130 minutes of a public group as today, and the serve of GRP-17 | part | part | no | no | no | The desktop asks and serves nothing: it keeps no mark of a first-hand row. It starts serving with GRP-17 (the contract, section 7). Android and iOS serve the 130 minutes; GRP-17 is theirs to add. |
+| GRP-17 | History for new members: the founder's setting, Visible or Hidden (Hidden unless the founder chooses, Khandaq Community always Visible); when Visible, up to 500 messages of the last 7 days from one member online, texts, voice notes up to 1 MiB and previews of pictures ([DESIGN-history-new-members.md](DESIGN-history-new-members.md), inbox #137) | yes | no | no | no | no | iOS and the desktop next, each running every vector of tools/history. Android: NewMemberHistory* (the rules run all 94 vectors), the founder's choice in the group's settings. |
+| GRP-18 | Serve the group's history to a member who asks: the 130 minutes of a public group as today, and the serve of GRP-17 | yes | part | no | no | no | The desktop asks and serves nothing: it keeps no mark of a first-hand row. It starts serving with GRP-17 (the contract, section 7). iOS serves the 130 minutes; GRP-17 is its to add. |
 | CNT-01 | Personal links and invitations | yes | yes | yes | yes | yes | iOS: first in TestFlight 143030. |
 | CNT-02 | Show a QR code of the link | yes | yes | yes | yes | yes | |
 | CNT-03 | Read a QR code: the camera, a picture | yes | yes | part | part | part | The desktop reads a picture file, the clipboard and the screen. Wave 3: the camera. |
@@ -778,3 +778,12 @@ release. Nothing is listed as tested without a run.
   the code before it; the whole unit suite. iOS and the desktop each in their own change, with the same cases. Not used
   by hand on any platform: pin three messages, tap the plate round, the cross on the earliest, Unpin in the menu, a
   deleted pin, Arabic digits in the title, and an update from 0.2.99 with one pin.
+- GRP-17 and GRP-18 on Android, the history for new members (inbox #137, 4 December): the rules of
+  docs/DESIGN-history-new-members.md run every vector of tools/history (NewMemberHistoryTest: packets, drops, the
+  setting, candidates, the serve, verdicts, the window of a session, the next request); the store of the setting, the
+  join, the serves and the previews (NewMemberHistoryStoreTest, Robolectric); where it is wired in
+  (NewMemberHistoryWiringTest); red on the code before it, and the whole unit suite. A picture counts at its most
+  (36,701 bytes) in the walk of rule 11 and its preview is made when its turn comes. Not used by hand: two phones in
+  one group, a serve of 7 days over a relay, a voice note of 1 MiB in parts, a preview opened in the viewer, the
+  founder's choice reaching a member that joins, Khandaq Community joined anew; Robolectric cannot decode a picture, so
+  the preview is not tested either.

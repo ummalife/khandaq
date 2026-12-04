@@ -424,6 +424,11 @@ final class AirFileEntry
         final boolean outgoing = m.direction == 1;
         final Views views = new Views(itemRoot);
         final AirBubbleFill fill = AirTranscript.fillOf(m, false);
+        // KHANDAQ (inbox #137): a picture a new member got as a preview says so to TalkBack (rule 31).
+        itemRoot.setTag(R.id.air_file_spoken_preview,
+                        NewMemberHistoryStore.isPreview(NewMemberHistoryStore.prefs(context), m.group_identifier,
+                                                        m.msg_id_hash)
+                        ? context.getString(R.string.air_history_preview_only) : null);
         String full;
         // "Author not confirmed" is in the meta of its bubble.
         int color = AirUi.color(context, fill.meta);
@@ -1238,6 +1243,8 @@ final class AirFileEntry
         append(sentence, e.total > 0 ? AirByteSize.text(context, e.total) : null);
         append(sentence, e.note);
         append(sentence, AirTranscript.statusWord(context, e.status));
+        final Object preview = v.root.getTag(R.id.air_file_spoken_preview);
+        append(sentence, preview instanceof String ? (String) preview : null);
         if (visible(v.caption))
         {
             append(sentence, v.caption.getText());

@@ -9542,6 +9542,8 @@ public class MainActivity extends AppCompatActivity
 
             // The group's ID is the first GROUP_ID_LENGTH bytes of the invite data.
             String group_identifier = bytes_to_hex(Arrays.copyOfRange(invite_data, 0, GROUP_ID_LENGTH));
+            // KHANDAQ (inbox #137): a group this device did not hold makes it a new member (rule 8).
+            final boolean new_member = !NewMemberHistoryClient.heldHere(group_identifier);
             // KHANDAQ (redesign, E12): joining again a group we left ends its "left" mark. The mark stayed,
             // so the next start left the group again (prune_stale_tox_groups) and the inviter's next
             // invitation came back as a card.
@@ -9550,6 +9552,7 @@ public class MainActivity extends AppCompatActivity
             HelperGroup.clear_pending_friend_assisted_join(group_identifier);
             GroupInviteAcceptPolicy.noteAccepted(group_identifier, System.currentTimeMillis());
             HelperGroup.add_group_wrapper(friend_number, new_group_num, group_identifier, 0);
+            NewMemberHistoryClient.onJoined(group_identifier, new_member);
             // KHANDAQ (29.11.2026, inbox #70): the contact whose invitation we took learns which member we are in the
             // group, so their invite list stops offering us (GroupInviteMembers, why 01). toxcore made our key in the
             // group before tox_group_invite_accept returned.
@@ -9634,6 +9637,9 @@ public class MainActivity extends AppCompatActivity
         HelperGroup.record_group_peer_on_join(group_number, temp_group_identifier, peer_id, group_peer_pubkey, peer_role);
         HelperGroup.on_group_members_changed(temp_group_identifier);
         HelperGroup.notify_group_peer_joined(group_number, peer_id);
+        // KHANDAQ (inbox #137): the founder tells a member that joins its setting; a new member's attempt asks.
+        NewMemberHistorySetting.onPeerJoined(group_number, peer_id);
+        NewMemberHistoryClient.onPeersChanged(group_number);
         update_group_in_friendlist(temp_group_identifier);
         update_group_in_groupmessagelist(temp_group_identifier, true);
         // KHANDAQ (0.2.56): history queued to this member just before it came back may be lost; it is
@@ -9678,6 +9684,8 @@ public class MainActivity extends AppCompatActivity
         // KHANDAQ (0.2.56): toxcore drops what was still queued to this peer (NgcHistoryServeLedger).
         NgcHistoryServeLedger.onPeerExited(temp_group_identifier, exit_peer_pubkey, System.currentTimeMillis(),
                                            SystemClock.uptimeMillis());
+        // KHANDAQ (inbox #137): a new member's attempt goes on without a member that left.
+        NewMemberHistoryClient.onPeerLeft(group_number, exit_peer_pubkey);
         // KHANDAQ (QA live, F11): toxcore sends the same QUIT when a member leaves and when its app closes. The
         // member that leaves sends a leave notice first; without one, the exit is an app that closed.
         final boolean said_it_was_leaving = HelperGroup.take_group_leave_notice(temp_group_identifier,
@@ -9754,6 +9762,8 @@ public class MainActivity extends AppCompatActivity
         final String group_identifier = tox_group_by_groupnum__wrapper(group_number);
 
         set_group_active(group_identifier);
+        // KHANDAQ (inbox #137): connected now, a new member's attempt may ask.
+        NewMemberHistoryClient.onPeersChanged(group_number);
         // KHANDAQ (testers' ideas, 0.2.67): in the four languages, as the lines of other members joining are.
         add_system_message_to_group_chat(group_identifier, HelperGroup.group_joined_line());
         update_savedata_file_wrapper();
@@ -9974,6 +9984,13 @@ public class MainActivity extends AppCompatActivity
             return;
         }
 
+        // KHANDAQ (inbox #137): the founder's setting History for new members, said to the whole group (02 66).
+        if (NewMemberHistory.is(data, length, NewMemberHistory.PKT_SETTING))
+        {
+            NewMemberHistorySetting.onPacket(group_number, peer_id, data, length);
+            return;
+        }
+
         // check for muted or kicked peers
         if (is_group_muted_or_kicked_peer(group_number, peer_id))
         {
@@ -10188,6 +10205,14 @@ public class MainActivity extends AppCompatActivity
             return;
         }
         // check for muted or kicked peers
+
+        // KHANDAQ (inbox #137): the history for new members, 02 60 to 02 66 (docs/DESIGN-history-new-members.md),
+        // before the size check below: a preview (02 62) is up to 37,077 bytes.
+        if (NewMemberHistory.isOurs(data, length))
+        {
+            NewMemberHistoryClient.route(group_number, peer_id, data, length);
+            return;
+        }
 
         if (routeNgcChunkedFileTransferPacket(group_number, peer_id, data, length))
         {

@@ -415,6 +415,8 @@ signals:
     void groupFileSendCancelled(const ToxFile& file);
     /** KHANDAQ (task 14): Send again on a group file of ours that failed (FileTransferWidget). */
     void groupFileSentAgain(const ToxFile& file);
+    /** KHANDAQ (inbox #106, task 14): a file of a member wanted or stopped (FileTransferWidget). */
+    void groupFileWanted(const ToxFile& file, bool wanted);
     /**
      * KHANDAQ (0.2.58): a click, not a drag, on the name over someone else's message or file in a
      * group. globalPos is under the name, at its start edge: where the member's menu opens.

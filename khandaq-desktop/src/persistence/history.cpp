@@ -1509,6 +1509,27 @@ bool History::hasReceivedFile(const ChatId& chatId, const ToxPk& author, const Q
     return found;
 }
 
+ToxPk History::receivedFileSender(const ChatId& chatId, const QByteArray& fileId)
+{
+    if (historyAccessBlocked() || fileId.isEmpty()) {
+        return ToxPk();
+    }
+    QVector<QByteArray> boundParams{fileId};
+    QString queryString = QStringLiteral("SELECT authors.public_key FROM file_transfers "
+                                         "JOIN history ON history.id = file_transfers.id "
+                                         "JOIN aliases ON aliases.id = file_transfers.sender_alias "
+                                         "JOIN authors ON authors.id = aliases.owner "
+                                         "WHERE file_transfers.file_restart_id = ? "
+                                         "AND file_transfers.direction = %1 AND history.chat_id = ")
+                              .arg(static_cast<int>(ToxFile::RECEIVING));
+    addChatIdSubQuery(queryString, boundParams, chatId);
+    queryString += QStringLiteral(" ORDER BY file_transfers.id DESC LIMIT 1;");
+    QByteArray key;
+    db->execNow({queryString, boundParams,
+                 [&key](const QVector<QVariant>& row) { key = row.at(0).toByteArray(); }});
+    return key.size() == ToxPk::size ? ToxPk(key) : ToxPk();
+}
+
 void History::eraseFileEntry(const ChatId& chatId, const QByteArray& fileId, const ToxPk& author)
 {
     if (historyAccessBlocked()) {

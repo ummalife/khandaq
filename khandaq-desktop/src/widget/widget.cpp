@@ -1216,6 +1216,24 @@ void Widget::onCoreChanged(Core& core_)
                     }
                 });
             });
+    // KHANDAQ (inbox #106, task 14, MED-17): a file of a member follows the choice of Download
+    // attachments, as a person's does: one it does not take by itself waits for a tap, its size on
+    // its entry, and nothing of it is kept until then.
+    pushGroupFileRule();
+    connect(&settings, &Settings::autoSaveEnabledChanged, this, [this] { pushGroupFileRule(); });
+    connect(&settings, &Settings::autoAcceptMaxSizeChanged, this, [this] { pushGroupFileRule(); });
+    connect(core, &Core::groupFileWaitsTap, this,
+            [this](int groupnumber, const ToxPk& sender, const QString& fileName, qint64 fileSize,
+                   const QByteArray& fileId) {
+                // Its entry made already waits, or moves; one the history keeps is shown already,
+                // and a tap fetches it there.
+                if (waitingGroupFiles.contains(fileId) || groupFileArrivals.contains(fileId)
+                    || groupFileShownBefore(groupnumber, sender, fileId)) {
+                    return;
+                }
+                startGroupFileEntry(groupnumber, sender, fileName, fileSize, fileId, false, false,
+                                    true);
+            });
     connect(core, &Core::groupFileArrivalProgress, this,
             [this](const QByteArray& fileId, qint64 bytesReceived) {
                 groupFiles->then([=]() { onGroupFileArrivalProgress(fileId, bytesReceived); });
@@ -4577,7 +4595,9 @@ void Widget::onGroupFileReceived(int groupnumber, const ToxPk& sender, const QSt
     // (savesFileAtOnce).
     const bool fromSelf = sender == core->getSelfPublicKey()
                           || sender == core->getGroupSelfPublicKey(groupnumber);
-    if (!Air::Community::savesFileAtOnce(groupId.getByteArray(), fromSelf, wasSynced)) {
+    // KHANDAQ (inbox #106, task 14): one the person asked for by a tap is written at once.
+    const bool asked = wantedGroupFiles.remove(fileId);
+    if (!asked && !Air::Community::savesFileAtOnce(groupId.getByteArray(), fromSelf, wasSynced)) {
         if (heldGroupFiles.known(groupId.getByteArray(), fileId)) {
             qDebug() << "onGroupFileReceived: a file of Khandaq Community came again under the id"
                      << "of an earlier one; dropped";
@@ -4594,6 +4614,8 @@ void Widget::onGroupFileReceived(int groupnumber, const ToxPk& sender, const QSt
         entry.resumeFileId = fileId;
         entry.relayed = wasSynced;
         entry.status = ToxFile::INITIALIZING;
+        // KHANDAQ (inbox #106, task 14): here, so its entry says Show (FileTransferWidget::facts).
+        entry.held = true;
         updateGroupFileInChatLog(groupId, sender, entry);
         keepRelayed();
         stopHeldGroupFiles(
@@ -4626,7 +4648,9 @@ void Widget::onGroupFileReceived(int groupnumber, const ToxPk& sender, const QSt
     static QHash<GroupId, quint64> groupAutoSavedBytes;
     static QSet<GroupId> groupAutoSaveWarned;
     quint64& savedForGroup = groupAutoSavedBytes[groupId];
-    if (savedForGroup + static_cast<quint64>(fileData.size()) > kGroupAutoSaveSessionCap) {
+    // KHANDAQ (inbox #106, task 14): the ceiling is of what comes by itself: a tap is no unattended
+    // write.
+    if (!asked && savedForGroup + static_cast<quint64>(fileData.size()) > kGroupAutoSaveSessionCap) {
         if (!groupAutoSaveWarned.contains(groupId)) {
             groupAutoSaveWarned.insert(groupId);
             qWarning() << "onGroupFileReceived: group auto-save cap reached for" << g->getName()
@@ -5008,7 +5032,7 @@ void Widget::onGroupFileArrivalStarted(int groupnumber, const ToxPk& sender,
 
 void Widget::startGroupFileEntry(int groupnumber, const ToxPk& sender, const QString& fileName,
                                  qint64 fileSize, const QByteArray& fileId, bool whole,
-                                 bool relayed)
+                                 bool relayed, bool waitsTap)
 {
     const GroupId& groupId = groupList->id2Key(groupnumber);
     // No entry for a file whose sender toxcore cannot name yet, nor one of a member whose
@@ -5040,10 +5064,15 @@ void Widget::startGroupFileEntry(int groupnumber, const ToxPk& sender, const QSt
     file.status = ToxFile::INITIALIZING;
     updateGroupFileInChatLog(groupId, sender, file);
     file.continued = false;
-    file.status = ToxFile::TRANSMITTING;
-    file.progress.addSample(whole ? file.progress.getFileSize() : 0, QTime::currentTime());
-    updateGroupFileInChatLog(groupId, sender, file);
-    groupFileArrivals.insert(fileId, GroupFileArrival{groupId, sender, file});
+    if (waitsTap) {
+        // KHANDAQ (inbox #106, task 14): it waits for Accept, its size on its entry.
+        waitingGroupFiles.insert(fileId, GroupFileArrival{groupId, sender, file});
+    } else {
+        file.status = ToxFile::TRANSMITTING;
+        file.progress.addSample(whole ? file.progress.getFileSize() : 0, QTime::currentTime());
+        updateGroupFileInChatLog(groupId, sender, file);
+        groupFileArrivals.insert(fileId, GroupFileArrival{groupId, sender, file});
+    }
     // KHANDAQ (0.2.57, review): once the entry of a relayed file is made, the local store marks
     // it, so a Report on it names nobody in a later launch too (GroupChatForm::prepareReport),
     // one that ends as not come included.
@@ -5078,6 +5107,97 @@ void Widget::onGroupFileArrivalProgress(const QByteArray& fileId, qint64 bytesRe
 void Widget::onGroupFileArrivalFailed(const QByteArray& fileId)
 {
     stopGroupFileArrival(fileId);
+}
+
+void Widget::pushGroupFileRule()
+{
+    const qint64 limit = static_cast<qint64>(settings.getMaxAutoAcceptSize());
+    core->setGroupFileRule(Air::attachmentMode(settings.getAutoSaveEnabled(), limit), limit);
+}
+
+void Widget::onGroupFileWanted(const GroupId& groupId, const ToxFile& entry, bool wanted)
+{
+    const QByteArray fileId = entry.resumeFileId;
+    Group* const g = groupList->findGroup(groupId);
+    if (g == nullptr || fileId.isEmpty() || entry.direction != ToxFile::RECEIVING) {
+        return;
+    }
+    const int groupnumber = static_cast<int>(g->getId());
+    // A file of Khandaq Community here already shows, as Show does.
+    Air::Community::HeldFiles::File held;
+    if (wanted && heldGroupFiles.find(groupId.getByteArray(), fileId, held)) {
+        groupFiles->then([=]() { saveHeldGroupFile(groupId, held.entry); });
+        return;
+    }
+    // Its entry in this run, which waits or moves; otherwise the one the history keeps.
+    const auto waiting = waitingGroupFiles.constFind(fileId);
+    const auto moving = groupFileArrivals.constFind(fileId);
+    const bool current = waiting != waitingGroupFiles.constEnd() || moving != groupFileArrivals.constEnd();
+    const GroupFileArrival now = waiting != waitingGroupFiles.constEnd() ? waiting.value()
+                                 : moving != groupFileArrivals.constEnd() ? moving.value()
+                                                                          : GroupFileArrival();
+    ToxPk sender = now.sender;
+    if (sender.isEmpty()) {
+        const auto chatLog = groupChatLogs.constFind(groupId);
+        if (chatLog != groupChatLogs.constEnd()) {
+            sender = std::static_pointer_cast<ChatHistory>(chatLog.value())->receivedFileSender(fileId);
+        }
+    }
+    if (sender.isEmpty()) {
+        qWarning() << "onGroupFileWanted: who sent the file is not known";
+        return;
+    }
+    // The entry it goes on in: the one in this run keeps its number; one that ended takes a new
+    // one and comes back (ToxFile::continued).
+    ToxFile file = current ? now.file : entry;
+    file.held = false;
+    if (!wanted) {
+        core->stopGroupFile(groupnumber, fileId);
+        waitingGroupFiles.remove(fileId);
+        groupFileArrivals.remove(fileId);
+        wantedGroupFiles.remove(fileId);
+        if (!current) {
+            return;
+        }
+        // The history keeps it as not come; the entry offers Download again.
+        file.status = ToxFile::CANCELED;
+        updateGroupFileInChatLog(groupId, sender, file);
+        return;
+    }
+    const qint64 size = static_cast<qint64>(entry.progress.getFileSize());
+    const Core::GroupFileFetch fetch =
+        core->fetchGroupFile(groupnumber, sender, fileId, entry.fileName, size);
+    if (!fetch.started) {
+        // KHANDAQ (task 14, docs/LARGE-FILES.md section 7): without room, over the group's chat.
+        if (fetch.neededBytes > 0) {
+            const QSharedPointer<GroupChatForm> form = groupChatForms.value(groupId);
+            AirToast::post(form ? static_cast<QWidget*>(form.data()) : static_cast<QWidget*>(this),
+                           AirStrings::fileNoSpaceText(entry.fileName, fetch.neededBytes,
+                                                       fetch.freeBytes, Translator::locale()));
+        }
+        return;
+    }
+    waitingGroupFiles.remove(fileId);
+    stoppedGroupFileArrivals.remove(fileId);
+    wantedGroupFiles.insert(fileId);
+    if (moving != groupFileArrivals.constEnd()) {
+        return;
+    }
+    if (!current) {
+        file = ToxFile(nextReceivedGroupFileNumber(), static_cast<uint32_t>(groupnumber),
+                       entry.fileName, QString(), static_cast<uint64_t>(size), ToxFile::RECEIVING);
+        file.resumeFileId = fileId;
+        file.relayed = entry.relayed;
+        file.continued = true;
+        file.status = ToxFile::INITIALIZING;
+        updateGroupFileInChatLog(groupId, sender, file);
+        file.continued = false;
+    }
+    file.status = ToxFile::TRANSMITTING;
+    file.progress = ToxFileProgress(static_cast<uint64_t>(size));
+    file.progress.addSample(0, QTime::currentTime());
+    updateGroupFileInChatLog(groupId, sender, file);
+    groupFileArrivals.insert(fileId, GroupFileArrival{groupId, sender, file});
 }
 
 /**
@@ -5426,6 +5546,7 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId)
             });
     connect(form, &GroupChatForm::groupFileSendCancelled, this, &Widget::cancelGroupFileSend);
     connect(form, &GroupChatForm::groupFileSentAgain, this, &Widget::sendGroupFileAgain);
+    connect(form, &GroupChatForm::groupFileWanted, this, &Widget::onGroupFileWanted);
     // KHANDAQ (26.11.2026): a member to contacts, and our private messages in the feed.
     connect(form, &GroupChatForm::contactOfferRequested, this,
             [this, form](const GroupId& offerGroup, const ToxPk& member) {

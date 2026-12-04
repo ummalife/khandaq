@@ -320,6 +320,9 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
     connect(chatWidget, &ChatWidget::groupFileSendCancelled, this, [this](const ToxFile& file) {
         emit groupFileSendCancelled(group->getPersistentId(), file);
     });
+    connect(chatWidget, &ChatWidget::groupFileWanted, this, [this](const ToxFile& file, bool wanted) {
+        emit groupFileWanted(group->getPersistentId(), file, wanted);
+    });
     connect(chatWidget, &ChatWidget::groupFileSentAgain, this, [this](const ToxFile& file) {
         emit groupFileSentAgain(group->getPersistentId(), file);
     });

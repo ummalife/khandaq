@@ -2654,6 +2654,11 @@
         <translation>Их Khandaq принимает файлы до %1.</translation>
     </message>
     <message>
+        <source>Download again</source>
+        <comment>file entry: ask the sender of a file that stopped, or was declined or cancelled here, for it again</comment>
+        <translation>Скачать снова</translation>
+    </message>
+    <message>
         <source>A file of %1 did not come in: the limit is %2</source>
         <comment>toast when a file the person offered was refused for its size: %1 its size, %2 the limit; sizes such as 2 GB</comment>
         <translation>Файл размером %1 не принят: предел %2</translation>

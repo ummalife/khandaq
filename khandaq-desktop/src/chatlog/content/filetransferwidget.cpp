@@ -872,7 +872,8 @@ QString cellGlyphName(const Air::FileEntryState& state)
         return QStringLiteral("eye");
     }
     if (state.actions.contains(Air::FileAction::Accept)
-        || state.actions.contains(Air::FileAction::Resume)) {
+        || state.actions.contains(Air::FileAction::Resume)
+        || state.actions.contains(Air::FileAction::DownloadAgain)) {
         return QStringLiteral("chevron-down");
     }
     if (state.actions.contains(Air::FileAction::SendAgain)) {
@@ -1061,8 +1062,9 @@ void FileTransferWidget::setCell(const QSize& size_)
     // A tap does what the file waits for, or opens the album on it once it is here.
     preview->onClick = [this] {
         const QVector<Air::FileAction> actions = offeredActions();
-        for (const Air::FileAction wanted : {Air::FileAction::Show, Air::FileAction::Accept,
-                                             Air::FileAction::SendAgain, Air::FileAction::Resume}) {
+        for (const Air::FileAction wanted :
+             {Air::FileAction::Show, Air::FileAction::Accept, Air::FileAction::SendAgain,
+              Air::FileAction::DownloadAgain, Air::FileAction::Resume}) {
             if (actions.contains(wanted)) {
                 act(wanted);
                 return;
@@ -1093,7 +1095,8 @@ const ToxFile& FileTransferWidget::file() const
 
 bool FileTransferWidget::asksWhereToSave() const
 {
-    return offeredActions().contains(Air::FileAction::Accept) && !facts().held
+    // A group file goes where the files of its group go.
+    return offeredActions().contains(Air::FileAction::Accept) && !group
            && !Air::isVoiceNote(fileInfo.fileName);
 }
 
@@ -1311,10 +1314,11 @@ Air::FileFacts FileTransferWidget::facts() const
                           && (group ? fileInfo.status == ToxFile::BROKEN : personOnline);
     result.waitsConnection = fileInfo.connectionLost;
     result.cancelledThere = fileInfo.cancelledThere;
-    // KHANDAQ (0.2.57): a group file that is not on this computer yet came and waits for Accept;
-    // every other group file is written as it comes, its path known from the start.
+    // KHANDAQ (0.2.57): a group file that is not on this computer yet came and waits for Show.
+    // KHANDAQ (inbox #106, task 14): the window says so (ToxFile::held); any other of a member that
+    // waits does so for a tap that fetches it.
     result.held = group && result.incoming && fileInfo.status == ToxFile::INITIALIZING
-                  && fileInfo.filePath.isEmpty();
+                  && fileInfo.held;
     result.network = network;
     return result;
 }
@@ -1413,9 +1417,8 @@ void FileTransferWidget::refresh()
         // KHANDAQ (0.2.91): the length of the note comes from its header with the read of the file.
         const qint64 lengthMs = diskPath == fileInfo.filePath ? voiceLengthMs : -1;
         // A note of a person that waits for Accept: Listen fetches it (acceptVoiceNote). So does
-        // a note of a group that holds it.
-        const bool fetchable = now.incoming && (!now.group || now.held)
-                               && fileInfo.status == ToxFile::INITIALIZING;
+        // a note of a group that holds it, or waits for a tap (inbox #106, task 14).
+        const bool fetchable = now.incoming && fileInfo.status == ToxFile::INITIALIZING;
         voice->setNote(fileInfo.filePath, lengthMs, now.here, sizeText(), fetchable);
         if (playWhenHere && now.here) {
             playWhenHere = false;
@@ -1497,6 +1500,12 @@ void FileTransferWidget::act(Air::FileAction action)
         accept();
         return;
     case Air::FileAction::Decline:
+        // KHANDAQ (inbox #106, task 14): a group file is no transfer of CoreFile: the window stops
+        // it, and nothing is said to the group.
+        if (group) {
+            emit groupFileWanted(fileInfo, false);
+            return;
+        }
         coreFile.rejectFileRecvRequest(fileInfo.friendId, fileInfo.fileNum);
         return;
     case Air::FileAction::Pause:
@@ -1509,6 +1518,9 @@ void FileTransferWidget::act(Air::FileAction action)
             // number of the group): the main window stops ours (Core::cancelGroupFileSend).
             if (!incoming) {
                 emit groupFileSendCancelled(fileInfo);
+            } else {
+                // KHANDAQ (inbox #106, task 14): one of a member stops here alone.
+                emit groupFileWanted(fileInfo, false);
             }
             return;
         }
@@ -1531,6 +1543,12 @@ void FileTransferWidget::act(Air::FileAction action)
         // KHANDAQ (inbox #106): it is here, held in memory (accept writes it, the group's way).
         accept();
         return;
+    case Air::FileAction::DownloadAgain:
+        // KHANDAQ (inbox #106, task 14): its sender is asked for it again, in this entry.
+        if (group) {
+            emit groupFileWanted(fileInfo, true);
+        }
+        return;
     }
 }
 
@@ -1540,6 +1558,12 @@ void FileTransferWidget::accept()
         // KHANDAQ (0.2.57): the file is here already, in memory; the app writes it where the
         // files of its group go.
         emit heldFileAccepted(fileInfo);
+        return;
+    }
+    if (group) {
+        // KHANDAQ (inbox #106, task 14): a file of a member that waits for a tap: the window asks
+        // its sender for it, and it goes where the files of its group go.
+        emit groupFileWanted(fileInfo, true);
         return;
     }
     if (Air::isVoiceNote(fileInfo.fileName)) {
@@ -1554,6 +1578,11 @@ void FileTransferWidget::acceptVoiceNote(bool play)
     if (facts().held) {
         playWhenHere = play;
         emit heldFileAccepted(fileInfo);
+        return;
+    }
+    if (group) {
+        playWhenHere = play;
+        emit groupFileWanted(fileInfo, true);
         return;
     }
     // KHANDAQ (QA live 2026-11-14): a voice note is listened to, not kept as a file. It had to be

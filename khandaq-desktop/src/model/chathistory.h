@@ -160,6 +160,11 @@ public:
      */
     bool keepsReceivedFile(const ToxPk& sender, const QByteArray& fileId) const;
     /**
+     * KHANDAQ (inbox #106, task 14): who sent the file of this group with this Tox file id, as the
+     * history keeps it (History::receivedFileSender); empty between two people and without it.
+     */
+    ToxPk receivedFileSender(const QByteArray& fileId) const;
+    /**
      * KHANDAQ (28.11.2026): the reply a file of sender was sent as (packet 191 or 0x45, SPEC 28.11
      * item 2): their entry of that file shows it as a quote, and the entry store keeps it. One
      * whose entry is not shown yet waits for it a while (Air::FileReplyWaits); an entry of ours,

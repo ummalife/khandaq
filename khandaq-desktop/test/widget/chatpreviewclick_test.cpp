@@ -292,6 +292,8 @@ void TestChatPreviewClick::receive(uint32_t number, const QString& fileName, con
     const qint64 size = path.isEmpty() ? 64000 : QFileInfo(path).size();
     ToxFile file(number, 0, fileName, path, static_cast<uint64_t>(size), ToxFile::RECEIVING);
     file.resumeFileId = fileId;
+    // In a group, one not written yet is here and held (inbox #106).
+    file.held = path.isEmpty();
     log->onFileUpdated(person, file);
     if (!path.isEmpty()) {
         file.status = ToxFile::FINISHED;

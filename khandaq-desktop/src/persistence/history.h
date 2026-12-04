@@ -395,6 +395,11 @@ public:
      */
     bool hasReceivedFile(const ChatId& chatId, const ToxPk& author, const QByteArray& fileId);
     /**
+     * KHANDAQ (inbox #106, task 14): who sent the file of a group with this Tox file id, by its
+     * latest entry here; an empty key when none is kept.
+     */
+    ToxPk receivedFileSender(const ChatId& chatId, const QByteArray& fileId);
+    /**
      * Erases the name and the place of a file its sender deleted (stage 3, item 10): the
      * conversation leaves a file without either out. A transfer that ends later keeps them erased.
      *

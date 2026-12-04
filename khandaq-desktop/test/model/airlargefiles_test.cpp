@@ -116,6 +116,7 @@ private slots:
     void longSend();
     void groupFilesStayAtTheV1CapWhileV2SendingIsOff();
     void aCancelAtOnceOfALargeFileIsTheirLimit();
+    void aComputerTakesByItselfWhatItsChoiceAllows();
 };
 
 void TestAirLargeFiles::constantsAreThoseOfTheVectors()
@@ -392,6 +393,46 @@ void TestAirLargeFiles::aCancelAtOnceOfALargeFileIsTheirLimit()
     QVERIFY(!cancelledByTheirLimit(large, false, 0, -1, offered));
     // A clock that went back.
     QVERIFY(!cancelledByTheirLimit(large, false, 0, offered, offered - 1));
+}
+
+/**
+ * Section 2, "Automatic download": the cases of a computer, a person's file and a group file alike
+ * (KHANDAQ inbox #106: the desktop wrote every group file as it came). The phone's are Android's
+ * and iOS's.
+ */
+void TestAirLargeFiles::aComputerTakesByItselfWhatItsChoiceAllows()
+{
+    int computer = 0;
+    for (const QJsonValue& row : cases(QStringLiteral("autoDownload"))) {
+        const QJsonObject c = row.toObject();
+        if (c.value(QStringLiteral("device")).toString() != QLatin1String("computer")) {
+            continue;
+        }
+        ++computer;
+        const QString choice = c.value(QStringLiteral("choice")).toString();
+        const Air::AttachmentMode mode = choice == QLatin1String("never")
+                                             ? Air::AttachmentMode::Never
+                                             : choice == QLatin1String("small")
+                                                   ? Air::AttachmentMode::Small
+                                                   : Air::AttachmentMode::Always;
+        const AutoDownload got = computerAutoDownload(
+            mode, numberIn(c, QStringLiteral("limit")), numberIn(c, QStringLiteral("size")),
+            c.value(QStringLiteral("voice")).toBool(), c.value(QStringLiteral("community")).toBool());
+        const QString expect = c.value(QStringLiteral("expect")).toString();
+        const QString said = got == AutoDownload::Auto  ? QStringLiteral("auto")
+                             : got == AutoDownload::Tap ? QStringLiteral("tap")
+                                                        : QStringLiteral("refuse");
+        QVERIFY2(said == expect, QJsonDocument(c).toJson(QJsonDocument::Compact).constData());
+    }
+    QVERIFY(computer >= 7);
+    // Empty and over the cap are refused at the offer; a voice note over 4 MiB is a file.
+    QCOMPARE(computerAutoDownload(Air::AttachmentMode::Always, 0, 0, false, false),
+             AutoDownload::Refuse);
+    QCOMPARE(computerAutoDownload(Air::AttachmentMode::Always, 0, capBytes + 1, false, false),
+             AutoDownload::Refuse);
+    QCOMPARE(computerAutoDownload(Air::AttachmentMode::Never, 0, voiceAutoBytes + 1, true, false),
+             AutoDownload::Tap);
+    QCOMPARE(voiceAutoBytes, Air::voiceNoteByItselfBytes);
 }
 
 QTEST_GUILESS_MAIN(TestAirLargeFiles)

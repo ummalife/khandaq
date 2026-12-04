@@ -354,10 +354,19 @@ FileEntryState fileEntryState(const FileFacts& facts)
                 state.actions = facts.voiceNote
                                     ? QVector<FileAction>{FileAction::Decline}
                                     : QVector<FileAction>{FileAction::Accept, FileAction::Decline};
-            } else if (facts.held && !facts.voiceNote) {
+            } else if (facts.held) {
                 // Here already, in memory: there is nothing to decline from the sender, and
-                // nothing to accept either (inbox #106): the tap shows it.
-                state.actions = {FileAction::Show};
+                // nothing to accept either (inbox #106): the tap shows it. A voice note's Listen
+                // shows it.
+                if (!facts.voiceNote) {
+                    state.actions = {FileAction::Show};
+                }
+            } else {
+                // KHANDAQ (inbox #106, task 14): a file of a member that waits for a tap, as the
+                // downloads rule has it; a voice note's Listen takes it, as of a person.
+                state.actions = facts.voiceNote
+                                    ? QVector<FileAction>{FileAction::Decline}
+                                    : QVector<FileAction>{FileAction::Accept, FileAction::Decline};
             }
         } else {
             state.note = facts.group ? FileNote::None : FileNote::WaitsAccept;
@@ -376,9 +385,9 @@ FileEntryState fileEntryState(const FileFacts& facts)
         }
         if (controls) {
             state.actions = {FileAction::Pause, FileAction::Cancel};
-        } else if (!facts.incoming) {
+        } else {
             // KHANDAQ (inbox #106, PARITY MED-12): ours into a group stops on Cancel, as on the
-            // phones; nobody pauses a group file.
+            // phones, and one of a member stops here (task 14); nobody pauses a group file.
             state.actions = {FileAction::Cancel};
         }
         break;
@@ -415,6 +424,10 @@ FileEntryState fileEntryState(const FileFacts& facts)
             state.note = facts.cancelledThere && facts.status == ToxFile::CANCELED
                              ? FileNote::CancelledThere
                              : FileNote::DownloadStopped;
+            // KHANDAQ (inbox #106, task 14): a group file is asked for again from its sender.
+            if (facts.group) {
+                state.actions = {FileAction::DownloadAgain};
+            }
         } else {
             state.note = FileNote::NotSent;
             if (facts.canSendAgain) {

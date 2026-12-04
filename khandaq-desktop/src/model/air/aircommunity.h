@@ -196,6 +196,8 @@ public:
      * none is held.
      */
     bool find(uint32_t number, File& file) const;
+    /** KHANDAQ (inbox #106): the same by the group and the id of the file in its packets. */
+    bool find(const QByteArray& groupChatId, const QByteArray& fileId, File& file) const;
     /** Takes out the file of the entry with this number, once written; false when none is held. */
     bool take(uint32_t number, File& file);
     /** The group is gone: its files go with it, and a join again starts over (known). */

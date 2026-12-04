@@ -139,6 +139,8 @@ signals:
     void groupFileSendCancelled(const ToxFile& file);
     /** As FileTransferWidget::groupFileSentAgain, from a cell. */
     void groupFileSentAgain(const ToxFile& file);
+    /** As FileTransferWidget::groupFileWanted, from a cell. */
+    void groupFileWanted(const ToxFile& file, bool wanted);
 
 protected:
     void paintEvent(QPaintEvent* event) override;

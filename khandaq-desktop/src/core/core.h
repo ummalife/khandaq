@@ -45,6 +45,7 @@
 #include "src/model/air/airgroupsettings.h"
 #include "src/model/air/airhistorysync.h"
 #include "src/model/air/airinvitemembers.h"
+#include "src/model/air/airpreferences.h"
 #include "src/model/air/airownsent.h"
 #include "src/model/status.h"
 #include <tox/tox.h>
@@ -102,6 +103,16 @@ public:
         INVALID_SAVE,
         FAILED_TO_START,
         ERROR_ALLOC
+    };
+
+    /** KHANDAQ (inbox #106, task 14): what came of fetchGroupFile. */
+    struct GroupFileFetch
+    {
+        /** It comes, or came on already. */
+        bool started = false;
+        /** Without room for it: what it needs and what is free (-1: not known). */
+        qint64 neededBytes = 0;
+        qint64 freeBytes = -1;
     };
 
     static ToxCorePtr makeToxCore(const QByteArray& savedata, const ICoreSettings& settings,
@@ -534,6 +545,34 @@ public slots:
      */
     void dropGroupFileArrival(int groupnumber, const QByteArray& fileId);
     /**
+     * KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 2): the choice of Download
+     * attachments, which a file of a member of a group follows as a person's does
+     * (Air::LargeFiles::computerAutoDownload): one it does not take by itself makes no assembly at
+     * its BEGIN, and waits for a tap (groupFileWaitsTap). Khandaq Community's still come, and the
+     * window holds them (Air::Community::HeldFiles).
+     */
+    void setGroupFileRule(Air::AttachmentMode mode, qint64 limitBytes);
+    /**
+     * KHANDAQ (inbox #106, task 14): whether a file of a member of the group with that number comes
+     * by itself at its BEGIN (setGroupFileRule), with room for it; Khandaq Community's do.
+     */
+    bool groupFileComesByItself(uint32_t groupId, const QString& fileName, qint64 fileSize) const;
+    /**
+     * KHANDAQ (inbox #106, task 14): a tap on Accept or Download again of a file of a member: its
+     * assembly is made from what its entry knows, and its sender asked for it, the whole of it while
+     * nothing of it is here (packet 0x14 of 44 bytes, which every client answers); then it comes as
+     * a file whose BEGIN came. Its sender serves it while it keeps it. Not started for a file over
+     * the v1 cap, one with no room, or one whose sender toxcore does not know.
+     */
+    GroupFileFetch fetchGroupFile(int groupnumber, const ToxPk& sender, const QByteArray& fileId,
+                                  const QString& fileName, qint64 fileSize);
+    /**
+     * KHANDAQ (inbox #106, task 14): Decline or Cancel on a file of a member: what came of it goes
+     * with its scratch file, none of it is asked for, and its BEGIN and chunks are dropped in this
+     * run until fetchGroupFile; nothing is sent to the group.
+     */
+    void stopGroupFile(int groupnumber, const QByteArray& fileId);
+    /**
      * KHANDAQ (inbox #13, 27.11): sets the topic, which the group goes by (getGroupTitle):
      * groupTitleChanged under our name in the group once toxcore took it, groupTitleChangeFailed
      * when it refused.
@@ -807,6 +846,13 @@ signals:
      */
     void groupFileArrivalStarted(int groupnumber, const ToxPk& sender, const QString& fileName,
                                  qint64 fileSize, const QByteArray& fileId);
+    /**
+     * KHANDAQ (inbox #106, task 14): the BEGIN of a file of a member came that the downloads rule
+     * does not take by itself (setGroupFileRule): nothing of it is kept, and its entry waits for a
+     * tap (fetchGroupFile). Each BEGIN of it says so again.
+     */
+    void groupFileWaitsTap(int groupnumber, const ToxPk& sender, const QString& fileName,
+                           qint64 fileSize, const QByteArray& fileId);
     /** How many bytes of the file came so far, a few times a second. */
     void groupFileArrivalProgress(const QByteArray& fileId, qint64 bytesReceived);
     /** The file did not come: its chunks stopped, and asking for them did not bring them. */
@@ -1221,6 +1267,10 @@ private:
     Air::ResendBudget groupFileResendBudget;
     // 0.2.57: when the files that come were last looked at (checkGroupFileArrivals).
     qint64 groupFileArrivalsCheckedMs = 0;
+    // KHANDAQ (inbox #106, task 14): the choice of Download attachments (setGroupFileRule), the
+    // default of a new installation until the window says it. Under coreLoopLock.
+    Air::AttachmentMode groupFileMode = Air::AttachmentMode::Small;
+    qint64 groupFileLimitBytes = Air::smallAttachmentDefault;
     // 0.2.57: whether the last packet of the pace was a resend, so that the two take turns.
     bool groupFileResendWent = false;
     // 0.2.60: the requests for files we do not hold, while the history says whether they are ours

@@ -150,7 +150,7 @@ Vectors: `autoDownload` (the phone limit and the voice note size are in `constan
 |---|---|---|
 | Android | the rule, for a person's file and a group file (MED-17) | none |
 | iOS | the rule for a person's file; under Wi-Fi only no voice note comes off Wi-Fi; a group file comes whatever the choice, Khandaq Community's waits for Accept | a group file follows the choice and the limit, held as a file of Khandaq Community is; a voice note comes on any network |
-| Desktop | the rule for a person's file; a group file is saved as it comes whatever the choice, Khandaq Community's waits for Accept | a group file follows the choice and the limit |
+| Desktop | the rule for a person's file and a group file (inbox #106); Khandaq Community's comes and is held until Show | Khandaq Community's is fetched on the tap, as on Android |
 
 ## 3. Groups: the v2 offer
 
@@ -283,7 +283,10 @@ The transfer is offered again with its id.
 - Both sides can cancel every kind of transfer, including an incoming group file.
 - The part is deleted, and nothing is sent to say so (as MED-12).
 
-**Retry** keeps the same id and what is there. It never makes a new message.
+**Retry** keeps the same id and what is there. It never makes a new message. In a group, Download again on a file
+of a member that stopped, was declined or was cancelled asks its sender with REQUEST: the 44 bytes of the whole file,
+a count of 0, while nothing of it is here (every client answers them with the BEGIN and every chunk, to that member
+alone), then the chunks still missing; it comes while its sender keeps the file (inbox #106).
 
 **Background.**
 - Android holds a partial wake lock while the bytes of a file move, to a person or in a group, in or out. Each chunk

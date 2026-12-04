@@ -19,6 +19,8 @@
 
 #include "airgroupfilerepair.h"
 
+#include <QtEndian>
+
 #include <algorithm>
 
 namespace Air {
@@ -98,6 +100,22 @@ QVector<int> missing(const QVector<bool>& received)
         }
     }
     return chunks;
+}
+
+QByteArray tail(const QVector<bool>& received)
+{
+    const QVector<int> chunks = missing(received);
+    if (chunks.isEmpty()) {
+        return QByteArray();
+    }
+    const bool whole = !received.contains(true);
+    QByteArray out(4 + (whole ? 0 : 4 * chunks.size()), '\0');
+    uchar* const p = reinterpret_cast<uchar*>(out.data());
+    qToBigEndian(static_cast<quint32>(whole ? 0 : chunks.size()), p);
+    for (int i = 0; !whole && i < chunks.size(); ++i) {
+        qToBigEndian(static_cast<quint32>(chunks.at(i)), p + 4 + 4 * i);
+    }
+    return out;
 }
 } // namespace FileRequest
 

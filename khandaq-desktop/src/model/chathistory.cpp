@@ -1214,6 +1214,14 @@ bool ChatHistory::keepsReceivedFile(const ToxPk& sender, const QByteArray& fileI
            && history->hasReceivedFile(chat.getPersistentId(), sender, fileId);
 }
 
+ToxPk ChatHistory::receivedFileSender(const QByteArray& fileId) const
+{
+    if (friendChat || !canUseHistory() || fileId.isEmpty()) {
+        return ToxPk();
+    }
+    return history->receivedFileSender(chat.getPersistentId(), fileId);
+}
+
 bool ChatHistory::holdsGroupText(const ToxPk& author, const QByteArray& wireId,
                                  qint64 sinceMs) const
 {

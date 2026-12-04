@@ -20,6 +20,7 @@
 #pragma once
 
 #include "src/core/khandaqlimits.h"
+#include "src/model/air/airpreferences.h"
 
 #include <QByteArray>
 #include <QString>
@@ -210,6 +211,27 @@ constexpr qint64 theirLimitCancelMs = 10000;
  */
 bool cancelledByTheirLimit(qint64 sizeBytes, bool accepted, qint64 positionBytes, qint64 offeredAtMs,
                            qint64 nowMs);
+
+/** Section 2: whether a file of theirs comes by itself, waits for a tap, or is refused at its offer. */
+enum class AutoDownload
+{
+    Auto,
+    Tap,
+    /** Empty, or over the cap. */
+    Refuse,
+};
+
+/** The most a voice note weighs and still comes by itself under every choice: 4 MiB. */
+constexpr qint64 voiceAutoBytes = 4LL * 1024 * 1024;
+
+/**
+ * Section 2, "Automatic download", on a computer, for a person's file and a group file alike
+ * (vectors autoDownload, device "computer"): Never takes voice notes alone, Small up to limitBytes
+ * (at most the cap), Always up to the cap; a voice note (by its name, voiceNote) of up to 4 MiB
+ * comes under every choice; Khandaq Community's waits for a tap. A file of exactly the limit comes.
+ */
+AutoDownload computerAutoDownload(AttachmentMode mode, qint64 limitBytes, qint64 sizeBytes,
+                                  bool voiceNote, bool community);
 
 /** Whether a send to a group whose largest file is largestBytes asks first (section 3). */
 bool longSendAsks(qint64 largestBytes);

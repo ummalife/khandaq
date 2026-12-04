@@ -134,6 +134,11 @@ signals:
      */
     void groupFileSentAgain(const GroupId& groupId, const ToxFile& file);
     /**
+     * KHANDAQ (inbox #106, task 14): Accept or Download again (wanted), or Decline or Cancel, on a
+     * file of a member: the window fetches or stops it.
+     */
+    void groupFileWanted(const GroupId& groupId, const ToxFile& file, bool wanted);
+    /**
      * KHANDAQ (26.11.2026): "Add to contacts" on a member who is not a contact: the main window
      * offers them our ID over the group.
      */

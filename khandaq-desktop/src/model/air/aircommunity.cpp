@@ -179,6 +179,18 @@ bool HeldFiles::find(uint32_t number, File& file) const
     return false;
 }
 
+bool HeldFiles::find(const QByteArray& groupChatId, const QByteArray& fileId, File& file) const
+{
+    for (const File& held : files) {
+        if (!fileId.isEmpty() && held.groupChatId == groupChatId
+            && held.entry.resumeFileId == fileId) {
+            file = held;
+            return true;
+        }
+    }
+    return false;
+}
+
 bool HeldFiles::take(uint32_t number, File& file)
 {
     for (int i = 0; i < files.size(); ++i) {

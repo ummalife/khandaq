@@ -324,6 +324,11 @@ enum KQFont {
         return UIFontMetrics(forTextStyle: spec.style).scaledValue(for: spec.lineHeight)
     }
 
+    /// The text style whose scale a role follows with the system's text size.
+    static func textStyle(_ role: KQFontRole) -> UIFontTextStyle {
+        return spec(role).style
+    }
+
     /// The same font with tabular figures, for times, counters and sizes that must not jump.
     static func tabular(_ font: UIFont) -> UIFont {
         let settings: [[UIFontDescriptor.FeatureKey: Int]] = [[
@@ -468,4 +473,102 @@ enum KQTypeScaleTokens {
     static let rowPhone: (height: CGFloat, lines: [(points: CGFloat, line: CGFloat)]) = (68, [(points: 16, line: 22), (points: 14, line: 18)])
     /// The row phone-compact: row-phone-compact and its lines (body, label).
     static let rowPhoneCompact: (height: CGFloat, lines: [(points: CGFloat, line: CGFloat)]) = (56, [(points: 16, line: 22), (points: 14, line: 18)])
+}
+
+/// What a client asks for (tokens.json "use-role", design/DESIGN.md "Type uses"): a role of the phone at a
+/// weight, and the size setting that scales it, the message size or the interface size. The rules are
+/// KQTypeScale.font. The large emoji take the emoji size, not a role.
+enum KQTypeUse: CaseIterable {
+    case messageText
+    case composer
+    case authorName
+    case quoteName
+    case quoteText
+    case forwardLine
+    case messageMeta
+    case serviceLine
+    case chatTitle
+    case conversationHeader
+    case listSecondary
+    case presence
+    case screenTitle
+    case sectionHead
+    case button
+    case menuItem
+    case settingsTitle
+    case settingsExplanation
+    case inAppBand
+
+    var role: KQFontRole {
+        switch self {
+        case .messageText: return .body
+        case .composer: return .body
+        case .authorName: return .label
+        case .quoteName: return .caption
+        case .quoteText: return .caption
+        case .forwardLine: return .caption
+        case .messageMeta: return .caption
+        case .serviceLine: return .caption
+        case .chatTitle: return .body
+        case .conversationHeader: return .heading
+        case .listSecondary: return .label
+        case .presence: return .caption
+        case .screenTitle: return .display
+        case .sectionHead: return .heading
+        case .button: return .label
+        case .menuItem: return .body
+        case .settingsTitle: return .body
+        case .settingsExplanation: return .label
+        case .inAppBand: return .label
+        }
+    }
+
+    var weight: Int {
+        switch self {
+        case .messageText: return 400
+        case .composer: return 400
+        case .authorName: return 600
+        case .quoteName: return 600
+        case .quoteText: return 400
+        case .forwardLine: return 400
+        case .messageMeta: return 400
+        case .serviceLine: return 500
+        case .chatTitle: return 600
+        case .conversationHeader: return 600
+        case .listSecondary: return 400
+        case .presence: return 400
+        case .screenTitle: return 600
+        case .sectionHead: return 600
+        case .button: return 500
+        case .menuItem: return 400
+        case .settingsTitle: return 400
+        case .settingsExplanation: return 400
+        case .inAppBand: return 500
+        }
+    }
+
+    /// True for the message size, false for the interface size.
+    var scalesWithMessage: Bool {
+        switch self {
+        case .messageText: return true
+        case .composer: return true
+        case .authorName: return true
+        case .quoteName: return true
+        case .quoteText: return true
+        case .forwardLine: return true
+        case .messageMeta: return true
+        case .serviceLine: return false
+        case .chatTitle: return false
+        case .conversationHeader: return false
+        case .listSecondary: return false
+        case .presence: return false
+        case .screenTitle: return false
+        case .sectionHead: return false
+        case .button: return false
+        case .menuItem: return false
+        case .settingsTitle: return false
+        case .settingsExplanation: return false
+        case .inAppBand: return false
+        }
+    }
 }

@@ -234,4 +234,53 @@ final class KQTypeScaleTests: XCTestCase {
             XCTAssertEqual(KQTypeScale.heavier(try XCTUnwrap(item["weight"] as? Int)), item["heavier"] as? Int)
         }
     }
+
+    func testEveryUseIsThatOfTheContract() throws {
+        let tokens = try AppearanceCascadeTests.json("design/system/tokens.json")
+        let uses = try XCTUnwrap(tokens["use-role"] as? [String: Any])
+        var named = 0
+        for (name, value) in uses where !name.hasPrefix("$") {
+            var spec = try XCTUnwrap(value as? [String: Any])
+            guard spec["role"] != nil else { continue } // the large emoji take the emoji size
+            for (key, phone) in (spec["phone"] as? [String: Any]) ?? [:] {
+                spec[key] = phone
+            }
+            let parts = name.split(separator: "-").map(String.init)
+            let swift = parts[0] + parts.dropFirst().map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined()
+            let use = try XCTUnwrap(KQTypeUse.allCases.first { "\($0)" == swift }, name)
+            XCTAssertEqual("\(use.role)", spec["role"] as? String, name)
+            XCTAssertEqual(use.weight, spec["weight"] as? Int, name)
+            XCTAssertEqual(use.scalesWithMessage, (spec["scales"] as? String) == "message", name)
+            named += 1
+        }
+        XCTAssertEqual(named, KQTypeUse.allCases.count)
+    }
+
+    func testAUseTakesTheSizeOfItsSetting() {
+        let usual = UITraitCollection(preferredContentSizeCategory: .large)
+        let xl = AppearanceText(messageSize: 1.25, heavier: false, spacing: .normal)
+        let meta = KQTypeScale.font(.messageMeta, text: xl, traits: usual)
+        // The caption's text style scales a little even at the usual size (caption1 is 12, our caption 12.5).
+        let caption = KQFont.unscaled(.caption).pointSize
+        let usualCaption = UIFontMetrics(forTextStyle: KQFont.textStyle(.caption))
+            .scaledValue(for: caption, compatibleWith: usual) / caption
+        XCTAssertEqual(meta.pointSize, caption * 1.25 * usualCaption, accuracy: 0.001)
+        XCTAssertEqual(meta.fontName, KQFont.unscaled(.caption, weight: 400).fontName)
+        // The interface keeps its size whatever the message size.
+        XCTAssertEqual(KQTypeScale.font(.settingsTitle, text: xl, traits: usual).pointSize, KQFont.unscaled(.body).pointSize)
+        XCTAssertEqual(KQTypeScale.font(.settingsTitle, text: xl, interfaceSize: 1.25, traits: usual).pointSize,
+                       KQFont.unscaled(.body).pointSize * 1.25, accuracy: 0.0001)
+        // Heavier takes the message's uses one step up, not the interface's.
+        let heavier = AppearanceText(messageSize: 1, heavier: true, spacing: .normal)
+        XCTAssertEqual(KQTypeScale.font(.messageMeta, text: heavier, traits: usual).fontName,
+                       KQFont.unscaled(.caption, weight: 500).fontName)
+        XCTAssertEqual(KQTypeScale.font(.button, text: heavier, traits: usual).fontName,
+                       KQFont.unscaled(.label, weight: 500).fontName)
+        // The system's text size scales a use by its role's text style, as KQFont.font does at M.
+        let larger = UITraitCollection(preferredContentSizeCategory: .extraExtraLarge)
+        let system = UIFontMetrics(forTextStyle: KQFont.textStyle(.caption))
+            .scaledValue(for: KQFont.unscaled(.caption).pointSize, compatibleWith: larger)
+        XCTAssertEqual(KQTypeScale.font(.messageMeta, text: AppearanceText(), traits: larger).pointSize, system,
+                       accuracy: 0.001)
+    }
 }

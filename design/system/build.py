@@ -660,6 +660,11 @@ def ios_swift(tokens, faces):
         "        return UIFontMetrics(forTextStyle: spec.style).scaledValue(for: spec.lineHeight)",
         "    }",
         "",
+        "    /// The text style whose scale a role follows with the system's text size.",
+        "    static func textStyle(_ role: KQFontRole) -> UIFontTextStyle {",
+        "        return spec(role).style",
+        "    }",
+        "",
         "    /// The same font with tabular figures, for times, counters and sizes that must not jump.",
         "    static func tabular(_ font: UIFont) -> UIFont {",
         "        let settings: [[UIFontDescriptor.FeatureKey: Int]] = [[",
@@ -810,6 +815,24 @@ def ios_swift(tokens, faces):
         out.append(f"    static let {swift}: (height: CGFloat, lines: [(points: CGFloat, line: CGFloat)]) = "
                    f"({number(tokens['size'][row['height']])}, [{lines}])")
     out += ["}", ""]
+    # What a client asks for (use-role): the phone's role and weight of each use with a role, and its size setting.
+    uses = [(use, {**spec, **spec.get("phone", {})}) for use, spec in tokens["use-role"].items()
+            if not use.startswith("$") and "role" in spec]
+    out += [
+        "/// What a client asks for (tokens.json \"use-role\", design/DESIGN.md \"Type uses\"): a role of the phone at a",
+        "/// weight, and the size setting that scales it, the message size or the interface size. The rules are",
+        "/// KQTypeScale.font. The large emoji take the emoji size, not a role.",
+        "enum KQTypeUse: CaseIterable {",
+    ]
+    out += [f"    case {camel(use)}" for use, _ in uses]
+    out += ["", "    var role: KQFontRole {", "        switch self {"]
+    out += [f"        case .{camel(use)}: return .{camel(spec['role'])}" for use, spec in uses]
+    out += ["        }", "    }", "", "    var weight: Int {", "        switch self {"]
+    out += [f"        case .{camel(use)}: return {spec['weight']}" for use, spec in uses]
+    out += ["        }", "    }", "", "    /// True for the message size, false for the interface size.",
+            "    var scalesWithMessage: Bool {", "        switch self {"]
+    out += [f"        case .{camel(use)}: return {'true' if spec['scales'] == 'message' else 'false'}" for use, spec in uses]
+    out += ["        }", "    }", "}", ""]
     return "\n".join(out)
 
 

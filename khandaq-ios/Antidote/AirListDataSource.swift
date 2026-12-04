@@ -157,7 +157,28 @@ final class AirListDataSource: NSObject {
         }
     }
 
+    /// KHANDAQ (04.12.2026): whether the managers the list holds weakly are still there. A logout or a switch of profile
+    /// lets them go while the list may stay a moment longer; a notification heard then read one that was gone.
+    var managersAreThere: Bool {
+        return submanagerChats != nil && submanagerGroups != nil && submanagerObjects != nil && submanagerFriends != nil
+    }
+
+    /// True while the list may act on what it hears; once its managers went it stops listening for good, and false.
+    private func mayHear() -> Bool {
+        guard managersAreThere else {
+            observers.forEach { NotificationCenter.default.removeObserver($0) }
+            observers.removeAll()
+            presenceTimer?.invalidate()
+            presenceTimer = nil
+            return false
+        }
+        return true
+    }
+
     func refreshGroupPeers() {
+        guard managersAreThere else {
+            return
+        }
         for index in 0..<chats.count {
             let chat = chats[index]
             if chat.isGroup {
@@ -275,8 +296,9 @@ private extension AirListDataSource {
         })
 
         let center = NotificationCenter.default
+        // KHANDAQ (04.12.2026): every notification first asks whether the managers are still there (mayHear).
         observers.append(center.addObserver(forName: .octGroupConnectionStatusChange, object: nil, queue: .main) { [weak self] notification in
-            guard let self = self else {
+            guard let self = self, self.mayHear() else {
                 return
             }
             if let chatId = notification.userInfo?[kOCTGroupConnectionStatusChangeChatUniqueIdentifierKey] as? String,
@@ -286,19 +308,28 @@ private extension AirListDataSource {
             self.setNeedsRebuild()
         })
         observers.append(center.addObserver(forName: .octGroupPeersUpdated, object: nil, queue: .main) { [weak self] _ in
-            self?.setNeedsRebuild()
+            guard let self = self, self.mayHear() else {
+                return
+            }
+            self.setNeedsRebuild()
         })
         observers.append(center.addObserver(forName: .airGroupInvitesDidChange, object: nil, queue: .main) { [weak self] _ in
-            self?.setNeedsRebuild()
+            guard let self = self, self.mayHear() else {
+                return
+            }
+            self.setNeedsRebuild()
         })
         // KHANDAQ (UX-1, NET-01): our own node went off or came back: presence goes from the rows, or comes back at once.
         observers.append(center.addObserver(forName: AirSelfNetwork.didChange, object: nil, queue: .main) { [weak self] _ in
-            self?.setNeedsRebuild()
+            guard let self = self, self.mayHear() else {
+                return
+            }
+            self.setNeedsRebuild()
         })
 
         // "3 min ago" has to age, and group peers only report when asked.
         presenceTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
-            guard let self = self, self.tableView.window != nil else {
+            guard let self = self, self.tableView.window != nil, self.mayHear() else {
                 return
             }
             self.refreshGroupPeers()
@@ -336,6 +367,10 @@ private extension AirListDataSource {
     }
 
     func rebuild(animated: Bool, force: Bool = false) {
+        // The rows read the managers (a group's online members): none once they went.
+        guard managersAreThere else {
+            return
+        }
         if hasLoaded && !force && shouldHoldUpdates {
             pendingRebuild = true
             return

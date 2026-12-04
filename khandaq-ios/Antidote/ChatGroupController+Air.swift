@@ -85,29 +85,45 @@ extension ChatGroupController {
     func startAirGroup() {
         let center = NotificationCenter.default
         let chatId = chat.uniqueIdentifier
+        // KHANDAQ (04.12.2026): every notification first asks whether the managers are still there (mayHear).
         groupAirObservers.append(center.addObserver(forName: .octGroupPeersUpdated, object: nil, queue: .main) { [weak self] note in
+            guard let self = self, self.mayHear() else {
+                return
+            }
             if let id = note.userInfo?[kOCTGroupPeersUpdatedChatUniqueIdentifierKey] as? String, id != chatId {
                 return
             }
-            self?.refreshGroupAir(animated: true)
+            self.refreshGroupAir(animated: true)
         })
         groupAirObservers.append(center.addObserver(forName: .UIContentSizeCategoryDidChange, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self, self.mayHear() else {
+                return
+            }
             // The time column and the fonts of the entries follow the text size.
-            self?.tableView?.reloadData()
-            self?.updateGroupTitleWidth()
+            self.tableView?.reloadData()
+            self.updateGroupTitleWidth()
         })
         groupAirObservers.append(center.addObserver(forName: AirSelfNetwork.didChange, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self, self.mayHear() else {
+                return
+            }
             // Our own node went off or came back (E4): the hint under the field says which, and so do our files that wait
             // on this device for it (UX-1, NET-01).
-            self?.refreshGroupAir(animated: true)
-            self?.reloadVisibleFilesWaitingHere()
+            self.refreshGroupAir(animated: true)
+            self.reloadVisibleFilesWaitingHere()
         })
         groupAirObservers.append(center.addObserver(forName: AirNetworkNotice.didChange, object: nil, queue: .main) { [weak self] _ in
-            self?.networkBand.follow(AirNetworkNotice.shared, animated: true)
+            guard let self = self, self.mayHear() else {
+                return
+            }
+            self.networkBand.follow(AirNetworkNotice.shared, animated: true)
         })
         // KHANDAQ (inbox #81): a contact changed their photo, or came or went: the tiles of the members known as them follow.
         groupMemberPhotos.watchContacts(in: submanagerObjects) { [weak self] in
-            self?.refreshGroupAir(animated: false)
+            guard let self = self, self.mayHear() else {
+                return
+            }
+            self.refreshGroupAir(animated: false)
         }
         installGroupTitleItem()
         networkBand.follow(AirNetworkNotice.shared, animated: false)

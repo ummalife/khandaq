@@ -361,6 +361,8 @@ private slots:
     void aServeSendsTheNewestRowsOfTheWindowIn8MibOldestFirst();
     void theVerdictOfAMemberAsked();
     void aRowAgainstAnOpenSession();
+    void aDebugBuildWithTheQaVariableTakesOnlyTheServe();
+    void onlyADebugBuildTakesTheQaVariable();
     void whatTheNewMemberAsksAfterAServe();
     void aVoiceNoteIsTakenInOrderAndChecked();
 };
@@ -613,6 +615,48 @@ void TestAirNewMemberHistory::aRowAgainstAnOpenSession()
     }
     QCOMPARE(ran, cases.size());
     QCOMPARE(ran, acceptCases);
+}
+
+/**
+ * KHANDAQ (05.12.2026, QA): a Debug build run with KHANDAQ_QA_NO_RECENT_SYNC drops a history row
+ * that no open serve takes (and Core asks nobody for 01 01), so a live check sees only what a serve
+ * brought; without it such a row is left to today's window, as ever. A Release build ignores the
+ * variable (onlyADebugBuildTakesTheQaVariable). This test is built the way its build is (NDEBUG),
+ * as the app is.
+ */
+void TestAirNewMemberHistory::aDebugBuildWithTheQaVariableTakesOnlyTheServe()
+{
+#ifdef NDEBUG
+    constexpr bool debugBuild = false;
+#else
+    constexpr bool debugBuild = true;
+#endif
+    const QByteArray kept = qgetenv(NewMemberHistory::qaNoRecentSyncVariable);
+    qputenv(NewMemberHistory::qaNoRecentSyncVariable, QByteArrayLiteral("1"));
+    QCOMPARE(NewMemberHistory::qaSkipsRecentSyncHere(), debugBuild);
+    QCOMPARE(NewMemberHistory::acceptOfNoServeHere(),
+             debugBuild ? NewMemberHistory::acceptDrop : NewMemberHistory::acceptToday);
+
+    // Without it, a row of no serve is left to today's window.
+    qunsetenv(NewMemberHistory::qaNoRecentSyncVariable);
+    QVERIFY(!NewMemberHistory::qaSkipsRecentSyncHere());
+    QCOMPARE(NewMemberHistory::acceptOfNoServeHere(), NewMemberHistory::acceptToday);
+    if (!kept.isNull()) {
+        qputenv(NewMemberHistory::qaNoRecentSyncVariable, kept);
+    }
+}
+
+/** KHANDAQ (05.12.2026, QA): the variable counts in a Debug build only, and only when set. */
+void TestAirNewMemberHistory::onlyADebugBuildTakesTheQaVariable()
+{
+    QVERIFY(NewMemberHistory::qaSkipsRecentSync(true, QByteArrayLiteral("1")));
+    QVERIFY(NewMemberHistory::qaSkipsRecentSync(true, QByteArrayLiteral("yes")));
+    QVERIFY(!NewMemberHistory::qaSkipsRecentSync(true, QByteArray()));
+    QVERIFY(!NewMemberHistory::qaSkipsRecentSync(true, QByteArrayLiteral("0")));
+    // A Release build, whatever the environment says.
+    QVERIFY(!NewMemberHistory::qaSkipsRecentSync(false, QByteArrayLiteral("1")));
+    QVERIFY(!NewMemberHistory::qaSkipsRecentSync(false, QByteArrayLiteral("yes")));
+    QVERIFY(!NewMemberHistory::qaSkipsRecentSync(false, QByteArray()));
 }
 
 void TestAirNewMemberHistory::whatTheNewMemberAsksAfterAServe()

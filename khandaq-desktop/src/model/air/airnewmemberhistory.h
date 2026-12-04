@@ -355,6 +355,34 @@ int verdict(const ServerState& state);
 int accept(bool sessionOpen, bool fromServer, qint64 since, qint64 nowSeconds, qint64 ts);
 
 /**
+ * KHANDAQ (05.12.2026, QA): the environment variable that leaves a new member of a Debug build with
+ * a serve as the only source of the history: set (to anything but empty or "0"), that run asks
+ * nobody for the history of the last 130 minutes (01 01, Core::requestGroupHistory) and drops every
+ * text (01 02) and file (01 03) of the history that no open serve took (acceptOfNoServeHere), so a
+ * live check sees only what a serve brought.
+ */
+constexpr char qaNoRecentSyncVariable[] = "KHANDAQ_QA_NO_RECENT_SYNC";
+
+/**
+ * Whether a build of this kind leaves the history to the serve for this value of
+ * qaNoRecentSyncVariable: only a Debug build (debugBuild) with a value set. A Release build never
+ * does, whatever the environment says.
+ */
+bool qaSkipsRecentSync(bool debugBuild, const QByteArray& value);
+
+/**
+ * qaSkipsRecentSync for this build (a Debug build is one without NDEBUG) and the environment of
+ * this process.
+ */
+bool qaSkipsRecentSyncHere();
+
+/**
+ * What a history row that no open serve takes is given in this run (accept said acceptToday, or
+ * no serve is open): acceptToday, as ever, or acceptDrop when qaSkipsRecentSyncHere says so.
+ */
+int acceptOfNoServeHere();
+
+/**
  * What the new member asks the next candidate after a serve (rule 19); ok is false when the
  * attempt is done. status is statusComplete, statusStopped or statusCut.
  */

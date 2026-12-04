@@ -4720,6 +4720,12 @@ void Core::requestGroupHistory(uint32_t groupId, const ToxPk& peerPk)
         || getGroupSelfRole(group) == TOX_GROUP_ROLE_OBSERVER) {
         return;
     }
+    // KHANDAQ (05.12.2026, QA): a Debug run whose history is left to the serve asks nobody.
+    if (Air::NewMemberHistory::qaSkipsRecentSyncHere()) {
+        qDebug() << "Group" << groupId << "history not asked:"
+                 << Air::NewMemberHistory::qaNoRecentSyncVariable << "is set in this Debug build";
+        return;
+    }
     Tox_Err_Group_Peer_Query queryError;
     const uint32_t peerId =
         tox_group_peer_by_public_key(tox.get(), groupId, peerPk.getData(), &queryError);
@@ -5019,16 +5025,30 @@ int Core::historySessionAccepts(uint32_t groupId, const ToxPk& relayer, qint64 t
 {
     QMutexLocker ml{&coreLoopLock};
 
+    // KHANDAQ (05.12.2026, QA): a row no open serve takes, dropped in a Debug run whose history is
+    // left to the serve.
+    const auto ofNoServe = [groupId] {
+        const int accepts = Air::NewMemberHistory::acceptOfNoServeHere();
+        if (accepts == Air::NewMemberHistory::acceptDrop) {
+            qDebug() << "Group" << groupId << "dropped a history row of no serve:"
+                     << Air::NewMemberHistory::qaNoRecentSyncVariable
+                     << "is set in this Debug build";
+        }
+        return accepts;
+    };
     if (historySessions.isEmpty()) {
-        return Air::NewMemberHistory::acceptToday;
+        return ofNoServe();
     }
     const auto open = historySessions.constFind(groupChatId(tox.get(), groupId));
     if (open == historySessions.constEnd()) {
-        return Air::NewMemberHistory::acceptToday;
+        return ofNoServe();
     }
     const int accepts = Air::NewMemberHistory::accept(
         true, !relayer.isEmpty() && relayer == open->server, open->since,
         QDateTime::currentSecsSinceEpoch(), time);
+    if (accepts == Air::NewMemberHistory::acceptToday) {
+        return ofNoServe();
+    }
     // The session's own bounds (rule 30): a row past them is dropped.
     if (accepts == Air::NewMemberHistory::acceptSession
         && (open->rows >= Air::NewMemberHistory::mostRows

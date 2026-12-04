@@ -57,6 +57,7 @@
 #include <QtTest/QtTest>
 
 #include <memory>
+#include <utility>
 
 namespace {
 class QuietMessages : public IMessageBoxManager
@@ -189,6 +190,7 @@ private slots:
     void helpOpensTheQuestionsAndTheReport();
     void theLicencesAreLicensesInEveryLanguage();
     void theTextSettingsAreChosenOverTheirPreview();
+    void theFacePerScriptIsChosenUnderAppearance();
     void textPreviewShots();
 
 private:
@@ -670,6 +672,44 @@ void TestAirSettingsPage::theTextSettingsAreChosenOverTheirPreview()
 }
 
 /**
+ * KHANDAQ (task 16, stage 4): Font per script holds Latin and Cyrillic (Plex or System) and Arabic
+ * (Plex, Naskh or System); each choice is the profile's at once, and Default puts them back.
+ */
+void TestAirSettingsPage::theFacePerScriptIsChosenUnderAppearance()
+{
+    QWidget* const appearance = pane(QStringLiteral("appearance"));
+    QVERIFY(appearance);
+    const QStringList shown = wordsIn(QStringLiteral("appearance"));
+    for (const QString& title : {QStringLiteral("Font per script"),
+                                 QStringLiteral("Latin and Cyrillic"), QStringLiteral("Arabic")}) {
+        QVERIFY2(shown.contains(title), qPrintable(title));
+    }
+    AirSegment* latin = nullptr;
+    AirSegment* arabic = nullptr;
+    for (AirSegment* const segment : appearance->findChildren<AirSegment*>()) {
+        if (segment->accessibleName() == QStringLiteral("Latin and Cyrillic")) {
+            latin = segment;
+        } else if (segment->accessibleName() == QStringLiteral("Arabic")) {
+            arabic = segment;
+        }
+    }
+    QVERIFY(latin && arabic);
+    QCOMPARE(latin->current(), 0);
+    QCOMPARE(arabic->current(), 0);
+    latin->choice(1)->click();
+    arabic->choice(1)->click();
+    QCOMPARE(settings->getMessageText().latin, QStringLiteral("system"));
+    QCOMPARE(settings->getMessageText().arabic, QStringLiteral("naskh"));
+    arabic->choice(2)->click();
+    QCOMPARE(settings->getMessageText().arabic, QStringLiteral("system"));
+    page->findChild<QAbstractButton*>(QStringLiteral("settingsTextDefault"))->click();
+    QCOMPARE(settings->getMessageText().latin, QStringLiteral("plex"));
+    QCOMPARE(settings->getMessageText().arabic, QStringLiteral("plex"));
+    QCOMPARE(latin->current(), 0);
+    QCOMPARE(arabic->current(), 0);
+}
+
+/**
  * KHANDAQ (task 16, stage 4): the preview at M and at the largest size, Heavier and Relaxed, light
  * and dark, drawn offscreen into the folder KHANDAQ_TEXT_SHOTS names.
  */
@@ -688,13 +728,20 @@ void TestAirSettingsPage::textPreviewShots()
     largest.messageSize = 2.0;
     largest.heavier = true;
     largest.spacing = Air::TypeScale::Spacing::Relaxed;
-    for (const bool large : {false, true}) {
-        settings->setMessageText(large ? largest : AppearanceDocument::Text());
+    AppearanceDocument::Text faces;
+    faces.latin = QStringLiteral("system");
+    faces.arabic = QStringLiteral("naskh");
+    const std::pair<QString, AppearanceDocument::Text> shots[] = {
+        {QStringLiteral("m"), AppearanceDocument::Text()},
+        {QStringLiteral("largest"), largest},
+        {QStringLiteral("system-naskh"), faces}};
+    for (const auto& shot : shots) {
+        settings->setMessageText(shot.second);
         AirTextPreview preview(*settings);
         preview.resize(520, preview.sizeHint().height());
         preview.show();
         QCoreApplication::processEvents();
-        const QString name = large ? QStringLiteral("largest") : QStringLiteral("m");
+        const QString& name = shot.first;
         const QString path = QDir(folder).filePath(QStringLiteral("text-%1.png").arg(name));
         QVERIFY2(preview.grab().save(path), qPrintable(path));
     }

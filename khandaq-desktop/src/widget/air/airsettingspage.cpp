@@ -1294,6 +1294,29 @@ void AirSettingsPage::buildTextSettings(Page& page)
         settings.setMessageText(AppearanceDocument::Text());
         refresh();
     });
+    // KHANDAQ (task 16, stage 4): the face per script of people's words; our own words stay Plex.
+    QVBoxLayout* const faces =
+        group(page, words(Text::SettingsFontPerScript), QStringLiteral("faces"));
+    const QStringList latinFaces{QStringLiteral("plex"), QStringLiteral("system")};
+    const QStringList arabicFaces{QStringLiteral("plex"), QStringLiteral("naskh"),
+                                  QStringLiteral("system")};
+    segmentRow(
+        faces, words(Text::SettingsFontLatin),
+        {words(Text::SettingsFontPlex), words(Text::SettingsFontSystem)},
+        [this, latinFaces] { return latinFaces.indexOf(settings.getMessageText().latin); },
+        [change, latinFaces](int index) {
+            change([&](AppearanceDocument::Text& chosen) { chosen.latin = latinFaces.at(index); });
+        });
+    segmentRow(
+        faces, words(Text::SettingsFontArabic),
+        {words(Text::SettingsFontPlex), words(Text::SettingsFontNaskh),
+         words(Text::SettingsFontSystem)},
+        [this, arabicFaces] { return arabicFaces.indexOf(settings.getMessageText().arabic); },
+        [change, arabicFaces](int index) {
+            change([&](AppearanceDocument::Text& chosen) {
+                chosen.arabic = arabicFaces.at(index);
+            });
+        });
     // A choice made elsewhere (the next profile, Default) shows in the rows.
     connect(&settings, &Settings::messageTextChanged, this, &AirSettingsPage::refresh);
 }

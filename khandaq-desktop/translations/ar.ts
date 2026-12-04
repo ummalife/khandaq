@@ -3874,6 +3874,36 @@
         <translation>معاينة</translation>
     </message>
     <message>
+        <source>Font per script</source>
+        <comment>Settings, Appearance: heading of the faces of people's words, one per script</comment>
+        <translation>الخط لكل كتابة</translation>
+    </message>
+    <message>
+        <source>Latin and Cyrillic</source>
+        <comment>Settings, Appearance: the face of Latin and Cyrillic letters in messages</comment>
+        <translation>اللاتينية والسيريلية</translation>
+    </message>
+    <message>
+        <source>Arabic</source>
+        <comment>Settings, Appearance: the face of Arabic letters in messages</comment>
+        <translation>العربية</translation>
+    </message>
+    <message>
+        <source>Plex</source>
+        <comment>Settings, Appearance: font choice, IBM Plex, the app's own</comment>
+        <translation>Plex</translation>
+    </message>
+    <message>
+        <source>Naskh</source>
+        <comment>Settings, Appearance: font choice for Arabic, Noto Naskh Arabic</comment>
+        <translation>النسخ</translation>
+    </message>
+    <message>
+        <source>System</source>
+        <comment>Settings, Appearance: font choice, the font of the system</comment>
+        <translation>النظام</translation>
+    </message>
+    <message>
         <source>Interface size</source>
         <comment>Settings, Appearance: how large the whole interface is drawn, as a percentage</comment>
         <translation>حجم الواجهة</translation>

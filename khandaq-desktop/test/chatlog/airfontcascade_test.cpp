@@ -73,6 +73,12 @@ QStringList stringsOf(const QJsonValue& value)
 /** The face of the vectors a family of the machine is: text, arabic, naskh, or system for any other. */
 QString faceOf(const QString& family)
 {
+    // KHANDAQ (task 16, stage 4): ui, the interface face the tests stand in with or the system's;
+    // the family of a glyph run names it as its raw font does.
+    const QString ui = AirStyle::interfaceFamily();
+    if (family == ui || family == QRawFont::fromFont(QFont(ui)).familyName()) {
+        return QStringLiteral("ui");
+    }
     if (family.startsWith(QStringLiteral("IBM Plex Sans Arabic"))) {
         return QStringLiteral("arabic");
     }
@@ -120,6 +126,42 @@ QStringList chainOf(Qt::LayoutDirection direction, const QString& arabic = QStri
     return out;
 }
 
+/**
+ * KHANDAQ (task 16, stage 4): text laid out in font with the runs of Arabic script in families, as
+ * Text gives them (AirStyle::arabicRuns); none when families is empty.
+ */
+void layOutWithRuns(QTextLayout& layout, const QFont& font, const QStringList& families)
+{
+    layout.setFont(font);
+    QVector<QTextLayout::FormatRange> formats;
+    if (!families.isEmpty()) {
+        for (const QPair<int, int>& run : AirStyle::arabicRuns(layout.text())) {
+            QTextLayout::FormatRange range;
+            range.start = run.first;
+            range.length = run.second;
+#if QT_VERSION >= QT_VERSION_CHECK(5, 13, 0)
+            range.format.setFontFamilies(families);
+#endif
+            range.format.setFontFamily(families.first());
+            formats.append(range);
+        }
+    }
+    layout.setFormats(formats);
+    layout.beginLayout();
+    for (QTextLine line = layout.createLine(); line.isValid(); line = layout.createLine()) {
+        line.setLineWidth(1 << 20);
+    }
+    layout.endLayout();
+}
+
+/** The face of the vectors that draws the character at index of a laid out text. */
+QString faceAt(const QTextLayout& layout, int index)
+{
+    const QString& text = layout.text();
+    const QList<QGlyphRun> runs = layout.glyphRuns(index, text.at(index).isHighSurrogate() ? 2 : 1);
+    return runs.isEmpty() ? QString() : faceOf(runs.first().rawFont().familyName());
+}
+
 /** The natural line of a family alone at the size of a role. */
 qreal naturalLine(const QString& family, TextRole role)
 {
@@ -158,11 +200,15 @@ private slots:
     void theLineFollowsTheWordsAndTheDirection();
     void theRoleOfAnAuthorIsMeasuredWithTheName();
     void messageTextTakesItsSizeAndHeavierAndTheClamp();
+    void theChainsOfTheSystemsLatinAreThoseOfTheTokens();
+    void everyPieceOfTheSystemsLatinIsDrawnByItsFace();
+    void anArabicRunTakesItsChoiceWhenTheInterfaceFaceHasArabic();
 };
 
 void TestAirFontCascade::cleanup()
 {
     QGuiApplication::setLayoutDirection(Qt::LeftToRight);
+    AirStyle::setInterfaceFamily(QString());
 }
 
 void TestAirFontCascade::theVectorsAreRead()
@@ -333,6 +379,110 @@ void TestAirFontCascade::messageTextTakesItsSizeAndHeavierAndTheClamp()
     QCOMPARE(pixels(AirStyle::instance().messageFont(2.0, false)), 29);
     QCOMPARE(pixels(AirStyle::instance().messageFont(2.0, false, 2.0)), 24);
     QCOMPARE(pixels(AirStyle::instance().messageFont(1.0, false, 2.0)), 15);
+}
+
+/**
+ * KHANDAQ (task 16, stage 4): with the system's face for Latin, the chains of tokens.json
+ * cascade.latin-system: ui first in both directions, then the faces of the choice for Arabic.
+ */
+void TestAirFontCascade::theChainsOfTheSystemsLatinAreThoseOfTheTokens()
+{
+    const QJsonObject chains = readJson(KHANDAQ_DESIGN_TOKENS)
+                                   .value(QStringLiteral("cascade"))
+                                   .toObject()
+                                   .value(QStringLiteral("latin-system"))
+                                   .toObject();
+    QCOMPARE(chains.keys(), (QStringList{QStringLiteral("naskh"), QStringLiteral("plex"),
+                                         QStringLiteral("system")}));
+    for (const QString& arabic : chains.keys()) {
+        for (const Qt::LayoutDirection direction : {Qt::LeftToRight, Qt::RightToLeft}) {
+            QStringList faces;
+            for (const QString& family :
+                 AirStyle::wordFamilies(QStringLiteral("system"), arabic, direction)) {
+                faces << faceOf(family);
+            }
+            faces << QStringLiteral("system");
+            QCOMPARE(faces, stringsOf(chains.value(arabic)));
+        }
+    }
+}
+
+/**
+ * KHANDAQ (task 16, stage 4): every case of the vectors of the system's Latin comes out of a text
+ * layout in its face, the Arabic runs given the faces of their choice as Text gives them.
+ */
+void TestAirFontCascade::everyPieceOfTheSystemsLatinIsDrawnByItsFace()
+{
+    int checked = 0;
+    const QJsonArray cases = readJson(KHANDAQ_SCRIPT_RUNS)
+                                 .value(QStringLiteral("latin-system"))
+                                 .toObject()
+                                 .value(QStringLiteral("cases"))
+                                 .toArray();
+    QVERIFY(!cases.isEmpty());
+    const QString latin = QStringLiteral("system");
+    for (const QJsonValue& value : cases) {
+        const QJsonObject spec = value.toObject();
+        const QString arabic = spec.value(QStringLiteral("arabic")).toString();
+        const QString name = spec.value(QStringLiteral("name")).toString();
+        const QString text = spec.value(QStringLiteral("text")).toString();
+        QGuiApplication::setLayoutDirection(directionOf(spec.value(QStringLiteral("ui")).toString()));
+        QTextLayout layout(text);
+        layOutWithRuns(layout, AirStyle::instance().messageFont(1.0, false, 1.0, latin, arabic),
+                       AirStyle::arabicRunFamilies(latin, arabic));
+        for (const QJsonValue& pair : spec.value(QStringLiteral("expect")).toArray()) {
+            const QString piece = pair.toArray().at(0).toString();
+            const QString face = pair.toArray().at(1).toString();
+            const int start = text.indexOf(piece);
+            QVERIFY2(start >= 0, qPrintable(name + QStringLiteral(": ") + piece));
+            for (int index = start; index < start + piece.size(); ++index) {
+                if (!asserted(text.at(index)) || text.at(index).isLowSurrogate()) {
+                    continue;
+                }
+                const QString got = faceAt(layout, index);
+                const QString where = QStringLiteral("%1: U+%2 in \"%3\" is drawn by %4, the vector says %5")
+                                          .arg(name)
+                                          .arg(text.at(index).unicode(), 4, 16, QLatin1Char('0'))
+                                          .arg(piece, got, face);
+                if (face == QStringLiteral("system") && got != face) {
+                    // No face of this machine has it: the box of a missing glyph.
+                    continue;
+                }
+                QVERIFY2(got == face, qPrintable(where));
+                ++checked;
+            }
+        }
+    }
+    QGuiApplication::setLayoutDirection(Qt::LeftToRight);
+    QVERIFY2(checked > 100, qPrintable(QStringLiteral("the vectors assert %1 characters").arg(checked)));
+}
+
+/**
+ * KHANDAQ (task 16, stage 4): the interface face of a desktop may draw Arabic itself (Segoe UI,
+ * DejaVu Sans). An Arabic run still takes the face of the person's choice: Plex Sans Arabic stands
+ * in for such an interface face here, on every system, and Naskh is the choice.
+ */
+void TestAirFontCascade::anArabicRunTakesItsChoiceWhenTheInterfaceFaceHasArabic()
+{
+    AirStyle::setInterfaceFamily(QString::fromLatin1(AirTokens::arabicFamily));
+    const QString latin = QStringLiteral("system");
+    const QString arabic = QStringLiteral("naskh");
+    const QString text = QStringLiteral("Salam, السلام عليكم, ok");
+    const int letter = text.indexOf(QStringLiteral("السلام"));
+    const QFont font = AirStyle::instance().messageFont(1.0, false, 1.0, latin, arabic);
+    // The chain alone gives Arabic to the interface face, which has it.
+    QTextLayout chainOnly(text);
+    layOutWithRuns(chainOnly, font, {});
+    QCOMPARE(faceAt(chainOnly, letter), QStringLiteral("ui"));
+    // The runs give it to the choice; the Latin stays with the interface face.
+    QTextLayout withRuns(text);
+    layOutWithRuns(withRuns, font, AirStyle::arabicRunFamilies(latin, arabic));
+    for (int index = letter; index < letter + 6; ++index) {
+        QCOMPARE(faceAt(withRuns, index), QStringLiteral("naskh"));
+    }
+    QCOMPARE(faceAt(withRuns, 0), QStringLiteral("ui"));
+    QCOMPARE(faceAt(withRuns, text.indexOf(QStringLiteral("ok"))), QStringLiteral("ui"));
+    AirStyle::setInterfaceFamily(QString());
 }
 
 int main(int argc, char* argv[])

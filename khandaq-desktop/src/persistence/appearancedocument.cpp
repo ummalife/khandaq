@@ -23,6 +23,7 @@
 #include <QJsonValue>
 #include <QLatin1String>
 #include <QString>
+#include <QStringList>
 
 namespace {
 const QLatin1String formatKey{"format"};
@@ -35,6 +36,16 @@ const QLatin1String typeKey{"type"};
 const QLatin1String messageKey{"message"};
 const QLatin1String weightKey{"weight"};
 const QLatin1String spacingKey{"spacing"};
+const QLatin1String familiesKey{"families"};
+const QLatin1String latinKey{"latin"};
+const QLatin1String arabicKey{"arabic"};
+
+/** A face of `families` known here, or Plex. */
+QString faceOf(const QJsonObject& families, const QLatin1String& key, const QStringList& known)
+{
+    const QString stored = families.value(key).toString();
+    return known.contains(stored) ? stored : QStringLiteral("plex");
+}
 
 QString spacingName(AppearanceDocument::Spacing spacing)
 {
@@ -128,7 +139,8 @@ void AppearanceDocument::setDensity(Density density)
 
 bool AppearanceDocument::Text::operator==(const Text& other) const
 {
-    return messageSize == other.messageSize && heavier == other.heavier && spacing == other.spacing;
+    return messageSize == other.messageSize && heavier == other.heavier && spacing == other.spacing
+           && latin == other.latin && arabic == other.arabic;
 }
 
 bool AppearanceDocument::Text::operator!=(const Text& other) const
@@ -156,6 +168,11 @@ AppearanceDocument::Text AppearanceDocument::text() const
             text.spacing = known;
         }
     }
+    const QJsonObject families = type.value(familiesKey).toObject();
+    text.latin = faceOf(families, latinKey, {QStringLiteral("plex"), QStringLiteral("system")});
+    text.arabic = faceOf(
+        families, arabicKey,
+        {QStringLiteral("plex"), QStringLiteral("naskh"), QStringLiteral("system")});
     return text;
 }
 
@@ -173,5 +190,14 @@ void AppearanceDocument::setText(const Text& text)
     if (!type.contains(spacingKey) || now.spacing != text.spacing) {
         type.insert(spacingKey, spacingName(text.spacing));
     }
+    // The faces per script keep what else the families of a newer client hold.
+    QJsonObject families = type.value(familiesKey).toObject();
+    if (!families.contains(latinKey) || now.latin != text.latin) {
+        families.insert(latinKey, text.latin);
+    }
+    if (!families.contains(arabicKey) || now.arabic != text.arabic) {
+        families.insert(arabicKey, text.arabic);
+    }
+    type.insert(familiesKey, families);
     object.insert(typeKey, type);
 }

@@ -968,7 +968,9 @@ def appearance_tables(tokens):
                   for choice, orders in tokens["cascade"]["chains"].items() for order, chain in orders.items()]
                  + [("system", choice, "every", ", ".join(f"`{face}`" for face in chain))
                     for choice, chain in tokens["cascade"]["latin-system"].items()])
-    out += ["", "`ui` is the system's interface face (SF Pro, Roboto, the desktop's UI font): Latin, Greek and Cyrillic, no "
+    out += ["", "`ui` is the system's interface face (SF Pro, Roboto, the desktop's UI font); the reference counts Latin, "
+            "Greek and Cyrillic for it and no Arabic. An interface face that draws Arabic too (Segoe UI, DejaVu Sans) "
+            "gives the same result on the desktop by runs: a run of Arabic script takes the faces of the choice for "
             "Arabic. The choice for Latin is for people's words; our own words stay Plex."]
     return out
 

@@ -23,6 +23,7 @@
 #include "src/widget/style.h"
 
 #include <QFont>
+#include <QStringList>
 
 class QTextDocument;
 class DocumentCache;
@@ -73,6 +74,11 @@ public:
      * line the face draws by itself (Air::TypeScale::lineMultiple); 1.0, Normal, leaves it so.
      */
     void setLineSpacing(qreal multiple);
+    /**
+     * KHANDAQ (task 16, stage 4): the families the runs of Arabic script take
+     * (AirStyle::arabicRunFamilies); empty leaves them to the families of the font.
+     */
+    void setArabicFamilies(const QStringList& families);
     /**
      * KHANDAQ (01.12.2026, #102): whether a paragraph runs as the interface does: one of emoji or
      * signs, without a letter of either direction and without a figure.
@@ -200,6 +206,7 @@ private:
     bool startAligned = false;
     bool ownDirection = false;
     qreal lineSpacing = 1.0;
+    QStringList arabicFamilies;
     int emojiSide = 0;
     QFont defFont;
     TextType textType;

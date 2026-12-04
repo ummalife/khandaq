@@ -136,7 +136,8 @@ QFont ChatMessage::bodyFont(Settings& settings)
     // in the pixels the scale of the interface draws.
     const AppearanceDocument::Text text = settings.getMessageText();
     return AirStyle::instance().messageFont(text.messageSize, text.heavier,
-                                            InterfaceScale::inForce() / 100.0);
+                                            InterfaceScale::inForce() / 100.0, text.latin,
+                                            text.arabic);
 }
 
 ChatLineContent* ChatMessage::createBody(const QString& rawMessage, const QString& sender,
@@ -243,7 +244,11 @@ ChatLineContent* ChatMessage::createBody(const QString& rawMessage, const QStrin
                  type == ACTION ? QString("%1 %2").arg(sender, words) : words, textType);
     body->setDocumentMargin(0);
     // KHANDAQ (task 16, stage 4): the line spacing of the profile, on the words of the message.
-    body->setLineSpacing(Air::TypeScale::lineMultiple(settings.getMessageText().spacing));
+    const AppearanceDocument::Text chosen = settings.getMessageText();
+    body->setLineSpacing(Air::TypeScale::lineMultiple(chosen.spacing));
+    // With the system's face for Latin, Arabic takes the faces of its own choice by runs, whatever
+    // the interface face of this desktop draws (design/DESIGN.md, "Appearance").
+    body->setArabicFamilies(AirStyle::arabicRunFamilies(chosen.latin, chosen.arabic));
     // KHANDAQ (owner, 28.11.2026): each paragraph by its own direction, as on the phones: an
     // Arabic one stands at the right in an English interface, and its time goes under it, as the
     // last line has no room left at its end (ChatLine::layoutAir).

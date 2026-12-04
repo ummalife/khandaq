@@ -25,10 +25,12 @@
 #include <QByteArray>
 #include <QHash>
 #include <QString>
+#include <QStringList>
 #include <QVector>
 #include <QtGlobal>
 
 #include <deque>
+#include <functional>
 
 /**
  * KHANDAQ (task 14): the numbers of docs/LARGE-FILES.md, as tools/large-files says them in
@@ -155,6 +157,54 @@ private:
 qint64 noticeShownAtMs(qint64 textAtMs, qint64 beginAtMs);
 
 /**
+ * KHANDAQ (task 14, desktop part 2, section 3): whether a group text reads like the notice for old
+ * members in any language: a name isolated (U+2068 before U+2069) and "Khandaq", as Android reads
+ * it (LargeFileNotices.looksLikeNotice). Only such a text is held back for its BEGIN.
+ */
+bool looksLikeNotice(const QString& text);
+
+/**
+ * KHANDAQ (task 14, desktop part 2, section 3): the v2 BEGINs that named a notice, by noticeKey,
+ * and what becomes of a group text: shown, hidden as the notice of a file this member gets, or held
+ * for noticeHoldMs. The newest `remembered` of this run with their time (steady ms); those of
+ * earlier runs are asked of storedHas, and every one is given to store, so a text that history sync
+ * brings later is hidden too.
+ */
+class NoticeBook
+{
+public:
+    enum class Fate
+    {
+        Show,
+        Hide,
+        Hold,
+    };
+    static constexpr int remembered = 512;
+
+    /** A BEGIN of key came at atMs. */
+    void beginCame(const QString& key, qint64 atMs);
+    /** A live text of the sender of key, of these words, came at atMs. */
+    Fate textCame(const QString& key, const QString& text, qint64 atMs) const;
+    /** A text held, noticeHoldMs after textAtMs: hidden when its BEGIN came meanwhile. */
+    Fate release(const QString& key, qint64 textAtMs) const;
+    /** A text history sync brought: hidden when its BEGIN came at any time, else shown at once. */
+    Fate syncedTextCame(const QString& key, const QString& text) const;
+
+    std::function<bool(const QString&)> storedHas;
+    std::function<void(const QString&)> store;
+
+private:
+    /** When the BEGIN of key came: its time in this run, 0 for one of an earlier run, -1 none. */
+    qint64 beginAt(const QString& key) const;
+
+    QHash<QString, qint64> begins;
+    QStringList order;
+};
+
+/** The key of a notice: the group (its chat id), the sender's key in it, and the notice's hash. */
+QString noticeKey(const QString& groupKey, const QString& senderKey, const QByteArray& noticeHash);
+
+/**
  * The REQUESTs one receiver sends for one file: at most 24 in a window of 10 minutes that starts
  * again at each progress, a missing chunk that came.
  */
@@ -169,6 +219,12 @@ private:
     std::deque<qint64> sent;
     qint64 windowStartMs = 0;
 };
+
+/**
+ * KHANDAQ (task 14, desktop part 2): the SHA-256 of the file at path, read in pieces; empty when it
+ * cannot be read. Reads: off the main thread.
+ */
+QByteArray fileSha256(const QString& path);
 
 /** The first 8 bytes of SHA-256 over the UTF-8 bytes of the notice, exactly as it is sent. */
 QByteArray noticeHash(const QString& noticeText);

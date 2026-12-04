@@ -118,6 +118,28 @@ QString writeGroupFile(const QString& folder, const QString& fileName, const QBy
                        bool exclusive);
 
 /**
+ * KHANDAQ (task 14, desktop part 2): a file of a group that came, as the window takes it: its bytes
+ * in memory (a file of one packet, one relayed from the history), or the file the core put its chunks
+ * together in (path), which goes where the file goes and is deleted if it goes nowhere.
+ */
+struct GroupFileBytes
+{
+    QByteArray data;
+    QString path;
+    qint64 size = 0;
+};
+
+/**
+ * KHANDAQ (task 14, desktop part 2): bytes in folder under fileName, or the first free name beside
+ * it: written (writeGroupFile) or moved there (moveGroupFile). The path; empty when nothing could be
+ * put there, the file of the core then deleted. Off the main thread.
+ */
+QString putGroupFile(const QString& folder, const QString& fileName, const GroupFileBytes& bytes,
+                     bool exclusive);
+/** KHANDAQ (task 14, desktop part 2): the file of the core of bytes goes, if any. Off the main thread. */
+void dropGroupFile(const GroupFileBytes& bytes);
+
+/**
  * KHANDAQ (task 14, desktop part 2, G6): a copy of the file at source in folder under fileName, or
  * the first free name beside it (freeGroupFilePath), as Saved Messages keeps one: whole or not at
  * all, written beside its place under a name of its own and put there once complete. The path of

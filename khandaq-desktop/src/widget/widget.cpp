@@ -296,6 +296,14 @@ QString reactionWords(const Air::MessageEffect& effect, const SessionChatLog::Ef
  * KHANDAQ (0.2.91): what the chat says of it goes to facts; what its path holds is read off the
  * main thread (Air::offerPlan).
  */
+/** KHANDAQ (task 14, desktop part 2): the steady clock of the notices (NoticeBook). */
+qint64 noticeClockMs()
+{
+    return std::chrono::duration_cast<std::chrono::milliseconds>(
+               std::chrono::steady_clock::now().time_since_epoch())
+        .count();
+}
+
 void knownOffer(const ChatHistory* chatLog, const ToxFile& offer, Air::OfferFacts& facts)
 {
     ToxFile shown;
@@ -1156,6 +1164,23 @@ void Widget::onCoreChanged(Core& core_)
     connect(core, &Core::receiptRecieved, this, &Widget::onReceiptReceived);
     connect(core, &Core::groupInviteReceived, this, &Widget::onGroupInviteReceived);
     connect(core, &Core::groupMessageReceived, this, &Widget::onGroupMessageReceived);
+    // KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): the notices that v2 BEGINs
+    // named, kept with the profile for what history sync brings later.
+    noticeBook.storedHas = [this](const QString& key) {
+        return airLocal && airLocal->hasNoticeBegin(key);
+    };
+    noticeBook.store = [this](const QString& key) {
+        if (airLocal) {
+            airLocal->markNoticeBegin(key);
+        }
+    };
+    connect(core, &Core::groupFileNoticeNamed, this,
+            [this](int groupnumber, const ToxPk& sender, const QByteArray& hash) {
+                const GroupId groupId = groupList->id2Key(groupnumber);
+                noticeBook.beginCame(Air::LargeFiles::noticeKey(groupId.toString(),
+                                                                sender.toString(), hash),
+                                     noticeClockMs());
+            });
     connect(core, &Core::groupSyncedMessageReceived, this, &Widget::onGroupSyncedMessageReceived);
     connect(core, &Core::groupSyncedTextProved, this, &Widget::onGroupSyncedTextProved);
     connect(core, &Core::groupSyncedOwnTextReceived, this, &Widget::onGroupSyncedOwnTextReceived);
@@ -1245,23 +1270,21 @@ void Widget::onCoreChanged(Core& core_)
             [this](int groupnumber, const ToxPk& sender, const QString& fileName,
                    const QByteArray& fileData, const QDateTime& timestamp, bool wasSynced,
                    const QByteArray& fileId) {
-                // One that came with no BEGIN, whole in one packet or relayed from the history.
-                // One that is coming already (its BEGIN made its entry) goes on in that entry.
-                if (!groupFileArrivals.contains(fileId)) {
-                    if (groupFileShownBefore(groupnumber, sender, fileId)) {
-                        return;
-                    }
-                    startGroupFileEntry(groupnumber, sender, fileName,
-                                        static_cast<qint64>(fileData.size()), fileId, true,
-                                        wasSynced, false, timestamp);
-                }
-                const GroupId cameIn = groupList->id2Key(groupnumber);
-                groupFiles->then([=]() {
-                    if (groupList->id2Key(groupnumber) == cameIn) {
-                        onGroupFileReceived(groupnumber, sender, fileName, fileData, timestamp,
-                                            wasSynced, fileId);
-                    }
-                });
+                Air::GroupFileBytes bytes;
+                bytes.data = fileData;
+                bytes.size = fileData.size();
+                takeGroupFile(groupnumber, sender, fileName, bytes, timestamp, wasSynced, fileId);
+            });
+    // KHANDAQ (task 14, desktop part 2): one of more than one packet comes by the file the core
+    // put it together in, never read into memory.
+    connect(core, &Core::groupFileArrived, this,
+            [this](int groupnumber, const ToxPk& sender, const QString& fileName,
+                   const QString& path, qint64 fileSize, const QDateTime& timestamp,
+                   const QByteArray& fileId) {
+                Air::GroupFileBytes bytes;
+                bytes.path = path;
+                bytes.size = fileSize;
+                takeGroupFile(groupnumber, sender, fileName, bytes, timestamp, false, fileId);
             });
     connect(core, &Core::groupFileSent, this, &Widget::onGroupFileSent);
     connect(core, &Core::groupFileSendStarted, this, &Widget::onGroupFileSendStarted);
@@ -3945,6 +3968,12 @@ void Widget::onGroupJoinByIdPrompt()
     openJoinGroup();
 }
 
+QString Widget::noticeKeyOf(const GroupId& groupId, const ToxPk& author, const QString& text)
+{
+    return Air::LargeFiles::noticeKey(groupId.toString(), author.toString(),
+                                      Air::LargeFiles::noticeHash(text));
+}
+
 void Widget::onGroupMessageReceived(int groupnumber, const ToxPk& author, const QString& message,
                                     bool isAction, uint32_t messageId)
 {
@@ -3953,6 +3982,33 @@ void Widget::onGroupMessageReceived(int groupnumber, const ToxPk& author, const 
     const auto dispatcher = groupMessageDispatchers.value(groupId);
     if (!dispatcher) {
         return;
+    }
+    // KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): the notice for old members
+    // of a file over 200 MiB is hidden where its file comes: when its BEGIN came before it or comes
+    // within 10 s after it. Only a text that reads like one waits those 10 s, its alert with it.
+    if (!isAction && Air::LargeFiles::looksLikeNotice(message)) {
+        const QString key = noticeKeyOf(groupId, author, message);
+        const qint64 cameAt = noticeClockMs();
+        switch (noticeBook.textCame(key, message, cameAt)) {
+        case Air::LargeFiles::NoticeBook::Fate::Hide:
+            qDebug() << "onGroupMessageReceived: the notice of a file that comes here; hidden";
+            return;
+        case Air::LargeFiles::NoticeBook::Fate::Hold:
+            QTimer::singleShot(Air::LargeFiles::noticeHoldMs, this,
+                               [this, groupId, author, message, messageId, key, cameAt] {
+                                   if (noticeBook.release(key, cameAt)
+                                       == Air::LargeFiles::NoticeBook::Fate::Hide) {
+                                       return;
+                                   }
+                                   const auto later = groupMessageDispatchers.value(groupId);
+                                   if (later) {
+                                       later->onMessageReceived(author, false, message, messageId);
+                                   }
+                               });
+            return;
+        case Air::LargeFiles::NoticeBook::Fate::Show:
+            break;
+        }
     }
     // KHANDAQ (beta feedback 2026-11-22): a text its author deleted before it came is neither
     // shown nor alerted.
@@ -3973,6 +4029,13 @@ void Widget::onGroupSyncedMessageReceived(int groupnumber, const ToxPk& author,
     const GroupId& groupId = groupList->id2Key(groupnumber);
     const auto dispatcher = groupMessageDispatchers.value(groupId);
     if (!dispatcher) {
+        return;
+    }
+    // KHANDAQ (task 14, desktop part 2, section 3): the notice of a file whose BEGIN came, in this
+    // run or one before, is hidden when history sync brings it too.
+    if (Air::LargeFiles::looksLikeNotice(message)
+        && noticeBook.syncedTextCame(noticeKeyOf(groupId, author, message), message)
+               == Air::LargeFiles::NoticeBook::Fate::Hide) {
         return;
     }
 
@@ -4702,8 +4765,43 @@ void Widget::updateGroupFileInChatLog(const GroupId& groupId, const ToxPk& sende
     }
 }
 
+void Widget::takeGroupFile(int groupnumber, const ToxPk& sender, const QString& fileName,
+                           const Air::GroupFileBytes& bytes, const QDateTime& timestamp,
+                           bool wasSynced, const QByteArray& fileId)
+{
+    // One that came with no BEGIN, whole in one packet or relayed from the history. One that is
+    // coming already (its BEGIN made its entry) goes on in that entry.
+    if (!groupFileArrivals.contains(fileId)) {
+        if (groupFileShownBefore(groupnumber, sender, fileId)) {
+            dropGroupFileBytes(bytes);
+            return;
+        }
+        startGroupFileEntry(groupnumber, sender, fileName, bytes.size, fileId, true, wasSynced,
+                            false, timestamp);
+    }
+    const GroupId cameIn = groupList->id2Key(groupnumber);
+    groupFiles->then([=]() {
+        if (groupList->id2Key(groupnumber) == cameIn) {
+            onGroupFileReceived(groupnumber, sender, fileName, bytes, timestamp, wasSynced, fileId);
+        } else {
+            dropGroupFileBytes(bytes);
+        }
+    });
+}
+
+void Widget::dropGroupFileBytes(const Air::GroupFileBytes& bytes)
+{
+    if (bytes.path.isEmpty()) {
+        return;
+    }
+    groupFiles->read([bytes]() -> Air::FileSteps::Finish {
+        Air::dropGroupFile(bytes);
+        return [] {};
+    });
+}
+
 void Widget::onGroupFileReceived(int groupnumber, const ToxPk& sender, const QString& fileName,
-                                 const QByteArray& fileData, const QDateTime& timestamp,
+                                 const Air::GroupFileBytes& bytes, const QDateTime& timestamp,
                                  bool wasSynced, const QByteArray& fileId)
 {
     const GroupId& groupId = groupList->id2Key(groupnumber);
@@ -4715,6 +4813,7 @@ void Widget::onGroupFileReceived(int groupnumber, const ToxPk& sender, const QSt
     const uint32_t fileNum = arrived ? arrival->file.fileNum : nextReceivedGroupFileNumber();
     Group* g = groupList->findGroup(groupId);
     if (g == nullptr) {
+        dropGroupFileBytes(bytes);
         stopGroupFileArrival(fileId);
         return;
     }
@@ -4723,6 +4822,7 @@ void Widget::onGroupFileReceived(int groupnumber, const ToxPk& sender, const QSt
     // count, nothing held in Khandaq Community to push the files of others out.
     if (settings.getBlackList().contains(sender.toString())) {
         qDebug() << "onGroupFileReceived: a file of a member whose messages are hidden; dropped";
+        dropGroupFileBytes(bytes);
         stopGroupFileArrival(fileId);
         return;
     }
@@ -4730,6 +4830,7 @@ void Widget::onGroupFileReceived(int groupnumber, const ToxPk& sender, const QSt
     // missed the deletion, or still coming when it came, is neither written nor shown.
     if (deletedInGroup(groupId, sender, Air::MessageEffect::Anchor::File, fileId)) {
         qDebug() << "onGroupFileReceived: a file its sender deleted; dropped";
+        dropGroupFileBytes(bytes);
         stopGroupFileArrival(fileId);
         return;
     }
@@ -4758,12 +4859,13 @@ void Widget::onGroupFileReceived(int groupnumber, const ToxPk& sender, const QSt
         if (heldGroupFiles.known(groupId.getByteArray(), fileId)) {
             qDebug() << "onGroupFileReceived: a file of Khandaq Community came again under the id"
                      << "of an earlier one; dropped";
+            dropGroupFileBytes(bytes);
             stopGroupFileArrival(fileId);
             return;
         }
         ToxFile entry(fileNum, static_cast<uint32_t>(groupnumber),
                       sanitizeGroupFileName(fileName), QString(),
-                      static_cast<uint64_t>(fileData.size()), ToxFile::RECEIVING);
+                      static_cast<uint64_t>(bytes.size), ToxFile::RECEIVING);
         entry.resumeFileId = fileId;
         entry.relayed = wasSynced;
         // KHANDAQ (inbox #137, 04.12.2026): a relayed one at the time on its row.
@@ -4776,13 +4878,19 @@ void Widget::onGroupFileReceived(int groupnumber, const ToxPk& sender, const QSt
         // Under an opaque name of its id: the sender chooses no name in the cache.
         const QString cache = heldFilesFolder();
         const QString cacheName = QString::fromLatin1(fileId.toHex()) + QStringLiteral(".held");
-        groupFiles->read([this, cache, cacheName, fileData, groupId, sender, entry, arrived,
+        groupFiles->read([this, cache, cacheName, bytes, groupId, sender, entry, arrived,
                           wasSynced, fileName]() -> Air::FileSteps::Finish {
-            const qint64 size = fileData.size();
-            const QString path =
-                Air::LargeFiles::hasRoom(size, Air::LargeFiles::freeBytesAt(cache))
-                    ? Air::writeGroupFile(cache, cacheName, fileData, true)
-                    : QString();
+            // The file of the core is on the same volume as the cache, most often: it moves,
+            // and takes no more room. One in memory is written.
+            const bool room = !bytes.path.isEmpty()
+                              || Air::LargeFiles::hasRoom(bytes.size,
+                                                          Air::LargeFiles::freeBytesAt(cache));
+            QString path;
+            if (room) {
+                path = Air::putGroupFile(cache, cacheName, bytes, true);
+            } else {
+                Air::dropGroupFile(bytes);
+            }
             return [this, groupId, sender, entry, path, arrived, wasSynced, fileName]() {
                 holdGroupFile(groupId, sender, entry, path, arrived, wasSynced, fileName);
             };
@@ -4808,12 +4916,13 @@ void Widget::onGroupFileReceived(int groupnumber, const ToxPk& sender, const QSt
     quint64& savedForGroup = groupAutoSavedBytes[groupId];
     // KHANDAQ (inbox #106, task 14): the ceiling is of what comes by itself: a tap is no unattended
     // write.
-    if (!asked && savedForGroup + static_cast<quint64>(fileData.size()) > kGroupAutoSaveSessionCap) {
+    if (!asked && savedForGroup + static_cast<quint64>(bytes.size) > kGroupAutoSaveSessionCap) {
         if (!groupAutoSaveWarned.contains(groupId)) {
             groupAutoSaveWarned.insert(groupId);
             qWarning() << "onGroupFileReceived: group auto-save cap reached for" << g->getName()
                        << "- further files from this group will not be written this session";
         }
+        dropGroupFileBytes(bytes);
         stopGroupFileArrival(fileId);
         return;
     }
@@ -4823,7 +4932,7 @@ void Widget::onGroupFileReceived(int groupnumber, const ToxPk& sender, const QSt
     // comes of the files of groups meanwhile waits for it (groupFiles).
     const QString folder = groupDownloadDir(g);
     ToxFile file(fileNum, static_cast<uint32_t>(groupnumber), sanitizeGroupFileName(fileName),
-                 QString(), static_cast<uint64_t>(fileData.size()), ToxFile::RECEIVING);
+                 QString(), static_cast<uint64_t>(bytes.size), ToxFile::RECEIVING);
     // The id of the file in its packets, which its sender's deletion and the reactions point at.
     file.resumeFileId = fileId;
     // KHANDAQ (0.2.57): who sent a relayed file is what the member who relayed it says (Report).
@@ -4834,9 +4943,9 @@ void Widget::onGroupFileReceived(int groupnumber, const ToxPk& sender, const QSt
         file.relayedTime = timestamp;
     }
     const GroupId writtenIn = groupId;
-    groupFiles->read([this, folder, fileData, writtenIn, sender, fileName, file, wasSynced,
+    groupFiles->read([this, folder, bytes, writtenIn, sender, fileName, file, wasSynced,
                       arrived]() -> Air::FileSteps::Finish {
-        const QString filePath = Air::writeGroupFile(folder, file.fileName, fileData, false);
+        const QString filePath = Air::putGroupFile(folder, file.fileName, bytes, false);
         return [this, writtenIn, sender, fileName, file, wasSynced, arrived, filePath]() {
             // Booked once the write happened, so one that could not be costs nothing. The next
             // file of a group is checked against it: it waited for this one (groupFiles).

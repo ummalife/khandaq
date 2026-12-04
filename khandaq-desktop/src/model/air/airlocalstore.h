@@ -523,6 +523,15 @@ public:
     /** KHANDAQ (inbox #106, task 14): ours sent again after its cancel loses its mark. */
     bool clearSendCancelled(const QString& entryKey);
     /**
+     * KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): the v2 BEGINs that named a
+     * notice for old members, by Air::LargeFiles::noticeKey, kept hashed, the newest
+     * noticeBeginLimit: a notice that history sync brings after a restart is hidden too.
+     */
+    static constexpr int noticeBeginLimit = 512;
+    bool hasNoticeBegin(const QString& noticeKey) const;
+    /** False when it was kept already. */
+    bool markNoticeBegin(const QString& noticeKey);
+    /**
      * The private messages of groups that their feeds show (Air::PrivateEntry), by textEntryKey.
      * KHANDAQ (29.11.2026, P0): a mark stays as long as the history may keep its entry, which
      * without it is shown as a message of the group, and whose Reply and Quote then went to every
@@ -844,6 +853,9 @@ private:
     QHash<QString, QStringList> relayedOrder;
     /** KHANDAQ (inbox #106): the sends cancelled by entry key, and by group those keys, oldest first. */
     QSet<QString> cancelledSendKeys;
+    /** KHANDAQ (task 14, desktop part 2): the notice keys kept (hashed), oldest first. */
+    QStringList noticeBeginOrder;
+    QSet<QString> noticeBeginKeys;
     QHash<QString, QStringList> cancelledSendOrder;
     QVector<ContactOffer> offers;
     QVector<MemberContact> memberContacts;

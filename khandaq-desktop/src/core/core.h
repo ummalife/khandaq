@@ -896,6 +896,21 @@ signals:
                            const QByteArray& fileData, const QDateTime& timestamp, bool wasSynced,
                            const QByteArray& fileId);
     /**
+     * KHANDAQ (task 14, desktop part 2): a file of more than one packet came whole, live, and is
+     * handed over by the file its chunks were put together in, at path, of fileSize bytes, never
+     * read into memory (a file of a group may be of 2 GiB). The receiver of the signal owns that
+     * file from now on: it moves it where the file goes, or deletes it.
+     */
+    void groupFileArrived(int groupnumber, ToxPk sender, const QString& fileName,
+                          const QString& path, qint64 fileSize, const QDateTime& timestamp,
+                          const QByteArray& fileId);
+    /**
+     * KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): a v2 BEGIN of sender named
+     * the notice for old members its sender sends with it, by its hash (8 bytes): that text is
+     * hidden here (Air::LargeFiles::NoticeBook), whether the file comes or not.
+     */
+    void groupFileNoticeNamed(int groupnumber, const ToxPk& sender, const QByteArray& noticeHash);
+    /**
      * 0.2.57: a file of more than one packet comes into the group: its BEGIN came, and its chunks
      * come from now on (groupFileArrivalProgress). It ends as groupFileReceived with the same id,
      * or as groupFileArrivalFailed once it is given up. sender is empty while toxcore cannot say
@@ -1071,8 +1086,9 @@ private:
     void sendGroupFileReply(uint32_t groupId, const QByteArray& fileId, const QString& replyHeader);
     void sendGroupFileReplyTo(uint32_t groupId, uint32_t peerId, const QByteArray& fileId,
                               const QString& replyHeader);
+    /** version: 1, or 2 for a file of v2 (docs/LARGE-FILES.md section 3), as its REQUEST goes. */
     void askForMissingChunks(uint32_t groupId, uint32_t senderPeer, const QByteArray& msgId,
-                             const QVector<bool>& received);
+                             const QVector<bool>& received, uint8_t version);
 
     static void onLosslessPacket(Tox* tox, uint32_t friendId,
                                    const uint8_t* data, size_t length, void* core);

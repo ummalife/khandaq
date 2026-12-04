@@ -176,6 +176,26 @@ QString writeGroupFile(const QString& folder, const QString& fileName, const QBy
     return path;
 }
 
+QString putGroupFile(const QString& folder, const QString& fileName, const GroupFileBytes& bytes,
+                     bool exclusive)
+{
+    if (bytes.path.isEmpty()) {
+        return writeGroupFile(folder, fileName, bytes.data, exclusive);
+    }
+    const QString moved = moveGroupFile(folder, fileName, bytes.path);
+    if (moved.isEmpty()) {
+        dropGroupFile(bytes);
+    }
+    return moved;
+}
+
+void dropGroupFile(const GroupFileBytes& bytes)
+{
+    if (!bytes.path.isEmpty() && QFileInfo::exists(bytes.path) && !QFile::remove(bytes.path)) {
+        qWarning() << "dropGroupFile: could not delete a file of a group that went nowhere";
+    }
+}
+
 QString copyIntoFolder(const QString& folder, const QString& fileName, const QString& source)
 {
     if (!QFileInfo(source).isFile()) {

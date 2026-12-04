@@ -119,6 +119,7 @@ private slots:
     void aComputerTakesByItselfWhatItsChoiceAllows();
     void aPersonAsksForAFileAgain();
     void anAskForAFileAgainWaitsForItsPerson();
+    void aNoticeForOldMembersIsHiddenOnlyWhereItsFileCame();
 };
 
 void TestAirLargeFiles::constantsAreThoseOfTheVectors()
@@ -543,6 +544,55 @@ void TestAirLargeFiles::anAskForAFileAgainWaitsForItsPerson()
     QCOMPARE(asks.due().size(), static_cast<int>(ReofferAsks::limit));
     QVERIFY(!asks.take(QByteArray(31, '\x01') + static_cast<char>(0)));
     QVERIFY(asks.take(QByteArray(31, '\x01') + static_cast<char>(ReofferAsks::limit)));
+}
+
+/**
+ * KHANDAQ (task 14, desktop part 2, section 3): a group text that reads like the notice for old
+ * members, an isolated name and "Khandaq", is hidden when the v2 BEGIN that named it came before it
+ * or within 10 s after it, and shown 10 s after it came otherwise; any other text is shown at once.
+ * A text history sync brings is hidden when its BEGIN came at any time, of this run or of one
+ * before.
+ */
+void TestAirLargeFiles::aNoticeForOldMembersIsHiddenOnlyWhereItsFileCame()
+{
+    const QString notice = QStringLiteral("\u2068lecture.mp4\u2069 (1.2 GB): update Khandaq to get "
+                                          "this file.");
+    QVERIFY(looksLikeNotice(notice));
+    QVERIFY(!looksLikeNotice(QStringLiteral("lecture.mp4 (1.2 GB): update Khandaq")));
+    QVERIFY(!looksLikeNotice(QStringLiteral("\u2068lecture.mp4\u2069 (1.2 GB): update")));
+    QVERIFY(!looksLikeNotice(QStringLiteral("\u2069lecture.mp4\u2068 Khandaq")));
+
+    QStringList stored;
+    NoticeBook book;
+    book.store = [&stored](const QString& kept) { stored.append(kept); };
+    book.storedHas = [&stored](const QString& asked) { return stored.contains(asked); };
+    const QByteArray hash = noticeHash(notice);
+    const QString key = noticeKey(QStringLiteral("AB12"), QStringLiteral("CD34"), hash);
+    QCOMPARE(key, QStringLiteral("ab12|cd34|") + QString::fromLatin1(hash.toHex()));
+
+    // No BEGIN yet: held, and shown once 10 s passed without one; a plain text never waits.
+    QCOMPARE(book.textCame(key, notice, 1000), NoticeBook::Fate::Hold);
+    QCOMPARE(book.release(key, 1000), NoticeBook::Fate::Show);
+    QCOMPARE(book.textCame(key, QStringLiteral("Salam"), 1000), NoticeBook::Fate::Show);
+    QCOMPARE(book.syncedTextCame(key, notice), NoticeBook::Fate::Show);
+
+    // Its BEGIN within 10 s after it: hidden at the release; any text of it after its BEGIN at
+    // once.
+    book.beginCame(key, 11000);
+    QCOMPARE(book.release(key, 1000), NoticeBook::Fate::Hide);
+    QCOMPARE(book.textCame(key, notice, 12000), NoticeBook::Fate::Hide);
+    QCOMPARE(book.syncedTextCame(key, notice), NoticeBook::Fate::Hide);
+    QCOMPARE(stored, QStringList{key});
+    // Its BEGIN more than 10 s after it: shown.
+    const QString late = noticeKey(QStringLiteral("ab12"), QStringLiteral("ef56"), hash);
+    book.beginCame(late, 11001);
+    QCOMPARE(book.release(late, 1000), NoticeBook::Fate::Show);
+
+    // A run after: the BEGIN of the run before still hides what history sync brings.
+    NoticeBook next;
+    next.storedHas = [&stored](const QString& asked) { return stored.contains(asked); };
+    QCOMPARE(next.syncedTextCame(key, notice), NoticeBook::Fate::Hide);
+    QCOMPARE(next.textCame(key, notice, 50000), NoticeBook::Fate::Hide);
 }
 
 QTEST_GUILESS_MAIN(TestAirLargeFiles)

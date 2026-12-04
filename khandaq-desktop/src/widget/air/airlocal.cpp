@@ -603,6 +603,18 @@ void AirLocal::markSendCancelled(const QString& key)
     }
 }
 
+bool AirLocal::hasNoticeBegin(const QString& noticeKey) const
+{
+    return store.hasNoticeBegin(noticeKey);
+}
+
+void AirLocal::markNoticeBegin(const QString& noticeKey)
+{
+    if (store.markNoticeBegin(noticeKey)) {
+        saveLater.start();
+    }
+}
+
 void AirLocal::clearSendCancelled(const QString& key)
 {
     if (store.clearSendCancelled(key)) {

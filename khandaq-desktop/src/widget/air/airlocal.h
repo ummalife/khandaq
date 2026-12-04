@@ -274,6 +274,9 @@ public:
     bool isSendCancelled(const QString& key) const;
     void markSendCancelled(const QString& key);
     void clearSendCancelled(const QString& key);
+    /** KHANDAQ (task 14, desktop part 2): the v2 BEGINs that named a notice (Air::LocalStore). */
+    bool hasNoticeBegin(const QString& noticeKey) const;
+    void markNoticeBegin(const QString& noticeKey);
     /**
      * KHANDAQ (26.11.2026): a private message of a group that its feed shows, under its
      * textEntryKey; written at once, as the entry it marks is.

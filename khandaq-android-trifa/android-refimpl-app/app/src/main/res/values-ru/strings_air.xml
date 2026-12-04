@@ -223,6 +223,12 @@
     <string name="air_settings_transfer">Перенос профиля</string>
     <string name="air_settings_network">Сеть</string>
     <string name="air_settings_connection">Связь</string>
+    <!-- KHANDAQ (task 19C, NET-06): Settings, Network: Restore default network settings, as on iOS and the desktop. -->
+    <string name="air_settings_restore_network">Сбросить настройки сети</string>
+    <string name="air_settings_restore_network_question">Сбросить настройки сети?</string>
+    <string name="air_settings_restore_network_note">Tor, свой прокси и «Только прямые соединения» вернутся к значениям нового профиля. Это вступит в силу при следующем запуске Khandaq.</string>
+    <string name="air_settings_restore_network_verb">Сбросить</string>
+    <string name="air_settings_network_restored">Настройки сети сброшены</string>
     <string name="air_settings_about">О приложении</string>
     <string name="air_dossier_remove">Удалить</string>
     <string name="air_dossier_remove_title_format">Удалить контакт %1$s?</string>

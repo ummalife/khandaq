@@ -523,6 +523,30 @@ public class SettingsTabFragment extends Fragment
             }
         });
         AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, connectionRow));
+        // KHANDAQ (task 19C, NET-06): Restore default network settings, under the switches, as on iOS and the desktop.
+        final AirSettingRow restore = new AirSettingRow(context, getString(R.string.air_settings_restore_network), false)
+                .danger();
+        restore.setOnClickListener(v -> askRestoreNetwork(context));
+        AirScreenKit.addSection(sectionBottom, null, null, AirScreenKit.plateOf(context, restore));
+    }
+
+    /** Asks first: the network settings go back to a new profile's, applied at the next start. */
+    private void askRestoreNetwork(final Context context)
+    {
+        AirQuestion.ask(context, getString(R.string.air_settings_restore_network_question),
+                        getString(R.string.air_settings_restore_network_note),
+                        getString(R.string.air_settings_restore_network_verb), true, () -> {
+                            if (!isAdded())
+                            {
+                                return;
+                            }
+                            NetworkDefaults.restore(PreferenceManager.getDefaultSharedPreferences(context).edit())
+                                           .apply();
+                            // The switches of the section are drawn again with the values they have now.
+                            openSection(SettingsSection.NETWORK);
+                            HelperGeneric.display_toast_with_context(
+                                    context, getString(R.string.air_settings_network_restored), false, 0);
+                        });
     }
 
     @Override

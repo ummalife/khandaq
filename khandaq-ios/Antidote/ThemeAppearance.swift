@@ -79,6 +79,9 @@ struct AppearanceDocument {
             }
             text.heavier = type["weight"] as? String == "heavier"
             text.spacing = (type["spacing"] as? String).flatMap(KQTypeScale.Spacing.init(rawValue:)) ?? .normal
+            let families = type["families"] as? [String: Any] ?? [:]
+            text.latin = (families["latin"] as? String).flatMap { AppearanceText.latinFaces.contains($0) ? $0 : nil } ?? "plex"
+            text.arabic = (families["arabic"] as? String).flatMap { AppearanceText.arabicFaces.contains($0) ? $0 : nil } ?? "plex"
             return text
         }
         set {
@@ -93,17 +96,32 @@ struct AppearanceDocument {
             if type["spacing"] == nil || now.spacing != newValue.spacing {
                 type["spacing"] = newValue.spacing.rawValue
             }
+            // The faces per script keep what else the families of a newer client hold.
+            var families = type["families"] as? [String: Any] ?? [:]
+            if families["latin"] == nil || now.latin != newValue.latin {
+                families["latin"] = newValue.latin
+            }
+            if families["arabic"] == nil || now.arabic != newValue.arabic {
+                families["arabic"] = newValue.arabic
+            }
+            type["families"] = families
             object["type"] = type
         }
     }
 }
 
 /// KHANDAQ (task 16, stage 4): the person's text settings (design/DESIGN.md, "Font settings"): the size of message
-/// text, Heavier, the line spacing. The defaults are what the app drew before them.
+/// text, Heavier, the line spacing and the face per script of message text, for Latin and Cyrillic and for Arabic
+/// (tokens.json cascade). The defaults are what the app drew before them.
 struct AppearanceText: Equatable {
+    static let latinFaces = ["plex", "system"]
+    static let arabicFaces = ["plex", "naskh", "system"]
+
     var messageSize: CGFloat = 1
     var heavier = false
     var spacing = KQTypeScale.Spacing.normal
+    var latin = "plex"
+    var arabic = "plex"
 }
 
 enum ThemeAppearance {

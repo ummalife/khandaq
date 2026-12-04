@@ -859,6 +859,15 @@
 "settings_line_normal" = "Normal";
 "settings_line_relaxed" = "Relaxed";
 "settings_text_default" = "Default";
+"settings_font_per_script" = "Font per script";
+"settings_font_latin" = "Latin and Cyrillic";
+"settings_font_arabic" = "Arabic";
+"settings_font_plex" = "Plex";
+"settings_font_naskh" = "Naskh";
+"settings_font_system" = "System";
+"settings_font_plex_spoken" = "IBM Plex";
+"settings_font_naskh_spoken" = "Noto Naskh";
+"settings_font_system_spoken" = "System font";
 "settings_text_preview" = "Preview";
 "settings_theme_system" = "Match system";
 "settings_theme_light" = "Light";

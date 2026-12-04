@@ -90,11 +90,11 @@ enum KQTypeScale {
     }
 
     /// Message text at the person's settings: the body role at its size and weight, scaled with the system's text
-    /// size (traits: those of a view, the app's when nil), never above the clamp. The system's Bold Text turns
-    /// Heavier on as the setting does.
+    /// size (traits: those of a view, the app's when nil), never above the clamp, in the person's faces for Latin
+    /// and Arabic (KQFont.chain). The system's Bold Text turns Heavier on as the setting does.
     static func messageFont(_ text: AppearanceText, weight: Int = 400, traits: UITraitCollection? = nil) -> UIFont {
         let heavy = text.heavier || boldText()
-        let body = KQFont.unscaled(.body, weight: heavy ? heavier(weight) : weight)
+        let body = KQFont.unscaled(.body, weight: heavy ? heavier(weight) : weight, latin: text.latin, arabic: text.arabic)
         let system = UIFontMetrics(forTextStyle: .body).scaledValue(for: body.pointSize, compatibleWith: traits)
             / body.pointSize
         return body.withSize(messagePoints(base: body.pointSize, factor: text.messageSize, system: system))

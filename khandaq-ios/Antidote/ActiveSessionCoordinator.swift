@@ -41,7 +41,7 @@ private struct IphoneObjects {
         case air = 1
         case settings = 2
         case profile = 3
-        /// Settings > Appearance, where the theme and the language change (E18).
+        /// Settings > Appearance, where the theme changes (E18); the language changes on Settings itself.
         case appearance = 4
     }
 

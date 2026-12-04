@@ -214,7 +214,7 @@
 /* About screen menu */
 "settings_toxcore_version" = "Toxcore 版本";
 /* About screen menu */
-"settings_acknowledgements" = "许可协议";
+"settings_acknowledgements" = "许可证";
 /* Settings screen menu */
 "settings_autodownload_images" = "下载附件";
 /* Settings screen menu */
@@ -227,6 +227,8 @@
 "settings_udp_enabled" = "使用 UDP";
 /* Settings screen menu */
 "settings_restore_default" = "恢复默认设置";
+/* KHANDAQ (task 19C, NET-06): Settings, Network: Restore default network settings, done. */
+"air_settings_network_restored" = "网络设置已恢复";
 /* Settings screen autodownload images option */
 "settings_never" = "从不";
 /* Settings screen autodownload images option */
@@ -812,6 +814,8 @@
 "chat_react_action" = "回应";
 "settings_language" = "语言";
 "settings_language_title" = "应用语言";
+/* KHANDAQ (task 19C, SET-07): the first choice of the language, as on Android and the desktop. */
+"settings_language_system" = "跟随系统";
 "nav_edit_start" = "编辑";
 "nav_edit_done" = "完成";
 
@@ -1398,6 +1402,13 @@
 "air_settings_import_action" = "选择文件";
 "air_settings_attachments_note" = "没有自动下载的文件会在聊天中等待“接收”。";
 "air_settings_calls" = "通话";
+/* KHANDAQ (task 19C, SET-06): sections of Settings, as on Android and the desktop; the reset of Network named for what it restores. */
+"air_settings_chats" = "聊天";
+"air_settings_data_storage" = "数据和存储";
+"air_settings_help" = "帮助";
+"air_settings_report_problem" = "报告问题";
+"air_report_no_mail_app" = "未设置邮件应用。已复制支持邮箱地址和详细信息。";
+"air_settings_restore_network" = "恢复默认网络设置";
 
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "在线，直连";

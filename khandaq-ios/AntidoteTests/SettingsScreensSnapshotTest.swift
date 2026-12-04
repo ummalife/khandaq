@@ -7,8 +7,9 @@ import XCTest
 
 /**
  Settings (redesign stage 3, E18): the list of sections, Appearance with the theme segment (also dark on
- the narrowest phone, where the segment still fits on one line), Notifications (with Sounds since the sound sets),
- Profile transfer and Network. The stored values the screens show are pinned for the run and put back afterwards.
+ the narrowest phone, where the segment still fits on one line), Notifications, Sounds, Chats, Data and storage, Calls,
+ Profile transfer, Network and Help (task 19C, SET-06). The stored values the screens show are pinned for the run and
+ put back afterwards.
  */
 class SettingsScreensSnapshotTest: SnapshotBaseTest {
     private var window: UIWindow?
@@ -60,18 +61,18 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
 
     func testSettings() {
         let controller = SettingsMainController(theme: theme, submanagerObjects: nil)
-        host(controller, size: CGSize(width: 390, height: 640), style: .light)
+        host(controller, size: CGSize(width: 390, height: 900), style: .light)
         verifyView(controller.view)
     }
 
     func testAppearance() {
-        let controller = AirAppearanceController(submanagerObjects: nil)
+        let controller = AirAppearanceController()
         host(controller, size: CGSize(width: 390, height: 420), style: .light)
         verifyView(controller.view)
     }
 
     func testAppearanceInTheDarkOnTheNarrowestPhone() {
-        let controller = AirAppearanceController(submanagerObjects: nil)
+        let controller = AirAppearanceController()
         let width: CGFloat = 320
         host(controller, size: CGSize(width: width, height: 420), style: .dark)
 
@@ -89,6 +90,36 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
         FBSnapshotVerifyView(controller.view)
     }
 
+    func testSounds() {
+        let controller = AirSoundsController()
+        host(controller, size: CGSize(width: 390, height: 360), style: .light)
+        FBSnapshotVerifyView(controller.view)
+    }
+
+    func testChats() {
+        let controller = AirChatsController(submanagerObjects: nil)
+        host(controller, size: CGSize(width: 390, height: 240), style: .light)
+        FBSnapshotVerifyView(controller.view)
+    }
+
+    func testDataAndStorage() {
+        let controller = AirDataStorageController()
+        host(controller, size: CGSize(width: 390, height: 360), style: .light)
+        FBSnapshotVerifyView(controller.view)
+    }
+
+    func testCalls() {
+        let controller = AirCallsController()
+        host(controller, size: CGSize(width: 390, height: 200), style: .light)
+        FBSnapshotVerifyView(controller.view)
+    }
+
+    func testHelp() {
+        let controller = AirHelpController()
+        host(controller, size: CGSize(width: 390, height: 200), style: .light)
+        FBSnapshotVerifyView(controller.view)
+    }
+
     func testTransfer() {
         let controller = AirTransferController()
         host(controller, size: CGSize(width: 390, height: 280), style: .light)
@@ -97,7 +128,7 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
 
     func testNetwork() {
         let controller = SettingsAdvancedController(theme: theme)
-        host(controller, size: CGSize(width: 390, height: 1000), style: .light)
+        host(controller, size: CGSize(width: 390, height: 560), style: .light)
         verifyView(controller.view)
     }
 

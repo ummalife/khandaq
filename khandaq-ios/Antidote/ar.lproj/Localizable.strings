@@ -214,7 +214,7 @@
 /* About screen menu */
 "settings_toxcore_version" = "إصدار Toxcore";
 /* About screen menu */
-"settings_acknowledgements" = "شكر وتنويه";
+"settings_acknowledgements" = "التراخيص";
 /* Settings screen menu */
 "settings_autodownload_images" = "تنزيل المرفقات";
 /* Settings screen menu */
@@ -227,6 +227,8 @@
 "settings_udp_enabled" = "استخدام UDP";
 /* Settings screen menu */
 "settings_restore_default" = "استعادة الإعدادات الافتراضية";
+/* KHANDAQ (task 19C, NET-06): Settings, Network: Restore default network settings, done. */
+"air_settings_network_restored" = "تمت استعادة إعدادات الشبكة";
 /* Settings screen autodownload images option */
 "settings_never" = "أبدًا";
 /* Settings screen autodownload images option */
@@ -812,6 +814,8 @@
 "chat_react_action" = "تفاعل";
 "settings_language" = "اللغة";
 "settings_language_title" = "لغة التطبيق";
+/* KHANDAQ (task 19C, SET-07): the first choice of the language, as on Android and the desktop. */
+"settings_language_system" = "حسب النظام";
 "nav_edit_start" = "تحرير";
 "nav_edit_done" = "تم";
 
@@ -1398,6 +1402,13 @@
 "air_settings_import_action" = "اختيار ملف";
 "air_settings_attachments_note" = "الملفات التي لا تُنزَّل تلقائيًا تنتظر «قبول» في المحادثة.";
 "air_settings_calls" = "المكالمات";
+/* KHANDAQ (task 19C, SET-06): sections of Settings, as on Android and the desktop; the reset of Network named for what it restores. */
+"air_settings_chats" = "المحادثات";
+"air_settings_data_storage" = "البيانات والتخزين";
+"air_settings_help" = "المساعدة";
+"air_settings_report_problem" = "الإبلاغ عن مشكلة";
+"air_report_no_mail_app" = "لا يوجد تطبيق بريد مُعدّ. نُسخ عنوان الدعم والتفاصيل.";
+"air_settings_restore_network" = "استعادة إعدادات الشبكة الافتراضية";
 
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "متصل، مباشرةً";

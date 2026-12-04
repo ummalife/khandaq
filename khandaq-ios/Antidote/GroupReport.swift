@@ -146,6 +146,69 @@ extension GroupReport {
     }
 }
 
+/// KHANDAQ (task 19C, G-20): Settings > Help > Report a problem, a mail to support, the same from every client
+/// (Android's SupportActions, the desktop's Help): the subject "Khandaq <version> (<system>)", the body the system,
+/// the version and toxcore's version, nothing of the person. The person sends it from their own mail.
+struct SupportMail: Equatable {
+    let system: String
+    let version: String
+    let build: String
+    let toxcore: String
+
+    var subject: String {
+        return "Khandaq \(version) (\(system))"
+    }
+
+    /// The lines of the mail, ended with LF, then an empty line for the person's words.
+    var body: String {
+        return "OS: \(system)\nKhandaq version: \(version) (\(build))\ntoxcore: \(toxcore)\n\n"
+    }
+
+    /// mailto: support, with the subject and the body percent-encoded and the lines of the body ended with CRLF.
+    var mailtoURL: URL? {
+        let crlfBody = GroupReport.lines(body, end: "\r\n")
+        return URL(string: "mailto:\(GroupReport.address)?subject=\(GroupReport.encoded(subject))&body=\(GroupReport.encoded(crlfBody))")
+    }
+
+    /// What is copied when no app takes the mail: the address, then the lines of the mail.
+    var copied: String {
+        return GroupReport.address + "\n\n" + body
+    }
+
+    /// The mail of this phone and this app.
+    static func current() -> SupportMail {
+        let info = Bundle.main.infoDictionary
+        let device = UIDevice.current
+        return SupportMail(system: "\(device.systemName) \(device.systemVersion)",
+                           version: info?["CFBundleShortVersionString"] as? String ?? "?",
+                           build: info?["CFBundleVersion"] as? String ?? "?",
+                           toxcore: OCTTox.version() ?? "?")
+    }
+
+    /// The mail composer with the mail written, or, without a mail account on the phone, the mailto: link, as
+    /// GroupReport goes. `taken` says whether an app took it.
+    static func deliver(_ mail: SupportMail, from controller: UIViewController, taken: @escaping (Bool) -> Void) {
+        log("Support: a mail to support")
+        if MFMailComposeViewController.canSendMail() {
+            let composer = MFMailComposeViewController()
+            composer.mailComposeDelegate = GroupReportMailDelegate.shared
+            composer.setToRecipients([GroupReport.address])
+            composer.setSubject(mail.subject)
+            composer.setMessageBody(mail.body, isHTML: false)
+            controller.present(composer, animated: true, completion: nil)
+            taken(true)
+            return
+        }
+        guard let url = mail.mailtoURL else {
+            taken(false)
+            return
+        }
+        UIApplication.shared.open(url, options: [:]) { opened in
+            taken(opened)
+        }
+    }
+}
+
 /// Closes the composer whatever the person did there: sending is theirs.
 private final class GroupReportMailDelegate: NSObject, MFMailComposeViewControllerDelegate {
     static let shared = GroupReportMailDelegate()

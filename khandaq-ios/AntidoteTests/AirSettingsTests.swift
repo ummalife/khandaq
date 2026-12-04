@@ -24,15 +24,23 @@ class AirSettingsTests: XCTestCase {
         super.tearDown()
     }
 
-    func testSettingsListsTheSectionsByTaskWithTheProfileFileInItsOwn() {
+    /// KHANDAQ (task 19C, SET-06): the sections of every client in their order (design/DESIGN.md), Startup left out as
+    /// iOS starts no app by itself.
+    func testSettingsListsTheSectionsInTheOrderOfEveryClient() {
         let settings = SettingsMainController(theme: ThemeAppearance.resolvedTheme(), submanagerObjects: nil)
         settings.loadViewIfNeeded()
         let rows = settings.view.allSubviews.compactMap { $0 as? AirSettingRow }.map { $0.accessibilityIdentifier ?? "" }
-        XCTAssertEqual(Array(rows.prefix(8)), ["settings.appearance", "settings.main.language", "settings.notifications",
-                                               "settings.privacy", "settings.transfer", "settings.network", "settings.faq",
-                                               "settings.about"])
+        XCTAssertEqual(Array(rows.prefix(12)), ["settings.appearance", "settings.main.language", "settings.notifications",
+                                                "settings.sounds", "settings.privacy", "settings.chats", "settings.data",
+                                                "settings.calls", "settings.transfer", "settings.network", "settings.help",
+                                                "settings.about"])
         // Debugging is the one more row, last, and only in a debug build.
-        XCTAssertTrue(rows.count == 8 || (rows.count == 9 && rows.last == "settings.debug"), "\(rows)")
+        XCTAssertTrue(rows.count == 12 || (rows.count == 13 && rows.last == "settings.debug"), "\(rows)")
+        let titles = settings.view.allSubviews.compactMap { $0 as? AirSettingRow }.map { $0.titleLabel.text ?? "" }
+        XCTAssertEqual(Array(titles.prefix(12)).filter { $0 != String(localized: "settings_language") },
+                       ["air_settings_appearance", "air_settings_notifications", "air_settings_sounds", "air_privacy_title",
+                        "air_settings_chats", "air_settings_data_storage", "air_settings_calls", "air_settings_transfer",
+                        "air_settings_network", "air_settings_help", "settings_about"].map { String(localized: $0) })
 
         let transfer = AirTransferController()
         transfer.loadViewIfNeeded()
@@ -40,34 +48,191 @@ class AirSettingsTests: XCTestCase {
         XCTAssertEqual(transferRows, ["settings.export", "settings.import"])
     }
 
-    /// KHANDAQ (ideas 1): the language on the first screen of Settings, the one in effect beside it, and
-    /// the sheet of Appearance behind it: each language in its own words, the current one named.
-    func testSettingsHasTheLanguageWithItsSheet() throws {
-        let settings = SettingsMainController(theme: ThemeAppearance.resolvedTheme(), submanagerObjects: nil)
-        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let window = UIWindow(windowScene: scene)
-        window.rootViewController = settings
-        window.isHidden = false
-        defer {
-            settings.presentedViewController?.dismiss(animated: false, completion: nil)
-            window.isHidden = true
+    /// KHANDAQ (task 19C, SET-06): each section holds its own rows, as on Android and the desktop: Sounds out of
+    /// Notifications, Group system messages in Chats, Download attachments in Data and storage, the call audio in Calls,
+    /// the questions and answers in Help; Network keeps the network.
+    func testEachSectionHoldsItsOwnRows() throws {
+        func identifiers(_ controller: UIViewController) -> Set<String> {
+            controller.loadViewIfNeeded()
+            return Set(controller.view.allSubviews.compactMap { $0.accessibilityIdentifier })
         }
-        settings.loadViewIfNeeded()
-        settings.viewWillAppear(false)
-        let row = try XCTUnwrap(settings.view.allSubviews.compactMap { $0 as? AirSettingRow }
-                                    .first { $0.accessibilityIdentifier == "settings.main.language" })
-        let current = AppLanguage.nativeName(for: AppLanguage.current)
-        XCTAssertEqual(row.accessibilityLabel, String(localized: "settings_language"))
-        XCTAssertEqual(row.accessibilityValue, current)
+        let notifications = identifiers(AirNotificationsController())
+        XCTAssertTrue(notifications.contains("settings.preview"))
+        XCTAssertFalse(notifications.contains("settings.sound-set"))
+        XCTAssertFalse(notifications.contains("settings.chat-sounds"))
+        XCTAssertTrue(identifiers(AirSoundsController()).isSuperset(of: ["settings.sound-set", "settings.chat-sounds"]))
+        let appearance = identifiers(AirAppearanceController())
+        XCTAssertTrue(appearance.contains("settings.theme"))
+        XCTAssertFalse(appearance.contains("settings.group-events"))
+        // The language is a row of Settings itself, after Appearance, as on every client: no section has one.
+        let sections: [UIViewController] = [AirAppearanceController(), AirNotificationsController(), AirSoundsController(),
+                                             AirPrivacyController(), AirChatsController(submanagerObjects: nil),
+                                             AirDataStorageController(), AirCallsController(), AirTransferController(),
+                                             SettingsAdvancedController(theme: ThemeAppearance.resolvedTheme()),
+                                             AirHelpController()]
+        for section in sections {
+            XCTAssertTrue(identifiers(section).filter { $0.contains("language") }.isEmpty, "\(type(of: section))")
+        }
+        XCTAssertTrue(identifiers(AirChatsController(submanagerObjects: nil)).contains("settings.group-events"))
+        XCTAssertTrue(identifiers(AirDataStorageController()).isSuperset(of: ["settings.attachments.never",
+                                                                             "settings.attachments.wifi",
+                                                                             "settings.attachments.always"]))
+        XCTAssertTrue(identifiers(AirCallsController()).contains("settings.call-audio"))
+        XCTAssertTrue(identifiers(AirHelpController()).contains("settings.faq"))
 
-        row.sendActions(for: .touchUpInside)
-        let sheet = try XCTUnwrap(settings.presentedViewController as? UIAlertController, "the row opened no sheet")
-        XCTAssertEqual(sheet.preferredStyle, .actionSheet)
-        XCTAssertEqual(sheet.title, String(localized: "settings_language_title"))
-        XCTAssertEqual(sheet.message, String(localized: "settings_choice_current", current))
-        XCTAssertEqual(sheet.actions.map { $0.title ?? "" },
-                       AppLanguage.supportedCodes.map { AppLanguage.nativeName(for: $0) } + [String(localized: "alert_cancel")])
-        XCTAssertEqual(sheet.actions.last?.style, .cancel)
+        let network = SettingsAdvancedController(theme: ThemeAppearance.resolvedTheme())
+        let onNetwork = identifiers(network)
+        XCTAssertTrue(onNetwork.isSuperset(of: ["settings.udp", "settings.connections", "settings.restore"]))
+        XCTAssertTrue(onNetwork.isDisjoint(with: ["settings.attachments.never", "settings.call-audio"]))
+        let restore = try XCTUnwrap(network.view.allSubviews.compactMap { $0 as? AirSettingRow }
+                                        .first { $0.accessibilityIdentifier == "settings.restore" })
+        XCTAssertEqual(restore.titleLabel.text, String(localized: "air_settings_restore_network"))
+        assertTranslated(["air_settings_chats", "air_settings_data_storage", "air_settings_help",
+                          "air_settings_restore_network", "air_settings_calls", "air_settings_sounds"])
+    }
+
+    /// KHANDAQ (task 19C, SET-14): the licences are Licenses on every client, in the words of the four languages;
+    /// iOS said Acknowledgements, Android Open source licenses and the desktop License.
+    func testTheLicencesAreLicensesInEveryLanguage() throws {
+        let expected = ["en": "Licenses", "ru": "Лицензии", "ar": "التراخيص", "zh": "许可证"]
+        for language in AppLanguage.supportedCodes {
+            let path = try XCTUnwrap(Bundle.main.path(forResource: "Localizable", ofType: "strings", inDirectory: nil,
+                                                      forLocalization: language), language)
+            let table = try XCTUnwrap(NSDictionary(contentsOfFile: path) as? [String: String], language)
+            XCTAssertEqual(table["settings_acknowledgements"], expected[language], language)
+        }
+        let about = SettingsAboutController(theme: ThemeAppearance.resolvedTheme())
+        about.loadViewIfNeeded()
+        let licences = try XCTUnwrap(about.view.allSubviews.compactMap { $0 as? AirSettingRow }
+                                         .first { $0.accessibilityIdentifier == "settings.about.licences" })
+        XCTAssertEqual(licences.titleLabel.text, String(localized: "settings_acknowledgements"))
+    }
+
+    /// KHANDAQ (task 19C, G-20): Help > Report a problem is a mail to support with the system and the versions, the
+    /// same mail Android and the desktop write, nothing of the person. When no app takes it, the address and those
+    /// lines are copied.
+    func testHelpReportsAProblemByMailToSupport() throws {
+        let help = AirHelpController()
+        var delivered: [SupportMail] = []
+        var copied: [String] = []
+        help.mail = { SupportMail(system: "iOS 18.2", version: "1.4.35", build: "143033", toxcore: "0.2.21") }
+        help.deliverMail = { mail, _, taken in
+            delivered.append(mail)
+            taken(false)
+        }
+        help.copyText = { copied.append($0) }
+        help.loadViewIfNeeded()
+        let rows = help.view.allSubviews.compactMap { $0 as? AirSettingRow }
+        XCTAssertEqual(rows.map { $0.accessibilityIdentifier ?? "" }, ["settings.faq", "settings.report"])
+        XCTAssertEqual(rows[1].titleLabel.text, String(localized: "air_settings_report_problem"))
+        rows[1].sendActions(for: .touchUpInside)
+
+        let mail = try XCTUnwrap(delivered.first)
+        XCTAssertEqual(mail.subject, "Khandaq 1.4.35 (iOS 18.2)")
+        XCTAssertEqual(mail.body, "OS: iOS 18.2\nKhandaq version: 1.4.35 (143033)\ntoxcore: 0.2.21\n\n")
+        XCTAssertEqual(mail.mailtoURL?.absoluteString,
+                       "mailto:support@khandaq.org?subject=Khandaq%201.4.35%20%28iOS%2018.2%29"
+                           + "&body=OS%3A%20iOS%2018.2%0D%0AKhandaq%20version%3A%201.4.35%20%28143033%29"
+                           + "%0D%0Atoxcore%3A%200.2.21%0D%0A%0D%0A")
+        XCTAssertEqual(copied, ["support@khandaq.org\n\nOS: iOS 18.2\nKhandaq version: 1.4.35 (143033)\ntoxcore: 0.2.21\n\n"])
+
+        let current = SupportMail.current()
+        XCTAssertEqual(current.system, "\(UIDevice.current.systemName) \(UIDevice.current.systemVersion)")
+        XCTAssertEqual(current.toxcore, OCTTox.version() ?? "?")
+        assertTranslated(["air_settings_report_problem", "air_report_no_mail_app"])
+    }
+
+    /// KHANDAQ (task 19C, G-20): Help > FAQ opens the questions of the site, as Android and the desktop do.
+    func testTheFaqOpensTheQuestionsOfTheSite() {
+        XCTAssertEqual(FAQController.url.absoluteString, "https://khandaq.org/#questions")
+    }
+
+    /// KHANDAQ (ideas 1): the language on the first screen of Settings, the one in effect beside it, and
+    /// the sheet behind it: each language in its own words, the current one named.
+    /// KHANDAQ (task 19C, SET-07): "Match system" first, as on Android and the desktop, and named while the app follows
+    /// the phone.
+    func testSettingsHasTheLanguageWithItsSheet() throws {
+        try withStoredLanguage {
+            UserDefaults.standard.removeObject(forKey: AppLanguage.storageKey)
+            let settings = SettingsMainController(theme: ThemeAppearance.resolvedTheme(), submanagerObjects: nil)
+            let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+            let window = UIWindow(windowScene: scene)
+            window.rootViewController = settings
+            window.isHidden = false
+            defer {
+                settings.presentedViewController?.dismiss(animated: false, completion: nil)
+                window.isHidden = true
+            }
+            settings.loadViewIfNeeded()
+            settings.viewWillAppear(false)
+            let row = try XCTUnwrap(settings.view.allSubviews.compactMap { $0 as? AirSettingRow }
+                                        .first { $0.accessibilityIdentifier == "settings.main.language" })
+            let system = String(localized: "settings_language_system")
+            XCTAssertEqual(row.accessibilityLabel, String(localized: "settings_language"))
+            XCTAssertEqual(row.accessibilityValue, system)
+
+            row.sendActions(for: .touchUpInside)
+            let sheet = try XCTUnwrap(settings.presentedViewController as? UIAlertController, "the row opened no sheet")
+            XCTAssertEqual(sheet.preferredStyle, .actionSheet)
+            XCTAssertEqual(sheet.title, String(localized: "settings_language_title"))
+            XCTAssertEqual(sheet.message, String(localized: "settings_choice_current", system))
+            XCTAssertEqual(sheet.actions.map { $0.title ?? "" },
+                           [system] + AppLanguage.supportedCodes.map { AppLanguage.nativeName(for: $0) }
+                               + [String(localized: "alert_cancel")])
+            XCTAssertEqual(sheet.actions.last?.style, .cancel)
+            assertTranslated(["settings_language_system"])
+        }
+    }
+
+    /// KHANDAQ (task 19C, SET-07): a pick is kept and named; "Match system" forgets it and the app's own list of
+    /// languages, so the phone's language is in effect and followed. A stored language the app no longer speaks
+    /// follows the phone too. The phone of the tests speaks English, so no choice here rebuilds the interface.
+    func testMatchSystemForgetsThePickAndFollowsThePhone() throws {
+        try withStoredLanguage {
+            let domain = try XCTUnwrap(Bundle.main.bundleIdentifier)
+            func ownList() -> Any? {
+                return UserDefaults.standard.persistentDomain(forName: domain)?[AppLanguage.systemLanguagesKey]
+            }
+            UserDefaults.standard.removeObject(forKey: AppLanguage.storageKey)
+            XCTAssertTrue(AppLanguage.followsSystem)
+            XCTAssertEqual(AppLanguage.choiceName, String(localized: "settings_language_system"))
+            var chosen = 0
+
+            AirLanguageSheet.pick("en", window: nil) { chosen += 1 }
+            XCTAssertEqual(UserDefaults.standard.string(forKey: AppLanguage.storageKey), "en")
+            XCTAssertFalse(AppLanguage.followsSystem)
+            XCTAssertEqual(AppLanguage.choiceName, "English")
+            XCTAssertEqual(ownList() as? [String], ["en"])
+            XCTAssertEqual(chosen, 1)
+            AirLanguageSheet.pick("en", window: nil) { chosen += 1 }
+            XCTAssertEqual(chosen, 1, "the same pick again changes nothing")
+
+            AirLanguageSheet.pick(nil, window: nil) { chosen += 1 }
+            XCTAssertNil(UserDefaults.standard.object(forKey: AppLanguage.storageKey))
+            XCTAssertNil(ownList())
+            XCTAssertTrue(AppLanguage.followsSystem)
+            XCTAssertEqual(AppLanguage.current, "en")
+            XCTAssertEqual(chosen, 2)
+            AirLanguageSheet.pick(nil, window: nil) { chosen += 1 }
+            XCTAssertEqual(chosen, 2, "following already, Match system changes nothing")
+
+            UserDefaults.standard.set("de", forKey: AppLanguage.storageKey)
+            XCTAssertTrue(AppLanguage.followsSystem)
+            XCTAssertEqual(AppLanguage.current, "en")
+        }
+    }
+
+    /// Runs `body`, then puts back the stored language and the app's own list of languages, and their bundle.
+    private func withStoredLanguage(_ body: () throws -> Void) throws {
+        let domain = try XCTUnwrap(Bundle.main.bundleIdentifier)
+        let stored = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
+        let ownList = UserDefaults.standard.persistentDomain(forName: domain)?[AppLanguage.systemLanguagesKey]
+        defer {
+            UserDefaults.standard.set(stored, forKey: AppLanguage.storageKey)
+            UserDefaults.standard.set(ownList, forKey: AppLanguage.systemLanguagesKey)
+            AppLanguage.applyAtLaunch()
+        }
+        try body()
     }
 
     /// KHANDAQ (ideas 1): the app ships the tables of the languages it speaks, and its Info.plist names
@@ -84,7 +249,7 @@ class AirSettingsTests: XCTestCase {
     }
 
     func testTheThemeIsASegmentWithTheSystemFirstShowingTheStoredChoice() {
-        let appearance = AirAppearanceController(submanagerObjects: nil)
+        let appearance = AirAppearanceController()
         appearance.loadViewIfNeeded()
         let options = appearance.themeControl.allSubviews.compactMap { $0.accessibilityIdentifier }
         XCTAssertEqual(options, ["settings.theme.system", "settings.theme.light", "settings.theme.dark"])
@@ -122,9 +287,9 @@ class AirSettingsTests: XCTestCase {
 
     func testAnAttachmentChoiceIsStoredAndMarked() {
         UserDefaultsManager().autodownloadImages = .Never
-        let network = SettingsAdvancedController(theme: ThemeAppearance.resolvedTheme())
-        network.loadViewIfNeeded()
-        let rows = network.view.allSubviews.compactMap { $0 as? AirChoiceRow }
+        let data = AirDataStorageController()
+        data.loadViewIfNeeded()
+        let rows = data.view.allSubviews.compactMap { $0 as? AirChoiceRow }
         XCTAssertEqual(rows.map { $0.accessibilityIdentifier ?? "" },
                        ["settings.attachments.never", "settings.attachments.wifi", "settings.attachments.always"])
         XCTAssertEqual(rows.map { $0.isSelected }, [true, false, false])
@@ -270,9 +435,9 @@ class AirSettingsTests: XCTestCase {
     func testTheSettingsShowTheNewStateAndSwitchItOff() {
         withStoredDownloads(attachments: nil, applied: nil) {
             UserDefaultsManager().applyAutoDownloadDefaultOnce()
-            let network = SettingsAdvancedController(theme: ThemeAppearance.resolvedTheme())
-            network.loadViewIfNeeded()
-            let rows = network.view.allSubviews.compactMap { $0 as? AirChoiceRow }
+            let data = AirDataStorageController()
+            data.loadViewIfNeeded()
+            let rows = data.view.allSubviews.compactMap { $0 as? AirChoiceRow }
             XCTAssertEqual(rows.map { $0.isSelected }, [false, false, true])
 
             rows[0].sendActions(for: .touchUpInside)
@@ -322,6 +487,58 @@ class AirSettingsTests: XCTestCase {
 
     /// Runs `body` over the stored download choice and the 0.2.57 marker as given (nil: nothing stored), then
     /// puts back what was stored.
+    /// KHANDAQ (task 19C, NET-06): Restore default network settings with UDP on, the default, changes nothing and
+    /// says so: no question, no restart, the switch stays on. It used to ask, restart the network and show it off.
+    func testRestoringTheNetworkWithUDPOnAsksNothingAndKeepsTheSwitchOn() throws {
+        try withNetworkScreen(udp: true) { controller, udpSwitch in
+            let restore = try XCTUnwrap(controller.view.allSubviews.compactMap { $0 as? AirSettingRow }
+                                            .first { $0.accessibilityIdentifier == "settings.restore" })
+            restore.sendActions(for: .touchUpInside)
+            XCTAssertNil(controller.presentedViewController, "nothing to restore, nothing to ask")
+            XCTAssertTrue(UserDefaultsManager().UDPEnabled)
+            XCTAssertTrue(udpSwitch.isOn)
+            let toast = try XCTUnwrap(controller.view.allSubviews.compactMap { $0 as? AirToast }.first)
+            XCTAssertTrue(toast.allSubviews.compactMap { ($0 as? UILabel)?.text }
+                              .contains(String(localized: "air_settings_network_restored")))
+        }
+        assertTranslated(["air_settings_network_restored"])
+    }
+
+    /// With UDP off it asks first: UDP turns on only with the restart that applies it. It used to turn UDP on
+    /// at once, with no restart, and leave the switch off.
+    func testRestoringTheNetworkWithUDPOffAsksBeforeTurningItOn() throws {
+        try withNetworkScreen(udp: false) { controller, udpSwitch in
+            let restore = try XCTUnwrap(controller.view.allSubviews.compactMap { $0 as? AirSettingRow }
+                                            .first { $0.accessibilityIdentifier == "settings.restore" })
+            restore.sendActions(for: .touchUpInside)
+            XCTAssertNotNil(controller.presentedViewController, "the restart is asked for")
+            XCTAssertFalse(UserDefaultsManager().UDPEnabled, "nothing changes before the answer")
+            XCTAssertFalse(udpSwitch.isOn)
+        }
+    }
+
+    /// Settings, Network in a window, with UDP stored as `udp`; the stored value is put back afterwards.
+    private func withNetworkScreen(udp: Bool, _ body: (SettingsAdvancedController, UISwitch) throws -> Void) throws {
+        let key = "user-info/udp-enabled"
+        let before = UserDefaults.standard.object(forKey: key)
+        UserDefaults.standard.set(udp, forKey: key)
+        let controller = SettingsAdvancedController(theme: ThemeAppearance.resolvedTheme())
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = controller
+        window.isHidden = false
+        defer {
+            controller.presentedViewController?.dismiss(animated: false, completion: nil)
+            window.isHidden = true
+            UserDefaults.standard.set(before, forKey: key)
+        }
+        controller.loadViewIfNeeded()
+        let udpSwitch = try XCTUnwrap(controller.view.allSubviews.compactMap { $0 as? UISwitch }
+                                          .first { $0.accessibilityIdentifier == "settings.udp" })
+        XCTAssertEqual(udpSwitch.isOn, udp)
+        try body(controller, udpSwitch)
+    }
+
     private func withStoredDownloads(attachments: String?, applied: Bool?, _ body: () throws -> Void) rethrows {
         let defaults = UserDefaults.standard
         let keys = [AirSettingsTests.attachmentsKey, AirSettingsTests.appliedKey]

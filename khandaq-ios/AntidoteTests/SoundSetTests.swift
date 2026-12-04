@@ -160,9 +160,9 @@ final class SoundSetTests: XCTestCase {
         XCTAssertEqual(player.stops, 1)
     }
 
-    func testTheNotificationsScreenNamesTheChosenSet() {
+    func testTheSoundsScreenNamesTheChosenSet() {
         UserDefaultsManager().soundSet = .paper
-        let screen = AirNotificationsController()
+        let screen = AirSoundsController()
         host(screen)
         XCTAssertEqual(screen.soundSetRow.valueLabel.text, SoundSet.paper.localizedName)
         XCTAssertEqual(screen.soundSetRow.titleLabel.text, String(localized: "air_settings_sound_set"))

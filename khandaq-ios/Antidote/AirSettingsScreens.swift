@@ -6,25 +6,22 @@ import SnapKit
 import UIKit
 
 // Settings screens of the redesign (E18): Settings lists its sections by task and each opens a screen
-// of its own: Appearance, Notifications, Privacy, Profile transfer and Network (SettingsAdvancedController),
-// with debugging behind the build flag. Settings > Privacy > Blocked lists the keys this device blocked,
+// of its own. KHANDAQ (task 19C, SET-06): Appearance, Notifications, Sounds, Privacy, Chats, Data and storage, Calls,
+// Profile transfer, Network (SettingsAdvancedController), Help and About, the order of every client, with debugging
+// behind the build flag. Settings > Privacy > Blocked lists the keys this device blocked,
 // each with "Unblock" (design/DESIGN.md, "Screen decisions", block contract).
 
-/// Settings > Appearance: the theme as a segment, as in the system by default; the language; whether
-/// group chats say who joined and who left. A new theme or language rebuilds the interface under a
-/// cross-fade of the whole window and comes back to this screen (ActiveSessionCoordinator).
+/// Settings > Appearance: the theme as a segment, as in the system by default. A new theme rebuilds the interface
+/// under a cross-fade of the whole window and comes back to this screen (ActiveSessionCoordinator). KHANDAQ (task 19C,
+/// SET-08): Group system messages moved to Chats; SET-06: the language is a row of Settings itself, on every client.
 final class AirAppearanceController: AirScrollController {
-    private let userDefaults = UserDefaultsManager()
-    private weak var submanagerObjects: OCTSubmanagerObjects?
-    private let languageRow = AirSettingRow(title: String(localized: "settings_language"))
     private(set) lazy var themeControl: AirSegmentedControl = AirSegmentedControl(
         label: String(localized: "settings_theme"),
         titles: ThemePreference.allCases.map { $0.localizedName },
         identifiers: ThemePreference.allCases.map { "settings.theme.\($0.rawValue)" },
         selectedIndex: ThemePreference.allCases.firstIndex(of: ThemeAppearance.preference) ?? 0)
 
-    init(submanagerObjects: OCTSubmanagerObjects?) {
-        self.submanagerObjects = submanagerObjects
+    init() {
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -40,18 +37,6 @@ final class AirAppearanceController: AirScrollController {
         themeControl.accessibilityIdentifier = "settings.theme"
         themeControl.addTarget(self, action: #selector(themeChanged), for: .valueChanged)
         addSection(String(localized: "settings_theme"), views: [themeControl])
-
-        languageRow.accessibilityIdentifier = "settings.language"
-        languageRow.setValue(AppLanguage.nativeName(for: AppLanguage.current))
-        languageRow.addTarget(self, action: #selector(languageTapped), for: .touchUpInside)
-        let groupEvents = AirSettingRow.toggle(title: String(localized: "settings_group_system_messages"),
-                                               detail: String(localized: "air_settings_group_events_detail"),
-                                               isOn: userDefaults.groupShowSystemMessages,
-                                               identifier: "settings.group-events") { [weak self] on in
-            self?.userDefaults.groupShowSystemMessages = on
-            self?.submanagerObjects?.setGroupShowSystemMessages(on)
-        }
-        addSection(nil, rows: [languageRow, groupEvents])
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -66,35 +51,29 @@ final class AirAppearanceController: AirScrollController {
         // A different palette rebuilds the interface at once; the same palette only restyles the window.
         ThemeAppearance.preference = choice
     }
-
-    @objc private func languageTapped() {
-        AirLanguageSheet.present(from: self, row: languageRow) { [weak self] in
-            self?.languageRow.setValue(AppLanguage.nativeName(for: AppLanguage.current))
-        }
-    }
 }
 
-/// The language sheet of Settings and of Settings > Appearance (ideas 1: the same sheet from both rows).
+/// The language sheet of the Language row of Settings, which stands in no section (task 19C, SET-06).
 /// KHANDAQ (#248): each language is written in its own language, and the whole interface is rebuilt right
-/// after, so the change shows without restarting the app.
+/// after, so the change shows without restarting the app. KHANDAQ (task 19C, SET-07): "Match system" comes first,
+/// as on Android and the desktop.
 enum AirLanguageSheet {
-    /// The sheet over `controller`, coming from `row` on the iPad. `chosen` runs once another language is
-    /// set, before the interface is rebuilt.
+    /// The sheet over `controller`, coming from `row` on the iPad. `chosen` runs once the choice changed, before
+    /// the interface is rebuilt for a language that changed.
     static func present(from controller: UIViewController, row: UIView, chosen: @escaping () -> Void) {
-        // The current language is named in the message rather than ticked: a check glyph in the title
+        // The current choice is named in the message rather than ticked: a check glyph in the title
         // is read aloud as part of the name and is one of the characters the product text avoids.
         let sheet = UIAlertController(title: String(localized: "settings_language_title"),
-                                      message: String(localized: "settings_choice_current",
-                                                      AppLanguage.nativeName(for: AppLanguage.current)),
+                                      message: String(localized: "settings_choice_current", AppLanguage.choiceName),
                                       preferredStyle: .actionSheet)
+        let system = UIAlertAction(title: String(localized: "settings_language_system"), style: .default) { [weak controller] _ in
+            pick(nil, window: controller?.view.window, chosen: chosen)
+        }
+        system.accessibilityIdentifier = "settings.language.system"
+        sheet.addAction(system)
         for code in AppLanguage.supportedCodes {
             sheet.addAction(UIAlertAction(title: AppLanguage.nativeName(for: code), style: .default) { [weak controller] _ in
-                guard code != AppLanguage.current else {
-                    return
-                }
-                AppLanguage.set(code)
-                chosen()
-                rebuildInterface(window: controller?.view.window)
+                pick(code, window: controller?.view.window, chosen: chosen)
             })
         }
         sheet.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
@@ -104,6 +83,25 @@ enum AirLanguageSheet {
             popover.sourceRect = row.bounds
         }
         controller.present(sheet, animated: true, completion: nil)
+    }
+
+    /// Takes `code`, or the phone's language for nil. A choice that keeps the language in effect (English picked
+    /// while following an English phone, or the reverse) is stored and named, and nothing is rebuilt.
+    static func pick(_ code: String?, window: UIWindow?, chosen: () -> Void) {
+        guard code == nil ? !AppLanguage.followsSystem : (AppLanguage.followsSystem || code != AppLanguage.current) else {
+            return
+        }
+        let before = AppLanguage.current
+        if let code = code {
+            AppLanguage.set(code)
+        }
+        else {
+            AppLanguage.followSystem()
+        }
+        chosen()
+        if AppLanguage.current != before {
+            rebuildInterface(window: window)
+        }
     }
 
     /// Titles, the bars and the layout direction are decided when views are made, so the whole session
@@ -120,11 +118,10 @@ enum AirLanguageSheet {
     }
 }
 
-/// Settings > Notifications: whether a notification shows the text, with what that means; then Sounds: the sound set
-/// and the switch of the sounds in an open chat.
+/// Settings > Notifications: whether a notification shows the text, with what that means. KHANDAQ (task 19C,
+/// G-29): Sounds is a section of its own, as on Android and the desktop.
 final class AirNotificationsController: AirScrollController {
     private let userDefaults = UserDefaultsManager()
-    private(set) lazy var soundSetRow = AirSettingRow(title: String(localized: "air_settings_sound_set"))
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -136,8 +133,19 @@ final class AirNotificationsController: AirScrollController {
             self?.userDefaults.showNotificationPreview = on
         }
         addSection(nil, rows: [preview], note: String(localized: "air_settings_preview_note"))
-        // KHANDAQ (sound sets, 30.11.2026): the section Sounds (docs/SOUNDS.md, rule 9): the set, and "Sounds in chat"
-        // (message_in and message_out, rule 7), which keeps its stored key.
+    }
+}
+
+/// Settings > Sounds (docs/SOUNDS.md, rule 9): the sound set, and "Sounds in chat" (message_in and message_out,
+/// rule 7), which keeps its stored key. KHANDAQ (task 19C, G-29): a section of its own, as on Android and the desktop.
+final class AirSoundsController: AirScrollController {
+    private let userDefaults = UserDefaultsManager()
+    private(set) lazy var soundSetRow = AirSettingRow(title: String(localized: "air_settings_sound_set"))
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        title = String(localized: "air_settings_sounds")
+        view.accessibilityIdentifier = "settings.sounds.screen"
         soundSetRow.accessibilityIdentifier = "settings.sound-set"
         soundSetRow.setValue(userDefaults.soundSet.localizedName)
         soundSetRow.onTap { [weak self] in
@@ -148,14 +156,145 @@ final class AirNotificationsController: AirScrollController {
                                               identifier: "settings.chat-sounds") { [weak self] on in
             self?.userDefaults.chatSoundsEnabled = on
         }
-        addSection(String(localized: "air_settings_sounds"), rows: [soundSetRow, chatSounds],
-                   note: String(localized: "air_settings_chat_sounds_note"))
+        addSection(nil, rows: [soundSetRow, chatSounds], note: String(localized: "air_settings_chat_sounds_note"))
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         // Back from the list, the row names the set picked there.
         soundSetRow.setValue(userDefaults.soundSet.localizedName)
+    }
+}
+
+/// Settings > Chats (task 19C, SET-06 and SET-08): whether group chats say who joined, left or changed their name, as
+/// on Android and the desktop.
+final class AirChatsController: AirScrollController {
+    private let userDefaults = UserDefaultsManager()
+    private weak var submanagerObjects: OCTSubmanagerObjects?
+
+    init(submanagerObjects: OCTSubmanagerObjects?) {
+        self.submanagerObjects = submanagerObjects
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        title = String(localized: "air_settings_chats")
+        view.accessibilityIdentifier = "settings.chats.screen"
+        let groupEvents = AirSettingRow.toggle(title: String(localized: "settings_group_system_messages"),
+                                               detail: String(localized: "air_settings_group_events_detail"),
+                                               isOn: userDefaults.groupShowSystemMessages,
+                                               identifier: "settings.group-events") { [weak self] on in
+            self?.userDefaults.groupShowSystemMessages = on
+            self?.submanagerObjects?.setGroupShowSystemMessages(on)
+        }
+        addSection(nil, rows: [groupEvents])
+    }
+}
+
+/// Settings > Data and storage (task 19C, SET-06): when attachments download by themselves, as on Android and the
+/// desktop; it stood under Network.
+final class AirDataStorageController: AirScrollController {
+    private let userDefaults = UserDefaultsManager()
+    private(set) var attachmentRows: [(choice: UserDefaultsManager.AutodownloadImages, row: AirChoiceRow)] = []
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        title = String(localized: "air_settings_data_storage")
+        view.accessibilityIdentifier = "settings.data.screen"
+        let choices: [(UserDefaultsManager.AutodownloadImages, String, String)] = [
+            (.Never, "settings_never", "never"),
+            (.UsingWiFi, "settings_using_wifi", "wifi"),
+            (.Always, "settings_always", "always"),
+        ]
+        attachmentRows = choices.map { choice, key, name in
+            let row = AirChoiceRow(title: String(localized: key))
+            row.accessibilityIdentifier = "settings.attachments.\(name)"
+            row.addTarget(self, action: #selector(attachmentChoiceTapped(_:)), for: .touchUpInside)
+            return (choice: choice, row: row)
+        }
+        addSection(String(localized: "settings_autodownload_images"), rows: attachmentRows.map { $0.row },
+                   note: String(localized: "air_settings_attachments_note"))
+        markAttachmentChoice()
+    }
+
+    @objc private func attachmentChoiceTapped(_ sender: AirChoiceRow) {
+        guard let picked = attachmentRows.first(where: { $0.row === sender }) else {
+            return
+        }
+        userDefaults.autodownloadImages = picked.choice
+        markAttachmentChoice()
+    }
+
+    private func markAttachmentChoice() {
+        let current = userDefaults.autodownloadImages
+        for item in attachmentRows {
+            item.row.isSelected = item.choice == current
+        }
+    }
+}
+
+/// Settings > Calls (task 19C, SET-06): the call audio engine, as Android and the desktop keep their call settings in
+/// a section of their own; it stood under Network.
+final class AirCallsController: AirScrollController {
+    /// KHANDAQ (#112/#166): escape hatch for the VoiceProcessingIO call-audio engine, read by OCTAudioEngine.
+    static let callAudioVPIODisabledKey = "KhandaqCallAudioVPIODisabled"
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        title = String(localized: "air_settings_calls")
+        view.accessibilityIdentifier = "settings.calls.screen"
+        let callAudio = AirSettingRow.toggle(title: String(localized: "settings_call_audio_vpio"),
+                                             isOn: !UserDefaults.standard.bool(forKey: AirCallsController.callAudioVPIODisabledKey),
+                                             identifier: "settings.call-audio") { on in
+            // Takes effect on the next call: the engine reads the flag when call audio starts.
+            UserDefaults.standard.set(!on, forKey: AirCallsController.callAudioVPIODisabledKey)
+        }
+        addSection(nil, rows: [callAudio])
+    }
+}
+
+/// Settings > Help (task 19C, SET-06): the questions and answers, as on Android and the desktop.
+final class AirHelpController: AirScrollController {
+    var onShowFaq: (() -> Void)?
+    /// The mail Report a problem writes, how it goes out and where its words go when no app takes it: this phone's,
+    /// or a test's own.
+    var mail: () -> SupportMail = SupportMail.current
+    var deliverMail: (SupportMail, UIViewController, @escaping (Bool) -> Void) -> Void = SupportMail.deliver
+    var copyText: (String) -> Void = { UIPasteboard.general.string = $0 }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        title = String(localized: "air_settings_help")
+        view.accessibilityIdentifier = "settings.help.screen"
+        let faq = AirSettingRow(title: String(localized: "settings_faq"))
+        faq.accessibilityIdentifier = "settings.faq"
+        faq.onTap { [weak self] in
+            self?.onShowFaq?()
+        }
+        // KHANDAQ (task 19C, G-20): Report a problem is a mail to support with the system and the versions, as on
+        // Android and the desktop. Without a mail app the address and those lines are copied, and a toast says so.
+        // iOS keeps no log file, so it has no Send logs by mail.
+        let report = AirSettingRow(title: String(localized: "air_settings_report_problem"))
+        report.accessibilityIdentifier = "settings.report"
+        report.onTap { [weak self] in
+            guard let self = self else {
+                return
+            }
+            let mail = self.mail()
+            self.deliverMail(mail, self) { [weak self] taken in
+                guard !taken, let self = self else {
+                    return
+                }
+                self.copyText(mail.copied)
+                AirToast.show(String(localized: "air_report_no_mail_app"), in: self.view)
+            }
+        }
+        addSection(nil, rows: [faq, report])
     }
 }
 

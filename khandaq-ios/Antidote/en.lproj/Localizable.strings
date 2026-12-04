@@ -280,7 +280,7 @@
 /* About screen menu */
 "settings_toxcore_version" = "Toxcore Version";
 /* About screen menu */
-"settings_acknowledgements" = "Acknowledgements";
+"settings_acknowledgements" = "Licenses";
 /* Settings screen menu */
 "settings_autodownload_images" = "Download attachments";
 /* Settings screen menu */
@@ -307,6 +307,8 @@
 "settings_udp_restart_failed_message" = "Could not restart the network stack. Tap OK to try again.";
 /* Settings screen menu */
 "settings_restore_default" = "Restore default settings";
+/* KHANDAQ (task 19C, NET-06): Settings, Network: Restore default network settings, done. */
+"air_settings_network_restored" = "Network settings restored";
 /* Settings screen autodownload images option */
 "settings_never" = "Never";
 /* Settings screen autodownload images option */
@@ -825,6 +827,8 @@
 "chat_react_action" = "React";
 "settings_language" = "Language";
 "settings_language_title" = "App language";
+/* KHANDAQ (task 19C, SET-07): the first choice of the language, as on Android and the desktop. */
+"settings_language_system" = "Match system";
 
 /* KHANDAQ (user request 17.08): the attachments screen, files / audio / voice notes */
 "attachments_title" = "Attachments";
@@ -1409,6 +1413,13 @@
 "air_settings_import_action" = "Choose a file";
 "air_settings_attachments_note" = "Files that do not download by themselves wait for Accept in the chat.";
 "air_settings_calls" = "Calls";
+/* KHANDAQ (task 19C, SET-06): sections of Settings, as on Android and the desktop; the reset of Network named for what it restores. */
+"air_settings_chats" = "Chats";
+"air_settings_data_storage" = "Data and storage";
+"air_settings_help" = "Help";
+"air_settings_report_problem" = "Report a problem";
+"air_report_no_mail_app" = "No mail app is set up. The address of support and the details are copied.";
+"air_settings_restore_network" = "Restore default network settings";
 
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "Online, direct";

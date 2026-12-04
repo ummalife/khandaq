@@ -1496,8 +1496,9 @@ final class SwipeAndLanguageUITests: XCTestCase {
         settings.tap()
         XCTAssertTrue(app.buttons["settings.appearance"].waitForExistence(timeout: 5), "Settings did not open")
         auditShot("b-settings")
-        for section in ["settings.appearance", "settings.notifications", "settings.privacy", "settings.transfer",
-                        "settings.network", "settings.faq", "settings.about"] {
+        for section in ["settings.appearance", "settings.notifications", "settings.sounds", "settings.privacy",
+                        "settings.chats", "settings.data", "settings.calls", "settings.transfer", "settings.network",
+                        "settings.help", "settings.about"] {
             let row = app.buttons[section]
             guard row.waitForExistence(timeout: 3) else {
                 XCTFail("no \(section) in Settings")
@@ -2782,16 +2783,18 @@ final class SwipeAndLanguageUITests: XCTestCase {
         app.buttons["settings.theme.system"].tap()
         XCTAssertTrue(waitUntilSelected(app.buttons["settings.theme.system"], timeout: 10), "the system theme did not come back")
 
-        // 3. The language: every language in its own language; the walk keeps the one it has.
-        let language = app.buttons["settings.language"]
-        XCTAssertTrue(language.waitForExistence(timeout: 5), "no Language on Appearance")
+        // 3. The language: a row of Settings itself, after Appearance (task 19C, SET-06), every language in its own
+        // language; the walk keeps the one it has.
+        XCTAssertFalse(app.buttons["settings.language"].exists, "Appearance still has a Language row")
+        let back = app.navigationBars.buttons["BackButton"]
+        back.tap()
+        let language = app.buttons["settings.main.language"]
+        XCTAssertTrue(language.waitForExistence(timeout: 5), "no Language in Settings")
         language.tap()
         let keepLanguage = app.buttons.matching(NSPredicate(format: "label IN %@", Self.cancelTitles)).element(boundBy: 0)
         XCTAssertTrue(keepLanguage.waitForExistence(timeout: 5), "the language sheet did not open")
         auditShot("s-language")
         keepLanguage.tap()
-        let back = app.navigationBars.buttons["BackButton"]
-        back.tap()
 
         // 4. Notifications: whether the text shows, and what that means.
         openSection("settings.notifications", expecting: app.switches["settings.preview"])
@@ -2815,7 +2818,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
         importQuestion.buttons.matching(NSPredicate(format: "label IN %@", Self.cancelTitles)).element(boundBy: 0).tap()
         back.tap()
 
-        // 7. Network: UDP and the connection log, attachments, calls, and the rest further down.
+        // 7. Network: UDP, the connection log and Restore default network settings (task 19C).
         openSection("settings.network", expecting: app.switches["settings.udp"])
         auditShot("s-network")
         let restore = app.buttons["settings.restore"]
@@ -4196,15 +4199,12 @@ private extension SwipeAndLanguageUITests {
         XCTAssertTrue(settings.waitForExistence(timeout: 30), "no settings button on the Air screen")
         settings.tap()
 
-        // The language lives in Settings > Appearance (E18); a build without that section lists it in
-        // Settings itself, under one of `rowTitles`.
+        // The language is a row of Settings itself (task 19C, SET-06); an older build without its identifier lists
+        // it under one of `rowTitles`.
         var row: XCUIElement?
-        let appearance = app.buttons["settings.appearance"]
-        if appearance.waitForExistence(timeout: 5) {
-            appearance.tap()
-            if app.buttons["settings.language"].waitForExistence(timeout: 5) {
-                row = app.buttons["settings.language"]
-            }
+        let language = app.buttons["settings.main.language"]
+        if language.waitForExistence(timeout: 5) {
+            row = language
         }
         else {
             for title in rowTitles where app.staticTexts[title].waitForExistence(timeout: 5) {
@@ -4236,8 +4236,8 @@ private extension SwipeAndLanguageUITests {
         }
         option.tap()
 
-        // Switching the language rebuilds the session, which comes back on Settings > Appearance above
-        // the Air screen; wait for either.
+        // Switching the language rebuilds the session, which comes back on Settings above the Air screen; wait for
+        // either.
         let back = app.navigationBars.buttons["BackButton"]
         let deadline = Date().addingTimeInterval(60)
         while !back.exists, !app.airCommand.exists, Date() < deadline {

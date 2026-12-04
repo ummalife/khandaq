@@ -2347,7 +2347,11 @@ Thai and other scripts stay the system's: their fonts weigh 5 to 20 MB.
 chain that has the character (`cascade` in `tokens.json`, the table "Font cascade" under Tokens); the interface
 language only orders the first two faces, which decides the height of an empty line and the caret. An Arabic,
 Persian or Urdu interface puts Plex Sans Arabic first, then Plex Sans, so Cyrillic and Turkish letters come from
-Plex Sans instead of the system. A combining mark stays in the face of its letter.
+Plex Sans instead of the system. A combining mark stays in the face of its letter. A person who chooses the
+system's face for Latin and Cyrillic (`type.families.latin` "system") gets the chains of `cascade.latin-system`:
+`ui`, the system's interface face (SF Pro, Roboto, the desktop's), first in every interface language, then the faces
+of their choice for Arabic, so that no Latin comes from Plex Sans Arabic (04.12.2026). The choice of a face is for
+people's words, as Naskh is; our own words stay Plex. The vectors are `latin-system` in `script_runs.json`.
 
 | Client | How |
 | --- | --- |
@@ -2722,14 +2726,19 @@ Presets: XS 87.5 %, S 93.75 %, M 100 %, L 112.5 %, XL 125 %; default M. Messages
 
 The first face of the chain that has a character draws it. Arabic-first interfaces: `ar`, `fa`, `ur`.
 
-| Arabic | Interface | Chain |
-| --- | --- | --- |
-| plex | default | `text`, `arabic`, `system` |
-| plex | arabic-first | `arabic`, `text`, `system` |
-| naskh | default | `text`, `naskh`, `arabic`, `system` |
-| naskh | arabic-first | `naskh`, `arabic`, `text`, `system` |
-| system | default | `text`, `system` |
-| system | arabic-first | `text`, `system` |
+| Latin | Arabic | Interface | Chain |
+| --- | --- | --- | --- |
+| plex | plex | default | `text`, `arabic`, `system` |
+| plex | plex | arabic-first | `arabic`, `text`, `system` |
+| plex | naskh | default | `text`, `naskh`, `arabic`, `system` |
+| plex | naskh | arabic-first | `naskh`, `arabic`, `text`, `system` |
+| plex | system | default | `text`, `system` |
+| plex | system | arabic-first | `text`, `system` |
+| system | plex | every | `ui`, `arabic`, `system` |
+| system | naskh | every | `ui`, `naskh`, `arabic`, `system` |
+| system | system | every | `ui`, `system` |
+
+`ui` is the system's interface face (SF Pro, Roboto, the desktop's UI font): Latin, Greek and Cyrillic, no Arabic. The choice for Latin is for people's words; our own words stay Plex.
 
 ### Spacing, radius, stroke
 

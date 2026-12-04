@@ -347,6 +347,13 @@ def validate_appearance(tokens):
         for order, chain in orders.items():
             if chain[-1] != "system" or not set(chain) <= families:
                 raise TokenError(f"cascade {choice}/{order}: faces must be families and end with system")
+    # The system's face for Latin and Cyrillic: ui first, then the faces of the choice for Arabic (04.12.2026).
+    latin_system = cascade["latin-system"]
+    if set(latin_system) != set(cascade["chains"]):
+        raise TokenError("cascade latin-system must give a chain for every choice for Arabic, as chains does")
+    for choice, chain in latin_system.items():
+        if chain[0] != "ui" or chain[-1] != "system" or not set(chain) <= families | {"ui"}:
+            raise TokenError(f"cascade latin-system/{choice}: faces must start with ui, be families and end with system")
 
 
 def theme_failures(tokens):
@@ -903,9 +910,13 @@ def appearance_tables(tokens):
             + ", ".join(f"{name} {number(value)}" for name, value in scale["line-spacing"].items()) + ".", ""]
     out += ["### Font cascade", "", "The first face of the chain that has a character draws it. Arabic-first interfaces: "
             + ", ".join(f"`{code}`" for code in tokens["cascade"]["arabic-first"]) + ".", ""]
-    out += table(["Arabic", "Interface", "Chain"],
-                 [(choice, order, ", ".join(f"`{face}`" for face in chain))
-                  for choice, orders in tokens["cascade"]["chains"].items() for order, chain in orders.items()])
+    out += table(["Latin", "Arabic", "Interface", "Chain"],
+                 [("plex", choice, order, ", ".join(f"`{face}`" for face in chain))
+                  for choice, orders in tokens["cascade"]["chains"].items() for order, chain in orders.items()]
+                 + [("system", choice, "every", ", ".join(f"`{face}`" for face in chain))
+                    for choice, chain in tokens["cascade"]["latin-system"].items()])
+    out += ["", "`ui` is the system's interface face (SF Pro, Roboto, the desktop's UI font): Latin, Greek and Cyrillic, no "
+            "Arabic. The choice for Latin is for people's words; our own words stay Plex."]
     return out
 
 

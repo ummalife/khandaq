@@ -111,7 +111,7 @@
     </string-array>
     <string-array name="air_pref_call_quality_entries">
         <item>عالية</item>
-        <item>عادية</item>
+        <item>متوسطة</item>
         <item>منخفضة</item>
     </string-array>
     <string-array name="air_pref_picture_format_entries">

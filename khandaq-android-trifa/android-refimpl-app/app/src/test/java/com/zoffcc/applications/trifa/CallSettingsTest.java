@@ -48,7 +48,8 @@ public class CallSettingsTest
     public void aCallFollowsTheEchoNoiseAndLevelRows()
     {
         // They were forced on when a call started, so the rows changed nothing in a call.
-        final String processing = body(java("CallingActivity.java"), "static void applyCallAudioProcessing(boolean speaker)");
+        final String processing = body(java("CallingActivity.java"),
+                                       "static void applyCallAudioProcessing(boolean speaker)");
         assertTrue(processing.contains("set_aec_active(PREF__use_software_aec ? 1 : 0);"));
         assertTrue(processing.contains("set_rnnoise_active(PREF__rnnoise_active ? 1 : 0);"));
         assertTrue(processing.contains("set_gainprocessing_active(PREF__gainprocessing_active ? 1 : 0);"));
@@ -75,6 +76,39 @@ public class CallSettingsTest
             assertNotNull(language, string(language, "air_pref_echo_title"));
             assertNotNull(language, string(language, "air_pref_echo_summary"));
         }
+    }
+
+    /** AU1: the recorder sends 20 ms frames (960 samples at 48 kHz mono), as iOS and the desktop. */
+    @Test
+    public void theMicrophoneGoesOutIn20MsFrames()
+    {
+        final String main = java("MainActivity.java");
+        assertTrue(main.contains("static int FRAME_SIZE_FIXED = 20;"));
+        // Its start value; the saved value of the old debug row is overridden right after it is read, both times
+        // it is read, and its fallback is the same.
+        assertEquals(5, count(main, "PREF__X_audio_recording_frame_size = FRAME_SIZE_FIXED;"));
+        assertFalse(main.contains("PREF__X_audio_recording_frame_size = 40;"));
+        // The recorder's buffer, and so each frame sent, is that many milliseconds of 16-bit samples.
+        assertTrue(java("AudioRecording.java").contains(
+                "NativeAudio.n_rec_buf_size_in_bytes = ((sampling_rate * channel_count * 2) / 1000) * "
+                + "PREF__X_audio_recording_frame_size;"));
+    }
+
+    /** AU5 and F1: High 64, Medium 32, Low 16 kbit/s, High by default, as on iOS and the desktop. */
+    @Test
+    public void audioQualityIsHigh64Medium32Low16()
+    {
+        assertEquals(64, TRIFAGlobals.HIGHER_GLOBAL_AUDIO_BITRATE);
+        assertEquals(32, TRIFAGlobals.NORMAL_GLOBAL_AUDIO_BITRATE);
+        assertEquals(16, TRIFAGlobals.LOWER_GLOBAL_AUDIO_BITRATE);
+        assertEquals("2", defaultOf(read(RES + "xml/pref_general.xml"), "higher_audio_quality"));
+        final String main = java("MainActivity.java");
+        assertEquals(2, count(main, "PREF__higher_audio_quality = "
+                                    + "Integer.parseInt(settings.getString(\"higher_audio_quality\", \"2\"));"));
+        final String entries = read(RES + "values/strings_air_settings.xml");
+        final int list = entries.indexOf("name=\"air_pref_call_quality_entries\"");
+        assertTrue(entries.substring(list, entries.indexOf("</string-array>", list))
+                          .replaceAll("\\s+", "").contains("<item>High</item><item>Medium</item><item>Low</item>"));
     }
 
     @Test

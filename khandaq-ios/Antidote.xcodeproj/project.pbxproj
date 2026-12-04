@@ -115,6 +115,7 @@
 		KHLOCTEST000000000000001 /* LocalizationTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHLOCTEST000000000000002 /* LocalizationTest.swift */; };
 		KHLOCTEST000000000000003 /* MessageForwarderTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHLOCTEST000000000000004 /* MessageForwarderTest.swift */; };
 		KHSAVEDQUEUE0000T1B2C301 /* SavedMessagesQueueTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHSAVEDQUEUE0000T1B2C302 /* SavedMessagesQueueTests.swift */; };
+		KHLARGEFILERULES00T1B201 /* LargeFileRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHLARGEFILERULES00T1B202 /* LargeFileRulesTests.swift */; };
 		KHLOCTEST000000000000005 /* KhandaqBrandingTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHLOCTEST000000000000006 /* KhandaqBrandingTest.swift */; };
 		KHLOCTEST000000000000007 /* ReconnectBackoffCoordinatorTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHLOCTEST000000000000008 /* ReconnectBackoffCoordinatorTest.swift */; };
 		KHLOCTEST000000000000009 /* ThemeChromeTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHLOCTEST000000000000010 /* ThemeChromeTest.swift */; };
@@ -347,6 +348,7 @@
 		9CDDB2061BD5376200B65D79 /* ProfileManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CDDB2051BD5376200B65D79 /* ProfileManager.swift */; };
 		9CDE31E61E489B2700333E0D /* ChatInputViewManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CDE31E51E489B2700333E0D /* ChatInputViewManager.swift */; };
 		KHSAVEDQUEUE0000A1B2C301 /* SavedMessagesQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHSAVEDQUEUE0000A1B2C302 /* SavedMessagesQueue.swift */; };
+		KHLARGEFILERULES00A1B201 /* LargeFileRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHLARGEFILERULES00A1B202 /* LargeFileRules.swift */; };
 		9CE0BDE61C45229500DCE357 /* ChatListController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CE0BDE51C45229500DCE357 /* ChatListController.swift */; };
 		9CE0BDF01C4522BF00DCE357 /* ChatListCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CE0BDEF1C4522BF00DCE357 /* ChatListCell.swift */; };
 		9CE0BDF31C4522C800DCE357 /* ChatListCellModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CE0BDF21C4522C800DCE357 /* ChatListCellModel.swift */; };
@@ -808,6 +810,7 @@
 		KHLOCTEST000000000000002 /* LocalizationTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LocalizationTest.swift; sourceTree = "<group>"; };
 		KHLOCTEST000000000000004 /* MessageForwarderTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MessageForwarderTest.swift; sourceTree = "<group>"; };
 		KHSAVEDQUEUE0000T1B2C302 /* SavedMessagesQueueTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SavedMessagesQueueTests.swift; sourceTree = "<group>"; };
+		KHLARGEFILERULES00T1B202 /* LargeFileRulesTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LargeFileRulesTests.swift; sourceTree = "<group>"; };
 		KHLOCTEST000000000000006 /* KhandaqBrandingTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KhandaqBrandingTest.swift; sourceTree = "<group>"; };
 		KHLOCTEST000000000000008 /* ReconnectBackoffCoordinatorTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReconnectBackoffCoordinatorTest.swift; sourceTree = "<group>"; };
 		KHLOCTEST000000000000010 /* ThemeChromeTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ThemeChromeTest.swift; sourceTree = "<group>"; };
@@ -1045,6 +1048,7 @@
 		9CDDB2051BD5376200B65D79 /* ProfileManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ProfileManager.swift; sourceTree = "<group>"; };
 		9CDE31E51E489B2700333E0D /* ChatInputViewManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatInputViewManager.swift; sourceTree = "<group>"; };
 		KHSAVEDQUEUE0000A1B2C302 /* SavedMessagesQueue.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SavedMessagesQueue.swift; sourceTree = "<group>"; };
+		KHLARGEFILERULES00A1B202 /* LargeFileRules.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LargeFileRules.swift; sourceTree = "<group>"; };
 		9CE0BDE51C45229500DCE357 /* ChatListController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatListController.swift; sourceTree = "<group>"; };
 		B2SWIPE0000000000000002 /* ChatListSwipeNavigation.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatListSwipeNavigation.swift; sourceTree = "<group>"; };
 		B2ATTACH00000000000002 /* ChatAttachmentsController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatAttachmentsController.swift; sourceTree = "<group>"; };
@@ -1475,6 +1479,7 @@
 				KHLOCTEST000000000000002 /* LocalizationTest.swift */,
 				KHLOCTEST000000000000004 /* MessageForwarderTest.swift */,
 				KHSAVEDQUEUE0000T1B2C302 /* SavedMessagesQueueTests.swift */,
+				KHLARGEFILERULES00T1B202 /* LargeFileRulesTests.swift */,
 				KHLOCTEST000000000000006 /* KhandaqBrandingTest.swift */,
 				KHLOCTEST000000000000008 /* ReconnectBackoffCoordinatorTest.swift */,
 				KHLOCTEST000000000000010 /* ThemeChromeTest.swift */,
@@ -1719,6 +1724,7 @@
 				115CE3E71EB06F54001C08A0 /* ChatBottomStatusViewManager.swift */,
 				9CDE31E51E489B2700333E0D /* ChatInputViewManager.swift */,
 				KHSAVEDQUEUE0000A1B2C302 /* SavedMessagesQueue.swift */,
+				KHLARGEFILERULES00A1B202 /* LargeFileRules.swift */,
 				B27VID010608000000000001 /* VideoSendPreprocessor.swift */,
 				KQW1BATCH000000000000002 /* GroupMediaBatch.swift */,
 				KQALBUMAPP00R00000000000 /* MediaAlbum.swift */,
@@ -2824,6 +2830,7 @@
 				1117829F1DC53AB4000C1721 /* ToxFactory.swift in Sources */,
 				9CDE31E61E489B2700333E0D /* ChatInputViewManager.swift in Sources */,
 				KHSAVEDQUEUE0000A1B2C301 /* SavedMessagesQueue.swift in Sources */,
+				KHLARGEFILERULES00A1B201 /* LargeFileRules.swift in Sources */,
 				115DFB8A1C177F5C00F18DB5 /* StaticTableDefaultCell.swift in Sources */,
 				9C7475C51BC698510098B1A4 /* StringExtension.swift in Sources */,
 				1193AB661C1F5694006AA9E5 /* BaseCell.swift in Sources */,
@@ -3094,6 +3101,7 @@
 				KHLOCTEST000000000000001 /* LocalizationTest.swift in Sources */,
 				KHLOCTEST000000000000003 /* MessageForwarderTest.swift in Sources */,
 				KHSAVEDQUEUE0000T1B2C301 /* SavedMessagesQueueTests.swift in Sources */,
+				KHLARGEFILERULES00T1B201 /* LargeFileRulesTests.swift in Sources */,
 				KHLOCTEST000000000000005 /* KhandaqBrandingTest.swift in Sources */,
 				KHLOCTEST000000000000007 /* ReconnectBackoffCoordinatorTest.swift in Sources */,
 				KHLOCTEST000000000000009 /* ThemeChromeTest.swift in Sources */,

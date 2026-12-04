@@ -167,7 +167,6 @@
     <string name="layout___relay_pubkey">ரிலே பப்கே:</string>
     <string name="layout___remove_own_pushurl">புச் முகவரி ஐ அகற்று</string>
     <string name="layout___own_pushurl">புச் URL:</string>
-    <string name="layout___new_random_nospam">புதிய சீரற்ற நோச்பாம்</string>
     <string name="layout___error_getting_active_network_connections">*செயலில் உள்ள பிணைய இணைப்புகளைப் பெறுவதில் பிழை*</string>
     <string name="layout___password">கடவுச்சொல்</string>
     <string name="layout___password_again">கடவுச்சொல் மீண்டும்</string>
@@ -353,7 +352,6 @@
     <string name="maintenance_show_passwords_title">Show passwords</string>
     <string name="maintenance_show_passwords_message">This will show the database and Tox passwords.</string>
     <string name="maintenance_show_passwords_confirm">Yes, show passwords in clear text</string>
-    <string name="profile_nospam_regenerated">New random anti-spam value generated</string>
     <string name="import_toxsave_ok_title">Profile imported</string>
     <string name="import_toxsave_ok_message">Import complete. The app will restart now.</string>
     <string name="files_exported_to">Files exported to:

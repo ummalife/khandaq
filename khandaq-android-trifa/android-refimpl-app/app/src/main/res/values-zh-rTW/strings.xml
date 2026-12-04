@@ -75,7 +75,6 @@
     <string name="maintenance_show_passwords_title">Show passwords</string>
     <string name="maintenance_show_passwords_message">This will show the database and Tox passwords.</string>
     <string name="maintenance_show_passwords_confirm">Yes, show passwords in clear text</string>
-    <string name="profile_nospam_regenerated">New random anti-spam value generated</string>
     <string name="import_toxsave_ok_title">Profile imported</string>
     <string name="import_toxsave_ok_message">Import complete. The app will restart now.</string>
     <string name="files_exported_to">Files exported to:

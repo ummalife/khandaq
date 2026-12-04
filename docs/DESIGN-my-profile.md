@@ -18,7 +18,7 @@ iPhone (at most 400 pt / 400 dp), 270 px on its plate on the desktop.
 | D3 | Scannable when small | Whole device pixels per module, at least 2 pt / dp / px a module, a quiet zone of at least 4 modules, the error correction each client uses today. A test decodes the image the page draws. |
 | D4 | Nothing is lost | Every element of today's page has a place (section 3). Name and status are still edited where they stand, with today's saving rules. |
 | D5 | Reset link | Keeps its name and its confirmation (F1), and is the one change of the antispam (F2). Its tile carries a danger glyph. |
-| D6 | Own state | The own node's state in the NET-01 title words, the dot of the "you" block. No new meaning. |
+| D6 | Own state | The own node's state in short words (Online, Connecting, Offline) with the dot of the "you" block; how it is linked (Direct, Via a relay, Not yet), the Link row of the Network screen, in Details as Connection. No new meaning. |
 | D7 | More (three dots) | A real menu of five actions, each one also on the page (F3). |
 | D8 | One structure | The same order on every client; where there is room the QR card stands beside the identity block. |
 | D9 | Tokens | Sizes, colours and type from `design/system/tokens.json`; four new size tokens (section 5), three new glyphs. |
@@ -56,8 +56,11 @@ Top to bottom, in the page column (`space-16` margins, sections `space-24` apart
    the state dot (`icon-small` 16 inside a `stroke-focus` ring of `bg`) at its bottom end corner. A tap opens
    today's photo menu. Under it the name in `display`, `ink`, wrapping, centred, with the `edit` glyph (`icon-small`,
    `ink-3`) after it. Under the name the pill: `chip` high, `sunken`, radius `round`, the `dot` (8) in the colour of
-   the "you" block (`live` online, `ink-3` connecting and restricted, `danger` no network) and the title words of
-   NET-01 in `label`, `ink-2`.
+   the "you" block (`live` online, `ink-3` connecting and restricted, `danger` no network) and the state in short
+   words in `label`, `ink-2`: Online (direct or via a relay), Connecting (the Network screen's title, for a
+   restricted network too, as NET-01 says elsewhere), Offline. Technical words stay off the first screen (task 19): how the node is linked is in
+   Details. When the words wrap (the largest text in a narrow place) the dot stays beside the first line, inside
+   the pill, which keeps the ends of a one-line pill.
 3. **Status card.** `surface`, radius `card`, padding `space-16`: an opening quote in `display`, `ink-3`, at the
    start; the status in `body`, `ink`, wrapping; the `edit` glyph at the end. Empty: today's placeholder "A line
    your contacts see" in `ink-3`, so the card is never blank.
@@ -70,8 +73,10 @@ Top to bottom, in the page column (`space-16` margins, sections `space-24` apart
    (`heading`) over "Scan to add me" (`caption`, `ink-2`). At the end: the code on `fixed-white`, radius `card`,
    `qr-compact` (160) a side, modules in `fixed-black`. When the words do not fit beside the code (large text), they
    stand above it and the code is centred. A tap opens the code full screen (section 4).
-6. **Details**, a disclosure row closed on every opening (`chevron-down` turns): opened, the ID in its three named
-   parts as today (left to right in every language).
+6. **Details**, a disclosure row closed on every opening (`chevron-down` turns): opened, first **Connection** (the
+   value of the Network screen's Link row: Direct, Via a relay, Not yet; caption `ink-3`, value `body`, in the
+   direction of the language), then the ID in its three named parts as today (left to right in every language).
+   Sign-in, which shows an ID too, has no Connection.
 7. **Password and PIN**, the row of today.
 8. **Log out** with what it means, then **Delete the profile from this device** apart at the bottom, as today.
 
@@ -98,7 +103,7 @@ The same widths decide on the iPad's detail column and on an Android tablet: the
   and the ID never do.
 - Light and dark today; the black themes of APP-01 by the same tokens when they land.
 - Large text: nothing is cut. Tiles go to two rows, then to one column; the QR card stacks; names and status wrap.
-- A screen reader reads the identity as one element ("Samir, Online, direct"), each tile as a button, the QR card as
+- A screen reader reads the identity as one element ("Samir, Online"), each tile as a button, the QR card as
   "QR code of your link, button, Opens the code full screen", Details with its expanded state.
 
 ## 3. Old to new
@@ -115,9 +120,10 @@ The same widths decide on the iPad's detail column and on an Android tablet: the
 | Name, heading and framed field | `air.you.name` | EditText | `youName` | Display line under the avatar, framed only while edited; More: Edit name |
 | Name error (NAMES 3) | `nameNote` | `nameError` | `youNameError` | Under the name, as today |
 | Status, heading and framed field | `air.you.status` | EditText | `youStatus` | Status card; More: Edit status |
-| none | | | | The state pill (NET-01 words); tap: Network screen |
+| none | | | | The state pill (Online, Connecting, Offline); tap: Network screen |
+| none (the Network screen's Link row) | | | | Details: Connection, first (`air.you.connection`, `youConnection`) |
 | Details: the ID in three parts | `air.you.id` | plate | `youId` | Details, closed; the same parts when opened |
-| Change antispam | `air.you.antispam` | row | `youAntispam` | Gone: Reset link is the one change of the antispam (F2); its question names the old ID too |
+| Change antispam | `air.you.antispam` | row; and a debug button `new_nospam_button` that changed it at a tap | `youAntispam` | Gone: Reset link is the one change of the antispam (F2); its question names the old ID too. The debug button is removed |
 | Password and PIN | `air.you.security` | row | Password section | As today |
 | Profile file | | | `youFileName`, Rename, Export, Show in folder | As today (desktop) |
 | Copy QR code, Save QR code | | | Share menu | Share menu, and the full-screen dialog |
@@ -218,8 +224,16 @@ toast, Details, Password and PIN, Log out and Delete stay.
 | Before the ID exists (Android has it) | Loading your ID | Загружаем ваш ID | جاري تحميل معرفك | 正在加载你的 ID |
 | Reset link question (F2) | Old links, QR codes and your old ID will stop taking new requests. Your contacts stay. | Старые ссылки, QR-коды и прежний ID перестанут принимать новые запросы. Контакты останутся. | ستتوقف الروابط ورموز QR ومعرّفك القديم عن استقبال الطلبات الجديدة. تبقى جهات اتصالك. | 旧的链接、二维码和旧 ID 将不再接收新的请求。联系人会保留。 |
 
-The pill takes the existing NET-01 titles: "Online, direct", "Online, via a relay", "Connecting", "No network", "No
-connection through this internet" (`air_network_title_*` on the phones, `AirStrings::networkTitle` on the desktop).
+| The pill, online (direct or via a relay) | Online | В сети | متصل | 在线 |
+| The pill, connecting (a restricted network too): the Network screen's title as it is | Connecting | Подключаемся | جارٍ الاتصال | 连接中 |
+| The pill, no network | Offline | Не в сети | غير متصل | 离线 |
+| Details: Connection | Connection | Связь | الاتصال | 连接方式 |
+
+The pill's words are `air_you_presence_online` and `_offline` with `air_network_title_connecting` on the phones, and
+`AirStrings::presenceText` on the desktop; no ellipsis, which the design bans from interface words. The value of
+Connection is the Network screen's Link row as it is: `air_network_link_*` on the phones, `networkLinkText` on the
+desktop ("Direct", "Via a relay", "Not yet"). Its name is the Link row's in Russian, Arabic and Chinese; English says
+Connection because "Link" on this page would read as the link of the profile.
 
 ## 7. Tests each client adds
 
@@ -239,3 +253,6 @@ Red on the code before, where it can be:
 8. **Large text and right to left**: no label cut or broken in a word at the largest size and in Arabic.
 9. **Pictures before and after**: iOS snapshots light, dark and right to left; desktop offscreen renders; Android
    Robolectric NATIVE renders, labelled "not a device".
+10. **Short words and Connection**: the pill's words for each of the five states; Connection says the Link row's
+    value for each; it stands first in Details and reads in the language's direction; the dot on the first line when
+    the words wrap. Android: nothing changes the antispam at a tap.

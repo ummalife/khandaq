@@ -46,7 +46,6 @@
     <string name="layout___your_toxidenticon">Tavo Tox atpažinimo ikona</string>
     <string name="layout___copy_toxid">Kopijuoti ID</string>
     <string name="layout___own_pubkey">Esamas viešasis raktas:</string>
-    <string name="layout___new_random_nospam">Naujas automatiškai sugeneruotas NOSPAM</string>
     <string name="layout___click_image_to_change_your_avatar">Spausti nuotrauką, kad pakeisti Avatarą</string>
     <string name="layout___im_port_tox_savadata_unsecure">Importuoti Tox duomenis *NESAUGU*</string>
     <string name="layout___export_tox_savedata_unsecure">Eksportuoti tox duomenis *nesaugu*</string>
@@ -358,7 +357,6 @@
     <string name="maintenance_show_passwords_title">Show passwords</string>
     <string name="maintenance_show_passwords_message">This will show the database and Tox passwords.</string>
     <string name="maintenance_show_passwords_confirm">Yes, show passwords in clear text</string>
-    <string name="profile_nospam_regenerated">New random anti-spam value generated</string>
     <string name="import_toxsave_ok_title">Profile imported</string>
     <string name="import_toxsave_ok_message">Import complete. The app will restart now.</string>
     <string name="files_exported_to">Files exported to:

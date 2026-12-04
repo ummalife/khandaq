@@ -968,8 +968,9 @@ the test that decodes the code the page draws. The owner's words: "You open it a
   grows into your photo as it fades (transform and opacity only; with reduced motion the page fades in). Going back
   is the usual edge swipe.
 - **Who you are first:** your photo at `avatar-large` with the dot of your node, the name in `display`, and a pill
-  with the state of your node in the words of the Network screen ("Online, direct"); the pill opens that screen,
-  as the line under your name on Air does. A tap on the photo offers a new one or removing it.
+  with the state of your node in short words: Online, Connecting (the Network screen's title, for a restricted
+  network too) or Offline; how the node is linked stays off the first screen, in Details. The pill opens the
+  Network screen, as the line under your name on Air does. A tap on the photo offers a new one or removing it.
 - **Name and status are edited where they stand.** At rest they carry no frame, only the `edit` glyph; a tap puts
   the caret in them and frames them. They save when editing ends (Done or a tap elsewhere), within the bytes Tox
   carries; an emptied name takes the old one back; a name the rules refuse stays in its field with its error.
@@ -982,7 +983,8 @@ the test that decodes the code the page draws. The owner's words: "You open it a
   code full screen up to `qr-max`; the phones turn the screen to full brightness while it is shown and give it back
   when it closes or the app leaves the screen.
 - **More** (the `more` glyph) holds Edit name, Edit status, Change photo, Show QR code and Log out.
-- **Details** is closed when the page opens: the ID in its three named parts (key, antispam, check) in groups of
+- **Details** is closed when the page opens: first Connection, the Network screen's Link row (Direct, Via a relay,
+  Not yet) in the language's direction, then the ID in its three named parts (key, antispam, check) in groups of
   four, left to right in every language. Password and PIN is the row under it.
 - **Log out says what it means** under the button and again when asked: "The profile stays on this
   device; you can log in again with its password." From then on every start opens the login form until

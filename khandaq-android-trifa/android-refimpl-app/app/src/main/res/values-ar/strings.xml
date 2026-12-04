@@ -259,7 +259,6 @@
     <string name="layout___click_image_to_change_your_avatar">انقر فوق الصورة لتغيير الصورة الرمزية الخاصة بك</string>
     <string name="layout___remove_own_relay">إزالة التتابع الخاصة</string>
     <string name="layout___relay_pubkey">تتابع Pubkey:</string>
-    <string name="layout___new_random_nospam">NOSPAM عشوائي جديد</string>
     <string name="layout___own_pubkey">Pubkey الخاصة:</string>
     <string name="layout___copy_toxid">نسخ المعرّف</string>
     <string name="layout___your_toxidenticon">ID icon الخاص بك</string>
@@ -470,7 +469,6 @@
     <string name="maintenance_show_passwords_title">Show passwords</string>
     <string name="maintenance_show_passwords_message">This will show the database and Tox passwords.</string>
     <string name="maintenance_show_passwords_confirm">Yes, show passwords in clear text</string>
-    <string name="profile_nospam_regenerated">New random anti-spam value generated</string>
     <string name="import_toxsave_ok_title">Profile imported</string>
     <string name="import_toxsave_ok_message">Import complete. The app will restart now.</string>
     <string name="files_exported_to">Files exported to:

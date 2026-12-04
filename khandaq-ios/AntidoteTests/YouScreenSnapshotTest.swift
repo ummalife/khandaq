@@ -273,20 +273,33 @@ class YouScreenSnapshotTest: SnapshotBaseTest {
         XCTAssertEqual(brightness.brightness, 0.3)
     }
 
-    /// D6, F5: the pill says the state of our node in the words of the Network screen and opens it.
+    /// D6, F5: the pill says the state of our node in short words and opens the Network screen; Details says how it
+    /// is linked, in the words of the Network screen's Link row.
     func testThePillSaysTheStateOfTheNodeAndOpensTheNetworkScreen() throws {
         let controller = makeController()
         var state = AirNetworkState.offline
         controller.networkState = { state }
         let navigation = UINavigationController(rootViewController: controller)
         host(navigation, size: CGSize(width: 390, height: 844), style: .light)
-        XCTAssertEqual(controller.presence.text, AirNetworkReport(state: .offline).title)
-        XCTAssertEqual(controller.presence.accessibilityLabel, AirNetworkReport(state: .offline).title)
-        XCTAssertEqual(controller.photoButton.network, .offline)
-        state = .direct
-        NotificationCenter.default.post(name: AirSelfNetwork.didChange, object: nil)
-        XCTAssertEqual(controller.presence.text, AirNetworkReport(state: .direct).title)
-        XCTAssertEqual(controller.photoButton.network, .direct)
+        let connection = try XCTUnwrap(controller.view.firstSubview(withAccessibilityIdentifier: "air.you.connection"))
+        let expected: [(AirNetworkState, String, String)] = [
+            (.direct, "air_you_presence_online", "air_network_link_direct"),
+            (.relay, "air_you_presence_online", "air_network_link_relay"),
+            (.connecting, "air_network_title_connecting", "air_network_link_none"),
+            (.restricted, "air_network_title_connecting", "air_network_link_none"),
+            (.offline, "air_you_presence_offline", "air_network_link_none"),
+        ]
+        for (next, words, link) in expected {
+            state = next
+            NotificationCenter.default.post(name: AirSelfNetwork.didChange, object: nil)
+            XCTAssertEqual(controller.presence.text, String(localized: words), "\(next)")
+            XCTAssertEqual(controller.presence.accessibilityLabel, controller.presence.text, "\(next)")
+            XCTAssertEqual(controller.photoButton.network, next)
+            XCTAssertEqual(connection.accessibilityLabel, String(localized: "air_you_connection"))
+            XCTAssertEqual(connection.accessibilityValue, String(localized: link), "\(next)")
+        }
+        // The pill no longer says how the node is linked.
+        XCTAssertNotEqual(AirYouPresencePill.words(.direct), AirNetworkReport(state: .direct).title)
         XCTAssertEqual(AirYouPresencePill.dotColor(.direct), KQColor.live)
         XCTAssertEqual(AirYouPresencePill.dotColor(.restricted), KQColor.ink3)
         XCTAssertEqual(AirYouPresencePill.dotColor(.offline), KQColor.danger)
@@ -294,40 +307,61 @@ class YouScreenSnapshotTest: SnapshotBaseTest {
         waitUntil { navigation.topViewController is AirNetworkController }
     }
 
-    /// The pill's dot stands beside the first line of its words, inside the pill: at the largest text the words wrap,
-    /// and the dot stays on their first line rather than halfway down; at the usual size the pill is one round line.
+    /// Sign-in shows the ID alone: the Connection row is My profile's.
+    func testSignInShowsTheIdWithoutTheConnection() {
+        let parts = AirIdPartsView()
+        XCTAssertNil(parts.firstSubview(withAccessibilityIdentifier: "air.you.connection"))
+        XCTAssertNotNil(AirIdPartsView(showsConnection: true).firstSubview(withAccessibilityIdentifier: "air.you.connection"))
+    }
+
+    /// The pill's dot stands beside the first line of its words, inside the pill: when the words wrap (the largest
+    /// text in a narrow place) the dot stays on their first line rather than halfway down; on the page at the usual
+    /// size the pill is one round line with the dot in its middle.
     func testThePillKeepsItsDotOnTheFirstLineInsideThePill() {
-        let places: [(language: String, text: UIContentSizeCategory?, wraps: Bool?)] = [
-            ("en", nil, false),
-            ("ru", .accessibilityExtraExtraExtraLarge, true),
-            ("ar", .accessibilityExtraExtraExtraLarge, nil),
-        ]
-        for place in places {
-            useLanguage(place.language)
-            let controller = makeController()
-            host(controller, size: CGSize(width: 390, height: 2600), style: .light, text: place.text,
-                 rightToLeft: place.language == "ar")
-            let pill = controller.presence
-            let line = ceil(pill.words.font.lineHeight)
-            let words = pill.words.convert(pill.words.bounds, to: pill)
-            let dot = pill.dot.convert(pill.dot.bounds, to: pill)
-            let spot = "\(place.language) \(place.text?.rawValue ?? "usual")"
-            let wraps = words.height > 1.5 * line
-            if let expected = place.wraps {
-                XCTAssertEqual(wraps, expected, "\(spot): the words wrap only at the largest text")
-            }
-            XCTAssertEqual(dot.midY, words.minY + line / 2, accuracy: 1, "\(spot): the dot is on the first line")
-            let shape = UIBezierPath(roundedRect: pill.bounds, cornerRadius: pill.layer.cornerRadius)
-            for corner in [CGPoint(x: dot.minX, y: dot.minY), CGPoint(x: dot.maxX, y: dot.minY),
-                           CGPoint(x: dot.minX, y: dot.maxY), CGPoint(x: dot.maxX, y: dot.maxY)] {
-                XCTAssertTrue(shape.contains(corner), "\(spot): the dot is inside the pill")
-            }
-            if !wraps {
-                XCTAssertEqual(dot.midY, pill.bounds.midY, accuracy: 1, "\(spot): one line, the dot in the middle")
-                XCTAssertEqual(pill.layer.cornerRadius, pill.bounds.height / 2, accuracy: 0.5, "\(spot): a round pill")
-            }
+        let controller = makeController()
+        host(controller, size: CGSize(width: 390, height: 2600), style: .light)
+        checkDot(of: controller.presence, wraps: false, spot: "en usual")
+        window?.isHidden = true
+        window = nil
+
+        for (language, rightToLeft) in [("ru", false), ("ar", true)] {
+            useLanguage(language)
+            let holder = UIViewController()
+            let pill = AirYouPresencePill()
+            pill.setState(.offline)
+            holder.view.addSubview(pill)
+            pill.translatesAutoresizingMaskIntoConstraints = false
+            NSLayoutConstraint.activate([
+                pill.topAnchor.constraint(equalTo: holder.view.topAnchor, constant: KQSpace.x16),
+                pill.leadingAnchor.constraint(equalTo: holder.view.leadingAnchor, constant: KQSpace.x16),
+                pill.widthAnchor.constraint(lessThanOrEqualToConstant: 120),
+            ])
+            host(holder, size: CGSize(width: 390, height: 800), style: .light, text: .accessibilityExtraExtraExtraLarge,
+                 rightToLeft: rightToLeft)
+            checkDot(of: pill, wraps: true, spot: "\(language) AX5 in 120 pt")
             window?.isHidden = true
             window = nil
+        }
+    }
+
+    private func checkDot(of pill: AirYouPresencePill, wraps: Bool, spot: String, file: StaticString = #file,
+                          line: UInt = #line) {
+        let lineHeight = ceil(pill.words.font.lineHeight)
+        let words = pill.words.convert(pill.words.bounds, to: pill)
+        let dot = pill.dot.convert(pill.dot.bounds, to: pill)
+        XCTAssertEqual(words.height > 1.5 * lineHeight, wraps, "\(spot): the words wrap", file: file, line: line)
+        XCTAssertEqual(dot.midY, words.minY + lineHeight / 2, accuracy: 1, "\(spot): the dot is on the first line",
+                       file: file, line: line)
+        let shape = UIBezierPath(roundedRect: pill.bounds, cornerRadius: pill.layer.cornerRadius)
+        for corner in [CGPoint(x: dot.minX, y: dot.minY), CGPoint(x: dot.maxX, y: dot.minY),
+                       CGPoint(x: dot.minX, y: dot.maxY), CGPoint(x: dot.maxX, y: dot.maxY)] {
+            XCTAssertTrue(shape.contains(corner), "\(spot): the dot is inside the pill", file: file, line: line)
+        }
+        if !wraps {
+            XCTAssertEqual(dot.midY, pill.bounds.midY, accuracy: 1, "\(spot): one line, the dot in the middle",
+                           file: file, line: line)
+            XCTAssertEqual(pill.layer.cornerRadius, pill.bounds.height / 2, accuracy: 0.5, "\(spot): a round pill",
+                           file: file, line: line)
         }
     }
 

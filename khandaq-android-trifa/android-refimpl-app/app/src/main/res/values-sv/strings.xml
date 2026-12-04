@@ -251,7 +251,6 @@
     <string name="layout___click_image_to_change_your_avatar">klicka på Bild för att ändra din Avatar</string>
     <string name="layout___remove_own_relay">ta bort eget relä</string>
     <string name="layout___relay_pubkey">Relä Pubkey:</string>
-    <string name="layout___new_random_nospam">nya slumpmässiga NOSPAM</string>
     <string name="layout___own_pubkey">Egen pubkey:</string>
     <string name="layout___copy_toxid">kopiera ID</string>
     <string name="layout___your_toxidenticon">Din ID icon</string>
@@ -323,7 +322,6 @@
     <string name="maintenance_show_passwords_title">Show passwords</string>
     <string name="maintenance_show_passwords_message">This will show the database and Tox passwords.</string>
     <string name="maintenance_show_passwords_confirm">Yes, show passwords in clear text</string>
-    <string name="profile_nospam_regenerated">New random anti-spam value generated</string>
     <string name="import_toxsave_ok_title">Profile imported</string>
     <string name="import_toxsave_ok_message">Import complete. The app will restart now.</string>
     <string name="files_exported_to">Files exported to:

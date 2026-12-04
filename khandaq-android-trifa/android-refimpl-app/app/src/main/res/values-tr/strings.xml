@@ -261,7 +261,6 @@
     <string name="layout___click_image_to_change_your_avatar">Avatarınızı değiştirmek için Resim\'i tıklayın</string>
     <string name="layout___remove_own_relay">kendi Relay\'ini kaldır</string>
     <string name="layout___relay_pubkey">Relay Ortak Anahtarı:</string>
-    <string name="layout___new_random_nospam">yeni Rastgele NOSPAM</string>
     <string name="layout___own_pubkey">Kendi Ortak Anahtarınız:</string>
     <string name="layout___copy_toxid">ID\'yi kopyala</string>
     <string name="layout___your_toxidenticon">ID icon\'unuz</string>
@@ -485,7 +484,6 @@
     <string name="maintenance_show_passwords_title">Show passwords</string>
     <string name="maintenance_show_passwords_message">This will show the database and Tox passwords.</string>
     <string name="maintenance_show_passwords_confirm">Yes, show passwords in clear text</string>
-    <string name="profile_nospam_regenerated">New random anti-spam value generated</string>
     <string name="import_toxsave_ok_title">Profile imported</string>
     <string name="import_toxsave_ok_message">Import complete. The app will restart now.</string>
     <string name="files_exported_to">Files exported to:

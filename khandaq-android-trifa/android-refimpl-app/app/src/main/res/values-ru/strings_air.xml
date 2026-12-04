@@ -19,6 +19,9 @@
     <string name="air_you_status">Статус</string>
     <string name="air_you_status_placeholder">Строка, которую видят контакты</string>
     <string name="air_you_details">Подробности</string>
+    <string name="air_you_presence_online">В сети</string>
+    <string name="air_you_presence_offline">Не в сети</string>
+    <string name="air_you_connection">Связь</string>
     <string name="air_you_part_key">Ключ</string>
     <string name="air_you_part_antispam">Антиспам</string>
     <string name="air_you_part_check">Проверка</string>

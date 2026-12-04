@@ -40,10 +40,10 @@ import java.util.List;
 /**
  * KHANDAQ (redesign, E17; task 20, docs/DESIGN-my-profile.md): My profile, as ProfileMainController on iOS and the
  * desktop's AirYouPage. Who you are first: your photo at avatar-large with the state of your node at its corner, your
- * name in large type and that state in the words of the Network screen (NET-01); your status on a card of its own;
+ * name in large type and that state in short words (online, connecting, offline); your status on a card of its own;
  * four actions (Share profile, Copy link, Copy ID, Reset link, the one change of the antispam, in the danger
- * colours); then a compact card with the QR code of your link, which opens full screen. Then Details with the ID in
- * its three named parts, closed; Password and PIN; Log out with what it means; deleting the profile set apart at the
+ * colours); then a compact card with the QR code of your link, which opens full screen. Then Details, closed: how
+ * the node is linked (the Network screen's Link row) and the ID in its three named parts; Password and PIN; Log out with what it means; deleting the profile set apart at the
  * bottom. The name and the status are edited where they stand. Built from AirScreenKit as Settings is;
  * ProfileContentFragment keeps the work (pickers, saving, logging out) and answers the actions.
  */
@@ -121,6 +121,7 @@ final class AirYouScreen
     private final View detailsRow;
     private final ImageView detailsChevron;
     private final LinearLayout parts;
+    private final TextView connectionPart;
     private final TextView keyPart;
     private final TextView antispamPart;
     private final TextView checkPart;
@@ -261,6 +262,8 @@ final class AirYouScreen
         // 4. Details: the ID in its parts, closed on every opening; the protection of the profile.
         parts = AirScreenKit.plate(context);
         parts.setPaddingRelative(pad16, pad16, pad16, pad16);
+        // How our node is linked, in the words of the Network screen's Link row, in the language's direction.
+        connectionPart = addConnectionPart(parts);
         keyPart = addPart(parts, R.string.air_you_part_key);
         antispamPart = addPart(parts, R.string.air_you_part_antispam);
         checkPart = addPart(parts, R.string.air_you_part_check);
@@ -308,6 +311,28 @@ final class AirYouScreen
     static boolean idReady(@Nullable final String toxId)
     {
         return toxId != null && toxId.length() >= ID_DIGITS;
+    }
+
+    /**
+     * The pill's words (D6): online, connecting (a restricted network too, as elsewhere in NET-01) or offline. How the
+     * node is linked is said in Details, by {@link AirNetworkActivity#linkOf}.
+     */
+    @StringRes
+    static int presenceOf(final AirModel.NetworkState network)
+    {
+        switch (network)
+        {
+            case DIRECT:
+            case RELAY:
+                return R.string.air_you_presence_online;
+            case OFFLINE:
+                return R.string.air_you_presence_offline;
+            case CONNECTING:
+            case RESTRICTED:
+            default:
+                // The title of the Network screen for connecting, as it is.
+                return R.string.air_network_title_connecting;
+        }
     }
 
     /** The colour of the dot of the state of your node, as in the "you" block of Air (D6). */
@@ -433,8 +458,8 @@ final class AirYouScreen
     }
 
     /**
-     * KHANDAQ (task 20, D6, F5): the state of our own node in the title words of the Network screen (NET-01), its
-     * dot on the photo and in the pill in the colours of the "you" block.
+     * KHANDAQ (task 20, D6, F5): the state of our own node in short words in the pill, its dot on the photo and in the
+     * pill in the colours of the "you" block, and how it is linked in Details (the Network screen's Link row).
      */
     void bindNetwork(final AirModel.NetworkState network)
     {
@@ -444,8 +469,11 @@ final class AirYouScreen
         }
         shownNetwork = network;
         final int color = AirUi.color(context, dotColor(network));
-        presence.setText(AirNetworkActivity.titleOf(network));
+        presence.setText(presenceOf(network));
         presenceButton.setContentDescription(presence.getText());
+        connectionPart.setText(AirNetworkActivity.linkOf(network));
+        ((View) connectionPart.getParent()).setContentDescription(
+                context.getString(R.string.air_you_connection) + ": " + connectionPart.getText());
         final GradientDrawable dot = new GradientDrawable();
         dot.setShape(GradientDrawable.OVAL);
         dot.setColor(color);
@@ -718,6 +746,26 @@ final class AirYouScreen
         detailsOpen = open;
         parts.setVisibility(open ? View.VISIBLE : View.GONE);
         detailsChevron.setRotation(open ? 180f : 0f);
+    }
+
+    /** The Connection part: its name, then its words in the language's direction (not the ID's left to right). */
+    private TextView addConnectionPart(final LinearLayout plate)
+    {
+        final LinearLayout part = new LinearLayout(context);
+        part.setOrientation(LinearLayout.VERTICAL);
+        ViewCompat.setScreenReaderFocusable(part, true);
+        final TextView caption = AirScreenKit.text(context, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_3);
+        caption.setText(R.string.air_you_connection);
+        caption.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        part.addView(caption, AirScreenKit.matchWidth());
+        final TextView value = AirScreenKit.text(context, R.style.TextAppearance_KQ_Body, R.color.kq_ink);
+        value.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        value.setText(R.string.air_network_link_none);
+        final LinearLayout.LayoutParams valueParams = AirScreenKit.matchWidth();
+        valueParams.topMargin = context.getResources().getDimensionPixelSize(R.dimen.kq_space_2);
+        part.addView(value, valueParams);
+        plate.addView(part, AirScreenKit.matchWidth());
+        return value;
     }
 
     private TextView addPart(final LinearLayout plate, @StringRes final int title)

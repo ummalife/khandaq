@@ -139,7 +139,6 @@ public class ProfileContentFragment extends Fragment
     EditText mynick_edittext = null;
     EditText mystatus_message_edittext = null;
     Button profile_save_button = null;
-    Button new_nospam_button = null;
     Button copy_toxid_button = null;
     Button remove_own_relay_button = null;
     Button remove_own_pushurl_button = null;
@@ -221,7 +220,6 @@ public class ProfileContentFragment extends Fragment
         profile_save_button = view.findViewById(R.id.profile_save_button);
         my_toxcapabilities_textview = view.findViewById(R.id.my_toxcapabilities_textview);
 
-        new_nospam_button = view.findViewById(R.id.new_nospam_button);
         remove_own_relay_button = view.findViewById(R.id.remove_relay_button);
         my_relay_toxid_textview = view.findViewById(R.id.my_relay_toxid_textview);
         my_relay_toxid_text = view.findViewById(R.id.my_relay_toxid_text);
@@ -291,26 +289,8 @@ public class ProfileContentFragment extends Fragment
             }
         });
 
-        new_nospam_button.setOnClickListener(new View.OnClickListener()
-        {
-            @Override
-            public void onClick(View v)
-            {
-                try
-                {
-                    set_new_random_nospam_value();
-                    Toast.makeText(v.getContext(), R.string.profile_nospam_regenerated, Toast.LENGTH_SHORT).show();
-
-                    // ---- change display to the new ToxID ----
-                    update_toxid_display();
-                    // ---- change display to the new ToxID ----
-                }
-                catch (Exception e)
-                {
-                    e.printStackTrace();
-                }
-            }
-        });
+        // KHANDAQ (task 20, F2): the antispam changes only by Reset link, which asks first (askNewAntispam); the old
+        // debug button that changed it at a tap is gone.
 
         my_relay_toxid_text.setVisibility(View.GONE);
 

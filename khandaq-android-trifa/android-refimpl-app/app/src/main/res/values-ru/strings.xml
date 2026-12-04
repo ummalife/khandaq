@@ -610,7 +610,6 @@
     <string name="set_password_setup_failed">Не удалось установить пароль. Попробуйте снова.</string>
     <string name="power_charging_connected">Зарядка подключена</string>
     <string name="power_charging_disconnected">Зарядка отключена</string>
-    <string name="profile_nospam_regenerated">Сгенерировано новое случайное anti-spam значение</string>
     <string name="import_toxsave_ok_title">Профиль импортирован</string>
     <string name="import_toxsave_ok_message">Импорт завершён. Приложение сейчас перезапустится.</string>
     <string name="import_toxsave_in_progress">Профиль импортируется</string>
@@ -707,7 +706,6 @@
     <string name="layout___click_image_to_change_your_avatar">нажмите на изображение, чтобы изменить свой аватар</string>
     <string name="layout___remove_own_relay">удалить собственный релей</string>
     <string name="layout___relay_pubkey">Эстафета публичного ключа:</string>
-    <string name="layout___new_random_nospam">новый случайный NOSPAM</string>
     <string name="layout___own_pubkey">Ваш ID:</string>
     <string name="layout___copy_toxid">Копировать ID</string>
     <string name="layout___your_toxidenticon">Ваш значок ID</string>

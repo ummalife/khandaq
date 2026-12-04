@@ -8845,6 +8845,82 @@ public class HelperGroup
         NgcGroupFileTransfer.restartReceiveRequests(groupId, msgIdHash);
     }
 
+    /**
+     * KHANDAQ (inbox #106, task 14): the files of members declined or cancelled here, by group and message, kept in
+     * g_opts under {@code STOPPED_PREFIX} so that a restart does not take them up again, and read from there once a
+     * run. Nothing of such a file is written or asked for (ngc_incoming_download_allowed) until a tap asks for it
+     * again (clear_ngc_incoming_stopped).
+     */
+    static final String STOPPED_PREFIX = "kqngcstop_";
+    private static final java.util.Map<String, Boolean> ngc_incoming_stopped =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static String ngc_stopped_key(final String groupId, final String msgIdHash)
+    {
+        return STOPPED_PREFIX + groupId.toLowerCase(Locale.ROOT) + "|" + msgIdHash.toLowerCase(Locale.ROOT);
+    }
+
+    static boolean is_ngc_incoming_stopped(final String groupId, final String msgIdHash)
+    {
+        if (groupId == null || msgIdHash == null)
+        {
+            return false;
+        }
+        final String key = ngc_stopped_key(groupId, msgIdHash);
+        Boolean stopped = ngc_incoming_stopped.get(key);
+        if (stopped == null)
+        {
+            stopped = HelperGeneric.get_g_opts(key) != null;
+            if (ngc_incoming_stopped.size() > 1024)
+            {
+                ngc_incoming_stopped.clear();
+            }
+            ngc_incoming_stopped.put(key, stopped);
+        }
+        return stopped;
+    }
+
+    /**
+     * KHANDAQ (inbox #106, task 14): Decline on a file of a member that waits for a tap, or Cancel on one that comes:
+     * the tap that wanted it goes, what came of it goes with its part and its map of chunks
+     * (NgcGroupFileTransfer.dropIncoming), and its entry says it stopped, with Download again. Nothing is sent to
+     * the group. A file here whole is not touched.
+     */
+    static void stop_ngc_incoming_file(final GroupMessage m)
+    {
+        if (m == null || m.group_identifier == null || m.msg_id_hash == null || m.direction != 0)
+        {
+            return;
+        }
+        if (HelperFiletransfer.isGroupMessageMediaReady(m, null))
+        {
+            return;
+        }
+        final String key = ngc_stopped_key(m.group_identifier, m.msg_id_hash);
+        ngc_incoming_stopped.put(key, Boolean.TRUE);
+        HelperGeneric.set_g_opts(key, "1");
+        clear_ngc_manual_download_requested(m.group_identifier, m.msg_id_hash);
+        NgcGroupFileTransfer.dropIncoming(m.group_identifier, m.msg_id_hash, m.filename_fullpath);
+        // Its entry is drawn again as one that stopped (Download again).
+        mark_ngc_file_transfer_failed(m.group_identifier, m.msg_id_hash);
+        HelperGeneric.logI(TAG, "stop_ngc_incoming_file:" + m.msg_id_hash.substring(0, Math.min(8,
+                m.msg_id_hash.length())));
+    }
+
+    /** KHANDAQ (inbox #106, task 14): a tap asks for a file stopped here again. */
+    static void clear_ngc_incoming_stopped(final String groupId, final String msgIdHash)
+    {
+        if (groupId == null || msgIdHash == null)
+        {
+            return;
+        }
+        final String key = ngc_stopped_key(groupId, msgIdHash);
+        if (!Boolean.FALSE.equals(ngc_incoming_stopped.put(key, Boolean.FALSE)))
+        {
+            HelperGeneric.del_g_opts(key);
+        }
+    }
+
     static void clear_ngc_manual_download_requested(final String groupId, final String msgIdHash)
     {
         if (groupId == null || msgIdHash == null)
@@ -8866,6 +8942,11 @@ public class HelperGroup
     // below, which say the whole rule: a voice note up to 4 MiB comes under every mode.
     static boolean ngc_incoming_download_allowed(final String groupId, final String msgIdHash)
     {
+        // KHANDAQ (inbox #106, task 14): a file declined or cancelled here comes only on a tap again.
+        if (is_ngc_incoming_stopped(groupId, msgIdHash))
+        {
+            return false;
+        }
         return KhandaqCommunity.fileComesByItself(groupId, HelperFiletransfer.attachment_auto_download_allowed())
                 || is_ngc_manual_download_requested(groupId, msgIdHash);
     }
@@ -8878,6 +8959,10 @@ public class HelperGroup
     static boolean ngc_incoming_download_allowed(final String groupId, final String msgIdHash, final String fileName,
                                                  final long size)
     {
+        if (is_ngc_incoming_stopped(groupId, msgIdHash))
+        {
+            return false;
+        }
         return KhandaqCommunity.fileComesByItself(groupId,
                                                   HelperFiletransfer.attachment_comes_by_itself(fileName, size))
                || is_ngc_manual_download_requested(groupId, msgIdHash);

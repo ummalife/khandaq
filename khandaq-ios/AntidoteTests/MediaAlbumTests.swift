@@ -1388,13 +1388,13 @@ final class MediaAlbumProgressTests: XCTestCase {
         failed.isVideo = true
         failed.retryHandle = { sentAgain += 1 }
         for model in [going, failed] {
-            let cell = MediaAlbumTileView(frame: CGRect(x: 0, y: 0, width: 60, height: 60))
+            let cell = MediaAlbumTileView(frame: CGRect(x: 0, y: 0, width: 120, height: 120))
             cell.configure(model)
             cell.setThumbnail(UIImage(), duration: "0:12")
             cell.layoutIfNeeded()
             let shown = cell.marks.filter { !$0.isHidden }
             XCTAssertEqual(shown.count, 2, "the marks of a cell \(model.state)")
-            cell.lineFrame = CGRect(x: 0, y: 0, width: 60, height: 4)
+            cell.lineFrame = CGRect(x: 0, y: 0, width: 120, height: 4)
             cell.layoutIfNeeded()
             XCTAssertEqual(cell.marks.filter { !$0.isHidden }, shown, "hidden by a line that stands by: \(model.state)")
             cell.lineFrame = cell.bounds
@@ -1416,6 +1416,109 @@ final class MediaAlbumProgressTests: XCTestCase {
             cell.lineFrame = nil
             cell.layoutIfNeeded()
             XCTAssertEqual(cell.marks.filter { !$0.isHidden }, shown, "the marks stay hidden once the line went: \(model.state)")
+        }
+    }
+
+    /// KHANDAQ (task 14, review of 03.12): the mark in the middle and the length of a video never overlap. The mark is
+    /// the largest that clears the length, the same in cells of the same height; in a cell too small for both the
+    /// length gives way and the mark keeps its size. The length stands at the top start corner, from the right in Arabic.
+    func testTheMarkAndTheLengthOfAVideoNeverOverlap() throws {
+        var sides: [CGFloat: CGFloat] = [:]
+        for height: CGFloat in [36, 59, 60, 80, 94, 120, 160] {
+            for width: CGFloat in [height, height * 1.5] {
+                for rightToLeft in [false, true] {
+                    var video = tile(.done)
+                    video.isVideo = true
+                    let cell = MediaAlbumTileView(frame: CGRect(x: 0, y: 0, width: width, height: height))
+                    cell.semanticContentAttribute = rightToLeft ? .forceRightToLeft : .forceLeftToRight
+                    cell.configure(video)
+                    cell.setThumbnail(UIImage(), duration: "0:12")
+                    cell.layoutIfNeeded()
+                    let what = "\(Int(width))x\(Int(height))" + (rightToLeft ? " from the right" : "")
+                    let mark = cell.marks[1]
+                    let length = cell.marks[2]
+                    XCTAssertFalse(mark.isHidden, "no play mark: \(what)")
+                    if !length.isHidden {
+                        XCTAssertFalse(mark.frame.intersects(length.frame), "the length over the play mark: \(what)")
+                    }
+                    XCTAssertEqual(length.frame.minY, KQSpace.x6, accuracy: 0.5, "the length not at the top: \(what)")
+                    if rightToLeft {
+                        XCTAssertEqual(length.frame.maxX, width - KQSpace.x6, accuracy: 0.5, "not at the start: \(what)")
+                    }
+                    else {
+                        XCTAssertEqual(length.frame.minX, KQSpace.x6, accuracy: 0.5, "not at the start: \(what)")
+                    }
+                    XCTAssertEqual(mark.frame.midY, height / 2, accuracy: 0.5, "the mark is not in the middle: \(what)")
+                    XCTAssertLessThanOrEqual(mark.frame.width, max(KQSize.badge, height - 2 * KQSpace.x8),
+                                             "the mark runs to the edge of: \(what)")
+                    XCTAssertEqual(mark.layer.cornerRadius, mark.frame.width / 2, accuracy: 0.5, "the mark is no circle: \(what)")
+                    let glyph = try XCTUnwrap((mark as? UIImageView)?.image, "no symbol in the mark: \(what)")
+                    XCTAssertLessThanOrEqual(glyph.size.height, mark.frame.height * 0.6, "the symbol fills the mark: \(what)")
+                    if let side = sides[height] {
+                        XCTAssertEqual(mark.frame.width, side, "two sizes of the mark at one height: \(what)")
+                    }
+                    sides[height] = mark.frame.width
+                    if height >= 80 {
+                        XCTAssertFalse(length.isHidden, "the length gave way in a cell of \(what)")
+                    }
+                }
+            }
+        }
+        XCTAssertEqual(sides[160], KQSize.control, "a large cell has a small mark")
+        XCTAssertLessThan(sides[80] ?? .infinity, KQSize.control, "no mark gave way to a length, so that was not checked")
+        XCTAssertEqual(sides[59], KQSize.control, "a mark shrank for a length that gives way all the same")
+    }
+
+    /// KHANDAQ (task 14, review of 03.12): every cell of a row has one size of the mark in the middle, the largest all of
+    /// them leave room for: Send again of a photo is as small as the play mark of a video next to it whose length it
+    /// clears. A row where no length shows keeps the largest, and so does an album that waits for Accept.
+    func testEveryCellOfARowHasOneSizeOfTheMark() throws {
+        let grid = MediaAlbumGridView(frame: CGRect(x: 0, y: 0, width: 240, height: 240))
+        grid.semanticContentAttribute = .forceLeftToRight
+        var waiting = (0..<7).map { _ in tile(.waitingConfirmation, incoming: true) }
+        for index in waiting.indices {
+            waiting[index].startLoadingHandle = {}
+        }
+        grid.configure(waiting, count: 0, incoming: true)
+        grid.layoutIfNeeded()
+        for (index, cell) in grid.tiles.enumerated() {
+            XCTAssertFalse(cell.marks[1].isHidden, "no arrow on cell \(index)")
+            XCTAssertEqual(cell.marks[1].frame.width, KQSize.control, "the arrow of cell \(index) shrank")
+        }
+
+        let items = (0..<7).map { index -> MediaAlbumTileModel in
+            var model = tile(index < 6 ? .cancelled : .done)
+            model.retryHandle = {}
+            model.isVideo = index >= 5
+            return model
+        }
+        grid.configure(items, count: 0, incoming: false)
+        grid.layoutIfNeeded()
+        // The lengths come once the first frames are read, after the grid was laid out.
+        for index in [5, 6] {
+            grid.tiles[index].setThumbnail(UIImage(), duration: "0:12")
+        }
+        grid.layoutIfNeeded()
+        let bottom = try XCTUnwrap(grid.tiles.map { $0.frame.minY }.max())
+        var rows: [CGFloat: Set<CGFloat>] = [:]
+        for (index, cell) in grid.tiles.enumerated() {
+            let mark = cell.marks[1]
+            let length = cell.marks[2]
+            XCTAssertFalse(mark.isHidden, "no mark on cell \(index)")
+            rows[cell.frame.minY, default: []].insert(mark.frame.width)
+            if index >= 5 {
+                XCTAssertFalse(length.isHidden, "the length of cell \(index) gave way")
+                XCTAssertFalse(mark.frame.intersects(length.frame), "the length over the mark of cell \(index)")
+            }
+        }
+        for (row, widths) in rows {
+            XCTAssertEqual(widths.count, 1, "marks of \(widths.sorted()) in the row at \(row)")
+            if row == bottom {
+                XCTAssertLessThan(widths.first ?? .infinity, KQSize.control, "the row of the videos kept the largest mark")
+            }
+            else {
+                XCTAssertEqual(widths, [KQSize.control], "the row at \(row), with no length, shrank its marks")
+            }
         }
     }
 

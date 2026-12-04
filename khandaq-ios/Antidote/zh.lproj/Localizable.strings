@@ -833,6 +833,22 @@
 
 /* KHANDAQ redesign (B): the theme is a choice of three; a sheet names the current choice. */
 "settings_theme" = "主题";
+/* KHANDAQ (task 16, stage 4): the text settings in Settings > Appearance. */
+"settings_message_size" = "消息字号";
+"settings_message_size_exact" = "精确大小";
+"settings_size_xs" = "特小";
+"settings_size_s" = "小";
+"settings_size_m" = "中";
+"settings_size_l" = "大";
+"settings_size_xl" = "特大";
+"settings_heavier" = "加粗文字";
+"settings_heavier_detail" = "系统的“粗体文本”也会开启它。";
+"settings_line_spacing" = "行距";
+"settings_line_compact" = "紧凑";
+"settings_line_normal" = "标准";
+"settings_line_relaxed" = "宽松";
+"settings_text_default" = "默认";
+"settings_text_preview" = "预览";
 "settings_theme_system" = "跟随系统";
 "settings_theme_light" = "浅色";
 "settings_theme_dark" = "深色";

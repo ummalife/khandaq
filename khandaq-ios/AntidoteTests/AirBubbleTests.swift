@@ -679,7 +679,7 @@ final class AirBubbleCellTests: CellSnapshotTest {
         XCTAssertFalse(shown.bubbleView.fillView.isHidden)
         XCTAssertEqual(shown.meta.ground, .bubble(.own))
         XCTAssertNil(shown.meta.backgroundColor)
-        XCTAssertEqual((try textView(shown)).attributedText.attribute(.font, at: 0, effectiveRange: nil) as? UIFont, KQFont.font(.body))
+        XCTAssertSameFace((try textView(shown)).attributedText.attribute(.font, at: 0, effectiveRange: nil) as? UIFont, KQFont.font(.body))
     }
 
     /// Emoji that answer a message, that are forwarded or private keep their bubble, which carries what they are.

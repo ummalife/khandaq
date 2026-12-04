@@ -443,11 +443,11 @@ class GroupContactsMentionsTests: XCTestCase {
         XCTAssertEqual(cell.bubbleView.text, model.message)
         let mention = text.attributes(at: 1, effectiveRange: nil)
         XCTAssertEqual(mention[BubbleView.mentionKeyAttribute] as? String, key)
-        XCTAssertEqual(mention[.font] as? UIFont, KQFont.font(.body, weight: 600))
+        XCTAssertSameFace(mention[.font] as? UIFont, KQFont.font(.body, weight: 600))
         XCTAssertEqual(mention[.foregroundColor] as? UIColor, KQColor.bubbleOtherInk)
         let plain = text.attributes(at: 8, effectiveRange: nil)
         XCTAssertNil(plain[BubbleView.mentionKeyAttribute])
-        XCTAssertEqual(plain[.font] as? UIFont, KQFont.font(.body))
+        XCTAssertSameFace(plain[.font] as? UIFont, KQFont.font(.body))
         XCTAssertNil(opened)
         XCTAssertEqual(cell.bubbleView.fill, .privateMessage)
         // The ground is drawn as the row is laid out, in its corners.

@@ -846,6 +846,22 @@
 
 /* KHANDAQ redesign (B): the theme is a choice of three; a sheet names the current choice. */
 "settings_theme" = "Тема";
+/* KHANDAQ (task 16, stage 4): the text settings in Settings > Appearance. */
+"settings_message_size" = "Размер сообщений";
+"settings_message_size_exact" = "Точный размер";
+"settings_size_xs" = "Очень мелкий";
+"settings_size_s" = "Мелкий";
+"settings_size_m" = "Средний";
+"settings_size_l" = "Крупный";
+"settings_size_xl" = "Очень крупный";
+"settings_heavier" = "Насыщеннее";
+"settings_heavier_detail" = "Включается и системным «Жирным шрифтом».";
+"settings_line_spacing" = "Межстрочный интервал";
+"settings_line_compact" = "Плотный";
+"settings_line_normal" = "Обычный";
+"settings_line_relaxed" = "Свободный";
+"settings_text_default" = "По умолчанию";
+"settings_text_preview" = "Как это выглядит";
 "settings_theme_system" = "Как в системе";
 "settings_theme_light" = "Светлая";
 "settings_theme_dark" = "Тёмная";

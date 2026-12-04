@@ -1,0 +1,229 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import UIKit
+
+/// KHANDAQ (task 16, stage 4): the text settings of Settings > Appearance (design/DESIGN.md, "Font settings"): the
+/// size of message text (five presets and an exact size), Heavier, the line spacing and Default, over a preview of a
+/// conversation drawn by the real bubbles. A choice is saved into the open profile and makes the interface again in it
+/// (ThemeAppearance.chooseText), as a new theme does.
+final class AirTypeSettings {
+    static let presetTitles = ["XS", "S", "M", "L", "XL"]
+    /// What VoiceOver says of each preset.
+    static var spokenPresetTitles: [String] {
+        return [String(localized: "settings_size_xs"), String(localized: "settings_size_s"),
+                String(localized: "settings_size_m"), String(localized: "settings_size_l"),
+                String(localized: "settings_size_xl")]
+    }
+
+    private(set) lazy var sizeControl = AirSegmentedControl(
+        label: String(localized: "settings_message_size"),
+        titles: AirTypeSettings.presetTitles,
+        identifiers: AirTypeSettings.presetTitles.map { "settings.message-size.\($0.lowercased())" },
+        selectedIndex: KQTypeScale.presetIndex(ThemeAppearance.text.messageSize) ?? -1,
+        spokenTitles: AirTypeSettings.spokenPresetTitles)
+    let exactRow = AirSettingRow(title: String(localized: "settings_message_size_exact"),
+                                 detail: AirTypeSettings.percent(ThemeAppearance.text.messageSize), opens: false)
+    let exactStepper = UIStepper()
+    private(set) lazy var heavierRow = AirSettingRow.toggle(
+        title: String(localized: "settings_heavier"), detail: String(localized: "settings_heavier_detail"),
+        isOn: ThemeAppearance.text.heavier, identifier: "settings.heavier") { on in
+            var text = ThemeAppearance.text
+            text.heavier = on
+            ThemeAppearance.chooseText(text)
+        }
+    private(set) lazy var spacingControl = AirSegmentedControl(
+        label: String(localized: "settings_line_spacing"),
+        titles: [String(localized: "settings_line_compact"), String(localized: "settings_line_normal"),
+                 String(localized: "settings_line_relaxed")],
+        identifiers: AirTypeSettings.spacings.map { "settings.line-spacing.\($0.rawValue)" },
+        selectedIndex: AirTypeSettings.spacings.firstIndex(of: ThemeAppearance.text.spacing) ?? 1)
+    let defaultRow = AirSettingRow(title: String(localized: "settings_text_default"), opens: false)
+    let preview = AirTypePreview()
+
+    private static let spacings: [KQTypeScale.Spacing] = [.compact, .normal, .relaxed]
+    private let target = Target()
+
+    /// The sections of the settings, each its heading and its views in their order.
+    var sections: [(title: String, views: [UIView])] {
+        return [(String(localized: "settings_message_size"), [preview, sizeControl, exactRow, heavierRow]),
+                (String(localized: "settings_line_spacing"), [spacingControl, defaultRow])]
+    }
+
+    init() {
+        target.owner = self
+        sizeControl.accessibilityIdentifier = "settings.message-size"
+        sizeControl.addTarget(target, action: #selector(Target.sizeChosen), for: .valueChanged)
+        exactStepper.minimumValue = Double(KQTypeScaleTokens.messageMin * 100)
+        exactStepper.maximumValue = Double(KQTypeScaleTokens.messageMax * 100)
+        exactStepper.stepValue = Double(KQTypeScaleTokens.messageStep * 100)
+        exactStepper.value = Double(ThemeAppearance.text.messageSize * 100)
+        exactStepper.accessibilityIdentifier = "settings.message-size.exact"
+        exactStepper.accessibilityLabel = String(localized: "settings_message_size_exact")
+        exactStepper.accessibilityValue = AirTypeSettings.percent(ThemeAppearance.text.messageSize)
+        exactStepper.addTarget(target, action: #selector(Target.exactChosen), for: .valueChanged)
+        exactRow.setAccessory(exactStepper)
+        exactRow.accessibilityIdentifier = "settings.message-size.exact-row"
+        spacingControl.accessibilityIdentifier = "settings.line-spacing"
+        spacingControl.addTarget(target, action: #selector(Target.spacingChosen), for: .valueChanged)
+        defaultRow.accessibilityIdentifier = "settings.text-default"
+        defaultRow.addTarget(target, action: #selector(Target.defaultChosen), for: .touchUpInside)
+        defaultRow.isEnabled = ThemeAppearance.text != AppearanceText()
+    }
+
+    /// A size as a percentage as the app's language writes it, whatever the phone's region: "100%" in English,
+    /// "100 %" in Russian, Arabic-Indic digits in Arabic.
+    static func percent(_ factor: CGFloat, language: String = AppLanguage.current) -> String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .percent
+        formatter.locale = Locale(identifier: language)
+        formatter.maximumFractionDigits = 2
+        return formatter.string(from: NSNumber(value: Double(factor))) ?? "\(Int((factor * 100).rounded())) %"
+    }
+
+    fileprivate func choose(_ change: (inout AppearanceText) -> Void) {
+        var text = ThemeAppearance.text
+        change(&text)
+        ThemeAppearance.chooseText(text)
+    }
+
+    /// The selectors of the controls: AirTypeSettings is not an NSObject.
+    private final class Target: NSObject {
+        weak var owner: AirTypeSettings?
+
+        @objc func sizeChosen() {
+            guard let owner = owner, owner.sizeControl.selectedIndex >= 0 else {
+                return
+            }
+            owner.choose { $0.messageSize = KQTypeScale.preset(owner.sizeControl.selectedIndex) }
+        }
+
+        @objc func exactChosen() {
+            guard let owner = owner else {
+                return
+            }
+            let factor = KQTypeScale.size(CGFloat(owner.exactStepper.value) / 100, .message)
+            owner.choose { $0.messageSize = factor }
+        }
+
+        @objc func spacingChosen() {
+            guard let owner = owner else {
+                return
+            }
+            owner.choose { $0.spacing = AirTypeSettings.spacings[owner.spacingControl.selectedIndex] }
+        }
+
+        @objc func defaultChosen() {
+            ThemeAppearance.chooseText(AppearanceText())
+        }
+    }
+}
+
+/// A short conversation in the person's text settings, drawn by the real bubbles: Arabic with its marks and English
+/// from the other side, a reply in Russian with a quote, the times and the statuses (design/DESIGN.md, "Font
+/// settings").
+final class AirTypePreview: UIView {
+    private let bubbles: [BubbleView] = [BubbleView(), BubbleView(), BubbleView()]
+    private let metas: [AirEntryMeta] = [AirEntryMeta(), AirEntryMeta(), AirEntryMeta()]
+
+    init() {
+        super.init(frame: .zero)
+        accessibilityIdentifier = "settings.text-preview"
+        accessibilityLabel = String(localized: "settings_text_preview")
+        bubbles.forEach { addSubview($0) }
+        fill()
+    }
+
+    /// The words of the conversation in the settings in force and the traits of this view; again when the system's
+    /// text size changes.
+    func fill() {
+        let theme = try? ThemeAppearance.loadTheme()
+        let lines: [(side: AirBubbleSide, text: String, time: String, status: AirEntryStatus)] = [
+            (.other, "السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللهِ — peace be upon you", "10:02", .none),
+            (.own, "Ва алейкум ас-салям! Как дела?", "10:03", .seen),
+            (.other, "Alhamdulillah, all is well. Увидимся в пятницу?", "10:04", .none),
+        ]
+        for (index, line) in lines.enumerated() {
+            let bubble = bubbles[index]
+            let fill: AirBubbleFill = line.side == .own ? .own : .other
+            bubble.show(side: line.side, runPlace: .alone, fill: fill)
+            if index == 1, let theme = theme {
+                var quoted = MessageReplyHelper.ReplyMeta()
+                quoted.senderName = "Amina"
+                quoted.previewText = lines[0].text
+                bubble.bindReplyQuote(quoted, theme: theme)
+            }
+            bubble.showText(line.text)
+            let meta = metas[index]
+            meta.ground = .bubble(fill)
+            meta.mark.set(line.status, animated: false)
+            meta.show(time: line.time, edited: false)
+            bubble.showTrailingMeta(meta, gap: AirBubbleMetrics.metaGap)
+            bubble.commitText()
+        }
+        invalidateIntrinsicContentSize()
+        setNeedsLayout()
+    }
+
+    /// A direction forced on this view (the language picked in the app, a test) lays the bubbles out again too.
+    override var semanticContentAttribute: UISemanticContentAttribute {
+        didSet {
+            if semanticContentAttribute != oldValue {
+                bubbles.forEach { $0.semanticContentAttribute = semanticContentAttribute }
+                fill()
+            }
+        }
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        // A new text size, or the direction of the window it now stands in, lays the bubbles out again (their meta
+        // takes its room by the direction).
+        if traitCollection.preferredContentSizeCategory != previousTraitCollection?.preferredContentSizeCategory
+            || traitCollection.layoutDirection != previousTraitCollection?.layoutDirection {
+            fill()
+        }
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    private func layout(width: CGFloat) -> [CGRect] {
+        let widest = width * 0.8
+        var frames: [CGRect] = []
+        var y: CGFloat = KQSpace.x8
+        let rightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
+        for bubble in bubbles {
+            let size = bubble.layout(widest: widest).size
+            let atRight = bubble.side.standsAtRight(rightToLeft: rightToLeft)
+            let x = atRight ? width - size.width : 0
+            frames.append(CGRect(x: x, y: y, width: size.width, height: size.height))
+            y += size.height + AirBubbleMetrics.gapBetweenRuns
+        }
+        return frames
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let frames = layout(width: bounds.width)
+        for (bubble, frame) in zip(bubbles, frames) {
+            bubble.frame = frame
+        }
+        // Measured before it stood in its window, the height may have been that of the other direction.
+        if let last = frames.last, abs(last.maxY + KQSpace.x8 - bounds.height) > 0.5 {
+            invalidateIntrinsicContentSize()
+        }
+    }
+
+    override func sizeThatFits(_ size: CGSize) -> CGSize {
+        let frames = layout(width: size.width)
+        return CGSize(width: size.width, height: (frames.last?.maxY ?? 0) + KQSpace.x8)
+    }
+
+    override var intrinsicContentSize: CGSize {
+        let width = bounds.width > 0 ? bounds.width : UIScreen.main.bounds.width - 2 * KQSpace.x16
+        return sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
+    }
+}

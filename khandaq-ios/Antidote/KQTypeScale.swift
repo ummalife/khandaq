@@ -89,6 +89,30 @@ enum KQTypeScale {
         return KQTypeScaleTokens.heavier[weight] ?? weight
     }
 
+    /// Message text at the person's settings: the body role at its size and weight, scaled with the system's text
+    /// size (traits: those of a view, the app's when nil), never above the clamp. The system's Bold Text turns
+    /// Heavier on as the setting does.
+    static func messageFont(_ text: AppearanceText, weight: Int = 400, traits: UITraitCollection? = nil) -> UIFont {
+        let heavy = text.heavier || boldText()
+        let body = KQFont.unscaled(.body, weight: heavy ? heavier(weight) : weight)
+        let system = UIFontMetrics(forTextStyle: .body).scaledValue(for: body.pointSize, compatibleWith: traits)
+            / body.pointSize
+        return body.withSize(messagePoints(base: body.pointSize, factor: text.messageSize, system: system))
+    }
+
+    /// The line spacing as a multiple of the line a face draws by itself at its size, which is Normal: the line of
+    /// any role grows in proportion to the chosen ratio over Normal (design/DESIGN.md, "Lines").
+    static func lineMultiple(_ spacing: Spacing) -> CGFloat {
+        switch spacing {
+        case .compact: return KQTypeScaleTokens.lineCompact / KQTypeScaleTokens.lineNormal
+        case .normal: return 1
+        case .relaxed: return KQTypeScaleTokens.lineRelaxed / KQTypeScaleTokens.lineNormal
+        }
+    }
+
+    /// Whether the system's Bold Text is on; the tests stand in for it.
+    static var boldText: () -> Bool = { UIAccessibilityIsBoldTextEnabled() }
+
     private static func rounded(_ value: CGFloat) -> CGFloat {
         return (value * 10000).rounded() / 10000
     }

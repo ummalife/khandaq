@@ -651,6 +651,7 @@
 "chat_pin_action" = "置顶";
 "chat_report_action" = "举报";
 "chat_pinned_banner_title" = "置顶消息";
+"chat_pinned_banner_title_format" = "置顶消息 %1$d/%2$d";
 "chat_copy_action" = "复制";
 "chat_select_action" = "选择";
 "chat_copy_text_action" = "复制文本";

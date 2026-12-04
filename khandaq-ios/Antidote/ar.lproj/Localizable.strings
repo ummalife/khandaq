@@ -650,7 +650,8 @@
 "chat_forward_action" = "إعادة توجيه";
 "chat_pin_action" = "تثبيت";
 "chat_report_action" = "إبلاغ";
-"chat_pinned_banner_title" = "رسالة مثبّتة";
+"chat_pinned_banner_title" = "رسالة مثبتة";
+"chat_pinned_banner_title_format" = "رسالة مثبتة %1$d من %2$d";
 "chat_copy_action" = "نسخ";
 "chat_select_action" = "تحديد";
 "chat_copy_text_action" = "نسخ النص";

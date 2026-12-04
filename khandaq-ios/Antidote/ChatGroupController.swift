@@ -126,6 +126,8 @@ class ChatGroupController: PortraitChatController {
     var networkBand: AirNetworkBandView!
     var groupBand: AirGroupBandView!
     var pinnedStrip: AirPinnedStripView!
+    /// KHANDAQ (inbox #110): the pins of the group and the one the strip shows, the latest when the group opens.
+    var pins = ChatPins()
     var groupTopStack: UIStackView!
     var readOnlyBar: AirGroupReadOnlyBar!
     fileprivate var tableToReadOnlyConstraint: Constraint!
@@ -602,22 +604,36 @@ class ChatGroupController: PortraitChatController {
     // KHANDAQ (#G5): the pinned message of the group (mirrors ChatPrivateController).
     // KHANDAQ (redesign stage 3, E13): a quiet strip under the band, in the stack above the log, so the
     // log no longer keeps room free under a floating card.
+    // KHANDAQ (inbox #110, 04.12.2026): several pins, the strip shows one of them, "N of M"; a pin whose message is gone,
+    // deleted here or by its author, goes with it.
     func refreshPinnedBanner() {
-        let pinnedId = ChatPinStore.pinnedMessageId(forChat: chat.uniqueIdentifier)
-        var preview: String?
-        if let pinnedId = pinnedId {
-            for i in 0..<messages.count where messages[i].uniqueIdentifier == pinnedId {
-                preview = ChatGroupController.pinnedPreview(for: messages[i])
-                break
-            }
-        }
-        guard let text = preview else {
-            if pinnedId != nil { ChatPinStore.clearPin(forChat: chat.uniqueIdentifier) }
+        guard let message = pins.refresh(inChat: chat.uniqueIdentifier, messages: messages), let title = pins.title else {
             setPinnedStripVisible(false)
             return
         }
-        pinnedStrip.configure(text: text)
+        pinnedStrip.configure(title: title, text: ChatGroupController.pinnedPreview(for: message))
         setPinnedStripVisible(true)
+    }
+
+    /// KHANDAQ (inbox #110): Pin adds the message to the pins of the group, after the others, and the strip shows it;
+    /// Unpin in its menu takes only its pin away.
+    func pinMessage(id: String?) {
+        guard let id = id else {
+            return
+        }
+        changePins { $0.pin(id) }
+    }
+
+    func unpinMessage(id: String?) {
+        guard let id = id else {
+            return
+        }
+        changePins { $0.unpin(id) }
+    }
+
+    private func changePins(_ change: (inout ChatPins) -> Void) {
+        pins.change(inChat: chat.uniqueIdentifier, change)
+        refreshPinnedBanner()
     }
 
     private func setPinnedStripVisible(_ visible: Bool) {
@@ -649,8 +665,11 @@ class ChatGroupController: PortraitChatController {
         return String(localized: "chat_pinned_banner_title")
     }
 
+    /// KHANDAQ (inbox #110): a tap brings up the message the strip shows, and the strip moves on to the pin before it.
     @objc func pinnedBannerTapped() {
-        guard let id = ChatPinStore.pinnedMessageId(forChat: chat.uniqueIdentifier), let tableView = tableView else { return }
+        guard let id = pins.moveOn() else { return }
+        refreshPinnedBanner()
+        guard let tableView = tableView else { return }
         var storageIndex: Int?
         for i in 0..<messages.count where messages[i].uniqueIdentifier == id { storageIndex = i; break }
         guard let target = storageIndex else { return }
@@ -661,10 +680,13 @@ class ChatGroupController: PortraitChatController {
         let rows = tableView.numberOfRows(inSection: 0)
         for row in 0..<rows where messageEntry(atDisplayIndex: row).message.uniqueIdentifier == id {
             let ip = IndexPath(row: row, section: 0)
+            // KHANDAQ (inbox #110): as the jump to a quoted message (ChatReplyController.bringUp), without animation
+            // under Reduce Motion.
+            let animated = !UIAccessibilityIsReduceMotionEnabled() && UIView.areAnimationsEnabled
             DispatchQueue.main.async {
-                tableView.scrollToRow(at: ip, at: .middle, animated: true)
+                tableView.scrollToRow(at: ip, at: .middle, animated: animated)
                 // KHANDAQ (owner, 01.12.2026, bubbles): the pinned message lights up, as the message of a tapped quote does.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + (animated ? 0.35 : 0)) {
                     if let cell = tableView.cellForRow(at: ip) {
                         AirBubbleLight.glow(on: cell)
                     }
@@ -674,9 +696,9 @@ class ChatGroupController: PortraitChatController {
         }
     }
 
+    /// KHANDAQ (inbox #110): the cross unpins the message the strip shows; the strip shows the pin before it.
     @objc func pinnedBannerClosePressed() {
-        ChatPinStore.clearPin(forChat: chat.uniqueIdentifier)
-        refreshPinnedBanner()
+        changePins { $0.unpinShown() }
     }
 
     /// KHANDAQ (#64): if this group was opened from a global-search message hit, scroll to + briefly
@@ -1431,6 +1453,10 @@ extension ChatGroupController: UITableViewDelegate {
     func handleMessagesChange(_ change: ResultsChange<OCTMessageAbstract>) {
         // KHANDAQ (inbox #10, 27.11): a removal among them may be quoted by a reply on screen.
         deletedReplyTargets.reset()
+        // KHANDAQ (inbox #110): a message deleted, here or by its author, takes its pin with it.
+        if case .update(_, let deletions, _, _) = change, !deletions.isEmpty {
+            refreshPinnedBanner()
+        }
         refreshAlbumLog()
         noteArrival(change)
         tableView?.reloadData()

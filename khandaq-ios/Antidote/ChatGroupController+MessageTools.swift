@@ -763,7 +763,8 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
         // KHANDAQ (ideas 1): Edit, on the terms of a chat with one person: the cell offers it for a text of
         // your own that went out with the group's message ID, not for a reply or a location (#208).
         facts.canEdit = cell.isMenuActionSupportedByCell(#selector(ChatMovableDateCell.editMessageAction))
-        facts.isPinned = ChatPinStore.isPinned(messageId: message.uniqueIdentifier, inChat: chat.uniqueIdentifier)
+        let messageId = message.uniqueIdentifier
+        facts.isPinned = ChatPinStore.isPinned(messageId: messageId, inChat: chat.uniqueIdentifier)
         facts.copied = copied
         facts.link = copied.link(pressed: pressedLink)
         facts.canTranslate = ChatMessageTranslation.isAvailable
@@ -790,12 +791,12 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
                 case .edit:
                     self.presentGroupMessageEditor(for: message)
                 case .pin:
-                    guard !message.isInvalidated, let id = message.uniqueIdentifier else { return }
-                    ChatPinStore.setPinned(messageId: id, forChat: self.chat.uniqueIdentifier)
-                    self.refreshPinnedBanner()
+                    guard !message.isInvalidated else { return }
+                    self.pinMessage(id: messageId)
                 case .unpin:
-                    // KHANDAQ (0.2.65, tester feedback): the pinned message offers to unpin it, as the cross on the strip does.
-                    self.pinnedBannerClosePressed()
+                    // KHANDAQ (0.2.65, tester feedback): the pinned message offers to unpin it. KHANDAQ (inbox #110): only
+                    // its own pin goes; the cross on the strip unpins the message the strip shows.
+                    self.unpinMessage(id: messageId)
                 case .copyText, .copyPhoto:
                     copied.copyToPasteboard()
                 case .copyLink:

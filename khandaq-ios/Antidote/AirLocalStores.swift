@@ -1560,7 +1560,7 @@ enum AirContactRemoval {
         AirGroupInvites.shared.removeAll(from: publicKey)
         if let chatId = chatId {
             AirFailedSends.shared.removeAll(fromChat: chatId)
-            ChatPinStore.clearPin(forChat: chatId)
+            ChatPinStore.clearPins(forChat: chatId)
         }
     }
 

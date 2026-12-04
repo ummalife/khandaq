@@ -1657,7 +1657,7 @@ void History::loadDeletions()
 }
 
 QVector<History::KeptText> History::textsOf(const ChatId& chatId, const ToxPk& author, int limit,
-                                            qint64 sinceMs)
+                                            qint64 sinceMs, qint64 untilMs)
 {
     QVector<KeptText> texts;
     if (historyAccessBlocked() || limit <= 0) {
@@ -1675,6 +1675,9 @@ QVector<History::KeptText> History::textsOf(const ChatId& chatId, const ToxPk& a
     addChatIdSubQuery(queryString, boundParams, chatId);
     queryString += QStringLiteral(" AND aliases.owner = ");
     addAuthorIdSubQuery(queryString, boundParams, author);
+    if (untilMs >= 0) {
+        queryString += QStringLiteral(" AND history.timestamp <= %1").arg(untilMs);
+    }
     queryString += QStringLiteral(" ORDER BY history.id DESC LIMIT %1;").arg(limit);
     // Read as getMessagesForChat reads them, so that setMessageText finds the words again.
     db->execNow({queryString, boundParams, [&texts](const QVector<QVariant>& row) {
@@ -1686,34 +1689,44 @@ QVector<History::KeptText> History::textsOf(const ChatId& chatId, const ToxPk& a
 
 qint64 History::ownItemTime(const ChatId& chatId, const ToxPk& self, const Air::SeenAnchor& anchor)
 {
+    return keptItem(chatId, self, anchor, ToxFile::SENDING).timeMs;
+}
+
+History::KeptItem History::keptItem(const ChatId& chatId, const ToxPk& author,
+                                    const Air::SeenAnchor& anchor, ToxFile::FileDirection direction)
+{
+    KeptItem item;
     if (historyAccessBlocked() || anchor.isEmpty()) {
-        return -1;
+        return item;
     }
 
     QVector<QByteArray> boundParams{anchor.id};
     QString queryString;
     if (anchor.anchor == Air::MessageEffect::Anchor::File) {
-        queryString = QStringLiteral("SELECT history.timestamp FROM file_transfers "
+        queryString = QStringLiteral("SELECT history.timestamp, file_transfers.file_name "
+                                     "FROM file_transfers "
                                      "JOIN history ON history.id = file_transfers.id "
                                      "WHERE file_transfers.file_restart_id = ? "
                                      "AND file_transfers.direction = %1 AND history.chat_id = ")
-                          .arg(static_cast<int>(ToxFile::SENDING));
+                          .arg(static_cast<int>(direction));
         addChatIdSubQuery(queryString, boundParams, chatId);
     } else {
-        queryString = QStringLiteral("SELECT history.timestamp FROM text_messages "
+        queryString = QStringLiteral("SELECT history.timestamp, text_messages.message "
+                                     "FROM text_messages "
                                      "JOIN history ON history.id = text_messages.id "
                                      "JOIN aliases ON aliases.id = text_messages.sender_alias "
                                      "WHERE text_messages.msgv3_id = ? AND history.chat_id = ");
         addChatIdSubQuery(queryString, boundParams, chatId);
         queryString += QStringLiteral(" AND aliases.owner = ");
-        addAuthorIdSubQuery(queryString, boundParams, self);
+        addAuthorIdSubQuery(queryString, boundParams, author);
     }
     queryString += QStringLiteral(" ORDER BY history.id DESC LIMIT 1;");
 
-    qint64 timeMs = -1;
-    db->execNow({queryString, boundParams,
-                 [&timeMs](const QVector<QVariant>& row) { timeMs = row[0].toLongLong(); }});
-    return timeMs;
+    db->execNow({queryString, boundParams, [&item](const QVector<QVariant>& row) {
+                     item.timeMs = row[0].toLongLong();
+                     item.words = row[1].toString();
+                 }});
+    return item;
 }
 
 Air::SeenAnchor History::newestIncomingAnchor(const ChatId& chatId, const ToxPk& self)

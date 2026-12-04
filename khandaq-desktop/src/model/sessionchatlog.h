@@ -139,6 +139,12 @@ public:
             Reacted,
         };
         Change change = Change::None;
+        /**
+         * KHANDAQ (task 19 B, 03.12.2026): an entry of the log is what the effect points at,
+         * changed or not; false when the log holds none (ChatHistory::applyEffect looks in the
+         * history).
+         */
+        bool matched = false;
         ChatLogIdx idx{0};
         /** Who wrote the item, and when. */
         ToxPk author;

@@ -6,9 +6,9 @@ import CryptoKit
 import Foundation
 import UIKit
 
-// What the conversation screen remembers that the Tox profile and its history do not: the hours a
-// contact was seen online (the day strip), "mute" and "key verified" from the contact dossier, the
-// messages the network refused and the keys the person blocked. All of it stays on this device and
+// What the conversation screen remembers that the Tox profile and its history do not: "mute" and "key verified"
+// from the contact dossier, when a request came, the messages the network refused and the keys the person blocked.
+// Task 19A: no hours a contact was seen online any more. All of it stays on this device and
 // outside Realm, so the profile, the history and the queue of outgoing messages keep their formats, and
 // nothing of it goes over the wire.
 
@@ -142,13 +142,11 @@ final class AirKeychainSealing: AirSealing {
 // MARK: - The store
 
 /// Per-contact marks kept in a small JSON file next to the profile (air-local.json). Contacts are
-/// filed under a hash of their key, hours are the starts of local clock hours in seconds since 1970 and
-/// are kept for seven days. Refused messages (by chat) and blocked keys sit in one sealed part of the
+/// filed under a hash of their key. Refused messages (by chat) and blocked keys sit in one sealed part of the
 /// same file. Used from the main thread only; the file is written in the background.
 final class AirLocalStore {
     static let shared = AirLocalStore()
     static let fileName = "air-local.json"
-    static let keepSeconds: TimeInterval = 7 * 86400
     /// KHANDAQ (0.2.60): thirty days: a contact away for longer is invited again by hand.
     static let outgoingInviteKeepSeconds: TimeInterval = 30 * 86400
     /// The most of our invitations kept; the oldest make room.
@@ -157,12 +155,44 @@ final class AirLocalStore {
     static let inviteMemberLimit = 1024
 
     private struct Contact: Codable {
-        var hours: [Int] = []
         /// The switch "Mute" of version 1 (docs/SOUNDS.md, rule 11): still written, as muted for good.
         var muted: Bool = false
         var verifiedAt: Double?
         /// When the request of a contact made by accepting it came, in seconds since 1970 (askedAt).
         var askedAt: Double?
+
+        private enum CodingKeys: String, CodingKey {
+            case hours
+            case muted
+            case verifiedAt
+            case askedAt
+        }
+
+        init() {
+        }
+
+        /// Task 19A: the hours a contact was seen online (the day strip) are read no more; a file that has them opens,
+        /// and they leave it at the next write.
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            muted = try container.decodeIfPresent(Bool.self, forKey: .muted) ?? false
+            verifiedAt = try container.decodeIfPresent(Double.self, forKey: .verifiedAt)
+            askedAt = try container.decodeIfPresent(Double.self, forKey: .askedAt)
+        }
+
+        /// "hours" stays in the file, empty: a version before task 19A needs the key to read a contact, and an app
+        /// put back to it keeps the mutes, the verifications and the requests.
+        func encode(to encoder: Encoder) throws {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encode([Int](), forKey: .hours)
+            try container.encode(muted, forKey: .muted)
+            try container.encodeIfPresent(verifiedAt, forKey: .verifiedAt)
+            try container.encodeIfPresent(askedAt, forKey: .askedAt)
+        }
+
+        var isEmpty: Bool {
+            return !muted && verifiedAt == nil && askedAt == nil
+        }
     }
 
     /// KHANDAQ (mute for a time, 30.11.2026): a chat's notifications on this device (docs/SOUNDS.md, rules 10 and
@@ -286,8 +316,6 @@ final class AirLocalStore {
     /// A sealed part this run could not open (the keychain was locked or the key is gone): written
     /// back unchanged, so a bad moment never destroys what is in it.
     private var unreadableSealed: String?
-    /// When this device saw each contact come online; memory only, a restart starts it again.
-    private var onlineSince: [String: Date] = [:]
     /// KHANDAQ (29.11.2026, inbox #70): when toxcore last took our invitation of each contact to each group
     /// ("<contact>|<group>", keys in upper case), at once or once it had waited; memory only: it is about the last two
     /// minutes.
@@ -311,7 +339,6 @@ final class AirLocalStore {
             return
         }
         fileURL = url
-        onlineSince = [:]
         invitedAt = [:]
         contacts = [:]
         chats = [:]
@@ -323,7 +350,7 @@ final class AirLocalStore {
         if let data = try? Data(contentsOf: url) {
             read(data)
         }
-        pruneHours(now: Date())
+        dropEmptyContacts()
         notify()
     }
 
@@ -339,7 +366,6 @@ final class AirLocalStore {
         secrets = Secrets()
         keyId = nil
         unreadableSealed = nil
-        onlineSince = [:]
         invitedAt = [:]
     }
 
@@ -350,22 +376,12 @@ final class AirLocalStore {
 
     /// Demo marks for the UI tests' mock profile: held in memory, never written, and from then on an
     /// attach is ignored, so the demo cannot touch a real profile's file.
-    func seedDemo(hours: [String: [Date]], onlineSince since: [String: Date], muted: Set<String>, verified: [String: Date]) {
+    func seedDemo(muted: Set<String>, verified: [String: Date]) {
         isDemo = true
         fileURL = nil
         contacts = [:]
         secrets = Secrets()
-        onlineSince = [:]
         invitedAt = [:]
-        let calendar = Calendar.current
-        for (publicKey, dates) in hours {
-            var contact = Contact()
-            contact.hours = dates.compactMap { calendar.dateInterval(of: .hour, for: $0).map { Int($0.start.timeIntervalSince1970) } }
-            contacts[AirLocalStore.hashedKey(publicKey)] = contact
-        }
-        for (publicKey, date) in since {
-            onlineSince[AirLocalStore.hashedKey(publicKey)] = date
-        }
         for publicKey in muted {
             contacts[AirLocalStore.hashedKey(publicKey), default: Contact()].muted = true
         }
@@ -379,49 +395,6 @@ final class AirLocalStore {
     static func hashedKey(_ publicKey: String) -> String {
         // KHANDAQ (push sounds, 30.11.2026): the push extension files the chats of its record by the same hash.
         return PushNotifyRecord.key(of: publicKey)
-    }
-
-    // MARK: Presence
-
-    /// Marks the clock hour of `date` as an hour the contact was online. Writes only for a new hour.
-    func markOnline(publicKey: String, at date: Date, calendar: Calendar = Calendar.current) {
-        guard let start = calendar.dateInterval(of: .hour, for: date)?.start else {
-            return
-        }
-        let key = AirLocalStore.hashedKey(publicKey)
-        let value = Int(start.timeIntervalSince1970)
-        var contact = contacts[key] ?? Contact()
-        guard !contact.hours.contains(value) else {
-            return
-        }
-        let oldest = Int(date.timeIntervalSince1970 - AirLocalStore.keepSeconds)
-        contact.hours = contact.hours.filter { $0 >= oldest } + [value]
-        contacts[key] = contact
-        save()
-        notify()
-    }
-
-    func hours(publicKey: String) -> Set<Int> {
-        return Set(contacts[AirLocalStore.hashedKey(publicKey)]?.hours ?? [])
-    }
-
-    func noteConnected(publicKey: String, at date: Date) {
-        let key = AirLocalStore.hashedKey(publicKey)
-        guard onlineSince[key] == nil else {
-            return
-        }
-        onlineSince[key] = date
-        notify()
-    }
-
-    func noteDisconnected(publicKey: String) {
-        if onlineSince.removeValue(forKey: AirLocalStore.hashedKey(publicKey)) != nil {
-            notify()
-        }
-    }
-
-    func onlineSince(publicKey: String) -> Date? {
-        return onlineSince[AirLocalStore.hashedKey(publicKey)]
     }
 
     // MARK: Marks from the dossier
@@ -595,7 +568,6 @@ final class AirLocalStore {
     /// KHANDAQ (29.11.2026, inbox #70): and the keys they said are theirs in groups.
     func forget(publicKey: String) {
         let key = AirLocalStore.hashedKey(publicKey)
-        onlineSince.removeValue(forKey: key)
         let friend = AirLocalStore.normalizedKey(publicKey)
         invitedAt = invitedAt.filter { !$0.key.hasPrefix(friend + "|") }
         let invitesBefore = secrets.outgoingInvites.count
@@ -964,18 +936,9 @@ final class AirLocalStore {
         log("AirLocalStore: the sealed part of \(AirLocalStore.fileName) cannot be opened with this device's key; refused messages and blocked keys from before are lost")
     }
 
-    private func pruneHours(now: Date) {
-        let oldest = Int(now.timeIntervalSince1970 - AirLocalStore.keepSeconds)
-        for (key, contact) in contacts {
-            var kept = contact
-            kept.hours = contact.hours.filter { $0 >= oldest }
-            if kept.hours.isEmpty && !kept.muted && kept.verifiedAt == nil && kept.askedAt == nil {
-                contacts.removeValue(forKey: key)
-            }
-            else {
-                contacts[key] = kept
-            }
-        }
+    /// A contact that kept only hours (task 19A: read no more) has nothing left to keep.
+    private func dropEmptyContacts() {
+        contacts = contacts.filter { !$0.value.isEmpty }
     }
 
     private func save() {
@@ -1044,63 +1007,6 @@ extension OCTSubmanagerFriends {
         let date = request.date()
         try approve(request)
         store.noteAccepted(publicKey: publicKey, askedAt: date)
-    }
-}
-
-/// Watches the contacts while a profile is running and marks every hour each one is seen online. A
-/// friend who stays online across an hour has no Realm change at the turn of the hour, so a timer
-/// marks the current hour as well.
-final class AirPresenceRecorder {
-    static let tick: TimeInterval = 300
-
-    private let friends: Results<OCTFriend>
-    private var token: RLMNotificationToken?
-    private var timer: Timer?
-    private let store: AirLocalStore
-
-    init(submanagerObjects: OCTSubmanagerObjects, store: AirLocalStore = AirLocalStore.shared) {
-        self.friends = submanagerObjects.friends()
-        self.store = store
-    }
-
-    deinit {
-        stop()
-    }
-
-    func start() {
-        guard token == nil else {
-            return
-        }
-        token = friends.addNotificationBlock { [weak self] _ in
-            self?.record()
-        }
-        timer = Timer.scheduledTimer(withTimeInterval: AirPresenceRecorder.tick, repeats: true) { [weak self] _ in
-            self?.record()
-        }
-        record()
-    }
-
-    func stop() {
-        token?.invalidate()
-        token = nil
-        timer?.invalidate()
-        timer = nil
-    }
-
-    private func record() {
-        let now = Date()
-        for index in 0..<friends.count {
-            guard let friend = friends.object(at: index), !friend.isInvalidated else {
-                continue
-            }
-            if friend.isConnected {
-                store.markOnline(publicKey: friend.publicKey, at: now)
-                store.noteConnected(publicKey: friend.publicKey, at: now)
-            }
-            else {
-                store.noteDisconnected(publicKey: friend.publicKey)
-            }
-        }
     }
 }
 

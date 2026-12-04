@@ -241,7 +241,6 @@
 "chat_is_typing_text" = "is typing...";
 "chat_draft_prefix" = "Draft: %@";
 /* Text shown in chat when there are undelivered faux offline messages */
-"chat_pending_faux_offline_messages" = "Messages and files will be delivered when your contact comes online. A push notification was sent to wake their device.";
 
 /* Status message */
 "status_offline" = "Offline";
@@ -617,10 +616,7 @@
 "group_chat_id_footer" = "Share this ID so others can join the group.";
 "group_chat_id_loading" = "Loading...";
 "group_members_header" = "Members";
-"group_members_header_format" = "Members (%d)";
-"group_members_header_online_format" = "Members: %1$d, online: %2$d";
 "group_members_empty" = "No members yet";
-"group_member_list_title" = "Members";
 "group_member_status_offline" = "Offline";
 "group_member_action_private_msg" = "Private group message";
 "group_member_action_open_chat" = "Open direct chat";
@@ -931,10 +927,7 @@
 "air_compose_attach" = "Attach a file";
 "air_compose_bytes_left" = "%d bytes left";
 "air_compose_bytes_over" = "%d bytes over the limit";
-"air_compose_hint_live_format" = "Goes right away: %@ is online";
 "air_compose_hint_saved" = "The note stays only on this device";
-"air_compose_hint_wait_direct_format" = "Waits in transit: the direct link with %@ is not up yet. It will go on its own";
-"air_compose_hint_wait_format" = "Waits in transit: %@ is offline. It will go on its own";
 "air_compose_parts_format" = "Goes as %d messages";
 "air_compose_placeholder" = "Message";
 "air_compose_send" = "Send";
@@ -942,22 +935,11 @@
 "air_compose_voice" = "Voice message";
 "air_compose_voice_hint" = "Hold to record, or tap to record hands-free";
 "voice_recording_too_short" = "Too short. Hold longer, or tap to record hands-free.";
-"air_day_a11y_format" = "online %@";
-"air_day_a11y_none" = "no marks";
-"air_day_best_format" = "usually online %d:00 to %d:00";
-"air_day_empty" = "no marks yet";
-"air_day_hint_ranges_format" = "online in the past day: %@";
-"air_day_note" = "This phone marks the hours it sees the person online. The marks stay only here, for seven days.";
-"air_day_now_online" = "Online now";
-"air_day_range_format" = "%d:00 to %d:00";
-"air_day_title" = "Last 24 hours";
 "air_delivery_failed" = "not sent";
 "air_delivery_sending" = "sending";
-"air_dossier_best_format" = "Best time to write: %d:00 to %d:00, when they are online most often.";
 "air_dossier_block" = "Block";
 "air_dossier_close_hint" = "Closes the dossier";
 "air_dossier_copy_key" = "Copy key";
-"air_dossier_day_title" = "Last 24 hours";
 "air_dossier_files_title" = "Files";
 "air_dossier_key_copied" = "Key copied";
 "air_dossier_full_id_note" = "Their full ID comes when they are online with an up-to-date Khandaq.";
@@ -983,9 +965,6 @@
 "air_failed_item_hint" = "Opens actions for the message";
 "air_failed_retry" = "Not sent. Retry";
 "air_failed_retry_hint" = "Sends the message again";
-"air_link_direct" = "direct link";
-"air_link_none" = "no link";
-"air_link_relay" = "link via a relay";
 "air_path_relay" = "relay";
 "air_pin_jump_hint" = "Shows the pinned message in the conversation";
 "air_pin_remove" = "Unpin";
@@ -996,12 +975,8 @@
 "air_presence_away_just_now" = "offline for under a minute";
 "air_presence_away_long" = "offline for over a week";
 "air_presence_away_minutes" = "offline for %d minutes";
-"air_presence_direct" = "online, direct link";
-"air_presence_direct_since_format" = "online since %@, direct link";
 "air_presence_in_group_format" = "online in «%@»";
 "air_presence_pending" = "waiting for a reply to the request";
-"air_presence_relay" = "online, via a relay";
-"air_presence_relay_since_format" = "online since %@, via a relay";
 "air_presence_typing" = "typing";
 "air_qr_key_heading_format" = "Key: %@";
 "air_qr_key_subtitle" = "Compare it with the ID in their profile: the first 64 characters must match.";
@@ -1110,23 +1085,19 @@
 "air_group_you_user" = "You are a member. You write in the group; the founder and the moderators manage it.";
 "air_group_you_observer" = "You are an observer. You read the group but cannot write; a moderator can give you the right to write.";
 "air_group_members_count" = "%d members";
-"air_group_header_format" = "%1$@, %2$d online now";
-"air_group_header_none_format" = "%@, only you online now";
+"air_group_header_format" = "%1$@, %2$d online";
+"air_group_header_none_format" = "%@, only you online";
 "air_group_header_offline_format" = "%@, not connected to the group";
 "air_group_hint_offline" = "No connection to the group: messages wait on this device and go once it connects";
 // KHANDAQ (inbox #105, docs/MEMBERS.md): a public group says who is online and no total; the members not seen for
 // a long time stand apart.
-"air_group_header_open_none" = "only you online now";
+"air_group_header_open_none" = "only you online";
 "air_group_header_open_offline" = "not connected to the group";
-"air_group_hint_open_format" = "%d get it now, the rest when they come online";
 "air_group_members_seen_format" = "Members this device has seen: %d";
 "air_group_members_old" = "Not seen for a long time";
 "air_group_who_gets_now_open_note_format" = "Online now: %d, not counting you. The others get messages when they come online.";
 "air_group_hint_alone" = "Only you are in the group so far: invite people from the group dossier";
 "air_group_hint_none" = "Nobody is online: members get it when they come online";
-"air_group_hint_all_format" = "All %d get it now: everyone is online";
-"air_group_hint_format" = "%1$d of %2$d get it now, the rest when they come online";
-"air_group_dossier_hint" = "Opens the group dossier";
 "air_group_read_only_observer" = "Read only. You are an observer: a moderator can give you the right to write.";
 "air_group_read_only_moderators" = "Read only. Here only the moderators and the founder write.";
 "air_group_read_only_founder" = "Read only. Here only the founder writes.";
@@ -1229,7 +1200,6 @@
 "air_group_author_unconfirmed" = "Author not confirmed";
 "air_group_mentions_you" = "Mentions you";
 "air_group_live_on" = "on";
-"air_group_hint_one_other" = "The other member is online and gets it now";
 "air_group_open_chat" = "Open the conversation";
 "air_group_author_unknown" = "A member";
 "air_group_author_not_here_format" = "%@ is not in the group now";

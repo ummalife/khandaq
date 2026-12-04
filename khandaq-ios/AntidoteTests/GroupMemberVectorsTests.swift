@@ -53,15 +53,16 @@ final class GroupMemberVectorsTests: XCTestCase {
     func testAPublicGroupSaysWhoIsOnlineAndNoTotal() throws {
         let busy = try Self.counts(named: "public, 52 online")
         XCTAssertEqual(busy.reach.headerText, "52 online")
-        XCTAssertEqual(busy.reach.hint.text, "52 get it now, the rest when they come online")
-        XCTAssertEqual(busy.reach.hint.dot, .live)
+        // Task 19A: under the field only what keeps a message waiting; who gets it now is the dossier's note.
+        XCTAssertEqual(busy.reach.hintKind, .open(52))
+        XCTAssertEqual(busy.reach.hint.text, "")
         XCTAssertEqual(busy.reach.noteText,
                        "Online now: 52, not counting you. The others get messages when they come online.")
         XCTAssertEqual(AirGroupDossierController.membersHeading(.write, seen: busy.seenHeadingCount),
                        "Members this device has seen: 153")
 
         let quiet = try Self.counts(named: "public, nobody else online")
-        XCTAssertEqual(quiet.reach.headerText, "only you online now")
+        XCTAssertEqual(quiet.reach.headerText, "only you online")
         XCTAssertEqual(quiet.reach.hint.text, String(localized: "air_group_hint_none"))
         XCTAssertEqual(quiet.reach.noteText, quiet.reach.hint.text, "with nobody online the note says what the hint says")
 
@@ -70,13 +71,14 @@ final class GroupMemberVectorsTests: XCTestCase {
         XCTAssertEqual(away.reach.hint.text, String(localized: "air_group_hint_offline"))
 
         let one = try Self.counts(named: "public, the one other this device knows is online")
-        XCTAssertEqual(one.reach.hint.text, "1 gets it now, the rest when they come online", "never \"the other member\"")
+        XCTAssertEqual(one.reach.hintKind, .open(1), "never \"the other member\"")
+        XCTAssertEqual(one.reach.hint.text, "")
     }
 
     /// An invite-only group keeps its words; with members not seen for a long time "the rest" are they.
     func testAnInviteOnlyGroupSaysItsTotalOfTheMembersSeenWithin30Days() throws {
         let nine = try Self.counts(named: "invite-only, nine members, four online")
-        XCTAssertEqual(nine.reach.headerText, "9 members, 4 online now")
+        XCTAssertEqual(nine.reach.headerText, "9 members, 4 online")
         XCTAssertEqual(nine.reach.noteText,
                        "Online now: 4 of 8, not counting you. The others get messages when they come online.")
         XCTAssertEqual(AirGroupDossierController.membersHeading(.write, seen: nine.seenHeadingCount),
@@ -85,8 +87,9 @@ final class GroupMemberVectorsTests: XCTestCase {
                        String(localized: "air_group_members"))
 
         let withOld = try Self.counts(named: "invite-only, two others online and one old")
-        XCTAssertEqual(withOld.reach.headerText, "3 members, 2 online now", "the member not seen for 45 days is not counted")
-        XCTAssertEqual(withOld.reach.hint.text, "2 get it now, the rest when they come online")
+        XCTAssertEqual(withOld.reach.headerText, "3 members, 2 online", "the member not seen for 45 days is not counted")
+        XCTAssertEqual(withOld.reach.hintKind, .open(2))
+        XCTAssertEqual(withOld.reach.hint.text, "")
         XCTAssertEqual(withOld.old.map { $0.name }, ["Eve"])
 
         let alone = try Self.counts(named: "invite-only, nobody but old members")

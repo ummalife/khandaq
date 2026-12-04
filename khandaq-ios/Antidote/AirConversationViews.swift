@@ -6,9 +6,8 @@ import SnapKit
 import UIKit
 
 // Pieces of the conversation with one person, drawn as design/system/index.html draws them: the link
-// mark, the day strip and its axis, the status mark of a message, the presence band under the header,
-// the pinned strip, the "On its way" tray, the messages the network refused, the hint under the field,
-// the path picture and the contact dossier. Every colour, size, radius, stroke and duration comes from
+// mark, the status mark of a message, the pinned strip, the "On its way" tray, the messages the network
+// refused, the hint under the field, the path picture and the contact dossier. Every colour, size, radius, stroke and duration comes from
 // DesignTokens.swift; nothing here moves without end, and with Reduce Motion every move becomes a fade
 // of at most 120 ms (KQMotion.duration).
 
@@ -116,133 +115,6 @@ final class AirLinkMarkView: UIView {
         relayBox.fillColor = UIColor.clear.cgColor
         farDot.strokeColor = color
         farDot.fillColor = live ? color : UIColor.clear.cgColor
-    }
-}
-
-// MARK: - Day strip
-
-/// 24 cells, one per clock hour: green for an hour the person was online, the current hour outlined
-/// (and solid green while they are online). The compact strip sits under the header, the tall one in
-/// the dossier with an axis under it.
-final class AirDayStripView: UIView {
-    enum Style {
-        case compact
-        case tall
-    }
-
-    private let style: Style
-    private var cells: [CALayer] = []
-    private let nowRing = CAShapeLayer()
-    private var strip = AirDayStrip(online: [Bool](repeating: false, count: 24), nowHour: 0)
-    private var nowOnline = false
-
-    init(style: Style) {
-        self.style = style
-        super.init(frame: .zero)
-        isAccessibilityElement = false
-        isUserInteractionEnabled = false
-        for _ in 0..<24 {
-            let cell = CALayer()
-            cell.cornerRadius = KQRadius.tick
-            layer.addSublayer(cell)
-            cells.append(cell)
-        }
-        nowRing.fillColor = UIColor.clear.cgColor
-        nowRing.lineWidth = KQStroke.strong
-        layer.addSublayer(nowRing)
-
-        snp.makeConstraints {
-            $0.height.equalTo(style == .compact ? KQSize.hourCell : KQSize.hourCellTall)
-            if style == .compact {
-                $0.width.equalTo(KQSize.hours)
-            }
-        }
-        apply()
-    }
-
-    required init?(coder aDecoder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    func configure(strip: AirDayStrip, nowOnline: Bool) {
-        self.strip = strip
-        self.nowOnline = nowOnline
-        apply()
-        setNeedsLayout()
-    }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        let gap = KQSpace.x2
-        let width = max(1, (bounds.width - gap * 23) / 24)
-        for hour in 0..<24 {
-            let slot = airIsRightToLeft ? 23 - hour : hour
-            cells[hour].frame = CGRect(x: CGFloat(slot) * (width + gap), y: 0, width: width, height: bounds.height)
-        }
-        let nowFrame = cells[min(max(strip.nowHour, 0), 23)].frame
-        let ringInset = -(1 + KQStroke.strong / 2)
-        nowRing.path = UIBezierPath(roundedRect: nowFrame.insetBy(dx: ringInset, dy: ringInset), cornerRadius: KQRadius.tick + 1).cgPath
-    }
-
-    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
-        super.traitCollectionDidChange(previousTraitCollection)
-        apply()
-    }
-
-    private func apply() {
-        for hour in 0..<24 {
-            let isNow = hour == strip.nowHour
-            let color: UIColor
-            if isNow && nowOnline {
-                color = KQColor.live
-            }
-            else if hour < strip.online.count && strip.online[hour] {
-                color = KQColor.liveCell
-            }
-            else {
-                color = KQColor.sunken
-            }
-            cells[hour].backgroundColor = airCGColor(color)
-        }
-        nowRing.strokeColor = airCGColor(KQColor.ink)
-    }
-}
-
-/// 0, 6, 12, 18 and 24 under the tall strip, in tabular figures.
-final class AirDayAxisView: UIView {
-    private var labels: [UILabel] = []
-
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        isAccessibilityElement = false
-        for value in stride(from: 0, through: 24, by: 6) {
-            let label = airLabel(.caption, color: KQColor.ink3)
-            label.font = KQFont.tabular(KQFont.font(.caption))
-            // In the digits of the app's language (UX-1, CNT-10).
-            label.text = AppDigits.number(value)
-            addSubview(label)
-            labels.append(label)
-        }
-    }
-
-    required init?(coder aDecoder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    override var intrinsicContentSize: CGSize {
-        return CGSize(width: UIViewNoIntrinsicMetric, height: ceil(KQFont.lineHeight(.caption)))
-    }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        for (index, label) in labels.enumerated() {
-            let size = label.intrinsicContentSize
-            let fraction = CGFloat(index) / CGFloat(labels.count - 1)
-            let position = airIsRightToLeft ? 1 - fraction : fraction
-            var x = position * bounds.width - size.width / 2
-            x = min(max(0, x), bounds.width - size.width)
-            label.frame = CGRect(x: x, y: 0, width: size.width, height: bounds.height)
-        }
     }
 }
 
@@ -360,137 +232,6 @@ final class AirStatusMarkView: UIView {
             case .picture:
                 return KQColor.fixedWhite
         }
-    }
-}
-
-// MARK: - Presence band
-
-/// Under the header: the link mark with "online since 9:40, direct" or "offline for 25 minutes", and
-/// the day strip with when the person is usually online. One tap target: it opens the dossier.
-final class AirPresenceBandView: UIControl {
-    let linkMark = AirLinkMarkView()
-    let presenceLabel = airLabel(.caption, color: KQColor.ink2)
-    let strip = AirDayStripView(style: .compact)
-    let stripHintLabel = airLabel(.caption, color: KQColor.ink3)
-    private let rule = UIView()
-    private let stripRow = UIStackView()
-    private var stripSpoken = ""
-
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        backgroundColor = KQColor.surface
-        isAccessibilityElement = true
-        accessibilityTraits = UIAccessibilityTraitButton
-        accessibilityIdentifier = "air.chat.band"
-
-        // Two lines rather than a cut: the hours of the strip are the point of the line, and Arabic
-        // ("4:00 to 6:00") or a large text size do not fit one.
-        presenceLabel.font = KQFont.tabular(KQFont.font(.caption))
-        presenceLabel.numberOfLines = 2
-        presenceLabel.lineBreakMode = .byTruncatingTail
-        stripHintLabel.font = KQFont.tabular(KQFont.font(.caption))
-        stripHintLabel.numberOfLines = 2
-        stripHintLabel.lineBreakMode = .byTruncatingTail
-        rule.backgroundColor = KQColor.line
-
-        let presenceRow = UIStackView(arrangedSubviews: [linkMark, presenceLabel])
-        presenceRow.axis = .horizontal
-        presenceRow.alignment = .center
-        presenceRow.spacing = KQSpace.x8
-        stripRow.addArrangedSubview(strip)
-        stripRow.addArrangedSubview(stripHintLabel)
-        stripRow.axis = .horizontal
-        stripRow.alignment = .center
-        stripRow.spacing = KQSpace.x10
-        arrangeForTextSize()
-        let column = UIStackView(arrangedSubviews: [presenceRow, stripRow])
-        column.axis = .vertical
-        column.alignment = .leading
-        column.spacing = KQSpace.x6
-        column.isUserInteractionEnabled = false
-        addSubview(column)
-        addSubview(rule)
-
-        column.snp.makeConstraints {
-            $0.top.equalToSuperview().offset(KQSpace.x6)
-            $0.bottom.equalToSuperview().offset(-KQSpace.x10)
-            $0.leading.equalToSuperview().offset(KQSpace.x16)
-            $0.trailing.lessThanOrEqualToSuperview().offset(-KQSpace.x16)
-        }
-        rule.snp.makeConstraints {
-            $0.leading.trailing.bottom.equalToSuperview()
-            $0.height.equalTo(KQStroke.hairline)
-        }
-        presenceLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        stripHintLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        // Above the tray and the field: with a large text size and the keyboard up the log and the tray
-        // give way first, so the presence line is never cut in half.
-        let keepsHeight = UILayoutPriority(rawValue: 900)
-        presenceLabel.setContentCompressionResistancePriority(keepsHeight, for: .vertical)
-        stripHintLabel.setContentCompressionResistancePriority(keepsHeight, for: .vertical)
-    }
-
-    required init?(coder aDecoder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    override var isHighlighted: Bool {
-        didSet {
-            backgroundColor = isHighlighted ? KQColor.selected : KQColor.surface
-        }
-    }
-
-    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
-        super.traitCollectionDidChange(previousTraitCollection)
-        if previousTraitCollection?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory {
-            arrangeForTextSize()
-        }
-    }
-
-    /// At the accessibility text sizes the band keeps the presence line, whole, and leaves the strip and
-    /// its hours to the dossier's Last day, a tap away; VoiceOver still reads them here. Beside the strip
-    /// two lines cut "for the day: 8 to 10, 21 to 23". Where the log is short of room the whole band
-    /// folds away (AirLogRoom).
-    private func arrangeForTextSize() {
-        let folded = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
-        presenceLabel.numberOfLines = folded ? 0 : 2
-        stripRow.isHidden = folded
-    }
-
-    /// `speaksLink` false when the presence line already names the link (`AirPresenceLine.namesLink`).
-    func configure(link: AirLinkState, presence: String, strip dayStrip: AirDayStrip, nowOnline: Bool, stripHint: String,
-                   stripSpoken: String, speaksLink: Bool = true) {
-        linkMark.configure(link)
-        presenceLabel.text = presence
-        strip.configure(strip: dayStrip, nowOnline: nowOnline)
-        stripHintLabel.text = stripHint
-        self.stripSpoken = stripSpoken
-        accessibilityLabel = [presence, speaksLink ? link.spokenText : "", String(localized: "air_day_title") + ": " + stripSpoken]
-            .filter { !$0.isEmpty }
-            .joined(separator: ". ")
-        accessibilityHint = String(localized: "air_chat_dossier_hint")
-    }
-}
-
-/// At the accessibility text sizes the log of a conversation keeps its share of the screen. At AX5 the
-/// band and a refused message had left it 45 points, and the open tray none (stage 5).
-enum AirLogRoom {
-    /// The share of the screen's height the log keeps before the presence band gives way.
-    static let share: CGFloat = 0.25
-
-    /// Whether the presence band folds away: always while the keyboard is up, and where the log would
-    /// have less than its share with the band. `log` is the log's height now; `band` is the band's height
-    /// on the screen, or the height it would take back while it is folded. A folded band comes back only
-    /// where the log keeps its share with it, so it does not come and go from one layout to the next.
-    static func bandFolds(accessible: Bool, keyboardUp: Bool, log: CGFloat, band: CGFloat, bandShown: Bool, screen: CGFloat) -> Bool {
-        guard accessible else {
-            return false
-        }
-        if keyboardUp {
-            return true
-        }
-        let logWithBand = bandShown ? log : log - band
-        return logWithBand < screen * share
     }
 }
 
@@ -1488,10 +1229,6 @@ struct AirDossierContent {
     let initials: String
     let link: AirLinkState
     let linkText: String
-    let strip: AirDayStrip
-    let nowOnline: Bool
-    let stripSpoken: String
-    let bestHours: String
     let notifications: String
     /// KHANDAQ (mute for a time, 30.11.2026): the value of the row Notifications (ChatNotifications.valueText).
     let notifyValue: String
@@ -1644,22 +1381,6 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
             pathView(model),
             bodyLabel(model.linkText),
         ]))
-
-        let tall = AirDayStripView(style: .tall)
-        tall.configure(strip: model.strip, nowOnline: model.nowOnline)
-        let axis = AirDayAxisView()
-        let stripBlock = UIStackView(arrangedSubviews: [tall, axis])
-        stripBlock.axis = .vertical
-        stripBlock.spacing = KQSpace.x4
-        stripBlock.isAccessibilityElement = true
-        stripBlock.accessibilityLabel = String(localized: "air_day_title") + ": " + model.stripSpoken
-        stripBlock.accessibilityTraits = UIAccessibilityTraitImage
-        var dayViews: [UIView] = [stripBlock]
-        if !model.bestHours.isEmpty {
-            dayViews.append(bodyLabel(model.bestHours))
-        }
-        dayViews.append(noteLabel(String(localized: "air_day_note")))
-        content.addArrangedSubview(section(title: String(localized: "air_dossier_day_title"), views: dayViews))
 
         notifyRow.setValue(model.notifyValue)
         content.addArrangedSubview(section(title: String(localized: "air_dossier_notifications_title"), views: [

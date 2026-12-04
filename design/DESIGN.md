@@ -514,7 +514,7 @@ page's: it has the phone's 8 and 12 and 36 (`control`) now; the desktop keeps th
 | Menu, choice, light | `ChatReactionPopup` in `BubbleView.swift`; the choice: `multipleSelectionBackgroundView` and the check mark in `ChatMovableDateCell.swift`, `ChatGroupController+MessageTools.swift`; the light: `ReplyTargetGlow` in `ChatReplyController.swift` (a quote and the way back, `ReplyReturnStack`), new after a tap on `AirPinnedStripView`, which scrolls without it | `AirMessageMenu`, `AirMessagePopup`, and the bubble under an open menu marked by `AirMenuHighlightUi` (`AirBubbleLayout.setMenuOpen`); the choice: the selected fill of the bubble (`AirBubbleLayout.setChosen`, `AirBubbleDrawable`), which `AirBubbles` sets for `MessageListActivity` and `GroupMessageListActivity`; the light: `ReplyTargetJump` (`FLASH_MS`) lights the bubble (`AirBubbleLayout.light`), called by `MessageListFragment`, `GroupMessageListFragment` (the way back of `ReplyReturn` too) and `AirPinnedMessageBar` | `widget/air/airmessagepopup`; the choice: `AirSelectionGutter` in `widget/air/airpinnedbar`, `chatwidget.cpp`; the light in `chatwidget.cpp` and `chatline.cpp` |
 | Private message, mention | `BubbleView.swift` (`bindPrivateNote`), `ChatGroupController.swift` (the grounds of `contentView`) | `AirTranscript` (`air_bg_entry_private`), `GroupMentionHelper` | `AirPrivateNote` in `airlabel`, the ground in `chatline.cpp`, the mention in `themes/default/chatArea/innerStyle.css` and `themes/dark/chatArea/innerStyle.css` |
 | Motion | `AirEntryTextCell.animateArrival` in `ChatPrivateController`; new in a group and for the other cells | `AirTranscript` (`applyArrival`) | new here, in `chatwidget.cpp` |
-| Stays | the tray and its rows (`AirTrayView`), the refused messages above it, the header, the band, the field and its hint, the plate of a reply over the field (`ChatReplyPreviewView`); typing is a word of the presence line, the old `ChatTypingHeaderView` stays hidden | the tray (`AirChatPanel`), a refused message in the log, the header with the presence line under the name (task 19A), the field; typing is a word of the presence line; the old conference screen takes the fills and the radius only | the tray (`airtray.cpp`), the header, the field and its hint; the typing line (`createTypingNotification`, an 18 icon) and "Reformatting text" (`createBusyNotification`) stay as they are, without a bubble |
+| Stays | the tray and its rows (`AirTrayView`), the refused messages above it, the header with the presence line under the name (task 19A: no band), the field and its hint, the plate of a reply over the field (`ChatReplyPreviewView`); typing is a word of the presence line, the old `ChatTypingHeaderView` stays hidden | the tray (`AirChatPanel`), a refused message in the log, the header with the presence line under the name (task 19A), the field; typing is a word of the presence line; the old conference screen takes the fills and the radius only | the tray (`airtray.cpp`), the header, the field and its hint; the typing line (`createTypingNotification`, an 18 icon) and "Reformatting text" (`createBusyNotification`) stay as they are, without a bubble |
 
 Tests that pin the old drawing change with it: on iOS `AirEntryTextCellSnapshotTest`,
 `AirSystemLineCellSnapshotTest`, `ChatMovableDateCellSnapshotTest`, `ChatPreviewSnapshotTest`, the snapshot
@@ -586,17 +586,15 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   the note stays on this device, and the header keeps search and files.
 - **At the accessibility text sizes** (stage 5) a bubble takes the whole width between its margins and
   the name in a group goes whole to the next lines (see Bubbles); a row of the tray puts its time on a
-  line above its text. The band keeps the presence line, whole (the day strip it had is gone,
-  task 19A). The tray's title and the words of the link picture
-  in the dossier wrap instead of being cut. The log keeps room to read in: the band folds away while
-  the keyboard is up and wherever the log would keep less than a quarter of the screen with it, the
-  tray folds away too while the keyboard is up, and the refused messages and the tray take at most
-  half of the room between the band and the field, their messages scrolling in that half. The hint
-  under the field says what the band and the tray said, and the name in the header opens the dossier
-  the band opened. At AX5 a refused message and the band had left the log 45 points, and the open
-  tray, or the keyboard with the tray, none. The band folds on the next turn of the run loop, with a
-  layout of the whole screen, never in the middle of a layout: folded while the open tray was laid
-  out, in Arabic at AX5 it left its room above the log and the tray stood over the field. Open, the
+  line above its text. On iOS the presence line is the one under the name in the title
+  (`ChatPrivateTitleView`), one line of at most 13 points under a name of at most 18, so both fit
+  the 44 point bar (task 19A; the band under the bar that kept it, and folded away at these sizes,
+  is gone). The tray's title and the words of the link picture
+  in the dossier wrap instead of being cut. The log keeps room to read in: the tray folds away while
+  the keyboard is up, and the refused messages and the tray take at most half of the room between
+  the strips under the header and the field, their messages scrolling in that half. At AX5 a refused
+  message and the band had left the log 45 points, and the open tray, or the keyboard with the tray,
+  none. Open, the
   tray scrolls its explanation with the messages: at AX5 the six lines of it filled the screen and
   the title lost its end. The hint under
   the field shows all its words, and the length counter takes a line of its own under them, so a long

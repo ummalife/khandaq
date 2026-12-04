@@ -5,67 +5,9 @@
 import SnapKit
 import UIKit
 
-// The parts of the group screens (design/redesign/02-plan.md, E13 to E15): the band under the header
-// with the members and how many are online, the bar that replaces the field when you may only read,
-// a member row of the group dossier and a contact row of an invitation list.
-
-// MARK: - Band under the header
-
-/// "9 members, 4 online now"; a tap anywhere opens the group dossier.
-final class AirGroupBandView: UIView {
-    var onOpen: (() -> Void)?
-
-    private let countsLabel = AirKit.label(.caption, color: KQColor.ink2, lines: 2)
-    private let rule = UIView()
-
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        backgroundColor = KQColor.surface
-        isAccessibilityElement = true
-        accessibilityTraits = UIAccessibilityTraitButton
-        accessibilityIdentifier = "air.group.band"
-        accessibilityHint = String(localized: "air_group_dossier_hint")
-
-        countsLabel.font = KQFont.tabular(KQFont.font(.caption))
-        countsLabel.setContentCompressionResistancePriority(UILayoutPriority(rawValue: 900), for: .vertical)
-
-        addSubview(countsLabel)
-        rule.backgroundColor = KQColor.line
-        addSubview(rule)
-
-        countsLabel.snp.makeConstraints {
-            $0.top.equalToSuperview().offset(KQSpace.x6)
-            $0.bottom.equalToSuperview().offset(-KQSpace.x8)
-            $0.leading.equalTo(safeAreaLayoutGuide).offset(KQSpace.x16)
-            $0.trailing.equalTo(safeAreaLayoutGuide).offset(-KQSpace.x16)
-        }
-        rule.snp.makeConstraints {
-            $0.leading.trailing.bottom.equalToSuperview()
-            $0.height.equalTo(KQStroke.hairline)
-        }
-
-        let tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
-        addGestureRecognizer(tap)
-    }
-
-    required init?(coder aDecoder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    func configure(reach: AirGroupReach) {
-        countsLabel.text = reach.headerText
-        accessibilityLabel = reach.headerText
-    }
-
-    override func accessibilityActivate() -> Bool {
-        onOpen?()
-        return true
-    }
-
-    @objc private func tapped() {
-        onOpen?()
-    }
-}
+// The parts of the group screens (design/redesign/02-plan.md, E13 to E15): the bar that replaces the field when you
+// may only read, a member row of the group dossier and a contact row of an invitation list. The members and how many
+// are online are the line under the name in the title (task 19A).
 
 // MARK: - Read only
 

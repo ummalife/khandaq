@@ -108,10 +108,6 @@ class ChatGroupController: PortraitChatController {
     fileprivate var voicePlayerObserver: NSObjectProtocol?
     /// KHANDAQ (audit#2 finding 1): fires when a signature proves a row that is already on screen.
     fileprivate var signedHistoryVerdictObserver: NSObjectProtocol?
-    fileprivate var membersDrawerView: GroupMembersDrawerView?
-    fileprivate var membersDrawerDimmingView: UIView?
-    fileprivate var membersDrawerLeadingConstraint: Constraint?
-    fileprivate var isMembersDrawerOpen = false
     fileprivate let ngcVideoOverlay = GroupNgcVideoOverlayView()
     fileprivate var incomingVideoPollTimer: Timer?
     fileprivate var incomingVideoActivityObserver: NSObjectProtocol?
@@ -121,12 +117,11 @@ class ChatGroupController: PortraitChatController {
     /// KHANDAQ (0.2.65): the flick toward the end edge that leaves the conversation from anywhere on it.
     fileprivate var flickBack: ChatFlickBack?
 
-    // KHANDAQ (redesign stage 3, E13): the header with the group's name, the band under it with who gets
-    // a message now, the pinned strip, and the bar that takes the field's place when you may only read.
+    // KHANDAQ (redesign stage 3, E13): the header with the group's name and its counts under it (task 19A), the pinned
+    // strip, and the bar that takes the field's place when you may only read.
     var groupTitleView: ChatPrivateTitleView!
-    /// KHANDAQ (0.2.57): above the group's band, the band of no network (AirNetworkNotice).
+    /// KHANDAQ (0.2.57): over the pinned strip, the band of no network (AirNetworkNotice).
     var networkBand: AirNetworkBandView!
-    var groupBand: AirGroupBandView!
     var pinnedStrip: AirPinnedStripView!
     /// KHANDAQ (inbox #110): the pins of the group and the one the strip shows, the latest when the group opens.
     var pins = ChatPins()
@@ -175,8 +170,6 @@ class ChatGroupController: PortraitChatController {
         }
         return sheet
     }()
-
-    private let membersDrawerWidth: CGFloat = 300
 
     init(theme: Theme,
          chat: OCTChat,
@@ -1116,7 +1109,6 @@ class ChatGroupController: PortraitChatController {
     }
 
     @objc func infoButtonPressed() {
-        closeMembersDrawer(animated: true)
         delegate?.chatGroupControllerDidRequestGroupInfo(self)
     }
 
@@ -1166,10 +1158,6 @@ class ChatGroupController: PortraitChatController {
             if view.keyboardLayoutGuide.keyboardDismissPadding != padding {
                 view.keyboardLayoutGuide.keyboardDismissPadding = padding
             }
-        }
-
-        if isMembersDrawerOpen {
-            membersDrawerLeadingConstraint?.update(offset: 0)
         }
     }
 
@@ -1222,99 +1210,6 @@ class ChatGroupController: PortraitChatController {
                             in: view,
                             animated: animated,
                             pinLog: { pinLogBottom(readOnly: !readOnlyBar.isHidden) })
-    }
-
-    func toggleMembersDrawer() {
-        if isMembersDrawerOpen {
-            closeMembersDrawer(animated: true)
-        }
-        else {
-            openMembersDrawer()
-        }
-    }
-
-    func openMembersDrawer() {
-        guard membersDrawerView == nil else {
-            membersDrawerView?.reloadFromTox()
-            setMembersDrawer(open: true, animated: true)
-            return
-        }
-
-        let dimmingView = UIView()
-        dimmingView.backgroundColor = UIColor.black.withAlphaComponent(0.35)
-        dimmingView.alpha = 0
-        dimmingView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(ChatGroupController.membersDrawerDimmingTapped)))
-        view.addSubview(dimmingView)
-        dimmingView.snp.makeConstraints {
-            $0.edges.equalTo(view)
-        }
-        membersDrawerDimmingView = dimmingView
-
-        let drawer = GroupMembersDrawerView(theme: theme, chat: chat, submanagerGroups: submanagerGroups)
-        drawer.delegate = self
-        view.addSubview(drawer)
-        drawer.snp.makeConstraints {
-            membersDrawerLeadingConstraint = $0.leading.equalTo(view.snp.leading).offset(-membersDrawerWidth).constraint
-            $0.top.bottom.equalTo(view)
-            $0.width.equalTo(membersDrawerWidth)
-        }
-        membersDrawerView = drawer
-
-        drawer.reloadFromTox()
-        view.layoutIfNeeded()
-        setMembersDrawer(open: true, animated: true)
-    }
-
-    func closeMembersDrawer(animated: Bool) {
-        guard isMembersDrawerOpen else {
-            return
-        }
-
-        setMembersDrawer(open: false, animated: animated)
-    }
-
-    @objc func membersDrawerDimmingTapped() {
-        closeMembersDrawer(animated: true)
-    }
-
-    func setMembersDrawer(open: Bool, animated: Bool) {
-        isMembersDrawerOpen = open
-        membersDrawerLeadingConstraint?.update(offset: open ? 0 : -membersDrawerWidth)
-
-        let animations = {
-            self.membersDrawerDimmingView?.alpha = open ? 1 : 0
-            self.view.layoutIfNeeded()
-        }
-
-        if animated {
-            UIView.animate(withDuration: 0.25, animations: animations)
-        }
-        else {
-            animations()
-        }
-    }
-
-    func presentPeerActions(for peer: OCTGroupPeer, sourceView: UIView, sourceRect: CGRect) {
-        GroupPeerActionsPresenter.presentActions(from: self,
-                                                 theme: theme,
-                                                 chat: chat,
-                                                 peer: peer,
-                                                 submanagerGroups: submanagerGroups,
-                                                 submanagerObjects: submanagerObjects,
-                                                 submanagerFriends: submanagerFriends,
-                                                 popoverSourceView: sourceView,
-                                                 popoverSourceRect: sourceRect,
-                                                 onOpenFriend: { [weak self] friend in
-            guard let self = self else {
-                return
-            }
-
-            self.closeMembersDrawer(animated: true)
-            self.delegate?.chatGroupController(self, didRequestOpenFriend: friend)
-        },
-                                                 onPeersChanged: { [weak self] in
-            self?.membersDrawerView?.reloadFromTox()
-        })
     }
 }
 
@@ -2539,15 +2434,5 @@ private extension ChatGroupController {
         // KHANDAQ (0.2.56): then by arrival: synced rows carry whole seconds.
         return submanagerObjects.messages(predicate: predicate)
             .sortedResultsUsingDescriptors(OCTMessageAbstract.chatOrderSortDescriptors(ascending: false))
-    }
-}
-
-extension ChatGroupController: GroupMembersDrawerViewDelegate {
-    func groupMembersDrawerView(_ view: GroupMembersDrawerView, didSelectPeer peer: OCTGroupPeer, sourceRect: CGRect) {
-        presentPeerActions(for: peer, sourceView: view, sourceRect: sourceRect)
-    }
-
-    func groupMembersDrawerViewDidRequestClose(_ view: GroupMembersDrawerView) {
-        closeMembersDrawer(animated: true)
     }
 }

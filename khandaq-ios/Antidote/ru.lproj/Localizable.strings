@@ -572,7 +572,6 @@
 "chat_is_typing_text" = "печатает...";
 "chat_draft_prefix" = "Черновик: %@";
 /* Text shown in chat when there are undelivered faux offline messages */
-"chat_pending_faux_offline_messages" = "Сообщения и файлы будут доставлены, когда контакт появится в сети. Ему отправлено push-уведомление для пробуждения.";
 
 "group_add_button" = "Добавить группу";
 "group_create_public" = "Создать публичную группу";
@@ -618,10 +617,7 @@
 "group_chat_id_footer" = "Поделитесь этим ID, чтобы другие могли войти в группу.";
 "group_chat_id_loading" = "Загрузка...";
 "group_members_header" = "Участники";
-"group_members_header_format" = "Участники (%d)";
-"group_members_header_online_format" = "Участников: %1$d, в сети: %2$d";
 "group_members_empty" = "Пока нет участников";
-"group_member_list_title" = "Участники";
 "group_member_status_offline" = "Не в сети";
 "group_member_action_private_msg" = "Личное сообщение в группе";
 "group_member_action_open_chat" = "Открыть личку";
@@ -933,10 +929,7 @@
 "air_compose_attach" = "Прикрепить файл";
 "air_compose_bytes_left" = "осталось %d байта";
 "air_compose_bytes_over" = "на %d байта больше предела";
-"air_compose_hint_live_format" = "Уйдёт сразу: %@ в сети";
 "air_compose_hint_saved" = "Заметка останется только на этом устройстве";
-"air_compose_hint_wait_direct_format" = "Подождёт в пути: личная связь с %@ ещё не установлена. Уйдёт само";
-"air_compose_hint_wait_format" = "Подождёт в пути: %@ не в сети. Уйдёт само";
 "air_compose_parts_format" = "Уйдёт %d сообщениями";
 "air_compose_placeholder" = "Сообщение";
 "air_compose_send" = "Отправить";
@@ -944,22 +937,11 @@
 "air_compose_voice" = "Голосовое сообщение";
 "air_compose_voice_hint" = "Удерживайте, чтобы записать, или нажмите, чтобы записывать без рук";
 "voice_recording_too_short" = "Слишком коротко. Удерживайте дольше или нажмите, чтобы записывать без рук.";
-"air_day_a11y_format" = "в сети %@";
-"air_day_a11y_none" = "отметок нет";
-"air_day_best_format" = "обычно в сети с %d до %d";
-"air_day_empty" = "отметок пока нет";
-"air_day_hint_ranges_format" = "в сети за сутки: %@";
-"air_day_note" = "Отметки ставит этот телефон, когда видит человека в сети. Они хранятся только здесь, семь дней.";
-"air_day_now_online" = "Сейчас в сети";
-"air_day_range_format" = "с %d до %d";
-"air_day_title" = "Сутки";
 "air_delivery_failed" = "не отправлено";
 "air_delivery_sending" = "отправляется";
-"air_dossier_best_format" = "Лучше писать с %d до %d: в эти часы человек чаще всего в сети.";
 "air_dossier_block" = "Заблокировать";
 "air_dossier_close_hint" = "Закрывает досье";
 "air_dossier_copy_key" = "Копировать ключ";
-"air_dossier_day_title" = "Последние сутки";
 "air_dossier_files_title" = "Файлы";
 "air_dossier_key_copied" = "Ключ скопирован";
 "air_dossier_full_id_note" = "Полный ID придёт, когда собеседник будет в сети с обновлённым Khandaq.";
@@ -985,9 +967,6 @@
 "air_failed_item_hint" = "Открывает действия с сообщением";
 "air_failed_retry" = "Не отправлено. Повторить";
 "air_failed_retry_hint" = "Отправляет сообщение ещё раз";
-"air_link_direct" = "связь напрямую";
-"air_link_none" = "связи нет";
-"air_link_relay" = "связь через ретранслятор";
 "air_path_relay" = "ретранслятор";
 "air_pin_jump_hint" = "Показывает закреплённое сообщение в переписке";
 "air_pin_remove" = "Открепить";
@@ -998,12 +977,8 @@
 "air_presence_away_just_now" = "не в сети меньше минуты";
 "air_presence_away_long" = "не в сети больше недели";
 "air_presence_away_minutes" = "не в сети %d минуты";
-"air_presence_direct" = "в сети, связь напрямую";
-"air_presence_direct_since_format" = "в сети с %@, связь напрямую";
 "air_presence_in_group_format" = "в сети в группе «%@»";
 "air_presence_pending" = "ждёт ответа на запрос";
-"air_presence_relay" = "в сети, через ретранслятор";
-"air_presence_relay_since_format" = "в сети с %@, через ретранслятор";
 "air_presence_typing" = "печатает";
 "air_qr_key_heading_format" = "Ключ: %@";
 "air_qr_key_subtitle" = "Сверьте его с ID в профиле собеседника: первые 64 знака должны совпасть.";
@@ -1112,23 +1087,19 @@
 "air_group_you_user" = "Вы участник: пишете в группе, а управляют ею основатель и модераторы.";
 "air_group_you_observer" = "Вы наблюдатель: читаете группу, но писать не можете. Право писать может дать модератор.";
 "air_group_members_count" = "%d участника";
-"air_group_header_format" = "%1$@, %2$d в сети сейчас";
-"air_group_header_none_format" = "%@, сейчас в сети только вы";
+"air_group_header_format" = "%1$@, %2$d в сети";
+"air_group_header_none_format" = "%@, в сети только вы";
 "air_group_header_offline_format" = "%@, нет связи с группой";
 "air_group_hint_offline" = "Нет связи с группой: сообщения подождут на этом устройстве и уйдут, когда связь появится";
 // KHANDAQ (inbox #105, docs/MEMBERS.md): a public group says who is online and no total; the members not seen for
 // a long time stand apart.
-"air_group_header_open_none" = "сейчас в сети только вы";
+"air_group_header_open_none" = "в сети только вы";
 "air_group_header_open_offline" = "нет связи с группой";
-"air_group_hint_open_format" = "Сразу получат %d, остальные, когда появятся в сети";
 "air_group_members_seen_format" = "Участники, которых видело это устройство: %d";
 "air_group_members_old" = "Давно не были в сети";
 "air_group_who_gets_now_open_note_format" = "В сети сейчас %d, не считая вас. Остальные получат сообщения, когда появятся.";
 "air_group_hint_alone" = "В группе пока только вы: пригласите людей из досье группы";
 "air_group_hint_none" = "Сейчас никого нет в сети: участники получат сообщение, когда появятся";
-"air_group_hint_all_format" = "Сразу получат все %d: все в сети";
-"air_group_hint_format" = "Сразу получат %1$d из %2$d, остальные, когда появятся в сети";
-"air_group_dossier_hint" = "Открывает досье группы";
 "air_group_read_only_observer" = "Только чтение. Вы наблюдатель: право писать может дать модератор.";
 "air_group_read_only_moderators" = "Только чтение. Здесь пишут только модераторы и основатель.";
 "air_group_read_only_founder" = "Только чтение. Здесь пишет только основатель.";
@@ -1231,7 +1202,6 @@
 "air_group_author_unconfirmed" = "Автор не подтверждён";
 "air_group_mentions_you" = "Упоминает вас";
 "air_group_live_on" = "включено";
-"air_group_hint_one_other" = "Второй участник в сети и получит сразу";
 "air_group_open_chat" = "Открыть переписку";
 "air_group_author_unknown" = "Участник группы";
 "air_group_author_not_here_format" = "%@ сейчас не в группе";

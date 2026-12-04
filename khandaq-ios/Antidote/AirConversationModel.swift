@@ -271,8 +271,7 @@ enum AirDayMark {
     }
 }
 
-/// How the link to the person looks right now, for the mark beside the presence line and the path
-/// picture in the dossier.
+/// How the link to the person looks right now, for the path picture in the dossier and the link mark of a call.
 enum AirLinkState: Equatable {
     case direct
     case relay
@@ -288,37 +287,19 @@ enum AirLinkState: Equatable {
                 self = .none
         }
     }
-
-    var spokenText: String {
-        switch self {
-            case .direct:
-                return String(localized: "air_link_direct")
-            case .relay:
-                return String(localized: "air_link_relay")
-            case .none:
-                return String(localized: "air_link_none")
-        }
-    }
 }
 
 enum AirPresenceLine {
-    /// The quiet line under the header: "online since 9:40, direct", "offline for 25 minutes", "typing".
-    /// `onlineSince` is when this device saw the person come online; without it the time is left out.
-    static func text(reach: AirReach, onlineSince: Date?, isTyping: Bool, time: (Date) -> String) -> String {
+    /// The line under the name in the title: "online", "typing", "offline for 25 minutes". Task 19A: online is one word,
+    /// with no time the person came online and no words of the link ("online since 9:40, direct link" before): how the
+    /// link goes is the dossier's.
+    static func text(reach: AirReach, isTyping: Bool) -> String {
         if isTyping && reach.isLive {
             return String(localized: "air_presence_typing")
         }
         switch reach {
-            case .direct:
-                if let since = onlineSince {
-                    return String(localized: "air_presence_direct_since_format", time(since))
-                }
-                return String(localized: "air_presence_direct")
-            case .relay:
-                if let since = onlineSince {
-                    return String(localized: "air_presence_relay_since_format", time(since))
-                }
-                return String(localized: "air_presence_relay")
+            case .direct, .relay:
+                return String(localized: "air_reach_live")
             case .pending:
                 return String(localized: "air_presence_pending")
             case .connecting:
@@ -330,22 +311,6 @@ enum AirPresenceLine {
                 return AirNetworkReport(state: state).title
             case .group, .local:
                 return ""
-        }
-    }
-
-    /// Whether `text(reach:onlineSince:isTyping:time:)` already says how the person is reached: how the link
-    /// runs while they are online, or offline, connecting or waiting, where there is no link. Only the typing
-    /// line and the empty one of a group leave it out. The band reads the link after the line, and read it
-    /// twice, "online since 3:20, direct link. direct link." (QA live 0.2.61).
-    static func namesLink(reach: AirReach, isTyping: Bool) -> Bool {
-        if isTyping && reach.isLive {
-            return false
-        }
-        switch reach {
-            case .direct, .relay, .pending, .connecting, .away, .ownNode:
-                return true
-            case .group, .local:
-                return false
         }
     }
 
@@ -372,7 +337,8 @@ enum AirPresenceLine {
     }
 }
 
-/// The line under the message field: what happens to a message sent now.
+/// The line under the message field: what our own node does to a message sent now, a group's waiting kinds, the note of
+/// "For yourself". Task 19A: nothing of a person's presence, which the line under the name says.
 struct AirComposeHint: Equatable {
     enum Dot: Equatable {
         case live
@@ -383,26 +349,17 @@ struct AirComposeHint: Equatable {
     let text: String
     let dot: Dot
 
-    /// `name` is the person's name as the header shows it, whole (inbox #80); `contactExists` is false once the
-    /// contact was removed.
-    static func make(isSaved: Bool, contactExists: Bool, name: String, reach: AirReach) -> AirComposeHint {
+    /// Nothing to say about a message to a person while our own node is online (ownNode); the note of "For yourself".
+    /// Before task 19A it said "Goes right away: Amina is online" and "Waits in transit: Yusuf is offline".
+    static func make(isSaved: Bool) -> AirComposeHint {
         if isSaved {
             return AirComposeHint(text: String(localized: "air_compose_hint_saved"), dot: .none)
         }
-        guard contactExists else {
-            return AirComposeHint(text: "", dot: .none)
-        }
-        if reach.isLive {
-            return AirComposeHint(text: String(localized: "air_compose_hint_live_format", NameDisplay.isolate(name)), dot: .live)
-        }
-        return AirComposeHint(text: String(localized: "air_compose_hint_wait_format", NameDisplay.isolate(name)), dot: .transit)
+        return none
     }
 
-    /// KHANDAQ (inbox #81): the person is online in a group of yours while the link of the two of you is down
-    /// (AirContactInGroup): the message waits for that link, and goes by itself once it is up.
-    static func waitsForDirectLink(name: String) -> AirComposeHint {
-        return AirComposeHint(text: String(localized: "air_compose_hint_wait_direct_format", NameDisplay.isolate(name)), dot: .transit)
-    }
+    /// The hint with nothing to say: the line under the field keeps only the byte counter.
+    static let none = AirComposeHint(text: "", dot: .none)
 
     /// While our own node is not connected the hint says so rather than blaming the other side
     /// (E4): nothing is refused, the message waits on its way. Nil when the node is online.
@@ -576,114 +533,5 @@ enum AirKeyFormat {
         return stride(from: 0, to: all.count, by: perLine).map {
             all[$0..<min($0 + perLine, all.count)].joined(separator: " ")
         }.joined(separator: "\n")
-    }
-}
-
-/// The 24 cells of the day strip. Each cell is a clock hour; it shows the most recent time that hour
-/// came round, so the hours after now belong to yesterday and the strip always covers the last day.
-struct AirDayStrip: Equatable {
-    /// Index 0 is the hour from midnight to one o'clock.
-    let online: [Bool]
-    /// The current clock hour, outlined on the strip.
-    let nowHour: Int
-
-    var hasMarks: Bool {
-        return online.contains(true)
-    }
-
-    /// `hours` holds the start of every hour the person was seen online, in seconds since 1970.
-    static func make(hours: Set<Int>, now: Date, calendar: Calendar = Calendar.current) -> AirDayStrip {
-        let nowHour = calendar.component(.hour, from: now)
-        let today = calendar.startOfDay(for: now)
-        var online = [Bool](repeating: false, count: 24)
-        for hour in 0..<24 {
-            let day = hour <= nowHour ? today : calendar.date(byAdding: .day, value: -1, to: today)
-            guard let base = day, let start = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: base) else {
-                continue
-            }
-            online[hour] = hours.contains(Int(start.timeIntervalSince1970))
-        }
-        return AirDayStrip(online: online, nowHour: nowHour)
-    }
-
-    /// Runs of online hours as (from, to) on the clock: 7 to 9 is the hours 7 and 8.
-    var ranges: [(from: Int, to: Int)] {
-        var result: [(from: Int, to: Int)] = []
-        var start: Int?
-        for hour in 0...24 {
-            let isOn = hour < 24 && online[hour]
-            if isOn, start == nil {
-                start = hour
-            }
-            else if !isOn, let from = start {
-                result.append((from: from, to: hour))
-                start = nil
-            }
-        }
-        return result
-    }
-
-    /// What a screen reader says for the strip.
-    func spokenText(locale: Locale, nowOnline: Bool) -> String {
-        let parts = ranges.map { String(localized: "air_day_range_format", $0.from, $0.to) }
-        var text: String
-        if parts.isEmpty {
-            text = String(localized: "air_day_a11y_none")
-        }
-        else {
-            let formatter = ListFormatter()
-            formatter.locale = locale
-            text = String(localized: "air_day_a11y_format", formatter.string(from: parts) ?? parts.joined(separator: ", "))
-        }
-        if nowOnline {
-            text += ". " + String(localized: "air_day_now_online")
-        }
-        return text
-    }
-}
-
-/// When the person is usually online, from the last week of hourly marks: the longest run of clock
-/// hours seen on the most days. Needs marks on at least two different days, or it would only repeat
-/// the strip.
-enum AirBestHours {
-    static func find(hours: Set<Int>, now: Date, calendar: Calendar = Calendar.current) -> (from: Int, to: Int)? {
-        let weekAgo = now.timeIntervalSince1970 - 7 * 86400
-        var daysPerHour = [Set<Int>](repeating: Set<Int>(), count: 24)
-        var allDays = Set<Int>()
-        for start in hours where TimeInterval(start) >= weekAgo {
-            let date = Date(timeIntervalSince1970: TimeInterval(start))
-            let hour = calendar.component(.hour, from: date)
-            let day = Int(calendar.startOfDay(for: date).timeIntervalSince1970)
-            daysPerHour[hour].insert(day)
-            allDays.insert(day)
-        }
-        guard allDays.count >= 2 else {
-            return nil
-        }
-        let counts = daysPerHour.map { $0.count }
-        guard let top = counts.max(), top >= 2 else {
-            return nil
-        }
-        var best: (from: Int, to: Int)?
-        var bestLength = 0
-        var start: Int?
-        for hour in 0...24 {
-            let isTop = hour < 24 && counts[hour] == top
-            if isTop, start == nil {
-                start = hour
-            }
-            else if !isTop, let from = start {
-                if hour - from > bestLength {
-                    best = (from: from, to: hour)
-                    bestLength = hour - from
-                }
-                start = nil
-            }
-        }
-        // A person online almost all day has no "best time"; the strip says enough.
-        guard let found = best, bestLength < 20 else {
-            return nil
-        }
-        return found
     }
 }

@@ -11,13 +11,15 @@ import XCTest
  in the light, in the dark and from the right in an Arabic session.
 
  The pictures are of the navigation bar, recorded on a phone of 402 by 874 points (iPhone 17 Pro) with the bar the app
- asks for (UIDesignRequiresCompatibility); on a phone of another size the test is skipped.
+ asks for (UIDesignRequiresCompatibility); on a phone of another size the test is skipped. Task 19A: the line under the
+ name says the person online, the group's counts and the member's status, with our own node online.
  */
 final class HeaderBarSnapshotTest: SnapshotBaseTest {
     private let screens = HeaderScreens()
     private var savedLanguage: Any?
     private var savedAppleLanguages: Any?
     private var changedLanguage = false
+    private var ownNode: AirNetworkState = .connecting
 
     override func setUpWithError() throws {
         try super.setUpWithError()
@@ -31,9 +33,14 @@ final class HeaderBarSnapshotTest: SnapshotBaseTest {
         usesDrawViewHierarchyInRect = true
         savedLanguage = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
         savedAppleLanguages = UserDefaults.standard.object(forKey: "AppleLanguages")
+        // The line under the name follows our own node: the same in every run.
+        ownNode = AirSelfNetwork.state
+        AirSelfNetwork.update(.direct)
     }
 
     override func tearDown() {
+        // Our own node back while the screens still have their submanagers, then the screens go.
+        AirSelfNetwork.update(ownNode)
         screens.close()
         if changedLanguage {
             UserDefaults.standard.set(savedLanguage, forKey: AppLanguage.storageKey)
@@ -45,16 +52,16 @@ final class HeaderBarSnapshotTest: SnapshotBaseTest {
 
     // Not throwing: the name of a throwing test ends in "AndReturnError:", and its pictures would be named so.
     func testTheHeaderOfAPerson() {
-        verifyHeader(identifier: "light") { try self.screens.openPersonChat(over: "Chats", style: .light) }
+        verifyHeader(identifier: "light") { try self.screens.openPersonChat(over: "Chats", style: .light, connection: .UDP) }
     }
 
     func testTheHeaderOfAPersonInTheDark() {
-        verifyHeader(identifier: "dark") { try self.screens.openPersonChat(over: "Chats", style: .dark) }
+        verifyHeader(identifier: "dark") { try self.screens.openPersonChat(over: "Chats", style: .dark, connection: .UDP) }
     }
 
     func testTheHeaderOfAPersonFromTheRight() {
         speakArabic()
-        verifyHeader(identifier: "right-to-left") { try self.screens.openPersonChat(over: "Chats", style: .light) }
+        verifyHeader(identifier: "right-to-left") { try self.screens.openPersonChat(over: "Chats", style: .light, connection: .UDP) }
     }
 
     func testTheHeaderOfAGroup() {

@@ -38,9 +38,9 @@ class GroupPeerPrivateController: PortraitChatController {
     fileprivate var tableView: UITableView!
     fileprivate var chatInputView: ChatInputView!
     fileprivate var titleView: ChatPrivateTitleView!
-    /// KHANDAQ (0.2.57): above the member's line, the band of no network (AirNetworkNotice).
+    /// KHANDAQ (0.2.57): under the header, the band of no network (AirNetworkNotice). The member's role and whether they
+    /// are online are the line under the name in the title (task 19A).
     fileprivate let networkBand = AirNetworkBandView()
-    fileprivate let band = AirGroupPrivateBandView()
     /// Who sees these messages, at the start of the thread: it scrolls away with it, so a large text size
     /// keeps room for the messages.
     fileprivate let intro = AirGroupPrivateIntroView()
@@ -144,7 +144,7 @@ class GroupPeerPrivateController: PortraitChatController {
         // The name is a bar item next to the back button; the centre of the bar stays empty.
         navigationItem.titleView = UIView()
 
-        let topStack = UIStackView(arrangedSubviews: [networkBand, band])
+        let topStack = UIStackView(arrangedSubviews: [networkBand])
         topStack.axis = .vertical
         view.addSubview(topStack)
         networkBand.layoutHost = { [weak self] in
@@ -463,7 +463,6 @@ private extension GroupPeerPrivateController {
         let presence = !ownNode.isOnline ? AirNetworkReport(state: ownNode).title
             : member.map { AirGroupRoster.statusLine(for: $0, now: Date().timeIntervalSince1970) }
             ?? String(localized: "air_group_author_not_here_format", NameDisplay.isolate(AirTranscript.shortName(name)))
-        band.configure(online: isMemberOnline, presence: presence)
         // KHANDAQ (26.11.2026, DESIGN-group-contacts-private-mentions.md): a member who is not a contact shows their key
         // in this group here, with what it is not, and Add to contacts.
         let isContact = contact != nil
@@ -487,7 +486,7 @@ private extension GroupPeerPrivateController {
             }
         }
         sizeIntro()
-        titleView.spokenPresence = presence
+        titleView.presence = presence
 
         // A change of your role comes with the members: a moderator may make you an observer while this
         // screen is open, or give you the right to write back.
@@ -524,7 +523,8 @@ private extension GroupPeerPrivateController {
             hint = AirComposeHint(text: String(localized: "air_group_author_not_here_format", NameDisplay.isolate(name)), dot: .none)
         }
         else if isMemberOnline {
-            hint = AirComposeHint(text: String(localized: "air_compose_hint_live_format", NameDisplay.isolate(name)), dot: .live)
+            // Task 19A: that the member is online is the line under the name in the title; nothing waits.
+            hint = AirComposeHint.none
         }
         else {
             hint = AirComposeHint(text: String(localized: "air_group_private_hint_away_format", NameDisplay.isolate(name)), dot: .none)
@@ -696,57 +696,6 @@ extension GroupPeerPrivateController: ChatInputViewDelegate {
     }
 
     func chatInputViewTextDidChange(_ view: ChatInputView) {
-    }
-}
-
-// MARK: - The line under the header
-
-/// Under the header of a member's private messages: their role and whether they are online, with the
-/// dot of a person online.
-final class AirGroupPrivateBandView: UIView {
-    private let dot = UIView()
-    private let presenceLabel = AirKit.label(.caption, color: KQColor.ink2, lines: 0)
-    private let rule = UIView()
-
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        backgroundColor = KQColor.bg
-        isAccessibilityElement = true
-        accessibilityTraits = UIAccessibilityTraitStaticText
-        accessibilityIdentifier = "air.group.private.band"
-        dot.layer.cornerRadius = KQSize.dot / 2
-        dot.backgroundColor = KQColor.live
-        rule.backgroundColor = KQColor.line
-
-        let presenceRow = UIStackView(arrangedSubviews: [dot, presenceLabel])
-        presenceRow.axis = .horizontal
-        presenceRow.alignment = .center
-        presenceRow.spacing = KQSpace.x6
-        addSubview(presenceRow)
-        addSubview(rule)
-        dot.snp.makeConstraints {
-            $0.size.equalTo(KQSize.dot)
-        }
-        presenceRow.snp.makeConstraints {
-            $0.top.equalToSuperview().offset(KQSpace.x8)
-            $0.bottom.equalToSuperview().offset(-KQSpace.x8)
-            $0.leading.equalTo(safeAreaLayoutGuide).offset(KQSpace.x16)
-            $0.trailing.equalTo(safeAreaLayoutGuide).offset(-KQSpace.x16)
-        }
-        rule.snp.makeConstraints {
-            $0.leading.trailing.bottom.equalToSuperview()
-            $0.height.equalTo(KQStroke.hairline)
-        }
-    }
-
-    required init?(coder aDecoder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    func configure(online: Bool, presence: String) {
-        dot.isHidden = !online
-        presenceLabel.text = presence
-        accessibilityLabel = presence
     }
 }
 

@@ -269,9 +269,9 @@ struct AirGroupReach: Equatable {
         case onlyYou
         /// "not connected to the group".
         case offline
-        /// "9 members, 4 online now".
+        /// "9 members, 4 online" (no "now" since task 19A).
         case membersOnline(members: Int, online: Int)
-        /// "9 members, only you online now".
+        /// "9 members, only you online".
         case membersOnlyYou(members: Int)
         /// "9 members, not connected to the group".
         case membersOffline(members: Int)
@@ -311,18 +311,19 @@ struct AirGroupReach: Equatable {
         }
     }
 
-    /// What the hint under the field says.
+    /// What the hint under the field says. The kinds stay computed (the dossier note, the cross-client cases of tools/members), though under the field only
+    /// the first three, which keep a message waiting, say anything (task 19A).
     enum Hint: Equatable {
         case offline
         /// Nobody but you, and nobody old.
         case alone
         /// Nobody else online.
         case nobody
-        /// "52 get it now, the rest when they come online": never "of N" in a public group.
+        /// Everyone online in a public group, or with members not seen for long: never "of N".
         case open(Int)
         case oneOther
         case all(Int)
-        /// "4 of 8 get it now, the rest when they come online".
+        /// Some of the members online.
         case some(Int, of: Int)
     }
 
@@ -349,7 +350,11 @@ struct AirGroupReach: Equatable {
         return .some(online, of: recipients)
     }
 
-    /// "4 of 8 get it now, the rest when they come online". KHANDAQ (UX-1, NET-01): our own node first, as under the field.
+    /// Under the field only what keeps a message from going now (task 19A, docs/MEMBERS.md): no connection to the
+    /// group, alone, nobody else online. While someone gets a message it says nothing; who gets it now is the note over
+    /// the members in the group dossier. Before task 19A it also said "4 of 8 get it now, the rest when they come
+    /// online", "All 4 get it now" and "The other member is online and gets it now". KHANDAQ (UX-1, NET-01): our own
+    /// node first, as under the field.
     var hint: AirComposeHint {
         if let own = AirComposeHint.ownNode(ownNode) {
             return own
@@ -361,21 +366,14 @@ struct AirGroupReach: Equatable {
                 return AirComposeHint(text: String(localized: "air_group_hint_alone"), dot: .none)
             case .nobody:
                 return AirComposeHint(text: String(localized: "air_group_hint_none"), dot: .transit)
-            case .open(let online):
-                return AirComposeHint(text: String(localized: "air_group_hint_open_format", online), dot: .live)
-            case .oneOther:
-                // One other member is a case of its own, not a plural form: Russian takes 21 as "one" too.
-                return AirComposeHint(text: String(localized: "air_group_hint_one_other"), dot: .live)
-            case .all(let online):
-                return AirComposeHint(text: String(localized: "air_group_hint_all_format", online), dot: .live)
-            case .some(let online, let recipients):
-                return AirComposeHint(text: String(localized: "air_group_hint_format", online, recipients), dot: .live)
+            case .open, .oneOther, .all, .some:
+                return AirComposeHint.none
         }
     }
 
     /// What the note over the members says to whoever may write.
     enum Note: Equatable {
-        /// What the hint under the field says.
+        /// What the hint under the field says: only a waiting kind (offline, alone, nobody) comes here.
         case hint
         /// "Online now: 52, not counting you."
         case online(Int)

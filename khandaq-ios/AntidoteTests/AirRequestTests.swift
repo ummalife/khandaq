@@ -245,33 +245,14 @@ class AirLargeTextLayoutTests: XCTestCase {
         }
     }
 
-    func testTheBandAndTheLinkPictureKeepTheirWordsWhole() throws {
+    func testTheLinkPictureKeepsItsWordsWhole() throws {
         guard #available(iOS 17.0, *) else {
             throw XCTSkip("trait overrides of a window need iOS 17")
         }
-        var hours = Set<Int>()
-        let now = Date()
-        for back in [2, 3, 12, 13] {
-            let start = Calendar.current.dateInterval(of: .hour, for: now.addingTimeInterval(-Double(back) * 3600))?.start ?? now
-            hours.insert(Int(start.timeIntervalSince1970))
-        }
-        let strip = AirDayStrip.make(hours: hours, now: now)
+        // Task 19A: the band under the bar went; its presence line is the one under the name in the title.
         for category in sizes {
             for width in widths {
                 let context = "\(category.rawValue) at \(width)"
-                let band = AirPresenceBandView()
-                let window = host(band, width: width, category: category)
-                band.configure(link: .relay, presence: "в сети с 9:24, через ретранслятор", strip: strip, nowOnline: true,
-                               stripHint: "в сети за сутки: с 8 до 10, с 21 до 23", stripSpoken: "")
-                window.layoutIfNeeded()
-                assertWholeWords(in: band, context)
-                assertNothingCut(in: band, context)
-                // At these sizes the band keeps the presence line; the hours are in the dossier.
-                XCTAssertTrue(labels(in: band).contains { $0.text == "в сети за сутки: с 8 до 10, с 21 до 23" && !$0.isVisible },
-                              "the hours stayed on the band (\(context))")
-                XCTAssertTrue(band.accessibilityLabel?.contains("Сутки") ?? false, "VoiceOver lost the day (\(context))")
-                window.isHidden = true
-
                 let path = AirPathView()
                 let pathWindow = host(path, width: width - 2 * KQSpace.x16, category: category)
                 path.configure(state: .relay, initials: "АС", name: "Амина Сафина")
@@ -436,66 +417,6 @@ class AirLargeTextLayoutTests: XCTestCase {
             XCTAssertTrue(explanation.isVisible, "a new configuration took the explanation away (\(category.rawValue))")
             XCTAssertEqual(labels(in: tray).filter { ($0.text ?? "").hasPrefix("Буду у тебя") }.count, 2,
                            "the messages are not all in the tray (\(category.rawValue))")
-            window.isHidden = true
-        }
-    }
-
-    func testTheBandGivesTheLogItsShareAtTheLargestSizesAndDoesNotComeAndGo() {
-        let screen: CGFloat = 874
-        XCTAssertFalse(AirLogRoom.bandFolds(accessible: false, keyboardUp: true, log: 10, band: 172, bandShown: true, screen: screen),
-                       "the band folded below the accessibility text sizes")
-        XCTAssertTrue(AirLogRoom.bandFolds(accessible: true, keyboardUp: true, log: 600, band: 120, bandShown: true, screen: screen),
-                      "the band stayed with the keyboard up")
-        // The conversation at AX5 with a refused message: 45 points of log beside a band of 172.
-        XCTAssertTrue(AirLogRoom.bandFolds(accessible: true, keyboardUp: false, log: 45, band: 172, bandShown: true, screen: screen),
-                      "the band kept the log at 45 points")
-        // Folded, it comes back only where the log keeps its share with it.
-        XCTAssertTrue(AirLogRoom.bandFolds(accessible: true, keyboardUp: false, log: 259, band: 172, bandShown: false, screen: screen),
-                      "the band came back over a log it leaves less than its share")
-        XCTAssertFalse(AirLogRoom.bandFolds(accessible: true, keyboardUp: false, log: 511, band: 120, bandShown: false, screen: screen),
-                       "the band stayed away from a log with room for it")
-        // Whatever it decides, the next layout agrees with it.
-        for log in stride(from: CGFloat(0), through: 800, by: 7) {
-            for band: CGFloat in [60, 120, 172] {
-                if !AirLogRoom.bandFolds(accessible: true, keyboardUp: false, log: log, band: band, bandShown: false, screen: screen) {
-                    XCTAssertFalse(AirLogRoom.bandFolds(accessible: true, keyboardUp: false, log: log - band, band: band, bandShown: true, screen: screen),
-                                   "the band came back and folded again (log \(log), band \(band))")
-                }
-                if AirLogRoom.bandFolds(accessible: true, keyboardUp: false, log: log, band: band, bandShown: true, screen: screen) {
-                    XCTAssertTrue(AirLogRoom.bandFolds(accessible: true, keyboardUp: false, log: log + band, band: band, bandShown: false, screen: screen),
-                                  "the band folded and came back (log \(log), band \(band))")
-                }
-            }
-        }
-    }
-
-    func testTheRefusedMessagesScrollInTheRoomTheyAreGivenAndKeepTheirWords() throws {
-        guard #available(iOS 17.0, *) else {
-            throw XCTSkip("trait overrides of a window need iOS 17")
-        }
-        let items = (1...3).map { AirQueueItem(id: "f\($0)", text: "Во сколько обратный поезд? \($0)", time: "12:1\($0)", status: .failed) }
-        for category in [UIContentSizeCategory.large] + sizes {
-            // Where nothing presses them, they take their own height.
-            let free = AirFailedListView()
-            let freeWindow = host(free, width: 402, category: category)
-            free.configure(items: items)
-            freeWindow.layoutIfNeeded()
-            let freeScroll = try XCTUnwrap(scrollViews(in: free).first)
-            XCTAssertEqual(freeScroll.bounds.height, freeScroll.contentSize.height, accuracy: 1,
-                           "the refused messages do not take their own height (\(category.rawValue))")
-            assertNothingCut(in: free, category.rawValue)
-            freeWindow.isHidden = true
-
-            // Given less, they scroll in it, and no word of theirs is cut.
-            let pressed = AirFailedListView()
-            let window = host(pressed, width: 402, category: category, height: 160)
-            pressed.configure(items: items)
-            window.layoutIfNeeded()
-            let scroll = try XCTUnwrap(scrollViews(in: pressed).first)
-            XCTAssertEqual(pressed.bounds.height, 160, accuracy: 0.5, "the refused messages took more than their room (\(category.rawValue))")
-            XCTAssertGreaterThan(scroll.contentSize.height, scroll.bounds.height,
-                                 "the refused messages do not scroll in less room (\(category.rawValue))")
-            assertNothingCut(in: pressed, category.rawValue)
             window.isHidden = true
         }
     }

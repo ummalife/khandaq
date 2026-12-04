@@ -118,7 +118,6 @@ class ActiveSessionCoordinator: NSObject {
     // never saw the connected transition. `didReportConnectedPill` makes it idempotent (no green re-flash).
     fileprivate var connectPillReconcileTimer: Timer?
     fileprivate var didReportConnectedPill = false
-    fileprivate var presenceRecorder: AirPresenceRecorder?
     fileprivate var blockGuard: AirBlockGuard?
     fileprivate var outgoingInviteSender: AirOutgoingInviteSender?
     fileprivate var communityFileKeeper: KhandaqCommunityFileKeeper?
@@ -168,14 +167,12 @@ class ActiveSessionCoordinator: NSObject {
         // KHANDAQ: ensure the local-only "Saved Messages" chat exists so it's always reachable.
         _ = toxManager.objects.getOrCreateSavedMessagesChat()
 
-        // KHANDAQ (redesign stage 2): the day strip of the conversation. The hours each contact is seen
-        // online are kept next to the profile, outside Realm, and never leave the device (AirLocalStore).
+        // KHANDAQ (redesign stage 2): the marks of the conversation (mute, verification, refused messages, blocked keys)
+        // are kept next to the profile, outside Realm, and never leave the device (AirLocalStore). Task 19A: no hours a
+        // contact is seen online are recorded any more.
         if let profile = UserDefaultsManager().lastActiveProfile {
             AirLocalStore.shared.attach(directory: URL(fileURLWithPath: ProfileManager().pathForProfileWithName(profile), isDirectory: true))
         }
-        let recorder = AirPresenceRecorder(submanagerObjects: toxManager.objects)
-        recorder.start()
-        presenceRecorder = recorder
         // KHANDAQ (redesign stage 3): requests from a blocked key are dropped as they land.
         let guardian = AirBlockGuard(submanagerObjects: toxManager.objects, submanagerFriends: toxManager.friends)
         guardian.start()
@@ -257,7 +254,6 @@ class ActiveSessionCoordinator: NSObject {
     }
 
     deinit {
-        presenceRecorder?.stop()
         blockGuard?.stop()
         outgoingInviteSender?.stop()
         communityFileKeeper?.stop()
@@ -453,8 +449,6 @@ class ActiveSessionCoordinator: NSObject {
         offlineWatchdog?.stop()
         networkReachabilityMonitor.stop()
         KhandaqPushManager.shared.unbind()
-        presenceRecorder?.stop()
-        presenceRecorder = nil
         blockGuard?.stop()
         blockGuard = nil
         outgoingInviteSender?.stop()
@@ -470,9 +464,7 @@ class ActiveSessionCoordinator: NSObject {
     }
 
     func shutdownForThemeReload() {
-        // The new session already records for the same profile.
-        presenceRecorder?.stop()
-        presenceRecorder = nil
+        // The new session already watches the same profile.
         blockGuard?.stop()
         blockGuard = nil
         outgoingInviteSender?.stop()

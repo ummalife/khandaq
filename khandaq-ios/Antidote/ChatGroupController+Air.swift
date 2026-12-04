@@ -30,17 +30,12 @@ extension ChatGroupController {
             self?.view.layoutIfNeeded()
         }
 
-        groupBand = AirGroupBandView()
-        groupBand.onOpen = { [weak self] in
-            self?.infoButtonPressed()
-        }
-
         pinnedStrip = AirPinnedStripView()
         pinnedStrip.isHidden = true
         pinnedStrip.addTarget(self, action: #selector(ChatGroupController.pinnedBannerTapped), for: .touchUpInside)
         pinnedStrip.closeButton.addTarget(self, action: #selector(ChatGroupController.pinnedBannerClosePressed), for: .touchUpInside)
 
-        groupTopStack = UIStackView(arrangedSubviews: [networkBand, groupBand, pinnedStrip])
+        groupTopStack = UIStackView(arrangedSubviews: [networkBand, pinnedStrip])
         groupTopStack.axis = .vertical
         view.addSubview(groupTopStack)
 
@@ -130,7 +125,8 @@ extension ChatGroupController {
         refreshGroupAir(animated: false)
     }
 
-    /// The header, the band and the field from the members, the connection and your role.
+    /// The header and the field from the members, the connection and your role. Task 19A: the counts ("128 members, 37
+    /// online") are the line under the name in the title; no band under the bar.
     func refreshGroupAir(animated: Bool) {
         // A screen that outlived its profile has no submanagers to ask (it holds them weakly): a change of our own
         // node reached such a screen and crashed it on the nil (30.11.2026, a screen an earlier test had left).
@@ -161,9 +157,7 @@ extension ChatGroupController {
                                      ? .community
                                      : .group(initials: AirInitials.from(name), tone: AirTone.index(for: chat.uniqueIdentifier)),
                                  photo: nil)
-        groupTitleView.spokenPresence = reach.headerText
-
-        groupBand.configure(reach: reach)
+        groupTitleView.presence = reach.headerText
 
         if let text = right.readOnlyText {
             readOnlyBar.configure(text: text,

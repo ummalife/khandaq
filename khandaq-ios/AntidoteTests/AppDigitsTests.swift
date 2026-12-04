@@ -79,21 +79,6 @@ final class AppDigitsTests: XCTestCase {
         let section = AirSectionHeaderView(reuseIdentifier: nil)
         section.configure(kind: .live, title: "Online", count: 12, animated: false)
         XCTAssertEqual(section.accessibilityLabel, "Online, ١٢")
-
-        // The ":00" of the words too, or one hour reads "١٨:00"; and the "24" of the words.
-        let hours = String(localized: "air_day_range_format", 18, 21)
-        XCTAssertTrue(holds(hours, "١٨:٠٠") && holds(hours, "٢١:٠٠") && !hasLatinDigit(hours), hours)
-        let best = String(localized: "air_dossier_best_format", 18, 21)
-        XCTAssertTrue(holds(best, "١٨:٠٠") && !hasLatinDigit(best), best)
-        let day = String(localized: "air_day_title")
-        XCTAssertTrue(holds(day, "٢٤") && !hasLatinDigit(day), day)
-        var online18to21 = [Bool](repeating: false, count: 24)
-        online18to21[18] = true
-        online18to21[19] = true
-        online18to21[20] = true
-        let spoken = AirDayStrip(online: online18to21, nowHour: 21).spokenText(locale: AppLanguage.locale, nowOnline: false)
-        XCTAssertTrue(holds(spoken, "١٨:٠٠") && !hasLatinDigit(spoken), spoken)
-        XCTAssertEqual(axis(), ["٠", "٦", "١٢", "١٨", "٢٤"])
     }
 
     /// What comes into our words as text stays as it is: a name, a file name, a code; a member's stand-in name keeps its
@@ -137,9 +122,6 @@ final class AppDigitsTests: XCTestCase {
         let evening = date(2026, 11, 11, 18, 5, in: calendar)
 
         XCTAssertEqual(DateFormatter(type: .time).string(from: evening), "١٨:٠٥")
-        let since = AirPresenceLine.text(reach: .direct, onlineSince: evening, isTyping: false,
-                                         time: DateFormatter(type: .time).string(from:))
-        XCTAssertTrue(holds(since, "١٨:٠٥") && !hasLatinDigit(since), since)
         let mark = AirDayMark.text(for: date(2026, 11, 2, 9, 0, in: calendar), now: evening, locale: AppLanguage.locale,
                                    calendar: calendar)
         XCTAssertTrue(holds(mark, "٢") && !hasLatinDigit(mark), mark)
@@ -169,14 +151,11 @@ final class AppDigitsTests: XCTestCase {
         XCTAssertEqual(badge(120), "99+")
         XCTAssertEqual(AirRowCell.reachText(.group(online: 6)), "6 online")
         XCTAssertEqual(DateFormatter(type: .time).string(from: evening), "18:05")
-        XCTAssertEqual(axis(), ["0", "6", "12", "18", "24"])
         XCTAssertFalse(hasArabicDigit(AirByteSize.text(12_600_000)))
 
         use("ru")
         XCTAssertEqual(String(localized: "group_member_count_format", 5), "5 участников")
         XCTAssertEqual(DateFormatter(type: .time).string(from: evening), "18:05")
-        let hours = String(localized: "air_day_range_format", 18, 21)
-        XCTAssertTrue(holds(hours, "18") && holds(hours, "21") && !hasArabicDigit(hours), hours)
         let size = AirByteSize.text(12_600_000)
         XCTAssertTrue(holds(size, "12,6") && !hasArabicDigit(size), size)
 
@@ -219,11 +198,5 @@ private extension AppDigitsTests {
         let badge = AirCountBadge()
         badge.setCount(count, animated: false)
         return badge.subviews.compactMap { $0 as? AirRollingLabel }.first?.text
-    }
-
-    /// The hours under the tall day strip, from the left.
-    func axis() -> [String] {
-        let axis = AirDayAxisView()
-        return axis.subviews.compactMap { ($0 as? UILabel)?.text }
     }
 }

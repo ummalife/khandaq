@@ -77,7 +77,7 @@ final class GroupPrivateScreenRecipientTests: XCTestCase {
         XCTAssertEqual(screen.title, "Boris", "the screen took the name of the member who has the number now")
         XCTAssertEqual(screen.peerKey, borisKey)
         XCTAssertFalse(field.fieldEnabled, "the field takes a message for a member who is not in the group")
-        XCTAssertEqual(try band(of: screen).accessibilityLabel,
+        XCTAssertEqual(try presence(of: screen),
                        String(localized: "air_group_author_not_here_format", NameDisplay.isolate("Boris")))
 
         field.text = "Only for you"
@@ -125,12 +125,12 @@ final class GroupPrivateScreenRecipientTests: XCTestCase {
         groups.onlinePeers[groupNumber] = [3]
         let screen = try open(chat, peer: boris, realm, groups)
         let field = try inputView(of: screen)
-        let online = try XCTUnwrap(band(of: screen).accessibilityLabel)
+        let online = try XCTUnwrap(presence(of: screen))
         XCTAssertNotEqual(online, "No network")
 
         AirSelfNetwork.update(.offline)
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
-        XCTAssertEqual(try band(of: screen).accessibilityLabel, "No network")
+        XCTAssertEqual(try presence(of: screen), "No network")
         field.text = "Salam"
         screen.chatInputViewSendButtonPressed(field)
         XCTAssertTrue(groups.privateSends.isEmpty, "a private message went while our own node was not online")
@@ -138,11 +138,11 @@ final class GroupPrivateScreenRecipientTests: XCTestCase {
 
         AirSelfNetwork.update(.connecting)
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
-        XCTAssertEqual(try band(of: screen).accessibilityLabel, "Connecting")
+        XCTAssertEqual(try presence(of: screen), "Connecting")
 
         AirSelfNetwork.update(.direct)
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
-        XCTAssertEqual(try band(of: screen).accessibilityLabel, online)
+        XCTAssertEqual(try presence(of: screen), online)
         screen.chatInputViewSendButtonPressed(field)
         XCTAssertEqual(groups.privateSends.map { $0.text }, ["Salam"])
     }
@@ -161,7 +161,7 @@ final class GroupPrivateScreenRecipientTests: XCTestCase {
         let screen = try open(chat, peer: isa, realm, groups)
         let hint = try XCTUnwrap(inputView(of: screen).hintView, "the field has no line under it")
         XCTAssertEqual(screen.title, "Isa Windows")
-        XCTAssertEqual(hint.hint.text, String(localized: "air_compose_hint_live_format", NameDisplay.isolate("Isa Windows")))
+        XCTAssertEqual(hint.hint.text, "", "that the member is online is the line under the name (task 19A)")
 
         groups.onlinePeers[groupNumber] = []
         peersUpdated(chat)
@@ -385,9 +385,12 @@ final class GroupPrivateScreenRecipientTests: XCTestCase {
         return try XCTUnwrap(firstView(ChatInputView.self, in: screen.view), "the screen has no field")
     }
 
-    /// The line under the header, which says whether the member is online or not in the group now.
-    private func band(of screen: GroupPeerPrivateController) throws -> AirGroupPrivateBandView {
-        return try XCTUnwrap(firstView(AirGroupPrivateBandView.self, in: screen.view), "the screen has no member band")
+    /// The line under the name in the title, which says whether the member is online or not in the group now (task 19A:
+    /// no band under the bar).
+    private func presence(of screen: GroupPeerPrivateController) throws -> String? {
+        let title = try XCTUnwrap(screen.navigationItem.leftBarButtonItems?.compactMap { $0.customView as? ChatPrivateTitleView }.first,
+                                  "the screen has no title")
+        return title.presence
     }
 
     private func firstView<T: UIView>(_ type: T.Type, in view: UIView) -> T? {

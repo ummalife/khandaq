@@ -880,8 +880,7 @@ final class ContactIdTests: XCTestCase {
     private func dossier(address: String?) -> AirDossierView {
         let content = AirDossierContent(name: "Amina", statusMessage: "", tile: .person(initials: "A", tone: 1), photo: nil,
                                         initials: "A", link: AirLinkState.none, linkText: "",
-                                        strip: AirDayStrip.make(hours: [], now: Date()), nowOnline: false, stripSpoken: "",
-                                        bestHours: "", notifications: "", notifyValue: "", verification: "", isVerified: false,
+                                        notifications: "", notifyValue: "", verification: "", isVerified: false,
                                         key: vectorKey, address: address)
         let dossier = AirDossierView()
         dossier.configure(content)

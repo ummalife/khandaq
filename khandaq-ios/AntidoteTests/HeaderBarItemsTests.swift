@@ -59,10 +59,12 @@ final class HeaderBarItemsTests: XCTestCase {
         settle(0.3)
         let bar = try XCTUnwrap(screen.navigationController?.navigationBar)
         let items = try XCTUnwrap(screen.navigationItem.rightBarButtonItems)
+        let title = try titleView(of: screen)
         func glyphs() -> [UIImageView] {
             var found: [UIImageView] = []
             func walk(_ view: UIView) {
-                if let glyph = view as? UIImageView, glyph.image?.renderingMode == .alwaysTemplate,
+                // The buttons' glyphs: the chevron of the title, as wide as its name and the line under it, is not one.
+                if let glyph = view as? UIImageView, glyph.image?.renderingMode == .alwaysTemplate, !glyph.isDescendant(of: title),
                    glyph.convert(glyph.bounds, to: bar).midX > bar.bounds.midX {
                     found.append(glyph)
                 }
@@ -234,7 +236,7 @@ final class HeaderBarItemsTests: XCTestCase {
                 let name = try XCTUnwrap(label(in: title, text: long), "\(context): no name")
                 if title.isCompact {
                     // No room for a letter of it: the tile alone, which still says the whole name.
-                    XCTAssertTrue(name.isHidden, context)
+                    XCTAssertTrue(name.isHidden || name.superview?.isHidden == true, context)
                     XCTAssertEqual(title.accessibilityLabel, long, context)
                 }
                 else {
@@ -414,11 +416,15 @@ final class HeaderScreens {
         self.screen = screen
     }
 
-    func openPersonChat(name: String = "Amina", over list: String? = nil,
-                        style: UIUserInterfaceStyle = .unspecified) throws -> ChatPrivateController {
+    /// `connection` and `lastSeen` (seconds since 1970) make the person online or offline since then.
+    func openPersonChat(name: String = "Amina", over list: String? = nil, style: UIUserInterfaceStyle = .unspecified,
+                        connection: OCTToxConnectionStatus = .none, lastSeen: TimeInterval = 0) throws -> ChatPrivateController {
         let realmManager = try profile()
         let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
         friend.nickname = name
+        friend.connectionStatus = connection
+        friend.isConnected = connection != .none
+        friend.lastSeenOnlineInterval = lastSeen
         friend.publicKey = String(repeating: "1A5A", count: 16)
         friend.capabilities2 = ""
         realmManager.add(friend)

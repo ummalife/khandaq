@@ -355,30 +355,8 @@ extension OCTManagerMock {
 
         try! realm.commitWriteTransaction()
 
-        // What this phone has seen of them: Amina online today since 2 h 10 min ago and in the evenings
-        // of the last five days, Yusuf this morning, Bilal for the last 40 minutes.
-        var aminaHours: [Date] = []
-        for minutes in stride(from: 0, through: 130, by: 60) {
-            aminaHours.append(now.addingTimeInterval(-Double(minutes) * 60))
-        }
-        aminaHours.append(now.addingTimeInterval(-130 * 60))
-        for day in 1...5 {
-            let base = calendar.date(byAdding: .day, value: -day, to: today) ?? today
-            for hour in 19...21 {
-                aminaHours.append(Date(timeIntervalSince1970: at(base, hour, 10)))
-            }
-        }
-        var yusufHours: [Date] = [now.addingTimeInterval(-25 * 60 - 3600), now.addingTimeInterval(-25 * 60)]
-        if let base = calendar.date(byAdding: .day, value: -1, to: today) {
-            yusufHours.append(Date(timeIntervalSince1970: at(base, 21, 5)))
-        }
-        AirLocalStore.shared.seedDemo(hours: [OCTManagerMock.demoAminaKey: aminaHours,
-                                              OCTManagerMock.demoYusufKey: yusufHours,
-                                              OCTManagerMock.demoBilalKey: [now, now.addingTimeInterval(-40 * 60)]],
-                                      onlineSince: [OCTManagerMock.demoAminaKey: now.addingTimeInterval(-130 * 60),
-                                                    OCTManagerMock.demoBilalKey: now.addingTimeInterval(-40 * 60)],
-                                      muted: [],
-                                      verified: [OCTManagerMock.demoAminaKey: now.addingTimeInterval(-3 * 86400)])
+        // Amina's key is verified on this phone (the dossier). Task 19A: no hours a contact was seen online.
+        AirLocalStore.shared.seedDemo(muted: [], verified: [OCTManagerMock.demoAminaKey: now.addingTimeInterval(-3 * 86400)])
         // One message the network refused, with its "Retry".
         AirFailedSends.shared.add(text: t("demo_s2_bilal_failed"), date: now.addingTimeInterval(-2 * 60), toChat: bilalChat.uniqueIdentifier)
     }

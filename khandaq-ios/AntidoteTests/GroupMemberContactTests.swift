@@ -447,7 +447,7 @@ final class ContactOnlineInGroupTests: XCTestCase {
             bilal.connectionStatus = .UDP
             bilal.isConnected = true
         }
-        runMainLoop(until: { (try? self.lines(of: screen))?.hint.dot == .live })
+        runMainLoop(until: { (try? self.lines(of: screen))?.presence == AirPresenceLine.text(reach: .direct, isTyping: false) })
         try assertAsBefore(screen, online: true)
     }
 
@@ -458,7 +458,7 @@ final class ContactOnlineInGroupTests: XCTestCase {
                 XCTFail("no Localizable.strings for \(language)")
                 continue
             }
-            for key in ["air_presence_in_group_format", "air_compose_hint_wait_direct_format"] {
+            for key in ["air_presence_in_group_format"] {
                 XCTAssertEqual(table[key]?.components(separatedBy: "%@").count, 2, "\(language): \(key) does not name it once")
             }
             // The name of the group in quotes, as the other lines of the app name a group.
@@ -466,8 +466,6 @@ final class ContactOnlineInGroupTests: XCTestCase {
             XCTAssertTrue(presence.contains("«%@»") || presence.contains("「%@」"), "\(language): the group's name is not in quotes")
             if language == "en" {
                 XCTAssertEqual(table["air_presence_in_group_format"], "online in «%@»")
-                XCTAssertEqual(table["air_compose_hint_wait_direct_format"],
-                               "Waits in transit: the direct link with %@ is not up yet. It will go on its own")
             }
         }
     }
@@ -516,44 +514,36 @@ final class ContactOnlineInGroupTests: XCTestCase {
         return screen
     }
 
-    /// The line under the header and the line under the field.
+    /// The line under the name in the title and the line under the field.
     private func lines(of screen: ChatPrivateController) throws -> (presence: String?, hint: AirComposeHint) {
-        let band = try XCTUnwrap(allViews(AirPresenceBandView.self, in: screen.view).first, "the conversation has no line under the header")
+        let title = try XCTUnwrap(screen.navigationItem.leftBarButtonItems?.compactMap { $0.customView as? ChatPrivateTitleView }.first,
+                                  "the conversation has no title")
         let field = try XCTUnwrap(allViews(ChatInputView.self, in: screen.view).first, "the conversation has no field")
-        return (band.presenceLabel.text, try XCTUnwrap(field.hintView, "the field has no line under it").hint)
+        return (title.presence, try XCTUnwrap(field.hintView, "the field has no line under it").hint)
     }
 
-    /// The lines say that Bilal is online in `group`, and that the message waits for the link of the two of you.
+    /// The line under the name says that Bilal is online in `group`; the line under the field says nothing of him
+    /// (task 19A: "Waits in transit: the direct link with Bilal is not up yet" before).
     private func assertOnline(in group: String, _ screen: ChatPrivateController, file: StaticString = #file, line: UInt = #line) throws {
         let shown = try lines(of: screen)
         // KHANDAQ (names, docs/NAMES.md §6.2): the names in the lines are isolated.
-        XCTAssertEqual(shown.presence, String(localized: "air_presence_in_group_format", NameDisplay.isolate(group)), "the line under the header",
+        XCTAssertEqual(shown.presence, String(localized: "air_presence_in_group_format", NameDisplay.isolate(group)), "the line under the name",
                        file: file, line: line)
-        XCTAssertEqual(shown.hint.text, String(localized: "air_compose_hint_wait_direct_format", NameDisplay.isolate("Bilal Rahimov")),
-                       "the line under the field", file: file, line: line)
-        XCTAssertEqual(shown.hint.dot, .transit, file: file, line: line)
+        XCTAssertEqual(shown.hint.text, "", "the line under the field", file: file, line: line)
     }
 
-    /// The lines say what they said before: Bilal online, or offline since he was last seen.
+    /// The line says what it said before: Bilal online, or offline since he was last seen.
     private func assertAsBefore(_ screen: ChatPrivateController, online: Bool, file: StaticString = #file, line: UInt = #line) throws {
         let shown = try lines(of: screen)
         if online {
-            let presence = AirPresenceLine.text(reach: .direct,
-                                                onlineSince: AirLocalStore.shared.onlineSince(publicKey: bilalContactKey),
-                                                isTyping: false,
-                                                time: DateFormatter(type: .time).string(from:))
-            XCTAssertEqual(shown.presence, presence, "the line under the header", file: file, line: line)
-            XCTAssertEqual(shown.hint.text, String(localized: "air_compose_hint_live_format", NameDisplay.isolate("Bilal Rahimov")),
-                           "the line under the field", file: file, line: line)
-            XCTAssertEqual(shown.hint.dot, .live, file: file, line: line)
+            XCTAssertEqual(shown.presence, AirPresenceLine.text(reach: .direct, isTyping: false), "the line under the name",
+                           file: file, line: line)
         }
         else {
             XCTAssertEqual(shown.presence, AirPresenceLine.awayText(seconds: Date().timeIntervalSince1970 - lastSeen),
-                           "the line under the header", file: file, line: line)
-            XCTAssertEqual(shown.hint.text, String(localized: "air_compose_hint_wait_format", NameDisplay.isolate("Bilal Rahimov")),
-                           "the line under the field", file: file, line: line)
-            XCTAssertEqual(shown.hint.dot, .transit, file: file, line: line)
+                           "the line under the name", file: file, line: line)
         }
+        XCTAssertEqual(shown.hint.text, "", "the line under the field", file: file, line: line)
     }
 
     /// What objcTox posts once it has stored the members toxcore lists now; the screen hears it on the main queue.

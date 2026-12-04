@@ -908,7 +908,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
     /// (asked, done, undone) and the invitation screen.
     private func stageThreeFounderGroup(_ texts: GroupWalkTexts) {
         XCTAssertTrue(openGroup(named: texts.founderGroup), "no group \(texts.founderGroup)")
-        XCTAssertTrue(app.descendants(matching: .any)["air.group.band"].waitForExistence(timeout: 5), "no group band")
+        XCTAssertTrue(app.descendants(matching: .any)["air.chat.title"].waitForExistence(timeout: 5), "no group header")
         auditShot("g-founder-chat")
         XCTAssertFalse(app.descendants(matching: .any)["air.group.readOnly"].exists, "the founder writes")
 
@@ -1061,7 +1061,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
         auditShot("o-bar")
 
         XCTAssertTrue(openPrivateMessages(with: hamza, lang), "the private messages with \(hamza) did not open")
-        XCTAssertTrue(app.descendants(matching: .any)["air.group.private.band"].exists, "no line under the header")
+        XCTAssertTrue(app.descendants(matching: .any)["air.chat.title"].exists, "no line under the name")
         let hamzaWrote = app.descendants(matching: .any).matching(
                 NSPredicate(format: "label CONTAINS %@", demoString("demo_s5_private_hamza", lang))).element(boundBy: 0)
         XCTAssertTrue(hamzaWrote.waitForExistence(timeout: 5), "the moderator's private message cannot be read")
@@ -1112,7 +1112,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
         let send = app.buttons["air.chat.send"]
         XCTAssertTrue(openGroup(named: founderGroup), "no group \(founderGroup)")
         XCTAssertTrue(openPrivateMessages(with: bilal, lang), "the private messages with \(bilal) did not open")
-        XCTAssertTrue(app.descendants(matching: .any)["air.group.private.band"].exists, "no line under the header")
+        XCTAssertTrue(app.descendants(matching: .any)["air.chat.title"].exists, "no line under the name")
         auditShot("p-online")
         XCTAssertTrue(field.waitForExistence(timeout: 3), "no field in the private messages")
         XCTAssertTrue(field.isEnabled, "the founder's field is off")
@@ -1771,7 +1771,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
         // 4. The group you founded: who is in it and who gets a message now.
         let founder = demoString("demo_s2_group_founder", lang)
         XCTAssertTrue(openGroup(named: founder), "no group \(founder)")
-        XCTAssertTrue(app.descendants(matching: .any)["air.group.band"].waitForExistence(timeout: 5), "no group band")
+        XCTAssertTrue(app.descendants(matching: .any)["air.chat.title"].waitForExistence(timeout: 5), "no group header")
         capture("group.png")
         app.returnToAir()
 

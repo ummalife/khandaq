@@ -1347,6 +1347,8 @@
 "air_settings_network" = "网络";
 "air_settings_debug" = "调试";
 "air_settings_group_events_detail" = "谁加入、离开或改了名字";
+"air_settings_hide_living_emoji" = "隐藏含生物的表情符号";
+"air_settings_hide_living_emoji_detail" = "从快捷回应中去掉人脸表情。表情键盘属于系统，应用无法在其中隐藏表情。";
 "air_settings_preview" = "显示消息内容";
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "新消息提醒";

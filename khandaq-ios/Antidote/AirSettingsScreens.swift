@@ -387,7 +387,15 @@ final class AirChatsController: AirScrollController {
             self?.userDefaults.groupShowSystemMessages = on
             self?.submanagerObjects?.setGroupShowSystemMessages(on)
         }
-        addSection(nil, rows: [groupEvents])
+        // KHANDAQ (task 19C, SET-03): Hide emoji of living beings, as on Android and the desktop; here it can only take
+        // the faces out of the quick reactions, since the emoji keyboard is the system's.
+        let hideLiving = AirSettingRow.toggle(title: String(localized: "air_settings_hide_living_emoji"),
+                                              detail: String(localized: "air_settings_hide_living_emoji_detail"),
+                                              isOn: userDefaults.hideLivingEmoji,
+                                              identifier: "settings.hide-living-emoji") { [weak self] on in
+            self?.userDefaults.hideLivingEmoji = on
+        }
+        addSection(nil, rows: [groupEvents, hideLiving])
     }
 }
 

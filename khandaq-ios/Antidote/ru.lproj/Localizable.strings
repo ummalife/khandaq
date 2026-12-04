@@ -1360,6 +1360,8 @@
 "air_settings_network" = "Сеть";
 "air_settings_debug" = "Отладка";
 "air_settings_group_events_detail" = "Кто вошёл, вышел и сменил имя";
+"air_settings_hide_living_emoji" = "Скрыть эмодзи с изображением живого";
+"air_settings_hide_living_emoji_detail" = "Убирает лица из быстрых реакций. Клавиатура эмодзи системная: приложение не может скрыть в ней эмодзи.";
 "air_settings_preview" = "Показывать текст сообщений";
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "Уведомлять о новых сообщениях";

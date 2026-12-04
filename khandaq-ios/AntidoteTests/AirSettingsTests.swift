@@ -249,6 +249,33 @@ class AirSettingsTests: XCTestCase {
                           "air_you_own_status_online", "air_you_own_status_away", "air_you_own_status_busy"])
     }
 
+    /// KHANDAQ (task 19C, SET-03): Settings > Chats > Hide emoji of living beings, as on Android and the desktop, off
+    /// at first. The emoji keyboard is the system's, so on iOS it takes the faces out of the quick reactions; the
+    /// heart, the hands and the fire stay, as on the other clients.
+    func testHideEmojiOfLivingBeingsTakesTheFacesOutOfTheQuickReactions() throws {
+        XCTAssertEqual(ChatReactionBar.quickReactions(hidingLivingBeings: false), ["❤️", "👍", "👎", "😂", "😮", "😢", "🔥"])
+        XCTAssertEqual(ChatReactionBar.quickReactions(hidingLivingBeings: true), ["❤️", "👍", "👎", "🔥"])
+        let defaults = UserDefaultsManager()
+        let before = defaults.hideLivingEmoji
+        defer {
+            defaults.hideLivingEmoji = before
+        }
+        defaults.hideLivingEmoji = false
+        let wide = ChatReactionBar.barWidth()
+        let screen = AirChatsController(submanagerObjects: nil)
+        screen.loadViewIfNeeded()
+        let toggle = try XCTUnwrap(screen.view.allSubviews.compactMap { $0 as? UISwitch }
+            .first { $0.accessibilityIdentifier == "settings.hide-living-emoji" })
+        XCTAssertEqual(toggle.accessibilityLabel, String(localized: "air_settings_hide_living_emoji"))
+        XCTAssertFalse(toggle.isOn)
+        toggle.isOn = true
+        toggle.sendActions(for: .valueChanged)
+        XCTAssertTrue(defaults.hideLivingEmoji)
+        XCTAssertEqual(ChatReactionBar.quickReactions, ["❤️", "👍", "👎", "🔥"])
+        XCTAssertLessThan(ChatReactionBar.barWidth(), wide)
+        assertTranslated(["air_settings_hide_living_emoji", "air_settings_hide_living_emoji_detail"])
+    }
+
     /// KHANDAQ (task 19C, SET-13): Help > Copy diagnostics, as on Android and the desktop: the text the Network
     /// screen copies goes to the clipboard, and nowhere else.
     func testHelpCopiesTheDiagnostics() throws {

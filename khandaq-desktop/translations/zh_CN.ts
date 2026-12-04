@@ -4795,6 +4795,61 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>the first line of a forwarded message of yours whose header an older version wrote with its word for you; only shown, never sent</comment>
         <translation>转发自你</translation>
     </message>
+    <message>
+        <source>No chat by that name</source>
+        <comment>the window that chooses the chats a forward goes to, when its search finds none</comment>
+        <translation>没有这个名称的聊天</translation>
+    </message>
+    <message>
+        <source>Add a comment</source>
+        <comment>the field under the chats chosen for a forward: words that go before the messages forwarded</comment>
+        <translation>添加评论</translation>
+    </message>
+    <message>
+        <source>Send (%1)</source>
+        <comment>the button that sends a forward: %1 is how many chats are chosen</comment>
+        <translation>发送（%1）</translation>
+    </message>
+    <message>
+        <source>Send to chats: %1</source>
+        <comment>what a screen reader says of the button that sends a forward: %1 is how many chats are chosen</comment>
+        <translation>发送到聊天：%1</translation>
+    </message>
+    <message>
+        <source>You can choose up to 20 chats</source>
+        <comment>said when one more chat is chosen for a forward than it may go to; keep the number 20</comment>
+        <translation>最多可选择 20 个聊天</translation>
+    </message>
+    <message>
+        <source>Forwarded to chats: %1</source>
+        <comment>the line of the toast after a forward to several chats: %1 is how many got it</comment>
+        <translation>已转发到聊天：%1</translation>
+    </message>
+    <message>
+        <source>Not sent to %1: %2</source>
+        <comment>a line of the toast after a forward: %1 is the chat that did not get it, %2 why, in the words of that chat</comment>
+        <translation>未发送到 %1：%2</translation>
+    </message>
+    <message>
+        <source>A deleted message was not forwarded</source>
+        <comment>a line of the toast after a forward: a message chosen was deleted before Send</comment>
+        <translation>已删除的消息未转发</translation>
+    </message>
+    <message>
+        <source>Read only</source>
+        <comment>why a group takes no forward: you may not write there</comment>
+        <translation>只读</translation>
+    </message>
+    <message>
+        <source>Files that are not on this device yet can&apos;t be forwarded</source>
+        <comment>why Forward does nothing: a file chosen has not come whole to this computer</comment>
+        <translation>尚未下载到此设备的文件无法转发</translation>
+    </message>
+    <message>
+        <source>Text only on this computer</source>
+        <comment>why Saved Messages takes no forward with a file in it: the notes of this computer keep only text</comment>
+        <translation>此电脑上仅保存文字</translation>
+    </message>
     <message numerus="yes">
         <source>%n selected</source>
         <comment>the bar of chosen messages, in place of the message field: how many are chosen</comment>

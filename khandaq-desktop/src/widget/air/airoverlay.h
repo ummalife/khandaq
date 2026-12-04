@@ -83,6 +83,13 @@ public:
      * card laid out again for content that grew or shrank.
      */
     void setVerbEnabled(bool enabled);
+    /**
+     * KHANDAQ (inbox #122): new words for the verb ("Send (3)"), and what a screen reader says of
+     * it when that is more than its words; the buttons are laid out again.
+     */
+    void setVerb(const QString& text, const QString& spoken = QString());
+    /** KHANDAQ (inbox #122): as a click on the verb, while it is on (a double click in a list). */
+    void accept();
     void setTitle(const QString& title);
     void contentChanged();
     /** KHANDAQ (30.11.2026): closes as Cancel does (the last file of a list removed). */
@@ -169,6 +176,12 @@ public:
     static AirToast* post(QWidget* anchor, const QString& text, const QString& action = QString(),
                           std::function<void()> onAction = nullptr,
                           std::function<void()> onExpire = nullptr);
+    /**
+     * KHANDAQ (inbox #122): a toast that stays until its button (closeText) closes it, another
+     * toast takes its place or the window goes: what the person must read, such as the chats a
+     * forward did not reach and why.
+     */
+    static AirToast* postHeld(QWidget* anchor, const QString& text, const QString& closeText);
     /** Ends the toast of the window of anchor, if one is showing, as if its time ran out. */
     static void dismiss(QWidget* anchor);
 
@@ -203,6 +216,8 @@ private:
     QPointer<QVariantAnimation> motion;
     qreal progress = 1;
     bool closing = false;
+    /** It stays until it is closed (postHeld). */
+    bool held = false;
 };
 
 /**

@@ -40,6 +40,7 @@
 #include "src/core/toxpk.h"
 #include "src/model/air/airalbum.h"
 #include "src/model/air/aircommunity.h"
+#include "src/model/air/airforwardtargets.h"
 #include "src/model/air/airgroup.h"
 #include "src/model/air/airsounds.h"
 #include "src/model/friendmessagedispatcher.h"
@@ -791,13 +792,26 @@ private:
     /** KHANDAQ (wave 1, 30.11.2026): a chat that is gone leaves the pins. */
     void unpinGoneChat(const QString& entryId);
     /**
-     * KHANDAQ (wave 1, 30.11.2026): Forward on messages of the form from (spec-wave1 B, item 6):
-     * the chat they go to is chosen (AirChatPicker, Air::forwardTargets), each text and file goes
-     * there (Air::forwardTo), and the chat opens. withFiles: Saved Messages, which keeps text, is
-     * not offered.
+     * KHANDAQ (wave 1, 30.11.2026): Forward on messages of the form from (spec-wave1 B, item 6).
+     * KHANDAQ (inbox #122, docs/DESIGN-forward-multi.md): the chats they go to are chosen in the
+     * picker (AirChatPicker), several at once, with a comment; Send goes through sendForward.
+     * withFiles: a file or an album is among them; privateOf: the group of a private message among
+     * them, which is not offered.
      */
     void forwardMessages(GenericChatForm* from, const QVector<Air::ForwardItem>& items,
-                         bool withFiles);
+                         bool withFiles, const QString& privateOf);
+    /**
+     * KHANDAQ (inbox #122): the chats a forward may go to, as the list has them, each dimmed with
+     * the words of its hint while its Send is off (GenericChatForm::forwardRefusal).
+     */
+    QVector<Air::ForwardChat> forwardChats(bool withFiles) const;
+    /**
+     * KHANDAQ (inbox #122): Send of the picker: items, read again (deleted since?), go to each chat
+     * of chosen in its own way (Air::forwardEach, GenericChatForm::takeForward); then one chat
+     * opens, or the toast says how many got them and which did not, and why; the sound plays once.
+     */
+    void sendForward(GenericChatForm* from, const QVector<Air::ForwardItem>& items,
+                     const QStringList& chosen, const QString& comment);
     /** KHANDAQ (wave 1, 30.11.2026): the form of the chat of a row of the list; null for none. */
     GenericChatForm* formOfEntry(const QString& entryId) const;
     void showAirBackgroundMenu(const QPoint& globalPos);

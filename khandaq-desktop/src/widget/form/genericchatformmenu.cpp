@@ -69,6 +69,7 @@
 #include <algorithm>
 #include <functional>
 #include <memory>
+#include <set>
 #include <tuple>
 
 using AirText = AirStrings::Text;
@@ -268,25 +269,78 @@ void GenericChatForm::setPinStore(AirLocal* store, const QString& chatEntryId)
     refreshPinnedBar();
 }
 
-void GenericChatForm::sendForwardedText(const QString& text)
+GenericChatForm::ForwardTaken GenericChatForm::takeForward(const QVector<Air::ForwardPiece>& pieces)
 {
-    const QString refusal = forwardRefusal();
-    if (!refusal.isEmpty()) {
-        AirToast::post(this, refusal);
+    ForwardTaken taken;
+    const bool withFiles =
+        std::any_of(pieces.begin(), pieces.end(), [](const Air::ForwardPiece& piece) {
+            return piece.kind != Air::ForwardPiece::Kind::Text;
+        });
+    taken.refusal = forwardRefusal(withFiles);
+    if (!taken.refusal.isEmpty() || pieces.isEmpty()) {
+        return taken;
+    }
+    // KHANDAQ (inbox #122): each as a message of its own, through the paths of this chat, which
+    // say what went (personSent) and why a file did not (sayFilesNotSent) back here.
+    forwarding = true;
+    forwardWent = false;
+    forwardRefusals.clear();
+    for (const Air::ForwardPiece& piece : pieces) {
+        switch (piece.kind) {
+        case Air::ForwardPiece::Kind::Text:
+            messageDispatcher.sendMessage(false, piece.text);
+            forwardWent = true;
+            break;
+        case Air::ForwardPiece::Kind::File:
+            sendPreparedFiles(piece.paths);
+            break;
+        case Air::ForwardPiece::Kind::Album:
+            sendPreparedAlbum(piece.paths, piece.text, true);
+            break;
+        }
+    }
+    forwarding = false;
+    forwardRefusals.removeDuplicates();
+    taken.went = forwardWent;
+    taken.refusal = forwardRefusals.join(QLatin1Char(' '));
+    forwardRefusals.clear();
+    return taken;
+}
+
+QString GenericChatForm::forwardRefusal(bool withFiles) const
+{
+    std::ignore = withFiles;
+    return QString();
+}
+
+bool GenericChatForm::stillForwardable(const Air::ForwardItem& item) const
+{
+    for (const qint64 entry : item.entries) {
+        const ChatLogIdx idx(static_cast<size_t>(entry));
+        if (entry < 0 || !opensMessageMenu(idx)) {
+            return false;
+        }
+        const ChatLogItem& logged = chatLog.at(idx);
+        if (logged.getContentType() == ChatLogItem::ContentType::fileTransfer
+            && !fileIsHere(logged.getContentAsFile().file)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+void GenericChatForm::sayFilesNotSent(QStringList refusals)
+{
+    if (refusals.isEmpty()) {
         return;
     }
-    messageDispatcher.sendMessage(false, text);
-    personSent();
-}
-
-void GenericChatForm::sendForwardedFile(const QString& path)
-{
-    sendPreparedFiles(QStringList{path});
-}
-
-QString GenericChatForm::forwardRefusal() const
-{
-    return QString();
+    refusals.removeDuplicates();
+    if (forwarding) {
+        forwardRefusals += refusals;
+        return;
+    }
+    AirDialog::notice(this, AirStrings::text(AirText::FileNotSentTitle),
+                      refusals.join(QLatin1Char('\n')));
 }
 
 bool GenericChatForm::opensMessageMenu(ChatLogIdx idx) const
@@ -637,28 +691,12 @@ void GenericChatForm::showPinned()
 
 void GenericChatForm::forwardEntries(const std::vector<ChatLogIdx>& chosen)
 {
-    // KHANDAQ (30.11.2026): an album goes as its items in their order, then its caption.
-    std::vector<ChatLogIdx> entries;
-    for (const ChatLogIdx idx : chosen) {
-        for (const ChatLogIdx part : albumEntries(idx, false)) {
-            if (std::find(entries.begin(), entries.end(), part) == entries.end()) {
-                entries.push_back(part);
-            }
-        }
-    }
-    QVector<Air::ForwardItem> items;
-    bool withFiles = false;
-    for (const ChatLogIdx idx : entries) {
-        if (!opensMessageMenu(idx)) {
-            continue;
-        }
-        const ChatLogItem& item = chatLog.at(idx);
+    // KHANDAQ (02.12.2026, inbox #113): what a forward needs to know of the row
+    // (Air::writeForward): the name its author gave themselves, never an alias nor our word for
+    // us; whose a row nobody confirmed is, nobody knows (K-01); every note is ours.
+    const auto rowOf = [this](const ChatLogItem& item) {
         const ReplyAuthor author = replyAuthorOf(item);
-        // KHANDAQ (02.12.2026, inbox #113): what a forward needs to know of the row
-        // (Air::writeForward): the name its author gave themselves, never an alias nor our word for
-        // us; whose a row nobody confirmed is, nobody knows (K-01); every note is ours.
-        Air::ForwardItem forwarded;
-        Air::ForwardRow& row = forwarded.row;
+        Air::ForwardRow row;
         row.from = forwardsFrom();
         row.confirmed = !item.isAuthorUnconfirmed();
         row.ours = row.from == Air::ForwardWhere::Saved || (author.self && row.confirmed);
@@ -670,23 +708,85 @@ void GenericChatForm::forwardEntries(const std::vector<ChatLogIdx>& chosen)
                                                                   ? Names::Role::Member
                                                                   : Names::Role::Contact);
         row.groupTitle = forwardGroupTitle();
-        if (item.getContentType() == ChatLogItem::ContentType::fileTransfer) {
+        return row;
+    };
+    const auto isFile = [this](ChatLogIdx idx) {
+        return chatLog.at(idx).getContentType() == ChatLogItem::ContentType::fileTransfer;
+    };
+    // KHANDAQ (inbox #122): Forward is offered for what is whole on this device; a file still on
+    // its way says so, and nothing goes (DESIGN-forward-multi.md section 3).
+    const auto filesAway = [this] {
+        AirToast::post(this, AirStrings::text(AirText::ForwardFilesAway));
+    };
+    QVector<Air::ForwardItem> items;
+    std::set<ChatLogIdx> taken;
+    bool withFiles = false;
+    bool privateHere = false;
+    for (const ChatLogIdx idx : chosen) {
+        if (taken.count(idx) > 0) {
+            continue;
+        }
+        // KHANDAQ (inbox #122): an album goes on as one album with its caption, under a new id
+        // (DESIGN-media-albums.md), not as its files one by one.
+        if (const Air::Album::Grid* const album = chatWidget->albumOf(idx)) {
+            const Air::Album::Grid grid = *album;
+            Air::ForwardItem forwarded;
+            for (const qint64 item : grid.items) {
+                const ChatLogIdx part(static_cast<size_t>(std::max<qint64>(item, 0)));
+                if (item < 0 || !opensMessageMenu(part) || !isFile(part)
+                    || !fileIsHere(chatLog.at(part).getContentAsFile().file)) {
+                    filesAway();
+                    return;
+                }
+                forwarded.albumPaths.append(chatLog.at(part).getContentAsFile().file.filePath);
+                forwarded.entries.append(item);
+                taken.insert(part);
+            }
+            for (const qint64 copy : grid.copies) {
+                taken.insert(ChatLogIdx(static_cast<size_t>(copy)));
+            }
+            if (forwarded.albumPaths.isEmpty()) {
+                continue;
+            }
+            const ChatLogIdx first(static_cast<size_t>(grid.items.first()));
+            forwarded.row = rowOf(chatLog.at(first));
+            forwarded.row.text = chatWidget->captionWords(first);
+            if (grid.caption >= 0) {
+                taken.insert(ChatLogIdx(static_cast<size_t>(grid.caption)));
+                forwarded.entries.append(grid.caption);
+            }
+            withFiles = true;
+            privateHere = privateHere || repliesElsewhere(first);
+            items.append(forwarded);
+            continue;
+        }
+        taken.insert(idx);
+        if (!opensMessageMenu(idx)) {
+            continue;
+        }
+        const ChatLogItem& item = chatLog.at(idx);
+        Air::ForwardItem forwarded;
+        forwarded.row = rowOf(item);
+        forwarded.entries.append(static_cast<qint64>(idx.get()));
+        if (isFile(idx)) {
             const ToxFile& file = item.getContentAsFile().file;
             if (!fileIsHere(file)) {
-                continue;
+                filesAway();
+                return;
             }
             forwarded.filePath = file.filePath;
             withFiles = true;
         } else {
-            row.text = AirStrings::quotedWords(item.getContentAsMessage().message.content);
+            forwarded.row.text = AirStrings::quotedWords(item.getContentAsMessage().message.content);
         }
+        privateHere = privateHere || repliesElsewhere(idx);
         items.append(forwarded);
     }
     if (items.isEmpty()) {
         return;
     }
     selection->end();
-    emit forwardRequested(items, withFiles);
+    emit forwardRequested(items, withFiles, privateHere ? pinChatId : QString());
 }
 
 void GenericChatForm::askToDeleteEntries(const std::vector<ChatLogIdx>& entries)

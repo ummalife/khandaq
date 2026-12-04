@@ -21,6 +21,7 @@
 // message offers and in what order, the line under them, the pinned message of a chat, a forward
 // and the deletion for everyone, which goes as the phones send theirs.
 
+#include "src/model/air/airforwardtargets.h"
 #include "src/model/air/airlocalstore.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmessagemenu.h"
@@ -100,13 +101,53 @@ Entry entryOf(const QString& id, EntryKind kind, const QString& title, qint64 ac
     return entry;
 }
 
-QStringList idsOf(const QVector<Entry>& entries)
+QStringList idsOf(const QVector<ForwardChat>& chats)
 {
     QStringList ids;
-    for (const Entry& entry : entries) {
-        ids.append(entry.id);
+    for (const ForwardChat& chat : chats) {
+        ids.append(chat.entry.id);
     }
     return ids;
+}
+
+/** A message forwarded: its row, and its file on this device (empty for a text). */
+ForwardItem itemOf(const ForwardRow& row, const QString& filePath = QString())
+{
+    ForwardItem item;
+    item.row = row;
+    item.filePath = filePath;
+    return item;
+}
+
+/** KHANDAQ (inbox #122): what one chat chosen takes of items (forwardPlan, forwardPieces). */
+QVector<ForwardPiece> piecesFor(const QString& id, const QVector<ForwardItem>& items,
+                                const ForwardWords& words)
+{
+    const ForwardPlan plan = forwardPlan({id}, forwardFactsOf(items, nullptr), QString());
+    return plan.chats.isEmpty() ? QVector<ForwardPiece>()
+                                : forwardPieces(plan.chats.first(), items, words);
+}
+
+QStringList textsOf(const QVector<ForwardPiece>& pieces)
+{
+    QStringList texts;
+    for (const ForwardPiece& piece : pieces) {
+        if (piece.kind == ForwardPiece::Kind::Text) {
+            texts.append(piece.text);
+        }
+    }
+    return texts;
+}
+
+QStringList filesOf(const QVector<ForwardPiece>& pieces)
+{
+    QStringList files;
+    for (const ForwardPiece& piece : pieces) {
+        if (piece.kind == ForwardPiece::Kind::File) {
+            files += piece.paths;
+        }
+    }
+    return files;
 }
 } // namespace
 
@@ -602,17 +643,6 @@ void TestAirMessageMenu::aDeletionWaitsAsAnEditDoesAndTakesItsPlace()
 
 void TestAirMessageMenu::aForwardGoesToTheChosenChatWithItsHeader()
 {
-    QVector<QPair<ForwardRoute::Kind, QString>> texts;
-    QStringList textKeys;
-    QStringList files;
-    ForwardSinks sinks;
-    sinks.text = [&](const ForwardRoute& route, const QString& text) {
-        texts.append({route.kind, text});
-        textKeys.append(route.key);
-    };
-    sinks.file = [&](const ForwardRoute& route, const QString& path) {
-        files.append(route.key + QLatin1Char('|') + path);
-    };
     const QString mark = QString(QChar(0x21AA)) + QLatin1Char(' ');
     // KHANDAQ (02.12.2026, inbox #113): a message Bilal forwarded, and a file of ours.
     ForwardRow bilals;
@@ -622,25 +652,21 @@ void TestAirMessageMenu::aForwardGoesToTheChosenChatWithItsHeader()
     ForwardRow ours;
     ours.ours = true;
     ours.ownName = QStringLiteral("Yusuf");
-    const QVector<ForwardItem> items{{bilals, QString()}, {ours, QStringLiteral("/tmp/plan.pdf")}};
-    QVERIFY(forwardTo(QStringLiteral("f:") + maryam, items, englishForwardWords(), sinks));
-    QCOMPARE(texts.size(), 1);
-    QCOMPARE(texts.first().first, ForwardRoute::Kind::Friend);
-    QCOMPARE(textKeys.first(), maryam);
+    const QVector<ForwardItem> items{itemOf(bilals), itemOf(ours, QStringLiteral("/tmp/plan.pdf"))};
+    QVector<ForwardPiece> pieces =
+        piecesFor(QStringLiteral("f:") + maryam, items, englishForwardWords());
+    QCOMPARE(pieces.size(), 2);
     // One header, of whom the message came from: the one of an earlier forward goes.
     const QString fromBilal =
         QStringLiteral("Forwarded from ") + Names::isolate(QStringLiteral("Bilal"));
-    QCOMPARE(texts.first().second, mark + fromBilal + QStringLiteral("\nSee you at five"));
-    QCOMPARE(files, QStringList{maryam + QStringLiteral("|/tmp/plan.pdf")});
+    QCOMPARE(textsOf(pieces), QStringList{mark + fromBilal + QStringLiteral("\nSee you at five")});
+    // KHANDAQ (inbox #122): in the order of the log, each a message of its own.
+    QCOMPARE(pieces.first().kind, ForwardPiece::Kind::Text);
+    QCOMPARE(filesOf(pieces), QStringList{QStringLiteral("/tmp/plan.pdf")});
 
-    texts.clear();
-    textKeys.clear();
-    files.clear();
-    QVERIFY(forwardTo(QStringLiteral("c:ABCDEF"), items, englishForwardWords(), sinks));
-    QCOMPARE(texts.first().first, ForwardRoute::Kind::Group);
-    QCOMPARE(textKeys.first(), QStringLiteral("ABCDEF"));
-    QCOMPARE(texts.first().second, mark + fromBilal + QStringLiteral("\nSee you at five"));
-    QCOMPARE(files, QStringList{QStringLiteral("ABCDEF|/tmp/plan.pdf")});
+    pieces = piecesFor(QStringLiteral("c:ABCDEF"), items, englishForwardWords());
+    QCOMPARE(textsOf(pieces), QStringList{mark + fromBilal + QStringLiteral("\nSee you at five")});
+    QCOMPARE(filesOf(pieces), QStringList{QStringLiteral("/tmp/plan.pdf")});
 
     // In the words of this desktop, which every client reads.
     use(QStringLiteral("ru"));
@@ -648,11 +674,10 @@ void TestAirMessageMenu::aForwardGoesToTheChosenChatWithItsHeader()
     russian.from = AirStrings::text(AirStrings::Text::ForwardedFrom);
     russian.nobody = AirStrings::text(AirStrings::Text::ForwardedNobody);
     QCOMPARE(readableForwardWords(russian).from, russian.from);
-    texts.clear();
-    QVERIFY(forwardTo(QStringLiteral("f:") + maryam, items, readableForwardWords(russian), sinks));
-    QCOMPARE(texts.first().second, mark + QStringLiteral("Переслано от ")
-                                       + Names::isolate(QStringLiteral("Bilal"))
-                                       + QStringLiteral("\nSee you at five"));
+    pieces = piecesFor(QStringLiteral("f:") + maryam, items, readableForwardWords(russian));
+    QCOMPARE(textsOf(pieces).first(), mark + QStringLiteral("Переслано от ")
+                                          + Names::isolate(QStringLiteral("Bilal"))
+                                          + QStringLiteral("\nSee you at five"));
 }
 
 /**
@@ -662,14 +687,6 @@ void TestAirMessageMenu::aForwardGoesToTheChosenChatWithItsHeader()
  */
 void TestAirMessageMenu::aForwardToSavedMessagesKeepsWhoseWordsTheyAre()
 {
-    QStringList texts;
-    int filesSent = 0;
-    ForwardSinks sinks;
-    sinks.text = [&](const ForwardRoute& route, const QString& text) {
-        QCOMPARE(route.kind, ForwardRoute::Kind::Saved);
-        texts.append(text);
-    };
-    sinks.file = [&](const ForwardRoute&, const QString&) { ++filesSent; };
     ForwardRow ours;
     ours.ours = true;
     ours.ownName = QStringLiteral("Yusuf");
@@ -679,17 +696,18 @@ void TestAirMessageMenu::aForwardToSavedMessagesKeepsWhoseWordsTheyAre()
     bilals.ownName = QStringLiteral("Bilal");
     bilals.groupTitle = QStringLiteral("Family");
     bilals.text = QStringLiteral("Bring the tent");
-    const QVector<ForwardItem> items{{ours, QString()},
-                                     {bilals, QString()},
-                                     {bilals, QStringLiteral("/tmp/plan.pdf")}};
-    QVERIFY(forwardTo(QStringLiteral("saved"), items, englishForwardWords(), sinks));
-    QCOMPARE(texts, (QStringList{QStringLiteral("See you at five"),
-                                 forwardMark() + QStringLiteral("Forwarded from ")
-                                     + Names::isolate(QStringLiteral("Bilal")) + forwardDot()
-                                     + Names::isolate(QStringLiteral("Family"))
-                                     + QStringLiteral("\nBring the tent")}));
-    // Saved Messages keeps text.
-    QCOMPARE(filesSent, 0);
+    const QVector<ForwardItem> items{itemOf(ours), itemOf(bilals),
+                                     itemOf(bilals, QStringLiteral("/tmp/plan.pdf"))};
+    const QVector<ForwardPiece> pieces =
+        piecesFor(QStringLiteral("saved"), items, englishForwardWords());
+    QCOMPARE(textsOf(pieces), (QStringList{QStringLiteral("See you at five"),
+                                           forwardMark() + QStringLiteral("Forwarded from ")
+                                               + Names::isolate(QStringLiteral("Bilal")) + forwardDot()
+                                               + Names::isolate(QStringLiteral("Family"))
+                                               + QStringLiteral("\nBring the tent")}));
+    // KHANDAQ (inbox #122): the file is handed on as to any chat; the notes of this computer,
+    // which keep text, refuse it there (NotesForm::forwardRefusal).
+    QCOMPARE(filesOf(pieces), QStringList{QStringLiteral("/tmp/plan.pdf")});
 }
 
 /** KHANDAQ (01.12.2026, #102): what a transcript shows on a line of its own over the words. */
@@ -798,18 +816,13 @@ void TestAirMessageMenu::theNameOnTheLineOfAForwardIsPlainText()
 
 void TestAirMessageMenu::anIdThatNamesNoChatTakesNoForward()
 {
-    int sent = 0;
-    ForwardSinks sinks;
-    sinks.text = [&](const ForwardRoute&, const QString&) { ++sent; };
-    sinks.file = [&](const ForwardRoute&, const QString&) { ++sent; };
     ForwardRow bilals;
     bilals.ownName = QStringLiteral("Bilal");
     bilals.text = QStringLiteral("Hi");
-    const QVector<ForwardItem> items{{bilals, QString()}};
-    QVERIFY(!forwardTo(QStringLiteral("x:1"), items, englishForwardWords(), sinks));
-    QVERIFY(!forwardTo(QStringLiteral("f:"), items, englishForwardWords(), sinks));
-    QVERIFY(!forwardTo(QString(), items, englishForwardWords(), sinks));
-    QCOMPARE(sent, 0);
+    const QVector<ForwardItem> items{itemOf(bilals)};
+    const ForwardPlan plan = forwardPlan({QStringLiteral("x:1"), QStringLiteral("f:"), QString()},
+                                         forwardFactsOf(items, nullptr), QStringLiteral("Look"));
+    QVERIFY(plan.chats.isEmpty());
     QCOMPARE(forwardRoute(QStringLiteral("saved")).kind, ForwardRoute::Kind::Saved);
     QCOMPARE(forwardRoute(QStringLiteral("f:") + bilal).key, bilal);
     QCOMPARE(forwardRoute(QStringLiteral("c:ABCDEF")).kind, ForwardRoute::Kind::Group);
@@ -817,19 +830,24 @@ void TestAirMessageMenu::anIdThatNamesNoChatTakesNoForward()
 
 void TestAirMessageMenu::theChatsOfAForwardStartWithSavedMessages()
 {
-    const QVector<Entry> entries{
-        entryOf(QStringLiteral("f:") + maryam, EntryKind::Direct, QStringLiteral("Maryam"), 100),
-        entryOf(QStringLiteral("c:ABCDEF"), EntryKind::Group, QStringLiteral("Family"), 300),
-        entryOf(QStringLiteral("saved"), EntryKind::Saved, QStringLiteral("Saved Messages"), 0),
-        entryOf(QStringLiteral("f:") + bilal, EntryKind::Contact, QStringLiteral("Bilal"), 0),
-    };
-    QCOMPARE(idsOf(forwardTargets(entries, false)),
+    QVector<ForwardChat> chats;
+    for (const Entry& entry :
+         {entryOf(QStringLiteral("f:") + maryam, EntryKind::Direct, QStringLiteral("Maryam"), 100),
+          entryOf(QStringLiteral("c:ABCDEF"), EntryKind::Group, QStringLiteral("Family"), 300),
+          entryOf(QStringLiteral("saved"), EntryKind::Saved, QStringLiteral("Saved Messages"), 0),
+          entryOf(QStringLiteral("f:") + bilal, EntryKind::Contact, QStringLiteral("Bilal"), 0)}) {
+        ForwardChat chat;
+        chat.entry = entry;
+        chats.append(chat);
+    }
+    QCOMPARE(idsOf(forwardRows(chats, QString(), QString())),
              (QStringList{QStringLiteral("saved"), QStringLiteral("c:ABCDEF"),
                           QStringLiteral("f:") + maryam, QStringLiteral("f:") + bilal}));
-    // A file does not go to Saved Messages, which keeps text.
-    QCOMPARE(idsOf(forwardTargets(entries, true)),
-             (QStringList{QStringLiteral("c:ABCDEF"), QStringLiteral("f:") + maryam,
-                          QStringLiteral("f:") + bilal}));
+    // KHANDAQ (inbox #122): a chat that takes no forward now stays in its place, dimmed.
+    chats[2].refusal = AirStrings::text(AirStrings::Text::ForwardSavedTextOnly);
+    const QVector<ForwardChat> rows = forwardRows(chats, QString(), QString());
+    QCOMPARE(rows.first().entry.id, QStringLiteral("saved"));
+    QVERIFY(!rows.first().refusal.isEmpty());
 }
 
 QTEST_GUILESS_MAIN(TestAirMessageMenu)

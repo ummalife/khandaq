@@ -66,6 +66,12 @@ protected:
     QString deleteNotice() const override;
     /** KHANDAQ (inbox #113): every note is ours, and a forward of one goes as Saved Messages' does. */
     Air::ForwardWhere forwardsFrom() const override;
+    /**
+     * KHANDAQ (inbox #122): the notes of this computer keep text: a forward with a file or an album
+     * in it is not taken (G6 of DESIGN-forward-multi.md). Task 14 (desktop, part 2) gives Saved
+     * Messages files; whichever lands second lifts this refusal and turns MSG-24 of docs/PARITY.md.
+     */
+    QString forwardRefusal(bool withFiles) const override;
 
 private slots:
     void onAttachClicked() override;

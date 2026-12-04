@@ -1121,11 +1121,7 @@ void ChatForm::sendFilesAsChosen(const QStringList& paths, const QString& captio
     if (sentAny) {
         personSent();
     }
-    if (!refusals.isEmpty()) {
-        refusals.removeDuplicates();
-        AirDialog::notice(this, AirStrings::text(AirText::FileNotSentTitle),
-                          refusals.join(QLatin1Char('\n')));
-    }
+    sayFilesNotSent(refusals);
 }
 
 void ChatForm::onAvInvite(uint32_t friendId, bool video)

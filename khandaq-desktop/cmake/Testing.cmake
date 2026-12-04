@@ -204,6 +204,12 @@ auto_test(model airchatpins "" "")
 set(KHANDAQ_FORWARD_VECTORS "${CMAKE_SOURCE_DIR}/../tools/forwards/forward_vectors.json")
 auto_test(model airforward "" "")
 target_compile_definitions(test_airforward PRIVATE KHANDAQ_FORWARD_VECTORS="${KHANDAQ_FORWARD_VECTORS}")
+# KHANDAQ (inbox #122): a forward to several chats, against the cases every client reads, where the
+# repository keeps them (docs/DESIGN-forward-multi.md).
+set(KHANDAQ_FORWARD_TARGET_VECTORS "${CMAKE_SOURCE_DIR}/../tools/forward-targets/forward_target_vectors.json")
+auto_test(model airforwardtargets "" "")
+target_compile_definitions(test_airforwardtargets PRIVATE
+  KHANDAQ_FORWARD_TARGET_VECTORS="${KHANDAQ_FORWARD_TARGET_VECTORS}")
 auto_test(model airpreferences "" "")
 auto_test(model airreply "" "")
 # KHANDAQ (02.12.2026, inbox #115): whom the head of a reply names, against the cases every client
@@ -311,6 +317,8 @@ auto_test(widget airmediaparts "" "")
 auto_test(widget airpinnedbar "res/air.qrc" "") # the pin icon
 # KHANDAQ (inbox #135, 04.12.2026): a press beside the plates of the menu of a message closes it.
 auto_test(widget airmessagepopup "res/air.qrc" "") # the icons of the actions
+# KHANDAQ (inbox #122): the picker of a forward, several chats at once.
+auto_test(widget airchatpicker "res/air.qrc" "") # the check icon
 # KHANDAQ (sounds v2, 30.11.2026): Mute notifications of a chat's menus.
 auto_test(widget airmutemenu "" "")
 # KHANDAQ (task 19A, 03.12.2026): the menu of a person's row offers what the app does.

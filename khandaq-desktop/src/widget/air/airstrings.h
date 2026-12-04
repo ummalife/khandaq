@@ -21,6 +21,7 @@
 
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airforward.h"
+#include "src/model/air/airforwardtargets.h"
 #include "src/model/air/airgroup.h"
 #include "src/model/air/airlocation.h"
 #include "src/model/air/airmedia.h"
@@ -1103,6 +1104,18 @@ enum class Text
     ForwardedFrom,
     ForwardedNobody,
     ForwardedFromYou,
+    // KHANDAQ (inbox #122): a forward to several chats (docs/DESIGN-forward-multi.md).
+    ForwardNone,
+    ForwardComment,
+    ForwardSendCount,
+    ForwardSendSpoken,
+    ForwardFull,
+    ForwardDone,
+    ForwardNotSent,
+    ForwardDeleted,
+    ForwardReadOnly,
+    ForwardFilesAway,
+    ForwardSavedTextOnly,
     SelectionCount,
     SelectionCopy,
     FooterReadToday,
@@ -1295,6 +1308,16 @@ QString transcriptWords(const QString& raw);
  * version wrote; each value isolated (docs/NAMES.md §6.2). Empty for no line.
  */
 QString forwardLine(const Air::ForwardLine& line);
+/** KHANDAQ (inbox #122): Send of the picker of a forward with the chats chosen, "Send (3)". */
+QString forwardSendText(int chats);
+/** KHANDAQ (inbox #122): what a screen reader says of it, "Send to chats: 3". */
+QString forwardSendSpoken(int chats);
+/**
+ * KHANDAQ (inbox #122): the toast after a forward (Air::forwardResult), a line each: how many chats
+ * it went to, each chat that did not take all of it with why (its title isolated), and a message
+ * deleted meanwhile.
+ */
+QString forwardToastText(const QVector<Air::ForwardToastLine>& lines);
 /**
  * KHANDAQ (28.11.2026): the words a reply to a message quotes: messageWords, but a place keeps the
  * words it came as ("khandaq-location:LAT,LON"), which every client reads, so that the quote goes

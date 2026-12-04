@@ -31,9 +31,8 @@
 #include "src/model/ichatlog.h"
 
 #include <QString>
+#include <QStringList>
 #include <QVector>
-
-#include <functional>
 
 namespace Air {
 
@@ -190,6 +189,14 @@ struct ForwardItem
     ForwardRow row;
     /** The file on this device; empty for a text. */
     QString filePath;
+    /**
+     * KHANDAQ (inbox #122): the files of an album on this device, in the order of its items, which
+     * goes on as one album with a new id (DESIGN-media-albums.md); its caption is row.text. Empty
+     * for any other message.
+     */
+    QStringList albumPaths;
+    /** KHANDAQ (inbox #122): the entries of the log it is, read again at Send (still there?). */
+    QVector<qint64> entries;
 };
 
 /** Where a forward goes, by the id of its row in the list. */
@@ -209,28 +216,6 @@ struct ForwardRoute
 
 /** "saved", "f:<public key>" or "c:<group id>" (AirSource); None for any other id. */
 ForwardRoute forwardRoute(const QString& entryId);
-
-/** What sends a forward on: a text or a file to a contact, a group, or Saved Messages. */
-struct ForwardSinks
-{
-    std::function<void(const ForwardRoute& route, const QString& text)> text;
-    std::function<void(const ForwardRoute& route, const QString& filePath)> file;
-};
-
-/**
- * Sends items on to the chat of the row entryId, in their order. A text goes as writeForward writes
- * it in words, one header over its words, or none (tools/forwards). A file goes as a file, but not
- * to Saved Messages, which keeps text. False, and nothing sent, for an id that names no chat.
- */
-bool forwardTo(const QString& entryId, const QVector<ForwardItem>& items, const ForwardWords& words,
-               const ForwardSinks& sinks);
-
-/**
- * The rows a forward can go to, as the chat picker offers them: Saved Messages first (not for a
- * forward with a file in it), then the contacts and the groups, the latest activity first. A
- * contact without a conversation is offered too: the forward starts one.
- */
-QVector<Entry> forwardTargets(const QVector<Entry>& entries, bool withFiles);
 
 /** How far from the time of a pin the entry it names may be dated; the nearest one is taken. */
 constexpr qint64 pinnedNearMs = 1000;

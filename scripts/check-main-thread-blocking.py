@@ -59,11 +59,9 @@ ALLOWED_BARE_JOINS = {
     ("TrifaToxService.java", "ToxServiceThread.join();"): (
         1, "runs on the background thread started at stop_tox_fg:457, and precedes tox_kill() — "
            "bounding it would let native teardown race the iterate loop"),
-    ("GroupMessageListActivity.java", "t.join();"): (
-        1, "set_peer_names_and_avatars, tracked as a separate change: the fix is a dedicated peer "
-           "lock, not a timeout, and needs QA on a group with >100 peers"),
     ("ConferenceAudioActivity.java", "t.join();"): (
-        3, "same shape as above, on the legacy conference path"),
+        3, "a bare join on the legacy conference path (the group screen's own, in set_peer_names_and_avatars, "
+           "went with task 19A)"),
     ("ConferenceMessageListActivity.java", "t.join();"): (
         2, "same shape as above, on the legacy conference path"),
     ("HelperGeneric.java", "new_thread.join();"): (

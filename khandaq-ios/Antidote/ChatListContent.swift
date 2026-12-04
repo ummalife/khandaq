@@ -59,15 +59,31 @@ enum ChatListContent {
             if let album = MediaAlbumLog.listPreview(of: message, in: chat) {
                 return Preview(text: album, kind: .message)
             }
-            let fileName = NameDisplay.isolate(NameDisplay.fileName(file.fileName))
-            return Preview(text: String(localized: message.isOutgoing() ? "chat_outgoing_file" : "chat_incoming_file") + " \(fileName)",
-                           kind: .message)
+            return Preview(text: fileLine(fileName: file.fileName, outgoing: message.isOutgoing()), kind: .message)
         }
         else if let call = message.messageCall {
             return callPreview(call, outgoing: message.isOutgoing())
         }
 
         return Preview(text: "", kind: .message)
+    }
+
+    /// KHANDAQ (inbox #141): a file where the list and the peek of a chat read of it, as its notification names it
+    /// (OCTPushPreview.kindForFileName) and as the lists of Android and the desktop do: a voice note, a photo and a
+    /// video by what they are, any other file by its name. A voice note read "Incoming file:" and the name of its file,
+    /// in a group from Android the group's id and a number ("<group id>_<number>.file.m4a").
+    static func fileLine(fileName: String?, outgoing: Bool) -> String {
+        switch PushPreview.Kind(rawValue: OCTPushPreview.kind(forFileName: fileName)) {
+            case .voice?:
+                return String(localized: "voice_message_label")
+            case .photo?:
+                return String(localized: "media_label_photo")
+            case .video?:
+                return String(localized: "media_label_video")
+            default:
+                let name = NameDisplay.isolate(NameDisplay.fileName(fileName))
+                return String(localized: outgoing ? "chat_outgoing_file" : "chat_incoming_file") + " \(name)"
+        }
     }
 
     /// A call under a conversation's name says what its entry in the transcript says: "Call, 24:33",

@@ -781,8 +781,9 @@ public class AirEntryMetaLayoutTest
     private void assertVoiceNoteInTheWidestBubbleOfTheScreen()
     {
         final int screen = context.getResources().getDisplayMetrics().widthPixels;
-        // air_bubble_margin is 16 on a tablet; no tile beside the bubble of a conversation; kq_size_text_measure 760.
-        final int widest = AirBubbleWidth.widest(AirBubbleWidth.column(screen, 760), 16, 0, 520, 1f);
+        // air_bubble_margin is 16 on a tablet; no tile beside the bubble of a conversation; the column is the whole log
+        // (inbox #138).
+        final int widest = AirBubbleWidth.widest(AirBubbleWidth.column(screen), 16, 0, 520, 1f);
         final View player = new View(context);
         player.setMinimumHeight(48);
         final Entry e = entry(player, false, false, true);

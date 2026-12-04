@@ -10,7 +10,6 @@ import static org.junit.Assert.assertEquals;
  */
 public class AirBubbleWidthTest
 {
-    private static final int TEXT_MEASURE = 760;
     private static final int MEASURE = 520;
     private static final int PHONE_MARGIN = 8;
     private static final int TABLET_MARGIN = 16;
@@ -18,16 +17,21 @@ public class AirBubbleWidthTest
 
     private static int widest(final int log, final int margin, final int beside, final float fontScale)
     {
-        return AirBubbleWidth.widest(AirBubbleWidth.column(log, TEXT_MEASURE), margin, beside, MEASURE, fontScale);
+        return AirBubbleWidth.widest(AirBubbleWidth.column(log), margin, beside, MEASURE, fontScale);
     }
 
+    /**
+     * KHANDAQ (inbox #138, owner 04.12.2026): the whole log at any width, as in Telegram; it stopped at the text
+     * measure (760) in the middle of a tablet, and both sides of a conversation stood in the middle.
+     */
     @Test
-    public void the_column_is_the_log_up_to_the_text_measure()
+    public void the_column_is_the_whole_log_at_any_width()
     {
-        assertEquals(360, AirBubbleWidth.column(360, TEXT_MEASURE));
-        assertEquals(760, AirBubbleWidth.column(760, TEXT_MEASURE));
-        assertEquals(760, AirBubbleWidth.column(1280, TEXT_MEASURE));
-        assertEquals(0, AirBubbleWidth.column(-1, TEXT_MEASURE));
+        assertEquals(360, AirBubbleWidth.column(360));
+        assertEquals(760, AirBubbleWidth.column(760));
+        assertEquals(1280, AirBubbleWidth.column(1280));
+        assertEquals(2560, AirBubbleWidth.column(2560));
+        assertEquals(0, AirBubbleWidth.column(-1));
     }
 
     @Test
@@ -62,7 +66,7 @@ public class AirBubbleWidthTest
         assertEquals(288, widest(360, PHONE_MARGIN, 0, 1.29f));
         assertEquals(344, widest(360, PHONE_MARGIN, 0, 1.3f));
         assertEquals(344, widest(360, PHONE_MARGIN, 0, 2f));
-        assertEquals(760 - 2 * TABLET_MARGIN, widest(1280, TABLET_MARGIN, 0, 1.3f));
+        assertEquals(1280 - 2 * TABLET_MARGIN, widest(1280, TABLET_MARGIN, 0, 1.3f));
         assertEquals(1.3f, AirBubbleWidth.WHOLE_COLUMN_FONT_SCALE, 0f);
     }
 

@@ -1,5 +1,6 @@
 package com.zoffcc.applications.trifa;
 
+import java.io.File;
 import java.util.List;
 import java.util.Locale;
 
@@ -173,6 +174,27 @@ final class KhandaqCommunity
         }
         final boolean savedOnTop = !shown.isEmpty() && rows.saved(shown.get(0));
         shown.add(savedOnTop ? 1 : 0, community);
+    }
+
+    /**
+     * KHANDAQ (QA, 05.12.2026): the file in the app's own files that keeps a test profile of a debug build out of
+     * Khandaq Community, as KHANDAQ_QA_NO_COMMUNITY does on the desktop (#788). A test with two clients or with the
+     * demo bot puts it there before the profile first goes online: adb shell run-as (debug builds only) with
+     * touch files/qa-no-community.
+     */
+    static final String QA_NO_COMMUNITY_FILE = "qa-no-community";
+
+    /**
+     * Whether the profile joins nothing by itself and marks nothing (QA_NO_COMMUNITY_FILE): only a debug build looks
+     * for the file, so nothing a person installs reads it.
+     */
+    static boolean qaKeepsOut(final boolean debugBuild, final File filesDir)
+    {
+        if (!debugBuild || (filesDir == null))
+        {
+            return false;
+        }
+        return new File(filesDir, QA_NO_COMMUNITY_FILE).isFile();
     }
 
     /**

@@ -1045,6 +1045,113 @@ final class MediaAlbumViewerTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(label("media.gallery.album.caption", in: gallery.view)?.superview).isHidden)
     }
 
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.4): Send again on the item shown when it is an item of ours that failed,
+    /// and on no other; it sends that item once, and the player of a video ends over it.
+    func testTheViewerSendsAgainAnItemOfOursThatFailedOnce() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("album-\(UUID().uuidString).png")
+        try XCTUnwrap(UIImagePNGRepresentation(photo())).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let date = Date(timeIntervalSince1970: 1_790_000_000)
+        var sent = 0
+        var failed = GalleryItem(url: url, isVideo: false, senderName: "Amina", date: date,
+                                 album: GalleryAlbumPlace(place: 2, count: 2, caption: nil))
+        failed.sendAgain = { sent += 1 }
+        let items = [GalleryItem(url: url, isVideo: false, senderName: "Amina", date: date,
+                                 album: GalleryAlbumPlace(place: 1, count: 2, caption: nil)), failed]
+
+        let (went, wentWindow) = try shownGallery(items, at: 0)
+        defer { wentWindow.isHidden = true }
+        XCTAssertTrue(try XCTUnwrap(sendAgainButton(in: went.view)).isHidden, "Send again on an item that went")
+
+        let (gallery, window) = try shownGallery(items, at: 1)
+        defer { window.isHidden = true }
+        let button = try XCTUnwrap(sendAgainButton(in: gallery.view))
+        XCTAssertFalse(button.isHidden, "no Send again on an item of ours that failed")
+        XCTAssertEqual(button.configuration?.title, String(localized: "air_file_retry_outgoing"))
+        let playerBottom = gallery.view.bounds.maxY - gallery.inlinePlayerInsets().bottom
+        XCTAssertLessThanOrEqual(playerBottom, button.frame.minY, "the player's bar lies under Send again")
+
+        button.sendActions(for: .touchUpInside)
+        button.sendActions(for: .touchUpInside)
+
+        XCTAssertEqual(sent, 1, "the item was not sent again once")
+        XCTAssertTrue(button.isHidden, "Send again stays on an item sent again")
+    }
+
+    /// The chat's viewer offers Send again on the items of ours that failed and on no other: not on one a person called
+    /// off, one that went or the contact's; and only once the chat gives it a way to send.
+    func testTheChatsViewerSendsAgainOnlyTheItemsOfOursThatFailed() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("album-again-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let path = directory.appendingPathComponent("photo.png").path
+        try XCTUnwrap(UIImagePNGRepresentation(photo())).write(to: URL(fileURLWithPath: path))
+        let realmManagerClass = try appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                                encryptionKey: nil))
+        let chat = try appClass("OCTChat", as: OCTChat.Type.self).init()
+        realmManager.add(chat)
+        let friend = try appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.publicKey = String(repeating: "AB", count: 32)
+        friend.nickname = "Amina"
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        realm.add(friend)
+        chat.friends.add(friend)
+        try realm.commitWriteTransaction()
+        let rows: [(sender: OCTFriend?, type: OCTMessageFileType, pausedBy: OCTMessageFilePausedBy)] = [
+            (nil, .ready, OCTMessageFilePausedBy.none),
+            (nil, .canceled, OCTMessageFilePausedBy.none),
+            (nil, .canceled, .userCancel),
+            (friend, .ready, OCTMessageFilePausedBy.none),
+        ]
+        var failedId: String?
+        for (index, row) in rows.enumerated() {
+            let added: OCTMessageAbstract? = realmManager.addMessage(withFileNumber: 0, fileType: row.type, fileSize: 1,
+                                                                     fileName: "photo.png", filePath: path, fileUTI: nil,
+                                                                     chat: chat, sender: row.sender)
+            let message = try XCTUnwrap(added)
+            realm.beginWriteTransaction()
+            message.messageFile?.pausedBy = row.pausedBy
+            try realm.commitWriteTransaction()
+            if index == 1 {
+                failedId = message.uniqueIdentifier
+            }
+        }
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let source = FilePreviewControllerDataSource(chat: chat, submanagerObjects: objects)
+        XCTAssertEqual(source.galleryItems(myName: "Zainab").count, rows.count)
+        XCTAssertFalse(source.galleryItems(myName: "Zainab").contains { $0.sendAgain != nil },
+                       "Send again with no way to send")
+
+        var asked: [String] = []
+        source.sendAgainHandle = { asked.append($0) }
+        let offered = source.galleryItems(myName: "Zainab").compactMap { $0.sendAgain }
+        XCTAssertEqual(offered.count, 1, "Send again on items that did not fail")
+        offered.forEach { $0() }
+
+        XCTAssertEqual(asked, [try XCTUnwrap(failedId)])
+    }
+
+    private func shownGallery(_ items: [GalleryItem], at index: Int) throws -> (MediaGalleryViewController, UIWindow) {
+        let gallery = MediaGalleryViewController(items: items, startIndex: index)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = gallery
+        window.isHidden = false
+        let shown = expectation(description: "the gallery showed its item")
+        DispatchQueue.main.async { shown.fulfill() }
+        wait(for: [shown], timeout: 5)
+        window.layoutIfNeeded()
+        return (gallery, window)
+    }
+
+    private func sendAgainButton(in view: UIView) -> UIButton? {
+        if let button = view as? UIButton, button.accessibilityIdentifier == "media.gallery.sendAgain" {
+            return button
+        }
+        return view.subviews.lazy.compactMap { self.sendAgainButton(in: $0) }.first
+    }
+
     private func label(_ identifier: String, in view: UIView) -> UILabel? {
         if let label = view as? UILabel, label.accessibilityIdentifier == identifier {
             return label

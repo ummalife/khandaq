@@ -34,6 +34,8 @@ class FilePreviewControllerDataSource: NSObject , QuickLookPreviewControllerData
         let isMedia: Bool
         let isOutgoing: Bool
         let date: TimeInterval
+        /// KHANDAQ (task 14): ours, and it failed (OCTMessageAbstract.isFailedOutgoingFile): the viewer sends it again.
+        let failed: Bool
         /// KHANDAQ (media albums): its place in its album.
         var album: GalleryAlbumPlace? = nil
         /// KHANDAQ (inbox #137): a picture this device got as a preview when it joined the group.
@@ -42,6 +44,9 @@ class FilePreviewControllerDataSource: NSObject , QuickLookPreviewControllerData
 
     private let entries: [Entry]
     private let friendName: String
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.4): the chat's Send again of a row of ours, by its id; the viewer offers
+    /// it on the items of ours that failed. Nil: the viewer has no Send again.
+    var sendAgainHandle: ((String) -> Void)?
 
     /// `excludingMessageIds`: entries whose files are not to be shown, as those of Khandaq Community that wait
     /// for Accept (KhandaqCommunity.heldMessageIds). `albums`: the albums of the conversation, whose items the viewer
@@ -90,6 +95,7 @@ class FilePreviewControllerDataSource: NSObject , QuickLookPreviewControllerData
                                  isMedia: isMedia,
                                  isOutgoing: message.isOutgoing(),
                                  date: message.dateInterval,
+                                 failed: message.isFailedOutgoingFile,
                                  previewOnly: !isVideo && isMedia && previewOnly(message)))
         }
         self.entries = albums.isEmpty ? entries : FilePreviewControllerDataSource.gathered(entries, albums: albums)
@@ -166,14 +172,20 @@ class FilePreviewControllerDataSource: NSObject , QuickLookPreviewControllerData
 
     // KHANDAQ (Figma): items for the custom media gallery (image/video only).
     func galleryItems(myName: String) -> [GalleryItem] {
-        return entries.filter { $0.isMedia }.map { entry in
-            GalleryItem(url: entry.url,
-                        isVideo: entry.isVideo,
-                        // KHANDAQ (names, docs/NAMES.md §8): our own name cleaned as the contact's is, whoever opens the viewer.
-                        senderName: entry.isOutgoing ? NameDisplay.clean(myName) : friendName,
-                        date: Date(timeIntervalSince1970: entry.date),
-                        album: entry.album,
-                        previewOnlyNote: entry.previewOnly ? AirNewMemberHistory.previewOnly : nil)
+        return entries.filter { $0.isMedia }.map { entry -> GalleryItem in
+            var item = GalleryItem(url: entry.url,
+                                   isVideo: entry.isVideo,
+                                   // KHANDAQ (names, docs/NAMES.md §8): our own name cleaned as the contact's is, whoever opens the viewer.
+                                   senderName: entry.isOutgoing ? NameDisplay.clean(myName) : friendName,
+                                   date: Date(timeIntervalSince1970: entry.date),
+                                   album: entry.album,
+                                   previewOnlyNote: entry.previewOnly ? AirNewMemberHistory.previewOnly : nil)
+            // KHANDAQ (task 14): Send again on an item of ours that failed.
+            if entry.failed, let handle = sendAgainHandle {
+                let messageId = entry.messageId
+                item.sendAgain = { handle(messageId) }
+            }
+            return item
         }
     }
 }

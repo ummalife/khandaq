@@ -1121,6 +1121,18 @@ extension ChatPrivateController {
     }
 
     /// One cell of a grid: the item's file as its own entry would show it.
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.4): the viewer's Send again: the row of ours by its id, sent alone again
+    /// under its id as its cell sends it, while it is still one that failed (its cell may have sent it meanwhile).
+    fileprivate func sendFileAgain(withId messageId: String) {
+        guard let message = submanagerObjects.object(withUniqueIdentifier: messageId, for: .messageAbstract) as? OCTMessageAbstract,
+              message.isFailedOutgoingFile else {
+            return
+        }
+        submanagerFiles.retrySendingFile(message) { (error: Error) in
+            handleErrorWithType(.sendFileToFriend, error: error as NSError)
+        }
+    }
+
     private func albumTile(for item: OCTMessageAbstract) -> MediaAlbumTileModel {
         guard !item.isInvalidated, let file = item.messageFile else {
             return .empty
@@ -3402,6 +3414,10 @@ private extension ChatPrivateController {
             }
             let qlDataSource = FilePreviewControllerDataSource(chat: sself.chat, submanagerObjects: sself.submanagerObjects,
                                                                albums: sself.albumLog)
+            // KHANDAQ (task 14, DESIGN-media-albums.md 1.4): Send again in the viewer, on an item of ours that failed.
+            qlDataSource.sendAgainHandle = { [weak self] messageId in
+                self?.sendFileAgain(withId: messageId)
+            }
             guard let index = qlDataSource.indexOfMessage(message) else {
                 return
             }

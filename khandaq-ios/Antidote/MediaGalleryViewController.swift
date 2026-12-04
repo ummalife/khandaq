@@ -23,6 +23,9 @@ struct GalleryItem {
     /// KHANDAQ (inbox #137, docs/DESIGN-history-new-members.md rule 31): "Preview only: ..." for a picture a new member
     /// got as a preview; nil for any other.
     var previewOnlyNote: String? = nil
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.4): sends this item of ours that failed alone again, under its id; nil
+    /// for any other item.
+    var sendAgain: (() -> Void)? = nil
 }
 
 /// KHANDAQ (media albums, DESIGN-media-albums.md 5.5): an item's place among the items of its album the viewer has, and
@@ -62,6 +65,13 @@ final class MediaGalleryViewController: UIViewController {
     private let shareButton = UIButton(type: .system)
     private let forwardButton = UIButton(type: .system)
     private let deleteButton = UIButton(type: .system)
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.4): Send again on an item of ours that failed, over the caption, or
+    /// over the thumbnails when there is none.
+    private let sendAgainButton = UIButton(type: .system)
+    private var sendAgainOverCaption: Constraint?
+    private var sendAgainOverThumbs: Constraint?
+    /// The items sent again from here: once each, while the viewer is open.
+    private var sentAgain = Set<Int>()
     private let thumbsCollection: UICollectionView
 
     // KHANDAQ (#207): tap a photo to hide the top bar + action row for an edge-to-edge view.
@@ -322,6 +332,38 @@ final class MediaGalleryViewController: UIViewController {
         albumCaptionLabel.snp.makeConstraints { make in
             make.edges.equalToSuperview().inset(UIEdgeInsets(top: 8, left: 12, bottom: 8, right: 12))
         }
+
+        // KHANDAQ (task 14, DESIGN-media-albums.md 1.4): Send again, the words with the glyph of the cell that failed, on
+        // the shade of the marks over a picture. Its words take the label role (APP-05) and the button grows with them.
+        var look = UIButton.Configuration.filled()
+        look.image = UIImage(systemName: "arrow.clockwise",
+                             withConfiguration: UIImage.SymbolConfiguration(pointSize: 14, weight: .semibold))
+        look.imagePadding = KQSpace.x6
+        look.title = String(localized: "air_file_retry_outgoing")
+        look.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+            var attributes = attributes
+            attributes.font = KQFont.font(.label, weight: 600)
+            return attributes
+        }
+        look.baseForegroundColor = KQColor.fixedWhite
+        look.baseBackgroundColor = KQColor.mediaShade
+        look.cornerStyle = .capsule
+        look.contentInsets = NSDirectionalEdgeInsets(top: KQSpace.x8, leading: KQSpace.x16, bottom: KQSpace.x8,
+                                                     trailing: KQSpace.x16)
+        sendAgainButton.configuration = look
+        sendAgainButton.accessibilityIdentifier = "media.gallery.sendAgain"
+        sendAgainButton.isHidden = true
+        sendAgainButton.addTarget(self, action: #selector(sendAgainTapped), for: .touchUpInside)
+        view.addSubview(sendAgainButton)
+        sendAgainButton.snp.makeConstraints { make in
+            make.centerX.equalToSuperview()
+            make.leading.greaterThanOrEqualToSuperview().offset(KQSpace.x16)
+            sendAgainOverThumbs = make.bottom.equalTo(thumbsCollection.snp.top).offset(-KQSpace.x10).constraint
+        }
+        // Taken in place of the one over the thumbnails while a caption shows (updateOverlayForCurrentItem).
+        sendAgainOverCaption = sendAgainButton.snp.prepareConstraints { make in
+            make.bottom.equalTo(albumCaptionBox.snp.top).offset(-KQSpace.x10)
+        }.first
     }
 
     private func updateOverlayForCurrentItem() {
@@ -342,6 +384,17 @@ final class MediaGalleryViewController: UIViewController {
         let caption = [item.previewOnlyNote ?? "", item.album?.caption ?? ""].filter { !$0.isEmpty }.joined(separator: "\n")
         albumCaptionLabel.text = caption.isEmpty ? nil : caption
         albumCaptionBox.isHidden = caption.isEmpty
+        // KHANDAQ (task 14): Send again on an item of ours that failed, until it is sent again from here.
+        sendAgainButton.isHidden = item.sendAgain == nil || sentAgain.contains(currentIndex)
+        if albumCaptionBox.isHidden {
+            sendAgainOverCaption?.deactivate()
+            sendAgainOverThumbs?.activate()
+        }
+        else {
+            sendAgainOverThumbs?.deactivate()
+            sendAgainOverCaption?.activate()
+        }
+        view.setNeedsLayout()
     }
 
     @objc private func closeTapped() {
@@ -429,6 +482,10 @@ final class MediaGalleryViewController: UIViewController {
         if !albumCaptionBox.isHidden {
             bottom = min(bottom, albumCaptionBox.frame.minY - 8)
         }
+        // KHANDAQ (task 14): and over Send again.
+        if !sendAgainButton.isHidden {
+            bottom = min(bottom, sendAgainButton.frame.minY - 8)
+        }
         return UIEdgeInsets(top: top, left: 0, bottom: max(0, view.bounds.maxY - bottom), right: 0)
     }
 
@@ -454,6 +511,7 @@ final class MediaGalleryViewController: UIViewController {
             self.deleteButton.alpha = a
             self.thumbsCollection.alpha = a
             self.albumCaptionBox.alpha = a
+            self.sendAgainButton.alpha = a
         }
     }
 
@@ -463,6 +521,16 @@ final class MediaGalleryViewController: UIViewController {
 
     @objc private func deleteTapped() {
         delegate?.mediaGallery(self, didRequestDeleteAt: currentIndex)
+    }
+
+    /// KHANDAQ (task 14, DESIGN-media-albums.md 1.4): sends the item shown again, once; its cell in the chat shows it go.
+    @objc private func sendAgainTapped() {
+        guard items.indices.contains(currentIndex), let sendAgain = items[currentIndex].sendAgain,
+              sentAgain.insert(currentIndex).inserted else {
+            return
+        }
+        sendAgain()
+        updateOverlayForCurrentItem()
     }
 
     static func isVideoFile(_ name: String) -> Bool {

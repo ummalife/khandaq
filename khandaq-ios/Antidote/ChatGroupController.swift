@@ -2075,6 +2075,17 @@ private extension ChatGroupController {
                                                           previewOnly: { [weak self] in
                                                               self?.submanagerGroups?.isNewMemberHistoryPreview($0) == true
                                                           })
+        // KHANDAQ (task 14, DESIGN-media-albums.md 1.4): Send again in the viewer, on an item of ours that failed, under
+        // its id, while it is still one that failed (its cell may have sent it meanwhile).
+        qlDataSource.sendAgainHandle = { [weak self] messageId in
+            guard let self = self, let groups = self.submanagerGroups,
+                  let message = self.submanagerObjects.object(withUniqueIdentifier: messageId,
+                                                              for: .messageAbstract) as? OCTMessageAbstract,
+                  message.isFailedOutgoingFile else {
+                return
+            }
+            ChatGroupController.sendFileAgain(message, groups: groups)
+        }
         guard let index = qlDataSource.indexOfMessage(message), index >= 0 else {
             return
         }

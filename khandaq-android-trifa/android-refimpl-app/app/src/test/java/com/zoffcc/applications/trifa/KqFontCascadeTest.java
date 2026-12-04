@@ -25,7 +25,9 @@ import static org.junit.Assert.assertTrue;
  * KHANDAQ (task 16, design/DESIGN.md "Appearance", the font cascade): KqFontCascade against the vectors every client
  * shares (tools/appearance/script_runs.json, checked by script_runs_check.py), read from the repository, never from a
  * copy. The faces are the files the app carries (res/font); Naskh is the repository's, as Android's own Naskh stands
- * in for it on the device. On Android 8 and 9 the spans of {@link KqFontCascade#runs} must draw the same faces.
+ * in for it on the device; ui, the system's interface face, is what the reference counts (UI_BLOCKS). Both parts of
+ * the vectors: the cases of Plex Latin and those of the system's (latin-system). On Android 8 and 9 the spans of
+ * {@link KqFontCascade#runs} must draw the same faces.
  */
 public class KqFontCascadeTest
 {
@@ -55,7 +57,39 @@ public class KqFontCascadeTest
         final KqCmap naskh = cmap(ROOT + "design/system/fonts/naskh/NotoNaskhArabic-Regular.ttf");
         return (face, point) -> face == KqFontCascade.Face.TEXT ? text.has(point)
                                 : face == KqFontCascade.Face.ARABIC ? arabic.has(point)
-                                  : face == KqFontCascade.Face.NASKH && naskh.has(point);
+                                  : face == KqFontCascade.Face.NASKH ? naskh.has(point)
+                                    : face == KqFontCascade.Face.UI && KqFontCascade.uiHas(point);
+    }
+
+    /** The cases of Plex Latin and of the system's, each with its choice for Latin. */
+    private static List<Object[]> parts() throws IOException
+    {
+        final JsonObject vectors = json("tools/appearance/script_runs.json");
+        final List<Object[]> out = new ArrayList<>();
+        out.add(new Object[]{KqFontCascade.Latin.PLEX, vectors});
+        out.add(new Object[]{KqFontCascade.Latin.SYSTEM, vectors.getAsJsonObject("latin-system")});
+        return out;
+    }
+
+    /** Every case of both parts, each with its choice for Latin. */
+    private static List<Object[]> cases() throws IOException
+    {
+        final List<Object[]> out = new ArrayList<>();
+        for (final Object[] part : parts())
+        {
+            for (final JsonElement element : ((JsonObject) part[1]).getAsJsonArray("cases"))
+            {
+                out.add(new Object[]{part[0], element.getAsJsonObject()});
+            }
+        }
+        return out;
+    }
+
+    private static List<KqFontCascade.Face> chainOf(final KqFontCascade.Latin latin, final JsonObject spec)
+    {
+        return KqFontCascade.chain(latin,
+                KqFontCascade.Arabic.valueOf(spec.get("arabic").getAsString().toUpperCase(Locale.ROOT)),
+                spec.get("ui").getAsString());
     }
 
     private static KqFontCascade.Face face(final String name)
@@ -102,12 +136,27 @@ public class KqFontCascadeTest
             assertEquals(arabic + " arabic-first", strings(orders.getAsJsonArray("arabic-first")),
                          names(KqFontCascade.chain(arabic, "ar")));
         }
-        final JsonObject vectors = json("tools/appearance/script_runs.json").getAsJsonObject("chains");
-        for (final String name : vectors.keySet())
+        final JsonObject latinSystem = cascade.getAsJsonObject("latin-system");
+        assertEquals(chains.keySet(), latinSystem.keySet());
+        for (final KqFontCascade.Arabic arabic : KqFontCascade.Arabic.values())
         {
-            final String[] parts = name.split("/");
-            assertEquals(name, strings(vectors.getAsJsonArray(name)), names(KqFontCascade.chain(
-                    KqFontCascade.Arabic.valueOf(parts[1].toUpperCase(Locale.ROOT)), parts[0])));
+            for (final String language : new String[]{"en", "ar"})
+            {
+                assertEquals(arabic + " " + language,
+                             strings(latinSystem.getAsJsonArray(arabic.name().toLowerCase(Locale.ROOT))),
+                             names(KqFontCascade.chain(KqFontCascade.Latin.SYSTEM, arabic, language)));
+            }
+        }
+        for (final Object[] part : parts())
+        {
+            final KqFontCascade.Latin latin = (KqFontCascade.Latin) part[0];
+            final JsonObject vectors = ((JsonObject) part[1]).getAsJsonObject("chains");
+            for (final String name : vectors.keySet())
+            {
+                final String[] parts = name.split("/");
+                assertEquals(latin + " " + name, strings(vectors.getAsJsonArray(name)), names(KqFontCascade.chain(
+                        latin, KqFontCascade.Arabic.valueOf(parts[1].toUpperCase(Locale.ROOT)), parts[0])));
+            }
         }
     }
 
@@ -116,14 +165,12 @@ public class KqFontCascadeTest
     {
         final KqFontCascade.Coverage coverage = coverage();
         int checked = 0;
-        for (final JsonElement element : json("tools/appearance/script_runs.json").getAsJsonArray("cases"))
+        for (final Object[] item : cases())
         {
-            final JsonObject spec = element.getAsJsonObject();
+            final JsonObject spec = (JsonObject) item[1];
             final String name = spec.get("name").getAsString();
             final String text = spec.get("text").getAsString();
-            final List<KqFontCascade.Face> chain = KqFontCascade.chain(
-                    KqFontCascade.Arabic.valueOf(spec.get("arabic").getAsString().toUpperCase(Locale.ROOT)),
-                    spec.get("ui").getAsString());
+            final List<KqFontCascade.Face> chain = chainOf((KqFontCascade.Latin) item[0], spec);
             final KqFontCascade.Face[] faces = KqFontCascade.faces(text, chain, coverage);
             for (final JsonElement expectation : spec.getAsJsonArray("expect"))
             {
@@ -143,7 +190,7 @@ public class KqFontCascadeTest
                 }
             }
         }
-        assertTrue("the vectors assert characters", checked > 100);
+        assertTrue("the vectors assert characters", checked > 200);
     }
 
     /**
@@ -154,14 +201,12 @@ public class KqFontCascadeTest
     public void the_spans_of_android_8_and_9_draw_the_same_faces() throws Exception
     {
         final KqFontCascade.Coverage coverage = coverage();
-        for (final JsonElement element : json("tools/appearance/script_runs.json").getAsJsonArray("cases"))
+        for (final Object[] item : cases())
         {
-            final JsonObject spec = element.getAsJsonObject();
+            final JsonObject spec = (JsonObject) item[1];
             final String name = spec.get("name").getAsString();
             final String text = spec.get("text").getAsString();
-            final List<KqFontCascade.Face> chain = KqFontCascade.chain(
-                    KqFontCascade.Arabic.valueOf(spec.get("arabic").getAsString().toUpperCase(Locale.ROOT)),
-                    spec.get("ui").getAsString());
+            final List<KqFontCascade.Face> chain = chainOf((KqFontCascade.Latin) item[0], spec);
             final KqFontCascade.Face own = chain.get(0);
             final KqFontCascade.Face[] spanned = new KqFontCascade.Face[text.length()];
             for (final KqFontCascade.Run run : KqFontCascade.runs(text, chain, coverage))

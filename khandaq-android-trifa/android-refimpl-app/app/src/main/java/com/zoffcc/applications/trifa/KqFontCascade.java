@@ -12,7 +12,9 @@ import androidx.annotation.Nullable;
  * KHANDAQ (task 16, design/DESIGN.md "Appearance", the font cascade): which face draws a character of people's words.
  * It is the first face of the chain that has the character, so the script of the text picks the face, not the
  * language of the interface. The chain comes from the person's choice for Arabic and from the interface language:
- * one written in Arabic script puts the Arabic face first. A combining mark stays in the face of its letter.
+ * one written in Arabic script puts the Arabic face first. With the system's face for Latin and Cyrillic
+ * (cascade.latin-system) the system's interface face goes first in every language. A combining mark stays in the
+ * face of its letter.
  *
  * The port of tools/appearance/script_runs_check.py; tokens.json "cascade" holds the chains, and KqFontCascadeTest
  * checks this class against tools/appearance/script_runs.json. Android 10 and later draw with the chain itself
@@ -21,10 +23,19 @@ import androidx.annotation.Nullable;
  */
 final class KqFontCascade
 {
-    /** text: IBM Plex Sans; arabic: IBM Plex Sans Arabic; naskh: Noto Naskh Arabic; system: the system's fallback. */
+    /**
+     * text: IBM Plex Sans; arabic: IBM Plex Sans Arabic; naskh: Noto Naskh Arabic; ui: the system's interface face
+     * (Roboto); system: the system's fallback.
+     */
     enum Face
     {
-        TEXT, ARABIC, NASKH, SYSTEM
+        TEXT, ARABIC, NASKH, UI, SYSTEM
+    }
+
+    /** The person's choice for Latin and Cyrillic (tokens.json cascade): Plex or the system's interface face. */
+    enum Latin
+    {
+        PLEX, SYSTEM
     }
 
     /** The person's choice for Arabic (tokens.json cascade.chains): Plex, Naskh or the system's. */
@@ -63,6 +74,13 @@ final class KqFontCascade
     /** tokens.json cascade.arabic-first: the interface languages written in Arabic script. */
     static final List<String> ARABIC_FIRST = Collections.unmodifiableList(Arrays.asList("ar", "fa", "ur"));
 
+    /**
+     * What the system's interface face draws, as the reference counts it (script_runs_check.UI_BLOCKS): Latin, the
+     * combining diacritical marks, Greek, Cyrillic and the punctuation of General Punctuation, none of Arabic.
+     */
+    private static final int[][] UI_BLOCKS = {{0x20, 0x7E}, {0xA0, 0x24F}, {0x300, 0x36F}, {0x370, 0x3FF},
+                                              {0x400, 0x52F}, {0x1E00, 0x1EFF}, {0x2010, 0x2027}, {0x2030, 0x205E}};
+
     private KqFontCascade()
     {
     }
@@ -74,6 +92,25 @@ final class KqFontCascade
 
     static List<Face> chain(final Arabic arabic, @Nullable final String language)
     {
+        return chain(Latin.PLEX, arabic, language);
+    }
+
+    /** The chain of the person's choices for Latin and for Arabic, in an interface language. */
+    static List<Face> chain(final Latin latin, final Arabic arabic, @Nullable final String language)
+    {
+        if (latin == Latin.SYSTEM)
+        {
+            switch (arabic)
+            {
+                case NASKH:
+                    return list(Face.UI, Face.NASKH, Face.ARABIC, Face.SYSTEM);
+                case SYSTEM:
+                    return list(Face.UI, Face.SYSTEM);
+                case PLEX:
+                default:
+                    return list(Face.UI, Face.ARABIC, Face.SYSTEM);
+            }
+        }
         final boolean first = arabicFirst(language);
         switch (arabic)
         {
@@ -197,6 +234,19 @@ final class KqFontCascade
             }
         }
         return true;
+    }
+
+    /** Whether the system's interface face draws {@code point} (UI_BLOCKS). */
+    static boolean uiHas(final int point)
+    {
+        for (final int[] block : UI_BLOCKS)
+        {
+            if (point >= block[0] && point <= block[1])
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     static boolean isMark(final int point)

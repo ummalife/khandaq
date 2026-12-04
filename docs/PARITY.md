@@ -102,7 +102,7 @@ and `?`.
 | PRF-01 | Export and import a profile file | yes | yes | yes | yes | yes | |
 | PRF-02 | Encrypted backup of the whole profile | yes | no | no | no | no | Wave 3, with one format for all. Android makes it under Export profile and, since task 19C, restores it under Import profile in Settings, which tells it from a profile file by its first bytes and asks for its password (before, the restore was only on a maintenance screen that nothing opened). Not at the first start: a backup is restored over a running profile. |
 | PRF-03 | Password of the profile | yes | yes | yes | yes | yes | |
-| PRF-04 | My profile: who you are first (photo, name, the state of your node, the status), four actions, then a compact QR card that opens full screen with the brightness up on the phones; Reset link the one change of the antispam, asked first | yes | no | yes | yes | yes | Task 20 ([DESIGN-my-profile.md](DESIGN-my-profile.md), 03.12.2026): the desktop and Android are done (no brightness to raise on the desktop, section 4.3); iOS next, in a commit of its own with its tests. |
+| PRF-04 | My profile: who you are first (photo, name, the state of your node, the status), four actions, then a compact QR card that opens full screen with the brightness up on the phones; Reset link the one change of the antispam, asked first | yes | yes | yes | yes | yes | Task 20 ([DESIGN-my-profile.md](DESIGN-my-profile.md), 03.12.2026): on every client; no brightness to raise on the desktop (section 4.3). |
 | NOT-01 | Sound sets, a sound per chat, mute for a time | yes | yes | yes | yes | yes | |
 | NOT-02 | Hide the text of a notification | yes | yes | yes | yes | yes | Android: since task 19C a change counts for the next notification the app makes at once, as push previews did; it used to wait until the main screen came back. |
 | NOT-03 | Wake the phone of someone offline | yes | yes | no | no | no | Wave 3, with a security review of its own. |
@@ -267,6 +267,18 @@ release. Nothing is listed as tested without a run.
   and back; the photo picker over it, which leaves the line; the share sheet and the notification centre over it,
   which leave none.
 - MED-14 on Android: unit tests on the JVM (the refusal in the four languages, the limit worked out from the cap, the sound after the files that fit, the entry of a group file written before its copy, the copy counted to the end of a file whose provider gives no size, to a group and to a person, where such a file was called empty and one whose provider gave a size not its own was not sent without a word). Not used by hand: on the emulator the system of the phone restarted twice under the load of the Mac before the app opened. By hand first: a video of 300 MB and of 500 MB from the gallery into a chat and into a group, one of 150 MB into a group (its entry at once, the bar of the copy, Cancel), a document over the limit, a file shared from another app, a restart during the copy of a group file.
+- PRF-04 on iOS (task 20): unit tests on the simulator (AirYouTests: the card's code read back by CIDetector at 2x and
+  3x at level M as before, without a name and with the longest name hint, whole pixels a module and four modules of
+  white round it, the symbol, the sides, the tile columns; YouScreenSnapshotTest: snapshots in light, dark, right to
+  left, 320 pt, the largest text in Russian and the iPad, the order and the sizes, every element of the page before in
+  its place, Reset link asked first, the tiles off before the ID, the five items of More, the code full screen with the
+  brightness raised, given back in the background and on closing, the state and Network, no word cut in English,
+  Russian, Arabic and Chinese at the largest text sizes), and the whole AntidoteTests suite. The UI walk of the page
+  (SwipeAndLanguageUITests) was moved to the new elements but not run. Not used by hand on an iPhone or an iPad. By
+  hand first: a phone's camera reading the code on the card and full screen, the brightness after Done and after Home,
+  VoiceOver on the card, the pill and the tiles, More, Reset link and a contact adding the old link, the opening from
+  the "you" block, an iPad for the card beside who you are. Known limit: at the very largest text size on a 320-point
+  phone the first word of the card's Russian hint is wider than the card and wraps inside the word.
 - PRF-04 on Android (task 20): unit tests on the JVM (AirYouScreenTest: the code read back by zxing at densities 1, 2
   and 2.625, light and dark, at level L as before, whole pixels a module and four modules of white round it, the side
   growing for the longest name hint, the full-screen side up to qr-max and its window at full brightness, the card

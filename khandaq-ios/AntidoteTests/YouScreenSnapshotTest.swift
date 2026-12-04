@@ -6,10 +6,12 @@ import XCTest
 @testable import Antidote
 
 /**
- "You" (redesign stage 3, E17): the QR code of your ID first with Share ID and Copy ID, then the photo,
- name and status, the ID in its three parts, Log out with what it means, and Delete set apart at the
- bottom. The QR card stays white in the dark theme, and on the narrowest phone (320 pt) everything
- keeps inside the margins.
+ My profile (task 20, docs/DESIGN-my-profile.md): who you are first (the photo with the state of your node, the
+ name, the state in words), the status on its card, the four actions of your link, then the compact card of your QR
+ code that opens full screen; Details closed, Password and PIN, Log out with what it means, and Delete set apart at
+ the bottom. The QR card stays white in the dark theme, and on the narrowest phone (320 pt) everything keeps inside
+ the margins. The copies go to a clipboard of the test and the full-screen code raises a brightness of the test:
+ never the phone's.
  */
 class YouScreenSnapshotTest: SnapshotBaseTest {
     private var window: UIWindow?
@@ -28,12 +30,18 @@ class YouScreenSnapshotTest: SnapshotBaseTest {
     }
 
     override func tearDown() {
+        window?.rootViewController?.dismiss(animated: false, completion: nil)
         window?.isHidden = true
         window = nil
         user = nil
         UserDefaultsManager().lastActiveProfile = lastProfileBefore
+        if let english = Bundle.main.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:)) {
+            Bundle.setLanguageBundle(english)
+        }
         super.tearDown()
     }
+
+    // MARK: - Pictures
 
     func testYou() {
         let controller = makeController()
@@ -53,11 +61,12 @@ class YouScreenSnapshotTest: SnapshotBaseTest {
         host(controller, size: CGSize(width: width, height: 1700), style: .light)
 
         let view: UIView = controller.view
-        let identifiers = ["air.you.qr", "air.you.share", "air.you.copyLink", "air.you.copy", "air.you.resetLink", "air.you.photo", "air.you.id",
-                           "air.you.logout", "air.you.delete"]
+        let identifiers = ["air.you.photo", "air.you.name", "air.you.editName", "air.you.presence", "air.you.statusCard",
+                           "air.you.share", "air.you.copyLink", "air.you.copy", "air.you.resetLink", "air.you.qrCard",
+                           "air.you.qr", "air.you.details", "air.you.security", "air.you.logout", "air.you.delete"]
         for identifier in identifiers {
             guard let found = view.firstSubview(withAccessibilityIdentifier: identifier) else {
-                XCTFail("no \(identifier) on You")
+                XCTFail("no \(identifier) on My profile")
                 continue
             }
             let frame = found.convert(found.bounds, to: view)
@@ -67,26 +76,408 @@ class YouScreenSnapshotTest: SnapshotBaseTest {
         FBSnapshotVerifyView(view, identifier: "320")
     }
 
-    private func makeController() -> ProfileMainController {
+    /// The largest text size of the phone, in Russian: the tiles one a row, the QR card stacked, nothing cut.
+    func testYouAtTheLargestTextSize() {
+        useLanguage("ru")
+        let controller = makeController()
+        host(controller, size: CGSize(width: 390, height: 2600), style: .light, text: .accessibilityExtraExtraExtraLarge)
+        XCTAssertEqual(controller.qrCard.shown, .stacked)
+        XCTAssertEqual(tiles(of: controller).columns, 1)
+        FBSnapshotVerifyView(controller.view, identifier: "largest-text-ru")
+    }
+
+    /// The iPad's column: the QR card upright beside who you are, the actions under both.
+    func testYouOnATablet() {
+        let controller = makeController()
+        host(controller, size: CGSize(width: 820, height: 1180), style: .light)
+        let view: UIView = controller.view
+        let card = frame("air.you.qrCard", in: view)
+        let photo = frame("air.you.photo", in: view)
+        let status = frame("air.you.statusCard", in: view)
+        XCTAssertGreaterThan(card.minX, photo.maxX)
+        XCTAssertLessThan(card.minY, photo.maxY)
+        XCTAssertEqual(controller.qrCard.shown, .upright)
+        XCTAssertGreaterThan(frame("air.you.share", in: view).minY, max(card.maxY, status.maxY))
+        XCTAssertEqual(frame("air.you.share", in: view).minY, frame("air.you.resetLink", in: view).minY, accuracy: 0.5)
+        FBSnapshotVerifyView(view, identifier: "tablet")
+    }
+
+    // MARK: - The order and the element map
+
+    /// D1: who you are above the actions, the actions above the QR card; on a 390 x 844 phone the code is
+    /// qr-compact and items 1 to 5 lie in the first screen under the bar.
+    func testWhoYouAreComesFirstAndTheCodeIsCompact() {
+        let controller = makeController()
+        host(controller, size: CGSize(width: 390, height: 844), style: .light)
+        let view: UIView = controller.view
+        let photo = frame("air.you.photo", in: view)
+        let name = frame("air.you.name", in: view)
+        let presence = frame("air.you.presence", in: view)
+        let status = frame("air.you.statusCard", in: view)
+        let share = frame("air.you.share", in: view)
+        let card = frame("air.you.qrCard", in: view)
+        XCTAssertLessThan(photo.maxY, name.minY)
+        XCTAssertLessThan(name.maxY, presence.minY + 0.5)
+        XCTAssertLessThan(presence.maxY, status.minY)
+        XCTAssertLessThan(status.maxY, share.minY)
+        XCTAssertLessThan(share.maxY, card.minY)
+        XCTAssertEqual(photo.width, KQSize.avatarLarge, accuracy: 0.5)
+        XCTAssertEqual(frame("air.you.qr", in: view).width, KQSize.qrCompact, accuracy: 0.5)
+        // The status bar and the navigation bar of a 390 x 844 phone take 47 + 44 points.
+        XCTAssertLessThanOrEqual(card.maxY, 844 - 47 - 44)
+        XCTAssertEqual(tiles(of: controller).columns, 4)
+        XCTAssertEqual(controller.qrCard.shown, .beside)
+    }
+
+    /// Section 3: every element of the page before keeps a place and does what it did; Change antispam is gone
+    /// into Reset link (F2). The copies go to the clipboard of the test.
+    func testEveryElementHasItsPlace() throws {
+        let controller = makeController()
+        var copied: [String] = []
+        controller.copyText = { copied.append($0) }
+        host(controller, size: CGSize(width: 390, height: 1500), style: .light)
+        let view: UIView = controller.view
+        XCTAssertNil(view.firstSubview(withAccessibilityIdentifier: "air.you.antispam"))
+        XCTAssertEqual(controller.title, String(localized: "air_you_page_title"))
+        XCTAssertEqual(controller.shareTile.title, String(localized: "air_you_share"))
+        XCTAssertEqual(controller.resetTile.title, String(localized: "air_you_reset_link"))
+        let link = KhandaqLink.ownLink(address: OCTManagerMock.demoOwnAddress, name: "Samir Valiev")
+        let qr = try XCTUnwrap(view.firstSubview(withAccessibilityIdentifier: "air.you.qr") as? AirQRView)
+        XCTAssertEqual(qr.text, link)
+
+        controller.copyLinkTile.sendActions(for: .touchUpInside)
+        controller.copyTile.sendActions(for: .touchUpInside)
+        XCTAssertEqual(copied, [link, OCTManagerMock.demoOwnAddress])
+        XCTAssertEqual(controller.shareTile.actions(forTarget: controller, forControlEvent: .touchUpInside), ["shareTapped"])
+        XCTAssertEqual(controller.photoButton.actions(forTarget: controller, forControlEvent: .touchUpInside), ["photoTapped"])
+
+        // Details is closed on every opening, and opens the three parts of the ID.
+        let parts = try XCTUnwrap(view.firstSubview(withAccessibilityIdentifier: "air.you.id"))
+        XCTAssertTrue(parts.isHidden)
+        controller.details.sendActions(for: .touchUpInside)
+        XCTAssertFalse(parts.isHidden)
+        XCTAssertTrue(controller.details.isOpen)
+        controller.viewWillAppear(false)
+        XCTAssertTrue(parts.isHidden)
+    }
+
+    /// D5: Reset link asks first, in the danger colours, with the whole truth (F2); the antispam is the same until
+    /// the verb; a new one after it, and the code is drawn again.
+    func testResetLinkAsksFirst() throws {
+        let controller = makeController()
+        host(controller, size: CGSize(width: 390, height: 1500), style: .light)
+        let before = OCTManagerMock.demoOwnAntispam
+        controller.resetTile.sendActions(for: .touchUpInside)
+        let sheet = try XCTUnwrap(controller.presentedViewController as? UIAlertController)
+        XCTAssertEqual(sheet.title, String(localized: "air_you_reset_link_title"))
+        XCTAssertEqual(sheet.message, String(localized: "air_you_reset_link_message"))
+        XCTAssertEqual(sheet.actions.map { $0.title }, [String(localized: "air_you_reset_link_action"), String(localized: "alert_cancel")])
+        XCTAssertEqual(sheet.actions.first?.style, .destructive)
+        XCTAssertEqual(user?.nospam, before)
+        let qr = try XCTUnwrap(controller.view.firstSubview(withAccessibilityIdentifier: "air.you.qr") as? AirQRView)
+        let oldCode = qr.text
+        controller.dismiss(animated: false, completion: nil)
+
+        controller.resetLink()
+        XCTAssertNotEqual(user?.nospam, before)
+        XCTAssertNotEqual(qr.text, oldCode)
+        XCTAssertEqual(qr.text, KhandaqLink.ownLink(address: user?.userAddress ?? "", name: "Samir Valiev"))
+        // F2: the question names the old ID too.
+        XCTAssertTrue(String(localized: "air_you_reset_link_message").contains("old ID"))
+    }
+
+    /// F9: before the profile has an ID, the four tiles wait and the card says so; Show QR code waits too.
+    func testBeforeTheIdTheActionsWait() {
+        let controller = makeController(address: "")
+        var copied: [String] = []
+        controller.copyText = { copied.append($0) }
+        host(controller, size: CGSize(width: 390, height: 1500), style: .light)
+        for tile in [controller.shareTile, controller.copyLinkTile, controller.copyTile, controller.resetTile] {
+            XCTAssertFalse(tile.isEnabled, tile.title)
+            tile.sendActions(for: .touchUpInside)
+        }
+        XCTAssertEqual(copied, [])
+        XCTAssertNil(controller.presentedViewController)
+        XCTAssertFalse(controller.qrCard.isEnabled)
+        XCTAssertEqual(controller.qrCard.hintLabel.text, String(localized: "air_you_loading_id"))
+        XCTAssertEqual(controller.moreItems.first { $0.identifier == "air.you.more.showQr" }?.isEnabled, false)
+        controller.qrCard.sendActions(for: .touchUpInside)
+        XCTAssertNil(controller.presentedViewController)
+    }
+
+    /// F3: More holds five items, each doing what the page does.
+    func testMoreDoesWhatItSays() throws {
+        let controller = makeController()
+        let brightness = FakeBrightness(0.3)
+        controller.screenBrightness = brightness
+        // In the window of the app's scene: what More presents appears there, and the caret needs the key window.
+        try host(controller, size: CGSize(width: 390, height: 1500), style: .light, inScene: true)
+        window?.makeKey()
+        XCTAssertEqual(controller.moreItems.map { $0.identifier },
+                       ["air.you.more.editName", "air.you.more.editStatus", "air.you.more.changePhoto",
+                        "air.you.more.showQr", "air.you.more.logout"])
+        XCTAssertTrue(controller.moreItems.allSatisfy { $0.isEnabled })
+        let menu = try XCTUnwrap(controller.navigationItem.rightBarButtonItem?.menu)
+        XCTAssertEqual(menu.children.map { $0.title }, controller.moreItems.map { $0.title })
+        XCTAssertEqual(controller.navigationItem.rightBarButtonItem?.accessibilityLabel, String(localized: "air_you_more"))
+
+        item(controller, "air.you.more.editName").perform()
+        XCTAssertTrue(controller.nameArea.isEditing)
+        item(controller, "air.you.more.editStatus").perform()
+        XCTAssertTrue(controller.statusArea.isEditing)
+        controller.view.endEditing(true)
+
+        item(controller, "air.you.more.changePhoto").perform()
+        let photo = try XCTUnwrap(controller.presentedViewController as? UIAlertController)
+        XCTAssertTrue(photo.actions.contains { $0.title == String(localized: "photo_from_photo_library") })
+        dismissPresented(by: controller)
+
+        item(controller, "air.you.more.showQr").perform()
+        waitUntil { (controller.presentedViewController as? UINavigationController)?.viewControllers.first is QRViewerController }
+        dismissPresented(by: controller)
+        XCTAssertEqual(brightness.brightness, 0.3)
+
+        item(controller, "air.you.more.logout").perform()
+        let logout = try XCTUnwrap(controller.presentedViewController as? UIAlertController)
+        XCTAssertEqual(logout.title, String(localized: "air_you_logout_title"))
+        dismissPresented(by: controller)
+    }
+
+    /// D2, F7: the card opens the code full screen at full brightness; the earlier brightness comes back in the
+    /// background and when it closes, full brightness again when the app comes back.
+    func testTheCodeOpensFullScreenAtFullBrightness() throws {
+        let controller = makeController()
+        let brightness = FakeBrightness(0.3)
+        controller.screenBrightness = brightness
+        // In the window of the app's scene, where the code full screen appears and disappears as in the app.
+        try host(controller, size: CGSize(width: 390, height: 844), style: .light, inScene: true)
+        controller.qrCard.sendActions(for: .touchUpInside)
+        let navigation = try XCTUnwrap(controller.presentedViewController as? UINavigationController)
+        let viewer = try XCTUnwrap(navigation.viewControllers.first as? QRViewerController)
+        waitUntil { brightness.brightness == 1 }
+        XCTAssertEqual(viewer.codeView.text, KhandaqLink.ownLink(address: OCTManagerMock.demoOwnAddress, name: "Samir Valiev"))
+        viewer.view.layoutIfNeeded()
+        // The largest whole-module side inside the margins of space-24, at most qr-max.
+        let scale = viewer.view.contentScaleFactor
+        let span = CGFloat(viewer.codeView.moduleCount + 2 * AirQRView.quietModules)
+        XCTAssertEqual((viewer.codeView.side * scale).truncatingRemainder(dividingBy: span), 0, accuracy: 0.001)
+        XCTAssertLessThanOrEqual(viewer.codeView.side, 390 - 2 * KQSpace.x24)
+        XCTAssertGreaterThan(viewer.codeView.side, KQSize.qrCompact)
+
+        NotificationCenter.default.post(name: .UIApplicationWillResignActive, object: nil)
+        XCTAssertEqual(brightness.brightness, 0.3)
+        NotificationCenter.default.post(name: .UIApplicationDidBecomeActive, object: nil)
+        XCTAssertEqual(brightness.brightness, 1)
+        viewer.closeButtonPressed()
+        waitUntil { controller.presentedViewController == nil }
+        XCTAssertEqual(brightness.brightness, 0.3)
+    }
+
+    /// D6, F5: the pill says the state of our node in the words of the Network screen and opens it.
+    func testThePillSaysTheStateOfTheNodeAndOpensTheNetworkScreen() throws {
+        let controller = makeController()
+        var state = AirNetworkState.offline
+        controller.networkState = { state }
+        let navigation = UINavigationController(rootViewController: controller)
+        host(navigation, size: CGSize(width: 390, height: 844), style: .light)
+        XCTAssertEqual(controller.presence.text, AirNetworkReport(state: .offline).title)
+        XCTAssertEqual(controller.presence.accessibilityLabel, AirNetworkReport(state: .offline).title)
+        XCTAssertEqual(controller.photoButton.network, .offline)
+        state = .direct
+        NotificationCenter.default.post(name: AirSelfNetwork.didChange, object: nil)
+        XCTAssertEqual(controller.presence.text, AirNetworkReport(state: .direct).title)
+        XCTAssertEqual(controller.photoButton.network, .direct)
+        XCTAssertEqual(AirYouPresencePill.dotColor(.direct), KQColor.live)
+        XCTAssertEqual(AirYouPresencePill.dotColor(.restricted), KQColor.ink3)
+        XCTAssertEqual(AirYouPresencePill.dotColor(.offline), KQColor.danger)
+        controller.presence.sendActions(for: .touchUpInside)
+        waitUntil { navigation.topViewController is AirNetworkController }
+    }
+
+    /// The pill's dot stands beside the first line of its words, inside the pill: at the largest text the words wrap,
+    /// and the dot stays on their first line rather than halfway down; at the usual size the pill is one round line.
+    func testThePillKeepsItsDotOnTheFirstLineInsideThePill() {
+        let places: [(language: String, text: UIContentSizeCategory?, wraps: Bool?)] = [
+            ("en", nil, false),
+            ("ru", .accessibilityExtraExtraExtraLarge, true),
+            ("ar", .accessibilityExtraExtraExtraLarge, nil),
+        ]
+        for place in places {
+            useLanguage(place.language)
+            let controller = makeController()
+            host(controller, size: CGSize(width: 390, height: 2600), style: .light, text: place.text,
+                 rightToLeft: place.language == "ar")
+            let pill = controller.presence
+            let line = ceil(pill.words.font.lineHeight)
+            let words = pill.words.convert(pill.words.bounds, to: pill)
+            let dot = pill.dot.convert(pill.dot.bounds, to: pill)
+            let spot = "\(place.language) \(place.text?.rawValue ?? "usual")"
+            let wraps = words.height > 1.5 * line
+            if let expected = place.wraps {
+                XCTAssertEqual(wraps, expected, "\(spot): the words wrap only at the largest text")
+            }
+            XCTAssertEqual(dot.midY, words.minY + line / 2, accuracy: 1, "\(spot): the dot is on the first line")
+            let shape = UIBezierPath(roundedRect: pill.bounds, cornerRadius: pill.layer.cornerRadius)
+            for corner in [CGPoint(x: dot.minX, y: dot.minY), CGPoint(x: dot.maxX, y: dot.minY),
+                           CGPoint(x: dot.minX, y: dot.maxY), CGPoint(x: dot.maxX, y: dot.maxY)] {
+                XCTAssertTrue(shape.contains(corner), "\(spot): the dot is inside the pill")
+            }
+            if !wraps {
+                XCTAssertEqual(dot.midY, pill.bounds.midY, accuracy: 1, "\(spot): one line, the dot in the middle")
+                XCTAssertEqual(pill.layer.cornerRadius, pill.bounds.height / 2, accuracy: 0.5, "\(spot): a round pill")
+            }
+            window?.isHidden = true
+            window = nil
+        }
+    }
+
+    /// Section 2.3: at the largest text sizes and in the four languages, right to left in Arabic, no label of a tile
+    /// is cut or broken in a word, and the words of the QR card are whole. The one limit is the width of a word: at
+    /// the very largest size on a 320-point phone the first word of the card's Russian hint is wider than the card
+    /// (it wraps there, nothing is hidden), so the card is checked there one size down.
+    func testNoWordIsCutInFourLanguagesAtTheLargestText() {
+        let places: [(width: CGFloat, text: UIContentSizeCategory, card: Bool)] = [
+            (390, .accessibilityExtraExtraExtraLarge, true),
+            (320, .accessibilityExtraExtraExtraLarge, false),
+            (320, .accessibilityExtraExtraLarge, true),
+        ]
+        for language in ["en", "ru", "ar", "zh"] {
+            useLanguage(language)
+            for place in places {
+                let controller = makeController()
+                host(controller, size: CGSize(width: place.width, height: 2600), style: .light, text: place.text,
+                     rightToLeft: language == "ar")
+                let spot = "\(language) \(place.width) \(place.text.rawValue)"
+                let tiles = self.tiles(of: controller)
+                for tile in tiles.tiles {
+                    let lines = tile.standsAlone ? Int.max : AirYouTiles.lines
+                    XCTAssertTrue(AirYouTiles.labelFits(tile.title, font: tile.label.font, width: tile.label.bounds.width + 0.5, lines: lines),
+                                  "\(spot): \(tile.title)")
+                }
+                if place.card {
+                    for label in [controller.qrCard.titleLabel, controller.qrCard.hintLabel] {
+                        XCTAssertTrue(AirYouTiles.labelFits(label.text ?? "", font: label.font, width: label.bounds.width + 0.5, lines: Int.max),
+                                      "\(spot): \(label.text ?? "")")
+                    }
+                }
+                window?.isHidden = true
+                window = nil
+            }
+        }
+    }
+
+    // MARK: - Helpers
+
+    private func makeController(address: String = OCTManagerMock.demoOwnAddress) -> ProfileMainController {
         let user = OCTSubmanagerUserMock()
-        user.userAddress = OCTManagerMock.demoOwnAddress
-        user.nospam = OCTManagerMock.demoOwnAntispam
+        user.userAddress = address
+        if !address.isEmpty {
+            user.nospam = OCTManagerMock.demoOwnAntispam
+        }
         try? user.setUserName("Samir Valiev")
         try? user.setUserStatusMessage("Replying in the evening")
         self.user = user
-        return ProfileMainController(theme: theme, submanagerUser: user)
+        let controller = ProfileMainController(theme: theme, submanagerUser: user)
+        controller.networkState = { .direct }
+        controller.screenBrightness = FakeBrightness(0.5)
+        controller.copyText = { _ in }
+        return controller
+    }
+
+    /// In a window of its own, so the theme reaches every view as it does in the app; `inScene`, a window of the app's
+    /// scene, where what the page presents appears as in the app.
+    private func host(_ controller: UIViewController, size: CGSize, style: UIUserInterfaceStyle,
+                      text: UIContentSizeCategory? = nil, rightToLeft: Bool = false, inScene: Bool) throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first, "the app has no scene")
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(origin: .zero, size: size)
+        host(controller, in: window, style: style, text: text, rightToLeft: rightToLeft)
     }
 
     /// In a window of its own, so the theme reaches every view as it does in the app.
-    private func host(_ controller: UIViewController, size: CGSize, style: UIUserInterfaceStyle) {
-        let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+    private func host(_ controller: UIViewController, size: CGSize, style: UIUserInterfaceStyle,
+                      text: UIContentSizeCategory? = nil, rightToLeft: Bool = false) {
+        host(controller, in: UIWindow(frame: CGRect(origin: .zero, size: size)), style: style, text: text,
+             rightToLeft: rightToLeft)
+    }
+
+    private func host(_ controller: UIViewController, in window: UIWindow, style: UIUserInterfaceStyle,
+                      text: UIContentSizeCategory?, rightToLeft: Bool) {
         window.overrideUserInterfaceStyle = style
-        window.rootViewController = controller
+        if let text = text {
+            let holder = UIViewController()
+            holder.addChildViewController(controller)
+            holder.view.addSubview(controller.view)
+            controller.didMove(toParentViewController: holder)
+            holder.setOverrideTraitCollection(UITraitCollection(preferredContentSizeCategory: text), forChildViewController: controller)
+            window.rootViewController = holder
+        }
+        else {
+            window.rootViewController = controller
+        }
         window.isHidden = false
         controller.view.frame = window.bounds
-        controller.view.setNeedsLayout()
-        controller.view.layoutIfNeeded()
+        if rightToLeft {
+            controller.view.forceRightToLeft()
+        }
+        // Twice: the tiles and the QR card take their shape from the width the first pass gives them.
+        for _ in 0..<2 {
+            controller.view.setNeedsLayout()
+            controller.view.layoutIfNeeded()
+        }
         self.window = window
+    }
+
+    private func useLanguage(_ language: String) {
+        if let bundle = Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:)) {
+            Bundle.setLanguageBundle(bundle)
+        }
+    }
+
+    private func frame(_ identifier: String, in view: UIView) -> CGRect {
+        guard let found = view.firstSubview(withAccessibilityIdentifier: identifier) else {
+            XCTFail("no \(identifier) on My profile")
+            return .zero
+        }
+        return found.convert(found.bounds, to: view)
+    }
+
+    private func tiles(of controller: ProfileMainController) -> AirYouTiles {
+        var view: UIView? = controller.shareTile
+        while let next = view, !(next is AirYouTiles) {
+            view = next.superview
+        }
+        return view as? AirYouTiles ?? AirYouTiles(tiles: [])
+    }
+
+    private func item(_ controller: ProfileMainController, _ identifier: String) -> AirYouMoreItem {
+        return controller.moreItems.first { $0.identifier == identifier }
+            ?? AirYouMoreItem(identifier: identifier, title: "", isEnabled: false) { XCTFail("no \(identifier) in More") }
+    }
+
+    /// What `controller` presents, gone.
+    private func dismissPresented(by controller: UIViewController, file: StaticString = #file, line: UInt = #line) {
+        controller.dismiss(animated: false, completion: nil)
+        waitUntil({ controller.presentedViewController == nil }, file: file, line: line)
+    }
+
+    /// Runs the main loop until `condition` holds. The timeout is generous because a presentation or a dismissal is
+    /// animated and the whole suite runs on a loaded machine; it returns as soon as the condition holds.
+    private func waitUntil(timeout: TimeInterval = 20, _ condition: () -> Bool, file: StaticString = #file, line: UInt = #line) {
+        let end = Date().addingTimeInterval(timeout)
+        while !condition() && Date() < end {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        }
+        XCTAssertTrue(condition(), "not in \(timeout) s", file: file, line: line)
+    }
+}
+
+/// A brightness of the test: the screen of the simulator is never touched.
+final class FakeBrightness: AirScreenBrightness {
+    var brightness: CGFloat
+
+    init(_ brightness: CGFloat) {
+        self.brightness = brightness
     }
 }
 

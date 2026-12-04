@@ -1288,7 +1288,7 @@
 "air_call_switch_camera" = "切换摄像头";
 
 /* Redesign stage 3, E17: You */
-"air_you_share" = "分享链接";
+"air_you_share" = "分享个人资料";
 "air_you_copy" = "复制 ID";
 "air_you_copied" = "ID 已复制";
 "air_you_copy_link" = "复制链接";
@@ -1306,16 +1306,21 @@
 "air_you_part_key" = "公钥";
 "air_you_part_antispam" = "防骚扰码";
 "air_you_part_check" = "校验";
-"air_you_antispam" = "更换防骚扰码";
-"air_you_antispam_title" = "更换防骚扰码？";
-"air_you_antispam_message" = "旧 ID 将不再接收新的请求。联系人会保留，ID 和二维码会更换。";
-"air_you_antispam_action" = "更换";
-"air_you_antispam_done" = "防骚扰码已更换：请分享新的 ID";
 "air_you_reset_link" = "重置链接";
 "air_you_reset_link_title" = "重置链接？";
-"air_you_reset_link_message" = "旧的链接和二维码将失效。联系人会保留。";
+"air_you_reset_link_message" = "旧的链接、二维码和旧 ID 将不再接收新的请求。联系人会保留。";
 "air_you_reset_link_action" = "重置";
 "air_you_reset_link_done" = "链接已重置：请分享新的链接";
+/* KHANDAQ (task 20, docs/DESIGN-my-profile.md section 6): My profile. */
+"air_you_page_title" = "我的资料";
+"air_you_qr_scan" = "扫码添加我";
+"air_you_qr_opens" = "全屏显示二维码";
+"air_you_more" = "更多";
+"air_you_edit_name" = "编辑名字";
+"air_you_edit_status" = "编辑状态";
+"air_you_change_photo" = "更换头像";
+"air_you_show_qr" = "显示二维码";
+"air_you_loading_id" = "正在加载你的 ID";
 "link_share_text_format" = "在 Khandaq 上加我：%@";
 "link_error_damaged" = "链接已损坏或不完整。请让对方重新发送。";
 "link_error_update" = "此链接需要更新版本的 Khandaq。请更新应用。";

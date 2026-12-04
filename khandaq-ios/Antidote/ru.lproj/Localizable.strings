@@ -1301,7 +1301,7 @@
 "air_call_switch_camera" = "Сменить камеру";
 
 /* Redesign stage 3, E17: You */
-"air_you_share" = "Поделиться ссылкой";
+"air_you_share" = "Поделиться профилем";
 "air_you_copy" = "Копировать ID";
 "air_you_copied" = "ID скопирован";
 "air_you_copy_link" = "Скопировать ссылку";
@@ -1319,16 +1319,21 @@
 "air_you_part_key" = "Ключ";
 "air_you_part_antispam" = "Антиспам";
 "air_you_part_check" = "Проверка";
-"air_you_antispam" = "Сменить антиспам";
-"air_you_antispam_title" = "Сменить антиспам?";
-"air_you_antispam_message" = "Старый ID перестанет принимать новые запросы. Контакты останутся, ID и QR-код сменятся.";
-"air_you_antispam_action" = "Сменить";
-"air_you_antispam_done" = "Антиспам сменён: делитесь новым ID";
 "air_you_reset_link" = "Сбросить ссылку";
 "air_you_reset_link_title" = "Сбросить ссылку?";
-"air_you_reset_link_message" = "Старые ссылки и QR-коды перестанут работать. Контакты останутся.";
+"air_you_reset_link_message" = "Старые ссылки, QR-коды и прежний ID перестанут принимать новые запросы. Контакты останутся.";
 "air_you_reset_link_action" = "Сбросить";
 "air_you_reset_link_done" = "Ссылка сброшена: делитесь новой";
+/* KHANDAQ (task 20, docs/DESIGN-my-profile.md section 6): My profile. */
+"air_you_page_title" = "Мой профиль";
+"air_you_qr_scan" = "Отсканируйте, чтобы добавить меня";
+"air_you_qr_opens" = "Открывает код во весь экран";
+"air_you_more" = "Ещё";
+"air_you_edit_name" = "Изменить имя";
+"air_you_edit_status" = "Изменить статус";
+"air_you_change_photo" = "Изменить фото";
+"air_you_show_qr" = "Показать QR-код";
+"air_you_loading_id" = "Загружаем ваш ID";
 "link_share_text_format" = "Добавьте меня в Khandaq: %@";
 "link_error_damaged" = "Ссылка повреждена или обрезана. Попросите прислать её ещё раз.";
 "link_error_update" = "Эта ссылка для более новой версии Khandaq. Обновите приложение.";

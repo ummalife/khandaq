@@ -3,9 +3,9 @@
     "colour in code": 170,
     "legacy colour resource in code": 159,
     "hex colour in layout or drawable": 131,
-    "legacy @color in XML": 501,
+    "legacy @color in XML": 500,
     "@android:color in XML": 102,
-    "text size in sp in XML": 287,
+    "text size in sp in XML": 286,
     "text size in dp or px in XML": 0,
     "setTextSize in dp or px": 6,
     "family in XML": 48,
@@ -15,12 +15,12 @@
   },
   "ios": {
     "UIColor from numbers": 59,
-    "named UIKit colour": 97,
-    "system semantic colour": 95,
-    "legacy theme role": 215,
+    "named UIKit colour": 96,
+    "system semantic colour": 20,
+    "legacy theme role": 211,
     "font of a fixed size": 9,
     "font by name": 0,
-    "radius": 40
+    "radius": 39
   },
   "desktop": {
     "colour in code": 47,

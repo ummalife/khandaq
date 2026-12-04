@@ -171,7 +171,8 @@ private:
     std::unique_ptr<QThread> coreavThread;
     /** Iterates toxav while calls has one. */
     AvLoop* loop = nullptr;
-    using ToxFriendCallPtr = std::unique_ptr<ToxFriendCall>;
+    // KHANDAQ (calls, 04.12.2026): a call goes on CoreAV's thread, whichever thread ends it.
+    using ToxFriendCallPtr = std::unique_ptr<ToxFriendCall, ToxCallDeleter>;
     /**
      * @brief Maps friend IDs to ToxFriendCall.
      * @note Need to use STL container here, because Qt containers need a copy constructor.
@@ -181,7 +182,7 @@ private:
     CallVideoSetup::EncoderSwitches encoderSwitches;
 
 
-    using ToxGroupCallPtr = std::unique_ptr<ToxGroupCall>;
+    using ToxGroupCallPtr = std::unique_ptr<ToxGroupCall, ToxCallDeleter>;
     /**
      * @brief Maps group IDs to ToxGroupCalls.
      * @note Need to use STL container here, because Qt containers need a copy constructor.

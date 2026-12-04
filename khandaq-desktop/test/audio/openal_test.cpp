@@ -32,9 +32,11 @@
 #include <AL/alext.h>
 
 #include <atomic>
+#include <chrono>
 #include <deque>
 #include <functional>
 #include <memory>
+#include <thread>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -549,6 +551,7 @@ private slots:
     void aSinkThatGoesAfterItsDeviceIsForgotten();
     void aSoundEndsWithItsDevice();
     void theOutputClosesWithTheLastSinkOfIt();
+    void aMicrophoneGoesAfterTheFrameItIsGiven();
 };
 
 void TestOpenAL::initTestCase()
@@ -1070,4 +1073,42 @@ void TestOpenAL::theOutputClosesWithTheLastSinkOfIt()
 }
 
 QTEST_GUILESS_MAIN(TestOpenAL)
+void TestOpenAL::aMicrophoneGoesAfterTheFrameItIsGiven()
+{
+    // KHANDAQ (calls, 04.12.2026): the audio thread gives a frame to each microphone with the
+    // backend's lock held (doAudio), and a microphone leaves the backend under that lock
+    // (destroySource): one that goes on another thread while its frame is being given, as a call's
+    // at a hang-up, goes only once the frame was taken, and no frame comes to it after. A call's
+    // Microphone (ToxCallAudio) lets its source go before itself, so the audio thread never posts a
+    // frame to a call that went.
+    FakeAudioSettings settings;
+    LoopbackAudio audio(settings);
+    std::unique_ptr<IAudioSource> source = audio.makeSource();
+    QVERIFY(source);
+    source->setEveryFrame(true);
+    std::atomic<bool> giving{false};
+    std::atomic<bool> given{false};
+    std::atomic<int> frames{0};
+    QObject::connect(
+        source.get(), &IAudioSource::frameAvailable, source.get(),
+        [&giving, &given, &frames](const int16_t*, size_t, uint8_t, uint32_t) {
+            ++frames;
+            giving = true;
+            std::this_thread::sleep_for(std::chrono::milliseconds(300));
+            given = true;
+        },
+        Qt::DirectConnection);
+    audio.hear(std::vector<int16_t>(static_cast<size_t>(frame), 3000));
+    std::thread audioThread([&audio]() { audio.step(); });
+    const bool started = QTest::qWaitFor([&giving]() { return giving.load(); }, 5000);
+    if (started) {
+        source.reset();
+    }
+    const bool taken = given;
+    audioThread.join();
+    QVERIFY(started);
+    QVERIFY2(taken, "the microphone went while its frame was being given");
+    QCOMPARE(frames.load(), 1);
+}
+
 #include "openal_test.moc"

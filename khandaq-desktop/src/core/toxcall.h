@@ -29,6 +29,7 @@
 #include <QMetaObject>
 #include <QtGlobal>
 
+#include <atomic>
 #include <cstdint>
 #include <memory>
 
@@ -112,6 +113,25 @@ protected:
     // KHANDAQ (calls audio, 30.11.2026): the microphone of the call, made by the friend or group call.
     std::unique_ptr<ToxCallAudio::Microphone> microphone;
     const quint64 serial;
+    // KHANDAQ (calls, 04.12.2026): the call left CoreAV's calls (ToxCallDeleter); what its microphone
+    // posted before it went is sent nowhere.
+    std::atomic<bool> gone{false};
+
+    friend struct ToxCallDeleter;
+};
+
+/**
+ * KHANDAQ (calls, 04.12.2026): lets a call go on the thread it lives on, CoreAV's, which delivers
+ * the frames its microphone posts to it (ToxCallAudio::relay). CoreAV takes a call out of its calls
+ * on the thread that hangs up, or on Core's when the other side does; deleted there, a call could go
+ * while CoreAV's thread delivered a frame to it, and that thread crashed (SIGSEGV in QObject::event
+ * right after a hang-up). The call is marked gone at once and deleted by the event
+ * loop of its thread, after what was posted to it before; on a thread without a running loop,
+ * where nothing is delivered, at once.
+ */
+struct ToxCallDeleter
+{
+    void operator()(ToxCall* call) const;
 };
 
 class ToxFriendCall : public ToxCall

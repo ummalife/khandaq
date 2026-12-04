@@ -27,6 +27,9 @@
 #include "src/core/toxcallaudio.h"
 
 #include <QCoreApplication>
+#include <QMutex>
+#include <QMutexLocker>
+#include <QSet>
 #include <QThread>
 #include <QtTest/QtTest>
 
@@ -213,6 +216,78 @@ public:
     int alive = 0;
 };
 
+/**
+ * KHANDAQ (calls, 04.12.2026): audio that speaks on a thread of its own, as OpenAL does: each frame
+ * is given to each microphone under its lock, and a microphone leaves it under the same lock
+ * (OpenAL::doAudio, OpenAL::destroySource), so one that goes waits for the frame it is given.
+ */
+class SpeakingAudio : public FakeAudio
+{
+public:
+    SpeakingAudio()
+        : speaker([this]() { speak(); })
+    {
+    }
+    ~SpeakingAudio() override
+    {
+        ended = true;
+        speaker.join();
+    }
+    std::unique_ptr<IAudioSource> makeSource() override
+    {
+        std::unique_ptr<Voice> voice(new Voice(*this));
+        QMutexLocker locker(&lock);
+        voices.insert(voice.get());
+        return std::unique_ptr<IAudioSource>(voice.release());
+    }
+    int openVoices()
+    {
+        QMutexLocker locker(&lock);
+        return voices.size();
+    }
+
+    /** The frames given so far, to every microphone. */
+    std::atomic<int> given{0};
+
+private:
+    class Voice : public BufferMicrophone
+    {
+    public:
+        explicit Voice(SpeakingAudio& audio_)
+            : audio(audio_)
+        {
+        }
+        ~Voice() override
+        {
+            QMutexLocker locker(&audio.lock);
+            audio.voices.remove(this);
+        }
+
+    private:
+        SpeakingAudio& audio;
+    };
+
+    void speak()
+    {
+        const std::vector<int16_t> pcm(frameSamples, 1000);
+        while (!ended) {
+            {
+                QMutexLocker locker(&lock);
+                for (Voice* const voice : voices) {
+                    emit voice->frameAvailable(pcm.data(), frameSamples, 1, 48000);
+                    ++given;
+                }
+            }
+            std::this_thread::sleep_for(std::chrono::microseconds(500));
+        }
+    }
+
+    QMutex lock;
+    QSet<Voice*> voices;
+    std::atomic<bool> ended{false};
+    std::thread speaker;
+};
+
 /** A call: frames are posted to it, its thread is the test's. */
 class Call : public QObject
 {
@@ -279,6 +354,7 @@ private slots:
     void aNewMicrophoneSendsAsTheFirst();
     void noMicrophoneLeavesTheCallSilent();
     void theMicrophoneGoesToTheThreadOfItsCall();
+    void framesGoNowhereOnceTheCallWent();
 };
 
 void TestToxCallAudio::initTestCase()
@@ -458,6 +534,45 @@ void TestToxCallAudio::theMicrophoneGoesToTheThreadOfItsCall()
     for (QThread* const thread : threads) {
         QCOMPARE(thread, &coreavThread);
     }
+}
+
+void TestToxCallAudio::framesGoNowhereOnceTheCallWent()
+{
+    // KHANDAQ (calls, 04.12.2026): a call goes on its own thread (ToxCallDeleter) while the audio
+    // thread gives frames to its microphone, as at a hang-up. The microphone lets its source go
+    // before itself, and the source leaves the audio under the lock the frames are given under: the
+    // audio thread finishes the frame it posts to the call and posts none after, so it never posts
+    // to a call that went. What was posted and not taken yet goes with the call, on its thread.
+    SpeakingAudio audio;
+    QThread callThread;
+    callThread.start();
+    std::atomic<int> sent{0};
+    std::atomic<bool> went{false};
+    std::atomic<int> sentAfter{0};
+    auto* const microphone = new ToxCallAudio::Microphone(
+        audio,
+        [&sent, &went, &sentAfter](const int16_t*, size_t, uint8_t, uint32_t) {
+            ++sent;
+            if (went) {
+                ++sentAfter;
+            }
+        },
+        nullptr);
+    microphone->moveToThread(&callThread);
+    // On the call's thread, as the microphone goes, its source already gone.
+    QObject::connect(microphone, &QObject::destroyed, [&went]() { went = true; });
+    QVERIFY(QTest::qWaitFor([&sent]() { return sent >= 100; }, 10000));
+    const int givenBefore = audio.given;
+    microphone->deleteLater();
+    QVERIFY(QTest::qWaitFor([&went]() { return went.load(); }, 5000));
+    QCOMPARE(audio.openVoices(), 0);
+    const int givenAtTheEnd = audio.given;
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    callThread.quit();
+    callThread.wait();
+    QCOMPARE(audio.given.load(), givenAtTheEnd);
+    QCOMPARE(sentAfter.load(), 0);
+    QVERIFY(givenAtTheEnd >= givenBefore);
 }
 
 QTEST_GUILESS_MAIN(TestToxCallAudio)

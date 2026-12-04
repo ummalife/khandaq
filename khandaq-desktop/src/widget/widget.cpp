@@ -127,7 +127,9 @@
 #include "src/persistence/settings.h"
 #include "src/platform/apprestart.h"
 #include "src/platform/interfacescale.h"
+#include "src/platform/capture.h"
 #include "src/platform/sleepwatch.h"
+#include "src/widget/captureguard.h"
 #include "src/platform/timer.h"
 #include "src/widget/air/airband.h"
 #include "src/widget/air/airchatpicker.h"
@@ -891,6 +893,11 @@ void Widget::init()
     // The watch lives as long as the window, shown, in the tray or behind the start window.
     const SleepWatch* const sleepWatch = new SleepWatch(*this);
     connect(sleepWatch, &SleepWatch::woke, core, &Core::systemWoke, Qt::QueuedConnection);
+
+    // KHANDAQ (task 18, D11): Block screenshots on every window of the app while this profile is open.
+    if (Capture::canExclude()) {
+        new CaptureGuard(settings, this);
+    }
 
 #ifdef Q_OS_MAC
     nexus.updateWindows();

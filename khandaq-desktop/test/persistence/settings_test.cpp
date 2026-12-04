@@ -85,6 +85,7 @@ private slots:
     void beforeAProfileOpensTheSystemDecides();
     void whatANewerVersionWroteIsKept();
     void theInterfaceSizeStaysWithTheComputer();
+    void blockScreenshotsIsOffAndKeptWithEachProfile();
 
 private:
     QString iniPath() const;
@@ -549,6 +550,26 @@ void TestSettings::theInterfaceSizeStaysWithTheComputer()
     QCOMPARE(settings.getInterfaceScale(), 150);
     QVERIFY(openProfile(settings, QStringLiteral("second"), true));
     QCOMPARE(settings.getInterfaceScale(), 150);
+}
+
+
+/** KHANDAQ (task 18, D11; docs/DESIGN-spaces.md F17): Block screenshots is off until turned on, and each profile
+ * keeps its own. */
+void TestSettings::blockScreenshotsIsOffAndKeptWithEachProfile()
+{
+    Settings settings(messages);
+    QVERIFY(openProfile(settings, QStringLiteral("screens"), true));
+    QVERIFY(!settings.getBlockScreenshots());
+    QSignalSpy changed(&settings, &Settings::blockScreenshotsChanged);
+    settings.setBlockScreenshots(true);
+    settings.setBlockScreenshots(true);
+    QCOMPARE(changed.count(), 1);
+    QVERIFY(saveProfile(settings, QStringLiteral("screens")));
+
+    QVERIFY(openProfile(settings, QStringLiteral("other"), true));
+    QVERIFY(!settings.getBlockScreenshots());
+    QVERIFY(openProfile(settings, QStringLiteral("screens"), false));
+    QVERIFY(settings.getBlockScreenshots());
 }
 
 int main(int argc, char* argv[])

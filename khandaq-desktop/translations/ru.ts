@@ -3907,6 +3907,16 @@
         <translation>Если выключить, новые сообщения не будут храниться на этом устройстве. Сообщения, которые ждут отправки, сохранятся в любом случае.</translation>
     </message>
     <message>
+        <source>Block screenshots</source>
+        <comment>Settings, Privacy: switch; the words of the phones</comment>
+        <translation>Запрет снимков экрана</translation>
+    </message>
+    <message>
+        <source>Khandaq&apos;s windows stay out of the screenshots and screen recordings most apps make on this computer.</source>
+        <comment>Settings, Privacy: under Block screenshots</comment>
+        <translation>Окна Khandaq не попадают на снимки и записи экрана, которые делает большинство программ на этом компьютере.</translation>
+    </message>
+    <message>
         <source>Erase the history kept so far?</source>
         <comment>Settings, Privacy: question once Keep chat history is turned off</comment>
         <translation>Стереть уже сохранённую историю?</translation>

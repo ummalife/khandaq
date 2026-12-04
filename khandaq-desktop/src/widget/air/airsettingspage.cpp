@@ -32,6 +32,7 @@
 #include "src/persistence/profilefile.h"
 #include "src/persistence/settings.h"
 #include "src/persistence/smileypack.h"
+#include "src/platform/capture.h"
 #include "src/platform/interfacescale.h"
 #if !DESKTOP_NOTIFICATIONS
 #include "src/platform/traynotify.h"
@@ -1623,6 +1624,17 @@ void AirSettingsPage::buildPrivacy()
                 askHistoryErase();
             }
         });
+    // KHANDAQ (task 18, D11): Block screenshots, where the system lets an app ask for it (not on
+    // Linux). Saved at once, as read receipts are.
+    if (Capture::canExclude()) {
+        switchRow(
+            first, words(Text::SettingsBlockScreenshots), words(Text::SettingsBlockScreenshotsDetail),
+            [this] { return settings.getBlockScreenshots(); },
+            [this](bool on) {
+                settings.setBlockScreenshots(on);
+                settings.savePersonal();
+            });
+    }
 
     QVBoxLayout* const blocked = group(page, nullptr, QStringLiteral("blocked"));
     blocked->addWidget(new AirBlockedKeys(airLocal, page.content));

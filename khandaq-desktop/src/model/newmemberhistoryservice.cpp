@@ -741,10 +741,18 @@ void NewMemberHistoryService::onSessionRowTaken(int group, quint32 session, qint
     if (!attempt.session || attempt.request.session != session) {
         return;
     }
+    stored(attempt, time, bytes);
+    restartStall(attempt);
+}
+
+void NewMemberHistoryService::stored(Attempt& attempt, qint64 time, qint64 bytes)
+{
+    if (!attempt.session) {
+        return;
+    }
     ++attempt.session->got;
     attempt.session->bytes += bytes;
     attempt.session->newest = std::max(attempt.session->newest, time);
-    restartStall(attempt);
 }
 
 bool NewMemberHistoryService::sessionFits(const Attempt& attempt, qint64 bytes) const
@@ -771,8 +779,11 @@ void NewMemberHistoryService::onPreview(Attempt& attempt, int group, const NMH::
     }
     // Marked first, so that the row it makes is known as a preview when it shows (rule 31).
     store.markNewMemberHistoryPreview(attempt.chatId, preview.msgId);
-    if (!net.deliverHistoryFile(group, ToxPk(preview.author), preview.filename, preview.jpeg,
-                                QDateTime::fromSecsSinceEpoch(preview.ts), preview.msgId, true)) {
+    if (net.deliverHistoryFile(group, ToxPk(preview.author), preview.filename, preview.jpeg,
+                               QDateTime::fromSecsSinceEpoch(preview.ts), preview.msgId, true)) {
+        // KHANDAQ (05.12.2026): a row stored from the serve, as its texts and files (rule 19).
+        stored(attempt, preview.ts, preview.jpeg.size());
+    } else {
         store.unmarkNewMemberHistoryPreview(attempt.chatId, preview.msgId);
     }
     saved();
@@ -806,8 +817,11 @@ void NewMemberHistoryService::onPart(Attempt& attempt, int group, const NMH::Par
         const NMH::Voice head = attempt.voice.head;
         const QByteArray whole = attempt.voice.bytes;
         attempt.voice = NMH::VoiceAssembly();
-        net.deliverHistoryFile(group, ToxPk(head.author), head.filename, whole,
-                               QDateTime::fromSecsSinceEpoch(head.ts), head.msgId, false);
+        if (net.deliverHistoryFile(group, ToxPk(head.author), head.filename, whole,
+                                   QDateTime::fromSecsSinceEpoch(head.ts), head.msgId, false)) {
+            // KHANDAQ (05.12.2026): a row stored from the serve, as its texts and files (rule 19).
+            stored(attempt, head.ts, whole.size());
+        }
         return;
     }
     case NMH::partDropped:

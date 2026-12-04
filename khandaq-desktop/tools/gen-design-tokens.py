@@ -270,6 +270,33 @@ def header_text(tokens, icons, faces):
         lines.append(f"    {{{number(size)}, {number(height)}, {weight}, FontFamily::{family}}}, // {name}")
     lines += ["};", ""]
 
+    scale = tokens["type-scale"]
+    presets = scale["presets"]
+    lines += [
+        "// The person's text settings (task 16, stage 4): presets and ranges of the sizes, the clamp of message text,",
+        "// the line spacing and Heavier (tokens.json \"type-scale\"; the rules are Air::TypeScale).",
+        "namespace TypeScale {",
+        "constexpr double presets[] = {" + ", ".join(number(presets[n]) for n in ("xs", "s", "m", "l", "xl"))
+        + "}; // xs, s, m, l, xl",
+    ]
+    for kind in ("message", "interface"):
+        for bound in ("min", "max", "step"):
+            lines.append(f"constexpr double {kind}{bound.capitalize()} = {number(scale[kind][bound])};")
+    lines += [
+        f"constexpr double messageMaxPx = {number(scale['message-max-px'])};",
+        f"constexpr double interfaceMaxFactor = {number(scale['interface-max-factor'])};",
+        f"constexpr double accessibilityLayoutFrom = {number(scale['accessibility-layout-from'])};",
+    ]
+    for name in ("compact", "normal", "relaxed"):
+        lines.append(f"constexpr double line{name.capitalize()} = {number(scale['line-spacing'][name])};")
+    lines.append("struct Heavier")
+    lines += ["{", "    int from;", "    int to;", "};", "constexpr Heavier heavier[] = {"]
+    for source, target in scale["heavier"].items():
+        if int(source) not in QT_WEIGHTS or target not in QT_WEIGHTS:
+            raise TokenError(f"type-scale heavier {source} -> {target} has no Qt weight")
+        lines.append(f"    {{{QT_WEIGHTS[int(source)]}, {QT_WEIGHTS[target]}}},")
+    lines += ["};", "} // namespace TypeScale", ""]
+
     lines += [
         f'constexpr const char textFamily[] = "{family_name(tokens, "text")}";',
         f'constexpr const char arabicFamily[] = "{family_name(tokens, "arabic")}";',

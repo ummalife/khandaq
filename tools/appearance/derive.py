@@ -216,6 +216,74 @@ def tone_index(key):
     return value % TONES
 
 
+# ---- type: the font settings of stage 4 -------------------------------------------------------------
+
+
+class TypeScale:
+    """The person's text settings (tokens.json "type-scale", DESIGN.md "Font settings"). A size is a factor: a preset
+    by its name, or a number from the fine slider, kept in its range and taken to the nearest of the presets and the
+    steps of the slider; at an equal distance a preset wins, otherwise the larger. XS and S (87.5 and 93.75 %) are
+    not on the 5 % steps, so a number near them becomes them."""
+
+    def __init__(self, spec):
+        self.spec = spec
+        self.presets = spec["presets"]
+
+    def _choices(self, kind):
+        span = self.spec[kind]
+        low, high, step = span["min"], span["max"], span["step"]
+        steps = [round(low + i * step, 4) for i in range(int(round((high - low) / step)) + 1)]
+        presets = [v for v in self.presets.values() if low <= v <= high]
+        return low, high, presets, steps
+
+    def size(self, setting, kind="message"):
+        """The factor of a setting of the message (or interface) size: a preset name, or a number."""
+        if isinstance(setting, str):
+            return self.presets[setting]
+        low, high, presets, steps = self._choices(kind)
+        value = min(max(float(setting), low), high)
+        best = None
+        for candidate in sorted(set(presets + steps)):
+            gap = round(abs(candidate - value), 9)
+            rank = (gap, 0 if candidate in presets else 1, -candidate)
+            if best is None or rank < best[0]:
+                best = (rank, candidate)
+        return best[1]
+
+    def message_px(self, base_px, factor, system_scale):
+        """The size of message text: its role at M times the size times the system's text scale, never above the
+        clamp ("message-max-px")."""
+        return round(min(base_px * factor * system_scale, self.spec["message-max-px"]), 4)
+
+    def accessibility_layout(self, factor, system_scale):
+        """Whether the accessibility layout of a conversation (#102) takes over."""
+        return factor * system_scale >= self.spec["accessibility-layout-from"] - 1e-9
+
+    def role_px(self, default_px, factor, system_scale):
+        """A role of the interface: its default times the size times the system scale, at most interface-max-factor of
+        its default."""
+        return round(min(default_px * factor * system_scale, default_px * self.spec["interface-max-factor"]), 4)
+
+    def line_px(self, default_line, default_px, px, spacing):
+        """The line of a role drawn at px: its default line grown with its size, and with the line spacing in the
+        proportion of the chosen ratio to Normal (other roles in proportion). A minimum: a taller face grows it."""
+        ratios = self.spec["line-spacing"]
+        return round(default_line * (px / default_px) * (ratios[spacing] / ratios["normal"]), 4)
+
+    def heavier(self, weight):
+        """The weight of a role with Heavier on; a weight not in the table stays."""
+        return self.spec["heavier"].get(str(weight), weight)
+
+    def from_android_step(self, sp):
+        """The message size of one of Android's seven old sizes (global_font_size, in sp)."""
+        target = self.spec["android-steps"][str(sp)]
+        return self.size(target)
+
+    def from_pixel_size(self, px, base_px):
+        """The message size nearest to a font of px pixels chosen in the desktop's dialog (base_px at M)."""
+        return self.size(px / base_px)
+
+
 # ---- the model --------------------------------------------------------------------------------------
 
 

@@ -5092,6 +5092,43 @@ final class GroupAlbumSendAgainTests: XCTestCase, GroupScreenTesting {
                        "Send again took the wrong items")
     }
 
+    /// The viewer on an item of ours that failed has Send again, and it sends that item alone, under its id.
+    func testTheViewerOnAnItemOfOursThatFailedSendsItAgain() throws {
+        let rows = try menuAndCells([(.ready, OCTMessageFilePausedBy.none), (.canceled, OCTMessageFilePausedBy.none)],
+                                    withFiles: true)
+        let screen = try XCTUnwrap(self.screen)
+        let tile = try XCTUnwrap(rows.cell.gridView.tiles.map { $0.model }.first { $0.messageId == rows.items[1].uniqueIdentifier })
+        let open = try XCTUnwrap(tile.openHandle, "the cell opens no viewer")
+
+        open()
+        // The viewer comes up with an animation: it is shown whole before anything is asked of it.
+        var presented: UIViewController?
+        for _ in 0..<100 where !(presented is MediaGalleryViewController && presented?.isBeingPresented == false) {
+            settle(for: 0.1)
+            presented = screen.navigationController?.presentedViewController ?? screen.presentedViewController
+        }
+        let gallery = try XCTUnwrap(presented as? MediaGalleryViewController, "the viewer did not open")
+        // Taken down whole, and the screen shown again, while the managers of the test are here: the screen reads them as
+        // it appears. Taken down only at the very end, its transition finished in the next test, after the managers had
+        // gone (iOS batch 6, 04.12.2026).
+        defer {
+            let gone = expectation(description: "the viewer is gone and the screen is shown again")
+            gallery.dismiss(animated: false) {
+                gone.fulfill()
+            }
+            wait(for: [gone], timeout: 10)
+            XCTAssertNil(screen.navigationController?.presentedViewController ?? screen.presentedViewController,
+                         "the viewer stays over the screen")
+        }
+        let button = try XCTUnwrap(viewerSendAgainButton(in: gallery.view))
+        XCTAssertFalse(button.isHidden, "no Send again in the viewer on an item of ours that failed")
+
+        button.sendActions(for: .touchUpInside)
+
+        XCTAssertEqual(rows.groups.sentAgainMessages.map { $0.uniqueIdentifier }, [rows.items[1].uniqueIdentifier],
+                       "the viewer sent again the wrong items")
+    }
+
     func testAnAlbumOfOursThePersonCalledOffHasNoSendAgain() throws {
         let rows = try menuAndCells([(.ready, OCTMessageFilePausedBy.none), (.canceled, .userCancel),
                                      (.canceled, .userCancel)])
@@ -5123,10 +5160,11 @@ final class GroupAlbumSendAgainTests: XCTestCase, GroupScreenTesting {
     }
 
     /// An album of ours in a group, its items of `states`: whether each cell sends its item again, and the menu.
-    private func menuAndCells(_ states: [(OCTMessageFileType, OCTMessageFilePausedBy)]) throws
+    private func menuAndCells(_ states: [(OCTMessageFileType, OCTMessageFilePausedBy)], withFiles: Bool = false) throws
         -> (items: [OCTMessageAbstract], cellSendsAgain: [Bool], titles: [String], sendAgain: ChatContextMenuAction?,
             groups: OCTSubmanagerGroupsMock, cell: ChatAlbumCell) {
         let (chat, realmManager) = try group()
+        let directory = try XCTUnwrap(directories.last)
         let plan = try XCTUnwrap(MediaAlbum.plan(count: states.count, videos: 0, hasCaption: false))
         var items: [OCTMessageAbstract] = []
         for (index, id) in plan.itemIds.enumerated() {
@@ -5135,6 +5173,9 @@ final class GroupAlbumSendAgainTests: XCTestCase, GroupScreenTesting {
             file.groupMsgIdHashHex = id
             file.fileType = states[index].0
             file.pausedBy = states[index].1
+            if withFiles {
+                file.internalFilePath = try albumPhotoPath(in: directory)
+            }
             let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
             message.chatUniqueIdentifier = chat.uniqueIdentifier
             message.dateInterval = lastRead - 20 + TimeInterval(index)
@@ -5172,6 +5213,7 @@ final class PersonAlbumSendAgainTests: XCTestCase {
     private var directories: [URL] = []
     private var kept: [AnyObject] = []
     private var screens: [UIViewController] = []
+    private var screenDelegate: SendAgainScreenDelegate?
 
     override func tearDown() {
         // The screens go first, then what they hold weakly: the field's manager ends its typing as it goes, through the
@@ -5213,8 +5255,42 @@ final class PersonAlbumSendAgainTests: XCTestCase {
         XCTAssertEqual(files.retried.count, 2, "an item was sent again twice")
     }
 
+    /// The viewer on an item of ours that failed has Send again: it sends that item alone, as its cell does, and nothing
+    /// once the item went on its way meanwhile.
+    func testTheViewerOnAnItemOfOursThatFailedSendsItAgain() throws {
+        let none = OCTMessageFilePausedBy.none
+        let (screen, files, items) = try conversation([(.ready, none), (.canceled, none)], withFiles: true)
+        let table = try XCTUnwrap(find(UITableView.self, in: screen.view))
+        let row = try XCTUnwrap((0..<table.numberOfRows(inSection: 0)).first {
+            screen.tableView(table, cellForRowAt: IndexPath(row: $0, section: 0)) is ChatAlbumCell
+        }, "the chat has no album")
+        let cell = try XCTUnwrap(screen.tableView(table, cellForRowAt: IndexPath(row: row, section: 0)) as? ChatAlbumCell)
+        let tile = try XCTUnwrap(cell.gridView.tiles.map { $0.model }.first { $0.messageId == items[1].uniqueIdentifier })
+        let open = try XCTUnwrap(tile.openHandle, "the cell opens no viewer")
+
+        open()
+
+        let delegate = try XCTUnwrap(screenDelegate)
+        let source = try XCTUnwrap(delegate.shown as? FilePreviewControllerDataSource, "the viewer did not open")
+        let start = try XCTUnwrap(source.galleryStartIndex(forMessageIndex: delegate.shownIndex), "the item is not in the viewer")
+        let shown = source.galleryItems(myName: "")
+        XCTAssertEqual(shown.filter { $0.sendAgain != nil }.count, 1, "Send again on an item that went")
+        let sendAgain = try XCTUnwrap(shown[start].sendAgain, "no Send again in the viewer on an item of ours that failed")
+
+        sendAgain()
+        XCTAssertEqual(files.retried, [items[1].uniqueIdentifier], "the viewer sent again the wrong items")
+
+        // Sent again meanwhile, from its cell: the viewer's button sends nothing more.
+        let realm = try XCTUnwrap(items[1].realm)
+        realm.beginWriteTransaction()
+        items[1].messageFile?.fileType = .loading
+        try realm.commitWriteTransaction()
+        sendAgain()
+        XCTAssertEqual(files.retried.count, 1, "the viewer sent again an item on its way")
+    }
+
     /// A chat with Amina that holds an album of ours, its items of `states`; the files manager keeps what is sent again.
-    private func conversation(_ states: [(OCTMessageFileType, OCTMessageFilePausedBy)]) throws
+    private func conversation(_ states: [(OCTMessageFileType, OCTMessageFilePausedBy)], withFiles: Bool = false) throws
         -> (ChatPrivateController, RetryRecordingFiles, [OCTMessageAbstract]) {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("person-album-again-\(UUID().uuidString)", isDirectory: true)
@@ -5238,6 +5314,9 @@ final class PersonAlbumSendAgainTests: XCTestCase {
             file.fileIdHex = id
             file.fileType = states[index].0
             file.pausedBy = states[index].1
+            if withFiles {
+                file.internalFilePath = try albumPhotoPath(in: directory)
+            }
             let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
             message.chatUniqueIdentifier = chat.uniqueIdentifier
             message.dateInterval = start + TimeInterval(index)
@@ -5253,6 +5332,7 @@ final class PersonAlbumSendAgainTests: XCTestCase {
         let files = RetryRecordingFiles()
         let user = OCTSubmanagerUserMock()
         let delegate = SendAgainScreenDelegate()
+        screenDelegate = delegate
         let screen = ChatPrivateController(theme: ThemeAppearance.resolvedTheme(),
                                            chat: chat,
                                            submanagerChats: chats,
@@ -5282,14 +5362,20 @@ private final class RetryRecordingFiles: OCTSubmanagerFilesMock {
     }
 }
 
-/// The chat's coordinator, asked for nothing here.
+/// The chat's coordinator: it keeps the files the chat asked it to show, and is asked for nothing else.
 private final class SendAgainScreenDelegate: ChatPrivateControllerDelegate {
+    private(set) var shown: QuickLookPreviewControllerDataSource?
+    private(set) var shownIndex = -1
+
     func chatPrivateControllerWillAppear(_ controller: ChatPrivateController) {}
     func chatPrivateControllerWillDisappear(_ controller: ChatPrivateController) {}
     func chatPrivateControllerCallToChat(_ controller: ChatPrivateController, enableVideo: Bool) {}
     func chatPrivateControllerShowQuickLookController(_ controller: ChatPrivateController,
                                                       dataSource: QuickLookPreviewControllerDataSource,
-                                                      selectedIndex: Int) {}
+                                                      selectedIndex: Int) {
+        shown = dataSource
+        shownIndex = selectedIndex
+    }
     func chatPrivateControllerShowFriendProfile(_ controller: ChatPrivateController, forFriend friend: OCTFriend) {}
     func chatPrivateControllerShowAttachments(_ controller: ChatPrivateController, forChat chat: OCTChat) {}
     func chatPrivateControllerRemoveContact(_ controller: ChatPrivateController, friend: OCTFriend) {}
@@ -5577,4 +5663,23 @@ private struct PinLog {
     let table: UITableView
     let words: (Int) -> String?
     let menu: (Int, ChatMovableDateCell) -> [ChatContextMenuAction]
+}
+
+/// A small photo in `directory`, as the file of an item of an album: the viewer shows only what is on the disk.
+private func albumPhotoPath(in directory: URL) throws -> String {
+    let image = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).image { context in
+        UIColor.gray.setFill()
+        context.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+    }
+    let url = directory.appendingPathComponent("photo-\(UUID().uuidString).png")
+    try XCTUnwrap(UIImagePNGRepresentation(image)).write(to: url)
+    return url.path
+}
+
+/// The viewer's Send again.
+private func viewerSendAgainButton(in view: UIView) -> UIButton? {
+    if let button = view as? UIButton, button.accessibilityIdentifier == "media.gallery.sendAgain" {
+        return button
+    }
+    return view.subviews.lazy.compactMap { viewerSendAgainButton(in: $0) }.first
 }

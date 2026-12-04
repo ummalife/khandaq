@@ -398,7 +398,9 @@ class MediaScreensSnapshotTest: SnapshotBaseTest {
         for button in buttons {
             let title = button.title(for: .normal) ?? ""
             XCTAssertTrue(title.isEmpty, "a control still types its mark: \(title)", file: file, line: line)
-            XCTAssertNotNil(button.image(for: .normal), "a control without its icon", file: file, line: line)
+            // KHANDAQ (task 14): a control of words and an icon (Send again) carries its icon in its configuration.
+            XCTAssertNotNil(button.image(for: .normal) ?? button.configuration?.image, "a control without its icon",
+                            file: file, line: line)
             if button.isAccessibilityElement {
                 XCTAssertFalse((button.accessibilityLabel ?? "").isEmpty, "a control VoiceOver reaches has no name",
                                file: file, line: line)

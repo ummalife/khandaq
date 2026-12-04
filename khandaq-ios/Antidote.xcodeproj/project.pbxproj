@@ -382,6 +382,7 @@
 		KQI112TT0000000000000001 /* TranslationTouchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI112TT0000000000000002 /* TranslationTouchTests.swift */; };
 		KQW1QUOTES00000000000001 /* ReplyQuoteShownTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQW1QUOTES00000000000002 /* ReplyQuoteShownTests.swift */; };
 		KQI114SC0000000000000001 /* SearchCloseRowsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI114SC0000000000000002 /* SearchCloseRowsTests.swift */; };
+		KQI111SF0000000000000001 /* SelectFoldedRowsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI111SF0000000000000002 /* SelectFoldedRowsTests.swift */; };
 		KQW1QUOTEL00000000000001 /* ReplyQuoteLabelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQW1QUOTEL00000000000002 /* ReplyQuoteLabelTests.swift */; };
 		KQW1PINST000000000000001 /* ChatPinsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQW1PINST000000000000002 /* ChatPinsTests.swift */; };
 		B2BAIR061111000000000001 /* AirConversationModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BAIR051111000000000001 /* AirConversationModelTests.swift */; };
@@ -1077,6 +1078,7 @@
 		KQI112TT0000000000000002 /* TranslationTouchTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TranslationTouchTests.swift; sourceTree = "<group>"; };
 		KQW1QUOTES00000000000002 /* ReplyQuoteShownTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReplyQuoteShownTests.swift; sourceTree = "<group>"; };
 		KQI114SC0000000000000002 /* SearchCloseRowsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SearchCloseRowsTests.swift; sourceTree = "<group>"; };
+		KQI111SF0000000000000002 /* SelectFoldedRowsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SelectFoldedRowsTests.swift; sourceTree = "<group>"; };
 		KQW1QUOTEL00000000000002 /* ReplyQuoteLabelTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReplyQuoteLabelTests.swift; sourceTree = "<group>"; };
 		KQW1PINST000000000000002 /* ChatPinsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatPinsTests.swift; sourceTree = "<group>"; };
 		B2BAIR051111000000000001 /* AirConversationModelTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirConversationModelTests.swift; sourceTree = "<group>"; };
@@ -1376,6 +1378,7 @@
 				KQI112TT0000000000000002 /* TranslationTouchTests.swift */,
 				KQW1QUOTES00000000000002 /* ReplyQuoteShownTests.swift */,
 				KQI114SC0000000000000002 /* SearchCloseRowsTests.swift */,
+				KQI111SF0000000000000002 /* SelectFoldedRowsTests.swift */,
 				KQW1QUOTEL00000000000002 /* ReplyQuoteLabelTests.swift */,
 				KQW1PINST000000000000002 /* ChatPinsTests.swift */,
 				B2BAIR051111000000000001 /* AirConversationModelTests.swift */,
@@ -3001,6 +3004,7 @@
 				KQI112TT0000000000000001 /* TranslationTouchTests.swift in Sources */,
 				KQW1QUOTES00000000000001 /* ReplyQuoteShownTests.swift in Sources */,
 				KQI114SC0000000000000001 /* SearchCloseRowsTests.swift in Sources */,
+				KQI111SF0000000000000001 /* SelectFoldedRowsTests.swift in Sources */,
 				KQW1QUOTEL00000000000001 /* ReplyQuoteLabelTests.swift in Sources */,
 				KQW1PINST000000000000001 /* ChatPinsTests.swift in Sources */,
 				B2BAIR061111000000000001 /* AirConversationModelTests.swift in Sources */,

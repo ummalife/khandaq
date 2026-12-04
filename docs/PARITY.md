@@ -40,7 +40,7 @@ and `?`.
 | MSG-06 | Copy text, photo, link | part | yes | yes | yes | yes | Android: Copy Link is there, Copy Photo (iOS) is not. The desktop copies the link under the pointer, the one a press opens, or the first of a message pressed elsewhere; its bubble draws no Markdown, so a link in a label is its own. |
 | MSG-07 | Reactions | yes | yes | yes | yes | yes | |
 | MSG-08 | Pin messages, several in a chat, on this device (DESIGN.md: Pinned messages) | yes | yes | yes | yes | yes | |
-| MSG-09 | Select several messages | yes | yes | yes | yes | yes | |
+| MSG-09 | Select several messages | yes | yes | yes | yes | yes | iOS since inbox #111: a caption folded into its photo, and an item an album draws, takes no mark of its own (half a circle stood under the photo); in a group the bar of the messages picked stands in the place of the field, as with a person, not over the newest rows. Android picks in an action mode of the top bar and shades a row picked, with no mark per row; the desktop picks with the pointer. |
 | MSG-10 | Report a message of a group | yes | yes | yes | yes | yes | |
 | MSG-11 | Read and delivered, with the time | yes | yes | yes | yes | yes | |
 | MSG-12 | Drafts, the tray of messages in transit | yes | yes | yes | yes | yes | |
@@ -247,6 +247,10 @@ release. Nothing is listed as tested without a run.
   words shown and hidden, both layouts, the wiring of both chats, the four languages); not seen on a screen yet.
   By hand first: a query that finds nothing in a chat with a person and in a group, then one that finds a message,
   a message that comes in under the search, the search closed; with TalkBack.
+- MSG-09 on iOS (#111): no mark on the row of a folded caption, the mark on its photo, and no row of the log behind
+  the bar of the messages picked, in a group and with a person, in unit tests on a simulator; not seen on a phone yet.
+  By hand first: Select in a group with a photo and its caption among the newest messages, the bar of the picked over
+  the newest rows, a caption folded into an album.
 - MSG-13 on iOS (#114): Nothing found at once for a query that the unloaded history does not match either, the
   history left unloaded, a match only that history holds still found by up, and an empty field that says nothing,
   in unit tests on a simulator; not seen on a phone yet. By hand first: in a long chat with a person and in a group,

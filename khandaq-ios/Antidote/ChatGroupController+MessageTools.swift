@@ -26,9 +26,10 @@ extension ChatGroupController {
         ]
         view.addSubview(editMessagesToolbar)
 
+        // KHANDAQ (inbox #111): in the place of the field, as in a chat with a person. Over the field it covered the
+        // newest rows of the log, and the marks of those it held picked; the log reaches down to the field either way.
         editMessagesToolbar.snp.makeConstraints {
-            $0.leading.trailing.equalTo(view)
-            editMessagesToolbarBottomConstraint = $0.bottom.equalTo(chatInputView.snp.top).constraint
+            $0.edges.equalTo(chatInputView)
         }
 
         // KHANDAQ (redesign stage 3, E13): search waits behind its button in the header

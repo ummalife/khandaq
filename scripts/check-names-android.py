@@ -77,11 +77,6 @@ ALLOWED = {
     "ProfileContentFragment.java": {
         "String name = tox_self_get_name()": "your profile name, loaded into its own editor (§3)",
     },
-    "GroupMessageListActivity.java": {
-        "append(peer.peer_name)": "group_list_peer.peer_name is the member's display name, already cleaned;"
-                                  " here only part of the list's fingerprint",
-        "group_id, peer.peer_name)": "group_list_peer.peer_name is the member's display name, already cleaned",
-    },
     "GroupMessagelistAdapter.java": {
         "Objects.equals(a.tox_group_peername, b.tox_group_peername)": "compared, not shown",
     },

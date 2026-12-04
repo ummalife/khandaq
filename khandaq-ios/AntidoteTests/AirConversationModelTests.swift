@@ -4622,7 +4622,7 @@ final class ChatRowGoneTests: XCTestCase, GroupScreenTesting {
         settle(for: 0.3)
         let chatId: String = try XCTUnwrap(chat.uniqueIdentifier)
         defer {
-            ChatPinStore.clearPin(forChat: chatId)
+            ChatPinStore.clearPins(forChat: chatId)
         }
         let table = try log(of: screen)
         let cell = try shownCell(at: 3, of: table)
@@ -4635,7 +4635,7 @@ final class ChatRowGoneTests: XCTestCase, GroupScreenTesting {
         XCTAssertEqual(screen.messageEntry(atDisplayIndex: 3).message.messageText?.text, "Text 26", "the rows did not move")
 
         screen.chatMovableDateCellPinPressed(cell)
-        XCTAssertEqual(ChatPinStore.pinnedMessageId(forChat: chatId), touchedId, "Pin took another message")
+        XCTAssertEqual(ChatPinStore.pins(forChat: chatId), [touchedId], "Pin took another message")
         screen.chatMovableDateCellEditPressed(cell)
         XCTAssertEqual(try inputText(of: screen), "Text 27", "Edit took another message")
         screen.chatMovableDateCellReplyPressed(cell)
@@ -4681,13 +4681,13 @@ final class ChatRowGoneTests: XCTestCase, GroupScreenTesting {
         settle(for: 0.3)
         let chatId: String = try XCTUnwrap(chat.uniqueIdentifier)
         defer {
-            ChatPinStore.clearPin(forChat: chatId)
+            ChatPinStore.clearPins(forChat: chatId)
         }
         let table = try log(of: screen)
         let cell = try shownCell(at: 3, of: table)
         let touched = screen.messageEntry(atDisplayIndex: 3).message
         XCTAssertEqual(touched.messageText?.text, "Text 27")
-        ChatPinStore.setPinned(messageId: try XCTUnwrap(touched.uniqueIdentifier), forChat: chatId)
+        ChatPinStore.save([try XCTUnwrap(touched.uniqueIdentifier)], forChat: chatId)
 
         try delete([gone], of: realmManager)
         let menu = screen.contextActions(for: cell, indexPath: IndexPath(row: 3, section: 0))
@@ -5266,4 +5266,288 @@ private final class SendAgainScreenDelegate: ChatPrivateControllerDelegate {
     func chatPrivateControllerShowFriendProfile(_ controller: ChatPrivateController, forFriend friend: OCTFriend) {}
     func chatPrivateControllerShowAttachments(_ controller: ChatPrivateController, forChat chat: OCTChat) {}
     func chatPrivateControllerRemoveContact(_ controller: ChatPrivateController, friend: OCTFriend) {}
+}
+
+/**
+ KHANDAQ (inbox #110, 04.12.2026; design/DESIGN.md, Pinned messages): a chat keeps several pinned messages, as Telegram
+ does, a group and a chat with a person alike. The plate over the log shows the latest, "N of M"; a tap brings its
+ message up and moves on to the pin before it; the cross unpins the message the plate shows, Unpin in a menu only the
+ pin of that message; a message deleted takes its pin with it, and the plate goes with the last pin.
+ */
+final class PinnedPlateTests: XCTestCase, GroupScreenTesting {
+    fileprivate let lastRead: TimeInterval = 1_800_000_000
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+    private var personScreen: ChatPrivateController?
+    private var chatIds: [String] = []
+    private var savedLanguage: Any?
+    private var savedAppleLanguages: Any?
+
+    override func setUp() {
+        super.setUp()
+        savedLanguage = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
+        savedAppleLanguages = UserDefaults.standard.object(forKey: "AppleLanguages")
+        AppLanguage.set("en")
+    }
+
+    override func tearDown() {
+        UIView.setAnimationsEnabled(true)
+        // A person's chat leaves its window and goes before the submanagers it holds weakly (ChatRowGoneTests).
+        window?.rootViewController = nil
+        personScreen = nil
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        closeGroupScreen()
+        chatIds.forEach { ChatPinStore.clearPins(forChat: $0) }
+        chatIds = []
+        UserDefaults.standard.set(savedLanguage, forKey: AppLanguage.storageKey)
+        UserDefaults.standard.set(savedAppleLanguages, forKey: "AppleLanguages")
+        AppLanguage.applyAtLaunch()
+        super.tearDown()
+    }
+
+    func testTheGroupsPlateGoesThroughItsPins() throws {
+        let (chat, realmManager) = try group()
+        let texts = try threeTexts(in: chat, realmManager)
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        screen.viewDidAppear(false)
+        let log = PinLog(table: try XCTUnwrap(screen.tableView),
+                         words: { MessageReplyHelper.plainBody(for: screen.messageEntry(atDisplayIndex: $0).message) },
+                         menu: { row, cell in
+                             screen.groupContextActions(for: cell, message: screen.messageEntry(atDisplayIndex: row).message,
+                                                        indexPath: IndexPath(row: row, section: 0))
+                         })
+        try goThroughThePins(of: chat, texts: texts, realmManager, in: screen.view, log: log)
+    }
+
+    func testThePlateOfAChatWithAPersonGoesThroughItsPins() throws {
+        let (chat, realmManager) = try personChat()
+        let texts = try threeTexts(in: chat, realmManager)
+        let screen = try openPersonChat(chat, realmManager)
+        settle(for: 0.6)
+        screen.viewDidAppear(false)
+        let log = PinLog(table: try table(of: screen),
+                         words: { MessageReplyHelper.plainBody(for: screen.messageEntry(atDisplayIndex: $0).message) },
+                         menu: { row, cell in screen.contextActions(for: cell, indexPath: IndexPath(row: row, section: 0)) })
+        try goThroughThePins(of: chat, texts: texts, realmManager, in: screen.view, log: log)
+    }
+
+    /// The plate opens on the latest pin, and a tap brings up the message it shows, loading the log down to it, before it
+    /// moves on.
+    func testATapBringsUpTheMessageThePlateShowsAndMovesOn() throws {
+        let (chat, realmManager) = try group()
+        var lines: [OCTMessageAbstract] = []
+        try inOneWrite(realmManager) {
+            for index in 0..<60 {
+                lines.append(try store("Line \(index)", at: lastRead - 3_600 + Double(index) * 60, in: chat, realmManager,
+                                       peer: 7, messageId: OCTToxMessageId(100 + index)))
+            }
+        }
+        chatIds.append(chat.uniqueIdentifier)
+        ChatPinStore.save([try XCTUnwrap(lines[0].uniqueIdentifier), try XCTUnwrap(lines[30].uniqueIdentifier)],
+                          forChat: chat.uniqueIdentifier)
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        screen.viewDidAppear(false)
+        // As UnreadBandTests: the log settles at its end and hears from its list before the taps.
+        settle(for: 1.0)
+        let plate = try XCTUnwrap(screen.pinnedStrip)
+        let table = try XCTUnwrap(screen.tableView)
+        XCTAssertEqual(words(of: plate), ["Pinned Message 2 of 2", "Line 30"])
+        XCTAssertLessThan(table.numberOfRows(inSection: 0), 60, "the log loaded all of its history at once")
+
+        // Without animations the log stands at the message as soon as the main loop comes to the jump, as in
+        // GroupReplyTargetTests; an animated scroll did not always come to its end in a run of the whole suite.
+        UIView.setAnimationsEnabled(false)
+        plate.sendActions(for: .touchUpInside)
+        XCTAssertEqual(words(of: plate), ["Pinned Message 1 of 2", "Line 0"])
+        XCTAssertTrue(becomesShown("Line 30", in: table, screen: screen), "the tap did not bring up the message the plate showed")
+
+        plate.sendActions(for: .touchUpInside)
+        XCTAssertEqual(words(of: plate), ["Pinned Message 2 of 2", "Line 30"])
+        XCTAssertTrue(becomesShown("Line 0", in: table, screen: screen), "the tap did not bring up the earliest pin")
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 60, "the log did not load down to the earliest pin")
+    }
+
+    // MARK: - The steps both kinds of chat go through
+
+    private func goThroughThePins(of chat: OCTChat, texts: [String: OCTMessageAbstract], _ realmManager: OCTRealmManager,
+                                  in view: UIView, log: PinLog) throws {
+        // objcTox gives the ID as String!, which a string interpolation would write as "Optional(...)".
+        let chatId: String = chat.uniqueIdentifier
+        let oldSlot = "khandaq_pinned_msg_\(chatId)"
+        chatIds.append(chatId)
+        let plate = try XCTUnwrap(descendants(of: view).compactMap { $0 as? AirPinnedStripView }.first, "the chat has no plate")
+        let pin = String(localized: "chat_pin_action")
+        let unpin = String(localized: "air_pin_remove")
+        func pick(_ title: String, on words: String) throws {
+            let action = try XCTUnwrap(try actions(on: words, in: log).first { $0.title == title },
+                                       "the menu of \(words) has no \(title)")
+            action.handler()
+        }
+        XCTAssertTrue(plate.isHidden)
+
+        try pick(pin, on: "Salam")
+        XCTAssertFalse(plate.isHidden)
+        XCTAssertEqual(words(of: plate), ["Pinned Message", "Salam"])
+        try pick(pin, on: "See you at six")
+        XCTAssertEqual(words(of: plate), ["Pinned Message 2 of 2", "See you at six"])
+        try pick(pin, on: "On my way")
+        XCTAssertEqual(words(of: plate), ["Pinned Message 3 of 3", "On my way"])
+        XCTAssertEqual(spoken(plate), "Pinned Message 3 of 3: On my way")
+        for words in ["Salam", "See you at six", "On my way"] {
+            let titles = try actions(on: words, in: log).map { $0.title }
+            XCTAssertTrue(titles.contains(unpin) && !titles.contains(pin), "the menu of \(words) offers no Unpin")
+        }
+
+        plate.sendActions(for: .touchUpInside)
+        XCTAssertEqual(words(of: plate), ["Pinned Message 2 of 3", "See you at six"])
+        plate.sendActions(for: .touchUpInside)
+        XCTAssertEqual(words(of: plate), ["Pinned Message 1 of 3", "Salam"])
+        plate.sendActions(for: .touchUpInside)
+        XCTAssertEqual(words(of: plate), ["Pinned Message 3 of 3", "On my way"], "after the earliest comes the latest")
+        plate.sendActions(for: .touchUpInside)
+        XCTAssertEqual(words(of: plate), ["Pinned Message 2 of 3", "See you at six"])
+
+        try pick(unpin, on: "On my way")
+        XCTAssertEqual(words(of: plate), ["Pinned Message 2 of 2", "See you at six"], "Unpin of another moved the plate")
+        XCTAssertTrue(try actions(on: "On my way", in: log).contains { $0.title == pin })
+
+        plate.closeButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(words(of: plate), ["Pinned Message", "Salam"])
+
+        try pick(pin, on: "On my way")
+        XCTAssertEqual(words(of: plate), ["Pinned Message 2 of 2", "On my way"])
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        realm.delete(try XCTUnwrap(texts["On my way"]))
+        try realm.commitWriteTransaction()
+        settle(for: 0.5)
+        let salam = try XCTUnwrap(texts["Salam"]?.uniqueIdentifier)
+        XCTAssertEqual(words(of: plate), ["Pinned Message", "Salam"], "the deleted message kept its pin")
+        XCTAssertEqual(ChatPinStore.pins(forChat: chatId), [salam])
+        XCTAssertEqual(UserDefaults.standard.string(forKey: oldSlot), salam)
+
+        plate.closeButton.sendActions(for: .touchUpInside)
+        XCTAssertTrue(plate.isHidden)
+        XCTAssertNil(UserDefaults.standard.object(forKey: oldSlot))
+        XCTAssertEqual(ChatPinStore.pins(forChat: chatId), [])
+    }
+
+    /// Three texts of the chat, the earliest first, by their words.
+    private func threeTexts(in chat: OCTChat, _ realmManager: OCTRealmManager) throws -> [String: OCTMessageAbstract] {
+        var texts: [String: OCTMessageAbstract] = [:]
+        try inOneWrite(realmManager) {
+            for (index, words) in ["Salam", "See you at six", "On my way"].enumerated() {
+                texts[words] = try store(words, at: lastRead - 30 + Double(index) * 10, in: chat, realmManager, peer: 7,
+                                         messageId: OCTToxMessageId(41 + index))
+            }
+        }
+        return texts
+    }
+
+    /// The menu of the row with `words`, opened on the cell the log shows.
+    private func actions(on words: String, in log: PinLog) throws -> [ChatContextMenuAction] {
+        let table = log.table
+        for row in 0..<table.numberOfRows(inSection: 0) where log.words(row) == words {
+            let indexPath = IndexPath(row: row, section: 0)
+            let shown = table.cellForRow(at: indexPath) ?? table.dataSource?.tableView(table, cellForRowAt: indexPath)
+            let cell = try XCTUnwrap(shown as? ChatMovableDateCell, "row \(row) is no message")
+            return log.menu(row, cell)
+        }
+        XCTFail("the log shows no \(words)")
+        return []
+    }
+
+    /// What the plate says, as drawn: its title and the start of the message.
+    private func words(of plate: AirPinnedStripView) -> [String] {
+        return descendants(of: plate).compactMap { ($0 as? UILabel)?.text }
+    }
+
+    /// What VoiceOver says of the plate.
+    private func spoken(_ plate: AirPinnedStripView) -> String? {
+        return (plate.accessibilityElements?.first as? UIAccessibilityElement)?.accessibilityLabel
+    }
+
+    /// Whether the row with `words` comes on screen within 3 seconds: the scroll to it is animated, and in a run of the
+    /// whole suite the main loop first works off what the tests before it left (settle(for:)).
+    private func becomesShown(_ words: String, in table: UITableView, screen: ChatGroupController) -> Bool {
+        let isShown = {
+            (table.indexPathsForVisibleRows ?? []).contains { indexPath in
+                MessageReplyHelper.plainBody(for: screen.messageEntry(atDisplayIndex: indexPath.row).message) == words
+            }
+        }
+        let start = Date()
+        while !isShown(), Date().timeIntervalSince(start) < 3.0 {
+            settle(for: 0.05)
+        }
+        return isShown()
+    }
+
+    private func descendants(of view: UIView) -> [UIView] {
+        return view.subviews.flatMap { [$0] + descendants(of: $0) }
+    }
+
+    /// A chat with Amina in a profile of the test's own, made from the app's classes, as group() makes a group.
+    private func personChat() throws -> (OCTChat, OCTRealmManager) {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pinned-plate-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let realmManagerClass = try appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                                encryptionKey: nil))
+        kept.append(realmManager)
+        let friend = try appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.nickname = "Amina"
+        friend.publicKey = String(repeating: "1A5A", count: 16)
+        friend.capabilities2 = ""
+        realmManager.add(friend)
+        return (try XCTUnwrap(realmManager.getOrCreateChat(with: friend)), realmManager)
+    }
+
+    /// The chat on a screen in a navigation stack, in a window of its own, as open(_:_:groups:) shows a group.
+    private func openPersonChat(_ chat: OCTChat, _ realmManager: OCTRealmManager) throws -> ChatPrivateController {
+        let realm: RLMRealm = realmManager.realm
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let files = OCTSubmanagerFilesMock()
+        let user = OCTSubmanagerUserMock()
+        let delegate = QuietConversationDelegate()
+        kept += [chats, objects, files, user, delegate]
+        let screen = ChatPrivateController(theme: ThemeAppearance.resolvedTheme(),
+                                           chat: chat,
+                                           submanagerChats: chats,
+                                           submanagerObjects: objects,
+                                           submanagerFiles: files,
+                                           submanagerUser: user,
+                                           delegate: delegate)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                  "the app has no scene")
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        window.rootViewController = UINavigationController(rootViewController: screen)
+        window.isHidden = false
+        window.layoutIfNeeded()
+        self.window = window
+        personScreen = screen
+        return screen
+    }
+
+    /// The log of a person's chat, which the screen keeps to itself.
+    private func table(of screen: UIViewController) throws -> UITableView {
+        func tables(in view: UIView) -> [UITableView] {
+            return [view as? UITableView].compactMap { $0 } + view.subviews.flatMap(tables)
+        }
+        return try XCTUnwrap(tables(in: screen.view).first, "the chat has no log")
+    }
+}
+
+/// The log of a chat as the tests of its pins use it: the words of a row and the menu of its cell.
+private struct PinLog {
+    let table: UITableView
+    let words: (Int) -> String?
+    let menu: (Int, ChatMovableDateCell) -> [ChatContextMenuAction]
 }

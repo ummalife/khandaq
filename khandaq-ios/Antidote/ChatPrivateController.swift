@@ -134,6 +134,8 @@ class ChatPrivateController: PortraitChatController {
     fileprivate var networkBand: AirNetworkBandView!
     fileprivate var presenceBand: AirPresenceBandView?
     fileprivate var pinnedStrip: AirPinnedStripView!
+    /// KHANDAQ (inbox #110): the pins of this chat and the one the strip shows, the latest when the chat opens.
+    fileprivate var pins = ChatPins()
     fileprivate var bottomStack: UIStackView!
     fileprivate var failedList: AirFailedListView!
     fileprivate var trayView: AirTrayView!
@@ -1876,34 +1878,46 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
     // KHANDAQ (#G5): pin the message for this chat and show the tap-to-jump banner atop the chat.
     func chatMovableDateCellPinPressed(_ cell: ChatMovableDateCell) {
         // KHANDAQ (TF 143033): the message the row was drawn with, found again by its id; nothing once it is gone.
-        guard let message = drawnEntry(of: cell)?.message, let messageId = message.uniqueIdentifier else {
+        guard let message = drawnEntry(of: cell)?.message else {
             return
         }
-        ChatPinStore.setPinned(messageId: messageId, forChat: chat.uniqueIdentifier)
+        pinMessage(id: message.uniqueIdentifier)
+    }
+
+    /// KHANDAQ (inbox #110, 04.12.2026): Pin adds the message to the pins of the chat, after the others, and the strip
+    /// shows it.
+    fileprivate func pinMessage(id: String?) {
+        guard let id = id else {
+            return
+        }
+        changePins { $0.pin(id) }
+    }
+
+    /// KHANDAQ (inbox #110): Unpin in the menu of a message takes only its pin away.
+    fileprivate func unpinMessage(id: String?) {
+        guard let id = id else {
+            return
+        }
+        changePins { $0.unpin(id) }
+    }
+
+    private func changePins(_ change: (inout ChatPins) -> Void) {
+        pins.change(inChat: chat.uniqueIdentifier, change)
         refreshPinnedBanner()
     }
 
-    /// Show/refresh (or hide) the pinned-message banner based on the stored pin for this chat.
+    /// Show/refresh (or hide) the pinned-message banner based on the stored pins for this chat. KHANDAQ (inbox #110,
+    /// 04.12.2026): it shows one of several pins, "N of M"; a pin whose message is gone, deleted here or by its author,
+    /// goes with it.
     func refreshPinnedBanner() {
-        let pinnedId = ChatPinStore.pinnedMessageId(forChat: chat.uniqueIdentifier)
-        var preview: String?
-        if let pinnedId = pinnedId {
-            for i in 0..<messages.count where messages[i].uniqueIdentifier == pinnedId {
-                preview = ChatPrivateController.pinnedPreview(for: messages[i])
-                break
-            }
-        }
-
-        guard let text = preview else {
-            // No pin, or the pinned message was deleted: hide the strip and drop a stale pin.
-            if pinnedId != nil { ChatPinStore.clearPin(forChat: chat.uniqueIdentifier) }
+        guard let message = pins.refresh(inChat: chat.uniqueIdentifier, messages: messages), let title = pins.title else {
             setPinnedStripVisible(false)
             return
         }
 
         // KHANDAQ (redesign stage 2): the pinned message lies as a quiet strip under the header, in the
         // stack above the log, so the log no longer needs room kept free under a floating card.
-        pinnedStrip.configure(text: text)
+        pinnedStrip.configure(title: title, text: ChatPrivateController.pinnedPreview(for: message))
         setPinnedStripVisible(true)
     }
 
@@ -1936,16 +1950,18 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
         return String(localized: "chat_pinned_banner_title")
     }
 
+    /// KHANDAQ (inbox #110): a tap brings up the message the strip shows, and the strip moves on to the pin before it.
     @objc private func pinnedBannerTapped() {
-        guard let id = ChatPinStore.pinnedMessageId(forChat: chat.uniqueIdentifier) else {
+        guard let id = pins.moveOn() else {
             return
         }
+        refreshPinnedBanner()
         jumpToPinnedMessage(id: id)
     }
 
+    /// KHANDAQ (inbox #110): the cross unpins the message the strip shows; the strip shows the pin before it.
     @objc private func pinnedBannerClosePressed() {
-        ChatPinStore.clearPin(forChat: chat.uniqueIdentifier)
-        refreshPinnedBanner()
+        changePins { $0.unpinShown() }
     }
 
     /// Scroll to the pinned message (mirrors the global-search jump: expand the paging window first).
@@ -1969,10 +1985,13 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
         let rows = tableView.numberOfRows(inSection: 0)
         for row in 0..<rows where messageEntry(atDisplayIndex: row).message.uniqueIdentifier == id {
             let indexPath = IndexPath(row: row, section: 0)
+            // KHANDAQ (inbox #110): as the jump to a quoted message (ChatReplyController.bringUp), without animation
+            // under Reduce Motion.
+            let animated = !UIAccessibilityIsReduceMotionEnabled() && UIView.areAnimationsEnabled
             DispatchQueue.main.async {
-                tableView.scrollToRow(at: indexPath, at: .middle, animated: true)
+                tableView.scrollToRow(at: indexPath, at: .middle, animated: animated)
                 // KHANDAQ (owner, 01.12.2026, bubbles): the pinned message lights up, as the message of a tapped quote does.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + (animated ? 0.35 : 0)) {
                     if let cell = tableView.cellForRow(at: indexPath) {
                         AirBubbleLight.glow(on: cell)
                     }
@@ -2256,7 +2275,7 @@ extension ChatPrivateController {
         }
         let message = entry.message
         let shownId = message.uniqueIdentifier
-        let isPinned = ChatPinStore.isPinned(messageId: message.uniqueIdentifier, inChat: chat.uniqueIdentifier)
+        let isPinned = ChatPinStore.isPinned(messageId: shownId, inChat: chat.uniqueIdentifier)
         let copied = copiedContent(of: message, storageIndex: entry.storageIndex)
         var facts = ChatMessageMenuFacts()
         facts.canReply = cell.isMenuActionSupportedByCell(#selector(ChatMovableDateCell.replyAction))
@@ -2287,10 +2306,11 @@ extension ChatPrivateController {
                 case .edit:
                     self.chatMovableDateCellEditPressed(cell)
                 case .pin:
-                    self.chatMovableDateCellPinPressed(cell)
+                    self.pinMessage(id: shownId)
                 case .unpin:
-                    // KHANDAQ (0.2.65, tester feedback): the pinned message offers to unpin it, as the cross on the strip does.
-                    self.pinnedBannerClosePressed()
+                    // KHANDAQ (0.2.65, tester feedback): the pinned message offers to unpin it. KHANDAQ (inbox #110): only
+                    // its own pin goes; the cross on the strip unpins the message the strip shows.
+                    self.unpinMessage(id: shownId)
                 case .copyText, .copyPhoto:
                     self.chatMovableDateCellCopyPressed(cell)
                 case .copyLink:
@@ -2667,6 +2687,10 @@ private extension ChatPrivateController {
                     let albumsChanged = self.refreshAlbumLog()
                     // KHANDAQ (inbox #10, 27.11): a removal among them may be quoted by a reply on screen.
                     self.deletedReplyTargets.reset()
+                    // KHANDAQ (inbox #110): a message deleted, here or by its author, takes its pin with it.
+                    if !deletions.isEmpty {
+                        self.refreshPinnedBanner()
+                    }
                     // KHANDAQ (0.2.57): what came in while the person looks at the conversation is seen.
                     self.reportSeenAfterThisChange()
                     // KHANDAQ (redesign stage 2): the rows of the log change with the messages; the
@@ -5131,29 +5155,197 @@ extension ChatPrivateController: ChatSearchStepperHost {
     }
 }
 
-/// KHANDAQ (#G5): per-chat pinned-message storage. Local (UserDefaults) for now — a single pinned
-/// message id per chat; no Realm migration, no wire sync yet (that's a follow-up).
+/// KHANDAQ (inbox #110, 04.12.2026; design/DESIGN.md, Pinned messages): the pins of one chat, in the order they were
+/// made (the first is the earliest), and the one the plate over the log shows. Pure: ChatPinStore keeps the list, the
+/// screen keeps the shown pin while the chat is open.
+struct ChatPins {
+    /// A chat keeps up to 100 pins: the 101st takes the place of the pin made earliest.
+    static let limit = 100
+
+    private(set) var ids: [String]
+    /// The pin the plate shows; nil only when the chat has none.
+    private(set) var shownId: String?
+
+    /// The pins of a chat as it opens: the plate shows the latest.
+    init(ids: [String] = []) {
+        self.ids = ChatPins.normalized(ids)
+        shownId = self.ids.last
+    }
+
+    var isEmpty: Bool {
+        return ids.isEmpty
+    }
+
+    /// Where the shown pin stands: N of M, 1 the earliest and M the latest.
+    var shownPosition: (number: Int, count: Int)? {
+        guard let shownId = shownId, let index = ids.firstIndex(of: shownId) else {
+            return nil
+        }
+        return (index + 1, ids.count)
+    }
+
+    /// The title of the plate: "Pinned Message" with one pin, "Pinned Message N of M" with several, the numbers in the
+    /// digits of the app's language (UX-1, CNT-10); nil without a pin.
+    var title: String? {
+        guard let position = shownPosition else {
+            return nil
+        }
+        if position.count == 1 {
+            return String(localized: "chat_pinned_banner_title")
+        }
+        return String(localized: "chat_pinned_banner_title_format", position.number, position.count)
+    }
+
+    /// Pin: the message joins the pins after the others and the plate shows it. A message that is pinned already
+    /// changes nothing (its menu offers Unpin, not Pin).
+    mutating func pin(_ id: String) {
+        guard !ids.contains(id) else {
+            return
+        }
+        ids.append(id)
+        if ids.count > ChatPins.limit {
+            ids.removeFirst(ids.count - ChatPins.limit)
+        }
+        shownId = id
+    }
+
+    /// Unpin in the menu of a message: only its pin goes; the plate keeps the pin it showed, or shows the latest when
+    /// that one went.
+    mutating func unpin(_ id: String) {
+        keep { $0 != id }
+    }
+
+    /// The cross of the plate: the pin it shows goes, and the plate shows the one before it (the latest, when it was the
+    /// earliest); it goes with the last pin.
+    mutating func unpinShown() {
+        guard let shownId = shownId, let index = ids.firstIndex(of: shownId) else {
+            return
+        }
+        ids.remove(at: index)
+        self.shownId = ids.isEmpty ? nil : ids[index > 0 ? index - 1 : ids.count - 1]
+    }
+
+    /// A tap on the plate: returns the pin it showed, whose message the log brings up, and moves on to the pin before it;
+    /// after the earliest it shows the latest again.
+    mutating func moveOn() -> String? {
+        guard let shownId = shownId, let index = ids.firstIndex(of: shownId) else {
+            return nil
+        }
+        self.shownId = ids[index > 0 ? index - 1 : ids.count - 1]
+        return shownId
+    }
+
+    /// Keeps the pins `isKept` says, as when their messages were deleted, here or by their author: the plate keeps the
+    /// pin it showed, or shows the latest when that one went.
+    mutating func keep(where isKept: (String) -> Bool) {
+        ids = ids.filter(isKept)
+        followIds()
+    }
+
+    /// The list as the store holds it now: the plate keeps the pin it showed while the list has it, and shows the latest
+    /// otherwise (and when the chat has just opened).
+    mutating func reload(_ stored: [String]) {
+        ids = ChatPins.normalized(stored)
+        followIds()
+    }
+
+    private mutating func followIds() {
+        if let shownId = shownId, ids.contains(shownId) {
+            return
+        }
+        shownId = ids.last
+    }
+
+    /// Each message once, where it was pinned first, and only the latest `limit`.
+    private static func normalized(_ ids: [String]) -> [String] {
+        var seen = Set<String>()
+        let once = ids.filter { seen.insert($0).inserted }
+        return once.count > limit ? Array(once.suffix(limit)) : once
+    }
+}
+
+/// KHANDAQ (#G5; inbox #110, 04.12.2026): the pins of each chat, on this device only (UserDefaults): nobody else learns
+/// of a pin. The list of a chat is kept in the order the pins were made. Every version before #110 kept one pin per chat
+/// under `khandaq_pinned_msg_<chat id>`, and an earlier version reads it after a downgrade, so the latest pin is kept
+/// there as well, and the key goes when no pin is left; a pin found there that the list does not hold (made by an
+/// earlier version) joins the list as the latest.
 enum ChatPinStore {
-    private static func key(_ chatId: String) -> String { "khandaq_pinned_msg_\(chatId)" }
+    private static func listKey(_ chatId: String) -> String { "khandaq_pinned_msgs_\(chatId)" }
+    private static func latestKey(_ chatId: String) -> String { "khandaq_pinned_msg_\(chatId)" }
 
-    static func pinnedMessageId(forChat chatId: String) -> String? {
-        UserDefaults.standard.string(forKey: key(chatId))
+    /// The pins of the chat, the earliest first.
+    static func pins(forChat chatId: String, in defaults: UserDefaults = .standard) -> [String] {
+        var ids = defaults.stringArray(forKey: listKey(chatId)) ?? []
+        if let latest = defaults.string(forKey: latestKey(chatId)), !ids.contains(latest) {
+            ids.append(latest)
+        }
+        return ChatPins(ids: ids).ids
     }
 
-    static func setPinned(messageId: String, forChat chatId: String) {
-        UserDefaults.standard.set(messageId, forKey: key(chatId))
+    /// Keeps `ids` as the pins of the chat, and the latest of them where an earlier version looks for its one pin.
+    static func save(_ ids: [String], forChat chatId: String, in defaults: UserDefaults = .standard) {
+        let ids = ChatPins(ids: ids).ids
+        guard let latest = ids.last else {
+            defaults.removeObject(forKey: listKey(chatId))
+            defaults.removeObject(forKey: latestKey(chatId))
+            return
+        }
+        defaults.set(ids, forKey: listKey(chatId))
+        defaults.set(latest, forKey: latestKey(chatId))
     }
 
-    /// Whether this message is the one pinned in its chat: its menu then offers "Unpin" instead of "Pin".
-    static func isPinned(messageId: String?, inChat chatId: String) -> Bool {
+    /// Whether this message is pinned in its chat: its menu then offers "Unpin" instead of "Pin".
+    static func isPinned(messageId: String?, inChat chatId: String, in defaults: UserDefaults = .standard) -> Bool {
         guard let messageId = messageId else {
             return false
         }
-        return pinnedMessageId(forChat: chatId) == messageId
+        return pins(forChat: chatId, in: defaults).contains(messageId)
     }
 
-    static func clearPin(forChat chatId: String) {
-        UserDefaults.standard.removeObject(forKey: key(chatId))
+    /// Every pin of the chat goes, as when the chat itself went.
+    static func clearPins(forChat chatId: String, in defaults: UserDefaults = .standard) {
+        save([], forChat: chatId, in: defaults)
+    }
+
+    /// The messages of `ids` that `messages` holds, by their ID: one query, however long the log is.
+    static func messages(withIds ids: [String], in messages: Results<OCTMessageAbstract>) -> [String: OCTMessageAbstract] {
+        guard !ids.isEmpty else {
+            return [:]
+        }
+        var found: [String: OCTMessageAbstract] = [:]
+        for message in messages.objects(with: NSPredicate(format: "uniqueIdentifier IN %@", ids)).allObjects() {
+            if let id = message.uniqueIdentifier {
+                found[id] = message
+            }
+        }
+        return found
+    }
+}
+
+extension ChatPins {
+    /// Reads the pins of `chatId` from the store again, applies `change` and keeps the result there.
+    mutating func change(inChat chatId: String, in defaults: UserDefaults = .standard, _ body: (inout ChatPins) -> Void) {
+        reload(ChatPinStore.pins(forChat: chatId, in: defaults))
+        body(&self)
+        ChatPinStore.save(ids, forChat: chatId, in: defaults)
+    }
+
+    /// Reads the pins of `chatId` from the store again, less those whose message `messages` no longer holds: a message
+    /// deleted here or by its author takes its pin with it, in the store as well. Returns the message the plate shows,
+    /// nil when there is none.
+    mutating func refresh(inChat chatId: String, messages: Results<OCTMessageAbstract>,
+                          in defaults: UserDefaults = .standard) -> OCTMessageAbstract? {
+        reload(ChatPinStore.pins(forChat: chatId, in: defaults))
+        guard !ids.isEmpty else {
+            return nil
+        }
+        let found = ChatPinStore.messages(withIds: ids, in: messages)
+        let stored = ids
+        keep { found[$0] != nil }
+        if ids != stored {
+            ChatPinStore.save(ids, forChat: chatId, in: defaults)
+        }
+        return shownId.flatMap { found[$0] }
     }
 }
 

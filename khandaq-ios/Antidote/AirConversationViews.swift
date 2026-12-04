@@ -559,7 +559,9 @@ final class AirPinnedStripView: UIControl {
         }
     }
 
-    func configure(text: String) {
+    /// KHANDAQ (inbox #110): `title` says which of the pins of the chat this is, "Pinned Message 2 of 3" (ChatPins.title).
+    func configure(title: String, text: String) {
+        titleLabel.text = title
         textLabel.text = text
     }
 
@@ -567,7 +569,7 @@ final class AirPinnedStripView: UIControl {
     override var accessibilityElements: [Any]? {
         get {
             let strip = UIAccessibilityElement(accessibilityContainer: self)
-            strip.accessibilityLabel = String(localized: "chat_pinned_banner_title") + ": " + (textLabel.text ?? "")
+            strip.accessibilityLabel = (titleLabel.text ?? "") + ": " + (textLabel.text ?? "")
             strip.accessibilityTraits = UIAccessibilityTraitButton
             strip.accessibilityHint = String(localized: "air_pin_jump_hint")
             strip.accessibilityFrameInContainerSpace = bounds

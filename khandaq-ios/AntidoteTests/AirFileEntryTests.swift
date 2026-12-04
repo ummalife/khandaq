@@ -404,6 +404,42 @@ class AirFileEntryTests: XCTestCase {
         let both = PickedMediaLoader.Loaded(items: [], stagingError: large, notTaken: ["IMG_1.MOV"])
         XCTAssertEqual(both.problem as? VideoSendError, large)
     }
+
+    // MARK: - Automatic download on a phone (KHANDAQ, inbox #106, task 14)
+
+    /// docs/LARGE-FILES.md section 2: the cases of a phone in the shared vectors (autoDownload), which a file of a member
+    /// of a group follows (AutomationCoordinator sets the rule for the group submanager).
+    func testAPhoneTakesByItselfWhatItsChoiceAllows() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()      // AntidoteTests
+            .deletingLastPathComponent()      // khandaq-ios
+            .deletingLastPathComponent()      // repository
+            .appendingPathComponent("tools/large-files/large_file_vectors.json")
+        let data = try XCTUnwrap(FileManager.default.contents(atPath: url.path), "\(url.path) is not readable")
+        let vectors = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let cases = try XCTUnwrap(vectors["autoDownload"] as? [[String: Any]])
+        var phone = 0
+        for c in cases where (c["device"] as? String) == "phone" {
+            phone += 1
+            let choice: UserDefaultsManager.AutodownloadImages
+            switch c["choice"] as? String {
+                case "never":
+                    choice = .Never
+                case "wifiOnly":
+                    choice = .UsingWiFi
+                default:
+                    choice = .Always
+            }
+            let size = try XCTUnwrap(c["size"] as? NSNumber).uint64Value
+            let takes = AirAutoDownload.phoneTakes(choice: choice,
+                                                   onWiFi: (c["onWifi"] as? Bool) ?? false,
+                                                   size: OCTToxFileSize(size),
+                                                   voiceNote: (c["voice"] as? Bool) ?? false,
+                                                   community: (c["community"] as? Bool) ?? false)
+            XCTAssertEqual(takes, (c["expect"] as? String) == "auto", "\(c)")
+        }
+        XCTAssertGreaterThanOrEqual(phone, 10)
+    }
 }
 
 // MARK: - Fixtures
@@ -2017,4 +2053,5 @@ private final class HeldTransfer: Operation {
         userInfo = ["kMessageIdentifierKey": messageId]
         super.init()
     }
+
 }

@@ -62,6 +62,16 @@ typedef void (^OCTNgcGroupFileTransferIncomingDroppedBlock)(uint32_t groupNumber
 
 @interface OCTNgcGroupFileTransfer : NSObject
 
+/// KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 2): whether a file of a member that comes in chunks is taken
+/// at its BEGIN (an assembly, its chunks kept), asked on the main thread, where the Realm and the settings are, with what
+/// the BEGIN says; nil takes every file, as before. One a file coming already is always taken.
+@property (atomic, copy, nullable) BOOL (^incomingTakesFileBlock)
+    (uint32_t groupNumber, NSString *_Nullable senderPublicKeyHex, NSString *fileName, uint64_t fileSize,
+     NSString *msgIdHex);
+/// KHANDAQ (inbox #106, task 14): the BEGIN of a file not taken (incomingTakesFileBlock): nothing of it is kept, and its
+/// row waits for a tap (fetchIncomingFileWithGroupNumber:...). On the main thread; the path is empty.
+@property (atomic, copy, nullable) OCTNgcGroupFileTransferIncomingBeginBlock incomingWaitsTapBlock;
+
 /// KHANDAQ (0.2.57): hears every incoming file dropped before it was complete, on the main queue like the
 /// other blocks. Set it before the first packet comes.
 @property (atomic, copy, nullable) OCTNgcGroupFileTransferIncomingDroppedBlock incomingDroppedBlock;
@@ -157,6 +167,25 @@ typedef void (^OCTNgcGroupFileTransferIncomingDroppedBlock)(uint32_t groupNumber
  * after it goes, and members that ask for its chunks get them again. Nothing comes when it was cancelled again.
  */
 - (void)resumeSendForMsgIdHex:(NSString *)msgIdHex resumed:(void (^)(void))resumed;
+
+/**
+ * KHANDAQ (inbox #106, task 14): Accept or Download again on a file of a member: its assembly is made from what its row
+ * knows, bound to its sender's key, and the group is asked for the whole file (a REQUEST of 44 bytes with a count of 0,
+ * which its sender answers with its BEGIN and every chunk to us alone, while it keeps the file); the incoming begin block
+ * comes as for a BEGIN. Call it on the main thread. A file of no size, or over the cap of v1, is not fetched.
+ */
+- (void)fetchIncomingFileWithGroupNumber:(uint32_t)groupNumber
+                       senderPublicKeyHex:(NSString *)senderPublicKeyHex
+                                 fileName:(NSString *)fileName
+                                 fileSize:(uint64_t)fileSize
+                                 msgIdHex:(NSString *)msgIdHex;
+
+/**
+ * KHANDAQ (inbox #106, task 14): Decline or Cancel on a file of a member: its assembly goes, with its hidden file and
+ * the chunks kept for it; nothing of it is asked for or kept after this, until a fetch. Nothing is sent to the group, and
+ * no dropped block comes: the row is the caller's.
+ */
+- (void)stopIncomingFileWithGroupNumber:(uint32_t)groupNumber msgIdHex:(NSString *)msgIdHex;
 
 /// KHANDAQ (0.2.57): the paths of the incoming files being written now, two per chunked file under way: where it
 /// goes once complete, and its hidden file (partialPathForGroupFilePath:msgIdHex:). From any thread.

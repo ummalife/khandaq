@@ -1894,8 +1894,18 @@ private extension ChatGroupController {
                 model.state = .done
             case .canceled:
                 model.state = .cancelled
+            case .waitingConfirmation where !message.isOutgoing():
+                // KHANDAQ (inbox #106, task 14): a file of a member the downloads rule leaves to a tap.
+                model.state = .waitingConfirmation
             default:
                 model.state = .loading
+        }
+
+        // KHANDAQ (inbox #106, task 14): a file of a member is accepted or declined while it waits for a tap, cancelled
+        // here while it comes, and asked for again once it stopped; nothing of it is said to the group. A file of
+        // Khandaq Community held here has its own entry (KhandaqCommunity.shapeEntry).
+        if !message.isOutgoing() && hold == .none {
+            ChatGroupController.offerMemberFileActions(model, message: message, groups: submanagerGroups)
         }
 
         if message.isOutgoing() && messageFile.fileType == .loading {
@@ -1978,6 +1988,43 @@ private extension ChatGroupController {
         // Accept: its name and size, nothing to see or play until the tap.
         KhandaqCommunity.shapeEntry(model, hold: hold) { [weak self] in
             self?.takeCommunityFile(message)
+        }
+    }
+
+    /// KHANDAQ (inbox #106, task 14): Accept and Decline on a file of a member that waits for a tap, Cancel on one that
+    /// comes, Download again on one that stopped, was declined or was cancelled.
+    static func offerMemberFileActions(_ model: ChatGenericFileCellModel,
+                                       message: OCTMessageAbstract,
+                                       groups: OCTSubmanagerGroups) {
+        guard let file = message.messageFile else {
+            return
+        }
+        let fetch: () -> Void = { [weak groups] in
+            do {
+                try groups?.fetchGroupFile(forMessage: message)
+            }
+            catch let error as NSError {
+                handleErrorWithType(.acceptIncomingFile, error: error)
+            }
+        }
+        let stop: () -> Void = { [weak groups] in
+            do {
+                try groups?.stopGroupFile(forMessage: message)
+            }
+            catch let error as NSError {
+                handleErrorWithType(.cancelFileTransfer, error: error)
+            }
+        }
+        switch file.fileType {
+            case .waitingConfirmation:
+                model.startLoadingHandle = fetch
+                model.cancelHandle = stop
+            case .loading:
+                model.cancelHandle = stop
+            case .canceled:
+                model.retryHandle = fetch
+            default:
+                break
         }
     }
 

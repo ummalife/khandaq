@@ -253,6 +253,7 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 @implementation OCTSubmanagerGroupsImpl
 @synthesize dataSource = _dataSource;
 @synthesize delegate = _delegate;
+@synthesize groupFileComesByItself = _groupFileComesByItself;
 
 // KHANDAQ (leak): the 90s groupsMaintenanceTimer dispatch source was created + resumed but never
 // cancelled — the class had no dealloc, so it leaked on teardown. The event handler captures weakSelf
@@ -7353,6 +7354,32 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                                         msgIdHex:msgIdHex
                                                         progress:progress];
         }];
+    // KHANDAQ (inbox #106, task 14): a file of a member follows the downloads rule of the app at its BEGIN, and one it
+    // does not take waits in its row for a tap.
+    self.fileTransfer.incomingTakesFileBlock = ^BOOL (uint32_t groupNumber, NSString *senderPublicKeyHex,
+                                                      NSString *fileName, uint64_t fileSize, NSString *msgIdHex) {
+        __strong typeof(weakSelf) self = weakSelf;
+
+        return self ? [self takesIncomingGroupFileWithGroupNumber:groupNumber
+                                               senderPublicKeyHex:senderPublicKeyHex
+                                                         fileName:fileName
+                                                         fileSize:fileSize
+                                                         msgIdHex:msgIdHex]
+                    : YES;
+    };
+    self.fileTransfer.incomingWaitsTapBlock = ^(uint32_t groupNumber, uint32_t peerId, NSString *senderPublicKeyHex,
+                                                NSString *fileName, NSString *filePath, uint64_t fileSize,
+                                                NSString *msgIdHex, NSTimeInterval offeredAt) {
+        __strong typeof(weakSelf) self = weakSelf;
+
+        [self handleIncomingGroupFileWaitsWithGroupNumber:groupNumber
+                                                   peerId:peerId
+                                       senderPublicKeyHex:senderPublicKeyHex
+                                                 fileName:fileName
+                                                 fileSize:fileSize
+                                                 msgIdHex:msgIdHex
+                                                offeredAt:offeredAt];
+    };
     self.fileTransfer.incomingDroppedBlock = ^(uint32_t groupNumber, NSString *senderPublicKeyHex, NSString *msgIdHex) {
         __strong typeof(weakSelf) self = weakSelf;
 
@@ -8870,6 +8897,162 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                       senderPublicKeyHex:senderPublicKeyHex
                                     chat:chat];
     [self takeWaitingGroupFileReplyForMessage:beginMessage];
+}
+
+/**
+ * KHANDAQ (inbox #106, task 14): whether the BEGIN of a file of a member opens its assembly: one fetched, or coming,
+ * does; one stopped here (OCTMessageFilePausedByUserCancel), one waiting for its tap and one here whole do not; any other
+ * as the app's rule says (groupFileComesByItself). Main thread, as the Realm.
+ */
+- (BOOL)takesIncomingGroupFileWithGroupNumber:(uint32_t)groupNumber
+                           senderPublicKeyHex:(NSString *)senderPublicKeyHex
+                                     fileName:(NSString *)fileName
+                                     fileSize:(uint64_t)fileSize
+                                     msgIdHex:(NSString *)msgIdHex
+{
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    OCTChat *chat = [realmManager chatWithGroupNumber:groupNumber];
+
+    if (! chat) {
+        return YES;
+    }
+
+    OCTMessageAbstract *row = [realmManager groupMessageWithGroupMsgIdHashHex:msgIdHex
+                                                                senderPubkey:senderPublicKeyHex
+                                                                        chat:chat];
+
+    if (row && ! [row isOutgoing] && row.messageFile) {
+        switch (row.messageFile.fileType) {
+            case OCTMessageFileTypeLoading:
+                return YES;
+            case OCTMessageFileTypeWaitingConfirmation:
+            case OCTMessageFileTypeReady:
+                return NO;
+            case OCTMessageFileTypeCanceled:
+                if ((row.messageFile.pausedBy & OCTMessageFilePausedByUserCancel) != 0) {
+                    return NO;
+                }
+                break;
+            default:
+                break;
+        }
+    }
+
+    BOOL (^rule)(OCTChat *, NSString *, OCTToxFileSize) = self.groupFileComesByItself;
+    return rule ? rule(chat, fileName ?: @"", (OCTToxFileSize)fileSize) : YES;
+}
+
+/**
+ * KHANDAQ (inbox #106, task 14): the row of a file of a member that waits for a tap, made as for its BEGIN, with its size
+ * and no path. One its row shows already (waiting, stopped here, coming or here whole) keeps it as it is.
+ */
+- (void)handleIncomingGroupFileWaitsWithGroupNumber:(uint32_t)groupNumber
+                                             peerId:(uint32_t)peerId
+                                 senderPublicKeyHex:(NSString *)senderPublicKeyHex
+                                           fileName:(NSString *)fileName
+                                           fileSize:(uint64_t)fileSize
+                                           msgIdHex:(NSString *)msgIdHex
+                                          offeredAt:(NSTimeInterval)offeredAt
+{
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    OCTChat *chat = [self chatForGroupNumber:groupNumber createIfNeeded:YES];
+
+    if (! chat || [realmManager groupMessageWithGroupMsgIdHashHex:msgIdHex senderPubkey:senderPublicKeyHex chat:chat]) {
+        return;
+    }
+
+    [self handleIncomingGroupFileBeginWithGroupNumber:groupNumber
+                                               peerId:peerId
+                                   senderPublicKeyHex:senderPublicKeyHex
+                                             fileName:fileName
+                                             filePath:@""
+                                             fileSize:fileSize
+                                             msgIdHex:msgIdHex
+                                            offeredAt:offeredAt];
+    OCTMessageAbstract *row = [realmManager groupMessageWithGroupMsgIdHashHex:msgIdHex
+                                                                senderPubkey:senderPublicKeyHex
+                                                                        chat:chat];
+
+    if (! row || [row isOutgoing] || row.messageFile.fileType != OCTMessageFileTypeLoading) {
+        return;
+    }
+
+    [realmManager updateObject:row.messageFile withBlock:^(OCTMessageFile *file) {
+        file.fileType = OCTMessageFileTypeWaitingConfirmation;
+        file.groupTransferProgress = 0.0f;
+    }];
+}
+
+/** KHANDAQ (inbox #106, task 14): the group of a file of a member, with its id; nil when it is no such file. */
+- (nullable OCTChat *)groupOfIncomingFile:(OCTMessageAbstract *)message
+{
+    OCTMessageFile *file = message.messageFile;
+
+    if (! file || [message isOutgoing] || file.groupMsgIdHashHex.length != 64 || message.chatUniqueIdentifier.length == 0) {
+        return nil;
+    }
+
+    OCTChat *chat = (OCTChat *)[[self.dataSource managerGetRealmManager] objectWithUniqueIdentifier:message.chatUniqueIdentifier
+                                                                                                class:[OCTChat class]];
+    return (chat && chat.isGroup && chat.groupNumber >= 0) ? chat : nil;
+}
+
+- (BOOL)fetchGroupFileForMessage:(OCTMessageAbstract *)message error:(NSError **)error
+{
+    NSParameterAssert(message);
+
+    OCTChat *chat = [self groupOfIncomingFile:message];
+    OCTMessageFile *file = message.messageFile;
+    BOOL waits = file.fileType == OCTMessageFileTypeWaitingConfirmation || file.fileType == OCTMessageFileTypeCanceled;
+
+    if (! chat || ! waits || file.groupSenderPubkey.length == 0 || file.fileSize < 1) {
+        if (error) {
+            *error = [NSError errorWithDomain:kOCTSubmanagerGroupsErrorDomain
+                                         code:0
+                                     userInfo:@{NSLocalizedDescriptionKey: @"No file of a member to ask for."}];
+        }
+        return NO;
+    }
+
+    [self setupFileTransferIfNeeded];
+    [[self.dataSource managerGetRealmManager] updateObject:file withBlock:^(OCTMessageFile *f) {
+        f.fileType = OCTMessageFileTypeLoading;
+        f.pausedBy = OCTMessageFilePausedByNone;
+        f.groupTransferProgress = 0.0f;
+    }];
+    [self.fileTransfer fetchIncomingFileWithGroupNumber:(uint32_t)chat.groupNumber
+                                     senderPublicKeyHex:file.groupSenderPubkey
+                                               fileName:file.fileName ?: @""
+                                               fileSize:(uint64_t)file.fileSize
+                                               msgIdHex:file.groupMsgIdHashHex];
+    return YES;
+}
+
+- (BOOL)stopGroupFileForMessage:(OCTMessageAbstract *)message error:(NSError **)error
+{
+    NSParameterAssert(message);
+
+    OCTChat *chat = [self groupOfIncomingFile:message];
+    OCTMessageFile *file = message.messageFile;
+    BOOL stops = file.fileType == OCTMessageFileTypeWaitingConfirmation || file.fileType == OCTMessageFileTypeLoading;
+
+    if (! chat || ! stops) {
+        if (error) {
+            *error = [NSError errorWithDomain:kOCTSubmanagerGroupsErrorDomain
+                                         code:0
+                                     userInfo:@{NSLocalizedDescriptionKey: @"No file of a member to stop."}];
+        }
+        return NO;
+    }
+
+    [self setupFileTransferIfNeeded];
+    [self.fileTransfer stopIncomingFileWithGroupNumber:(uint32_t)chat.groupNumber msgIdHex:file.groupMsgIdHashHex];
+    [[self.dataSource managerGetRealmManager] updateObject:file withBlock:^(OCTMessageFile *f) {
+        f.fileType = OCTMessageFileTypeCanceled;
+        f.pausedBy = OCTMessageFilePausedByUserCancel;
+        f.groupTransferProgress = 0.0f;
+    }];
+    return YES;
 }
 
 - (void)handleIncomingGroupFileProgressWithGroupNumber:(uint32_t)groupNumber

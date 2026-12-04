@@ -110,6 +110,176 @@ final class GroupFileFromDesktopTests: XCTestCase {
         XCTAssertEqual(packetsSent, 0)
     }
 
+    // MARK: - A file left to a tap (KHANDAQ, inbox #106, task 14)
+
+    /// A file of a member that the downloads rule does not take keeps nothing at its BEGIN: no assembly, no hidden file, no
+    /// chunk; its row waits for a tap. The tap fetches it: its assembly is made, bound to its sender's key, and the group is
+    /// asked for the whole file with a REQUEST of 44 bytes and a count of 0, as every client answers it; the chunks its
+    /// sender sends then complete it. Cancel stops it: what came goes, and its chunks are kept no more.
+    func testAFileLeftToATapKeepsNothingUntilItIsFetchedAndStopsOnCancel() throws {
+        let photo = Self.content(count: 2 * Self.chunkPayload + 77, multiplier: 13, offset: 5, modulus: 251)
+        let packets = Self.packets(name: "photo.jpg", data: photo)
+        let directory = incoming.path
+        let beganAgain = expectation(description: "the fetch opens the assembly")
+        let arrived = expectation(description: "the fetched file is complete")
+        // What the transfer tells the test; once the test has ended its late callbacks touch nothing, and each
+        // expectation is fulfilled once at most, whatever the transfer does (the host must never abort).
+        let log = TransferLog()
+        defer {
+            log.close()
+        }
+        let transfer = OCTNgcGroupFileTransfer(
+            sendPacketBlock: { _, packet, _ in
+                if packet.count > 7 && packet[7] == 0x14 {
+                    log.addRequest(packet)
+                }
+                return true
+            },
+            incomingFilesDirectory: { _ in directory },
+            incomingBegin: { _, _, _, fileName, _, _, _, _ in
+                guard log.isOpen else {
+                    return
+                }
+                log.begun.append(fileName)
+                if fileName == "photo.jpg" && !log.photoBegan {
+                    log.photoBegan = true
+                    beganAgain.fulfill()
+                }
+            },
+            incomingComplete: { _, _, sender, fileName, filePath, fileSize, msgIdHex, _ in
+                guard log.isOpen else {
+                    return
+                }
+                log.arrivals.append(Arrival(name: fileName, path: filePath, size: fileSize, msgIdHex: msgIdHex,
+                                            sender: sender))
+                if fileName == "photo.jpg" && !log.photoArrived {
+                    log.photoArrived = true
+                    arrived.fulfill()
+                }
+            },
+            transferProgressBlock: nil)
+        transfer.incomingTakesFileBlock = { _, _, _, _, _ in false }
+        transfer.incomingWaitsTapBlock = { _, _, _, fileName, _, fileSize, _, _ in
+            guard log.isOpen else {
+                return
+            }
+            log.waiting.append((fileName, fileSize))
+        }
+
+        for packet in packets {
+            transfer.handleIncomingPacket(withGroupNumber: 0, peerId: 1, peerPublicKeyHex: Self.desktopKey,
+                                          data: packet)
+        }
+        Self.drain(transfer)
+        XCTAssertEqual(log.waiting.map { $0.0 }, ["photo.jpg"])
+        XCTAssertEqual(log.waiting.map { $0.1 }, [UInt64(photo.count)])
+        XCTAssertEqual(log.begun, [])
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: directory), [])
+
+        // Accept: the whole file is asked for, and the chunks its sender sends again complete it.
+        transfer.fetchIncomingFile(withGroupNumber: 0, senderPublicKeyHex: Self.desktopKey, fileName: "photo.jpg",
+                                   fileSize: UInt64(photo.count), msgIdHex: Self.fileIdHex)
+        wait(for: [beganAgain], timeout: 10)
+        XCTAssertEqual(log.begun, ["photo.jpg"])
+        let requests = log.requests
+        XCTAssertEqual(requests.count, 1)
+        XCTAssertEqual(requests.first?.count, 44)
+        XCTAssertEqual(requests.first?.suffix(4), Data(count: 4))
+        // A chunk of anyone else is not taken.
+        transfer.handleIncomingPacket(withGroupNumber: 0, peerId: 2,
+                                      peerPublicKeyHex: String(repeating: "AB", count: 32), data: packets[1])
+        for packet in packets.dropFirst() {
+            transfer.handleIncomingPacket(withGroupNumber: 0, peerId: 1, peerPublicKeyHex: Self.desktopKey,
+                                          data: packet)
+        }
+        wait(for: [arrived], timeout: 15)
+        XCTAssertEqual(log.arrivals.count, 1)
+        if let arrival = log.arrivals.first {
+            XCTAssertEqual(FileManager.default.contents(atPath: arrival.path), photo)
+        }
+
+        // Cancel on a file that comes: what came goes, and its next chunks find nothing to go to.
+        let other = Self.content(count: 2 * Self.chunkPayload + 9, multiplier: 3, offset: 1, modulus: 255)
+        let otherPackets = Self.packets(name: "other.bin", data: other).map { Self.withFileId(0x40, $0) }
+        transfer.incomingTakesFileBlock = nil
+        transfer.handleIncomingPacket(withGroupNumber: 0, peerId: 1, peerPublicKeyHex: Self.desktopKey,
+                                      data: otherPackets[0])
+        transfer.handleIncomingPacket(withGroupNumber: 0, peerId: 1, peerPublicKeyHex: Self.desktopKey,
+                                      data: otherPackets[1])
+        Self.drain(transfer)
+        let otherIdHex = String(repeating: "40", count: 32)
+        transfer.stopIncomingFile(withGroupNumber: 0, msgIdHex: otherIdHex)
+        Self.drain(transfer)
+        for packet in otherPackets.dropFirst(2) {
+            transfer.handleIncomingPacket(withGroupNumber: 0, peerId: 1, peerPublicKeyHex: Self.desktopKey,
+                                          data: packet)
+        }
+        Self.drain(transfer)
+        XCTAssertEqual(log.begun, ["photo.jpg", "other.bin"])
+        XCTAssertEqual(log.arrivals.map { $0.name }, ["photo.jpg"])
+        let left = try FileManager.default.contentsOfDirectory(atPath: directory).filter { $0.hasSuffix(".part") }
+        XCTAssertEqual(left, [])
+    }
+
+    /// What the transfer told a test, on the main thread but for the requests it sends from its own queue (locked).
+    /// Closed as the test ends: a callback that comes after it changes nothing.
+    private final class TransferLog {
+        private let lock = NSLock()
+        private var open = true
+        private var requestPackets: [Data] = []
+        var waiting: [(String, UInt64)] = []
+        var begun: [String] = []
+        var arrivals: [Arrival] = []
+        var photoBegan = false
+        var photoArrived = false
+
+        var isOpen: Bool {
+            lock.lock()
+            defer {
+                lock.unlock()
+            }
+            return open
+        }
+
+        var requests: [Data] {
+            lock.lock()
+            defer {
+                lock.unlock()
+            }
+            return requestPackets
+        }
+
+        func addRequest(_ packet: Data) {
+            lock.lock()
+            if open {
+                requestPackets.append(packet)
+            }
+            lock.unlock()
+        }
+
+        func close() {
+            lock.lock()
+            open = false
+            lock.unlock()
+        }
+    }
+
+    /// Waits until what was handed to the transfer before went through its queue, and what it sent the main queue ran.
+    private static func drain(_ transfer: OCTNgcGroupFileTransfer) {
+        let settled = XCTestExpectation(description: "the transfer settled")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            settled.fulfill()
+        }
+        _ = XCTWaiter.wait(for: [settled], timeout: 5)
+    }
+
+    /// The packet with the file id `byte` repeated in place of 00..1F.
+    private static func withFileId(_ byte: UInt8, _ packet: Data) -> Data {
+        var out = packet
+        out.replaceSubrange(8 ..< 40, with: Data(repeating: byte, count: 32))
+        return out
+    }
+
     // MARK: - The caption of a member's photo
 
     /// KHANDAQ (inbox #77): Android (since #281) and the desktop (#323) send a photo with a caption as the photo's offer, its

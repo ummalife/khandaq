@@ -286,6 +286,30 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
 - (BOOL)cancelGroupFileTransferForMessage:(OCTMessageAbstract *)message error:(NSError **)error;
 
 /**
+ * KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 2): whether a file of a member that comes in chunks comes by
+ * itself, as the downloads rule of the app says (a file of Khandaq Community: yes, held there); asked on the main thread
+ * at its BEGIN. nil takes every file, as before. One not taken keeps nothing, and its row waits for a tap
+ * (fetchGroupFileForMessage:error:) with its size.
+ */
+@property (nonatomic, copy, nullable) BOOL (^groupFileComesByItself)(OCTChat *_Nonnull chat,
+                                                                     NSString *_Nonnull fileName,
+                                                                     OCTToxFileSize fileSize);
+
+/**
+ * KHANDAQ (inbox #106, task 14): Accept on a file of a member that waits for a tap, or Download again on one that
+ * stopped, was declined or was cancelled here: the group is asked for it again (the whole file while nothing of it is
+ * here), and it comes into its row while its sender keeps it.
+ */
+- (BOOL)fetchGroupFileForMessage:(OCTMessageAbstract *)message error:(NSError **)error;
+
+/**
+ * KHANDAQ (inbox #106, task 14): Decline on a file of a member that waits for a tap, or Cancel on one that comes: what
+ * came of it goes, nothing more of it is kept or asked for, after a restart too, until a fetch; nothing is sent to the
+ * group. Its row is cancelled by the person (OCTMessageFilePausedByUserCancel).
+ */
+- (BOOL)stopGroupFileForMessage:(OCTMessageAbstract *)message error:(NSError **)error;
+
+/**
  * KHANDAQ (02.12.2026, MED-13): Send again on a file of ours in a group that did not go, cancelled or failed. The same
  * entry goes again, with the same id: it shows as going at once, a member who has a part of it completes that one, and
  * a member who asks for it later gets it. It waits for the group as a new file does when nobody there can get it now.

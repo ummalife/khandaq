@@ -306,6 +306,9 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 // kOCTNgcCompletedAssemblyMemoryMs. Guarded by the lock of `assemblies`: a key leaves that map for this one in one
 // step, so a BEGIN always finds its file in one of the two.
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *completedAssemblyKeys;
+// KHANDAQ (inbox #106, task 14): the files of members not taken at their BEGIN, or stopped here, by assembly key: their
+// chunks are dropped, not kept as orphans for a BEGIN, until a fetch. With self.assemblies locked.
+@property (nonatomic, strong) NSMutableSet<NSString *> *untakenAssemblyKeys;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSMutableArray<OCTNgcOrphanChunk *> *> *orphanChunks;
 @property (nonatomic, strong) NSMutableSet<NSString *> *cancelledMsgIdHexes;
 // KHANDAQ (02.12.2026, MED-13): the files of ours whose cancel waits on the upload queue to be taken back
@@ -359,6 +362,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     _transferProgressBlock = [transferProgressBlock copy];
     _assemblies = [NSMutableDictionary new];
     _completedAssemblyKeys = [NSMutableDictionary new];
+    _untakenAssemblyKeys = [NSMutableSet new];
     _orphanChunks = [NSMutableDictionary new];
     _cancelledMsgIdHexes = [NSMutableSet set];
     _resumingMsgIdHexes = [NSMutableSet set];
@@ -552,6 +556,16 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     // caption of a photo, Android since #281, the desktop since #323) has its callback queued on the main thread before
     // the hop below comes back, and was stored first: older than its photo, above it and on its own.
     NSTimeInterval offeredAt = 0;
+
+    // KHANDAQ (inbox #106, task 14): a chunked file of a member that the downloads rule does not take keeps nothing:
+    // its row waits for a tap (fetchIncomingFileWithGroupNumber:...). Asked here, on the main thread, where the rule
+    // reads the Realm and the settings; a file that comes already, as one a tap fetched, is taken.
+    if (pkt == kOCTNgcPktFileBegin && data.length >= kOCTNgcFileBeginHeader && ! [self takesBeginData:data
+                                                                                        groupNumber:groupNumber
+                                                                                             peerId:peerId
+                                                                                   peerPublicKeyHex:peerPublicKeyHex]) {
+        return;
+    }
 
     if (pkt == kOCTNgcPktFileSingle || pkt == kOCTNgcPktFileBegin) {
         directory = self.incomingFilesDirectoryBlock(groupNumber) ?: @"";
@@ -1111,15 +1125,49 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         return;
     }
 
+    [self openAssemblyWithGroupNumber:groupNumber
+                               peerId:peerId
+                     peerPublicKeyHex:peerPublicKeyHex
+                                msgId:msgId
+                             msgIdHex:msgIdHex
+                          assemblyKey:assemblyKey
+                             fileName:fileName
+                            totalSize:totalSize
+                         chunkPayload:chunkPayload
+                          totalChunks:totalChunks
+                            directory:directory
+                           namesInUse:namesInUse
+                            offeredAt:offeredAt];
+}
+
+/**
+ * KHANDAQ (inbox #106, task 14): the assembly of a file whose BEGIN came, or that a tap fetches: its hidden file sized to
+ * the file, its chunks kept from now on (those that came before it too), the requests for what is missing, and the begin
+ * block. nil when it cannot be made. On sendQueue.
+ */
+- (nullable OCTNgcIncomingAssembly *)openAssemblyWithGroupNumber:(uint32_t)groupNumber
+                                                          peerId:(uint32_t)peerId
+                                                peerPublicKeyHex:(NSString *)peerPublicKeyHex
+                                                           msgId:(NSData *)msgId
+                                                        msgIdHex:(NSString *)msgIdHex
+                                                     assemblyKey:(NSString *)assemblyKey
+                                                        fileName:(NSString *)fileName
+                                                       totalSize:(uint64_t)totalSize
+                                                    chunkPayload:(uint32_t)chunkPayload
+                                                     totalChunks:(uint32_t)totalChunks
+                                                       directory:(NSString *)directory
+                                                      namesInUse:(NSSet<NSString *> *)namesInUse
+                                                       offeredAt:(NSTimeInterval)offeredAt
+{
     if (directory.length == 0) {
-        return;
+        return nil;
     }
 
     // KHANDAQ (audit A38): bound the number of concurrent assemblies BEFORE allocating anything for this
     // one. Last check before the file is created, so neither a malformed BEGIN nor one we cannot store
     // anyway can cause eviction churn.
     if (! [self makeRoomForNewIncomingAssembly]) {
-        return;
+        return nil;
     }
 
     // KHANDAQ (0.2.57): never a hidden name, never the name of a file a message of the group still names, nor of one
@@ -1133,7 +1181,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     NSString *partialPath = [[self class] partialPathForGroupFilePath:outPath msgIdHex:msgIdHex];
 
     if (! [[NSFileManager defaultManager] createFileAtPath:partialPath contents:nil attributes:nil]) {
-        return;
+        return nil;
     }
 
     NSFileHandle *handle = [NSFileHandle fileHandleForWritingAtPath:partialPath];
@@ -1142,7 +1190,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         // KHANDAQ (audit A38): the empty file already exists — don't leave it behind in the group's
         // incoming directory when the assembly never starts.
         [[NSFileManager defaultManager] removeItemAtPath:partialPath error:nil];
-        return;
+        return nil;
     }
 
     if (totalSize > 0) {
@@ -1173,6 +1221,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 
     @synchronized (self.assemblies) {
         self.assemblies[assemblyKey] = assembly;
+        // KHANDAQ (inbox #106, task 14): taken now, by its BEGIN or a fetch.
+        [self.untakenAssemblyKeys removeObject:assemblyKey];
     }
 
     [self flushOrphanChunksForAssemblyKey:assemblyKey groupNumber:groupNumber];
@@ -1200,6 +1250,173 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                     offeredAt);
         });
     }
+    return assembly;
+}
+
+/**
+ * KHANDAQ (inbox #106, task 14): whether the BEGIN in `data` opens an assembly (incomingTakesFileBlock). One not taken
+ * tells incomingWaitsTapBlock. On the main thread.
+ */
+- (BOOL)takesBeginData:(NSData *)data
+           groupNumber:(uint32_t)groupNumber
+                peerId:(uint32_t)peerId
+      peerPublicKeyHex:(NSString *)peerPublicKeyHex
+{
+    BOOL (^takes)(uint32_t, NSString *, NSString *, uint64_t, NSString *) = self.incomingTakesFileBlock;
+
+    if (! takes) {
+        return YES;
+    }
+
+    NSData *msgId = [data subdataWithRange:NSMakeRange(8, 32)];
+    NSString *assemblyKey = [self assemblyKeyForGroupNumber:groupNumber msgId:msgId];
+
+    @synchronized (self.assemblies) {
+        if (self.assemblies[assemblyKey]) {
+            return YES;
+        }
+    }
+
+    NSString *msgIdHex = [OCTTox binToHexString:msgId.bytes length:msgId.length];
+    NSString *fileName = [self utf8FilenameFromData:data offset:44 length:255];
+    uint64_t totalSize = [self readU64BEFromData:data offset:299];
+
+    if (takes(groupNumber, peerPublicKeyHex, fileName, totalSize, msgIdHex)) {
+        return YES;
+    }
+
+    OCTLogInfo(@"NGC group file: BEGIN of %@ from peer %u waits for a tap", OCTNgcShortMsgId(msgIdHex), peerId);
+    [self markUntakenAssemblyKey:assemblyKey];
+    OCTNgcGroupFileTransferIncomingBeginBlock waits = self.incomingWaitsTapBlock;
+
+    if (waits) {
+        waits(groupNumber, peerId, peerPublicKeyHex, fileName, @"", totalSize, msgIdHex,
+              [[NSDate date] timeIntervalSince1970]);
+    }
+    return NO;
+}
+
+- (void)fetchIncomingFileWithGroupNumber:(uint32_t)groupNumber
+                       senderPublicKeyHex:(NSString *)senderPublicKeyHex
+                                 fileName:(NSString *)fileName
+                                 fileSize:(uint64_t)fileSize
+                                 msgIdHex:(NSString *)msgIdHex
+{
+    NSData *msgId = msgIdHex.length == 64 ? [self msgIdDataFromHex:msgIdHex] : nil;
+
+    if (msgId.length != 32 || fileSize < 1 || fileSize > kOCTNgcMaxFileTransferBytes
+        || senderPublicKeyHex.length == 0) {
+        OCTLogWarn(@"NGC group file %@: not fetched (size %llu)", OCTNgcShortMsgId(msgIdHex), fileSize);
+        return;
+    }
+
+    NSString *directory = self.incomingFilesDirectoryBlock(groupNumber) ?: @"";
+    NSSet<NSString *> *(^namesInUseBlock)(uint32_t) = self.incomingFileNamesInUseBlock;
+    NSSet<NSString *> *namesInUse = namesInUseBlock ? namesInUseBlock(groupNumber) : nil;
+    NSString *assemblyKey = [self assemblyKeyForGroupNumber:groupNumber msgId:msgId];
+    uint32_t chunkPayload = (uint32_t)kOCTNgcChunkPayloadMax;
+    uint32_t totalChunks = (uint32_t)((fileSize + chunkPayload - 1) / chunkPayload);
+
+    dispatch_async(self.sendQueue, ^{
+        OCTNgcIncomingAssembly *coming = nil;
+        @synchronized (self.assemblies) {
+            coming = self.assemblies[assemblyKey];
+            [self.completedAssemblyKeys removeObjectForKey:assemblyKey];
+            [self.untakenAssemblyKeys removeObject:assemblyKey];
+        }
+
+        if (! coming) {
+            // Bound to its sender's key: the chunks of anyone else are not taken (audit F-5). Its peer number is not
+            // known here, and is no fallback.
+            coming = [self openAssemblyWithGroupNumber:groupNumber
+                                                peerId:UINT32_MAX
+                                      peerPublicKeyHex:senderPublicKeyHex
+                                                 msgId:msgId
+                                              msgIdHex:msgIdHex
+                                           assemblyKey:assemblyKey
+                                              fileName:fileName
+                                             totalSize:fileSize
+                                          chunkPayload:chunkPayload
+                                           totalChunks:totalChunks
+                                             directory:directory
+                                            namesInUse:namesInUse
+                                             offeredAt:0];
+        }
+
+        if (! coming) {
+            OCTLogWarn(@"NGC group file %@: no assembly for the fetch", OCTNgcShortMsgId(msgIdHex));
+            return;
+        }
+
+        [self sendWholeFileRequestForAssembly:coming];
+    });
+}
+
+/**
+ * KHANDAQ (inbox #106, task 14): asks the group for the whole of the file of `assembly` while nothing of it is here,
+ * else for the chunks it misses: a REQUEST of 44 bytes with a count of 0, as Android asks, which every client answers
+ * with its BEGIN and every chunk to the member that asked.
+ */
+- (void)sendWholeFileRequestForAssembly:(OCTNgcIncomingAssembly *)assembly
+{
+    if (assembly.receivedCount > 0) {
+        [self sendNackForAssembly:assembly];
+        return;
+    }
+
+    NSMutableData *packet = [NSMutableData data];
+    [self appendMagicToData:packet];
+    [packet appendBytes:&(uint8_t){kOCTNgcPktFileRequest} length:1];
+    [self appendMsgId:assembly.msgId toData:packet];
+    [self appendU32BE:0 toData:packet];
+    [self sendPacket:packet groupNumber:assembly.groupNumber error:nil];
+}
+
+/** KHANDAQ (inbox #106, task 14): nothing of the file under `assemblyKey` is kept, the chunks that came before too. */
+- (void)markUntakenAssemblyKey:(NSString *)assemblyKey
+{
+    @synchronized (self.assemblies) {
+        // A bound: the oldest marks go with the rest; a chunk of such a file is then kept as an orphan a minute at most.
+        if (self.untakenAssemblyKeys.count >= 512) {
+            [self.untakenAssemblyKeys removeAllObjects];
+        }
+        [self.untakenAssemblyKeys addObject:assemblyKey];
+    }
+    @synchronized (self.orphanChunks) {
+        [self.orphanChunks removeObjectForKey:assemblyKey];
+    }
+}
+
+- (void)stopIncomingFileWithGroupNumber:(uint32_t)groupNumber msgIdHex:(NSString *)msgIdHex
+{
+    NSData *msgId = msgIdHex.length == 64 ? [self msgIdDataFromHex:msgIdHex] : nil;
+
+    if (msgId.length != 32) {
+        return;
+    }
+
+    NSString *assemblyKey = [self assemblyKeyForGroupNumber:groupNumber msgId:msgId];
+
+    dispatch_async(self.sendQueue, ^{
+        OCTNgcIncomingAssembly *assembly = nil;
+        @synchronized (self.assemblies) {
+            assembly = self.assemblies[assemblyKey];
+            [self.assemblies removeObjectForKey:assemblyKey];
+        }
+        [self markUntakenAssemblyKey:assemblyKey];
+
+        if (! assembly) {
+            return;
+        }
+
+        [self stopNackTimerForAssembly:assembly];
+
+        if (assembly.partialPath.length > 0) {
+            [[NSFileManager defaultManager] removeItemAtPath:assembly.partialPath error:nil];
+        }
+        OCTLogInfo(@"NGC group file %@: stopped here, %d of %d chunks", OCTNgcShortMsgId(msgIdHex),
+                   assembly.receivedCount, assembly.totalChunks);
+    });
 }
 
 - (void)handleIncomingChunkWithGroupNumber:(uint32_t)groupNumber
@@ -1226,8 +1443,17 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 
     // KHANDAQ (0.2.57): a chunk of a file complete here already goes with the BEGIN that came again: no BEGIN opens
     // that file now, and kept as an orphan the chunk would only push out those of a file still to come.
+    // KHANDAQ (inbox #106, task 14): so does one of a file not taken, or stopped here: nothing of it is kept.
     if (completedLately) {
         return;
+    }
+
+    if (! assembly) {
+        @synchronized (self.assemblies) {
+            if ([self.untakenAssemblyKeys containsObject:assemblyKey]) {
+                return;
+            }
+        }
     }
 
     if (! assembly) {

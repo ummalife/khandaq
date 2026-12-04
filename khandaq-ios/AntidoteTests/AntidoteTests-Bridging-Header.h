@@ -211,6 +211,11 @@
 // files, handed the packets a desktop sends as toxcore hands them over. objcTox is unchanged by these declarations.
 @interface OCTNgcGroupFileTransfer : NSObject
 @property (atomic, copy, nullable) BOOL (^sendPrivatePacketBlock)(uint32_t groupNumber, uint32_t peerId, NSData *_Nonnull packet, NSError *_Nullable *_Nullable error);
+// KHANDAQ (inbox #106, task 14): the downloads rule at a BEGIN, the row that waits for a tap, the fetch and the stop.
+@property (atomic, copy, nullable) BOOL (^incomingTakesFileBlock)(uint32_t groupNumber, NSString *_Nullable senderPublicKeyHex, NSString *_Nonnull fileName, uint64_t fileSize, NSString *_Nonnull msgIdHex);
+@property (atomic, copy, nullable) void (^incomingWaitsTapBlock)(uint32_t groupNumber, uint32_t peerId, NSString *_Nullable senderPublicKeyHex, NSString *_Nonnull fileName, NSString *_Nonnull filePath, uint64_t fileSize, NSString *_Nonnull msgIdHex, NSTimeInterval offeredAt);
+- (void)fetchIncomingFileWithGroupNumber:(uint32_t)groupNumber senderPublicKeyHex:(nonnull NSString *)senderPublicKeyHex fileName:(nonnull NSString *)fileName fileSize:(uint64_t)fileSize msgIdHex:(nonnull NSString *)msgIdHex;
+- (void)stopIncomingFileWithGroupNumber:(uint32_t)groupNumber msgIdHex:(nonnull NSString *)msgIdHex;
 - (nonnull instancetype)initWithSendPacketBlock:(nonnull BOOL (^)(uint32_t groupNumber, NSData *_Nonnull packet, NSError *_Nullable *_Nullable error))sendPacketBlock
                          incomingFilesDirectory:(nonnull NSString *_Nonnull (^)(uint32_t groupNumber))incomingFilesDirectoryBlock
                              incomingBeginBlock:(nullable void (^)(uint32_t groupNumber, uint32_t peerId, NSString *_Nullable senderPublicKeyHex, NSString *_Nonnull fileName, NSString *_Nonnull filePath, uint64_t fileSize, NSString *_Nonnull msgIdHex, NSTimeInterval offeredAt))incomingBeginBlock

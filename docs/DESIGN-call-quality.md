@@ -131,3 +131,12 @@ PARITY-settings.md: CALL-05 `yes` per client in its commit; Android's note says 
   log-spectral distance: the two measures disagree, and a listening measure (PESQ, ViSQOL) is not available here. 16
   kbit/s at 15 % is the only case better by one measure and no worse by the other.
 - **AU3** is approved for the privacy reason.
+
+## 7. Open for the second round
+
+- **Adaptive audio bitrate** (F5): lowering the audio bitrate under sustained loss, and raising it back.
+- **Expected loss, one value on the wire**: iOS keeps expecting 10 % and zoff's toxav 2 % (decided 5 December). The
+  bench shows the difference but cannot say which sounds better: at 2 % the synthetic speech goes out at 64 and
+  32 kbit/s almost all CELT-only, with no FEC copy, at 10 % it is SILK or hybrid with the copy, and segmental SNR and
+  log-spectral distance disagree on which plays more speech. Changing either side without a listener measure would
+  be a blind change. Needs PESQ or ViSQOL in `scripts/check-call-opus.py`, or a listening test, first.

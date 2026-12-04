@@ -124,4 +124,41 @@ QHash<QByteArray, QByteArray> parseStore(const QString& stored);
 
 } // namespace GroupPasswords
 
+/**
+ * KHANDAQ (inbox #137, 04.12.2026): what the settings of a group offer of History for new members
+ * (docs/DESIGN-history-new-members.md, sections 1 and 6), as Android's NewMemberHistorySetting:
+ * the founder alone chooses Visible or Hidden, never for Khandaq Community, and the note under the
+ * two choices is the one of the value shown. The value comes from LocalStore
+ * (newMemberHistoryHeld); a choice is kept there (chooseNewMemberHistory) and sent as 02 66.
+ */
+namespace NewMemberHistorySetting {
+
+/** The note under the choices. */
+enum class Note
+{
+    /** New members get up to 500 messages of the last 7 days. */
+    Visible,
+    /** Hidden, in a group anyone with its key joins: today's history sync still comes. */
+    HiddenPublic,
+    /** Hidden, in a group by invitation only: nothing earlier comes. */
+    HiddenPrivate,
+};
+
+/** Offered to the founder alone, never for Khandaq Community (rules 2 and 4). */
+bool offered(const QByteArray& groupChatId, bool founder);
+/**
+ * Whether the control shows Visible for the value held (NewMemberHistory::settingUnknown,
+ * settingHidden or settingVisible): a value never heard is Hidden (rule 3).
+ */
+bool isVisible(int held);
+/** publicGroup: anyone with its key joins it (GroupPrivacy::Open). */
+Note noteOf(bool visible, bool publicGroup);
+/**
+ * The words of the note, in the language of the app; the numbers of the visible note,
+ * NewMemberHistory::mostRows and the days of windowSeconds, in its digits.
+ */
+QString noteText(Note note);
+
+} // namespace NewMemberHistorySetting
+
 } // namespace Air

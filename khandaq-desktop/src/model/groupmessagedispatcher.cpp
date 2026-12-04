@@ -290,6 +290,11 @@ size_t GroupMessageDispatcher::heldCaptions() const
     return captions.size();
 }
 
+ToxPk GroupMessageDispatcher::groupSelfKey() const
+{
+    return messageSender.getGroupSelfPublicKey(static_cast<int>(group.getId()));
+}
+
 void GroupMessageDispatcher::releaseCaptions(
     const std::function<bool(const HeldCaption&)>& released)
 {

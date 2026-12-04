@@ -22,6 +22,7 @@
 #include "src/core/toxfilepause.h"
 #include "src/core/toxfileprogress.h"
 
+#include <QDateTime>
 #include <QString>
 #include <memory>
 #include <QCryptographicHash>
@@ -131,6 +132,15 @@ struct ToxFile
      * is never taken for ours, and a Report on it names no author.
      */
     bool relayed = false;
+    /**
+     * KHANDAQ (inbox #137, 04.12.2026): of a relayed file (the history sync, the history for new
+     * members), the time on its row, as the member who relayed it gives it; invalid for any other.
+     * Its entry and its row in the history stand at that time (entryTime), among the texts of
+     * then, as on Android and iOS.
+     */
+    QDateTime relayedTime;
+    /** The time a new entry of the file and its row in the history take: relayedTime, or now. */
+    QDateTime entryTime() const;
     /** KHANDAQ (0.2.57): of a file of the person, what tells the file it goes to (Stamp). */
     Stamp stamp;
     /**

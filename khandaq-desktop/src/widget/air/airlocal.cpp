@@ -23,6 +23,7 @@
 #include "src/model/air/aircommunity.h"
 #include "src/model/air/airgroupcontact.h"
 #include "src/model/air/airmodel.h"
+#include "src/model/air/airnewmemberhistory.h"
 #include "src/model/air/airsounds.h"
 #include "src/persistence/settings.h"
 
@@ -558,6 +559,34 @@ bool AirLocal::isRelayed(const QString& key) const
 void AirLocal::markRelayed(const QString& key)
 {
     if (store.markRelayed(key)) {
+        saveLater.start();
+    }
+}
+
+Air::LocalStore& AirLocal::newMemberHistoryStore()
+{
+    return store;
+}
+
+void AirLocal::newMemberHistoryChanged()
+{
+    saveLater.start();
+}
+
+int AirLocal::newMemberHistorySetting(const QByteArray& chatId) const
+{
+    const int own = store.newMemberHistoryOwn(chatId);
+    return own != Air::NewMemberHistory::settingUnknown ? own : store.newMemberHistoryHeld(chatId);
+}
+
+bool AirLocal::isNewMemberHistoryPreview(const QByteArray& chatId, const QByteArray& fileId) const
+{
+    return store.isNewMemberHistoryPreview(chatId, fileId);
+}
+
+void AirLocal::unmarkNewMemberHistoryPreview(const QByteArray& chatId, const QByteArray& fileId)
+{
+    if (store.unmarkNewMemberHistoryPreview(chatId, fileId)) {
         saveLater.start();
     }
 }

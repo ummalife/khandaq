@@ -372,6 +372,8 @@ AirGroupDossier::AirGroupDossier(QWidget* parent)
             &AirGroupDossier::passwordChangeRequested);
     connect(setup, &AirGroupSetup::peerLimitChangeRequested, this,
             &AirGroupDossier::peerLimitChangeRequested);
+    connect(setup, &AirGroupSetup::newMemberHistoryChosen, this,
+            &AirGroupDossier::newMemberHistoryChosen);
     connect(setup, &AirGroupSetup::passwordAsked, this, [this] {
         close();
         emit passwordAsked();
@@ -488,6 +490,9 @@ void AirGroupDossier::setInfo(const AirGroupInfo& info_)
     info.setup.voice = info.voice;
     info.setup.topicLocked = info.topicLocked;
     info.setup.community = Air::Community::isCommunity(chatId);
+    // KHANDAQ (inbox #137, 04.12.2026): what the control of the history for new members needs.
+    info.setup.groupChatId = chatId;
+    info.setup.privacy = info.privacy;
     setup->setInfo(info.setup);
     systemButton->setText(
         AirStrings::text(Text::GroupRemoveSystem).arg(AirStrings::appNumber(info.systemMessages)));

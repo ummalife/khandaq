@@ -24,12 +24,13 @@
 #include "src/persistence/db/upgrades/dbto11.h"
 #include "src/widget/tool/imessageboxmanager.h"
 
+#include <QDateTime>
 #include <QDebug>
 #include <QString>
 #include <QTranslator>
 
 namespace {
-constexpr int SCHEMA_VERSION = 17;
+constexpr int SCHEMA_VERSION = 18;
 
 /**
  * @brief The tables of schema 12.
@@ -191,6 +192,45 @@ QVector<RawDatabase::Query> chatBadgesSchema()
                                                  "emoji BLOB NOT NULL, "
                                                  "message_ms INTEGER NOT NULL, "
                                                  "UNIQUE (chat_key, entry_key, kind, actor));"));
+    return queries;
+}
+
+/**
+ * @brief KHANDAQ (inbox #137, 04.12.2026): what schema 18 adds to schema 17, for a new database
+ * and an upgrade alike: two tables of their own, nothing else of the database touched.
+ *
+ * A member serves the history of a group to a member who joins (docs/DESIGN-history-new-members.md)
+ * and to one who asks for the last 130 minutes with the rows it got first-hand only (rule 10, audit
+ * F-6): live from their author's peer, or its own once toxcore took them. Before this schema the
+ * history kept no mark of how a row came, so (rule 37):
+ * - first_hand_marks keeps one for each row of a group kept first-hand from now on, by the id of
+ *   its row in history: own, 1 for ours and 0 for one that came live from its author's peer; the
+ *   id the group gave it, message_id, the 4 bytes of a text (Air::groupWireId) or the 32 of the
+ *   msgId of a file; and the author's key in the group, for ours the key we had there then. A row
+ *   a member relayed (history sync), a private message, a row of a chat with a person and every
+ *   row kept before keep none, and none of them is ever served. A mark goes with its row (History
+ *   removes it wherever it removes or erases the row), and the foreign key takes it with the row as
+ *   well while foreign keys are enforced: a number SQLite gives again never inherits one. A rebuild
+ *   of history has to keep the marks.
+ * - first_hand_start, one row: when the first run that kept marks began, in seconds since 1970,
+ *   written as the schema is made or upgraded; what the coverFrom of a serve counts from (rule
+ *   21). An erase of the whole history writes it again.
+ */
+QVector<RawDatabase::Query> firstHandSchema()
+{
+    QVector<RawDatabase::Query> queries;
+    queries += RawDatabase::Query(
+        QStringLiteral("CREATE TABLE first_hand_marks (id INTEGER PRIMARY KEY, "
+                       "own INTEGER NOT NULL, "
+                       "message_id BLOB NOT NULL, "
+                       "author BLOB NOT NULL, "
+                       "FOREIGN KEY (id) REFERENCES history(id) ON DELETE CASCADE);"));
+    queries += RawDatabase::Query(
+        QStringLiteral("CREATE TABLE first_hand_start (id INTEGER PRIMARY KEY CHECK (id = 1), "
+                       "started_at INTEGER NOT NULL);"));
+    queries += RawDatabase::Query(
+        QStringLiteral("INSERT INTO first_hand_start (id, started_at) VALUES (1, %1);")
+            .arg(QDateTime::currentSecsSinceEpoch()));
     return queries;
 }
 
@@ -420,7 +460,7 @@ bool DbUpgrader::dbSchemaUpgrade(std::shared_ptr<RawDatabase>& db, IMessageBoxMa
                                                  DbTo11::dbSchema10to11, dbSchema11to12,
                                                  dbSchema12to13,         dbSchema13to14,
                                                  dbSchema14to15,         dbSchema15to16,
-                                                 dbSchema16to17};
+                                                 dbSchema16to17,         dbSchema17to18};
 
     assert(databaseSchemaVersion < static_cast<int>(upgradeFns.size()));
     assert(upgradeFns.size() == SCHEMA_VERSION);
@@ -511,6 +551,7 @@ bool DbUpgrader::createCurrentSchema(RawDatabase& db)
     queries += notesEditedSchema();
     queries += ownSentSchema();
     queries += chatBadgesSchema();
+    queries += firstHandSchema();
     queries += RawDatabase::Query(QStringLiteral("PRAGMA user_version = %1;").arg(SCHEMA_VERSION));
     return db.execNow(queries);
 }
@@ -849,6 +890,17 @@ bool DbUpgrader::dbSchema16to17(RawDatabase& db)
 {
     QVector<RawDatabase::Query> upgradeQueries = chatBadgesSchema();
     upgradeQueries += RawDatabase::Query(QStringLiteral("PRAGMA user_version = 17;"));
+    return db.execNow(upgradeQueries);
+}
+
+/**
+ * @brief KHANDAQ (inbox #137, 04.12.2026): adds the first-hand marks (firstHandSchema), from now.
+ * The rows already there keep none, and are never served.
+ */
+bool DbUpgrader::dbSchema17to18(RawDatabase& db)
+{
+    QVector<RawDatabase::Query> upgradeQueries = firstHandSchema();
+    upgradeQueries += RawDatabase::Query(QStringLiteral("PRAGMA user_version = 18;"));
     return db.execNow(upgradeQueries);
 }
 

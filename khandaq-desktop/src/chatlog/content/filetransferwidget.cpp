@@ -1396,8 +1396,8 @@ void FileTransferWidget::refresh()
         const QString named =
             AirStrings::text(Text::FileNameAndSize).arg(shownFileName(fileInfo), sizeText());
         const QString heard = spokenState(state, words);
-        const QString spoken =
-            heard.isEmpty() ? named : AirStrings::text(Text::FileNameAndSize).arg(named, heard);
+        const QString spoken = withPreviewWords(
+            heard.isEmpty() ? named : AirStrings::text(Text::FileNameAndSize).arg(named, heard));
         // KHANDAQ (names, 01.12.2026): as text: a file name may look like markup (NAMES.md §6.1).
         preview->setToolTip(Qt::convertFromPlainText(spoken, Qt::WhiteSpaceNormal));
         setAccessibleName(spoken);
@@ -1460,7 +1460,7 @@ void FileTransferWidget::refresh()
     if (!heard.isEmpty()) {
         spoken = AirStrings::text(Text::FileNameAndSize).arg(spoken, heard);
     }
-    setAccessibleName(spoken);
+    setAccessibleName(withPreviewWords(spoken));
 
     tellHeight();
 }
@@ -1722,7 +1722,12 @@ void FileTransferWidget::open()
     // Pictures open in the viewer of the app; anything else as the system opens it, an
     // executable only after a question.
     if (ImageViewerWidget::isImagePath(fileInfo.filePath)) {
-        (new ImageViewerWidget(fileInfo.filePath))->show();
+        auto* const viewer = new ImageViewerWidget(fileInfo.filePath);
+        // KHANDAQ (inbox #137, 04.12.2026): a preview says so under its picture.
+        if (previewOnly) {
+            viewer->setNote(0, AirStrings::text(Text::HistoryPreviewOnly));
+        }
+        viewer->show();
     } else {
         messageBoxManager.confirmExecutableOpen(QFileInfo(fileInfo.filePath));
     }
@@ -1831,6 +1836,27 @@ void FileTransferWidget::showKeptPicture(bool video)
 QSize FileTransferWidget::pictureShape() const
 {
     return shownShape;
+}
+
+void FileTransferWidget::setPreviewOnly(bool previewOnly_)
+{
+    if (previewOnly == previewOnly_) {
+        return;
+    }
+    previewOnly = previewOnly_;
+    refresh();
+}
+
+bool FileTransferWidget::isPreviewOnly() const
+{
+    return previewOnly;
+}
+
+QString FileTransferWidget::withPreviewWords(const QString& spoken) const
+{
+    return previewOnly ? AirStrings::text(Text::FileNameAndSize)
+                             .arg(spoken, AirStrings::text(Text::HistoryPreviewOnly))
+                       : spoken;
 }
 
 void FileTransferWidget::setPictureShape(const QSize& shape)

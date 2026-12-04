@@ -19,6 +19,7 @@
 
 #include <QDebug>
 #include <QtEndian>
+#include <algorithm>
 #include <cassert>
 
 #include "history.h"
@@ -107,6 +108,32 @@ ToxFile::Stamp stampOfRecord(const QByteArray& record)
     return stamp;
 }
 
+/**
+ * KHANDAQ (inbox #137, 04.12.2026): the ids a first-hand mark keeps (History::FirstHandMark): the
+ * 4 bytes the group gave a text (Air::groupWireId), the 32 of the msgId of a file.
+ */
+constexpr int firstHandTextIdSize = 4;
+constexpr int firstHandFileIdSize = 32;
+
+/**
+ * KHANDAQ (inbox #137, 04.12.2026): keeps mark (History::FirstHandMark) for the row whose id rowSql
+ * gives, an SQL expression over what tail selects from (FROM ... WHERE ..., or nothing for a
+ * value); a mark the row had is replaced. The id of the mark and the author's key are bound first,
+ * then tailParams.
+ */
+RawDatabase::Query generateFirstHandMark(const History::FirstHandMark& mark, const QString& rowSql,
+                                         const QString& tail,
+                                         const QVector<QByteArray>& tailParams)
+{
+    QVector<QByteArray> boundParams{mark.messageId, mark.author.getByteArray()};
+    boundParams += tailParams;
+    return RawDatabase::Query(
+        QStringLiteral("INSERT OR REPLACE INTO first_hand_marks (id, own, message_id, author) "
+                       "SELECT %1, %2, ?, ? %3;")
+            .arg(rowSql, QString::number(mark.own ? 1 : 0), tail),
+        boundParams);
+}
+
 RawDatabase::Query generateEnsurePkInChats(ChatId const& id)
 {
     return RawDatabase::Query{QStringLiteral("INSERT OR IGNORE INTO chats (uuid) "
@@ -156,7 +183,8 @@ QVector<RawDatabase::Query>
 generateNewTextMessageQueries(const ChatId& chatId, const QString& message, const ToxPk& sender,
                               const QDateTime& time, bool isDelivered, ExtensionSet extensionSet,
                               QString dispName, std::function<void(RowId)> insertIdCallback,
-                              const QByteArray& msgV3Id)
+                              const QByteArray& msgV3Id,
+                              const History::FirstHandMark& firstHand)
 {
     QVector<RawDatabase::Query> queries;
 
@@ -193,6 +221,13 @@ generateNewTextMessageQueries(const ChatId& chatId, const QString& message, cons
                     "    last_insert_rowid(), %1"
                     ");")
                 .arg(extensionSet.to_ulong())};
+    }
+
+    // KHANDAQ (inbox #137, 04.12.2026): last_insert_rowid() names the row just put in still: a
+    // row of faux_offline_pending above takes its id.
+    if (firstHand.isValid() && firstHand.isText()) {
+        queries += generateFirstHandMark(firstHand, QStringLiteral("last_insert_rowid()"),
+                                         QString(), {});
     }
 
     return queries;
@@ -330,7 +365,13 @@ void History::eraseHistory()
     deletions.clear();
     deletedTargetMarks.clear();
     deletionsLoaded = true;
-    db->execNow("DELETE FROM deleted_messages;"
+    // KHANDAQ (inbox #137, 04.12.2026): the first-hand marks go with their rows, and the record of
+    // what came first-hand is whole from now on only (firstHandSince).
+    db->execNow(QStringLiteral("INSERT OR REPLACE INTO first_hand_start (id, started_at) "
+                               "VALUES (1, %1);")
+                    .arg(QDateTime::currentSecsSinceEpoch()));
+    db->execNow("DELETE FROM first_hand_marks;"
+                "DELETE FROM deleted_messages;"
                 "DELETE FROM faux_offline_pending;"
                 "DELETE FROM broken_messages;"
                 "DELETE FROM text_messages;"
@@ -350,7 +391,16 @@ QVector<RawDatabase::Query> History::generateRemoveMessages(const ChatId& chatId
 {
     QVector<RawDatabase::Query> queries;
     QVector<QByteArray> boundParams;
+    // KHANDAQ (inbox #137, 04.12.2026): a first-hand mark goes with its row: a row put in later
+    // under the same number has none.
     QString queryString = QStringLiteral(
+        "DELETE FROM first_hand_marks WHERE id IN (SELECT id FROM history WHERE chat_id = ");
+    addChatIdSubQuery(queryString, boundParams, chatId);
+    queryString += QStringLiteral(")");
+    queries += {queryString, boundParams};
+    boundParams.clear();
+
+    queryString = QStringLiteral(
         "DELETE FROM faux_offline_pending "
         "WHERE faux_offline_pending.id IN ( "
         "    SELECT faux_offline_pending.id FROM faux_offline_pending "
@@ -755,14 +805,15 @@ void History::addNewSystemMessage(const ChatId& chatId, const SystemMessage& sys
 void History::addNewMessage(const ChatId& chatId, const QString& message, const ToxPk& sender,
                             const QDateTime& time, bool isDelivered, ExtensionSet extensionSet,
                             QString dispName, const std::function<void(RowId)>& insertIdCallback,
-                            const QByteArray& msgV3Id)
+                            const QByteArray& msgV3Id, const FirstHandMark& firstHand)
 {
     if (historyAccessBlocked()) {
         return;
     }
 
     db->execLater(generateNewTextMessageQueries(chatId, message, sender, time, isDelivered,
-                                                extensionSet, dispName, insertIdCallback, msgV3Id));
+                                                extensionSet, dispName, insertIdCallback, msgV3Id,
+                                                firstHand));
 }
 
 void History::setFileFinished(const QByteArray& fileId, bool success, const QString& filePath,
@@ -807,7 +858,7 @@ void History::addNewOutgoingMessage(const ChatId& chatId, const QString& message
     }
 
     auto queries = generateNewTextMessageQueries(chatId, message, sender, time, false, extensions,
-                                                 dispName, {}, msgV3Id);
+                                                 dispName, {}, msgV3Id, FirstHandMark());
     queries += Outbox::linkedInsertQuery(outboxId, chatId, message, time, extensions, msgV3Id);
     db->execLater(queries);
 }
@@ -1394,7 +1445,20 @@ void History::setMessageText(const ChatId& chatId, const ToxPk& author, const QD
                                   "ORDER BY history.id DESC LIMIT 1);")
                        .arg(time.toMSecsSinceEpoch());
     boundParams += current.toUtf8();
-    db->execLater(RawDatabase::Query(queryString, boundParams));
+    QVector<RawDatabase::Query> queries{RawDatabase::Query(queryString, boundParams)};
+    // KHANDAQ (inbox #137, 04.12.2026): a text erased is served to nobody: its first-hand mark
+    // goes, as those of the texts of the chat erased before.
+    if (text.isEmpty()) {
+        boundParams.clear();
+        queryString = QStringLiteral(
+            "DELETE FROM first_hand_marks WHERE id IN (SELECT text_messages.id FROM text_messages "
+            "JOIN history ON history.id = text_messages.id "
+            "WHERE LENGTH(text_messages.message) = 0 AND history.chat_id = ");
+        addChatIdSubQuery(queryString, boundParams, chatId);
+        queryString += QStringLiteral(");");
+        queries += RawDatabase::Query(queryString, boundParams);
+    }
+    db->execLater(queries);
 }
 
 void History::reopenFileMessage(const ChatId& chatId, const QByteArray& fileId,
@@ -1555,7 +1619,19 @@ void History::eraseFileEntry(const ChatId& chatId, const QByteArray& fileId, con
         queryString += QStringLiteral(")");
     }
     queryString += QStringLiteral(";");
-    db->execLater(RawDatabase::Query(queryString, boundParams));
+    QVector<RawDatabase::Query> queries{RawDatabase::Query(queryString, boundParams)};
+    // KHANDAQ (inbox #137, 04.12.2026): a file erased is served to nobody: the first-hand marks of
+    // the files of the chat with this id whose names went, go.
+    boundParams = {fileId};
+    queryString = QStringLiteral(
+        "DELETE FROM first_hand_marks WHERE id IN (SELECT file_transfers.id FROM file_transfers "
+        "JOIN history ON history.id = file_transfers.id "
+        "WHERE file_transfers.file_restart_id = ? AND LENGTH(file_transfers.file_name) = 0 "
+        "AND history.chat_id = ");
+    addChatIdSubQuery(queryString, boundParams, chatId);
+    queryString += QStringLiteral(");");
+    queries += RawDatabase::Query(queryString, boundParams);
+    db->execLater(queries);
 }
 
 constexpr qint64 History::deletionKeepMs;
@@ -2069,6 +2145,162 @@ QVector<QDateTime> History::groupTextTimes(const ChatId& chatId, const ToxPk& au
                      times.append(QDateTime::fromMSecsSinceEpoch(row[0].toLongLong()));
                  }});
     return times;
+}
+
+bool History::FirstHandMark::isValid() const
+{
+    const bool sized =
+        messageId.size() == firstHandTextIdSize || messageId.size() == firstHandFileIdSize;
+    return !author.isEmpty() && sized && messageId.count('\0') != messageId.size();
+}
+
+bool History::FirstHandMark::isText() const
+{
+    return messageId.size() == firstHandTextIdSize;
+}
+
+void History::markFirstHand(RowId rowId, const FirstHandMark& mark)
+{
+    if (historyAccessBlocked() || !mark.isValid()) {
+        return;
+    }
+    // Only a row that is there, of the kind of the mark: none is left without its row.
+    const QString tail = QStringLiteral("FROM history WHERE id = %1 AND message_type = '%2'")
+                             .arg(rowId.get())
+                             .arg(mark.isText() ? QStringLiteral("T") : QStringLiteral("F"));
+    db->execLater(generateFirstHandMark(mark, QStringLiteral("id"), tail, {}));
+}
+
+void History::markFirstHandText(const ChatId& chatId, const ToxPk& sender, const QDateTime& time,
+                                const QString& text, const FirstHandMark& mark)
+{
+    if (historyAccessBlocked() || !mark.isValid() || !mark.isText() || text.isEmpty()) {
+        return;
+    }
+    QVector<QByteArray> boundParams;
+    QString tail = QStringLiteral("FROM history "
+                                  "JOIN text_messages ON text_messages.id = history.id "
+                                  "JOIN aliases ON text_messages.sender_alias = aliases.id "
+                                  "WHERE history.chat_id = ");
+    addChatIdSubQuery(tail, boundParams, chatId);
+    tail += QStringLiteral(" AND aliases.owner = ");
+    addAuthorIdSubQuery(tail, boundParams, sender);
+    // The words as generateNewTextMessageQueries writes them: a blob, which no text equals.
+    tail += QStringLiteral(" AND history.timestamp = %1 AND text_messages.message = ? "
+                           "AND NOT EXISTS (SELECT 1 FROM first_hand_marks "
+                           "WHERE first_hand_marks.id = history.id) "
+                           "ORDER BY history.id DESC LIMIT 1")
+                .arg(time.toMSecsSinceEpoch());
+    boundParams += text.toUtf8();
+    db->execLater(generateFirstHandMark(mark, QStringLiteral("history.id"), tail, boundParams));
+}
+
+void History::markFirstHandFile(const ChatId& chatId, ToxFile::FileDirection direction,
+                                const FirstHandMark& mark)
+{
+    if (historyAccessBlocked() || !mark.isValid() || mark.isText()) {
+        return;
+    }
+    QVector<QByteArray> boundParams{mark.messageId};
+    QString tail = QStringLiteral("FROM file_transfers "
+                                  "JOIN history ON history.id = file_transfers.id "
+                                  "WHERE file_transfers.file_restart_id = ? "
+                                  "AND file_transfers.direction = %1 "
+                                  "AND LENGTH(file_transfers.file_name) > 0 "
+                                  "AND history.chat_id = ")
+                       .arg(static_cast<int>(direction));
+    addChatIdSubQuery(tail, boundParams, chatId);
+    // Not max(): a chat without that file selects no row, rather than one whose id is NULL, which
+    // a mark would take for a new number.
+    tail += QStringLiteral(" ORDER BY file_transfers.id DESC LIMIT 1");
+    db->execLater(
+        generateFirstHandMark(mark, QStringLiteral("file_transfers.id"), tail, boundParams));
+}
+
+QVector<History::FirstHandRow> History::firstHandRows(const ChatId& chatId, qint64 fromMs,
+                                                      qint64 untilMs, int newestCount)
+{
+    QVector<FirstHandRow> rows;
+    // Nothing is served while the history is not kept; asked then, it has nothing, without the
+    // assert of historyAccessBlocked.
+    if (!isValid() || !settings.getEnableLogging() || untilMs <= fromMs) {
+        return rows;
+    }
+    QVector<QByteArray> boundParams;
+    QString queryString =
+        QStringLiteral(
+            "SELECT history.id, history.timestamp, history.message_type, first_hand_marks.own, "
+            "first_hand_marks.message_id, first_hand_marks.author, aliases.display_name, "
+            "text_messages.message, file_transfers.file_name, file_transfers.file_path, "
+            "file_transfers.file_size "
+            "FROM first_hand_marks "
+            "JOIN history ON history.id = first_hand_marks.id "
+            "LEFT JOIN text_messages ON text_messages.id = history.id "
+            "LEFT JOIN file_transfers ON file_transfers.id = history.id "
+            "JOIN aliases ON aliases.id = "
+            "COALESCE(text_messages.sender_alias, file_transfers.sender_alias) "
+            "WHERE history.timestamp >= %1 AND history.timestamp < %2 "
+            "AND ((history.message_type = 'T' AND LENGTH(text_messages.message) > 0) "
+            "OR (history.message_type = 'F' AND file_transfers.file_state = %3 "
+            "AND LENGTH(file_transfers.file_name) > 0 "
+            "AND LENGTH(file_transfers.file_path) > 0)) "
+            "AND NOT EXISTS (SELECT 1 FROM faux_offline_pending "
+            "WHERE faux_offline_pending.id = history.id) "
+            "AND NOT EXISTS (SELECT 1 FROM broken_messages "
+            "WHERE broken_messages.id = history.id) "
+            "AND history.chat_id = ")
+            .arg(fromMs)
+            .arg(untilMs)
+            .arg(static_cast<int>(ToxFile::FINISHED));
+    addChatIdSubQuery(queryString, boundParams, chatId);
+    // A deletion by its author kept (addDeletion), found by the id the mark keeps: one of a row
+    // whose words or file nothing erased here, as of a text the conversation had not loaded.
+    queryString +=
+        QStringLiteral(
+            " AND NOT EXISTS (SELECT 1 FROM deleted_messages "
+            "WHERE deleted_messages.chat_uuid = ? "
+            "AND deleted_messages.anchor = "
+            "(CASE history.message_type WHEN 'F' THEN %1 ELSE %2 END) "
+            "AND deleted_messages.anchor_id = first_hand_marks.message_id "
+            "AND deleted_messages.author = first_hand_marks.author) "
+            "ORDER BY history.timestamp DESC, history.id DESC LIMIT %3;")
+            .arg(anchorValue(Air::MessageEffect::Anchor::File))
+            .arg(anchorValue(Air::MessageEffect::Anchor::Text))
+            .arg(newestCount > 0 ? newestCount : -1);
+    boundParams += chatId.getByteArray();
+    db->execNow({queryString, boundParams, [&rows](const QVector<QVariant>& row) {
+                     FirstHandRow kept;
+                     kept.id = RowId{row[0].toLongLong()};
+                     kept.timeMs = row[1].toLongLong();
+                     kept.file = row[2].toString() == QStringLiteral("F");
+                     kept.own = row[3].toLongLong() != 0;
+                     kept.messageId = row[4].toByteArray();
+                     kept.author = ToxPk(row[5].toByteArray());
+                     kept.authorName = QString::fromUtf8(row[6].toByteArray().replace('\0', ""));
+                     if (kept.file) {
+                         kept.fileName = QString::fromUtf8(row[8].toByteArray().replace('\0', ""));
+                         kept.filePath = QString::fromUtf8(row[9].toByteArray().replace('\0', ""));
+                         kept.fileSize = row[10].toLongLong();
+                     } else {
+                         kept.text = QString::fromUtf8(row[7].toByteArray());
+                     }
+                     rows.append(kept);
+                 }});
+    // Read the newest first, for the cut; given the oldest first.
+    std::reverse(rows.begin(), rows.end());
+    return rows;
+}
+
+qint64 History::firstHandSince()
+{
+    qint64 since = 0;
+    if (!isValid()) {
+        return since;
+    }
+    db->execNow(RawDatabase::Query(
+        QStringLiteral("SELECT started_at FROM first_hand_start WHERE id = 1;"),
+        [&since](const QVector<QVariant>& row) { since = row[0].toLongLong(); }));
+    return since;
 }
 
 QString History::lastAuthorName(const ToxPk& author)

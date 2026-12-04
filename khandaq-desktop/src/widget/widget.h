@@ -130,6 +130,7 @@ class Settings;
 class IChatLog;
 class ChatHistory;
 class OwnGroupLedger;
+class NewMemberHistoryService;
 class SmileyPack;
 class CameraSource;
 class Style;
@@ -984,10 +985,13 @@ private:
      * offer, stands after it. onGroupFileReceived ends it, or it ends as not come.
      * @param whole All of the file is here: its bar is full, and it takes no entry of before.
      * @param relayed A member relayed it from the history of the group: it alerts nobody (K-01).
+     * @param relayedTime Of a relayed one, the time on its row, where its entry stands (inbox
+     * #137); not read for any other, which stands at the time of its offer.
      */
     void startGroupFileEntry(int groupnumber, const ToxPk& sender, const QString& fileName,
                              qint64 fileSize, const QByteArray& fileId, bool whole, bool relayed,
-                             bool waitsTap = false);
+                             bool waitsTap = false,
+                             const QDateTime& relayedTime = QDateTime());
     /**
      * KHANDAQ (inbox #106, task 14): the files of members whose entry waits for a tap
      * (Core::groupFileWaitsTap), by the id of the file in its packets: Accept fetches one.
@@ -1115,6 +1119,8 @@ private:
      * of us of every chat (docs/DESIGN-chatlist-badges.md).
      */
     ChatBadgeBook* badgeBook = nullptr;
+    /** KHANDAQ (inbox #137, 04.12.2026): the history for new members, served and asked for. */
+    NewMemberHistoryService* newMemberHistory = nullptr;
     /** KHANDAQ (0.2.57): the read receipts we send (reportSeen). */
     Air::SeenReceipts* seenReceipts = nullptr;
     AirNewContact* newContact = nullptr;

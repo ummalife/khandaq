@@ -168,6 +168,12 @@ public:
      * over a forward an older version wrote with its word for its author says it.
      */
     void setOwnNames(std::function<QString(const ChatLogItem& item)> nameOf);
+    /**
+     * KHANDAQ (inbox #137, 04.12.2026): which pictures of the group are kept as previews of the
+     * history for new members, by the id of the file (AirLocal::isNewMemberHistoryPreview): their
+     * entries say so to a screen reader and in the viewer (rule 31).
+     */
+    void setPreviewFiles(std::function<bool(const QByteArray& fileId)> isPreview);
     /** Draws the entries shown again: the names in their quotes and mentions changed. */
     void refreshNamedParts();
     const uint repNameAfter = 5 * 60;
@@ -894,6 +900,8 @@ private:
     std::function<Air::QuotedAuthor(const QString& keyEnd)> replyAuthors;
     /** KHANDAQ (02.12.2026, inbox #113): setOwnNames. */
     std::function<QString(const ChatLogItem& item)> ownNames;
+    /** KHANDAQ (inbox #137): setPreviewFiles. */
+    std::function<bool(const QByteArray& fileId)> previewFiles;
     /** The end of the log as the transcript heard of it: an entry told of past it is new. */
     ChatLogIdx seenEnd{0};
     /**

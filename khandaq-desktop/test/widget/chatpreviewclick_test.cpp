@@ -154,6 +154,7 @@ private slots:
     void theViewerOfAnAlbumSavesTheItemShown();
     void anAlbumIsLaidOutByTheShapesOfItsPictures();
     void theViewerOfAnAlbumMarksAVideoAndSaysItsLength();
+    void theViewerSaysAPictureIsAPreview();
 
 private:
     /** A chat of kind with the files in log between words of it. */
@@ -787,6 +788,42 @@ void TestChatPreviewClick::theViewerOfAnAlbumMarksAVideoAndSaysItsLength()
     QCOMPARE(shown->shownPath(), clip);
     QVERIFY(marks->isVisible());
     delete shown;
+}
+
+/**
+ * KHANDAQ (inbox #137, 04.12.2026): a picture a new member got as a preview says so in its viewer,
+ * under the picture and to a screen reader (docs/DESIGN-history-new-members.md, rule 31); in the
+ * viewer of an album under the item that is one only, after the caption.
+ */
+void TestChatPreviewClick::theViewerSaysAPictureIsAPreview()
+{
+    const QString words = AirStrings::text(AirStrings::Text::HistoryPreviewOnly);
+    const QString still = photo(QStringLiteral("preview still.png"));
+    const QString other = photo(QStringLiteral("preview other.png"));
+    QVERIFY(!still.isEmpty() && !other.isEmpty());
+
+    auto* const single = new ImageViewerWidget(still);
+    QVERIFY(QTest::qWaitForWindowExposed(single));
+    QVERIFY(single->shownWords().isEmpty());
+    single->setNote(0, words);
+    QCOMPARE(single->shownWords(), words);
+    QCOMPARE(single->accessibleDescription(), words);
+    single->setNote(0, QString());
+    QVERIFY(single->shownWords().isEmpty());
+    QVERIFY(single->accessibleDescription().isEmpty());
+    delete single;
+
+    const QString caption = QStringLiteral("Dunes at dusk");
+    auto* const album = new ImageViewerWidget({still, other}, 0, caption);
+    QVERIFY(QTest::qWaitForWindowExposed(album));
+    album->setNote(1, words);
+    QCOMPARE(album->shownWords(), caption);
+    QVERIFY(album->accessibleDescription().isEmpty());
+    QTest::keyClick(album, album->layoutDirection() == Qt::RightToLeft ? Qt::Key_Left
+                                                                       : Qt::Key_Right);
+    QCOMPARE(album->shownPath(), other);
+    QCOMPARE(album->shownWords(), caption + QLatin1Char('\n') + words);
+    QCOMPARE(album->accessibleDescription(), words);
 }
 
 int main(int argc, char* argv[])

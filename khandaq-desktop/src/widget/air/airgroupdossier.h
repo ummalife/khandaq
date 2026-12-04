@@ -170,6 +170,8 @@ signals:
     void topicLockChangeRequested(bool locked);
     void passwordChangeRequested(const QString& password);
     void peerLimitChangeRequested(int limit);
+    /** KHANDAQ (inbox #137, 04.12.2026): AirGroupSetup::newMemberHistoryChosen. */
+    void newMemberHistoryChosen(const QByteArray& groupChatId, bool visible);
     /** KHANDAQ (parity GRP-05): "Enter password" on a group that refused ours. */
     void passwordAsked();
     /** KHANDAQ (parity GRP-06): each asked once; clearing folds the dossier. */

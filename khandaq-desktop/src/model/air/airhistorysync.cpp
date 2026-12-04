@@ -31,6 +31,7 @@ const uint8_t ngcMagic[] = {0x66, 0x77, 0x88, 0x11, 0x34, 0x35};
 constexpr uint8_t historyVersion = 0x01;
 constexpr uint8_t historyRequestId = 0x01;
 constexpr uint8_t syncTextId = 0x02;
+constexpr uint8_t syncFileId = 0x03;
 constexpr uint8_t deliveryReceiptId = 0x04;
 constexpr int ngcHeader = 8;
 // 0x04: the header, then the id of the text that came.
@@ -41,6 +42,7 @@ constexpr int authorAt = idAt + 4;
 constexpr int keyLength = 32;
 constexpr int timeAt = authorAt + keyLength;
 constexpr int nameLength = 25;
+constexpr int fileNameLength = 255;
 constexpr int syncTextHeader = timeAt + 4 + nameLength;
 // The longest words the senders put in, and the receivers take (the 0x03 files have theirs).
 constexpr int maxSyncTextBytes = 37000;
@@ -62,6 +64,25 @@ QByteArray bigEndianBytes(quint32 value)
     bytes[1] = static_cast<char>((value >> 16) & 0xFF);
     bytes[2] = static_cast<char>((value >> 8) & 0xFF);
     bytes[3] = static_cast<char>(value & 0xFF);
+    return bytes;
+}
+
+/**
+ * A name in a field of fixed width: its UTF-8 cut to the width at a character's boundary, so that
+ * no half of a character goes, and zeros after it.
+ */
+QByteArray paddedName(const QString& name, int width)
+{
+    QByteArray bytes = name.toUtf8();
+    if (bytes.size() > width) {
+        int cut = width;
+        // A continuation byte (10xxxxxx) at the cut belongs to the character before it.
+        while (cut > 0 && (static_cast<uint8_t>(bytes.at(cut)) & 0xC0) == 0x80) {
+            --cut;
+        }
+        bytes.truncate(cut);
+    }
+    bytes.append(QByteArray(width - bytes.size(), '\0'));
     return bytes;
 }
 } // namespace
@@ -132,6 +153,51 @@ qint64 syncedTextTimeMs(const SyncedText& text)
 bool groupEntryNotifies(bool relayed, bool mentionsUs, bool alwaysNotify)
 {
     return !relayed && (mentionsUs || alwaysNotify);
+}
+
+bool isHistoryRequestPacket(const uint8_t* data, size_t length)
+{
+    return length == static_cast<size_t>(ngcHeader)
+           && std::memcmp(data, ngcMagic, sizeof(ngcMagic)) == 0 && data[6] == historyVersion
+           && data[7] == historyRequestId;
+}
+
+QByteArray syncTextPacket(quint32 messageId, const QByteArray& author, quint32 time,
+                          const QString& name, const QString& text)
+{
+    const QByteArray words = text.toUtf8();
+    if (messageId == 0 || author.size() != keyLength || author.count('\0') == keyLength
+        || words.isEmpty() || words.size() > maxSyncTextBytes) {
+        return QByteArray();
+    }
+    QByteArray packet(reinterpret_cast<const char*>(ngcMagic), static_cast<int>(sizeof(ngcMagic)));
+    packet.append(static_cast<char>(historyVersion));
+    packet.append(static_cast<char>(syncTextId));
+    packet.append(bigEndianBytes(messageId));
+    packet.append(author);
+    packet.append(bigEndianBytes(time));
+    packet.append(paddedName(name, nameLength));
+    packet.append(words);
+    return packet;
+}
+
+QByteArray syncFilePacket(const QByteArray& fileId, const QByteArray& author, quint32 time,
+                          const QString& name, const QString& fileName, const QByteArray& data)
+{
+    if (fileId.size() != keyLength || author.size() != keyLength || data.isEmpty()
+        || data.size() > syncFileMaxBytes || fileName.isEmpty()) {
+        return QByteArray();
+    }
+    QByteArray packet(reinterpret_cast<const char*>(ngcMagic), static_cast<int>(sizeof(ngcMagic)));
+    packet.append(static_cast<char>(historyVersion));
+    packet.append(static_cast<char>(syncFileId));
+    packet.append(fileId);
+    packet.append(author);
+    packet.append(bigEndianBytes(time));
+    packet.append(paddedName(name, nameLength));
+    packet.append(paddedName(fileName, fileNameLength));
+    packet.append(data);
+    return packet;
 }
 
 QByteArray historyRequestPacket()

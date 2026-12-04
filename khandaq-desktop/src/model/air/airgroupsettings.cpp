@@ -19,6 +19,10 @@
 
 #include "airgroupsettings.h"
 
+#include "src/model/air/aircommunity.h"
+#include "src/model/air/airnewmemberhistory.h"
+#include "src/widget/air/airstrings.h"
+
 #include <QStringList>
 #include <QVector>
 
@@ -155,6 +159,43 @@ QHash<QByteArray, QByteArray> GroupPasswords::parseStore(const QString& stored)
         passwords.insert(chatId, password);
     }
     return passwords;
+}
+
+bool NewMemberHistorySetting::offered(const QByteArray& groupChatId, bool founder)
+{
+    return founder && !Community::isCommunity(groupChatId);
+}
+
+bool NewMemberHistorySetting::isVisible(int held)
+{
+    return held == NewMemberHistory::settingVisible;
+}
+
+NewMemberHistorySetting::Note NewMemberHistorySetting::noteOf(bool visible, bool publicGroup)
+{
+    if (visible) {
+        return Note::Visible;
+    }
+    return publicGroup ? Note::HiddenPublic : Note::HiddenPrivate;
+}
+
+QString NewMemberHistorySetting::noteText(Note note)
+{
+    using AirStrings::Text;
+    switch (note) {
+    case Note::Visible: {
+        constexpr qint64 daySeconds = 86400;
+        // The words around the numbers are written for 500 and 7 (contract, section 6).
+        return AirStrings::text(Text::GroupNewMemberHistoryVisibleNote)
+            .arg(AirStrings::appNumber(NewMemberHistory::mostRows),
+                 AirStrings::appNumber(NewMemberHistory::windowSeconds / daySeconds));
+    }
+    case Note::HiddenPublic:
+        return AirStrings::text(Text::GroupNewMemberHistoryPublicNote);
+    case Note::HiddenPrivate:
+        break;
+    }
+    return AirStrings::text(Text::GroupNewMemberHistoryPrivateNote);
 }
 
 } // namespace Air

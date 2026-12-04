@@ -24,6 +24,7 @@
 #include "dbutility/dbutility.h"
 #include "src/widget/tool/imessageboxmanager.h"
 
+#include <QDateTime>
 #include <QString>
 #include <QTemporaryFile>
 #include <QtTest/QtTest>
@@ -145,6 +146,8 @@ private slots:
     void test15to16();
     void aDatabaseOfSchema15IsUpgradedTo16();
     void test16to17();
+    void test17to18();
+    void aDatabaseOfSchema16IsUpgradedTo18();
     // test suite
 
 private:
@@ -169,13 +172,22 @@ void TestDbSchema::testCreation()
 {
     QVector<RawDatabase::Query> queries;
     auto db = std::shared_ptr<RawDatabase>{new RawDatabase{testDatabaseFile->fileName(), {}, {}}};
+    const qint64 before = QDateTime::currentSecsSinceEpoch();
     QVERIFY(DbUpgrader::createCurrentSchema(*db));
-    DbUtility::verifyDb(db, DbUtility::schema17);
+    DbUtility::verifyDb(db, DbUtility::schema18);
     size_t entries = 0;
     QVERIFY(db->execNow(
         RawDatabase::Query("SELECT COUNT(*) FROM sqlite_master WHERE sql IS NOT NULL;",
                            [&](const QVector<QVariant>& row) { entries = row[0].toULongLong(); })));
-    QCOMPARE(entries, DbUtility::schema17.size());
+    QCOMPARE(entries, DbUtility::schema18.size());
+    // KHANDAQ (inbox #137, 04.12.2026): a new profile keeps first-hand marks from its first run.
+    QVector<qint64> starts;
+    QVERIFY(db->execNow(RawDatabase::Query(
+        "SELECT started_at FROM first_hand_start;",
+        [&](const QVector<QVariant>& row) { starts.append(row[0].toLongLong()); })));
+    QCOMPARE(starts.size(), 1);
+    QVERIFY(starts[0] >= before);
+    QVERIFY(starts[0] <= QDateTime::currentSecsSinceEpoch());
 }
 
 void TestDbSchema::testIsNewDb()
@@ -757,7 +769,8 @@ void TestDbSchema::test15to16()
 
 /**
  * @brief KHANDAQ (inbox #74): the database of 0.2.91 (schema 15) opened by this build goes through
- * the upgrade as History opens it, and lands at schema 16 with what it held.
+ * the upgrade as History opens it, and lands at schema 16 with what it held. KHANDAQ (inbox #137,
+ * 04.12.2026): and on to the current schema, 18.
  */
 void TestDbSchema::aDatabaseOfSchema15IsUpgradedTo16()
 {
@@ -769,13 +782,13 @@ void TestDbSchema::aDatabaseOfSchema15IsUpgradedTo16()
     MockMessageBoxManager messageBoxManager;
     QVERIFY(DbUpgrader::dbSchemaUpgrade(db, messageBoxManager));
     QCOMPARE(messageBoxManager.getErrorsShown(), 0);
-    // KHANDAQ (task 19 B, 03.12.2026): and on to schema 17, as the build has it now.
-    verifyDb(db, DbUtility::schema17);
+    // KHANDAQ (task 19 B, 03.12.2026): and on to the schema the build has now.
+    verifyDb(db, DbUtility::schema18);
     verifyKeptFrom15(*db);
-    QCOMPARE(userVersion(*db), 17);
+    QCOMPARE(userVersion(*db), 18);
     // Opened again, nothing more to do.
     QVERIFY(DbUpgrader::dbSchemaUpgrade(db, messageBoxManager));
-    QCOMPARE(userVersion(*db), 17);
+    QCOMPARE(userVersion(*db), 18);
 }
 
 /**
@@ -816,6 +829,109 @@ void TestDbSchema::test16to17()
                                            })));
     QCOMPARE(rows, 1);
     QCOMPARE(userVersion(*db), 17);
+}
+
+namespace {
+/** KHANDAQ (inbox #137, 04.12.2026): the first-hand marks a database keeps. */
+int firstHandMarks(RawDatabase& db)
+{
+    int rows = -1;
+    if (!db.execNow(RawDatabase::Query("SELECT COUNT(*) FROM first_hand_marks;",
+                                       [&](const QVector<QVariant>& row) {
+                                           rows = row[0].toInt();
+                                       }))) {
+        return -1;
+    }
+    return rows;
+}
+
+/** KHANDAQ (inbox #137, 04.12.2026): when the first run that kept marks began; -1 for none. */
+qint64 firstHandStart(RawDatabase& db)
+{
+    qint64 start = -1;
+    int rows = 0;
+    if (!db.execNow(RawDatabase::Query("SELECT started_at FROM first_hand_start;",
+                                       [&](const QVector<QVariant>& row) {
+                                           start = row[0].toLongLong();
+                                           ++rows;
+                                       }))
+        || rows != 1) {
+        return -1;
+    }
+    return start;
+}
+} // namespace
+
+/**
+ * @brief KHANDAQ (inbox #137, 04.12.2026): a database of schema 17 gets the first-hand marks and
+ * the time from which it keeps them, now; what it holds stays as it was, and its rows keep no
+ * mark, so none of them is ever served. A mark goes with its row when foreign keys are enforced,
+ * as History enforces them.
+ */
+void TestDbSchema::test17to18()
+{
+    auto db = std::shared_ptr<RawDatabase>{new RawDatabase{testDatabaseFile->fileName(), {}, {}}};
+    createSchemaAtVersion(db, DbUtility::schema17);
+    fillSchema15(*db);
+
+    const qint64 before = QDateTime::currentSecsSinceEpoch();
+    QVERIFY(DbUpgrader::dbSchema17to18(*db));
+    verifyDb(db, DbUtility::schema18);
+    size_t entries = 0;
+    QVERIFY(db->execNow(
+        RawDatabase::Query("SELECT COUNT(*) FROM sqlite_master WHERE sql IS NOT NULL;",
+                           [&](const QVector<QVariant>& row) { entries = row[0].toULongLong(); })));
+    QCOMPARE(entries, DbUtility::schema18.size());
+    verifyKeptFrom15(*db);
+    QCOMPARE(firstHandMarks(*db), 0);
+    QVERIFY(firstHandStart(*db) >= before);
+    QVERIFY(firstHandStart(*db) <= QDateTime::currentSecsSinceEpoch());
+    QCOMPARE(userVersion(*db), 18);
+
+    // A row kept from now on takes a mark, by its id; one of a row that is not there is refused.
+    QVERIFY(db->execNow(RawDatabase::Query(QStringLiteral("PRAGMA foreign_keys = ON;"))));
+    QVERIFY(db->execNow(RawDatabase::Query(
+        "INSERT INTO first_hand_marks (id, own, message_id, author) VALUES (1, 0, ?, ?);",
+        {QByteArray("\x01\x02\x03\x04", 4), QByteArray(32, 'a')})));
+    QCOMPARE(firstHandMarks(*db), 1);
+    QVERIFY(!db->execNow(RawDatabase::Query(
+        "INSERT INTO first_hand_marks (id, own, message_id, author) VALUES (99, 1, ?, ?);",
+        {QByteArray("\x01\x02\x03\x05", 4), QByteArray(32, 'o')})));
+    QCOMPARE(firstHandMarks(*db), 1);
+    // The one row of the start: a second is refused.
+    QVERIFY(!db->execNow(RawDatabase::Query(
+        "INSERT INTO first_hand_start (id, started_at) VALUES (2, 1);")));
+    // The row goes, and its mark with it: a row put in later under its number has none.
+    QVERIFY(db->execNow(RawDatabase::Query("DELETE FROM text_messages WHERE id = 1;")));
+    QVERIFY(db->execNow(RawDatabase::Query("DELETE FROM history WHERE id = 1;")));
+    QCOMPARE(firstHandMarks(*db), 0);
+}
+
+/**
+ * @brief KHANDAQ (inbox #137, 04.12.2026): a database of schema 16 opened by this build goes
+ * through the upgrade as History opens it, and lands at schema 18 with what it held, the table of
+ * schema 17 too; the time from which it keeps marks is not written again at the next start.
+ */
+void TestDbSchema::aDatabaseOfSchema16IsUpgradedTo18()
+{
+    auto db = std::shared_ptr<RawDatabase>{new RawDatabase{testDatabaseFile->fileName(), {}, {}}};
+    createSchemaAtVersion(db, DbUtility::schema16);
+    fillSchema15(*db);
+    QVERIFY(db->execNow(RawDatabase::Query(QStringLiteral("PRAGMA user_version = 16;"))));
+
+    MockMessageBoxManager messageBoxManager;
+    QVERIFY(DbUpgrader::dbSchemaUpgrade(db, messageBoxManager));
+    QCOMPARE(messageBoxManager.getErrorsShown(), 0);
+    verifyDb(db, DbUtility::schema18);
+    verifyKeptFrom15(*db);
+    QCOMPARE(firstHandMarks(*db), 0);
+    QCOMPARE(userVersion(*db), 18);
+    // Opened again, nothing more to do: the start stays.
+    QVERIFY(db->execNow(
+        RawDatabase::Query("UPDATE first_hand_start SET started_at = 1795867200 WHERE id = 1;")));
+    QVERIFY(DbUpgrader::dbSchemaUpgrade(db, messageBoxManager));
+    QCOMPARE(userVersion(*db), 18);
+    QCOMPARE(firstHandStart(*db), qint64{1795867200});
 }
 
 QTEST_GUILESS_MAIN(TestDbSchema)

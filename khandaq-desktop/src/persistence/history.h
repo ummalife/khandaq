@@ -247,6 +247,61 @@ public:
         QByteArray msgV3Id;
     };
 
+    /**
+     * KHANDAQ (inbox #137, 04.12.2026): how a text or a file of a group came, kept with its row
+     * from schema 18 on (docs/DESIGN-history-new-members.md rule 37): live from its author's peer,
+     * or ours once toxcore took it. Only such rows are served to a member who asks (rule 10, audit
+     * F-6). A row a member relayed (history sync), a private message, a row of a chat with a
+     * person and every row kept before keep no mark.
+     */
+    struct FirstHandMark
+    {
+        // Not a default member initializer: one of a nested class is not there yet for the
+        // default argument of addNewMessage, in the definition of History.
+        FirstHandMark()
+            : own(false)
+        {}
+
+        /** Ours; else it came live from its author's peer. */
+        bool own;
+        /** The author's key in the group; for ours, the key we had there when it went. */
+        ToxPk author;
+        /** The id the group gave a text, 4 bytes (Air::groupWireId), or a file's msgId, 32. */
+        QByteArray messageId;
+
+        /** An author, and an id of a text or of a file that is not all zeros. */
+        bool isValid() const;
+        /** Whether it is the mark of a text (an id of 4 bytes); of a file otherwise. */
+        bool isText() const;
+    };
+
+    /**
+     * KHANDAQ (inbox #137, 04.12.2026): a row of a group kept first-hand, as firstHandRows reads
+     * it for a serve.
+     */
+    struct FirstHandRow
+    {
+        RowId id{0};
+        /** The time on the row, in milliseconds since 1970. */
+        qint64 timeMs = 0;
+        /** The author's key in the group, as the mark keeps it (FirstHandMark::author). */
+        ToxPk author;
+        /** The name the row was kept with: for ours, the name we had then. */
+        QString authorName;
+        /** Ours; else it came live from its author's peer. */
+        bool own = false;
+        /** A file; a text otherwise. */
+        bool file = false;
+        /** The id the group gave a text (4 bytes) or the msgId of a file (32). */
+        QByteArray messageId;
+        /** Of a text: its words as kept, an action with its prefix (ChatForm::ACTION_PREFIX). */
+        QString text;
+        /** Of a file: its name, where it is on this device and its size in bytes. */
+        QString fileName;
+        QString filePath;
+        qint64 fileSize = 0;
+    };
+
 public:
     History(std::shared_ptr<RawDatabase> db, Settings& settings, IMessageBoxManager& messageBoxManager);
     ~History();
@@ -285,11 +340,17 @@ public:
      * and their rows, which the conversation counts its entries by, at the next start.
      */
     void eraseSystemMessages(const ChatId& chatId);
-    /** msgV3Id: KHANDAQ (0.2.57) the id of a text between two people (Message::wireId), or empty. */
+    /**
+     * msgV3Id: KHANDAQ (0.2.57) the id of a text between two people (Message::wireId), or empty.
+     * firstHand: KHANDAQ (inbox #137, 04.12.2026) the mark of a text of a group that came live or
+     * that went (FirstHandMark), kept with the row in the transaction that puts it in; none for
+     * one that is not valid.
+     */
     void addNewMessage(const ChatId& chatId, const QString& message, const ToxPk& sender,
                        const QDateTime& time, bool isDelivered, ExtensionSet extensions,
                        QString dispName, const std::function<void(RowId)>& insertIdCallback = {},
-                       const QByteArray& msgV3Id = QByteArray());
+                       const QByteArray& msgV3Id = QByteArray(),
+                       const FirstHandMark& firstHand = FirstHandMark());
     void addNewOutgoingMessage(const ChatId& chatId, const QString& message, const ToxPk& sender,
                                const QDateTime& time, ExtensionSet extensions, const QString& dispName,
                                qint64 outboxId, const QByteArray& msgV3Id = QByteArray());
@@ -588,6 +649,47 @@ public:
      */
     QVector<QDateTime> groupTextTimes(const ChatId& chatId, const ToxPk& author,
                                       const QString& text, int limit);
+
+    /**
+     * KHANDAQ (inbox #137, 04.12.2026): the row rowId, a text for the mark of a text and a file
+     * for that of a file, keeps mark in place of the one it had (FirstHandMark). Nothing for a row
+     * that is not there, or a mark that is not valid. Written off this thread.
+     */
+    void markFirstHand(RowId rowId, const FirstHandMark& mark);
+    /**
+     * KHANDAQ (inbox #137, 04.12.2026): the newest text of sender in the chat at time with these
+     * words (as setMessageText finds a text) that has no mark yet takes mark: one of ours whose id
+     * came after its row was put in, a text that waited (GroupMessageDispatcher). The queue of the
+     * database runs it after that insert.
+     */
+    void markFirstHandText(const ChatId& chatId, const ToxPk& sender, const QDateTime& time,
+                           const QString& text, const FirstHandMark& mark);
+    /**
+     * KHANDAQ (inbox #137, 04.12.2026): the newest file of the chat with the id of mark
+     * (FirstHandMark::messageId) in that direction, its name not erased (eraseFileEntry), takes
+     * mark. By the id rather than the row: the row of a new file may not be in yet, and the queue
+     * of the database runs this after its insert.
+     */
+    void markFirstHandFile(const ChatId& chatId, ToxFile::FileDirection direction,
+                           const FirstHandMark& mark);
+    /**
+     * KHANDAQ (inbox #137, 04.12.2026): the rows of the chat kept first-hand (FirstHandMark) dated
+     * from fromMs (included) to untilMs (excluded), in milliseconds since 1970: the newest
+     * newestCount of them, all for a count of 0 or less, the oldest first, by their time and then
+     * by the order they were kept (rules 10 to 12). Never a row deleted (its words or its file
+     * erased, or its author's deletion kept, addDeletion), broken, still waiting to go
+     * (faux_offline_pending), a system message, nor a file not finished or without its place on
+     * this device. Every file counts against newestCount, one the serve cannot send too. None while
+     * the history is not kept.
+     */
+    QVector<FirstHandRow> firstHandRows(const ChatId& chatId, qint64 fromMs, qint64 untilMs,
+                                        int newestCount);
+    /**
+     * KHANDAQ (inbox #137, 04.12.2026): when the first run that kept first-hand marks began
+     * (schema 18), or when the whole history was erased since (eraseHistory), in seconds since
+     * 1970: the coverFrom of a serve is never earlier (rule 21). 0 without a database.
+     */
+    qint64 firstHandSince();
 
 signals:
     void fileInserted(RowId dbId, QByteArray fileId);

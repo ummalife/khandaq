@@ -5659,6 +5659,41 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>Сохранено</translation>
     </message>
     <message>
+        <source>History for new members</source>
+        <comment>group dossier section of the founder: whether those who join get earlier messages</comment>
+        <translation>История для новых участников</translation>
+    </message>
+    <message>
+        <source>Visible</source>
+        <comment>History for new members: the founder lets them get earlier messages</comment>
+        <translation>Видна</translation>
+    </message>
+    <message>
+        <source>Hidden</source>
+        <comment>History for new members: the founder keeps earlier messages from them</comment>
+        <translation>Скрыта</translation>
+    </message>
+    <message>
+        <source>New members get up to %1 messages of the last %2 days from a member who is online.</source>
+        <comment>History for new members, under Visible: %1 is 500 messages, %2 is 7 days; the words are written for those numbers</comment>
+        <translation>Новые участники получат до %1 сообщений за последние %2 дней от участника в сети.</translation>
+    </message>
+    <message>
+        <source>New members get only the messages of about the last 2 hours.</source>
+        <comment>History for new members, under Hidden, in a group anyone with its key joins</comment>
+        <translation>Новые участники получат только сообщения примерно за последние 2 часа.</translation>
+    </message>
+    <message>
+        <source>New members get no earlier messages.</source>
+        <comment>History for new members, under Hidden, in a group by invitation only</comment>
+        <translation>Новые участники не получат более ранних сообщений.</translation>
+    </message>
+    <message>
+        <source>Preview only: the picture was sent before you joined.</source>
+        <comment>a picture of a group that a new member got small, as a preview: said by its entry to a screen reader and shown in its viewer</comment>
+        <translation>Только превью: фото отправлено до того, как вы вступили.</translation>
+    </message>
+    <message>
         <source>Invalid group password.</source>
         <comment>why the members of a group do not let us in</comment>
         <translation>Неверный пароль группы.</translation>

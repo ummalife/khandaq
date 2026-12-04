@@ -666,6 +666,74 @@ public:
     bool setCommunitySoundRestored();
 
     /**
+     * KHANDAQ (inbox #137, 04.12.2026): History for new members
+     * (docs/DESIGN-history-new-members.md), kept as Android's NewMemberHistoryStore keeps it. For
+     * each group, by its chat id (32 bytes) and filed under its hash: the setting this device
+     * holds (section 1), the founder's own choice made here (rule 6), when this device joined it
+     * and the attempt of a new member (rules 8, 20, 21), the members served in it (rule 22) and
+     * the pictures kept as previews (rule 31); for the device, the times of its serves (rule 22).
+     * A group left takes its own along (forgetGroup); a cleared history its previews. Times are in
+     * milliseconds since 1970. Values are NewMemberHistory::settingUnknown, settingHidden and
+     * settingVisible. Kept at most: newMemberServeLimit serves of the device and
+     * newMemberServedLimit members served in a group, none older than a day, and
+     * newMemberPreviewLimit previews in a group (as many rows as a new member takes), the oldest
+     * going first. A chat id not of 32 bytes holds nothing.
+     */
+    static constexpr int newMemberServeLimit = 64;
+    static constexpr int newMemberServedLimit = 64;
+    static constexpr int newMemberPreviewLimit = 500;
+    /**
+     * The setting held for the group: Visible for Khandaq Community, else the value the founder
+     * gave last, or settingUnknown when this device never heard it (rule 3).
+     */
+    int newMemberHistoryHeld(const QByteArray& chatId) const;
+    /**
+     * Keeps the value taken from the founder (NewMemberHistory::settingAfter). False, and nothing
+     * kept, for Khandaq Community, a value that is no setting, or the value held already.
+     */
+    bool holdNewMemberHistory(const QByteArray& chatId, int value);
+    /** The founder's own choice on this device; settingUnknown when it never chose (rule 6). */
+    int newMemberHistoryOwn(const QByteArray& chatId) const;
+    /**
+     * The founder chose: kept as its own choice and as the value held. False for Khandaq
+     * Community, or the same choice again.
+     */
+    bool chooseNewMemberHistory(const QByteArray& chatId, bool visible);
+    /**
+     * This device joined the group at nowMs, a group it did not hold (rule 8): its first-hand
+     * record starts then (rule 21). newMember: joined by its ID, an invitation or the Community's
+     * own join, not created here; an attempt waits from now, in place of any earlier one.
+     */
+    bool newMemberHistoryJoined(const QByteArray& chatId, qint64 nowMs, bool newMember = true);
+    /** When this device joined the group; 0 when it does not know. */
+    qint64 newMemberHistoryJoinedAt(const QByteArray& chatId) const;
+    /** When the attempt that waits began; 0 when none waits: there was none, or it is over. */
+    qint64 newMemberHistoryAttemptSince(const QByteArray& chatId) const;
+    /** Whether the attempt of the join is over: it is never made again for it (rule 20). */
+    bool isNewMemberHistoryAttemptOver(const QByteArray& chatId) const;
+    /** The attempt is over; false when none waited. */
+    bool newMemberHistoryAttemptOver(const QByteArray& chatId);
+    /**
+     * A serve to the member of memberKey (their key in the group, hexadecimal) began at nowMs
+     * (rule 22): it counts for the device, and the member was served in that group then. What is
+     * older than a day goes. False for a key that is not a key.
+     */
+    bool newMemberHistoryServed(const QByteArray& chatId, const QString& memberKey, qint64 nowMs);
+    /** The serves of the device that began within windowMs before nowMs (a day at most). */
+    int newMemberHistoryServesWithin(qint64 nowMs, qint64 windowMs) const;
+    /** Whether the member was served in that group within the last day before nowMs. */
+    bool newMemberHistoryServedToday(const QByteArray& chatId, const QString& memberKey,
+                                     qint64 nowMs) const;
+    /** Whether the picture of msgId (its 32-byte group file id) is kept as a preview (rule 31). */
+    bool isNewMemberHistoryPreview(const QByteArray& chatId, const QByteArray& msgId) const;
+    /** Marks the picture of msgId as a preview; false for an id not of 32 bytes, or a mark kept. */
+    bool markNewMemberHistoryPreview(const QByteArray& chatId, const QByteArray& msgId);
+    /** Its full picture came, or the preview was not kept: the mark goes; false for none. */
+    bool unmarkNewMemberHistoryPreview(const QByteArray& chatId, const QByteArray& msgId);
+    /** The group was left: everything above of it goes; false for nothing kept. */
+    bool forgetNewMemberHistory(const QByteArray& chatId);
+
+    /**
      * KHANDAQ (wave 1, 30.11.2026): the messages pinned in the chat of the list row chatId
      * ("f:<key>", "c:<group id>", "saved"), filed under a hash of chatId. KHANDAQ (inbox #110,
      * 04.12.2026): several, in the order they were made (Air::ChatPins), at most
@@ -744,6 +812,13 @@ private:
     static QString inviteId(const QString& inviterKey, const QByteArray& data);
     /** KHANDAQ (01.12.2026): keeps an offer of a member of a group as answered (answeredOffers). */
     void keepAnsweredOffer(const WaitingRequest& offer);
+    /**
+     * KHANDAQ (inbox #137, 04.12.2026): the hash newMemberGroups files the group under, the
+     * hashedKey of its key; empty for a chat id not of 32 bytes.
+     */
+    static QString newMemberGroupKey(const QByteArray& chatId);
+    /** Drops the serves and the members served that are older than a day before nowMs. */
+    void pruneNewMemberServes(qint64 nowMs);
 
     QHash<QString, Contact> contacts;
     QStringList blocked;
@@ -799,6 +874,28 @@ private:
      * #110): each chat's in the order they were made, never empty.
      */
     QHash<QString, QVector<PinnedMessage>> pins;
+    /** KHANDAQ (inbox #137, 04.12.2026): what History for new members keeps of one group. */
+    struct NewMemberGroup
+    {
+        /** NewMemberHistory::settingUnknown (-1) until a value is held or chosen. */
+        int held = -1;
+        int own = -1;
+        /** Milliseconds; 0 when not known. */
+        qint64 joinedAt = 0;
+        /** Milliseconds; 0 for no attempt. */
+        qint64 attemptSince = 0;
+        bool attemptOver = false;
+        /** When each member was served, by the hash of their key (hashedKey). */
+        QHash<QString, qint64> served;
+        /** The ids of the previews, 64 lower-case hexadecimal digits each, oldest first. */
+        QStringList previews;
+
+        bool isEmpty() const;
+    };
+    /** By the hash of the group (hashedKey). */
+    QHash<QString, NewMemberGroup> newMemberGroups;
+    /** When the serves of the device began, oldest first. */
+    QVector<qint64> newMemberServes;
     bool communityJoined = false;
     bool communityGone = false;
     bool communitySoundOn = false;

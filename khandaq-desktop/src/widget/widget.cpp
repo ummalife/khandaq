@@ -92,6 +92,7 @@
 #include "src/grouplist.h"
 #include "src/model/chatbadgebook.h"
 #include "src/model/chathistory.h"
+#include "src/model/newmemberhistoryservice.h"
 #include "src/model/chatroom/friendchatroom.h"
 #include "src/model/chatroom/groupchatroom.h"
 #include "src/model/friend.h"
@@ -1143,6 +1144,61 @@ void Widget::onCoreChanged(Core& core_)
     if (!ownGroupLedger) {
         ownGroupLedger = new OwnGroupLedger(*core, profile.getHistory(), settings, airLocal, this);
     }
+    // KHANDAQ (inbox #137, 04.12.2026): the history for new members: this device serves the rows
+    // of its groups it got first-hand, and asks for them as a new member
+    // (docs/DESIGN-history-new-members.md).
+    if (!newMemberHistory && airLocal) {
+        History* const history = profile.getHistory();
+        const auto firstHandRows = [history](const QByteArray& chatId, qint64 fromMs,
+                                             qint64 untilMs, int newest) {
+            QVector<NewMemberHistoryService::ServedRow> out;
+            if (!history) {
+                return out;
+            }
+            for (const History::FirstHandRow& row :
+                 history->firstHandRows(GroupId(chatId), fromMs, untilMs, newest)) {
+                NewMemberHistoryService::ServedRow served;
+                served.timeMs = row.timeMs;
+                served.author = row.author.getByteArray();
+                served.authorName = row.authorName;
+                served.isFile = row.file;
+                if (row.file) {
+                    served.fileId = row.messageId;
+                    served.fileName = row.fileName;
+                    served.filePath = row.filePath;
+                    served.fileSize = row.fileSize;
+                } else if (row.messageId.size() == 4) {
+                    const uchar* const id = reinterpret_cast<const uchar*>(row.messageId.constData());
+                    served.messageId = (static_cast<quint32>(id[0]) << 24)
+                                       | (static_cast<quint32>(id[1]) << 16)
+                                       | (static_cast<quint32>(id[2]) << 8)
+                                       | static_cast<quint32>(id[3]);
+                    served.text = row.text;
+                } else {
+                    continue;
+                }
+                out.append(served);
+            }
+            return out;
+        };
+        newMemberHistory = new NewMemberHistoryService(
+            *core, airLocal->newMemberHistoryStore(), [this] { airLocal->newMemberHistoryChanged(); },
+            firstHandRows, [history] { return history ? history->firstHandSince() : 0; }, this);
+    }
+    if (newMemberHistory) {
+        connect(core, &Core::groupJoinedAsNewMember, newMemberHistory,
+                &NewMemberHistoryService::onJoinedAsNewMember);
+        connect(core, &Core::groupPeerCameOnline, newMemberHistory,
+                &NewMemberHistoryService::onPeerCameOnline);
+        connect(core, &Core::groupPeerlistChanged, newMemberHistory,
+                &NewMemberHistoryService::onPeersChanged);
+        connect(core, &Core::newMemberHistoryPacket, newMemberHistory,
+                &NewMemberHistoryService::onPacket);
+        connect(core, &Core::groupHistoryAsked, newMemberHistory,
+                &NewMemberHistoryService::onHistoryAsked);
+        connect(core, &Core::historySessionRowTaken, newMemberHistory,
+                &NewMemberHistoryService::onSessionRowTaken);
+    }
     connect(core, &Core::groupDeliveryReceiptReceived, this,
             &Widget::onGroupDeliveryReceiptReceived);
     connect(core, &Core::friendMessageEffect, this, &Widget::onFriendMessageEffect);
@@ -1177,7 +1233,7 @@ void Widget::onCoreChanged(Core& core_)
                     }
                     startGroupFileEntry(groupnumber, sender, fileName,
                                         static_cast<qint64>(fileData.size()), fileId, true,
-                                        wasSynced);
+                                        wasSynced, false, timestamp);
                 }
                 const GroupId cameIn = groupList->id2Key(groupnumber);
                 groupFiles->then([=]() {
@@ -4558,7 +4614,6 @@ void Widget::onGroupFileReceived(int groupnumber, const ToxPk& sender, const QSt
                                  const QByteArray& fileData, const QDateTime& timestamp,
                                  bool wasSynced, const QByteArray& fileId)
 {
-    std::ignore = timestamp;
     const GroupId& groupId = groupList->id2Key(groupnumber);
     // 0.2.57: the entry its offer made (startGroupFileEntry) goes on as this file's; where no
     // entry of the file is made below, it ends as not come (stopGroupFileArrival).
@@ -4586,6 +4641,17 @@ void Widget::onGroupFileReceived(int groupnumber, const ToxPk& sender, const QSt
         stopGroupFileArrival(fileId);
         return;
     }
+    // KHANDAQ (inbox #137, 04.12.2026): the full picture of one kept as a preview of the history
+    // for new members takes its place (rule 31). A preview itself comes relayed (wasSynced); the
+    // picture whole comes from its author.
+    if (!wasSynced && airLocal && !fileId.isEmpty()
+        && airLocal->isNewMemberHistoryPreview(groupId.getByteArray(), fileId)) {
+        const auto chatLog = groupChatLogs.find(groupId);
+        if (chatLog != groupChatLogs.end()) {
+            std::static_pointer_cast<ChatHistory>(chatLog.value())->dropPreview(fileId, sender);
+        }
+        airLocal->unmarkNewMemberHistoryPreview(groupId.getByteArray(), fileId);
+    }
     // KHANDAQ (0.2.57): in Khandaq Community the files of others wait for a click, whatever the
     // download setting says (Air::Community::HeldFiles); it says Show (inbox #106). The bytes are
     // here already: the entry shows the name and the size, and nothing is written to the group's
@@ -4608,6 +4674,10 @@ void Widget::onGroupFileReceived(int groupnumber, const ToxPk& sender, const QSt
                       static_cast<uint64_t>(fileData.size()), ToxFile::RECEIVING);
         entry.resumeFileId = fileId;
         entry.relayed = wasSynced;
+        // KHANDAQ (inbox #137, 04.12.2026): a relayed one at the time on its row.
+        if (wasSynced) {
+            entry.relayedTime = timestamp;
+        }
         entry.status = ToxFile::INITIALIZING;
         // KHANDAQ (inbox #106, task 14): here, so its entry says Show (FileTransferWidget::facts).
         entry.held = true;
@@ -4666,6 +4736,11 @@ void Widget::onGroupFileReceived(int groupnumber, const ToxPk& sender, const QSt
     file.resumeFileId = fileId;
     // KHANDAQ (0.2.57): who sent a relayed file is what the member who relayed it says (Report).
     file.relayed = wasSynced;
+    // KHANDAQ (inbox #137, 04.12.2026): Core gives a relayed file the time on its row (01 03, a
+    // preview, a voice note of a serve): where no entry of it is made yet, it stands there.
+    if (wasSynced) {
+        file.relayedTime = timestamp;
+    }
     const GroupId writtenIn = groupId;
     groupFiles->read([this, folder, fileData, writtenIn, sender, fileName, file, wasSynced,
                       arrived]() -> Air::FileSteps::Finish {
@@ -5092,7 +5167,7 @@ void Widget::onGroupFileArrivalStarted(int groupnumber, const ToxPk& sender,
 
 void Widget::startGroupFileEntry(int groupnumber, const ToxPk& sender, const QString& fileName,
                                  qint64 fileSize, const QByteArray& fileId, bool whole,
-                                 bool relayed, bool waitsTap)
+                                 bool relayed, bool waitsTap, const QDateTime& relayedTime)
 {
     const GroupId& groupId = groupList->id2Key(groupnumber);
     // No entry for a file whose sender toxcore cannot name yet, nor one of a member whose
@@ -5114,6 +5189,10 @@ void Widget::startGroupFileEntry(int groupnumber, const ToxPk& sender, const QSt
     file.resumeFileId = fileId;
     // KHANDAQ (0.2.57): who sent a relayed file is what the member who relayed it says (Report).
     file.relayed = relayed;
+    // KHANDAQ (inbox #137, 04.12.2026): and it stands at the time on its row, not at now.
+    if (relayed) {
+        file.relayedTime = relayedTime;
+    }
     // One that stopped coming before has its entry of then back, as its BEGIN comes again. A whole
     // one makes its own, as it did once written: a member's copy relayed from the history never
     // takes the entry of the live file of its id.
@@ -5416,6 +5495,11 @@ void Widget::discardGroup(Group* g, bool fake, bool historyRemoved)
             // KHANDAQ (0.2.57): Khandaq Community, left, is never joined by itself again.
             airLocal->noteGroupLeft(groupId.getByteArray());
         }
+        // KHANDAQ (inbox #137, 04.12.2026): and what the history for new members kept for it: a
+        // join again is a new member's (rule 8).
+        if (newMemberHistory) {
+            newMemberHistory->onLeft(groupId.getByteArray());
+        }
         unpinGoneChat(AirSource::groupEntryId(groupId));
     }
     // KHANDAQ (0.2.57): the files it held for a tap go with its conversation, and those that came.
@@ -5596,6 +5680,11 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId)
     connect(form, &GroupChatForm::leaveRequested, this, &Widget::leaveGroup, Qt::QueuedConnection);
     connect(form, &GroupChatForm::passwordAsked, this, &Widget::askGroupPassword);
     connect(form, &GroupChatForm::clearHistoryRequested, this, &Widget::clearGroupHistory);
+    // KHANDAQ (inbox #137, 04.12.2026): the founder chose the history for new members.
+    if (newMemberHistory) {
+        connect(form, &GroupChatForm::newMemberHistoryChosen, newMemberHistory,
+                &NewMemberHistoryService::onSettingChosen);
+    }
     // KHANDAQ (inbox #13, 27.11): the list's menu offers Rename as the dossier does.
     const QPointer<GroupChatForm> renamesForm(form);
     widget->setRenameOffered([renamesForm] { return renamesForm && renamesForm->offersRename(); });

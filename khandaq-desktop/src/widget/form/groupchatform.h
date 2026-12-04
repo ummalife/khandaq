@@ -124,6 +124,8 @@ signals:
     void clearHistoryRequested(const GroupId& groupId);
     /** KHANDAQ (parity GRP-05): "Enter password" in the dossier of a group that refused ours. */
     void passwordAsked(const GroupId& groupId);
+    /** KHANDAQ (inbox #137, 04.12.2026): the founder chose the history for new members. */
+    void newMemberHistoryChosen(const QByteArray& groupChatId, bool visible);
     /** KHANDAQ (0.2.57): Accept on a file of the group held for a tap: the main window writes it. */
     void heldFileAccepted(const GroupId& groupId, const ToxFile& file);
     /** KHANDAQ (inbox #106): Cancel on a file of ours that goes into the group: the window stops it. */

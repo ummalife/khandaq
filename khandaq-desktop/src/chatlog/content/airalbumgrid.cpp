@@ -322,10 +322,12 @@ void AirAlbumGrid::setAlbum(const QVector<Cell>& albumCells, const QString& capt
         }
         if (entry) {
             entry->onFileTransferUpdate(cell.file);
+            entry->setPreviewOnly(cell.previewOnly);
             continue;
         }
         entry = new FileTransferWidget(this, coreFile, cell.file, settings, style,
                                        messageBoxManager);
+        entry->setPreviewOnly(cell.previewOnly);
         entry->setBubbleInks(inks);
         entry->setConversation(group, personName, personOnline, network);
         connect(entry, &FileTransferWidget::heldFileAccepted, this,
@@ -786,5 +788,15 @@ void AirAlbumGrid::open(int cell)
     if (at < 0) {
         return;
     }
-    (new ImageViewerWidget(paths, at, caption()))->show();
+    auto* const viewer = new ImageViewerWidget(paths, at, caption());
+    // KHANDAQ (inbox #137, 04.12.2026): an item that is a preview says so under its picture.
+    for (const FileTransferWidget* const entry : entries) {
+        const int index = entry && entry->isPreviewOnly()
+                              ? static_cast<int>(paths.indexOf(entry->file().filePath))
+                              : -1;
+        if (index >= 0) {
+            viewer->setNote(index, AirStrings::text(AirStrings::Text::HistoryPreviewOnly));
+        }
+    }
+    viewer->show();
 }

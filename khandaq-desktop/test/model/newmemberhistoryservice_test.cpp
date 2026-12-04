@@ -1,0 +1,589 @@
+/*
+    Copyright © 2026 by The Khandaq Project
+
+    This file is part of Khandaq, a Qt-based graphical interface for Tox.
+
+    Khandaq is libre software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Khandaq is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+#include "src/model/newmemberhistoryservice.h"
+
+#include "src/model/air/aircommunity.h"
+#include "src/model/air/airhistorysync.h"
+#include "src/model/air/airlocalstore.h"
+#include "src/model/air/airnewmemberhistory.h"
+
+#include <QCryptographicHash>
+#include <QDateTime>
+#include <QSignalSpy>
+#include <QTemporaryDir>
+#include <QtTest/QtTest>
+
+#include <memory>
+
+// KHANDAQ (inbox #137, 04.12.2026): the history for new members on the desktop
+// (docs/DESIGN-history-new-members.md) over a toxcore that is faked: what the server answers and
+// sends, how a new member asks and takes a serve, and the founder's setting. The rules themselves
+// run against their vectors in test_airnewmemberhistory.
+
+namespace NMH = Air::NewMemberHistory;
+
+namespace {
+/** A key of 32 bytes of its own for each number; a lower number is a lower key. */
+QByteArray key(int number)
+{
+    QByteArray bytes(32, '\x11');
+    bytes[0] = static_cast<char>(number);
+    return bytes;
+}
+
+const QByteArray chatId = QByteArray(32, '\x42');
+constexpr int groupNumber = 3;
+
+/** A toxcore that hands every packet to the test and opens what the service asks. */
+class FakeNet : public ICoreNewMemberHistory
+{
+public:
+    struct SentPacket
+    {
+        ToxPk to;
+        QByteArray packet;
+        bool toGroup = false;
+    };
+    struct Delivered
+    {
+        ToxPk author;
+        QString fileName;
+        QByteArray data;
+        QByteArray fileId;
+        bool preview = false;
+    };
+
+    QByteArray historyGroupChatId(int group) const override
+    {
+        return group == groupNumber ? chatId : QByteArray();
+    }
+    int historyGroupNumber(const QByteArray& id) const override
+    {
+        return id == chatId ? groupNumber : -1;
+    }
+    bool historyGroupPublic(int) const override
+    {
+        return isPublic;
+    }
+    bool historySelfFounder(int) const override
+    {
+        return founder;
+    }
+    bool historySelfObserver(int) const override
+    {
+        return false;
+    }
+    QVector<NMH::Peer> historyPeers(int) const override
+    {
+        return peers;
+    }
+    bool historyPeerOverRelay(int, const ToxPk&) const override
+    {
+        return false;
+    }
+    Sent sendHistoryPacket(int, const ToxPk& member, const QByteArray& packet) override
+    {
+        if (refuse > 0) {
+            --refuse;
+            return Sent::Refused;
+        }
+        SentPacket one;
+        one.to = member;
+        one.packet = packet;
+        sent.append(one);
+        return Sent::Ok;
+    }
+    Sent sendHistoryPacketToGroup(int, const QByteArray& packet) override
+    {
+        SentPacket one;
+        one.packet = packet;
+        one.toGroup = true;
+        sent.append(one);
+        return Sent::Ok;
+    }
+    void openHistorySession(int, const ToxPk& server, quint32 session, qint64 since) override
+    {
+        openServer = server;
+        openSession = session;
+        openSince = since;
+    }
+    void closeHistorySession(int, quint32 session) override
+    {
+        if (session == openSession) {
+            openSession = 0;
+        }
+    }
+    bool deliverHistoryFile(int, const ToxPk& author, const QString& fileName,
+                            const QByteArray& data, const QDateTime&, const QByteArray& fileId,
+                            bool preview) override
+    {
+        Delivered one;
+        one.author = author;
+        one.fileName = fileName;
+        one.data = data;
+        one.fileId = fileId;
+        one.preview = preview;
+        delivered.append(one);
+        return true;
+    }
+
+    /** The packets of one id sent so far. */
+    QVector<QByteArray> packetsOf(quint8 packetId, quint8 version = NMH::version) const
+    {
+        QVector<QByteArray> out;
+        for (const SentPacket& one : sent) {
+            if (one.packet.size() >= 8 && static_cast<quint8>(one.packet.at(6)) == version
+                && static_cast<quint8>(one.packet.at(7)) == packetId) {
+                out.append(one.packet);
+            }
+        }
+        return out;
+    }
+
+    bool isPublic = true;
+    bool founder = false;
+    QVector<NMH::Peer> peers;
+    QVector<SentPacket> sent;
+    int refuse = 0;
+    ToxPk openServer;
+    quint32 openSession = 0;
+    qint64 openSince = 0;
+    QVector<Delivered> delivered;
+};
+
+NMH::Peer peer(int number, bool online = true, bool own = false, bool observer = false)
+{
+    NMH::Peer one;
+    one.key = ToxPk(key(number)).toString();
+    one.online = online;
+    one.own = own;
+    one.observer = observer;
+    return one;
+}
+
+NewMemberHistoryService::ServedRow text(qint64 timeMs, int author, quint32 id, const QString& words)
+{
+    NewMemberHistoryService::ServedRow row;
+    row.timeMs = timeMs;
+    row.author = key(author);
+    row.authorName = QStringLiteral("Author %1").arg(author);
+    row.messageId = id;
+    row.text = words;
+    return row;
+}
+
+NewMemberHistoryService::Timing fast()
+{
+    NewMemberHistoryService::Timing timing;
+    timing.askLeastMs = 5;
+    timing.askSpreadMs = 5;
+    timing.answerWaitMs = 80;
+    timing.stallMs = 150;
+    timing.rowLeastMs = 1;
+    timing.rowSpreadMs = 1;
+    timing.recentLeastMs = 1;
+    timing.recentSpreadMs = 1;
+    timing.recentRepeatMs = 300;
+    timing.retryMs = 2;
+    return timing;
+}
+} // namespace
+
+class TestNewMemberHistoryService : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void init();
+    void aVisibleGroupIsServedOldestFirstThenItsEnd();
+    void aHiddenGroupOrOneNeverHeardOfServesNothing();
+    void oneServeAtATimeAndTheSameMemberOnceADay();
+    void aRefusedPacketIsTriedTenTimesThenTheServeStops();
+    void theLast130MinutesGoToWhoAsksOnceIn20Seconds();
+    void aNewMemberAsksTheLowestKeyOnlineThenTheNext();
+    void aServeOpensAndItsEndDecidesWhatIsAskedNext();
+    void hiddenEndsTheAttempt();
+    void aPreviewAndAVoiceNoteOfTheServeAreKept();
+    void theSettingIsTheFoundersAloneAndTheirsIsTold();
+
+private:
+    std::unique_ptr<Air::LocalStore> store;
+    std::unique_ptr<FakeNet> net;
+    std::unique_ptr<NewMemberHistoryService> service;
+    QVector<NewMemberHistoryService::ServedRow> rows;
+    int saves = 0;
+};
+
+void TestNewMemberHistoryService::init()
+{
+    store.reset(new Air::LocalStore);
+    net.reset(new FakeNet);
+    rows.clear();
+    saves = 0;
+    service.reset(new NewMemberHistoryService(
+        *net, *store, [this] { ++saves; },
+        [this](const QByteArray& id, qint64 fromMs, qint64 untilMs, int) {
+            QVector<NewMemberHistoryService::ServedRow> out;
+            for (const NewMemberHistoryService::ServedRow& row : rows) {
+                if (id == chatId && row.timeMs >= fromMs && row.timeMs < untilMs) {
+                    out.append(row);
+                }
+            }
+            return out;
+        },
+        [] { return QDateTime::currentSecsSinceEpoch() - 30LL * 24 * 3600; }));
+    service->setTiming(fast());
+}
+
+void TestNewMemberHistoryService::aVisibleGroupIsServedOldestFirstThenItsEnd()
+{
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    rows = {text(now - 3 * 3600 * 1000, 7, 101, QStringLiteral("first")),
+            text(now - 2 * 3600 * 1000, 8, 102, QStringLiteral("second")),
+            text(now - 3600 * 1000, 7, 103, QStringLiteral("third"))};
+    store->holdNewMemberHistory(chatId, NMH::settingVisible);
+    const ToxPk asker(key(9));
+    const qint64 since = now / 1000 - NMH::windowSeconds;
+    QSignalSpy ended(service.get(), &NewMemberHistoryService::serveEnded);
+    service->onPacket(groupNumber, asker, NMH::request(77, since, 0, NMH::mostRows, 0), false);
+
+    QTRY_COMPARE(ended.count(), 1);
+    const QVector<QByteArray> answers = net->packetsOf(NMH::pktAnswer);
+    QCOMPARE(answers.size(), 1);
+    const NMH::Answer answer = NMH::readAnswer(answers.first());
+    QVERIFY(answer.ok);
+    QCOMPARE(answer.session, 77u);
+    QCOMPARE(answer.verdict, NMH::verdictServing);
+    QCOMPARE(answer.rows, 3);
+    // The texts as 01 02, oldest first, under their authors and ids.
+    const QVector<QByteArray> texts = net->packetsOf(0x02, 0x01);
+    QCOMPARE(texts.size(), 3);
+    Air::SyncedText read;
+    QVERIFY(Air::readSyncText(texts.at(0), &read));
+    QCOMPARE(read.text, QStringLiteral("first"));
+    QCOMPARE(read.messageId, 101u);
+    QCOMPARE(read.author, key(7));
+    QVERIFY(Air::readSyncText(texts.at(2), &read));
+    QCOMPARE(read.text, QStringLiteral("third"));
+    // Then the end: complete, three rows, the time of the newest.
+    const QVector<QByteArray> ends = net->packetsOf(NMH::pktEnd);
+    QCOMPARE(ends.size(), 1);
+    const NMH::End end = NMH::readEnd(ends.first());
+    QCOMPARE(end.status, NMH::statusComplete);
+    QCOMPARE(end.rows, 3);
+    QCOMPARE(end.newest, (now - 3600 * 1000) / 1000);
+    QVERIFY(net->sent.last().packet == ends.first());
+    QVERIFY(!service->serving());
+    QVERIFY(saves > 0);
+}
+
+void TestNewMemberHistoryService::aHiddenGroupOrOneNeverHeardOfServesNothing()
+{
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    rows = {text(now - 3600 * 1000, 7, 101, QStringLiteral("words"))};
+    const qint64 since = now / 1000 - NMH::windowSeconds;
+    // Never heard of the founder: unknown.
+    service->onPacket(groupNumber, ToxPk(key(9)), NMH::request(5, since, 0, 500, 0), false);
+    store->holdNewMemberHistory(chatId, NMH::settingHidden);
+    service->onPacket(groupNumber, ToxPk(key(9)), NMH::request(6, since, 0, 500, 0), false);
+    const QVector<QByteArray> answers = net->packetsOf(NMH::pktAnswer);
+    QCOMPARE(answers.size(), 2);
+    QCOMPARE(NMH::readAnswer(answers.at(0)).verdict, NMH::verdictUnknown);
+    QCOMPARE(NMH::readAnswer(answers.at(1)).verdict, NMH::verdictHidden);
+    QTest::qWait(30);
+    QVERIFY(net->packetsOf(0x02, 0x01).isEmpty());
+    QVERIFY(net->packetsOf(NMH::pktEnd).isEmpty());
+}
+
+void TestNewMemberHistoryService::oneServeAtATimeAndTheSameMemberOnceADay()
+{
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    for (int i = 0; i < 20; ++i) {
+        rows.append(text(now - (100 - i) * 60 * 1000, 7, 200 + i, QStringLiteral("row %1").arg(i)));
+    }
+    store->holdNewMemberHistory(chatId, NMH::settingVisible);
+    const qint64 since = now / 1000 - NMH::windowSeconds;
+    QSignalSpy ended(service.get(), &NewMemberHistoryService::serveEnded);
+    service->onPacket(groupNumber, ToxPk(key(9)), NMH::request(1, since, 0, 500, 0), false);
+    QVERIFY(service->serving());
+    // Another member while the first is served: busy.
+    service->onPacket(groupNumber, ToxPk(key(10)), NMH::request(2, since, 0, 500, 0), false);
+    QTRY_COMPARE(ended.count(), 1);
+    // The first again, the same day: busy too.
+    service->onPacket(groupNumber, ToxPk(key(9)), NMH::request(3, since, 0, 500, 0), false);
+    const QVector<QByteArray> answers = net->packetsOf(NMH::pktAnswer);
+    QCOMPARE(answers.size(), 3);
+    QCOMPARE(NMH::readAnswer(answers.at(0)).verdict, NMH::verdictServing);
+    QCOMPARE(NMH::readAnswer(answers.at(1)).verdict, NMH::verdictBusy);
+    QCOMPARE(NMH::readAnswer(answers.at(2)).verdict, NMH::verdictBusy);
+}
+
+void TestNewMemberHistoryService::aRefusedPacketIsTriedTenTimesThenTheServeStops()
+{
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    rows = {text(now - 3600 * 1000, 7, 101, QStringLiteral("one")),
+            text(now - 1800 * 1000, 7, 102, QStringLiteral("two"))};
+    store->holdNewMemberHistory(chatId, NMH::settingVisible);
+    QSignalSpy ended(service.get(), &NewMemberHistoryService::serveEnded);
+    service->onPacket(groupNumber, ToxPk(key(9)),
+                      NMH::request(4, now / 1000 - NMH::windowSeconds, 0, 500, 0), false);
+    QCOMPARE(net->packetsOf(NMH::pktAnswer).size(), 1);
+    // toxcore refuses the first text nine times: the tenth try of it goes.
+    net->refuse = 9;
+    QTRY_COMPARE(ended.count(), 1);
+    QCOMPARE(net->packetsOf(0x02, 0x01).size(), 2);
+    QCOMPARE(NMH::readEnd(net->packetsOf(NMH::pktEnd).first()).status, NMH::statusComplete);
+
+    // Eleven refusals: ten tries again, and the serve stops with status 1.
+    init();
+    rows = {text(now - 3600 * 1000, 7, 101, QStringLiteral("one"))};
+    store->holdNewMemberHistory(chatId, NMH::settingVisible);
+    QSignalSpy stopped(service.get(), &NewMemberHistoryService::serveEnded);
+    service->onPacket(groupNumber, ToxPk(key(9)),
+                      NMH::request(5, now / 1000 - NMH::windowSeconds, 0, 500, 0), false);
+    net->refuse = 11;
+    QTRY_COMPARE(stopped.count(), 1);
+    QVERIFY(net->packetsOf(0x02, 0x01).isEmpty());
+    const QVector<QByteArray> ends = net->packetsOf(NMH::pktEnd);
+    QCOMPARE(ends.size(), 1);
+    QCOMPARE(NMH::readEnd(ends.first()).status, NMH::statusStopped);
+    QCOMPARE(NMH::readEnd(ends.first()).rows, 0);
+}
+
+void TestNewMemberHistoryService::theLast130MinutesGoToWhoAsksOnceIn20Seconds()
+{
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    rows = {text(now - 140 * 60 * 1000, 7, 101, QStringLiteral("too old")),
+            text(now - 100 * 60 * 1000, 7, 102, QStringLiteral("recent")),
+            text(now - 10 * 60 * 1000, 8, 103, QStringLiteral("newest"))};
+    // Whatever the setting: the 130 minutes of a public group (rule 5).
+    QSignalSpy ended(service.get(), &NewMemberHistoryService::serveEnded);
+    service->onHistoryAsked(groupNumber, ToxPk(key(9)));
+    QTRY_COMPARE(ended.count(), 1);
+    const QVector<QByteArray> texts = net->packetsOf(0x02, 0x01);
+    QCOMPARE(texts.size(), 2);
+    Air::SyncedText read;
+    QVERIFY(Air::readSyncText(texts.at(0), &read));
+    QCOMPARE(read.text, QStringLiteral("recent"));
+    // No session: no answer and no end.
+    QVERIFY(net->packetsOf(NMH::pktAnswer).isEmpty());
+    QVERIFY(net->packetsOf(NMH::pktEnd).isEmpty());
+    // Again within the repeat: nothing; after it, served again.
+    service->onHistoryAsked(groupNumber, ToxPk(key(9)));
+    QTest::qWait(40);
+    QCOMPARE(net->packetsOf(0x02, 0x01).size(), 2);
+    QTest::qWait(300);
+    service->onHistoryAsked(groupNumber, ToxPk(key(9)));
+    QTRY_COMPARE(net->packetsOf(0x02, 0x01).size(), 4);
+    // A private group is never served so.
+    net->isPublic = false;
+    service->onHistoryAsked(groupNumber, ToxPk(key(10)));
+    QTest::qWait(40);
+    QCOMPARE(net->packetsOf(0x02, 0x01).size(), 4);
+}
+
+void TestNewMemberHistoryService::aNewMemberAsksTheLowestKeyOnlineThenTheNext()
+{
+    // Ours, an observer and one offline are never asked; the lowest of the others first.
+    net->peers = {peer(5), peer(2, true, true), peer(3, true, false, true), peer(4),
+                  peer(1, false)};
+    service->onJoinedAsNewMember(groupNumber, chatId);
+    QVERIFY(store->newMemberHistoryJoinedAt(chatId) > 0);
+    QVERIFY(store->newMemberHistoryAttemptSince(chatId) > 0);
+    service->onPeerCameOnline(groupNumber, ToxPk(key(4)));
+    QTRY_COMPARE(net->packetsOf(NMH::pktRequest).size(), 1);
+    QCOMPARE(net->sent.last().to, ToxPk(key(4)));
+    const NMH::Request request = NMH::readRequest(net->packetsOf(NMH::pktRequest).first());
+    QVERIFY(request.ok);
+    QVERIFY(request.session != 0);
+    QCOMPARE(request.until, qint64(0));
+    QCOMPARE(request.most, NMH::mostRows);
+    QVERIFY(qAbs(request.since - (QDateTime::currentSecsSinceEpoch() - NMH::windowSeconds)) < 5);
+    // No answer in time: the next key, with the same request.
+    QTRY_COMPARE(net->packetsOf(NMH::pktRequest).size(), 2);
+    QCOMPARE(net->sent.last().to, ToxPk(key(5)));
+    QCOMPARE(NMH::readRequest(net->packetsOf(NMH::pktRequest).last()).session, request.session);
+    // A join the next start makes again is the same join.
+    const qint64 joined = store->newMemberHistoryJoinedAt(chatId);
+    QTest::qWait(5);
+    service->onJoinedAsNewMember(groupNumber, chatId);
+    QCOMPARE(store->newMemberHistoryJoinedAt(chatId), joined);
+}
+
+void TestNewMemberHistoryService::aServeOpensAndItsEndDecidesWhatIsAskedNext()
+{
+    net->peers = {peer(4), peer(5)};
+    service->onJoinedAsNewMember(groupNumber, chatId);
+    service->onPeerCameOnline(groupNumber, ToxPk(key(4)));
+    QTRY_COMPARE(net->packetsOf(NMH::pktRequest).size(), 1);
+    const NMH::Request request = NMH::readRequest(net->packetsOf(NMH::pktRequest).first());
+    const ToxPk server(key(4));
+    // Serving: the session opens in toxcore's side with the window asked.
+    const qint64 coverFrom = request.since + 3600;
+    service->onPacket(groupNumber, server, NMH::answer(request.session, NMH::verdictServing,
+                                                       coverFrom, 2, 100),
+                      false);
+    QCOMPARE(net->openServer, server);
+    QCOMPARE(net->openSession, request.session);
+    QCOMPARE(net->openSince, request.since);
+    // Two rows kept, then the end: complete, but the server joined after since and sent fewer
+    // than asked: the part before coverFrom is asked of the next member (rule 19).
+    const qint64 newest = QDateTime::currentSecsSinceEpoch() - 60;
+    service->onSessionRowTaken(groupNumber, request.session, newest - 60, 40);
+    service->onSessionRowTaken(groupNumber, request.session, newest, 60);
+    service->onPacket(groupNumber, server, NMH::end(request.session, NMH::statusComplete, 2, newest),
+                      false);
+    QCOMPARE(net->openSession, 0u);
+    QTRY_COMPARE(net->packetsOf(NMH::pktRequest).size(), 2);
+    QCOMPARE(net->sent.last().to, ToxPk(key(5)));
+    const NMH::Request next = NMH::readRequest(net->packetsOf(NMH::pktRequest).last());
+    QCOMPARE(next.until, coverFrom);
+    QCOMPARE(next.most, NMH::mostRows - 2);
+    // A stall of the next serve cuts it; with nobody left to ask the attempt waits.
+    service->onPacket(groupNumber, ToxPk(key(5)),
+                      NMH::answer(next.session, NMH::verdictServing, next.since, 1, 10), false);
+    QCOMPARE(net->openSession, next.session);
+    QTRY_COMPARE(net->openSession, 0u);
+}
+
+void TestNewMemberHistoryService::hiddenEndsTheAttempt()
+{
+    net->peers = {peer(4), peer(5)};
+    service->onJoinedAsNewMember(groupNumber, chatId);
+    service->onPeerCameOnline(groupNumber, ToxPk(key(4)));
+    QTRY_COMPARE(net->packetsOf(NMH::pktRequest).size(), 1);
+    const NMH::Request request = NMH::readRequest(net->packetsOf(NMH::pktRequest).first());
+    QSignalSpy over(service.get(), &NewMemberHistoryService::attemptOver);
+    // An answer from a member not asked, or of another session, is dropped (rule 26).
+    service->onPacket(groupNumber, ToxPk(key(5)),
+                      NMH::answer(request.session, NMH::verdictHidden, 0, 0, 0), false);
+    service->onPacket(groupNumber, ToxPk(key(4)),
+                      NMH::answer(request.session + 1, NMH::verdictHidden, 0, 0, 0), false);
+    QCOMPARE(over.count(), 0);
+    service->onPacket(groupNumber, ToxPk(key(4)),
+                      NMH::answer(request.session, NMH::verdictHidden, 0, 0, 0), false);
+    QCOMPARE(over.count(), 1);
+    QCOMPARE(store->newMemberHistoryAttemptSince(chatId), qint64(0));
+    // An attempt over is never made again for that join (rule 20).
+    service->onPeerCameOnline(groupNumber, ToxPk(key(5)));
+    QTest::qWait(60);
+    QCOMPARE(net->packetsOf(NMH::pktRequest).size(), 1);
+}
+
+void TestNewMemberHistoryService::aPreviewAndAVoiceNoteOfTheServeAreKept()
+{
+    net->peers = {peer(4)};
+    service->onJoinedAsNewMember(groupNumber, chatId);
+    service->onPeerCameOnline(groupNumber, ToxPk(key(4)));
+    QTRY_COMPARE(net->packetsOf(NMH::pktRequest).size(), 1);
+    const NMH::Request request = NMH::readRequest(net->packetsOf(NMH::pktRequest).first());
+    const ToxPk server(key(4));
+    service->onPacket(groupNumber, server,
+                      NMH::answer(request.session, NMH::verdictServing, request.since, 2, 5000),
+                      false);
+    const qint64 ts = QDateTime::currentSecsSinceEpoch() - 3 * 24 * 3600;
+
+    NMH::Preview preview;
+    preview.session = request.session;
+    preview.msgId = QByteArray(32, '\x55');
+    preview.author = key(7);
+    preview.ts = ts;
+    preview.name = QStringLiteral("Author");
+    preview.filename = QStringLiteral("photo.jpg");
+    preview.size = 400000;
+    preview.width = 320;
+    preview.height = 240;
+    preview.jpeg = QByteArray("\xFF\xD8\xFF\xE0", 4) + QByteArray(100, '\x01');
+    // From another member than the server: dropped.
+    service->onPacket(groupNumber, ToxPk(key(5)), NMH::preview(preview), false);
+    QVERIFY(net->delivered.isEmpty());
+    service->onPacket(groupNumber, server, NMH::preview(preview), false);
+    QCOMPARE(net->delivered.size(), 1);
+    QVERIFY(net->delivered.first().preview);
+    QCOMPARE(net->delivered.first().fileId, preview.msgId);
+    QCOMPARE(net->delivered.first().author, ToxPk(key(7)));
+    QVERIFY(store->isNewMemberHistoryPreview(chatId, preview.msgId));
+
+    // A voice note in two parts, whole once its SHA-256 matches.
+    const QByteArray bytes(NMH::chunkPayload + 1000, '\x33');
+    NMH::Voice voice;
+    voice.session = request.session;
+    voice.msgId = QByteArray(32, '\x66');
+    voice.author = key(8);
+    voice.ts = ts;
+    voice.name = QStringLiteral("Speaker");
+    voice.filename = QStringLiteral("note.file.m4a");
+    voice.size = bytes.size();
+    voice.chunks = NMH::chunksOf(bytes.size());
+    voice.sha256 = QCryptographicHash::hash(bytes, QCryptographicHash::Sha256);
+    service->onPacket(groupNumber, server, NMH::voice(voice), false);
+    service->onPacket(groupNumber, server,
+                      NMH::part(request.session, voice.msgId, 0, bytes, 0, NMH::chunkPayload),
+                      false);
+    QCOMPARE(net->delivered.size(), 1);
+    service->onPacket(groupNumber, server,
+                      NMH::part(request.session, voice.msgId, 1, bytes, NMH::chunkPayload, 1000),
+                      false);
+    QCOMPARE(net->delivered.size(), 2);
+    QVERIFY(!net->delivered.last().preview);
+    QCOMPARE(net->delivered.last().data, bytes);
+    QCOMPARE(net->delivered.last().fileName, QStringLiteral("note.file.m4a"));
+
+    // Parts out of order drop the note.
+    voice.msgId = QByteArray(32, '\x67');
+    service->onPacket(groupNumber, server, NMH::voice(voice), false);
+    service->onPacket(groupNumber, server,
+                      NMH::part(request.session, voice.msgId, 1, bytes, NMH::chunkPayload, 1000),
+                      false);
+    service->onPacket(groupNumber, server,
+                      NMH::part(request.session, voice.msgId, 0, bytes, 0, NMH::chunkPayload),
+                      false);
+    QCOMPARE(net->delivered.size(), 2);
+}
+
+void TestNewMemberHistoryService::theSettingIsTheFoundersAloneAndTheirsIsTold()
+{
+    // From a member who is not the founder: nothing; from the founder: taken.
+    service->onPacket(groupNumber, ToxPk(key(4)), NMH::setting(true), false);
+    QCOMPARE(store->newMemberHistoryHeld(chatId), NMH::settingUnknown);
+    service->onPacket(groupNumber, ToxPk(key(4)), NMH::setting(true), true);
+    QCOMPARE(store->newMemberHistoryHeld(chatId), NMH::settingVisible);
+    service->onPacket(groupNumber, ToxPk(key(4)), NMH::setting(false), true);
+    QCOMPARE(store->newMemberHistoryHeld(chatId), NMH::settingHidden);
+
+    // A member who is not the founder cannot choose.
+    service->onSettingChosen(chatId, true);
+    QVERIFY(net->packetsOf(NMH::pktSetting).isEmpty());
+    // The founder's choice is kept and told to the whole group...
+    net->founder = true;
+    service->onSettingChosen(chatId, true);
+    QCOMPARE(store->newMemberHistoryOwn(chatId), NMH::settingVisible);
+    QCOMPARE(net->packetsOf(NMH::pktSetting).size(), 1);
+    QVERIFY(net->sent.last().toGroup);
+    QCOMPARE(NMH::readSetting(net->sent.last().packet), NMH::settingVisible);
+    // ...and to each member who joins, a moment later, privately.
+    service->onPeerCameOnline(groupNumber, ToxPk(key(6)));
+    QTRY_COMPARE(net->packetsOf(NMH::pktSetting).size(), 2);
+    QVERIFY(!net->sent.last().toGroup);
+    QCOMPARE(net->sent.last().to, ToxPk(key(6)));
+}
+
+QTEST_GUILESS_MAIN(TestNewMemberHistoryService)
+#include "newmemberhistoryservice_test.moc"

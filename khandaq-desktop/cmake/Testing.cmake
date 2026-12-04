@@ -191,6 +191,14 @@ auto_test(model airtypescale "" "")
 target_compile_definitions(test_airtypescale PRIVATE
   KHANDAQ_THEME_VECTORS="${CMAKE_SOURCE_DIR}/../tools/appearance/theme_vectors.json")
 auto_test(model airnetwork "" "")
+# KHANDAQ (inbox #137, 04.12.2026): the rules of the history for new members (its vectors).
+set(KHANDAQ_NEW_MEMBER_HISTORY_VECTORS
+  "${CMAKE_SOURCE_DIR}/../tools/history/new_member_history_vectors.json")
+auto_test(model airnewmemberhistory "" "")
+target_compile_definitions(test_airnewmemberhistory PRIVATE
+  KHANDAQ_NEW_MEMBER_HISTORY_VECTORS="${KHANDAQ_NEW_MEMBER_HISTORY_VECTORS}")
+# KHANDAQ (inbox #137, 04.12.2026): the serve and the request of that history, over a fake toxcore.
+auto_test(model newmemberhistoryservice "" "")
 # KHANDAQ (inbox #74): the ledger of what we sent and the keys we had, which prove our old texts.
 auto_test(model airownsent "" "")
 auto_test(model airmedia "" "")

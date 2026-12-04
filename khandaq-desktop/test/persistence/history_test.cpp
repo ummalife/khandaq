@@ -42,6 +42,46 @@ const ToxPk self{QByteArray(ToxPk::size, 's')};
 const QByteArray fileId{"0123456789abcdef0123456789abcdef"};
 const QString filePath{QStringLiteral("/files/photo.jpg")};
 
+/** KHANDAQ (inbox #137, 04.12.2026): our key in the group, which the marks of ours keep. */
+const ToxPk groupSelf{QByteArray(ToxPk::size, 'k')};
+
+/** KHANDAQ (inbox #137, 04.12.2026): a first-hand mark, ours or one that came live. */
+History::FirstHandMark firstHand(bool own, const ToxPk& author, const QByteArray& messageId)
+{
+    History::FirstHandMark mark;
+    mark.own = own;
+    mark.author = author;
+    mark.messageId = messageId;
+    return mark;
+}
+
+/** KHANDAQ (inbox #137, 04.12.2026): the id a group gives a text, as Air::groupWireId holds it. */
+QByteArray textId(char last)
+{
+    return QByteArray("\x0A\x0B\x0C", 3) + last;
+}
+
+/** KHANDAQ (inbox #137, 04.12.2026): how many first-hand marks the database keeps. */
+int marksKept(RawDatabase& db)
+{
+    int rows = -1;
+    db.execNow(RawDatabase::Query(QStringLiteral("SELECT COUNT(*) FROM first_hand_marks;"),
+                                  [&rows](const QVector<QVariant>& row) {
+                                      rows = row[0].toInt();
+                                  }));
+    return rows;
+}
+
+/** KHANDAQ (inbox #137, 04.12.2026): the words or the file name of each row, in order. */
+QStringList contents(const QVector<History::FirstHandRow>& rows)
+{
+    QStringList out;
+    for (const History::FirstHandRow& row : rows) {
+        out << (row.file ? row.fileName : row.text);
+    }
+    return out;
+}
+
 class SilentMessageBoxes : public IMessageBoxManager
 {
 public:
@@ -133,6 +173,11 @@ private slots:
     void aFileThatEndsAfterItsChatWasClearedEndsNoOtherFile();
     void erasedSystemMessagesGoAtTheNextStart();
     void theFilesOfAChatComeNewestFirstAndOnce();
+    void theRowsKeptFirstHandComeNewestCutOldestFirst();
+    void aRowWithoutAMarkIsNeverServed();
+    void aMarkGoesWithItsRowAndANumberGivenAgainHasNone();
+    void ourTextsThatWaitedAreMarkedByTheirWordsAndTime();
+    void theFirstRunThatKeptMarksIsKeptAndAnEraseStartsItAgain();
 
 private:
     /** The one file of the chat, as a later start reads it. */
@@ -1440,6 +1485,318 @@ void TestHistory::theFilesOfAChatComeNewestFirstAndOnce()
 
     QVERIFY(history->clearChatMessages(family));
     QVERIFY(history->getAttachments(family, newest, 10, false).isEmpty());
+}
+
+/**
+ * @brief KHANDAQ (inbox #137, 04.12.2026): what a serve of the history of a group reads
+ * (docs/DESIGN-history-new-members.md rules 10 to 12): the rows marked first-hand of the window,
+ * the start included and the end not, the newest of them as many as asked, the oldest first by
+ * their time and then by the order they were kept. Not a row still waiting to go, nor one that is
+ * broken, a file not finished, a system message or a row of another chat; after a restart the
+ * same.
+ */
+void TestHistory::theRowsKeptFirstHandComeNewestCutOldestFirst()
+{
+    const GroupId other{QByteArray(GroupId::size, 'o')};
+    const QDateTime start = QDateTime::fromMSecsSinceEpoch(1795867200000);
+    const qint64 from = start.toMSecsSinceEpoch();
+    const qint64 until = start.addSecs(10).toMSecsSinceEpoch();
+    const QString maryamName = QStringLiteral("Maryam");
+    const auto live = [&](const QString& words, const QDateTime& time, char id) {
+        history->addNewMessage(family, words, maryam, time, true, ExtensionSet(), maryamName, {},
+                               QByteArray(), firstHand(false, maryam, textId(id)));
+    };
+    live(QStringLiteral("Before"), start.addMSecs(-1), '\x01');
+    live(QStringLiteral("First"), start, '\x02');
+    live(QStringLiteral("Same time, kept later"), start, '\x03');
+    // Relayed by a member (history sync): no mark.
+    history->addNewMessage(family, QStringLiteral("Relayed"), maryam, start.addSecs(1), true,
+                           ExtensionSet(), maryamName);
+    history->addNewMessage(family, QStringLiteral("Ours"), self, start.addSecs(2), true,
+                           ExtensionSet(), QStringLiteral("Me"), {}, QByteArray(),
+                           firstHand(true, groupSelf, textId('\x04')));
+    RowId waiting{-1};
+    history->addNewMessage(family, QStringLiteral("Ours, waiting"), self, start.addSecs(3), false,
+                           ExtensionSet(), QStringLiteral("Me"),
+                           [&waiting](RowId id) { waiting = id; }, QByteArray(),
+                           firstHand(true, groupSelf, textId('\x05')));
+    history->addNewFileMessage(family, fileId, QStringLiteral("photo.jpg"), filePath, 1234, maryam,
+                               start.addSecs(4), maryamName, ToxFile::RECEIVING);
+    const QByteArray comingId{"fedcba9876543210fedcba9876543210"};
+    history->addNewFileMessage(family, comingId, QStringLiteral("coming.pdf"),
+                               QStringLiteral("/files/coming.pdf"), 99, maryam, start.addSecs(5),
+                               maryamName, ToxFile::RECEIVING);
+    SystemMessage joined;
+    joined.messageType = SystemMessageType::userJoinedGroup;
+    joined.timestamp = start.addSecs(6);
+    joined.args = {{maryamName, QString(), QString(), QString()}};
+    history->addNewSystemMessage(family, joined);
+    history->addNewMessage(other, QStringLiteral("Elsewhere"), maryam, start.addSecs(1), true,
+                           ExtensionSet(), maryamName, {}, QByteArray(),
+                           firstHand(false, maryam, textId('\x06')));
+    live(QStringLiteral("At the end"), start.addSecs(10), '\x07');
+    letRowsIn();
+    history->setFileFinished(fileId, true, filePath, QByteArray("hash"));
+    history->markFirstHandFile(family, ToxFile::RECEIVING, firstHand(false, maryam, fileId));
+    history->markFirstHandFile(family, ToxFile::RECEIVING, firstHand(false, maryam, comingId));
+    // A file kept is not marked in the other direction.
+    history->markFirstHandFile(family, ToxFile::SENDING, firstHand(true, groupSelf, fileId));
+    history->sync();
+    QCOMPARE(marksKept(*database), 9);
+
+    QVector<History::FirstHandRow> rows = history->firstHandRows(family, from, until, 0);
+    QCOMPARE(contents(rows), (QStringList{QStringLiteral("First"),
+                                          QStringLiteral("Same time, kept later"),
+                                          QStringLiteral("Ours"), QStringLiteral("photo.jpg")}));
+    QCOMPARE(rows[0].timeMs, from);
+    QVERIFY(!rows[0].own);
+    QVERIFY(!rows[0].file);
+    QCOMPARE(rows[0].author, maryam);
+    QCOMPARE(rows[0].authorName, maryamName);
+    QCOMPARE(rows[0].messageId, textId('\x02'));
+    QVERIFY(rows[0].id.get() < rows[1].id.get());
+    QVERIFY(rows[2].own);
+    QCOMPARE(rows[2].author, groupSelf);
+    QCOMPARE(rows[2].authorName, QStringLiteral("Me"));
+    QCOMPARE(rows[2].messageId, textId('\x04'));
+    QVERIFY(rows[3].file);
+    QVERIFY(!rows[3].own);
+    QCOMPARE(rows[3].author, maryam);
+    QCOMPARE(rows[3].messageId, fileId);
+    QCOMPARE(rows[3].filePath, filePath);
+    QCOMPARE(rows[3].fileSize, qint64{1234});
+    QVERIFY(rows[3].text.isEmpty());
+
+    // Ours that waited goes: now it is served.
+    QVERIFY(waiting.get() != -1);
+    history->markAsDelivered(waiting);
+    rows = history->firstHandRows(family, from, until, 0);
+    QCOMPARE(contents(rows), (QStringList{QStringLiteral("First"),
+                                          QStringLiteral("Same time, kept later"),
+                                          QStringLiteral("Ours"), QStringLiteral("Ours, waiting"),
+                                          QStringLiteral("photo.jpg")}));
+    // The newest so many, the oldest first; all for none.
+    QCOMPARE(contents(history->firstHandRows(family, from, until, 2)),
+             (QStringList{QStringLiteral("Ours, waiting"), QStringLiteral("photo.jpg")}));
+    QCOMPARE(contents(history->firstHandRows(family, from, until, 4)).first(),
+             QStringLiteral("Same time, kept later"));
+    QCOMPARE(history->firstHandRows(family, from, until, -1).size(), 5);
+    QCOMPARE(history->firstHandRows(family, from - 1, until + 1, 0).size(), 7);
+    QVERIFY(history->firstHandRows(family, until, from, 0).isEmpty());
+    // One broken is not served.
+    history->markAsBroken(waiting, BrokenMessageReason::unknown);
+    QCOMPARE(history->firstHandRows(family, from, until, 0).size(), 4);
+
+    restart();
+    QCOMPARE(contents(history->firstHandRows(family, from, until, 0)),
+             (QStringList{QStringLiteral("First"), QStringLiteral("Same time, kept later"),
+                          QStringLiteral("Ours"), QStringLiteral("photo.jpg")}));
+    QCOMPARE(contents(history->firstHandRows(other, from, until, 0)),
+             QStringList{QStringLiteral("Elsewhere")});
+}
+
+/**
+ * @brief KHANDAQ (inbox #137, 04.12.2026): a row kept before the marks, or relayed, has none and is
+ * never served (audit F-6); a mark that is not valid, or of a row that is not there or of another
+ * kind, is not kept. A row whose author's deletion is kept is not served, though its words are
+ * still here (a text the conversation had not loaded).
+ */
+void TestHistory::aRowWithoutAMarkIsNeverServed()
+{
+    const QDateTime start = QDateTime::fromMSecsSinceEpoch(1795867200000);
+    const qint64 from = start.toMSecsSinceEpoch();
+    const qint64 until = start.addSecs(60).toMSecsSinceEpoch();
+    history->addNewMessage(family, QStringLiteral("Kept before"), maryam, start, true,
+                           ExtensionSet(), QStringLiteral("Maryam"));
+    history->addNewFileMessage(family, fileId, QStringLiteral("photo.jpg"), filePath, 1234, maryam,
+                               start.addSecs(1), QStringLiteral("Maryam"), ToxFile::RECEIVING);
+    letRowsIn();
+    history->setFileFinished(fileId, true, filePath, QByteArray("hash"));
+    history->sync();
+    const auto kept = history->getMessagesForChat(family, 0, 2);
+    QCOMPARE(kept.size(), 2);
+    const RowId textRow = kept[0].id;
+    const RowId fileRow = kept[1].id;
+    QVERIFY(history->firstHandRows(family, from, until, 0).isEmpty());
+
+    // Marks that are not valid: no author, an id of zeros, an id of neither size.
+    history->markFirstHand(textRow, firstHand(false, ToxPk(), textId('\x01')));
+    history->markFirstHand(textRow, firstHand(false, maryam, QByteArray(4, '\0')));
+    history->markFirstHand(textRow, firstHand(false, maryam, QByteArray("\x01\x02\x03", 3)));
+    // A mark of a text on a file, of a file on a text, of a row that is not there.
+    history->markFirstHand(fileRow, firstHand(false, maryam, textId('\x01')));
+    history->markFirstHand(textRow, firstHand(false, maryam, fileId));
+    history->markFirstHand(RowId{fileRow.get() + 100}, firstHand(false, maryam, textId('\x01')));
+    history->addNewMessage(family, QStringLiteral("Not valid"), maryam, start.addSecs(2), true,
+                           ExtensionSet(), QStringLiteral("Maryam"), {}, QByteArray(),
+                           firstHand(false, maryam, QByteArray()));
+    QCOMPARE(marksKept(*database), 0);
+    QVERIFY(history->firstHandRows(family, from, until, 0).isEmpty());
+
+    history->markFirstHand(textRow, firstHand(false, maryam, textId('\x01')));
+    history->markFirstHand(fileRow, firstHand(false, maryam, fileId));
+    QCOMPARE(contents(history->firstHandRows(family, from, until, 0)),
+             (QStringList{QStringLiteral("Kept before"), QStringLiteral("photo.jpg")}));
+    // The mark is replaced, not doubled.
+    history->markFirstHand(textRow, firstHand(false, maryam, textId('\x02')));
+    QCOMPARE(marksKept(*database), 2);
+
+    // Deleted by its author, by the id the mark keeps; a deletion of another id or author hides
+    // nothing.
+    using Anchor = Air::MessageEffect::Anchor;
+    history->addDeletion(family, maryam, Anchor::Text, textId('\x01'));
+    history->addDeletion(family, self, Anchor::Text, textId('\x02'));
+    history->addDeletion(family, maryam, Anchor::Text, fileId);
+    QCOMPARE(history->firstHandRows(family, from, until, 0).size(), 2);
+    history->addDeletion(family, maryam, Anchor::Text, textId('\x02'));
+    QCOMPARE(contents(history->firstHandRows(family, from, until, 0)),
+             QStringList{QStringLiteral("photo.jpg")});
+    history->addDeletion(family, maryam, Anchor::File, fileId);
+    QVERIFY(history->firstHandRows(family, from, until, 0).isEmpty());
+}
+
+/**
+ * @brief KHANDAQ (inbox #137, 04.12.2026): a mark goes with its row wherever the history erases
+ * it or takes it out: a text or a file deleted, a chat cleared, the history of a chat removed, the
+ * whole history erased. A row put in later under a number the database gives again has none.
+ */
+void TestHistory::aMarkGoesWithItsRowAndANumberGivenAgainHasNone()
+{
+    const GroupId other{QByteArray(GroupId::size, 'o')};
+    const QDateTime start = QDateTime::fromMSecsSinceEpoch(1795867200000);
+    const qint64 from = start.toMSecsSinceEpoch();
+    const qint64 until = start.addSecs(60).toMSecsSinceEpoch();
+    const auto live = [&](const ChatId& chat, const QString& words, int second, char id) {
+        history->addNewMessage(chat, words, maryam, start.addSecs(second), true, ExtensionSet(),
+                               QStringLiteral("Maryam"), {}, QByteArray(),
+                               firstHand(false, maryam, textId(id)));
+    };
+    // The other chat first: the numbers of the rows of family are the newest.
+    live(other, QStringLiteral("Elsewhere"), 0, '\x01');
+    live(family, QStringLiteral("Deleted later"), 1, '\x02');
+    live(family, QStringLiteral("Stays"), 2, '\x03');
+    history->addNewFileMessage(family, fileId, QStringLiteral("photo.jpg"), filePath, 1234, maryam,
+                               start.addSecs(3), QStringLiteral("Maryam"), ToxFile::RECEIVING);
+    letRowsIn();
+    history->setFileFinished(fileId, true, filePath, QByteArray("hash"));
+    history->markFirstHandFile(family, ToxFile::RECEIVING, firstHand(false, maryam, fileId));
+    QCOMPARE(marksKept(*database), 4);
+    QCOMPARE(history->firstHandRows(family, from, until, 0).size(), 3);
+
+    // A text its author deleted, and a file.
+    history->setMessageText(family, maryam, start.addSecs(1), QStringLiteral("Deleted later"),
+                            QString());
+    history->eraseFileEntry(family, fileId, maryam);
+    QCOMPARE(contents(history->firstHandRows(family, from, until, 0)),
+             QStringList{QStringLiteral("Stays")});
+    QCOMPARE(marksKept(*database), 2);
+    // An edit keeps it.
+    history->setMessageText(family, maryam, start.addSecs(2), QStringLiteral("Stays"),
+                            QStringLiteral("Stays, edited"));
+    QCOMPARE(contents(history->firstHandRows(family, from, until, 0)),
+             QStringList{QStringLiteral("Stays, edited")});
+
+    // The chat cleared: its marks go, the other chat's stay; its rows' numbers are given again.
+    const auto before = history->getMessagesForChat(family, 0, 3);
+    QCOMPARE(before.size(), 3);
+    const auto firstNumber = before.first().id.get();
+    QVERIFY(history->clearChatMessages(family));
+    QCOMPARE(marksKept(*database), 1);
+    RowId again{-1};
+    history->addNewMessage(family, QStringLiteral("Relayed after"), maryam, start.addSecs(4), true,
+                           ExtensionSet(), QStringLiteral("Maryam"), [&again](RowId id) {
+                               again = id;
+                           });
+    history->sync();
+    QCOMPARE(again.get(), firstNumber);
+    QVERIFY(history->firstHandRows(family, from, until, 0).isEmpty());
+    QCOMPARE(history->firstHandRows(other, from, until, 0).size(), 1);
+
+    // The history of a chat removed.
+    history->removeChatHistory(other);
+    QCOMPARE(marksKept(*database), 0);
+    QVERIFY(history->firstHandRows(other, from, until, 0).isEmpty());
+
+    // The whole history erased.
+    live(family, QStringLiteral("Before the erase"), 5, '\x04');
+    history->sync();
+    QCOMPARE(marksKept(*database), 1);
+    history->eraseHistory();
+    QCOMPARE(marksKept(*database), 0);
+    QVERIFY(history->firstHandRows(family, from, until, 0).isEmpty());
+}
+
+/**
+ * @brief KHANDAQ (inbox #137, 04.12.2026): a text of ours that waited takes its mark once it went,
+ * by its words and its time: the newest such text without one, each once; another author's, or
+ * other words, none.
+ */
+void TestHistory::ourTextsThatWaitedAreMarkedByTheirWordsAndTime()
+{
+    const QDateTime start = QDateTime::fromMSecsSinceEpoch(1795867200000);
+    const qint64 from = start.toMSecsSinceEpoch();
+    const qint64 until = start.addSecs(60).toMSecsSinceEpoch();
+    for (int i = 0; i < 2; ++i) {
+        history->addNewMessage(family, QStringLiteral("Salam"), self, start, false, ExtensionSet(),
+                               QStringLiteral("Me"));
+    }
+    history->addNewMessage(family, QStringLiteral("Salam"), maryam, start, true, ExtensionSet(),
+                           QStringLiteral("Maryam"));
+    history->markFirstHandText(family, self, start, QStringLiteral("Other words"),
+                               firstHand(true, groupSelf, textId('\x01')));
+    history->markFirstHandText(family, self, start.addMSecs(1), QStringLiteral("Salam"),
+                               firstHand(true, groupSelf, textId('\x01')));
+    history->markFirstHandText(family, ToxPk(QByteArray(ToxPk::size, 'y')), start,
+                               QStringLiteral("Salam"),
+                               firstHand(true, groupSelf, textId('\x01')));
+    // Of a file: not a text's.
+    history->markFirstHandText(family, self, start, QStringLiteral("Salam"),
+                               firstHand(true, groupSelf, fileId));
+    QCOMPARE(marksKept(*database), 0);
+
+    history->markFirstHandText(family, self, start, QStringLiteral("Salam"),
+                               firstHand(true, groupSelf, textId('\x01')));
+    history->markFirstHandText(family, self, start, QStringLiteral("Salam"),
+                               firstHand(true, groupSelf, textId('\x02')));
+    history->markFirstHandText(family, self, start, QStringLiteral("Salam"),
+                               firstHand(true, groupSelf, textId('\x03')));
+    QCOMPARE(marksKept(*database), 2);
+    for (const History::HistMessage& message : history->getMessagesForChat(family, 0, 3)) {
+        history->markAsDelivered(message.id);
+    }
+    const QVector<History::FirstHandRow> rows = history->firstHandRows(family, from, until, 0);
+    QCOMPARE(rows.size(), 2);
+    // The newer first took the first id.
+    QCOMPARE(rows[0].messageId, textId('\x02'));
+    QCOMPARE(rows[1].messageId, textId('\x01'));
+    for (const History::FirstHandRow& row : rows) {
+        QVERIFY(row.own);
+        QCOMPARE(row.author, groupSelf);
+        QCOMPARE(row.text, QStringLiteral("Salam"));
+    }
+}
+
+/**
+ * @brief KHANDAQ (inbox #137, 04.12.2026): the time from which the history keeps first-hand marks
+ * is written once, with the schema, and kept after a restart; an erase of the whole history
+ * starts it again, as nothing from before is left (rule 21).
+ */
+void TestHistory::theFirstRunThatKeptMarksIsKeptAndAnEraseStartsItAgain()
+{
+    const qint64 since = history->firstHandSince();
+    QVERIFY(since > 0);
+    QVERIFY(since <= QDateTime::currentSecsSinceEpoch());
+    QVERIFY(database->execNow(RawDatabase::Query(
+        QStringLiteral("UPDATE first_hand_start SET started_at = 1795867200 WHERE id = 1;"))));
+    restart();
+    QCOMPARE(history->firstHandSince(), qint64{1795867200});
+
+    const qint64 before = QDateTime::currentSecsSinceEpoch();
+    history->eraseHistory();
+    QVERIFY(history->firstHandSince() >= before);
+    QVERIFY(history->firstHandSince() <= QDateTime::currentSecsSinceEpoch());
+    restart();
+    QVERIFY(history->firstHandSince() >= before);
 }
 
 int main(int argc, char* argv[])

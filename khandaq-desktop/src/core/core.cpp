@@ -39,6 +39,7 @@
 #include "src/model/air/airlargefiles.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airmessagemarks.h"
+#include "src/model/air/airnewmemberhistory.h"
 #include "src/model/groupinvite.h"
 #include "src/model/names/namerules.h"
 #include "src/model/status.h"
@@ -1372,6 +1373,9 @@ void Core::onGroupPeerJoin(Tox* tox, uint32_t groupId, uint32_t peerId, void* vC
         // KHANDAQ (0.2.63): and the history of a public group is asked of them, as the phones
         // ask it of a member who joins.
         core->requestGroupHistoryLater(groupId, joined);
+        // KHANDAQ (inbox #137, 04.12.2026): a new member's attempt asks once a member is online
+        // (rule 16), and a founder tells a member who joins its setting (rule 6).
+        emit core->groupPeerCameOnline(static_cast<int>(groupId), joined);
     }
     emit core->groupPeerlistChanged(groupId);
     // first peers bring the synced shared state — refresh the real group name
@@ -1625,6 +1629,17 @@ void Core::onGroupCustomPacket(Tox* tox, uint32_t groupId, uint32_t peerId, cons
         core->handleGroupFileReply(groupId, peerId, data, length);
         return;
     }
+    // KHANDAQ (inbox #137, 04.12.2026): the founder's setting of the history for new members
+    // (02 66) comes to the whole group; any other packet of that contract that comes so is dropped
+    // there (handleNewMemberHistoryPacket).
+    if (length >= 8 && length <= static_cast<size_t>(std::numeric_limits<int>::max())) {
+        const QByteArray packet = QByteArray::fromRawData(reinterpret_cast<const char*>(data),
+                                                          static_cast<int>(length));
+        if (Air::NewMemberHistory::isOurs(packet)) {
+            core->handleNewMemberHistoryPacket(groupId, peerId, packet, false);
+            return;
+        }
+    }
     core->handleNgcFileTransferPacket(groupId, peerId, data, length, false);
 }
 
@@ -1634,6 +1649,22 @@ void Core::onGroupCustomPrivatePacket(Tox* tox, uint32_t groupId, uint32_t peerI
     std::ignore = tox;
     auto core = static_cast<Core*>(vCore);
     if (core->ignoresGroup(groupId)) {
+        return;
+    }
+    // KHANDAQ (inbox #137, 04.12.2026): the packets of the history for new members (02 60 to
+    // 02 66, docs/DESIGN-history-new-members.md) before anything else reads the packet: a preview
+    // (02 62) is up to 37,077 bytes. And the request of the history of the last 130 minutes (01 01),
+    // which this client answers now (rule 37).
+    if (length >= 8 && length <= static_cast<size_t>(std::numeric_limits<int>::max())) {
+        const QByteArray packet = QByteArray::fromRawData(reinterpret_cast<const char*>(data),
+                                                          static_cast<int>(length));
+        if (Air::NewMemberHistory::isOurs(packet)) {
+            core->handleNewMemberHistoryPacket(groupId, peerId, packet, true);
+            return;
+        }
+    }
+    if (Air::isHistoryRequestPacket(data, length)) {
+        core->handleGroupHistoryRequest(groupId, peerId);
         return;
     }
     // KHANDAQ (0.2.63): a text of the history, version 1 only: the signed text of version 2 has
@@ -3566,6 +3597,8 @@ uint32_t Core::joinGroupchat(const GroupInvite& inviteInfo)
     // forcing a reconnect here would abort that handshake.
     emit saveRequest();
     emit groupJoined(groupNum, getGroupPersistentId(groupNum));
+    // KHANDAQ (inbox #137, 04.12.2026): a group this device did not hold: a new member (rule 8).
+    emit groupJoinedAsNewMember(static_cast<int>(groupNum), groupChatId(tox.get(), groupNum));
     // NGC invites carry the group name: show it right away instead of the
     // "Group" fallback name (shared state sync will confirm it later)
     const QString inviteGroupName = inviteInfo.getGroupName().trimmed();
@@ -3685,6 +3718,9 @@ uint32_t Core::joinGroupByChatId(const QByteArray& chatId, const QString& typedP
     keepGroupPassword(chatId, password);
     emit saveRequest();
     emit groupJoined(groupNum, getGroupPersistentId(groupNum));
+    // KHANDAQ (inbox #137, 04.12.2026): a group this device did not hold: a new member (rule 8).
+    // A join the next start makes again, of a group not synced yet, is one the service knows.
+    emit groupJoinedAsNewMember(static_cast<int>(groupNum), chatId);
     return groupNum;
 }
 
@@ -4494,7 +4530,16 @@ void Core::handleSyncedGroupText(uint32_t groupId, const ToxPk& relayer, const u
     }
     // As for a file of the history (0x03): the window first, so that a record dropped for its
     // time does not take the place of the real one in the ledger below.
-    if (!Air::syncTimeAccepted(synced.time, QDateTime::currentSecsSinceEpoch())) {
+    // KHANDAQ (inbox #137, 04.12.2026): from the server of an open serve, the window of its
+    // session instead, and its own bounds instead of the budget of the run (rules 27 and 30).
+    const int sessionAccepts =
+        historySessionAccepts(groupId, relayer, static_cast<qint64>(synced.time),
+                              synced.words.size());
+    if (sessionAccepts == Air::NewMemberHistory::acceptDrop) {
+        return;
+    }
+    const bool ofSession = sessionAccepts == Air::NewMemberHistory::acceptSession;
+    if (!ofSession && !Air::syncTimeAccepted(synced.time, QDateTime::currentSecsSinceEpoch())) {
         return;
     }
     // A record that names us is our own text come back, or a forgery: every member sees our key.
@@ -4526,7 +4571,9 @@ void Core::handleSyncedGroupText(uint32_t groupId, const ToxPk& relayer, const u
             != Air::SyncedTextLedger::Copy::New) {
             return;
         }
-        if (!syncedGroupBudget.take(chatId, synced.words.size())) {
+        if (ofSession) {
+            historySessionKept(groupId, static_cast<qint64>(synced.time), synced.words.size());
+        } else if (!syncedGroupBudget.take(chatId, synced.words.size())) {
             if (syncedGroupBudget.refused(chatId) == 1) {
                 qWarning() << "Group" << groupId
                            << "relayed more of its history than one run takes; the rest is dropped";
@@ -4557,7 +4604,9 @@ void Core::handleSyncedGroupText(uint32_t groupId, const ToxPk& relayer, const u
                                    false);
         return;
     }
-    if (!syncedGroupBudget.take(chatId, synced.text.toUtf8().size())) {
+    if (ofSession) {
+        historySessionKept(groupId, static_cast<qint64>(synced.time), synced.words.size());
+    } else if (!syncedGroupBudget.take(chatId, synced.text.toUtf8().size())) {
         // Said once: a flood past the budget would fill the log as well.
         if (syncedGroupBudget.refused(chatId) == 1) {
             qWarning() << "Group" << groupId
@@ -4657,6 +4706,280 @@ void Core::requestGroupHistoryLater(uint32_t groupId, const ToxPk& peerPk)
                                                         static_cast<int>(peerId)));
         }
     });
+}
+
+void Core::handleNewMemberHistoryPacket(uint32_t groupId, uint32_t peerId, const QByteArray& packet,
+                                        bool isPrivate)
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    // Only the setting goes to the whole group (rule 6); every other packet of the contract is
+    // private (section 4).
+    if (!isPrivate
+        && !Air::NewMemberHistory::is(packet, Air::NewMemberHistory::pktSetting)) {
+        return;
+    }
+    const int group = static_cast<int>(groupId);
+    const ToxPk member = getGroupPeerPk(group, static_cast<int>(peerId));
+    if (member.isEmpty() || member == getSelfPublicKey() || member == getGroupSelfPublicKey(group)
+        || isGroupPreviousSelfKey(group, member) || groupChatId(tox.get(), groupId).isEmpty()) {
+        return;
+    }
+    // Read now, while the peer number is still the member's: the setting counts only from the
+    // founder as it comes (rule 6).
+    const bool fromFounder =
+        getGroupPeerRole(group, static_cast<int>(peerId)) == TOX_GROUP_ROLE_FOUNDER;
+    emit newMemberHistoryPacket(group, member, QByteArray(packet.constData(), packet.size()),
+                                fromFounder);
+}
+
+void Core::handleGroupHistoryRequest(uint32_t groupId, uint32_t peerId)
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    const int group = static_cast<int>(groupId);
+    // As the phones: the last 130 minutes of a public group only, and nothing an observer could
+    // send (toxcore carries no custom packet of one).
+    if (getGroupPrivacyState(group) != TOX_GROUP_PRIVACY_STATE_PUBLIC
+        || getGroupSelfRole(group) == TOX_GROUP_ROLE_OBSERVER
+        || getGroupPeerRole(group, static_cast<int>(peerId)) == TOX_GROUP_ROLE_OBSERVER) {
+        return;
+    }
+    const ToxPk asker = getGroupPeerPk(group, static_cast<int>(peerId));
+    if (asker.isEmpty() || asker == getSelfPublicKey() || asker == getGroupSelfPublicKey(group)
+        || isGroupPreviousSelfKey(group, asker) || groupChatId(tox.get(), groupId).isEmpty()) {
+        return;
+    }
+    emit groupHistoryAsked(group, asker);
+}
+
+QByteArray Core::historyGroupChatId(int group) const
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    if (group < 0 || ignoresGroup(static_cast<uint32_t>(group))) {
+        return QByteArray();
+    }
+    return groupChatId(tox.get(), static_cast<uint32_t>(group));
+}
+
+int Core::historyGroupNumber(const QByteArray& chatId) const
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    if (chatId.size() != TOX_GROUP_CHAT_ID_SIZE) {
+        return -1;
+    }
+    Tox_Err_Group_State_Queries error;
+    const uint32_t groupNumber = tox_group_by_chat_id(
+        tox.get(), reinterpret_cast<const uint8_t*>(chatId.constData()), &error);
+    if (error != TOX_ERR_GROUP_STATE_QUERIES_OK
+        || groupNumber == std::numeric_limits<uint32_t>::max() || ignoresGroup(groupNumber)) {
+        return -1;
+    }
+    return static_cast<int>(groupNumber);
+}
+
+bool Core::historyGroupPublic(int group) const
+{
+    return getGroupPrivacyState(group) == TOX_GROUP_PRIVACY_STATE_PUBLIC;
+}
+
+bool Core::historySelfFounder(int group) const
+{
+    return getGroupSelfRole(group) == TOX_GROUP_ROLE_FOUNDER;
+}
+
+bool Core::historySelfObserver(int group) const
+{
+    return getGroupSelfRole(group) == TOX_GROUP_ROLE_OBSERVER;
+}
+
+QVector<Air::NewMemberHistory::Peer> Core::historyPeers(int group) const
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    QVector<Air::NewMemberHistory::Peer> peers;
+    if (historyGroupChatId(group).isEmpty()) {
+        return peers;
+    }
+    const ToxPk self = getGroupSelfPublicKey(group);
+    for (const uint32_t peerId : getGroupPeerList(group)) {
+        const ToxPk key = getGroupPeerPk(group, static_cast<int>(peerId));
+        if (key.isEmpty()) {
+            continue;
+        }
+        Air::NewMemberHistory::Peer peer;
+        peer.key = key.toString();
+        peer.observer = getGroupPeerRole(group, static_cast<int>(peerId)) == TOX_GROUP_ROLE_OBSERVER;
+        Tox_Err_Group_Peer_Query error;
+        const Tox_Connection connection = tox_group_peer_get_connection_status(
+            tox.get(), static_cast<uint32_t>(group), peerId, &error);
+        peer.online = error == TOX_ERR_GROUP_PEER_QUERY_OK && connection != TOX_CONNECTION_NONE;
+        // Our keys, the ones we had in the group before too (rule 15).
+        peer.own = key == self || key == getSelfPublicKey() || isGroupPreviousSelfKey(group, key);
+        peers.append(peer);
+    }
+    return peers;
+}
+
+bool Core::historyPeerOverRelay(int group, const ToxPk& member) const
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    if (member.isEmpty() || historyGroupChatId(group).isEmpty()) {
+        return false;
+    }
+    Tox_Err_Group_Peer_Query queryError;
+    const uint32_t peerId = tox_group_peer_by_public_key(tox.get(), static_cast<uint32_t>(group),
+                                                         member.getData(), &queryError);
+    if (queryError != TOX_ERR_GROUP_PEER_QUERY_OK) {
+        return false;
+    }
+    Tox_Err_Group_Peer_Query error;
+    return tox_group_peer_get_connection_status(tox.get(), static_cast<uint32_t>(group), peerId,
+                                                &error)
+           == TOX_CONNECTION_TCP;
+}
+
+ICoreNewMemberHistory::Sent Core::sendHistoryPacket(int group, const ToxPk& member,
+                                                    const QByteArray& packet)
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    if (member.isEmpty() || packet.isEmpty() || historyGroupChatId(group).isEmpty()) {
+        return Sent::Gone;
+    }
+    // The member by its key, now: toxcore gives a peer number to another member once one leaves.
+    Tox_Err_Group_Peer_Query queryError;
+    const uint32_t peerId = tox_group_peer_by_public_key(tox.get(), static_cast<uint32_t>(group),
+                                                         member.getData(), &queryError);
+    if (queryError != TOX_ERR_GROUP_PEER_QUERY_OK) {
+        return Sent::Gone;
+    }
+    Tox_Err_Group_Send_Custom_Private_Packet error;
+    tox_group_send_custom_private_packet(tox.get(), static_cast<uint32_t>(group), peerId, true,
+                                         reinterpret_cast<const uint8_t*>(packet.constData()),
+                                         static_cast<size_t>(packet.size()), &error);
+    switch (error) {
+    case TOX_ERR_GROUP_SEND_CUSTOM_PRIVATE_PACKET_OK:
+        return Sent::Ok;
+    case TOX_ERR_GROUP_SEND_CUSTOM_PRIVATE_PACKET_FAIL_SEND:
+    case TOX_ERR_GROUP_SEND_CUSTOM_PRIVATE_PACKET_DISCONNECTED:
+        return Sent::Refused;
+    default:
+        qDebug() << "sendHistoryPacket: not sent to a member of group" << group << "error"
+                 << static_cast<int>(error);
+        return Sent::Gone;
+    }
+}
+
+ICoreNewMemberHistory::Sent Core::sendHistoryPacketToGroup(int group, const QByteArray& packet)
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    if (packet.isEmpty() || historyGroupChatId(group).isEmpty()) {
+        return Sent::Gone;
+    }
+    Tox_Err_Group_Send_Custom_Packet error;
+    tox_group_send_custom_packet(tox.get(), static_cast<uint32_t>(group), true,
+                                 reinterpret_cast<const uint8_t*>(packet.constData()),
+                                 static_cast<size_t>(packet.size()), &error);
+    switch (error) {
+    case TOX_ERR_GROUP_SEND_CUSTOM_PACKET_OK:
+        return Sent::Ok;
+    case TOX_ERR_GROUP_SEND_CUSTOM_PACKET_DISCONNECTED:
+        return Sent::Refused;
+    default:
+        qDebug() << "sendHistoryPacketToGroup: not sent to group" << group << "error"
+                 << static_cast<int>(error);
+        return Sent::Gone;
+    }
+}
+
+void Core::openHistorySession(int group, const ToxPk& server, quint32 session, qint64 since)
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    const QByteArray chatId = historyGroupChatId(group);
+    if (chatId.isEmpty() || server.isEmpty() || session == 0) {
+        return;
+    }
+    HistorySession open;
+    open.server = server;
+    open.session = session;
+    open.since = since;
+    historySessions.insert(chatId, open);
+}
+
+void Core::closeHistorySession(int group, quint32 session)
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    const QByteArray chatId = historyGroupChatId(group);
+    const auto open = historySessions.constFind(chatId);
+    if (open != historySessions.constEnd() && open->session == session) {
+        historySessions.remove(chatId);
+    }
+}
+
+bool Core::deliverHistoryFile(int group, const ToxPk& author, const QString& fileName,
+                              const QByteArray& data, const QDateTime& time,
+                              const QByteArray& fileId, bool preview)
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    if (historyGroupChatId(group).isEmpty() || author.isEmpty() || data.isEmpty()
+        || fileId.size() != 32 || author == getSelfPublicKey()
+        || author == getGroupSelfPublicKey(group) || isGroupPreviousSelfKey(group, author)) {
+        return false;
+    }
+    // A preview leaves the id free for the full picture (rule 31); a voice note takes it, as any
+    // file that came.
+    if (preview ? ngcSeenFileMsgIds.contains(fileId) : ngcFileMsgIdSeen(fileId)) {
+        return false;
+    }
+    qDebug() << "History for new members: a file of group" << group << "by"
+             << author.toString().left(8) << (preview ? "as a preview," : "whole,") << data.size()
+             << "bytes";
+    emit groupFileReceived(group, author, fileName, data, time, true, fileId);
+    return true;
+}
+
+int Core::historySessionAccepts(uint32_t groupId, const ToxPk& relayer, qint64 time, qint64 bytes)
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    if (historySessions.isEmpty()) {
+        return Air::NewMemberHistory::acceptToday;
+    }
+    const auto open = historySessions.constFind(groupChatId(tox.get(), groupId));
+    if (open == historySessions.constEnd()) {
+        return Air::NewMemberHistory::acceptToday;
+    }
+    const int accepts = Air::NewMemberHistory::accept(
+        true, !relayer.isEmpty() && relayer == open->server, open->since,
+        QDateTime::currentSecsSinceEpoch(), time);
+    // The session's own bounds (rule 30): a row past them is dropped.
+    if (accepts == Air::NewMemberHistory::acceptSession
+        && (open->rows >= Air::NewMemberHistory::mostRows
+            || open->bytes + bytes > Air::NewMemberHistory::serveBytes)) {
+        return Air::NewMemberHistory::acceptDrop;
+    }
+    return accepts;
+}
+
+void Core::historySessionKept(uint32_t groupId, qint64 time, qint64 bytes)
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    const auto open = historySessions.find(groupChatId(tox.get(), groupId));
+    if (open == historySessions.end()) {
+        return;
+    }
+    ++open->rows;
+    open->bytes += bytes;
+    emit historySessionRowTaken(static_cast<int>(groupId), open->session, time, bytes);
 }
 
 /**
@@ -5055,7 +5378,16 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
         // forged copy would suppress the honest file that carries the same id.
         const int64_t nowSecs = QDateTime::currentMSecsSinceEpoch() / 1000;
         const int64_t tsSecs = static_cast<int64_t>(ts);
-        if (tsSecs > nowSecs + 5 * 60 || tsSecs < nowSecs - 200 * 60) {
+        // KHANDAQ (inbox #137, 04.12.2026): from the server of an open serve, the window of its
+        // session instead (rule 27), within the session's own bounds (rule 30).
+        const ToxPk relayer = getGroupPeerPk(static_cast<int>(groupId), static_cast<int>(peerId));
+        const qint64 fileBytes = static_cast<qint64>(length - NGC_SYNC_FILE_HEADER_SIZE);
+        const int sessionAccepts = historySessionAccepts(groupId, relayer, tsSecs, fileBytes);
+        if (sessionAccepts == Air::NewMemberHistory::acceptDrop) {
+            return;
+        }
+        const bool ofSession = sessionAccepts == Air::NewMemberHistory::acceptSession;
+        if (!ofSession && (tsSecs > nowSecs + 5 * 60 || tsSecs < nowSecs - 200 * 60)) {
             return;
         }
         const QByteArray msgId(reinterpret_cast<const char*>(data + 8), 32);
@@ -5098,6 +5430,9 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
         // authenticated the attribution.
         emit groupFileReceived(static_cast<int>(groupId), origSender, fileName, fileData, when,
                                true, msgId);
+        if (ofSession) {
+            historySessionKept(groupId, tsSecs, fileBytes);
+        }
         return;
     }
 }

@@ -9,6 +9,7 @@
 #include <QDialog>
 #include <QElapsedTimer>
 #include <QFuture>
+#include <QHash>
 #include <QPixmap>
 #include <QStringList>
 
@@ -45,6 +46,15 @@ public:
      * cell (AirStrings::durationText); empty over a photo, or a video whose length is not read.
      */
     QString shownVideoLength() const;
+    /**
+     * KHANDAQ (inbox #137, 04.12.2026): words said under the item at index (0 in the viewer of one
+     * picture), after the caption of an album, and to a screen reader while it shows: "Preview
+     * only" of a picture a new member got as a preview (docs/DESIGN-history-new-members.md, rule
+     * 31). Empty words take them away.
+     */
+    void setNote(int index, const QString& note);
+    /** KHANDAQ (inbox #137): what stands under the item shown, caption and note; empty for none. */
+    QString shownWords() const;
 
 protected:
     void wheelEvent(QWheelEvent* event) override;
@@ -69,6 +79,8 @@ private:
      */
     void placeMarks();
     bool isVideo() const;
+    /** KHANDAQ (inbox #137): the words under the item shown, and its note to a screen reader. */
+    void showWords();
 
     /**
      * KHANDAQ (01.12.2026, inbox #107): since it opened. A click on a picture of a conversation
@@ -90,4 +102,7 @@ private:
     QLabel* counter = nullptr;
     QLabel* words = nullptr;
     QPushButton* save = nullptr;
+    /** KHANDAQ (inbox #137): the caption of an album, and the notes by the index of their item. */
+    QString albumCaption;
+    QHash<int, QString> notes;
 };

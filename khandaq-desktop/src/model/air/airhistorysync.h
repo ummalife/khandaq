@@ -100,6 +100,33 @@ bool groupEntryNotifies(bool relayed, bool mentionsUs, bool alwaysNotify);
 
 /** The request for the history of a group, packet 0x01 of version 1: 8 bytes, nothing after. */
 QByteArray historyRequestPacket();
+/**
+ * KHANDAQ (inbox #137, 04.12.2026): whether a private packet of a group is that request, exactly 8
+ * bytes (docs/DESIGN-history-new-members.md rule 37: the desktop answers it now).
+ */
+bool isHistoryRequestPacket(const uint8_t* data, size_t length);
+/** The most bytes of words a text of the history carries (01 02), as readSyncText takes them. */
+constexpr int syncTextMaxBytes = 37000;
+/**
+ * KHANDAQ (inbox #137, 04.12.2026): a text of the history as this device serves it, packet 0x02
+ * of version 1, the layout readSyncText reads: the id the group gave it, its author's key in the
+ * group, its time (seconds since 1970), the author's name as this device knows it, cut to 25 bytes
+ * and padded with zeros, then the words. Empty when the words are empty or over syncTextMaxBytes,
+ * the id is 0 or the key is not 32 bytes: such a row is not served. The desktop does not sign:
+ * its own texts go as this packet only (rule 37).
+ */
+QByteArray syncTextPacket(quint32 messageId, const QByteArray& author, quint32 time,
+                          const QString& name, const QString& text);
+/** The most bytes of a file the history carries whole in one packet (01 03, 0x11). */
+constexpr int syncFileMaxBytes = 36701;
+/**
+ * KHANDAQ (inbox #137, 04.12.2026): a file of the history as this device serves it, packet 0x03 of
+ * version 1, as Core reads it: the 32-byte id the file had in the group, its author's key, its time
+ * (seconds since 1970), the author's name (25 bytes), the file's name (255 bytes, both cut and
+ * padded with zeros), then its bytes, 1 to syncFileMaxBytes. Empty for anything else.
+ */
+QByteArray syncFilePacket(const QByteArray& fileId, const QByteArray& author, quint32 time,
+                          const QString& name, const QString& fileName, const QByteArray& data);
 
 /**
  * KHANDAQ (K-01, 29.11.2026, inbox #72): whether a relayed record proves who wrote it: only when

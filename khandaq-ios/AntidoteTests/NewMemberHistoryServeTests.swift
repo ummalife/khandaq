@@ -88,6 +88,98 @@ final class NewMemberHistoryServeTests: XCTestCase {
         XCTAssertEqual(world.sent.packets, [])
     }
 
+    /// KHANDAQ (05.12.2026, #713): the profile's Realm lives on the main thread (OCTRealmManager opens it there). The server
+    /// read the store, the rows and the packets on its own queues, and the first 02 60 a new member sent ended the app with
+    /// "Realm accessed from incorrect thread" (a desktop asked an iOS founder, 04.12). A request that comes on another
+    /// queue is answered and served with every read of a real Realm on its thread. Each read checks its thread first, as
+    /// Realm does, and is counted instead of made off it: the exception would be raised inside the queue of the realm
+    /// manager, where libdispatch ends the process before any @catch around the call sees it.
+    func testARequestFromAnotherQueueReadsTheRealmOnItsThread() throws {
+        let folder = try makeDirectory()
+        let realmManagerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realm = try XCTUnwrap(realmManagerClass.init(databaseFileURL: folder.appendingPathComponent("profile.realm"),
+                                                         encryptionKey: nil))
+        let offThread = OffThreadReads()
+        func onRealmThread<T>(_ what: String, _ fallback: T, _ read: () -> T) -> T {
+            guard Thread.isMainThread else {
+                offThread.add(what)
+                return fallback
+            }
+            return read()
+        }
+        let store = OCTNewMemberHistoryStore(get: { key in onRealmThread("get", nil) { realm.ngcValue(forKey: key) } },
+                                             set: { key, value in
+                                                 onRealmThread("set", false) { realm.setNgcValue(value, forKey: key) }
+                                             },
+                                             remove: { key in onRealmThread("remove", ()) { realm.removeNgcValue(forKey: key) } },
+                                             prefix: { prefix in
+                                                 onRealmThread("prefix", [:]) { realm.ngcValues(withKeyPrefix: prefix) }
+                                             })
+        let now = floor(Date().timeIntervalSince1970)
+        store.joined(chatId: group, at: now - 10 * 86_400, newMember: false)
+        store.choose(visible: true, chatId: group)
+
+        let server = OCTNewMemberHistoryServer(store: store)
+        let sent = SentPackets()
+        let group = self.group
+        let asker = self.asker
+        let charged = OCTNewMemberHistoryBattery()
+        charged.charging = true
+        server.chatIdForGroupNumberBlock = { _ in group }
+        server.peerKeyBlock = { _, _ in asker }
+        server.selfIsObserverBlock = { _ in false }
+        server.batteryBlock = { charged }
+        server.rowsBlock = { _, _ in
+            onRealmThread("rows", []) {
+                _ = realm.ngcValue(forKey: "kqnmh_probe_rows")
+                return (1...2).map { n in
+                    let item = OCTNewMemberHistoryServeItem()
+                    item.messageId = "row-\(n)"
+                    item.ts = UInt64(now) - UInt64(3 - n) * 3_600
+                    return OCTNewMemberHistoryRow(ts: item.ts, text: true, bytes: 5, filename: nil, preview: -1,
+                                                  firstHand: true, privateRow: false, deleted: false, pending: false,
+                                                  hasAuthor: true, tag: item)
+                }
+            }
+        }
+        server.oldestFirstHandBlock = { _ in onRealmThread("oldest", 0) { 0 } }
+        server.prepareBlock = { _ in onRealmThread("prepare", ()) { _ = realm.ngcValue(forKey: "kqnmh_probe_prepare") } }
+        server.packetsBlock = { _, item in
+            onRealmThread("packets", []) {
+                _ = realm.ngcValue(forKey: "kqnmh_probe_packets")
+                return [Data(item.messageId.utf8)]
+            }
+        }
+        server.sendBlock = { _, _, packet in
+            sent.add(packet)
+            return true
+        }
+        server.presentBlock = { _, _ in true }
+        server.retryDelay = 0.01
+
+        let request = requestPacket(session: 0x5150_0713)
+        DispatchQueue.global(qos: .utility).async {
+            server.handleRequest(request, groupNumber: 3, peerId: 4)
+        }
+        let deadline = Date().addingTimeInterval(10)
+        while Date() < deadline, !(sent.packets.last.map { OCTNewMemberHistory.readEnd($0) != nil } ?? false) {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        }
+        RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+
+        XCTAssertEqual(offThread.reads, [], "the server read the Realm off the thread it lives on")
+        let packets = sent.packets
+        let first = try XCTUnwrap(OCTNewMemberHistory.readAnswer(packets.first), "no answer came first")
+        XCTAssertEqual(first.verdict, .serving)
+        XCTAssertEqual(first.rows, 2)
+        XCTAssertEqual(first.coverFrom, UInt64(now) - 10 * 86_400)
+        XCTAssertEqual(packets.dropFirst().dropLast().map { String(decoding: $0, as: UTF8.self) }, ["row-1", "row-2"])
+        XCTAssertEqual(OCTNewMemberHistory.readEnd(packets.last)?.status, .complete)
+        // The serve is kept in the profile, on its thread (rule 22).
+        XCTAssertTrue(store.served(member: asker, chatId: group, at: Date().timeIntervalSince1970))
+        XCTAssertFalse(server.isServing)
+    }
+
     // MARK: - The preview of a picture
 
     func testAPictureShrinksToAJPEGOfThreeHundredTwentyAndUnderTheBound() throws {
@@ -244,6 +336,24 @@ final class NewMemberHistoryServeTests: XCTestCase {
 }
 
 /// The packets the server sent, from its queues.
+/// KHANDAQ (05.12.2026, #713): the reads of the Realm asked off its thread, by what asked them.
+private final class OffThreadReads {
+    private let lock = NSLock()
+    private var entries: [String] = []
+
+    var reads: [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        return entries
+    }
+
+    func add(_ what: String) {
+        lock.lock()
+        entries.append(what)
+        lock.unlock()
+    }
+}
+
 private final class SentPackets {
     private let lock = NSLock()
     private var entries: [Data] = []

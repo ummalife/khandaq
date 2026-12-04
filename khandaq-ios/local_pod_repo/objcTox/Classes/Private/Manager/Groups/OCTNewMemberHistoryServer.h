@@ -53,7 +53,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, copy, nullable) BOOL (^selfIsObserverBlock)(uint32_t groupNumber);
 @property (nonatomic, copy, nullable) OCTNewMemberHistoryBattery *_Nullable (^batteryBlock)(void);
 
-/// Asked on the queues of the server.
+/// The blocks below up to packetsBlock reach the profile's Realm: the server asks them on the main thread, where the Realm
+/// lives, waiting for them from its queues (05.12.2026, #713); the store too.
 /// The rows of the group from `since` on, in the order they were stored, each tagged with its OCTNewMemberHistoryServeItem.
 @property (nonatomic, copy, nullable) NSArray<OCTNewMemberHistoryRow *> *_Nonnull (^rowsBlock)(uint32_t groupNumber, uint64_t since);
 /// The time of the oldest first-hand row this device holds in the group; 0 when there is none (rule 21).
@@ -63,6 +64,7 @@ NS_ASSUME_NONNULL_BEGIN
 /// The packets of a text or of a file up to 36,701 bytes, as history sync sends them today: its signed twin first when
 /// there is one, the record last. Empty when the row is gone or cannot go.
 @property (nonatomic, copy, nullable) NSArray<NSData *> *_Nonnull (^packetsBlock)(uint32_t groupNumber, OCTNewMemberHistoryServeItem *item);
+/// The blocks below are asked on the queues of the server: they reach toxcore, never the Realm.
 /// A private lossless packet to the member of that key, one try; NO when toxcore did not take it.
 @property (nonatomic, copy, nullable) BOOL (^sendBlock)(NSString *chatIdHex, NSString *peerKey, NSData *packet);
 /// Whether the member of that key is in the group.

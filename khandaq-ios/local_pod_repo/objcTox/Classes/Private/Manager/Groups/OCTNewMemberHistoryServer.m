@@ -22,6 +22,21 @@ static const double kOCTNewMemberHistoryDirectBytesPerSecond = 512.0 * 1024.0;
 static const double kOCTNewMemberHistoryRelayedBytesPerSecond = 64.0 * 1024.0;
 static const NSInteger kOCTNewMemberHistorySendTries = 10;
 
+/// KHANDAQ (05.12.2026, #713): the profile's Realm lives on the main thread (OCTRealmManager opens it there), and a read of
+/// it from the queues of the server threw "Realm accessed from incorrect thread" and ended the app at the first `02 60` a
+/// new member sent. Whatever reaches the Realm (the store, rowsBlock, oldestFirstHandBlock, prepareBlock, packetsBlock)
+/// runs on the main thread: at once when the server is there, else waited for from its queue. The main thread never waits
+/// for the queues of the server, so this cannot deadlock.
+static void OCTNewMemberHistoryOnProfileThread(dispatch_block_t block)
+{
+    if ([NSThread isMainThread]) {
+        block();
+    }
+    else {
+        dispatch_sync(dispatch_get_main_queue(), block);
+    }
+}
+
 @implementation OCTNewMemberHistoryServeItem
 
 - (instancetype)init
@@ -110,12 +125,27 @@ static const NSInteger kOCTNewMemberHistorySendTries = 10;
 {
     const NSTimeInterval nowTime = [self now];
     const uint64_t now = (uint64_t)MAX(0.0, nowTime);
-    const OCTNewMemberHistorySetting setting = [self.store heldForChatId:chatIdHex];
     OCTNewMemberHistorySelection *selection = [OCTNewMemberHistory selectRows:@[] since:0 until:0 most:0 now:now];
 
-    if (setting == OCTNewMemberHistorySettingVisible && self.rowsBlock) {
-        uint64_t low = MAX(request.since, now > kOCTNewMemberHistoryWindowSeconds ? now - kOCTNewMemberHistoryWindowSeconds : 0);
-        selection = [OCTNewMemberHistory selectRows:self.rowsBlock(groupNumber, low)
+    // What the profile says, read where its Realm lives (OCTNewMemberHistoryOnProfileThread).
+    __block OCTNewMemberHistorySetting setting = OCTNewMemberHistorySettingUnknown;
+    __block NSArray<OCTNewMemberHistoryRow *> *rows = nil;
+    __block NSInteger lastHour = 0;
+    __block NSInteger lastDay = 0;
+    __block BOOL servedAskerToday = NO;
+    const uint64_t low = MAX(request.since, now > kOCTNewMemberHistoryWindowSeconds ? now - kOCTNewMemberHistoryWindowSeconds : 0);
+    OCTNewMemberHistoryOnProfileThread(^{
+        setting = [self.store heldForChatId:chatIdHex];
+        if (setting == OCTNewMemberHistorySettingVisible && self.rowsBlock) {
+            rows = self.rowsBlock(groupNumber, low);
+        }
+        lastHour = [self.store servesInLastHourAt:nowTime];
+        lastDay = [self.store servesInLastDayAt:nowTime];
+        servedAskerToday = [self.store servedMember:asker inChatId:chatIdHex at:nowTime];
+    });
+
+    if (rows) {
+        selection = [OCTNewMemberHistory selectRows:rows
                                               since:request.since
                                               until:request.until
                                                most:request.most
@@ -125,9 +155,9 @@ static const NSInteger kOCTNewMemberHistorySendTries = 10;
     OCTNewMemberHistoryServerState *state = [OCTNewMemberHistoryServerState new];
     state.setting = setting;
     state.servingNow = self.serving;
-    state.lastHour = [self.store servesInLastHourAt:nowTime];
-    state.lastDay = [self.store servesInLastDayAt:nowTime];
-    state.servedAskerToday = [self.store servedMember:asker inChatId:chatIdHex at:nowTime];
+    state.lastHour = lastHour;
+    state.lastDay = lastDay;
+    state.servedAskerToday = servedAskerToday;
     state.phone = YES;
     state.charging = battery.charging;
     state.battery = battery.percent;
@@ -166,7 +196,9 @@ static const NSInteger kOCTNewMemberHistorySendTries = 10;
         return;
     }
 
-    [self.store recordServeOfMember:asker inChatId:chatIdHex at:nowTime];
+    OCTNewMemberHistoryOnProfileThread(^{
+        [self.store recordServeOfMember:asker inChatId:chatIdHex at:nowTime];
+    });
     dispatch_async(self.serveQueue, ^{
         @try {
             [self serve:selection session:request.session groupNumber:groupNumber chatIdHex:chatIdHex asker:asker];
@@ -180,11 +212,17 @@ static const NSInteger kOCTNewMemberHistorySendTries = 10;
 /// Rule 21: when this device joined the group, else its oldest first-hand row there, else now.
 - (uint64_t)coverFromForChatId:(NSString *)chatIdHex groupNumber:(uint32_t)groupNumber now:(uint64_t)now
 {
-    uint64_t joined = [self.store joinedAtForChatId:chatIdHex];
+    __block uint64_t joined = 0;
+    __block uint64_t oldest = 0;
+    OCTNewMemberHistoryOnProfileThread(^{
+        joined = [self.store joinedAtForChatId:chatIdHex];
+        if (joined == 0 && self.oldestFirstHandBlock) {
+            oldest = self.oldestFirstHandBlock(groupNumber);
+        }
+    });
     if (joined > 0) {
         return joined;
     }
-    uint64_t oldest = self.oldestFirstHandBlock ? self.oldestFirstHandBlock(groupNumber) : 0;
     return oldest > 0 ? oldest : now;
 }
 
@@ -195,7 +233,9 @@ static const NSInteger kOCTNewMemberHistorySendTries = 10;
         asker:(NSString *)asker
 {
     if (self.prepareBlock) {
-        self.prepareBlock(groupNumber);
+        OCTNewMemberHistoryOnProfileThread(^{
+            self.prepareBlock(groupNumber);
+        });
     }
     NSInteger sent = 0;
     uint64_t newest = 0;
@@ -213,7 +253,12 @@ static const NSInteger kOCTNewMemberHistorySendTries = 10;
             case OCTNewMemberHistoryFormText:
             case OCTNewMemberHistoryFormWhole: {
                 [self pace];
-                NSArray<NSData *> *packets = self.packetsBlock ? self.packetsBlock(groupNumber, item) : @[];
+                __block NSArray<NSData *> *packets = @[];
+                if (self.packetsBlock) {
+                    OCTNewMemberHistoryOnProfileThread(^{
+                        packets = self.packetsBlock(groupNumber, item);
+                    });
+                }
                 if (packets.count == 0) {
                     // Gone since the answer, or it cannot go: nothing sent, nothing counted.
                     continue;

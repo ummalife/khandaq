@@ -303,6 +303,8 @@ auto_test(widget airlinkcard "" "")
 target_compile_definitions(test_airlinkcard PRIVATE KHANDAQ_LINK_VECTORS="${KHANDAQ_LINK_VECTORS}")
 # KHANDAQ (links, task 11): Paste an invitation link on first launch, read on its tap only.
 auto_test(widget startinvite "" "")
+# KHANDAQ (task 18, X4): a profile with a password is deleted with it, or erased through Forgot once Delete is held.
+auto_test(widget profiledelete "" "")
 auto_test(widget airgroupviews "" "")
 # KHANDAQ (task 19A, 03.12.2026): what one presence event of a group costs, in groups of 128 and
 # 1000 members, within bounds: a read that changed nothing says nothing, a storm of joins is read a

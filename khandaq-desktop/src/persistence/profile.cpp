@@ -1033,6 +1033,33 @@ bool Profile::isEncrypted(QString name, Paths& paths)
     return tox_is_data_encrypted(data);
 }
 
+bool Profile::passwordOpens(const QString& name, const QString& password, Paths& paths)
+{
+    if (password.isEmpty()) {
+        return false;
+    }
+    QFile saveFile(paths.getSettingsDirPath() + name + ".tox");
+    if (!saveFile.open(QIODevice::ReadOnly)) {
+        return false;
+    }
+    const QByteArray data = saveFile.readAll();
+    saveFile.close();
+    if (!ToxEncrypt::isEncrypted(data)) {
+        return false;
+    }
+    const std::unique_ptr<ToxEncrypt> key = ToxEncrypt::makeToxEncrypt(password, data);
+    if (!key) {
+        return false;
+    }
+    QByteArray plain = key->decrypt(data);
+    const bool opens = !plain.isEmpty();
+    if (opens) {
+        // The saved profile, keys included: nothing of it outlives the answer.
+        sodium_memzero(plain.data(), static_cast<size_t>(plain.size()));
+    }
+    return opens;
+}
+
 /**
  * @brief Removes the profile permanently.
  * Updates the profiles vector.

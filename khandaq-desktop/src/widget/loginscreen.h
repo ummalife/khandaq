@@ -170,7 +170,14 @@ private:
     void signIn(bool withoutProxy);
     void showOpenFailure(const Air::OpenFailure& failure, bool shake);
     void askForgot();
+    /** KHANDAQ (task 18, X4): a profile with a password is deleted with its password. */
     void askDelete(const QString& name);
+    void deleteWithPassword(const QString& name, const QString& password);
+    /**
+     * KHANDAQ (task 18, X4): Forgot the password, then Delete this profile: erased without its password, once the
+     * verb is held down (DESIGN-spaces.md, section 11).
+     */
+    void askErase(const QString& name);
     void deleteProfile(const QString& name);
     void showProfileMenu(const QString& name, const QPoint& globalPos);
     void share();

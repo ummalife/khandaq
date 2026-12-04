@@ -5357,6 +5357,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>删除这个档案</translation>
     </message>
     <message>
+        <source>%1: the profile, its contacts and history are erased from this computer without its password. This cannot be undone. To erase it, hold Delete for 3 seconds.</source>
+        <comment>sign-in: Forgot the password, then Delete this profile; %1 is the name of the profile; Delete is the dialog button that deletes</comment>
+        <translation>%1：档案及其联系人和聊天记录会在没有密码的情况下从这台电脑上抹除，且无法撤销。要抹除，请按住“删除”3 秒。</translation>
+    </message>
+    <message>
         <source>Wrong password. Check the keyboard language and Caps Lock.</source>
         <comment>sign-in: error under the password field</comment>
         <translation>密码不正确。请检查键盘语言和大小写。</translation>

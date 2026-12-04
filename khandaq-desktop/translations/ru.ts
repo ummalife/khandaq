@@ -5414,6 +5414,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>Удалить этот профиль</translation>
     </message>
     <message>
+        <source>%1: the profile, its contacts and history are erased from this computer without its password. This cannot be undone. To erase it, hold Delete for 3 seconds.</source>
+        <comment>sign-in: Forgot the password, then Delete this profile; %1 is the name of the profile; Delete is the dialog button that deletes</comment>
+        <translation>%1: профиль, контакты и история сотрутся с этого компьютера без пароля. Это нельзя отменить. Чтобы стереть, удерживайте «Удалить» 3 секунды.</translation>
+    </message>
+    <message>
         <source>Wrong password. Check the keyboard language and Caps Lock.</source>
         <comment>sign-in: error under the password field</comment>
         <translation>Пароль не подошёл. Проверьте раскладку и регистр.</translation>

@@ -88,6 +88,8 @@ public class ToolbarActionMode implements ActionMode.Callback
         reaction_bar = new AirReactionBar(context);
         // KHANDAQ (task 19 B): the jump buttons hide in Select (docs/DESIGN-chatlist-badges.md §5).
         ChatBadgeJumps.setSelecting(true);
+        // KHANDAQ (inbox #123): and so does the down button (docs/DESIGN-resume-position.md §6).
+        ChatResumeView.setSelecting(true);
         return true;
     }
 
@@ -462,6 +464,7 @@ public class ToolbarActionMode implements ActionMode.Callback
     {
         show_chat_toolbar();
         ChatBadgeJumps.setSelecting(false);
+        ChatResumeView.setSelecting(false);
         if (reaction_bar != null)
         {
             reaction_bar.dismiss();

@@ -702,6 +702,11 @@ public class GroupMessageListFragment extends Fragment
                     {
                         forget_way_back();
                     }
+                    // KHANDAQ (inbox #123): ours, sent from here, puts the log at its end.
+                    if (m.direction == 1 && !m.was_synced)
+                    {
+                        to_the_end_on_send();
+                    }
                     final int rows_before = adapter.getItemCount();
                     adapter.add_item(m);
                     // KHANDAQ (inbox #123): one of theirs that comes while the end is not in view is new below; what a
@@ -1148,8 +1153,42 @@ public class GroupMessageListFragment extends Fragment
                                       resume_key());
     }
 
+    /**
+     * KHANDAQ (inbox #123): the down button hides while the log shows something else than the chat: Select, a search
+     * that filters it, the files alone (DESIGN-resume-position.md section 6).
+     */
+    boolean down_button_hidden()
+    {
+        return ChatResumeView.selecting() || group_show_only_files || search_filters_log();
+    }
+
+    /**
+     * KHANDAQ (inbox #123): a message sent from here puts the log at its end (DESIGN-resume-position.md section 3),
+     * the down button gone with what was new below.
+     */
+    private void to_the_end_on_send()
+    {
+        if (is_at_bottom || (listingsView == null) || (adapter == null))
+        {
+            return;
+        }
+        is_at_bottom = true;
+        resume_view.clear();
+        try
+        {
+            do_fade_anim_on_fab(unread_messages_notice_button, false, getClass().getName());
+        }
+        catch (Exception ignored)
+        {
+        }
+        if (adapter.getItemCount() > 0)
+        {
+            listingsView.scrollToPosition(adapter.getItemCount() - 1);
+        }
+    }
+
     /** KHANDAQ (inbox #123): the new messages below now in view are no more; the count and the words follow. */
-    private void resume_refresh()
+    void resume_refresh()
     {
         final RecyclerView list = listingsView;
         final RecyclerView.LayoutManager manager = (list == null) ? null : list.getLayoutManager();
@@ -1164,8 +1203,11 @@ public class GroupMessageListFragment extends Fragment
                 resume_view.seen(list, (LinearLayoutManager) manager, resume_rows());
             }
         }
+        // While the log shows something else than the chat, the button hides, its count with it.
+        final boolean hidden = down_button_hidden();
+        ChatResumeView.placeButton(unread_messages_notice_button, is_at_bottom, hidden);
         resume_view.show(unread_messages_notice_button, unread_messages_notice_count, reply_return.hasWayBack(),
-                         !is_at_bottom);
+                         !is_at_bottom && !hidden);
     }
 
     /** KHANDAQ (owner, 29.11): a message's key at a row (as the swipe to reply knows it); null for none. */
@@ -1264,6 +1306,8 @@ public class GroupMessageListFragment extends Fragment
         AirPinnedMessageBar.soon(pinned_refresh);
         // KHANDAQ (inbox #114): the query typed, or the search closed, is answered at once.
         refresh_nothing_found();
+        // KHANDAQ (inbox #123): and the down button, hidden under a search or the files alone, back without them.
+        resume_refresh();
     }
 
     /** KHANDAQ (inbox #114): Nothing found stands over the log while a search shows no message. Main thread. */

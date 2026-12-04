@@ -4,6 +4,8 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.SharedPreferences;
 import android.content.res.Resources;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -25,6 +27,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowLooper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -66,6 +69,7 @@ public class ChatResumeChatTest
     private boolean groupFiles;
     private MessageListFragment directShown;
     private GroupMessageListFragment groupShown;
+    private Handler appHandler;
 
     @Before
     public void chatsOfTheirOwn()
@@ -81,6 +85,9 @@ public class ChatResumeChatTest
         groupFiles = GroupMessageListFragment.group_show_only_files;
         directShown = MainActivity.message_list_fragment;
         groupShown = MainActivity.group_message_list_fragment;
+        appHandler = MainActivity.main_handler_s;
+        MainActivity.main_handler_s = new Handler(Looper.getMainLooper());
+        ChatResumeView.setSelecting(false);
         MessageListFragment.search_messages_text = null;
         MessageListFragment.show_only_files = false;
         GroupMessageListFragment.group_search_messages_text = null;
@@ -101,6 +108,8 @@ public class ChatResumeChatTest
         GroupMessageListFragment.group_show_only_files = groupFiles;
         MainActivity.message_list_fragment = directShown;
         MainActivity.group_message_list_fragment = groupShown;
+        MainActivity.main_handler_s = appHandler;
+        ChatResumeView.setSelecting(false);
         prefs.edit().clear().commit();
     }
 
@@ -260,7 +269,135 @@ public class ChatResumeChatTest
         assertEquals("To the latest messages", button.getContentDescription().toString());
     }
 
+    /**
+     * Section 6: the down button hides while the log shows something else than the chat (Select, a search that
+     * filters it, the files alone), and comes back above the end without them; at the end its own fade has it.
+     */
+    @Test
+    public void the_down_button_hides_in_select_a_search_and_the_files_alone()
+    {
+        final MessageListFragment chat = directChat(PERSON, directLog(200, -1));
+        final GroupMessageListFragment group = groupChat(groupLog(50));
+        assertFalse(chat.down_button_hidden());
+        assertFalse(group.down_button_hidden());
+
+        ChatResumeView.setSelecting(true);
+        assertTrue(chat.down_button_hidden());
+        assertTrue(group.down_button_hidden());
+        ChatResumeView.setSelecting(false);
+        assertFalse(chat.down_button_hidden());
+
+        MessageListFragment.show_only_files = true;
+        assertTrue(chat.down_button_hidden());
+        MessageListFragment.show_only_files = false;
+        GroupMessageListFragment.group_show_only_files = true;
+        assertTrue(group.down_button_hidden());
+        GroupMessageListFragment.group_show_only_files = false;
+        MessageListFragment.search_messages_text = "folder";
+        assertTrue(chat.down_button_hidden());
+        MessageListFragment.search_messages_text = null;
+        GroupMessageListFragment.group_search_messages_text = "folder";
+        assertTrue(group.down_button_hidden());
+        GroupMessageListFragment.group_search_messages_text = null;
+
+        final View button = new View(context);
+        button.setVisibility(View.VISIBLE);
+        ChatResumeView.placeButton(button, false, true);
+        assertEquals(View.INVISIBLE, button.getVisibility());
+        // At the end, back from a search: it stays away.
+        ChatResumeView.placeButton(button, true, false);
+        assertEquals(View.INVISIBLE, button.getVisibility());
+        // Above the end: it is back, whole.
+        button.setScaleX(0f);
+        ChatResumeView.placeButton(button, false, false);
+        assertEquals(View.VISIBLE, button.getVisibility());
+        assertEquals(1f, button.getScaleX(), 0f);
+
+        // The badge goes with the button.
+        final TextView badge = new TextView(words());
+        chat.resume_view.came(199);
+        chat.resume_view.show(null, badge, false, !chat.down_button_hidden());
+        assertEquals(View.VISIBLE, badge.getVisibility());
+        ChatResumeView.setSelecting(true);
+        chat.resume_view.show(null, badge, false, !chat.down_button_hidden());
+        assertEquals(View.GONE, badge.getVisibility());
+    }
+
+    /** Section 3: a message sent from here, while the log is above its end, puts it at its end; theirs does not. */
+    @Test
+    public void a_message_sent_above_the_end_puts_the_log_at_its_end()
+    {
+        final List<Message> log = directLog(200, -1);
+        final MessageListFragment chat = directChat(PERSON, log);
+        place(chat.listingsView, 100, 0);
+        MessageListFragment.is_at_bottom = false;
+
+        chat.add_message(directMessage(201, 0, T + 200 * MINUTE), true, false);
+        ShadowLooper.idleMainLooper();
+        lay(chat.listingsView);
+        assertFalse(ReplyTargetJump.showsTheEnd(layoutOf(chat.listingsView)));
+        assertFalse(MessageListFragment.is_at_bottom);
+        assertEquals(1, chat.resume_view.count());
+
+        chat.add_message(directMessage(202, 1, T + 201 * MINUTE), true, false);
+        ShadowLooper.idleMainLooper();
+        lay(chat.listingsView);
+        assertTrue(ReplyTargetJump.showsTheEnd(layoutOf(chat.listingsView)));
+        assertTrue(MessageListFragment.is_at_bottom);
+        assertEquals(0, chat.resume_view.count());
+    }
+
+    /** The same in a group; what a member kept from before (was_synced) moves nothing. */
+    @Test
+    public void a_message_sent_in_a_group_above_the_end_puts_the_log_at_its_end()
+    {
+        final GroupMessageListFragment group = groupChat(groupLog(150));
+        place(group.listingsView, 60, 0);
+        GroupMessageListFragment.is_at_bottom = false;
+
+        final GroupMessage kept = groupMessage(151, 1, T + 150 * MINUTE);
+        kept.was_synced = true;
+        group.add_message(kept);
+        ShadowLooper.idleMainLooper();
+        lay(group.listingsView);
+        assertFalse(ReplyTargetJump.showsTheEnd(layoutOf(group.listingsView)));
+        assertFalse(GroupMessageListFragment.is_at_bottom);
+
+        group.add_message(groupMessage(152, 1, T + 151 * MINUTE));
+        ShadowLooper.idleMainLooper();
+        lay(group.listingsView);
+        assertTrue(ReplyTargetJump.showsTheEnd(layoutOf(group.listingsView)));
+        assertTrue(GroupMessageListFragment.is_at_bottom);
+    }
+
     // ---- the chats ----
+
+    private static Message directMessage(final long id, final int direction, final long sent)
+    {
+        final Message m = new Message();
+        m.id = id;
+        m.direction = direction;
+        m.tox_friendpubkey = PERSON;
+        m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;
+        m.sent_timestamp = sent;
+        m.rcvd_timestamp = sent + 400;
+        m.text = "Words " + id;
+        return m;
+    }
+
+    private static GroupMessage groupMessage(final long id, final int direction, final long sent)
+    {
+        final GroupMessage m = new GroupMessage();
+        m.id = id;
+        m.direction = direction;
+        m.group_identifier = GROUP;
+        m.tox_group_peer_pubkey = PEER;
+        m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;
+        m.sent_timestamp = sent;
+        m.rcvd_timestamp = sent + 600;
+        m.text = "Group words " + id;
+        return m;
+    }
 
     /** The words of the button (strings_air.xml), which the resources of a unit test do not hold. */
     private Context words()

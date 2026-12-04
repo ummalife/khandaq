@@ -66,6 +66,11 @@ static uint64_t OCTLargeFileU64(const uint8_t *in)
 
 @implementation OCTLargeFileRules
 
++ (BOOL)withinCap:(uint64_t)sizeBytes
+{
+    return sizeBytes <= kOCTLargeFileCapBytes;
+}
+
 + (uint64_t)chunksForSize:(uint64_t)sizeBytes
 {
     return (sizeBytes + kOCTLargeFileChunkPayload - 1) / kOCTLargeFileChunkPayload;

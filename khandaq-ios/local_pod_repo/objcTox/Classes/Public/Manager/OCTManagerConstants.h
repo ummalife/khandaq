@@ -332,6 +332,12 @@ typedef NS_ENUM(NSInteger, OCTSendFileError) {
      * is 256 per friend per direction (sending and receiving).
      */
     OCTSendFileErrorTooMany,
+
+    /**
+     * KHANDAQ (task 14, docs/LARGE-FILES.md section 2): the file is over the one cap of a file, 2 GiB
+     * (kOCTLargeFileCapBytes). Nothing of it was copied or offered.
+     */
+    OCTSendFileErrorTooLarge,
 };
 
 typedef NS_ENUM(NSInteger, OCTAcceptFileError) {

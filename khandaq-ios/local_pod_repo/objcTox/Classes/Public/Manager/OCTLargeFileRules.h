@@ -34,6 +34,13 @@ FOUNDATION_EXPORT const NSUInteger kOCTLargeFileNoticeHashLength;
 
 @interface OCTLargeFileRules : NSObject
 
+/**
+ * KHANDAQ (task 14, section 2): whether a file of `sizeBytes` is within the one cap of a file: a file of exactly the cap
+ * goes and is taken, one byte more is refused by its sender before anything of it is copied, and by its receiver at
+ * the offer.
+ */
++ (BOOL)withinCap:(uint64_t)sizeBytes NS_SWIFT_NAME(withinCap(_:));
+
 /// The chunks of a group file of `sizeBytes`: 58,116 for 2 GiB.
 + (uint64_t)chunksForSize:(uint64_t)sizeBytes NS_SWIFT_NAME(chunks(size:));
 

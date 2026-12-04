@@ -1779,6 +1779,12 @@ private extension ActiveSessionCoordinator {
                         refusals.append(refusal)
                         continue
                     }
+                    // KHANDAQ (task 14, docs/LARGE-FILES.md section 2): and one over the cap of a person's file.
+                    if !chat.isGroup, !chat.isSavedMessages,
+                       let refusal = AirFileLimits.personRefusal(forFileAt: filePath, name: item.fileName) {
+                        refusals.append(refusal)
+                        continue
+                    }
                     handed = true
 
                     if chat.isSavedMessages {

@@ -229,6 +229,10 @@
 @property (atomic, copy, nullable) void (^incomingWaitsTapBlock)(uint32_t groupNumber, uint32_t peerId, NSString *_Nullable senderPublicKeyHex, NSString *_Nonnull fileName, NSString *_Nonnull filePath, uint64_t fileSize, NSString *_Nonnull msgIdHex, NSTimeInterval offeredAt);
 - (void)fetchIncomingFileWithGroupNumber:(uint32_t)groupNumber senderPublicKeyHex:(nonnull NSString *)senderPublicKeyHex fileName:(nonnull NSString *)fileName fileSize:(uint64_t)fileSize msgIdHex:(nonnull NSString *)msgIdHex;
 - (void)stopIncomingFileWithGroupNumber:(uint32_t)groupNumber msgIdHex:(nonnull NSString *)msgIdHex;
+// KHANDAQ (task 14, part 2): a file that came in part and is given up, or is not the file its BEGIN named; and the
+// notice for old members a BEGIN of v2 names.
+@property (atomic, copy, nullable) void (^incomingDroppedBlock)(uint32_t groupNumber, NSString *_Nullable senderPublicKeyHex, NSString *_Nonnull msgIdHex);
+@property (atomic, copy, nullable) void (^noticeNamedBlock)(uint32_t groupNumber, NSString *_Nonnull senderPublicKeyHex, NSData *_Nonnull noticeHash);
 - (nonnull instancetype)initWithSendPacketBlock:(nonnull BOOL (^)(uint32_t groupNumber, NSData *_Nonnull packet, NSError *_Nullable *_Nullable error))sendPacketBlock
                          incomingFilesDirectory:(nonnull NSString *_Nonnull (^)(uint32_t groupNumber))incomingFilesDirectoryBlock
                              incomingBeginBlock:(nullable void (^)(uint32_t groupNumber, uint32_t peerId, NSString *_Nullable senderPublicKeyHex, NSString *_Nonnull fileName, NSString *_Nonnull filePath, uint64_t fileSize, NSString *_Nonnull msgIdHex, NSTimeInterval offeredAt))incomingBeginBlock

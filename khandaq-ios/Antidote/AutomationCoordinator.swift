@@ -18,11 +18,47 @@ class AutomationCoordinator: NSObject {
     fileprivate let userDefaults = UserDefaultsManager()
     fileprivate let reachability = Reach()
 
+    /// KHANDAQ (task 14, part 2): the notices for old members of this session (LargeFileNotices).
+    let largeFileNotices = LargeFileNotices()
+
     init(submanagerObjects: OCTSubmanagerObjects, submanagerFiles: OCTSubmanagerFiles,
          submanagerGroups: OCTSubmanagerGroups? = nil) {
         self.submanagerFiles = submanagerFiles
 
         super.init()
+
+        // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): the notice for old members of a member's file of v2 is
+        // hidden where its BEGIN came, also after a restart, and held for it 10 s when it comes first; its alert waits
+        // with it.
+        let notices = largeFileNotices
+        notices.storedHas = { AirLocalStore.shared.hasNoticeBegin($0) }
+        notices.store = { AirLocalStore.shared.markNoticeBegin($0) }
+        submanagerGroups?.largeFileNoticeNamed = { chat, sender, hash in
+            notices.beginCame(LargeFileNotices.key(group: chat.groupChatIdHex ?? "", sender: sender, noticeHash: hash),
+                              atMs: LargeFileNotices.nowMs())
+        }
+        submanagerGroups?.largeFileNoticeFate = { chat, sender, text, textAtMs, synced, released in
+            let key = LargeFileNotices.key(group: chat.groupChatIdHex ?? "", sender: sender,
+                                           noticeHash: OCTLargeFileRules.noticeHash(text: text))
+            let fate: LargeFileNotices.Fate
+            if synced {
+                fate = notices.syncedTextCame(key, text: text)
+            }
+            else if released {
+                fate = notices.release(key, textAtMs: textAtMs)
+            }
+            else {
+                fate = notices.textCame(key, text: text, atMs: textAtMs)
+            }
+            switch fate {
+            case .show:
+                return OCTLargeFileNoticeFate.show.rawValue
+            case .hide:
+                return OCTLargeFileNoticeFate.hide.rawValue
+            case .hold:
+                return OCTLargeFileNoticeFate.hold.rawValue
+            }
+        }
 
         // KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 2): a file of a member of a group follows the rule
         // of a phone too: the choice, Wi-Fi, 200 MiB, a voice note on any network. One it does not take waits in its row

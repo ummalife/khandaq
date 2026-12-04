@@ -91,6 +91,13 @@ typedef void (^OCTNgcGroupFileTransferIncomingDroppedBlock)(uint32_t groupNumber
 /// relays too, which counts its bytes once. Called on the queues that send, never on the main one. Without it no packet
 /// waits for that pace.
 @property (atomic, copy, nullable) BOOL (^anyMemberRelayedBlock)(uint32_t groupNumber);
+/**
+ * KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): a member's BEGIN of v2 named the notice for old members its
+ * sender sends with it, by its hash (8 bytes): that text is hidden where the BEGIN came. On the main thread, whether the
+ * file is taken or not.
+ */
+@property (atomic, copy, nullable) void (^noticeNamedBlock)(uint32_t groupNumber, NSString *senderPublicKeyHex,
+                                                             NSData *noticeHash);
 
 /// KHANDAQ (0.2.57): whether toxcore reaches the member `peerId` of the group only through a TCP relay, for a packet to
 /// that member alone (sendPrivatePacketBlock). Called on the queues that send, never on the main one. Without it no

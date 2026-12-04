@@ -13,6 +13,7 @@ const uint8_t kOCTLargeFileVersionV1 = 0x01;
 const uint8_t kOCTLargeFileVersionV2 = 0x02;
 const NSUInteger kOCTLargeFileBeginV2Length = 6 + 1 + 1 + 32 + 4 + 255 + 8 + 4 + 4 + 32 + 8;
 const NSUInteger kOCTLargeFileNoticeHashLength = 8;
+const int64_t kOCTLargeFileNoticeHoldMs = 10000;
 
 static const uint8_t kOCTLargeFileMagic[6] = {0x66, 0x77, 0x88, 0x11, 0x34, 0x35};
 static const uint8_t kOCTLargeFilePacketBegin = 0x12;
@@ -105,6 +106,34 @@ static uint64_t OCTLargeFileU64(const uint8_t *in)
     OCTLargeFilePut(out + 315, fileSha256, 32);
     OCTLargeFilePut(out + 347, noticeHash, kOCTLargeFileNoticeHashLength);
     return [packet copy];
+}
+
++ (nullable NSData *)sha256OfFileAtPath:(NSString *)path
+{
+    NSFileHandle *handle = [NSFileHandle fileHandleForReadingAtPath:path];
+    if (! handle) {
+        return nil;
+    }
+    CC_SHA256_CTX context;
+    CC_SHA256_Init(&context);
+    while (YES) {
+        @autoreleasepool {
+            NSError *error = nil;
+            NSData *piece = [handle readDataUpToLength:4 * 1024 * 1024 error:&error];
+            if (error) {
+                [handle closeFile];
+                return nil;
+            }
+            if (piece.length == 0) {
+                break;
+            }
+            CC_SHA256_Update(&context, piece.bytes, (CC_LONG)piece.length);
+        }
+    }
+    [handle closeFile];
+    uint8_t digest[CC_SHA256_DIGEST_LENGTH];
+    CC_SHA256_Final(digest, &context);
+    return [NSData dataWithBytes:digest length:sizeof(digest)];
 }
 
 + (nullable OCTLargeFileBeginV2 *)parseBeginV2:(NSData *)data

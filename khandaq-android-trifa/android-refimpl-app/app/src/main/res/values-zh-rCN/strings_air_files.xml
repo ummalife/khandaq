@@ -35,6 +35,8 @@
     <string name="air_file_waits_connection">等待连接</string>
     <!-- Inbox #36: a file of theirs that its sender cancelled before it was whole here -->
     <string name="air_file_cancelled_there">发送方已取消发送</string>
+    <!-- KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): no offer answered Download again in 30 s; %s is the person. -->
+    <string name="air_file_not_sent_again_format">%s 没有再次发送此文件。它可能已不在对方的设备上。</string>
     <!-- Testers' ideas (0.2.67): a document picked to send is asked about first; the verb is air_compose_send -->
     <string name="air_file_send_title">发送这个文件？</string>
     <string name="air_file_send_what_format">%1$s，%2$s</string>

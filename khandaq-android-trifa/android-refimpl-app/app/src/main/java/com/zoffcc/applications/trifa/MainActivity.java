@@ -6628,6 +6628,8 @@ public class MainActivity extends AppCompatActivity
                     HelperMessageReaction.flushPendingReactionsForFriend(friend_number);
                     // KHANDAQ (0.2.57): the seen anchor that waits for this friend, of this run or an earlier one
                     HelperMessageSeen.onFriendOnline(friend_number);
+                    // KHANDAQ (inbox #106, task 14): the asks for their files again that wait for them
+                    HelperFileReoffer.onFriendOnline(f.tox_public_key_string);
                 }
             }
 
@@ -7188,6 +7190,12 @@ public class MainActivity extends AppCompatActivity
             {
                 // KHANDAQ (owner, 28.11): the reply a file of the friend's was sent with
                 HelperFileReply.handleIncomingFriendPacket(friend_number, data, (int) length);
+            }
+            else if (data[0] == (byte) FileReoffer.PKT_REOFFER)
+            {
+                // KHANDAQ (inbox #106, task 14): the friend asks for a file of ours again (docs/LARGE-FILES.md
+                // section 10)
+                HelperFileReoffer.onAsked(friend_number, data, length);
             }
             else if (data[0] == (byte) ContactIds.PKT_CONTACT_ID)
             {

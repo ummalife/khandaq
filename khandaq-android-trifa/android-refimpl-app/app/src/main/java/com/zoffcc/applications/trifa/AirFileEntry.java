@@ -326,6 +326,12 @@ final class AirFileEntry
                 else
                 {
                     sayFailed(context, e);
+                    // KHANDAQ (inbox #106, task 14): asked for it again, its sender did not offer it.
+                    if (!outgoing && HelperFileReoffer.saysNotSentAgain(m.id))
+                    {
+                        e.note = context.getString(R.string.air_file_not_sent_again_format,
+                                                   AirConversationModel.shortName(personName(m)));
+                    }
                     e.retry = view -> calls.onRetry();
                 }
                 break;

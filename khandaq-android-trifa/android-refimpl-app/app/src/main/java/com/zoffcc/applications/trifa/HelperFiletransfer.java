@@ -1962,6 +1962,8 @@ public class HelperFiletransfer
             {
                 return false;
             }
+            // KHANDAQ (inbox #106, task 14): an ask of ours for it again, if any, is answered.
+            HelperFileReoffer.offered(pubkey, id, m.id);
 
             final Filetransfer earlier = transfer_row(m.filetransfer_id);
             if (m.filedb_id != -1)
@@ -2207,6 +2209,11 @@ public class HelperFiletransfer
             final boolean cut_off = (m.state == TOX_FILE_CONTROL_PAUSE.value) && !m.ft_outgoing_started
                                     && (f != null) && (f.current_position > 0);
             return FileResume.outgoingWait(online, m.ft_outgoing_started, cut_off);
+        }
+        // KHANDAQ (inbox #106, task 14): its sender did not answer our ask for it again: it stopped.
+        if (HelperFileReoffer.saysNotSentAgain(m.id) && (f == null || f.file_number < 0))
+        {
+            return FileResume.Wait.STOPPED;
         }
         final boolean under_way = m.ft_accepted || (m.state == TOX_FILE_CONTROL_RESUME.value);
         long online_for = friend_online_for_ms(m.tox_friendpubkey);
@@ -4536,6 +4543,9 @@ public class HelperFiletransfer
         }
         try
         {
+            // KHANDAQ (inbox #106, task 14): taken back here, it is not offered again when the person asks for it,
+            // until it is sent again (retry_outgoing_filetransfer).
+            HelperFileReoffer.markSendStopped(message);
             tox_file_control(tox_friend_by_public_key__wrapper(message.tox_friendpubkey),
                              get_filetransfer_filenum_from_id(message.filetransfer_id), TOX_FILE_CONTROL_CANCEL.value);
             set_filetransfer_state_from_id(message.filetransfer_id, TOX_FILE_CONTROL_CANCEL.value);
@@ -4608,6 +4618,9 @@ public class HelperFiletransfer
                                                                             : new Handler(Looper.getMainLooper());
                 handler.postDelayed(() -> update_single_message_from_messge_id(current.id, true),
                                     FileResume.INCOMING_WAIT_AFTER_ONLINE_MS + 1000L);
+                // KHANDAQ (inbox #106, task 14): and its sender is asked to offer it again (packet 164), at once or
+                // once they are online; an old build of theirs drops the ask, and the entry says so in time.
+                HelperFileReoffer.ask(current);
                 update_single_message_from_messge_id(current.id, true);
                 Log.i(TAG, "retry_incoming_filetransfer:waits for the next offer mid=" + current.id);
                 return;
@@ -4636,6 +4649,7 @@ public class HelperFiletransfer
         }
         try
         {
+            HelperFileReoffer.clearSendStopped(message);
             orma.updateMessage().idEq(message.id).
                     state(TOX_FILE_CONTROL_PAUSE.value).
                     ft_outgoing_started(false).

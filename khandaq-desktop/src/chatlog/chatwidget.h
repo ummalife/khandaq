@@ -41,6 +41,7 @@
 #include "src/model/air/airabsence.h"
 #include "src/model/air/airchatbadges.h"
 #include "src/model/air/airreplyheads.h"
+#include "src/model/air/airresume.h"
 #include "src/model/ichatlog.h"
 
 class AirAlbumGrid;
@@ -368,6 +369,28 @@ public:
      * chosen messages go beside them (AirSelectionGutter).
      */
     std::vector<std::pair<ChatLogIdx, QRect>> shownEntries() const;
+    /**
+     * KHANDAQ (inbox #123): the reading place of the log as it stands (DESIGN-resume-position.md
+     * section 2, Air::Resume::place): the end, or the first message seen from the top and how far
+     * its top stands below the top of the view. The anchor is the entry's index, its time the
+     * entry's: the entries of the log carry no row of the history, and its index is found again by
+     * that time (restoreReadingPlace).
+     */
+    Air::Resume::Place readingPlace() const;
+    /**
+     * KHANDAQ (inbox #123): where this chat keeps its reading place, read when it opens and written
+     * when it is left (hideEvent). Without one, nothing is kept.
+     */
+    void setPlaceKeeper(std::function<Air::Resume::Place()> kept,
+                        std::function<void(const Air::Resume::Place&)> keep);
+    /**
+     * KHANDAQ (inbox #123): the log stands at the kept place, placed there, not scrolled: the
+     * anchor's top at its offset. An anchor that went gives its place to the newest message not
+     * later than it; with none the place is forgotten. False when nothing was kept (the end).
+     */
+    bool restoreReadingPlace();
+    /** KHANDAQ (inbox #123): the messages of others below the view that are not seen yet. */
+    int newBelowCount() const;
     /**
      * KHANDAQ (30.11.2026, inbox #72, K-01 rule f): whether the entry at idx stands before the one
      * at other in the transcript: by time in a group (DisplayOrder), by index in any other chat.
@@ -953,6 +976,11 @@ private:
     /** From a click on a quote until the way back is done or forgotten. */
     bool trailOpen = false;
     QAbstractButton* trailButton = nullptr;
+    /** KHANDAQ (inbox #123): setPlaceKeeper. */
+    std::function<Air::Resume::Place()> placeKept;
+    std::function<void(const Air::Resume::Place&)> placeKeep;
+    /** The messages of others that came while the end was not in view and are not seen yet. */
+    std::set<ChatLogIdx> unseenBelow;
     /** KHANDAQ (task 19 B, 03.12.2026): setBadges, and the two round buttons. */
     QPointer<ChatBadgeBook> badgeBook;
     QString badgeChatKey;

@@ -42,6 +42,7 @@
 #include "src/model/owngroupledger.h"
 #include "src/persistence/db/rawdatabase.h"
 #include "src/persistence/history.h"
+#include "src/model/air/airresumelog.h"
 #include "src/persistence/settings.h"
 #include "src/widget/tool/imessageboxmanager.h"
 
@@ -445,6 +446,7 @@ private slots:
     void aFileOfTheHistoryStandsAtItsOwnTime();
     void ourOldFileOfferedAgainMovesItsEntry();
     void aFileAnotherMemberRelayedNamesNobodyAfterARestartToo();
+    void aPlaceFiveThousandBackIsFoundWithoutLoadingTheHistory();
 
 private:
     /** The conversation of the group as a start of the app makes it, on the same database. */
@@ -951,6 +953,71 @@ void TestChatHistory::aQuoteFindsAMessageTheConversationHasNotLoaded()
     QVERIFY(ChatWidget::replyTargetIdx(*chatHistory, ChatWidget::Kind::Group, reply, head,
                                        idHandler.getSelfPublicKey(), groupSelf, &found));
     QCOMPARE(found, oldText);
+}
+
+/**
+ * KHANDAQ (inbox #123): a chat of ten thousand messages left five thousand back opens there: the
+ * entry is found by its time, and the conversation loads nothing for it. Two messages of the same
+ * time give the one at the index kept, else the first of them, every time; one that went gives its
+ * place to the one before it.
+ */
+void TestChatHistory::aPlaceFiveThousandBackIsFoundWithoutLoadingTheHistory()
+{
+    const ChatId& chatId = group->getPersistentId();
+    constexpr int count = 10000;
+    constexpr int back = 5000;
+    constexpr int twin = 3000;
+    // A minute apart: the ten thousand span a week. The twin of entry 3000 has its very time.
+    constexpr qint64 step = 60LL * 1000;
+    const qint64 start = QDateTime::currentMSecsSinceEpoch() - (count + 1) * step;
+    const auto timeOf = [start](int i) { return start + i * step; };
+    for (int i = 0; i < count; ++i) {
+        history->addNewMessage(chatId, QStringLiteral("Line %1").arg(i), i % 2 == 0 ? maryam : yusuf,
+                               QDateTime::fromMSecsSinceEpoch(timeOf(i > twin ? i - 1 : i)), true,
+                               ExtensionSet(), i % 2 == 0 ? QStringLiteral("Maryam") : QStringLiteral("Yusuf"));
+    }
+    open();
+    const ChatLogIdx held = chatHistory->firstHeldIdx();
+    QCOMPARE(held.get(), static_cast<size_t>(count - 100));
+
+    Air::Resume::Place kept;
+    kept.atEnd = false;
+    kept.offset = -12;
+    const int target = count - back;
+    kept.anchor = QString::number(target);
+    kept.time = timeOf(target - 1);
+    ChatLogIdx idx(0);
+    QVERIFY(Air::Resume::findEntry(*chatHistory, kept, &idx));
+    QCOMPARE(idx.get(), static_cast<size_t>(target));
+    QCOMPARE(chatHistory->firstHeldIdx(), held);
+    // Its index moved (a message before it was deleted): its time still finds it.
+    kept.anchor = QString::number(target - 3);
+    QVERIFY(Air::Resume::findEntry(*chatHistory, kept, &idx));
+    QCOMPARE(idx.get(), static_cast<size_t>(target));
+
+    // Entries 3000 and 3001 have the same time: the index kept tells them apart; another, the first.
+    kept.time = timeOf(twin);
+    kept.anchor = QString::number(twin + 1);
+    QVERIFY(Air::Resume::findEntry(*chatHistory, kept, &idx));
+    QCOMPARE(idx.get(), static_cast<size_t>(twin + 1));
+    kept.anchor = QString::number(twin);
+    QVERIFY(Air::Resume::findEntry(*chatHistory, kept, &idx));
+    QCOMPARE(idx.get(), static_cast<size_t>(twin));
+    for (int again = 0; again < 3; ++again) {
+        kept.anchor = QString::number(count + 7);
+        QVERIFY(Air::Resume::findEntry(*chatHistory, kept, &idx));
+        QCOMPARE(idx.get(), static_cast<size_t>(twin));
+    }
+
+    // A time no message has (the one kept went): the newest before it, at once.
+    kept.anchor = QString::number(target);
+    kept.time = timeOf(target - 1) + step / 2;
+    QVERIFY(Air::Resume::findEntry(*chatHistory, kept, &idx));
+    QCOMPARE(idx.get(), static_cast<size_t>(target));
+    // Nothing within a month before it: the place goes.
+    kept.time = start - 40LL * 24 * 60 * step;
+    QVERIFY(!Air::Resume::findEntry(*chatHistory, kept, &idx));
+    QCOMPARE(chatHistory->firstHeldIdx(), held);
 }
 
 /**

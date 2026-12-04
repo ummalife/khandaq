@@ -90,6 +90,11 @@ const QString pinsField = QStringLiteral("pins");
 // of the chat id. Optional: a store without it reads its one pin per chat from pinsField, which
 // keeps the latest pin of each chat for an earlier version, and an earlier version skips it.
 const QString pinListsField = QStringLiteral("pinLists");
+// KHANDAQ (inbox #123): the reading place of each chat left above its end, by the hash of the chat
+// id: its anchor, how far its top stood below the top of the log, and its time.
+const QString resumeField = QStringLiteral("resume");
+const QString resumeOffsetField = QStringLiteral("offset");
+const QString resumeTimeField = QStringLiteral("time");
 const QString readField = QStringLiteral("read");
 const QString anchorField = QStringLiteral("anchor");
 const QString pendingField = QStringLiteral("pending");
@@ -552,6 +557,7 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
     pins.clear();
     newMemberGroups.clear();
     newMemberServes.clear();
+    resumePlaces.clear();
     communityJoined = false;
     communityGone = false;
     communitySoundOn = false;
@@ -885,6 +891,21 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
         }
     }
     pruneNewMemberServes(now.toMSecsSinceEpoch());
+    const QJsonObject keptPlaces = root.value(resumeField).toObject();
+    for (auto it = keptPlaces.constBegin(); it != keptPlaces.constEnd(); ++it) {
+        if (!isKeyHash(it.key())) {
+            continue;
+        }
+        const QJsonObject fields = it.value().toObject();
+        Resume::Place place;
+        place.anchor = fields.value(anchorField).toString();
+        place.offset = fields.value(resumeOffsetField).toDouble();
+        place.time = static_cast<qint64>(fields.value(resumeTimeField).toDouble());
+        place.atEnd = place.anchor.isEmpty();
+        if (!place.atEnd) {
+            resumePlaces.insert(it.key(), place);
+        }
+    }
 }
 
 QByteArray LocalStore::save() const
@@ -1253,6 +1274,17 @@ QByteArray LocalStore::save() const
         }
         root.insert(newMemberHistoryField, newMemberHistory);
     }
+    if (!resumePlaces.isEmpty()) {
+        QJsonObject places;
+        for (auto it = resumePlaces.constBegin(); it != resumePlaces.constEnd(); ++it) {
+            QJsonObject fields;
+            fields.insert(anchorField, it.value().anchor);
+            fields.insert(resumeOffsetField, it.value().offset);
+            fields.insert(resumeTimeField, static_cast<double>(it.value().time));
+            places.insert(it.key(), fields);
+        }
+        root.insert(resumeField, places);
+    }
     if (communityJoined || communityGone || communitySoundOn) {
         QJsonObject community;
         community.insert(autoJoinDoneField, communityJoined);
@@ -1470,6 +1502,9 @@ bool LocalStore::forget(const QString& publicKey)
     // KHANDAQ (wave 1, 30.11.2026): the pins of its chat, a contact's or a group's.
     changed = pins.remove(hashedKey(QStringLiteral("f:") + publicKey)) > 0 || changed;
     changed = pins.remove(hashedKey(QStringLiteral("c:") + publicKey)) > 0 || changed;
+    // KHANDAQ (inbox #123): and the reading place of its chat.
+    changed = resumePlaces.remove(hashedKey(QStringLiteral("f:") + publicKey)) > 0 || changed;
+    changed = resumePlaces.remove(hashedKey(QStringLiteral("c:") + publicKey)) > 0 || changed;
     for (const QString& entryKey : relayedOrder.take(key)) {
         changed = relayedKeys.remove(entryKey) || changed;
     }
@@ -1573,6 +1608,29 @@ bool LocalStore::setPinnedMessages(const QString& chatId, const QVector<PinnedMe
     } else {
         pins.insert(key, kept);
     }
+    return true;
+}
+
+Resume::Place LocalStore::resumePlace(const QString& chatId) const
+{
+    return chatId.isEmpty() ? Resume::Place() : resumePlaces.value(hashedKey(chatId));
+}
+
+bool LocalStore::setResumePlace(const QString& chatId, const Resume::Place& place)
+{
+    if (chatId.isEmpty()) {
+        return false;
+    }
+    const QString key = hashedKey(chatId);
+    if (place.atEnd || place.anchor.isEmpty()) {
+        return resumePlaces.remove(key) > 0;
+    }
+    const auto found = resumePlaces.constFind(key);
+    if (found != resumePlaces.constEnd() && found->anchor == place.anchor && found->offset == place.offset
+        && found->time == place.time) {
+        return false;
+    }
+    resumePlaces.insert(key, place);
     return true;
 }
 
@@ -2675,6 +2733,7 @@ bool LocalStore::forgetGroupHistory(const QString& groupKey)
     const QString key = hashedKey(group);
     changed = groupEdits.remove(key) > 0 || changed;
     changed = pins.remove(hashedKey(QStringLiteral("c:") + group)) > 0 || changed;
+    changed = resumePlaces.remove(hashedKey(QStringLiteral("c:") + group)) > 0 || changed;
     for (const QString& entryKey : relayedOrder.take(key)) {
         changed = relayedKeys.remove(entryKey) || changed;
     }

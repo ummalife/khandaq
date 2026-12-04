@@ -292,6 +292,11 @@ private slots:
     void aReplyDeletedOnTheWayBackLeavesTheWayToTheEnd();
     void theRoundButtonIsNamedInRussian();
 
+    // KHANDAQ (inbox #123): where a chat opens again, and the button down.
+    void aChatLeftAboveItsEndOpensThereAgain();
+    void aPlaceWhoseMessageWentOpensAtTheOneBefore();
+    void theRoundButtonGoesDownAndCountsTheNewMessagesBelow();
+
     // A transcript cleared of its entries (inbox #66).
     void aClearedTranscriptStaysClearedAsItsViewChangesHeight();
     void theBarAtTheTopOfAClearedTranscriptDrawsNothingFromBefore();
@@ -435,6 +440,130 @@ qint64 TestChatQuoteJump::timeOf(int i)
  * and 60th, the person's to a message the chat does not hold, ours to the person's 100th, and the
  * newest words.
  */
+/** KHANDAQ (inbox #123): left above its end, the transcript keeps where it was; made again, it opens there. */
+void TestChatQuoteJump::aChatLeftAboveItsEndOpensThereAgain()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    // Shared with the keeper: the view outlives this function, and hides as it goes.
+    const auto kept = std::make_shared<Air::Resume::Place>();
+    const auto keeper = [this, kept] {
+        view->setPlaceKeeper([kept] { return *kept; },
+                             [kept](const Air::Resume::Place& place) { *kept = place; });
+    };
+    keeper();
+    QScrollBar* const bar = view->verticalScrollBar();
+    bar->setValue(bar->maximum() / 2 + 7);
+    settle();
+    const Air::Resume::Place left = view->readingPlace();
+    QVERIFY(!left.atEnd);
+    QVERIFY(left.time > 0);
+
+    // Another chat opens: the transcript is hidden, and its place is kept as it stood.
+    host->hide();
+    QCOMPARE(kept->anchor, left.anchor);
+    QCOMPARE(kept->offset, left.offset);
+
+    // The form is made again, as after a restart: it opens at the end, then at the place.
+    showLog(Qt::LeftToRight);
+    keeper();
+    QVERIFY(view->restoreReadingPlace());
+    settle();
+    const Air::Resume::Place again = view->readingPlace();
+    QCOMPARE(again.anchor, left.anchor);
+    QVERIFY2(qAbs(again.offset - left.offset) <= 1.0,
+             qPrintable(QStringLiteral("%1 against %2").arg(again.offset).arg(left.offset)));
+    // Above the end, the button down shows.
+    QTRY_VERIFY(trailButton()->isVisible());
+
+    // At the end, nothing is kept: the chat opens at the end, as it does with no place.
+    view->verticalScrollBar()->triggerAction(QAbstractSlider::SliderToMaximum);
+    settle();
+    host->hide();
+    QVERIFY(kept->atEnd);
+    showLog(Qt::LeftToRight);
+    keeper();
+    QVERIFY(!view->restoreReadingPlace());
+}
+
+/** KHANDAQ (inbox #123): the anchor deleted since, the place goes to the message before it, at the same offset. */
+void TestChatQuoteJump::aPlaceWhoseMessageWentOpensAtTheOneBefore()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    // The 41st entry kept, at an offset of -12; no entry has its time any more, the one before stays.
+    // Shared with the keeper: the view outlives this function, and hides as it goes.
+    const auto kept = std::make_shared<Air::Resume::Place>();
+    kept->atEnd = false;
+    kept->anchor = QStringLiteral("41");
+    kept->offset = -12;
+    kept->time = timeOf(41) + 1;
+    view->setPlaceKeeper([kept] { return *kept; },
+                         [kept](const Air::Resume::Place& place) { *kept = place; });
+    QVERIFY(view->restoreReadingPlace());
+    settle();
+    const Air::Resume::Place at = view->readingPlace();
+    QCOMPARE(at.anchor, QStringLiteral("41"));
+    QVERIFY2(qAbs(at.offset + 12) <= 1.0, qPrintable(QString::number(at.offset)));
+
+    // Nothing at its time or the month before it: the place goes, and the chat stays at its end. Set
+    // once the form is made again: the one before keeps its place as it goes.
+    showLog(Qt::LeftToRight);
+    kept->atEnd = false;
+    kept->anchor = QStringLiteral("41");
+    kept->offset = -12;
+    kept->time = timeOf(0) - 365LL * 24 * hour;
+    view->setPlaceKeeper([kept] { return *kept; },
+                         [kept](const Air::Resume::Place& place) { *kept = place; });
+    QVERIFY(!view->restoreReadingPlace());
+    QVERIFY(kept->atEnd);
+    QCOMPARE(view->verticalScrollBar()->value(), view->verticalScrollBar()->maximum());
+}
+
+/** KHANDAQ (inbox #123): the round button shows above the end, counts the new messages below, and goes down. */
+void TestChatQuoteJump::theRoundButtonGoesDownAndCountsTheNewMessagesBelow()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    QAbstractButton* const down = trailButton();
+    QVERIFY(down);
+    QScrollBar* const bar = view->verticalScrollBar();
+    QVERIFY(!down->isVisible());
+    bar->setValue(bar->maximum() / 2);
+    settle();
+    QVERIFY(down->isVisible());
+    QCOMPARE(view->newBelowCount(), 0);
+    QCOMPARE(down->accessibleName(), AirStrings::latestSpoken(0));
+
+    // Two messages of the person and one of ours come while the end is not in view.
+    received(*log, person, QStringLiteral("Are you there?"), timeOf(120), QByteArray(32, 'a'));
+    received(*log, person, QStringLiteral("Hello?"), timeOf(121), QByteArray(32, 'b'));
+    settle();
+    QCOMPARE(view->newBelowCount(), 2);
+    QCOMPARE(down->accessibleName(), AirStrings::latestSpoken(2));
+
+    down->click();
+    QTRY_COMPARE(bar->value(), bar->maximum());
+    settle();
+    QVERIFY(!down->isVisible());
+    QCOMPARE(view->newBelowCount(), 0);
+}
+
 void TestChatQuoteJump::open(Qt::LayoutDirection direction)
 {
     const bool rightToLeft = direction == Qt::RightToLeft;
@@ -1396,8 +1525,8 @@ void TestChatQuoteJump::aReplyAtTheFootComesBackAndTheWayBackIsDone()
 
 /**
  * The way back is forgotten when the person scrolls to the end of the chat, not short of it; when
- * a message is sent from here; and when another chat opens, the button gone when this one comes
- * back.
+ * a message is sent from here; and when another chat opens. KHANDAQ (inbox #123): this one back
+ * above its end, the button goes down to the latest messages, no more to the reply.
  */
 void TestChatQuoteJump::theWayBackIsForgottenAtTheEndOnASendAndInAnotherChat()
 {
@@ -1441,7 +1570,9 @@ void TestChatQuoteJump::theWayBackIsForgottenAtTheEndOnASendAndInAnotherChat()
     QVERIFY(view->replyTrail().empty());
     view->show();
     QTRY_VERIFY(view->isVisible());
-    QVERIFY(!back->isVisible());
+    QVERIFY(view->replyTrail().empty());
+    QVERIFY(back->isVisible());
+    QCOMPARE(back->accessibleName(), QStringLiteral("To the latest messages"));
 }
 
 /**
@@ -1488,11 +1619,14 @@ void TestChatQuoteJump::aLongChatGoesBackAndDownThroughLinesNotDrawn()
     const QString newest = QStringLiteral("The newest words.");
     QVERIFY(!lineSaying(thanks));
 
-    // Back at the reply, then down: the newest entries are drawn first.
+    // Back at the reply, then down: the newest entries are drawn first. KHANDAQ (inbox #123): above
+    // the end, the button goes down to the latest messages until a quote opens a way back.
     view->showEntry(ChatLogIdx(200));
     QTRY_VERIFY(centred(lineSaying(thanks)));
     settle();
-    QVERIFY(!back->isVisible());
+    QVERIFY(view->replyTrail().empty());
+    QVERIFY(back->isVisible());
+    QCOMPARE(back->accessibleName(), QStringLiteral("To the latest messages"));
     // As a screen reader follows it: at once, so the press comes while the lines are drawn.
     QVERIFY(view->followQuoteOf(lineSaying(thanks)));
     QVERIFY(!centred(lineSaying(keys)));
@@ -1794,7 +1928,11 @@ void TestChatQuoteJump::theRoundButtonCoversNoEntryAtTheEnd()
         const ChatLine::Ptr reply =
             lineSaying(rightToLeft ? QStringLiteral("سأفعل.") : QStringLiteral("I will."));
         clickQuote(reply);
-        QTRY_VERIFY(back->isVisible());
+        // KHANDAQ (inbox #123): the button shows whenever the end is not in view, so it tells no more
+        // that the jump is done: the way back and the view at rest do.
+        QTRY_VERIFY(!view->replyTrail().empty());
+        settle();
+        QVERIFY(back->isVisible());
         // To the end by the view, not the person, so the way back stays open.
         QScrollBar* const bar = view->verticalScrollBar();
         bar->setValue(bar->maximum());

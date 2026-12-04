@@ -326,6 +326,12 @@ public:
      */
     QVector<Air::PinnedMessage> pinnedMessages(const QString& chatId) const;
     void setPinnedMessages(const QString& chatId, const QVector<Air::PinnedMessage>& pins);
+    /**
+     * KHANDAQ (inbox #123): the reading place of the chat of a row of the list, on this device, the
+     * end for none (Air::LocalStore::resumePlace, setResumePlace).
+     */
+    Air::Resume::Place resumePlace(const QString& chatId) const;
+    void setResumePlace(const QString& chatId, const Air::Resume::Place& place);
     Air::SeenAnchor readAnchor(const ToxPk& publicKey) const override;
     bool isReadPending(const ToxPk& publicKey) const override;
     /** False when anchor is not newer than readAnchor (Air::LocalStore::noteRead). */

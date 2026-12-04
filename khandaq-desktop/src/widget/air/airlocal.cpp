@@ -738,6 +738,18 @@ void AirLocal::setPinnedMessages(const QString& chatId, const QVector<Air::Pinne
     }
 }
 
+Air::Resume::Place AirLocal::resumePlace(const QString& chatId) const
+{
+    return store.resumePlace(chatId);
+}
+
+void AirLocal::setResumePlace(const QString& chatId, const Air::Resume::Place& place)
+{
+    if (store.setResumePlace(chatId, place)) {
+        saveLater.start();
+    }
+}
+
 Air::SeenAnchor AirLocal::readAnchor(const ToxPk& publicKey) const
 {
     return store.readAnchor(publicKey.toString());

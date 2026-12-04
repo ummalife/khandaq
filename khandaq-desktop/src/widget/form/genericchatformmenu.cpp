@@ -267,6 +267,21 @@ void GenericChatForm::setPinStore(AirLocal* store, const QString& chatEntryId)
     // KHANDAQ (inbox #110): the bar shows the latest pin of the chat first.
     pins = Air::ChatPins();
     refreshPinnedBar();
+    // KHANDAQ (inbox #123): the reading place of the chat is kept beside its pins.
+    const QPointer<AirLocal> keeper(store);
+    const QString chatId = chatEntryId;
+    chatWidget->setPlaceKeeper(
+        [keeper, chatId] { return keeper ? keeper->resumePlace(chatId) : Air::Resume::Place(); },
+        [keeper, chatId](const Air::Resume::Place& place) {
+            if (keeper) {
+                keeper->setResumePlace(chatId, place);
+            }
+        });
+}
+
+bool GenericChatForm::restoreReadingPlace()
+{
+    return chatWidget->restoreReadingPlace();
 }
 
 GenericChatForm::ForwardTaken GenericChatForm::takeForward(const QVector<Air::ForwardPiece>& pieces)

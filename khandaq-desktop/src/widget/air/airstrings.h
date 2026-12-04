@@ -1125,6 +1125,8 @@ enum class Text
     // led to, as in Telegram.
     ReplyTrailBack,
     ReplyTrailLatest,
+    // KHANDAQ (inbox #123): the same button with the count of new messages below.
+    ReplyTrailLatestNew,
     MessageReact,
     // KHANDAQ (wave 1, 30.11.2026): the menu of a message as Telegram's (spec-wave1 B): its
     // actions, the pinned message, the forward, the choice of messages and the line under the
@@ -1369,6 +1371,11 @@ QString forwardLine(const Air::ForwardLine& line);
 QString forwardSendText(int chats);
 /** KHANDAQ (inbox #122): what a screen reader says of it, "Send to chats: 3". */
 QString forwardSendSpoken(int chats);
+/**
+ * KHANDAQ (inbox #123): what a screen reader says of the button down with the messages of others
+ * below not seen yet, "To the latest messages, new: 3"; without the count for none.
+ */
+QString latestSpoken(int count);
 /**
  * KHANDAQ (inbox #122): the toast after a forward (Air::forwardResult), a line each: how many chats
  * it went to, each chat that did not take all of it with why (its title isolated), and a message

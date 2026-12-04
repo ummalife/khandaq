@@ -1234,6 +1234,8 @@
 "air_file_left_format" = "المتبقي %@";
 "air_file_paused" = "متوقف مؤقتًا";
 "air_file_failed_incoming" = "توقف التنزيل";
+/* KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): no offer answered Download again in 30 s; %@ is the person. */
+"air_file_not_sent_again_format" = "لم يُرسل %@ الملف مجددًا. ربما لم يعد على جهازه.";
 "air_file_failed_outgoing" = "لم يُرسل";
 "air_file_waits_accept_format" = "بانتظار أن يقبله %@";
 "air_file_waits_online_format" = "سيُرسل عندما يتصل %@";

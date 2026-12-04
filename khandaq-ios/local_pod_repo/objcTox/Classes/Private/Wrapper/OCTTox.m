@@ -7,6 +7,7 @@
 #import "OCTLogging.h"
 #import "OCTSeenReceipt.h"
 #import "OCTFileReplyPacket.h"
+#import "OCTFileReoffer.h"
 #import "OCTContactIdPacket.h"
 #import "OCTGroupContactExchange.h"
 #import "OCTPushPreview.h"
@@ -4582,6 +4583,25 @@ void friendLosslessPacketCallback(
             }
         });
 
+        return;
+    }
+
+    if (pktType == kOCTFileReofferPacketId) {
+        // KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): A4 4B 51 01 and a Tox file id, 36 bytes.
+        NSData *fileId = [OCTFileReoffer fileIdOfPacket:[NSData dataWithBytes:data length:length]];
+        if (! fileId) {
+            return;
+        }
+        NSMutableString *fileIdHex = [NSMutableString stringWithCapacity:64];
+        const uint8_t *idBytes = fileId.bytes;
+        for (NSUInteger i = 0; i < fileId.length; i++) {
+            [fileIdHex appendFormat:@"%02X", idBytes[i]];
+        }
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if ([tox.delegate respondsToSelector:@selector(tox:friendAsksFileAgainWithFileIdHex:friendNumber:)]) {
+                [tox.delegate tox:tox friendAsksFileAgainWithFileIdHex:fileIdHex friendNumber:friendNumber];
+            }
+        });
         return;
     }
 

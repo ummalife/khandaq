@@ -11,6 +11,7 @@
 #import <objcTox/OCTChatBadge.h>
 #import <objcTox/OCTChatBadgeRules.h>
 #import <objcTox/OCTGroupContactExchange.h>
+#import <objcTox/OCTFileReoffer.h>
 #import <objcTox/OCTManager.h>
 #import <objcTox/OCTManagerFactory.h>
 #import <objcTox/OCTManagerConfiguration.h>
@@ -663,6 +664,11 @@ groupNumber:(OCTToxGroupNumber)groupNumber
 - (BOOL)cancelFileTransfer:(OCTMessageAbstract *)message error:(NSError **)error;
 - (void)tox:(OCTTox *)tox fileReceiveControl:(OCTToxFileControl)control friendNumber:(OCTToxFriendNumber)friendNumber
     fileNumber:(OCTToxFileNumber)fileNumber;
+// KHANDAQ (inbox #106, task 14): what the sender offers again when the person asks for a file of ours again.
+@property (copy, nonatomic, nullable) BOOL (^friendBlockedPolicy)(NSString *publicKey);
+- (nullable OCTMessageAbstract *)servedFileOfFriend:(OCTFriend *)friend fileIdHex:(NSString *)fileIdHex
+    NS_SWIFT_NAME(servedFile(of:fileIdHex:));
+- (BOOL)fileWasNotSentAgain:(OCTMessageAbstract *)message;
 @end
 
 // KHANDAQ (msgV3 receipt shown as "_"): the 1:1 message receive path and the msgV3 receipt sender,

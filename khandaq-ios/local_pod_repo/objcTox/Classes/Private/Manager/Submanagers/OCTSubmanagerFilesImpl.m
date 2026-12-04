@@ -27,6 +27,7 @@
 #import "OCTNgcGroupFileTransfer.h"
 #import "OCTSettingsStorageObject.h"
 #import "OCTFileReplyPacket.h"
+#import "OCTFileReoffer.h"
 #import "NSError+OCTFile.h"
 #import <Security/Security.h>
 
@@ -59,12 +60,20 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
 /// KHANDAQ (28.11.2026): the replies (packet 191) that came before the row of their file, by the friend's key and the
 /// file id. On the main thread, as the Realm.
 @property (strong, nonatomic, readonly) OCTFileReplyWaitingStore *fileRepliesWaiting;
+/// KHANDAQ (inbox #106, task 14): the asks of ours for files of each person again, by their public key; on the main
+/// thread, as the Realm.
+@property (strong, nonatomic, readonly) NSMutableDictionary<NSString *, OCTFileReofferAsks *> *reofferAsks;
+/// KHANDAQ (inbox #106, task 14): the asks of each person for files of ours we answer, by their public key.
+@property (strong, nonatomic, readonly) NSMutableDictionary<NSString *, OCTFileReofferBudget *> *reofferBudgets;
+/// KHANDAQ (inbox #106, task 14): the messages of files of theirs whose ask no offer answered in time.
+@property (strong, nonatomic, readonly) NSMutableSet<NSString *> *notSentAgain;
 
 @end
 
 @implementation OCTSubmanagerFilesImpl
 @synthesize dataSource = _dataSource;
 @synthesize reofferAutoAcceptPolicy = _reofferAutoAcceptPolicy;
+@synthesize friendBlockedPolicy = _friendBlockedPolicy;
 
 #pragma mark -  Lifecycle
 
@@ -82,6 +91,9 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
     _friendLinkConnected = [NSMutableDictionary new];
     _friendIncomingActivity = [NSMutableDictionary new];
     _fileRepliesWaiting = [OCTFileReplyWaitingStore new];
+    _reofferAsks = [NSMutableDictionary new];
+    _reofferBudgets = [NSMutableDictionary new];
+    _notSentAgain = [NSMutableSet new];
     _reofferGraceInterval = kReofferGraceInterval;
 
     return self;
@@ -489,6 +501,9 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
             file.transferredBytes = kept;
         }];
         [self beginReofferGraceForFriend:friend];
+        // KHANDAQ (inbox #106, task 14): and its sender is asked to offer it again (packet 164), at once or once
+        // they are online; an old build of theirs drops the ask, and the entry says so in time.
+        [self askFileAgainForMessage:message friend:friend];
         return;
     }
 
@@ -588,6 +603,13 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
         }
         file.transferredBytes = 0;
     }];
+    // KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): ours, called off here (UserCancel marks the
+    // friend's cancel too): an ask of theirs for it again is not answered, after a restart too, until it is sent again.
+    if (! incoming && friend.publicKey.length > 0 && message.messageFile.fileIdHex.length > 0) {
+        [[self.dataSource managerGetRealmManager] setNgcValue:@"1"
+                                                       forKey:[self sendStoppedKeyOfFriend:friend
+                                                                                 fileIdHex:message.messageFile.fileIdHex]];
+    }
 
     return YES;
 }
@@ -611,6 +633,13 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
 
     NSString *fileName = message.messageFile.fileName;
     NSString *filePath = [message.messageFile filePath];
+
+    // KHANDAQ (inbox #106, task 14): sent again here, it is ours to offer again when the person asks for it.
+    OCTFriend *stoppedFriend = [self friendForMessage:message];
+    if (stoppedFriend.publicKey.length > 0 && message.messageFile.fileIdHex.length > 0) {
+        [[self.dataSource managerGetRealmManager] removeNgcValueForKey:[self sendStoppedKeyOfFriend:stoppedFriend
+                                                                                          fileIdHex:message.messageFile.fileIdHex]];
+    }
 
     NSDictionary *attributes = [[NSFileManager defaultManager] attributesOfItemAtPath:filePath error:nil];
 
@@ -1017,6 +1046,8 @@ static BOOL OCTMessageFileHasEnded(OCTMessageFile *file)
         if (linkChanged) {
             [self beginReofferGraceForFriend:friend];
         }
+        // KHANDAQ (inbox #106, task 14): the asks for their files again that wait for them.
+        [self sendFileAsksToFriend:friend];
     }
     else {
         [self requeueInFlightTransfersForDisconnectedFriend:friend];
@@ -1751,6 +1782,8 @@ static BOOL OCTMessageFileHasEnded(OCTMessageFile *file)
                 friendNumber:(OCTToxFriendNumber)friendNumber
 {
     OCTMessageFile *file = message.messageFile;
+    // KHANDAQ (inbox #106, task 14): the offer answers an ask of ours for it again, if any: it is taken.
+    BOOL askedAgain = [self takeAskOfMessage:message];
 
     if (file.fileType == OCTMessageFileTypeReady) {
         OCTLogInfo(@"re-offer of a file complete here, taking its last byte again: %@", message);
@@ -1760,7 +1793,7 @@ static BOOL OCTMessageFileHasEnded(OCTMessageFile *file)
 
     // KHANDAQ (0.2.57): the mark stays. It went with the first refusal, so the next offer, the sender's second
     // "Send again", was taken by the auto-download rule and the whole file came again by itself.
-    if (file.fileType == OCTMessageFileTypeCanceled && (file.pausedBy & OCTMessageFilePausedByConnection)) {
+    if (! askedAgain && file.fileType == OCTMessageFileTypeCanceled && (file.pausedBy & OCTMessageFilePausedByConnection)) {
         OCTLogInfo(@"re-offer of a file the person cancelled here, refusing it: %@", message);
         [self.dataSource.managerGetTox fileSendControlForFileNumber:fileNumber
                                                        friendNumber:friendNumber
@@ -1769,7 +1802,8 @@ static BOOL OCTMessageFileHasEnded(OCTMessageFile *file)
         return;
     }
 
-    BOOL accepted = (file.pausedBy & OCTMessageFilePausedByConnection) ||
+    BOOL accepted = askedAgain ||
+                    (file.pausedBy & OCTMessageFilePausedByConnection) ||
                     file.fileType == OCTMessageFileTypeLoading ||
                     file.fileType == OCTMessageFileTypePaused;
     BOOL wasCanceled = (file.fileType == OCTMessageFileTypeCanceled);
@@ -1989,6 +2023,177 @@ static BOOL OCTMessageFileHasEnded(OCTMessageFile *file)
     OCTChat *chat = [[self.dataSource managerGetRealmManager] objectWithUniqueIdentifier:message.chatUniqueIdentifier
                                                                                     class:[OCTChat class]];
     return chat && ! chat.isGroup && ! chat.isSavedMessages && chat.friends.count > 0;
+}
+
+#pragma mark - Asking a person for a file again (inbox #106, docs/LARGE-FILES.md section 10)
+
+/// The key under which a file of ours to the person, called off here, is kept (cancelFileTransfer:).
+- (NSString *)sendStoppedKeyOfFriend:(OCTFriend *)friend fileIdHex:(NSString *)fileIdHex
+{
+    return [NSString stringWithFormat:@"kqdmsendstop:%@:%@", friend.publicKey.uppercaseString, fileIdHex.uppercaseString];
+}
+
+- (BOOL)fileWasNotSentAgain:(OCTMessageAbstract *)message
+{
+    return message.uniqueIdentifier != nil && [self.notSentAgain containsObject:message.uniqueIdentifier];
+}
+
+/// Download again on a file of theirs that no transfer carries: its sender is asked to offer it again.
+- (void)askFileAgainForMessage:(OCTMessageAbstract *)message friend:(OCTFriend *)friend
+{
+    NSString *fileIdHex = message.messageFile.fileIdHex.uppercaseString;
+    if (fileIdHex.length != kOCTToxFileIdLength * 2 || friend.publicKey.length == 0) {
+        return;
+    }
+    if (message.uniqueIdentifier) {
+        [self.notSentAgain removeObject:message.uniqueIdentifier];
+    }
+    OCTFileReofferAsks *asks = self.reofferAsks[friend.publicKey];
+    if (! asks) {
+        asks = [OCTFileReofferAsks new];
+        self.reofferAsks[friend.publicKey] = asks;
+    }
+    [asks askFileKey:fileIdHex];
+    [self sendFileAsksToFriend:friend];
+}
+
+/// The asks of ours that wait for the person go while they are online; each is said once if no offer answers it.
+- (void)sendFileAsksToFriend:(OCTFriend *)friend
+{
+    OCTFileReofferAsks *asks = friend.publicKey.length > 0 ? self.reofferAsks[friend.publicKey] : nil;
+    if (! asks || ! [self isFriendConnected:friend]) {
+        return;
+    }
+    BOOL went = NO;
+    for (NSString *fileIdHex in [asks dueFileKeys]) {
+        NSData *packet = [OCTFileReoffer packetWithFileId:[self fileIdFromHex:fileIdHex] ?: [NSData data]];
+        if (! packet) {
+            [asks takeFileKey:fileIdHex];
+            continue;
+        }
+        if ([[self.dataSource managerGetTox] sendLosslessPacketWithFriendNumber:friend.friendNumber bytes:packet error:nil]) {
+            [asks markWent:fileIdHex at:[NSProcessInfo processInfo].systemUptime];
+            went = YES;
+        }
+    }
+    if (went) {
+        NSString *publicKey = friend.publicKey;
+        __weak OCTSubmanagerFilesImpl *weakSelf = self;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)((kOCTFileReofferWait + 0.5) * NSEC_PER_SEC)),
+                       dispatch_get_main_queue(), ^{
+            [weakSelf tellUnansweredAsksOfFriendWithPublicKey:publicKey];
+        });
+    }
+}
+
+/// The asks no offer answered in time: the entry of each says so, and offers Download again.
+- (void)tellUnansweredAsksOfFriendWithPublicKey:(NSString *)publicKey
+{
+    OCTFileReofferAsks *asks = self.reofferAsks[publicKey];
+    OCTFriend *friend = [[self.dataSource managerGetRealmManager] friendWithPublicKey:publicKey];
+    if (! asks || ! friend) {
+        return;
+    }
+    for (NSString *fileIdHex in [asks unansweredFileKeysAt:[NSProcessInfo processInfo].systemUptime]) {
+        NSPredicate *predicate = [NSPredicate predicateWithFormat:
+                                  @"senderUniqueIdentifier == %@ AND messageFile.fileIdHex ==[c] %@ AND messageFile.fileType == %d AND messageFile.internalFileNumber == %d",
+                                  friend.uniqueIdentifier, fileIdHex, OCTMessageFileTypeWaitingConfirmation,
+                                  (int)kOCTToxFileNumberFailure];
+        RLMResults *waiting = [[self.dataSource managerGetRealmManager] objectsWithClass:[OCTMessageAbstract class]
+                                                                              predicate:predicate];
+        for (OCTMessageAbstract *message in waiting) {
+            [self.notSentAgain addObject:message.uniqueIdentifier];
+        }
+        [self endWaitingFilesMatching:predicate reason:@"not offered again when asked"];
+    }
+}
+
+/// An offer of this file of theirs came: an ask of ours for it again ends. Whether there was one.
+- (BOOL)takeAskOfMessage:(OCTMessageAbstract *)message
+{
+    OCTFriend *friend = message.senderUniqueIdentifier
+                            ? [[self.dataSource managerGetRealmManager] objectWithUniqueIdentifier:message.senderUniqueIdentifier
+                                                                                             class:[OCTFriend class]]
+                            : nil;
+    NSString *fileIdHex = message.messageFile.fileIdHex.uppercaseString;
+    OCTFileReofferAsks *asks = friend.publicKey.length > 0 ? self.reofferAsks[friend.publicKey] : nil;
+    if (message.uniqueIdentifier) {
+        [self.notSentAgain removeObject:message.uniqueIdentifier];
+    }
+    return asks != nil && fileIdHex.length > 0 && [asks takeFileKey:fileIdHex];
+}
+
+/// The person asks for a file of ours again (packet 164): it is offered again under its id when the rules allow it.
+- (void)tox:(OCTTox *)tox friendAsksFileAgainWithFileIdHex:(NSString *)fileIdHex friendNumber:(OCTToxFriendNumber)friendNumber
+{
+    NSString *publicKey = [tox publicKeyFromFriendNumber:friendNumber error:nil];
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    OCTFriend *friend = publicKey ? [realmManager friendWithPublicKey:publicKey] : nil;
+    if (! friend) {
+        return;
+    }
+    OCTFileReofferBudget *budget = self.reofferBudgets[publicKey];
+    if (! budget) {
+        budget = [OCTFileReofferBudget new];
+        self.reofferBudgets[publicKey] = budget;
+    }
+    if (! [budget answerFileKey:fileIdHex.uppercaseString at:[NSProcessInfo processInfo].systemUptime]) {
+        OCTLogInfo(@"an ask for a file again past the budget of friend %u", friendNumber);
+        return;
+    }
+    OCTMessageAbstract *message = [self servedFileOfFriend:friend fileIdHex:fileIdHex];
+    if (! message) {
+        return;
+    }
+    OCTLogInfo(@"offering a file again as asked: %@", message);
+    [self retrySendingFile:message failureBlock:nil];
+}
+
+/**
+ * Our message of the file of this id to the person when OCTFileReoffer offers it again and it does not go already;
+ * nil otherwise. A message deleted here has no row: it was not offered, as far as an ask can tell.
+ */
+- (nullable OCTMessageAbstract *)servedFileOfFriend:(OCTFriend *)friend fileIdHex:(NSString *)fileIdHex
+{
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    NSPredicate *chats = [NSPredicate predicateWithFormat:@"ANY friends.uniqueIdentifier == %@", friend.uniqueIdentifier];
+    NSMutableArray<NSString *> *chatIds = [NSMutableArray new];
+    for (OCTChat *chat in [realmManager objectsWithClass:[OCTChat class] predicate:chats]) {
+        [chatIds addObject:chat.uniqueIdentifier];
+    }
+    NSPredicate *predicate = [NSPredicate predicateWithFormat:
+                              @"senderUniqueIdentifier == nil AND chatUniqueIdentifier IN %@ AND messageFile.fileIdHex ==[c] %@",
+                              chatIds, fileIdHex];
+    RLMResults *found = [[realmManager objectsWithClass:[OCTMessageAbstract class] predicate:predicate]
+                         sortedResultsUsingKeyPath:@"dateInterval" ascending:NO];
+    OCTMessageAbstract *message = found.firstObject;
+    OCTMessageFile *file = message.messageFile;
+
+    BOOL offered = (file != nil);
+    NSString *path = offered ? [file filePath] : nil;
+    NSDictionary *attributes = path.length > 0 ? [[NSFileManager defaultManager] attributesOfItemAtPath:path error:nil] : nil;
+    BOOL here = attributes != nil && [attributes[NSFileType] isEqualToString:NSFileTypeRegular];
+    // Ours goes from the copy the app keeps of it, which nothing else writes: it is the file that went while its
+    // length is the one that went.
+    BOOL same = here && [attributes[NSFileSize] longLongValue] == file.fileSize;
+    BOOL cancelled = offered && [realmManager ngcValueForKey:[self sendStoppedKeyOfFriend:friend fileIdHex:fileIdHex]] != nil;
+    BOOL (^blocked)(NSString *) = self.friendBlockedPolicy;
+    BOOL friendNotBlocked = ! (blocked && blocked(friend.publicKey));
+    if (! [OCTFileReoffer servesOfferedToThem:offered
+                                         here:here
+                                         same:same
+                                cancelledHere:cancelled
+                             friendNotBlocked:friendNotBlocked
+                                  deletedHere:NO]) {
+        OCTLogInfo(@"not offering a file again: offered %d here %d same %d cancelled %d blocked %d",
+                   offered, here, same, cancelled, ! friendNotBlocked);
+        return nil;
+    }
+    // One that goes or waits to go already is not offered twice.
+    if (file.fileType != OCTMessageFileTypeCanceled && file.fileType != OCTMessageFileTypeReady) {
+        return nil;
+    }
+    return message;
 }
 
 - (BOOL)isFriendConnected:(OCTFriend *)friend

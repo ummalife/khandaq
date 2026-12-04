@@ -18,6 +18,13 @@ class OCTSubmanagerFilesMock: NSObject, OCTSubmanagerFiles {
     private var progressTimer: Timer?
 
     var reofferAutoAcceptPolicy: ((OCTMessageAbstract) -> Bool)?
+    var friendBlockedPolicy: ((String) -> Bool)?
+    /// The messages whose ask for them again went unanswered, as a test says.
+    var notSentAgainMessages = Set<String>()
+
+    func fileWasNotSentAgain(_ message: OCTMessageAbstract) -> Bool {
+        return notSentAgainMessages.contains(message.uniqueIdentifier)
+    }
     /// The files the conversation asked to send, by path, in order (nothing goes anywhere).
     private(set) var sentFilePaths: [String] = []
     /// The reply each file the conversation asked to send went with, by its name or path, in order; nil for a file

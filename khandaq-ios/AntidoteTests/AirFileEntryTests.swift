@@ -129,6 +129,21 @@ class AirFileEntryTests: XCTestCase {
         XCTAssertEqual(done, AirFileEntryText())
     }
 
+    /// KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): a file of the person asked for again that they
+    /// did not offer within 30 s says so, by their name, and offers Download again; nothing else changes.
+    func testAFileAskedForAgainThatDidNotComeSaysSo() {
+        let unanswered = make(.cancelled, incoming: true, person: "Yusuf", notSentAgain: true)
+        XCTAssertEqual(unanswered.note, "Yusuf did not send it again. It may no longer be on their device.")
+        XCTAssertTrue(unanswered.noteIsProblem)
+        XCTAssertEqual(unanswered.actions, [.retry])
+        XCTAssertEqual(make(.cancelled, incoming: true, person: "Yusuf").note, "The download stopped")
+        XCTAssertEqual(make(.cancelled, incoming: false, person: "Yusuf", notSentAgain: true).note, "Not sent")
+        use("ru")
+        XCTAssertEqual(make(.cancelled, incoming: true, person: "Юсуф", notSentAgain: true).note,
+                       "Юсуф не отправил(а) файл снова. Возможно, его уже нет на устройстве.")
+        use("en")
+    }
+
     /// KHANDAQ (0.2.57): a file the lost connection cut keeps its bar and waits; it never says failed.
     func testAFileCutByTheConnectionWaitsWithWhatHasMovedNeverFailed() {
         for incoming in [true, false] {
@@ -457,7 +472,8 @@ private extension AirFileEntryTests {
               available: Set<AirFileAction>? = nil,
               person: String? = nil,
               online: Bool = true,
-              ownNode: AirNetworkState? = nil) -> AirFileEntryText {
+              ownNode: AirNetworkState? = nil,
+              notSentAgain: Bool = false) -> AirFileEntryText {
         return AirFileEntryText.make(state: state,
                                      incoming: incoming,
                                      bytesTotal: bytes,
@@ -465,7 +481,8 @@ private extension AirFileEntryTests {
                                      available: available ?? everything,
                                      personName: person,
                                      personOnline: online,
-                                     ownNodeWait: ownNode)
+                                     ownNodeWait: ownNode,
+                                     notSentAgain: notSentAgain)
     }
 }
 
@@ -1859,6 +1876,60 @@ final class PersonFileStateTests: XCTestCase {
         XCTAssertFalse(refused.isFailedOutgoingFile, "a file the friend called off failed")
     }
 
+    /// KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): what the sender offers again when the person asks
+    /// for a file of ours again: only one it offered to them, still here with its length, that the person here did not
+    /// call off (the friend's cancel does not count) until it is sent again, to a person not blocked, not going already.
+    func testAFileOfOursIsOfferedAgainOnlyAsTheRulesSay() throws {
+        let bed = try objcTox()
+        let none = OCTMessageFilePausedBy.none
+        let fileIdHex = String(repeating: "A4", count: 31) + "06"
+        let refused = try bed.store(.loading, pausedBy: none, theirs: false, fileNumber: 7)
+        let realm: RLMRealm = try XCTUnwrap(refused.realm)
+        realm.beginWriteTransaction()
+        refused.messageFile?.fileIdHex = fileIdHex
+        try realm.commitWriteTransaction()
+        // The friend called it off: it is offered again under its id.
+        bed.files.tox(nil, fileReceive: .cancel, friendNumber: bed.friendNumber, fileNumber: 7)
+        XCTAssertEqual(bed.files.servedFile(of: bed.friend, fileIdHex: fileIdHex)?.uniqueIdentifier,
+                       refused.uniqueIdentifier)
+        XCTAssertEqual(bed.files.servedFile(of: bed.friend, fileIdHex: fileIdHex.lowercased())?.uniqueIdentifier,
+                       refused.uniqueIdentifier, "the case of its id plays no part")
+        XCTAssertNil(bed.files.servedFile(of: bed.friend, fileIdHex: String(repeating: "B5", count: 32)))
+
+        // Blocked here, nothing.
+        bed.files.friendBlockedPolicy = { $0 == bed.friend.publicKey }
+        XCTAssertNil(bed.files.servedFile(of: bed.friend, fileIdHex: fileIdHex))
+        bed.files.friendBlockedPolicy = nil
+
+        // Its copy of another length, or gone: not the file that went.
+        let path = try XCTUnwrap(refused.messageFile?.filePath())
+        try Data(repeating: 0x25, count: 5_000).write(to: URL(fileURLWithPath: path))
+        XCTAssertNil(bed.files.servedFile(of: bed.friend, fileIdHex: fileIdHex))
+        try FileManager.default.removeItem(atPath: path)
+        XCTAssertNil(bed.files.servedFile(of: bed.friend, fileIdHex: fileIdHex))
+        try Data(repeating: 0x25, count: 4_000).write(to: URL(fileURLWithPath: path))
+        XCTAssertNotNil(bed.files.servedFile(of: bed.friend, fileIdHex: fileIdHex))
+
+        // Called off here: not offered, until it is sent again here.
+        let mine = try bed.store(.loading, pausedBy: none, theirs: false, fileNumber: 8)
+        let mineId = String(repeating: "C6", count: 32)
+        realm.beginWriteTransaction()
+        mine.messageFile?.fileIdHex = mineId
+        try realm.commitWriteTransaction()
+        try bed.files.cancelFileTransfer(mine)
+        XCTAssertEqual(mine.messageFile?.pausedBy, .userCancel)
+        XCTAssertNil(bed.files.servedFile(of: bed.friend, fileIdHex: mineId))
+
+        // One that goes already is not offered twice.
+        let going = try bed.store(.loading, pausedBy: none, theirs: false, fileNumber: 9)
+        let goingId = String(repeating: "D7", count: 32)
+        realm.beginWriteTransaction()
+        going.messageFile?.fileIdHex = goingId
+        try realm.commitWriteTransaction()
+        XCTAssertNil(bed.files.servedFile(of: bed.friend, fileIdHex: goingId))
+        XCTAssertFalse(bed.files.fileWasNotSentAgain(refused))
+    }
+
     // MARK: - Helpers
 
     /// A chat with Amina that holds one file of ours, `plan.pdf`, of `type` and `pausedBy`; the files manager keeps the
@@ -2054,4 +2125,123 @@ private final class HeldTransfer: Operation {
         super.init()
     }
 
+}
+
+/**
+ KHANDAQ (inbox #106, task 14): asking a person for a file again (docs/LARGE-FILES.md section 10, OCTFileReoffer)
+ against the vectors the clients share: the packet, its parse, what the sender answers and how often; then the asks of
+ the asker.
+ */
+final class FileReofferTests: XCTestCase {
+    private func vectors() throws -> [String: Any] {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()      // AntidoteTests
+            .deletingLastPathComponent()      // khandaq-ios
+            .deletingLastPathComponent()      // repository
+            .appendingPathComponent("tools/large-files/large_file_vectors.json")
+        let data = try XCTUnwrap(FileManager.default.contents(atPath: url.path), "\(url.path) is not readable")
+        return try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+    }
+
+    private func bytes(_ hex: String) -> Data {
+        var out = Data()
+        var index = hex.startIndex
+        while index < hex.endIndex {
+            let next = hex.index(index, offsetBy: 2)
+            out.append(UInt8(hex[index..<next], radix: 16)!)
+            index = next
+        }
+        return out
+    }
+
+    private func hex(_ data: Data) -> String {
+        return data.map { String(format: "%02x", $0) }.joined()
+    }
+
+    func testTheConstants() throws {
+        let constants = try XCTUnwrap(try vectors()["constants"] as? [String: Any])
+        XCTAssertEqual(constants["reofferPacketId"] as? Int, Int(kOCTFileReofferPacketId))
+        XCTAssertEqual(constants["reofferFileGapMs"] as? Double, kOCTFileReofferFileGap * 1000)
+        XCTAssertEqual(constants["reofferWindowMs"] as? Double, kOCTFileReofferWindow * 1000)
+        XCTAssertEqual(constants["reofferWindowMax"] as? Int, Int(kOCTFileReofferWindowMax))
+        XCTAssertEqual(constants["reofferWaitMs"] as? Double, kOCTFileReofferWait * 1000)
+    }
+
+    func testThePacketAndItsParse() throws {
+        let all = try vectors()
+        let packet = try XCTUnwrap(all["reofferPacket"] as? [String: Any])
+        let fileId = bytes(try XCTUnwrap(packet["fileIdHex"] as? String))
+        XCTAssertEqual(hex(try XCTUnwrap(OCTFileReoffer.packet(fileId: fileId))), packet["expectHex"] as? String)
+        XCTAssertNil(OCTFileReoffer.packet(fileId: Data(count: 31)))
+
+        let parses = try XCTUnwrap(all["reofferParse"] as? [[String: Any]])
+        XCTAssertFalse(parses.isEmpty)
+        for one in parses {
+            let got = OCTFileReoffer.fileId(packet: bytes(try XCTUnwrap(one["hex"] as? String)))
+            XCTAssertEqual(got.map(hex), one["expect"] as? String, "\(one)")
+        }
+    }
+
+    func testWhatTheSenderAnswers() throws {
+        let serves = try XCTUnwrap(try vectors()["reofferServes"] as? [[String: Any]])
+        XCTAssertGreaterThanOrEqual(serves.count, 7)
+        for one in serves {
+            let flag = { (name: String) in one[name] as? Bool ?? false }
+            XCTAssertEqual(OCTFileReoffer.serves(offeredToThem: flag("offeredToThem"),
+                                                 here: flag("here"),
+                                                 same: flag("same"),
+                                                 cancelledHere: flag("cancelledHere"),
+                                                 friendNotBlocked: flag("friend"),
+                                                 deletedHere: flag("deletedHere")),
+                           flag("expect"), "\(one)")
+        }
+    }
+
+    func testHowOftenTheSenderAnswers() throws {
+        let budgets = try XCTUnwrap(try vectors()["reofferBudget"] as? [[String: Any]])
+        XCTAssertFalse(budgets.isEmpty)
+        for one in budgets {
+            let budget = OCTFileReofferBudget()
+            let events = try XCTUnwrap(one["events"] as? [[Any]])
+            let answers = events.map { event in
+                budget.answer(fileKey: event[1] as! String, at: (event[0] as! Double) / 1000)
+            }
+            XCTAssertEqual(answers, one["expect"] as? [Bool], "\(one)")
+        }
+    }
+
+    /// An ask goes once, while its person is online; one no offer answered in time is said once; a tap asks again.
+    func testAnAskWaitsForItsPerson() {
+        let asks = OCTFileReofferAsks()
+        XCTAssertTrue(asks.isEmpty)
+        asks.ask(fileKey: "video")
+        asks.ask(fileKey: "photo")
+        XCTAssertEqual(asks.dueFileKeys(), ["video", "photo"])
+        XCTAssertTrue(asks.unansweredFileKeys(at: 10 * kOCTFileReofferWait).isEmpty)
+
+        asks.markWent(fileKey: "video", at: 1)
+        asks.markWent(fileKey: "photo", at: 1)
+        XCTAssertTrue(asks.dueFileKeys().isEmpty)
+        XCTAssertTrue(asks.take(fileKey: "photo"))
+        XCTAssertFalse(asks.take(fileKey: "photo"))
+        XCTAssertTrue(asks.unansweredFileKeys(at: 1 + kOCTFileReofferWait - 0.001).isEmpty)
+        XCTAssertEqual(asks.unansweredFileKeys(at: 1 + kOCTFileReofferWait), ["video"])
+        XCTAssertTrue(asks.unansweredFileKeys(at: 1 + 2 * kOCTFileReofferWait).isEmpty)
+        XCTAssertFalse(asks.isEmpty)
+
+        asks.ask(fileKey: "video")
+        XCTAssertEqual(asks.dueFileKeys(), ["video"])
+        asks.markWent(fileKey: "video", at: 100)
+        XCTAssertTrue(asks.unansweredFileKeys(at: 100 + kOCTFileReofferWait - 0.001).isEmpty)
+        XCTAssertEqual(asks.unansweredFileKeys(at: 100 + kOCTFileReofferWait), ["video"])
+        XCTAssertTrue(asks.take(fileKey: "video"))
+        XCTAssertTrue(asks.isEmpty)
+
+        for i in 0...Int(kOCTFileReofferAsksLimit) {
+            asks.ask(fileKey: "file\(i)")
+        }
+        XCTAssertEqual(asks.dueFileKeys().count, Int(kOCTFileReofferAsksLimit))
+        XCTAssertFalse(asks.take(fileKey: "file0"))
+        XCTAssertTrue(asks.take(fileKey: "file\(kOCTFileReofferAsksLimit)"))
+    }
 }

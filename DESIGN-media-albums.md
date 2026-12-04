@@ -124,7 +124,9 @@ display hint (`OCTMessageAbstract.isCaption`, never sent). When the caption goes
   under it as under a photo.
 - The grid follows §4.1: 2 side by side, 3 as one big and two small, 4 as 2x2, then rows of two and
   three. Each cell shows its photo cropped to the cell, or a video's first frame with the play glyph
-  and the length.
+  in its middle and its length at the top start corner (from the right in Arabic). The play glyph is
+  the largest that clears the length, one size in a row; where a cell is too small for both, the
+  length gives way.
 - A cell keeps the states a file has today: waiting for Accept (a tap accepts that item; the album's
   menu has "Download all"), the bar while it moves, "Not sent" with Send again, "The download stopped"
   with Download again.
@@ -132,12 +134,21 @@ display hint (`OCTMessageAbstract.isCaption`, never sent). When the caption goes
   after 90 s without anything of it moving, the grid is drawn for the items that are here, and an item
   that comes later takes its place again.
 - The sender sees the album at once, each cell with its own progress, the caption under it.
-- **The progress of the whole album** stands over the grid's bottom, besides each cell's own:
+- **The progress of the whole album** stands over the grid's bottom start corner, its words in at most
+  three fifths of the grid (the time keeps the other bottom corner), besides each cell's own:
   - an album of ours while it goes: "Sending: 7 of 20, 43%", the items that went whole of count and
     the bytes that went of the bytes of all its items, rounded down, with one bar of that percent;
   - an album that comes while anything of it moves (§2.6): "Received: 7 of 20", the items here whole;
   - it goes away once every item went, came or stopped; "Not sent: 2" stays while items of ours
     failed, until they are sent again or deleted.
+- **Plates over the grid.** The line of the album's progress (bottom start, at most three fifths of
+  the grid) and the time with its marks (bottom end, when there is no caption) are plates over the
+  grid. Nothing of a cell is drawn under a plate: its ring or bar and a video's length hide while a
+  plate stands over them. The mark in the middle of a cell (waiting for Accept, moving, Send again,
+  Download again, a video's play glyph) goes above the plate, centred in the part of the cell above
+  it, where it fits; the mark is one size in a row. Where it does not fit it is hidden, and the cell
+  still says its state to a screen reader and does what it does on a tap. Only the cells a plate
+  stands over change: the others keep their marks in their middle.
 - **Send again of one item.** A cell whose item failed says "Not sent"; a tap on it, or Send again in
   the viewer on it, sends that item alone again, under its own id (§2.5, item 2), in a direct chat
   and in a group. The album's menu has "Send again" for every item that failed. An item that went is

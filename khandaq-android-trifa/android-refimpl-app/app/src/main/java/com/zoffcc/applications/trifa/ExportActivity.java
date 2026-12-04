@@ -40,7 +40,6 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.concurrent.ExecutionException;
 
-import static com.zoffcc.applications.trifa.CallingActivity.initializeScreenshotSecurity;
 import static com.zoffcc.applications.trifa.HelperGeneric.display_toast;
 import static com.zoffcc.applications.trifa.HelperGeneric.io_file_copy;
 import static com.zoffcc.applications.trifa.MainActivity.DB_SHM_EXT;
@@ -48,7 +47,6 @@ import static com.zoffcc.applications.trifa.MainActivity.DB_WAL_EXT;
 import static com.zoffcc.applications.trifa.MainActivity.MAIN_DB_NAME;
 import static com.zoffcc.applications.trifa.MainActivity.MAIN_VFS_NAME;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__DB_secrect_key;
-import static com.zoffcc.applications.trifa.MainActivity.PREF__window_security;
 import static com.zoffcc.applications.trifa.MainActivity.SD_CARD_FULL_FILES_EXPORT_DIR;
 import static com.zoffcc.applications.trifa.MainActivity.export_savedata_file_unsecure;
 import static com.zoffcc.applications.trifa.MainActivity.manually_log_out;
@@ -99,12 +97,6 @@ public class ExportActivity extends AppCompatActivity
         // "export -> leave -> come back to copy the password": sweeping on entry would delete the very
         // bundle the user just made. The wipe therefore happens where it cannot destroy a finished
         // export: right before a new export writes, and on any failed/aborted export.
-
-        if (PREF__window_security)
-        {
-            // prevent screenshots and also dont show the window content in recent activity screen
-            initializeScreenshotSecurity(this);
-        }
 
         TextView text_toxpass = findViewById(R.id.text_toxpass);
         TextView text_dbpass = findViewById(R.id.text_dbpass);

@@ -164,6 +164,8 @@ public class MainApplication extends Application
         PowerSignals.register(this);
         // KHANDAQ (redesign stage 5): the open screens are drawn again when the language moves under them.
         AppLocaleHelper.registerRedraw(this);
+        // KHANDAQ (task 18, A12): Block screenshots on every screen, the first one after a start included.
+        ScreenshotGuard.register(this);
         ensureFcmNotificationChannel(this);
         HelperToxNotification.ensureChannel(this);
         // KHANDAQ (sounds, 29.11): the chat sounds and the call tones load now, ready before the first one plays.

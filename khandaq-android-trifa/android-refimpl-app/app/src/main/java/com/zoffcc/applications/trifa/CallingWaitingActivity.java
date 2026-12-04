@@ -34,11 +34,9 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
-import static com.zoffcc.applications.trifa.CallingActivity.initializeScreenshotSecurity;
 import static com.zoffcc.applications.trifa.HelperFriend.friend_call_push_url;
 import static com.zoffcc.applications.trifa.HelperFriend.is_friend_online_real;
 import static com.zoffcc.applications.trifa.HelperFriend.tox_friend_by_public_key__wrapper;
-import static com.zoffcc.applications.trifa.MainActivity.PREF__window_security;
 
 public class CallingWaitingActivity extends AppCompatActivity
 {
@@ -71,11 +69,6 @@ public class CallingWaitingActivity extends AppCompatActivity
         super.onCreate(savedInstanceState);
 
         setContentView(R.layout.activity_calling_waiting);
-
-        if (PREF__window_security)
-        {
-            initializeScreenshotSecurity(this);
-        }
 
         decline_waiting_button = findViewById(R.id.decline_waiting_button);
         call_waiting_friend_name = findViewById(R.id.call_waiting_friend_name);

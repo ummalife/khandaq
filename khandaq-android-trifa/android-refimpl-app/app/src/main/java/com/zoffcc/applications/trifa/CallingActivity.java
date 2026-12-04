@@ -118,7 +118,6 @@ import static com.zoffcc.applications.trifa.MainActivity.PREF__use_software_aec;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__video_call_quality;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__video_cam_resolution;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__video_play_delay_ms;
-import static com.zoffcc.applications.trifa.MainActivity.PREF__window_security;
 import static com.zoffcc.applications.trifa.MainActivity.audio_manager_s;
 import static com.zoffcc.applications.trifa.MainActivity.context_s;
 import static com.zoffcc.applications.trifa.MainActivity.set_audio_play_volume_percent;
@@ -547,12 +546,6 @@ public class CallingActivity extends AppCompatActivity implements CameraWrapper.
 
         audio_bar_in_v = (BarLevelDrawable) findViewById(R.id.audio_bar_in_v);
         audio_bar_out_v = (BarLevelDrawable) findViewById(R.id.audio_bar_out_v);
-
-        if (PREF__window_security)
-        {
-            // prevent screenshots and also dont show the window content in recent activity screen
-            initializeScreenshotSecurity(this);
-        }
 
         trifa_is_MicrophoneMute = false;
         ca = this;
@@ -2412,18 +2405,6 @@ public class CallingActivity extends AppCompatActivity implements CameraWrapper.
         catch (Exception e2)
         {
             HelperGeneric.logI(TAG, "set_debug_text:EE02:" + e2.getMessage());
-        }
-    }
-
-    public static void initializeScreenshotSecurity(Activity a)
-    {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH)
-        {
-            a.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        }
-        else
-        {
-            a.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
         }
     }
 

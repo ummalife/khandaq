@@ -233,6 +233,7 @@ private slots:
     void stepsThatGoWhileTheirReadIsHeldGoAtOnceAndLeaveNothingToRun();
     void aFileOfAGroupIsWrittenOnTheThreadsOfTheFilesUnderAFreeName();
     void aHeldFileIsWrittenWholeAndOnlyWhereNothingIs();
+    void aHeldFileMovesFromTheCacheWholeAndOnlyWhereNothingIs();
     void anOfferIsPlannedOnTheThreadsOfTheFiles();
     void aReadThatRunsAsTheApplicationEndsIsWaitedForAndAQueuedOneDropped();
     void aReadTheSystemHoldsHoldsTheEndNoLongerThanItsWait();
@@ -417,6 +418,40 @@ void TestAirFileSteps::aHeldFileIsWrittenWholeAndOnlyWhereNothingIs()
     QCOMPARE(second, QDir(folder).filePath(QStringLiteral("dawn (1).jpg")));
     QCOMPARE(bytesOf(first), photo);
     QCOMPARE(bytesOf(second), QByteArray("dusk"));
+}
+
+/**
+ * KHANDAQ (task 14): Show on a held file of Khandaq Community moves it from the profile's cache to
+ * the folder of its group: whole, beside a file of its name, never over it; one that is not there, or
+ * a folder that cannot be made, moves nothing and leaves the cache as it was.
+ */
+void TestAirFileSteps::aHeldFileMovesFromTheCacheWholeAndOnlyWhereNothingIs()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString cache = dir.filePath(QStringLiteral("cache/held-files/me"));
+    const QByteArray photo("a photo of the mosque at dawn");
+    const QString cached = Air::writeGroupFile(cache, QStringLiteral("ab12.held"), photo, true);
+    QCOMPARE(cached, QDir(cache).filePath(QStringLiteral("ab12.held")));
+
+    // Under a file nothing can be made: the cache keeps it.
+    const QString blocker = dir.filePath(QStringLiteral("blocker"));
+    QVERIFY(writeBytes(blocker, QByteArray("x")));
+    QCOMPARE(Air::moveGroupFile(QDir(blocker).filePath(QStringLiteral("Khandaq Community")),
+                                QStringLiteral("dawn.jpg"), cached),
+             QString());
+    QCOMPARE(bytesOf(cached), photo);
+
+    const QString folder = dir.filePath(QStringLiteral("Khandaq Groups/Khandaq Community"));
+    QVERIFY(QDir().mkpath(folder));
+    QVERIFY(writeBytes(QDir(folder).filePath(QStringLiteral("dawn.jpg")), QByteArray("dusk")));
+    const QString moved = Air::moveGroupFile(folder, QStringLiteral("dawn.jpg"), cached);
+    QCOMPARE(moved, QDir(folder).filePath(QStringLiteral("dawn (1).jpg")));
+    QCOMPARE(bytesOf(moved), photo);
+    QCOMPARE(bytesOf(QDir(folder).filePath(QStringLiteral("dawn.jpg"))), QByteArray("dusk"));
+    QVERIFY(!QFileInfo::exists(cached));
+    // Gone from the cache already: nothing moves again.
+    QCOMPARE(Air::moveGroupFile(folder, QStringLiteral("dawn.jpg"), cached), QString());
 }
 
 /**

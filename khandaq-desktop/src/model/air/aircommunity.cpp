@@ -154,13 +154,13 @@ QVector<HeldFiles::File> HeldFiles::hold(const File& file)
     if (!file.entry.resumeFileId.isEmpty()) {
         knownIds[file.groupChatId].insert(file.entry.resumeFileId);
     }
-    const qint64 size = file.data.size();
+    const qint64 size = file.size;
     if (size > limitBytes) {
         return {file};
     }
     QVector<File> gone;
     while (!files.isEmpty() && total + size > limitBytes) {
-        total -= files.first().data.size();
+        total -= files.first().size;
         gone.append(files.takeFirst());
     }
     files.append(file);
@@ -196,22 +196,24 @@ bool HeldFiles::take(uint32_t number, File& file)
     for (int i = 0; i < files.size(); ++i) {
         if (files.at(i).entry.fileNum == number) {
             file = files.takeAt(i);
-            total -= file.data.size();
+            total -= file.size;
             return true;
         }
     }
     return false;
 }
 
-void HeldFiles::forgetGroup(const QByteArray& groupChatId)
+QVector<HeldFiles::File> HeldFiles::forgetGroup(const QByteArray& groupChatId)
 {
     knownIds.remove(groupChatId);
+    QVector<File> gone;
     for (int i = files.size() - 1; i >= 0; --i) {
         if (files.at(i).groupChatId == groupChatId) {
-            total -= files.at(i).data.size();
-            files.removeAt(i);
+            total -= files.at(i).size;
+            gone.prepend(files.takeAt(i));
         }
     }
+    return gone;
 }
 
 qint64 HeldFiles::bytes() const

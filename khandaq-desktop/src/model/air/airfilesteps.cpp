@@ -166,13 +166,38 @@ QString writeGroupFile(const QString& folder, const QString& fileName, const QBy
         qWarning() << "writeGroupFile: cannot write" << path << out.errorString();
         return QString();
     }
-    if (out.write(data) != data.size() && exclusive) {
+    if (out.write(data) != data.size() || !out.flush()) {
         qWarning() << "writeGroupFile: cannot write" << path << out.errorString();
         out.close();
         out.remove();
         return QString();
     }
     out.close();
+    return path;
+}
+
+QString moveGroupFile(const QString& folder, const QString& fileName, const QString& source)
+{
+    if (!QFileInfo(source).isFile()) {
+        qWarning() << "moveGroupFile: nothing at" << source;
+        return QString();
+    }
+    const QDir dir(folder);
+    if (!dir.exists() && !QDir().mkpath(dir.absolutePath())) {
+        qWarning() << "moveGroupFile: cannot make" << folder;
+        return QString();
+    }
+    const QString path = freeGroupFilePath(folder, fileName);
+    if (QFileInfo::exists(path)) {
+        return QString();
+    }
+    // QFile::rename refuses a path where a file is, copies across volumes itself, and leaves the
+    // source as it was, with no copy, when it cannot.
+    QFile file(source);
+    if (!file.rename(path)) {
+        qWarning() << "moveGroupFile: cannot move to" << path << file.errorString();
+        return QString();
+    }
     return path;
 }
 

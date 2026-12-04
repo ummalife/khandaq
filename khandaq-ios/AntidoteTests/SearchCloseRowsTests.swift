@@ -51,7 +51,12 @@ final class SearchCloseRowsTests: XCTestCase {
                 let says = ["\(kind)", wipedFirst ? "the query wiped out first" : "closed at once"].joined(separator: ", ")
                 let screen = try open(kind)
                 let table = try XCTUnwrap(Self.find(UITableView.self, in: screen.view), says)
+                // The log as it stands once it has come to rest after the screen opened.
+                waitUntilStill(table, says)
                 let before = heights(in: table, of: screen)
+                let noteBefore = layoutNote(table, of: screen)
+                let frameBefore = table.frame
+                let insetsBefore = table.adjustedContentInset
                 guard before["photo-2"] != nil else {
                     // Nothing to compare: a run that saw no photo checks nothing.
                     differ.append("\(says): the photo with its caption is not on the screen, rows \(before.keys.sorted())")
@@ -72,13 +77,24 @@ final class SearchCloseRowsTests: XCTestCase {
                     settle(for: 0.3)
                 }
                 search.isActive = false
-                settle(for: 0.8)
+                // KHANDAQ (04.12.2026): the search goes in steps on the main loop (the field leaves the header, the
+                // steps give the field its place back, the keyboard goes): its end is waited for by what the screen
+                // shows, then a pass of layout. A fixed 0.8 s was too short in a whole run of the tests, and the rows
+                // were measured while the log still moved.
+                waitUntil("\(says): the search did not close") {
+                    !search.isActive && screen.navigationItem.searchController == nil && table.frame == frameBefore
+                        && table.adjustedContentInset == insetsBefore
+                }
+                screen.view.layoutIfNeeded()
                 table.layoutIfNeeded()
 
                 let after = heights(in: table, of: screen)
                 for (row, height) in before.sorted(by: { $0.key < $1.key }) {
                     guard let now = after[row] else {
-                        differ.append("\(says): \(row) is off the screen once the search closed")
+                        differ.append("\(says): \(row) is off the screen once the search closed; before \(noteBefore); "
+                                      + "after \(layoutNote(table, of: screen)); search active \(search.isActive), "
+                                      + "field in the header \(screen.navigationItem.searchController != nil), "
+                                      + "animations \(UIView.areAnimationsEnabled)")
                         continue
                     }
                     if abs(now - height) > 1 {
@@ -93,6 +109,17 @@ final class SearchCloseRowsTests: XCTestCase {
     }
 
     // MARK: - The screen
+
+    /// What the log shows: its frame, its offset and insets, and each row on the screen with its place.
+    private func layoutNote(_ table: UITableView, of screen: UIViewController) -> String {
+        let rows = (table.indexPathsForVisibleRows ?? []).map { path -> String in
+            let rect = table.rectForRow(at: path)
+            return "\(name(ofRow: path.row, of: screen)?.prefix(12) ?? "?")@\(Int(rect.minY))+\(Int(rect.height))"
+        }
+        return "frame \(table.frame.integral), offset \(Int(table.contentOffset.y)), insets "
+            + "\(Int(table.adjustedContentInset.top))/\(Int(table.adjustedContentInset.bottom)), content "
+            + "\(Int(table.contentSize.height)), rows [\(rows.joined(separator: " "))]"
+    }
 
     /// The rows on the screen by the words or the file of their message, and their heights.
     private func heights(in table: UITableView, of screen: UIViewController) -> [String: CGFloat] {
@@ -317,6 +344,28 @@ final class SearchCloseRowsTests: XCTestCase {
         window?.isHidden = true
         window = nil
         kept = []
+    }
+
+    /// Lets the main loop run until the log stands still: its frame, offset and content the same on two looks in a row.
+    private func waitUntilStill(_ table: UITableView, _ says: String) {
+        var last = ""
+        waitUntil("\(says): the log did not come to rest") {
+            table.layoutIfNeeded()
+            let now = "\(table.frame) \(table.contentOffset) \(table.contentSize) \(table.adjustedContentInset)"
+            defer {
+                last = now
+            }
+            return now == last
+        }
+    }
+
+    /// Lets the main loop run until `condition` holds; `within` only bounds a state that never comes.
+    private func waitUntil(_ what: String, within seconds: TimeInterval = 15, _ condition: () -> Bool) {
+        let bound = Date().addingTimeInterval(seconds)
+        while !condition(), Date() < bound {
+            settle(for: 0.05)
+        }
+        XCTAssertTrue(condition(), what)
     }
 
     private func settle(for seconds: TimeInterval) {

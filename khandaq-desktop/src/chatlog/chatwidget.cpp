@@ -21,6 +21,7 @@
 #include "airtileitem.h"
 #include "chatalbums.h"
 #include "src/model/names/namerules.h"
+#include "src/model/air/airresumelog.h"
 #include "chatlinecontent.h"
 #include "chatlinecontentproxy.h"
 #include "chatmessage.h"
@@ -435,6 +436,25 @@ protected:
         if (AirPaint::keyboardFocus(this)) {
             AirPaint::focusRing(painter, box, radius);
         }
+        // KHANDAQ (inbox #123): the new messages below, as a row draws its unread count, over the
+        // top end corner (DESIGN-resume-position.md section 6).
+        const int count = property("newBelow").toInt();
+        if (count <= 0) {
+            return;
+        }
+        QFont strong = air.font(AirTokens::TextRole::Caption);
+        strong.setWeight(QFont::DemiBold);
+        const QString digits = AirPaint::countText(count);
+        const int height = AirTokens::Size::badge;
+        const int width = std::max(height, QFontMetrics(strong).horizontalAdvance(digits)
+                                               + 2 * AirTokens::Space::s6);
+        const QRectF badge(isRightToLeft() ? 0 : rect().width() - width, 0, width, height);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(air.color(Color::Ink));
+        painter.drawRoundedRect(badge, height / 2.0, height / 2.0);
+        painter.setFont(strong);
+        painter.setPen(air.color(Color::OnInk));
+        painter.drawText(badge, Qt::AlignCenter, digits);
     }
 
     void enterEvent(QEvent* event) override
@@ -601,9 +621,10 @@ ChatWidget::ChatWidget(IChatLog& chatLog_, const Core& core_, DocumentCache& doc
     // KHANDAQ (01.12.2026, inbox #104): the bar held, before it moves.
     connect(verticalScrollBar(), &QScrollBar::sliderPressed, this, &ChatWidget::noteTouch);
     // Back at the end by anything else, with no reply to go back to, the way back is done; lines
-    // drawn again move the view on its way to where it goes, and do not count.
+    // drawn again move the view on its way to where it goes, and do not count. KHANDAQ (inbox
+    // #123): the button down shows above the end and goes at it, the way back open or not.
     connect(verticalScrollBar(), &QScrollBar::valueChanged, this, [this]() {
-        if (trailOpen && renderCompletionFns.empty()) {
+        if (renderCompletionFns.empty()) {
             updateTrailButton();
         }
     });
@@ -1955,6 +1976,25 @@ void ChatWidget::checkVisibility()
     }
     // KHANDAQ (task 19 B, 03.12.2026): what now stands on the screen may be seen.
     scheduleBadgeCheck();
+    // KHANDAQ (inbox #123): and the new messages below that now stand in view are no more.
+    if (!unseenBelow.empty()) {
+        const QRect view = viewport()->rect();
+        bool changed = false;
+        for (auto it = unseenBelow.begin(); it != unseenBelow.end();) {
+            const auto line = chatLineStorage->contains(*it) ? (*chatLineStorage)[*it] : ChatLine::Ptr();
+            const QRect at = line ? viewportRectOf(*line) : QRect();
+            if (line && Air::Resume::isSeen(at.top(), at.top() + at.height(), view.top(),
+                                            view.top() + view.height())) {
+                it = unseenBelow.erase(it);
+                changed = true;
+            } else {
+                ++it;
+            }
+        }
+        if (changed) {
+            updateTrailButton();
+        }
+    }
 }
 
 void ChatWidget::scrollContentsBy(int dx, int dy)
@@ -2242,6 +2282,12 @@ void ChatWidget::onMessageUpdated(ChatLogIdx idx)
     }
     if (isNew && !ours) {
         catchUp(inPlace);
+        // KHANDAQ (inbox #123): one the end did not show as it came is new below until seen.
+        if (!inPlace && idx < chatLog.getNextIdx()
+            && chatLog.at(idx).getContentType() != ChatLogItem::ContentType::systemMessage) {
+            unseenBelow.insert(idx);
+            updateTrailButton();
+        }
     }
 }
 
@@ -2508,6 +2554,11 @@ void ChatWidget::showEvent(QShowEvent* event)
 
 void ChatWidget::hideEvent(QHideEvent* event)
 {
+    // KHANDAQ (inbox #123): the chat is left (another one opens, the window goes): its reading
+    // place is kept while the lines still stand where they stood.
+    if (placeKeep) {
+        placeKeep(readingPlace());
+    }
     // KHANDAQ (power, 01.12.2026): the release of a button held as the chat went may never come.
     setSelectionScroll(AutoScrollDirection::NoDirection);
     watchWindow(nullptr);
@@ -2517,6 +2568,8 @@ void ChatWidget::hideEvent(QHideEvent* event)
     // KHANDAQ (29.11.2026, owner): so does the way back from a quote.
     if (!event->spontaneous()) {
         dropUnreadMark();
+        // KHANDAQ (inbox #123): opening a chat reads it all (DESIGN-resume-position.md, R2).
+        unseenBelow.clear();
         closeTrail();
         // KHANDAQ (01.12.2026, inbox #102): and the menu of a message, a window of its own.
         dropMenu();
@@ -3563,6 +3616,78 @@ bool ChatWidget::comesAfterTheLines(ChatLogIdx idx, std::vector<ChatLogIdx>* mis
     return true;
 }
 
+Air::Resume::Place ChatWidget::readingPlace() const
+{
+    if (!chatLineStorage->hasIndexedMessage() || atTheEnd(verticalScrollBar()->value())) {
+        return Air::Resume::Place();
+    }
+    QVector<Air::Resume::Row> rows;
+    QHash<QString, qint64> times;
+    for (const auto& shown : shownEntries()) {
+        const ChatLogItem& item = chatLog.at(shown.first);
+        Air::Resume::Row row;
+        row.kind = item.getContentType() == ChatLogItem::ContentType::systemMessage
+                       ? Air::Resume::Row::Kind::Service
+                       : Air::Resume::Row::Kind::Message;
+        row.id = QString::number(shown.first.get());
+        row.top = shown.second.top();
+        row.bottom = shown.second.top() + shown.second.height();
+        rows.append(row);
+        times.insert(row.id, IChatLog::timeMsOf(item.getTimestamp()));
+    }
+    // The newest message of the chat stands below what the view shows: the log is not at its end.
+    Air::Resume::Row newest;
+    newest.id = QStringLiteral("newest");
+    newest.top = 2.0 * viewport()->height() + 1;
+    newest.bottom = newest.top + 1;
+    rows.append(newest);
+    Air::Resume::Place place = Air::Resume::place(rows, 0, viewport()->height());
+    if (place.atEnd || place.anchor == newest.id) {
+        return Air::Resume::Place();
+    }
+    place.time = times.value(place.anchor);
+    return place;
+}
+
+void ChatWidget::setPlaceKeeper(std::function<Air::Resume::Place()> kept,
+                                std::function<void(const Air::Resume::Place&)> keep)
+{
+    placeKept = std::move(kept);
+    placeKeep = std::move(keep);
+}
+
+bool ChatWidget::restoreReadingPlace()
+{
+    if (!placeKept) {
+        return false;
+    }
+    const Air::Resume::Place place = placeKept();
+    if (place.atEnd) {
+        return false;
+    }
+    ChatLogIdx idx(0);
+    const bool found = Air::Resume::findEntry(chatLog, place, &idx);
+    if (!found) {
+        // Nothing of it is left: the place goes, and the chat stands at its end.
+        if (placeKeep) {
+            placeKeep(Air::Resume::Place());
+        }
+        return false;
+    }
+    const qreal offset = place.offset;
+    reachIdx(idx, [this, offset](const ChatLine::Ptr& line) {
+        // A placement, not a scroll: the anchor's top at its offset below the top of the view.
+        verticalScrollBar()->setValue(qRound(line->sceneBoundingRect().top() - offset));
+        updateTrailButton();
+    });
+    return true;
+}
+
+int ChatWidget::newBelowCount() const
+{
+    return static_cast<int>(unseenBelow.size());
+}
+
 bool ChatWidget::standsBefore(ChatLogIdx idx, ChatLogIdx other) const
 {
     return displayOrder->standsBefore(idx, other);
@@ -4089,8 +4214,14 @@ void ChatWidget::leaveReply(ChatLogIdx idx)
     if (trail.empty() || trail.back() != idx) {
         trail.push_back(idx);
     }
+    const bool opens = !trailOpen;
     trailOpen = true;
     updateTrailButton();
+    // KHANDAQ (inbox #123): above the end the button shows already, so the room of the way back
+    // (calculateSceneRect) comes with the way back, not with the button.
+    if (opens) {
+        updateSceneRect();
+    }
 }
 
 void ChatWidget::closeTrail()
@@ -4113,22 +4244,34 @@ void ChatWidget::updateTrailButton()
     // KHANDAQ (29.11.2026, review): by the reply it goes back to, one the log still shows.
     const bool toReply = std::any_of(trail.begin(), trail.end(),
                                      [this](ChatLogIdx reply) { return goesBackTo(reply); });
-    if (!toReply && atTheEnd(verticalScrollBar()->value())) {
+    const bool atEnd = atTheEnd(verticalScrollBar()->value());
+    if (!toReply && atEnd) {
         trail.clear();
         trailOpen = false;
     }
-    const QString name = AirStrings::text(toReply ? AirStrings::Text::ReplyTrailBack
-                                                  : AirStrings::Text::ReplyTrailLatest);
+    // KHANDAQ (inbox #123): the button down shows whenever the end is not in view, with the
+    // messages of others below not seen yet (DESIGN-resume-position.md section 6).
+    if (atEnd) {
+        unseenBelow.clear();
+    }
+    const int newBelow = toReply ? 0 : newBelowCount();
+    if (trailButton->property("newBelow").toInt() != newBelow) {
+        trailButton->setProperty("newBelow", newBelow);
+        trailButton->update();
+    }
+    const QString name = toReply ? AirStrings::text(AirStrings::Text::ReplyTrailBack)
+                                 : AirStrings::latestSpoken(newBelow);
     if (trailButton->accessibleName() != name) {
         trailButton->setAccessibleName(name);
         trailButton->setToolTip(name);
     }
+    const bool shown = trailOpen || (!atEnd && chatLineStorage->hasIndexedMessage());
     // It is put at the foot as it comes; scrollContentsBy and resizeEvent keep it there.
-    if (trailOpen == trailButton->isHidden()) {
-        if (trailOpen) {
+    if (shown == trailButton->isHidden()) {
+        if (shown) {
             placeTrailButton();
         }
-        trailButton->setVisible(trailOpen);
+        trailButton->setVisible(shown);
         // The transcript ends lower while it shows (calculateSceneRect).
         updateSceneRect();
         placeBadgeButtons();

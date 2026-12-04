@@ -4961,6 +4961,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>إلى أحدث الرسائل</translation>
     </message>
     <message>
+        <source>To the latest messages, new: %1</source>
+        <comment>what a screen reader says of the round button down while new messages of others below are not seen yet: %1 is how many</comment>
+        <translation>إلى أحدث الرسائل، الجديدة: %1</translation>
+    </message>
+    <message>
         <source>React</source>
         <comment>menu of a message or a file: the emoji to react with, ours checked; choosing it again takes it back; as chat_react_action on the phones</comment>
         <translation>تفاعل</translation>

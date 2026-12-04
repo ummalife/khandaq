@@ -124,6 +124,11 @@ public:
      */
     bool showFirstBadge();
     /**
+     * KHANDAQ (inbox #123): the chat opens at its kept reading place (ChatWidget); false when none
+     * is kept.
+     */
+    bool restoreReadingPlace();
+    /**
      * KHANDAQ (beta feedback 2026-11-22; every chat since 28.11.2026): puts the entry at idx into
      * the field to be edited (editableWords), under "Editing" and one line of its words as they
      * were; another one being edited gives way to it. Send reads "Save": Enter or Save hands the

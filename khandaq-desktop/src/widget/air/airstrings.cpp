@@ -1145,6 +1145,7 @@ const Source sources[] = {
     {Text::ReplyDeleted, QT_TRANSLATE_NOOP3("Air", "Deleted message", "in the quote of a reply, in place of the quoted words, when the quoted message was deleted on this device; as chat_reply_deleted on the phones")},
     {Text::ReplyTrailBack, QT_TRANSLATE_NOOP3("Air", "Back to the reply", "the round button over the foot of the chat after a click on the quote of a reply: goes back to the reply; what a screen reader says for it, and its tooltip")},
     {Text::ReplyTrailLatest, QT_TRANSLATE_NOOP3("Air", "To the latest messages", "the same round button once it has gone back to every reply: goes to the end of the chat; as air_chat_jump_latest on iOS")},
+    {Text::ReplyTrailLatestNew, QT_TRANSLATE_NOOP3("Air", "To the latest messages, new: %1", "what a screen reader says of the round button down while new messages of others below are not seen yet: %1 is how many")},
     {Text::MessageReact, QT_TRANSLATE_NOOP3("Air", "React", "menu of a message or a file: the emoji to react with, ours checked; choosing it again takes it back; as chat_react_action on the phones")},
     {Text::MessageEdit, QT_TRANSLATE_NOOP3("Air", "Edit", "menu action on a text of yours: its words go into the message field to change; as Telegram's Edit")},
     {Text::MessagePin, QT_TRANSLATE_NOOP3("Air", "Pin", "menu action on a message: it joins the pinned messages of the chat, which a bar over the chat shows, on this device only")},
@@ -2021,6 +2022,11 @@ QString forwardSendText(int chats)
 QString forwardSendSpoken(int chats)
 {
     return text(Text::ForwardSendSpoken).arg(appNumber(chats));
+}
+
+QString latestSpoken(int count)
+{
+    return count > 0 ? text(Text::ReplyTrailLatestNew).arg(appNumber(count)) : text(Text::ReplyTrailLatest);
 }
 
 QString forwardToastText(const QVector<Air::ForwardToastLine>& lines)

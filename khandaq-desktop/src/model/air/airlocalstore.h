@@ -22,6 +22,7 @@
 #include "src/model/air/airchatpins.h"
 #include "src/model/air/airgroup.h"
 #include "src/model/air/airmessagemarks.h"
+#include "src/model/air/airresume.h"
 
 #include <QByteArray>
 #include <QDateTime>
@@ -768,6 +769,15 @@ public:
     /** That pin of the chat goes; false when the chat had no such pin. */
     bool unpinMessage(const QString& chatId, const PinnedMessage& pin);
 
+    /**
+     * KHANDAQ (inbox #123): the reading place kept for the chat of a row of the list
+     * (docs/DESIGN-resume-position.md section 7), filed under a hash of chatId; the end for none.
+     * A contact forgotten, a group left or its history removed takes it along (forget).
+     */
+    Resume::Place resumePlace(const QString& chatId) const;
+    /** The reading place of the chat from now on; the end forgets it. False when nothing changed. */
+    bool setResumePlace(const QString& chatId, const Resume::Place& place);
+
 private:
     /** KHANDAQ (wave 1, 30.11.2026): a receipt: our messages up to upTo were read at atMs. */
     struct SeenStep
@@ -910,6 +920,7 @@ private:
     QHash<QString, NewMemberGroup> newMemberGroups;
     /** When the serves of the device began, oldest first. */
     QVector<qint64> newMemberServes;
+    QHash<QString, Resume::Place> resumePlaces;
     bool communityJoined = false;
     bool communityGone = false;
     bool communitySoundOn = false;

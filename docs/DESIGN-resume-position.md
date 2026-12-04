@@ -50,7 +50,7 @@ The testers asked for Telegram's way.
   in the log's own units (points, dp, logical pixels), negative when its top is cut. A row taller than the log is the
   anchor while it covers the top, with its offset.
 - **Kept with the anchor:** its id on this device (Android the row id, iOS the Realm `uniqueIdentifier`, the desktop
-  `history.id`) and its time in the log's order, for §5.
+  the entry's index, which only tells apart entries of the same time, §7) and its time in the log's order, for §5.
 
 ## 3. When the place is kept
 
@@ -118,8 +118,11 @@ The same on every client:
 - **Android:** SharedPreferences next to the pins, by the keys of `MessagePins` (`f:` + key, `g:` + group id): the
   anchor's row id, its time, the offset, at the end.
 - **iOS:** next to the pins (`ChatPinStore`), by the chat's id: the same four values.
-- **The desktop:** in the profile's local store (`AirLocal`), by the chat's id; the log's items carry `history.id` from
-  then on, so the anchor can be found after the form is rebuilt and after a restart.
+- **The desktop:** in the profile's local store (`AirLocal`, field `resume`), by the hash of the chat's id. The log's
+  entries carry no row of the history, and a row is found by its time without loading anything
+  (`IChatLog::entriesDated`), so the anchor is kept as the entry's index and its time: the entry of that time opens,
+  the one at that index when several share it; none of that time, the newest message before it, looked for an hour,
+  a day, then a month back (§5).
 - A place is small and written once per leave; a chat never opened has none. A profile file (PRF-01) carries none of
   it; a second space (task 18) is a profile of its own and keeps its own.
 
@@ -173,7 +176,7 @@ It goes into `docs/PARITY.md` with the commit of the reference (the ids MSG-21 t
 The reference and its cases come first, in a commit of their own (`tools/resume-position`, with the check in the CI and
 the MSG-25 row); the check names the tests of a client once its test files are all in the tree. Then one commit per
 client, each with its row's mark, its string in four languages and its tests red on the code before: the desktop (the
-new button and `history.id` in the log's items), then Android, then iOS (coordinator, 04.12.2026).
+new button, the anchor found by its time, §7), then Android, then iOS (coordinator, 04.12.2026).
 
 ## 9. Decisions (04.12.2026)
 

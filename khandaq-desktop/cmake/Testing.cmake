@@ -232,6 +232,11 @@ set(KHANDAQ_FORWARD_TARGET_VECTORS "${CMAKE_SOURCE_DIR}/../tools/forward-targets
 auto_test(model airforwardtargets "" "")
 target_compile_definitions(test_airforwardtargets PRIVATE
   KHANDAQ_FORWARD_TARGET_VECTORS="${KHANDAQ_FORWARD_TARGET_VECTORS}")
+# KHANDAQ (inbox #123): where a chat opens again, against the cases every client reads, where the
+# repository keeps them (docs/DESIGN-resume-position.md).
+set(KHANDAQ_RESUME_VECTORS "${CMAKE_SOURCE_DIR}/../tools/resume-position/resume_vectors.json")
+auto_test(model airresume "" "")
+target_compile_definitions(test_airresume PRIVATE KHANDAQ_RESUME_VECTORS="${KHANDAQ_RESUME_VECTORS}")
 auto_test(model airpreferences "" "")
 auto_test(model airreply "" "")
 # KHANDAQ (02.12.2026, inbox #115): whom the head of a reply names, against the cases every client

@@ -2733,9 +2733,10 @@ void Widget::markUnreadOrBadge(GenericChatForm* form, int unread, const QDateTim
 {
     form->markUnread(unread, since);
     // KHANDAQ (task 19 B, 03.12.2026): with nothing unread, at the first unread mention, or else at
-    // the first message with new reactions; the buttons in the chat lead on (§4).
-    if (unread <= 0) {
-        form->showFirstBadge();
+    // the first message with new reactions; the buttons in the chat lead on (§4). KHANDAQ (inbox
+    // #123): or else where it was left (DESIGN-resume-position.md section 4).
+    if (unread <= 0 && !form->showFirstBadge()) {
+        form->restoreReadingPlace();
     }
 }
 
@@ -7084,11 +7085,16 @@ void Widget::openNotes()
         notesForm->focusInput();
         return;
     }
+    const bool wasShown = notesForm->isVisible();
     hideMainForms(nullptr);
     notesForm->show(contentLayout);
     setWindowTitle(AirStrings::text(AirStrings::Text::SavedTitle));
     if (airController) {
         airController->setOpenChat(AirSource::savedEntryId());
+    }
+    // KHANDAQ (inbox #123): Saved Messages open where they were left, as any chat.
+    if (!wasShown) {
+        notesForm->restoreReadingPlace();
     }
     notesForm->focusInput();
 }

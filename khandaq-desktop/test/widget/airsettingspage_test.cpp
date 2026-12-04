@@ -487,6 +487,18 @@ void TestAirSettingsPage::helpOpensTheQuestionsAndTheReport()
     QVERIFY(faq && report);
     QCOMPARE(faq->text(), QStringLiteral("FAQ"));
     QCOMPARE(report->text(), QStringLiteral("Report a problem"));
+    // KHANDAQ (task 19C, SET-13): Copy diagnostics in Help, under Report a problem, in the words
+    // of the one in Network, as on the phones.
+    auto* const diagnostics =
+        help->findChild<QAbstractButton*>(QStringLiteral("settingsHelpCopyDiagnostics"));
+    QVERIFY(diagnostics);
+    QWidget* const networkPane = pane(QStringLiteral("network"));
+    QVERIFY(networkPane);
+    auto* const network =
+        networkPane->findChild<QAbstractButton*>(QStringLiteral("settingsCopyDiagnostics"));
+    QVERIFY(network);
+    QCOMPARE(diagnostics->text(), network->text());
+    QCOMPARE(diagnostics->text(), QStringLiteral("Copy diagnostics"));
     faq->click();
     QDesktopServices::unsetUrlHandler(QStringLiteral("https"));
     QCOMPARE(opened.links, QList<QUrl>{QUrl(QStringLiteral("https://khandaq.org/#questions"))});

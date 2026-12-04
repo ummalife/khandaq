@@ -2167,7 +2167,7 @@ void AirSettingsPage::copyDiagnostics()
     if (!nodeSource) {
         return;
     }
-    QApplication::clipboard()->setText(nodeSource->networkDiagnostics(), QClipboard::Clipboard);
+    copyText(nodeSource->networkDiagnostics());
     say(AirStrings::text(Text::SettingsDiagnosticsCopied));
 }
 
@@ -2293,6 +2293,16 @@ void AirSettingsPage::buildHelp()
             say(AirStrings::text(Text::SettingsReportCopied));
         }
     });
+
+    // KHANDAQ (task 19C, SET-13): Copy diagnostics in Help too, as on the phones; Network keeps its
+    // own. The same text, to the clipboard only.
+    auto* const diagnostics = new AirButton(AirButton::Kind::Plain, page.content);
+    diagnostics->setObjectName(QStringLiteral("settingsHelpCopyDiagnostics"));
+    help->addWidget(diagnostics, 0, Qt::AlignLeading);
+    wordings.push_back([diagnostics] {
+        diagnostics->setText(AirStrings::text(Text::SettingsDiagnosticsCopy));
+    });
+    connect(diagnostics, &AirButton::clicked, this, &AirSettingsPage::copyDiagnostics);
     page.column->addStretch(1);
 }
 

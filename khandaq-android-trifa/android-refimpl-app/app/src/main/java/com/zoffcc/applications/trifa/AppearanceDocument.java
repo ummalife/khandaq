@@ -24,10 +24,19 @@ final class AppearanceDocument
     static final String DENSITY_REGULAR = "regular";
     static final String DENSITY_COMPACT = "compact";
 
+    /** The faces of people's words per script (task 16, stage 4; tokens.json cascade). */
+    static final String FACE_PLEX = "plex";
+    static final String FACE_NASKH = "naskh";
+    static final String FACE_SYSTEM = "system";
+
     private static final String KEY_FORMAT = "format";
     private static final String KEY_VERSION = "version";
     private static final String KEY_MODE = "mode";
     private static final String KEY_DENSITY = "density";
+    private static final String KEY_TYPE = "type";
+    private static final String KEY_FAMILIES = "families";
+    private static final String KEY_LATIN = "latin";
+    private static final String KEY_ARABIC = "arabic";
 
     private final JSONObject object;
 
@@ -117,6 +126,49 @@ final class AppearanceDocument
             return;
         }
         put(object, KEY_DENSITY, density);
+    }
+
+    /** The face of Latin and Cyrillic in people's words, `type.families.latin`: plex or system. */
+    @NonNull
+    String latin()
+    {
+        final Object face = families().opt(KEY_LATIN);
+        return FACE_SYSTEM.equals(face) ? FACE_SYSTEM : FACE_PLEX;
+    }
+
+    /** The face of Arabic in people's words, `type.families.arabic`: plex, naskh or system. */
+    @NonNull
+    String arabic()
+    {
+        final Object face = families().opt(KEY_ARABIC);
+        return FACE_NASKH.equals(face) || FACE_SYSTEM.equals(face) ? (String) face : FACE_PLEX;
+    }
+
+    /** The faces per script; the other keys of `type` and of its families stay as a newer version wrote them. */
+    void setFaces(@NonNull final String latin, @NonNull final String arabic)
+    {
+        final JSONObject kept = object.optJSONObject(KEY_TYPE);
+        final JSONObject type = kept != null ? kept : new JSONObject();
+        final JSONObject keptFamilies = type.optJSONObject(KEY_FAMILIES);
+        final JSONObject families = keptFamilies != null ? keptFamilies : new JSONObject();
+        if (!families.has(KEY_LATIN) || !latin().equals(latin))
+        {
+            put(families, KEY_LATIN, latin);
+        }
+        if (!families.has(KEY_ARABIC) || !arabic().equals(arabic))
+        {
+            put(families, KEY_ARABIC, arabic);
+        }
+        put(type, KEY_FAMILIES, families);
+        put(object, KEY_TYPE, type);
+    }
+
+    @NonNull
+    private JSONObject families()
+    {
+        final JSONObject type = object.optJSONObject(KEY_TYPE);
+        final JSONObject families = type != null ? type.optJSONObject(KEY_FAMILIES) : null;
+        return families != null ? families : new JSONObject();
     }
 
     private static void put(@NonNull final JSONObject into, @NonNull final String key, @NonNull final Object value)

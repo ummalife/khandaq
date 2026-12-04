@@ -226,7 +226,14 @@ final class AirScreenKit
     static LinearLayout segment(final Context context, final CharSequence name, final CharSequence[] labels,
                                 final int selected, final SegmentListener listener)
     {
-        return new SegmentChoice(context, name, labels, selected, listener);
+        return new SegmentChoice(context, name, labels, labels, selected, listener);
+    }
+
+    /** A segment whose answers TalkBack says in other words than it shows ("IBM Plex" for "Plex"). */
+    static LinearLayout segment(final Context context, final CharSequence name, final CharSequence[] labels,
+                                final CharSequence[] spoken, final int selected, final SegmentListener listener)
+    {
+        return new SegmentChoice(context, name, labels, spoken, selected, listener);
     }
 
     /**
@@ -394,7 +401,7 @@ final class AirScreenKit
         private final int optionSide;
 
         SegmentChoice(final Context context, final CharSequence name, final CharSequence[] labels,
-                      final int selected, final SegmentListener listener)
+                      final CharSequence[] spoken, final int selected, final SegmentListener listener)
         {
             super(context);
             setOrientation(VERTICAL);
@@ -427,7 +434,7 @@ final class AirScreenKit
                 option.setText(labels[i]);
                 option.setClickable(true);
                 option.setFocusable(true);
-                option.setContentDescription(name + ": " + labels[i]);
+                option.setContentDescription(name + ": " + spoken[i]);
                 AirUi.markAsToggle(option);
                 option.setOnClickListener(v -> pick(index, listener));
                 options[i] = option;
@@ -435,7 +442,7 @@ final class AirScreenKit
                 well.addView(option, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
                 final LinearLayout radio = choiceRow(context, labels[i], null, 0);
-                radio.setContentDescription(name + ": " + labels[i]);
+                radio.setContentDescription(name + ": " + spoken[i]);
                 radio.setOnClickListener(v -> pick(index, listener));
                 radios[i] = radio;
                 rows.addView(radio, matchWidth());

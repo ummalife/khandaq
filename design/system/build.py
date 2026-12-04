@@ -991,7 +991,8 @@ def design_md(tokens, faces, optional):
 
 ANDROID_RES = ROOT / "khandaq-android-trifa" / "android-refimpl-app" / "app" / "src" / "main" / "res"
 ANDROID_WEIGHTS = {400: "regular", 500: "medium", 600: "semibold", 700: "bold"}
-ANDROID_FAMILY_STEMS = {"text": "ibm_plex_sans", "arabic": "ibm_plex_sans_arabic", "mono": "ibm_plex_mono"}
+ANDROID_FAMILY_STEMS = {"text": "ibm_plex_sans", "arabic": "ibm_plex_sans_arabic", "mono": "ibm_plex_mono",
+                        "naskh": "noto_naskh_arabic"}
 
 
 def android_name(*parts):
@@ -1150,6 +1151,13 @@ def android_files(tokens, faces):
         files[ANDROID_RES / "interpolator" / f"{android_name('ease', name)}.xml"] = android_interpolator(points)
     for (family, weight), (_, source) in faces.items():
         files[ANDROID_RES / "font" / f"{android_font_stem(family, weight)}.ttf"] = source.read_bytes()
+    # The fonts offered by choice that name Android (cascade.optional): res/font names, the weight read from the file.
+    for family, spec in tokens["cascade"]["optional"].items():
+        if "android" in spec["clients"]:
+            for name in sorted(spec["files"]):
+                source = FONTS_DIR / spec["folder"] / name
+                _, weight = font_face(source)
+                files[ANDROID_RES / "font" / f"{android_font_stem(family, weight)}.ttf"] = source.read_bytes()
     files.update(android_icon_files(tokens))
     return files
 

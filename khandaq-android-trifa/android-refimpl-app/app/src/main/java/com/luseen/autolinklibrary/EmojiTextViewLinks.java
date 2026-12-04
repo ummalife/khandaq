@@ -264,8 +264,10 @@ public class EmojiTextViewLinks extends com.vanniktech.emoji.EmojiTextView
 
     private SpannableString makeSpannableString(String text)
     {
-        // KHANDAQ (task 16): on Android 8 and 9 the runs another of our faces draws carry a span of it (KqType).
-        final SpannableString spannableString = new SpannableString(KqType.scripted(getContext(), text, KqType.REGULAR));
+        // KHANDAQ (task 16): the runs another of the faces chosen for message text draws carry a span of it, on
+        // Android 8 and 9, and with the system's Latin on every version (KqType.messageScripted).
+        final SpannableString spannableString =
+                new SpannableString(KqType.messageScripted(getContext(), text, KqType.REGULAR));
         List<AutoLinkItem> autoLinkItems = matchedRanges(text);
         lastTextHadLinks = !autoLinkItems.isEmpty();
 

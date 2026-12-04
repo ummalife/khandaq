@@ -245,6 +245,16 @@
     <string name="air_settings_chat_list">قائمة المحادثات</string>
     <string name="air_chat_list_regular">عادية</string>
     <string name="air_chat_list_compact">مضغوطة</string>
+    <!-- Task 16, stage 4: the faces of message text per script (design/DESIGN.md "Font settings"). -->
+    <string name="air_settings_font_per_script">الخط لكل كتابة</string>
+    <string name="air_font_latin">اللاتينية والسيريلية</string>
+    <string name="air_font_arabic">العربية</string>
+    <string name="air_font_plex">Plex</string>
+    <string name="air_font_naskh">النسخ</string>
+    <string name="air_font_system">النظام</string>
+    <string name="air_font_plex_spoken">IBM Plex</string>
+    <string name="air_font_naskh_spoken">خط النسخ</string>
+    <string name="air_font_system_spoken">خط النظام</string>
     <string name="air_settings_notifications">الإشعارات</string>
     <string name="air_settings_transfer">نقل الملف الشخصي</string>
     <string name="air_settings_network">الشبكة</string>

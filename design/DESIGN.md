@@ -126,8 +126,8 @@ Rules on top of the generated palette below:
   end edge, tinted, the time and the delivery mark inside, the On its way tray above the composer. New
   contact is a bottom sheet with the ID field and its ruler. Touch targets are at least 44 pt; small
   marks (filter pills, inline Retry) keep their drawn size and get a 44 pt touch area around them.
-- **Desktop.** The list column is `list-column` wide, the column of a conversation stops at `text-measure`
-  and a bubble in it at `bubble-measure`. The dossier opens from the conversation header over the log; the
+- **Desktop.** The list column is `list-column` wide, the column of a conversation is the whole log at any
+  width, and a bubble in it stops at `bubble-measure`. The dossier opens from the conversation header over the log; the
   list stays. The command line takes `/`.
 - **Radius shows the level of an element:** control 7, field 8, card 10, sheet 14, `bubble` 16 (a message
   and the plates of days and service lines, 6 inside a run), `round` for counters, badges and switches.
@@ -272,8 +272,10 @@ or what a message can do.
   forward of a message of somebody else: it stands at the start edge on `bubble-other` under its forwarded
   line, with no name and no tile (02.12.2026, inbox #113; "A forwarded message" below).
 - **Margin** from a bubble to the edge of its column: 8 on a phone, 16 on a tablet and the desktop.
-- **The column** is the width of the log inside the safe area, at most `text-measure` (760) and centred on
-  the ground past that (a tablet, a wide window), so both sides of a conversation stay in one glance.
+- **The column** is the width of the log inside the safe area, at any width: on a tablet, a phone on its side
+  and a wide window too, ours stand at the end edge of the log and theirs at its start edge, as in Telegram
+  (owner, 04.12.2026, inbox #138). Until then it stopped at `text-measure` (760) in the middle of the ground,
+  and in a wide window both sides stood in the middle. The widest bubble below keeps the lines short.
 - **Widest bubble:** the smaller of 0.8 of the column, rounded down, and `bubble-measure` (520 at the default
   message size, in proportion with a larger or smaller one), the tile beside it not counted. At the
   accessibility text sizes (iOS from AX1, Android from font scale 1.3) the whole column between its margins.
@@ -449,7 +451,7 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
 
 #### Days, the unread mark, service lines
 
-- All three are centred words on a plate: `service-plate`, radius `bubble` (at most half the height), padding
+- All three are centred words on a plate, in the middle of the log: `service-plate`, radius `bubble` (at most half the height), padding
   4 and 10, caption, `ink-2`, no bubble, no tail, no side, at most as wide as the widest bubble, then they
   wrap. The day is in weight 500; the unread mark is in `ink`, weight 500; the names in a service line keep
   their tones and open the member, as today. The floating day over a scrolled log is the same plate.

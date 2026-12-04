@@ -143,7 +143,7 @@ Corners fitted(const Corners& corners, const QSizeF& size);
 /** The outline of a box with those corners. */
 QPainterPath pathOf(const QRectF& box, const Corners& corners);
 
-/** The column of a log width wide: at most 760, in the middle. */
+/** The column of a log width wide: the whole of it, at any width (inbox #138). */
 struct Column
 {
     qreal start = 0;

@@ -1035,7 +1035,8 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
   Restore default network settings in the danger style. The longer background mode, still only in
   debug builds, says its cost in one phrase: "Messages get more time to go out after you leave the
   app, but the notification server learns which network this phone is on."
-- **Help:** FAQ, the questions and answers; on the desktop also Report a problem.
+- **Help:** FAQ, the questions and answers; Report a problem, a mail to support with the system and the
+  versions; Copy diagnostics, which Network keeps too; on Android also Send logs by mail (task 19C).
 
 ### Network state on the phone
 

@@ -4781,12 +4781,12 @@ Opening it can run a program on your computer. Links in messages come from other
     </message>
     <message>
         <source>Pin</source>
-        <comment>menu action on a message: it stands in a bar over the chat, on this device only; one per chat</comment>
+        <comment>menu action on a message: it joins the pinned messages of the chat, which a bar over the chat shows, on this device only</comment>
         <translation>置顶</translation>
     </message>
     <message>
         <source>Unpin</source>
-        <comment>menu action on the pinned message, and the cross of its bar over the chat: the bar goes</comment>
+        <comment>menu action on a pinned message, and the cross of the bar over the chat: that pin goes, and the bar with the last one</comment>
         <translation>取消置顶</translation>
     </message>
     <message>
@@ -4840,6 +4840,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <source>Pinned Message</source>
         <comment>the bar over a chat with the start of its pinned message; a click shows the message</comment>
         <translation>置顶消息</translation>
+    </message>
+    <message>
+        <source>Pinned Message %1 of %2</source>
+        <comment>the bar over a chat with several pinned messages: %1 the number of the one it shows, 1 the earliest pinned, %2 how many the chat has; the bar of a chat with one says Pinned Message</comment>
+        <translation>置顶消息 %1/%2</translation>
     </message>
     <message>
         <source>Forward to</source>

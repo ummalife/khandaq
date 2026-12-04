@@ -193,6 +193,8 @@ auto_test(model airmessagelinks "" "")
 target_compile_definitions(test_airmessagelinks PRIVATE
   KHANDAQ_MESSAGE_LINKS="${CMAKE_SOURCE_DIR}/../tools/messages/message_links.json")
 auto_test(model airmessagemenu "" "")
+# KHANDAQ (inbox #110, 04.12.2026): several pinned messages in a chat (design/DESIGN.md).
+auto_test(model airchatpins "" "")
 # KHANDAQ (02.12.2026, inbox #113): a forwarded message, against the cases every client reads, where
 # the repository keeps them (design/DESIGN.md).
 set(KHANDAQ_FORWARD_VECTORS "${CMAKE_SOURCE_DIR}/../tools/forwards/forward_vectors.json")

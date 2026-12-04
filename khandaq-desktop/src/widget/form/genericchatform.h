@@ -21,6 +21,7 @@
 
 #include "src/chatlog/chatmessage.h"
 #include "src/core/toxpk.h"
+#include "src/model/air/airchatpins.h"
 #include "src/model/air/airmessagemenu.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/ichatlog.h"
@@ -120,9 +121,9 @@ public:
     void startEdit(ChatLogIdx idx);
 
     /**
-     * KHANDAQ (wave 1, 30.11.2026): where the pinned message of this chat is kept (AirLocal), and
+     * KHANDAQ (wave 1, 30.11.2026): where the pinned messages of this chat are kept (AirLocal), and
      * the id of its row in the list ("f:<key>", "c:<group id>", "saved"); the bar over the
-     * transcript shows it from then on.
+     * transcript shows them from then on, the latest first (inbox #110).
      */
     void setPinStore(AirLocal* store, const QString& chatEntryId);
     /**
@@ -491,8 +492,21 @@ private:
     void copyEntryText(ChatLogIdx idx);
     void copyEntryPhoto(ChatLogIdx idx);
     void togglePin(ChatLogIdx idx);
-    void unpinMessage();
+    /**
+     * KHANDAQ (inbox #110, 04.12.2026): several pinned messages (design/DESIGN.md, "Pinned
+     * messages", Air::ChatPins). A click on the bar shows the message of its pin and moves the
+     * bar on to the pin before it; its cross unpins the pin it shows.
+     */
+    void showPinnedEntry();
+    void unpinShownMessage();
+    /** The pins as the store keeps them, after a change of the model of the bar. */
+    void savePins();
+    /** Looks for the message of every pin: a message gone takes its pin along. Then showPinned. */
     void refreshPinnedBar();
+    /** The bar shows the pin of its model; refreshPinnedBar when its message is gone. */
+    void showPinned();
+    /** The pin that names the entry at idx; isPinned false for none. */
+    Air::PinnedMessage pinOfEntry(ChatLogIdx idx) const;
     bool isPinnedEntry(ChatLogIdx idx) const;
     void askToDeleteEntries(const std::vector<ChatLogIdx>& entries);
     /**
@@ -518,12 +532,15 @@ private:
     AirSelectionBar* selectionBar = nullptr;
     QShortcut* selectionEscape = nullptr;
     QObject* selectionClicks = nullptr;
-    /** The store of the pinned message and the id of the row of this chat (setPinStore). */
+    /** The store of the pinned messages and the id of the row of this chat (setPinStore). */
     AirLocal* pinStore = nullptr;
     QString pinChatId;
-    /** The bar shows the pinned message, found at pinnedPlace (Air::findPinned). */
-    bool pinShown = false;
-    IChatLog::DatedPlace pinnedPlace{ChatLogIdx(0)};
+    /** KHANDAQ (inbox #110): the pins of this chat and the one the bar shows. */
+    Air::ChatPins pins;
+    /** Where refreshPinnedBar found the message of each pin, in the order of the pins
+     * (Air::findPinned); whole, as a QVector of Qt 5.12 grows only with a type that has a default
+     * constructor. */
+    QVector<Air::PinnedFound> pinsFound;
 
     /** Notes take no replies: they have no author to answer. */
     bool takesReplies = true;

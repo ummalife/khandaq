@@ -108,6 +108,19 @@ QString previewOf(const Air::PinnedFound& found)
     return found.file ? AirStrings::fileWords(found.content)
                       : AirStrings::messageWords(found.content);
 }
+
+/**
+ * KHANDAQ (inbox #110): the bar shows the pin of pins whose message was found as found, its number
+ * and how many there are; none hides it.
+ */
+void presentPin(AirPinnedBar& bar, const Air::ChatPins& pins, const Air::PinnedFound* found)
+{
+    if (found) {
+        bar.setPreview(previewOf(*found));
+        bar.setNumbers(pins.shownNumber(), pins.count());
+    }
+    bar.setVisible(found != nullptr);
+}
 } // namespace
 
 void GenericChatForm::setUpMessageMenu()
@@ -144,28 +157,30 @@ void GenericChatForm::setUpMessageMenu()
     contentLayout->insertLayout(at, transcriptColumn, 1);
     contentLayout->insertWidget(contentLayout->indexOf(composer), selectionBar);
 
-    connect(pinnedBar, &QAbstractButton::clicked, this, [this] {
-        // The message is shown where it stands, loaded when it is not (ChatWidget::showEntry).
-        Air::PinnedFound found;
-        if (pinStore && Air::findPinned(chatLog, pinStore->pinnedMessage(pinChatId), &found)) {
-            chatWidget->showEntry(chatLog.idxOf(found.place));
-        } else {
-            refreshPinnedBar();
-        }
-    });
-    connect(pinnedBar, &AirPinnedBar::unpinRequested, this, &GenericChatForm::unpinMessage);
+    connect(pinnedBar, &QAbstractButton::clicked, this, &GenericChatForm::showPinnedEntry);
+    connect(pinnedBar, &AirPinnedBar::unpinRequested, this, &GenericChatForm::unpinShownMessage);
     connect(&chatLog, &IChatLog::itemUpdated, this, [this](ChatLogIdx idx) {
-        // A message deleted leaves the choice, and its pin goes; an edit shows in the bar.
+        // A message deleted leaves the choice, and its pin goes; an edit of the one the bar shows
+        // shows in the bar.
         if (selection->contains(idx) && !chatLog.isShown(idx)) {
             selection->forget(idx);
         }
-        if (pinShown && pinnedPlace.row < 0 && idx == pinnedPlace.idx) {
-            refreshPinnedBar();
+        for (int i = 0; i < pinsFound.size(); ++i) {
+            const IChatLog::DatedPlace& place = pinsFound.at(i).place;
+            if (place.row >= 0 || place.idx != idx) {
+                continue;
+            }
+            if (!chatLog.isShown(idx)) {
+                refreshPinnedBar();
+            } else if (i == pins.shownNumber() - 1) {
+                showPinned();
+            }
+            break;
         }
     });
     // Its author may delete a message the conversation has not loaded.
     connect(&chatLog, &IChatLog::targetDeleted, this, [this] {
-        if (pinShown) {
+        if (!pins.isEmpty()) {
             refreshPinnedBar();
         }
     });
@@ -248,6 +263,8 @@ void GenericChatForm::setPinStore(AirLocal* store, const QString& chatEntryId)
 {
     pinStore = store;
     pinChatId = chatEntryId;
+    // KHANDAQ (inbox #110): the bar shows the latest pin of the chat first.
+    pins = Air::ChatPins();
     refreshPinnedBar();
 }
 
@@ -492,36 +509,79 @@ void GenericChatForm::togglePin(ChatLogIdx idx)
     if (!pinStore || !opensMessageMenu(idx)) {
         return;
     }
-    if (isPinnedEntry(idx)) {
-        unpinMessage();
-        return;
-    }
+    // KHANDAQ (inbox #110): Unpin takes only the pin of this message away; Pin adds it after the
+    // others, and the bar shows it.
+    const Air::PinnedMessage pinned = pinOfEntry(idx);
     const ChatLogItem& item = chatLog.at(idx);
-    pinStore->pinMessage(pinChatId, Air::PinnedMessage{item.getTimestamp().toMSecsSinceEpoch(),
-                                                       item.getSender().toString()});
+    const bool changed =
+        pinned.isPinned() ? pins.unpin(pinned)
+                          : pins.pin(Air::PinnedMessage{item.getTimestamp().toMSecsSinceEpoch(),
+                                                        item.getSender().toString()});
+    if (changed) {
+        savePins();
+    }
     refreshPinnedBar();
 }
 
-void GenericChatForm::unpinMessage()
+void GenericChatForm::showPinnedEntry()
 {
-    if (pinStore) {
-        pinStore->unpinMessage(pinChatId);
+    // The bar moves on to the pin before the one it showed, and after the earliest to the latest.
+    const Air::PinnedMessage pin = pins.tap();
+    Air::PinnedFound found;
+    if (pin.isPinned() && Air::findPinned(chatLog, pin, &found)) {
+        // The message is shown where it stands, loaded when it is not (ChatWidget::showEntry).
+        chatWidget->showEntry(chatLog.idxOf(found.place));
+        showPinned();
+    } else {
+        // It is gone: its pin goes with it.
+        refreshPinnedBar();
+    }
+}
+
+void GenericChatForm::unpinShownMessage()
+{
+    // The bar shows the pin before it then, the latest when it was the earliest.
+    if (pins.unpinShown()) {
+        savePins();
     }
     refreshPinnedBar();
+}
+
+void GenericChatForm::savePins()
+{
+    if (pinStore) {
+        pinStore->setPinnedMessages(pinChatId, pins.list());
+    }
+}
+
+Air::PinnedMessage GenericChatForm::pinOfEntry(ChatLogIdx idx) const
+{
+    if (pins.isEmpty()) {
+        return Air::PinnedMessage();
+    }
+    const ChatLogItem& item = chatLog.at(idx);
+    const qint64 timeMs = item.getTimestamp().toMSecsSinceEpoch();
+    const QString author = item.getSender().toString().toUpper();
+    const QVector<Air::PinnedMessage> kept = pins.list();
+    for (const Air::PinnedMessage& pin : kept) {
+        // Only a pin of its author dated within pinnedNearMs of it may name it, and only when it is
+        // the nearest of theirs (findPinned): the menu opens on an entry the log holds, which
+        // findPinned gives by its index.
+        if (pin.authorKey != author || qAbs(pin.timeMs - timeMs) > Air::pinnedNearMs) {
+            continue;
+        }
+        Air::PinnedFound found;
+        if (Air::findPinned(chatLog, pin, &found) && found.place.row < 0
+            && found.place.idx == idx) {
+            return pin;
+        }
+    }
+    return Air::PinnedMessage();
 }
 
 bool GenericChatForm::isPinnedEntry(ChatLogIdx idx) const
 {
-    if (!pinShown) {
-        return false;
-    }
-    if (pinnedPlace.row < 0) {
-        return pinnedPlace.idx == idx;
-    }
-    // The bar found it among the entries not loaded; the menu opens on one loaded, maybe since.
-    Air::PinnedFound found;
-    return pinStore && Air::findPinned(chatLog, pinStore->pinnedMessage(pinChatId), &found)
-           && found.place.row < 0 && found.place.idx == idx;
+    return pinOfEntry(idx).isPinned();
 }
 
 void GenericChatForm::historyCleared()
@@ -538,20 +598,41 @@ void GenericChatForm::historyCleared()
 
 void GenericChatForm::refreshPinnedBar()
 {
-    pinShown = false;
     if (pinStore) {
-        const Air::PinnedMessage pin = pinStore->pinnedMessage(pinChatId);
+        pins.take(pinStore->pinnedMessages(pinChatId));
+    } else {
+        pins = Air::ChatPins();
+    }
+    // A message gone, deleted here or by its author, takes its pin with it, and the count follows.
+    pinsFound.clear();
+    bool gone = false;
+    const QVector<Air::PinnedMessage> kept = pins.list();
+    for (const Air::PinnedMessage& pin : kept) {
         Air::PinnedFound found;
-        if (pin.isPinned() && Air::findPinned(chatLog, pin, &found)) {
-            pinShown = true;
-            pinnedPlace = found.place;
-            pinnedBar->setPreview(previewOf(found));
-        } else if (pin.isPinned()) {
-            // The message is gone, deleted here or by its author: its pin goes with it.
-            pinStore->unpinMessage(pinChatId);
+        if (Air::findPinned(chatLog, pin, &found)) {
+            pinsFound.append(found);
+        } else {
+            pins.unpin(pin);
+            gone = true;
         }
     }
-    pinnedBar->setVisible(pinShown);
+    if (gone) {
+        savePins();
+    }
+    // What is left are the pins found, in their order.
+    const int shownAt = pins.shownNumber() - 1;
+    presentPin(*pinnedBar, pins, shownAt < 0 ? nullptr : &pinsFound.at(shownAt));
+}
+
+void GenericChatForm::showPinned()
+{
+    const Air::PinnedMessage pin = pins.shown();
+    Air::PinnedFound found;
+    if (pin.isPinned() && Air::findPinned(chatLog, pin, &found)) {
+        presentPin(*pinnedBar, pins, &found);
+    } else {
+        refreshPinnedBar();
+    }
 }
 
 void GenericChatForm::forwardEntries(const std::vector<ChatLogIdx>& chosen)
@@ -636,10 +717,19 @@ void GenericChatForm::askToDeleteEntries(const std::vector<ChatLogIdx>& entries)
                               : AirStrings::text(AirText::MessagesDeleteTitle, shown);
     const auto remove = [this, chosen](bool everyone) {
         // The pin of a message deleted goes with it, before a message of its author sent within
-        // pinnedNearMs of it could take its place (findPinned).
-        if (std::any_of(chosen.begin(), chosen.end(),
-                        [this](ChatLogIdx idx) { return isPinnedEntry(idx); })) {
-            unpinMessage();
+        // pinnedNearMs of it could take its place (findPinned). KHANDAQ (inbox #110): only the
+        // pins of the messages deleted, and the bar keeps the pin it showed when it stays.
+        bool unpinned = false;
+        for (const ChatLogIdx idx : chosen) {
+            if (!opensMessageMenu(idx)) {
+                continue;
+            }
+            const Air::PinnedMessage pin = pinOfEntry(idx);
+            unpinned = (pin.isPinned() && pins.unpin(pin)) || unpinned;
+        }
+        if (unpinned) {
+            savePins();
+            refreshPinnedBar();
         }
         deleteEntries(chosen, everyone);
         selection->end();

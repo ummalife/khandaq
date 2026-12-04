@@ -85,6 +85,10 @@ const QString seenFloorField = QStringLiteral("seenFloor");
 const QString deliveredField = QStringLiteral("delivered");
 const QString atField = QStringLiteral("at");
 const QString pinsField = QStringLiteral("pins");
+// KHANDAQ (inbox #110, 04.12.2026): every pin of a chat, in the order they were made, by the hash
+// of the chat id. Optional: a store without it reads its one pin per chat from pinsField, which
+// keeps the latest pin of each chat for an earlier version, and an earlier version skips it.
+const QString pinListsField = QStringLiteral("pinLists");
 const QString readField = QStringLiteral("read");
 const QString anchorField = QStringLiteral("anchor");
 const QString pendingField = QStringLiteral("pending");
@@ -339,6 +343,22 @@ QString answeredOfferKey(const LocalStore::WaitingRequest& offer)
     return offer.groupKey + QLatin1Char(':') + offer.memberKey + QLatin1Char(':')
            + QString::fromLatin1(offer.nonce.toHex().toUpper());
 }
+
+/** KHANDAQ (inbox #110): a pin as the store reads it; isPinned false for none. */
+PinnedMessage readPin(const QJsonObject& fields)
+{
+    return PinnedMessage{static_cast<qint64>(fields.value(dateField).toDouble(-1)),
+                         fields.value(keyField).toString().toUpper()};
+}
+
+/** A pin as the store keeps it, as the wave 1 kept its one pin. */
+QJsonObject pinFields(const PinnedMessage& pin)
+{
+    QJsonObject fields;
+    fields.insert(dateField, static_cast<double>(pin.timeMs));
+    fields.insert(keyField, pin.authorKey);
+    return fields;
+}
 } // namespace
 
 // The initialisers in the class declare these; C++11 also wants a definition once a reference binds
@@ -434,22 +454,6 @@ bool LocalStore::Contact::isEmpty() const
     return hours.isEmpty() && mutedUntil <= 0 && sound.isEmpty() && verifiedAt < 0 && askedAt < 0
            && seenUpTo < 0 && readAnchor.isEmpty() && pendingEdits.isEmpty() && unread <= 0
            && idTail.isEmpty() && delivered.isEmpty();
-}
-
-PinnedMessage::PinnedMessage(qint64 timeMs_, const QString& authorKey_)
-    : timeMs{timeMs_}
-    , authorKey{authorKey_}
-{
-}
-
-bool PinnedMessage::isPinned() const
-{
-    return timeMs >= 0;
-}
-
-bool PinnedMessage::operator==(const PinnedMessage& other) const
-{
-    return timeMs == other.timeMs && authorKey == other.authorKey;
 }
 
 QString LocalStore::hashedKey(const QString& publicKey)
@@ -750,13 +754,24 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
         }
     }
     limitKnownMembers(QString());
+    // KHANDAQ (inbox #110): the list of each chat, and the one pin kept where an earlier version
+    // reads it, which joins the list when it is not there (ChatPins::joined).
+    const QJsonObject keptLists = root.value(pinListsField).toObject();
     const QJsonObject keptPins = root.value(pinsField).toObject();
-    for (auto it = keptPins.constBegin(); it != keptPins.constEnd(); ++it) {
-        PinnedMessage pin;
-        pin.timeMs = static_cast<qint64>(it.value().toObject().value(dateField).toDouble(-1));
-        pin.authorKey = it.value().toObject().value(keyField).toString().toUpper();
-        if (pin.isPinned()) {
-            pins.insert(it.key(), pin);
+    QStringList pinnedChats = keptLists.keys();
+    for (const QString& chat : keptPins.keys()) {
+        if (!keptLists.contains(chat)) {
+            pinnedChats.append(chat);
+        }
+    }
+    for (const QString& chat : pinnedChats) {
+        QVector<PinnedMessage> list;
+        for (const QJsonValue value : keptLists.value(chat).toArray()) {
+            list.append(readPin(value.toObject()));
+        }
+        list = ChatPins::joined(list, readPin(keptPins.value(chat).toObject()));
+        if (!list.isEmpty()) {
+            pins.insert(chat, list);
         }
     }
     pruneHours(now);
@@ -1069,14 +1084,19 @@ QByteArray LocalStore::save() const
         root.insert(knownMembersField, kept);
     }
     if (!pins.isEmpty()) {
-        QJsonObject kept;
+        // KHANDAQ (inbox #110): the latest pin of each chat where an earlier version reads its one.
+        QJsonObject latest;
+        QJsonObject lists;
         for (auto it = pins.constBegin(); it != pins.constEnd(); ++it) {
-            QJsonObject fields;
-            fields.insert(dateField, static_cast<double>(it.value().timeMs));
-            fields.insert(keyField, it.value().authorKey);
-            kept.insert(it.key(), fields);
+            QJsonArray list;
+            for (const PinnedMessage& pin : it.value()) {
+                list.append(pinFields(pin));
+            }
+            lists.insert(it.key(), list);
+            latest.insert(it.key(), pinFields(ChatPins::oldSlotOf(it.value())));
         }
-        root.insert(pinsField, kept);
+        root.insert(pinsField, latest);
+        root.insert(pinListsField, lists);
     }
     if (communityJoined || communityGone || communitySoundOn) {
         QJsonObject community;
@@ -1342,7 +1362,7 @@ bool LocalStore::forget(const QString& publicKey)
     changed = dropPrefix(fileReplies, fileReplyOrder, conversation) || changed;
     changed = dropPrefix(confirmed, confirmedOrder, conversation) || changed;
     changed = groupEdits.remove(key) > 0 || changed;
-    // KHANDAQ (wave 1, 30.11.2026): the pin of its chat, a contact's or a group's.
+    // KHANDAQ (wave 1, 30.11.2026): the pins of its chat, a contact's or a group's.
     changed = pins.remove(hashedKey(QStringLiteral("f:") + publicKey)) > 0 || changed;
     changed = pins.remove(hashedKey(QStringLiteral("c:") + publicKey)) > 0 || changed;
     for (const QString& entryKey : relayedOrder.take(key)) {
@@ -1418,27 +1438,44 @@ qint64 LocalStore::deliveredAt(const QString& publicKey, qint64 timeMs) const
 
 bool LocalStore::pinMessage(const QString& chatId, const PinnedMessage& pin)
 {
-    if (chatId.isEmpty() || !pin.isPinned()) {
-        return false;
-    }
-    PinnedMessage kept = pin;
-    kept.authorKey = pin.authorKey.toUpper();
-    const QString key = hashedKey(chatId);
-    if (pins.value(key) == kept) {
-        return false;
-    }
-    pins.insert(key, kept);
-    return true;
+    ChatPins chat;
+    chat.take(pinnedMessages(chatId));
+    return !chatId.isEmpty() && chat.pin(pin) && setPinnedMessages(chatId, chat.list());
+}
+
+QVector<PinnedMessage> LocalStore::pinnedMessages(const QString& chatId) const
+{
+    return chatId.isEmpty() ? QVector<PinnedMessage>() : pins.value(hashedKey(chatId));
 }
 
 PinnedMessage LocalStore::pinnedMessage(const QString& chatId) const
 {
-    return chatId.isEmpty() ? PinnedMessage() : pins.value(hashedKey(chatId));
+    return ChatPins::oldSlotOf(pinnedMessages(chatId));
 }
 
-bool LocalStore::unpinMessage(const QString& chatId)
+bool LocalStore::setPinnedMessages(const QString& chatId, const QVector<PinnedMessage>& list)
 {
-    return !chatId.isEmpty() && pins.remove(hashedKey(chatId)) > 0;
+    if (chatId.isEmpty()) {
+        return false;
+    }
+    const QString key = hashedKey(chatId);
+    const QVector<PinnedMessage> kept = ChatPins::joined(list, PinnedMessage());
+    if (pins.value(key) == kept) {
+        return false;
+    }
+    if (kept.isEmpty()) {
+        pins.remove(key);
+    } else {
+        pins.insert(key, kept);
+    }
+    return true;
+}
+
+bool LocalStore::unpinMessage(const QString& chatId, const PinnedMessage& pin)
+{
+    ChatPins chat;
+    chat.take(pinnedMessages(chatId));
+    return chat.unpin(pin) && setPinnedMessages(chatId, chat.list());
 }
 
 SeenAnchor LocalStore::readAnchor(const QString& publicKey) const

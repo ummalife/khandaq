@@ -1181,6 +1181,29 @@ void Widget::onCoreChanged(Core& core_)
                                                                 sender.toString(), hash),
                                      noticeClockMs());
             });
+    // KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): the notice of a file of
+    // ours over 200 MiB, in the language of the app, as Android words it; once for a file, after
+    // a restart too; and ours hidden when history brings it back.
+    core->setGroupFileNotices(
+        [](const QString& fileName, qint64 size) {
+            return AirStrings::largeFileNoticeText(fileName, size, Translator::locale());
+        },
+        [this](const QByteArray& fileId) {
+            return airLocal != nullptr
+                   && airLocal->hasNoticeSent(QString::fromLatin1(fileId.toHex()));
+        });
+    connect(core, &Core::groupFileNoticeSent, this,
+            [this](int groupnumber, const ToxPk& self, const QByteArray& fileId,
+                   const QByteArray& hash, const QString& noticeText) {
+                std::ignore = noticeText;
+                if (airLocal != nullptr) {
+                    airLocal->markNoticeSent(QString::fromLatin1(fileId.toHex()));
+                }
+                const GroupId groupId = groupList->id2Key(groupnumber);
+                noticeBook.beginCame(Air::LargeFiles::noticeKey(groupId.toString(),
+                                                                self.toString(), hash),
+                                     noticeClockMs());
+            });
     connect(core, &Core::groupSyncedMessageReceived, this, &Widget::onGroupSyncedMessageReceived);
     connect(core, &Core::groupSyncedTextProved, this, &Widget::onGroupSyncedTextProved);
     connect(core, &Core::groupSyncedOwnTextReceived, this, &Widget::onGroupSyncedOwnTextReceived);
@@ -4076,6 +4099,13 @@ void Widget::onGroupSyncedOwnTextReceived(int groupnumber, const ToxPk& author,
     const GroupId& groupId = groupList->id2Key(groupnumber);
     const auto dispatcher = groupMessageDispatchers.value(groupId);
     if (!dispatcher) {
+        return;
+    }
+    // KHANDAQ (task 14, desktop part 2): the notice of a file of ours, which our conversation
+    // never keeps, stays out of it when history brings it back.
+    if (Air::LargeFiles::looksLikeNotice(message)
+        && noticeBook.syncedTextCame(noticeKeyOf(groupId, author, message), message)
+               == Air::LargeFiles::NoticeBook::Fate::Hide) {
         return;
     }
     dispatcher->onSyncedOwnTextReceived(author, message, words, messageId, sentAt);

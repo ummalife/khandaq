@@ -273,6 +273,19 @@ Core::~Core()
     coreThread->exit(0);
     coreThread->wait();
 
+    // KHANDAQ (task 14, desktop part 2): the reads of our v2 files for their hash stop, and are
+    // waited for: one that ends reads the core under its lock.
+    groupFileHashStop->store(true);
+    QVector<QFuture<void>> hashing;
+    {
+        QMutexLocker ml{&coreLoopLock};
+        hashing = groupFileHashJobs;
+        groupFileHashJobs.clear();
+    }
+    for (QFuture<void>& job : hashing) {
+        job.waitForFinished();
+    }
+
     // KHANDAQ (0.2.57, review): what this file keeps of group files was one for every profile of
     // the process; it is this profile's, and goes with its core.
     ngcForgetFiles();
@@ -4053,8 +4066,30 @@ QByteArray ngcBeginPacket(const QByteArray& fileId, const QString& fileName, qin
     return packet;
 }
 
-/** A chunk of a file of ours (pkt 0x13), read from source; empty when it cannot be read. */
-QByteArray ngcChunkPacket(QFile& source, const QByteArray& fileId, qint64 size, int chunk)
+/**
+ * The BEGIN of a file of ours of version (pkt 0x12): of v1, or of v2 with the hash of the file and
+ * that of its notice (KHANDAQ task 14, docs/LARGE-FILES.md section 3). Empty for a v2 one without
+ * its hashes.
+ */
+QByteArray ngcBeginPacketOf(const QByteArray& fileId, const QString& fileName, qint64 size,
+                            quint8 version, const QByteArray& fileSha256,
+                            const QByteArray& noticeHash)
+{
+    if (version != Air::LargeFiles::versionV2) {
+        return ngcBeginPacket(fileId, fileName, size);
+    }
+    if (fileSha256.size() != 32 || noticeHash.size() != Air::LargeFiles::noticeHashBytes) {
+        return {};
+    }
+    return Air::LargeFiles::beginV2(fileId, fileName, size, fileSha256, noticeHash, 0);
+}
+
+/**
+ * A chunk of a file of ours (pkt 0x13), read from source; empty when it cannot be read.
+ * KHANDAQ (task 14, desktop part 2): of the version of its file.
+ */
+QByteArray ngcChunkPacket(QFile& source, const QByteArray& fileId, qint64 size, int chunk,
+                          quint8 version = NGC_VERSION)
 {
     const qint64 bytes = Air::GroupFileQueue::chunkBytes(size, chunk);
     if (bytes <= 0) {
@@ -4063,6 +4098,7 @@ QByteArray ngcChunkPacket(QFile& source, const QByteArray& fileId, qint64 size, 
     QByteArray packet(static_cast<int>(NGC_FILE_CHUNK_HEADER_SIZE + bytes), 0);
     uint8_t* const p = reinterpret_cast<uint8_t*>(packet.data());
     ngcPutMagic(p);
+    p[6] = version;
     p[7] = NGC_PKT_FILE_CHUNK;
     memcpy(p + 8, fileId.constData(), 32);
     ngcPutU32Be(p + 40, static_cast<uint32_t>(chunk));
@@ -5035,10 +5071,10 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
     const uint8_t version = data[6];
     const uint8_t pktId = data[7];
     // KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): a file over 200 MiB comes
-    // as v2, its BEGIN and its chunks. A v2 REQUEST asks a sender of v2, which this build is not
-    // yet.
+    // as v2, its BEGIN and its chunks; a v2 REQUEST asks for one of ours of v2.
     const bool v2 = version == Air::LargeFiles::versionV2
-                    && (pktId == NGC_PKT_FILE_BEGIN || pktId == NGC_PKT_FILE_CHUNK);
+                    && (pktId == NGC_PKT_FILE_BEGIN || pktId == NGC_PKT_FILE_CHUNK
+                        || pktId == NGC_PKT_FILE_REQUEST);
     if (version != NGC_VERSION && !v2) {
         return;
     }
@@ -5656,7 +5692,7 @@ bool Core::sendGroupFile(int groupId, const QString& fileName, const QString& lo
         return sendGroupFileFromPath(groupId, fileName, localPath, replyHeader, queuedId);
     }
 
-    if (fileData.size() > Air::LargeFiles::groupSendCapBytes) {
+    if (fileData.size() > Air::LargeFiles::groupSendCap(groupV2SendOn)) {
         qWarning() << "sendGroupFile: file too large" << fileData.size();
         return false;
     }
@@ -5734,6 +5770,29 @@ QList<QByteArray> Core::groupFilePackets(const QByteArray& fileId, const QString
     return packets;
 }
 
+QByteArray Core::groupFilePacket(const QByteArray& fileId, const QString& fileName,
+                                 const QString& localPath, int chunk, quint8 version,
+                                 const QByteArray& fileSha256, const QByteArray& noticeHash)
+{
+    QFile source(localPath);
+    if (fileId.size() != 32 || !source.open(QIODevice::ReadOnly) || source.size() <= 0) {
+        return {};
+    }
+    const qint64 size = source.size();
+    if (chunk < 0) {
+        return ngcBeginPacketOf(fileId, fileName, size, version, fileSha256, noticeHash);
+    }
+    return ngcChunkPacket(source, fileId, size, chunk, version);
+}
+
+void Core::setGroupFileNotices(std::function<QString(const QString&, qint64)> words,
+                               std::function<bool(const QByteArray&)> sentBefore)
+{
+    QMutexLocker ml{&coreLoopLock};
+    groupFileNoticeWords = std::move(words);
+    groupFileNoticeSentBefore = std::move(sentBefore);
+}
+
 bool Core::sendGroupFileFromPath(int groupId, const QString& fileName, const QString& localPath,
                                  const QString& replyHeader, QByteArray* queuedId)
 {
@@ -5757,7 +5816,7 @@ bool Core::sendGroupFileFromPath(int groupId, const QString& fileName, const QSt
     }
 
     const qint64 fileSize = in.size();
-    if (fileSize <= 0 || fileSize > Air::LargeFiles::groupSendCapBytes) {
+    if (fileSize <= 0 || fileSize > Air::LargeFiles::groupSendCap(groupV2SendOn)) {
         qWarning() << "sendGroupFileFromPath: invalid size" << fileSize;
         return false;
     }
@@ -5792,7 +5851,7 @@ bool Core::queueGroupAlbumItem(int groupId, const QString& fileName, const QStri
         wireName = QFileInfo(localPath).fileName();
     }
     const qint64 fileSize = in.size();
-    if (fileSize <= 0 || fileSize > Air::LargeFiles::groupSendCapBytes) {
+    if (fileSize <= 0 || fileSize > Air::LargeFiles::groupSendCap(groupV2SendOn)) {
         qWarning() << "queueGroupAlbumItem: invalid size" << fileSize;
         return false;
     }
@@ -5846,15 +5905,122 @@ bool Core::queueGroupFile(int groupId, const QString& fileName, const QString& l
         msgId = QByteArray(32, 0);
         QRandomGenerator::system()->fillRange(reinterpret_cast<quint32*>(msgId.data()), 8);
     }
-    groupFileQueue.add(groupId, msgId, size, !data.isEmpty());
-    groupFileQueue.setMembers(groupId, groupFileMembers(groupId), monotonicMs());
+    // KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): a file over 200 MiB goes
+    // as v2, only with v2 sending on; its notice goes once, after its first BEGIN, unless it went
+    // before (Send again, also after a restart).
+    send.version = data.isEmpty() ? Air::LargeFiles::sendVersionOf(size, groupV2SendOn)
+                                  : static_cast<quint8>(NGC_VERSION);
+    if (send.version == 0) {
+        qWarning() << "sendGroupFileFromPath: no group takes" << size << "bytes from this build";
+        return false;
+    }
+    const bool v2 = send.version == Air::LargeFiles::versionV2;
+    if (v2
+        && !prepareGroupFileV2(send, !groupFileNoticeSentBefore
+                                         || !groupFileNoticeSentBefore(msgId))) {
+        return false;
+    }
+    // A file of v2 waits for the hash of the whole of it before its BEGIN (groupFileHashed).
+    if (!v2) {
+        groupFileQueue.add(groupId, msgId, size, !data.isEmpty());
+        groupFileQueue.setMembers(groupId, groupFileMembers(groupId), monotonicMs());
+    }
     outgoingGroupFiles.insert(msgId, send);
     ngcFileMsgIdSeen(msgId);
     if (queuedId != nullptr) {
         *queuedId = msgId;
     }
     emit groupFileSendStarted(groupId, fileName, localPath, size, msgId, replyHeader);
+    if (v2) {
+        hashGroupFile(msgId, localPath, size);
+    }
     return true;
+}
+
+/**
+ * @brief KHANDAQ (task 14, desktop part 2): the notice of a file of ours of v2 in the words of
+ * the window, and its hash, which every BEGIN of it names. False without words: no file over 200
+ * MiB goes then. Called with coreLoopLock held.
+ */
+bool Core::prepareGroupFileV2(OutgoingGroupFile& send, bool noticeDue)
+{
+    send.noticeText = groupFileNoticeWords ? groupFileNoticeWords(send.fileName, send.size)
+                                           : QString();
+    if (send.noticeText.isEmpty()) {
+        qWarning() << "A file over 200 MiB has no words for its notice; it does not go";
+        return false;
+    }
+    send.noticeHash = Air::LargeFiles::noticeHash(send.noticeText);
+    send.noticeDue = noticeDue;
+    return true;
+}
+
+/**
+ * @brief KHANDAQ (task 14, desktop part 2): reads a file of ours of v2 for its hash on the threads
+ * of the files of the user, never on the node's (groupFileHashed). Called with coreLoopLock held.
+ */
+void Core::hashGroupFile(const QByteArray& fileId, const QString& localPath, qint64 size)
+{
+    for (int index = groupFileHashJobs.size() - 1; index >= 0; --index) {
+        if (groupFileHashJobs.at(index).isFinished()) {
+            groupFileHashJobs.removeAt(index);
+        }
+    }
+    const std::shared_ptr<std::atomic_bool> stop = groupFileHashStop;
+    groupFileHashJobs.append(
+        QtConcurrent::run(&Air::fileReads(), [this, stop, fileId, localPath, size] {
+            const QByteArray sha256 = Air::LargeFiles::fileSha256(localPath, *stop);
+            // The core goes: it waits for this read (~Core), and is read no more.
+            if (!stop->load()) {
+                groupFileHashed(fileId, localPath, size, sha256);
+            }
+        }));
+}
+
+/**
+ * @brief KHANDAQ (task 14, desktop part 2): the hash of a file of ours of v2 came: one that goes
+ * joins the queue, its BEGIN first; one of the history (restoreSentGroupFile) answers the
+ * requests that waited for it. One that cannot be read is not sent, and one cancelled or changed
+ * meanwhile is left as it is.
+ */
+void Core::groupFileHashed(const QByteArray& fileId, const QString& localPath, qint64 size,
+                           const QByteArray& fileSha256)
+{
+    QMutexLocker ml{&coreLoopLock};
+    const auto going = outgoingGroupFiles.find(fileId);
+    if (going != outgoingGroupFiles.end()) {
+        OutgoingGroupFile& send = going.value();
+        if (send.version != Air::LargeFiles::versionV2 || !send.fileSha256.isEmpty()
+            || send.localPath != localPath || send.size != size) {
+            return;
+        }
+        if (fileSha256.isEmpty()) {
+            failGroupFileSend(fileId, "read for its hash");
+            return;
+        }
+        send.fileSha256 = fileSha256;
+        groupFileQueue.add(send.group, fileId, size, false);
+        groupFileQueue.setMembers(send.group, groupFileMembers(send.group), monotonicMs());
+        return;
+    }
+    const QList<Air::SentFileLookups::Request> requests = groupFileHashRequests.take(fileId);
+    const auto kept = sentGroupFiles.find(fileId);
+    if (kept == sentGroupFiles.end() || !kept.value().fileSha256.isEmpty()
+        || kept.value().localPath != localPath || kept.value().size != size) {
+        return;
+    }
+    if (fileSha256.isEmpty()) {
+        groupFileResendBudget.forget(fileId);
+        sentGroupFiles.erase(kept);
+        return;
+    }
+    kept.value().fileSha256 = fileSha256;
+    const uint32_t group = static_cast<uint32_t>(kept.value().group);
+    for (const Air::SentFileLookups::Request& request : requests) {
+        answerGroupFileRequest(group, request.peer,
+                               reinterpret_cast<const uint8_t*>(request.packet.constData()),
+                               static_cast<size_t>(request.packet.size()));
+    }
 }
 
 /**
@@ -5884,7 +6050,14 @@ bool Core::sendGroupFileBegin(OutgoingGroupFile& send, const QByteArray& fileId)
         return false;
     }
 
-    const QByteArray beginPkt = ngcBeginPacket(fileId, send.fileName, send.size);
+    // KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): of v2 for a file over
+    // 200 MiB, naming its hash and that of its notice.
+    const QByteArray beginPkt = ngcBeginPacketOf(fileId, send.fileName, send.size, send.version,
+                                                 send.fileSha256, send.noticeHash);
+    if (beginPkt.isEmpty()) {
+        qWarning() << "sendGroupFileBegin: a file of v2 without its hashes";
+        return false;
+    }
     Tox_Err_Group_Send_Custom_Packet error;
     tox_group_send_custom_packet(tox.get(), static_cast<uint32_t>(send.group), true,
                                  reinterpret_cast<const uint8_t*>(beginPkt.constData()),
@@ -5893,6 +6066,26 @@ bool Core::sendGroupFileBegin(OutgoingGroupFile& send, const QByteArray& fileId)
         qWarning() << "sendGroupFileBegin: the group refused the BEGIN, error"
                    << static_cast<int>(error);
         return false;
+    }
+    // The notice for old members, an ordinary text of the group right after the first BEGIN, on
+    // the same connections, so a member gets the BEGIN first; as Android sends it, with nothing
+    // around it (LargeFileOffer.sendNotice), and not kept in our conversation.
+    if (send.noticeDue) {
+        send.noticeDue = false;
+        const QByteArray words = send.noticeText.toUtf8();
+        Tox_Err_Group_Send_Message noticeError;
+        uint32_t noticeId = 0;
+        tox_group_send_message(tox.get(), static_cast<uint32_t>(send.group),
+                               TOX_MESSAGE_TYPE_NORMAL,
+                               reinterpret_cast<const uint8_t*>(words.constData()),
+                               static_cast<size_t>(words.size()), &noticeId, &noticeError);
+        if (noticeError == TOX_ERR_GROUP_SEND_MESSAGE_OK) {
+            emit groupFileNoticeSent(send.group, getGroupSelfPublicKey(send.group), fileId,
+                                     send.noticeHash, send.noticeText);
+        } else {
+            qWarning() << "sendGroupFileBegin: the notice did not go, error"
+                       << static_cast<int>(noticeError);
+        }
     }
     // KHANDAQ (28.11.2026): the reply it goes as, after each BEGIN: a file that starts again
     // starts for members that may not have had the first one.
@@ -5912,7 +6105,7 @@ bool Core::sendGroupFileChunk(OutgoingGroupFile& send, const QByteArray& fileId,
     if (!send.file || !sendsGroupFileTo(send)) {
         return false;
     }
-    const QByteArray chunkPkt = ngcChunkPacket(*send.file, fileId, send.size, chunk);
+    const QByteArray chunkPkt = ngcChunkPacket(*send.file, fileId, send.size, chunk, send.version);
     if (chunkPkt.isEmpty()) {
         qWarning() << "sendGroupFileChunk: cannot read chunk" << chunk << "of" << send.localPath;
         return false;
@@ -6105,6 +6298,21 @@ void Core::answerGroupFileRequest(uint32_t groupId, uint32_t peerId, const uint8
         || !known.data.isEmpty()) {
         return;
     }
+    // KHANDAQ (task 14, desktop part 2): a REQUEST of the version of the file only; one of the
+    // history whose hash is still read waits for it (groupFileHashed).
+    if (!Air::LargeFiles::requestServes(data[6], known.size)) {
+        return;
+    }
+    if (known.version == Air::LargeFiles::versionV2 && known.fileSha256.isEmpty()) {
+        if (!going) {
+            Air::SentFileLookups::Request waiting;
+            waiting.peer = peerId;
+            waiting.packet = QByteArray(reinterpret_cast<const char*>(data),
+                                        static_cast<int>(length));
+            groupFileHashRequests[fileId].append(waiting);
+        }
+        return;
+    }
     const ToxPk member = getGroupPeerPk(static_cast<int>(groupId), static_cast<int>(peerId));
     if (member.isEmpty() || member == getGroupSelfPublicKey(static_cast<int>(groupId))) {
         return;
@@ -6158,6 +6366,9 @@ void Core::answerGroupFileRequest(uint32_t groupId, uint32_t peerId, const uint8
     resend.size = known.size;
     resend.plan = plan;
     resend.replyHeader = known.replyHeader;
+    resend.version = known.version;
+    resend.fileSha256 = known.fileSha256;
+    resend.noticeHash = known.noticeHash;
     groupFileResends.append(resend);
 }
 
@@ -6176,8 +6387,21 @@ void Core::restoreSentGroupFile(int groupnumber, const QByteArray& chatId, const
     kept.replyHeader = replyHeader;
     // Only a file that went in chunks: a member gets a file of one packet whole or not at all.
     if (static_cast<uint64_t>(qMax(qint64{0}, size)) <= NGC_SINGLE_PKT_MAX_FILESIZE
-        || size > Air::LargeFiles::groupSendCapBytes || chatId.isEmpty()
+        || size > Air::LargeFiles::groupSendCap(groupV2SendOn) || chatId.isEmpty()
         || !sendsGroupFileTo(kept) || outgoingGroupFiles.contains(fileId)) {
+        return;
+    }
+    // KHANDAQ (task 14, desktop part 2): one of v2 goes again with its hash, read again off the
+    // node's thread, and the hash of its notice as the app words it now (Android
+    // LargeFileOffer.fallbackNotice); no notice goes with it.
+    kept.version = Air::LargeFiles::versionOf(size);
+    if (kept.version == Air::LargeFiles::versionV2 && !sentGroupFiles.contains(fileId)) {
+        if (!prepareGroupFileV2(kept, false)) {
+            return;
+        }
+        keepSentGroupFile(fileId, kept, monotonicMs());
+        groupFileHashRequests[fileId].append(requests);
+        hashGroupFile(fileId, localPath, size);
         return;
     }
     if (!sentGroupFiles.contains(fileId)) {
@@ -6377,9 +6601,11 @@ void Core::sendGroupFileResend(int index, qint64 nowMs, bool relayed)
         }
     }
     const QByteArray packet =
-        resend.plan.begin ? ngcBeginPacket(resend.fileId, resend.fileName, resend.size)
-                          : ngcChunkPacket(*resend.file, resend.fileId, resend.size,
-                                           resend.plan.chunks.at(resend.plan.next));
+        resend.plan.begin
+            ? ngcBeginPacketOf(resend.fileId, resend.fileName, resend.size, resend.version,
+                               resend.fileSha256, resend.noticeHash)
+            : ngcChunkPacket(*resend.file, resend.fileId, resend.size,
+                             resend.plan.chunks.at(resend.plan.next), resend.version);
     if (packet.isEmpty()) {
         end("the file cannot be read");
         return;

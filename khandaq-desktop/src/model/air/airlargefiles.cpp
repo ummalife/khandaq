@@ -279,6 +279,43 @@ QByteArray fileSha256(const QString& path)
     return hash.addData(&file) ? hash.result() : QByteArray();
 }
 
+QByteArray fileSha256(const QString& path, const std::atomic_bool& stop)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        return QByteArray();
+    }
+    constexpr qint64 piece = 4 * 1024 * 1024;
+    QCryptographicHash hash(QCryptographicHash::Sha256);
+    QByteArray buffer(static_cast<int>(piece), Qt::Uninitialized);
+    while (!stop.load()) {
+        const qint64 read = file.read(buffer.data(), piece);
+        if (read < 0) {
+            return QByteArray();
+        }
+        if (read == 0) {
+            return file.atEnd() ? hash.result() : QByteArray();
+        }
+        hash.addData(buffer.constData(), static_cast<int>(read));
+    }
+    return QByteArray();
+}
+
+quint8 versionOf(qint64 sizeBytes)
+{
+    return sizeBytes > v1GroupCapBytes ? versionV2 : versionV1;
+}
+
+quint8 sendVersionOf(qint64 sizeBytes, bool v2Send)
+{
+    return sizeBytes < 1 || sizeBytes > groupSendCap(v2Send) ? 0 : versionOf(sizeBytes);
+}
+
+bool requestServes(quint8 requestVersion, qint64 sizeBytes)
+{
+    return sizeBytes > 0 && requestVersion == versionOf(sizeBytes);
+}
+
 bool looksLikeNotice(const QString& text)
 {
     const int start = text.indexOf(QChar(0x2068));

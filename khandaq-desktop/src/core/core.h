@@ -46,12 +46,14 @@
 #include "src/model/air/airgroupsettings.h"
 #include "src/model/air/airhistorysync.h"
 #include "src/model/air/airinvitemembers.h"
+#include "src/model/air/airlargefiles.h"
 #include "src/model/air/airpreferences.h"
 #include "src/model/air/airownsent.h"
 #include "src/model/status.h"
 #include <tox/tox.h>
 
 #include <QElapsedTimer>
+#include <QFuture>
 #include <QHash>
 #include <QMutex>
 #include <QObject>
@@ -320,6 +322,24 @@ public:
      */
     static QList<QByteArray> groupFilePackets(const QByteArray& fileId, const QString& fileName,
                                               const QString& localPath);
+    /**
+     * KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): one packet of a file of
+     * ours that goes in chunks, as it goes to toxcore: its BEGIN (chunk -1) or a chunk, of version
+     * 1 or 2; a BEGIN of v2 names the hash of the file and that of the notice. Empty when the file
+     * cannot be read. Public so that the tests can hold them against what the receivers read.
+     */
+    static QByteArray groupFilePacket(const QByteArray& fileId, const QString& fileName,
+                                      const QString& localPath, int chunk, quint8 version,
+                                      const QByteArray& fileSha256, const QByteArray& noticeHash);
+    /**
+     * KHANDAQ (task 14, desktop part 2, section 3): what a file of ours over 200 MiB needs from the
+     * window: the notice for old members in the language of the app, by its name and size
+     * ("name (1.2 GB): update Khandaq to get this file."), and whether the notice of a file id went
+     * before, in an earlier run too (Air::LocalStore::hasNoticeSent). Called on the window's thread
+     * as a file is queued. Without words no file over 200 MiB goes.
+     */
+    void setGroupFileNotices(std::function<QString(const QString&, qint64)> words,
+                             std::function<bool(const QByteArray&)> sentBefore);
     /**
      * KHANDAQ (0.2.63): a text a member relays to us from the history of the group, the private
      * packet 0x02 of version 1 (Air::readSyncText), as toxcore's callback hands it over on the
@@ -927,6 +947,13 @@ signals:
      */
     void groupFileNoticeNamed(int groupnumber, const ToxPk& sender, const QByteArray& noticeHash);
     /**
+     * KHANDAQ (task 14, desktop part 2, section 3): the notice for old members of a file of ours
+     * went, as an ordinary text right after its first BEGIN; self is our key in the group. The
+     * window keeps that it went (Send again sends no second one) and hides a copy history brings.
+     */
+    void groupFileNoticeSent(int groupnumber, const ToxPk& self, const QByteArray& fileId,
+                             const QByteArray& noticeHash, const QString& noticeText);
+    /**
      * 0.2.57: a file of more than one packet comes into the group: its BEGIN came, and its chunks
      * come from now on (groupFileArrivalProgress). It ends as groupFileReceived with the same id,
      * or as groupFileArrivalFailed once it is given up. sender is empty while toxcore cannot say
@@ -992,6 +1019,9 @@ private:
     // KHANDAQ (inbox #105): the one that feeds an invitation we asked for into them,
     // test/core/coregroupjoin_test.cpp.
     friend class TestCoreGroupJoin;
+    // KHANDAQ (task 14, desktop part 2): the one that turns v2 sending on for its own core and
+    // reads what a file of ours keeps, test/core/coregroupfile_test.cpp.
+    friend class TestCoreGroupFile;
 
     Core(QThread* coreThread_, IBootstrapListGenerator& bootstrapListGenerator_, const ICoreSettings& settings_);
 
@@ -1095,6 +1125,10 @@ private:
     bool groupFileResendRelayed(int index) const;
     void failGroupFileSend(const QByteArray& fileId, const char* reason);
     void keepSentGroupFile(const QByteArray& fileId, const OutgoingGroupFile& send, qint64 nowMs);
+    bool prepareGroupFileV2(OutgoingGroupFile& send, bool noticeDue);
+    void hashGroupFile(const QByteArray& fileId, const QString& localPath, qint64 size);
+    void groupFileHashed(const QByteArray& fileId, const QString& localPath, qint64 size,
+                         const QByteArray& fileSha256);
     void answerGroupFileRequest(uint32_t groupId, uint32_t peerId, const uint8_t* data,
                                 size_t length);
     int nextGroupFileResend(qint64 nowMs) const;
@@ -1324,6 +1358,15 @@ private:
         // KHANDAQ (29.11.2026): the whole of a file of one packet that waits for a member of its
         // group (sendGroupFile); empty for a file that goes in chunks, read from localPath.
         QByteArray data;
+        // KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): the version its
+        // packets go as; for v2, the hash of the whole file (empty while it is read, off the
+        // node's thread), the notice for old members and its hash, and whether the notice is
+        // still to go, right after its first BEGIN.
+        quint8 version = 1;
+        QByteArray fileSha256;
+        QString noticeText;
+        QByteArray noticeHash;
+        bool noticeDue = false;
     };
     // 0.2.56: the files we send into groups, by file id; their order and their pace. Under
     // coreLoopLock: sendGroupFileFromPath adds them, process() sends their packets.
@@ -1361,9 +1404,25 @@ private:
         qint64 refusedSinceMs = -1;
         // KHANDAQ (28.11.2026): the reply the file went as, after its BEGIN to the member.
         QString replyHeader;
+        // KHANDAQ (task 14, desktop part 2): the version of the file, and the hashes of a v2 BEGIN.
+        quint8 version = 1;
+        QByteArray fileSha256;
+        QByteArray noticeHash;
     };
     QList<GroupFileResend> groupFileResends;
     Air::ResendBudget groupFileResendBudget;
+    // KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): whether files over 200
+    // MiB go, as v2 (Air::LargeFiles::groupV2Send; the tests turn it on for their own core), the
+    // words of their notice and what went of it (setGroupFileNotices). Under coreLoopLock.
+    bool groupV2SendOn = Air::LargeFiles::groupV2Send;
+    std::function<QString(const QString&, qint64)> groupFileNoticeWords;
+    std::function<bool(const QByteArray&)> groupFileNoticeSentBefore;
+    // The reads of our v2 files for their hash, on the threads of the files of the user; stopped
+    // and waited for as the core goes. The requests that wait for the hash of a file of ours from
+    // the history (restoreSentGroupFile). Under coreLoopLock.
+    std::shared_ptr<std::atomic_bool> groupFileHashStop = std::make_shared<std::atomic_bool>(false);
+    QVector<QFuture<void>> groupFileHashJobs;
+    QHash<QByteArray, QList<Air::SentFileLookups::Request>> groupFileHashRequests;
     // 0.2.57: when the files that come were last looked at (checkGroupFileArrivals).
     qint64 groupFileArrivalsCheckedMs = 0;
     // KHANDAQ (inbox #106, task 14): the choice of Download attachments (setGroupFileRule), the

@@ -277,6 +277,9 @@ public:
     /** KHANDAQ (task 14, desktop part 2): the v2 BEGINs that named a notice (Air::LocalStore). */
     bool hasNoticeBegin(const QString& noticeKey) const;
     void markNoticeBegin(const QString& noticeKey);
+    /** KHANDAQ (task 14, desktop part 2): our group files whose notice went (Air::LocalStore). */
+    bool hasNoticeSent(const QString& fileKey) const;
+    void markNoticeSent(const QString& fileKey);
     /**
      * KHANDAQ (26.11.2026): a private message of a group that its feed shows, under its
      * textEntryKey; written at once, as the entry it marks is.

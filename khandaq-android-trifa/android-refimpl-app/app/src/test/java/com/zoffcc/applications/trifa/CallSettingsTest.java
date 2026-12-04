@@ -111,6 +111,60 @@ public class CallSettingsTest
                           .replaceAll("\\s+", "").contains("<item>High</item><item>Medium</item><item>Low</item>"));
     }
 
+    /** VI1 and F3: the video starts at 600 kbit/s and the encoder climbs to 1200 at most, as on iOS and the desktop. */
+    @Test
+    public void videoStartsAt600AndTopsOutAt1200()
+    {
+        assertEquals(600, TRIFAGlobals.VIDEO_CALL_START_BITRATE);
+        assertEquals(1200, TRIFAGlobals.VIDEO_CALL_MAX_BITRATE);
+        // A mobile link keeps its lower ceilings.
+        assertTrue(TRIFAGlobals.VIDEO_BITRATE_CELLULAR_CEILING <= TRIFAGlobals.VIDEO_CALL_MAX_BITRATE);
+        final String helper = java("HelperGeneric.java");
+        assertTrue(body(helper, "public static int videoStartBitrate(Context ctx)")
+                           .contains("applyNetworkVideoBitrateCap(ctx, VIDEO_CALL_START_BITRATE)"));
+        assertTrue(body(helper, "public static int videoMaxBitrate(Context ctx)")
+                           .contains("applyNetworkVideoBitrateCap(ctx, VIDEO_CALL_MAX_BITRATE)"));
+        assertTrue(body(helper, "public static void applyGlobalVideoBitrateFromPrefs(Context ctx)")
+                           .contains("GLOBAL_VIDEO_BITRATE = videoStartBitrate(ctx);"));
+        assertTrue(body(helper, "public static void adaptVideoBitrateFromSuggestion(long suggestedVideoBitrate)")
+                           .contains("int qualityMax = videoMaxBitrate(context_s);"));
+        final String bounds = body(java("CallingActivity.java"), "public static void set_min_and_max_video_bitrate()");
+        assertTrue(bounds.contains("int value1 = VIDEO_CALL_MAX_BITRATE;"));
+        assertFalse(bounds.contains("value1 * 2"));
+        assertFalse(bounds.contains("value1 * 1.5"));
+        assertTrue(bounds.contains("applyNetworkVideoBitrateCap(context_s, value1)"));
+    }
+
+    /** VI2 and F4: Standard is 640x480 and the default, HD 1280x720; Full HD went, a saved one reads as HD. */
+    @Test
+    public void theCameraIsStandard640x480OrHd1280x720()
+    {
+        assertTrue(java("CameraWrapper.java").contains(
+                "int IMAGE_WIDTH = 640; int IMAGE_HEIGHT = 480; if (PREF__video_cam_resolution >= 1) "
+                + "{ IMAGE_WIDTH = 1280; IMAGE_HEIGHT = 720; }"));
+        assertEquals("0", defaultOf(read(RES + "xml/pref_general.xml"), "video_cam_resolution"));
+        final String main = java("MainActivity.java");
+        assertEquals(2, count(main, "PREF__video_cam_resolution = "
+                                    + "Integer.parseInt(settings.getString(\"video_cam_resolution\", \"\" + 0));"));
+        assertEquals(2, count(main, "settings.edit().putString(\"video_cam_resolution\", \"1\").apply();"));
+        for (final String language : LANGUAGES)
+        {
+            assertEquals(language, 2, items(read(RES + language + "/strings_air_settings.xml"),
+                                             "air_pref_resolution_entries"));
+        }
+        for (final String folder : new String[]{"values", "values-kn", "values-zh-rCN"})
+        {
+            assertEquals(folder, 2, items(read(RES + folder + "/strings.xml"), "pref_video_cam_resolution_values"));
+        }
+    }
+
+    private static int items(final String resources, final String array)
+    {
+        final int at = resources.indexOf("<string-array name=\"" + array + "\">");
+        assertTrue(array, at >= 0);
+        return count(resources.substring(at, resources.indexOf("</string-array>", at)), "<item>");
+    }
+
     @Test
     public void theCallRowsStandInTheOrderOfEveryClientWithoutTheDeadBoost()
     {

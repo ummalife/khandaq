@@ -147,9 +147,8 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.GLOBAL_VIDEO_BITRATE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.VIDEO_BITRATE_3G_CEILING;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.VIDEO_BITRATE_CELLULAR_CEILING;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.VIDEO_BITRATE_WIFI_CEILING;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.VIDEO_ENCODER_MAX_BITRATE_HIGH;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.VIDEO_ENCODER_MAX_BITRATE_LOW;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.VIDEO_ENCODER_MAX_BITRATE_MED;
+import static com.zoffcc.applications.trifa.TRIFAGlobals.VIDEO_CALL_MAX_BITRATE;
+import static com.zoffcc.applications.trifa.TRIFAGlobals.VIDEO_CALL_START_BITRATE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.VIDEO_ENCODER_MIN_BITRATE_HIGH;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.VIDEO_ENCODER_MIN_BITRATE_LOW;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.VIDEO_ENCODER_MIN_BITRATE_MED;
@@ -2438,19 +2437,6 @@ public class HelperGeneric
         }
     }
 
-    public static int getVideoMaxBitrateForQuality(int quality)
-    {
-        if (quality == 2)
-        {
-            return VIDEO_ENCODER_MAX_BITRATE_HIGH;
-        }
-        if (quality == 1)
-        {
-            return VIDEO_ENCODER_MAX_BITRATE_MED;
-        }
-        return VIDEO_ENCODER_MAX_BITRATE_LOW;
-    }
-
     public static int getVideoMinBitrateForQuality(int quality)
     {
         if (quality == 2)
@@ -2505,27 +2491,23 @@ public class HelperGeneric
         return Math.min(bitrate, VIDEO_BITRATE_CELLULAR_CEILING);
     }
 
-    public static int computeVideoBitrateForSettings(int quality, int camResolution, Context ctx)
+    /** KHANDAQ (calls, VI1): the rate a call's video starts at, 600 kbit/s, or the network's ceiling below it. */
+    public static int videoStartBitrate(Context ctx)
     {
-        int bitrate = getVideoMaxBitrateForQuality(quality);
-        if (camResolution == 2 && quality < 2)
-        {
-            bitrate = Math.min((bitrate * 3) / 2, VIDEO_ENCODER_MAX_BITRATE_HIGH);
-        }
-        else if (camResolution == 1 && quality == 0)
-        {
-            bitrate = Math.min((bitrate * 4) / 3, VIDEO_ENCODER_MAX_BITRATE_MED);
-        }
-        if (ctx != null)
-        {
-            bitrate = applyNetworkVideoBitrateCap(ctx, bitrate);
-        }
-        return Math.max(bitrate, GLOBAL_MIN_VIDEO_BITRATE);
+        return Math.max(ctx != null ? applyNetworkVideoBitrateCap(ctx, VIDEO_CALL_START_BITRATE)
+                                    : VIDEO_CALL_START_BITRATE, GLOBAL_MIN_VIDEO_BITRATE);
+    }
+
+    /** KHANDAQ (calls, F3): the most the encoder climbs to, 1200 kbit/s, or the network's ceiling below it. */
+    public static int videoMaxBitrate(Context ctx)
+    {
+        return Math.max(ctx != null ? applyNetworkVideoBitrateCap(ctx, VIDEO_CALL_MAX_BITRATE)
+                                    : VIDEO_CALL_MAX_BITRATE, GLOBAL_MIN_VIDEO_BITRATE);
     }
 
     public static void applyGlobalVideoBitrateFromPrefs(Context ctx)
     {
-        GLOBAL_VIDEO_BITRATE = computeVideoBitrateForSettings(PREF__video_call_quality, PREF__video_cam_resolution, ctx);
+        GLOBAL_VIDEO_BITRATE = videoStartBitrate(ctx);
         if (Callstate.state != 0)
         {
             Callstate.video_bitrate = GLOBAL_VIDEO_BITRATE;
@@ -2561,8 +2543,7 @@ public class HelperGeneric
         {
             return;
         }
-        int qualityMax = computeVideoBitrateForSettings(PREF__video_call_quality, PREF__video_cam_resolution,
-                                                          context_s);
+        int qualityMax = videoMaxBitrate(context_s);
         int qualityMin = getVideoMinBitrateForQuality(PREF__video_call_quality);
         long target = suggestedVideoBitrate;
         target = Math.min(target, qualityMax);

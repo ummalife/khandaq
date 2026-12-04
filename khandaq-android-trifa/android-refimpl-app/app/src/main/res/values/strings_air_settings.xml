@@ -117,7 +117,6 @@
     <string-array name="air_pref_resolution_entries">
         <item>Standard</item>
         <item>HD</item>
-        <item>Full HD</item>
     </string-array>
     <!-- Testers' ideas (0.2.67): Settings > Privacy, what this phone tells others; the desktop's words for typing -->
     <string name="air_privacy_read_receipts">Send read receipts</string>
